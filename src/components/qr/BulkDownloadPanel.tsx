@@ -1,0 +1,1548 @@
+'use client';
+
+import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import JSZip from 'jszip';
+import { useBulkStore } from '@/lib/bulk-store';
+import { getTypeById } from '@/lib/qr-types';
+import {
+  generateQR,
+  copyToClipboard,
+  copySVGCode,
+  copyBase64,
+  copyEmbedCode,
+  shareQR,
+  printQR,
+  sanitizeFilename,
+} from '@/lib/qr-generator';
+import QRCode from 'qrcode';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+  Download,
+  Copy,
+  Share2,
+  Printer,
+  CheckCircle2,
+  QrCode,
+  Image,
+  FileText,
+  FileCode2,
+  Palette,
+  Loader2,
+  Bookmark,
+  Code,
+  Trash2,
+  RefreshCw,
+  LayoutGrid,
+  Rows3,
+  DownloadCloud,
+  AlertTriangle,
+  Pencil,
+  X,
+  ChevronDown,
+  Globe,
+  Eye,
+  MessageCircle,
+  Clock,
+  FileArchive,
+  ScanLine,
+} from 'lucide-react';
+import PrintSizeSelector from '@/components/qr/PrintSizeSelector';
+import { calculateScanDistance } from '@/lib/qr-visual-utils';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
+import { toast } from 'sonner';
+
+// ─── Format Config ───────────────────────────────────────────────────────────
+
+const FORMATS = [
+  { key: 'png' as const, label: 'PNG', icon: Image, desc: 'Raster', color: 'text-blue-500' },
+  { key: 'jpg' as const, label: 'JPG', icon: Image, desc: 'Social', color: 'text-amber-600' },
+  { key: 'webp' as const, label: 'WebP', icon: Globe, desc: 'Modern', color: 'text-emerald-500' },
+  { key: 'png-transparent' as const, label: 'Trans.', icon: Eye, desc: 'No BG', color: 'text-violet-500' },
+  { key: 'svg' as const, label: 'SVG', icon: FileCode2, desc: 'Vector', color: 'text-orange-500' },
+  { key: 'pdf' as const, label: 'PDF', icon: FileText, desc: 'Print', color: 'text-red-500' },
+  { key: 'eps' as const, label: 'EPS', icon: Palette, desc: 'Pro', color: 'text-purple-500' },
+];
+
+// ─── ECC Levels ──────────────────────────────────────────────────────────────
+
+const ECC_LEVELS = [
+  { value: 'L' as const, label: 'L', percent: '~7%', desc: 'Low' },
+  { value: 'M' as const, label: 'M', percent: '~15%', desc: 'Med ★' },
+  { value: 'Q' as const, label: 'Q', percent: '~25%', desc: 'Quartile' },
+  { value: 'H' as const, label: 'H', percent: '~30%', desc: 'High' },
+];
+
+// ─── PDF Grid Sizes ──────────────────────────────────────────────────────────
+
+const PDF_GRID_OPTIONS = [
+  { value: 2 as const, label: '2×2', count: 4 },
+  { value: 3 as const, label: '3×3', count: 9 },
+  { value: 4 as const, label: '4×4', count: 16 },
+  { value: 6 as const, label: '6×6', count: 36 },
+];
+
+// ─── PDF Paper Sizes ──────────────────────────────────────────────────────────
+
+const PDF_PAPER_SIZES = [
+  { value: 'a4' as const, label: 'A4', width: 210, height: 297 },
+  { value: 'letter' as const, label: 'Letter', width: 215.9, height: 279.4 },
+  { value: 'legal' as const, label: 'Legal', width: 215.9, height: 355.6 },
+];
+
+// ─── Pixel Presets ────────────────────────────────────────────────────────────
+
+const PIXEL_PRESETS = [
+  { value: 256, label: 'S', desc: 'Small' },
+  { value: 512, label: 'M', desc: 'Medium ★' },
+  { value: 1024, label: 'L', desc: 'Large' },
+  { value: 2048, label: 'XL', desc: 'Extra Large' },
+  { value: 4096, label: '4K', desc: 'Ultra HD' },
+];
+
+// ─── Main Component ──────────────────────────────────────────────────────────
+
+export default function BulkDownloadPanel() {
+  const {
+    rows,
+    selectedTypeId,
+    downloadFormat,
+    setDownloadFormat,
+    downloadSize,
+    setDownloadSize,
+    errorCorrectionLevel,
+    setErrorCorrectionLevel,
+    batchUpdateRowStatus,
+    isGenerating,
+    setIsGenerating,
+    generatedCount,
+    setGeneratedCount,
+    generationProgress,
+    setGenerationProgress,
+    setGenerationCancelled,
+    cancelGeneration,
+    filename,
+    setFilename,
+    includeDate,
+    setIncludeDate,
+    foregroundColor,
+    setForegroundColor,
+    backgroundColor,
+    setBackgroundColor,
+    pdfLayout,
+    setPdfLayout,
+    pdfGridSize,
+    setPdfGridSize,
+    retryFailedRows,
+    resetAll,
+  } = useBulkStore();
+
+  const selectedType = selectedTypeId ? getTypeById(selectedTypeId) : null;
+
+  const [downloading, setDownloading] = useState(false);
+  const [copyMode, setCopyMode] = useState<'image' | 'raw' | 'svg' | 'base64' | 'embed'>('image');
+  const [downloadingSingle, setDownloadingSingle] = useState<string | null>(null);
+  const [showSizeEditor, setShowSizeEditor] = useState(false);
+  const [downloadingAllFormats, setDownloadingAllFormats] = useState(false);
+  const [pdfPaperSize, setPdfPaperSize] = useState<'a4' | 'letter' | 'legal'>('a4');
+  const [scannabilityMap, setScannabilityMap] = useState<Record<string, boolean>>({});
+  const [generationStartTime, setGenerationStartTime] = useState<number | null>(null);
+  const [generationDone, setGenerationDone] = useState(false);
+
+  const hasTriggeredRef = useRef(false);
+  const isMountedRef = useRef(true);
+
+  // Cleanup ref on unmount
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  const PARALLEL_BATCH_SIZE = 5;
+
+  // Generate all QR codes that haven't been generated yet — using parallel batches
+  const generateAll = useCallback(async () => {
+    const type = useBulkStore.getState().selectedTypeId
+      ? getTypeById(useBulkStore.getState().selectedTypeId!)
+      : null;
+    if (!type) return;
+
+    setIsGenerating(true);
+    setGenerationCancelled(false);
+    setGenerationProgress(0);
+    setGenerationStartTime(Date.now());
+    setGenerationDone(false);
+    setScannabilityMap({});
+
+    const rowsSnapshot = useBulkStore.getState().rows;
+    const fg = useBulkStore.getState().foregroundColor;
+    const bg = useBulkStore.getState().backgroundColor;
+    const ecc = useBulkStore.getState().errorCorrectionLevel;
+
+    let count = 0;
+    const totalRows = rowsSnapshot.length;
+
+    // Mark all pending rows as 'generating' in one batch
+    const generatingUpdates = rowsSnapshot
+      .filter(r => r.status !== 'done')
+      .map(r => ({ id: r.id, status: 'generating' as const }));
+    if (generatingUpdates.length > 0) {
+      batchUpdateRowStatus(generatingUpdates);
+    }
+
+    // Process rows in parallel batches
+    for (let batchStart = 0; batchStart < totalRows; batchStart += PARALLEL_BATCH_SIZE) {
+      if (useBulkStore.getState().generationCancelled) break;
+      if (!isMountedRef.current) break;
+
+      const batchRows = rowsSnapshot.slice(batchStart, batchStart + PARALLEL_BATCH_SIZE);
+
+      const results = await Promise.all(
+        batchRows.map(async (row) => {
+          // Read fresh state
+          const freshRow = useBulkStore.getState().rows.find(r => r.id === row.id);
+          if (!freshRow) return { id: row.id, status: 'error' as const, error: 'Row not found' };
+
+          // Already done? Skip
+          if (freshRow.status === 'done' && freshRow.dataUrl) {
+            return { id: row.id, status: 'done' as const, dataUrl: freshRow.dataUrl, encodedContent: freshRow.encodedContent };
+          }
+
+          // Check required fields
+          const requiredFields = type.formFields.filter(f => f.required);
+          const hasRequired = requiredFields.every(f => freshRow.data[f.name]?.trim());
+          if (!hasRequired) {
+            return { id: row.id, status: 'error' as const, error: 'Missing required fields' };
+          }
+
+          // Encode data & generate QR
+          try {
+            const encodedContent = type.encodeData(freshRow.data);
+            if (!encodedContent.trim()) {
+              return { id: row.id, status: 'error' as const, error: 'Empty encoded content' };
+            }
+
+            // Generate QR (async — this is the slow part that benefits from parallelism)
+            const result = await generateQR(encodedContent, {
+              errorCorrectionLevel: ecc,
+              color: { dark: fg, light: bg },
+            });
+
+            if (useBulkStore.getState().generationCancelled) {
+              return { id: row.id, status: 'pending' as const };
+            }
+
+            if (result.success && result.dataUrl) {
+              return { id: row.id, status: 'done' as const, dataUrl: result.dataUrl, encodedContent };
+            } else {
+              return { id: row.id, status: 'error' as const, error: result.error || 'Generation failed' };
+            }
+          } catch (err) {
+            if (useBulkStore.getState().generationCancelled) {
+              return { id: row.id, status: 'pending' as const };
+            }
+            return { id: row.id, status: 'error' as const, error: err instanceof Error ? err.message : 'Unknown error' };
+          }
+        })
+      );
+
+      // Apply all updates in one batch
+      if (useBulkStore.getState().generationCancelled) break;
+      batchUpdateRowStatus(results);
+
+      // Count successes in this batch
+      count += results.filter(r => r.status === 'done').length;
+
+      // Update progress once per batch using requestAnimationFrame to batch DOM updates
+      const progress = Math.round(((Math.min(batchStart + PARALLEL_BATCH_SIZE, totalRows)) / totalRows) * 100);
+      await new Promise<void>(resolve => {
+        requestAnimationFrame(() => {
+          setGenerationProgress(Math.min(100, progress));
+          resolve();
+        });
+      });
+    }
+
+    setGeneratedCount(count);
+    setIsGenerating(false);
+    setGenerationDone(true);
+
+    // Scannability check: verify each generated QR can be re-created without error
+    const scanResults: Record<string, boolean> = {};
+    const finalRows = useBulkStore.getState().rows;
+    for (const row of finalRows) {
+      if (row.status === 'done' && row.encodedContent) {
+        try {
+          QRCode.create(row.encodedContent, { errorCorrectionLevel: ecc });
+          scanResults[row.id] = true;
+        } catch {
+          scanResults[row.id] = false;
+        }
+      }
+    }
+    setScannabilityMap(scanResults);
+  }, [batchUpdateRowStatus, setIsGenerating, setGeneratedCount, setGenerationProgress, setGenerationCancelled]);
+
+  // Auto-generate on mount if needed (only triggers once)
+  useEffect(() => {
+    if (hasTriggeredRef.current) return;
+    const state = useBulkStore.getState();
+    const hasPending = state.rows.some((r) => r.status === 'pending');
+    const hasErrors = state.rows.some((r) => r.status === 'error');
+    if ((hasPending || hasErrors) && !state.isGenerating) {
+      hasTriggeredRef.current = true;
+      generateAll();
+    }
+  }, []); // Only run on mount
+
+  // Count valid rows
+  const validRows = useMemo(() => rows.filter((r) => r.status === 'done' && r.dataUrl), [rows]);
+  const errorRows = useMemo(() => rows.filter((r) => r.status === 'error'), [rows]);
+  const pendingRows = useMemo(() => rows.filter((r) => r.status === 'pending'), [rows]);
+
+  // Compute bulk metadata
+  const totalDataSize = useMemo(() => {
+    return validRows.reduce((sum, r) => sum + (r.encodedContent?.length ?? 0), 0);
+  }, [validRows]);
+
+  // Get final filename
+  const getFilename = useCallback(() => {
+    let name = filename || 'qrforge-bulk';
+    if (includeDate) {
+      const date = new Date().toISOString().split('T')[0];
+      name += `_${date}`;
+    }
+    return name;
+  }, [filename, includeDate]);
+
+  // ─── PDF/EPS Helper Functions ─────────────────────────────────────────────
+
+  async function generatePdfBlob(content: string, index: number): Promise<Blob> {
+    const fg = useBulkStore.getState().foregroundColor;
+    const bg = useBulkStore.getState().backgroundColor;
+    const rendererOpts = { errorCorrectionLevel, width: Math.max(downloadSize, 1024), margin: 4, color: { dark: fg, light: bg } };
+    const dataUrl = await QRCode.toDataURL(content, rendererOpts);
+    const { default: jsPDF } = await import('jspdf');
+    const doc = new jsPDF({ orientation: 'p', unit: 'mm', format: pdfPaperSize });
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const qrSizeMM = Math.max(10, Math.round((downloadSize / 300) * 25.4));
+    const x = (pageWidth - qrSizeMM) / 2;
+    const y = (pageHeight - qrSizeMM) / 2 - 10;
+    doc.setFillColor(255, 255, 255);
+    doc.rect(x - 2, y - 2, qrSizeMM + 4, qrSizeMM + 4, 'F');
+    doc.addImage(dataUrl, 'PNG', x, y, qrSizeMM, qrSizeMM);
+    doc.setFontSize(8);
+    doc.setTextColor(150, 150, 150);
+    doc.text(`QR #${index + 1} | QRForge PRO | ${new Date().toLocaleString()}`, pageWidth / 2, pageHeight - 10, { align: 'center' });
+    return doc.output('blob');
+  }
+
+  async function generatePdfGridBlob(contents: { content: string; index: number }[]): Promise<Blob> {
+    const rendererOpts = { errorCorrectionLevel, width: 512, margin: 2, color: { dark: foregroundColor, light: backgroundColor } };
+    const dataUrls = await Promise.all(contents.map((c) => QRCode.toDataURL(c.content, rendererOpts)));
+    const { default: jsPDF } = await import('jspdf');
+    const doc = new jsPDF({ orientation: 'p', unit: 'mm', format: pdfPaperSize });
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const margin = 15;
+    const cols = pdfGridSize;
+    const cellWidth = (pageWidth - margin * 2) / cols;
+    const cellHeight = cellWidth; // Square cells
+
+    let pageIdx = 0;
+    for (let i = 0; i < dataUrls.length; i++) {
+      if (i > 0 && i % (cols * cols) === 0) {
+        doc.addPage();
+        pageIdx++;
+      }
+      const posInPage = i - pageIdx * (cols * cols);
+      const col = posInPage % cols;
+      const row = Math.floor(posInPage / cols);
+      const x = margin + col * cellWidth + 2;
+      const y = margin + row * cellHeight + 2;
+      const qrSize = cellWidth - 4;
+      doc.setFillColor(255, 255, 255);
+      doc.rect(x - 1, y - 1, qrSize + 2, qrSize + 2, 'F');
+      doc.addImage(dataUrls[i], 'PNG', x, y, qrSize, qrSize);
+    }
+
+    // Footer on last page
+    doc.setFontSize(7);
+    doc.setTextColor(180, 180, 180);
+    doc.text(`QRForge PRO Bulk | ${contents.length} QR Codes | ${new Date().toLocaleDateString()}`, pageWidth / 2, pageHeight - 8, { align: 'center' });
+
+    return doc.output('blob');
+  }
+
+  function generateEpsString(content: string, index: number): string {
+    const createOpts = { errorCorrectionLevel };
+    const qrObj = QRCode.create(content, createOpts);
+    const moduleCount = qrObj.modules.size;
+    const marginCount = 4;
+    const sizeMM = Math.max(10, Math.round((downloadSize / 300) * 25.4));
+    const totalModules = moduleCount + marginCount * 2;
+    const moduleSizeMM = sizeMM / totalModules;
+    const MM_TO_PT = 72 / 25.4;
+    const sizePt = sizeMM * MM_TO_PT;
+    const moduleSizePt = moduleSizeMM * MM_TO_PT;
+    const epsLines: string[] = [];
+    epsLines.push('%!PS-Adobe-3.0 EPSF-3.0');
+    epsLines.push(`%%BoundingBox: 0 0 ${Math.ceil(sizePt)} ${Math.ceil(sizePt)}`);
+    epsLines.push(`%%Title: QR Code ${index + 1} - QRForge PRO`);
+    epsLines.push(`%%Creator: QRForge PRO`);
+    epsLines.push(`%%CreationDate: ${new Date().toISOString()}`);
+    epsLines.push('%%EndComments');
+    epsLines.push('/rectfill { /h exch def /w exch def /y exch def /x exch def newpath x y moveto w 0 rlineto 0 h rlineto w neg 0 rlineto closepath fill } def');
+    // Background color
+    const bgR = parseInt(backgroundColor.slice(1, 3), 16) / 255;
+    const bgG = parseInt(backgroundColor.slice(3, 5), 16) / 255;
+    const bgB = parseInt(backgroundColor.slice(5, 7), 16) / 255;
+    epsLines.push(`${bgR.toFixed(4)} ${bgG.toFixed(4)} ${bgB.toFixed(4)} setrgbcolor`);
+    epsLines.push(`0 0 ${sizePt} ${sizePt} rectfill`);
+    // Foreground color
+    const fgR = parseInt(foregroundColor.slice(1, 3), 16) / 255;
+    const fgG = parseInt(foregroundColor.slice(3, 5), 16) / 255;
+    const fgB = parseInt(foregroundColor.slice(5, 7), 16) / 255;
+    epsLines.push(`${fgR.toFixed(4)} ${fgG.toFixed(4)} ${fgB.toFixed(4)} setrgbcolor`);
+    for (let r = 0; r < moduleCount; r++) {
+      for (let c = 0; c < moduleCount; c++) {
+        if (qrObj.modules.get(r, c) === 1) {
+          const xp = (marginCount + c) * moduleSizePt;
+          const yp = sizePt - (marginCount + r + 1) * moduleSizePt;
+          epsLines.push(`${xp.toFixed(3)} ${yp.toFixed(3)} ${moduleSizePt.toFixed(3)} ${moduleSizePt.toFixed(3)} rectfill`);
+        }
+      }
+    }
+    epsLines.push('%%EOF');
+    return epsLines.join('\n');
+  }
+
+  // Handle download ZIP — with parallel file generation for speed
+  const handleDownload = useCallback(async () => {
+    if (validRows.length === 0) return;
+
+    setDownloading(true);
+    const fname = getFilename();
+    const qrOpts = { errorCorrectionLevel, color: { dark: foregroundColor, light: backgroundColor } };
+
+    try {
+      const zip = new JSZip();
+
+      // Process in parallel batches of 10 for better performance
+      const BATCH_SIZE = 10;
+      for (let batchStart = 0; batchStart < validRows.length; batchStart += BATCH_SIZE) {
+        const batch = validRows.slice(batchStart, batchStart + BATCH_SIZE);
+
+        const results = await Promise.all(batch.map(async (row, batchIdx) => {
+          const i = batchStart + batchIdx;
+          const fileName = selectedType
+            ? `${selectedType.filenamePrefix}-${i + 1}`
+            : `qr-code-${i + 1}`;
+
+          if (downloadFormat === 'png') {
+            const base64 = row.dataUrl
+              ? row.dataUrl.split(',')[1]
+              : (await QRCode.toDataURL(row.encodedContent, { ...qrOpts, width: downloadSize, margin: 4 })).split(',')[1];
+            return { name: `${fileName}.png`, data: base64, base64: true } as const;
+          } else if (downloadFormat === 'jpg') {
+            const canvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: downloadSize, margin: 4, color: { ...qrOpts.color, light: '#ffffff' } });
+            const blob = await new Promise<Blob>((resolve, reject) => {
+              canvas.toBlob((b) => b ? resolve(b) : reject(new Error('JPG blob failed')), 'image/jpeg', 0.92);
+            });
+            const arrayBuf = await blob.arrayBuffer();
+            return { name: `${fileName}.jpg`, data: arrayBuf, base64: false } as const;
+          } else if (downloadFormat === 'webp') {
+            const canvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: downloadSize, margin: 4 });
+            const blob = await new Promise<Blob>((resolve, reject) => {
+              canvas.toBlob((b) => b ? resolve(b) : reject(new Error('WebP blob failed')), 'image/webp', 0.90);
+            });
+            const arrayBuf = await blob.arrayBuffer();
+            return { name: `${fileName}.webp`, data: arrayBuf, base64: false } as const;
+          } else if (downloadFormat === 'png-transparent') {
+            const canvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: downloadSize, margin: 4, color: { ...qrOpts.color, light: '#00000000' } });
+            const tCanvas = document.createElement('canvas');
+            tCanvas.width = canvas.width;
+            tCanvas.height = canvas.height;
+            const tCtx = tCanvas.getContext('2d');
+            if (tCtx) tCtx.drawImage(canvas, 0, 0);
+            const blob = await new Promise<Blob>((resolve, reject) => {
+              tCanvas.toBlob((b) => b ? resolve(b) : reject(new Error('Transparent PNG blob failed')), 'image/png', 1.0);
+            });
+            const arrayBuf = await blob.arrayBuffer();
+            return { name: `${fileName}.png`, data: arrayBuf, base64: false } as const;
+          } else if (downloadFormat === 'svg') {
+            const svgString = await QRCode.toString(row.encodedContent, {
+              ...qrOpts,
+              type: 'svg',
+              margin: 4,
+            });
+            return { name: `${fileName}.svg`, data: svgString, base64: false } as const;
+          } else if (downloadFormat === 'pdf') {
+            if (pdfLayout === 'grid') {
+              // For grid layout, skip individual PDFs — we generate one grid PDF below
+              return null;
+            }
+            const pdfBlob = await generatePdfBlob(row.encodedContent, i);
+            return { name: `${fileName}.pdf`, data: pdfBlob, base64: false } as const;
+          } else if (downloadFormat === 'eps') {
+            const epsString = generateEpsString(row.encodedContent, i);
+            return { name: `${fileName}.eps`, data: epsString, base64: false } as const;
+          }
+          return null;
+        }));
+
+        for (const result of results) {
+          if (result) {
+            zip.file(result.name, result.data, result.base64 ? { base64: true } : undefined);
+          }
+        }
+      }
+
+      // PDF grid layout — one multi-page PDF with grid of QR codes
+      if (downloadFormat === 'pdf' && pdfLayout === 'grid') {
+        const contents = validRows.map((row, i) => ({ content: row.encodedContent, index: i }));
+        const gridBlob = await generatePdfGridBlob(contents);
+        const gridFileName = selectedType
+          ? `${selectedType.filenamePrefix}-grid-${validRows.length}-codes`
+          : `qr-grid-${validRows.length}-codes`;
+        zip.file(`${gridFileName}.pdf`, gridBlob);
+      }
+
+      const blob = await zip.generateAsync({ type: 'blob' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = sanitizeFilename(`${fname}-${validRows.length}-codes`) + '.zip';
+      link.style.display = 'none';
+      document.body.appendChild(link);
+      link.click();
+      setTimeout(() => {
+        URL.revokeObjectURL(url);
+        document.body.removeChild(link);
+      }, 100);
+
+      toast.success(`Downloaded as ${downloadFormat.toUpperCase()} ZIP`, {
+        description: `${fname}-${validRows.length}-codes.zip`,
+      });
+    } catch (err) {
+      toast.error('Download failed', {
+        description: err instanceof Error ? err.message : 'Please try again',
+      });
+    } finally {
+      setDownloading(false);
+    }
+  }, [validRows, downloadFormat, downloadSize, errorCorrectionLevel, selectedType, getFilename, pdfLayout, pdfGridSize, foregroundColor, backgroundColor]);
+
+  // Handle individual QR download
+  const handleSingleDownload = useCallback(async (row: typeof validRows[number], idx: number) => {
+    if (!row.dataUrl) return;
+    setDownloadingSingle(row.id);
+    try {
+      const fileName = selectedType
+        ? `${selectedType.filenamePrefix}-${idx + 1}`
+        : `qr-code-${idx + 1}`;
+
+      if (downloadFormat === 'png') {
+        // Re-render at downloadSize instead of using cached default-size dataUrl
+        const fg = useBulkStore.getState().foregroundColor;
+        const bg = useBulkStore.getState().backgroundColor;
+        const pngDataUrl = await QRCode.toDataURL(row.encodedContent, {
+          errorCorrectionLevel,
+          width: downloadSize,
+          margin: 4,
+          color: { dark: fg, light: bg },
+        });
+        const link = document.createElement('a');
+        link.href = pngDataUrl;
+        link.download = `${fileName}.png`;
+        link.click();
+      } else if (downloadFormat === 'jpg') {
+        const fg = useBulkStore.getState().foregroundColor;
+        const canvas = await QRCode.toCanvas(row.encodedContent, {
+          errorCorrectionLevel,
+          width: downloadSize,
+          margin: 4,
+          color: { dark: fg, light: '#ffffff' },
+        });
+        const blob = await new Promise<Blob>((resolve, reject) => {
+          canvas.toBlob((b) => b ? resolve(b) : reject(new Error('JPG blob failed')), 'image/jpeg', 0.92);
+        });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${fileName}.jpg`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 100);
+      } else if (downloadFormat === 'webp') {
+        const fg = useBulkStore.getState().foregroundColor;
+        const bg = useBulkStore.getState().backgroundColor;
+        const canvas = await QRCode.toCanvas(row.encodedContent, {
+          errorCorrectionLevel,
+          width: downloadSize,
+          margin: 4,
+          color: { dark: fg, light: bg },
+        });
+        const blob = await new Promise<Blob>((resolve, reject) => {
+          canvas.toBlob((b) => b ? resolve(b) : reject(new Error('WebP blob failed')), 'image/webp', 0.90);
+        });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${fileName}.webp`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 100);
+      } else if (downloadFormat === 'png-transparent') {
+        const fg = useBulkStore.getState().foregroundColor;
+        const canvas = await QRCode.toCanvas(row.encodedContent, {
+          errorCorrectionLevel,
+          width: downloadSize,
+          margin: 4,
+          color: { dark: fg, light: '#00000000' },
+        });
+        const tCanvas = document.createElement('canvas');
+        tCanvas.width = canvas.width;
+        tCanvas.height = canvas.height;
+        const tCtx = tCanvas.getContext('2d');
+        if (tCtx) tCtx.drawImage(canvas, 0, 0);
+        const blob = await new Promise<Blob>((resolve, reject) => {
+          tCanvas.toBlob((b) => b ? resolve(b) : reject(new Error('Transparent PNG blob failed')), 'image/png', 1.0);
+        });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${fileName}.png`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 100);
+      } else if (downloadFormat === 'svg') {
+        const svgString = await QRCode.toString(row.encodedContent, { errorCorrectionLevel, type: 'svg', margin: 4 });
+        const blob = new Blob([svgString], { type: 'image/svg+xml' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${fileName}.svg`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 100);
+      } else if (downloadFormat === 'pdf') {
+        const pdfBlob = await generatePdfBlob(row.encodedContent, idx);
+        const url = URL.createObjectURL(pdfBlob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${fileName}.pdf`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 100);
+      } else if (downloadFormat === 'eps') {
+        const epsString = generateEpsString(row.encodedContent, idx);
+        const blob = new Blob([epsString], { type: 'application/postscript' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${fileName}.eps`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 100);
+      }
+      toast.success(`Downloaded QR #${idx + 1}`);
+    } catch {
+      toast.error('Download failed');
+    } finally {
+      setDownloadingSingle(null);
+    }
+  }, [downloadFormat, downloadSize, errorCorrectionLevel, selectedType]);
+
+  // Handle copy
+  const handleCopy = useCallback(async () => {
+    if (validRows.length === 0) return;
+
+    try {
+      let success = false;
+      switch (copyMode) {
+        case 'image':
+          success = await copyToClipboard(validRows[0].encodedContent, { errorCorrectionLevel, color: { dark: foregroundColor, light: backgroundColor } });
+          break;
+        case 'raw':
+          const allData = validRows.map((r, i) => `#${i + 1}: ${r.encodedContent}`).join('\n');
+          await navigator.clipboard.writeText(allData);
+          success = true;
+          break;
+        case 'svg':
+          success = await copySVGCode(validRows[0].encodedContent, { errorCorrectionLevel });
+          break;
+        case 'base64':
+          success = await copyBase64(validRows[0].encodedContent, { errorCorrectionLevel });
+          break;
+        case 'embed':
+          await copyEmbedCode(validRows[0].encodedContent, { errorCorrectionLevel });
+          success = true;
+          break;
+      }
+      if (success) {
+        const modeLabels: Record<typeof copyMode, string> = {
+          image: 'QR image',
+          raw: 'Raw data',
+          svg: 'SVG code',
+          base64: 'Base64 data',
+          embed: 'Embed HTML',
+        };
+        toast.success('Copied to clipboard!', {
+          description: `${modeLabels[copyMode]} copied`,
+        });
+      } else {
+        toast.error('Copy failed', { description: 'Please check clipboard permissions' });
+      }
+    } catch {
+      toast.error('Copy failed');
+    }
+  }, [validRows, copyMode, errorCorrectionLevel, foregroundColor, backgroundColor]);
+
+  // Handle share
+  const handleShare = useCallback(async () => {
+    if (validRows.length === 0) return;
+    const success = await shareQR(validRows[0].encodedContent, {
+      errorCorrectionLevel,
+      color: { dark: foregroundColor, light: backgroundColor },
+      title: `${selectedType?.name || 'QR'} Code (1 of ${validRows.length})`,
+    });
+    if (!success) {
+      // Desktop fallback: copy QR image to clipboard
+      const copied = await copyToClipboard(validRows[0].encodedContent, { errorCorrectionLevel, color: { dark: foregroundColor, light: backgroundColor } });
+      if (copied) {
+        toast.success('QR copied to clipboard!', { description: 'Paste it in any app to share' });
+      } else {
+        toast.info('Share not available', { description: 'Try copying the QR code instead' });
+      }
+    }
+  }, [validRows, errorCorrectionLevel, foregroundColor, backgroundColor, selectedType]);
+
+  // Handle print
+  const handlePrint = useCallback(() => {
+    if (validRows.length > 0 && validRows[0].dataUrl) {
+      printQR(validRows[0].dataUrl);
+    }
+  }, [validRows]);
+
+  // Handle retry failed
+  const handleRetryFailed = useCallback(() => {
+    const result = retryFailedRows();
+    // retryFailedRows returns false if ALL rows are errors (systemic issue)
+    if (result === false) {
+      toast.error('All rows failed', { description: 'This looks like a systemic issue. Check your data or QR type, then try again.' });
+      return;
+    }
+    // Re-trigger generation after a tick
+    setTimeout(() => {
+      hasTriggeredRef.current = false;
+      const state = useBulkStore.getState();
+      const hasPending = state.rows.some((r) => r.status === 'pending');
+      if (hasPending && !state.isGenerating) {
+        hasTriggeredRef.current = true;
+        generateAll();
+      }
+    }, 50);
+  }, [retryFailedRows, generateAll]);
+
+  // Handle WhatsApp share
+  const handleWhatsAppShare = useCallback(() => {
+    if (validRows.length === 0) return;
+    const firstValid = validRows.find(r => r.encodedContent);
+    if (!firstValid) return;
+    const url = `https://wa.me/?text=${encodeURIComponent(firstValid.encodedContent)}`;
+    window.open(url, '_blank');
+    toast.success('Opening WhatsApp...', { description: 'Share your QR content via WhatsApp' });
+  }, [validRows]);
+
+  // Handle Download All Formats ZIP — generates all 7 formats for each QR in one ZIP
+  const handleDownloadAllFormats = useCallback(async () => {
+    if (validRows.length === 0) return;
+    setDownloadingAllFormats(true);
+    const fname = getFilename();
+    const qrOpts = { errorCorrectionLevel, color: { dark: foregroundColor, light: backgroundColor } };
+
+    try {
+      const zip = new JSZip();
+      const BATCH_SIZE = 5;
+
+      for (let batchStart = 0; batchStart < validRows.length; batchStart += BATCH_SIZE) {
+        const batch = validRows.slice(batchStart, batchStart + BATCH_SIZE);
+
+        await Promise.all(batch.map(async (row, batchIdx) => {
+          const i = batchStart + batchIdx;
+          const folderName = selectedType
+            ? `${selectedType.filenamePrefix}-${i + 1}`
+            : `qr-code-${i + 1}`;
+          const folder = zip.folder(folderName);
+          if (!folder) return;
+
+          // 1. PNG
+          try {
+            const pngBase64 = row.dataUrl
+              ? row.dataUrl.split(',')[1]
+              : (await QRCode.toDataURL(row.encodedContent, { ...qrOpts, width: downloadSize, margin: 4 })).split(',')[1];
+            folder.file(`${folderName}.png`, pngBase64, { base64: true });
+          } catch { /* skip */ }
+
+          // 2. JPG
+          try {
+            const jpgCanvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: downloadSize, margin: 4, color: { ...qrOpts.color, light: '#ffffff' } });
+            const jpgBlob = await new Promise<Blob>((resolve, reject) => {
+              jpgCanvas.toBlob((b) => b ? resolve(b) : reject(new Error('JPG blob failed')), 'image/jpeg', 0.92);
+            });
+            folder.file(`${folderName}.jpg`, jpgBlob);
+          } catch { /* skip */ }
+
+          // 3. WebP
+          try {
+            const webpCanvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: downloadSize, margin: 4 });
+            const webpBlob = await new Promise<Blob>((resolve, reject) => {
+              webpCanvas.toBlob((b) => b ? resolve(b) : reject(new Error('WebP blob failed')), 'image/webp', 0.90);
+            });
+            folder.file(`${folderName}.webp`, webpBlob);
+          } catch { /* skip */ }
+
+          // 4. Transparent PNG
+          try {
+            const tCanvas = document.createElement('canvas');
+            const srcCanvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: downloadSize, margin: 4, color: { ...qrOpts.color, light: '#00000000' } });
+            tCanvas.width = srcCanvas.width;
+            tCanvas.height = srcCanvas.height;
+            const tCtx = tCanvas.getContext('2d');
+            if (tCtx) tCtx.drawImage(srcCanvas, 0, 0);
+            const tBlob = await new Promise<Blob>((resolve, reject) => {
+              tCanvas.toBlob((b) => b ? resolve(b) : reject(new Error('Transparent PNG blob failed')), 'image/png', 1.0);
+            });
+            folder.file(`${folderName}-transparent.png`, tBlob);
+          } catch { /* skip */ }
+
+          // 5. SVG
+          try {
+            const svgString = await QRCode.toString(row.encodedContent, { ...qrOpts, type: 'svg', margin: 4 });
+            folder.file(`${folderName}.svg`, svgString);
+          } catch { /* skip */ }
+
+          // 6. PDF
+          try {
+            const pdfBlob = await generatePdfBlob(row.encodedContent, i);
+            folder.file(`${folderName}.pdf`, pdfBlob);
+          } catch { /* skip */ }
+
+          // 7. EPS
+          try {
+            const epsString = generateEpsString(row.encodedContent, i);
+            folder.file(`${folderName}.eps`, epsString);
+          } catch { /* skip */ }
+        }));
+      }
+
+      const blob = await zip.generateAsync({ type: 'blob' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = sanitizeFilename(`${fname}-all-formats-${validRows.length}-codes`) + '.zip';
+      link.style.display = 'none';
+      document.body.appendChild(link);
+      link.click();
+      setTimeout(() => {
+        URL.revokeObjectURL(url);
+        document.body.removeChild(link);
+      }, 100);
+
+      toast.success(`Downloaded All Formats ZIP`, {
+        description: `7 formats × ${validRows.length} codes = ${7 * validRows.length} files`,
+      });
+    } catch (err) {
+      toast.error('Download failed', {
+        description: err instanceof Error ? err.message : 'Please try again',
+      });
+    } finally {
+      setDownloadingAllFormats(false);
+    }
+  }, [validRows, downloadSize, errorCorrectionLevel, selectedType, getFilename, foregroundColor, backgroundColor]);
+
+  // Estimated file size for download
+  const estimatedFileSize = useMemo(() => {
+    if (validRows.length === 0) return null;
+    // Approximate per-file size based on format and pixel size
+    const pixelCount = downloadSize * downloadSize;
+    const formatMultipliers: Record<string, number> = {
+      'png': 0.35,
+      'jpg': 0.18,
+      'webp': 0.15,
+      'png-transparent': 0.30,
+      'svg': 0.005,
+      'pdf': 0.25,
+      'eps': 0.008,
+    };
+    const multiplier = formatMultipliers[downloadFormat] ?? 0.3;
+    const sizePerFile = pixelCount * multiplier;
+    const totalBytes = sizePerFile * validRows.length;
+    // ZIP compression typically achieves ~70% of original
+    const zipBytes = totalBytes * 0.7;
+    if (zipBytes < 1024) return `~${Math.round(zipBytes)}B`;
+    if (zipBytes < 1024 * 1024) return `~${(zipBytes / 1024).toFixed(1)}KB`;
+    return `~${(zipBytes / 1024 / 1024).toFixed(1)}MB`;
+  }, [validRows.length, downloadSize, downloadFormat]);
+
+  // Scannability score
+  const scannabilityScore = useMemo(() => {
+    const scannedIds = Object.keys(scannabilityMap);
+    if (scannedIds.length === 0 || validRows.length === 0) return null;
+    const scannable = scannedIds.filter(id => scannabilityMap[id]).length;
+    return { scannable, total: validRows.length, percent: Math.round((scannable / validRows.length) * 100) };
+  }, [scannabilityMap, validRows]);
+
+  // Estimated time remaining during generation
+  const estimatedTimeRemaining = useMemo(() => {
+    if (!isGenerating || !generationStartTime || generationProgress === 0) return null;
+    const elapsed = (Date.now() - generationStartTime) / 1000; // seconds
+    const progressFraction = generationProgress / 100;
+    if (progressFraction === 0) return null;
+    const estimatedTotal = elapsed / progressFraction;
+    const remaining = estimatedTotal - elapsed;
+    if (remaining < 1) return '<1s';
+    if (remaining < 60) return `~${Math.round(remaining)}s`;
+    return `~${Math.round(remaining / 60)}m ${Math.round(remaining % 60)}s`;
+  }, [isGenerating, generationStartTime, generationProgress]);
+
+  // Handle save to history
+  const handleSaveToHistory = useCallback(() => {
+    if (validRows.length === 0 || !selectedType) return;
+
+    try {
+      const existing = JSON.parse(localStorage.getItem('qrforge-history') || '[]');
+      for (const row of validRows) {
+        existing.unshift({
+          id: Date.now().toString() + Math.random().toString(36).slice(2, 6),
+          typeId: selectedType.id,
+          typeName: `${selectedType.name} (Bulk)`,
+          typeIcon: selectedType.icon,
+          encodedContent: row.encodedContent,
+          dataUrl: row.dataUrl,
+          createdAt: new Date().toISOString(),
+        });
+      }
+      if (existing.length > 50) existing.splice(50);
+      localStorage.setItem('qrforge-history', JSON.stringify(existing));
+      toast.success('Saved to history!', { description: 'Find it in your QR History' });
+    } catch {
+      toast.error('Save failed', { description: 'Could not save to local storage' });
+    }
+  }, [validRows, selectedType]);
+
+  if (!selectedType) return null;
+
+  // No QR generated yet
+  if (validRows.length === 0 && !isGenerating && pendingRows.length === 0 && errorRows.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center py-20 text-center">
+        <QrCode className="h-16 w-16 text-muted-foreground/30 mb-4" />
+        <h2 className="text-lg font-semibold text-foreground mb-1">No QR Codes Generated</h2>
+        <p className="text-sm text-muted-foreground mb-6">Go back and fill in the data to generate your QR codes</p>
+        <Button onClick={resetAll} variant="outline" className="gap-2">
+          Start Over
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-2.5 sm:gap-4 max-w-2xl mx-auto w-full">
+      {/* ── Premium Header ── */}
+      <motion.div
+        initial={{ opacity: 0, y: -8 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="flex items-center justify-between gap-3"
+      >
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl bg-emerald-100 dark:bg-emerald-900/30">
+            <CheckCircle2 className="h-4 w-4 sm:h-4.5 sm:w-4.5 text-emerald-600 dark:text-emerald-400" />
+          </div>
+          <div className="min-w-0">
+            <h2 className="text-[13px] sm:text-sm font-bold text-foreground leading-tight">
+              {isGenerating ? '⏳ Generating...' : '✅ Bulk Ready'}
+            </h2>
+            <p className="text-[10px] text-muted-foreground truncate">
+              {selectedType.icon} {selectedType.name} · {validRows.length}/{rows.length} · ECC {errorCorrectionLevel}
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-1 shrink-0">
+          {errorRows.length > 0 && !isGenerating && (
+            <Button variant="ghost" size="sm" onClick={handleRetryFailed} className="h-8 gap-1.5 text-[11px] px-2.5 text-amber-600 hover:text-amber-700">
+              <RefreshCw className="h-3.5 w-3.5" />
+              Retry
+            </Button>
+          )}
+          <Button variant="ghost" size="sm" onClick={resetAll} className="h-8 gap-1.5 text-[11px] px-2.5 text-muted-foreground hover:text-destructive">
+            <Trash2 className="h-3.5 w-3.5" />
+          </Button>
+        </div>
+      </motion.div>
+
+      {/* ── Generation Progress Bar ── */}
+      {(isGenerating || generationDone) && (
+        <div className="space-y-1">
+          <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
+            <motion.div
+              className={`h-full rounded-full ${generationDone ? 'bg-gradient-to-r from-emerald-500 to-emerald-400' : 'bg-gradient-to-r from-emerald-500 to-emerald-600'}`}
+              initial={{ width: 0 }}
+              animate={{ width: `${generationDone ? 100 : generationProgress}%` }}
+              transition={{ duration: 0.3 }}
+            />
+          </div>
+          <div className="flex items-center justify-between">
+            {generationDone ? (
+              <div className="flex items-center gap-2">
+                <p className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+                  ✓ Done — {generatedCount} generated{errorRows.length > 0 ? `, ${errorRows.length} failed` : ''}
+                </p>
+                {scannabilityScore && (
+                  <span className="text-[9px] text-muted-foreground">
+                    · {scannabilityScore.scannable}/{scannabilityScore.total} scannable ({scannabilityScore.percent}%)
+                  </span>
+                )}
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <p className="text-[10px] text-muted-foreground">
+                  Generating {Math.round((generationProgress / 100) * rows.length)}/{rows.length}...
+                </p>
+                {estimatedTimeRemaining && (
+                  <span className="flex items-center gap-0.5 text-[9px] text-muted-foreground/70">
+                    <Clock className="h-2.5 w-2.5" />
+                    {estimatedTimeRemaining}
+                  </span>
+                )}
+              </div>
+            )}
+            {!generationDone && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={cancelGeneration}
+                className="h-6 text-[10px] px-2 text-destructive hover:text-destructive"
+              >
+                Cancel
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ── 1. Size ── */}
+      <AnimatePresence mode="wait">
+        {!showSizeEditor ? (
+          <motion.div
+            key="size-simple"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.1 }}
+          >
+            <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📐 Size</Label>
+            <div className="grid grid-cols-5 gap-1.5">
+              {PIXEL_PRESETS.map((preset) => {
+                const isActive = downloadSize === preset.value;
+                return (
+                  <button
+                    key={preset.value}
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() => setDownloadSize(preset.value)}
+                    className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
+                      isActive
+                        ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30 shadow-sm scale-[1.03]'
+                        : 'border-border hover:border-emerald-300 hover:bg-muted/50 active:scale-95'
+                    }`}
+                  >
+                    <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-emerald-700 dark:text-emerald-300' : 'text-foreground'}`}>{preset.label}</span>
+                    <span className={`text-[9px] sm:text-[8px] leading-tight ${isActive ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'}`}>{preset.value}px</span>
+                  </button>
+                );
+              })}
+            </div>
+            {/* Inline size info + Edit link */}
+            <div className="flex items-center justify-between gap-2 mt-1.5 px-0.5">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="text-[12px] sm:text-[11px] font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+                  {downloadSize}px
+                </span>
+                <span className="text-[10px] sm:text-[9px] text-muted-foreground tabular-nums">
+                  {Math.round((downloadSize / 300) * 25.4)}mm
+                </span>
+                {Math.round((downloadSize / 300) * 25.4) >= 25 ? (
+                  <span className="text-[9px] text-emerald-600 dark:text-emerald-400">✓</span>
+                ) : (
+                  <span className="text-[9px] text-amber-500">⚠</span>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowSizeEditor(true)}
+                className="flex items-center gap-1 text-[10px] font-medium text-emerald-600 dark:text-emerald-400 hover:underline underline-offset-2 shrink-0 transition-colors min-h-[36px] min-w-[36px]"
+              >
+                <Pencil className="h-3 w-3" />
+                Edit
+              </button>
+            </div>
+          </motion.div>
+        ) : (
+          <motion.div
+            key="size-editor"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.1 }}
+          >
+            <div className="flex items-center justify-between mb-2">
+              <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                <Pencil className="h-3 w-3 text-emerald-500" />
+                Edit Size
+              </Label>
+              <button
+                type="button"
+                onClick={() => setShowSizeEditor(false)}
+                className="flex items-center gap-1 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline underline-offset-2 shrink-0 transition-colors"
+              >
+                <X className="h-3 w-3" />
+                Done
+              </button>
+            </div>
+            <PrintSizeSelector
+              downloadSize={downloadSize}
+              setDownloadSize={setDownloadSize}
+              errorCorrectionLevel={errorCorrectionLevel}
+              setErrorCorrectionLevel={setErrorCorrectionLevel}
+              accentColor="emerald"
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* ── 2. Quality — Full width, 4 buttons in a row ── */}
+      <div>
+        <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">🛡️ Quality</Label>
+        <div className="grid grid-cols-4 gap-1.5">
+          {ECC_LEVELS.map((level) => {
+            const isActive = errorCorrectionLevel === level.value;
+            return (
+              <button
+                key={level.value}
+                type="button"
+                aria-pressed={isActive}
+                onClick={() => setErrorCorrectionLevel(level.value)}
+                className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
+                  isActive
+                    ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30 shadow-sm scale-[1.03]'
+                    : 'border-border hover:border-emerald-300 hover:bg-muted/50 active:scale-95'
+                }`}
+              >
+                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-emerald-700 dark:text-emerald-300' : 'text-foreground'}`}>{level.label}</span>
+                <span className="text-[9px] sm:text-[8px] text-muted-foreground leading-tight">{level.percent}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* ── 3. Format — Full width, format buttons ── */}
+      <div>
+        <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📥 Format</Label>
+        <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
+          {FORMATS.map((fmt) => {
+            const Icon = fmt.icon;
+            const isActive = downloadFormat === fmt.key;
+            return (
+              <button
+                key={fmt.key}
+                type="button"
+                aria-pressed={isActive}
+                onClick={() => setDownloadFormat(fmt.key)}
+                className={`flex flex-col items-center justify-center gap-0.5 py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
+                  isActive
+                    ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30 shadow-sm scale-[1.03]'
+                    : 'border-border hover:border-emerald-300 hover:bg-muted/50 active:scale-95'
+                }`}
+              >
+                <Icon className={`h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 ${isActive ? 'text-emerald-600 dark:text-emerald-400' : fmt.color}`} />
+                <span className={`text-[11px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-emerald-700 dark:text-emerald-300' : 'text-foreground'}`}>
+                  {fmt.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* ── PDF Layout selector (bulk-only feature) ── */}
+      {downloadFormat === 'pdf' && (
+        <div>
+          <Label className="text-[11px] sm:text-[10px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📄 PDF Layout</Label>
+          <div className="grid grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              aria-pressed={pdfLayout === 'single'}
+              onClick={() => setPdfLayout('single')}
+              className={`flex items-center gap-1.5 py-2 sm:py-1.5 px-2 rounded-lg border-2 transition-all justify-center min-h-[44px] sm:min-h-0 ${
+                pdfLayout === 'single'
+                  ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30'
+                  : 'border-border hover:border-emerald-300 active:scale-95'
+              }`}
+            >
+              <Rows3 className="h-3.5 w-3.5" />
+              <span className="text-[11px] sm:text-[10px] font-bold">1 Per Page</span>
+            </button>
+            <button
+              type="button"
+              aria-pressed={pdfLayout === 'grid'}
+              onClick={() => setPdfLayout('grid')}
+              className={`flex items-center gap-1.5 py-2 sm:py-1.5 px-2 rounded-lg border-2 transition-all justify-center min-h-[44px] sm:min-h-0 ${
+                pdfLayout === 'grid'
+                  ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30'
+                  : 'border-border hover:border-emerald-300 active:scale-95'
+              }`}
+            >
+              <LayoutGrid className="h-3.5 w-3.5" />
+              <span className="text-[11px] sm:text-[10px] font-bold">Grid</span>
+            </button>
+          </div>
+          {pdfLayout === 'grid' && (
+            <div className="grid grid-cols-4 gap-1.5 mt-1.5">
+              {PDF_GRID_OPTIONS.map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  aria-pressed={pdfGridSize === opt.value}
+                  onClick={() => setPdfGridSize(opt.value)}
+                  className={`flex flex-col items-center py-1.5 rounded-md border transition-all text-center ${
+                    pdfGridSize === opt.value
+                      ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30'
+                      : 'border-border hover:border-emerald-300 active:scale-95'
+                  }`}
+                >
+                  <span className="text-[10px] font-bold leading-tight">{opt.label}</span>
+                  <span className="text-[7px] text-muted-foreground leading-tight">{opt.count}/pg</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* EPS info — compact */}
+      {downloadFormat === 'eps' && (
+        <div className="rounded-lg bg-purple-50 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-800/30 px-3 py-2">
+          <p className="text-[11px] sm:text-[10px] text-purple-700 dark:text-purple-300 font-medium">🎨 EPS = Professional Print (Illustrator, CorelDRAW)</p>
+        </div>
+      )}
+
+      {/* PDF Print Ready badge + paper size selector */}
+      {downloadFormat === 'pdf' && (
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-2">
+            {Math.round((downloadSize / 300) * 25.4) >= 25 && (
+              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/30 px-2 py-0.5 rounded-md border border-emerald-200 dark:border-emerald-800/30">
+                <CheckCircle2 className="h-3 w-3" />
+                ✓ Print Ready
+              </span>
+            )}
+            {pdfLayout === 'grid' && (
+              <span className="inline-flex items-center gap-1 text-[10px] font-medium text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/30 px-2 py-0.5 rounded-md border border-amber-200 dark:border-amber-800/30">
+                <LayoutGrid className="h-3 w-3" />
+                Grid Layout
+              </span>
+            )}
+          </div>
+          <div>
+            <Label className="text-[10px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📄 Paper Size</Label>
+            <div className="grid grid-cols-3 gap-1.5">
+              {PDF_PAPER_SIZES.map((size) => (
+                <button
+                  key={size.value}
+                  type="button"
+                  aria-pressed={pdfPaperSize === size.value}
+                  onClick={() => setPdfPaperSize(size.value)}
+                  className={`flex flex-col items-center justify-center py-1.5 rounded-md border-2 transition-all min-h-[36px] ${
+                    pdfPaperSize === size.value
+                      ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30'
+                      : 'border-border hover:border-emerald-300 active:scale-95'
+                  }`}
+                >
+                  <span className={`text-[10px] font-bold ${pdfPaperSize === size.value ? 'text-emerald-700 dark:text-emerald-300' : 'text-foreground'}`}>{size.label}</span>
+                  <span className="text-[7px] text-muted-foreground leading-tight">{size.width}×{size.height}mm</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Filename — inline compact ── */}
+      <div className="flex flex-wrap items-center gap-2">
+        <Input
+          type="text"
+          value={filename}
+          onChange={(e) => setFilename(e.target.value)}
+          placeholder="qrforge-bulk"
+          className="h-10 sm:h-8 text-[13px] sm:text-[11px] flex-1 min-w-[140px]"
+        />
+        <span className="text-[10px] text-muted-foreground shrink-0 tabular-nums">.{downloadFormat}.zip</span>
+        <label className="flex items-center gap-1.5 shrink-0 cursor-pointer min-h-[36px]">
+          <Checkbox
+            id="bulk-include-date"
+            checked={includeDate}
+            onCheckedChange={(checked) => setIncludeDate(checked === true)}
+            className="h-3.5 w-3.5"
+          />
+          <span className="text-[11px] sm:text-[10px] text-muted-foreground">Date</span>
+        </label>
+      </div>
+
+      {/* ── Error rows quick info (compact) ── */}
+      {errorRows.length > 0 && !isGenerating && (
+        <div className="rounded-md border border-amber-200 dark:border-amber-800/30 bg-amber-50/50 dark:bg-amber-950/10 px-2 py-1 flex items-center justify-between">
+          <div className="flex items-center gap-1">
+            <AlertTriangle className="h-3 w-3 text-amber-500" />
+            <span className="text-[9px] text-amber-700 dark:text-amber-400">
+              {errorRows.length} failed
+            </span>
+          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleRetryFailed}
+            className="h-5 text-[9px] px-1.5 gap-0.5 text-amber-600 hover:text-amber-700"
+          >
+            <RefreshCw className="h-2.5 w-2.5" />
+            Retry
+          </Button>
+        </div>
+      )}
+
+      {/* ── Individual QR Code Downloads (scrollable list) ── */}
+      {validRows.length > 0 && (
+        <div>
+          <Label className="text-[10px] sm:text-[10px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">
+            <DownloadCloud className="h-3 w-3 inline mr-0.5" />
+            QR Rows ({validRows.length})
+            {scannabilityScore && (
+              <span className="ml-1.5 inline-flex items-center gap-0.5 font-medium text-emerald-600 dark:text-emerald-400 normal-case tracking-normal">
+                <ScanLine className="h-2.5 w-2.5" />
+                {scannabilityScore.scannable}/{scannabilityScore.total} ({scannabilityScore.percent}%)
+              </span>
+            )}
+          </Label>
+          <div className="max-h-44 overflow-y-auto scroll-smooth rounded-lg border border-border/50 bg-muted/20 p-1.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
+              {validRows.map((row, idx) => {
+                // Get a meaningful preview of the row data
+                const dataValues = Object.values(row.data).filter(Boolean);
+                const preview = dataValues.length > 0
+                  ? dataValues.join(' · ')
+                  : row.encodedContent
+                    ? row.encodedContent.replace(/^https?:\/\//, '').slice(0, 40)
+                    : `QR #${idx + 1}`;
+                const scanOk = scannabilityMap[row.id];
+                return (
+                  <button
+                    key={row.id}
+                    onClick={() => handleSingleDownload(row, idx)}
+                    disabled={downloadingSingle === row.id}
+                    className="flex items-center gap-2 p-2 rounded-md border border-border/40 bg-background hover:border-emerald-300 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/20 transition-all text-left disabled:opacity-50 min-h-[44px]"
+                  >
+                    {downloadingSingle === row.id ? (
+                      <Loader2 className="h-4 w-4 animate-spin text-emerald-500 shrink-0" />
+                    ) : (
+                      <div className="relative shrink-0">
+                        <img src={row.dataUrl!} alt={`QR ${idx + 1}`} className="h-7 w-7 rounded bg-white dark:bg-slate-900 p-0.5" />
+                        {scanOk !== undefined && (
+                          <span className={`absolute -top-1 -right-1 text-[8px] ${scanOk ? 'text-emerald-500' : 'text-red-500'}`}>
+                            {scanOk ? '✓' : '✗'}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 block leading-tight">#{idx + 1}</span>
+                      <span className="text-[9px] text-muted-foreground block truncate leading-tight">{preview}</span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Download Button ── */}
+      <motion.div whileTap={{ scale: 0.98 }} data-download-section>
+        <Button
+          onClick={handleDownload}
+          disabled={downloading || validRows.length === 0}
+          data-download-btn
+          className="w-full h-11 sm:h-12 rounded-xl text-[14px] sm:text-[14px] font-bold bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white shadow-lg shadow-emerald-500/25 transition-all duration-200 disabled:opacity-50"
+        >
+          {downloading ? (
+            <span className="flex items-center gap-2">
+              <Loader2 className="h-4.5 w-4.5 animate-spin" />
+              Preparing ZIP...
+            </span>
+          ) : (
+            <span className="flex items-center gap-2">
+              <Download className="h-4.5 w-4.5" />
+              Download {downloadFormat.toUpperCase()} ZIP ({validRows.length})
+              {downloadFormat === 'png' && ` (${downloadSize}px)`}
+              {downloadFormat === 'jpg' && ` (${downloadSize}px)`}
+              {downloadFormat === 'webp' && ` (${downloadSize}px)`}
+              {downloadFormat === 'png-transparent' && ` (${downloadSize}px)`}
+              {downloadFormat === 'pdf' && ` (${Math.round((downloadSize / 300) * 25.4)}mm)`}
+              {downloadFormat === 'eps' && ` (${Math.round((downloadSize / 300) * 25.4)}mm)`}
+            </span>
+          )}
+        </Button>
+        {/* File size estimate */}
+        {estimatedFileSize && !downloading && (
+          <p className="text-[9px] text-muted-foreground text-center mt-1">
+            {estimatedFileSize} ZIP estimated
+          </p>
+        )}
+      </motion.div>
+
+      {/* ── Download All Formats ZIP ── */}
+      {validRows.length > 0 && (
+        <Button
+          variant="outline"
+          onClick={handleDownloadAllFormats}
+          disabled={downloadingAllFormats}
+          className="w-full h-10 sm:h-9 rounded-lg text-[12px] sm:text-[11px] font-semibold border-emerald-200 dark:border-emerald-800/40 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 gap-2"
+        >
+          {downloadingAllFormats ? (
+            <span className="flex items-center gap-2">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              Generating all formats...
+            </span>
+          ) : (
+            <span className="flex items-center gap-2">
+              <FileArchive className="h-3.5 w-3.5" />
+              Download All Formats
+              <span className="text-[9px] text-muted-foreground font-normal">
+                7 formats × {validRows.length} codes = {7 * validRows.length} files
+              </span>
+            </span>
+          )}
+        </Button>
+      )}
+
+      {/* ── Quick Actions ── */}
+      <div className="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-1.5">
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="outline" size="sm" onClick={handleCopy} data-copy-btn disabled={validRows.length === 0} className="h-11 sm:h-9 gap-1.5 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
+                <Copy className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                Copy
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent><p className="text-xs">Copy as {copyMode === 'image' ? 'PNG' : copyMode === 'raw' ? 'data' : copyMode.toUpperCase()}</p></TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="outline" size="sm" onClick={handleShare} disabled={validRows.length === 0} className="h-11 sm:h-9 gap-1.5 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
+                <Share2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                Share
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent><p className="text-xs">Share via system</p></TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="outline" size="sm" onClick={handleWhatsAppShare} disabled={validRows.length === 0} className="h-11 sm:h-9 gap-1.5 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
+                <MessageCircle className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                <span className="sm:hidden">WA</span>
+                <span className="hidden sm:inline">WhatsApp</span>
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent><p className="text-xs">Share via WhatsApp</p></TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="outline" size="sm" onClick={handlePrint} disabled={validRows.length === 0} className="h-11 sm:h-9 gap-1.5 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
+                <Printer className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                Print
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent><p className="text-xs">Print QR codes</p></TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="outline" size="sm" onClick={handleSaveToHistory} disabled={validRows.length === 0} className="h-11 sm:h-9 gap-1.5 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
+                <Bookmark className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                Save
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent><p className="text-xs">Save to history</p></TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  const modes: typeof copyMode[] = ['image', 'raw', 'svg', 'base64', 'embed'];
+                  const nextIdx = (modes.indexOf(copyMode) + 1) % modes.length;
+                  setCopyMode(modes[nextIdx]);
+                  toast.info(`Copy: ${modes[nextIdx]}`, { duration: 1500 });
+                }}
+                className="h-11 sm:h-9 px-3 sm:px-3 text-[12px] sm:text-[11px] font-medium gap-1.5"
+              >
+                {copyMode === 'embed' ? <Code className="h-4 w-4 sm:h-3.5 sm:w-3.5" /> : <FileCode2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />}
+                <span className="sm:hidden">{copyMode === 'image' ? 'IMG' : copyMode === 'raw' ? 'Raw' : copyMode.toUpperCase()}</span>
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent><p className="text-xs">Copy mode: {copyMode}</p></TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      </div>
+
+      {/* ── QR Metadata ── */}
+      <details className="group">
+        <summary className="text-[11px] sm:text-[10px] font-semibold text-muted-foreground/60 uppercase tracking-wider cursor-pointer hover:text-muted-foreground transition-colors flex items-center gap-1 min-h-[44px] py-2 select-none">
+          <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />
+          Technical Details
+        </summary>
+        <div className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-1 text-[11px] sm:text-[10px] bg-muted/30 rounded-lg px-3 py-2">
+          <span className="text-muted-foreground">QR Count</span>
+          <span className="font-medium text-foreground tabular-nums">{validRows.length} codes</span>
+          <span className="text-muted-foreground">Total Rows</span>
+          <span className="font-medium text-foreground tabular-nums">{rows.length}</span>
+          <span className="text-muted-foreground">Errors</span>
+          <span className="font-medium text-foreground tabular-nums">{errorRows.length}</span>
+          <span className="text-muted-foreground">Data Size</span>
+          <span className="font-medium text-foreground tabular-nums">{totalDataSize > 0 ? `${totalDataSize.toLocaleString()} bytes` : '—'}</span>
+          <span className="text-muted-foreground">Print Size</span>
+          <span className="font-medium text-foreground tabular-nums">{Math.round((downloadSize / 300) * 25.4)}mm</span>
+          <span className="text-muted-foreground">Scan Distance</span>
+          <span className="font-medium text-foreground tabular-nums">~{calculateScanDistance(downloadSize)}</span>
+          <span className="text-muted-foreground">ECC Level</span>
+          <span className="font-medium text-foreground tabular-nums">{errorCorrectionLevel}</span>
+          <span className="text-muted-foreground">Format</span>
+          <span className="font-medium text-foreground tabular-nums">{downloadFormat.toUpperCase()}</span>
+          {selectedType && (
+            <>
+              <span className="text-muted-foreground">QR Type</span>
+              <span className="font-medium text-foreground">{selectedType.name}</span>
+            </>
+          )}
+        </div>
+      </details>
+    </div>
+  );
+}

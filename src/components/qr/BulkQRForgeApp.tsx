@@ -1,0 +1,616 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState, Component, type ReactNode, type ErrorInfo } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  Shield,
+  Zap,
+  Download,
+  Copy,
+  AlertTriangle,
+  RotateCcw,
+  ChevronRight,
+} from 'lucide-react';
+import { useBulkStore, type BulkStep } from '@/lib/bulk-store';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+
+import BulkCategoryGrid from '@/components/qr/BulkCategoryGrid';
+import BulkTypeList from '@/components/qr/BulkTypeList';
+import BulkDataEntry from '@/components/qr/BulkDataEntry';
+import BulkQRPreview from '@/components/qr/BulkQRPreview';
+import BulkDownloadPanel from '@/components/qr/BulkDownloadPanel';
+
+// ─── Error Boundary ──────────────────────────────────────────────────────────
+
+interface ErrorBoundaryProps {
+  children: ReactNode;
+  fallback?: ReactNode;
+}
+
+interface ErrorBoundaryState {
+  hasError: boolean;
+  error: Error | null;
+}
+
+class BulkErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
+  constructor(props: ErrorBoundaryProps) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+
+  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
+    return { hasError: true, error };
+  }
+
+  componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+    console.error('[BulkQR ErrorBoundary]', error, errorInfo);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      if (this.props.fallback) return this.props.fallback;
+      return (
+        <div className="flex flex-col items-center justify-center py-20 text-center gap-4 px-4">
+          <div className="h-16 w-16 rounded-full bg-red-100 dark:bg-red-950/30 flex items-center justify-center">
+            <AlertTriangle className="h-8 w-8 text-red-500" />
+          </div>
+          <h2 className="text-lg font-bold text-foreground">Something went wrong</h2>
+          <p className="text-sm text-muted-foreground max-w-md">
+            The bulk QR generator encountered an error. Your data may not be lost — try refreshing or going back.
+          </p>
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              onClick={() => this.setState({ hasError: false, error: null })}
+              className="gap-2"
+            >
+              <RotateCcw className="h-4 w-4" />
+              Try Again
+            </Button>
+            <Button
+              onClick={() => useBulkStore.getState().resetAll()}
+              className="gap-2"
+            >
+              Start Over
+            </Button>
+          </div>
+          {process.env.NODE_ENV === 'development' && this.state.error && (
+            <pre className="mt-4 max-w-lg overflow-auto rounded-lg bg-muted p-3 text-xs text-left text-red-600 dark:text-red-400">
+              {this.state.error.message}
+              {this.state.error.stack}
+            </pre>
+          )}
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+// ─── Step Indicator ──────────────────────────────────────────────────────────
+
+const STEPS: { key: BulkStep; label: string; shortLabel: string }[] = [
+  { key: 'choose-type', label: 'Choose Type', shortLabel: 'Type' },
+  { key: 'bulk-data', label: 'Enter Data', shortLabel: 'Data' },
+  { key: 'download', label: 'Download', shortLabel: 'Get' },
+];
+
+function StepIndicator() {
+  const step = useBulkStore((s) => s.step);
+  const currentIdx = STEPS.findIndex((s) => s.key === step);
+
+  return (
+    <nav className="flex items-center gap-1 sm:gap-1.5" aria-label="Progress steps">
+      {STEPS.map((s, idx) => {
+        const isCompleted = idx < currentIdx;
+        const isCurrent = idx === currentIdx;
+
+        return (
+          <div key={s.key} className="flex items-center gap-1 sm:gap-1.5">
+            {idx > 0 && (
+              <ChevronRight className={`h-3 w-3 ${idx <= currentIdx ? 'text-emerald-500' : 'text-muted-foreground/30'}`} />
+            )}
+            <div
+              className={`flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-medium transition-colors ${
+                isCompleted
+                  ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400'
+                  : isCurrent
+                    ? 'bg-emerald-500 text-white'
+                    : 'bg-muted/50 text-muted-foreground/50'
+              }`}
+              aria-current={isCurrent ? 'step' : undefined}
+            >
+              <span className="tabular-nums">{idx + 1}</span>
+              <span className="hidden sm:inline">{s.label}</span>
+              <span className="sm:hidden">{s.shortLabel}</span>
+            </div>
+          </div>
+        );
+      })}
+    </nav>
+  );
+}
+
+// ─── Hero Header ─────────────────────────────────────────────────────────────
+
+function BulkHeroHeader() {
+  const { step, selectedCategoryId } = useBulkStore();
+
+  if (step !== 'choose-type') return null;
+  if (selectedCategoryId !== null) return null;
+
+  return (
+    <div className="mx-auto max-w-7xl px-3 sm:px-6 pt-2 sm:pt-5 pb-1 sm:pb-1.5 shrink-0">
+      <motion.div
+        initial={{ opacity: 0, y: -8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4 }}
+        className="text-center"
+      >
+        <div className="flex items-center justify-center gap-1.5 sm:gap-2 mb-1 sm:mb-1.5">
+          <Zap className="h-3 w-3 sm:h-4 sm:w-4 text-emerald-500" />
+          <span className="text-[10px] sm:text-xs font-medium text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
+            Bulk · Fast · Secure
+          </span>
+        </div>
+        <h1 className="text-xl sm:text-3xl font-bold tracking-tight text-foreground mb-0.5 sm:mb-1">
+          Bulk QR Codes
+        </h1>
+        <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto">
+          Generate multiple QR codes at once. Import CSV or add rows manually.
+        </p>
+      </motion.div>
+    </div>
+  );
+}
+
+// ─── Content Area ────────────────────────────────────────────────────────────
+
+function BulkStepContent() {
+  const { step, selectedCategoryId } = useBulkStore();
+
+  return (
+    <AnimatePresence mode="wait">
+      <motion.div
+        key={step}
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: -12 }}
+        transition={{ duration: 0.3, ease: 'easeOut' }}
+        className={`flex-1 min-h-0 scroll-smooth ${step === 'choose-type' ? 'overflow-y-auto' : 'overflow-hidden'}`}
+      >
+        {step === 'choose-type' && (
+          <div className="mx-auto max-w-7xl px-3 sm:px-6 py-2 sm:py-5">
+            {selectedCategoryId === null && (
+              <motion.div
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, delay: 0.2 }}
+                className="mb-2 sm:mb-4 flex justify-center"
+              >
+                <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-border/50 bg-muted/30 px-2.5 sm:px-4 py-1 sm:py-1.5 text-[9px] sm:text-xs text-muted-foreground/70">
+                  <Shield className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-emerald-500/70" />
+                  <span>100% Browser-Based · Zero Data on Servers · No Tracking</span>
+                </div>
+              </motion.div>
+            )}
+            {selectedCategoryId === null ? (
+              <BulkCategoryGrid />
+            ) : (
+              <BulkTypeList />
+            )}
+          </div>
+        )}
+
+        {step === 'bulk-data' && (
+          <div className="h-full flex flex-col lg:flex-row gap-0 lg:gap-0">
+            <div className="flex-1 min-h-0 lg:max-w-[60%] overflow-y-auto scroll-smooth">
+              <div className="mx-auto max-w-4xl px-3 sm:px-6 py-3 sm:py-5">
+                <BulkDataEntry />
+              </div>
+            </div>
+            <div className="hidden lg:flex lg:w-[40%] border-l border-border/40 bg-muted/20 flex-col">
+              <div className="flex-1 overflow-y-auto p-5 sm:p-6">
+                <BulkQRPreview />
+              </div>
+            </div>
+            <div className="lg:hidden shrink-0 border-t border-border/40 bg-muted/10 px-2.5 sm:px-3 py-1.5 sm:py-2 max-h-[120px] sm:max-h-[140px] overflow-hidden">
+              <BulkQRPreview compact />
+            </div>
+          </div>
+        )}
+
+        {step === 'download' && (
+          <div className="h-full flex flex-col lg:flex-row">
+            <div className="hidden lg:flex lg:w-[45%] xl:w-[43%] flex-col relative overflow-hidden bg-gradient-to-br from-emerald-600 via-emerald-700 to-teal-800 dark:from-emerald-900 dark:via-emerald-950 dark:to-teal-950">
+              <BulkQRPreview showcase />
+            </div>
+            <div className="hidden lg:flex flex-1 flex-col overflow-y-auto scroll-smooth bg-gradient-to-bl from-slate-50 via-white to-emerald-50/30 dark:from-slate-950 dark:via-background dark:to-emerald-950/10 relative">
+              <div className="flex-1 flex flex-col justify-center px-8 xl:px-12 py-6">
+                <BulkDownloadPanel />
+              </div>
+            </div>
+            <div className="flex-1 min-h-0 flex flex-col lg:hidden">
+              {/* Compact sticky QR area — about 40% of viewport */}
+              <div className="shrink-0 bg-gradient-to-br from-emerald-600 via-emerald-700 to-teal-800 dark:from-emerald-900 dark:via-emerald-950 dark:to-teal-950 relative overflow-hidden" style={{ height: '40vh' }}>
+                <BulkQRPreview showcase />
+              </div>
+              {/* Controls area — scrolls within remaining space */}
+              <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain bg-background rounded-t-[28px] sm:rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]">
+                <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-[max(7rem,env(safe-area-inset-bottom)+6rem)]">
+                  <BulkDownloadPanel />
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </motion.div>
+    </AnimatePresence>
+  );
+}
+
+// ─── Footer ──────────────────────────────────────────────────────────────────
+
+function BulkFooter() {
+  const { step } = useBulkStore();
+
+  // No footer on download step — full-screen premium layout
+  if (step === 'download') return null;
+
+  if (step === 'bulk-data') {
+    return (
+      <footer className="border-t border-border/40 bg-background/80 backdrop-blur-sm">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-1.5 sm:py-2">
+          <div className="flex items-center justify-center gap-1.5 sm:gap-2">
+            <Shield className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-emerald-500/70" />
+            <p className="text-[8px] sm:text-[10px] text-muted-foreground/50">
+              🔒 Your data never leaves your device
+            </p>
+          </div>
+        </div>
+      </footer>
+    );
+  }
+
+  return (
+    <footer className="border-t border-border/40 bg-background/50 backdrop-blur-sm">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 py-2 sm:py-4">
+        <div className="flex flex-col items-center gap-1.5 sm:gap-2.5 text-center">
+          <Badge
+            variant="outline"
+            className="h-4 sm:h-5 gap-1 px-2 sm:px-2.5 text-[8px] sm:text-[10px] font-medium text-emerald-600 dark:text-emerald-400 border-emerald-200/50 dark:border-emerald-800/30 bg-emerald-50/50 dark:bg-emerald-950/20"
+          >
+            <Shield className="h-2 w-2 sm:h-2.5 sm:w-2.5" />
+            Privacy First
+          </Badge>
+          <p className="text-[9px] sm:text-[11px] text-muted-foreground/60 leading-relaxed">
+            🔒 Zero-knowledge · No server processing · Your data never leaves your device
+          </p>
+          <p className="text-[8px] sm:text-[10px] text-muted-foreground/40">
+            QRForge BULK &middot; 100% Browser-Based Bulk QR Generation
+          </p>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+// ─── Sticky Bottom Action Bar (Mobile Only) ─────────────────────────────────
+
+function BulkBottomActionBar() {
+  const { step, rows, downloadFormat } = useBulkStore();
+  const shouldShow = step === 'download' && rows.some((r) => r.status === 'done' && r.dataUrl);
+  const [visible, setVisible] = useState(false);
+  const observerRef = useRef<IntersectionObserver | null>(null);
+
+  const handleQuickDownload = useCallback(() => {
+    const downloadBtn = document.querySelector('[data-download-btn]') as HTMLButtonElement;
+    downloadBtn?.click();
+  }, []);
+
+  const handleQuickCopy = useCallback(() => {
+    const copyBtn = document.querySelector('[data-copy-btn]') as HTMLButtonElement;
+    copyBtn?.click();
+  }, []);
+
+  useEffect(() => {
+    if (!shouldShow) {
+      requestAnimationFrame(() => setVisible(false));
+      if (observerRef.current) {
+        observerRef.current.disconnect();
+        observerRef.current = null;
+      }
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      const downloadBtn = document.querySelector('[data-download-section]');
+      if (!downloadBtn) {
+        requestAnimationFrame(() => setVisible(true));
+        return;
+      }
+
+      if (observerRef.current) {
+        observerRef.current.disconnect();
+      }
+
+      const observer = new IntersectionObserver(
+        ([entry]) => {
+          requestAnimationFrame(() => setVisible(!entry.isIntersecting));
+        },
+        { threshold: 0.1 }
+      );
+
+      observer.observe(downloadBtn);
+      observerRef.current = observer;
+    }, 200);
+
+    return () => {
+      clearTimeout(timer);
+      if (observerRef.current) {
+        observerRef.current.disconnect();
+        observerRef.current = null;
+      }
+    };
+  }, [shouldShow]);
+
+  if (!shouldShow || !visible) return null;
+
+  return (
+    <motion.div
+      initial={{ y: '100%', opacity: 0 }}
+      animate={{ y: 0, opacity: 1 }}
+      exit={{ y: '100%', opacity: 0 }}
+      transition={{ duration: 0.25, ease: 'easeOut' }}
+      className="fixed bottom-0 left-0 right-0 z-40 border-t border-border/40 bg-background/95 backdrop-blur-lg pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden"
+    >
+      <div className="mx-auto max-w-lg flex gap-2.5 sm:gap-2 px-4 sm:px-3 py-2.5 sm:py-3">
+        <Button
+          variant="outline"
+          onClick={handleQuickCopy}
+          className="flex-1 h-13 sm:h-12 gap-1.5 sm:gap-2 text-[15px] sm:text-sm font-medium rounded-xl"
+        >
+          <Copy className="h-5 w-5 sm:h-4 sm:w-4" />
+          Copy
+        </Button>
+        <Button
+          onClick={handleQuickDownload}
+          className="flex-1 h-13 sm:h-12 gap-1.5 sm:gap-2 text-[15px] sm:text-sm font-semibold bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white rounded-xl"
+        >
+          <Download className="h-5 w-5 sm:h-4 sm:w-4" />
+          {downloadFormat.toUpperCase()}
+        </Button>
+      </div>
+    </motion.div>
+  );
+}
+
+// ─── Keyboard Shortcuts ────────────────────────────────────────────────────────
+
+function useBulkKeyboardShortcuts() {
+  const { step, goBack } = useBulkStore();
+
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      const target = e.target as HTMLElement;
+      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT') {
+        if (e.ctrlKey && e.key === 'Enter') {
+          e.preventDefault();
+          const generateBtn = document.querySelector('[data-generate-btn]') as HTMLButtonElement;
+          generateBtn?.click();
+        }
+        return;
+      }
+
+      if (e.ctrlKey && e.key === 'Enter') {
+        e.preventDefault();
+        const generateBtn = document.querySelector('[data-generate-btn]') as HTMLButtonElement;
+        generateBtn?.click();
+      }
+
+      if (e.ctrlKey && e.key === 's' && step === 'download') {
+        e.preventDefault();
+        const downloadBtn = document.querySelector('[data-download-btn]') as HTMLButtonElement;
+        downloadBtn?.click();
+      }
+
+      if (e.ctrlKey && e.key === 'c' && step === 'download') {
+        const selection = window.getSelection();
+        if (!selection || selection.toString().length === 0) {
+          e.preventDefault();
+          const copyBtn = document.querySelector('[data-copy-btn]') as HTMLButtonElement;
+          copyBtn?.click();
+        }
+      }
+
+      if (e.key === 'Escape') {
+        goBack();
+      }
+
+      if (e.key === '/' && step === 'choose-type') {
+        e.preventDefault();
+        const searchInput = document.querySelector('[data-search-input]') as HTMLInputElement;
+        searchInput?.focus();
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [step, goBack]);
+}
+
+// ─── Session Persistence (Auto-save to sessionStorage) ───────────────────────
+
+function useSessionPersistence() {
+  const hasRestored = useRef(false);
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastSavedJsonRef = useRef<string>('');
+
+  useEffect(() => {
+    const MAX_SAVED_ROWS = 50;
+
+    const unsub = useBulkStore.subscribe((state) => {
+      // Skip saving during generation (rows are rapidly changing)
+      if (state.isGenerating) return;
+
+      // Debounce: clear any pending save and schedule a new one
+      if (saveTimerRef.current) {
+        clearTimeout(saveTimerRef.current);
+      }
+      saveTimerRef.current = setTimeout(() => {
+        try {
+          const toSave = {
+            selectedTypeId: state.selectedTypeId,
+            selectedCategoryId: state.selectedCategoryId,
+            step: state.step,
+            rows: state.rows.slice(0, MAX_SAVED_ROWS).map((r: { id: string; data: Record<string, string>; status: string; encodedContent: string; error?: string }) => ({
+              id: r.id,
+              data: r.data,
+              status: r.status,
+              encodedContent: r.encodedContent,
+              error: r.error,
+            })),
+            totalRows: state.rows.length,
+            downloadFormat: state.downloadFormat,
+            downloadSize: state.downloadSize,
+            errorCorrectionLevel: state.errorCorrectionLevel,
+            filename: state.filename,
+            includeDate: state.includeDate,
+            foregroundColor: state.foregroundColor,
+            backgroundColor: state.backgroundColor,
+            pdfLayout: state.pdfLayout,
+            pdfGridSize: state.pdfGridSize,
+          };
+          
+          const json = JSON.stringify(toSave);
+          // Skip if nothing changed since last save
+          if (json === lastSavedJsonRef.current) return;
+          lastSavedJsonRef.current = json;
+          
+          sessionStorage.setItem('qrforge-bulk-session', json);
+        } catch (err) {
+          // Handle quota exceeded — try saving with fewer rows
+          if (err instanceof DOMException && (err.name === 'QuotaExceededError' || err.name === 'NS_ERROR_DOM_QUOTA_REACHED')) {
+            try {
+              const minimalSave = {
+                selectedTypeId: state.selectedTypeId,
+                selectedCategoryId: state.selectedCategoryId,
+                step: state.step,
+                rows: state.rows.slice(0, 10).map((r: { id: string; data: Record<string, string>; status: string; encodedContent: string; error?: string }) => ({
+                  id: r.id,
+                  data: r.data,
+                  status: r.status,
+                  encodedContent: r.encodedContent,
+                  error: r.error,
+                })),
+                totalRows: state.rows.length,
+                downloadFormat: state.downloadFormat,
+                downloadSize: state.downloadSize,
+                errorCorrectionLevel: state.errorCorrectionLevel,
+                filename: state.filename,
+                includeDate: state.includeDate,
+                foregroundColor: state.foregroundColor,
+                backgroundColor: state.backgroundColor,
+                pdfLayout: state.pdfLayout,
+                pdfGridSize: state.pdfGridSize,
+              };
+              const json = JSON.stringify(minimalSave);
+              if (json !== lastSavedJsonRef.current) {
+                lastSavedJsonRef.current = json;
+                sessionStorage.setItem('qrforge-bulk-session', json);
+              }
+            } catch {
+              // Still can't save — give up silently
+            }
+          }
+        }
+      }, 1000); // Increased from 500ms to 1000ms
+    });
+
+    return () => {
+      unsub();
+      if (saveTimerRef.current) {
+        clearTimeout(saveTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Restore on mount (unchanged)
+  useEffect(() => {
+    if (hasRestored.current) return;
+    hasRestored.current = true;
+
+    try {
+      const saved = sessionStorage.getItem('qrforge-bulk-session');
+      if (!saved) return;
+
+      const data = JSON.parse(saved);
+      if (!data || !data.selectedTypeId) return;
+
+      const store = useBulkStore.getState();
+      // Only restore if we're still at initial state
+      if (store.step === 'choose-type' && store.selectedTypeId === null) {
+        store.setSelectedCategory(data.selectedCategoryId);
+        store.setSelectedType(data.selectedTypeId);
+        store.setStep(data.step || 'bulk-data');
+        store.setDownloadFormat(data.downloadFormat || 'png');
+        store.setDownloadSize(data.downloadSize || 512);
+        store.setErrorCorrectionLevel(data.errorCorrectionLevel || 'M');
+        store.setFilename(data.filename || 'qrforge-bulk');
+        store.setIncludeDate(data.includeDate || false);
+        store.setForegroundColor(data.foregroundColor || '#000000');
+        store.setBackgroundColor(data.backgroundColor || '#ffffff');
+        store.setPdfLayout(data.pdfLayout || 'single');
+        store.setPdfGridSize(data.pdfGridSize || 3);
+
+        // Restore rows (reset status to pending since dataUrls aren't saved)
+        if (data.rows && Array.isArray(data.rows)) {
+          for (const row of data.rows) {
+            store.addRowWithDefaults(row.data);
+          }
+        }
+      }
+    } catch {
+      // Invalid JSON — ignore
+    }
+  }, []);
+}
+
+// ─── Main Bulk App ────────────────────────────────────────────────────────
+
+export function BulkQRForgeApp() {
+  const step = useBulkStore((s) => s.step);
+  useBulkKeyboardShortcuts();
+  useSessionPersistence();
+
+  return (
+    <BulkErrorBoundary>
+      <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
+        {/* Step Indicator — visible when not on choose-type landing */}
+        {step !== 'choose-type' && (
+          <div className="shrink-0 border-b border-border/30 bg-background/80 backdrop-blur-sm px-3 sm:px-6 py-1.5 sm:py-2">
+            <StepIndicator />
+          </div>
+        )}
+
+        {step === 'choose-type' && (
+          <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth">
+            <BulkHeroHeader />
+            <BulkStepContent />
+            <BulkFooter />
+          </div>
+        )}
+        {step !== 'choose-type' && (
+          <>
+            <BulkStepContent />
+            <BulkFooter />
+          </>
+        )}
+        <BulkBottomActionBar />
+      </div>
+    </BulkErrorBoundary>
+  );
+}
+
+export default BulkQRForgeApp;
