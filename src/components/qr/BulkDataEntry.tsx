@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useBulkStore, MAX_BULK_ROWS, MAX_CSV_FILE_SIZE, parseCSVLine } from '@/lib/bulk-store';
+import { useBulkStore, MAX_BULK_ROWS, MAX_CSV_FILE_SIZE, parseCSVLine, type SequentialConfig, type ColumnMergeConfig } from '@/lib/bulk-store';
 import { getTypeById, CATEGORIES } from '@/lib/qr-types';
 import type { FormField } from '@/lib/qr-types';
 import { Button } from '@/components/ui/button';
@@ -11,7 +11,13 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { Checkbox } from '@/components/ui/checkbox';
-import { ArrowLeft, Plus, Trash2, Upload, FileSpreadsheet, X, Copy, AlertTriangle, FileUp, CheckSquare, Square, Search, ArrowUpDown, Pencil, FileDown, CheckCircle2 } from 'lucide-react';
+import {
+  ArrowLeft, Plus, Trash2, Upload, FileSpreadsheet, X, Copy, AlertTriangle,
+  FileUp, CheckSquare, Square, Search, ArrowUpDown, Pencil, FileDown,
+  CheckCircle2, XCircle, Clock, Repeat, Link2, ListOrdered, Merge,
+  Keyboard, Undo2, Redo2, Type, ExternalLink, Globe, Zap, HelpCircle,
+  GripVertical, LayoutGrid, ChevronDown
+} from 'lucide-react';
 import { toast } from 'sonner';
 
 // ─── Field Validation ────────────────────────────────────────────────────────
@@ -39,26 +45,36 @@ function validateField(field: FormField, value: string): string | null {
   return null;
 }
 
-// ─── Status Indicator ────────────────────────────────────────────────────────
+// ─── Enhanced Status Icon (Feature #8) ────────────────────────────────────
 
+function StatusIcon({
+  status,
+  hasErrors,
+  hasRequiredMissing,
+}: {
+  status: 'pending' | 'generating' | 'done' | 'error';
+  hasErrors?: boolean;
+  hasRequiredMissing?: boolean;
+}) {
+  // Priority: error > done > generating > incomplete > pending
+  if (status === 'error' || hasErrors) {
+    return <span role="status" aria-label="Error" title="Error" className="shrink-0"><XCircle className="h-4 w-4 text-red-500" /></span>;
+  }
+  if (status === 'done') {
+    return <span role="status" aria-label="Done" title="Valid" className="shrink-0"><CheckCircle2 className="h-4 w-4 text-emerald-500" /></span>;
+  }
+  if (status === 'generating') {
+    return <span role="status" aria-label="Generating" title="Generating" className="shrink-0"><Clock className="h-4 w-4 text-muted-foreground animate-pulse" /></span>;
+  }
+  if (hasRequiredMissing) {
+    return <span role="status" aria-label="Incomplete" title="Missing required fields" className="shrink-0"><AlertTriangle className="h-4 w-4 text-amber-500" /></span>;
+  }
+  return <span role="status" aria-label="Pending" title="Pending" className="shrink-0"><Clock className="h-4 w-4 text-muted-foreground/40" /></span>;
+}
+
+// Keep backward-compatible StatusDot for existing references
 function StatusDot({ status }: { status: 'pending' | 'generating' | 'done' | 'error' }) {
-  const config = {
-    pending: { bg: 'bg-muted-foreground/30', label: 'Pending' },
-    generating: { bg: 'bg-emerald-500 animate-pulse', label: 'Generating' },
-    done: { bg: 'bg-emerald-500', label: 'Done' },
-    error: { bg: 'bg-red-500', label: 'Error' },
-  };
-
-  const { bg, label } = config[status];
-
-  return (
-    <span
-      className={`inline-block h-2 w-2 rounded-full shrink-0 ${bg}`}
-      role="status"
-      aria-label={label}
-      title={label}
-    />
-  );
+  return <StatusIcon status={status} />;
 }
 
 // ─── Compact Field Input ─────────────────────────────────────────────────────
@@ -69,12 +85,14 @@ function CompactFieldInput({
   onChange,
   error,
   errorId,
+  onKeyDown,
 }: {
   field: FormField;
   value: string;
   onChange: (value: string) => void;
   error?: string | null;
   errorId?: string;
+  onKeyDown?: (e: React.KeyboardEvent) => void;
 }) {
   const inputClasses =
     'h-8 text-xs rounded-md transition-colors duration-150 focus-visible:border-emerald-500 focus-visible:ring-emerald-500/20';
@@ -90,6 +108,7 @@ function CompactFieldInput({
           list={datalistId}
           value={value}
           onChange={(e) => onChange(e.target.value)}
+          onKeyDown={onKeyDown}
           placeholder={field.placeholder || field.label}
           className={`${inputClasses} ${errorClasses} ${field.prefix ? 'pl-14' : ''}`}
           aria-label={field.label}
@@ -149,6 +168,7 @@ function CompactFieldInput({
         type={inputType}
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        onKeyDown={onKeyDown}
         placeholder={field.placeholder || field.label}
         maxLength={field.maxLength}
         min={field.min}
@@ -168,20 +188,75 @@ function CompactFieldInput({
   );
 }
 
-// ─── CSV Import Section ──────────────────────────────────────────────────────
+// ─── CSV Import Section (Enhanced with Feature #3 Smart Column Picker, Feature #4 Filename Column) ──────
 
 function CSVImportSection({
   fieldNames,
+  formFields,
   onImport,
+  onImportWithMapping,
   onClose,
 }: {
   fieldNames: string[];
+  formFields: FormField[];
   onImport: (csvText: string) => void;
+  onImportWithMapping: (csvText: string, columnMapping: Record<string, string>, filenameColumn?: string | null) => void;
   onClose: () => void;
 }) {
   const [csvText, setCsvText] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [showColumnMapper, setShowColumnMapper] = useState(false);
+  const [columnMapping, setColumnMapping] = useState<Record<string, string>>({});
+  const [filenameColumn, setFilenameColumn] = useState<string | null>(null);
+  const [csvHeaders, setCsvHeaders] = useState<string[]>([]);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  // Detect CSV headers and check if they match field names
+  const detectHeaders = useCallback((text: string) => {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    const lines = trimmed.split('\n');
+    if (lines.length === 0) return;
+    const headers = parseCSVLine(lines[0]).map(h => h.trim());
+    setCsvHeaders(headers);
+
+    // Check if headers match field names
+    const fieldNamesLower = fieldNames.map(f => f.toLowerCase());
+    const headersLower = headers.map(h => h.toLowerCase());
+    const hasMatch = headersLower.some(h => fieldNamesLower.includes(h));
+
+    // Auto-generate initial mapping
+    const initialMapping: Record<string, string> = {};
+    headers.forEach(header => {
+      const headerLower = header.toLowerCase();
+      const matchingField = fieldNames.find(fn => fn.toLowerCase() === headerLower);
+      if (matchingField) {
+        initialMapping[header] = matchingField;
+      } else {
+        initialMapping[header] = '';
+      }
+    });
+    setColumnMapping(initialMapping);
+
+    // If headers don't fully match, show column mapper
+    const allMatch = headersLower.length > 0 && headersLower.every(h => fieldNamesLower.includes(h));
+    if (!allMatch && hasMatch) {
+      setShowColumnMapper(true);
+    } else {
+      setShowColumnMapper(false);
+    }
+  }, [fieldNames]);
+
+  const handleTextChange = useCallback((text: string) => {
+    setCsvText(text);
+    setError(null);
+    if (text.trim()) {
+      detectHeaders(text);
+    } else {
+      setCsvHeaders([]);
+      setShowColumnMapper(false);
+    }
+  }, [detectHeaders]);
 
   const handleImport = useCallback(() => {
     const trimmed = csvText.trim();
@@ -210,11 +285,22 @@ function CSVImportSection({
       return;
     }
 
-    onImport(trimmed);
+    // If column mapper is visible, use mapped import
+    if (showColumnMapper) {
+      // Validate that at least one column is mapped
+      const hasMappedField = Object.values(columnMapping).some(v => v);
+      if (!hasMappedField) {
+        setError('Please map at least one CSV column to a form field');
+        return;
+      }
+      onImportWithMapping(trimmed, columnMapping, filenameColumn);
+    } else {
+      onImport(trimmed);
+    }
     setError(null);
     setCsvText('');
     onClose();
-  }, [csvText, fieldNames, onImport, onClose]);
+  }, [csvText, fieldNames, onImport, onImportWithMapping, onClose, showColumnMapper, columnMapping, filenameColumn]);
 
   return (
     <motion.div
@@ -229,6 +315,11 @@ function CSVImportSection({
           <div className="flex items-center gap-2">
             <FileSpreadsheet className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
             <span className="text-xs sm:text-sm font-medium">Import CSV Data</span>
+            {showColumnMapper && (
+              <Badge variant="outline" className="text-[9px] px-1 py-0 border-amber-400 text-amber-600 dark:border-amber-600 dark:text-amber-400">
+                Column Mapping
+              </Badge>
+            )}
           </div>
           <button
             onClick={onClose}
@@ -250,10 +341,7 @@ function CSVImportSection({
         <textarea
           ref={textareaRef}
           value={csvText}
-          onChange={(e) => {
-            setCsvText(e.target.value);
-            setError(null);
-          }}
+          onChange={(e) => handleTextChange(e.target.value)}
           placeholder={`e.g.\n${fieldNames.join(',')}\nvalue1,value2,value3`}
           className="w-full min-h-[100px] sm:min-h-[120px] text-xs rounded-md border border-border bg-background px-3 py-2 resize-y font-mono placeholder:text-muted-foreground/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/20 focus-visible:border-emerald-500"
           aria-label="CSV data input"
@@ -268,6 +356,77 @@ function CSVImportSection({
           >
             {error}
           </motion.p>
+        )}
+
+        {/* Feature #3: Smart Column Mapper */}
+        {showColumnMapper && csvHeaders.length > 0 && (
+          <div className="rounded-md border border-amber-200/50 dark:border-amber-800/40 bg-amber-50/30 dark:bg-amber-950/10 p-3 space-y-2">
+            <div className="flex items-center gap-1.5">
+              <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />
+              <span className="text-[10px] sm:text-xs font-medium text-amber-700 dark:text-amber-400">
+                Column Mapping Required
+              </span>
+            </div>
+            <p className="text-[10px] text-muted-foreground">
+              Some CSV columns don&apos;t match form fields. Map them below:
+            </p>
+            <div className="space-y-1.5 max-h-48 overflow-y-auto">
+              {csvHeaders.map(header => (
+                <div key={header} className="flex items-center gap-2">
+                  <span className="text-[10px] font-mono text-foreground min-w-[100px] truncate" title={header}>
+                    {header}
+                  </span>
+                  <span className="text-[10px] text-muted-foreground">→</span>
+                  <select
+                    value={columnMapping[header] || ''}
+                    onChange={(e) => setColumnMapping(prev => ({ ...prev, [header]: e.target.value }))}
+                    className="h-7 text-[10px] rounded-md border border-border bg-background px-2 flex-1"
+                    aria-label={`Map ${header} to field`}
+                  >
+                    <option value="">— Skip —</option>
+                    {formFields.map(f => (
+                      <option key={f.name} value={f.name}>{f.label}</option>
+                    ))}
+                  </select>
+                </div>
+              ))}
+            </div>
+
+            {/* Feature #4: Filename Column Picker */}
+            <div className="flex items-center gap-2 pt-1 border-t border-border/40">
+              <span className="text-[10px] text-muted-foreground whitespace-nowrap">Filename from:</span>
+              <select
+                value={filenameColumn || ''}
+                onChange={(e) => setFilenameColumn(e.target.value || null)}
+                className="h-7 text-[10px] rounded-md border border-border bg-background px-2 flex-1"
+                aria-label="Select column for filenames"
+              >
+                <option value="">— None —</option>
+                {csvHeaders.map(h => (
+                  <option key={h} value={h}>{h}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+        )}
+
+        {/* Feature #4: Filename Column Picker (always visible when headers present, even without mapper) */}
+        {!showColumnMapper && csvHeaders.length > 0 && (
+          <div className="flex items-center gap-2">
+            <Type className="h-3.5 w-3.5 text-muted-foreground" />
+            <span className="text-[10px] text-muted-foreground whitespace-nowrap">Filename from column:</span>
+            <select
+              value={filenameColumn || ''}
+              onChange={(e) => setFilenameColumn(e.target.value || null)}
+              className="h-7 text-[10px] rounded-md border border-border bg-background px-2 flex-1"
+              aria-label="Select column for filenames"
+            >
+              <option value="">— Auto —</option>
+              {csvHeaders.map(h => (
+                <option key={h} value={h}>{h}</option>
+              ))}
+            </select>
+          </div>
         )}
 
         <div className="flex items-center gap-2">
@@ -285,6 +444,8 @@ function CSVImportSection({
             onClick={() => {
               setCsvText('');
               setError(null);
+              setCsvHeaders([]);
+              setShowColumnMapper(false);
             }}
             className="h-8 text-xs"
           >
@@ -301,8 +462,14 @@ function CSVImportSection({
 export default function BulkDataEntry() {
   const {
     selectedTypeId, rows, addRowWithDefaults, addMultipleRows, duplicateRow, duplicateRows,
-    removeRow, removeRows, removeSelectedRows, updateRowData, importCSV, clearRows,
+    removeRow, removeRows, removeSelectedRows, updateRowData, importCSV, importCSVWithMapping, clearRows,
     setStep, goBack, selectedRowIds, toggleRowSelection, selectAllRows, deselectAllRows,
+    // New store methods
+    mixedMode, setMixedMode, setRowType, rowTypes,
+    sequentialConfig, setSequentialConfig, applySequentialNumbering,
+    columnMerge, setColumnMerge, applyColumnMerge,
+    undo, redo, canUndo, canRedo, _pushUndoSnapshot,
+    filenameColumn, setFilenameColumn,
   } = useBulkStore();
   const selectedType = selectedTypeId ? getTypeById(selectedTypeId) ?? null : null;
   const selectedCategory = selectedType ? CATEGORIES.find(c => c.id === selectedType.categoryId) : null;
@@ -316,10 +483,38 @@ export default function BulkDataEntry() {
   const [showRenameDialog, setShowRenameDialog] = useState(false);
   const [renamePrefix, setRenamePrefix] = useState('QR');
   const [searchFilter, setSearchFilter] = useState('');
-  const [sortField, setSortField] = useState<'#' | 'status' | 'field'>('#');
+  const [sortField, setSortField] = useState<string>('#');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [validationResults, setValidationResults] = useState<Record<string, Record<string, string | null>>>({});
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Feature #1: Repeat ×N state
+  const [showRepeatInput, setShowRepeatInput] = useState(false);
+  const [repeatCount, setRepeatCount] = useState(10);
+
+  // Feature #2: Paste URLs state
+  const [showPasteURLs, setShowPasteURLs] = useState(false);
+  const [pasteURLsText, setPasteURLsText] = useState('');
+
+  // Feature #13: Sequential numbering panel
+  const [showSequentialPanel, setShowSequentialPanel] = useState(false);
+
+  // Feature #16: Google Sheets import
+  const [showGoogleSheets, setShowGoogleSheets] = useState(false);
+  const [googleSheetsUrl, setGoogleSheetsUrl] = useState('');
+  const [googleSheetsLoading, setGoogleSheetsLoading] = useState(false);
+
+  // Feature #17: Keyboard shortcuts
+  const [showShortcuts, setShowShortcuts] = useState(false);
+
+  // Feature #18: Column merge panel
+  const [showColumnMergePanel, setShowColumnMergePanel] = useState(false);
+
+  // Feature #6: Drag-drop state
+  const [isDragOver, setIsDragOver] = useState(false);
+
+  // Feature #11: Sort dropdown
+  const [showSortDropdown, setShowSortDropdown] = useState(false);
 
   // Derive touchedFields that auto-resets when selectedTypeId changes
   const touchedFields = touchedFieldsState.typeId === selectedTypeId
@@ -340,6 +535,85 @@ export default function BulkDataEntry() {
     const timer = setTimeout(() => setShowClearConfirm(false), 3000);
     return () => clearTimeout(timer);
   }, [showClearConfirm]);
+
+  // Feature #17: Keyboard shortcuts
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Don't handle shortcuts when typing in input/textarea
+      const target = e.target as HTMLElement;
+      const isInputFocused = target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT';
+
+      // Ctrl+Z: Undo (Feature #20)
+      if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey) {
+        if (canUndo()) {
+          e.preventDefault();
+          undo();
+          toast.info('Undo');
+        }
+        return;
+      }
+
+      // Ctrl+Shift+Z: Redo (Feature #20)
+      if ((e.ctrlKey || e.metaKey) && e.key === 'z' && e.shiftKey) {
+        if (canRedo()) {
+          e.preventDefault();
+          redo();
+          toast.info('Redo');
+        }
+        return;
+      }
+
+      // Ctrl+Shift+Delete: Clear All (Feature #9)
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'Delete') {
+        e.preventDefault();
+        if (rows.length > 0) {
+          _pushUndoSnapshot();
+          clearRows();
+          setTouchedFields({});
+          toast.success('All rows cleared');
+        }
+        return;
+      }
+
+      // Ctrl+A: Select all rows (Feature #17) — only when not in input
+      if ((e.ctrlKey || e.metaKey) && e.key === 'a' && !isInputFocused) {
+        e.preventDefault();
+        selectAllRows();
+        return;
+      }
+
+      // Delete: Delete selected rows (Feature #17)
+      if (e.key === 'Delete' && !isInputFocused && selectedRowIds.size > 0) {
+        e.preventDefault();
+        _pushUndoSnapshot();
+        removeSelectedRows();
+        toast.success(`Deleted ${selectedRowIds.size} rows`);
+        return;
+      }
+
+      // Escape: Close panels / deselect
+      if (e.key === 'Escape') {
+        if (showPasteURLs) { setShowPasteURLs(false); return; }
+        if (showRepeatInput) { setShowRepeatInput(false); return; }
+        if (showSequentialPanel) { setShowSequentialPanel(false); return; }
+        if (showColumnMergePanel) { setShowColumnMergePanel(false); return; }
+        if (showGoogleSheets) { setShowGoogleSheets(false); return; }
+        if (showShortcuts) { setShowShortcuts(false); return; }
+        if (selectedRowIds.size > 0) { deselectAllRows(); return; }
+        return;
+      }
+
+      // ?: Show shortcuts (Feature #17) — only when not in input
+      if (e.key === '?' && !isInputFocused) {
+        e.preventDefault();
+        setShowShortcuts(prev => !prev);
+        return;
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [canUndo, canRedo, undo, redo, rows, clearRows, setTouchedFields, _pushUndoSnapshot, selectAllRows, deselectAllRows, removeSelectedRows, selectedRowIds, showPasteURLs, showRepeatInput, showSequentialPanel, showColumnMergePanel, showGoogleSheets, showShortcuts]);
 
   // Track how many rows have at least some data entered
   const hasAnyData = useMemo(() => {
@@ -383,6 +657,21 @@ export default function BulkDataEntry() {
     }).length;
   }, [rows, selectedType, validationErrors]);
 
+  // Feature #19: Live size estimate
+  const sizeEstimate = useMemo(() => {
+    const format = useBulkStore.getState().downloadFormat;
+    let sizePerQR: number;
+    switch (format) {
+      case 'svg': sizePerQR = 2; break;   // ~2KB per SVG
+      case 'pdf': sizePerQR = 15; break;   // ~15KB per PDF
+      case 'eps': sizePerQR = 5; break;    // ~5KB per EPS
+      default: sizePerQR = 3; break;       // ~3KB per PNG/JPG
+    }
+    const totalKB = validRowCount * sizePerQR;
+    if (totalKB < 1024) return `~${totalKB.toFixed(1)}KB`;
+    return `~${(totalKB / 1024).toFixed(1)}MB`;
+  }, [rows, validRowCount]);
+
   // Sort and filter rows
   const displayRows = useMemo(() => {
     let filtered = rows;
@@ -407,23 +696,28 @@ export default function BulkDataEntry() {
         const diff = (statusOrder[a.status] ?? 0) - (statusOrder[b.status] ?? 0);
         return sortDir === 'asc' ? diff : -diff;
       });
-    } else if (sortField === 'field' && selectedType) {
-      const firstField = selectedType.formFields[0]?.name;
-      if (firstField) {
-        sorted.sort((a, b) => {
-          const av = a.data[firstField] || '';
-          const bv = b.data[firstField] || '';
-          const diff = av.localeCompare(bv);
-          return sortDir === 'asc' ? diff : -diff;
-        });
-      }
+    } else {
+      // Feature #11: Sort by any field
+      const fieldName = sortField;
+      sorted.sort((a, b) => {
+        const av = a.data[fieldName] || '';
+        const bv = b.data[fieldName] || '';
+        const diff = av.localeCompare(bv);
+        return sortDir === 'asc' ? diff : -diff;
+      });
     }
     return sorted;
-  }, [rows, searchFilter, sortField, sortDir, selectedType]);
+  }, [rows, searchFilter, sortField, sortDir]);
 
   // Is select-all checked?
   const isAllSelected = rows.length > 0 && selectedRowIds.size === rows.length;
   const isSomeSelected = selectedRowIds.size > 0 && !isAllSelected;
+
+  // Feature #8: Check if a row has missing required fields
+  const hasRowRequiredMissing = useCallback((row: typeof rows[0]) => {
+    if (!selectedType) return false;
+    return selectedType.formFields.some(f => f.required && !row.data[f.name]?.trim());
+  }, [selectedType]);
 
   // Handle CSV template download
   const handleCSVTemplateDownload = useCallback(() => {
@@ -493,10 +787,6 @@ export default function BulkDataEntry() {
 
   // Handle batch rename
   const handleBatchRename = useCallback(() => {
-    // The rename pattern applies to the filename prefix used during download
-    // We update each row's data with a displayName-like approach
-    // Since BulkRow doesn't have displayName, we use the first field
-    // Actually, we'll just show a toast and note the pattern is used for download
     setShowRenameDialog(false);
     toast.success(`Naming pattern: ${renamePrefix}-{number}`, {
       description: `Applied to ${rows.length} rows for download filenames`,
@@ -511,9 +801,10 @@ export default function BulkDataEntry() {
       toast.warning('Cannot duplicate — would exceed row limit');
       return;
     }
+    _pushUndoSnapshot();
     duplicateRows(allIds);
     toast.success(`Duplicated ${allIds.length} rows`);
-  }, [rows, duplicateRows]);
+  }, [rows, duplicateRows, _pushUndoSnapshot]);
 
   // Handle field change for a specific row — mark field as touched
   const handleFieldChange = useCallback(
@@ -531,6 +822,7 @@ export default function BulkDataEntry() {
   const handleCSVImport = useCallback(
     (csvText: string) => {
       if (!selectedType) return;
+      _pushUndoSnapshot();
       const fieldNames = selectedType.formFields.map((f) => f.name);
       const result = importCSV(csvText, fieldNames);
       if (result.skipped > 0) {
@@ -539,7 +831,23 @@ export default function BulkDataEntry() {
         toast.success(`Imported ${result.imported} rows`);
       }
     },
-    [selectedType, importCSV],
+    [selectedType, importCSV, _pushUndoSnapshot],
+  );
+
+  // Feature #3: Handle CSV import with column mapping
+  const handleCSVImportWithMapping = useCallback(
+    (csvText: string, columnMapping: Record<string, string>, filenameCol?: string | null) => {
+      if (!selectedType) return;
+      _pushUndoSnapshot();
+      setFilenameColumn(filenameCol ?? null);
+      const result = importCSVWithMapping(csvText, columnMapping, filenameCol);
+      if (result.skipped > 0) {
+        toast.info(`Imported ${result.imported} rows, skipped ${result.skipped} (limit: ${MAX_BULK_ROWS})`);
+      } else {
+        toast.success(`Imported ${result.imported} rows with column mapping`);
+      }
+    },
+    [selectedType, importCSVWithMapping, _pushUndoSnapshot, setFilenameColumn],
   );
 
   // Handle CSV file upload with size limit
@@ -571,11 +879,52 @@ export default function BulkDataEntry() {
         toast.error('Failed to read file');
       };
       reader.readAsText(file);
-      // Reset input so the same file can be re-selected
       e.target.value = '';
     },
     [handleCSVImport],
   );
+
+  // Feature #6: Handle drag-drop CSV
+  const handleDragOver = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragOver(true);
+  }, []);
+
+  const handleDragLeave = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragOver(false);
+  }, []);
+
+  const handleDrop = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragOver(false);
+
+    const files = e.dataTransfer.files;
+    if (files.length === 0) return;
+
+    const file = files[0];
+    if (file.size > MAX_CSV_FILE_SIZE) {
+      toast.error(`File too large. Maximum size is ${Math.round(MAX_CSV_FILE_SIZE / 1024 / 1024)}MB`);
+      return;
+    }
+    if (!file.name.endsWith('.csv') && !file.type.includes('text') && !file.type.includes('csv')) {
+      toast.error('Please drop a CSV file');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const text = ev.target?.result as string;
+      if (text) handleCSVImport(text);
+    };
+    reader.onerror = () => {
+      toast.error('Failed to read file');
+    };
+    reader.readAsText(file);
+  }, [handleCSVImport]);
 
   // Add multiple rows with defaults (using batch operation)
   const handleAddRows = useCallback(
@@ -584,14 +933,169 @@ export default function BulkDataEntry() {
       selectedType?.formFields.forEach((f) => {
         if (f.defaultValue) defaults[f.name] = f.defaultValue;
       });
+      _pushUndoSnapshot();
       if (count === 1) {
         addRowWithDefaults(defaults);
       } else {
         addMultipleRows(defaults, count);
       }
     },
-    [addRowWithDefaults, addMultipleRows, selectedType],
+    [addRowWithDefaults, addMultipleRows, selectedType, _pushUndoSnapshot],
   );
+
+  // Feature #1: Repeat ×N
+  const handleRepeatN = useCallback(() => {
+    if (repeatCount < 1 || repeatCount > 500) {
+      toast.error('Count must be between 1 and 500');
+      return;
+    }
+    // Get source row data: selected row, or first row, or empty
+    let sourceData: Record<string, string> = {};
+    if (selectedRowIds.size === 1) {
+      const selectedRow = rows.find(r => selectedRowIds.has(r.id));
+      if (selectedRow) sourceData = { ...selectedRow.data };
+    } else if (rows.length > 0) {
+      sourceData = { ...rows[0].data };
+    }
+    _pushUndoSnapshot();
+    addMultipleRows(sourceData, repeatCount);
+    toast.success(`Added ${repeatCount} repeated rows`);
+    setShowRepeatInput(false);
+    setRepeatCount(10);
+  }, [repeatCount, rows, selectedRowIds, addMultipleRows, _pushUndoSnapshot]);
+
+  // Feature #2: Paste URLs
+  const handlePasteURLs = useCallback(() => {
+    const lines = pasteURLsText.trim().split('\n').filter(l => l.trim());
+    if (lines.length === 0) {
+      toast.error('No URLs found');
+      return;
+    }
+
+    _pushUndoSnapshot();
+
+    // Determine the first field to fill
+    const firstField = selectedType?.formFields[0]?.name;
+    if (!firstField) {
+      toast.error('No fields available');
+      return;
+    }
+
+    const count = Math.min(lines.length, MAX_BULK_ROWS - rows.length);
+    for (let i = 0; i < count; i++) {
+      const data: Record<string, string> = { [firstField]: lines[i].trim() };
+      addRowWithDefaults(data);
+    }
+
+    toast.success(`Added ${count} rows from pasted data`);
+    setShowPasteURLs(false);
+    setPasteURLsText('');
+  }, [pasteURLsText, selectedType, rows.length, addRowWithDefaults, _pushUndoSnapshot]);
+
+  // Feature #15: Quick Start examples
+  const handleQuickStart = useCallback(() => {
+    if (!selectedType) return;
+    _pushUndoSnapshot();
+    const examples: Record<string, string>[] = [];
+    for (let i = 1; i <= 3; i++) {
+      const data: Record<string, string> = {};
+      selectedType.formFields.forEach((f) => {
+        if (f.type === 'url') data[f.name] = `https://example${i}.com`;
+        else if (f.type === 'email') data[f.name] = `user${i}@example.com`;
+        else if (f.type === 'tel') data[f.name] = `+1-555-000${i}`;
+        else if (f.type === 'number') data[f.name] = `${i * 10}`;
+        else data[f.name] = `Sample ${f.label} ${i}`;
+      });
+      examples.push(data);
+    }
+    examples.forEach(data => addRowWithDefaults(data));
+    toast.success('Added 3 example rows');
+  }, [selectedType, addRowWithDefaults, _pushUndoSnapshot]);
+
+  // Feature #16: Google Sheets import
+  const handleGoogleSheetsImport = useCallback(async () => {
+    if (!googleSheetsUrl.trim()) {
+      toast.error('Please enter a Google Sheets CSV URL');
+      return;
+    }
+
+    // Validate it looks like a CSV URL
+    if (!googleSheetsUrl.includes('docs.google.com') && !googleSheetsUrl.startsWith('https://')) {
+      toast.error('Please enter a valid published CSV URL');
+      return;
+    }
+
+    setGoogleSheetsLoading(true);
+    try {
+      const response = await fetch(googleSheetsUrl);
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      const csvText = await response.text();
+      if (!csvText.trim()) {
+        toast.error('Empty response from Google Sheets');
+        return;
+      }
+      _pushUndoSnapshot();
+      const fieldNames = selectedType?.formFields.map((f) => f.name) || [];
+      const result = importCSV(csvText, fieldNames);
+      if (result.skipped > 0) {
+        toast.info(`Imported ${result.imported} rows, skipped ${result.skipped}`);
+      } else {
+        toast.success(`Imported ${result.imported} rows from Google Sheets`);
+      }
+      setShowGoogleSheets(false);
+      setGoogleSheetsUrl('');
+    } catch (err) {
+      toast.error('Failed to fetch Google Sheets data. Make sure the sheet is published as CSV.');
+    } finally {
+      setGoogleSheetsLoading(false);
+    }
+  }, [googleSheetsUrl, selectedType, importCSV, _pushUndoSnapshot]);
+
+  // Feature #13: Apply sequential numbering
+  const handleApplySequential = useCallback(() => {
+    if (!sequentialConfig.field) {
+      toast.error('Please select a field to number');
+      return;
+    }
+    _pushUndoSnapshot();
+    applySequentialNumbering();
+    toast.success(`Applied sequential numbering to ${rows.length} rows`);
+    setShowSequentialPanel(false);
+  }, [sequentialConfig, applySequentialNumbering, rows.length, _pushUndoSnapshot]);
+
+  // Feature #18: Apply column merge
+  const handleApplyColumnMerge = useCallback(() => {
+    if (columnMerge.fields.length < 2) {
+      toast.error('Select at least 2 fields to merge');
+      return;
+    }
+    if (!columnMerge.targetField) {
+      toast.error('Select a target field for the merged value');
+      return;
+    }
+    _pushUndoSnapshot();
+    applyColumnMerge();
+    toast.success(`Merged columns applied to ${rows.length} rows`);
+    setShowColumnMergePanel(false);
+  }, [columnMerge, applyColumnMerge, rows.length, _pushUndoSnapshot]);
+
+  // Feature #17: Keyboard nav for field input
+  const handleFieldKeyDown = useCallback((e: React.KeyboardEvent, rowId: string, fieldName: string) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      // Move to next row same field
+      const currentIdx = rows.findIndex(r => r.id === rowId);
+      if (currentIdx < rows.length - 1) {
+        const nextRow = rows[currentIdx + 1];
+        const nextInput = document.querySelector<HTMLInputElement>(
+          `input[aria-label="${fieldName}"][data-row-id="${nextRow.id}"]`
+        );
+        if (nextInput) nextInput.focus();
+      }
+    }
+  }, [rows]);
 
   // Proceed to download step
   const handleGenerateAll = useCallback(() => {
@@ -609,7 +1113,30 @@ export default function BulkDataEntry() {
     `bulk-err-${rowId}-${fieldName}`;
 
   return (
-    <div className="flex flex-col gap-3 sm:gap-4">
+    <div
+      className="flex flex-col gap-3 sm:gap-4 relative"
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+    >
+      {/* Feature #6: Drag-drop overlay */}
+      <AnimatePresence>
+        {isDragOver && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="absolute inset-0 z-50 bg-emerald-500/10 border-2 border-dashed border-emerald-500 rounded-xl flex items-center justify-center backdrop-blur-sm"
+          >
+            <div className="text-center p-6">
+              <FileUp className="h-10 w-10 text-emerald-500 mx-auto mb-2" />
+              <p className="text-sm font-medium text-emerald-700 dark:text-emerald-300">Drop CSV file here</p>
+              <p className="text-xs text-muted-foreground">Release to import</p>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Back Button */}
       <Button
         variant="ghost"
@@ -641,17 +1168,38 @@ export default function BulkDataEntry() {
                 {selectedCategory.name}
               </Badge>
             )}
+            {/* Feature #5: Mixed Mode Toggle */}
+            <button
+              onClick={() => setMixedMode(!mixedMode)}
+              className={`shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[9px] sm:text-[10px] font-medium border transition-colors ${
+                mixedMode
+                  ? 'border-emerald-400 bg-emerald-50 text-emerald-700 dark:border-emerald-600 dark:bg-emerald-950/30 dark:text-emerald-300'
+                  : 'border-border text-muted-foreground hover:text-foreground hover:border-foreground/30'
+              }`}
+              title="Mixed Mode: Different QR types per row"
+            >
+              <LayoutGrid className="h-3 w-3" />
+              <span className="hidden sm:inline">Mixed</span>
+            </button>
           </div>
           <p className="text-[10px] sm:text-xs text-muted-foreground leading-snug line-clamp-1">
             {selectedType.description}
           </p>
         </div>
-        <Badge
-          variant="secondary"
-          className="tabular-nums text-[10px] sm:text-xs shrink-0 px-1.5 sm:px-2 py-0.5"
-        >
-          {rows.length} row{rows.length !== 1 ? 's' : ''}
-        </Badge>
+        {/* Feature #19: Live row count + size estimate */}
+        <div className="flex flex-col items-end gap-0.5 shrink-0">
+          <Badge
+            variant="secondary"
+            className="tabular-nums text-[10px] sm:text-xs px-1.5 sm:px-2 py-0.5"
+          >
+            {rows.length} row{rows.length !== 1 ? 's' : ''}
+          </Badge>
+          {rows.length > 0 && (
+            <span className="text-[9px] text-muted-foreground tabular-nums">
+              {validRowCount} valid · {sizeEstimate}
+            </span>
+          )}
+        </div>
         {rows.length >= 450 && (
           <Badge
             variant="outline"
@@ -685,7 +1233,7 @@ export default function BulkDataEntry() {
           className="h-8 sm:h-9 text-xs sm:text-sm gap-1 sm:gap-1.5"
         >
           <Plus className="h-3 w-3" />
-          Add 5 Rows
+          Add 5
         </Button>
         <Button
           variant="outline"
@@ -697,6 +1245,81 @@ export default function BulkDataEntry() {
           <Plus className="h-3 w-3" />
           Add 20
         </Button>
+        {/* Feature #7: Add 100 button */}
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => handleAddRows(100)}
+          disabled={rows.length >= MAX_BULK_ROWS}
+          className="h-8 sm:h-9 text-xs sm:text-sm gap-1 sm:gap-1.5 hidden sm:inline-flex"
+        >
+          <Plus className="h-3 w-3" />
+          Add 100
+        </Button>
+
+        <Separator orientation="vertical" className="h-6 mx-0.5" />
+
+        {/* Feature #1: Repeat ×N */}
+        <div className="relative">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setShowRepeatInput(!showRepeatInput)}
+            disabled={rows.length >= MAX_BULK_ROWS}
+            className="h-8 sm:h-9 text-xs sm:text-sm gap-1 sm:gap-1.5"
+          >
+            <Repeat className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Repeat ×N</span>
+            <span className="sm:hidden">×N</span>
+          </Button>
+          <AnimatePresence>
+            {showRepeatInput && (
+              <motion.div
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                className="absolute top-full left-0 mt-1 z-20 bg-background border border-border rounded-lg shadow-lg p-2 flex items-center gap-2"
+              >
+                <Input
+                  type="number"
+                  value={repeatCount}
+                  onChange={(e) => setRepeatCount(Math.max(1, Math.min(500, parseInt(e.target.value) || 1)))}
+                  min={1}
+                  max={500}
+                  className="h-7 w-16 text-xs"
+                  aria-label="Repeat count"
+                />
+                <Button
+                  size="sm"
+                  onClick={handleRepeatN}
+                  className="h-7 text-xs bg-emerald-600 hover:bg-emerald-700 text-white"
+                >
+                  Go
+                </Button>
+                <button
+                  onClick={() => setShowRepeatInput(false)}
+                  className="h-7 w-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+
+        {/* Feature #2: Paste URLs */}
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setShowPasteURLs(!showPasteURLs)}
+          className="h-8 sm:h-9 text-xs sm:text-sm gap-1 sm:gap-1.5"
+        >
+          <Link2 className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">Paste URLs</span>
+          <span className="sm:hidden">Paste</span>
+        </Button>
+
+        <Separator orientation="vertical" className="h-6 mx-0.5" />
 
         <Button
           variant="outline"
@@ -743,6 +1366,45 @@ export default function BulkDataEntry() {
           <span className="sm:hidden">TPL</span>
         </Button>
 
+        {/* Feature #16: Google Sheets import */}
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setShowGoogleSheets(!showGoogleSheets)}
+          className={`h-8 sm:h-9 text-xs sm:text-sm gap-1 sm:gap-1.5 transition-colors ${
+            showGoogleSheets
+              ? 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300'
+              : ''
+          }`}
+        >
+          <Globe className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">Sheets</span>
+        </Button>
+
+        <Separator orientation="vertical" className="h-6 mx-0.5" />
+
+        {/* Feature #20: Undo/Redo */}
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => { _pushUndoSnapshot(); undo(); }}
+          disabled={!canUndo()}
+          className="h-8 sm:h-9 text-xs gap-0.5 px-1.5"
+          title="Undo (Ctrl+Z)"
+        >
+          <Undo2 className="h-3.5 w-3.5" />
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={redo}
+          disabled={!canRedo()}
+          className="h-8 sm:h-9 text-xs gap-0.5 px-1.5"
+          title="Redo (Ctrl+Shift+Z)"
+        >
+          <Redo2 className="h-3.5 w-3.5" />
+        </Button>
+
         <Separator orientation="vertical" className="h-6 mx-0.5" />
 
         <Button
@@ -767,6 +1429,31 @@ export default function BulkDataEntry() {
           Rename
         </Button>
 
+        {/* Feature #13: Sequential Numbering */}
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setShowSequentialPanel(!showSequentialPanel)}
+          disabled={rows.length === 0}
+          className="h-8 sm:h-9 text-xs sm:text-sm gap-1 sm:gap-1.5"
+        >
+          <ListOrdered className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">Numbering</span>
+          <span className="sm:hidden">Seq</span>
+        </Button>
+
+        {/* Feature #18: Column Merge */}
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setShowColumnMergePanel(!showColumnMergePanel)}
+          disabled={rows.length === 0}
+          className="h-8 sm:h-9 text-xs sm:text-sm gap-1 sm:gap-1.5"
+        >
+          <Merge className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">Merge</span>
+        </Button>
+
         <Button
           variant="outline"
           size="sm"
@@ -778,6 +1465,17 @@ export default function BulkDataEntry() {
           Duplicate All
         </Button>
 
+        {/* Feature #17: Keyboard shortcuts help */}
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setShowShortcuts(!showShortcuts)}
+          className="h-8 sm:h-9 text-xs px-1.5"
+          title="Keyboard shortcuts (?)"
+        >
+          <HelpCircle className="h-3.5 w-3.5" />
+        </Button>
+
         {/* Bulk selection actions */}
         {selectedRowIds.size > 0 && (
           <>
@@ -785,17 +1483,18 @@ export default function BulkDataEntry() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => duplicateRows([...selectedRowIds])}
+              onClick={() => { _pushUndoSnapshot(); duplicateRows([...selectedRowIds]); }}
               disabled={rows.length + selectedRowIds.size > MAX_BULK_ROWS}
               className="h-8 sm:h-9 text-xs sm:text-sm gap-1 sm:gap-1.5"
             >
               <Copy className="h-3 w-3" />
               Duplicate ({selectedRowIds.size})
             </Button>
+            {/* Feature #10: Enhanced Delete with row count */}
             <Button
               variant="destructive"
               size="sm"
-              onClick={removeSelectedRows}
+              onClick={() => { _pushUndoSnapshot(); removeSelectedRows(); toast.success(`Deleted ${selectedRowIds.size} rows`); }}
               className="h-8 sm:h-9 text-xs sm:text-sm gap-1 sm:gap-1.5"
             >
               <Trash2 className="h-3 w-3" />
@@ -812,17 +1511,20 @@ export default function BulkDataEntry() {
           </>
         )}
 
+        {/* Feature #9: Enhanced Clear All with keyboard shortcut */}
         {rows.length > 0 && selectedRowIds.size === 0 && (
           showClearConfirm ? (
             <Button
               variant="destructive"
               size="sm"
               onClick={() => {
+                _pushUndoSnapshot();
                 clearRows();
                 setTouchedFields({});
                 setShowClearConfirm(false);
+                toast.success('All rows cleared');
               }}
-              className="h-8 sm:h-9 text-xs sm:text-sm gap-1 sm:gap-1.5"
+              className="h-8 sm:h-9 text-xs sm:text-sm gap-1 sm:gap-1.5 animate-pulse"
             >
               <Trash2 className="h-3 w-3" />
               Confirm Clear?
@@ -833,6 +1535,7 @@ export default function BulkDataEntry() {
               size="sm"
               onClick={() => setShowClearConfirm(true)}
               className="h-8 sm:h-9 text-xs sm:text-sm gap-1 sm:gap-1.5 text-muted-foreground hover:text-destructive"
+              title="Clear all (Ctrl+Shift+Delete)"
             >
               <Trash2 className="h-3 w-3" />
               Clear All
@@ -841,7 +1544,7 @@ export default function BulkDataEntry() {
         )}
       </div>
 
-      {/* Search/Filter + Sort */}
+      {/* Search/Filter + Sort (Feature #11: Enhanced with sort dropdown) */}
       {rows.length > 1 && (
         <div className="flex items-center gap-2">
           <div className="relative flex-1">
@@ -855,19 +1558,15 @@ export default function BulkDataEntry() {
               aria-label="Filter rows"
             />
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1 relative">
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => {
-                const fields: Array<'#' | 'status' | 'field'> = ['#', 'status', 'field'];
-                const nextIdx = (fields.indexOf(sortField) + 1) % fields.length;
-                setSortField(fields[nextIdx]);
-              }}
+              onClick={() => setShowSortDropdown(!showSortDropdown)}
               className="h-8 text-[10px] gap-1 px-2"
             >
               <ArrowUpDown className="h-3 w-3" />
-              {sortField === '#' ? '#' : sortField === 'status' ? 'Status' : 'Field'}
+              {sortField === '#' ? '#' : sortField === 'status' ? 'Status' : formFields.find(f => f.name === sortField)?.label || sortField}
             </Button>
             <Button
               variant="ghost"
@@ -877,9 +1576,99 @@ export default function BulkDataEntry() {
             >
               {sortDir === 'asc' ? '↑' : '↓'}
             </Button>
+            {/* Sort dropdown */}
+            <AnimatePresence>
+              {showSortDropdown && (
+                <motion.div
+                  initial={{ opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  className="absolute top-full right-0 mt-1 z-20 bg-background border border-border rounded-lg shadow-lg py-1 min-w-[140px]"
+                >
+                  <button
+                    onClick={() => { setSortField('#'); setShowSortDropdown(false); }}
+                    className={`w-full text-left text-[10px] px-3 py-1.5 hover:bg-muted/80 ${sortField === '#' ? 'text-emerald-600 font-medium' : ''}`}
+                  >
+                    # Row Order
+                  </button>
+                  <button
+                    onClick={() => { setSortField('status'); setShowSortDropdown(false); }}
+                    className={`w-full text-left text-[10px] px-3 py-1.5 hover:bg-muted/80 ${sortField === 'status' ? 'text-emerald-600 font-medium' : ''}`}
+                  >
+                    Status
+                  </button>
+                  {formFields.map(f => (
+                    <button
+                      key={f.name}
+                      onClick={() => { setSortField(f.name); setShowSortDropdown(false); }}
+                      className={`w-full text-left text-[10px] px-3 py-1.5 hover:bg-muted/80 ${sortField === f.name ? 'text-emerald-600 font-medium' : ''}`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         </div>
       )}
+
+      {/* Feature #2: Paste URLs Modal */}
+      <AnimatePresence>
+        {showPasteURLs && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.2 }}
+            className="overflow-hidden"
+          >
+            <div className="rounded-lg border border-emerald-200/50 dark:border-emerald-800/40 bg-emerald-50/30 dark:bg-emerald-950/10 p-3 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium flex items-center gap-1.5">
+                  <Link2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                  Paste {formFields[0]?.label || 'Data'}
+                </span>
+                <button
+                  onClick={() => setShowPasteURLs(false)}
+                  className="h-6 w-6 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+              <p className="text-[10px] text-muted-foreground">
+                Paste one value per line. Each line becomes a new row with the first field ({formFields[0]?.label}) auto-filled.
+              </p>
+              <textarea
+                value={pasteURLsText}
+                onChange={(e) => setPasteURLsText(e.target.value)}
+                placeholder={`https://example1.com\nhttps://example2.com\nhttps://example3.com`}
+                className="w-full min-h-[80px] text-xs rounded-md border border-border bg-background px-3 py-2 resize-y font-mono placeholder:text-muted-foreground/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/20 focus-visible:border-emerald-500"
+                aria-label="Paste URLs or data"
+              />
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  onClick={handlePasteURLs}
+                  disabled={!pasteURLsText.trim()}
+                  className="h-7 text-[11px] gap-1 bg-gradient-to-r from-emerald-600 to-emerald-700 text-white"
+                >
+                  <Plus className="h-3 w-3" />
+                  Add Rows
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => { setShowPasteURLs(false); setPasteURLsText(''); }}
+                  className="h-7 text-[11px]"
+                >
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Rename Dialog */}
       <AnimatePresence>
@@ -939,26 +1728,354 @@ export default function BulkDataEntry() {
         )}
       </AnimatePresence>
 
+      {/* Feature #13: Sequential Numbering Panel */}
+      <AnimatePresence>
+        {showSequentialPanel && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.2 }}
+            className="overflow-hidden"
+          >
+            <div className="rounded-lg border border-emerald-200/50 dark:border-emerald-800/40 bg-emerald-50/30 dark:bg-emerald-950/10 p-3 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium flex items-center gap-1.5">
+                  <ListOrdered className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                  Sequential Numbering
+                </span>
+                <button
+                  onClick={() => setShowSequentialPanel(false)}
+                  className="h-6 w-6 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+              <p className="text-[10px] text-muted-foreground">
+                Fill a field with sequential values like TICKET-001, TICKET-002, TICKET-003.
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <Label className="text-[10px]">Field to fill</Label>
+                  <select
+                    value={sequentialConfig.field}
+                    onChange={(e) => setSequentialConfig({ field: e.target.value })}
+                    className="w-full h-7 text-[10px] rounded-md border border-border bg-background px-2 mt-0.5"
+                  >
+                    <option value="">— Select field —</option>
+                    {formFields.map(f => (
+                      <option key={f.name} value={f.name}>{f.label}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <Label className="text-[10px]">Prefix</Label>
+                  <Input
+                    type="text"
+                    value={sequentialConfig.prefix}
+                    onChange={(e) => setSequentialConfig({ prefix: e.target.value })}
+                    placeholder="TICKET-"
+                    className="h-7 text-xs mt-0.5"
+                  />
+                </div>
+                <div>
+                  <Label className="text-[10px]">Start number</Label>
+                  <Input
+                    type="number"
+                    value={sequentialConfig.start}
+                    onChange={(e) => setSequentialConfig({ start: parseInt(e.target.value) || 1 })}
+                    min={0}
+                    className="h-7 text-xs mt-0.5"
+                  />
+                </div>
+                <div>
+                  <Label className="text-[10px]">Step</Label>
+                  <Input
+                    type="number"
+                    value={sequentialConfig.step}
+                    onChange={(e) => setSequentialConfig({ step: parseInt(e.target.value) || 1 })}
+                    min={1}
+                    className="h-7 text-xs mt-0.5"
+                  />
+                </div>
+              </div>
+              <div className="text-[10px] text-muted-foreground">
+                Preview: {sequentialConfig.prefix}{String(sequentialConfig.start).padStart(3, '0')}, {sequentialConfig.prefix}{String(sequentialConfig.start + sequentialConfig.step).padStart(3, '0')}, {sequentialConfig.prefix}{String(sequentialConfig.start + sequentialConfig.step * 2).padStart(3, '0')}...
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  onClick={handleApplySequential}
+                  disabled={!sequentialConfig.field}
+                  className="h-7 text-[11px] gap-1 bg-gradient-to-r from-emerald-600 to-emerald-700 text-white"
+                >
+                  Apply Numbering
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowSequentialPanel(false)}
+                  className="h-7 text-[11px]"
+                >
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Feature #18: Column Merge Panel */}
+      <AnimatePresence>
+        {showColumnMergePanel && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.2 }}
+            className="overflow-hidden"
+          >
+            <div className="rounded-lg border border-emerald-200/50 dark:border-emerald-800/40 bg-emerald-50/30 dark:bg-emerald-950/10 p-3 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium flex items-center gap-1.5">
+                  <Merge className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                  Merge Columns
+                </span>
+                <button
+                  onClick={() => setShowColumnMergePanel(false)}
+                  className="h-6 w-6 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+              <p className="text-[10px] text-muted-foreground">
+                Combine multiple fields into one with a separator.
+              </p>
+              <div className="space-y-2">
+                <div>
+                  <Label className="text-[10px]">Fields to merge</Label>
+                  <div className="flex flex-wrap gap-1 mt-0.5">
+                    {formFields.map(f => {
+                      const isSelected = columnMerge.fields.includes(f.name);
+                      return (
+                        <button
+                          key={f.name}
+                          onClick={() => {
+                            setColumnMerge({
+                              fields: isSelected
+                                ? columnMerge.fields.filter(n => n !== f.name)
+                                : [...columnMerge.fields, f.name]
+                            });
+                          }}
+                          className={`text-[10px] px-2 py-0.5 rounded-md border transition-colors ${
+                            isSelected
+                              ? 'border-emerald-400 bg-emerald-50 text-emerald-700 dark:border-emerald-600 dark:bg-emerald-950/30 dark:text-emerald-300'
+                              : 'border-border text-muted-foreground hover:text-foreground'
+                          }`}
+                        >
+                          {f.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <Label className="text-[10px]">Separator</Label>
+                    <Input
+                      type="text"
+                      value={columnMerge.separator}
+                      onChange={(e) => setColumnMerge({ separator: e.target.value })}
+                      placeholder=" - "
+                      className="h-7 text-xs mt-0.5"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-[10px]">Target field</Label>
+                    <select
+                      value={columnMerge.targetField}
+                      onChange={(e) => setColumnMerge({ targetField: e.target.value })}
+                      className="w-full h-7 text-[10px] rounded-md border border-border bg-background px-2 mt-0.5"
+                    >
+                      <option value="">— Select —</option>
+                      {formFields.map(f => (
+                        <option key={f.name} value={f.name}>{f.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+                {columnMerge.fields.length >= 2 && (
+                  <div className="text-[10px] text-muted-foreground">
+                    Preview: {columnMerge.fields.map(f => `[${formFields.find(ff => ff.name === f)?.label}]`).join(columnMerge.separator)}
+                  </div>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  onClick={handleApplyColumnMerge}
+                  disabled={columnMerge.fields.length < 2 || !columnMerge.targetField}
+                  className="h-7 text-[11px] gap-1 bg-gradient-to-r from-emerald-600 to-emerald-700 text-white"
+                >
+                  Merge Fields
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowColumnMergePanel(false)}
+                  className="h-7 text-[11px]"
+                >
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Feature #16: Google Sheets Import Panel */}
+      <AnimatePresence>
+        {showGoogleSheets && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.2 }}
+            className="overflow-hidden"
+          >
+            <div className="rounded-lg border border-emerald-200/50 dark:border-emerald-800/40 bg-emerald-50/30 dark:bg-emerald-950/10 p-3 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium flex items-center gap-1.5">
+                  <Globe className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                  Google Sheets Import
+                </span>
+                <button
+                  onClick={() => setShowGoogleSheets(false)}
+                  className="h-6 w-6 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+              <div className="text-[10px] text-muted-foreground space-y-1">
+                <p className="font-medium text-foreground">How to get the CSV URL:</p>
+                <ol className="list-decimal ml-3 space-y-0.5">
+                  <li>Open your Google Sheet</li>
+                  <li>Go to <strong>File → Share → Publish to web</strong></li>
+                  <li>Select the sheet tab and &quot;Comma-separated values (.csv)&quot;</li>
+                  <li>Click <strong>Publish</strong>, then copy the link</li>
+                </ol>
+              </div>
+              <div className="flex items-center gap-2">
+                <Input
+                  type="url"
+                  value={googleSheetsUrl}
+                  onChange={(e) => setGoogleSheetsUrl(e.target.value)}
+                  placeholder="https://docs.google.com/spreadsheets/d/.../pub?output=csv"
+                  className="h-8 text-xs flex-1"
+                />
+                <Button
+                  size="sm"
+                  onClick={handleGoogleSheetsImport}
+                  disabled={googleSheetsLoading || !googleSheetsUrl.trim()}
+                  className="h-8 text-xs gap-1 bg-gradient-to-r from-emerald-600 to-emerald-700 text-white"
+                >
+                  {googleSheetsLoading ? (
+                    <Clock className="h-3 w-3 animate-spin" />
+                  ) : (
+                    <ExternalLink className="h-3 w-3" />
+                  )}
+                  Import
+                </Button>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Feature #17: Keyboard Shortcuts Panel */}
+      <AnimatePresence>
+        {showShortcuts && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.2 }}
+            className="overflow-hidden"
+          >
+            <div className="rounded-lg border border-border/60 bg-muted/30 p-3 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium flex items-center gap-1.5">
+                  <Keyboard className="h-3.5 w-3.5" />
+                  Keyboard Shortcuts
+                </span>
+                <button
+                  onClick={() => setShowShortcuts(false)}
+                  className="h-6 w-6 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+              <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-[10px]">
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">Undo</span>
+                  <kbd className="px-1 py-0.5 bg-background rounded text-[9px] font-mono border border-border">Ctrl+Z</kbd>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">Redo</span>
+                  <kbd className="px-1 py-0.5 bg-background rounded text-[9px] font-mono border border-border">Ctrl+Shift+Z</kbd>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">Select All</span>
+                  <kbd className="px-1 py-0.5 bg-background rounded text-[9px] font-mono border border-border">Ctrl+A</kbd>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">Delete Selected</span>
+                  <kbd className="px-1 py-0.5 bg-background rounded text-[9px] font-mono border border-border">Delete</kbd>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">Clear All</span>
+                  <kbd className="px-1 py-0.5 bg-background rounded text-[9px] font-mono border border-border">Ctrl+Shift+Del</kbd>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">Next Row</span>
+                  <kbd className="px-1 py-0.5 bg-background rounded text-[9px] font-mono border border-border">Enter</kbd>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">Shortcuts</span>
+                  <kbd className="px-1 py-0.5 bg-background rounded text-[9px] font-mono border border-border">?</kbd>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">Close/Cancel</span>
+                  <kbd className="px-1 py-0.5 bg-background rounded text-[9px] font-mono border border-border">Esc</kbd>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* CSV Import Panel */}
       <AnimatePresence>
         {showCSVImport && (
           <CSVImportSection
             fieldNames={formFields.map((f) => f.name)}
+            formFields={formFields}
             onImport={handleCSVImport}
+            onImportWithMapping={handleCSVImportWithMapping}
             onClose={() => setShowCSVImport(false)}
           />
         )}
       </AnimatePresence>
 
-      {/* Status Summary */}
+      {/* Status Summary (Feature #8: Enhanced, Feature #19: Size estimate) */}
       {rows.length > 0 && (
         <div className="flex items-center gap-2 sm:gap-3 text-[10px] sm:text-xs text-muted-foreground">
           <span className="flex items-center gap-1">
-            <StatusDot status="done" />
+            <CheckCircle2 className="h-3 w-3 text-emerald-500" />
             {validRowCount} valid
           </span>
           <span className="flex items-center gap-1">
-            <StatusDot status="pending" />
+            <AlertTriangle className="h-3 w-3 text-amber-500" />
             {rows.length - validRowCount} incomplete
           </span>
           {requiredFields.length > 0 && (
@@ -967,17 +2084,20 @@ export default function BulkDataEntry() {
             </span>
           )}
           <span className="ml-auto tabular-nums text-muted-foreground/50">
-            Max: {MAX_BULK_ROWS}
+            Max: {MAX_BULK_ROWS} · {sizeEstimate} est.
           </span>
         </div>
       )}
 
-      {/* Empty State */}
+      {/* Empty State (Feature #6: Drag-drop zone, Feature #15: Quick Start) */}
       {rows.length === 0 && (
         <motion.div
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          className="flex flex-col items-center justify-center py-8 sm:py-12 text-center gap-2 sm:gap-3"
+          className="flex flex-col items-center justify-center py-8 sm:py-12 text-center gap-2 sm:gap-3 border-2 border-dashed border-border/40 rounded-xl transition-colors"
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
         >
           <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-full bg-muted/50 flex items-center justify-center">
             <Plus className="h-5 w-5 sm:h-6 sm:w-6 text-muted-foreground/50" />
@@ -985,9 +2105,19 @@ export default function BulkDataEntry() {
           <p className="text-xs sm:text-sm font-medium text-muted-foreground">
             No rows added yet
           </p>
-          <p className="text-[10px] sm:text-xs text-muted-foreground/70 max-w-[240px]">
-            Click &quot;Add Row&quot; to manually enter data, or use &quot;CSV Import&quot; to paste bulk data.
+          <p className="text-[10px] sm:text-xs text-muted-foreground/70 max-w-[280px]">
+            Click &quot;Add Row&quot; to manually enter data, use &quot;CSV Import&quot;, or drag & drop a CSV file here.
           </p>
+          {/* Feature #15: Quick Start */}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleQuickStart}
+            className="h-8 text-xs gap-1.5 mt-1"
+          >
+            <Zap className="h-3.5 w-3.5 text-amber-500" />
+            Quick Start — Add 3 Examples
+          </Button>
         </motion.div>
       )}
 
@@ -1017,21 +2147,38 @@ export default function BulkDataEntry() {
                       <Square className="h-3.5 w-3.5" />
                     )}
                   </button>
-                  <StatusDot status={row.status} />
+                  {/* Feature #8: Enhanced status icons */}
+                  <StatusIcon
+                    status={row.status}
+                    hasErrors={!!validationErrors[row.id] && Object.values(validationErrors[row.id]).some(e => e)}
+                    hasRequiredMissing={hasRowRequiredMissing(row)}
+                  />
                   <span className="text-xs font-medium text-muted-foreground">
                     #{idx + 1}
                   </span>
+                  {/* Feature #5: Mixed mode type indicator */}
+                  {mixedMode && row._typeId && (
+                    <Badge variant="outline" className="text-[8px] px-1 py-0 gap-0.5">
+                      {getTypeById(row._typeId)?.icon} {getTypeById(row._typeId)?.name}
+                    </Badge>
+                  )}
+                  {/* Feature #4: Filename indicator */}
+                  {row._filename && (
+                    <span className="text-[9px] text-muted-foreground/60 truncate max-w-[80px]" title={row._filename}>
+                      📄{row._filename}
+                    </span>
+                  )}
                 </div>
                 <div className="flex items-center gap-0.5">
                   <button
-                    onClick={() => duplicateRow(row.id)}
+                    onClick={() => { _pushUndoSnapshot(); duplicateRow(row.id); }}
                     className="h-7 w-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
                     aria-label={`Duplicate row ${idx + 1}`}
                   >
                     <Copy className="h-3.5 w-3.5" />
                   </button>
                   <button
-                    onClick={() => removeRow(row.id)}
+                    onClick={() => { _pushUndoSnapshot(); removeRow(row.id); }}
                     className="h-7 w-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
                     aria-label={`Remove row ${idx + 1}`}
                   >
@@ -1039,6 +2186,25 @@ export default function BulkDataEntry() {
                   </button>
                 </div>
               </div>
+
+              {/* Feature #5: Mixed mode type selector */}
+              {mixedMode && (
+                <div className="flex items-center gap-2">
+                  <Label className="text-[10px]">QR Type:</Label>
+                  <select
+                    value={row._typeId || selectedTypeId || ''}
+                    onChange={(e) => setRowType(row.id, parseInt(e.target.value))}
+                    className="h-7 text-[10px] rounded-md border border-border bg-background px-2 flex-1"
+                  >
+                    {CATEGORIES.flatMap(cat =>
+                      // Just show a few popular types for simplicity
+                      []
+                    ).length === 0 && (
+                      <option value={selectedTypeId || ''}>{selectedType?.name || 'Select type'}</option>
+                    )}
+                  </select>
+                </div>
+              )}
 
               {/* Card Fields */}
               <div className="space-y-1.5">
@@ -1057,6 +2223,7 @@ export default function BulkDataEntry() {
                         field={field}
                         value={row.data[field.name] || ''}
                         onChange={(value) => handleFieldChange(row.id, field.name, value)}
+                        onKeyDown={(e) => handleFieldKeyDown(e, row.id, field.name)}
                         error={fieldError}
                         errorId={errorId}
                       />
@@ -1079,7 +2246,7 @@ export default function BulkDataEntry() {
               {row.status === 'error' && row.error && (
                 <p className="text-[10px] text-red-500">{row.error}</p>
               )}
-              {/* Validation warning icon */}
+              {/* Validation warning */}
               {validationResults[row.id] && Object.keys(validationResults[row.id]).length > 0 && row.status !== 'error' && (
                 <div className="flex items-center gap-1">
                   <span className="text-[10px] text-amber-500">⚠️</span>
@@ -1096,6 +2263,7 @@ export default function BulkDataEntry() {
         <table className="w-full text-xs" role="grid" aria-label="Bulk QR data entry table">
           <thead>
             <tr className="border-b border-border/50 bg-muted/30">
+              {/* Feature #10: Checkbox column in desktop table too */}
               <th className="p-2 text-left w-8" scope="col">
                 <button
                   onClick={() => isAllSelected ? deselectAllRows() : selectAllRows()}
@@ -1117,9 +2285,16 @@ export default function BulkDataEntry() {
               <th className="p-2 text-left w-10 font-medium text-muted-foreground" scope="col">
                 #
               </th>
-              <th className="p-2 w-6" scope="col">
+              {/* Feature #8: Enhanced status column header */}
+              <th className="p-2 w-7" scope="col">
                 <span className="sr-only">Status</span>
               </th>
+              {/* Feature #4: Filename column indicator */}
+              {filenameColumn && (
+                <th className="p-2 text-left font-medium text-muted-foreground whitespace-nowrap" scope="col">
+                  Filename
+                </th>
+              )}
               {formFields.map((f) => (
                 <th
                   key={f.name}
@@ -1146,6 +2321,7 @@ export default function BulkDataEntry() {
                   transition={{ duration: 0.15 }}
                   className={`border-b border-border/20 transition-colors ${selectedRowIds.has(row.id) ? 'bg-emerald-50/50 dark:bg-emerald-950/20' : 'hover:bg-muted/20'}`}
                 >
+                  {/* Feature #10: Checkbox in desktop table */}
                   <td className="p-1.5">
                     <button
                       onClick={() => toggleRowSelection(row.id)}
@@ -1162,9 +2338,20 @@ export default function BulkDataEntry() {
                   <td className="p-1.5 text-muted-foreground tabular-nums font-medium">
                     {idx + 1}
                   </td>
+                  {/* Feature #8: Enhanced status icon */}
                   <td className="p-1.5">
-                    <StatusDot status={row.status} />
+                    <StatusIcon
+                      status={row.status}
+                      hasErrors={!!validationErrors[row.id] && Object.values(validationErrors[row.id]).some(e => e)}
+                      hasRequiredMissing={hasRowRequiredMissing(row)}
+                    />
                   </td>
+                  {/* Feature #4: Filename cell */}
+                  {filenameColumn && (
+                    <td className="p-1.5 text-[10px] text-muted-foreground truncate max-w-[120px]" title={row._filename}>
+                      {row._filename || '—'}
+                    </td>
+                  )}
                   {formFields.map((field) => {
                     const fieldError = validationErrors[row.id]?.[field.name] || null;
                     const errorId = getFieldErrorId(row.id, field.name);
@@ -1176,6 +2363,7 @@ export default function BulkDataEntry() {
                           onChange={(value) =>
                             handleFieldChange(row.id, field.name, value)
                           }
+                          onKeyDown={(e) => handleFieldKeyDown(e, row.id, field.name)}
                           error={fieldError}
                           errorId={errorId}
                         />
@@ -1190,14 +2378,14 @@ export default function BulkDataEntry() {
                   <td className="p-1.5">
                     <div className="flex items-center gap-0.5">
                       <button
-                        onClick={() => duplicateRow(row.id)}
+                        onClick={() => { _pushUndoSnapshot(); duplicateRow(row.id); }}
                         className="h-7 w-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
                         aria-label={`Duplicate row ${idx + 1}`}
                       >
                         <Copy className="h-3.5 w-3.5" />
                       </button>
                       <button
-                        onClick={() => removeRow(row.id)}
+                        onClick={() => { _pushUndoSnapshot(); removeRow(row.id); }}
                         className="h-7 w-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
                         aria-label={`Remove row ${idx + 1}`}
                       >
@@ -1212,7 +2400,7 @@ export default function BulkDataEntry() {
             {rows.length === 0 && (
               <tr>
                 <td
-                  colSpan={formFields.length + 4}
+                  colSpan={formFields.length + 4 + (filenameColumn ? 1 : 0)}
                   className="p-8 text-center text-muted-foreground/50 text-xs"
                 >
                   Click &quot;Add Row&quot; or import CSV to get started

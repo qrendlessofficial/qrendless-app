@@ -15,6 +15,7 @@ export const MAX_BULK_ROWS = 500;
 export const MAX_CSV_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 export const MAX_FIELD_LENGTH = 4000; // Per field value
 export const MAX_CSV_ROWS = 10000; // Max rows in a CSV before truncation
+export const MAX_UNDO_HISTORY = 30; // Max undo/redo snapshots
 
 export interface BulkRow {
   id: string;
@@ -23,6 +24,25 @@ export interface BulkRow {
   dataUrl: string | null;
   status: 'pending' | 'generating' | 'done' | 'error';
   error?: string;
+  _filename?: string; // Metadata: filename derived from CSV column (Feature #4)
+  _typeId?: number; // Per-row type ID for mixed mode (Feature #5)
+}
+
+// Sequential numbering config (Feature #13)
+export interface SequentialConfig {
+  prefix: string;
+  start: number;
+  step: number;
+  field: string;
+  enabled: boolean;
+}
+
+// Column merge config (Feature #18)
+export interface ColumnMergeConfig {
+  fields: string[];
+  separator: string;
+  enabled: boolean;
+  targetField: string;
 }
 
 /**
@@ -109,6 +129,13 @@ export function parseCSVLine(line: string): string[] {
   return fields;
 }
 
+// ─── Undo/Redo History Types (Feature #20) ────────────────────────────────────
+
+interface UndoSnapshot {
+  rows: BulkRow[];
+  selectedRowIds: string[]; // Serialize Set for storage
+}
+
 interface BulkQRState {
   // Current step
   step: BulkStep;
@@ -134,6 +161,7 @@ interface BulkQRState {
   duplicateRow: (id: string) => void;
   duplicateRows: (ids: string[]) => void;
   importCSV: (csvText: string, fieldNames: string[]) => { imported: number; skipped: number };
+  importCSVWithMapping: (csvText: string, columnMapping: Record<string, string>, filenameColumn?: string | null) => { imported: number; skipped: number };
   reorderRows: (fromIndex: number, toIndex: number) => void;
   retryFailedRows: () => boolean;
 
@@ -187,6 +215,35 @@ interface BulkQRState {
   setGenerationCancelled: (cancelled: boolean) => void;
   cancelGeneration: () => void;
 
+  // ─── NEW: Feature #4 - Filename from CSV column ─────────────────────────
+  filenameColumn: string | null;
+  setFilenameColumn: (col: string | null) => void;
+
+  // ─── NEW: Feature #5 - Mixed QR types in one batch ─────────────────────
+  mixedMode: boolean;
+  setMixedMode: (enabled: boolean) => void;
+  rowTypes: Record<string, number>; // rowId -> typeId
+  setRowType: (rowId: string, typeId: number) => void;
+
+  // ─── NEW: Feature #13 - Sequential numbering ───────────────────────────
+  sequentialConfig: SequentialConfig;
+  setSequentialConfig: (config: Partial<SequentialConfig>) => void;
+  applySequentialNumbering: () => void;
+
+  // ─── NEW: Feature #18 - Column merge ────────────────────────────────────
+  columnMerge: ColumnMergeConfig;
+  setColumnMerge: (config: Partial<ColumnMergeConfig>) => void;
+  applyColumnMerge: () => void;
+
+  // ─── NEW: Feature #20 - Undo/Redo ──────────────────────────────────────
+  undoStack: UndoSnapshot[];
+  redoStack: UndoSnapshot[];
+  undo: () => void;
+  redo: () => void;
+  canUndo: () => boolean;
+  canRedo: () => boolean;
+  _pushUndoSnapshot: () => void;
+
   // Reset
   resetAll: () => void;
   goBack: () => void;
@@ -222,6 +279,25 @@ const initialBulkState = {
   generationProgress: 0,
   generationCancelled: false,
   selectedRowIds: new Set<string>(),
+  // New state
+  filenameColumn: null as string | null,
+  mixedMode: false,
+  rowTypes: {} as Record<string, number>,
+  sequentialConfig: {
+    prefix: 'TICKET-',
+    start: 1,
+    step: 1,
+    field: '',
+    enabled: false,
+  } as SequentialConfig,
+  columnMerge: {
+    fields: [] as string[],
+    separator: ' - ',
+    enabled: false,
+    targetField: '',
+  } as ColumnMergeConfig,
+  undoStack: [] as UndoSnapshot[],
+  redoStack: [] as UndoSnapshot[],
 };
 
 export const useBulkStore = create<BulkQRState>((set, get) => ({
@@ -254,6 +330,55 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
       selectedCategoryId: categoryId ?? get().selectedCategoryId,
       rows: id !== get().selectedTypeId ? [] : get().rows,
       selectedRowIds: new Set<string>(),
+    });
+  },
+
+  // ─── Undo/Redo helpers (Feature #20) ──────────────────────────────────
+  _pushUndoSnapshot: () => {
+    const state = get();
+    const snapshot: UndoSnapshot = {
+      rows: state.rows.map(r => ({ ...r, data: { ...r.data } })),
+      selectedRowIds: [...state.selectedRowIds],
+    };
+    const newStack = [...state.undoStack, snapshot];
+    if (newStack.length > MAX_UNDO_HISTORY) {
+      newStack.shift();
+    }
+    set({ undoStack: newStack, redoStack: [] });
+  },
+
+  canUndo: () => get().undoStack.length > 0,
+  canRedo: () => get().redoStack.length > 0,
+
+  undo: () => {
+    const state = get();
+    if (state.undoStack.length === 0) return;
+    const currentSnapshot: UndoSnapshot = {
+      rows: state.rows.map(r => ({ ...r, data: { ...r.data } })),
+      selectedRowIds: [...state.selectedRowIds],
+    };
+    const previousSnapshot = state.undoStack[state.undoStack.length - 1];
+    set({
+      rows: previousSnapshot.rows,
+      selectedRowIds: new Set(previousSnapshot.selectedRowIds),
+      undoStack: state.undoStack.slice(0, -1),
+      redoStack: [...state.redoStack, currentSnapshot].slice(-MAX_UNDO_HISTORY),
+    });
+  },
+
+  redo: () => {
+    const state = get();
+    if (state.redoStack.length === 0) return;
+    const currentSnapshot: UndoSnapshot = {
+      rows: state.rows.map(r => ({ ...r, data: { ...r.data } })),
+      selectedRowIds: [...state.selectedRowIds],
+    };
+    const nextSnapshot = state.redoStack[state.redoStack.length - 1];
+    set({
+      rows: nextSnapshot.rows,
+      selectedRowIds: new Set(nextSnapshot.selectedRowIds),
+      undoStack: [...state.undoStack, currentSnapshot].slice(-MAX_UNDO_HISTORY),
+      redoStack: state.redoStack.slice(0, -1),
     });
   },
 
@@ -356,6 +481,8 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
       encodedContent: '',
       dataUrl: null,
       status: 'pending' as const,
+      _filename: sourceRow._filename,
+      _typeId: sourceRow._typeId,
     };
     // Insert duplicate right after the source row
     const idx = state.rows.findIndex((r) => r.id === id);
@@ -377,6 +504,8 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
       encodedContent: '',
       dataUrl: null,
       status: 'pending' as const,
+      _filename: row._filename,
+      _typeId: row._typeId,
     }));
     return { rows: [...state.rows, ...newRows] };
   }),
@@ -433,6 +562,75 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
     return { imported: newRows.length, skipped };
   },
 
+  // ─── NEW: Feature #3 - Smart CSV column picker ─────────────────────────
+  importCSVWithMapping: (csvText, columnMapping, filenameColumn) => {
+    const lines = csvText.trim().split('\n');
+    const newRows: BulkRow[] = [];
+
+    // Parse the header to get CSV column names
+    const headerFields = parseCSVLine(lines[0]);
+
+    // Detect if first line is a header
+    let startIdx = 0;
+    if (lines.length > 1) {
+      startIdx = 1; // Always skip first line when using column mapping
+    }
+
+    const remaining = MAX_BULK_ROWS - get().rows.length;
+    let skipped = 0;
+
+    for (let i = startIdx; i < lines.length && newRows.length < remaining; i++) {
+      const line = lines[i].trim();
+      if (!line) continue;
+
+      if (newRows.length >= MAX_CSV_ROWS) {
+        skipped += lines.length - i;
+        break;
+      }
+
+      const values = parseCSVLine(line);
+      const data: Record<string, string> = {};
+
+      // Map CSV columns to form fields using columnMapping
+      // columnMapping: { csvColumnName: formFieldName }
+      for (const [csvCol, formField] of Object.entries(columnMapping)) {
+        if (!formField) continue; // Skip unmapped columns
+        const colIdx = headerFields.findIndex(
+          h => h.trim().toLowerCase() === csvCol.toLowerCase()
+        );
+        if (colIdx >= 0 && values[colIdx] !== undefined) {
+          data[formField] = truncateField(sanitizeInput(values[colIdx]), MAX_FIELD_LENGTH);
+        }
+      }
+
+      // Extract filename from specified column (Feature #4)
+      let _filename: string | undefined;
+      if (filenameColumn) {
+        const fnIdx = headerFields.findIndex(
+          h => h.trim().toLowerCase() === filenameColumn.toLowerCase()
+        );
+        if (fnIdx >= 0 && values[fnIdx]) {
+          _filename = sanitizeInput(values[fnIdx]);
+        }
+      }
+
+      newRows.push({
+        id: newId(),
+        data,
+        encodedContent: '',
+        dataUrl: null,
+        status: 'pending' as const,
+        _filename,
+      });
+    }
+
+    const totalAvailable = lines.length - startIdx;
+    skipped += Math.max(0, totalAvailable - newRows.length);
+
+    set((state) => ({ rows: [...state.rows, ...newRows] }));
+    return { imported: newRows.length, skipped };
+  },
+
   reorderRows: (fromIndex, toIndex) => set((state) => {
     const newRows = [...state.rows];
     const [moved] = newRows.splice(fromIndex, 1);
@@ -446,8 +644,6 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
     const nonErrorRows = state.rows.filter((r) => r.status !== 'error');
 
     // Guard: If ALL rows are in error state, this is likely a systemic issue
-    // (e.g., invalid QR type, data too large). Don't allow retry to prevent
-    // infinite retry loops. The caller should show a toast instead.
     if (errorRows.length > 0 && nonErrorRows.length === 0) {
       return false as const;
     }
@@ -501,16 +697,78 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
   setGenerationCancelled: (cancelled) => set({ generationCancelled: cancelled }),
   cancelGeneration: () => set({ generationCancelled: true, isGenerating: false }),
 
+  // ─── NEW: Feature #4 - Filename from CSV column ─────────────────────────
+  setFilenameColumn: (col) => set({ filenameColumn: col }),
+
+  // ─── NEW: Feature #5 - Mixed QR types in one batch ─────────────────────
+  setMixedMode: (enabled) => set({ mixedMode: enabled }),
+  setRowType: (rowId, typeId) => set((state) => ({
+    rowTypes: { ...state.rowTypes, [rowId]: typeId },
+  })),
+
+  // ─── NEW: Feature #13 - Sequential numbering ───────────────────────────
+  setSequentialConfig: (config) => set((state) => ({
+    sequentialConfig: { ...state.sequentialConfig, ...config },
+  })),
+
+  applySequentialNumbering: () => {
+    const state = get();
+    const { prefix, start, step, field } = state.sequentialConfig;
+    if (!field) return;
+
+    const padLength = Math.max(3, String(start + state.rows.length * step).length);
+
+    set((state) => ({
+      rows: state.rows.map((row, idx) => {
+        const num = start + idx * step;
+        const paddedNum = String(num).padStart(padLength, '0');
+        return {
+          ...row,
+          data: {
+            ...row.data,
+            [field]: `${prefix}${paddedNum}`,
+          },
+        };
+      }),
+    }));
+  },
+
+  // ─── NEW: Feature #18 - Column merge ────────────────────────────────────
+  setColumnMerge: (config) => set((state) => ({
+    columnMerge: { ...state.columnMerge, ...config },
+  })),
+
+  applyColumnMerge: () => {
+    const state = get();
+    const { fields, separator, targetField } = state.columnMerge;
+    if (fields.length < 2 || !targetField) return;
+
+    set((state) => ({
+      rows: state.rows.map((row) => {
+        const mergedValue = fields
+          .map(f => row.data[f] || '')
+          .filter(v => v.trim())
+          .join(separator);
+        return {
+          ...row,
+          data: {
+            ...row.data,
+            [targetField]: mergedValue,
+          },
+        };
+      }),
+    }));
+  },
+
   resetAll: () => {
     rowCounter = 0;
-    set({ ...initialBulkState, selectedRowIds: new Set<string>() });
+    set({ ...initialBulkState, selectedRowIds: new Set<string>(), undoStack: [], redoStack: [] });
   },
 
   goBack: () => {
     const { step, selectedCategoryId } = get();
     if (step === 'download') {
       // In bulk mode, once on download step, going back means starting over
-      // (no edit mode in bulk - the flow is strictly linear)
       set({
         step: 'choose-type',
         selectedCategoryId: null,
@@ -522,10 +780,11 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
         generatedCount: 0,
         generationProgress: 0,
         generationCancelled: false,
+        undoStack: [],
+        redoStack: [],
       });
     } else if (step === 'bulk-data') {
       // Go back to category grid so user can pick a fresh category/type
-      // Reset selectedCategoryId so the category grid is shown, not the old type list
       set({
         step: 'choose-type',
         selectedCategoryId: null,
@@ -533,6 +792,8 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
         rows: [],
         searchQuery: '',
         selectedRowIds: new Set<string>(),
+        undoStack: [],
+        redoStack: [],
       });
     } else if (step === 'choose-type' && selectedCategoryId) {
       set({ selectedCategoryId: null });
