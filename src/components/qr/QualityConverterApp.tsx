@@ -125,9 +125,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 import {
   calculateScanDistance,
-  mmToBoxPercent,
-  mmToBoxPercentMobile,
-  getPrintSizeCategory,
 } from '@/lib/qr-visual-utils';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { forceBWContrast, injectQuietZone } from '@/workers/enhance-worker';
@@ -1270,7 +1267,7 @@ function QRShowcase({ item }: { item: ConverterItem }) {
   const {
     outputFormat, backgroundColor, qualityLevel,
     useCustomSize, customSize, items, selectedItemId, setSelectedItemId,
-    compareMode, foregroundColor,
+    compareMode,
   } = useConverterStore(useShallow((s) => ({
     outputFormat: s.outputFormat,
     backgroundColor: s.backgroundColor,
@@ -1281,49 +1278,32 @@ function QRShowcase({ item }: { item: ConverterItem }) {
     selectedItemId: s.selectedItemId,
     setSelectedItemId: s.setSelectedItemId,
     compareMode: s.compareMode,
-    foregroundColor: s.foregroundColor,
   })));
 
   const isMobile = useIsMobile();
   const [zoomOpen, setZoomOpen] = useState(false);
 
-  // useMemo for calculated values — matches Single QR Generator pattern exactly
+  // useMemo for calculated values
   const activeSize = useCustomSize ? customSize : QUALITY_PRESETS[qualityLevel].width;
-  const mmSize = useMemo(() => pxToMmNum(activeSize), [activeSize]);
   const hasMultiple = useMemo(() => items.filter((i) => i.status === 'done').length > 1, [items]);
 
-  // Dynamic visual scaling — cloned from Single QR Generator (QRPreview.tsx)
-  const boxPercent = useMemo(() => {
-    return isMobile ? mmToBoxPercentMobile(mmSize) : mmToBoxPercent(mmSize);
-  }, [mmSize, isMobile]);
-  const printCategory = useMemo(() => getPrintSizeCategory(mmSize), [mmSize]);
-
-  // Height constraint — applies on BOTH desktop and mobile to prevent overflow
-  // when the container is shorter than the box's aspect-ratio:1 would require.
-  // This is the KEY fix: on desktop, the old code skipped height constraint,
-  // causing the 420×420 box to overflow when badges ate into vertical space.
-  const [heightMaxPercent, setHeightMaxPercent] = useState(100);
+  // Container measurement for proper centering & overflow prevention
   const containerRef = useRef<HTMLDivElement>(null);
-  const heightMaxPercentRef = useRef(heightMaxPercent);
-  const roCleanupRef = useRef<(() => void) | null>(null);
-
-  useEffect(() => { heightMaxPercentRef.current = heightMaxPercent; }, [heightMaxPercent]);
+  const [containerSize, setContainerSize] = useState({ width: 0, height: 0 });
 
   useEffect(() => {
-    // Always measure — desktop AND mobile
     const measure = () => {
       const el = containerRef.current;
       if (!el) return;
       const { width, height } = el.getBoundingClientRect();
       if (width > 0 && height > 0) {
-        setHeightMaxPercent((prev) => {
-          const newMax = (height / width) * 100;
-          return Math.abs(newMax - prev) > 0.5 ? newMax : prev;
+        setContainerSize((prev) => {
+          if (Math.abs(prev.width - width) < 1 && Math.abs(prev.height - height) < 1) return prev;
+          return { width, height };
         });
       }
     };
 
-    // Use double-rAF to ensure layout is settled (matches Single QR exactly)
     const timer1 = requestAnimationFrame(() => {
       const timer2 = requestAnimationFrame(() => {
         measure();
@@ -1331,25 +1311,45 @@ function QRShowcase({ item }: { item: ConverterItem }) {
         if (el) {
           const ro = new ResizeObserver(measure);
           ro.observe(el);
-          roCleanupRef.current = () => ro.disconnect();
+          return () => ro.disconnect();
         }
       });
-      roCleanupRef.current = () => cancelAnimationFrame(timer2);
     });
 
-    return () => {
-      cancelAnimationFrame(timer1);
-      if (roCleanupRef.current) {
-        roCleanupRef.current();
-        roCleanupRef.current = null;
-      }
-    };
-  }, []); // no isMobile dependency — always runs
+    return () => cancelAnimationFrame(timer1);
+  }, []);
 
-  const effectiveBoxPercent = useMemo(() => {
-    // Apply height constraint on BOTH desktop and mobile
-    return Math.min(boxPercent, heightMaxPercent);
-  }, [boxPercent, heightMaxPercent]);
+  // Compute the QR box size that fits BOTH width and height without overflow
+  const boxStyle = useMemo(() => {
+    const { width, height } = containerSize;
+    if (width === 0 || height === 0) {
+      // Fallback before measurement
+      return {
+        width: isMobile ? '85vw' : '420px',
+        maxWidth: isMobile ? '85vw' : '420px',
+        aspectRatio: '1' as const,
+      };
+    }
+
+    // The QR box must fit inside the container with some padding
+    const paddingH = isMobile ? 24 : 48; // horizontal padding
+    const paddingV = isMobile ? 16 : 32; // vertical padding
+    const availW = width - paddingH;
+    const availH = height - paddingV;
+
+    // Square box — constrained by the smaller dimension
+    const boxSize = Math.min(availW, availH);
+    // Also cap at a max size
+    const maxSize = isMobile ? Math.min(340, width * 0.85) : 420;
+    const finalSize = Math.min(boxSize, maxSize);
+
+    return {
+      width: `${finalSize}px`,
+      height: `${finalSize}px`,
+      maxWidth: `${maxSize}px`,
+      aspectRatio: '1' as const,
+    };
+  }, [containerSize, isMobile]);
 
   // Determine what image to show in the main preview
   const displayImageUrl = item.status === 'done' && item.previewDataUrl
@@ -1357,7 +1357,7 @@ function QRShowcase({ item }: { item: ConverterItem }) {
     : item.originalDataUrl;
 
   return (
-    <div className="flex flex-col items-center justify-center w-full h-full relative overflow-hidden py-0 sm:py-4">
+    <div className="flex flex-col items-center justify-center w-full h-full relative overflow-hidden">
       {/* Decorative glow orbs — hidden on mobile to save GPU */}
       {!isMobile && (
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
@@ -1367,58 +1367,15 @@ function QRShowcase({ item }: { item: ConverterItem }) {
         </div>
       )}
 
-      {/* Top badges — ALWAYS present, shrink-0 so they never get crushed by the image area.
-          Content changes based on status but container is always rendered to prevent layout shifts. */}
-      <div className={`shrink-0 relative z-10 flex items-center ${isMobile ? 'gap-1 mb-0.5' : 'gap-1.5 sm:gap-2 mb-2 sm:mb-3'} flex-wrap justify-center`}>
-        {item.status === 'decoding' ? (
-          <Badge className={`bg-amber-400/20 text-amber-100 border-amber-400/30 gap-0.5 backdrop-blur-sm shadow-sm animate-pulse ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
-            <Loader2 className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'} animate-spin`} />
-            DECODING
-          </Badge>
-        ) : item.status === 'converting' ? (
-          <Badge className={`bg-amber-400/20 text-amber-100 border-amber-400/30 gap-0.5 backdrop-blur-sm shadow-sm animate-pulse ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
-            <Sparkles className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'} animate-pulse`} />
-            ENHANCING
-          </Badge>
-        ) : item.status === 'done' ? (
-          <>
-            <Badge className={`bg-white/15 text-white border-white/20 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
-              <Sparkles className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />
-              ENHANCED
-            </Badge>
-            <Badge className={`bg-emerald-400/20 text-emerald-100 border-emerald-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
-              <CheckCircle2 className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />
-              VALID
-            </Badge>
-          </>
-        ) : (
-          <Badge className={`bg-red-400/20 text-red-100 border-red-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
-            <AlertCircle className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />
-            ERROR
-          </Badge>
-        )}
-        {/* Format badge — always visible */}
-        <Badge className={`bg-amber-400/20 text-amber-100 border-amber-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
-          {outputFormat.toUpperCase()}
-        </Badge>
-        {/* Quiet Zone badge — visible when added */}
-        {item.quietZoneAdded && (
-          <Badge className={`bg-sky-400/20 text-sky-100 border-sky-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
-            <Shield className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />
-            QZ +
-          </Badge>
-        )}
-      </div>
-
-      {/* Multi-item selector — shrink-0, always takes same space when present */}
+      {/* Multi-item selector — small, at top, shrink-0 */}
       {hasMultiple && (
-        <div className="shrink-0 relative z-10 flex items-center gap-1 w-full max-w-[280px] overflow-x-auto scrollbar-none pb-2 mb-2 px-4">
+        <div className="shrink-0 relative z-10 flex items-center gap-1 w-full max-w-[280px] overflow-x-auto scrollbar-none pt-2 pb-1 px-4">
           {items.filter((i) => i.status === 'done').map((i) => (
             <button
               key={i.id}
               onClick={() => setSelectedItemId(i.id)}
               aria-label={`Select ${i.fileName}`}
-              className={`shrink-0 h-10 w-10 rounded-lg border-2 overflow-hidden transition-all ${
+              className={`shrink-0 h-8 w-8 rounded-lg border-2 overflow-hidden transition-all ${
                 selectedItemId === i.id
                   ? 'border-amber-400 shadow-md shadow-amber-500/20'
                   : 'border-white/20 hover:border-amber-300/40'
@@ -1432,21 +1389,19 @@ function QRShowcase({ item }: { item: ConverterItem }) {
         </div>
       )}
 
-      {/* Main QR Preview — containerRef on measuring wrapper (matches Single QR Generator) */}
+      {/* Main QR Preview — fills ALL available space, perfectly centered */}
       <div
         ref={containerRef}
-        className={`relative z-10 flex items-center justify-center w-full flex-1 min-h-0 ${isMobile ? 'px-3' : 'px-3 sm:px-6'}`}
+        className="relative z-10 flex items-center justify-center w-full flex-1 min-h-0"
       >
         <div
           className="relative flex items-center justify-center overflow-hidden"
           style={{
-            width: `${effectiveBoxPercent}%`,
-            maxWidth: isMobile ? '85vw' : '420px',
-            aspectRatio: '1',
-            transition: 'width 120ms ease-out',
+            ...boxStyle,
+            transition: 'width 120ms ease-out, height 120ms ease-out',
           }}
         >
-          {/* Print medium background box */}
+          {/* Background box */}
           <div
             className="absolute inset-0 rounded-2xl backdrop-blur-sm transition-colors duration-200"
             style={{
@@ -1456,12 +1411,6 @@ function QRShowcase({ item }: { item: ConverterItem }) {
                 : 'rgba(255,255,255,0.04)',
             }}
           />
-
-          {/* Print category badge — cloned from Single QR Generator */}
-          <div className={`bg-black/25 backdrop-blur-sm border border-white/10 rounded-md z-10 flex items-center gap-0.5 ${isMobile ? 'absolute top-0.5 left-0.5 px-1 py-0' : 'absolute top-1 sm:top-1.5 left-1 sm:left-2 px-1 sm:px-1.5 py-0.5'}`}>
-            <span className={`${isMobile ? 'text-[8px]' : 'text-[10px]'}`}>{printCategory.emoji}</span>
-            <span className={`${isMobile ? 'text-[6px]' : 'text-[8px]'} font-semibold text-white/75`}>{printCategory.label}</span>
-          </div>
 
           {/* Comparison Slider (#11) or normal preview */}
           {compareMode && item.status === 'done' && item.previewDataUrl && item.originalDataUrl ? (
@@ -1476,12 +1425,12 @@ function QRShowcase({ item }: { item: ConverterItem }) {
                 <div className="absolute inset-[-6px] rounded-2xl bg-white/5 blur-lg pointer-events-none" />
               )}
 
-              {/* Image container — ALWAYS same structure, w-full h-full with bg color */}
+              {/* Image container — ALWAYS same structure */}
               <div
                 className="relative w-full h-full rounded-xl shadow-2xl shadow-black/20 overflow-hidden border border-white/20"
                 style={{ backgroundColor: outputFormat === 'png-transparent' ? 'transparent' : backgroundColor }}
               >
-                {/* THE IMAGE — always w-full h-full object-contain, same CSS for all states */}
+                {/* THE IMAGE */}
                 {displayImageUrl ? (
                   <img
                     src={displayImageUrl}
@@ -1518,16 +1467,6 @@ function QRShowcase({ item }: { item: ConverterItem }) {
                   </div>
                 )}
               </div>
-
-              {/* Size badge — same position as Single QR */}
-              {item.status === 'done' && item.previewDataUrl && (
-                <div className="absolute -bottom-1 -right-1 sm:-bottom-2 sm:-right-2 flex items-center gap-0.5 sm:gap-1 bg-white/95 dark:bg-slate-800/95 backdrop-blur-sm border border-white/50 rounded-lg px-1 sm:px-2 py-0 sm:py-1 shadow-lg z-10">
-                  <span className="text-[9px] sm:text-[10px] font-bold text-amber-600 dark:text-amber-400 tabular-nums">
-                    {PIXEL_PRESETS.find(p => p.value === activeSize)?.label || `${activeSize}px`}
-                  </span>
-                  <span className="text-[7px] sm:text-[8px] text-muted-foreground tabular-nums hidden sm:inline">{activeSize}px</span>
-                </div>
-              )}
             </div>
           )}
 
@@ -2384,16 +2323,18 @@ function AddMoreBar() {
 }
 
 // ─── Live QR Regeneration Hook ──────────────────────────────────────────────
-// Cloned from Single QR Generator (QRForgeApp.tsx) — uses the EXACT same pattern:
-// 150ms debounce, silent updates (keeps existing QR visible until new one replaces it).
+// Performance-optimized: only regenerates the SELECTED item, uses 300ms debounce,
+// and does NOT depend on the full items array (avoids re-render cascade).
+// Uses requestAnimationFrame for preview generation to keep UI smooth.
 
 function useLiveConverterRegeneration() {
   const {
-    items, updateItem, qualityLevel, useCustomSize, customSize,
+    selectedItemId, updateItem, qualityLevel, useCustomSize, customSize,
     errorCorrection, foregroundColor, backgroundColor, margin,
     enhancementLevel, enhancementType,
   } = useConverterStore(useShallow((s) => ({
-    items: s.items, updateItem: s.updateItem,
+    selectedItemId: s.selectedItemId,
+    updateItem: s.updateItem,
     qualityLevel: s.qualityLevel, useCustomSize: s.useCustomSize,
     customSize: s.customSize, errorCorrection: s.errorCorrection,
     foregroundColor: s.foregroundColor, backgroundColor: s.backgroundColor,
@@ -2401,63 +2342,64 @@ function useLiveConverterRegeneration() {
     enhancementType: s.enhancementType,
   })));
 
-  const regenerateTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const regenerateTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isCancelledRef = useRef(false);
+  const isRegeneratingRef = useRef(false);
 
   useEffect(() => {
     isCancelledRef.current = false;
 
-    const doneItems = items.filter((i) => i.status === 'done' && i.decodedContent);
-    if (doneItems.length === 0) return;
+    // Skip if no item selected or already regenerating
+    if (!selectedItemId) return;
+    const item = useConverterStore.getState().items.find(i => i.id === selectedItemId);
+    if (!item || item.status !== 'done' || !item.decodedContent) return;
 
-    // Debounce at 150ms — matches Single QR Generator exactly
+    // Debounce at 300ms for smooth interaction
     if (regenerateTimeoutRef.current) {
       clearTimeout(regenerateTimeoutRef.current);
     }
 
     regenerateTimeoutRef.current = setTimeout(async () => {
-      if (isCancelledRef.current) return;
+      if (isCancelledRef.current || isRegeneratingRef.current) return;
+      isRegeneratingRef.current = true;
 
-      const size = useCustomSize ? customSize : QUALITY_PRESETS[qualityLevel].width;
+      try {
+        const currentItem = useConverterStore.getState().items.find(i => i.id === selectedItemId);
+        if (!currentItem || !currentItem.decodedContent) { isRegeneratingRef.current = false; return; }
 
-      // Apply enhancement level multiplier
-      const enhMultiplier = ENHANCEMENT_LEVEL_INFO[enhancementLevel].multiplier;
+        const store = useConverterStore.getState();
+        const size = store.useCustomSize ? store.customSize : QUALITY_PRESETS[store.qualityLevel].width;
+        const enhMultiplier = ENHANCEMENT_LEVEL_INFO[store.enhancementLevel].multiplier;
+        let effectiveECC = store.errorCorrection;
+        if (store.enhancementType === 'repair') effectiveECC = 'H';
+        let effectiveSize = Math.min(8192, Math.round(size * enhMultiplier));
+        if (store.enhancementType === 'sharpen') effectiveSize = Math.max(effectiveSize, 2048);
 
-      // Apply enhancement type adjustments
-      let effectiveECC = errorCorrection;
-      if (enhancementType === 'repair') {
-        effectiveECC = 'H';
-      }
+        // Use requestAnimationFrame to yield to browser paint before heavy work
+        await new Promise<void>(resolve => requestAnimationFrame(resolve));
 
-      let effectiveSize = Math.min(8192, Math.round(size * enhMultiplier));
-      if (enhancementType === 'sharpen') {
-        effectiveSize = Math.max(effectiveSize, 2048);
-      }
+        const result = await generateQR(currentItem.decodedContent, {
+          errorCorrectionLevel: effectiveECC,
+          width: effectiveSize,
+          margin: store.margin,
+          color: { dark: store.foregroundColor, light: store.backgroundColor },
+        });
 
-      for (const item of doneItems) {
-        if (!item.decodedContent) continue;
-        try {
-          const result = await generateQR(item.decodedContent, {
-            errorCorrectionLevel: effectiveECC,
-            width: effectiveSize,
-            margin,
-            color: { dark: foregroundColor, light: backgroundColor },
+        if (!isCancelledRef.current && result.success) {
+          // Generate lightweight preview alongside full-res
+          const previewUrl = result.dataUrl ? await createPreviewDataUrl(result.dataUrl) : null;
+          updateItem(selectedItemId, {
+            previewDataUrl: previewUrl,
+            hqDataUrl: result.dataUrl ?? null,
+            hqSvgString: result.svgString ?? null,
+            moduleCount: result.moduleCount ?? currentItem.moduleCount,
           });
-          // Silent update — keep existing QR visible until new one replaces it
-          // (same as Single QR Generator's useLiveQRRegeneration)
-          if (!isCancelledRef.current && result.success) {
-            // Generate lightweight preview alongside full-res
-            const previewUrl = result.dataUrl ? await createPreviewDataUrl(result.dataUrl) : null;
-            updateItem(item.id, {
-              previewDataUrl: previewUrl,
-              hqDataUrl: result.dataUrl ?? null,
-              hqSvgString: result.svgString ?? null,
-              moduleCount: result.moduleCount ?? item.moduleCount,
-            });
-          }
-        } catch { /* non-critical */ }
+        }
+      } catch { /* non-critical */ }
+      finally {
+        isRegeneratingRef.current = false;
       }
-    }, 150);
+    }, 300);
 
     return () => {
       isCancelledRef.current = true;
@@ -2465,7 +2407,7 @@ function useLiveConverterRegeneration() {
         clearTimeout(regenerateTimeoutRef.current);
       }
     };
-  }, [items, qualityLevel, useCustomSize, customSize, errorCorrection, foregroundColor, backgroundColor, margin, enhancementLevel, enhancementType, updateItem]);
+  }, [selectedItemId, qualityLevel, useCustomSize, customSize, errorCorrection, foregroundColor, backgroundColor, margin, enhancementLevel, enhancementType, updateItem]);
 }
 
 // ─── Bulk Progress Overlay (#29) ──────────────────────────────────────────────

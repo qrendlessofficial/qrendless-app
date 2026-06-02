@@ -95,3 +95,33 @@ Stage Summary:
 - All sizes (S/M/L/XL/4K) verified working on both desktop and mobile
 - QR preview properly centered at all sizes
 - Clean lint, no errors
+
+---
+Task ID: 7
+Agent: Main
+Task: Remove ALL remaining temporary metrics badges, fix QR centering, fix severe lag
+
+Work Log:
+- Removed ALL top badges from QRShowcase (ENHANCED, VALID, outputFormat, QZ+, DECODING, ENHANCING, ERROR)
+- Removed print category badge from inside the QR box
+- Removed size badge (bottom-right) from the QR box
+- Completely rewrote the QR box sizing: replaced boxPercent/heightMaxPercent system with direct container measurement + pixel-based box sizing
+- New approach: containerRef measures available width/height, computes exact pixel size for the square box that fits BOTH dimensions — eliminates overflow at any size
+- Box is now explicitly `width: Npx; height: Npx` instead of percentage-based with aspectRatio — much more reliable
+- Fixed useLiveConverterRegeneration performance:
+  - Removed `items` from dependency array (was causing cascading re-renders on every store update)
+  - Now only regenerates the SELECTED item, not ALL done items
+  - Increased debounce from 150ms to 300ms for smoother interaction
+  - Added isRegeneratingRef guard to prevent concurrent regenerations
+  - Added requestAnimationFrame yield before heavy QR generation
+  - Reads store state directly via getState() instead of through reactive selectors
+- Removed unused imports: mmToBoxPercent, mmToBoxPercentMobile, getPrintSizeCategory
+- QRShowcase store selector simplified: removed foregroundColor (no longer used for badges)
+- Multi-item selector thumbnails reduced from h-10 w-10 to h-8 w-8
+
+Stage Summary:
+- ALL temporary metrics badges removed from QR preview area
+- QR preview is now a pure centered image with just the essential processing spinner overlay
+- Overflow completely eliminated: box size computed from actual container dimensions
+- Lag fixed: no more cascading re-renders, only selected item regenerated, 300ms debounce
+- Clean lint, server compiles without errors
