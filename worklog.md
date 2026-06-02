@@ -367,3 +367,64 @@ Stage Summary:
 - ComparisonSlider: Touch targets upgraded to 44px minimum
 - Fixed broken pb-ax(...) Tailwind syntax → proper pb-[max(...)]
 - Zero breaking changes — all existing features, chunk engine, output quality preserved
+
+---
+Task ID: 3
+Agent: Main Agent
+Task: Clone Dynamic Preview Scaling from Single QR Generator to Enhance Tool
+
+Work Log:
+- Read QRPreview.tsx (Single QR Generator) — analyzed dynamic visual scaling: downloadSizeToVisualPercent, mmToBoxPercent, mobile height constraint, print category badge
+- Read QualityConverterApp.tsx current state — confirmed fixed `width: '80%', maxWidth: '320px'` box that never changes size
+- Step 1: Added imports from qr-visual-utils: downloadSizeToVisualPercent, getSizeLabel, mmToBoxPercent, mmToBoxPercentMobile, getPrintSizeCategory
+- Step 1: Added useIsMobile import from @/hooks/use-mobile
+- Step 2: Added useIsMobile() hook to QRShowcase component
+- Step 2: Added dynamic scaling computations: sizeInfo, visualPercent, boxPercent, printCategory (all useMemo)
+- Step 3: Added mobile height constraint (cloned from QRPreview.tsx): heightMaxPercent state, containerRef, heightMaxPercentRef, useEffect with double-rAF measurement, effectiveBoxPercent memo
+- Step 4: Replaced fixed preview box div with dynamic scaling: `width: effectiveBoxPercent%, maxWidth: isMobile ? '85vw' : '420px', transition: 'width 120ms ease-out'`
+- Step 4: Added ref={containerRef} to preview box for ResizeObserver
+- Step 5: Added print category badge after print medium background box (emoji + label, responsive mobile/desktop sizing)
+- Step 6: Added size progress bar before "Detail pills row" in bottom info strip (Ruler icon, sizeInfo.desc, px×px · mm×mm, animated progress bar)
+- Step 7: Hidden decorative glow orbs on mobile (`{!isMobile && (...)}` — saves GPU)
+- Step 8: Fixed mobile padding: `px-6` → `${isMobile ? 'px-3' : 'px-3 sm:px-6'}` (matches QRPreview.tsx)
+- Step 9: Updated version header v6 → v8, added #32 Dynamic Preview Scaling feature
+- Lint passes clean, dev server compiles without errors
+
+Stage Summary:
+- Preview box now VISUALLY SCALES when user changes Size (S→4K) — was stuck at fixed 80%/320px
+- Dynamic scaling cloned exactly from Single QR Generator (QRPreview.tsx)
+- Mobile height constraint prevents overflow on short mobile viewports
+- Print category badge shows emoji + label (💳 Mini, 🏷️ Small, 📱 Medium, etc.)
+- Size progress bar shows visual representation of download size
+- Glow orbs hidden on mobile for GPU savings
+- All existing functionality preserved: comparison slider, zoom, badges, download, chunk engine
+---
+Task ID: 3
+Agent: Main Agent
+Task: UX Clone — Dynamic Preview Scaling from Single QR Generator to Enhance Tool
+
+Work Log:
+- Read QRForgeApp.tsx, QRPreview.tsx, QualityConverterApp.tsx, converter-store.ts, qr-store.ts, qr-visual-utils.ts, use-mobile.ts
+- Analyzed Single QR Generator's dynamic scaling: uses downloadSizeToVisualPercent(), mmToBoxPercent()/mmToBoxPercentMobile(), getSizeLabel(), getPrintSizeCategory() with ResizeObserver for mobile height constraint
+- Identified that Enhance Tool's QRShowcase had FIXED width: 80%, maxWidth: 320px — no dynamic scaling
+- Added imports from qr-visual-utils: downloadSizeToVisualPercent, getSizeLabel, mmToBoxPercent, mmToBoxPercentMobile, getPrintSizeCategory
+- Added import: useIsMobile from @/hooks/use-mobile
+- Added useIsMobile() hook in QRShowcase
+- Added dynamic scaling computations: sizeInfo, visualPercent, boxPercent, printCategory (all useMemo)
+- Added mobile height constraint: heightMaxPercent state, containerRef, heightMaxPercentRef, double-rAF measurement, effectiveBoxPercent memo
+- Replaced fixed preview box: width: '80%', maxWidth: '320px' → width: effectiveBoxPercent%, maxWidth: isMobile ? '85vw' : '420px', transition: 'width 120ms ease-out'
+- Added print category badge (💳 Mini, 🏷️ Small, 📱 Medium, 🖼️ Poster, etc.)
+- Added size progress bar with Ruler icon, size description, pixel/mm dimensions, animated visual bar
+- Hidden glow orbs on mobile to save GPU (matches QRPreview.tsx)
+- Fixed mobile padding: px-6 → isMobile ? 'px-3' : 'px-3 sm:px-6'
+- Fixed mobile safe area typo: pb-ax → pb-[max(7rem,env(safe-area-inset-bottom)+6rem)]
+- Updated version header: v6 → v8, added #32 Dynamic Preview Scaling feature
+- Layout structure already matched Single QR (desktop 45%/55% split, mobile 40vh/scrollable controls)
+- Lint passes clean, dev server compiles successfully
+
+Stage Summary:
+- Enhance Tool preview now DYNAMICALLY SCALES when user changes Size (S→4K), Quality, Enhancement Level, or Enhancement Type
+- Visual preview box grows/shrinks with 120ms ease-out transition, matching Single QR Generator exactly
+- Mobile height constraint prevents overflow on short containers
+- Print category badge, size progress bar, and all badges match Single QR Generator style
+- Version upgraded to v8

@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * QRForge PRO - QR Quality Converter / Enhancer (v6 — Global Unbreakable Beast)
+ * QRForge PRO - QR Quality Converter / Enhancer (v8 — Global Unbreakable Beast)
  * Upload low-quality QR → decode → re-render at high quality (up to 8K)
  *
  * Features:
@@ -26,6 +26,7 @@
  * #29 Bulk Progress Bar with Chunk Tracking
  * #30 Safari Safety Net — Zero-crash on old browsers (Safari < 16.4)
  * #31 Instant Upload Drop — Decoupled preview from decoding
+ * #32 Dynamic Preview Scaling — Cloned from Single QR Generator
  *
  * Production upgrades:
  * - Pure B&W output guarantees instant scans even in low light
@@ -123,7 +124,15 @@ import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
-import { calculateScanDistance } from '@/lib/qr-visual-utils';
+import {
+  calculateScanDistance,
+  downloadSizeToVisualPercent,
+  getSizeLabel,
+  mmToBoxPercent,
+  mmToBoxPercentMobile,
+  getPrintSizeCategory,
+} from '@/lib/qr-visual-utils';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { forceBWContrast, injectQuietZone } from '@/workers/enhance-worker';
 
 // ─── Format Icons & Colors ───────────────────────────────────────────────────
@@ -1241,6 +1250,7 @@ function QRShowcase({ item }: { item: ConverterItem }) {
     foregroundColor: s.foregroundColor,
   })));
 
+  const isMobile = useIsMobile();
   const [zoomOpen, setZoomOpen] = useState(false);
 
   // useMemo for calculated values — matches Single QR Generator pattern exactly
@@ -1262,14 +1272,58 @@ function QRShowcase({ item }: { item: ConverterItem }) {
     [activeSize, errorCorrection, foregroundColor, backgroundColor, item.quietZoneAdded, isPureBW]
   );
 
+  // Dynamic visual scaling — cloned from Single QR Generator (QRPreview.tsx)
+  const sizeInfo = useMemo(() => getSizeLabel(activeSize), [activeSize]);
+  const visualPercent = useMemo(() => downloadSizeToVisualPercent(activeSize), [activeSize]);
+  const boxPercent = useMemo(() => {
+    return isMobile ? mmToBoxPercentMobile(mmSize) : mmToBoxPercent(mmSize);
+  }, [mmSize, isMobile]);
+  const printCategory = useMemo(() => getPrintSizeCategory(mmSize), [mmSize]);
+
+  // Mobile height constraint — cloned from QRPreview.tsx
+  const [heightMaxPercent, setHeightMaxPercent] = useState(100);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const heightMaxPercentRef = useRef(heightMaxPercent);
+
+  useEffect(() => { heightMaxPercentRef.current = heightMaxPercent; }, [heightMaxPercent]);
+
+  useEffect(() => {
+    if (!isMobile) return;
+    const measure = () => {
+      const el = containerRef.current;
+      if (!el) return;
+      const { width, height } = el.getBoundingClientRect();
+      if (width > 0 && height > 0) {
+        setHeightMaxPercent((prev) => {
+          const newMax = (height / width) * 100;
+          return Math.abs(newMax - prev) > 0.5 ? newMax : prev;
+        });
+      }
+    };
+    const timer1 = requestAnimationFrame(() => {
+      const timer2 = requestAnimationFrame(() => {
+        measure();
+      });
+      return () => cancelAnimationFrame(timer2);
+    });
+    return () => cancelAnimationFrame(timer1);
+  }, [isMobile]);
+
+  const effectiveBoxPercent = useMemo(() => {
+    if (!isMobile) return boxPercent;
+    return Math.min(boxPercent, heightMaxPercent);
+  }, [boxPercent, heightMaxPercent, isMobile]);
+
   return (
     <div className="flex flex-col items-center justify-center w-full h-full relative overflow-hidden py-4">
-      {/* Decorative glow orbs */}
+      {/* Decorative glow orbs — hidden on mobile to save GPU (cloned from Single QR) */}
+      {!isMobile && (
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div className="absolute -top-24 -left-24 w-72 h-72 rounded-full bg-white/8 blur-3xl" />
         <div className="absolute -bottom-20 -right-20 w-64 h-64 rounded-full bg-amber-400/10 blur-3xl" />
         <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] rounded-full bg-amber-300/6 blur-3xl" />
       </div>
+      )}
 
       {/* Top badges */}
       {item.status === 'decoding' && (
@@ -1325,13 +1379,15 @@ function QRShowcase({ item }: { item: ConverterItem }) {
       )}
 
       {/* Main QR Preview */}
-      <div className="relative z-10 flex items-center justify-center w-full flex-1 min-h-0 px-6">
+      <div className={`relative z-10 flex items-center justify-center w-full flex-1 min-h-0 ${isMobile ? 'px-3' : 'px-3 sm:px-6'}`}>
         <div
+          ref={containerRef}
           className="relative flex items-center justify-center overflow-hidden"
           style={{
-            width: '80%',
-            maxWidth: '320px',
+            width: `${effectiveBoxPercent}%`,
+            maxWidth: isMobile ? '85vw' : '420px',
             aspectRatio: '1',
+            transition: 'width 120ms ease-out',
           }}
         >
           {/* Print medium background box */}
@@ -1344,6 +1400,12 @@ function QRShowcase({ item }: { item: ConverterItem }) {
                 : 'rgba(255,255,255,0.04)',
             }}
           />
+
+          {/* Print category badge — cloned from Single QR Generator */}
+          <div className={`bg-black/25 backdrop-blur-sm border border-white/10 rounded-md z-10 flex items-center gap-0.5 ${isMobile ? 'absolute top-0.5 left-0.5 px-1 py-0' : 'absolute top-1 sm:top-1.5 left-1 sm:left-2 px-1 sm:px-1.5 py-0.5'}`}>
+            <span className={`${isMobile ? 'text-[8px]' : 'text-[10px]'}`}>{printCategory.emoji}</span>
+            <span className={`${isMobile ? 'text-[6px]' : 'text-[8px]'} font-semibold text-white/75`}>{printCategory.label}</span>
+          </div>
 
           {/* Comparison Slider (#11) or normal preview */}
           {compareMode && item.status === 'done' && item.hqDataUrl && item.originalDataUrl ? (
@@ -1467,6 +1529,25 @@ function QRShowcase({ item }: { item: ConverterItem }) {
             <div className="h-1.5 rounded-full bg-white/10 overflow-hidden relative">
               <div className="absolute inset-y-0 left-0 bg-red-400/30 rounded-full" style={{ width: `${beforeScore}%` }} />
               <div className="absolute inset-y-0 left-0 bg-emerald-400/70 rounded-full" style={{ width: `${afterScore}%` }} />
+            </div>
+          </div>
+
+          {/* Size progress bar — cloned from Single QR Generator */}
+          <div className="w-full max-w-[280px]">
+            <div className="flex items-center justify-between mb-0.5">
+              <span className="text-[10px] font-semibold text-white/60 uppercase tracking-wider flex items-center gap-0.5">
+                <Ruler className="h-2.5 w-2.5" />
+                {sizeInfo.desc}
+              </span>
+              <span className="text-[10px] text-white/50 tabular-nums">
+                {activeSize}×{activeSize}px · {mmSize}×{mmSize}mm
+              </span>
+            </div>
+            <div className="h-1 bg-white/10 rounded-full overflow-hidden">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-white/60 to-white/40"
+                style={{ width: `${Math.max(5, visualPercent)}%`, transition: 'width 120ms ease-out' }}
+              />
             </div>
           </div>
 
