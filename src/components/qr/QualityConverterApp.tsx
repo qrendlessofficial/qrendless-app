@@ -113,7 +113,7 @@ import {
   ArrowUpRight,
   Layers,
   History,
-  Ruler,
+
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -1576,32 +1576,8 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
     } catch { /* ignore */ }
   }, [enhanceHistory]);
 
-  // Enhancement stats (#15)
+  // Enhancement info (used for download size calculation)
   const enhMultiplier = ENHANCEMENT_LEVEL_INFO[enhancementLevel].multiplier;
-  const resolutionMultiplier = useMemo(() => Math.round(activeSize / Math.max(item.originalWidth, 1)), [activeSize, item.originalWidth]);
-  const sharpnessPercent = enhancementType === 'sharpen' || enhancementType === 'all' ? 60 : 30;
-  const eccBoost = errorCorrection === 'H' || enhancementType === 'repair';
-
-  // Format recommendation (#20) — useMemo matches Single QR Generator pattern
-  const formatRecommendation = useMemo(() => {
-    if (activeSize >= 4096 && (outputFormat === 'svg' || outputFormat === 'eps' || outputFormat === 'pdf')) {
-      return '💡 For 4K output, consider SVG or EPS for infinite scalability';
-    }
-    if (activeSize >= 2048 && outputFormat === 'pdf') {
-      return '💡 Use PDF for print-ready output';
-    }
-    if (outputFormat === 'jpg' && (item.decodedType === 'URL' || item.decodedType === 'Text')) {
-      return '💡 JPG is best for WhatsApp & social sharing';
-    }
-    return null;
-  }, [activeSize, outputFormat, item.decodedType]);
-
-  // Print ready confirmation (#24) — useMemo matches Single QR Generator pattern
-  const printSize300dpi = useMemo(() => pxToMmNum(activeSize), [activeSize]);
-  const printSize150dpi = useMemo(() => Math.round((activeSize / 150) * 25.4), [activeSize]);
-  const printSize600dpi = useMemo(() => Math.round((activeSize / 600) * 25.4), [activeSize]);
-  const isBillboardReady = printSize300dpi >= 347;
-  const isPrintReady = printSize300dpi >= 87;
 
   // Download handler
   const handleDownload = async () => {
@@ -1807,23 +1783,7 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
         </div>
       )}
 
-      {/* Enhancement Stats (#15) */}
-      <div className="flex items-center gap-2 flex-wrap">
-        <Badge variant="outline" className="text-[9px] gap-1 py-0.5">
-          <Zap className="h-2.5 w-2.5 text-amber-500" />
-          Resolution {resolutionMultiplier}x
-        </Badge>
-        <Badge variant="outline" className="text-[9px] gap-1 py-0.5">
-          <Sparkles className="h-2.5 w-2.5 text-emerald-500" />
-          Sharpness +{sharpnessPercent}%
-        </Badge>
-        {eccBoost && (
-          <Badge variant="outline" className="text-[9px] gap-1 py-0.5">
-            <Shield className="h-2.5 w-2.5 text-blue-500" />
-            ECC Boost ✓
-          </Badge>
-        )}
-      </div>
+
 
       {/* Logo Warning (#19) */}
       {logoDetected && (
@@ -1832,31 +1792,8 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
         </div>
       )}
 
-      {/* Format Recommendation (#20) */}
-      {formatRecommendation && (
-        <div className="rounded-lg bg-sky-50 dark:bg-sky-950/20 border border-sky-200 dark:border-sky-800/30 px-3 py-2">
-          <p className="text-[11px] sm:text-[10px] text-sky-700 dark:text-sky-300 font-medium">{formatRecommendation}</p>
-        </div>
-      )}
 
-      {/* Print Ready Confirmation (#24) */}
-      {isBillboardReady && (
-        <div className="rounded-lg bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/30 px-3 py-2">
-          <p className="text-[11px] sm:text-[10px] text-emerald-700 dark:text-emerald-300 font-bold">✅ Billboard Ready — {printSize300dpi}mm at 300 DPI</p>
-        </div>
-      )}
-      {!isBillboardReady && isPrintReady && (
-        <div className="rounded-lg bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/30 px-3 py-2">
-          <p className="text-[11px] sm:text-[10px] text-emerald-700 dark:text-emerald-300 font-bold">✅ Print Ready</p>
-        </div>
-      )}
-      {isPrintReady && (
-        <div className="flex items-center gap-3 text-[9px] text-muted-foreground tabular-nums px-0.5">
-          <span className="flex items-center gap-0.5"><Ruler className="h-2.5 w-2.5" /> 150 DPI: {printSize150dpi}mm</span>
-          <span>300 DPI: {printSize300dpi}mm</span>
-          <span>600 DPI: {printSize600dpi}mm</span>
-        </div>
-      )}
+
 
       {/* ── Size ── */}
       <div>
@@ -1910,17 +1847,51 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
           </button>
         </div>
         {useCustomSize && (
-          <div className="mt-2 flex items-center gap-2">
-            <input
-              type="number"
-              value={customSize}
-              onChange={(e) => setCustomSize(Math.max(64, Math.min(8192, parseInt(e.target.value) || 64)))}
-              className="h-8 w-24 rounded-md border border-border/50 bg-background px-2 text-[11px] font-mono text-foreground focus:outline-none focus:ring-1 focus:ring-amber-500"
-              min={64}
-              max={8192}
-            />
-            <span className="text-[10px] text-muted-foreground">px</span>
-            <span className="text-[10px] text-amber-600 dark:text-amber-400 font-medium">{pxToMm(customSize)}</span>
+          <div className="mt-2 space-y-2">
+            {/* Slider bar for manual size control */}
+            <div className="flex items-center gap-3">
+              <span className="text-[9px] text-muted-foreground tabular-nums w-8">64</span>
+              <input
+                type="range"
+                value={customSize}
+                onChange={(e) => setCustomSize(Math.max(64, Math.min(8192, parseInt(e.target.value) || 64)))}
+                min={64}
+                max={8192}
+                step={64}
+                className="flex-1 h-1.5 rounded-full appearance-none bg-muted cursor-pointer accent-amber-500 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-amber-500 [&::-webkit-slider-thumb]:shadow-md [&::-webkit-slider-thumb]:cursor-pointer [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-amber-500 [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:cursor-pointer"
+              />
+              <span className="text-[9px] text-muted-foreground tabular-nums w-8 text-right">8K</span>
+            </div>
+            {/* Quick size presets in custom mode */}
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {[256, 512, 1024, 2048, 4096, 6144, 8192].map((size) => (
+                <button
+                  key={size}
+                  type="button"
+                  onClick={() => setCustomSize(size)}
+                  className={`h-6 px-2 rounded-md border text-[9px] font-mono font-medium transition-all ${
+                    customSize === size
+                      ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300'
+                      : 'border-border/50 text-muted-foreground hover:border-amber-300 hover:text-foreground'
+                  }`}
+                >
+                  {size >= 1024 ? `${size / 1024}K` : size}
+                </button>
+              ))}
+            </div>
+            {/* Precise number input */}
+            <div className="flex items-center gap-2">
+              <input
+                type="number"
+                value={customSize}
+                onChange={(e) => setCustomSize(Math.max(64, Math.min(8192, parseInt(e.target.value) || 64)))}
+                className="h-8 w-24 rounded-md border border-border/50 bg-background px-2 text-[11px] font-mono text-foreground focus:outline-none focus:ring-1 focus:ring-amber-500"
+                min={64}
+                max={8192}
+              />
+              <span className="text-[10px] text-muted-foreground">px</span>
+              <span className="text-[10px] text-amber-600 dark:text-amber-400 font-medium">{pxToMm(customSize)}</span>
+            </div>
           </div>
         )}
       </div>
@@ -2323,15 +2294,15 @@ function AddMoreBar() {
 }
 
 // ─── Live QR Regeneration Hook ──────────────────────────────────────────────
-// Performance-optimized: only regenerates the SELECTED item, uses 300ms debounce,
-// and does NOT depend on the full items array (avoids re-render cascade).
-// Uses requestAnimationFrame for preview generation to keep UI smooth.
+// Super smooth: 150ms debounce, requestAnimationFrame yielding,
+// B&W + Quiet Zone processing (same pipeline as initial enhance),
+// and avoids re-render cascade by NOT depending on items array.
 
 function useLiveConverterRegeneration() {
   const {
     selectedItemId, updateItem, qualityLevel, useCustomSize, customSize,
     errorCorrection, foregroundColor, backgroundColor, margin,
-    enhancementLevel, enhancementType,
+    enhancementLevel, enhancementType, outputFormat,
   } = useConverterStore(useShallow((s) => ({
     selectedItemId: s.selectedItemId,
     updateItem: s.updateItem,
@@ -2339,12 +2310,13 @@ function useLiveConverterRegeneration() {
     customSize: s.customSize, errorCorrection: s.errorCorrection,
     foregroundColor: s.foregroundColor, backgroundColor: s.backgroundColor,
     margin: s.margin, enhancementLevel: s.enhancementLevel,
-    enhancementType: s.enhancementType,
+    enhancementType: s.enhancementType, outputFormat: s.outputFormat,
   })));
 
   const regenerateTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isCancelledRef = useRef(false);
   const isRegeneratingRef = useRef(false);
+  const lastRegenKeyRef = useRef('');
 
   useEffect(() => {
     isCancelledRef.current = false;
@@ -2352,9 +2324,20 @@ function useLiveConverterRegeneration() {
     // Skip if no item selected or already regenerating
     if (!selectedItemId) return;
     const item = useConverterStore.getState().items.find(i => i.id === selectedItemId);
-    if (!item || item.status !== 'done' || !item.decodedContent) return;
+    if (!item || !item.decodedContent) return;
 
-    // Debounce at 300ms for smooth interaction
+    // Create a key from all dependencies to skip duplicate regenerations
+    const size = useCustomSize ? customSize : QUALITY_PRESETS[qualityLevel].width;
+    const enhMult = ENHANCEMENT_LEVEL_INFO[enhancementLevel].multiplier;
+    const effectiveECC = enhancementType === 'repair' ? 'H' : errorCorrection;
+    const effectiveSize = Math.min(8192, Math.round(size * enhMult));
+    const regenKey = `${selectedItemId}-${effectiveSize}-${effectiveECC}-${foregroundColor}-${backgroundColor}-${margin}-${outputFormat}`;
+
+    // Skip if nothing actually changed
+    if (regenKey === lastRegenKeyRef.current) return;
+    lastRegenKeyRef.current = regenKey;
+
+    // Debounce at 150ms for snappy but smooth interaction
     if (regenerateTimeoutRef.current) {
       clearTimeout(regenerateTimeoutRef.current);
     }
@@ -2368,38 +2351,67 @@ function useLiveConverterRegeneration() {
         if (!currentItem || !currentItem.decodedContent) { isRegeneratingRef.current = false; return; }
 
         const store = useConverterStore.getState();
-        const size = store.useCustomSize ? store.customSize : QUALITY_PRESETS[store.qualityLevel].width;
-        const enhMultiplier = ENHANCEMENT_LEVEL_INFO[store.enhancementLevel].multiplier;
-        let effectiveECC = store.errorCorrection;
-        if (store.enhancementType === 'repair') effectiveECC = 'H';
-        let effectiveSize = Math.min(8192, Math.round(size * enhMultiplier));
-        if (store.enhancementType === 'sharpen') effectiveSize = Math.max(effectiveSize, 2048);
+        const sSize = store.useCustomSize ? store.customSize : QUALITY_PRESETS[store.qualityLevel].width;
+        const sEnhMultiplier = ENHANCEMENT_LEVEL_INFO[store.enhancementLevel].multiplier;
+        let sEffectiveECC = store.errorCorrection;
+        if (store.enhancementType === 'repair') sEffectiveECC = 'H';
+        let sEffectiveSize = Math.min(8192, Math.round(sSize * sEnhMultiplier));
+        if (store.enhancementType === 'sharpen') sEffectiveSize = Math.max(sEffectiveSize, 2048);
 
-        // Use requestAnimationFrame to yield to browser paint before heavy work
+        // Yield to browser paint before heavy work
         await new Promise<void>(resolve => requestAnimationFrame(resolve));
 
         const result = await generateQR(currentItem.decodedContent, {
-          errorCorrectionLevel: effectiveECC,
-          width: effectiveSize,
+          errorCorrectionLevel: sEffectiveECC,
+          width: sEffectiveSize,
           margin: store.margin,
           color: { dark: store.foregroundColor, light: store.backgroundColor },
         });
 
-        if (!isCancelledRef.current && result.success) {
-          // Generate lightweight preview alongside full-res
-          const previewUrl = result.dataUrl ? await createPreviewDataUrl(result.dataUrl) : null;
-          updateItem(selectedItemId, {
-            previewDataUrl: previewUrl,
-            hqDataUrl: result.dataUrl ?? null,
-            hqSvgString: result.svgString ?? null,
-            moduleCount: result.moduleCount ?? currentItem.moduleCount,
-          });
+        if (isCancelledRef.current || !result.success) { isRegeneratingRef.current = false; return; }
+
+        // Apply B&W Contrast + Quiet Zone (same pipeline as initial enhance)
+        let finalDataUrl = result.dataUrl ?? null;
+        let quietZoneAdded = false;
+        let finalWidth = sEffectiveSize;
+        let finalHeight = sEffectiveSize;
+
+        const shouldForceBW = store.enhancementType === 'sharpen' || store.enhancementType === 'all'
+          || (store.foregroundColor === '#000000' && store.backgroundColor === '#ffffff');
+        const shouldInjectQuietZone = ['png', 'jpg', 'webp', 'png-transparent'].includes(store.outputFormat);
+
+        if ((shouldForceBW || shouldInjectQuietZone) && finalDataUrl) {
+          try {
+            const processed = await processImageThroughWorker(
+              finalDataUrl, selectedItemId, shouldForceBW, shouldInjectQuietZone
+            );
+            if (processed.dataUrl && processed.width > 0) {
+              finalDataUrl = processed.dataUrl;
+              finalWidth = processed.width;
+              finalHeight = processed.height;
+              quietZoneAdded = processed.quietZoneAdded;
+            }
+          } catch {
+            // Fall back to raw QR output if worker fails
+          }
         }
+
+        if (isCancelledRef.current) { isRegeneratingRef.current = false; return; }
+
+        // Generate lightweight preview alongside full-res
+        const previewUrl = finalDataUrl ? await createPreviewDataUrl(finalDataUrl) : null;
+        updateItem(selectedItemId, {
+          previewDataUrl: previewUrl,
+          hqDataUrl: finalDataUrl,
+          hqSvgString: result.svgString ?? null,
+          moduleCount: result.moduleCount ?? currentItem.moduleCount,
+          quietZoneAdded,
+        });
       } catch { /* non-critical */ }
       finally {
         isRegeneratingRef.current = false;
       }
-    }, 300);
+    }, 150);
 
     return () => {
       isCancelledRef.current = true;
@@ -2407,7 +2419,7 @@ function useLiveConverterRegeneration() {
         clearTimeout(regenerateTimeoutRef.current);
       }
     };
-  }, [selectedItemId, qualityLevel, useCustomSize, customSize, errorCorrection, foregroundColor, backgroundColor, margin, enhancementLevel, enhancementType, updateItem]);
+  }, [selectedItemId, qualityLevel, useCustomSize, customSize, errorCorrection, foregroundColor, backgroundColor, margin, enhancementLevel, enhancementType, outputFormat, updateItem]);
 }
 
 // ─── Bulk Progress Overlay (#29) ──────────────────────────────────────────────

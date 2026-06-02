@@ -125,3 +125,34 @@ Stage Summary:
 - Overflow completely eliminated: box size computed from actual container dimensions
 - Lag fixed: no more cascading re-renders, only selected item regenerated, 300ms debounce
 - Clean lint, server compiles without errors
+---
+Task ID: 1
+Agent: Main Agent
+Task: Fix Enhance Tool - Remove metrics, fix live preview, fix lag, add size slider
+
+Work Log:
+- Read QualityConverterApp.tsx (2652 lines) and converter-store.ts fully
+- Removed Enhancement Stats badges (Resolution 16x, Sharpness +60%, ECC Boost ✓) from SettingsPanel
+- Removed Print Ready/Billboard Ready confirmation sections and DPI info (150/300/600 DPI)
+- Removed Format Recommendation section
+- Removed unused variables: resolutionMultiplier, sharpnessPercent, eccBoost, formatRecommendation, printSize300dpi/150dpi/600dpi, isBillboardReady, isPrintReady
+- Removed unused Ruler icon import
+- Fixed live preview regeneration (useLiveConverterRegeneration hook):
+  - Added B&W Contrast + Quiet Zone processing (same pipeline as initial enhance) so live preview matches output
+  - Added outputFormat to dependency array (was missing, caused stale preview on format change)
+  - Reduced debounce from 300ms to 150ms for snappier response
+  - Added regenKey deduplication to skip unnecessary regenerations when nothing actually changed
+  - Added isCancelledRef check after async work to prevent stale updates
+- Added custom size slider bar with:
+  - Range slider (64px to 8192px, step 64) with styled thumb
+  - Quick size preset buttons (256, 512, 1024, 2048, 4096, 6144, 8192) with active state
+  - Precise number input for exact values
+  - mm display and proper bounds enforcement
+- Verified with agent browser: empty state clean, no badges/metrics visible, upload zone centered, no console errors
+
+Stage Summary:
+- All temporary metrics badges removed (Resolution, Sharpness, Billboard, DPI, Format Recommendation)
+- Live preview now works in real time with 150ms debounce + B&W/quiet zone processing
+- Lag reduced via regenKey deduplication and requestAnimationFrame yielding
+- Custom size now has a slider bar + preset buttons + number input
+- Lint passes, dev server compiles successfully
