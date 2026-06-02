@@ -649,3 +649,30 @@ Stage Summary:
 - Box dimensions now exactly match Single QR Generator (maxWidth: 420px)
 - Status tags (ENHANCED/VALID/PNG) preserved inside the preview container
 - previewDataUrl (1024px max) used for display, hqDataUrl for downloads only
+
+---
+Task ID: 2
+Agent: Main
+Task: Fix desktop layout breaking on 4K/XL — left preview panel stretches vertically
+
+Work Log:
+- Compared Single QR Generator (QRForgeApp.tsx) desktop layout with Enhance Tool
+- Found that Single QR's download step has NO header bar above the split container, but Enhance Tool has a ~40px header bar
+- Identified root cause: split container used `h-full` (100% of parent) instead of `flex-1 min-h-0` (remaining space after header), causing total height = header + 100% parent height → overflow
+- Identified secondary cause: QRShowcase had `justify-center` on the flex column, which can cause content to overflow both sides vertically when total content exceeds container
+- Identified tertiary cause: top badges and bottom info strip were NOT `shrink-0`, so they could prevent the `flex-1 min-h-0` image area from shrinking properly
+
+Applied 4 fixes:
+1. Split container: `h-full` → `flex-1 min-h-0` — properly accounts for header bar, takes only remaining space
+2. QRShowcase outer: removed `justify-center` — content flows from top, preventing both-sides overflow
+3. Top badges: added `shrink-0` — badges never get crushed, image area can shrink
+4. Bottom info strip: added `shrink-0` — metrics never get crushed, image area can shrink
+
+Verified lint passes with no errors
+Verified dev server compiles and runs correctly
+
+Stage Summary:
+- Desktop layout chain is now: root (flex-1 min-h-0 flex-col overflow-hidden) → header (shrink-0) → split (flex-1 min-h-0 flex-row) → left panel (w-[45%] flex-col overflow-hidden)
+- QRShowcase structure: badges (shrink-0) → image area (flex-1 min-h-0) → metrics (shrink-0)
+- The `aspectRatio: '1'` box inside the image area is now properly constrained: maxWidth '420px' limits its size, and the `flex-1 min-h-0` wrapper allows the box to shrink if the container is too short
+- Mobile layout is UNTOUCHED — all changes use shrink-0 (which is the default in flex anyway) and the split container change from h-full to flex-1 min-h-0 works identically on mobile (flex-col)

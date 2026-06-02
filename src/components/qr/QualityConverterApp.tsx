@@ -1400,7 +1400,7 @@ function QRShowcase({ item }: { item: ConverterItem }) {
   }, [boxPercent, heightMaxPercent, isMobile]);
 
   return (
-    <div className="flex flex-col items-center justify-center w-full h-full relative overflow-hidden py-0 sm:py-4">
+    <div className="flex flex-col items-center w-full h-full relative overflow-hidden py-0 sm:py-4">
       {/* Decorative glow orbs — hidden on mobile to save GPU (cloned from Single QR) */}
       {!isMobile && (
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
@@ -1410,9 +1410,9 @@ function QRShowcase({ item }: { item: ConverterItem }) {
       </div>
       )}
 
-      {/* Top badges — compact on mobile (matches Single QR Generator) */}
+      {/* Top badges — shrink-0 so they never get crushed by the image area */}
       {item.status === 'decoding' && (
-        <div className={`relative z-10 flex items-center ${isMobile ? 'gap-1 mb-0.5' : 'gap-1.5 sm:gap-2 mb-2 sm:mb-3'} flex-wrap justify-center`}>
+        <div className={`shrink-0 relative z-10 flex items-center ${isMobile ? 'gap-1 mb-0.5' : 'gap-1.5 sm:gap-2 mb-2 sm:mb-3'} flex-wrap justify-center`}>
           <Badge className={`bg-amber-400/20 text-amber-100 border-amber-400/30 gap-0.5 backdrop-blur-sm shadow-sm animate-pulse ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
             <Loader2 className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'} animate-spin`} />
             DECODING
@@ -1420,7 +1420,7 @@ function QRShowcase({ item }: { item: ConverterItem }) {
         </div>
       )}
       {item.status === 'converting' && (
-        <div className={`relative z-10 flex items-center ${isMobile ? 'gap-1 mb-0.5' : 'gap-1.5 sm:gap-2 mb-2 sm:mb-3'} flex-wrap justify-center`}>
+        <div className={`shrink-0 relative z-10 flex items-center ${isMobile ? 'gap-1 mb-0.5' : 'gap-1.5 sm:gap-2 mb-2 sm:mb-3'} flex-wrap justify-center`}>
           <Badge className={`bg-amber-400/20 text-amber-100 border-amber-400/30 gap-0.5 backdrop-blur-sm shadow-sm animate-pulse ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
             <Sparkles className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'} animate-pulse`} />
             ENHANCING
@@ -1428,7 +1428,7 @@ function QRShowcase({ item }: { item: ConverterItem }) {
         </div>
       )}
       {item.status === 'done' && (
-        <div className={`relative z-10 flex items-center ${isMobile ? 'gap-1 mb-0.5' : 'gap-1.5 sm:gap-2 mb-2 sm:mb-3'} flex-wrap justify-center`}>
+        <div className={`shrink-0 relative z-10 flex items-center ${isMobile ? 'gap-1 mb-0.5' : 'gap-1.5 sm:gap-2 mb-2 sm:mb-3'} flex-wrap justify-center`}>
           <Badge className={`bg-white/15 text-white border-white/20 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
             <Sparkles className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />
             ENHANCED
@@ -1449,9 +1449,9 @@ function QRShowcase({ item }: { item: ConverterItem }) {
         </div>
       )}
 
-      {/* Multi-item selector */}
+      {/* Multi-item selector — shrink-0 so it never gets crushed */}
       {hasMultiple && (
-        <div className="relative z-10 flex items-center gap-1 w-full max-w-[280px] overflow-x-auto scrollbar-none pb-2 mb-2 px-4">
+        <div className="shrink-0 relative z-10 flex items-center gap-1 w-full max-w-[280px] overflow-x-auto scrollbar-none pb-2 mb-2 px-4">
           {items.filter((i) => i.status === 'done').map((i) => (
             <button
               key={i.id}
@@ -1603,9 +1603,9 @@ function QRShowcase({ item }: { item: ConverterItem }) {
         )}
       </AnimatePresence>
 
-      {/* Bottom info strip — hidden on mobile (matches Single QR Generator) */}
+      {/* Bottom info strip — desktop only, shrink-0 so it never gets crushed by the image area */}
       {item.status === 'done' && !isMobile && (
-        <div className="relative z-10 flex flex-col items-center gap-1.5 sm:gap-2 w-full px-3 sm:px-6 mt-2 sm:mt-3">
+        <div className="shrink-0 relative z-10 flex flex-col items-center gap-1.5 sm:gap-2 w-full px-3 sm:px-6 mt-2 sm:mt-3">
           {/* Original → Enhanced mini comparison (only when not in compare mode) */}
           {!compareMode && item.originalDataUrl && (
             <div className="flex items-center gap-2 w-full max-w-[280px]">
@@ -2802,7 +2802,7 @@ export function QualityConverterApp() {
         </div>
       ) : (
         /* ─── Loaded State: Match Generate Tab Download Layout ─── */
-        <div className="h-full flex flex-col lg:flex-row">
+        <div className="flex-1 min-h-0 flex flex-col lg:flex-row">
           {/* Desktop: Left — QR Showcase (gradient background) */}
           <div className="hidden lg:flex lg:w-[45%] xl:w-[43%] flex-col relative overflow-hidden bg-gradient-to-br from-amber-600 via-amber-700 to-orange-800 dark:from-amber-900 dark:via-amber-950 dark:to-orange-950">
             {selectedItem && selectedItem.status !== 'error' && (
