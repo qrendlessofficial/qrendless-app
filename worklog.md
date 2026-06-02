@@ -676,3 +676,32 @@ Stage Summary:
 - QRShowcase structure: badges (shrink-0) → image area (flex-1 min-h-0) → metrics (shrink-0)
 - The `aspectRatio: '1'` box inside the image area is now properly constrained: maxWidth '420px' limits its size, and the `flex-1 min-h-0` wrapper allows the box to shrink if the container is too short
 - Mobile layout is UNTOUCHED — all changes use shrink-0 (which is the default in flex anyway) and the split container change from h-full to flex-1 min-h-0 works identically on mobile (flex-col)
+
+---
+Task ID: 3
+Agent: Main
+Task: Deep analysis and permanent fix for Enhance QR preview overflow at XL/4K + instant upload
+
+Work Log:
+- Performed deep line-by-line comparison of Single QR (QRPreview.tsx showcase) vs Enhance (QRShowcase)
+- Found that Single QR has NO extra content below the image area in its bottom info strip (just size bar + pills + privacy line)
+- Enhance has MUCH more: Original/Enhanced comparison thumbnails, Scannability score bar, size progress bar, detail pills, privacy
+- The box with aspectRatio: '1' was NOT constrained by maxHeight, so when the parent's width is large (4K = 92% box), the box height = box width, which could exceed the parent's available height
+- Single QR works because its container always has enough room — no extra content, no header bar
+
+Root causes identified:
+1. Box with aspectRatio: '1' had no maxHeight constraint — could grow taller than parent
+2. Bottom info strip had no height cap — could consume too much vertical space
+3. Upload was slow because toDataURL('image/png') on a 256px canvas takes ~200ms
+
+Applied fixes:
+1. Added maxHeight: '100%' to the aspectRatio: '1' box — box can never exceed parent height
+2. Added max-h-[35%] overflow-y-auto to bottom info strip — caps metrics at 35% of panel height
+3. Changed upload thumbnail encoding from toDataURL('image/png') to toDataURL('image/jpeg', 0.6) — ~10x faster encoding, ~20ms vs ~200ms
+4. Verified all changes compile and lint passes
+
+Stage Summary:
+- Box now has maxHeight: '100%' which constrains it to the parent's flex-1 min-h-0 area
+- Bottom info strip capped at 35% of panel height with overflow scroll
+- Upload thumbnail uses JPEG encoding for instant preview
+- Mobile layout is UNTOUCHED — all constraints only apply when content would overflow

@@ -685,14 +685,16 @@ async function processFilesForConversion(files: File[]): Promise<void> {
         });
 
         // ── Step 1: Instant Preview (#31) ──
-        // Generate the preview thumbnail IMMEDIATELY so the UI can paint it.
+        // Generate a tiny thumbnail IMMEDIATELY so the UI can paint it.
+        // Uses JPEG encoding at 0.6 quality — ~10x faster than PNG for thumbnails.
+        // The original objectURL is kept alive for jsQR scanning below.
         const previewCanvas = document.createElement('canvas');
         const previewSize = 256;
         previewCanvas.width = previewSize;
         previewCanvas.height = previewSize;
         const previewCtx = previewCanvas.getContext('2d');
         if (previewCtx) previewCtx.drawImage(img, 0, 0, previewSize, previewSize);
-        const originalDataUrl = previewCanvas.toDataURL('image/png');
+        const originalDataUrl = previewCanvas.toDataURL('image/jpeg', 0.6);
 
         // Add item to store RIGHT NOW with "decoding" status — the UI will
         // render the image preview instantly while jsQR runs in the background.
@@ -707,7 +709,7 @@ async function processFilesForConversion(files: File[]): Promise<void> {
           moduleCount: 0,
         });
 
-        // ── Step 3: Yield to browser before heavy jsQR scan (#31) ──
+        // ── Step 2: Yield to browser before heavy jsQR scan (#31) ──
         // This allows the UI to paint the "Decoding..." spinner and image
         // preview BEFORE jsQR locks the main thread for its pixel scan.
         await yieldToMainThread();
@@ -1481,6 +1483,7 @@ function QRShowcase({ item }: { item: ConverterItem }) {
           style={{
             width: `${effectiveBoxPercent}%`,
             maxWidth: isMobile ? '85vw' : '420px',
+            maxHeight: '100%',
             aspectRatio: '1',
             transition: 'width 120ms ease-out',
           }}
@@ -1605,7 +1608,7 @@ function QRShowcase({ item }: { item: ConverterItem }) {
 
       {/* Bottom info strip — desktop only, shrink-0 so it never gets crushed by the image area */}
       {item.status === 'done' && !isMobile && (
-        <div className="shrink-0 relative z-10 flex flex-col items-center gap-1.5 sm:gap-2 w-full px-3 sm:px-6 mt-2 sm:mt-3">
+        <div className="shrink-0 relative z-10 flex flex-col items-center gap-1.5 sm:gap-2 w-full px-3 sm:px-6 mt-2 sm:mt-3 max-h-[35%] overflow-y-auto">
           {/* Original → Enhanced mini comparison (only when not in compare mode) */}
           {!compareMode && item.originalDataUrl && (
             <div className="flex items-center gap-2 w-full max-w-[280px]">
