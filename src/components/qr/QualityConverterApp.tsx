@@ -24,11 +24,11 @@
  */
 
 import { useRef, useState, useCallback, useEffect } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import {
   useConverterStore,
   QUALITY_PRESETS,
   FORMAT_INFO,
-  ERROR_CORRECTION_INFO,
   ENHANCEMENT_LEVEL_INFO,
   ENHANCEMENT_TYPE_INFO,
   type QualityLevel,
@@ -49,6 +49,7 @@ import {
   downloadTransparentPNG,
   downloadPDF,
   downloadEPS,
+  printQR as printQRUtil,
 } from '@/lib/qr-generator';
 import {
   ALLOWED_IMAGE_TYPES,
@@ -79,15 +80,11 @@ import {
   Share2,
   Printer,
   Bookmark,
-  Check,
   Plus,
-  Calendar,
-  ArrowLeft,
   CheckCircle2,
   ChevronDown,
   ScanLine,
   Pencil,
-  Code,
   ZoomIn,
   MessageCircle,
   Archive,
@@ -111,16 +108,6 @@ import { toast } from 'sonner';
 import { calculateScanDistance } from '@/lib/qr-visual-utils';
 
 // ─── Format Icons & Colors ───────────────────────────────────────────────────
-
-const FORMAT_CONFIG: Record<OutputFormat, { icon: typeof FileImage; color: string; badge: string }> = {
-  png: { icon: FileImage, color: 'text-blue-500', badge: 'bg-blue-100 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300' },
-  jpg: { icon: ImageIcon, color: 'text-amber-600', badge: 'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300' },
-  webp: { icon: Globe, color: 'text-emerald-500', badge: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' },
-  'png-transparent': { icon: Eye, color: 'text-violet-500', badge: 'bg-violet-100 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300' },
-  svg: { icon: FileCode, color: 'text-orange-500', badge: 'bg-orange-100 text-orange-700 dark:bg-orange-950/40 dark:text-orange-300' },
-  pdf: { icon: FileText, color: 'text-red-500', badge: 'bg-red-100 text-red-700 dark:bg-red-950/40 dark:text-red-300' },
-  eps: { icon: PenTool, color: 'text-pink-500', badge: 'bg-pink-100 text-pink-700 dark:bg-pink-950/40 dark:text-pink-300' },
-};
 
 const FORMATS = [
   { key: 'png' as const, label: 'PNG', icon: FileImage, desc: 'Raster', color: 'text-blue-500' },
@@ -446,10 +433,10 @@ async function processFilesForConversion(files: File[]): Promise<void> {
         inversionAttempts: 'attemptBoth',
       });
 
+      // jsQR doesn't expose module count directly; estimate from QR version
+      // Version 1 = 21 modules, each version adds 4. We approximate from data length.
+      // Default to 0 — the actual moduleCount will be set after generateQR()
       let moduleCount = 0;
-      if (code) {
-        moduleCount = code.location?.topLeftCorner ? 33 : 0;
-      }
 
       if (!code?.data) {
         try {
@@ -525,12 +512,13 @@ async function convertToHQ(id: string, content: string): Promise<void> {
       effectiveECC = 'H'; // Repair always uses highest ECC
     }
 
-    // Sharpen mode uses maximum resolution
-    if (store.enhancementType === 'sharpen') {
-      size = Math.max(size, 2048);
-    }
+    // Apply enhancement level multiplier first
+    let effectiveSize = Math.min(8192, Math.round(size * enhMultiplier));
 
-    const effectiveSize = Math.min(8192, Math.round(size * (enhMultiplier > 1 ? 1 : 1)));
+    // Sharpen mode ensures minimum resolution of 2048px
+    if (store.enhancementType === 'sharpen') {
+      effectiveSize = Math.max(effectiveSize, 2048);
+    }
 
     const result = await generateQR(content, {
       errorCorrectionLevel: effectiveECC,
@@ -793,9 +781,20 @@ function ComparisonSlider({ originalUrl, enhancedUrl }: { originalUrl: string; e
     setDragging(false);
   }, []);
 
+  const handleTouchStart = useCallback((e: React.TouchEvent) => {
+    if (e.touches.length === 1) {
+      setDragging(true);
+      updatePosition(e.touches[0].clientX);
+    }
+  }, [updatePosition]);
+
   const handleTouchMove = useCallback((e: React.TouchEvent) => {
     if (e.touches.length === 1) updatePosition(e.touches[0].clientX);
   }, [updatePosition]);
+
+  const handleTouchEnd = useCallback(() => {
+    setDragging(false);
+  }, []);
 
   return (
     <div
@@ -805,8 +804,9 @@ function ComparisonSlider({ originalUrl, enhancedUrl }: { originalUrl: string; e
       onMouseMove={handleMouseMove}
       onMouseUp={handleMouseUp}
       onMouseLeave={handleMouseUp}
+      onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
-      onTouchEnd={handleMouseUp}
+      onTouchEnd={handleTouchEnd}
     >
       {/* Enhanced (right side, full) */}
       <img src={enhancedUrl} alt="Enhanced" className="absolute inset-0 w-full h-full object-contain p-2" />
@@ -846,19 +846,25 @@ function ComparisonSlider({ originalUrl, enhancedUrl }: { originalUrl: string; e
 // ─── QR Showcase (Left Panel - Premium gradient) ────────────────────────────
 
 function QRShowcase({ item }: { item: ConverterItem }) {
-  const outputFormat = useConverterStore((s) => s.outputFormat);
-  const backgroundColor = useConverterStore((s) => s.backgroundColor);
-  const errorCorrection = useConverterStore((s) => s.errorCorrection);
-  const qualityLevel = useConverterStore((s) => s.qualityLevel);
-  const useCustomSize = useConverterStore((s) => s.useCustomSize);
-  const customSize = useConverterStore((s) => s.customSize);
-  const items = useConverterStore((s) => s.items);
-  const selectedItemId = useConverterStore((s) => s.selectedItemId);
-  const setSelectedItemId = useConverterStore((s) => s.setSelectedItemId);
-  const compareMode = useConverterStore((s) => s.compareMode);
-  const enhancementLevel = useConverterStore((s) => s.enhancementLevel);
-  const enhancementType = useConverterStore((s) => s.enhancementType);
-  const foregroundColor = useConverterStore((s) => s.foregroundColor);
+  const {
+    outputFormat, backgroundColor, errorCorrection, qualityLevel,
+    useCustomSize, customSize, items, selectedItemId, setSelectedItemId,
+    compareMode, enhancementLevel, enhancementType, foregroundColor,
+  } = useConverterStore(useShallow((s) => ({
+    outputFormat: s.outputFormat,
+    backgroundColor: s.backgroundColor,
+    errorCorrection: s.errorCorrection,
+    qualityLevel: s.qualityLevel,
+    useCustomSize: s.useCustomSize,
+    customSize: s.customSize,
+    items: s.items,
+    selectedItemId: s.selectedItemId,
+    setSelectedItemId: s.setSelectedItemId,
+    compareMode: s.compareMode,
+    enhancementLevel: s.enhancementLevel,
+    enhancementType: s.enhancementType,
+    foregroundColor: s.foregroundColor,
+  })));
 
   const [zoomOpen, setZoomOpen] = useState(false);
 
@@ -906,6 +912,7 @@ function QRShowcase({ item }: { item: ConverterItem }) {
             <button
               key={i.id}
               onClick={() => setSelectedItemId(i.id)}
+              aria-label={`Select ${i.fileName}`}
               className={`shrink-0 h-10 w-10 rounded-lg border-2 overflow-hidden transition-all ${
                 selectedItemId === i.id
                   ? 'border-amber-400 shadow-md shadow-amber-500/20'
@@ -1067,7 +1074,7 @@ function QRShowcase({ item }: { item: ConverterItem }) {
               {scanDist}
             </span>
             <span className="text-white/20">|</span>
-            <span>{item.moduleCount || 33}×{item.moduleCount || 33}</span>
+            <span>{item.moduleCount || '?'}×{item.moduleCount || '?'}</span>
             <span className="text-white/20">|</span>
             <span>ECC {errorCorrection}</span>
             <span className="text-white/20">|</span>
@@ -1088,39 +1095,33 @@ function QRShowcase({ item }: { item: ConverterItem }) {
 // ─── Settings Panel (Right side) ─────────────────────────────────────────────
 
 function SettingsPanel({ item }: { item: ConverterItem }) {
-  const outputFormat = useConverterStore((s) => s.outputFormat);
-  const setOutputFormat = useConverterStore((s) => s.setOutputFormat);
-  const errorCorrection = useConverterStore((s) => s.errorCorrection);
-  const setErrorCorrection = useConverterStore((s) => s.setErrorCorrection);
-  const qualityLevel = useConverterStore((s) => s.qualityLevel);
-  const setQualityLevel = useConverterStore((s) => s.setQualityLevel);
-  const useCustomSize = useConverterStore((s) => s.useCustomSize);
-  const setUseCustomSize = useConverterStore((s) => s.setUseCustomSize);
-  const customSize = useConverterStore((s) => s.customSize);
-  const setCustomSize = useConverterStore((s) => s.setCustomSize);
-  const foregroundColor = useConverterStore((s) => s.foregroundColor);
-  const setForegroundColor = useConverterStore((s) => s.setForegroundColor);
-  const backgroundColor = useConverterStore((s) => s.backgroundColor);
-  const setBackgroundColor = useConverterStore((s) => s.setBackgroundColor);
-  const margin = useConverterStore((s) => s.margin);
-  const filename = useConverterStore((s) => s.filename);
-  const setFilename = useConverterStore((s) => s.setFilename);
-  const includeDate = useConverterStore((s) => s.includeDate);
-  const setIncludeDate = useConverterStore((s) => s.setIncludeDate);
-  const clearItems = useConverterStore((s) => s.clearItems);
-  const enhancementLevel = useConverterStore((s) => s.enhancementLevel);
-  const setEnhancementLevel = useConverterStore((s) => s.setEnhancementLevel);
-  const enhancementType = useConverterStore((s) => s.enhancementType);
-  const setEnhancementType = useConverterStore((s) => s.setEnhancementType);
-  const addEnhanceHistory = useConverterStore((s) => s.addEnhanceHistory);
-  const items = useConverterStore((s) => s.items);
+  const {
+    outputFormat, setOutputFormat, errorCorrection, setErrorCorrection,
+    qualityLevel, setQualityLevel, useCustomSize, setUseCustomSize,
+    customSize, setCustomSize, foregroundColor, setForegroundColor,
+    backgroundColor, setBackgroundColor, margin, filename, setFilename,
+    includeDate, setIncludeDate, clearItems, enhancementLevel,
+    setEnhancementLevel, enhancementType, setEnhancementType,
+    enhanceHistory, items,
+  } = useConverterStore(useShallow((s) => ({
+    outputFormat: s.outputFormat, setOutputFormat: s.setOutputFormat,
+    errorCorrection: s.errorCorrection, setErrorCorrection: s.setErrorCorrection,
+    qualityLevel: s.qualityLevel, setQualityLevel: s.setQualityLevel,
+    useCustomSize: s.useCustomSize, setUseCustomSize: s.setUseCustomSize,
+    customSize: s.customSize, setCustomSize: s.setCustomSize,
+    foregroundColor: s.foregroundColor, setForegroundColor: s.setForegroundColor,
+    backgroundColor: s.backgroundColor, setBackgroundColor: s.setBackgroundColor,
+    margin: s.margin, filename: s.filename, setFilename: s.setFilename,
+    includeDate: s.includeDate, setIncludeDate: s.setIncludeDate,
+    clearItems: s.clearItems, enhancementLevel: s.enhancementLevel,
+    setEnhancementLevel: s.setEnhancementLevel, enhancementType: s.enhancementType,
+    setEnhancementType: s.setEnhancementType,
+    enhanceHistory: s.enhanceHistory, items: s.items,
+  })));
 
   const [downloading, setDownloading] = useState(false);
   const [logoDetected, setLogoDetected] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
-
-  // Load enhance history from localStorage (#18)
-  const enhanceHistory = useConverterStore((s) => s.enhanceHistory);
 
   const activeSize = useCustomSize ? customSize : QUALITY_PRESETS[qualityLevel].width;
   const mmDisplay = pxToMm(activeSize);
@@ -1134,13 +1135,17 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
     }
   }, [item.originalDataUrl]);
 
-  // Load history from localStorage on mount
+  // Load history from localStorage on mount — only once, avoid duplicates
+  const hasLoadedHistoryRef = useRef(false);
   useEffect(() => {
+    if (hasLoadedHistoryRef.current) return;
+    hasLoadedHistoryRef.current = true;
     try {
       const stored = localStorage.getItem('qrforge-enhance-history');
       if (stored) {
         const parsed = JSON.parse(stored) as EnhanceHistoryItem[];
-        parsed.forEach(h => addEnhanceHistory(h));
+        // Directly set the history instead of using addEnhanceHistory which prepends & caps
+        useConverterStore.setState({ enhanceHistory: parsed.slice(0, 5) });
       }
     } catch { /* ignore */ }
   }, []);
@@ -1285,40 +1290,14 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
     window.open(url, '_blank');
   };
 
-  // Print handler
+  // Print handler — uses proper printQR utility with print-optimized CSS & SVG support
   const handlePrint = async () => {
-    if (!item.hqDataUrl) return;
-    const printWindow = window.open('', '_blank');
-    if (printWindow) {
-      printWindow.document.write(`
-        <html><head><title>QR Code - QRForge</title></head>
-        <body style="display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;">
-          <img src="${item.hqDataUrl}" style="max-width:80vw;max-height:80vh;" />
-        </body></html>
-      `);
-      printWindow.document.close();
-      printWindow.onload = () => { printWindow.print(); };
-    }
+    if (!item.hqDataUrl || !item.decodedContent) return;
+    printQRUtil(item.hqDataUrl, item.hqSvgString ?? undefined, pxToMmNum(activeSize));
   };
 
-  // Save handler
+  // Save handler — saves to QRForge history
   const handleSave = async () => {
-    if (!item.decodedContent) return;
-    const dateSuffix = includeDate ? `-${new Date().toISOString().slice(0, 10)}` : '';
-    const finalFilename = sanitizeFilename(filename + dateSuffix);
-    await downloadInFormat(outputFormat, item.decodedContent, {
-      errorCorrectionLevel: errorCorrection,
-      margin,
-      foregroundColor,
-      backgroundColor,
-      filename: finalFilename,
-      size: activeSize,
-    });
-    toast.success('Saved!');
-  };
-
-  // Save to history
-  const handleSaveToHistory = async () => {
     if (!item.hqDataUrl || !item.decodedContent) return;
     try {
       const historyItem = {
@@ -1348,6 +1327,9 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
     }
   };
 
+  // Save to history (dedicated function for "Bookmark" button)
+  const handleSaveToHistory = handleSave;
+
   const doneItemsCount = items.filter(i => i.status === 'done').length;
   const totalItemsCount = items.length;
 
@@ -1366,7 +1348,7 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
           <div className="min-w-0">
             <h2 className="text-[13px] sm:text-sm font-bold text-foreground leading-tight">QR Code Ready</h2>
             <p className="text-[10px] text-muted-foreground truncate">
-              {emoji} {item.decodedType} · {item.moduleCount || 33}×{item.moduleCount || 33} · ECC {errorCorrection}
+              {emoji} {item.decodedType} · {item.moduleCount || '?'}×{item.moduleCount || '?'} · ECC {errorCorrection}
             </p>
           </div>
         </div>
@@ -1832,7 +1814,7 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
           <span className="text-muted-foreground">Content Type</span>
           <span className="font-medium text-foreground">{emoji} {item.decodedType}</span>
           <span className="text-muted-foreground">Modules</span>
-          <span className="font-medium text-foreground tabular-nums">{item.moduleCount || 33}×{item.moduleCount || 33}</span>
+          <span className="font-medium text-foreground tabular-nums">{item.moduleCount || '?'}×{item.moduleCount || '?'}</span>
           <span className="text-muted-foreground">Original Size</span>
           <span className="font-medium text-foreground tabular-nums">{item.originalWidth}×{item.originalHeight}px</span>
           <span className="text-muted-foreground">Export Size</span>
@@ -1932,17 +1914,18 @@ function AddMoreBar() {
 // Re-renders the QR preview when visual settings change with 300ms debounce
 
 function useLiveConverterRegeneration() {
-  const items = useConverterStore((s) => s.items);
-  const updateItem = useConverterStore((s) => s.updateItem);
-  const qualityLevel = useConverterStore((s) => s.qualityLevel);
-  const useCustomSize = useConverterStore((s) => s.useCustomSize);
-  const customSize = useConverterStore((s) => s.customSize);
-  const errorCorrection = useConverterStore((s) => s.errorCorrection);
-  const foregroundColor = useConverterStore((s) => s.foregroundColor);
-  const backgroundColor = useConverterStore((s) => s.backgroundColor);
-  const margin = useConverterStore((s) => s.margin);
-  const enhancementLevel = useConverterStore((s) => s.enhancementLevel);
-  const enhancementType = useConverterStore((s) => s.enhancementType);
+  const {
+    items, updateItem, qualityLevel, useCustomSize, customSize,
+    errorCorrection, foregroundColor, backgroundColor, margin,
+    enhancementLevel, enhancementType,
+  } = useConverterStore(useShallow((s) => ({
+    items: s.items, updateItem: s.updateItem,
+    qualityLevel: s.qualityLevel, useCustomSize: s.useCustomSize,
+    customSize: s.customSize, errorCorrection: s.errorCorrection,
+    foregroundColor: s.foregroundColor, backgroundColor: s.backgroundColor,
+    margin: s.margin, enhancementLevel: s.enhancementLevel,
+    enhancementType: s.enhancementType,
+  })));
 
   const regenerateTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const isCancelledRef = useRef(false);
@@ -1963,15 +1946,18 @@ function useLiveConverterRegeneration() {
 
       const size = useCustomSize ? customSize : QUALITY_PRESETS[qualityLevel].width;
 
+      // Apply enhancement level multiplier
+      const enhMultiplier = ENHANCEMENT_LEVEL_INFO[enhancementLevel].multiplier;
+
       // Apply enhancement type adjustments
       let effectiveECC = errorCorrection;
       if (enhancementType === 'repair') {
         effectiveECC = 'H';
       }
 
-      let effectiveSize = size;
+      let effectiveSize = Math.min(8192, Math.round(size * enhMultiplier));
       if (enhancementType === 'sharpen') {
-        effectiveSize = Math.max(size, 2048);
+        effectiveSize = Math.max(effectiveSize, 2048);
       }
 
       for (const item of doneItems) {

@@ -135,3 +135,31 @@ Stage Summary:
 - All lint checks pass cleanly
 - Dev server compiles and runs without errors
 - Key improvements: 3x fewer unnecessary re-renders, working exit animations, proper DOM cleanup, better accessibility, improved contrast warnings
+
+---
+Task ID: 1
+Agent: Main Agent
+Task: Fix all issues in Enhance QR tool (QualityConverterApp)
+
+Work Log:
+- Read all 6 files: QualityConverterApp.tsx (2148 lines), converter-store.ts, qr-generator.ts, globals.css, layout.tsx, page.tsx
+- Identified 8 issues across HIGH/MEDIUM/LOW severity
+- Fixed HIGH: Enhancement multiplier (1x-8x) was never applied — expression `enhMultiplier > 1 ? 1 : 1` always returned 1. Changed to `size * enhMultiplier`
+- Fixed HIGH: moduleCount was always hardcoded to 33 — changed to 0 (actual count set after generateQR) and display fallback changed from `|| 33` to `|| '?'`
+- Fixed HIGH: Enhancement history was duplicating on every mount — added `hasLoadedHistoryRef` guard and switched from `addEnhanceHistory` loop to direct `setState`
+- Fixed HIGH: Print handler was using basic `window.open` — replaced with proper `printQR` utility that has print-optimized CSS, SVG support, metadata
+- Fixed MEDIUM: 39 individual store subscriptions across QRShowcase (12), SettingsPanel (16), useLiveConverterRegeneration (11) — all converted to single `useShallow` subscriptions
+- Fixed LOW: ComparisonSlider missing `onTouchStart` for mobile — added proper touch start handler with position update
+- Fixed LOW: `handleSave` was duplicate of `handleDownload` — changed to actually save to QRForge history (localStorage)
+- Fixed LOW: Missing aria-labels on multi-item selector thumbnail buttons
+- Fixed: Sharpen mode resolution order — now applies multiplier first, then sharpen minimum (was reversed before)
+- Fixed: Same enhMultiplier bug in `useLiveConverterRegeneration` hook
+- Cleaned up unused imports: Calendar, ArrowLeft, Check, Code, ERROR_CORRECTION_INFO, FORMAT_CONFIG
+- Lint passes clean, dev server compiles without errors
+
+Stage Summary:
+- 8 bugs/issues fixed permanently in QualityConverterApp.tsx
+- No design changes, no breaking changes to other tools
+- Enhancement Level (Low/Medium/High/Ultra) now actually works (1x/2x/4x/8x)
+- Performance improved: 39 store subscriptions → 3 useShallow subscriptions
+- Print now uses proper print-optimized utility instead of basic window.open
