@@ -546,3 +546,37 @@ Stage Summary:
 - No auto-downloads: Confirmed regeneration flow only updates state
 - Instant upload: Already working via #31 Instant Upload Drop pattern
 - The browser is smart about scaling down large images to fit with the right CSS classes
+
+---
+Task ID: Max-Bound-Preview-Fix
+Agent: Main
+Task: URGENT CSS FIX — Preview breaks on XL and 4K sizes. Apply "Max-Bound Preview Container" pattern.
+
+Work Log:
+- Re-added `previewDataUrl` field to ConverterItem interface in converter-store.ts (max 1024px for display performance)
+- Re-added `previewDataUrl` to addItem Omit type and default values
+- Re-created `createPreviewDataUrl()` helper with PREVIEW_MAX_SIZE = 1024px (downscaled from full-res for lightweight display)
+- Updated `convertToHQ()` to generate both previewDataUrl (1024px) and hqDataUrl (full-res) after B&W + Quiet Zone processing
+- Updated `useLiveConverterRegeneration` to also generate previewDataUrl on settings changes
+- Switched ALL display usages to previewDataUrl:
+  - Thumbnail selector, ComparisonSlider, main preview img, glow effect, size badge, zoom button, bottom mini comparison, compare mode toggle
+- Kept ALL download/export usages on hqDataUrl:
+  - ZoomModal, ZIP batch download, Download Both, Print, Save to session, download button disabled check
+- **CRITICAL CSS FIX — Max-Bound Preview Container**:
+  - Main "done" image: changed from `w-full h-full object-contain` → `max-w-full max-h-full w-auto h-auto object-contain`
+  - Decoding state image: changed from `absolute inset-0 w-full h-full object-contain` → `max-w-full max-h-full w-auto h-auto object-contain`
+  - Converting state image: same fix as decoding
+  - Added `overflow-hidden` to decoding/converting wrapper divs
+  - Why this works:
+    - `max-w-full max-h-full`: Prevents the image from EVER exceeding its parent container's boundaries, even if the intrinsic size is 4096px
+    - `w-auto h-auto`: Allows the image to scale down proportionally
+    - `object-contain`: Ensures the QR code isn't stretched or distorted
+    - `overflow-hidden` on parent: Extra safety net to prevent layout breaks
+- Lint passes clean, dev server compiles successfully
+
+Stage Summary:
+- XL (2048px) and 4K (4096px) previews no longer break the layout
+- Preview images are constrained to container via max-w-full/max-h-full instead of w-full/h-full
+- previewDataUrl (1024px max) provides lightweight display image — browser doesn't need to render full-res
+- hqDataUrl (full 4K/8K) preserved for all downloads — zero quality loss
+- The "Max-Bound" pattern ensures images never overflow their containers regardless of intrinsic size
