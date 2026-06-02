@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * QRForge PRO - QR Quality Converter / Enhancer (v5 — Production Beast)
+ * QRForge PRO - QR Quality Converter / Enhancer (v6 — Global Unbreakable Beast)
  * Upload low-quality QR → decode → re-render at high quality (up to 8K)
  *
  * Features:
@@ -24,12 +24,16 @@
  * #27 Chunked Processing Engine — Device Auto-Detect
  * #28 Aggressive RAM Cleanup
  * #29 Bulk Progress Bar with Chunk Tracking
+ * #30 Safari Safety Net — Zero-crash on old browsers (Safari < 16.4)
  *
  * Production upgrades:
  * - Pure B&W output guarantees instant scans even in low light
  * - Quiet Zone padding boosts Scannability Score to 95+
  * - Chunked processing prevents UI freeze on bulk uploads
  * - Web Worker keeps UI at 60fps during heavy 4K/8K processing
+ * - Safari Safety Net: OffscreenCanvas check prevents crashes on old browsers
+ * - Main-thread fallback applies identical B&W + Quiet Zone processing
+ * - BulkProgressOverlay updates correctly on both Worker & fallback paths
  */
 
 import { useRef, useState, useCallback, useEffect, useMemo } from 'react';
@@ -407,10 +411,24 @@ async function getDataUrlBlob(dataUrl: string): Promise<Blob> {
 
 // ─── Web Worker Manager (#25) ──────────────────────────────────────────────
 
+// Safari Safety Net: Detect OffscreenCanvas + Worker support ONCE at module level.
+// Safari < 16.4 doesn't support OffscreenCanvas — the Worker would be created
+// but crash when trying `new OffscreenCanvas()` inside it. By checking upfront,
+// we skip the Worker entirely and fall back to main-thread processing.
+const supportsOffscreenCanvas = typeof OffscreenCanvas !== 'undefined' && typeof Worker !== 'undefined';
+
+if (!supportsOffscreenCanvas) {
+  console.warn('[QRForge] OffscreenCanvas not supported. Using main-thread fallback for enhancements.');
+}
+
 let _enhanceWorker: Worker | null = null;
 let _workerAvailable = false;
 
 function getEnhanceWorker(): Worker | null {
+  // Step 1: NEVER try to initialize the Worker if OffscreenCanvas is missing.
+  // This prevents crashes on Safari < 16.4 and other old browsers.
+  if (!supportsOffscreenCanvas) return null;
+
   if (_enhanceWorker) return _enhanceWorker;
   try {
     _enhanceWorker = new Worker(
@@ -508,41 +526,72 @@ async function processImageThroughWorker(
     }
   }
 
-  // Main thread fallback: B&W Contrast Forcing + Quiet Zone
-  return processImageMainThread(dataUrl, enableBW, enableQuietZone);
+  // Step 2: Safari Safety Net — Main-thread fallback path.
+  // This path is used when:
+  //   a) supportsOffscreenCanvas is false (Safari < 16.4, old browsers)
+  //   b) Worker creation failed
+  //   c) Worker execution timed out or threw an error
+  // The main-thread fallback applies the SAME B&W Contrast Forcing + Quiet Zone
+  // using the exported forceBWContrast() + injectQuietZone() helpers.
+  return await processImageMainThread(dataUrl, enableBW, enableQuietZone);
 }
 
 /**
  * Main-thread fallback for B&W forcing + Quiet Zone.
+ * Safari Safety Net: This is the FULLY FUNCTIONAL fallback used when
+ * OffscreenCanvas is unavailable (Safari < 16.4, old browsers).
+ * It loads the image, applies B&W contrast forcing via canvas pixel manipulation,
+ * and injects a quiet zone — all on the main thread.
  */
-function processImageMainThread(
+async function processImageMainThread(
   dataUrl: string,
   enableBW: boolean,
   enableQuietZone: boolean
-): { dataUrl: string; width: number; height: number; quietZoneAdded: boolean } {
+): Promise<{ dataUrl: string; width: number; height: number; quietZoneAdded: boolean }> {
+  // Load the image from data URL
   const img = new Image();
-  // Synchronous fallback — caller must ensure dataUrl is valid
-  img.src = dataUrl;
-  // We need to do this synchronously since we're on main thread fallback
-  // Create a canvas from the data URL
+  await new Promise<void>((resolve, reject) => {
+    img.onload = () => resolve();
+    img.onerror = () => reject(new Error('Main-thread fallback: Failed to load image'));
+    img.src = dataUrl;
+  });
+
+  const w = img.naturalWidth;
+  const h = img.naturalHeight;
+
+  // Draw to canvas
   const canvas = document.createElement('canvas');
-  // Use a temporary approach
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return { dataUrl, width: w, height: h, quietZoneAdded: false };
+
+  ctx.drawImage(img, 0, 0, w, h);
+
+  // Apply B&W Contrast Forcing on main thread (using exported forceBWContrast)
+  if (enableBW) {
+    const imageData = ctx.getImageData(0, 0, w, h);
+    forceBWContrast(imageData);
+    ctx.putImageData(imageData, 0, 0);
+  }
+
+  // Apply Quiet Zone Injection on main thread (using exported injectQuietZone)
   let quietZoneAdded = false;
+  let finalWidth = w;
+  let finalHeight = h;
+  let finalCanvas = canvas;
 
-  // For the main thread fallback, we use a canvas approach
-  const tempCanvas = document.createElement('canvas');
-  const tempCtx = tempCanvas.getContext('2d', { willReadFrequently: true });
-
-  // Since img loading is async, use an already-rendered approach
-  // This is a simplified fallback that applies B&W to the QR output
-  // The QR output from generateQR is already clean, so we just add Quiet Zone
-
-  if (enableQuietZone && tempCtx) {
-    // We'll handle this in convertToHQ which has the image data already
+  if (enableQuietZone) {
+    const padding = Math.max(4, Math.round(w * 0.04));
+    const qzResult = injectQuietZone(canvas, padding);
+    finalCanvas = qzResult.canvas as HTMLCanvasElement;
+    finalWidth = qzResult.width;
+    finalHeight = qzResult.height;
     quietZoneAdded = true;
   }
 
-  return { dataUrl, width: 0, height: 0, quietZoneAdded };
+  const processedDataUrl = finalCanvas.toDataURL('image/png');
+  return { dataUrl: processedDataUrl, width: finalWidth, height: finalHeight, quietZoneAdded };
 }
 
 // ─── Yield to Event Loop ─────────────────────────────────────────────────────
@@ -552,6 +601,13 @@ function yieldToMainThread(): Promise<void> {
 }
 
 // ─── Chunked File Processing Logic (#27) ────────────────────────────────────
+//
+// Safari Safety Net: The chunk engine works identically on ALL browsers:
+//   • Modern browsers (Chrome, Firefox, Safari 16.4+): uses OffscreenCanvas Web Worker
+//   • Old browsers (Safari < 16.4): uses main-thread fallback (forceBWContrast + injectQuietZone)
+// The routing is handled automatically by processImageThroughWorker() which checks
+// supportsOffscreenCanvas before attempting Worker initialization.
+// Both paths produce identical output — the only difference is speed (Worker is faster).
 
 async function processFilesForConversion(files: File[]): Promise<void> {
   const store = useConverterStore.getState();
@@ -704,6 +760,8 @@ async function processFilesForConversion(files: File[]): Promise<void> {
     }
 
     // After each chunk, yield to the event loop for GC (#28)
+    // This is critical on old browsers using main-thread fallback,
+    // as heavy canvas operations can accumulate memory without GC pauses.
     await yieldToMainThread();
   }
 
