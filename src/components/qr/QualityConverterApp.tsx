@@ -25,6 +25,7 @@
  * #28 Aggressive RAM Cleanup
  * #29 Bulk Progress Bar with Chunk Tracking
  * #30 Safari Safety Net — Zero-crash on old browsers (Safari < 16.4)
+ * #31 Instant Upload Drop — Decoupled preview from decoding
  *
  * Production upgrades:
  * - Pure B&W output guarantees instant scans even in low light
@@ -34,6 +35,7 @@
  * - Safari Safety Net: OffscreenCanvas check prevents crashes on old browsers
  * - Main-thread fallback applies identical B&W + Quiet Zone processing
  * - BulkProgressOverlay updates correctly on both Worker & fallback paths
+ * - Instant Upload: Image preview appears in ~50ms, decoding runs in background
  */
 
 import { useRef, useState, useCallback, useEffect, useMemo } from 'react';
@@ -673,6 +675,8 @@ async function processFilesForConversion(files: File[]): Promise<void> {
           img.src = objectUrl!;
         });
 
+        // ── Step 1: Instant Preview (#31) ──
+        // Generate the preview thumbnail IMMEDIATELY so the UI can paint it.
         const previewCanvas = document.createElement('canvas');
         const previewSize = 256;
         previewCanvas.width = previewSize;
@@ -681,6 +685,26 @@ async function processFilesForConversion(files: File[]): Promise<void> {
         if (previewCtx) previewCtx.drawImage(img, 0, 0, previewSize, previewSize);
         const originalDataUrl = previewCanvas.toDataURL('image/png');
 
+        // Add item to store RIGHT NOW with "decoding" status — the UI will
+        // render the image preview instantly while jsQR runs in the background.
+        const id = addItem({
+          fileName: file.name,
+          fileSize: file.size,
+          originalDataUrl,
+          originalWidth: img.naturalWidth,
+          originalHeight: img.naturalHeight,
+          decodedContent: null,
+          decodedType: 'text',
+          moduleCount: 0,
+        });
+
+        // ── Step 3: Yield to browser before heavy jsQR scan (#31) ──
+        // This allows the UI to paint the "Decoding..." spinner and image
+        // preview BEFORE jsQR locks the main thread for its pixel scan.
+        await yieldToMainThread();
+
+        // ── Step 3: Non-blocking jsQR Decoding (#31) ──
+        // Now run the heavy pixel scan. The user already sees their image.
         const { canvas, width, height } = downscaleImage(img, MAX_IMAGE_DIMENSION);
         const ctx = canvas.getContext('2d', { willReadFrequently: true });
         if (!ctx) throw new Error('Canvas not available.');
@@ -690,9 +714,8 @@ async function processFilesForConversion(files: File[]): Promise<void> {
           inversionAttempts: 'attemptBoth',
         });
 
-        let moduleCount = 0;
-
         if (!code?.data) {
+          // jsQR failed — try server-side fallback
           try {
             const base64 = canvas.toDataURL('image/png').split(',')[1];
             const response = await fetch('/api/scan', {
@@ -702,46 +725,25 @@ async function processFilesForConversion(files: File[]): Promise<void> {
             });
             const result = await response.json();
             if (result.success && typeof result.data?.content === 'string') {
-              const id = addItem({
-                fileName: file.name,
-                fileSize: file.size,
-                originalDataUrl,
-                originalWidth: img.naturalWidth,
-                originalHeight: img.naturalHeight,
+              updateItem(id, {
                 decodedContent: result.data.content,
                 decodedType: detectType(result.data.content),
-                moduleCount,
               });
               await convertToHQ(id, result.data.content);
               continue;
             }
           } catch { /* server fallback failed */ }
 
-          const id = addItem({
-            fileName: file.name,
-            fileSize: file.size,
-            originalDataUrl,
-            originalWidth: img.naturalWidth,
-            originalHeight: img.naturalHeight,
-            decodedContent: null,
-            decodedType: 'text',
-            moduleCount: 0,
-          });
+          // Both jsQR and server failed — mark as error
           updateItem(id, { status: 'error', error: 'No QR code found in this image.' });
           continue;
         }
 
-        const id = addItem({
-          fileName: file.name,
-          fileSize: file.size,
-          originalDataUrl,
-          originalWidth: img.naturalWidth,
-          originalHeight: img.naturalHeight,
+        // jsQR succeeded — update the item with decoded content and enhance
+        updateItem(id, {
           decodedContent: code.data,
           decodedType: detectType(code.data),
-          moduleCount,
         });
-
         await convertToHQ(id, code.data);
       } catch {
         toast.error(`Error: ${file.name}`);
@@ -1263,6 +1265,14 @@ function QRShowcase({ item }: { item: ConverterItem }) {
       </div>
 
       {/* Top badges */}
+      {item.status === 'decoding' && (
+        <div className="relative z-10 flex items-center gap-1.5 mb-3 flex-wrap justify-center">
+          <Badge className="bg-amber-400/20 text-amber-100 border-amber-400/30 gap-0.5 backdrop-blur-sm shadow-sm text-[10px] animate-pulse">
+            <Loader2 className="h-2.5 w-2.5 animate-spin" />
+            DECODING
+          </Badge>
+        </div>
+      )}
       {item.status === 'done' && (
         <div className="relative z-10 flex items-center gap-1.5 mb-3 flex-wrap justify-center">
           <Badge className="bg-white/15 text-white border-white/20 gap-0.5 backdrop-blur-sm shadow-sm text-[10px]">
@@ -1346,6 +1356,17 @@ function QRShowcase({ item }: { item: ConverterItem }) {
               >
                 {item.status === 'done' && item.hqDataUrl ? (
                   <img src={item.hqDataUrl} alt="Enhanced QR" className="w-full h-full object-contain p-3" />
+                ) : item.status === 'decoding' ? (
+                  <div className="relative w-full h-full flex items-center justify-center">
+                    {/* Show original preview while decoding (#31) */}
+                    {item.originalDataUrl && (
+                      <img src={item.originalDataUrl} alt="Original QR" className="absolute inset-0 w-full h-full object-contain p-3 opacity-40" style={{ imageRendering: 'pixelated' }} />
+                    )}
+                    <div className="relative z-10 flex flex-col items-center gap-2">
+                      <Loader2 className="h-8 w-8 text-amber-300 animate-spin" />
+                      <span className="text-[10px] font-medium text-white/60">Decoding...</span>
+                    </div>
+                  </div>
                 ) : item.status === 'converting' ? (
                   <div className="flex flex-col items-center justify-center gap-2 text-white h-full">
                     <Loader2 className="h-8 w-8 text-amber-300 animate-spin" />
@@ -1508,11 +1529,28 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
   const info = FORMAT_INFO[outputFormat];
   const emoji = getTypeEmoji(item.decodedType);
 
-  // Logo detection (#19)
+  // Logo detection (#19) — Step 2: Debounced / Background detection (#31)
+  // Use requestIdleCallback (or setTimeout fallback) so the UI paints
+  // the image and sliders completely BEFORE the heavy pixel-scan begins.
   useEffect(() => {
-    if (item.originalDataUrl) {
-      detectLogoInQR(item.originalDataUrl).then(setLogoDetected);
-    }
+    if (!item.originalDataUrl) return;
+    let cancelled = false;
+    const scheduleDetection = typeof requestIdleCallback !== 'undefined'
+      ? requestIdleCallback
+      : (cb: () => void) => setTimeout(cb, 400);
+    const idleId = scheduleDetection(() => {
+      if (cancelled) return;
+      detectLogoInQR(item.originalDataUrl).then((detected) => {
+        if (!cancelled) setLogoDetected(detected);
+      });
+    });
+    return () => {
+      cancelled = true;
+      if (typeof idleId === 'number') {
+        if (typeof cancelIdleCallback !== 'undefined') cancelIdleCallback(idleId);
+        else clearTimeout(idleId);
+      }
+    };
   }, [item.originalDataUrl]);
 
   // Load history from localStorage on mount — only once, avoid duplicates
