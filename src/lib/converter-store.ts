@@ -96,7 +96,8 @@ export interface ConverterItem {
   decodedContent: string | null; // Decoded QR data
   decodedType: string;
   moduleCount: number;
-  hqDataUrl: string | null; // High-quality PNG output
+  previewDataUrl: string | null; // Lightweight 512px preview for display (viewport)
+  hqDataUrl: string | null; // Full-res PNG output for download (export)
   hqSvgString: string | null; // High-quality SVG output
   status: 'decoding' | 'converting' | 'done' | 'error';
   error: string | null;
