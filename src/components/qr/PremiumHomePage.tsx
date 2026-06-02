@@ -29,6 +29,7 @@ import {
   Pencil,
   Code2,
 } from 'lucide-react';
+import AdSenseFooter from './AdSenseFooter';
 
 // ─── Constants ──────────────────────────────────────────────────────────────
 
@@ -700,38 +701,9 @@ export default function PremiumHomePage() {
       </section>
 
       {/* ═══════════════════════════════════════════════════════════════════
-          SECTION 8: FOOTER
+          SECTION 8: ADSENSE-OPTIMIZED FOOTER
           ═══════════════════════════════════════════════════════════════════ */}
-      <footer className="bg-muted/30 border-t border-border/30">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-5 sm:py-6">
-          <div className="flex flex-col items-center gap-2 sm:gap-3 text-center">
-            <div className="flex items-center gap-2">
-              <div className="flex h-6 w-6 items-center justify-center rounded-md bg-gradient-to-br from-indigo-600 to-indigo-700">
-                <QrCode className="h-3 w-3 text-white" />
-              </div>
-              <span className="text-xs font-bold text-foreground">
-                QRForge{' '}
-                <span className="text-[8px] font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-                  PRO
-                </span>
-              </span>
-            </div>
-            <div className="flex items-center gap-3 sm:gap-4 text-[10px] text-muted-foreground/50">
-              <span className="flex items-center gap-1">
-                <Shield className="h-3 w-3 text-emerald-500/50" />
-                100% Browser-Based
-              </span>
-              <span>·</span>
-              <span>Zero Server Data</span>
-              <span>·</span>
-              <span>Free Forever</span>
-            </div>
-            <p className="text-[9px] text-muted-foreground/30 mt-1">
-              © {new Date().getFullYear()} QRForge PRO. All QR codes generated stay on your device.
-            </p>
-          </div>
-        </div>
-      </footer>
+      <AdSenseFooter />
     </div>
   );
 }
