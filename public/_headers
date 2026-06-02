@@ -1,0 +1,14 @@
+/*.js
+  Content-Type: application/javascript
+  Access-Control-Allow-Origin: *
+
+/sw.js
+  Content-Type: application/javascript
+  Service-Worker-Allowed: /
+
+/*
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(self), microphone=(), clipboard-write=(self), share=(self)
+  X-XSS-Protection: 1; mode=block

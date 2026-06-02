@@ -309,3 +309,28 @@ Stage Summary:
 - "Decoding" spinner shows over faded original image while jsQR scans
 - Logo detection deferred to requestIdleCallback — never blocks initial paint
 - Zero breaking changes — all existing features, chunk engine, output quality preserved
+
+---
+Task ID: 9
+Agent: Main Agent
+Task: Global Pre-Deploy Fix — Cloudflare Headers + Worker URL Verification
+
+Work Log:
+- Searched entire codebase for `new Worker(` patterns — only 1 instance found in QualityConverterApp.tsx
+- Verified the Worker already uses correct `new URL('@/workers/enhance-worker.ts', import.meta.url)` syntax (Webpack URL pattern)
+- No other Workers found in mini-services, scanner, bulk generator, or any other component
+- Created `public/_headers` file with Cloudflare Pages security + API headers:
+  - `/*.js` — Content-Type: application/javascript + Access-Control-Allow-Origin: * (prevents nosniff blocking Worker files)
+  - `/sw.js` — Content-Type: application/javascript + Service-Worker-Allowed: / (service worker scope)
+  - `/*` — Security headers: X-Frame-Options: DENY, X-Content-Type-Options: nosniff, Referrer-Policy, X-XSS-Protection
+  - `/*` — Permissions-Policy: camera=(self), microphone=(), clipboard-write=(self), share=(self) (unlocks Scanner, Copy, Share APIs)
+- Verified sw.js service worker exists in public/ directory
+- Lint passes clean, dev server compiles without errors
+
+Stage Summary:
+- Worker URL syntax: Already correct — no changes needed
+- Cloudflare _headers: Created with bulletproof configuration
+- Security: X-Frame-Options DENY + XSS-Protection prevents clickjacking and script injection
+- API Unlock: Permissions-Policy explicitly allows camera, clipboard-write, and share APIs
+- Worker Protection: /*.js Content-Type header prevents nosniff from blocking Worker files
+- Service Worker: /sw.js header allows proper scope and MIME type
