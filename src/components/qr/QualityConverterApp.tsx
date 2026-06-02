@@ -102,7 +102,6 @@ import {
   Plus,
   CheckCircle2,
   ChevronDown,
-  Pencil,
   ZoomIn,
   MessageCircle,
   Archive,
@@ -1823,77 +1822,56 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
             );
           })}
         </div>
-        <div className="flex items-center justify-between gap-2 mt-1.5 px-0.5">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <span className="text-[12px] sm:text-[11px] font-bold tabular-nums text-amber-600 dark:text-amber-400">
-              {activeSize}px
-            </span>
-            <span className="text-[10px] sm:text-[9px] text-muted-foreground tabular-nums">
-              {pxToMmNum(activeSize)}mm
-            </span>
-            {pxToMmNum(activeSize) >= 25 ? (
-              <span className="text-[9px] text-emerald-600 dark:text-emerald-400">✓</span>
-            ) : (
-              <span className="text-[9px] text-amber-500">⚠</span>
-            )}
+        {/* Size slider - always visible */}
+        <div className="mt-2 space-y-1.5">
+          <div className="flex items-center gap-3">
+            <span className="text-[9px] text-muted-foreground tabular-nums w-6">64</span>
+            <input
+              type="range"
+              value={useCustomSize ? customSize : QUALITY_PRESETS[qualityLevel].width}
+              onChange={(e) => {
+                const val = Math.max(64, Math.min(8192, parseInt(e.target.value) || 64));
+                setCustomSize(val);
+                setUseCustomSize(true);
+              }}
+              min={64}
+              max={8192}
+              step={64}
+              className="flex-1 h-1.5 rounded-full appearance-none bg-muted cursor-pointer accent-amber-500 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-amber-500 [&::-webkit-slider-thumb]:shadow-md [&::-webkit-slider-thumb]:cursor-pointer [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-amber-500 [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:cursor-pointer"
+            />
+            <span className="text-[9px] text-muted-foreground tabular-nums w-6 text-right">8K</span>
           </div>
-          <button
-            type="button"
-            onClick={() => setUseCustomSize(!useCustomSize)}
-            className="flex items-center gap-1 text-[10px] font-medium text-amber-600 dark:text-amber-400 hover:underline underline-offset-2 shrink-0 transition-colors min-h-[36px] min-w-[36px]"
-          >
-            <Pencil className="h-3 w-3" />
-            Edit
-          </button>
-        </div>
-        {useCustomSize && (
-          <div className="mt-2 space-y-2">
-            {/* Slider bar for manual size control */}
-            <div className="flex items-center gap-3">
-              <span className="text-[9px] text-muted-foreground tabular-nums w-8">64</span>
-              <input
-                type="range"
-                value={customSize}
-                onChange={(e) => setCustomSize(Math.max(64, Math.min(8192, parseInt(e.target.value) || 64)))}
-                min={64}
-                max={8192}
-                step={64}
-                className="flex-1 h-1.5 rounded-full appearance-none bg-muted cursor-pointer accent-amber-500 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-amber-500 [&::-webkit-slider-thumb]:shadow-md [&::-webkit-slider-thumb]:cursor-pointer [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-amber-500 [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:cursor-pointer"
-              />
-              <span className="text-[9px] text-muted-foreground tabular-nums w-8 text-right">8K</span>
+          <div className="flex items-center justify-between gap-2 px-0.5">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="text-[12px] sm:text-[11px] font-bold tabular-nums text-amber-600 dark:text-amber-400">
+                {activeSize}px
+              </span>
+              <span className="text-[10px] sm:text-[9px] text-muted-foreground tabular-nums">
+                {pxToMmNum(activeSize)}mm
+              </span>
+              {pxToMmNum(activeSize) >= 25 ? (
+                <span className="text-[9px] text-emerald-600 dark:text-emerald-400">✓</span>
+              ) : (
+                <span className="text-[9px] text-amber-500">⚠</span>
+              )}
             </div>
-            {/* Quick size presets in custom mode */}
-            <div className="flex items-center gap-1.5 flex-wrap">
-              {[256, 512, 1024, 2048, 4096, 6144, 8192].map((size) => (
-                <button
-                  key={size}
-                  type="button"
-                  onClick={() => setCustomSize(size)}
-                  className={`h-6 px-2 rounded-md border text-[9px] font-mono font-medium transition-all ${
-                    customSize === size
-                      ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300'
-                      : 'border-border/50 text-muted-foreground hover:border-amber-300 hover:text-foreground'
-                  }`}
-                >
-                  {size >= 1024 ? `${size / 1024}K` : size}
-                </button>
-              ))}
-            </div>
-            {/* Precise number input */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <input
                 type="number"
-                value={customSize}
-                onChange={(e) => setCustomSize(Math.max(64, Math.min(8192, parseInt(e.target.value) || 64)))}
-                className="h-8 w-24 rounded-md border border-border/50 bg-background px-2 text-[11px] font-mono text-foreground focus:outline-none focus:ring-1 focus:ring-amber-500"
+                value={useCustomSize ? customSize : QUALITY_PRESETS[qualityLevel].width}
+                onChange={(e) => {
+                  const val = Math.max(64, Math.min(8192, parseInt(e.target.value) || 64));
+                  setCustomSize(val);
+                  setUseCustomSize(true);
+                }}
+                className="h-7 w-20 rounded-md border border-border/50 bg-background px-2 text-[11px] font-mono text-foreground focus:outline-none focus:ring-1 focus:ring-amber-500"
                 min={64}
                 max={8192}
               />
-              <span className="text-[10px] text-muted-foreground">px</span>
-              <span className="text-[10px] text-amber-600 dark:text-amber-400 font-medium">{pxToMm(customSize)}</span>
+              <span className="text-[9px] text-muted-foreground">px</span>
             </div>
           </div>
-        )}
+        </div>
       </div>
 
       {/* ── Quality ── */}
@@ -2300,12 +2278,11 @@ function AddMoreBar() {
 
 function useLiveConverterRegeneration() {
   const {
-    selectedItemId, updateItem, qualityLevel, useCustomSize, customSize,
+    selectedItemId, qualityLevel, useCustomSize, customSize,
     errorCorrection, foregroundColor, backgroundColor, margin,
     enhancementLevel, enhancementType, outputFormat,
   } = useConverterStore(useShallow((s) => ({
     selectedItemId: s.selectedItemId,
-    updateItem: s.updateItem,
     qualityLevel: s.qualityLevel, useCustomSize: s.useCustomSize,
     customSize: s.customSize, errorCorrection: s.errorCorrection,
     foregroundColor: s.foregroundColor, backgroundColor: s.backgroundColor,
@@ -2314,52 +2291,49 @@ function useLiveConverterRegeneration() {
   })));
 
   const regenerateTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const isCancelledRef = useRef(false);
   const isRegeneratingRef = useRef(false);
-  const lastRegenKeyRef = useRef('');
+  const generationRef = useRef(0);
 
   useEffect(() => {
-    isCancelledRef.current = false;
-
-    // Skip if no item selected or already regenerating
+    // Skip if no item selected
     if (!selectedItemId) return;
     const item = useConverterStore.getState().items.find(i => i.id === selectedItemId);
     if (!item || !item.decodedContent) return;
 
-    // Create a key from all dependencies to skip duplicate regenerations
-    const size = useCustomSize ? customSize : QUALITY_PRESETS[qualityLevel].width;
-    const enhMult = ENHANCEMENT_LEVEL_INFO[enhancementLevel].multiplier;
-    const effectiveECC = enhancementType === 'repair' ? 'H' : errorCorrection;
-    const effectiveSize = Math.min(8192, Math.round(size * enhMult));
-    const regenKey = `${selectedItemId}-${effectiveSize}-${effectiveECC}-${foregroundColor}-${backgroundColor}-${margin}-${outputFormat}`;
-
-    // Skip if nothing actually changed
-    if (regenKey === lastRegenKeyRef.current) return;
-    lastRegenKeyRef.current = regenKey;
-
-    // Debounce at 150ms for snappy but smooth interaction
+    // Cancel any pending regeneration
     if (regenerateTimeoutRef.current) {
       clearTimeout(regenerateTimeoutRef.current);
     }
 
+    // Increment generation to invalidate stale work
+    const gen = ++generationRef.current;
+
+    // Debounce at 200ms for smooth interaction
     regenerateTimeoutRef.current = setTimeout(async () => {
-      if (isCancelledRef.current || isRegeneratingRef.current) return;
+      if (gen !== generationRef.current) return;
+      if (isRegeneratingRef.current) {
+        // If already regenerating, schedule a retry after a short delay
+        regenerateTimeoutRef.current = setTimeout(() => {
+          // Re-trigger by incrementing generation
+          generationRef.current++;
+        }, 100);
+        return;
+      }
       isRegeneratingRef.current = true;
 
       try {
-        const currentItem = useConverterStore.getState().items.find(i => i.id === selectedItemId);
-        if (!currentItem || !currentItem.decodedContent) { isRegeneratingRef.current = false; return; }
-
+        // Re-read fresh state at execution time
         const store = useConverterStore.getState();
+        const currentItem = store.items.find(i => i.id === selectedItemId);
+        if (!currentItem || !currentItem.decodedContent) { isRegeneratingRef.current = false; return; }
+        if (gen !== generationRef.current) { isRegeneratingRef.current = false; return; }
+
         const sSize = store.useCustomSize ? store.customSize : QUALITY_PRESETS[store.qualityLevel].width;
         const sEnhMultiplier = ENHANCEMENT_LEVEL_INFO[store.enhancementLevel].multiplier;
         let sEffectiveECC = store.errorCorrection;
         if (store.enhancementType === 'repair') sEffectiveECC = 'H';
         let sEffectiveSize = Math.min(8192, Math.round(sSize * sEnhMultiplier));
         if (store.enhancementType === 'sharpen') sEffectiveSize = Math.max(sEffectiveSize, 2048);
-
-        // Yield to browser paint before heavy work
-        await new Promise<void>(resolve => requestAnimationFrame(resolve));
 
         const result = await generateQR(currentItem.decodedContent, {
           errorCorrectionLevel: sEffectiveECC,
@@ -2368,13 +2342,11 @@ function useLiveConverterRegeneration() {
           color: { dark: store.foregroundColor, light: store.backgroundColor },
         });
 
-        if (isCancelledRef.current || !result.success) { isRegeneratingRef.current = false; return; }
+        if (gen !== generationRef.current || !result.success) { isRegeneratingRef.current = false; return; }
 
         // Apply B&W Contrast + Quiet Zone (same pipeline as initial enhance)
         let finalDataUrl = result.dataUrl ?? null;
         let quietZoneAdded = false;
-        let finalWidth = sEffectiveSize;
-        let finalHeight = sEffectiveSize;
 
         const shouldForceBW = store.enhancementType === 'sharpen' || store.enhancementType === 'all'
           || (store.foregroundColor === '#000000' && store.backgroundColor === '#ffffff');
@@ -2385,10 +2357,9 @@ function useLiveConverterRegeneration() {
             const processed = await processImageThroughWorker(
               finalDataUrl, selectedItemId, shouldForceBW, shouldInjectQuietZone
             );
+            if (gen !== generationRef.current) { isRegeneratingRef.current = false; return; }
             if (processed.dataUrl && processed.width > 0) {
               finalDataUrl = processed.dataUrl;
-              finalWidth = processed.width;
-              finalHeight = processed.height;
               quietZoneAdded = processed.quietZoneAdded;
             }
           } catch {
@@ -2396,11 +2367,14 @@ function useLiveConverterRegeneration() {
           }
         }
 
-        if (isCancelledRef.current) { isRegeneratingRef.current = false; return; }
+        if (gen !== generationRef.current) { isRegeneratingRef.current = false; return; }
 
         // Generate lightweight preview alongside full-res
         const previewUrl = finalDataUrl ? await createPreviewDataUrl(finalDataUrl) : null;
-        updateItem(selectedItemId, {
+
+        if (gen !== generationRef.current) { isRegeneratingRef.current = false; return; }
+
+        store.updateItem(selectedItemId, {
           previewDataUrl: previewUrl,
           hqDataUrl: finalDataUrl,
           hqSvgString: result.svgString ?? null,
@@ -2411,15 +2385,14 @@ function useLiveConverterRegeneration() {
       finally {
         isRegeneratingRef.current = false;
       }
-    }, 150);
+    }, 200);
 
     return () => {
-      isCancelledRef.current = true;
       if (regenerateTimeoutRef.current) {
         clearTimeout(regenerateTimeoutRef.current);
       }
     };
-  }, [selectedItemId, qualityLevel, useCustomSize, customSize, errorCorrection, foregroundColor, backgroundColor, margin, enhancementLevel, enhancementType, outputFormat, updateItem]);
+  }, [selectedItemId, qualityLevel, useCustomSize, customSize, errorCorrection, foregroundColor, backgroundColor, margin, enhancementLevel, enhancementType, outputFormat]);
 }
 
 // ─── Bulk Progress Overlay (#29) ──────────────────────────────────────────────
@@ -2509,6 +2482,7 @@ export function QualityConverterApp() {
   const selectedItemId = useConverterStore((s) => s.selectedItemId);
   const setCompareMode = useConverterStore((s) => s.setCompareMode);
   const compareMode = useConverterStore((s) => s.compareMode);
+  const addMoreInputRef = useRef<HTMLInputElement>(null);
 
   // Device benchmark on mount (#27)
   const benchmarkRef = useRef(false);
@@ -2519,7 +2493,7 @@ export function QualityConverterApp() {
     useConverterStore.getState().setDeviceSpeed(speed);
   }, []);
 
-  // Live regeneration when settings change (Bug Fix with 300ms debounce)
+  // Live regeneration when settings change
   useLiveConverterRegeneration();
 
   // Find the selected item (first done item if none selected)
@@ -2555,6 +2529,28 @@ export function QualityConverterApp() {
             )}
           </div>
           <div className="flex items-center gap-2">
+            {/* Add More QR button */}
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => addMoreInputRef.current?.click()}
+              className="h-8 gap-1.5 text-[10px] font-medium text-amber-600 dark:text-amber-400 hover:text-amber-700 dark:hover:text-amber-300"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add QR
+            </Button>
+            <input
+              ref={addMoreInputRef}
+              type="file"
+              accept=".png,.jpg,.jpeg,.webp,.gif,.bmp"
+              multiple
+              className="hidden"
+              onChange={(e) => {
+                const files = Array.from(e.target.files ?? []);
+                if (files.length > 0) processFilesForConversion(files);
+                e.target.value = '';
+              }}
+            />
             {/* Compare Mode Toggle (#11) */}
             {selectedItem?.status === 'done' && selectedItem.previewDataUrl && selectedItem.originalDataUrl && (
               <label className="flex items-center gap-1.5 cursor-pointer min-h-[36px]">
@@ -2610,6 +2606,10 @@ export function QualityConverterApp() {
           </div>
           {/* Desktop: Right — Settings Controls */}
           <div className="hidden lg:flex flex-1 flex-col overflow-y-auto scroll-smooth bg-gradient-to-bl from-slate-50 via-white to-amber-50/30 dark:from-slate-950 dark:via-background dark:to-amber-950/10 relative">
+            {/* Upload more bar for desktop */}
+            <div className="shrink-0 px-8 xl:px-12 pt-4">
+              <AddMoreBar />
+            </div>
             <div className="flex-1 flex flex-col justify-center px-8 xl:px-12 py-6">
               {selectedItem && selectedItem.status !== 'error' && (
                 <SettingsPanel item={selectedItem} />

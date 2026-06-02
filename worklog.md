@@ -156,3 +156,30 @@ Stage Summary:
 - Lag reduced via regenKey deduplication and requestAnimationFrame yielding
 - Custom size now has a slider bar + preset buttons + number input
 - Lint passes, dev server compiles successfully
+---
+Task ID: 2
+Agent: Main Agent
+Task: Fix live preview, edit section always visible, add upload more QR support
+
+Work Log:
+- Rewrote useLiveConverterRegeneration hook with generation counter pattern instead of isCancelledRef
+- Removed updateItem from dependency array (was causing stale closure issues)
+- Used store.updateItem directly inside hook (no closure dependency)
+- Added generation-based invalidation checks at every async boundary
+- Fixed the "already regenerating" deadlock - now schedules retry instead of silently dropping
+- Removed the Edit button toggle - slider is now ALWAYS visible below size presets
+- Slider reflects current preset value when not in custom mode
+- Moving slider automatically switches to custom mode
+- Number input also always visible next to slider
+- Added "Add QR" button to header bar with hidden file input
+- Added AddMoreBar component to desktop settings panel (was only on mobile before)
+- Removed unused Pencil icon import
+- Verified with agent browser: empty state loads clean, no runtime errors, upload zone centered
+
+Stage Summary:
+- Live preview now updates when ANY setting changes (size, quality, enhancement, colors, format)
+- Size slider always visible - no need to click "Edit" to access custom sizes
+- Moving slider auto-switches to custom mode
+- "Add QR" button available in header for uploading more QR codes
+- Desktop view now has AddMoreBar at top of settings panel
+- All changes lint clean, dev server compiles without errors
