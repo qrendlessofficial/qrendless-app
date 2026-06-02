@@ -2,6 +2,9 @@
 
 import { useCallback } from 'react';
 import { useModeStore, type AppMode } from '@/lib/mode-store';
+import { useQRStore } from '@/lib/qr-store';
+import { useBulkStore } from '@/lib/bulk-store';
+import { useCustomizeStore } from '@/lib/customize-store';
 import { useLegalDialog, type LegalPage } from './LegalPageDialog';
 import LegalPageDialog from './LegalPageDialog';
 import {
@@ -45,19 +48,69 @@ const TRUST_BADGES = [
   { icon: Heart, label: 'Free Forever' },
 ];
 
+const CATEGORY_LINKS = [
+  { label: 'URL & Website', id: 33 },
+  { label: 'Payment / UPI', id: 3 },
+  { label: 'WiFi & Network', id: 8 },
+  { label: 'Social Media', id: 2 },
+  { label: 'vCard & Contact', id: 5 },
+  { label: 'Business', id: 4 },
+];
+
+// ─── Helper: scroll the main content area to top ─────────────────────────
+
+function scrollMainToTop() {
+  // The main scrollable container is inside the app layout.
+  // Use requestAnimationFrame to ensure state changes have rendered first.
+  requestAnimationFrame(() => {
+    // Find the main scrollable container
+    const mainEl = document.getElementById('main-content');
+    if (mainEl) {
+      // The first scrollable child
+      const scrollable = mainEl.querySelector('.overflow-y-auto') as HTMLElement | null;
+      if (scrollable) {
+        scrollable.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+      }
+    }
+  });
+}
+
 // ─── Main Footer Component ───────────────────────────────────────────────
 
 export default function AdSenseFooter() {
   const setMode = useModeStore((s) => s.setMode);
+  const qrSetSelectedCategory = useQRStore((s) => s.setSelectedCategory);
+  const qrSetShowCategoryGrid = useQRStore((s) => s.setShowCategoryGrid);
+  const bulkResetAll = useBulkStore((s) => s.resetAll);
+  const customizeResetAll = useCustomizeStore((s) => s.resetAll);
+  const qrResetAll = useQRStore((s) => s.resetAll);
   const { page, open, openPage, close } = useLegalDialog();
 
   const handleToolClick = useCallback(
     (mode: AppMode) => {
+      // Reset the target mode's store so it starts fresh
+      if (mode === 'single') {
+        qrResetAll();
+        qrSetShowCategoryGrid(true);
+      } else if (mode === 'bulk') {
+        bulkResetAll();
+      } else if (mode === 'customize') {
+        customizeResetAll();
+      }
       setMode(mode);
-      // Scroll to top after mode switch
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      scrollMainToTop();
     },
-    [setMode]
+    [setMode, qrResetAll, qrSetShowCategoryGrid, bulkResetAll, customizeResetAll]
+  );
+
+  const handleCategoryClick = useCallback(
+    (categoryId: number) => {
+      // Directly select the category — this switches the view
+      // from PremiumHomePage → TypeList (full screen) immediately
+      qrSetSelectedCategory(categoryId);
+      scrollMainToTop();
+    },
+    [qrSetSelectedCategory]
   );
 
   return (
@@ -133,20 +186,10 @@ export default function AdSenseFooter() {
                 QR Categories
               </h4>
               <ul className="space-y-1.5">
-                {[
-                  { label: 'URL & Website', id: 33 },
-                  { label: 'Payment / UPI', id: 3 },
-                  { label: 'WiFi & Network', id: 8 },
-                  { label: 'Social Media', id: 2 },
-                  { label: 'vCard & Contact', id: 5 },
-                  { label: 'Business', id: 4 },
-                ].map((cat) => (
+                {CATEGORY_LINKS.map((cat) => (
                   <li key={cat.id}>
                     <button
-                      onClick={() => {
-                        // Use single mode and select category
-                        setMode('single');
-                      }}
+                      onClick={() => handleCategoryClick(cat.id)}
                       className="text-[11px] text-muted-foreground/70 hover:text-foreground transition-colors text-left leading-snug"
                     >
                       {cat.label}
