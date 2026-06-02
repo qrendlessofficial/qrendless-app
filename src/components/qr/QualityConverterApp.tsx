@@ -27,6 +27,7 @@
  * #30 Safari Safety Net — Zero-crash on old browsers (Safari < 16.4)
  * #31 Instant Upload Drop — Decoupled preview from decoding
  * #32 Dynamic Preview Scaling — Cloned from Single QR Generator
+ * #33 Viewport vs Export — Lightweight 512px preview canvas + full-res download
  *
  * Production upgrades:
  * - Pure B&W output guarantees instant scans even in low light
@@ -37,6 +38,8 @@
  * - Main-thread fallback applies identical B&W + Quiet Zone processing
  * - BulkProgressOverlay updates correctly on both Worker & fallback paths
  * - Instant Upload: Image preview appears in ~50ms, decoding runs in background
+ * - Viewport vs Export (#33): Screen renders lightweight 512px preview (buttery smooth),
+ *   full 4K/8K data hidden for downloads — eliminates lag and "stamp" effect
  */
 
 import { useRef, useState, useCallback, useEffect, useMemo } from 'react';
@@ -789,6 +792,47 @@ async function processFilesForConversion(files: File[]): Promise<void> {
   }
 }
 
+// ─── Lightweight Preview Generator (#33) ──────────────────────────────────────
+// Creates a 512px downscaled DataURL from a full-res DataURL.
+// This is the "Viewport vs Export" pattern: the screen only ever renders a
+// lightweight 512px image (buttery smooth, fills container perfectly), while
+// the full 4K/8K data stays hidden in item.hqDataUrl for downloads.
+// Matches Single QR Generator's strategy of rendering small + CSS stretching.
+
+const PREVIEW_MAX_SIZE = 512;
+
+async function createPreviewDataUrl(fullResDataUrl: string): Promise<string> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        // Determine preview dimensions (fit within PREVIEW_MAX_SIZE, maintain aspect ratio)
+        let w = img.naturalWidth;
+        let h = img.naturalHeight;
+        if (w > PREVIEW_MAX_SIZE || h > PREVIEW_MAX_SIZE) {
+          const ratio = Math.min(PREVIEW_MAX_SIZE / w, PREVIEW_MAX_SIZE / h);
+          w = Math.max(1, Math.round(w * ratio));
+          h = Math.max(1, Math.round(h * ratio));
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL('image/png'));
+        } else {
+          resolve(fullResDataUrl);
+        }
+      } catch {
+        resolve(fullResDataUrl);
+      }
+    };
+    img.onerror = () => resolve(fullResDataUrl);
+    img.src = fullResDataUrl;
+  });
+}
+
 async function convertToHQ(id: string, content: string): Promise<void> {
   const store = useConverterStore.getState();
   store.updateItem(id, { status: 'converting' });
@@ -893,7 +937,13 @@ async function convertToHQ(id: string, content: string): Promise<void> {
         }
       }
 
+      // ── Generate lightweight 512px preview for display (#33) ──
+      // The preview is what the <img> tag renders in the UI — buttery smooth.
+      // The full-res hqDataUrl is only used for downloads.
+      const previewUrl = await createPreviewDataUrl(finalDataUrl);
+
       store.updateItem(id, {
+        previewDataUrl: previewUrl,
         hqDataUrl: finalDataUrl,
         hqSvgString: result.svgString ?? null,
         moduleCount: result.moduleCount ?? 0,
@@ -916,7 +966,9 @@ async function convertToHQ(id: string, content: string): Promise<void> {
       }
     } else if (result.success) {
       // SVG-only result (no dataUrl)
+      // SVG doesn't need a preview — it's already vector/lightweight
       store.updateItem(id, {
+        previewDataUrl: result.dataUrl ?? null,
         hqDataUrl: result.dataUrl ?? null,
         hqSvgString: result.svgString ?? null,
         moduleCount: result.moduleCount ?? 0,
@@ -1351,6 +1403,14 @@ function QRShowcase({ item }: { item: ConverterItem }) {
           </Badge>
         </div>
       )}
+      {item.status === 'converting' && (
+        <div className={`relative z-10 flex items-center ${isMobile ? 'gap-1 mb-0.5' : 'gap-1.5 sm:gap-2 mb-2 sm:mb-3'} flex-wrap justify-center`}>
+          <Badge className={`bg-amber-400/20 text-amber-100 border-amber-400/30 gap-0.5 backdrop-blur-sm shadow-sm animate-pulse ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
+            <Sparkles className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'} animate-pulse`} />
+            ENHANCING
+          </Badge>
+        </div>
+      )}
       {item.status === 'done' && (
         <div className={`relative z-10 flex items-center ${isMobile ? 'gap-1 mb-0.5' : 'gap-1.5 sm:gap-2 mb-2 sm:mb-3'} flex-wrap justify-center`}>
           <Badge className={`bg-white/15 text-white border-white/20 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
@@ -1387,8 +1447,8 @@ function QRShowcase({ item }: { item: ConverterItem }) {
                   : 'border-white/20 hover:border-amber-300/40'
               }`}
             >
-              {i.hqDataUrl && (
-                <img src={i.hqDataUrl} alt={i.fileName} className="h-full w-full object-contain" />
+              {i.previewDataUrl && (
+                <img src={i.previewDataUrl} alt={i.fileName} className="h-full w-full object-contain" />
               )}
             </button>
           ))}
@@ -1425,14 +1485,14 @@ function QRShowcase({ item }: { item: ConverterItem }) {
           </div>
 
           {/* Comparison Slider (#11) or normal preview */}
-          {compareMode && item.status === 'done' && item.hqDataUrl && item.originalDataUrl ? (
+          {compareMode && item.status === 'done' && item.previewDataUrl && item.originalDataUrl ? (
             <div className="relative w-[88%] h-[88%]">
-              <ComparisonSlider originalUrl={item.originalDataUrl} enhancedUrl={item.hqDataUrl} />
+              <ComparisonSlider originalUrl={item.originalDataUrl} enhancedUrl={item.previewDataUrl} />
             </div>
           ) : (
             /* QR Code - 88% of box */
             <div className="relative flex items-center justify-center" style={{ width: '88%', height: '88%' }}>
-              {item.status === 'done' && item.hqDataUrl && (
+              {item.status === 'done' && item.previewDataUrl && (
                 <div className="absolute inset-[-6px] rounded-2xl bg-white/5 blur-lg pointer-events-none" />
               )}
 
@@ -1440,23 +1500,29 @@ function QRShowcase({ item }: { item: ConverterItem }) {
                 className="relative w-full h-full rounded-xl shadow-2xl shadow-black/20 overflow-hidden border border-white/20"
                 style={{ backgroundColor: outputFormat === 'png-transparent' ? 'transparent' : backgroundColor }}
               >
-                {item.status === 'done' && item.hqDataUrl ? (
-                  <img src={item.hqDataUrl} alt="Enhanced QR" className="w-full h-full object-contain p-1.5 sm:p-2.5" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
+                {item.status === 'done' && item.previewDataUrl ? (
+                  <img src={item.previewDataUrl} alt="Enhanced QR" className="w-full h-full object-contain p-1.5 sm:p-2.5" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
                 ) : item.status === 'decoding' ? (
                   <div className="relative w-full h-full flex items-center justify-center">
-                    {/* Show original preview while decoding (#31) */}
+                    {/* Show original preview at HIGH opacity while decoding (#31, #33) */}
                     {item.originalDataUrl && (
-                      <img src={item.originalDataUrl} alt="Original QR" className="absolute inset-0 w-full h-full object-contain p-1.5 sm:p-2.5 opacity-40" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
+                      <img src={item.originalDataUrl} alt="Original QR" className="absolute inset-0 w-full h-full object-contain p-1.5 sm:p-2.5 opacity-80" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
                     )}
-                    <div className="relative z-10 flex flex-col items-center gap-2">
-                      <Loader2 className="h-8 w-8 text-amber-300 animate-spin" />
-                      <span className="text-[10px] font-medium text-white/60">Decoding...</span>
+                    <div className="relative z-10 flex items-center gap-1 bg-black/40 backdrop-blur-sm rounded-full px-2.5 py-1">
+                      <Loader2 className="h-3 w-3 text-amber-300 animate-spin" />
+                      <span className="text-[9px] font-medium text-white/80">Decoding</span>
                     </div>
                   </div>
                 ) : item.status === 'converting' ? (
-                  <div className="flex flex-col items-center justify-center gap-2 text-white h-full">
-                    <Loader2 className="h-8 w-8 text-amber-300 animate-spin" />
-                    <span className="text-[10px] font-medium text-white/60">Enhancing...</span>
+                  <div className="relative w-full h-full flex items-center justify-center">
+                    {/* Show original at FULL opacity while enhancing — smooth swap when done (#33) */}
+                    {item.originalDataUrl && (
+                      <img src={item.originalDataUrl} alt="Original QR" className="absolute inset-0 w-full h-full object-contain p-1.5 sm:p-2.5 opacity-90" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
+                    )}
+                    <div className="relative z-10 flex items-center gap-1 bg-black/40 backdrop-blur-sm rounded-full px-2.5 py-1">
+                      <Loader2 className="h-3 w-3 text-amber-300 animate-spin" />
+                      <span className="text-[9px] font-medium text-white/80">Enhancing</span>
+                    </div>
                   </div>
                 ) : item.status === 'error' ? (
                   <div className="flex flex-col items-center justify-center gap-2 h-full">
@@ -1467,7 +1533,7 @@ function QRShowcase({ item }: { item: ConverterItem }) {
               </div>
 
               {/* Size badge */}
-              {item.status === 'done' && item.hqDataUrl && (
+              {item.status === 'done' && item.previewDataUrl && (
                 <div className="absolute -bottom-1 -right-1 flex items-center gap-0.5 bg-white/95 dark:bg-slate-800/95 backdrop-blur-sm border border-white/50 rounded-lg px-2 py-1 shadow-lg z-10">
                   <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 tabular-nums">
                     {PIXEL_PRESETS.find(p => p.value === activeSize)?.label || `${activeSize}px`}
@@ -1479,7 +1545,7 @@ function QRShowcase({ item }: { item: ConverterItem }) {
           )}
 
           {/* Zoom button (#14) */}
-          {item.status === 'done' && item.hqDataUrl && (
+          {item.status === 'done' && item.previewDataUrl && (
             <button
               onClick={() => setZoomOpen(true)}
               className="absolute top-2 right-2 z-20 h-7 w-7 rounded-lg bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center hover:bg-white/30 transition-colors"
@@ -1524,8 +1590,8 @@ function QRShowcase({ item }: { item: ConverterItem }) {
                     ? 'border-amber-400/20'
                     : 'bg-white/5 border-amber-400/20'
                 }`}>
-                  {item.hqDataUrl && (
-                    <img src={item.hqDataUrl} alt="Enhanced" className="max-h-full max-w-full object-contain" />
+                  {item.previewDataUrl && (
+                    <img src={item.previewDataUrl} alt="Enhanced" className="max-h-full max-w-full object-contain" />
                   )}
                 </div>
                 <span className="text-[7px] text-amber-400/80 mt-0.5 block">Enhanced</span>
@@ -2496,7 +2562,10 @@ function useLiveConverterRegeneration() {
           // Silent update — keep existing QR visible until new one replaces it
           // (same as Single QR Generator's useLiveQRRegeneration)
           if (!isCancelledRef.current && result.success) {
+            // Generate lightweight 512px preview alongside full-res (#33)
+            const previewUrl = result.dataUrl ? await createPreviewDataUrl(result.dataUrl) : null;
             updateItem(item.id, {
+              previewDataUrl: previewUrl,
               hqDataUrl: result.dataUrl ?? null,
               hqSvgString: result.svgString ?? null,
               moduleCount: result.moduleCount ?? item.moduleCount,
@@ -2649,7 +2718,7 @@ export function QualityConverterApp() {
           </div>
           <div className="flex items-center gap-2">
             {/* Compare Mode Toggle (#11) */}
-            {selectedItem?.status === 'done' && selectedItem.hqDataUrl && selectedItem.originalDataUrl && (
+            {selectedItem?.status === 'done' && selectedItem.previewDataUrl && selectedItem.originalDataUrl && (
               <label className="flex items-center gap-1.5 cursor-pointer min-h-[36px]">
                 <Switch
                   checked={compareMode}

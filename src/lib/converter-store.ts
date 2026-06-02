@@ -161,7 +161,7 @@ export function benchmarkDeviceSpeed(): DeviceSpeed {
 interface ConverterState {
   // Items
   items: ConverterItem[];
-  addItem: (item: Omit<ConverterItem, 'id' | 'hqDataUrl' | 'hqSvgString' | 'status' | 'error'>) => string;
+  addItem: (item: Omit<ConverterItem, 'id' | 'previewDataUrl' | 'hqDataUrl' | 'hqSvgString' | 'status' | 'error'>) => string;
   updateItem: (id: string, updates: Partial<ConverterItem>) => void;
   removeItem: (id: string) => void;
   clearItems: () => void;
@@ -269,6 +269,7 @@ export const useConverterStore = create<ConverterState>((set, get) => ({
     const newItem: ConverterItem = {
       ...item,
       id,
+      previewDataUrl: null,
       hqDataUrl: null,
       hqSvgString: null,
       status: 'decoding',

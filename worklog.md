@@ -461,3 +461,47 @@ Stage Summary:
 - ResizeObserver ensures mobile height constraint stays accurate on orientation changes
 - imageRendering:'crisp-edges' ensures sharp pixel rendering when scaling QR codes
 - All changes are "safe updates" — no layout grid or flex structure changes
+
+---
+Task ID: Viewport-vs-Export-#33
+Agent: Main
+Task: Implement Viewport vs Export pattern — lightweight 512px preview for display, full-res 4K/8K for downloads. Fix instant upload display.
+
+Work Log:
+- Added `previewDataUrl` field to ConverterItem interface in converter-store.ts
+- Updated addItem Omit type to include previewDataUrl in Omit (not passed by caller)
+- Updated newItem defaults to include previewDataUrl: null
+- Created `createPreviewDataUrl()` helper: downscales any full-res DataURL to max 512px, maintains aspect ratio
+- Modified `convertToHQ()` to generate both:
+  - `previewDataUrl`: 512px lightweight preview (for display)
+  - `hqDataUrl`: Full-res PNG (for downloads only)
+- Modified live re-enhancement hook (useEffect) to also generate previewDataUrl on settings changes
+- Switched ALL display usages of hqDataUrl to previewDataUrl in QRShowcase:
+  - Thumbnail selector (i.previewDataUrl)
+  - ComparisonSlider enhanced URL (item.previewDataUrl)
+  - Main preview <img> tag (item.previewDataUrl)
+  - Done glow effect condition (item.previewDataUrl)
+  - Size badge condition (item.previewDataUrl)
+  - Zoom button condition (item.previewDataUrl)
+  - Bottom mini comparison "Enhanced" image (item.previewDataUrl)
+  - Compare mode toggle in SettingsPanel (selectedItem.previewDataUrl)
+- Kept ALL download/export usages on hqDataUrl:
+  - ZoomModal (needs full-res for zoom detail)
+  - ZIP batch download
+  - Download Both (original + enhanced)
+  - Print
+  - Save to session
+  - Download button disabled check
+- Fixed instant upload display:
+  - Decoding state: original shown at 80% opacity (was 40%) + compact pill badge "Decoding"
+  - Converting state: now shows original at 90% opacity (was blocking spinner) + compact pill badge "Enhancing"
+  - Removed big blocking 8x8 spinner overlays — replaced with subtle pill badges
+- Added ENHANCING top badge for converting state
+- Updated version header to #33 with description
+
+Stage Summary:
+- Preview now renders lightweight 512px image — buttery smooth, fills container perfectly
+- Downloads still export full 4K/8K resolution — zero quality loss
+- Upload flow shows original image instantly at high opacity while processing runs in background
+- Viewport vs Export pattern eliminates lag, stuttering, and "stamp" effect
+- All changes are safe — no layout/flex structure changes, no CSS hacks
