@@ -505,3 +505,44 @@ Stage Summary:
 - Upload flow shows original image instantly at high opacity while processing runs in background
 - Viewport vs Export pattern eliminates lag, stuttering, and "stamp" effect
 - All changes are safe — no layout/flex structure changes, no CSS hacks
+
+---
+Task ID: Rollback-#33
+Agent: Main
+Task: URGENT ROLLBACK & FIX — Restore Layout & Stop Auto-Download. Revert previewDataUrl approach that broke the layout (tiny stamp preview) and apply simpler CSS-based fix.
+
+Work Log:
+- Read converter-store.ts and QualityConverterApp.tsx to understand current state
+- Step 1: Reverted broken state changes:
+  - Removed `previewDataUrl` field from ConverterItem interface in converter-store.ts
+  - Removed `previewDataUrl` from addItem Omit type
+  - Removed `previewDataUrl: null` from newItem defaults
+  - Removed `createPreviewDataUrl()` helper function (40 lines) from QualityConverterApp.tsx
+  - Removed `PREVIEW_MAX_SIZE` constant
+  - Reverted all display usages from `previewDataUrl` back to `hqDataUrl` in QRShowcase:
+    - Thumbnail selector, ComparisonSlider, main preview img, glow effect, size badge, zoom button, bottom mini comparison, compare mode toggle
+  - Reverted `convertToHQ()` — removed previewDataUrl generation, now only sets hqDataUrl
+  - Reverted `useLiveConverterRegeneration` — removed previewDataUrl generation, only sets hqDataUrl
+  - Removed stale #33 comments throughout
+- Step 2: Fixed layout CSS:
+  - Main "done" image: `w-full h-full object-contain` with `imageRendering: 'crisp-edges'` (no padding)
+  - Decoding/converting state images: removed `p-1.5 sm:p-2.5` padding → images fill container edge-to-edge
+  - Browser handles downscaling of full-res `hqDataUrl` natively via `object-contain` — smart and efficient
+- Step 3: Verified no auto-download triggers:
+  - `useLiveConverterRegeneration` only calls `updateItem()` — NO downloadInFormat/downloadPNG/JSZip
+  - All downloads only triggered by explicit button clicks (handleDownload, handleDownloadAllZip, handleDownloadBoth)
+- Step 4: Verified instant upload flow already working correctly (#31):
+  - Image loaded → 256px thumbnail generated → addItem() called immediately with status='decoding'
+  - yieldToMainThread() allows UI to paint before heavy jsQR scan
+  - Decoding state: original shown at 80% opacity with "Decoding" pill badge
+  - Converting state: original shown at 90% opacity with "Enhancing" pill badge
+  - convertToHQ() runs after successful decode, updating to status='done' with hqDataUrl
+- Updated version header: removed #33 Viewport vs Export feature listing
+- Lint passes clean, dev server compiles successfully
+
+Stage Summary:
+- previewDataUrl approach fully reverted — simpler is better
+- Layout restored: `w-full h-full object-contain` makes browser handle scaling natively
+- No auto-downloads: Confirmed regeneration flow only updates state
+- Instant upload: Already working via #31 Instant Upload Drop pattern
+- The browser is smart about scaling down large images to fit with the right CSS classes

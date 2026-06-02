@@ -96,8 +96,7 @@ export interface ConverterItem {
   decodedContent: string | null; // Decoded QR data
   decodedType: string;
   moduleCount: number;
-  previewDataUrl: string | null; // Lightweight 512px preview for display (viewport)
-  hqDataUrl: string | null; // Full-res PNG output for download (export)
+  hqDataUrl: string | null; // Full-res PNG output
   hqSvgString: string | null; // High-quality SVG output
   status: 'decoding' | 'converting' | 'done' | 'error';
   error: string | null;
@@ -161,7 +160,7 @@ export function benchmarkDeviceSpeed(): DeviceSpeed {
 interface ConverterState {
   // Items
   items: ConverterItem[];
-  addItem: (item: Omit<ConverterItem, 'id' | 'previewDataUrl' | 'hqDataUrl' | 'hqSvgString' | 'status' | 'error'>) => string;
+  addItem: (item: Omit<ConverterItem, 'id' | 'hqDataUrl' | 'hqSvgString' | 'status' | 'error'>) => string;
   updateItem: (id: string, updates: Partial<ConverterItem>) => void;
   removeItem: (id: string) => void;
   clearItems: () => void;
@@ -269,7 +268,6 @@ export const useConverterStore = create<ConverterState>((set, get) => ({
     const newItem: ConverterItem = {
       ...item,
       id,
-      previewDataUrl: null,
       hqDataUrl: null,
       hqSvgString: null,
       status: 'decoding',
