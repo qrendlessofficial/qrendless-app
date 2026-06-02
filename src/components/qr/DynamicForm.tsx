@@ -260,16 +260,29 @@ function FormFieldRenderer({
             onClick={() => {
               const input = document.createElement('input');
               input.type = 'file';
+              input.accept = field.accept || 'image/*,.pdf,.txt';
               input.onchange = (e) => {
                 const file = (e.target as HTMLInputElement).files?.[0];
-                if (file) onChange(field.name, file.name);
+                if (file) {
+                  // Read file as data URL so the content is actually usable
+                  const reader = new FileReader();
+                  reader.onload = (ev) => {
+                    const dataUrl = ev.target?.result as string;
+                    onChange(field.name, dataUrl || file.name);
+                  };
+                  reader.onerror = () => {
+                    // Fallback to just filename if reading fails
+                    onChange(field.name, file.name);
+                  };
+                  reader.readAsDataURL(file);
+                }
               };
               input.click();
             }}
           >
             <Upload className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
             <p className="text-sm text-muted-foreground">
-              {value ? value : field.placeholder || 'Click to upload a file'}
+              {value && value.startsWith('data:') ? `✓ File uploaded` : value ? value : field.placeholder || 'Click to upload a file'}
             </p>
           </div>
         );
@@ -632,7 +645,34 @@ export default function DynamicForm() {
 
   // Generate QR code (navigate to download step)
   const handleGenerate = useCallback(async () => {
-    if (!selectedType || !validateAll()) return;
+    if (!selectedType) return;
+
+    // Validate all fields
+    const newErrors: FieldError = {};
+    let hasError = false;
+    let firstErrorField: string | null = null;
+
+    for (const field of selectedType.formFields) {
+      const error = validateField(field, formData[field.name] || '');
+      newErrors[field.name] = error;
+      if (error) {
+        hasError = true;
+        if (!firstErrorField) firstErrorField = field.name;
+      }
+    }
+
+    setErrors(newErrors);
+
+    if (hasError) {
+      // Focus the first field with an error for better UX
+      if (firstErrorField) {
+        requestAnimationFrame(() => {
+          const el = document.getElementById(firstErrorField!);
+          el?.focus();
+        });
+      }
+      return;
+    }
 
     let content: string;
     try {
@@ -681,7 +721,7 @@ export default function DynamicForm() {
         _general: err instanceof Error ? err.message : 'Unexpected error',
       }));
     }
-  }, [selectedType, formData, errorCorrectionLevel, foregroundColor, backgroundColor, downloadSize, validateAll, setQRGenerating, setQRResult, setStep, setEncodedContent, qrGenerated, encodedContent]);
+  }, [selectedType, formData, errorCorrectionLevel, foregroundColor, backgroundColor, downloadSize, setQRGenerating, setQRResult, setStep, setEncodedContent, qrGenerated, encodedContent]);
 
   // Auto-generate QR preview with debounce
   const qrGeneratedRef = useRef(qrGenerated);

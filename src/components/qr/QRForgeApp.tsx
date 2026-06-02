@@ -275,7 +275,15 @@ function Footer() {
 // ─── Sticky Bottom Action Bar (Mobile Only) ─────────────────────────────────
 
 function BottomActionBar() {
-  const { step, qrGenerated, encodedContent, downloadFormat, downloadSize, errorCorrectionLevel, foregroundColor, backgroundColor } = useQRStore();
+  // Use individual selectors to avoid re-rendering on unrelated store changes
+  const step = useQRStore((s) => s.step);
+  const qrGenerated = useQRStore((s) => s.qrGenerated);
+  const encodedContent = useQRStore((s) => s.encodedContent);
+  const downloadFormat = useQRStore((s) => s.downloadFormat);
+  const downloadSize = useQRStore((s) => s.downloadSize);
+  const errorCorrectionLevel = useQRStore((s) => s.errorCorrectionLevel);
+  const foregroundColor = useQRStore((s) => s.foregroundColor);
+  const backgroundColor = useQRStore((s) => s.backgroundColor);
   const [visible, setVisible] = useState(false);
   const [copied, setCopied] = useState(false);
   const [downloadSuccess, setDownloadSuccess] = useState(false);
@@ -366,36 +374,39 @@ function BottomActionBar() {
     setTimeout(() => setCopied(false), 2000);
   }, [encodedContent, errorCorrectionLevel, foregroundColor, backgroundColor]);
 
-  if (!visible) return null;
-
   return (
-    <motion.div
-      initial={{ y: '100%', opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
-      exit={{ y: '100%', opacity: 0 }}
-      transition={{ duration: 0.25, ease: 'easeOut' }}
-      className="fixed bottom-0 left-0 right-0 z-40 border-t border-border/40 bg-background/95 backdrop-blur-lg pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden"
-    >
-      <div className="mx-auto max-w-lg flex gap-2.5 sm:gap-2 px-4 sm:px-3 py-2.5 sm:py-3">
-        <Button
-          variant="outline"
-          aria-label="Copy QR code to clipboard"
-          onClick={handleQuickCopy}
-          className={`flex-1 h-12 gap-1.5 sm:gap-2 text-sm font-medium rounded-xl active:scale-95 transition-transform ${copied ? 'border-emerald-400 text-emerald-600 dark:text-emerald-400' : ''}`}
+    <AnimatePresence>
+      {visible && (
+        <motion.div
+          key="bottom-action-bar"
+          initial={{ y: '100%', opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          exit={{ y: '100%', opacity: 0 }}
+          transition={{ duration: 0.25, ease: 'easeOut' }}
+          className="fixed bottom-0 left-0 right-0 z-40 border-t border-border/40 bg-background/95 backdrop-blur-lg pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden"
         >
-          <Copy className="h-4.5 w-4.5 sm:h-4 sm:w-4" />
-          {copied ? 'Copied!' : 'Copy'}
-        </Button>
-        <Button
-          aria-label={`Download QR code as ${downloadFormat.toUpperCase()}`}
-          onClick={handleQuickDownload}
-          className={`flex-1 h-12 gap-1.5 sm:gap-2 text-sm font-semibold rounded-xl active:scale-95 transition-transform ${downloadSuccess ? 'bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800' : 'bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800'} text-white`}
-        >
-          <Download className="h-5 w-5 sm:h-4 sm:w-4" />
-          {downloadSuccess ? 'Saved!' : downloadFormat.toUpperCase()}
-        </Button>
-      </div>
-    </motion.div>
+          <div className="mx-auto max-w-lg flex gap-2.5 sm:gap-2 px-4 sm:px-3 py-2.5 sm:py-3">
+            <Button
+              variant="outline"
+              aria-label="Copy QR code to clipboard"
+              onClick={handleQuickCopy}
+              className={`flex-1 h-12 gap-1.5 sm:gap-2 text-sm font-medium rounded-xl active:scale-95 transition-transform ${copied ? 'border-emerald-400 text-emerald-600 dark:text-emerald-400' : ''}`}
+            >
+              <Copy className="h-4.5 w-4.5 sm:h-4 sm:w-4" />
+              {copied ? 'Copied!' : 'Copy'}
+            </Button>
+            <Button
+              aria-label={`Download QR code as ${downloadFormat.toUpperCase()}`}
+              onClick={handleQuickDownload}
+              className={`flex-1 h-12 gap-1.5 sm:gap-2 text-sm font-semibold rounded-xl active:scale-95 transition-transform ${downloadSuccess ? 'bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800' : 'bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800'} text-white`}
+            >
+              <Download className="h-5 w-5 sm:h-4 sm:w-4" />
+              {downloadSuccess ? 'Saved!' : downloadFormat.toUpperCase()}
+            </Button>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
 
@@ -438,6 +449,11 @@ function useKeyboardShortcuts() {
       }
 
       if (e.key === 'Escape') {
+        // Don't navigate back if user is in an input field — Escape should clear/blur the input instead
+        if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT') {
+          (target as HTMLElement).blur();
+          return;
+        }
         goBack();
       }
 
@@ -639,9 +655,7 @@ export function QRForgeApp() {
             <Footer />
           </div>
         )}
-        <AnimatePresence>
-          <BottomActionBar />
-        </AnimatePresence>
+        <BottomActionBar />
       </div>
     </QRErrorBoundary>
   );

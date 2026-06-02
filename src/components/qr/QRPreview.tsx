@@ -47,22 +47,21 @@ const HANDLE_CSS: Record<HandlePosition, string> = {
 };
 
 export default function QRPreview({ compact = false, showcase = false }: { compact?: boolean; showcase?: boolean }) {
-  const {
-    qrDataUrl,
-    qrGenerated,
-    qrGenerating,
-    selectedTypeId,
-    encodedContent,
-    qrModuleCount,
-    qrDataLength,
-    qrGenerationTime,
-    errorCorrectionLevel,
-    downloadSize,
-    setDownloadSize,
-    showSizeEditor,
-    downloadFormat,
-    backgroundColor,
-  } = useQRStore();
+  // Use individual selectors to avoid re-rendering on unrelated store changes
+  const qrDataUrl = useQRStore((s) => s.qrDataUrl);
+  const qrGenerated = useQRStore((s) => s.qrGenerated);
+  const qrGenerating = useQRStore((s) => s.qrGenerating);
+  const selectedTypeId = useQRStore((s) => s.selectedTypeId);
+  const encodedContent = useQRStore((s) => s.encodedContent);
+  const qrModuleCount = useQRStore((s) => s.qrModuleCount);
+  const qrDataLength = useQRStore((s) => s.qrDataLength);
+  const qrGenerationTime = useQRStore((s) => s.qrGenerationTime);
+  const errorCorrectionLevel = useQRStore((s) => s.errorCorrectionLevel);
+  const downloadSize = useQRStore((s) => s.downloadSize);
+  const setDownloadSize = useQRStore((s) => s.setDownloadSize);
+  const showSizeEditor = useQRStore((s) => s.showSizeEditor);
+  const downloadFormat = useQRStore((s) => s.downloadFormat);
+  const backgroundColor = useQRStore((s) => s.backgroundColor);
 
   const isMobile = useIsMobile();
   const selectedType = selectedTypeId ? getTypeById(selectedTypeId) : null;
@@ -86,12 +85,8 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
   // causing the square box (aspect-ratio: 1) to overflow vertically and get clipped.
   // We compute a safe initial value from window dimensions and refine with ResizeObserver.
   const [heightMaxPercent, setHeightMaxPercent] = useState(() => {
-    if (typeof window !== 'undefined' && showcase && isMobile) {
-      // Conservative estimate: container is ~40vh, badges/padding take ~48px
-      const estContainerH = window.innerHeight * 0.4 - 48;
-      const estContainerW = window.innerWidth - 20; // px-2 = 8px each side + 4px safety
-      return estContainerW > 0 ? Math.min(100, (estContainerH / estContainerW) * 100) : 75;
-    }
+    // Use 100 as safe default to avoid hydration mismatch (window is undefined on server)
+    // The actual value will be computed via ResizeObserver after mount
     return 100;
   });
   // Store the current heightMaxPercent in a ref so the drag effect can read it
@@ -494,7 +489,7 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
                 style={{ backgroundColor }}
               >
                 {qrGenerating ? (
-                  <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground h-full">
+                  <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground h-full" role="status" aria-live="polite">
                     <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-indigo-500 border-t-transparent" />
                     <span className="text-[10px] font-medium">Generating...</span>
                   </div>
@@ -507,7 +502,7 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
                     draggable={false}
                   />
                 ) : (
-                  <div className="flex flex-col items-center justify-center gap-1.5 text-white/30 h-full p-2">
+                  <div className="flex flex-col items-center justify-center gap-1.5 text-white/30 h-full p-2" role="status" aria-live="polite">
                     <QrCode className="h-8 w-8" />
                     <span className="text-[9px] text-center">Your QR code</span>
                   </div>
@@ -606,11 +601,11 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
           style={{ backgroundColor }}
         >
           {qrGenerating ? (
-            <div className="h-4 w-4 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent" />
+            <div className="h-4 w-4 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent" role="status" aria-label="Generating QR code" />
           ) : qrGenerated && qrDataUrl ? (
             <img src={qrDataUrl} alt={selectedType ? `Generated QR code for ${selectedType.name}` : 'Generated QR Code'} className="w-full h-full object-contain p-1" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
           ) : (
-            <QrCode className="h-6 w-6 text-muted-foreground/25" />
+            <QrCode className="h-6 w-6 text-muted-foreground/25" aria-hidden="true" />
           )}
         </div>
 
@@ -680,15 +675,15 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
             style={{ backgroundColor }}
           >
             {qrGenerating ? (
-              <div className="flex flex-col items-center gap-3 text-muted-foreground">
+              <div className="flex flex-col items-center gap-3 text-muted-foreground" role="status" aria-live="polite">
                 <div className="h-10 w-10 animate-spin rounded-full border-3 border-indigo-500 border-t-transparent" />
                 <span className="text-xs font-medium">Generating...</span>
               </div>
             ) : qrGenerated && qrDataUrl ? (
               <img src={qrDataUrl} alt={selectedType ? `Generated QR code for ${selectedType.name}` : 'Generated QR Code'} className="w-full h-full object-contain p-3" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
             ) : (
-              <div className="flex flex-col items-center gap-2 text-muted-foreground/50 p-4">
-                <QrCode className="h-12 w-12" />
+              <div className="flex flex-col items-center gap-2 text-muted-foreground/50 p-4" role="status" aria-live="polite">
+                <QrCode className="h-12 w-12" aria-hidden="true" />
                 <span className="text-xs text-center leading-relaxed">
                   {selectedType ? `Fill in the form to generate your ${selectedType.name} QR code` : 'Your QR code will appear here'}
                 </span>

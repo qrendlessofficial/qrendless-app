@@ -187,7 +187,19 @@ function downloadDataUrl(dataUrl: string, filename: string) {
   const a = document.createElement('a');
   a.href = dataUrl;
   a.download = filename;
+  a.style.display = 'none';
+  document.body.appendChild(a);
   a.click();
+  // Clean up DOM element after download starts
+  requestAnimationFrame(() => {
+    setTimeout(() => {
+      try {
+        document.body.removeChild(a);
+      } catch {
+        // Element may have already been removed
+      }
+    }, 100);
+  });
 }
 
 // ─── Generate QR Blob for ZIP ────────────────────────────────────────────────
@@ -437,40 +449,39 @@ async function generateQRBlob(
 // ─── Main Component ──────────────────────────────────────────────────────────
 
 export default function DownloadPanel() {
-  const {
-    qrDataUrl,
-    qrSvgString,
-    qrGenerated,
-    encodedContent,
-    formData,
-    downloadFormat,
-    setDownloadFormat,
-    downloadSize,
-    setDownloadSize,
-    errorCorrectionLevel,
-    setErrorCorrectionLevel,
-    filename,
-    setFilename,
-    includeDate,
-    setIncludeDate,
-    goBack,
-    selectedTypeId,
-    qrModuleCount,
-    qrDataLength,
-    qrVersion,
-    qrGenerationTime,
-    foregroundColor,
-    setForegroundColor,
-    backgroundColor,
-    setBackgroundColor,
-    resetAll,
-    showSizeEditor,
-    setShowSizeEditor,
-    logoDataUrl,
-    setLogoDataUrl,
-    logoSize,
-    setLogoSize,
-  } = useQRStore();
+  // Use individual selectors to avoid re-rendering on unrelated store changes
+  const qrDataUrl = useQRStore((s) => s.qrDataUrl);
+  const qrSvgString = useQRStore((s) => s.qrSvgString);
+  const qrGenerated = useQRStore((s) => s.qrGenerated);
+  const encodedContent = useQRStore((s) => s.encodedContent);
+  const formData = useQRStore((s) => s.formData);
+  const downloadFormat = useQRStore((s) => s.downloadFormat);
+  const setDownloadFormat = useQRStore((s) => s.setDownloadFormat);
+  const downloadSize = useQRStore((s) => s.downloadSize);
+  const setDownloadSize = useQRStore((s) => s.setDownloadSize);
+  const errorCorrectionLevel = useQRStore((s) => s.errorCorrectionLevel);
+  const setErrorCorrectionLevel = useQRStore((s) => s.setErrorCorrectionLevel);
+  const filename = useQRStore((s) => s.filename);
+  const setFilename = useQRStore((s) => s.setFilename);
+  const includeDate = useQRStore((s) => s.includeDate);
+  const setIncludeDate = useQRStore((s) => s.setIncludeDate);
+  const goBack = useQRStore((s) => s.goBack);
+  const selectedTypeId = useQRStore((s) => s.selectedTypeId);
+  const qrModuleCount = useQRStore((s) => s.qrModuleCount);
+  const qrDataLength = useQRStore((s) => s.qrDataLength);
+  const qrVersion = useQRStore((s) => s.qrVersion);
+  const qrGenerationTime = useQRStore((s) => s.qrGenerationTime);
+  const foregroundColor = useQRStore((s) => s.foregroundColor);
+  const setForegroundColor = useQRStore((s) => s.setForegroundColor);
+  const backgroundColor = useQRStore((s) => s.backgroundColor);
+  const setBackgroundColor = useQRStore((s) => s.setBackgroundColor);
+  const resetAll = useQRStore((s) => s.resetAll);
+  const showSizeEditor = useQRStore((s) => s.showSizeEditor);
+  const setShowSizeEditor = useQRStore((s) => s.setShowSizeEditor);
+  const logoDataUrl = useQRStore((s) => s.logoDataUrl);
+  const setLogoDataUrl = useQRStore((s) => s.setLogoDataUrl);
+  const logoSize = useQRStore((s) => s.logoSize);
+  const setLogoSize = useQRStore((s) => s.setLogoSize);
 
   const [downloading, setDownloading] = useState(false);
   const [zipDownloading, setZipDownloading] = useState(false);
@@ -488,14 +499,6 @@ export default function DownloadPanel() {
     }
     return name;
   }, [filename, includeDate]);
-
-  // Apply logo compositing to a QR dataUrl if logo is set
-  const applyLogoIfNeeded = useCallback(async (dataUrl: string): Promise<string> => {
-    if (logoDataUrl) {
-      return compositeLogoWithQR(dataUrl, logoDataUrl, logoSize);
-    }
-    return dataUrl;
-  }, [logoDataUrl, logoSize]);
 
   // Handle download
   const handleDownload = useCallback(async () => {
@@ -578,7 +581,18 @@ export default function DownloadPanel() {
             transCanvas.width = canvas.width;
             transCanvas.height = canvas.height;
             const tCtx = transCanvas.getContext('2d');
-            if (tCtx) tCtx.drawImage(canvas, 0, 0);
+            if (tCtx) {
+              tCtx.drawImage(canvas, 0, 0);
+              // Make near-white pixels transparent (same as downloadTransparentPNG)
+              const imageData = tCtx.getImageData(0, 0, transCanvas.width, transCanvas.height);
+              const pixelData = imageData.data;
+              for (let i = 0; i < pixelData.length; i += 4) {
+                if (pixelData[i] > 240 && pixelData[i + 1] > 240 && pixelData[i + 2] > 240) {
+                  pixelData[i + 3] = 0;
+                }
+              }
+              tCtx.putImageData(imageData, 0, 0);
+            }
             let dataUrl = transCanvas.toDataURL('image/png', 1.0);
             dataUrl = await compositeLogoWithQR(dataUrl, logoDataUrl, logoSize);
             const safeName = sanitizeFilename(fname);
@@ -633,7 +647,7 @@ export default function DownloadPanel() {
     } finally {
       setDownloading(false);
     }
-  }, [encodedContent, qrGenerated, downloadFormat, downloadSize, errorCorrectionLevel, foregroundColor, backgroundColor, getFilename, logoDataUrl, logoSize, applyLogoIfNeeded]);
+  }, [encodedContent, qrGenerated, downloadFormat, downloadSize, errorCorrectionLevel, foregroundColor, backgroundColor, getFilename, logoDataUrl, logoSize]);
 
   // Handle Download All ZIP
   const handleDownloadZip = useCallback(async () => {
@@ -666,8 +680,16 @@ export default function DownloadPanel() {
       const link = document.createElement('a');
       link.href = url;
       link.download = `${safeName}_all-formats.zip`;
+      link.style.display = 'none';
+      document.body.appendChild(link);
       link.click();
-      URL.revokeObjectURL(url);
+      // Delay cleanup to ensure browser has started the download
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+          URL.revokeObjectURL(url);
+          try { document.body.removeChild(link); } catch { /* already removed */ }
+        }, 100);
+      });
 
       toast.success('Downloaded 7 formats as ZIP', {
         description: `${safeName}_all-formats.zip`,
@@ -1238,7 +1260,17 @@ export default function DownloadPanel() {
                 <div className="mt-2 rounded-lg bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800 px-3 py-2 flex items-center gap-2">
                   <AlertTriangle className="h-4 w-4 text-red-500 shrink-0" />
                   <p className="text-[11px] sm:text-[10px] text-red-600 dark:text-red-400 font-medium">
-                    ⚠️ Low contrast — QR may not scan. Increase color difference.
+                    ⚠️ Very low contrast ({ratio.toFixed(1)}:1) — QR will NOT scan. Increase color difference.
+                  </p>
+                </div>
+              );
+            }
+            if (ratio < 3) {
+              return (
+                <div className="mt-2 rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 px-3 py-2 flex items-center gap-2">
+                  <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0" />
+                  <p className="text-[11px] sm:text-[10px] text-amber-600 dark:text-amber-400 font-medium">
+                    ⚠️ Low contrast ({ratio.toFixed(1)}:1) — QR may be hard to scan. Recommend 3:1 or higher.
                   </p>
                 </div>
               );
@@ -1253,7 +1285,7 @@ export default function DownloadPanel() {
       {/* ── Logo Upload ── */}
       <div>
         <div className="flex items-center justify-between mb-1">
-          <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">🏷️ Logo</Label>
+          <Label id="logo-upload-label" className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">🏷️ Logo</Label>
           {logoDataUrl && (
             <button
               type="button"
@@ -1273,7 +1305,7 @@ export default function DownloadPanel() {
           accept="image/*"
           onChange={handleLogoUpload}
           className="hidden"
-          aria-label="Upload logo image"
+          aria-labelledby="logo-upload-label"
         />
 
         {!logoDataUrl ? (
