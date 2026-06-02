@@ -685,16 +685,16 @@ async function processFilesForConversion(files: File[]): Promise<void> {
         });
 
         // ── Step 1: Instant Preview (#31) ──
-        // Generate a tiny thumbnail IMMEDIATELY so the UI can paint it.
-        // Uses JPEG encoding at 0.6 quality — ~10x faster than PNG for thumbnails.
+        // Generate a thumbnail IMMEDIATELY so the UI can paint it.
+        // Uses 512px JPEG at 0.8 quality — fast but much sharper than 256px/0.6.
         // The original objectURL is kept alive for jsQR scanning below.
         const previewCanvas = document.createElement('canvas');
-        const previewSize = 256;
+        const previewSize = 512;
         previewCanvas.width = previewSize;
         previewCanvas.height = previewSize;
         const previewCtx = previewCanvas.getContext('2d');
         if (previewCtx) previewCtx.drawImage(img, 0, 0, previewSize, previewSize);
-        const originalDataUrl = previewCanvas.toDataURL('image/jpeg', 0.6);
+        const originalDataUrl = previewCanvas.toDataURL('image/jpeg', 0.8);
 
         // Add item to store RIGHT NOW with "decoding" status — the UI will
         // render the image preview instantly while jsQR runs in the background.
@@ -1371,57 +1371,66 @@ function QRShowcase({ item }: { item: ConverterItem }) {
     return Math.min(boxPercent, heightMaxPercent);
   }, [boxPercent, heightMaxPercent, isMobile]);
 
+  // Determine what image to show in the main preview
+  const displayImageUrl = item.status === 'done' && item.previewDataUrl
+    ? item.previewDataUrl
+    : item.originalDataUrl;
+
   return (
     <div className="flex flex-col items-center justify-center w-full h-full relative overflow-hidden py-0 sm:py-4">
-      {/* Decorative glow orbs — hidden on mobile to save GPU (cloned from Single QR) */}
+      {/* Decorative glow orbs — hidden on mobile to save GPU */}
       {!isMobile && (
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute -top-24 -left-24 w-72 h-72 rounded-full bg-white/8 blur-3xl" />
-        <div className="absolute -bottom-20 -right-20 w-64 h-64 rounded-full bg-amber-400/10 blur-3xl" />
-        <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] rounded-full bg-amber-300/6 blur-3xl" />
-      </div>
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          <div className="absolute -top-24 -left-24 w-72 h-72 rounded-full bg-white/8 blur-3xl" />
+          <div className="absolute -bottom-20 -right-20 w-64 h-64 rounded-full bg-amber-400/10 blur-3xl" />
+          <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] rounded-full bg-amber-300/6 blur-3xl" />
+        </div>
       )}
 
-      {/* Top badges — shrink-0 so they never get crushed by the image area */}
-      {item.status === 'decoding' && (
-        <div className={`shrink-0 relative z-10 flex items-center ${isMobile ? 'gap-1 mb-0.5' : 'gap-1.5 sm:gap-2 mb-2 sm:mb-3'} flex-wrap justify-center`}>
+      {/* Top badges — ALWAYS present, shrink-0 so they never get crushed by the image area.
+          Content changes based on status but container is always rendered to prevent layout shifts. */}
+      <div className={`shrink-0 relative z-10 flex items-center ${isMobile ? 'gap-1 mb-0.5' : 'gap-1.5 sm:gap-2 mb-2 sm:mb-3'} flex-wrap justify-center`}>
+        {item.status === 'decoding' ? (
           <Badge className={`bg-amber-400/20 text-amber-100 border-amber-400/30 gap-0.5 backdrop-blur-sm shadow-sm animate-pulse ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
             <Loader2 className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'} animate-spin`} />
             DECODING
           </Badge>
-        </div>
-      )}
-      {item.status === 'converting' && (
-        <div className={`shrink-0 relative z-10 flex items-center ${isMobile ? 'gap-1 mb-0.5' : 'gap-1.5 sm:gap-2 mb-2 sm:mb-3'} flex-wrap justify-center`}>
+        ) : item.status === 'converting' ? (
           <Badge className={`bg-amber-400/20 text-amber-100 border-amber-400/30 gap-0.5 backdrop-blur-sm shadow-sm animate-pulse ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
             <Sparkles className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'} animate-pulse`} />
             ENHANCING
           </Badge>
-        </div>
-      )}
-      {item.status === 'done' && (
-        <div className={`shrink-0 relative z-10 flex items-center ${isMobile ? 'gap-1 mb-0.5' : 'gap-1.5 sm:gap-2 mb-2 sm:mb-3'} flex-wrap justify-center`}>
-          <Badge className={`bg-white/15 text-white border-white/20 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
-            <Sparkles className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />
-            ENHANCED
-          </Badge>
-          <Badge className={`bg-emerald-400/20 text-emerald-100 border-emerald-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
-            <CheckCircle2 className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />
-            VALID
-          </Badge>
-          <Badge className={`bg-amber-400/20 text-amber-100 border-amber-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
-            {outputFormat.toUpperCase()}
-          </Badge>
-          {item.quietZoneAdded && (
-            <Badge className={`bg-sky-400/20 text-sky-100 border-sky-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
-              <Shield className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />
-              QZ +
+        ) : item.status === 'done' ? (
+          <>
+            <Badge className={`bg-white/15 text-white border-white/20 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
+              <Sparkles className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />
+              ENHANCED
             </Badge>
-          )}
-        </div>
-      )}
+            <Badge className={`bg-emerald-400/20 text-emerald-100 border-emerald-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
+              <CheckCircle2 className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />
+              VALID
+            </Badge>
+          </>
+        ) : (
+          <Badge className={`bg-red-400/20 text-red-100 border-red-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
+            <AlertCircle className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />
+            ERROR
+          </Badge>
+        )}
+        {/* Format badge — always visible */}
+        <Badge className={`bg-amber-400/20 text-amber-100 border-amber-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
+          {outputFormat.toUpperCase()}
+        </Badge>
+        {/* Quiet Zone badge — visible when added */}
+        {item.quietZoneAdded && (
+          <Badge className={`bg-sky-400/20 text-sky-100 border-sky-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
+            <Shield className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />
+            QZ +
+          </Badge>
+        )}
+      </div>
 
-      {/* Multi-item selector — shrink-0 so it never gets crushed */}
+      {/* Multi-item selector — shrink-0, always takes same space when present */}
       {hasMultiple && (
         <div className="shrink-0 relative z-10 flex items-center gap-1 w-full max-w-[280px] overflow-x-auto scrollbar-none pb-2 mb-2 px-4">
           {items.filter((i) => i.status === 'done').map((i) => (
@@ -1443,7 +1452,7 @@ function QRShowcase({ item }: { item: ConverterItem }) {
         </div>
       )}
 
-      {/* Main QR Preview — containerRef on outer wrapper (matches Single QR Generator) */}
+      {/* Main QR Preview — containerRef on measuring wrapper (matches Single QR Generator) */}
       <div
         ref={containerRef}
         className={`relative z-10 flex items-center justify-center w-full flex-1 min-h-0 ${isMobile ? 'px-3' : 'px-3 sm:px-6'}`}
@@ -1480,78 +1489,63 @@ function QRShowcase({ item }: { item: ConverterItem }) {
               <ComparisonSlider originalUrl={item.originalDataUrl} enhancedUrl={item.previewDataUrl} />
             </div>
           ) : (
-            /* QR Code - 88% of box */
+            /* QR Code — 88% of box, ALWAYS same structure regardless of status */
             <div className="relative flex items-center justify-center" style={{ width: '88%', height: '88%' }}>
-              {item.status === 'done' && item.previewDataUrl && (
+              {/* Glow effect — visible when done with image */}
+              {item.status === 'done' && item.previewDataUrl && !isMobile && (
                 <div className="absolute inset-[-6px] rounded-2xl bg-white/5 blur-lg pointer-events-none" />
               )}
 
+              {/* Image container — ALWAYS same structure, w-full h-full with bg color */}
               <div
-                className="relative w-full h-full overflow-hidden rounded-xl shadow-2xl shadow-black/20 border border-white/20"
+                className="relative w-full h-full rounded-xl shadow-2xl shadow-black/20 overflow-hidden border border-white/20"
                 style={{ backgroundColor: outputFormat === 'png-transparent' ? 'transparent' : backgroundColor }}
               >
-                {/* Floating status tags — inside preview container (#32) */}
-                <div className="absolute top-1.5 left-1.5 z-10 flex items-center gap-1">
-                  {item.status === 'done' && (
-                    <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 text-[9px] font-bold border border-emerald-500/30 backdrop-blur-sm">
-                      ENHANCED
-                    </span>
-                  )}
-                  {item.decodedContent && (
-                    <span className="px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-400 text-[9px] font-bold border border-blue-500/30 backdrop-blur-sm">
-                      VALID
-                    </span>
-                  )}
-                  <span className="px-1.5 py-0.5 rounded bg-white/10 text-white/60 text-[9px] font-bold border border-white/10 backdrop-blur-sm">
-                    {outputFormat.toUpperCase()}
-                  </span>
-                </div>
-
-                {item.status === 'done' && item.previewDataUrl ? (
+                {/* THE IMAGE — always w-full h-full object-contain, same CSS for all states */}
+                {displayImageUrl ? (
                   <img
-                    src={item.previewDataUrl}
-                    alt="Enhanced QR code"
+                    src={displayImageUrl}
+                    alt={item.status === 'done' ? 'Enhanced QR code' : 'Original QR code'}
                     className="w-full h-full object-contain p-1.5 sm:p-2.5"
-                    style={{ imageRendering: 'crisp-edges' }}
+                    style={{
+                      imageRendering: 'crisp-edges',
+                      opacity: item.status === 'decoding' ? 0.5 : item.status === 'converting' ? 0.7 : 1,
+                      transition: 'opacity 200ms ease-out',
+                    }}
                     draggable={false}
                   />
-                ) : item.status === 'decoding' ? (
-                  <div className="relative w-full h-full flex items-center justify-center overflow-hidden">
-                    {/* Show original preview at HIGH opacity while decoding (#31) */}
-                    {item.originalDataUrl && (
-                      <img src={item.originalDataUrl} alt="Original QR" className="max-w-full max-h-full w-auto h-auto object-contain opacity-80" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
-                    )}
-                    <div className="relative z-10 flex items-center gap-1 bg-black/40 backdrop-blur-sm rounded-full px-2.5 py-1">
-                      <Loader2 className="h-3 w-3 text-amber-300 animate-spin" />
-                      <span className="text-[9px] font-medium text-white/80">Decoding</span>
-                    </div>
-                  </div>
-                ) : item.status === 'converting' ? (
-                  <div className="relative w-full h-full flex items-center justify-center overflow-hidden">
-                    {/* Show original at FULL opacity while enhancing — smooth swap when done */}
-                    {item.originalDataUrl && (
-                      <img src={item.originalDataUrl} alt="Original QR" className="max-w-full max-h-full w-auto h-auto object-contain opacity-90" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
-                    )}
-                    <div className="relative z-10 flex items-center gap-1 bg-black/40 backdrop-blur-sm rounded-full px-2.5 py-1">
-                      <Loader2 className="h-3 w-3 text-amber-300 animate-spin" />
-                      <span className="text-[9px] font-medium text-white/80">Enhancing</span>
-                    </div>
-                  </div>
                 ) : item.status === 'error' ? (
                   <div className="flex flex-col items-center justify-center gap-2 h-full">
                     <AlertCircle className="h-8 w-8 text-red-300" />
                     <span className="text-xs text-red-300">Failed</span>
                   </div>
-                ) : null}
+                ) : (
+                  <div className="flex flex-col items-center justify-center gap-1.5 text-white/30 h-full p-2" role="status" aria-live="polite">
+                    <QrCode className="h-8 w-8" />
+                    <span className="text-[9px] text-center">Processing...</span>
+                  </div>
+                )}
+
+                {/* Spinner overlay — shown on top of the image during decoding/converting */}
+                {(item.status === 'decoding' || item.status === 'converting') && displayImageUrl && (
+                  <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none">
+                    <div className="flex items-center gap-1.5 bg-black/50 backdrop-blur-sm rounded-full px-3 py-1.5">
+                      <Loader2 className="h-3.5 w-3.5 text-amber-300 animate-spin" />
+                      <span className="text-[10px] font-medium text-white/90">
+                        {item.status === 'decoding' ? 'Decoding' : 'Enhancing'}
+                      </span>
+                    </div>
+                  </div>
+                )}
               </div>
 
-              {/* Size badge */}
+              {/* Size badge — same position as Single QR */}
               {item.status === 'done' && item.previewDataUrl && (
-                <div className="absolute -bottom-1 -right-1 flex items-center gap-0.5 bg-white/95 dark:bg-slate-800/95 backdrop-blur-sm border border-white/50 rounded-lg px-2 py-1 shadow-lg z-10">
-                  <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 tabular-nums">
+                <div className="absolute -bottom-1 -right-1 sm:-bottom-2 sm:-right-2 flex items-center gap-0.5 sm:gap-1 bg-white/95 dark:bg-slate-800/95 backdrop-blur-sm border border-white/50 rounded-lg px-1 sm:px-2 py-0 sm:py-1 shadow-lg z-10">
+                  <span className="text-[9px] sm:text-[10px] font-bold text-amber-600 dark:text-amber-400 tabular-nums">
                     {PIXEL_PRESETS.find(p => p.value === activeSize)?.label || `${activeSize}px`}
                   </span>
-                  <span className="text-[8px] text-muted-foreground tabular-nums">{activeSize}px</span>
+                  <span className="text-[7px] sm:text-[8px] text-muted-foreground tabular-nums hidden sm:inline">{activeSize}px</span>
                 </div>
               )}
             </div>
@@ -1577,100 +1571,114 @@ function QRShowcase({ item }: { item: ConverterItem }) {
         )}
       </AnimatePresence>
 
-      {/* Bottom info strip — desktop only (matches Single QR Generator exactly) */}
-      {item.status === 'done' && !isMobile && (
+      {/* Bottom info strip — ALWAYS present when item exists (desktop only).
+          Shows placeholder during processing, full info when done. */}
+      {!isMobile && (
         <div className="relative z-10 flex flex-col items-center gap-1.5 sm:gap-2 w-full px-3 sm:px-6 mt-2 sm:mt-3">
-          {/* Original → Enhanced mini comparison (only when not in compare mode) */}
-          {!compareMode && item.originalDataUrl && (
-            <div className="flex items-center gap-2 w-full max-w-[280px]">
-              <div className="flex-1 text-center">
-                <div className="h-12 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center overflow-hidden">
-                  <img
-                    src={item.originalDataUrl}
-                    alt="Original"
-                    className="max-h-full max-w-full object-contain"
-                    style={{ imageRendering: 'pixelated' }}
+          {item.status === 'done' && item.previewDataUrl ? (
+            <>
+              {/* Original → Enhanced mini comparison (only when not in compare mode) */}
+              {!compareMode && item.originalDataUrl && (
+                <div className="flex items-center gap-2 w-full max-w-[280px]">
+                  <div className="flex-1 text-center">
+                    <div className="h-12 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center overflow-hidden">
+                      <img
+                        src={item.originalDataUrl}
+                        alt="Original"
+                        className="max-h-full max-w-full object-contain"
+                        style={{ imageRendering: 'pixelated' }}
+                      />
+                    </div>
+                    <span className="text-[7px] text-white/40 mt-0.5 block">Original</span>
+                  </div>
+                  <div className="flex flex-col items-center shrink-0">
+                    <span className="text-amber-400 text-[10px] font-bold">→</span>
+                  </div>
+                  <div className="flex-1 text-center">
+                    <div className={`h-12 rounded-lg border flex items-center justify-center overflow-hidden ${
+                      outputFormat === 'png-transparent'
+                        ? 'border-amber-400/20'
+                        : 'bg-white/5 border-amber-400/20'
+                    }`}>
+                      {item.previewDataUrl && (
+                        <img src={item.previewDataUrl} alt="Enhanced" className="max-h-full max-w-full object-contain" />
+                      )}
+                    </div>
+                    <span className="text-[7px] text-amber-400/80 mt-0.5 block">Enhanced</span>
+                  </div>
+                </div>
+              )}
+
+              {/* Scannability Score (#16) */}
+              <div className="w-full max-w-[280px]">
+                <div className="flex items-center justify-between text-[9px] mb-1">
+                  <span className="text-white/40">Scannability</span>
+                  <span className="text-white/60">
+                    <span className="text-red-300">{beforeScore}</span>
+                    <span className="text-white/30 mx-1">→</span>
+                    <span className="text-emerald-300 font-bold">{afterScore}/100</span>
+                  </span>
+                </div>
+                <div className="h-1.5 rounded-full bg-white/10 overflow-hidden relative">
+                  <div className="absolute inset-y-0 left-0 bg-red-400/30 rounded-full" style={{ width: `${beforeScore}%` }} />
+                  <div className="absolute inset-y-0 left-0 bg-emerald-400/70 rounded-full" style={{ width: `${afterScore}%` }} />
+                </div>
+              </div>
+
+              {/* Size progress bar — cloned from Single QR Generator */}
+              <div className="w-full max-w-[280px]">
+                <div className="flex items-center justify-between mb-0.5">
+                  <span className="text-[10px] font-semibold text-white/60 uppercase tracking-wider flex items-center gap-0.5">
+                    <Ruler className="h-2.5 w-2.5" />
+                    {sizeInfo.desc}
+                  </span>
+                  <span className="text-[10px] text-white/50 tabular-nums">
+                    {activeSize}×{activeSize}px · {mmSize}×{mmSize}mm
+                  </span>
+                </div>
+                <div className="h-1 bg-white/10 rounded-full overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-white/60 to-white/40"
+                    style={{ width: `${Math.max(5, visualPercent)}%`, transition: 'width 120ms ease-out' }}
                   />
                 </div>
-                <span className="text-[7px] text-white/40 mt-0.5 block">Original</span>
               </div>
-              <div className="flex flex-col items-center shrink-0">
-                <span className="text-amber-400 text-[10px] font-bold">→</span>
+
+              {/* Detail pills row */}
+              <div className="flex items-center justify-center gap-1.5 text-[10px] text-white/50 flex-wrap">
+                <span className="flex items-center gap-0.5">
+                  <span>{getTypeEmoji(item.decodedType)}</span>
+                  <span>{item.decodedType}</span>
+                </span>
+                <span className="text-white/20">|</span>
+                <span className="flex items-center gap-0.5">
+                  <ScanLine className="h-2.5 w-2.5 text-white/40" />
+                  {scanDist}
+                </span>
+                <span className="text-white/20">|</span>
+                <span>{item.moduleCount || '?'}×{item.moduleCount || '?'}</span>
+                <span className="text-white/20">|</span>
+                <span>ECC {errorCorrection}</span>
+                <span className="text-white/20">|</span>
+                <span className="uppercase font-medium">{outputFormat}</span>
               </div>
-              <div className="flex-1 text-center">
-                <div className={`h-12 rounded-lg border flex items-center justify-center overflow-hidden ${
-                  outputFormat === 'png-transparent'
-                    ? 'border-amber-400/20'
-                    : 'bg-white/5 border-amber-400/20'
-                }`}>
-                  {item.previewDataUrl && (
-                    <img src={item.previewDataUrl} alt="Enhanced" className="max-h-full max-w-full object-contain" />
-                  )}
-                </div>
-                <span className="text-[7px] text-amber-400/80 mt-0.5 block">Enhanced</span>
+
+              {/* Privacy */}
+              <div className="flex items-center gap-0.5">
+                <Shield className="h-2.5 w-2.5 text-emerald-400/50" />
+                <span className="text-[9px] text-white/30">100% browser-based · Zero server processing</span>
+              </div>
+            </>
+          ) : (
+            /* Placeholder bottom info during processing — keeps layout stable */
+            <div className="flex flex-col items-center gap-1.5 w-full max-w-[280px]">
+              <div className="h-1 bg-white/5 rounded-full w-full" />
+              <div className="flex items-center gap-0.5">
+                <Shield className="h-2.5 w-2.5 text-emerald-400/30" />
+                <span className="text-[9px] text-white/20">Processing enhancement...</span>
               </div>
             </div>
           )}
-
-          {/* Scannability Score (#16) */}
-          <div className="w-full max-w-[280px]">
-            <div className="flex items-center justify-between text-[9px] mb-1">
-              <span className="text-white/40">Scannability</span>
-              <span className="text-white/60">
-                <span className="text-red-300">{beforeScore}</span>
-                <span className="text-white/30 mx-1">→</span>
-                <span className="text-emerald-300 font-bold">{afterScore}/100</span>
-              </span>
-            </div>
-            <div className="h-1.5 rounded-full bg-white/10 overflow-hidden relative">
-              <div className="absolute inset-y-0 left-0 bg-red-400/30 rounded-full" style={{ width: `${beforeScore}%` }} />
-              <div className="absolute inset-y-0 left-0 bg-emerald-400/70 rounded-full" style={{ width: `${afterScore}%` }} />
-            </div>
-          </div>
-
-          {/* Size progress bar — cloned from Single QR Generator */}
-          <div className="w-full max-w-[280px]">
-            <div className="flex items-center justify-between mb-0.5">
-              <span className="text-[10px] font-semibold text-white/60 uppercase tracking-wider flex items-center gap-0.5">
-                <Ruler className="h-2.5 w-2.5" />
-                {sizeInfo.desc}
-              </span>
-              <span className="text-[10px] text-white/50 tabular-nums">
-                {activeSize}×{activeSize}px · {mmSize}×{mmSize}mm
-              </span>
-            </div>
-            <div className="h-1 bg-white/10 rounded-full overflow-hidden">
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-white/60 to-white/40"
-                style={{ width: `${Math.max(5, visualPercent)}%`, transition: 'width 120ms ease-out' }}
-              />
-            </div>
-          </div>
-
-          {/* Detail pills row */}
-          <div className="flex items-center justify-center gap-1.5 text-[10px] text-white/50 flex-wrap">
-            <span className="flex items-center gap-0.5">
-              <span>{getTypeEmoji(item.decodedType)}</span>
-              <span>{item.decodedType}</span>
-            </span>
-            <span className="text-white/20">|</span>
-            <span className="flex items-center gap-0.5">
-              <ScanLine className="h-2.5 w-2.5 text-white/40" />
-              {scanDist}
-            </span>
-            <span className="text-white/20">|</span>
-            <span>{item.moduleCount || '?'}×{item.moduleCount || '?'}</span>
-            <span className="text-white/20">|</span>
-            <span>ECC {errorCorrection}</span>
-            <span className="text-white/20">|</span>
-            <span className="uppercase font-medium">{outputFormat}</span>
-          </div>
-
-          {/* Privacy */}
-          <div className="flex items-center gap-0.5">
-            <Shield className="h-2.5 w-2.5 text-emerald-400/50" />
-            <span className="text-[9px] text-white/30">100% browser-based · Zero server processing</span>
-          </div>
         </div>
       )}
     </div>
