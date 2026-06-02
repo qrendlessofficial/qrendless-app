@@ -334,3 +334,36 @@ Stage Summary:
 - API Unlock: Permissions-Policy explicitly allows camera, clipboard-write, and share APIs
 - Worker Protection: /*.js Content-Type header prevents nosniff from blocking Worker files
 - Service Worker: /sw.js header allows proper scope and MIME type
+
+---
+Task ID: 10
+Agent: Main Agent
+Task: UX Clone — Make Enhance Tool EXACTLY Like Single QR Generator
+
+Work Log:
+- Read QRForgeApp.tsx (Single QR Generator) completely — analyzed live preview, debounce, mobile layout, state patterns
+- Read QRPreview.tsx completely — analyzed useMemo usage, mobile showcase, compact mode
+- Read QualityConverterApp.tsx current state — identified 5 mismatches with Single QR Generator
+- Step 2: Cloned instant preview logic:
+  - Changed debounce from 300ms → 150ms (matches Single QR exactly)
+  - Added "silent update" comment matching Single QR's pattern (keeps existing QR visible until new one replaces it)
+- Step 3: Cloned mobile layout to match Single QR Generator EXACTLY:
+  - Changed QR area from `min-h-[180px] max-h-[35vh]` → `style={{ height: '40vh' }}` (matches Single QR)
+  - Changed `rounded-t-[24px]` → `rounded-t-[28px]` (matches Single QR)
+  - Changed `-mt-4 sm:-mt-5` → `-mt-5` (matches Single QR)
+  - Fixed broken `pb-ax(...)` → `pb-[max(7rem,env(safe-area-inset-bottom)+6rem)]` (matches Single QR)
+  - Added `WebkitOverflowScrolling: 'touch'` (matches Single QR)
+- Step 4: Cloned state management:
+  - Added useMemo to QRShowcase: mmSize, scanDist, hasMultiple, isPureBW, beforeScore, afterScore
+  - Added useMemo to SettingsPanel: mmDisplay, emoji, resolutionMultiplier, formatRecommendation, printSize300dpi, printSize150dpi, printSize600dpi
+  - (useShallow was already applied in previous tasks)
+- Fixed ComparisonSlider touch target: `h-8 w-8` → `h-11 w-11 min-h-[44px] min-w-[44px]` (44px touch targets)
+- Lint passes clean, dev server compiles without errors
+
+Stage Summary:
+- Live preview debounce: 300ms → 150ms (instant feel, matches Single QR)
+- Mobile layout: Now EXACTLY matches Single QR Generator (40vh, rounded-t-[28px], safe-area-inset, touch scrolling)
+- useMemo: All calculated values now memoized (matching Single QR's QRPreview pattern)
+- ComparisonSlider: Touch targets upgraded to 44px minimum
+- Fixed broken pb-ax(...) Tailwind syntax → proper pb-[max(...)]
+- Zero breaking changes — all existing features, chunk engine, output quality preserved

@@ -1205,7 +1205,7 @@ function ComparisonSlider({ originalUrl, enhancedUrl }: { originalUrl: string; e
         className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 z-20 pointer-events-none flex items-center justify-center"
         style={{ left: `${position}%` }}
       >
-        <div className="h-8 w-8 rounded-full bg-white/90 shadow-lg flex items-center justify-center gap-0 border-2 border-white">
+        <div className="h-11 w-11 min-h-[44px] min-w-[44px] rounded-full bg-white/90 shadow-lg flex items-center justify-center gap-0 border-2 border-white">
           <ChevronLeft className="h-3 w-3 text-gray-700 -mr-1" />
           <ChevronRight className="h-3 w-3 text-gray-700 -ml-1" />
         </div>
@@ -1243,17 +1243,24 @@ function QRShowcase({ item }: { item: ConverterItem }) {
 
   const [zoomOpen, setZoomOpen] = useState(false);
 
+  // useMemo for calculated values — matches Single QR Generator pattern exactly
   const activeSize = useCustomSize ? customSize : QUALITY_PRESETS[qualityLevel].width;
-  const mmSize = pxToMmNum(activeSize);
-  const scanDist = calculateScanDistance(activeSize);
-  const hasMultiple = items.filter((i) => i.status === 'done').length > 1;
+  const mmSize = useMemo(() => pxToMmNum(activeSize), [activeSize]);
+  const scanDist = useMemo(() => calculateScanDistance(activeSize), [activeSize]);
+  const hasMultiple = useMemo(() => items.filter((i) => i.status === 'done').length > 1, [items]);
 
   // Scannability scores (#16) — now includes Quiet Zone + Pure B&W bonus
-  const isPureBW = foregroundColor === '#000000' && backgroundColor === '#ffffff';
-  const beforeScore = item.originalWidth
-    ? calculateScannabilityScore(item.originalWidth, 'L', foregroundColor, backgroundColor, false, false)
-    : 0;
-  const afterScore = calculateScannabilityScore(activeSize, errorCorrection, foregroundColor, backgroundColor, item.quietZoneAdded ?? true, isPureBW);
+  const isPureBW = useMemo(() => foregroundColor === '#000000' && backgroundColor === '#ffffff', [foregroundColor, backgroundColor]);
+  const beforeScore = useMemo(() =>
+    item.originalWidth
+      ? calculateScannabilityScore(item.originalWidth, 'L', foregroundColor, backgroundColor, false, false)
+      : 0,
+    [item.originalWidth, foregroundColor, backgroundColor]
+  );
+  const afterScore = useMemo(() =>
+    calculateScannabilityScore(activeSize, errorCorrection, foregroundColor, backgroundColor, item.quietZoneAdded ?? true, isPureBW),
+    [activeSize, errorCorrection, foregroundColor, backgroundColor, item.quietZoneAdded, isPureBW]
+  );
 
   return (
     <div className="flex flex-col items-center justify-center w-full h-full relative overflow-hidden py-4">
@@ -1524,10 +1531,11 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
   const [logoDetected, setLogoDetected] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
 
+  // useMemo for calculated values — matches Single QR Generator pattern exactly
   const activeSize = useCustomSize ? customSize : QUALITY_PRESETS[qualityLevel].width;
-  const mmDisplay = pxToMm(activeSize);
+  const mmDisplay = useMemo(() => pxToMm(activeSize), [activeSize]);
   const info = FORMAT_INFO[outputFormat];
-  const emoji = getTypeEmoji(item.decodedType);
+  const emoji = useMemo(() => getTypeEmoji(item.decodedType), [item.decodedType]);
 
   // Logo detection (#19) — Step 2: Debounced / Background detection (#31)
   // Use requestIdleCallback (or setTimeout fallback) so the UI paints
@@ -1577,12 +1585,12 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
 
   // Enhancement stats (#15)
   const enhMultiplier = ENHANCEMENT_LEVEL_INFO[enhancementLevel].multiplier;
-  const resolutionMultiplier = Math.round(activeSize / Math.max(item.originalWidth, 1));
+  const resolutionMultiplier = useMemo(() => Math.round(activeSize / Math.max(item.originalWidth, 1)), [activeSize, item.originalWidth]);
   const sharpnessPercent = enhancementType === 'sharpen' || enhancementType === 'all' ? 60 : 30;
   const eccBoost = errorCorrection === 'H' || enhancementType === 'repair';
 
-  // Format recommendation (#20)
-  const getFormatRecommendation = () => {
+  // Format recommendation (#20) — useMemo matches Single QR Generator pattern
+  const formatRecommendation = useMemo(() => {
     if (activeSize >= 4096 && (outputFormat === 'svg' || outputFormat === 'eps' || outputFormat === 'pdf')) {
       return '💡 For 4K output, consider SVG or EPS for infinite scalability';
     }
@@ -1593,13 +1601,12 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
       return '💡 JPG is best for WhatsApp & social sharing';
     }
     return null;
-  };
-  const formatRecommendation = getFormatRecommendation();
+  }, [activeSize, outputFormat, item.decodedType]);
 
-  // Print ready confirmation (#24)
-  const printSize300dpi = pxToMmNum(activeSize);
-  const printSize150dpi = Math.round((activeSize / 150) * 25.4);
-  const printSize600dpi = Math.round((activeSize / 600) * 25.4);
+  // Print ready confirmation (#24) — useMemo matches Single QR Generator pattern
+  const printSize300dpi = useMemo(() => pxToMmNum(activeSize), [activeSize]);
+  const printSize150dpi = useMemo(() => Math.round((activeSize / 150) * 25.4), [activeSize]);
+  const printSize600dpi = useMemo(() => Math.round((activeSize / 600) * 25.4), [activeSize]);
   const isBillboardReady = printSize300dpi >= 347;
   const isPrintReady = printSize300dpi >= 87;
 
@@ -2328,8 +2335,9 @@ function AddMoreBar() {
   );
 }
 
-// ─── Live QR Regeneration Hook (Bug Fix: Preview Not Updating) ───────────────
-// Re-renders the QR preview when visual settings change with 300ms debounce
+// ─── Live QR Regeneration Hook ──────────────────────────────────────────────
+// Cloned from Single QR Generator (QRForgeApp.tsx) — uses the EXACT same pattern:
+// 150ms debounce, silent updates (keeps existing QR visible until new one replaces it).
 
 function useLiveConverterRegeneration() {
   const {
@@ -2354,7 +2362,7 @@ function useLiveConverterRegeneration() {
     const doneItems = items.filter((i) => i.status === 'done' && i.decodedContent);
     if (doneItems.length === 0) return;
 
-    // Debounce at 300ms to avoid rapid regeneration while dragging sliders
+    // Debounce at 150ms — matches Single QR Generator exactly
     if (regenerateTimeoutRef.current) {
       clearTimeout(regenerateTimeoutRef.current);
     }
@@ -2387,6 +2395,8 @@ function useLiveConverterRegeneration() {
             margin,
             color: { dark: foregroundColor, light: backgroundColor },
           });
+          // Silent update — keep existing QR visible until new one replaces it
+          // (same as Single QR Generator's useLiveQRRegeneration)
           if (!isCancelledRef.current && result.success) {
             updateItem(item.id, {
               hqDataUrl: result.dataUrl ?? null,
@@ -2396,7 +2406,7 @@ function useLiveConverterRegeneration() {
           }
         } catch { /* non-critical */ }
       }
-    }, 300);
+    }, 150);
 
     return () => {
       isCancelledRef.current = true;
@@ -2611,16 +2621,19 @@ export function QualityConverterApp() {
           </div>
 
           {/* Mobile: QR stays visible at top, controls scroll below */}
+          {/* Cloned from Single QR Generator — EXACT same mobile layout pattern */}
           <div className="flex-1 min-h-0 flex flex-col lg:hidden">
-            {/* Compact sticky QR area */}
-            <div className="shrink-0 min-h-[180px] max-h-[35vh] sm:max-h-[40vh] bg-gradient-to-br from-amber-600 via-amber-700 to-orange-800 dark:from-amber-900 dark:via-amber-950 dark:to-orange-950 relative overflow-hidden">
+            {/* QR area — 40vh (matches Single QR Generator exactly) */}
+            <div className="shrink-0 bg-gradient-to-br from-amber-600 via-amber-700 to-orange-800 dark:from-amber-900 dark:via-amber-950 dark:to-orange-950 relative overflow-hidden" style={{ height: '40vh' }}>
               {selectedItem && selectedItem.status !== 'error' && (
                 <QRShowcase item={selectedItem} />
               )}
             </div>
-            {/* Controls area — scrolls within remaining space */}
-            <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain bg-background rounded-t-[24px] sm:rounded-t-3xl -mt-4 sm:-mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]">
-              <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-ax(7rem,env(safe-area-inset-bottom)+6rem)]">
+            {/* Controls area — scrolls within remaining space (matches Single QR Generator exactly) */}
+            <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain bg-background rounded-t-[28px] sm:rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]"
+              style={{ WebkitOverflowScrolling: 'touch' }}
+            >
+              <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-[max(7rem,env(safe-area-inset-bottom)+6rem)]">
                 {/* Add more bar */}
                 <div className="mb-3">
                   <AddMoreBar />
