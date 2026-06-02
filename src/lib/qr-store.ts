@@ -60,6 +60,10 @@ interface QRState {
   includeDate: boolean;
   setIncludeDate: (include: boolean) => void;
 
+  // Category grid view (creation hub)
+  showCategoryGrid: boolean;
+  setShowCategoryGrid: (show: boolean) => void;
+
   // Search
   searchQuery: string;
   setSearchQuery: (query: string) => void;
@@ -108,6 +112,7 @@ const initialState = {
   filename: 'qrforge-qr-code',
   includeDate: false,
   searchQuery: '',
+  showCategoryGrid: false,
   encodedContent: '',
   foregroundColor: '#000000',
   backgroundColor: '#ffffff',
@@ -124,6 +129,7 @@ export const useQRStore = create<QRState>((set, get) => ({
   setSelectedCategory: (id) => set({
     selectedCategoryId: id,
     selectedTypeId: null,
+    showCategoryGrid: false,
   }),
 
   setSelectedType: (id) => {
@@ -136,6 +142,7 @@ export const useQRStore = create<QRState>((set, get) => ({
       qrDataUrl: null,
       qrSvgString: null,
       encodedContent: '',
+      showCategoryGrid: false,
     });
   },
 
@@ -176,6 +183,7 @@ export const useQRStore = create<QRState>((set, get) => ({
   setFilename: (name) => set({ filename: name }),
   setIncludeDate: (include) => set({ includeDate: include }),
   setSearchQuery: (query) => set({ searchQuery: query }),
+  setShowCategoryGrid: (show) => set({ showCategoryGrid: show }),
   setEncodedContent: (content) => set({ encodedContent: content }),
   setForegroundColor: (color) => set({ foregroundColor: color }),
   setBackgroundColor: (color) => set({ backgroundColor: color }),
@@ -183,7 +191,7 @@ export const useQRStore = create<QRState>((set, get) => ({
   setLogoDataUrl: (url) => set({ logoDataUrl: url }),
   setLogoSize: (size) => set({ logoSize: size }),
 
-  resetAll: () => set(initialState),
+  resetAll: () => set({ ...initialState, showCategoryGrid: false }),
 
   goBack: () => {
     const { step, selectedTypeId, selectedCategoryId } = get();
@@ -193,6 +201,9 @@ export const useQRStore = create<QRState>((set, get) => ({
       set({ step: 'choose-type', selectedTypeId: null, formData: {}, qrGenerated: false, qrDataUrl: null, qrSvgString: null, encodedContent: '', searchQuery: '' });
     } else if (step === 'choose-type' && selectedCategoryId) {
       set({ selectedCategoryId: null });
+    } else if (step === 'choose-type') {
+      const { showCategoryGrid } = get();
+      if (showCategoryGrid) set({ showCategoryGrid: false });
     }
   },
 }));

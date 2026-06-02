@@ -219,6 +219,7 @@ export default function PremiumHomePage() {
   const setSelectedCategory = useQRStore((s) => s.setSelectedCategory);
   const setSelectedType = useQRStore((s) => s.setSelectedType);
   const setStep = useQRStore((s) => s.setStep);
+  const setShowCategoryGrid = useQRStore((s) => s.setShowCategoryGrid);
   const setMode = useModeStore((s) => s.setMode);
 
   // Scroll progress for hero parallax
@@ -253,9 +254,9 @@ export default function PremiumHomePage() {
   );
 
   const handleGetStarted = useCallback(() => {
-    // Directly open URL & Website category — instant navigation like Custom/Bulk
-    setSelectedCategory(33); // URL & Website category
-  }, [setSelectedCategory]);
+    // Open creation hub — shows ALL categories + all mode tools (Bulk, Customize, etc.)
+    setShowCategoryGrid(true);
+  }, [setShowCategoryGrid]);
 
   return (
     <div className="w-full">

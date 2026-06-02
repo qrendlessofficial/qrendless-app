@@ -22,6 +22,7 @@ import DynamicForm from '@/components/qr/DynamicForm';
 import QRPreview from '@/components/qr/QRPreview';
 import DownloadPanel from '@/components/qr/DownloadPanel';
 import PremiumHomePage from '@/components/qr/PremiumHomePage';
+import CreationHub from '@/components/qr/CreationHub';
 
 // ─── Haptic Feedback ────────────────────────────────────────────────────────
 
@@ -95,20 +96,23 @@ class QRErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> 
 // ─── Content Area ────────────────────────────────────────────────────────────
 
 function StepContent() {
-  const { step, selectedCategoryId } = useQRStore();
+  const { step, selectedCategoryId, showCategoryGrid } = useQRStore();
 
   return (
     <AnimatePresence mode="wait">
       <motion.div
-        key={step}
+        key={`${step}-${showCategoryGrid}`}
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -12 }}
         transition={{ duration: 0.3, ease: 'easeOut' }}
         className={step === 'choose-type' ? '' : 'flex-1 min-h-0 overflow-hidden'}
       >
-        {step === 'choose-type' && selectedCategoryId === null && (
+        {step === 'choose-type' && selectedCategoryId === null && !showCategoryGrid && (
           <PremiumHomePage />
+        )}
+        {step === 'choose-type' && selectedCategoryId === null && showCategoryGrid && (
+          <CreationHub />
         )}
         {step === 'choose-type' && selectedCategoryId !== null && (
           <div className="mx-auto max-w-7xl px-3 sm:px-6 py-2 sm:py-5">
