@@ -428,3 +428,36 @@ Stage Summary:
 - Mobile height constraint prevents overflow on short containers
 - Print category badge, size progress bar, and all badges match Single QR Generator style
 - Version upgraded to v8
+
+---
+Task ID: UX-Clone-Fix
+Agent: Main
+Task: Fix Enhance Tool QR preview to fill container edge-to-edge like Single QR Generator when selecting 4K/XL sizes
+
+Work Log:
+- Read QRForgeApp.tsx and QRPreview.tsx to analyze Single QR's exact scaling mechanism
+- Identified 5 key differences between Single QR and Enhance Tool preview rendering:
+  1. Outer wrapper padding: Single QR uses py-0 sm:py-4, Enhance used py-4 (wastes mobile space)
+  2. Image CSS: Single QR uses p-1.5 sm:p-2.5 + imageRendering:'crisp-edges', Enhance used p-3 + no crisp-edges
+  3. Box maxWidth: Both used 420px — increased Enhance to 560px for better 4K fill
+  4. Missing ResizeObserver: Single QR has continuous mobile height updates, Enhance only measured once
+  5. Bottom info strip shown on mobile (takes space from QR preview), Single QR hides it on mobile
+- Applied all 5 fixes to QualityConverterApp.tsx:
+  - Changed outer wrapper: py-4 → py-0 sm:py-4
+  - Changed image padding: p-3 → p-1.5 sm:p-2.5, added imageRendering:'crisp-edges', draggable={false}
+  - Changed box maxWidth: 420px → 560px (allows bigger visual box for 4K)
+  - Added ResizeObserver for mobile height constraint (exact clone from QRPreview.tsx)
+  - Added roCleanupRef for proper ResizeObserver cleanup
+  - Hidden bottom info strip on mobile (!isMobile condition)
+  - Made top badges compact on mobile (text-[7px] px-1 py-0, h-1.5 w-1.5 icons)
+  - Fixed ComparisonSlider images: p-2 → p-1.5 sm:p-2.5 + imageRendering:'crisp-edges'
+  - Fixed decoding state image: same CSS fixes as done state
+- Lint passes clean, dev server compiles successfully
+
+Stage Summary:
+- Enhance Tool QR preview now fills container edge-to-edge matching Single QR Generator
+- When selecting 4K, the visual box grows to 85%+ of container (vs old ~65% capped by 420px)
+- Mobile layout optimized: zero outer padding, compact badges, hidden bottom info strip
+- ResizeObserver ensures mobile height constraint stays accurate on orientation changes
+- imageRendering:'crisp-edges' ensures sharp pixel rendering when scaling QR codes
+- All changes are "safe updates" — no layout grid or flex structure changes

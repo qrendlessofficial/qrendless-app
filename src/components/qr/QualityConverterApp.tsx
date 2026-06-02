@@ -1193,14 +1193,14 @@ function ComparisonSlider({ originalUrl, enhancedUrl }: { originalUrl: string; e
       onTouchEnd={handleTouchEnd}
     >
       {/* Enhanced (right side, full) */}
-      <img src={enhancedUrl} alt="Enhanced" className="absolute inset-0 w-full h-full object-contain p-2" />
+      <img src={enhancedUrl} alt="Enhanced" className="absolute inset-0 w-full h-full object-contain p-1.5 sm:p-2.5" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
 
       {/* Original (left side, clipped) */}
       <div
         className="absolute inset-0"
         style={{ clipPath: `inset(0 ${100 - position}% 0 0)` }}
       >
-        <img src={originalUrl} alt="Original" className="w-full h-full object-contain p-2" style={{ imageRendering: 'pixelated' }} />
+        <img src={originalUrl} alt="Original" className="w-full h-full object-contain p-1.5 sm:p-2.5" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
       </div>
 
       {/* Divider line */}
@@ -1280,15 +1280,17 @@ function QRShowcase({ item }: { item: ConverterItem }) {
   }, [mmSize, isMobile]);
   const printCategory = useMemo(() => getPrintSizeCategory(mmSize), [mmSize]);
 
-  // Mobile height constraint — cloned from QRPreview.tsx
+  // Mobile height constraint — cloned from QRPreview.tsx (with ResizeObserver)
   const [heightMaxPercent, setHeightMaxPercent] = useState(100);
   const containerRef = useRef<HTMLDivElement>(null);
   const heightMaxPercentRef = useRef(heightMaxPercent);
+  const roCleanupRef = useRef<(() => void) | null>(null);
 
   useEffect(() => { heightMaxPercentRef.current = heightMaxPercent; }, [heightMaxPercent]);
 
   useEffect(() => {
     if (!isMobile) return;
+
     const measure = () => {
       const el = containerRef.current;
       if (!el) return;
@@ -1300,13 +1302,28 @@ function QRShowcase({ item }: { item: ConverterItem }) {
         });
       }
     };
+
+    // Use double-rAF to ensure layout is settled (matches Single QR exactly)
     const timer1 = requestAnimationFrame(() => {
       const timer2 = requestAnimationFrame(() => {
         measure();
+        const el = containerRef.current;
+        if (el) {
+          const ro = new ResizeObserver(measure);
+          ro.observe(el);
+          roCleanupRef.current = () => ro.disconnect();
+        }
       });
-      return () => cancelAnimationFrame(timer2);
+      roCleanupRef.current = () => cancelAnimationFrame(timer2);
     });
-    return () => cancelAnimationFrame(timer1);
+
+    return () => {
+      cancelAnimationFrame(timer1);
+      if (roCleanupRef.current) {
+        roCleanupRef.current();
+        roCleanupRef.current = null;
+      }
+    };
   }, [isMobile]);
 
   const effectiveBoxPercent = useMemo(() => {
@@ -1315,7 +1332,7 @@ function QRShowcase({ item }: { item: ConverterItem }) {
   }, [boxPercent, heightMaxPercent, isMobile]);
 
   return (
-    <div className="flex flex-col items-center justify-center w-full h-full relative overflow-hidden py-4">
+    <div className="flex flex-col items-center justify-center w-full h-full relative overflow-hidden py-0 sm:py-4">
       {/* Decorative glow orbs — hidden on mobile to save GPU (cloned from Single QR) */}
       {!isMobile && (
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
@@ -1325,31 +1342,31 @@ function QRShowcase({ item }: { item: ConverterItem }) {
       </div>
       )}
 
-      {/* Top badges */}
+      {/* Top badges — compact on mobile (matches Single QR Generator) */}
       {item.status === 'decoding' && (
-        <div className="relative z-10 flex items-center gap-1.5 mb-3 flex-wrap justify-center">
-          <Badge className="bg-amber-400/20 text-amber-100 border-amber-400/30 gap-0.5 backdrop-blur-sm shadow-sm text-[10px] animate-pulse">
-            <Loader2 className="h-2.5 w-2.5 animate-spin" />
+        <div className={`relative z-10 flex items-center ${isMobile ? 'gap-1 mb-0.5' : 'gap-1.5 sm:gap-2 mb-2 sm:mb-3'} flex-wrap justify-center`}>
+          <Badge className={`bg-amber-400/20 text-amber-100 border-amber-400/30 gap-0.5 backdrop-blur-sm shadow-sm animate-pulse ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
+            <Loader2 className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'} animate-spin`} />
             DECODING
           </Badge>
         </div>
       )}
       {item.status === 'done' && (
-        <div className="relative z-10 flex items-center gap-1.5 mb-3 flex-wrap justify-center">
-          <Badge className="bg-white/15 text-white border-white/20 gap-0.5 backdrop-blur-sm shadow-sm text-[10px]">
-            <Sparkles className="h-2.5 w-2.5" />
+        <div className={`relative z-10 flex items-center ${isMobile ? 'gap-1 mb-0.5' : 'gap-1.5 sm:gap-2 mb-2 sm:mb-3'} flex-wrap justify-center`}>
+          <Badge className={`bg-white/15 text-white border-white/20 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
+            <Sparkles className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />
             ENHANCED
           </Badge>
-          <Badge className="bg-emerald-400/20 text-emerald-100 border-emerald-400/30 gap-0.5 backdrop-blur-sm shadow-sm text-[10px]">
-            <CheckCircle2 className="h-2.5 w-2.5" />
+          <Badge className={`bg-emerald-400/20 text-emerald-100 border-emerald-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
+            <CheckCircle2 className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />
             VALID
           </Badge>
-          <Badge className="bg-amber-400/20 text-amber-100 border-amber-400/30 gap-0.5 backdrop-blur-sm shadow-sm text-[10px]">
+          <Badge className={`bg-amber-400/20 text-amber-100 border-amber-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
             {outputFormat.toUpperCase()}
           </Badge>
           {item.quietZoneAdded && (
-            <Badge className="bg-sky-400/20 text-sky-100 border-sky-400/30 gap-0.5 backdrop-blur-sm shadow-sm text-[10px]">
-              <Shield className="h-2.5 w-2.5" />
+            <Badge className={`bg-sky-400/20 text-sky-100 border-sky-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
+              <Shield className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />
               QZ +
             </Badge>
           )}
@@ -1385,7 +1402,7 @@ function QRShowcase({ item }: { item: ConverterItem }) {
           className="relative flex items-center justify-center overflow-hidden"
           style={{
             width: `${effectiveBoxPercent}%`,
-            maxWidth: isMobile ? '85vw' : '420px',
+            maxWidth: isMobile ? '85vw' : '560px',
             aspectRatio: '1',
             transition: 'width 120ms ease-out',
           }}
@@ -1424,12 +1441,12 @@ function QRShowcase({ item }: { item: ConverterItem }) {
                 style={{ backgroundColor: outputFormat === 'png-transparent' ? 'transparent' : backgroundColor }}
               >
                 {item.status === 'done' && item.hqDataUrl ? (
-                  <img src={item.hqDataUrl} alt="Enhanced QR" className="w-full h-full object-contain p-3" />
+                  <img src={item.hqDataUrl} alt="Enhanced QR" className="w-full h-full object-contain p-1.5 sm:p-2.5" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
                 ) : item.status === 'decoding' ? (
                   <div className="relative w-full h-full flex items-center justify-center">
                     {/* Show original preview while decoding (#31) */}
                     {item.originalDataUrl && (
-                      <img src={item.originalDataUrl} alt="Original QR" className="absolute inset-0 w-full h-full object-contain p-3 opacity-40" style={{ imageRendering: 'pixelated' }} />
+                      <img src={item.originalDataUrl} alt="Original QR" className="absolute inset-0 w-full h-full object-contain p-1.5 sm:p-2.5 opacity-40" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
                     )}
                     <div className="relative z-10 flex flex-col items-center gap-2">
                       <Loader2 className="h-8 w-8 text-amber-300 animate-spin" />
@@ -1481,9 +1498,9 @@ function QRShowcase({ item }: { item: ConverterItem }) {
         )}
       </AnimatePresence>
 
-      {/* Bottom info strip */}
-      {item.status === 'done' && (
-        <div className="relative z-10 flex flex-col items-center gap-1.5 w-full px-6 mt-2">
+      {/* Bottom info strip — hidden on mobile (matches Single QR Generator) */}
+      {item.status === 'done' && !isMobile && (
+        <div className="relative z-10 flex flex-col items-center gap-1.5 sm:gap-2 w-full px-3 sm:px-6 mt-2 sm:mt-3">
           {/* Original → Enhanced mini comparison (only when not in compare mode) */}
           {!compareMode && item.originalDataUrl && (
             <div className="flex items-center gap-2 w-full max-w-[280px]">
