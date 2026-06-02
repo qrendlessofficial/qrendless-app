@@ -22,7 +22,7 @@ import DynamicForm from '@/components/qr/DynamicForm';
 import QRPreview from '@/components/qr/QRPreview';
 import DownloadPanel from '@/components/qr/DownloadPanel';
 import PremiumHomePage from '@/components/qr/PremiumHomePage';
-import CreationHub from '@/components/qr/CreationHub';
+import SingleCategoryGrid from '@/components/qr/SingleCategoryGrid';
 
 // ─── Haptic Feedback ────────────────────────────────────────────────────────
 
@@ -95,6 +95,42 @@ class QRErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> 
 
 // ─── Content Area ────────────────────────────────────────────────────────────
 
+// ─── Hero Header (matches Bulk/Customize style) ────────────────────────────
+
+function HeroHeader() {
+  const { step, selectedCategoryId, showCategoryGrid } = useQRStore();
+
+  if (step !== 'choose-type') return null;
+  if (selectedCategoryId !== null) return null;
+  if (!showCategoryGrid) return null;
+
+  return (
+    <div className="mx-auto max-w-7xl px-3 sm:px-6 pt-3 sm:pt-5 pb-1.5 sm:pb-1.5 shrink-0">
+      <motion.div
+        initial={{ opacity: 0, y: -8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4 }}
+        className="text-center"
+      >
+        <div className="flex items-center justify-center gap-1.5 sm:gap-2 mb-1 sm:mb-1.5">
+          <QrCode className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-indigo-500" />
+          <span className="text-[11px] sm:text-xs font-medium text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">
+            Single · Fast · Secure
+          </span>
+        </div>
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground mb-0.5 sm:mb-1">
+          QR Code Generator
+        </h1>
+        <p className="text-[13px] sm:text-sm text-muted-foreground max-w-md mx-auto">
+          Choose from 1,469+ QR types across 38 categories. Generate, customize, and download.
+        </p>
+      </motion.div>
+    </div>
+  );
+}
+
+// ─── Content Area ────────────────────────────────────────────────────────────
+
 function StepContent() {
   const { step, selectedCategoryId, showCategoryGrid } = useQRStore();
 
@@ -112,7 +148,20 @@ function StepContent() {
           <PremiumHomePage />
         )}
         {step === 'choose-type' && selectedCategoryId === null && showCategoryGrid && (
-          <CreationHub />
+          <div className="mx-auto max-w-7xl px-3 sm:px-6 py-2 sm:py-5">
+            <motion.div
+              initial={{ opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: 0.2 }}
+              className="mb-2 sm:mb-4 flex justify-center"
+            >
+              <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-indigo-200/50 dark:border-indigo-800/30 bg-indigo-50/50 dark:bg-indigo-950/20 px-3 sm:px-4 py-1.5 sm:py-1.5 text-[10px] sm:text-xs text-indigo-700 dark:text-indigo-400">
+                <Shield className="h-3.5 w-3.5 sm:h-3.5 sm:w-3.5 text-indigo-500" />
+                <span>1,469+ Types · 38 Categories · All Free</span>
+              </div>
+            </motion.div>
+            <SingleCategoryGrid />
+          </div>
         )}
         {step === 'choose-type' && selectedCategoryId !== null && (
           <div className="mx-auto max-w-7xl px-3 sm:px-6 py-2 sm:py-5">
@@ -579,6 +628,7 @@ export function QRForgeApp() {
           <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain"
             style={{ WebkitOverflowScrolling: 'touch' }}
           >
+            <HeroHeader />
             <StepContent />
             <Footer />
           </div>
