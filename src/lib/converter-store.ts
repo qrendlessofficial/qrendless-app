@@ -158,7 +158,7 @@ export function benchmarkDeviceSpeed(): DeviceSpeed {
 
 // ─── Store ───────────────────────────────────────────────────────────────────
 
-interface ConverterState {
+export interface ConverterState {
   // Items
   items: ConverterItem[];
   addItem: (item: Omit<ConverterItem, 'id' | 'previewDataUrl' | 'hqDataUrl' | 'hqSvgString' | 'status' | 'error'>) => string;

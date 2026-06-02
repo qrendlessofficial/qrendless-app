@@ -57,6 +57,7 @@ import {
   type ConverterItem,
   type EnhanceHistoryItem,
   type DeviceSpeed,
+  type ConverterState,
 } from '@/lib/converter-store';
 import {
   generateQR,
@@ -1429,9 +1430,10 @@ function QRShowcase({ item }: { item: ConverterItem }) {
                 className="relative w-full h-full rounded-xl shadow-2xl shadow-black/20 overflow-hidden border border-white/20"
                 style={{ backgroundColor: outputFormat === 'png-transparent' ? 'transparent' : backgroundColor }}
               >
-                {/* THE IMAGE */}
+                {/* THE IMAGE — key forces re-render when data URL changes */}
                 {displayImageUrl ? (
                   <img
+                    key={displayImageUrl.slice(-20)}
                     src={displayImageUrl}
                     alt={item.status === 'done' ? 'Enhanced QR code' : 'Original QR code'}
                     className="w-full h-full object-contain p-1.5 sm:p-2.5"
@@ -1502,7 +1504,7 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
     backgroundColor, setBackgroundColor, margin, filename, setFilename,
     includeDate, setIncludeDate, clearItems, enhancementLevel,
     setEnhancementLevel, enhancementType, setEnhancementType,
-    enhanceHistory, items,
+    enhanceHistory, items, updateItem,
   } = useConverterStore(useShallow((s) => ({
     outputFormat: s.outputFormat, setOutputFormat: s.setOutputFormat,
     errorCorrection: s.errorCorrection, setErrorCorrection: s.setErrorCorrection,
@@ -1516,7 +1518,7 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
     clearItems: s.clearItems, enhancementLevel: s.enhancementLevel,
     setEnhancementLevel: s.setEnhancementLevel, enhancementType: s.enhancementType,
     setEnhancementType: s.setEnhancementType,
-    enhanceHistory: s.enhanceHistory, items: s.items,
+    enhanceHistory: s.enhanceHistory, items: s.items, updateItem: s.updateItem,
   })));
 
   const [downloading, setDownloading] = useState(false);
@@ -1791,8 +1793,33 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
         </div>
       )}
 
-
-
+      {/* ── Edit Content ── */}
+      <div>
+        <details open className="group">
+          <summary className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 uppercase tracking-wider cursor-pointer hover:text-foreground transition-colors flex items-center gap-1 min-h-[36px] select-none list-none">
+            <PenTool className="h-3 w-3" />
+            Edit Content
+            <ChevronDown className="h-3 w-3 ml-auto transition-transform group-open:rotate-180" />
+          </summary>
+          <div className="mt-1.5 space-y-2">
+            <textarea
+              value={item.decodedContent || ''}
+              onChange={(e) => {
+                const newContent = e.target.value;
+                updateItem(item.id, {
+                  decodedContent: newContent,
+                  decodedType: detectType(newContent),
+                });
+              }}
+              className="w-full h-20 rounded-lg border border-border/50 bg-background px-3 py-2 text-[12px] font-mono text-foreground focus:outline-none focus:ring-1 focus:ring-amber-500 resize-y"
+              placeholder="QR code content..."
+            />
+            <p className="text-[9px] text-muted-foreground">
+              {emoji} {item.decodedType} · Edit content to regenerate QR in real-time
+            </p>
+          </div>
+        </details>
+      </div>
 
       {/* ── Size ── */}
       <div>
@@ -2272,9 +2299,9 @@ function AddMoreBar() {
 }
 
 // ─── Live QR Regeneration Hook ──────────────────────────────────────────────
-// Super smooth: 150ms debounce, requestAnimationFrame yielding,
-// B&W + Quiet Zone processing (same pipeline as initial enhance),
-// and avoids re-render cascade by NOT depending on items array.
+// Real-time preview: fires on every settings change, uses generation counter
+// to cancel stale work. No blocking lock — concurrent runs are safe because
+// each async step checks the generation before committing.
 
 function useLiveConverterRegeneration() {
   const {
@@ -2290,43 +2317,34 @@ function useLiveConverterRegeneration() {
     enhancementType: s.enhancementType, outputFormat: s.outputFormat,
   })));
 
-  const regenerateTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const isRegeneratingRef = useRef(false);
+  // Subscribe to selected item's decodedContent for live editing
+  const decodedContent = useConverterStore(
+    useCallback((s: ConverterState) => {
+      const item = s.items.find(i => i.id === s.selectedItemId);
+      return item?.decodedContent ?? null;
+    }, [selectedItemId])
+  );
+
   const generationRef = useRef(0);
 
   useEffect(() => {
-    // Skip if no item selected
-    if (!selectedItemId) return;
-    const item = useConverterStore.getState().items.find(i => i.id === selectedItemId);
-    if (!item || !item.decodedContent) return;
+    // Skip if no item selected or no content decoded
+    if (!selectedItemId || !decodedContent) return;
 
-    // Cancel any pending regeneration
-    if (regenerateTimeoutRef.current) {
-      clearTimeout(regenerateTimeoutRef.current);
-    }
-
-    // Increment generation to invalidate stale work
+    // Increment generation to invalidate ALL stale work from previous runs
     const gen = ++generationRef.current;
 
-    // Debounce at 200ms for smooth interaction
-    regenerateTimeoutRef.current = setTimeout(async () => {
+    // Short debounce (80ms) — snappy enough that users see changes instantly
+    const timeoutId = setTimeout(async () => {
+      // Check if a newer generation was scheduled while we waited
       if (gen !== generationRef.current) return;
-      if (isRegeneratingRef.current) {
-        // If already regenerating, schedule a retry after a short delay
-        regenerateTimeoutRef.current = setTimeout(() => {
-          // Re-trigger by incrementing generation
-          generationRef.current++;
-        }, 100);
-        return;
-      }
-      isRegeneratingRef.current = true;
 
       try {
-        // Re-read fresh state at execution time
+        // Re-read fresh state at execution time (not at effect trigger time)
         const store = useConverterStore.getState();
         const currentItem = store.items.find(i => i.id === selectedItemId);
-        if (!currentItem || !currentItem.decodedContent) { isRegeneratingRef.current = false; return; }
-        if (gen !== generationRef.current) { isRegeneratingRef.current = false; return; }
+        if (!currentItem || !currentItem.decodedContent) return;
+        if (gen !== generationRef.current) return;
 
         const sSize = store.useCustomSize ? store.customSize : QUALITY_PRESETS[store.qualityLevel].width;
         const sEnhMultiplier = ENHANCEMENT_LEVEL_INFO[store.enhancementLevel].multiplier;
@@ -2342,7 +2360,9 @@ function useLiveConverterRegeneration() {
           color: { dark: store.foregroundColor, light: store.backgroundColor },
         });
 
-        if (gen !== generationRef.current || !result.success) { isRegeneratingRef.current = false; return; }
+        // Stale check after async generateQR
+        if (gen !== generationRef.current) return;
+        if (!result.success) return;
 
         // Apply B&W Contrast + Quiet Zone (same pipeline as initial enhance)
         let finalDataUrl = result.dataUrl ?? null;
@@ -2354,10 +2374,13 @@ function useLiveConverterRegeneration() {
 
         if ((shouldForceBW || shouldInjectQuietZone) && finalDataUrl) {
           try {
+            // Use a unique worker ID per generation to avoid response mix-ups
+            const workerId = `${selectedItemId}-${gen}`;
             const processed = await processImageThroughWorker(
-              finalDataUrl, selectedItemId, shouldForceBW, shouldInjectQuietZone
+              finalDataUrl, workerId, shouldForceBW, shouldInjectQuietZone
             );
-            if (gen !== generationRef.current) { isRegeneratingRef.current = false; return; }
+            // Stale check after async worker processing
+            if (gen !== generationRef.current) return;
             if (processed.dataUrl && processed.width > 0) {
               finalDataUrl = processed.dataUrl;
               quietZoneAdded = processed.quietZoneAdded;
@@ -2367,12 +2390,14 @@ function useLiveConverterRegeneration() {
           }
         }
 
-        if (gen !== generationRef.current) { isRegeneratingRef.current = false; return; }
+        // Stale check before preview generation
+        if (gen !== generationRef.current) return;
 
         // Generate lightweight preview alongside full-res
         const previewUrl = finalDataUrl ? await createPreviewDataUrl(finalDataUrl) : null;
 
-        if (gen !== generationRef.current) { isRegeneratingRef.current = false; return; }
+        // Final stale check before committing to store
+        if (gen !== generationRef.current) return;
 
         store.updateItem(selectedItemId, {
           previewDataUrl: previewUrl,
@@ -2382,17 +2407,10 @@ function useLiveConverterRegeneration() {
           quietZoneAdded,
         });
       } catch { /* non-critical */ }
-      finally {
-        isRegeneratingRef.current = false;
-      }
-    }, 200);
+    }, 80);
 
-    return () => {
-      if (regenerateTimeoutRef.current) {
-        clearTimeout(regenerateTimeoutRef.current);
-      }
-    };
-  }, [selectedItemId, qualityLevel, useCustomSize, customSize, errorCorrection, foregroundColor, backgroundColor, margin, enhancementLevel, enhancementType, outputFormat]);
+    return () => clearTimeout(timeoutId);
+  }, [selectedItemId, decodedContent, qualityLevel, useCustomSize, customSize, errorCorrection, foregroundColor, backgroundColor, margin, enhancementLevel, enhancementType, outputFormat]);
 }
 
 // ─── Bulk Progress Overlay (#29) ──────────────────────────────────────────────

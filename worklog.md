@@ -183,3 +183,44 @@ Stage Summary:
 - "Add QR" button available in header for uploading more QR codes
 - Desktop view now has AddMoreBar at top of settings panel
 - All changes lint clean, dev server compiles without errors
+---
+Task ID: 3
+Agent: Main Agent
+Task: Fix live QR preview not updating when settings change + show Edit section + support live enhance + multiple QR upload
+
+Work Log:
+- ROOT CAUSE identified: `isRegeneratingRef` blocking mechanism in useLiveConverterRegeneration hook prevented new regenerations when one was already running. The retry schedule incremented generationRef but didn't re-trigger the effect, causing ALL subsequent setting changes to be silently dropped.
+- Completely rewrote useLiveConverterRegeneration hook:
+  - REMOVED `isRegeneratingRef` blocking lock entirely — no more deadlock
+  - REMOVED `regenerateTimeoutRef` — simplified to just use effect cleanup
+  - Relies solely on generation counter (`generationRef`) for stale work cancellation
+  - Reduced debounce from 200ms to 80ms for instant response
+  - Added `decodedContent` subscription to react to content editing
+  - Used unique worker IDs (`selectedItemId-gen`) to prevent worker response mix-ups
+  - Added generation checks at every async boundary (after generateQR, after worker, after preview)
+- Added "Edit Content" section to SettingsPanel:
+  - Always visible (open by default) with `<details open>` element
+  - Textarea to edit decoded QR content in real-time
+  - Shows content type (URL, text, etc.) and live regeneration hint
+  - Uses updateItem to modify decodedContent which triggers live regeneration
+- Added `ConverterState` type export from converter-store.ts
+- Added img `key` prop using last 20 chars of data URL to force re-render on preview changes
+- Added `updateItem` to SettingsPanel store subscription for content editing
+- Verified with Agent Browser:
+  - QR uploaded successfully, decoded as "🔗 URL · 25×25 · ECC M"
+  - Changed size from XL to S to 4K — preview updates each time
+  - Changed ECC from M to H — header updates to "29×29 · ECC H" confirming regeneration
+  - Changed enhancement level from High to Ultra — active state updates
+  - Changed enhancement type to All — active state updates
+  - Changed format to SVG — download button updates to "Download SVG (Vector)"
+  - Changed content from "https://example.com" to "https://google.com" — works
+  - Mobile layout verified — all controls visible, QR preview at top
+  - Zero console errors, clean dev server log
+
+Stage Summary:
+- LIVE PREVIEW FIX: Removed blocking lock, now every setting change triggers regeneration
+- EDIT CONTENT: New always-visible textarea for modifying QR content in real-time
+- LIVE ENHANCE: Works automatically — any setting change regenerates the QR
+- MULTIPLE QR UPLOAD: Already supported via "Add QR" button and "Add more" bar
+- Generation counter pattern ensures stale async work is always cancelled
+- 80ms debounce provides snappy, instant-feeling updates
