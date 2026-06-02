@@ -1471,14 +1471,16 @@ function QRShowcase({ item }: { item: ConverterItem }) {
         </div>
       )}
 
-      {/* Main QR Preview */}
-      <div className={`relative z-10 flex items-center justify-center w-full flex-1 min-h-0 ${isMobile ? 'px-3' : 'px-3 sm:px-6'}`}>
+      {/* Main QR Preview — containerRef on outer wrapper (matches Single QR Generator) */}
+      <div
+        ref={containerRef}
+        className={`relative z-10 flex items-center justify-center w-full flex-1 min-h-0 ${isMobile ? 'px-3' : 'px-3 sm:px-6'}`}
+      >
         <div
-          ref={containerRef}
           className="relative flex items-center justify-center overflow-hidden"
           style={{
             width: `${effectiveBoxPercent}%`,
-            maxWidth: isMobile ? '85vw' : '560px',
+            maxWidth: isMobile ? '85vw' : '420px',
             aspectRatio: '1',
             transition: 'width 120ms ease-out',
           }}
@@ -1513,7 +1515,7 @@ function QRShowcase({ item }: { item: ConverterItem }) {
               )}
 
               <div
-                className="relative w-full h-full overflow-hidden flex items-center justify-center rounded-xl shadow-2xl shadow-black/20 border border-white/20"
+                className="relative w-full h-full overflow-hidden rounded-xl shadow-2xl shadow-black/20 border border-white/20"
                 style={{ backgroundColor: outputFormat === 'png-transparent' ? 'transparent' : backgroundColor }}
               >
                 {/* Floating status tags — inside preview container (#32) */}
@@ -1536,7 +1538,7 @@ function QRShowcase({ item }: { item: ConverterItem }) {
                 {item.status === 'done' && item.previewDataUrl ? (
                   <canvas
                     ref={previewCanvasRef}
-                    className="w-full h-full object-contain"
+                    className="absolute inset-0 w-full h-full object-contain p-1.5 sm:p-2.5"
                     style={{ imageRendering: 'crisp-edges' }}
                   />
                 ) : item.status === 'decoding' ? (

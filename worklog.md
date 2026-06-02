@@ -620,3 +620,32 @@ Stage Summary:
 - previewDataUrl (1024px) used for display performance
 - hqDataUrl (full 4K/8K) preserved for all downloads
 - All sizes S/M/L/XL/4K now render correctly without layout distortion
+---
+Task ID: 1
+Agent: Main
+Task: Fix Enhance Tool preview so XL (2048px) and 4K (4096px) images don't break layout
+
+Work Log:
+- Read QRForgeApp.tsx to identify Single QR Generator's exact container dimensions
+- Read QualityConverterApp.tsx to understand current Enhance Tool layout
+- Read QRPreview.tsx for Single QR's showcase mode canvas rendering pattern
+- Read converter-store.ts to verify previewDataUrl field exists
+- Identified THREE critical bugs causing 4K layout breakage:
+  1. containerRef was on the inner box (aspect-ratio: 1) instead of the outer flex wrapper — this made the mobile height constraint (heightMaxPercent) always return 100% since height=width on a square box, making it useless
+  2. Canvas was NOT absolutely positioned — used `w-full h-full` which could still affect parent sizing in flexbox
+  3. Box maxWidth was '560px' instead of Single QR's '420px' — larger box could push boundaries
+- Applied fixes:
+  1. Moved containerRef to the outer flex-1 min-h-0 wrapper (matches Single QR exactly)
+  2. Changed canvas to `absolute inset-0 w-full h-full object-contain p-1.5 sm:p-2.5`
+  3. Changed box maxWidth from '560px' to '420px' (matches Single QR)
+  4. Removed `flex items-center justify-center` from canvas parent (not needed with absolute child)
+- Verified lint passes with no errors
+- Verified dev server compiles and runs correctly
+- Verified useLiveConverterRegeneration has no auto-download triggers
+
+Stage Summary:
+- The root cause was the containerRef being on the wrong element, making the mobile height constraint ineffective
+- The canvas now uses absolute positioning, completely removing it from document flow
+- Box dimensions now exactly match Single QR Generator (maxWidth: 420px)
+- Status tags (ENHANCED/VALID/PNG) preserved inside the preview container
+- previewDataUrl (1024px max) used for display, hqDataUrl for downloads only
