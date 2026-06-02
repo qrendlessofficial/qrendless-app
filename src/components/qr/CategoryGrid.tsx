@@ -187,15 +187,18 @@ export default function CategoryGrid() {
   }, [searchQuery]);
 
   // Filter categories when searching (show matching categories in grid)
+  // Exclude "Customize QR" (id 39) — it's a separate mode, not a category
+  const VISIBLE_CATEGORIES = useMemo(() => CATEGORIES.filter((c) => c.id !== 39), []);
+
   const filteredCategories = useMemo(() => {
-    if (!searchQuery.trim() || searchQuery.trim().length < 2) return CATEGORIES;
+    if (!searchQuery.trim() || searchQuery.trim().length < 2) return VISIBLE_CATEGORIES;
     const q = searchQuery.toLowerCase().trim();
-    return CATEGORIES.filter(
+    return VISIBLE_CATEGORIES.filter(
       (c) =>
         c.name.toLowerCase().includes(q) ||
         c.description.toLowerCase().includes(q)
     );
-  }, [searchQuery]);
+  }, [searchQuery, VISIBLE_CATEGORIES]);
 
   const handleCategoryClick = useCallback(
     (id: number) => {
@@ -380,7 +383,7 @@ export default function CategoryGrid() {
               animate="visible"
               className="grid grid-cols-2 gap-2 sm:gap-2.5 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
             >
-              {CATEGORIES.map((cat) => (
+              {VISIBLE_CATEGORIES.map((cat) => (
                 <CategoryCard
                   key={cat.id}
                   category={cat}

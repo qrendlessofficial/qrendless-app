@@ -3,6 +3,8 @@
 import { useState, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useQRStore } from '@/lib/qr-store';
+import { useModeStore } from '@/lib/mode-store';
+import { useCustomizeStore } from '@/lib/customize-store';
 import { getTypeById } from '@/lib/qr-types';
 import {
   downloadPNG,
@@ -51,6 +53,8 @@ import {
   Archive,
   Upload,
   Sparkles,
+  AlertTriangle,
+  Layers,
 } from 'lucide-react';
 import PrintSizeSelector from '@/components/qr/PrintSizeSelector';
 import { calculateScanDistance } from '@/lib/qr-visual-utils';
@@ -111,6 +115,32 @@ const COLOR_PRESETS = [
   { name: 'Neon', fg: '#00ff41', bg: '#0d0d0d' },
   { name: 'Inverted', fg: '#ffffff', bg: '#000000' },
 ];
+
+// ─── Contrast Ratio Helpers ─────────────────────────────────────────────────
+
+/**
+ * Calculate relative luminance of a hex color using the WCAG formula.
+ */
+function getRelativeLuminance(hex: string): number {
+  const r = parseInt(hex.slice(1, 3), 16) / 255;
+  const g = parseInt(hex.slice(3, 5), 16) / 255;
+  const b = parseInt(hex.slice(5, 7), 16) / 255;
+  const toLinear = (c: number) =>
+    c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+}
+
+/**
+ * Calculate the WCAG contrast ratio between two hex colors.
+ * Returns a ratio where 1:1 = no contrast, 21:1 = max contrast.
+ */
+function getContrastRatio(fg: string, bg: string): number {
+  const l1 = getRelativeLuminance(fg);
+  const l2 = getRelativeLuminance(bg);
+  const lighter = Math.max(l1, l2);
+  const darker = Math.min(l1, l2);
+  return (lighter + 0.05) / (darker + 0.05);
+}
 
 // ─── Logo Compositing Helper ─────────────────────────────────────────────────
 
@@ -282,6 +312,16 @@ async function generateQRBlob(
       const tCtx = transCanvas.getContext('2d');
       if (tCtx) {
         tCtx.drawImage(canvas, 0, 0);
+        // The qrcode library may still paint a white/opaque background even with
+        // transparent light color. Iterate pixels and make near-white transparent.
+        const imageData = tCtx.getImageData(0, 0, transCanvas.width, transCanvas.height);
+        const pixelData = imageData.data;
+        for (let i = 0; i < pixelData.length; i += 4) {
+          if (pixelData[i] > 240 && pixelData[i + 1] > 240 && pixelData[i + 2] > 240) {
+            pixelData[i + 3] = 0; // Set alpha to 0
+          }
+        }
+        tCtx.putImageData(imageData, 0, 0);
       }
       let dataUrl = transCanvas.toDataURL('image/png', 1.0);
       if (logoData) {
@@ -460,6 +500,7 @@ export default function DownloadPanel() {
   // Handle download
   const handleDownload = useCallback(async () => {
     if (!encodedContent || !qrGenerated) return;
+    if (downloading) return; // Prevent duplicate downloads
 
     setDownloading(true);
     const fname = getFilename();
@@ -597,6 +638,7 @@ export default function DownloadPanel() {
   // Handle Download All ZIP
   const handleDownloadZip = useCallback(async () => {
     if (!encodedContent || !qrGenerated) return;
+    if (zipDownloading) return; // Prevent duplicate downloads
 
     setZipDownloading(true);
     const fname = getFilename();
@@ -710,8 +752,38 @@ export default function DownloadPanel() {
 
   // Handle print
   const handlePrint = useCallback(() => {
-    if (qrDataUrl) printQR(qrDataUrl, qrSvgString ?? undefined);
-  }, [qrDataUrl, qrSvgString]);
+    if (qrDataUrl) {
+      const sizeMM = Math.round((downloadSize / 300) * 25.4);
+      printQR(qrDataUrl, qrSvgString ?? undefined, Math.max(10, sizeMM));
+    }
+  }, [qrDataUrl, qrSvgString, downloadSize]);
+
+  // Handle transfer to Customize mode
+  const handleOpenInCustomize = useCallback(() => {
+    if (!encodedContent) return;
+    const customizeStore = useCustomizeStore.getState();
+    customizeStore.setEncodedContent(encodedContent);
+    customizeStore.setForegroundColor(foregroundColor);
+    customizeStore.setBackgroundColor(backgroundColor);
+    customizeStore.setErrorCorrectionLevel(errorCorrectionLevel);
+    customizeStore.setDownloadSize(downloadSize);
+    customizeStore.setSelectedType(selectedTypeId);
+    customizeStore.setFormData(formData);
+    if (logoDataUrl) {
+      customizeStore.setLogoEnabled(true);
+      customizeStore.setLogoDataUrl(logoDataUrl);
+      customizeStore.setLogoSize(logoSize);
+    }
+    useModeStore.getState().setMode('customize');
+    toast.success('Transferred to Customize', { description: 'Your QR data has been loaded in Customize mode' });
+  }, [encodedContent, foregroundColor, backgroundColor, errorCorrectionLevel, downloadSize, selectedTypeId, formData, logoDataUrl, logoSize]);
+
+  // Handle transfer to Bulk mode
+  const handleOpenInBulk = useCallback(() => {
+    if (!encodedContent) return;
+    useModeStore.getState().setMode('bulk');
+    toast.success('Transferred to Bulk', { description: 'Switch to Bulk mode to generate multiple QR codes' });
+  }, [encodedContent]);
 
   // Create a thumbnail dataUrl by resizing to 128x128 to save localStorage space
   const createThumbnail = useCallback((dataUrl: string, maxSize = 128): Promise<string> => {
@@ -788,8 +860,22 @@ export default function DownloadPanel() {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    // Reject dangerous file extensions even if MIME type detection fails
+    const dangerousExtensions = ['.exe', '.bat', '.cmd', '.sh', '.js', '.html', '.htm'];
+    const fileName = file.name.toLowerCase();
+    if (dangerousExtensions.some((ext) => fileName.endsWith(ext))) {
+      toast.error('Unsafe file type', { description: `Files with ${fileName.slice(fileName.lastIndexOf('.'))} extension are not allowed. Please use PNG or JPG.` });
+      return;
+    }
+
     if (!file.type.startsWith('image/')) {
       toast.error('Invalid file', { description: 'Please upload an image file' });
+      return;
+    }
+
+    // Reject SVG files for security — they can contain script tags
+    if (file.type === 'image/svg+xml') {
+      toast.error('SVG logos not supported', { description: 'SVG logos are not supported for security reasons. Please use PNG or JPG.' });
       return;
     }
 
@@ -1142,6 +1228,26 @@ export default function DownloadPanel() {
             })}
           </div>
         </div>
+
+        {/* ── Low Contrast Warning ── */}
+        {(() => {
+          try {
+            const ratio = getContrastRatio(foregroundColor, backgroundColor);
+            if (ratio < 2) {
+              return (
+                <div className="mt-2 rounded-lg bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800 px-3 py-2 flex items-center gap-2">
+                  <AlertTriangle className="h-4 w-4 text-red-500 shrink-0" />
+                  <p className="text-[11px] sm:text-[10px] text-red-600 dark:text-red-400 font-medium">
+                    ⚠️ Low contrast — QR may not scan. Increase color difference.
+                  </p>
+                </div>
+              );
+            }
+          } catch {
+            // Silently skip if colors can't be parsed
+          }
+          return null;
+        })()}
       </div>
 
       {/* ── Logo Upload ── */}
@@ -1383,6 +1489,33 @@ export default function DownloadPanel() {
           )}
         </div>
       </details>
+
+      {/* ── Transfer to Other Modes ── */}
+      <div className="flex flex-col gap-1.5">
+        <Label className="text-[11px] sm:text-[10px] font-semibold text-muted-foreground/60 uppercase tracking-wider">Transfer</Label>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleOpenInCustomize}
+            className="h-8 gap-1.5 text-[11px] px-3 border-dashed hover:border-solid hover:bg-emerald-50 dark:hover:bg-emerald-950/30 hover:text-emerald-700 dark:hover:text-emerald-300"
+            data-transfer-customize
+          >
+            <Palette className="h-3.5 w-3.5" />
+            Open in Customize
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleOpenInBulk}
+            className="h-8 gap-1.5 text-[11px] px-3 border-dashed hover:border-solid hover:bg-amber-50 dark:hover:bg-amber-950/30 hover:text-amber-700 dark:hover:text-amber-300"
+            data-transfer-bulk
+          >
+            <Layers className="h-3.5 w-3.5" />
+            Open in Bulk
+          </Button>
+        </div>
+      </div>
     </div>
   );
 }

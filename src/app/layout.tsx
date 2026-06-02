@@ -6,17 +6,20 @@ import { Toaster } from "@/components/ui/sonner";
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
+  display: "swap",
 });
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "QRForge PRO — Free QR Code Generator | 1100+ Types | Instant",
+  metadataBase: new URL("https://qrforge.pro"),
+  title: "QRForge PRO — Free QR Code Generator | 1469+ Types | Instant",
   description:
-    "Create professional QR codes instantly. 1100+ types across 33 categories. PNG, SVG, PDF, EPS export. Zero data leaves your browser. Free forever.",
+    "Create professional QR codes instantly. 1469+ types across 38 categories. PNG, SVG, PDF, EPS export. Zero data leaves your browser. Free forever.",
   keywords: [
     "QR code generator",
     "QR code",
@@ -46,19 +49,42 @@ export const metadata: Metadata = {
     ],
     apple: "/favicon.svg",
   },
+  alternates: {
+    canonical: "https://qrforge.pro",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-video-preview": -1,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
   openGraph: {
-    title: "QRForge PRO — Free QR Code Generator | 1100+ Types",
+    title: "QRForge PRO — Free QR Code Generator | 1469+ Types",
     description:
-      "Create professional QR codes instantly. 1100+ types across 33 categories. Zero data leaves your browser. Free forever.",
-    url: "https://qrforge.com",
+      "Create professional QR codes instantly. 1469+ types across 38 categories. Zero data leaves your browser. Free forever.",
+    url: "https://qrforge.pro",
     siteName: "QRForge PRO",
     type: "website",
+    images: [
+      {
+        url: "/og-image.png",
+        width: 1152,
+        height: 864,
+        alt: "QRForge PRO — Free QR Code Generator",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "QRForge PRO — Free QR Code Generator | 1100+ Types",
+    title: "QRForge PRO — Free QR Code Generator | 1469+ Types",
     description:
-      "Create professional QR codes instantly. 1100+ types, PNG/SVG/PDF/EPS export. Free forever.",
+      "Create professional QR codes instantly. 1469+ types, PNG/SVG/PDF/EPS export. Free forever.",
+    images: ["/og-image.png"],
   },
 };
 
@@ -74,6 +100,46 @@ export default function RootLayout({
         <link rel="icon" type="image/x-icon" href="/favicon.ico" />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <link rel="apple-touch-icon" href="/favicon.svg" />
+        <meta name="theme-color" content="#4f46e5" />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossOrigin="anonymous"
+        />
+        <link rel="manifest" href="/manifest.json" />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "WebApplication",
+              name: "QRForge PRO QR Generator",
+              description:
+                "Free QR code generator with 1469+ types. Create URL, WiFi, UPI, vCard QR codes instantly.",
+              url: "https://qrforge.pro",
+              applicationCategory: "UtilitiesApplication",
+              operatingSystem: "Any",
+              offers: {
+                "@type": "Offer",
+                price: "0",
+                priceCurrency: "USD",
+              },
+              featureList: [
+                "1469+ QR code types",
+                "PNG, SVG, PDF, EPS formats",
+                "No signup required",
+                "100% browser-based",
+                "Free forever",
+                "WiFi QR codes",
+                "UPI QR codes",
+                "vCard QR codes",
+                "Bulk QR generation",
+                "QR code scanner",
+              ],
+            }),
+          }}
+        />
       </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased bg-background text-foreground`}

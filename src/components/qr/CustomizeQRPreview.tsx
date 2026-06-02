@@ -3,7 +3,9 @@
 import { useRef, useCallback, useMemo, useEffect, useState } from 'react';
 import jsQR from 'jsqr';
 import { useCustomizeStore } from '@/lib/customize-store';
+import { useShallow } from 'zustand/react/shallow';
 import { getTypeById } from '@/lib/qr-types';
+import { validateQRContent } from '@/lib/qr-validation';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -45,38 +47,6 @@ const HANDLE_CSS: Record<HandlePosition, string> = {
   b:  '-bottom-[3px] left-1/2 -translate-x-1/2 cursor-ns-resize',
   l:  'top-1/2 -left-[3px] -translate-y-1/2 cursor-ew-resize',
 };
-
-// ─── QR Validation Logic ──────────────────────────────────────────────────────
-
-type ValidationResult = 'valid' | 'near-capacity' | 'invalid';
-
-const QR_CAPACITY_LIMITS: Record<string, number> = { L: 2953, M: 2331, Q: 1663, H: 1273 };
-
-function validateQRContent(
-  encodedContent: string,
-  qrDataUrl: string | null,
-  qrGenerated: boolean,
-  errorCorrectionLevel: string,
-): ValidationResult {
-  // Check 1: encodedContent is non-empty
-  if (!encodedContent || encodedContent.trim().length === 0) return 'invalid';
-
-  // Check 2: qrDataUrl is a valid data URL
-  if (!qrDataUrl || !qrDataUrl.startsWith('data:')) return 'invalid';
-
-  // Check 3: QR was generated successfully
-  if (!qrGenerated) return 'invalid';
-
-  // Check 4: Data length within QR capacity limits
-  const dataBytes = new TextEncoder().encode(encodedContent).length;
-  const limit = QR_CAPACITY_LIMITS[errorCorrectionLevel] ?? 2331;
-  const practicalLimit = Math.floor(limit * 0.7);
-
-  if (dataBytes > limit) return 'invalid';
-  if (dataBytes > practicalLimit) return 'near-capacity';
-
-  return 'valid';
-}
 
 // ─── Scannability Helpers ─────────────────────────────────────────────────────
 
@@ -283,6 +253,7 @@ function EnvironmentToggles({
 }
 
 export default function CustomizeQRPreview({ compact = false, showcase = false }: { compact?: boolean; showcase?: boolean }) {
+  // Use shallow selector to avoid re-rendering on unrelated store changes
   const {
     qrDataUrl,
     qrGenerated,
@@ -298,7 +269,6 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
     showSizeEditor,
     downloadFormat,
     backgroundColor,
-    // New store fields
     scannabilityScore,
     setScannabilityScore,
     scannabilityResult,
@@ -311,27 +281,53 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
     canRedo,
     previewZoom,
     setPreviewZoom,
-    // Needed for scannability estimation
     logoEnabled,
     logoSize,
     foregroundColor,
     dotStyle,
     fgGradientEnabled,
     step,
-  } = useCustomizeStore();
+  } = useCustomizeStore(
+    useShallow((s) => ({
+      qrDataUrl: s.qrDataUrl,
+      qrGenerated: s.qrGenerated,
+      qrGenerating: s.qrGenerating,
+      selectedTypeId: s.selectedTypeId,
+      encodedContent: s.encodedContent,
+      qrModuleCount: s.qrModuleCount,
+      qrDataLength: s.qrDataLength,
+      qrGenerationTime: s.qrGenerationTime,
+      errorCorrectionLevel: s.errorCorrectionLevel,
+      downloadSize: s.downloadSize,
+      setDownloadSize: s.setDownloadSize,
+      showSizeEditor: s.showSizeEditor,
+      downloadFormat: s.downloadFormat,
+      backgroundColor: s.backgroundColor,
+      scannabilityScore: s.scannabilityScore,
+      setScannabilityScore: s.setScannabilityScore,
+      scannabilityResult: s.scannabilityResult,
+      setScannabilityResult: s.setScannabilityResult,
+      environmentMode: s.environmentMode,
+      setEnvironmentMode: s.setEnvironmentMode,
+      undo: s.undo,
+      redo: s.redo,
+      canUndo: s.canUndo,
+      canRedo: s.canRedo,
+      previewZoom: s.previewZoom,
+      setPreviewZoom: s.setPreviewZoom,
+      logoEnabled: s.logoEnabled,
+      logoSize: s.logoSize,
+      foregroundColor: s.foregroundColor,
+      dotStyle: s.dotStyle,
+      fgGradientEnabled: s.fgGradientEnabled,
+      step: s.step,
+    }))
+  );
 
   const isMobile = useIsMobile();
   const selectedType = selectedTypeId ? getTypeById(selectedTypeId) : null;
 
   const pulseRef = useRef<HTMLDivElement>(null);
-
-  const handleImageLoad = useCallback(() => {
-    const el = pulseRef.current;
-    if (!el) return;
-    el.classList.remove('qr-pulse-active');
-    void el.offsetWidth;
-    el.classList.add('qr-pulse-active');
-  }, []);
 
   const mmSize = pxToMm(downloadSize);
   const scanDist = useMemo(() => calculateScanDistance(downloadSize), [downloadSize]);
@@ -684,7 +680,7 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
     const isEditMode = showSizeEditor;
 
     return (
-      <div className="flex flex-col items-center justify-center w-full h-full relative overflow-hidden py-0 sm:py-4 bg-gradient-to-br from-emerald-600 via-emerald-700 to-teal-800 dark:from-emerald-900 dark:via-emerald-950 dark:to-teal-950">
+      <div className="flex flex-col items-center justify-center w-full h-full relative overflow-hidden py-0 sm:py-4">
         {/* Decorative glow orbs — hidden on mobile to save GPU */}
         {!isMobile && (
           <div className="absolute inset-0 overflow-hidden pointer-events-none">
@@ -865,7 +861,6 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
                     alt="Generated QR Code"
                     className="w-full h-full object-contain p-1.5 sm:p-2.5"
                     style={{ imageRendering: 'crisp-edges', ...envFilterStyle }}
-                    onLoad={handleImageLoad}
                     draggable={false}
                   />
                 ) : (
@@ -998,7 +993,7 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
           {qrGenerating ? (
             <div className="h-5 w-5 sm:h-5 sm:w-5 animate-spin rounded-full border-2 border-emerald-500 border-t-transparent" />
           ) : qrGenerated && qrDataUrl ? (
-            <img src={qrDataUrl} alt="QR Code" className="w-full h-full object-contain p-1.5" style={{ imageRendering: 'crisp-edges', ...envFilterStyle }} onLoad={handleImageLoad} draggable={false} />
+            <img src={qrDataUrl} alt="QR Code" className="w-full h-full object-contain p-1.5" style={{ imageRendering: 'crisp-edges', ...envFilterStyle }} draggable={false} />
           ) : (
             <QrCode className="h-8 w-8 sm:h-8 sm:w-8 text-muted-foreground/30" />
           )}
@@ -1132,7 +1127,7 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
                 <span className="text-xs font-medium">Generating...</span>
               </div>
             ) : qrGenerated && qrDataUrl ? (
-              <img src={qrDataUrl} alt="Generated QR Code" className="w-full h-full object-contain p-3" style={{ imageRendering: 'crisp-edges', ...envFilterStyle }} onLoad={handleImageLoad} draggable={false} />
+              <img src={qrDataUrl} alt="Generated QR Code" className="w-full h-full object-contain p-3" style={{ imageRendering: 'crisp-edges', ...envFilterStyle }} draggable={false} />
             ) : (
               <div className="flex flex-col items-center gap-2 text-muted-foreground/50 p-4">
                 <QrCode className="h-12 w-12" />
@@ -1226,14 +1221,6 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
           </CardContent>
         </Card>
       )}
-      <style jsx global>{`
-        .qr-pulse-active { animation: qrPulseCustomize 0.6s ease-out; }
-        @keyframes qrPulseCustomize {
-          0% { box-shadow: 0 0 0 0 rgba(16,185,129,0.4); }
-          50% { box-shadow: 0 0 0 8px rgba(16,185,129,0); }
-          100% { box-shadow: 0 0 0 0 rgba(16,185,129,0); }
-        }
-      `}</style>
     </div>
   );
 }

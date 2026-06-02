@@ -237,3 +237,61 @@
     linear-gradient(45deg, transparent 75%, #3a3a3a 75%),
     linear-gradient(-45deg, transparent 75%, #3a3a3a 75%);
 }
+
+/* QR pulse animation — moved from inline style for performance */
+.qr-pulse-active { animation: qrPulse 0.6s ease-out; }
+@keyframes qrPulse {
+  0% { box-shadow: 0 0 0 0 rgba(99,102,241,0.4); }
+  50% { box-shadow: 0 0 0 8px rgba(99,102,241,0); }
+  100% { box-shadow: 0 0 0 0 rgba(99,102,241,0); }
+}
+
+/* Bulk QR pulse animation — replaces styled-jsx */
+.bulk-qr-pulse-active { animation: bulkQrPulse 0.6s ease-out; }
+@keyframes bulkQrPulse {
+  0% { box-shadow: 0 0 0 0 rgba(16,185,129,0.4); }
+  50% { box-shadow: 0 0 0 8px rgba(16,185,129,0); }
+  100% { box-shadow: 0 0 0 0 rgba(16,185,129,0); }
+}
+
+/* Customize QR pulse animation — replaces styled-jsx */
+.qr-pulse-active-customize { animation: qrPulseCustomize 0.6s ease-out; }
+@keyframes qrPulseCustomize {
+  0% { box-shadow: 0 0 0 0 rgba(16,185,129,0.4); }
+  50% { box-shadow: 0 0 0 8px rgba(16,185,129,0); }
+  100% { box-shadow: 0 0 0 0 rgba(16,185,129,0); }
+}
+
+/* Prevent double-tap zoom on interactive elements — mobile only */
+@media (max-width: 767px) {
+  button, a, input, select, textarea, [role="button"] {
+    touch-action: manipulation;
+  }
+}
+
+/* Focus ring utility — WCAG AA compliant visible focus indicator */
+.focus-ring:focus-visible {
+  outline: 2px solid oklch(0.55 0.22 265);
+  outline-offset: 2px;
+}
+
+/* Skeleton shimmer animation for loading states */
+.skeleton-shimmer {
+  background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.08) 50%, transparent 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+}
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* Download success flash */
+.download-success-flash {
+  animation: successFlash 0.5s ease-out;
+}
+@keyframes successFlash {
+  0% { box-shadow: 0 0 0 0 rgba(34,197,94,0.5); }
+  50% { box-shadow: 0 0 12px 4px rgba(34,197,94,0.3); }
+  100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); }
+}

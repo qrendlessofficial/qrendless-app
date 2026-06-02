@@ -3,6 +3,7 @@
 import { useRef, useCallback, useMemo, useEffect, useState } from 'react';
 import { useQRStore } from '@/lib/qr-store';
 import { getTypeById } from '@/lib/qr-types';
+import { validateQRContent, type ValidationResult } from '@/lib/qr-validation';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -45,38 +46,6 @@ const HANDLE_CSS: Record<HandlePosition, string> = {
   l:  'top-1/2 -left-[3px] -translate-y-1/2 cursor-ew-resize',
 };
 
-// ─── QR Validation Logic ──────────────────────────────────────────────────────
-
-type ValidationResult = 'valid' | 'near-capacity' | 'invalid';
-
-const QR_CAPACITY_LIMITS: Record<string, number> = { L: 2953, M: 2331, Q: 1663, H: 1273 };
-
-function validateQRContent(
-  encodedContent: string,
-  qrDataUrl: string | null,
-  qrGenerated: boolean,
-  errorCorrectionLevel: string,
-): ValidationResult {
-  // Check 1: encodedContent is non-empty
-  if (!encodedContent || encodedContent.trim().length === 0) return 'invalid';
-
-  // Check 2: qrDataUrl is a valid data URL
-  if (!qrDataUrl || !qrDataUrl.startsWith('data:')) return 'invalid';
-
-  // Check 3: QR was generated successfully
-  if (!qrGenerated) return 'invalid';
-
-  // Check 4: Data length within QR capacity limits
-  const dataBytes = new TextEncoder().encode(encodedContent).length;
-  const limit = QR_CAPACITY_LIMITS[errorCorrectionLevel] ?? 2331;
-  const practicalLimit = Math.floor(limit * 0.7);
-
-  if (dataBytes > limit) return 'invalid';
-  if (dataBytes > practicalLimit) return 'near-capacity';
-
-  return 'valid';
-}
-
 export default function QRPreview({ compact = false, showcase = false }: { compact?: boolean; showcase?: boolean }) {
   const {
     qrDataUrl,
@@ -99,14 +68,6 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
   const selectedType = selectedTypeId ? getTypeById(selectedTypeId) : null;
 
   const pulseRef = useRef<HTMLDivElement>(null);
-
-  const handleImageLoad = useCallback(() => {
-    const el = pulseRef.current;
-    if (!el) return;
-    el.classList.remove('qr-pulse-active');
-    void el.offsetWidth;
-    el.classList.add('qr-pulse-active');
-  }, []);
 
   const mmSize = pxToMm(downloadSize);
   const scanDist = useMemo(() => calculateScanDistance(downloadSize), [downloadSize]);
@@ -189,6 +150,12 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
   }, [boxPercent, heightMaxPercent, showcase, isMobile]);
 
   const printCategory = useMemo(() => getPrintSizeCategory(mmSize), [mmSize]);
+
+  // Memoize QR validity — avoids recomputing via IIFE in multiple render paths
+  const validity = useMemo(
+    () => validateQRContent(encodedContent, qrDataUrl, qrGenerated, errorCorrectionLevel),
+    [encodedContent, qrDataUrl, qrGenerated, errorCorrectionLevel]
+  );
 
   // ── Drag-to-resize: RAF + direct DOM mutation for 60fps ──
   const containerRef = useRef<HTMLDivElement>(null);
@@ -375,7 +342,7 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
     const isEditMode = showSizeEditor;
 
     return (
-      <div className="flex flex-col items-center justify-center w-full h-full relative overflow-hidden py-0 sm:py-4">
+      <div className="flex flex-col items-center justify-center w-full h-full relative overflow-hidden py-0 sm:py-4" aria-label="QR code showcase preview">
         {/* Decorative glow orbs — hidden on mobile to save GPU */}
         {!isMobile && (
           <div className="absolute inset-0 overflow-hidden pointer-events-none">
@@ -400,27 +367,22 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
               <Zap className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />
               LIVE
             </Badge>
-            {(() => {
-              const validity = validateQRContent(encodedContent, qrDataUrl, qrGenerated, errorCorrectionLevel);
-              if (validity === 'valid') return (
+            {validity === 'valid' ? (
                 <Badge className={`bg-emerald-400/20 text-emerald-100 border-emerald-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
                   <CheckCircle2 className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />
                   VALID
                 </Badge>
-              );
-              if (validity === 'near-capacity') return (
+              ) : validity === 'near-capacity' ? (
                 <Badge className={`bg-amber-400/20 text-amber-100 border-amber-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
                   <AlertTriangle className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />
                   ⚠
                 </Badge>
-              );
-              return (
+              ) : (
                 <Badge className={`bg-red-400/20 text-red-100 border-red-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
                   <AlertTriangle className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />
                   !!
                 </Badge>
-              );
-            })()}
+              )}
             <Badge className={`bg-violet-400/20 text-violet-100 border-violet-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
               <FileOutput className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />
               {downloadFormat.toUpperCase()}
@@ -539,10 +501,9 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
                 ) : qrGenerated && qrDataUrl ? (
                   <img
                     src={qrDataUrl}
-                    alt="Generated QR Code"
+                    alt={selectedType ? `Generated QR code for ${selectedType.name}` : 'Generated QR Code'}
                     className="w-full h-full object-contain p-1.5 sm:p-2.5"
                     style={{ imageRendering: 'crisp-edges' }}
-                    onLoad={handleImageLoad}
                     draggable={false}
                   />
                 ) : (
@@ -633,99 +594,73 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
     );
   }
 
-  // ── Compact Mode (Mobile data entry preview) ──
-  // Enhanced to show a much larger, more useful preview
+  // ── Compact Mode (Mobile sticky bottom preview) ──
+  // Optimized for the fixed bottom strip on mobile
   if (compact) {
     return (
-      <div className="flex items-stretch gap-3 sm:gap-3">
-        {/* QR Image — large enough to see clearly on mobile */}
+      <div className="flex items-center gap-3 sm:gap-3" aria-label="QR code compact preview">
+        {/* QR Image — sized for the sticky bottom bar */}
         <div
           ref={pulseRef}
-          className="w-24 h-24 sm:w-28 sm:h-28 shrink-0 rounded-xl border border-dashed border-border/60 flex items-center justify-center overflow-hidden relative"
+          className="w-16 h-16 sm:w-20 sm:h-20 shrink-0 rounded-lg border border-border/50 flex items-center justify-center overflow-hidden relative bg-white dark:bg-slate-900"
           style={{ backgroundColor }}
         >
           {qrGenerating ? (
-            <div className="h-5 w-5 sm:h-5 sm:w-5 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent" />
+            <div className="h-4 w-4 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent" />
           ) : qrGenerated && qrDataUrl ? (
-            <img src={qrDataUrl} alt="QR Code" className="w-full h-full object-contain p-1.5" style={{ imageRendering: 'crisp-edges' }} onLoad={handleImageLoad} draggable={false} />
+            <img src={qrDataUrl} alt={selectedType ? `Generated QR code for ${selectedType.name}` : 'Generated QR Code'} className="w-full h-full object-contain p-1" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
           ) : (
-            <QrCode className="h-8 w-8 sm:h-8 sm:w-8 text-muted-foreground/30" />
-          )}
-          {/* Size badge overlay */}
-          {qrGenerated && qrDataUrl && (
-            <div className="absolute -bottom-0.5 -right-0.5 bg-white dark:bg-slate-800 rounded-md px-1 py-0 shadow-sm border border-border/50">
-              <span className="text-[7px] font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">{sizeInfo.label}</span>
-            </div>
+            <QrCode className="h-6 w-6 text-muted-foreground/25" />
           )}
         </div>
 
-        {/* Info panel */}
-        <div className="flex-1 min-w-0 flex flex-col justify-center gap-1">
+        {/* Info panel — compact */}
+        <div className="flex-1 min-w-0 flex flex-col justify-center gap-0.5">
           {qrGenerated ? (
             <>
-              {/* Status badges */}
-              <div className="flex items-center gap-0.5 sm:gap-1 flex-wrap">
-                <Badge className="bg-indigo-50 text-indigo-700 dark:bg-indigo-950/30 dark:text-indigo-400 border-indigo-200 dark:border-indigo-800/30 gap-0.5 text-[9px] sm:text-[9px] px-1.5 py-0">
+              {/* Status badges — single row */}
+              <div className="flex items-center gap-1 flex-wrap">
+                <Badge className="bg-indigo-50 text-indigo-700 dark:bg-indigo-950/30 dark:text-indigo-400 border-indigo-200 dark:border-indigo-800/30 gap-0.5 text-[8px] px-1 py-0">
                   <Zap className="h-2 w-2" />LIVE
                 </Badge>
-                {(() => {
-                  const validity = validateQRContent(encodedContent, qrDataUrl, qrGenerated, errorCorrectionLevel);
-                  if (validity === 'valid') return (
-                    <Badge className="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/30 gap-0.5 text-[9px] sm:text-[9px] px-1.5 py-0">
-                      <CheckCircle2 className="h-2 w-2" />VALID
+                {validity === 'valid' ? (
+                    <Badge className="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/30 gap-0.5 text-[8px] px-1 py-0">
+                      <CheckCircle2 className="h-2 w-2" />✓
                     </Badge>
-                  );
-                  if (validity === 'near-capacity') return (
-                    <Badge className="bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400 border-amber-200 dark:border-amber-800/30 gap-0.5 text-[9px] sm:text-[9px] px-1.5 py-0">
-                      <AlertTriangle className="h-2 w-2" />VALID ⚠
+                  ) : validity === 'near-capacity' ? (
+                    <Badge className="bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400 border-amber-200 dark:border-amber-800/30 gap-0.5 text-[8px] px-1 py-0">
+                      <AlertTriangle className="h-2 w-2" />⚠
                     </Badge>
-                  );
-                  return (
-                    <Badge className="bg-red-50 text-red-700 dark:bg-red-950/30 dark:text-red-400 border-red-200 dark:border-red-800/30 gap-0.5 text-[9px] sm:text-[9px] px-1.5 py-0">
-                      <AlertTriangle className="h-2 w-2" />INVALID
-                    </Badge>
-                  );
-                })()}
-                <Badge className="bg-violet-50 text-violet-700 dark:bg-violet-950/30 dark:text-violet-400 border-violet-200 dark:border-violet-800/30 gap-0.5 text-[9px] sm:text-[9px] px-1.5 py-0">
+                  ) : null}
+                <Badge className="bg-violet-50 text-violet-700 dark:bg-violet-950/30 dark:text-violet-400 border-violet-200 dark:border-violet-800/30 gap-0.5 text-[8px] px-1 py-0">
                   {downloadFormat.toUpperCase()}
+                </Badge>
+                <Badge className="bg-slate-50 text-slate-600 dark:bg-slate-900/30 dark:text-slate-400 border-slate-200 dark:border-slate-800/30 text-[8px] px-1 py-0 tabular-nums font-bold">
+                  {downloadSize}px
                 </Badge>
               </div>
 
-              {/* Type info */}
-              <p className="text-[11px] sm:text-[11px] text-foreground font-medium truncate">
+              {/* Type + size info in one line */}
+              <p className="text-[11px] text-foreground font-medium truncate">
                 {selectedType?.icon} {selectedType?.name}
               </p>
 
-              {/* Size & quality info */}
-              <div className="flex items-center gap-2 text-[10px] sm:text-[10px] text-muted-foreground">
-                <span className="tabular-nums font-medium text-indigo-600 dark:text-indigo-400">{downloadSize}px</span>
-                <span className="tabular-nums">{mmSize}mm</span>
+              {/* Print medium + ECC */}
+              <div className="flex items-center gap-1.5 text-[9px] text-muted-foreground">
+                <span>{printCategory.emoji} {printCategory.label}</span>
                 <span>&middot;</span>
                 <span>ECC {errorCorrectionLevel}</span>
-              </div>
-
-              {/* Print medium */}
-              <div className="flex items-center gap-1 text-[10px] sm:text-[10px] text-muted-foreground/70">
-                <span>{printCategory.emoji}</span>
-                <span>{printCategory.label}</span>
-                {scanDist && (
-                  <>
-                    <span>&middot;</span>
-                    <span className="flex items-center gap-0.5">
-                      <ScanLine className="h-2 w-2" />
-                      Scan {scanDist}
-                    </span>
-                  </>
-                )}
+                <span>&middot;</span>
+                <span className="tabular-nums">{mmSize}mm</span>
               </div>
             </>
           ) : qrGenerating ? (
             <div className="flex items-center gap-2">
               <div className="h-3 w-3 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent" />
-              <p className="text-[9px] sm:text-[10px] text-muted-foreground">Generating...</p>
+              <p className="text-[10px] text-muted-foreground">Generating preview...</p>
             </div>
           ) : (
-            <p className="text-[10px] sm:text-[10px] text-muted-foreground">Fill the form to see preview</p>
+            <p className="text-[10px] text-muted-foreground">Fill the form to see live preview</p>
           )}
         </div>
       </div>
@@ -736,7 +671,7 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
   const eccDescriptions: Record<string, string> = { L: '7%', M: '15%', Q: '25%', H: '30%' };
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3" aria-label="QR code sidebar preview">
       <Card className="border-border/50 overflow-hidden">
         <CardContent className="p-3 sm:p-4 flex flex-col items-center gap-3">
           <div
@@ -750,7 +685,7 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
                 <span className="text-xs font-medium">Generating...</span>
               </div>
             ) : qrGenerated && qrDataUrl ? (
-              <img src={qrDataUrl} alt="Generated QR Code" className="w-full h-full object-contain p-3" style={{ imageRendering: 'crisp-edges' }} onLoad={handleImageLoad} draggable={false} />
+              <img src={qrDataUrl} alt={selectedType ? `Generated QR code for ${selectedType.name}` : 'Generated QR Code'} className="w-full h-full object-contain p-3" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
             ) : (
               <div className="flex flex-col items-center gap-2 text-muted-foreground/50 p-4">
                 <QrCode className="h-12 w-12" />
@@ -817,14 +752,7 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
           </CardContent>
         </Card>
       )}
-      <style jsx global>{`
-        .qr-pulse-active { animation: qrPulse 0.6s ease-out; }
-        @keyframes qrPulse {
-          0% { box-shadow: 0 0 0 0 rgba(99,102,241,0.4); }
-          50% { box-shadow: 0 0 0 8px rgba(99,102,241,0); }
-          100% { box-shadow: 0 0 0 0 rgba(99,102,241,0); }
-        }
-      `}</style>
+
     </div>
   );
 }

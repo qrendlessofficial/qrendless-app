@@ -571,11 +571,16 @@ export default function DynamicForm() {
     [selectedType],
   );
 
-  // Compute encoded content live
+  // Maximum practical QR content length (QR spec max ~4296 alphanumeric; 4000 is safe limit)
+  const MAX_QR_CONTENT_LENGTH = 4000;
+
+  // Compute encoded content live, truncated at MAX_QR_CONTENT_LENGTH
   const encodedContent = useMemo(() => {
     if (!selectedType) return '';
     try {
-      return selectedType.encodeData(formData);
+      const raw = selectedType.encodeData(formData);
+      // Truncate if content exceeds maximum safe QR data length
+      return raw.length > MAX_QR_CONTENT_LENGTH ? raw.slice(0, MAX_QR_CONTENT_LENGTH) : raw;
     } catch {
       return '';
     }
@@ -682,19 +687,24 @@ export default function DynamicForm() {
   const qrGeneratedRef = useRef(qrGenerated);
   qrGeneratedRef.current = qrGenerated;
   const isCancelledRef = useRef(false);
+  const lastEncodedRef = useRef('');
 
   useEffect(() => {
     isCancelledRef.current = false;
 
-    if (!encodedContent || !allRequiredFilled) {
-      // Clear preview if no valid content or required fields not filled
+    if (!encodedContent || !encodedContent.trim() || !allRequiredFilled) {
+      // Clear preview if no valid content, content is only whitespace, or required fields not filled
       if (qrGeneratedRef.current) {
         clearQRResult();
       }
       return;
     }
 
-    // Debounce: wait 300ms after last keystroke before generating
+    // Skip if content hasn't actually changed (prevents unnecessary regeneration)
+    if (lastEncodedRef.current === encodedContent) return;
+    lastEncodedRef.current = encodedContent;
+
+    // Debounce: wait 200ms after last keystroke before generating
     if (generateTimeoutRef.current) {
       clearTimeout(generateTimeoutRef.current);
     }
@@ -721,7 +731,7 @@ export default function DynamicForm() {
       } catch {
         // Silently fail for preview - don't show errors
       }
-    }, 300);
+    }, 200);
 
     return () => {
       isCancelledRef.current = true;
@@ -900,15 +910,30 @@ export default function DynamicForm() {
         </CollapsibleContent>
       </Collapsible>
 
-      {/* Data capacity warning */}
+      {/* Data capacity warning — also warns about truncation at 4000 chars */}
       {encodedContent && allRequiredFilled && (() => {
-        const dataBytes = new TextEncoder().encode(encodedContent).length;
+        const rawContent = selectedType ? (() => { try { return selectedType.encodeData(formData); } catch { return ''; } })() : '';
+        const dataBytes = new TextEncoder().encode(rawContent).length;
+        const isTruncated = rawContent.length > MAX_QR_CONTENT_LENGTH;
         const limits = { L: 2953, M: 2331, Q: 1663, H: 1273 };
         const limit = limits[errorCorrectionLevel];
         const practicalLimit = Math.floor(limit * 0.7); // 70% is practical limit
         const isOverCapacity = dataBytes > limit;
         const isNearCapacity = dataBytes > practicalLimit;
 
+        if (isTruncated) {
+          return (
+            <div className="rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 p-2.5 flex items-start gap-2">
+              <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
+              <div>
+                <p className="text-xs font-semibold text-amber-600 dark:text-amber-400">Content truncated</p>
+                <p className="text-[11px] sm:text-[10px] text-amber-500/80 dark:text-amber-400/70">
+                  Encoded content exceeds {MAX_QR_CONTENT_LENGTH} characters and has been truncated to fit QR code limits.
+                </p>
+              </div>
+            </div>
+          );
+        }
         if (isOverCapacity) {
           return (
             <div className="rounded-lg bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800 p-2.5 flex items-start gap-2">

@@ -34,6 +34,34 @@ export interface QRGenerationResult {
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 /**
+ * Sanitize QR input data by stripping HTML/script tags and event handler
+ * attributes that could be exploited as XSS vectors when the data is
+ * rendered inside an SVG output.
+ *
+ * The QR-encoded data itself is just bytes, but if the raw string contains
+ * `<script>` tags they will appear verbatim in the SVG markup produced by
+ * the `qrcode` library, creating an XSS risk when that SVG is embedded
+ * inline in a document.
+ */
+export function sanitizeQRData(data: string): string {
+  return data
+    // Remove <script>…</script> blocks (including multiline)
+    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
+    // Remove on* event handler attributes (onclick, onload, onerror, etc.)
+    // Word boundary (\b) ensures this only matches ASCII word characters,
+    // so Unicode/emoji characters are never affected.
+    .replace(/\bon\w+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    // Remove dangerous embed-like tags only (iframe, object, embed).
+    // We intentionally do NOT strip <svg>, <img>, <form>, <input>, <button>,
+    // <link>, <meta>, <base> here because:
+    //   1. The qrcode library encodes data as binary QR modules, not as
+    //      literal text in SVG/HTML output, so these tags pose negligible risk.
+    //   2. Stripping them could mangle legitimate Unicode/emoji content that
+    //      happens to contain angle-bracket-like sequences.
+    .replace(/<(?:iframe|object|embed)\b[^>]*>/gi, '');
+}
+
+/**
  * Sanitize a filename by removing or replacing special characters.
  * Only keeps alphanumeric characters, hyphens, underscores, and dots.
  */
@@ -198,15 +226,18 @@ export async function generateQR(
     };
   }
 
+  // Sanitize input to prevent XSS via script tags or event handlers in SVG output
+  const sanitizedData = sanitizeQRData(data);
+
   try {
     const rendererOpts = toRendererOptions(options ?? {});
     const createOpts = toCreateOptions(options ?? {});
 
-    // Generate all three representations in parallel
+    // Generate all three representations in parallel using sanitized data
     const [dataUrl, svgString, qrObj] = await Promise.all([
-      QRCode.toDataURL(data, rendererOpts),
-      QRCode.toString(data, { ...rendererOpts, type: 'svg' }),
-      Promise.resolve(QRCode.create(data, createOpts)),
+      QRCode.toDataURL(sanitizedData, rendererOpts),
+      QRCode.toString(sanitizedData, { ...rendererOpts, type: 'svg' }),
+      Promise.resolve(QRCode.create(sanitizedData, createOpts)),
     ]);
 
     const endTime = performance.now();
@@ -219,7 +250,7 @@ export async function generateQR(
       matrix,
       version: qrObj.version,
       moduleCount: qrObj.modules.size,
-      dataLength: new TextEncoder().encode(data).length,
+      dataLength: new TextEncoder().encode(sanitizedData).length,
       generationTime: Math.round((endTime - startTime) * 100) / 100,
     };
   } catch (err) {
@@ -381,6 +412,19 @@ export async function downloadTransparentPNG(
     // Do NOT fill background — keep it transparent
     // Draw the QR code on top (only dark modules will be visible)
     ctx.drawImage(canvas, 0, 0);
+
+    // The qrcode library may still paint a white/opaque background on the source
+    // canvas even when light color has alpha. Iterate all pixels and make any
+    // near-white/light pixels fully transparent to ensure a truly transparent BG.
+    const imageData = ctx.getImageData(0, 0, transparentCanvas.width, transparentCanvas.height);
+    const data = imageData.data;
+    for (let i = 0; i < data.length; i += 4) {
+      // If pixel is very close to white/light color, make it transparent
+      if (data[i] > 240 && data[i + 1] > 240 && data[i + 2] > 240) {
+        data[i + 3] = 0; // Set alpha to 0
+      }
+    }
+    ctx.putImageData(imageData, 0, 0);
 
     // Convert to blob
     const blob = await new Promise<Blob>((resolve, reject) => {
@@ -894,8 +938,10 @@ function sanitizeSVG(svg: string): string {
  * Print a QR code by opening a new window with print-optimized CSS.
  *
  * @param dataUrl - The base64 PNG data URL of the QR code to print
+ * @param svgString - Optional SVG markup string for vector-quality printing
+ * @param sizeMM - Optional physical size in millimeters for print dimensions (default: 80mm)
  */
-export function printQR(dataUrl: string, svgString?: string): void {
+export function printQR(dataUrl: string, svgString?: string, sizeMM?: number): void {
   try {
     const printWindow = window.open('', '_blank');
     if (!printWindow) {
@@ -906,9 +952,10 @@ export function printQR(dataUrl: string, svgString?: string): void {
     // Use SVG for vector quality when available, otherwise fall back to PNG
     // Sanitize SVG to prevent XSS via <script> tags or on* event attributes
     const safeSvgString = svgString ? sanitizeSVG(svgString) : undefined;
+    const printSize = sizeMM ? `${sizeMM}mm` : '80mm';
     const qrContent = safeSvgString
-      ? `<div style="max-width:80mm;max-height:80mm;">${safeSvgString.replace(/<svg/, '<svg style="width:100%;height:100%;"')}</div>`
-      : `<img src="${dataUrl}" alt="QR Code" style="max-width:80mm;max-height:80mm;image-rendering:pixelated;" />`;
+      ? `<div style="max-width:${printSize};max-height:${printSize};">${safeSvgString.replace(/<svg/, '<svg style="width:100%;height:100%;"')}</div>`
+      : `<img src="${dataUrl}" alt="QR Code" style="max-width:${printSize};max-height:${printSize};image-rendering:pixelated;" />`;
 
     printWindow.document.write(`
 <!DOCTYPE html>
@@ -933,8 +980,8 @@ export function printQR(dataUrl: string, svgString?: string): void {
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     }
     img, svg {
-      max-width: 80mm;
-      max-height: 80mm;
+      max-width: ${printSize};
+      max-height: ${printSize};
     }
     .footer {
       margin-top: 16px;

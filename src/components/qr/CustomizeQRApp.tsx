@@ -134,7 +134,7 @@ function StepContent() {
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -12 }}
         transition={{ duration: 0.3, ease: 'easeOut' }}
-        className={`flex-1 min-h-0 scroll-smooth ${step === 'choose-type' ? 'overflow-y-auto' : 'overflow-hidden'}`}
+        className={step === 'choose-type' ? '' : 'flex-1 min-h-0 overflow-hidden'}
       >
         {step === 'choose-type' && (
           <div className="mx-auto max-w-7xl px-3 sm:px-6 py-2 sm:py-5">
@@ -161,7 +161,9 @@ function StepContent() {
 
         {step === 'enter-data' && (
           <div className="h-full flex flex-col lg:flex-row gap-0 lg:gap-0">
-            <div className="flex-1 min-h-0 lg:max-w-[55%] xl:max-w-[58%] overflow-y-auto scroll-smooth overscroll-contain">
+            <div className="flex-1 min-h-0 lg:max-w-[55%] xl:max-w-[58%] overflow-y-auto scroll-smooth overscroll-contain"
+              style={{ WebkitOverflowScrolling: 'touch' }}
+            >
               <div className="mx-auto max-w-2xl px-4 sm:px-6 py-4 sm:py-5">
                 <CustomizeDynamicForm />
               </div>
@@ -172,7 +174,7 @@ function StepContent() {
               </div>
             </div>
             {/* Mobile preview — compact always-visible bottom strip */}
-            <div className="lg:hidden shrink-0 border-t border-border/40 bg-muted/5 px-4 sm:px-4 py-3 sm:py-3 max-h-[220px] sm:max-h-[220px] overflow-hidden">
+            <div className="lg:hidden shrink-0 border-t border-border/40 bg-muted/5 px-4 sm:px-4 py-3 sm:py-3 max-h-[220px] sm:max-h-[220px] overflow-y-auto">
               <CustomizeQRPreview compact />
             </div>
           </div>
@@ -422,8 +424,10 @@ function useKeyboardShortcuts() {
 
 function useSessionPersistence() {
   const hasRestored = useRef(false);
+  const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const lastSavedRef = useRef<string>('');
 
-  // Save state on changes
+  // Save state on changes — debounced to avoid jank during rapid interactions
   useEffect(() => {
     const unsub = useCustomizeStore.subscribe((state) => {
       try {
@@ -447,13 +451,29 @@ function useSessionPersistence() {
           frameEnabled: state.frameEnabled,
           shadowEnabled: state.shadowEnabled,
         };
-        sessionStorage.setItem('qrforge-customize-session', JSON.stringify(toSave));
+        const serialized = JSON.stringify(toSave);
+        // Skip if nothing changed
+        if (serialized === lastSavedRef.current) return;
+        lastSavedRef.current = serialized;
+
+        // Debounce writes
+        if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+        saveTimeoutRef.current = setTimeout(() => {
+          try {
+            sessionStorage.setItem('qrforge-customize-session', serialized);
+          } catch {
+            // Storage full or unavailable
+          }
+        }, 300);
       } catch {
-        // Storage full or unavailable
+        // Serialization failed
       }
     });
 
-    return unsub;
+    return () => {
+      unsub();
+      if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+    };
   }, []);
 
   // Restore on mount
@@ -514,26 +534,69 @@ function useSessionPersistence() {
 // This is essential for the download step where CustomizeDynamicForm is not mounted.
 
 function useLiveQRRegeneration() {
-  const store = useCustomizeStore();
-  const {
-    step, qrGenerated, encodedContent,
-    foregroundColor, backgroundColor, errorCorrectionLevel, downloadSize,
-    dotStyle, dotSizeRatio, dotGapSize, dotCornerRadius,
-    finderStyle, finderInnerStyle, finderScale,
-    fgGradientEnabled, fgGradientType, fgGradientStartColor, fgGradientEndColor,
-    fgGradientAngle, fgGradientMidColor,
-    bgGradientEnabled, bgGradientType, bgGradientStartColor, bgGradientEndColor,
-    bgPattern, bgPatternColor, bgPatternOpacity, bgPatternScale,
-    logoEnabled, logoDataUrl, logoSize, logoPadding, logoBgColor, logoRounded,
-    logoBgShape, logoBorderEnabled, logoBorderColor, logoBorderWidth,
-    logoOpacity, logoShadowEnabled,
-    frameEnabled, frameStyle, frameColor, frameTextColor, frameText,
-    framePadding, frameBorderWidth, frameCornerRadius,
-    shadowEnabled, shadowColor, shadowBlur, shadowOffsetX, shadowOffsetY,
-    glowEnabled, glowColor, glowIntensity, glowSpread,
-    embossEnabled, embossDepth, noiseEnabled, noiseIntensity,
-    setQRGenerating, setQRResult,
-  } = store;
+  // Use individual selectors to avoid re-rendering on unrelated store changes
+  const step = useCustomizeStore((s) => s.step);
+  const qrGenerated = useCustomizeStore((s) => s.qrGenerated);
+  const encodedContent = useCustomizeStore((s) => s.encodedContent);
+  const foregroundColor = useCustomizeStore((s) => s.foregroundColor);
+  const backgroundColor = useCustomizeStore((s) => s.backgroundColor);
+  const errorCorrectionLevel = useCustomizeStore((s) => s.errorCorrectionLevel);
+  const downloadSize = useCustomizeStore((s) => s.downloadSize);
+  const dotStyle = useCustomizeStore((s) => s.dotStyle);
+  const dotSizeRatio = useCustomizeStore((s) => s.dotSizeRatio);
+  const dotGapSize = useCustomizeStore((s) => s.dotGapSize);
+  const dotCornerRadius = useCustomizeStore((s) => s.dotCornerRadius);
+  const finderStyle = useCustomizeStore((s) => s.finderStyle);
+  const finderInnerStyle = useCustomizeStore((s) => s.finderInnerStyle);
+  const finderScale = useCustomizeStore((s) => s.finderScale);
+  const fgGradientEnabled = useCustomizeStore((s) => s.fgGradientEnabled);
+  const fgGradientType = useCustomizeStore((s) => s.fgGradientType);
+  const fgGradientStartColor = useCustomizeStore((s) => s.fgGradientStartColor);
+  const fgGradientEndColor = useCustomizeStore((s) => s.fgGradientEndColor);
+  const fgGradientAngle = useCustomizeStore((s) => s.fgGradientAngle);
+  const fgGradientMidColor = useCustomizeStore((s) => s.fgGradientMidColor);
+  const bgGradientEnabled = useCustomizeStore((s) => s.bgGradientEnabled);
+  const bgGradientType = useCustomizeStore((s) => s.bgGradientType);
+  const bgGradientStartColor = useCustomizeStore((s) => s.bgGradientStartColor);
+  const bgGradientEndColor = useCustomizeStore((s) => s.bgGradientEndColor);
+  const bgPattern = useCustomizeStore((s) => s.bgPattern);
+  const bgPatternColor = useCustomizeStore((s) => s.bgPatternColor);
+  const bgPatternOpacity = useCustomizeStore((s) => s.bgPatternOpacity);
+  const bgPatternScale = useCustomizeStore((s) => s.bgPatternScale);
+  const logoEnabled = useCustomizeStore((s) => s.logoEnabled);
+  const logoDataUrl = useCustomizeStore((s) => s.logoDataUrl);
+  const logoSize = useCustomizeStore((s) => s.logoSize);
+  const logoPadding = useCustomizeStore((s) => s.logoPadding);
+  const logoBgColor = useCustomizeStore((s) => s.logoBgColor);
+  const logoRounded = useCustomizeStore((s) => s.logoRounded);
+  const logoBgShape = useCustomizeStore((s) => s.logoBgShape);
+  const logoBorderEnabled = useCustomizeStore((s) => s.logoBorderEnabled);
+  const logoBorderColor = useCustomizeStore((s) => s.logoBorderColor);
+  const logoBorderWidth = useCustomizeStore((s) => s.logoBorderWidth);
+  const logoOpacity = useCustomizeStore((s) => s.logoOpacity);
+  const logoShadowEnabled = useCustomizeStore((s) => s.logoShadowEnabled);
+  const frameEnabled = useCustomizeStore((s) => s.frameEnabled);
+  const frameStyle = useCustomizeStore((s) => s.frameStyle);
+  const frameColor = useCustomizeStore((s) => s.frameColor);
+  const frameTextColor = useCustomizeStore((s) => s.frameTextColor);
+  const frameText = useCustomizeStore((s) => s.frameText);
+  const framePadding = useCustomizeStore((s) => s.framePadding);
+  const frameBorderWidth = useCustomizeStore((s) => s.frameBorderWidth);
+  const frameCornerRadius = useCustomizeStore((s) => s.frameCornerRadius);
+  const shadowEnabled = useCustomizeStore((s) => s.shadowEnabled);
+  const shadowColor = useCustomizeStore((s) => s.shadowColor);
+  const shadowBlur = useCustomizeStore((s) => s.shadowBlur);
+  const shadowOffsetX = useCustomizeStore((s) => s.shadowOffsetX);
+  const shadowOffsetY = useCustomizeStore((s) => s.shadowOffsetY);
+  const glowEnabled = useCustomizeStore((s) => s.glowEnabled);
+  const glowColor = useCustomizeStore((s) => s.glowColor);
+  const glowIntensity = useCustomizeStore((s) => s.glowIntensity);
+  const glowSpread = useCustomizeStore((s) => s.glowSpread);
+  const embossEnabled = useCustomizeStore((s) => s.embossEnabled);
+  const embossDepth = useCustomizeStore((s) => s.embossDepth);
+  const noiseEnabled = useCustomizeStore((s) => s.noiseEnabled);
+  const noiseIntensity = useCustomizeStore((s) => s.noiseIntensity);
+  const setQRResult = useCustomizeStore((s) => s.setQRResult);
 
   const regenerateTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const isCancelledRef = useRef(false);
@@ -553,7 +616,9 @@ function useLiveQRRegeneration() {
       // Use requestAnimationFrame for smooth frame-aligned rendering
       requestAnimationFrame(async () => {
         if (isCancelledRef.current) return;
-        setQRGenerating(true);
+        // NOTE: Don't call setQRGenerating(true) for live regeneration.
+        // The existing QR stays visible until the new one silently replaces it.
+        // Showing a spinner causes a visible blink/flash on every settings change.
         try {
           const options: CustomQROptions = {
             data: encodedContent,
@@ -591,13 +656,9 @@ function useLiveQRRegeneration() {
               moduleCount: 0,
               dataLength: 0,
             });
-          } else {
-            setQRGenerating(false);
           }
         } catch {
-          if (!isCancelledRef.current) {
-            setQRGenerating(false);
-          }
+          // Silently fail — keep existing QR visible
         }
       });
     }, 150);
@@ -625,7 +686,7 @@ function useLiveQRRegeneration() {
     shadowEnabled, shadowColor, shadowBlur, shadowOffsetX, shadowOffsetY,
     glowEnabled, glowColor, glowIntensity, glowSpread,
     embossEnabled, embossDepth, noiseEnabled, noiseIntensity,
-    setQRGenerating, setQRResult,
+    setQRResult,
   ]);
 }
 
@@ -641,7 +702,9 @@ export function CustomizeQRApp() {
     <QRErrorBoundary>
       <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
         {step === 'choose-type' && (
-          <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth">
+          <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain"
+            style={{ WebkitOverflowScrolling: 'touch' }}
+          >
             <HeroHeader />
             <StepContent />
             <Footer />

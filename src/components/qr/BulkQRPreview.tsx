@@ -41,14 +41,6 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
   const validRows = useMemo(() => rows.filter((r) => r.status === 'done' && r.dataUrl), [rows]);
   const errorRows = useMemo(() => rows.filter((r) => r.status === 'error'), [rows]);
 
-  const handleImageLoad = useCallback(() => {
-    const el = pulseRef.current;
-    if (!el) return;
-    el.classList.remove('bulk-qr-pulse-active');
-    void el.offsetWidth;
-    el.classList.add('bulk-qr-pulse-active');
-  }, []);
-
   const hasGenerated = validRows.length > 0;
   const mmSize = Math.round((downloadSize / 300) * 25.4);
 
@@ -248,7 +240,6 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
               src={validRows[0].dataUrl}
               alt="QR Code"
               className="w-full h-full object-contain p-0.5"
-              onLoad={handleImageLoad}
             />
           ) : (
             <QrCode className="h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground/40" />
@@ -331,7 +322,6 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
                           src={row.dataUrl!}
                           alt={`QR Code ${idx + 1}: ${row.encodedContent?.slice(0, 30)}${row.encodedContent && row.encodedContent.length > 30 ? '...' : ''}`}
                           className="w-full h-full object-contain p-1.5"
-                          onLoad={idx === 0 ? handleImageLoad : undefined}
                           loading={idx > 5 ? 'lazy' : undefined}
                         />
                       </motion.div>
@@ -578,23 +568,6 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
         )}
       </AnimatePresence>
 
-      {/* Pulse animation styles */}
-      <style jsx global>{`
-        .bulk-qr-pulse-active {
-          animation: bulkQrPulse 0.6s ease-out;
-        }
-        @keyframes bulkQrPulse {
-          0% {
-            box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4);
-          }
-          50% {
-            box-shadow: 0 0 0 8px rgba(16, 185, 129, 0);
-          }
-          100% {
-            box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
-          }
-        }
-      `}</style>
     </div>
   );
 }

@@ -178,7 +178,7 @@ function BulkStepContent() {
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -12 }}
         transition={{ duration: 0.3, ease: 'easeOut' }}
-        className={`flex-1 min-h-0 scroll-smooth ${step === 'choose-type' ? 'overflow-y-auto' : 'overflow-hidden'}`}
+        className={step === 'choose-type' ? '' : 'flex-1 min-h-0 overflow-hidden'}
       >
         {step === 'choose-type' && (
           <div className="mx-auto max-w-7xl px-3 sm:px-6 py-2 sm:py-5">
@@ -205,7 +205,9 @@ function BulkStepContent() {
 
         {step === 'bulk-data' && (
           <div className="h-full flex flex-col lg:flex-row gap-0 lg:gap-0">
-            <div className="flex-1 min-h-0 lg:max-w-[60%] overflow-y-auto scroll-smooth">
+            <div className="flex-1 min-h-0 lg:max-w-[60%] overflow-y-auto scroll-smooth overscroll-contain"
+              style={{ WebkitOverflowScrolling: 'touch' }}
+            >
               <div className="mx-auto max-w-4xl px-3 sm:px-6 py-3 sm:py-5">
                 <BulkDataEntry />
               </div>
@@ -595,7 +597,9 @@ export function BulkQRForgeApp() {
         )}
 
         {step === 'choose-type' && (
-          <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth">
+          <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain"
+            style={{ WebkitOverflowScrolling: 'touch' }}
+          >
             <BulkHeroHeader />
             <BulkStepContent />
             <BulkFooter />
@@ -607,7 +611,9 @@ export function BulkQRForgeApp() {
             <BulkFooter />
           </>
         )}
-        <BulkBottomActionBar />
+        <AnimatePresence>
+          <BulkBottomActionBar />
+        </AnimatePresence>
       </div>
     </BulkErrorBoundary>
   );
