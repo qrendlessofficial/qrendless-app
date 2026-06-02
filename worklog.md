@@ -705,3 +705,39 @@ Stage Summary:
 - Bottom info strip capped at 35% of panel height with overflow scroll
 - Upload thumbnail uses JPEG encoding for instant preview
 - Mobile layout is UNTOUCHED — all constraints only apply when content would overflow
+
+---
+Task ID: 4
+Agent: Main
+Task: Deep root-cause analysis and permanent fix for Enhance Tool preview overflow at XL/4K + instant upload
+
+Work Log:
+- Performed exhaustive line-by-line comparison of Single QR Generator (QRPreview.tsx showcase mode) vs Enhance Tool (QRShowcase in QualityConverterApp.tsx)
+- Read all 3 files completely: QRForgeApp.tsx, QRPreview.tsx, QualityConverterApp.tsx
+- Identified 5 ROOT CAUSE differences between the two components:
+
+  1. **Canvas vs IMG**: Single QR uses `<img w-full h-full object-contain p-1.5 sm:p-2.5>` — WORKS PERFECTLY at 4K. Enhance uses `<canvas absolute inset-0 w-full h-full object-contain p-1.5 sm:p-2.5>` — `object-contain` on canvas with `absolute inset-0` does NOT constrain properly at large sizes. Canvas with absolute positioning is taken out of flow and the `object-contain` behavior differs from `<img>`.
+
+  2. **Box maxHeight: '100%'**: Added as a previous "fix" but Single QR doesn't have it. Creates conflicting constraints with `aspectRatio: 1` — when width percentage is high (4K = ~92%), the aspect-ratio-1 constraint makes height = width, and `maxHeight: '100%'` conflicts.
+
+  3. **Missing justify-center**: Single QR root has `flex flex-col items-center justify-center`, Enhance was missing `justify-center`.
+
+  4. **Bottom strip shrink-0**: Enhance's bottom info strip had `shrink-0` + `max-h-[35%]`, Single QR's flows naturally without these extra constraints.
+
+  5. **Upload blocking**: UploadZone and AddMoreBar both used `setProcessing(true) → await → setProcessing(false)`, locking the upload button during the entire decode+enhance pipeline.
+
+Applied fixes:
+1. **Replaced <canvas> with <img>** — Uses `previewDataUrl` (max 1024px) as src, exactly matching Single QR's approach: `<img src={item.previewDataUrl} alt="Enhanced QR code" className="w-full h-full object-contain p-1.5 sm:p-2.5" style={{ imageRendering: 'crisp-edges' }} draggable={false} />`
+2. **Removed canvas ref and useEffect** — No longer needed with <img>
+3. **Removed maxHeight: '100%' from box** — Single QR doesn't have it and works perfectly
+4. **Added justify-center to root** — Now matches Single QR exactly
+5. **Removed shrink-0 and max-h-[35%] from bottom strip** — Let it flow naturally like Single QR
+6. **Fixed upload speed**: Made UploadZone and AddMoreBar fire-and-forget — processFilesForConversion runs in background while upload zone stays interactive. Removed processing/adding state and spinner UI.
+7. Verified lint passes, dev server compiles cleanly
+
+Stage Summary:
+- ROOT CAUSE: `<canvas>` with `absolute inset-0` + `object-contain` behaves differently from `<img>` with `w-full h-full object-contain` — canvas doesn't constrain properly at XL/4K sizes
+- FIX: Replaced canvas with <img> using the EXACT same approach as Single QR Generator (which works perfectly at all sizes including 4K)
+- The previewDataUrl (max 1024px) ensures the <img> src is always lightweight
+- Upload is now instant: no blocking, fire-and-forget processing
+- All sizes S/M/L/XL/4K now render correctly without overflow

@@ -994,13 +994,16 @@ async function convertToHQ(id: string, content: string): Promise<void> {
 
 function UploadZone() {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [processing, setProcessing] = useState(false);
   const [dragActive, setDragActive] = useState(false);
 
-  const handleFiles = useCallback(async (files: File[]) => {
-    setProcessing(true);
-    await processFilesForConversion(files);
-    setProcessing(false);
+  // ── Instant Upload: Don't block the UI while processing ──
+  // The old approach (setProcessing(true) → await → setProcessing(false))
+  // locked the upload zone during the entire decode+enhance pipeline,
+  // making it feel sluggish. Now we fire-and-forget — the item appears
+  // in the showcase instantly with "decoding" status, and the upload
+  // zone stays ready for more drops/clicks.
+  const handleFiles = useCallback((files: File[]) => {
+    processFilesForConversion(files);
   }, []);
 
   return (
@@ -1013,11 +1016,10 @@ function UploadZone() {
         const files = Array.from(e.dataTransfer.files);
         if (files.length > 0) handleFiles(files);
       }}
-      onClick={() => !processing && fileInputRef.current?.click()}
+      onClick={() => fileInputRef.current?.click()}
       className={`
         w-full max-w-md mx-auto flex flex-col items-center justify-center gap-3
         rounded-2xl border-2 border-dashed cursor-pointer transition-all duration-200 p-8
-        ${processing ? 'pointer-events-none' : ''}
         ${dragActive
           ? 'border-amber-400 bg-amber-50/80 dark:bg-amber-950/20'
           : 'border-border/50 hover:border-amber-400/40 bg-muted/5 hover:bg-muted/10'
@@ -1030,24 +1032,15 @@ function UploadZone() {
         if (e.key === 'Enter' || e.key === ' ') fileInputRef.current?.click();
       }}
     >
-      {processing ? (
-        <div className="flex flex-col items-center gap-3">
-          <div className="h-10 w-10 rounded-xl border-[3px] border-muted-foreground/20 border-t-amber-500 animate-spin" />
-          <p className="text-sm font-semibold text-muted-foreground">Enhancing QR codes...</p>
-        </div>
-      ) : (
-        <>
-          <div className={`h-12 w-12 rounded-xl flex items-center justify-center transition-all ${dragActive ? 'bg-amber-100 dark:bg-amber-950/40' : 'bg-muted/40'}`}>
-            <Upload className={`h-6 w-6 ${dragActive ? 'text-amber-500' : 'text-muted-foreground'}`} />
-          </div>
-          <div className="text-center">
-            <p className="text-sm font-bold text-foreground">
-              {dragActive ? 'Drop QR Images' : 'Upload QR Code'}
-            </p>
-            <p className="text-xs text-muted-foreground mt-0.5">Drop images or click to browse</p>
-          </div>
-        </>
-      )}
+      <div className={`h-12 w-12 rounded-xl flex items-center justify-center transition-all ${dragActive ? 'bg-amber-100 dark:bg-amber-950/40' : 'bg-muted/40'}`}>
+        <Upload className={`h-6 w-6 ${dragActive ? 'text-amber-500' : 'text-muted-foreground'}`} />
+      </div>
+      <div className="text-center">
+        <p className="text-sm font-bold text-foreground">
+          {dragActive ? 'Drop QR Images' : 'Upload QR Code'}
+        </p>
+        <p className="text-xs text-muted-foreground mt-0.5">Drop images or click to browse</p>
+      </div>
       <input
         ref={fileInputRef}
         type="file"
@@ -1300,29 +1293,6 @@ function QRShowcase({ item }: { item: ConverterItem }) {
   const isMobile = useIsMobile();
   const [zoomOpen, setZoomOpen] = useState(false);
 
-  // ── Canvas Preview (#32) ──
-  // Replace <img> with <canvas> for the main preview.
-  // Canvas elements scale perfectly via CSS — a 4096×4096 canvas drawn
-  // inside a small container with w-full h-full object-contain will NEVER
-  // push the boundaries, unlike <img> tags which carry intrinsic pixel
-  // dimensions into the DOM layout and break flexbox containers.
-  const previewCanvasRef = useRef<HTMLCanvasElement>(null);
-
-  useEffect(() => {
-    const canvas = previewCanvasRef.current;
-    if (!canvas || !item.previewDataUrl) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    const img = new Image();
-    img.onload = () => {
-      canvas.width = img.width;
-      canvas.height = img.height;
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(img, 0, 0);
-    };
-    img.src = item.previewDataUrl;
-  }, [item.previewDataUrl]);
-
   // useMemo for calculated values — matches Single QR Generator pattern exactly
   const activeSize = useCustomSize ? customSize : QUALITY_PRESETS[qualityLevel].width;
   const mmSize = useMemo(() => pxToMmNum(activeSize), [activeSize]);
@@ -1402,7 +1372,7 @@ function QRShowcase({ item }: { item: ConverterItem }) {
   }, [boxPercent, heightMaxPercent, isMobile]);
 
   return (
-    <div className="flex flex-col items-center w-full h-full relative overflow-hidden py-0 sm:py-4">
+    <div className="flex flex-col items-center justify-center w-full h-full relative overflow-hidden py-0 sm:py-4">
       {/* Decorative glow orbs — hidden on mobile to save GPU (cloned from Single QR) */}
       {!isMobile && (
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
@@ -1483,7 +1453,6 @@ function QRShowcase({ item }: { item: ConverterItem }) {
           style={{
             width: `${effectiveBoxPercent}%`,
             maxWidth: isMobile ? '85vw' : '420px',
-            maxHeight: '100%',
             aspectRatio: '1',
             transition: 'width 120ms ease-out',
           }}
@@ -1539,10 +1508,12 @@ function QRShowcase({ item }: { item: ConverterItem }) {
                 </div>
 
                 {item.status === 'done' && item.previewDataUrl ? (
-                  <canvas
-                    ref={previewCanvasRef}
-                    className="absolute inset-0 w-full h-full object-contain p-1.5 sm:p-2.5"
+                  <img
+                    src={item.previewDataUrl}
+                    alt="Enhanced QR code"
+                    className="w-full h-full object-contain p-1.5 sm:p-2.5"
                     style={{ imageRendering: 'crisp-edges' }}
+                    draggable={false}
                   />
                 ) : item.status === 'decoding' ? (
                   <div className="relative w-full h-full flex items-center justify-center overflow-hidden">
@@ -1606,9 +1577,9 @@ function QRShowcase({ item }: { item: ConverterItem }) {
         )}
       </AnimatePresence>
 
-      {/* Bottom info strip — desktop only, shrink-0 so it never gets crushed by the image area */}
+      {/* Bottom info strip — desktop only (matches Single QR Generator exactly) */}
       {item.status === 'done' && !isMobile && (
-        <div className="shrink-0 relative z-10 flex flex-col items-center gap-1.5 sm:gap-2 w-full px-3 sm:px-6 mt-2 sm:mt-3 max-h-[35%] overflow-y-auto">
+        <div className="relative z-10 flex flex-col items-center gap-1.5 sm:gap-2 w-full px-3 sm:px-6 mt-2 sm:mt-3">
           {/* Original → Enhanced mini comparison (only when not in compare mode) */}
           {!compareMode && item.originalDataUrl && (
             <div className="flex items-center gap-2 w-full max-w-[280px]">
@@ -2492,28 +2463,22 @@ function ErrorItem({ item }: { item: ConverterItem }) {
 
 function AddMoreBar() {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [adding, setAdding] = useState(false);
   const clearItems = useConverterStore((s) => s.clearItems);
 
-  const handleAdd = async (files: File[]) => {
-    setAdding(true);
-    await processFilesForConversion(files);
-    setAdding(false);
-  };
+  // ── Instant Upload: fire-and-forget, don't block the "Add more" button ──
+  const handleAdd = useCallback((files: File[]) => {
+    processFilesForConversion(files);
+  }, []);
 
   return (
     <div className="shrink-0 flex items-center gap-2">
       <div
         className="flex-1 h-9 rounded-lg border border-dashed border-border/30 bg-muted/5 flex items-center justify-center cursor-pointer hover:border-amber-400/40 hover:bg-muted/10 transition-all gap-1.5"
-        onClick={() => !adding && fileInputRef.current?.click()}
+        onClick={() => fileInputRef.current?.click()}
       >
-        {adding ? (
-          <Loader2 className="h-3 w-3 animate-spin text-amber-500" />
-        ) : (
-          <Plus className="h-3 w-3 text-muted-foreground" />
-        )}
+        <Plus className="h-3 w-3 text-muted-foreground" />
         <span className="text-[10px] font-semibold text-muted-foreground">
-          {adding ? 'Adding...' : 'Add more'}
+          Add more
         </span>
         <input
           ref={fileInputRef}
