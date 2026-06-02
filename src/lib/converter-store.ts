@@ -13,6 +13,8 @@
  * - Enhancement levels: Low(1x), Medium(2x), High(4x), Ultra(8x)
  * - Enhancement types: Sharpen, Upscale, Repair, All
  * - Enhancement history (last 5)
+ * - Chunked processing engine with device auto-detection
+ * - Web Worker integration for B&W contrast + Quiet Zone
  */
 
 import { create } from 'zustand';
@@ -33,6 +35,7 @@ export type OutputFormat = 'png' | 'jpg' | 'webp' | 'png-transparent' | 'svg' | 
 export type ErrorCorrection = 'L' | 'M' | 'Q' | 'H';
 export type EnhancementLevel = 'low' | 'medium' | 'high' | 'ultra';
 export type EnhancementType = 'sharpen' | 'upscale' | 'repair' | 'all';
+export type DeviceSpeed = 'fast' | 'average' | 'slow';
 
 // ─── Error Correction Info ───────────────────────────────────────────────────
 
@@ -73,6 +76,14 @@ export const FORMAT_INFO: Record<OutputFormat, { label: string; extension: strin
   eps: { label: 'EPS', extension: '.eps', description: 'Professional print', subtitle: 'Pro' },
 };
 
+// ─── Chunk Size by Device Speed ──────────────────────────────────────────────
+
+export const CHUNK_SIZES: Record<DeviceSpeed, number> = {
+  fast: 10,
+  average: 5,
+  slow: 2,
+};
+
 // ─── Converter Item ──────────────────────────────────────────────────────────
 
 export interface ConverterItem {
@@ -89,6 +100,7 @@ export interface ConverterItem {
   hqSvgString: string | null; // High-quality SVG output
   status: 'decoding' | 'converting' | 'done' | 'error';
   error: string | null;
+  quietZoneAdded?: boolean; // Whether quiet zone was injected
 }
 
 // ─── Enhance History Item ────────────────────────────────────────────────────
@@ -105,6 +117,42 @@ export interface EnhanceHistoryItem {
 
 function generateId(): string {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+
+// ─── Device Speed Benchmark ──────────────────────────────────────────────────
+
+export function benchmarkDeviceSpeed(): DeviceSpeed {
+  try {
+    // Simple benchmark: time a small canvas operation
+    const start = performance.now();
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 256;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return 'slow';
+
+    // Fill with gradient + pixel manipulation
+    for (let i = 0; i < 5; i++) {
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, 256, 256);
+      const imageData = ctx.getImageData(0, 0, 256, 256);
+      const data = imageData.data;
+      for (let j = 0; j < data.length; j += 4) {
+        data[j] = 255 - data[j];
+        data[j + 1] = 255 - data[j + 1];
+        data[j + 2] = 255 - data[j + 2];
+      }
+      ctx.putImageData(imageData, 0, 0);
+    }
+
+    const elapsed = performance.now() - start;
+
+    if (elapsed < 20) return 'fast';
+    if (elapsed < 60) return 'average';
+    return 'slow';
+  } catch {
+    return 'slow';
+  }
 }
 
 // ─── Store ───────────────────────────────────────────────────────────────────
@@ -158,6 +206,28 @@ interface ConverterState {
   compareMode: boolean;
   setCompareMode: (mode: boolean) => void;
 
+  // Chunk Engine state
+  deviceSpeed: DeviceSpeed;
+  setDeviceSpeed: (speed: DeviceSpeed) => void;
+  chunkSize: number;
+  setChunkSize: (size: number) => void;
+  isBulkProcessing: boolean;
+  setBulkProcessing: (processing: boolean) => void;
+  bulkProgress: number; // 0–100
+  setBulkProgress: (progress: number) => void;
+  bulkCurrentFile: number; // which file in the batch
+  bulkTotalFiles: number; // total files in the batch
+  currentChunk: number; // which chunk
+  totalChunks: number; // total chunks
+  setBulkState: (state: {
+    isBulkProcessing?: boolean;
+    bulkProgress?: number;
+    bulkCurrentFile?: number;
+    bulkTotalFiles?: number;
+    currentChunk?: number;
+    totalChunks?: number;
+  }) => void;
+
   // Reset
   resetAll: () => void;
 }
@@ -180,6 +250,14 @@ const initialState = {
   convertCount: 0,
   selectedItemId: null as string | null,
   compareMode: false,
+  deviceSpeed: 'average' as DeviceSpeed,
+  chunkSize: CHUNK_SIZES.average,
+  isBulkProcessing: false,
+  bulkProgress: 0,
+  bulkCurrentFile: 0,
+  bulkTotalFiles: 0,
+  currentChunk: 0,
+  totalChunks: 0,
 };
 
 export const useConverterStore = create<ConverterState>((set, get) => ({
@@ -258,6 +336,21 @@ export const useConverterStore = create<ConverterState>((set, get) => ({
   setSelectedItemId: (id) => set({ selectedItemId: id }),
   compareMode: false,
   setCompareMode: (mode) => set({ compareMode: mode }),
+
+  // Chunk Engine
+  deviceSpeed: 'average',
+  setDeviceSpeed: (speed) => set({ deviceSpeed: speed, chunkSize: CHUNK_SIZES[speed] }),
+  chunkSize: CHUNK_SIZES.average,
+  setChunkSize: (size) => set({ chunkSize: size }),
+  isBulkProcessing: false,
+  setBulkProcessing: (processing) => set({ isBulkProcessing: processing }),
+  bulkProgress: 0,
+  setBulkProgress: (progress) => set({ bulkProgress: progress }),
+  bulkCurrentFile: 0,
+  bulkTotalFiles: 0,
+  currentChunk: 0,
+  totalChunks: 0,
+  setBulkState: (state) => set((prev) => ({ ...prev, ...state })),
 
   resetAll: () => set(initialState),
 }));
