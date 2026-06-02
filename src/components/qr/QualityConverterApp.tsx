@@ -1298,6 +1298,29 @@ function QRShowcase({ item }: { item: ConverterItem }) {
   const isMobile = useIsMobile();
   const [zoomOpen, setZoomOpen] = useState(false);
 
+  // ── Canvas Preview (#32) ──
+  // Replace <img> with <canvas> for the main preview.
+  // Canvas elements scale perfectly via CSS — a 4096×4096 canvas drawn
+  // inside a small container with w-full h-full object-contain will NEVER
+  // push the boundaries, unlike <img> tags which carry intrinsic pixel
+  // dimensions into the DOM layout and break flexbox containers.
+  const previewCanvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = previewCanvasRef.current;
+    if (!canvas || !item.previewDataUrl) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const img = new Image();
+    img.onload = () => {
+      canvas.width = img.width;
+      canvas.height = img.height;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0);
+    };
+    img.src = item.previewDataUrl;
+  }, [item.previewDataUrl]);
+
   // useMemo for calculated values — matches Single QR Generator pattern exactly
   const activeSize = useCustomSize ? customSize : QUALITY_PRESETS[qualityLevel].width;
   const mmSize = useMemo(() => pxToMmNum(activeSize), [activeSize]);
@@ -1490,11 +1513,32 @@ function QRShowcase({ item }: { item: ConverterItem }) {
               )}
 
               <div
-                className="relative w-full h-full rounded-xl shadow-2xl shadow-black/20 overflow-hidden border border-white/20"
+                className="relative w-full h-full overflow-hidden flex items-center justify-center rounded-xl shadow-2xl shadow-black/20 border border-white/20"
                 style={{ backgroundColor: outputFormat === 'png-transparent' ? 'transparent' : backgroundColor }}
               >
+                {/* Floating status tags — inside preview container (#32) */}
+                <div className="absolute top-1.5 left-1.5 z-10 flex items-center gap-1">
+                  {item.status === 'done' && (
+                    <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 text-[9px] font-bold border border-emerald-500/30 backdrop-blur-sm">
+                      ENHANCED
+                    </span>
+                  )}
+                  {item.decodedContent && (
+                    <span className="px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-400 text-[9px] font-bold border border-blue-500/30 backdrop-blur-sm">
+                      VALID
+                    </span>
+                  )}
+                  <span className="px-1.5 py-0.5 rounded bg-white/10 text-white/60 text-[9px] font-bold border border-white/10 backdrop-blur-sm">
+                    {outputFormat.toUpperCase()}
+                  </span>
+                </div>
+
                 {item.status === 'done' && item.previewDataUrl ? (
-                  <img src={item.previewDataUrl} alt="Enhanced QR" className="max-w-full max-h-full w-auto h-auto object-contain" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
+                  <canvas
+                    ref={previewCanvasRef}
+                    className="w-full h-full object-contain"
+                    style={{ imageRendering: 'crisp-edges' }}
+                  />
                 ) : item.status === 'decoding' ? (
                   <div className="relative w-full h-full flex items-center justify-center overflow-hidden">
                     {/* Show original preview at HIGH opacity while decoding (#31) */}

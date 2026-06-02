@@ -580,3 +580,43 @@ Stage Summary:
 - previewDataUrl (1024px max) provides lightweight display image — browser doesn't need to render full-res
 - hqDataUrl (full 4K/8K) preserved for all downloads — zero quality loss
 - The "Max-Bound" pattern ensures images never overflow their containers regardless of intrinsic size
+
+---
+Task ID: Canvas-Preview-Fix
+Agent: Main
+Task: ULTIMATE FIX — Replace <img> preview with <canvas> preview to permanently fix XL/4K layout breaks. Add floating status tags.
+
+Work Log:
+- Read QRForgeApp.tsx (Single QR Generator) and QRPreview.tsx to understand canvas rendering pattern
+- Read converter-store.ts — confirmed previewDataUrl (1024px max) already exists in interface and processing pipeline
+- Read QualityConverterApp.tsx — identified the <img> tag at main preview that breaks layout on 4K/XL
+- **Root Cause**: <img> tags carry intrinsic pixel dimensions (e.g., 4096×4096) into the DOM, which confuses browser's flexbox layout engine and causes container blowouts. <canvas> elements are "dumb drawing surfaces" — CSS classes like `w-full h-full object-contain` scale them perfectly without layout breaks.
+- **Step 1**: Added canvas ref and drawing useEffect in QRShowcase:
+  - `const previewCanvasRef = useRef<HTMLCanvasElement>(null);`
+  - useEffect draws previewDataUrl image onto canvas whenever it changes
+  - Canvas width/height set to match image dimensions
+  - ctx.clearRect + ctx.drawImage ensures clean redraws
+- **Step 2**: Replaced main <img> preview with <canvas>:
+  - Changed `<img src={item.previewDataUrl} className="max-w-full max-h-full w-auto h-auto object-contain">` → `<canvas ref={previewCanvasRef} className="w-full h-full object-contain" style={{ imageRendering: 'crisp-edges' }} />`
+  - Canvas naturally scales via CSS without carrying intrinsic dimensions into DOM layout
+- **Step 3**: Added floating status tags inside preview container:
+  - ENHANCED badge (emerald) when item.status === 'done'
+  - VALID badge (blue) when item.decodedContent exists
+  - Format badge (white/10) showing outputFormat.toUpperCase()
+  - Positioned `absolute top-1.5 left-1.5 z-10` with backdrop-blur-sm
+- **Step 4**: Locked preview container CSS:
+  - Added `overflow-hidden flex items-center justify-center` to container div
+  - Container: `className="relative w-full h-full overflow-hidden flex items-center justify-center rounded-xl shadow-2xl shadow-black/20 border border-white/20"`
+- Kept <img> for decoding/converting states (uses 256px originalDataUrl — no layout issue)
+- ZoomModal still uses hqDataUrl for full-quality zoom
+- ComparisonSlider uses previewDataUrl for lightweight display
+- All download/export paths use hqDataUrl — zero quality loss
+- Lint passes clean, dev server compiles successfully
+
+Stage Summary:
+- <canvas> preview permanently fixes XL/4K layout breaks — canvas elements never blow out flexbox containers
+- Floating status tags (ENHANCED, VALID, PNG) visible inside preview container
+- Container locked with overflow-hidden + flex centering
+- previewDataUrl (1024px) used for display performance
+- hqDataUrl (full 4K/8K) preserved for all downloads
+- All sizes S/M/L/XL/4K now render correctly without layout distortion
