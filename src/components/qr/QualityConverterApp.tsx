@@ -102,7 +102,6 @@ import {
   Plus,
   CheckCircle2,
   ChevronDown,
-  ScanLine,
   Pencil,
   ZoomIn,
   MessageCircle,
@@ -126,8 +125,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 import {
   calculateScanDistance,
-  downloadSizeToVisualPercent,
-  getSizeLabel,
   mmToBoxPercent,
   mmToBoxPercentMobile,
   getPrintSizeCategory,
@@ -1271,13 +1268,12 @@ function ComparisonSlider({ originalUrl, enhancedUrl }: { originalUrl: string; e
 
 function QRShowcase({ item }: { item: ConverterItem }) {
   const {
-    outputFormat, backgroundColor, errorCorrection, qualityLevel,
+    outputFormat, backgroundColor, qualityLevel,
     useCustomSize, customSize, items, selectedItemId, setSelectedItemId,
-    compareMode, enhancementLevel, enhancementType, foregroundColor,
+    compareMode, foregroundColor,
   } = useConverterStore(useShallow((s) => ({
     outputFormat: s.outputFormat,
     backgroundColor: s.backgroundColor,
-    errorCorrection: s.errorCorrection,
     qualityLevel: s.qualityLevel,
     useCustomSize: s.useCustomSize,
     customSize: s.customSize,
@@ -1285,8 +1281,6 @@ function QRShowcase({ item }: { item: ConverterItem }) {
     selectedItemId: s.selectedItemId,
     setSelectedItemId: s.setSelectedItemId,
     compareMode: s.compareMode,
-    enhancementLevel: s.enhancementLevel,
-    enhancementType: s.enhancementType,
     foregroundColor: s.foregroundColor,
   })));
 
@@ -1296,31 +1290,18 @@ function QRShowcase({ item }: { item: ConverterItem }) {
   // useMemo for calculated values — matches Single QR Generator pattern exactly
   const activeSize = useCustomSize ? customSize : QUALITY_PRESETS[qualityLevel].width;
   const mmSize = useMemo(() => pxToMmNum(activeSize), [activeSize]);
-  const scanDist = useMemo(() => calculateScanDistance(activeSize), [activeSize]);
   const hasMultiple = useMemo(() => items.filter((i) => i.status === 'done').length > 1, [items]);
 
-  // Scannability scores (#16) — now includes Quiet Zone + Pure B&W bonus
-  const isPureBW = useMemo(() => foregroundColor === '#000000' && backgroundColor === '#ffffff', [foregroundColor, backgroundColor]);
-  const beforeScore = useMemo(() =>
-    item.originalWidth
-      ? calculateScannabilityScore(item.originalWidth, 'L', foregroundColor, backgroundColor, false, false)
-      : 0,
-    [item.originalWidth, foregroundColor, backgroundColor]
-  );
-  const afterScore = useMemo(() =>
-    calculateScannabilityScore(activeSize, errorCorrection, foregroundColor, backgroundColor, item.quietZoneAdded ?? true, isPureBW),
-    [activeSize, errorCorrection, foregroundColor, backgroundColor, item.quietZoneAdded, isPureBW]
-  );
-
   // Dynamic visual scaling — cloned from Single QR Generator (QRPreview.tsx)
-  const sizeInfo = useMemo(() => getSizeLabel(activeSize), [activeSize]);
-  const visualPercent = useMemo(() => downloadSizeToVisualPercent(activeSize), [activeSize]);
   const boxPercent = useMemo(() => {
     return isMobile ? mmToBoxPercentMobile(mmSize) : mmToBoxPercent(mmSize);
   }, [mmSize, isMobile]);
   const printCategory = useMemo(() => getPrintSizeCategory(mmSize), [mmSize]);
 
-  // Mobile height constraint — cloned from QRPreview.tsx (with ResizeObserver)
+  // Height constraint — applies on BOTH desktop and mobile to prevent overflow
+  // when the container is shorter than the box's aspect-ratio:1 would require.
+  // This is the KEY fix: on desktop, the old code skipped height constraint,
+  // causing the 420×420 box to overflow when badges ate into vertical space.
   const [heightMaxPercent, setHeightMaxPercent] = useState(100);
   const containerRef = useRef<HTMLDivElement>(null);
   const heightMaxPercentRef = useRef(heightMaxPercent);
@@ -1329,8 +1310,7 @@ function QRShowcase({ item }: { item: ConverterItem }) {
   useEffect(() => { heightMaxPercentRef.current = heightMaxPercent; }, [heightMaxPercent]);
 
   useEffect(() => {
-    if (!isMobile) return;
-
+    // Always measure — desktop AND mobile
     const measure = () => {
       const el = containerRef.current;
       if (!el) return;
@@ -1364,12 +1344,12 @@ function QRShowcase({ item }: { item: ConverterItem }) {
         roCleanupRef.current = null;
       }
     };
-  }, [isMobile]);
+  }, []); // no isMobile dependency — always runs
 
   const effectiveBoxPercent = useMemo(() => {
-    if (!isMobile) return boxPercent;
+    // Apply height constraint on BOTH desktop and mobile
     return Math.min(boxPercent, heightMaxPercent);
-  }, [boxPercent, heightMaxPercent, isMobile]);
+  }, [boxPercent, heightMaxPercent]);
 
   // Determine what image to show in the main preview
   const displayImageUrl = item.status === 'done' && item.previewDataUrl
@@ -1570,117 +1550,6 @@ function QRShowcase({ item }: { item: ConverterItem }) {
           <ZoomModal dataUrl={item.hqDataUrl} onClose={() => setZoomOpen(false)} />
         )}
       </AnimatePresence>
-
-      {/* Bottom info strip — ALWAYS present when item exists (desktop only).
-          Shows placeholder during processing, full info when done. */}
-      {!isMobile && (
-        <div className="relative z-10 flex flex-col items-center gap-1.5 sm:gap-2 w-full px-3 sm:px-6 mt-2 sm:mt-3">
-          {item.status === 'done' && item.previewDataUrl ? (
-            <>
-              {/* Original → Enhanced mini comparison (only when not in compare mode) */}
-              {!compareMode && item.originalDataUrl && (
-                <div className="flex items-center gap-2 w-full max-w-[280px]">
-                  <div className="flex-1 text-center">
-                    <div className="h-12 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center overflow-hidden">
-                      <img
-                        src={item.originalDataUrl}
-                        alt="Original"
-                        className="max-h-full max-w-full object-contain"
-                        style={{ imageRendering: 'pixelated' }}
-                      />
-                    </div>
-                    <span className="text-[7px] text-white/40 mt-0.5 block">Original</span>
-                  </div>
-                  <div className="flex flex-col items-center shrink-0">
-                    <span className="text-amber-400 text-[10px] font-bold">→</span>
-                  </div>
-                  <div className="flex-1 text-center">
-                    <div className={`h-12 rounded-lg border flex items-center justify-center overflow-hidden ${
-                      outputFormat === 'png-transparent'
-                        ? 'border-amber-400/20'
-                        : 'bg-white/5 border-amber-400/20'
-                    }`}>
-                      {item.previewDataUrl && (
-                        <img src={item.previewDataUrl} alt="Enhanced" className="max-h-full max-w-full object-contain" />
-                      )}
-                    </div>
-                    <span className="text-[7px] text-amber-400/80 mt-0.5 block">Enhanced</span>
-                  </div>
-                </div>
-              )}
-
-              {/* Scannability Score (#16) */}
-              <div className="w-full max-w-[280px]">
-                <div className="flex items-center justify-between text-[9px] mb-1">
-                  <span className="text-white/40">Scannability</span>
-                  <span className="text-white/60">
-                    <span className="text-red-300">{beforeScore}</span>
-                    <span className="text-white/30 mx-1">→</span>
-                    <span className="text-emerald-300 font-bold">{afterScore}/100</span>
-                  </span>
-                </div>
-                <div className="h-1.5 rounded-full bg-white/10 overflow-hidden relative">
-                  <div className="absolute inset-y-0 left-0 bg-red-400/30 rounded-full" style={{ width: `${beforeScore}%` }} />
-                  <div className="absolute inset-y-0 left-0 bg-emerald-400/70 rounded-full" style={{ width: `${afterScore}%` }} />
-                </div>
-              </div>
-
-              {/* Size progress bar — cloned from Single QR Generator */}
-              <div className="w-full max-w-[280px]">
-                <div className="flex items-center justify-between mb-0.5">
-                  <span className="text-[10px] font-semibold text-white/60 uppercase tracking-wider flex items-center gap-0.5">
-                    <Ruler className="h-2.5 w-2.5" />
-                    {sizeInfo.desc}
-                  </span>
-                  <span className="text-[10px] text-white/50 tabular-nums">
-                    {activeSize}×{activeSize}px · {mmSize}×{mmSize}mm
-                  </span>
-                </div>
-                <div className="h-1 bg-white/10 rounded-full overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-white/60 to-white/40"
-                    style={{ width: `${Math.max(5, visualPercent)}%`, transition: 'width 120ms ease-out' }}
-                  />
-                </div>
-              </div>
-
-              {/* Detail pills row */}
-              <div className="flex items-center justify-center gap-1.5 text-[10px] text-white/50 flex-wrap">
-                <span className="flex items-center gap-0.5">
-                  <span>{getTypeEmoji(item.decodedType)}</span>
-                  <span>{item.decodedType}</span>
-                </span>
-                <span className="text-white/20">|</span>
-                <span className="flex items-center gap-0.5">
-                  <ScanLine className="h-2.5 w-2.5 text-white/40" />
-                  {scanDist}
-                </span>
-                <span className="text-white/20">|</span>
-                <span>{item.moduleCount || '?'}×{item.moduleCount || '?'}</span>
-                <span className="text-white/20">|</span>
-                <span>ECC {errorCorrection}</span>
-                <span className="text-white/20">|</span>
-                <span className="uppercase font-medium">{outputFormat}</span>
-              </div>
-
-              {/* Privacy */}
-              <div className="flex items-center gap-0.5">
-                <Shield className="h-2.5 w-2.5 text-emerald-400/50" />
-                <span className="text-[9px] text-white/30">100% browser-based · Zero server processing</span>
-              </div>
-            </>
-          ) : (
-            /* Placeholder bottom info during processing — keeps layout stable */
-            <div className="flex flex-col items-center gap-1.5 w-full max-w-[280px]">
-              <div className="h-1 bg-white/5 rounded-full w-full" />
-              <div className="flex items-center gap-0.5">
-                <Shield className="h-2.5 w-2.5 text-emerald-400/30" />
-                <span className="text-[9px] text-white/20">Processing enhancement...</span>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
     </div>
   );
 }
