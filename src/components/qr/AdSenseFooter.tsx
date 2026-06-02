@@ -6,7 +6,7 @@ import { useQRStore } from '@/lib/qr-store';
 import { useBulkStore } from '@/lib/bulk-store';
 import { useCustomizeStore } from '@/lib/customize-store';
 import { useLegalDialog, type LegalPage } from './LegalPageDialog';
-import LegalPageDialog from './LegalPageDialog';
+import LegalPageOverlay from './LegalPageDialog';
 import {
   QrCode,
   Shield,
@@ -60,18 +60,21 @@ const CATEGORY_LINKS = [
 // ─── Helper: scroll the main content area to top ─────────────────────────
 
 function scrollMainToTop() {
-  // The main scrollable container is inside the app layout.
-  // Use requestAnimationFrame to ensure state changes have rendered first.
+  // Multiple strategies to find and scroll the correct container
   requestAnimationFrame(() => {
-    // Find the main scrollable container
+    // Strategy 1: Find scrollable containers inside main-content
     const mainEl = document.getElementById('main-content');
     if (mainEl) {
-      // The first scrollable child
-      const scrollable = mainEl.querySelector('.overflow-y-auto') as HTMLElement | null;
-      if (scrollable) {
-        scrollable.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-      }
+      const scrollables = mainEl.querySelectorAll('.overflow-y-auto');
+      scrollables.forEach((el) => {
+        (el as HTMLElement).scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+      });
     }
+    // Strategy 2: Also try any scrollable element in the app
+    const allScrollable = document.querySelectorAll('[class*="overflow-y-auto"]');
+    allScrollable.forEach((el) => {
+      (el as HTMLElement).scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    });
   });
 }
 
@@ -80,6 +83,7 @@ function scrollMainToTop() {
 export default function AdSenseFooter() {
   const setMode = useModeStore((s) => s.setMode);
   const qrSetSelectedCategory = useQRStore((s) => s.setSelectedCategory);
+  const qrSetStep = useQRStore((s) => s.setStep);
   const qrSetShowCategoryGrid = useQRStore((s) => s.setShowCategoryGrid);
   const bulkResetAll = useBulkStore((s) => s.resetAll);
   const customizeResetAll = useCustomizeStore((s) => s.resetAll);
@@ -107,10 +111,12 @@ export default function AdSenseFooter() {
     (categoryId: number) => {
       // Directly select the category — this switches the view
       // from PremiumHomePage → TypeList (full screen) immediately
+      // Also ensure we're in the right step
+      qrSetStep('choose-type');
       qrSetSelectedCategory(categoryId);
       scrollMainToTop();
     },
-    [qrSetSelectedCategory]
+    [qrSetStep, qrSetSelectedCategory]
   );
 
   return (
@@ -297,8 +303,8 @@ export default function AdSenseFooter() {
         </div>
       </footer>
 
-      {/* Legal Page Dialog */}
-      <LegalPageDialog page={page} open={open} onClose={close} />
+      {/* Full-Screen Legal Page Overlay */}
+      <LegalPageOverlay page={page} open={open} onClose={close} />
     </>
   );
 }
