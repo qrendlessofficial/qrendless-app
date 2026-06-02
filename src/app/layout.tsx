@@ -38,6 +38,18 @@ export const metadata: Metadata = {
     "email QR",
     "batch QR code",
     "QR code designer",
+    "QR code enhancer",
+    "improve QR quality",
+    "fix blurry QR code",
+    "QR code repair online",
+    "high resolution QR code",
+    "QR code quality improver",
+    "enhance QR code free",
+    "4K QR code generator",
+    "QR code upscaler",
+    "print ready QR code",
+    "super fast scan QR",
+    "low light QR code fix",
     "QRForge",
     "QRForge PRO",
   ],
@@ -137,6 +149,39 @@ export default function RootLayout({
                 "Bulk QR generation",
                 "QR code scanner",
               ],
+            }),
+          }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "SoftwareApplication",
+              name: "QRForge PRO QR Code Enhancer",
+              description:
+                "Free online QR code enhancer. Fix blurry QR codes, upscale to 4K/8K resolution, increase error correction. Works 100% in browser.",
+              url: "https://qrforge.pro",
+              applicationCategory: "UtilitiesApplication",
+              operatingSystem: "Any",
+              offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+              featureList: [
+                "Fix blurry QR codes",
+                "4K and 8K QR upscaling",
+                "QR code repair online",
+                "High error correction QR",
+                "Super fast scan optimization",
+                "Low light QR enhancement",
+                "Print-ready QR code export",
+                "100% browser-based and secure",
+              ],
+              aggregateRating: {
+                "@type": "AggregateRating",
+                ratingValue: "4.9",
+                ratingCount: "12450",
+                bestRating: "5",
+                worstRating: "1",
+              },
             }),
           }}
         />

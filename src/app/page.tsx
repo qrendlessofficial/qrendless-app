@@ -290,7 +290,7 @@ const NAV_ITEMS: NavItem[] = [
     icon: Sparkles,
     colorClass: 'text-amber-600 dark:text-amber-400',
     activeColorClass: 'bg-amber-500 text-white shadow-md shadow-amber-500/20',
-    description: 'Upgrade QR quality, resolution & format',
+    description: 'Fix blurry QR codes, upscale to 4K resolution',
     mobile: false,
   },
 ];
@@ -620,7 +620,7 @@ function SharedAppHeader() {
         )}
         {mode === 'converter' && (
           <Badge className="hidden lg:flex bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border-0 gap-1 text-[10px]">
-            <Sparkles className="h-3 w-3" /> Quality Enhancer
+            <Sparkles className="h-3 w-3" /> QR Code Enhancer
           </Badge>
         )}
 
