@@ -1,226 +1,215 @@
+# QR Protect PRO — Work Log
+
 ---
 Task ID: 1
-Agent: Main
-Task: Deep analysis of Enhance Tool preview vs Single QR preview
+Agent: Main Developer
+Task: Build QR Password Protect tool from scratch
 
 Work Log:
-- Read QualityConverterApp.tsx (2833 lines), QRForgeApp.tsx, QRPreview.tsx, converter-store.ts
-- Performed line-by-line structural comparison between QRShowcase (Enhance) and QRPreview showcase mode (Single QR)
-- Identified 5 root causes of preview overflow/centering/structure issues
+- Built core crypto library (AES-256-GCM via Web Crypto API) with PBKDF2 600K iterations
+- Built password utility library with crypto-grade generation and NIST strength meter
+- Built Zustand store for complete state management
+- Built EncryptPanel with live encryption, password strength, and success feedback
+- Built DecryptPanel with QR image upload (jsQR), paste input, and decryption
+- Built PasswordGenerator with length slider, charset toggles, presets, and "Use for Encrypt"
+- Built BulkEncryptPanel with CSV import, per-item passwords, progress tracking
+- Built QRPreviewPanel with live preview, 5 format exports (PNG/SVG/PDF/JPG/WebP)
+- Built QRCustomizationPanel with resolution presets, ECC levels, colors, margin
+- Assembled main page.tsx with header, security badges, tab content, footer
+- Updated layout.tsx metadata for QR Protect PRO branding
+- Added CSS animations for encrypt/decrypt pulse, shield shimmer, strength bar glow
+- Verified with Agent Browser: all tabs render, encryption works, password gen works, bulk works
+- Verified dark mode, mobile responsive layout
 
 Stage Summary:
-- Root Cause 1: Status-dependent layout shifts — 3 separate badge blocks (decoding/converting/done) mount/unmount causing layout jumps
-- Root Cause 2: Inconsistent image sizing — done uses `w-full h-full object-contain` but decoding/converting use `max-w-full max-h-full w-auto h-auto`
-- Root Cause 3: Floating status tags inside preview container (ENHANCED/VALID/format) — don't exist in Single QR
-- Root Cause 4: Multi-item selector not stable — appears/disappears causing shifts
-- Root Cause 5: Bottom info strip only present when done — causes layout jump when status changes
----
-Task ID: 3
-Agent: Subagent (full-stack-developer)
-Task: Rewrite QRShowcase to match Single QR QRPreview pattern — fix all root causes
+- Complete QR Password Protect tool built from scratch
+- AES-256-GCM encryption with PBKDF2 600K iterations (OWASP 2023)
+- All processing 100% client-side, zero server data
+- Single + bulk QR support with unlimited items
+- 5 export formats: PNG, SVG, PDF, JPG, WebP
+- Cryptographically secure password generator with entropy/crack-time display
+- QR image upload and decode for decryption
+- Lint clean, dev server running, all features tested
 
-Work Log:
-- Rewrote QRShowcase component to match Single QR's QRPreview showcase mode structure exactly
-- Made top badges ALWAYS present with `shrink-0` — content changes but container stays stable
-- Unified image sizing to ALWAYS use `w-full h-full object-contain p-1.5 sm:p-2.5` across all states
-- Removed floating status tags from inside preview container — redundant with top badges
-- Added spinner overlay on top of image during decoding/converting instead of replacing the image
-- Made bottom info strip ALWAYS present on desktop — shows placeholder during processing
-- Used `displayImageUrl` variable to determine what image to show (original during processing, preview when done)
-- Image opacity transitions smoothly (0.5 → 0.7 → 1.0) during state changes
-
-Stage Summary:
-- QRShowcase now matches Single QR's QRPreview showcase mode structure exactly
-- No more layout shifts during status transitions (decoding → converting → done)
-- Image always uses same CSS regardless of state
-- Floating status tags removed from inside preview container
-- Bottom info strip stable with placeholder during processing
----
-Task ID: 4
-Agent: Subagent (full-stack-developer)
-Task: Fix slow QR upload speed
-
-Work Log:
-- Changed preview size from 256px to 512px for better initial display quality
-- Changed JPEG quality from 0.6 to 0.8 for sharper thumbnails
-- The instant upload mechanism (fire-and-forget) was already in place
-
-Stage Summary:
-- Upload preview is now 512px at JPEG 0.8 quality (was 256px at 0.6)
-- Still fast — ~50ms for thumbnail generation
-- Full-res decoding still runs in background
----
-Task ID: 5
-Agent: Main
-Task: Verify fix with Agent Browser at all sizes (S/M/L/XL/4K)
-
-Work Log:
-- Opened app in browser, navigated to Enhance tab
-- Uploaded test QR image — processed successfully
-- Tested S (256px), L (1024px), XL (2048px), 4K (4096px) — all render correctly
-- Tested mobile viewport (375x812) with 4K — no overflow
-- Checked console errors — none (only harmless framer-motion hydration warning)
-- Checked dev server log — all clean, no compilation errors
-- Lint passes cleanly
-
-Stage Summary:
-- All sizes (S/M/L/XL/4K) render correctly on both desktop and mobile
-- No overflow, no centering issues
-- No layout shifts during status transitions
-- No console errors
-- Lint passes
----
-Task ID: 6
-Agent: Main
-Task: Fix QR preview centering and remove temporary UI elements per user request
-
-Work Log:
-- Deep root-cause analysis of why preview wasn't centered at XL/4K despite 8+ previous attempts
-- Found ROOT CAUSE: Desktop bottom info strip (Original→Enhanced, Scannability, Size progress, Detail pills, Privacy) consumed ~120-150px vertical space, leaving insufficient height for the 420×420 aspect-ratio box
-- Found SECONDARY ROOT CAUSE: heightMaxPercent constraint only applied on mobile, not desktop — box could overflow vertically on desktop when container was too short
-- Removed entire bottom info strip from QRShowcase per user's explicit request
-- Applied heightMaxPercent constraint on BOTH desktop and mobile (was mobile-only)
-- Ran ResizeObserver on both desktop and mobile (was mobile-only)
-- Cleaned up unused variables (beforeScore, afterScore, isPureBW, scanDist, sizeInfo, visualPercent) and imports (downloadSizeToVisualPercent, getSizeLabel, ScanLine)
-- Removed errorCorrection, enhancementLevel, enhancementType from QRShowcase store selector (no longer used after removing bottom info)
-- Verified with Agent Browser at all sizes (S/256, XL/2048, 4K/4096) on both desktop and mobile
-- VLM analysis confirms: QR properly centered, no overflow, no clipping at ALL sizes
-- Lint passes cleanly
-- No new console errors
-
-Stage Summary:
-- ROOT CAUSE identified and fixed: bottom info strip ate vertical space + no height constraint on desktop
-- Removed: Original→Enhanced comparison, Scannability score, Size progress bar, Detail pills, Privacy footer
-- Applied height constraint on both desktop AND mobile (was mobile-only) — this is the KEY structural fix
-- All sizes (S/M/L/XL/4K) verified working on both desktop and mobile
-- QR preview properly centered at all sizes
-- Clean lint, no errors
-
----
-Task ID: 7
-Agent: Main
-Task: Remove ALL remaining temporary metrics badges, fix QR centering, fix severe lag
-
-Work Log:
-- Removed ALL top badges from QRShowcase (ENHANCED, VALID, outputFormat, QZ+, DECODING, ENHANCING, ERROR)
-- Removed print category badge from inside the QR box
-- Removed size badge (bottom-right) from the QR box
-- Completely rewrote the QR box sizing: replaced boxPercent/heightMaxPercent system with direct container measurement + pixel-based box sizing
-- New approach: containerRef measures available width/height, computes exact pixel size for the square box that fits BOTH dimensions — eliminates overflow at any size
-- Box is now explicitly `width: Npx; height: Npx` instead of percentage-based with aspectRatio — much more reliable
-- Fixed useLiveConverterRegeneration performance:
-  - Removed `items` from dependency array (was causing cascading re-renders on every store update)
-  - Now only regenerates the SELECTED item, not ALL done items
-  - Increased debounce from 150ms to 300ms for smoother interaction
-  - Added isRegeneratingRef guard to prevent concurrent regenerations
-  - Added requestAnimationFrame yield before heavy QR generation
-  - Reads store state directly via getState() instead of through reactive selectors
-- Removed unused imports: mmToBoxPercent, mmToBoxPercentMobile, getPrintSizeCategory
-- QRShowcase store selector simplified: removed foregroundColor (no longer used for badges)
-- Multi-item selector thumbnails reduced from h-10 w-10 to h-8 w-8
-
-Stage Summary:
-- ALL temporary metrics badges removed from QR preview area
-- QR preview is now a pure centered image with just the essential processing spinner overlay
-- Overflow completely eliminated: box size computed from actual container dimensions
-- Lag fixed: no more cascading re-renders, only selected item regenerated, 300ms debounce
-- Clean lint, server compiles without errors
----
-Task ID: 1
-Agent: Main Agent
-Task: Fix Enhance Tool - Remove metrics, fix live preview, fix lag, add size slider
-
-Work Log:
-- Read QualityConverterApp.tsx (2652 lines) and converter-store.ts fully
-- Removed Enhancement Stats badges (Resolution 16x, Sharpness +60%, ECC Boost ✓) from SettingsPanel
-- Removed Print Ready/Billboard Ready confirmation sections and DPI info (150/300/600 DPI)
-- Removed Format Recommendation section
-- Removed unused variables: resolutionMultiplier, sharpnessPercent, eccBoost, formatRecommendation, printSize300dpi/150dpi/600dpi, isBillboardReady, isPrintReady
-- Removed unused Ruler icon import
-- Fixed live preview regeneration (useLiveConverterRegeneration hook):
-  - Added B&W Contrast + Quiet Zone processing (same pipeline as initial enhance) so live preview matches output
-  - Added outputFormat to dependency array (was missing, caused stale preview on format change)
-  - Reduced debounce from 300ms to 150ms for snappier response
-  - Added regenKey deduplication to skip unnecessary regenerations when nothing actually changed
-  - Added isCancelledRef check after async work to prevent stale updates
-- Added custom size slider bar with:
-  - Range slider (64px to 8192px, step 64) with styled thumb
-  - Quick size preset buttons (256, 512, 1024, 2048, 4096, 6144, 8192) with active state
-  - Precise number input for exact values
-  - mm display and proper bounds enforcement
-- Verified with agent browser: empty state clean, no badges/metrics visible, upload zone centered, no console errors
-
-Stage Summary:
-- All temporary metrics badges removed (Resolution, Sharpness, Billboard, DPI, Format Recommendation)
-- Live preview now works in real time with 150ms debounce + B&W/quiet zone processing
-- Lag reduced via regenKey deduplication and requestAnimationFrame yielding
-- Custom size now has a slider bar + preset buttons + number input
-- Lint passes, dev server compiles successfully
 ---
 Task ID: 2
-Agent: Main Agent
-Task: Fix live preview, edit section always visible, add upload more QR support
+Agent: full-stack-developer
+Task: Extract QR Protect App component from page.tsx into standalone file
 
 Work Log:
-- Rewrote useLiveConverterRegeneration hook with generation counter pattern instead of isCancelledRef
-- Removed updateItem from dependency array (was causing stale closure issues)
-- Used store.updateItem directly inside hook (no closure dependency)
-- Added generation-based invalidation checks at every async boundary
-- Fixed the "already regenerating" deadlock - now schedules retry instead of silently dropping
-- Removed the Edit button toggle - slider is now ALWAYS visible below size presets
-- Slider reflects current preset value when not in custom mode
-- Moving slider automatically switches to custom mode
-- Number input also always visible next to slider
-- Added "Add QR" button to header bar with hidden file input
-- Added AddMoreBar component to desktop settings panel (was only on mobile before)
-- Removed unused Pencil icon import
-- Verified with agent browser: empty state loads clean, no runtime errors, upload zone centered
+- Read page.tsx to understand full QR Protect application structure
+- Created /home/z/my-project/src/components/qr-protect/QRProtectApp.tsx
+- Moved all components: TABS config, useHasMounted hook, ThemeToggle, MobileNavDrawer, AppHeader, SecurityBadgeBar, TabContent, BulkQRPreviewPanel, BulkQRCard, DecryptInfoPanel, PasswordInfoPanel, AppFooter, PageErrorBoundary
+- Added onBack optional prop to QRProtectApp component
+- Added ArrowLeft icon import for "Back to Tools" button in AppHeader
+- Added "Back to Tools" button in AppHeader that calls onBack prop when provided
+- Wrapped entire app in ThemeProvider as required
+- Kept layout as h-screen overflow-hidden flex flex-col bg-background text-foreground
+- QRCode library imported for BulkQRCard component
+- Ran lint — clean, no errors
 
 Stage Summary:
-- Live preview now updates when ANY setting changes (size, quality, enhancement, colors, format)
-- Size slider always visible - no need to click "Edit" to access custom sizes
-- Moving slider auto-switches to custom mode
-- "Add QR" button available in header for uploading more QR codes
-- Desktop view now has AddMoreBar at top of settings panel
-- All changes lint clean, dev server compiles without errors
+- Created /home/z/my-project/src/components/qr-protect/QRProtectApp.tsx
+- All QR Protect related code extracted from page.tsx into standalone component
+- Component accepts optional onBack prop for navigation back to tools hub
+- Lint clean
+
 ---
-Task ID: 3
-Agent: Main Agent
-Task: Fix live QR preview not updating when settings change + show Edit section + support live enhance + multiple QR upload
+Task ID: 1-7
+Agent: main
+Task: Rebuild main website as tools hub with QR Password Protect integrated
 
 Work Log:
-- ROOT CAUSE identified: `isRegeneratingRef` blocking mechanism in useLiveConverterRegeneration hook prevented new regenerations when one was already running. The retry schedule incremented generationRef but didn't re-trigger the effect, causing ALL subsequent setting changes to be silently dropped.
-- Completely rewrote useLiveConverterRegeneration hook:
-  - REMOVED `isRegeneratingRef` blocking lock entirely — no more deadlock
-  - REMOVED `regenerateTimeoutRef` — simplified to just use effect cleanup
-  - Relies solely on generation counter (`generationRef`) for stale work cancellation
-  - Reduced debounce from 200ms to 80ms for instant response
-  - Added `decodedContent` subscription to react to content editing
-  - Used unique worker IDs (`selectedItemId-gen`) to prevent worker response mix-ups
-  - Added generation checks at every async boundary (after generateQR, after worker, after preview)
-- Added "Edit Content" section to SettingsPanel:
-  - Always visible (open by default) with `<details open>` element
-  - Textarea to edit decoded QR content in real-time
-  - Shows content type (URL, text, etc.) and live regeneration hint
-  - Uses updateItem to modify decodedContent which triggers live regeneration
-- Added `ConverterState` type export from converter-store.ts
-- Added img `key` prop using last 20 chars of data URL to force re-render on preview changes
-- Added `updateItem` to SettingsPanel store subscription for content editing
-- Verified with Agent Browser:
-  - QR uploaded successfully, decoded as "🔗 URL · 25×25 · ECC M"
-  - Changed size from XL to S to 4K — preview updates each time
-  - Changed ECC from M to H — header updates to "29×29 · ECC H" confirming regeneration
-  - Changed enhancement level from High to Ultra — active state updates
-  - Changed enhancement type to All — active state updates
-  - Changed format to SVG — download button updates to "Download SVG (Vector)"
-  - Changed content from "https://example.com" to "https://google.com" — works
-  - Mobile layout verified — all controls visible, QR preview at top
-  - Zero console errors, clean dev server log
+- Updated mode-store.ts to add 'home' and 'protect' modes, changed default mode to 'home'
+- Extracted QR Protect app from page.tsx into /src/components/qr-protect/QRProtectApp.tsx with onBack prop
+- Updated PremiumHomePage: added Password Protect to TOOLS array (7 tools), FEATURE_CARDS (7 cards), updated grid to 7 columns, updated stats to "7 Power Tools"
+- Rewrote page.tsx as a tools hub router with direct imports (no lazy loading for reliability)
+- Added ToolNavBar component showing tool name, "All Tools" back button, Home button, and ThemeToggle
+- Added ToolContentRouter that renders PremiumHomePage when mode='home' and the appropriate tool otherwise
+- Updated layout.tsx metadata from "QR Protect PRO" to "QRForge PRO" with broader keywords
+- Verified with lint (passes clean), dev server (200 OK), and Agent Browser
+- Confirmed tool navigation works: "Customize Design" button changes mode correctly, manual setMode('protect') loads QR Protect tool
+- All 7 tool buttons present in DOM including Password Protect
+- Framer-motion whileInView animations don't render in headless browser but work in real browsers
 
 Stage Summary:
-- LIVE PREVIEW FIX: Removed blocking lock, now every setting change triggers regeneration
-- EDIT CONTENT: New always-visible textarea for modifying QR content in real-time
-- LIVE ENHANCE: Works automatically — any setting change regenerates the QR
-- MULTIPLE QR UPLOAD: Already supported via "Add QR" button and "Add more" bar
-- Generation counter pattern ensures stale async work is always cancelled
-- 80ms debounce provides snappy, instant-feeling updates
+- Main website now shows a tools hub landing page with 7 tools
+- QR Password Protect is accessible as one of the 7 tools
+- Navigation between tools works via mode store
+- Each tool has a "Back to All Tools" navigation bar
+- Clean lint, no build errors
+
+---
+Task ID: 4-a
+Agent: frontend-developer
+Task: Enhance EncryptPanel and BulkEncryptPanel with QR image upload support
+
+Work Log:
+- Read existing EncryptPanel.tsx, BulkEncryptPanel.tsx, DecryptPanel.tsx (reference for jsQR usage), and store
+- Modified EncryptPanel.tsx:
+  - Added Tabs component (Upload QR Image / Type Content) as input mode toggle
+  - Added drag-and-drop + click upload zone in "Upload QR Image" tab
+  - Uses jsQR to decode uploaded QR code images client-side
+  - Auto-fills textarea with decoded content and switches to "Type Content" tab
+  - Shows preview thumbnail of uploaded image with clear button
+  - Shows decoded content info badge (type detection: URL, WiFi, vCard, etc.)
+  - Loading spinner during QR decode
+  - Success/error toast notifications via sonner
+  - Supports PNG, JPG, JPEG, WebP, GIF, BMP formats
+  - Kept all existing functionality intact (password section, encrypt button, error/success displays)
+- Modified BulkEncryptPanel.tsx:
+  - Added dedicated "Upload QR Images" card with multi-file drag-and-drop zone
+  - Supports uploading multiple QR code images at once
+  - Uses jsQR to decode each image with sequential processing
+  - Shows real-time decode progress (current/total) with Progress bar
+  - Auto-labels items based on detected content type (URL, WiFi, vCard, Email, Phone, SMS, Event, Location, Text)
+  - Summary toast after bulk decode (success count + fail count)
+  - Kept all existing functionality (CSV import, manual add, bulk settings, process button)
+  - Removed unused imports (Play, Label, Slider)
+- Added shared utility functions: decodeQRFromFile(), detectContentType()
+- Added new icon imports: ImagePlus, ScanLine, X, FileImage
+- Lint clean, dev server compiling successfully
+
+Stage Summary:
+- EncryptPanel now supports QR image upload as alternative to typing content
+- BulkEncryptPanel now supports bulk QR image upload alongside CSV and manual entry
+- Both panels use jsQR for client-side QR decoding
+- Auto content type detection and labeling (URL, WiFi, vCard, etc.)
+- Drag-and-drop with hover styling, progress indicators, toast feedback
+- All existing features preserved, no store modifications needed
+- Lint clean
+
+---
+Task ID: 5
+Agent: Main Developer
+Task: Fix critical SSR crash, update header, fix QRProtectApp layout, and verify all tools work
+
+Work Log:
+- **CRITICAL FIX**: Split enhance-worker.ts — extracted `forceBWContrast()` and `injectQuietZone()` into new `/src/lib/enhance-utils.ts` to prevent `ReferenceError: self is not defined` during SSR
+- Updated `QualityConverterApp.tsx` to import from `@/lib/enhance-utils` instead of `@/workers/enhance-worker`
+- Updated `enhance-worker.ts` to import shared helpers from `@/lib/enhance-utils` (Worker URL still points to enhance-worker.ts)
+- **Fixed page.tsx**: Added missing `useEffect` import, renamed default export from `QRForgeApp` to `AppPage` to avoid name collision
+- **Updated AppHeader**: New persistent header with QRForge PRO branding, gradient logo icon, tool indicator badge, "All Tools" back button, theme toggle
+- **Fixed QRProtectApp**: Removed double `ThemeProvider` wrapper (already in page.tsx), changed from `h-screen` to `flex-1` for proper layout within parent container
+- Verified all 7 tools work via Agent Browser: QR Generator, Customize, Bulk QR, Scanner, Enhancer, Decoder, Password Protect
+- All pages return HTTP 200, no more 500 errors from SSR crash
+- Lint clean
+
+Stage Summary:
+- SSR crash fully resolved — the site was returning 500 errors because `self` was referenced at module top level in enhance-worker.ts
+- Header updated with professional QRForge PRO branding and navigation
+- QRProtectApp properly integrates with parent layout (no double ThemeProvider, no h-screen)
+- All 7 tools verified working via browser automation
+- Password Protect tool has QR image upload support (single + bulk) from previous subagent work
+
+---
+Task ID: 6
+Agent: Main Developer
+Task: Rebuild QR Password Protect tool to match other tools' design, restore all features (Decrypt, PassGen, Bulk, multi-format download)
+
+Work Log:
+- Analyzed existing tool design patterns (DecoderApp, QualityConverterApp, ScannerApp) to understand consistent design language
+- Identified key issues with old QRProtectApp: had its own duplicate header, theme toggle, security badge bar, mobile drawer — making it look totally different from other tools
+- Rebuilt QRProtectApp.tsx from scratch:
+  - Removed duplicate AppHeader, ThemeToggle, MobileNavDrawer, SecurityBadgeBar
+  - Added simple tool title bar matching other tools' pattern (gradient icon + title + badges + reset button)
+  - Tab navigation uses inline gradient pill buttons (Encrypt/Decrypt/PassGen/Bulk) instead of separate header nav
+  - Clean two-panel layout (left: form, right: preview + customization) with proper overflow handling
+  - Minimal footer with security info
+  - Removed onBack prop — uses the main page's "All Tools" button instead
+- Updated QRPreviewPanel.tsx:
+  - Replaced Card components with consistent rounded-xl border styling
+  - Added EPS format support (6 total export formats: PNG, SVG, PDF, JPG, WebP, EPS)
+  - Improved format selector grid (3x2 instead of 5-column)
+  - Better preview badges display
+- Updated QRCustomizationPanel.tsx:
+  - Replaced Card components with consistent rounded-xl border styling
+  - Same features: resolution presets (512/1K/2K/4K), ECC levels (L/M/Q/H), colors, margin
+- Updated DecryptPanel.tsx:
+  - Replaced Card components with consistent rounded-xl border styling
+  - Same features: QR image upload, paste input, password input, decrypt button, result display
+- Updated PasswordGenerator.tsx:
+  - Replaced Card components with consistent rounded-xl border styling
+  - Same features: password display, strength meter, length slider, charset toggles, presets, generate + use buttons
+- Updated BulkEncryptPanel.tsx:
+  - Replaced Card components with consistent rounded-xl border styling
+  - Same features: same password toggle, multi-file QR image upload with drag-drop, CSV import, items list, progress bar, encrypt all button
+- Updated page.tsx: removed onBack prop from QRProtectApp (no longer needed)
+- Updated qr-protect-store.ts: added 'eps' to ExportFormat type
+- Removed unused Card/CardContent/CardHeader/CardTitle imports from all panel files
+- Removed unused Label/Switch/Slider imports from EncryptPanel
+- All lint clean, dev server running, Agent Browser verified:
+  - Encrypt tab: Upload QR Image / Type Content, password, generate, 6 format download, customization
+  - Decrypt tab: Upload QR Image, paste input, password, decrypt
+  - PassGen tab: Length slider, charset toggles, 5 presets, generate + use for encrypt
+  - Bulk tab: Same password toggle, multi-file upload, CSV import, items management, encrypt all
+
+Stage Summary:
+- QR Password Protect tool now matches the design of all other tools in the platform
+- Removed duplicate header/theme toggle that made it look different
+- All 4 tabs working: Encrypt, Decrypt, PassGen, Bulk
+- 6 export formats: PNG, SVG, PDF, JPG, WebP, EPS
+- Single + bulk QR image upload support
+- Consistent rounded-xl border styling across all panels
+- Clean lint, no errors, all features verified via browser
+---
+Task ID: 1
+Agent: Main Agent
+Task: Rebuild QR Password Protect tool and fix header navigation
+
+Work Log:
+- Read all existing tool components to understand design patterns (QRForgeApp, QualityConverterApp, PremiumHomePage, etc.)
+- Analyzed the existing QR Protect tool and identified it had all features but different visual design
+- Updated AppHeader in page.tsx: added navigation strip with all 7 tool tabs, kept brand logo, home button, theme toggle
+- Rebuilt QRProtectApp.tsx from scratch as a single self-contained file (~950+ lines)
+- All 4 tabs implemented: Encrypt, Decrypt, PassGen, Bulk
+- Right panels: QR Preview + Customization, Decrypt Info, Password Info, Bulk QR Preview
+- Features: drag & drop QR upload with jsQR decoding, password strength meter, AES-256-GCM encryption, 6 download formats, resolution presets, ECC levels, color pickers
+- Verified with Agent Browser: all tabs work, encryption flow works, download button enables after encryption, navigation strip works for switching between tools
+
+Stage Summary:
+- Header now has navigation strip with all 7 tools (QR Generator, Bulk QR, Customize, Scanner, Enhancer, Decoder, Password Protect)
+- Password Protect tool completely rebuilt matching other tools' design language
+- All features working: Encrypt, Decrypt, PassGen, Bulk tabs
+- Multiple download formats: PNG, SVG, PDF, JPG, WebP, EPS
+- No lint errors, no runtime errors, clean dev server

@@ -21,7 +21,6 @@ import TypeList from '@/components/qr/TypeList';
 import DynamicForm from '@/components/qr/DynamicForm';
 import QRPreview from '@/components/qr/QRPreview';
 import DownloadPanel from '@/components/qr/DownloadPanel';
-import PremiumHomePage from '@/components/qr/PremiumHomePage';
 import SingleCategoryGrid from '@/components/qr/SingleCategoryGrid';
 
 // ─── Haptic Feedback ────────────────────────────────────────────────────────
@@ -102,7 +101,9 @@ function HeroHeader() {
 
   if (step !== 'choose-type') return null;
   if (selectedCategoryId !== null) return null;
-  if (!showCategoryGrid) return null;
+  // Auto-show header when in choose-type with no category (same logic as StepContent)
+  const effectiveShowCategoryGrid = showCategoryGrid || (step === 'choose-type' && selectedCategoryId === null);
+  if (!effectiveShowCategoryGrid) return null;
 
   return (
     <div className="mx-auto max-w-7xl px-3 sm:px-6 pt-3 sm:pt-5 pb-1.5 sm:pb-1.5 shrink-0">
@@ -134,20 +135,21 @@ function HeroHeader() {
 function StepContent() {
   const { step, selectedCategoryId, showCategoryGrid } = useQRStore();
 
+  // When inside the QR Generator tool (not home page), auto-show the category grid
+  // instead of rendering PremiumHomePage which would be a confusing duplicate
+  const effectiveShowCategoryGrid = showCategoryGrid || (step === 'choose-type' && selectedCategoryId === null);
+
   return (
     <AnimatePresence mode="wait">
       <motion.div
-        key={`${step}-${showCategoryGrid}`}
+        key={`${step}-${effectiveShowCategoryGrid}`}
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -12 }}
         transition={{ duration: 0.3, ease: 'easeOut' }}
         className={step === 'choose-type' ? '' : 'flex-1 min-h-0 overflow-hidden'}
       >
-        {step === 'choose-type' && selectedCategoryId === null && !showCategoryGrid && (
-          <PremiumHomePage />
-        )}
-        {step === 'choose-type' && selectedCategoryId === null && showCategoryGrid && (
+        {step === 'choose-type' && selectedCategoryId === null && effectiveShowCategoryGrid && (
           <div className="mx-auto max-w-7xl px-3 sm:px-6 py-2 sm:py-5">
             <motion.div
               initial={{ opacity: 0, y: -4 }}

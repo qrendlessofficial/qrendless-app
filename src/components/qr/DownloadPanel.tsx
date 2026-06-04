@@ -311,11 +311,14 @@ async function generateQRBlob(
       return { blob, ext: webpSupported ? 'webp' : 'png' };
     }
     case 'png-transparent': {
+      // CRITICAL: Render with white background first, then strip white pixels.
+      // The qrcode library does NOT handle 8-char hex (#00000000) — it
+      // misinterprets it as black, making the background opaque black.
       const canvas = await QRCode.toCanvas(data, {
         errorCorrectionLevel: ecc,
         width: size,
         margin: 4,
-        color: { ...colorOpts, light: '#00000000' },
+        color: { ...colorOpts, light: '#ffffff' }, // Force white for reliable stripping
       });
       // Make background transparent
       const transCanvas = document.createElement('canvas');
@@ -324,13 +327,28 @@ async function generateQRBlob(
       const tCtx = transCanvas.getContext('2d');
       if (tCtx) {
         tCtx.drawImage(canvas, 0, 0);
-        // The qrcode library may still paint a white/opaque background even with
-        // transparent light color. Iterate pixels and make near-white transparent.
+        // Robust transparent background: strip white pixels using
+        // whiteness threshold + anti-aliased edge handling
         const imageData = tCtx.getImageData(0, 0, transCanvas.width, transCanvas.height);
         const pixelData = imageData.data;
+        // Parse foreground color for anti-alias blending
+        const fgR = parseInt(fg.slice(1, 3), 16);
+        const fgG = parseInt(fg.slice(3, 5), 16);
+        const fgB = parseInt(fg.slice(5, 7), 16);
         for (let i = 0; i < pixelData.length; i += 4) {
-          if (pixelData[i] > 240 && pixelData[i + 1] > 240 && pixelData[i + 2] > 240) {
-            pixelData[i + 3] = 0; // Set alpha to 0
+          const r = pixelData[i];
+          const g = pixelData[i + 1];
+          const b = pixelData[i + 2];
+          const whiteness = (r + g + b) / (3 * 255);
+          if (whiteness > 0.94) {
+            // Near-white background → fully transparent
+            pixelData[i + 3] = 0;
+          } else if (whiteness > 0.5) {
+            // Anti-aliased edge: blend alpha by distance from foreground
+            const distToFG = Math.sqrt((r - fgR) ** 2 + (g - fgG) ** 2 + (b - fgB) ** 2);
+            const maxDist = Math.sqrt(255 ** 2 * 3);
+            const fgProximity = 1 - (distToFG / maxDist);
+            pixelData[i + 3] = Math.round(Math.max(0, Math.min(255, fgProximity * 255)));
           }
         }
         tCtx.putImageData(imageData, 0, 0);
@@ -369,11 +387,17 @@ async function generateQRBlob(
       const doc = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
       const pageWidth = doc.internal.pageSize.getWidth();
       const pageHeight = doc.internal.pageSize.getHeight();
-      const x = (pageWidth - qrSizeMM) / 2;
-      const y = (pageHeight - qrSizeMM) / 2 - 10;
+      // Clamp QR size to fit within page with margins
+      const marginH = 20;
+      const marginTop = 20;
+      const marginBottom = 25;
+      const maxQRSize = Math.min(pageWidth - marginH * 2, pageHeight - marginTop - marginBottom);
+      const clampedSizeMM = Math.min(qrSizeMM, maxQRSize);
+      const x = (pageWidth - clampedSizeMM) / 2;
+      const y = (pageHeight - clampedSizeMM) / 2 - 5;
       doc.setFillColor(255, 255, 255);
-      doc.rect(x - 2, y - 2, qrSizeMM + 4, qrSizeMM + 4, 'F');
-      doc.addImage(pngDataUrl, 'PNG', x, y, qrSizeMM, qrSizeMM);
+      doc.rect(x - 2, y - 2, clampedSizeMM + 4, clampedSizeMM + 4, 'F');
+      doc.addImage(pngDataUrl, 'PNG', x, y, clampedSizeMM, clampedSizeMM);
       const blob = doc.output('blob');
       return { blob, ext: 'pdf' };
     }
@@ -576,19 +600,33 @@ export default function DownloadPanel() {
         }
         case 'png-transparent': {
           if (logoDataUrl) {
-            const canvas = await QRCode.toCanvas(encodedContent, { ...qrOpts, width: downloadSize, margin: 4, color: { dark: foregroundColor, light: '#00000000' } });
+            // CRITICAL: Render with white background first, then strip white pixels.
+            // #00000000 is misinterpreted by the qrcode library as black.
+            const canvas = await QRCode.toCanvas(encodedContent, { ...qrOpts, width: downloadSize, margin: 4, color: { dark: foregroundColor, light: '#ffffff' } });
             const transCanvas = document.createElement('canvas');
             transCanvas.width = canvas.width;
             transCanvas.height = canvas.height;
             const tCtx = transCanvas.getContext('2d');
             if (tCtx) {
               tCtx.drawImage(canvas, 0, 0);
-              // Make near-white pixels transparent (same as downloadTransparentPNG)
+              // Robust transparent: whiteness threshold + anti-alias edge handling
               const imageData = tCtx.getImageData(0, 0, transCanvas.width, transCanvas.height);
               const pixelData = imageData.data;
+              const fgR = parseInt(foregroundColor.slice(1, 3), 16);
+              const fgG = parseInt(foregroundColor.slice(3, 5), 16);
+              const fgB = parseInt(foregroundColor.slice(5, 7), 16);
               for (let i = 0; i < pixelData.length; i += 4) {
-                if (pixelData[i] > 240 && pixelData[i + 1] > 240 && pixelData[i + 2] > 240) {
+                const r = pixelData[i];
+                const g = pixelData[i + 1];
+                const b = pixelData[i + 2];
+                const whiteness = (r + g + b) / (3 * 255);
+                if (whiteness > 0.94) {
                   pixelData[i + 3] = 0;
+                } else if (whiteness > 0.5) {
+                  const distToFG = Math.sqrt((r - fgR) ** 2 + (g - fgG) ** 2 + (b - fgB) ** 2);
+                  const maxDist = Math.sqrt(255 ** 2 * 3);
+                  const fgProximity = 1 - (distToFG / maxDist);
+                  pixelData[i + 3] = Math.round(Math.max(0, Math.min(255, fgProximity * 255)));
                 }
               }
               tCtx.putImageData(imageData, 0, 0);
@@ -617,11 +655,17 @@ export default function DownloadPanel() {
             const doc = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
             const pageWidth = doc.internal.pageSize.getWidth();
             const pageHeight = doc.internal.pageSize.getHeight();
-            const x = (pageWidth - qrSizeMM) / 2;
-            const y = (pageHeight - qrSizeMM) / 2 - 10;
+            // Clamp QR size to fit within page with margins
+            const marginH = 20;
+            const marginTop = 20;
+            const marginBottom = 25;
+            const maxQRSize = Math.min(pageWidth - marginH * 2, pageHeight - marginTop - marginBottom);
+            const clampedSizeMM = Math.min(qrSizeMM, maxQRSize);
+            const x = (pageWidth - clampedSizeMM) / 2;
+            const y = (pageHeight - clampedSizeMM) / 2 - 5;
             doc.setFillColor(255, 255, 255);
-            doc.rect(x - 2, y - 2, qrSizeMM + 4, qrSizeMM + 4, 'F');
-            doc.addImage(pngDataUrl, 'PNG', x, y, qrSizeMM, qrSizeMM);
+            doc.rect(x - 2, y - 2, clampedSizeMM + 4, clampedSizeMM + 4, 'F');
+            doc.addImage(pngDataUrl, 'PNG', x, y, clampedSizeMM, clampedSizeMM);
             const safeName = sanitizeFilename(fname);
             doc.save(safeName.endsWith('.pdf') ? safeName : `${safeName}.pdf`);
           } else {

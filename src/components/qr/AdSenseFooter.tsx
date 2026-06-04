@@ -29,7 +29,7 @@ const PRODUCT_TOOLS = [
   { mode: 'scanner' as AppMode, label: 'Scanner', desc: 'Scan & decode' },
   { mode: 'converter' as AppMode, label: 'Enhancer', desc: 'Upgrade quality' },
   { mode: 'decoder' as AppMode, label: 'Decoder', desc: 'Decode to code' },
-  { mode: 'renamer' as AppMode, label: 'Renamer', desc: 'Batch rename files' },
+  { mode: 'protect' as AppMode, label: 'Password Protect', desc: 'Encrypt & secure' },
 ];
 
 const LEGAL_LINKS: { page: LegalPage; label: string; icon: React.ElementType }[] = [
@@ -109,14 +109,14 @@ export default function AdSenseFooter() {
 
   const handleCategoryClick = useCallback(
     (categoryId: number) => {
-      // Directly select the category — this switches the view
-      // from PremiumHomePage → TypeList (full screen) immediately
-      // Also ensure we're in the right step
+      // Switch to QR Generator mode and select the category
+      qrResetAll();
       qrSetStep('choose-type');
       qrSetSelectedCategory(categoryId);
+      setMode('single');
       scrollMainToTop();
     },
-    [qrSetStep, qrSetSelectedCategory]
+    [qrResetAll, qrSetStep, qrSetSelectedCategory, setMode]
   );
 
   return (
@@ -130,12 +130,12 @@ export default function AdSenseFooter() {
               {/* Brand */}
               <div className="flex flex-col gap-2">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-600 to-indigo-700 shadow-sm shadow-indigo-600/20">
-                    <QrCode className="h-4 w-4 text-white" />
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary shadow-sm shadow-primary/20">
+                    <QrCode className="h-4 w-4 text-primary-foreground" />
                   </div>
                   <span className="text-base font-bold text-foreground tracking-tight">
                     QRForge{' '}
-                    <span className="text-[9px] font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                    <span className="text-[9px] font-semibold uppercase tracking-wider text-primary">
                       PRO
                     </span>
                   </span>

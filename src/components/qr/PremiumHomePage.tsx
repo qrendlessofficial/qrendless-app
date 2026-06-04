@@ -79,6 +79,13 @@ const FEATURE_CARDS = [
     color: 'from-violet-500 to-purple-600',
     shadowColor: 'shadow-violet-500/20',
   },
+  {
+    icon: Lock,
+    title: 'Password Protect',
+    description: 'AES-256-GCM encryption, PBKDF2 key derivation. Bulk protect unlimited QR codes.',
+    color: 'from-rose-500 to-pink-600',
+    shadowColor: 'shadow-rose-500/20',
+  },
 ] as const;
 
 const QUICK_CATEGORIES = [
@@ -99,7 +106,7 @@ const QUICK_CATEGORIES = [
 const STATS = [
   { value: TOTAL_TYPES.toLocaleString(), label: 'QR Types', icon: QrCode },
   { value: TOTAL_CATEGORIES.toString(), label: 'Categories', icon: Layers },
-  { value: '6', label: 'Export Formats', icon: Download },
+  { value: '7', label: 'Power Tools', icon: Zap },
   { value: '100%', label: 'Browser-Based', icon: Shield },
 ] as const;
 
@@ -110,6 +117,7 @@ const TOOLS = [
   { mode: 'scanner' as const, icon: ScanLine, label: 'Scanner', desc: 'Scan & decode', color: 'bg-emerald-500' },
   { mode: 'converter' as const, icon: Sparkles, label: 'Enhancer', desc: 'Upgrade quality', color: 'bg-amber-500' },
   { mode: 'decoder' as const, icon: Code2, label: 'Decoder', desc: 'Decode to code', color: 'bg-violet-500' },
+  { mode: 'protect' as const, icon: Lock, label: 'Password Protect', desc: 'Encrypt & secure', color: 'bg-rose-500' },
 ] as const;
 
 const POPULAR_TYPES = getActivePopularTypes();
@@ -235,29 +243,43 @@ export default function PremiumHomePage() {
   const handleCategoryClick = useCallback(
     (categoryId: number) => {
       setSelectedCategory(categoryId);
+      setMode('single');
     },
-    [setSelectedCategory]
+    [setSelectedCategory, setMode]
   );
 
   const handlePopularTypeClick = useCallback(
     (typeId: number) => {
       setSelectedType(typeId);
       setStep('enter-data');
+      setMode('single');
     },
-    [setSelectedType, setStep]
+    [setSelectedType, setStep, setMode]
   );
 
   const handleToolClick = useCallback(
     (mode: string) => {
-      setMode(mode as 'single' | 'customize' | 'bulk' | 'scanner' | 'renamer' | 'decoder' | 'converter');
+      if (mode === 'single') {
+        // Ensure QR Generator shows the category grid, not a duplicate home page
+        const qrState = useQRStore.getState();
+        if (qrState.step === 'choose-type' && qrState.selectedCategoryId === null && !qrState.showCategoryGrid) {
+          useQRStore.getState().setShowCategoryGrid(true);
+        }
+      }
+      setMode(mode as 'home' | 'single' | 'customize' | 'bulk' | 'scanner' | 'renamer' | 'decoder' | 'converter' | 'protect');
     },
     [setMode]
   );
 
   const handleGetStarted = useCallback(() => {
-    // Open creation hub — shows ALL categories + all mode tools (Bulk, Customize, etc.)
+    // Open creation hub — switch to QR Generator with category grid
+    // Clear any previous category/type selection so the grid is shown fresh
+    const qr = useQRStore.getState();
+    qr.setSelectedCategory(null);
+    qr.setStep('choose-type');
     setShowCategoryGrid(true);
-  }, [setShowCategoryGrid]);
+    setMode('single');
+  }, [setShowCategoryGrid, setMode]);
 
   return (
     <div className="w-full">
@@ -394,7 +416,7 @@ export default function PremiumHomePage() {
           <SectionHeader
             badge="All-in-One Toolkit"
             title="Everything You Need"
-            subtitle="6 powerful tools — from generation to scanning, customization to enhancement."
+            subtitle="7 powerful tools — from generation to scanning, customization to encryption."
           />
 
           <motion.div
@@ -402,7 +424,7 @@ export default function PremiumHomePage() {
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true, margin: '-50px' }}
-            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3 mt-6 sm:mt-8"
+            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2.5 sm:gap-3 mt-6 sm:mt-8"
           >
             {TOOLS.map((tool, i) => {
               const Icon = tool.icon;

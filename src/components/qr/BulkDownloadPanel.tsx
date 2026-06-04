@@ -337,11 +337,17 @@ export default function BulkDownloadPanel() {
     const pageWidth = doc.internal.pageSize.getWidth();
     const pageHeight = doc.internal.pageSize.getHeight();
     const qrSizeMM = Math.max(10, Math.round((downloadSize / 300) * 25.4));
-    const x = (pageWidth - qrSizeMM) / 2;
-    const y = (pageHeight - qrSizeMM) / 2 - 10;
+    // Clamp QR size to fit within page with margins
+    const marginH = 20;
+    const marginTop = 20;
+    const marginBottom = 25;
+    const maxQRSize = Math.min(pageWidth - marginH * 2, pageHeight - marginTop - marginBottom);
+    const clampedSizeMM = Math.min(qrSizeMM, maxQRSize);
+    const x = (pageWidth - clampedSizeMM) / 2;
+    const y = (pageHeight - clampedSizeMM) / 2 - 5;
     doc.setFillColor(255, 255, 255);
-    doc.rect(x - 2, y - 2, qrSizeMM + 4, qrSizeMM + 4, 'F');
-    doc.addImage(dataUrl, 'PNG', x, y, qrSizeMM, qrSizeMM);
+    doc.rect(x - 2, y - 2, clampedSizeMM + 4, clampedSizeMM + 4, 'F');
+    doc.addImage(dataUrl, 'PNG', x, y, clampedSizeMM, clampedSizeMM);
     doc.setFontSize(8);
     doc.setTextColor(150, 150, 150);
     doc.text(`QR #${index + 1} | QRForge PRO | ${new Date().toLocaleString()}`, pageWidth / 2, pageHeight - 10, { align: 'center' });
@@ -470,12 +476,33 @@ export default function BulkDownloadPanel() {
             const arrayBuf = await blob.arrayBuffer();
             return { name: `${fileName}.webp`, data: arrayBuf, base64: false } as const;
           } else if (downloadFormat === 'png-transparent') {
-            const canvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: downloadSize, margin: 4, color: { ...qrOpts.color, light: '#00000000' } });
+            // CRITICAL: Render with white background first, then strip white pixels.
+            // #00000000 is misinterpreted by the qrcode library as black.
+            const canvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: downloadSize, margin: 4, color: { ...qrOpts.color, light: '#ffffff' } });
             const tCanvas = document.createElement('canvas');
             tCanvas.width = canvas.width;
             tCanvas.height = canvas.height;
             const tCtx = tCanvas.getContext('2d');
-            if (tCtx) tCtx.drawImage(canvas, 0, 0);
+            if (tCtx) {
+              tCtx.drawImage(canvas, 0, 0);
+              // Strip white background → transparent
+              const imageData = tCtx.getImageData(0, 0, tCanvas.width, tCanvas.height);
+              const px = imageData.data;
+              const fgHex = qrOpts.color.dark || '#000000';
+              const fR = parseInt(fgHex.slice(1, 3), 16);
+              const fG = parseInt(fgHex.slice(3, 5), 16);
+              const fB = parseInt(fgHex.slice(5, 7), 16);
+              for (let i = 0; i < px.length; i += 4) {
+                const whiteness = (px[i] + px[i + 1] + px[i + 2]) / (3 * 255);
+                if (whiteness > 0.94) { px[i + 3] = 0; }
+                else if (whiteness > 0.5) {
+                  const dFG = Math.sqrt((px[i] - fR) ** 2 + (px[i + 1] - fG) ** 2 + (px[i + 2] - fB) ** 2);
+                  const mD = Math.sqrt(255 ** 2 * 3);
+                  px[i + 3] = Math.round(Math.max(0, Math.min(255, (1 - dFG / mD) * 255)));
+                }
+              }
+              tCtx.putImageData(imageData, 0, 0);
+            }
             const blob = await new Promise<Blob>((resolve, reject) => {
               tCanvas.toBlob((b) => b ? resolve(b) : reject(new Error('Transparent PNG blob failed')), 'image/png', 1.0);
             });
@@ -604,17 +631,37 @@ export default function BulkDownloadPanel() {
         setTimeout(() => URL.revokeObjectURL(url), 100);
       } else if (downloadFormat === 'png-transparent') {
         const fg = useBulkStore.getState().foregroundColor;
+        // CRITICAL: Render with white background first, then strip white pixels.
+        // #00000000 is misinterpreted by the qrcode library as black.
         const canvas = await QRCode.toCanvas(row.encodedContent, {
           errorCorrectionLevel,
           width: downloadSize,
           margin: 4,
-          color: { dark: fg, light: '#00000000' },
+          color: { dark: fg, light: '#ffffff' },
         });
         const tCanvas = document.createElement('canvas');
         tCanvas.width = canvas.width;
         tCanvas.height = canvas.height;
         const tCtx = tCanvas.getContext('2d');
-        if (tCtx) tCtx.drawImage(canvas, 0, 0);
+        if (tCtx) {
+          tCtx.drawImage(canvas, 0, 0);
+          // Strip white background → transparent
+          const imageData = tCtx.getImageData(0, 0, tCanvas.width, tCanvas.height);
+          const px = imageData.data;
+          const fR = parseInt(fg.slice(1, 3), 16);
+          const fG = parseInt(fg.slice(3, 5), 16);
+          const fB = parseInt(fg.slice(5, 7), 16);
+          for (let i = 0; i < px.length; i += 4) {
+            const whiteness = (px[i] + px[i + 1] + px[i + 2]) / (3 * 255);
+            if (whiteness > 0.94) { px[i + 3] = 0; }
+            else if (whiteness > 0.5) {
+              const dFG = Math.sqrt((px[i] - fR) ** 2 + (px[i + 1] - fG) ** 2 + (px[i + 2] - fB) ** 2);
+              const mD = Math.sqrt(255 ** 2 * 3);
+              px[i + 3] = Math.round(Math.max(0, Math.min(255, (1 - dFG / mD) * 255)));
+            }
+          }
+          tCtx.putImageData(imageData, 0, 0);
+        }
         const blob = await new Promise<Blob>((resolve, reject) => {
           tCanvas.toBlob((b) => b ? resolve(b) : reject(new Error('Transparent PNG blob failed')), 'image/png', 1.0);
         });
@@ -811,11 +858,30 @@ export default function BulkDownloadPanel() {
           // 4. Transparent PNG
           try {
             const tCanvas = document.createElement('canvas');
-            const srcCanvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: downloadSize, margin: 4, color: { ...qrOpts.color, light: '#00000000' } });
+            // CRITICAL: Render with white background, then strip white pixels.
+            const srcCanvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: downloadSize, margin: 4, color: { ...qrOpts.color, light: '#ffffff' } });
             tCanvas.width = srcCanvas.width;
             tCanvas.height = srcCanvas.height;
             const tCtx = tCanvas.getContext('2d');
-            if (tCtx) tCtx.drawImage(srcCanvas, 0, 0);
+            if (tCtx) {
+              tCtx.drawImage(srcCanvas, 0, 0);
+              const imageData = tCtx.getImageData(0, 0, tCanvas.width, tCanvas.height);
+              const px = imageData.data;
+              const fgHex = qrOpts.color.dark || '#000000';
+              const fR = parseInt(fgHex.slice(1, 3), 16);
+              const fG = parseInt(fgHex.slice(3, 5), 16);
+              const fB = parseInt(fgHex.slice(5, 7), 16);
+              for (let i = 0; i < px.length; i += 4) {
+                const whiteness = (px[i] + px[i + 1] + px[i + 2]) / (3 * 255);
+                if (whiteness > 0.94) { px[i + 3] = 0; }
+                else if (whiteness > 0.5) {
+                  const dFG = Math.sqrt((px[i] - fR) ** 2 + (px[i + 1] - fG) ** 2 + (px[i + 2] - fB) ** 2);
+                  const mD = Math.sqrt(255 ** 2 * 3);
+                  px[i + 3] = Math.round(Math.max(0, Math.min(255, (1 - dFG / mD) * 255)));
+                }
+              }
+              tCtx.putImageData(imageData, 0, 0);
+            }
             const tBlob = await new Promise<Blob>((resolve, reject) => {
               tCanvas.toBlob((b) => b ? resolve(b) : reject(new Error('Transparent PNG blob failed')), 'image/png', 1.0);
             });

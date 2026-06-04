@@ -127,7 +127,7 @@ import {
   calculateScanDistance,
 } from '@/lib/qr-visual-utils';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { forceBWContrast, injectQuietZone } from '@/workers/enhance-worker';
+import { forceBWContrast, injectQuietZone } from '@/lib/enhance-utils';
 
 // ─── Format Icons & Colors ───────────────────────────────────────────────────
 

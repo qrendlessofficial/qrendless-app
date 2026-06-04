@@ -387,6 +387,59 @@ export async function downloadWebP(
  * Perfect for designers placing QR codes on colored backgrounds,
  * product packaging, and overlay designs.
  */
+/**
+ * Make background pixels transparent in an image rendered on a canvas.
+ *
+ * Strategy: Render QR with a KNOWN white (#ffffff) background, then strip
+ * all near-white pixels to alpha=0. This is far more reliable than passing
+ * 8-char hex (#RRGGBBAA) to the qrcode library, which many versions
+ * misinterpret (e.g. #00000000 → black background instead of transparent).
+ *
+ * Handles anti-aliased edges by scaling alpha proportionally to how close
+ * a pixel is to white vs the foreground color.
+ */
+function makeBackgroundTransparent(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  foregroundHex: string = '#000000'
+): void {
+  const imageData = ctx.getImageData(0, 0, width, height);
+  const pixels = imageData.data;
+
+  // Parse foreground color for comparison
+  const fgR = parseInt(foregroundHex.slice(1, 3), 16);
+  const fgG = parseInt(foregroundHex.slice(3, 5), 16);
+  const fgB = parseInt(foregroundHex.slice(5, 7), 16);
+
+  for (let i = 0; i < pixels.length; i += 4) {
+    const r = pixels[i];
+    const g = pixels[i + 1];
+    const b = pixels[i + 2];
+
+    // Calculate "whiteness" — how close to pure white (255,255,255)
+    const whiteness = (r + g + b) / (3 * 255);
+
+    if (whiteness > 0.94) {
+      // Pixel is near-white background → fully transparent
+      pixels[i + 3] = 0;
+    } else if (whiteness > 0.5) {
+      // Anti-aliased edge: blend alpha based on distance from foreground
+      // The closer to foreground color, the more opaque it should be
+      const distToFG = Math.sqrt(
+        (r - fgR) ** 2 + (g - fgG) ** 2 + (b - fgB) ** 2
+      );
+      const maxDist = Math.sqrt(255 ** 2 * 3); // ~441.67
+      const fgProximity = 1 - (distToFG / maxDist);
+      // Scale alpha: close to FG → keep opaque, close to white → make transparent
+      pixels[i + 3] = Math.round(Math.max(0, Math.min(255, fgProximity * 255)));
+    }
+    // else: pixel is dark/foreground → keep full alpha (already opaque)
+  }
+
+  ctx.putImageData(imageData, 0, 0);
+}
+
 export async function downloadTransparentPNG(
   data: string,
   options: QROptions & { size: number; filename: string }
@@ -395,13 +448,16 @@ export async function downloadTransparentPNG(
     const { size, filename, ...qrOpts } = options;
     const rendererOpts = toRendererOptions(qrOpts);
     rendererOpts.width = size;
-    // Set background to transparent
-    rendererOpts.color = { ...rendererOpts.color, light: '#00000000' };
+    // CRITICAL: Force white background for reliable pixel stripping.
+    // The qrcode library does NOT reliably handle 8-char hex (#RRGGBBAA) —
+    // #00000000 is often misinterpreted as black (#000000), causing the
+    // background to be opaque black instead of transparent.
+    // By rendering with white first, we guarantee the pixel-stripping
+    // logic (makeBackgroundTransparent) always works correctly.
+    rendererOpts.color = { ...rendererOpts.color, light: '#ffffff' };
 
-    // Generate QR data and render on a canvas with transparency
+    // Render QR with guaranteed white background
     const canvas = await QRCode.toCanvas(data, rendererOpts);
-    // The qrcode library handles transparent backgrounds when light color has alpha
-    // But some versions don't support 8-char hex, so we manually clear and redraw
 
     // Create a new canvas with transparent background
     const transparentCanvas = document.createElement('canvas');
@@ -409,22 +465,17 @@ export async function downloadTransparentPNG(
     transparentCanvas.height = canvas.height;
     const ctx = transparentCanvas.getContext('2d');
     if (!ctx) throw new Error('Canvas not available');
-    // Do NOT fill background — keep it transparent
-    // Draw the QR code on top (only dark modules will be visible)
+    // Do NOT fill background — keep it transparent (default)
+    // Draw the QR code on top (white background + dark modules)
     ctx.drawImage(canvas, 0, 0);
 
-    // The qrcode library may still paint a white/opaque background on the source
-    // canvas even when light color has alpha. Iterate all pixels and make any
-    // near-white/light pixels fully transparent to ensure a truly transparent BG.
-    const imageData = ctx.getImageData(0, 0, transparentCanvas.width, transparentCanvas.height);
-    const data = imageData.data;
-    for (let i = 0; i < data.length; i += 4) {
-      // If pixel is very close to white/light color, make it transparent
-      if (data[i] > 240 && data[i + 1] > 240 && data[i + 2] > 240) {
-        data[i + 3] = 0; // Set alpha to 0
-      }
-    }
-    ctx.putImageData(imageData, 0, 0);
+    // Strip white background pixels → transparent
+    makeBackgroundTransparent(
+      ctx,
+      transparentCanvas.width,
+      transparentCanvas.height,
+      rendererOpts.color.dark
+    );
 
     // Convert to blob
     const blob = await new Promise<Blob>((resolve, reject) => {
@@ -546,16 +597,26 @@ export async function downloadPDF(
     const pageWidth = doc.internal.pageSize.getWidth();
     const pageHeight = doc.internal.pageSize.getHeight();
 
-    // Center the QR code on the page
-    const x = (pageWidth - qrSizeMM) / 2;
-    const y = (pageHeight - qrSizeMM) / 2 - 10; // Slightly above center to leave room for footer
+    // Clamp QR size to fit within page with margins (20mm each side + 15mm for footer)
+    const marginH = 20; // horizontal margin (mm)
+    const marginTop = 20; // top margin (mm)
+    const marginBottom = 25; // bottom margin for footer (mm)
+    const maxQRSize = Math.min(
+      pageWidth - marginH * 2,
+      pageHeight - marginTop - marginBottom
+    );
+    const clampedSizeMM = Math.min(qrSizeMM, maxQRSize);
+
+    // Center the QR code on the page (using clamped size)
+    const x = (pageWidth - clampedSizeMM) / 2;
+    const y = (pageHeight - clampedSizeMM) / 2 - 5; // Slightly above center to leave room for footer
 
     // Draw white background behind QR
     doc.setFillColor(255, 255, 255);
-    doc.rect(x - 2, y - 2, qrSizeMM + 4, qrSizeMM + 4, 'F');
+    doc.rect(x - 2, y - 2, clampedSizeMM + 4, clampedSizeMM + 4, 'F');
 
-    // Add QR image
-    doc.addImage(dataUrl, 'PNG', x, y, qrSizeMM, qrSizeMM);
+    // Add QR image (always fits within page bounds)
+    doc.addImage(dataUrl, 'PNG', x, y, clampedSizeMM, clampedSizeMM);
 
     // Add footer with timestamp
     const footerText = `Generated by QRForge PRO | ${new Date().toLocaleString()}`;
