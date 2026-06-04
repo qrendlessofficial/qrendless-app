@@ -87,6 +87,7 @@ function CompactFieldInput({
   error,
   errorId,
   onKeyDown,
+  onPaste,
 }: {
   field: FormField;
   value: string;
@@ -94,6 +95,7 @@ function CompactFieldInput({
   error?: string | null;
   errorId?: string;
   onKeyDown?: (e: React.KeyboardEvent) => void;
+  onPaste?: (e: React.ClipboardEvent) => void;
 }) {
   const inputClasses =
     'h-8 text-xs rounded-md transition-colors duration-150 focus-visible:border-emerald-500 focus-visible:ring-emerald-500/20';
@@ -110,6 +112,7 @@ function CompactFieldInput({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={onKeyDown}
+          onPaste={onPaste}
           placeholder={field.placeholder || field.label}
           className={`${inputClasses} ${errorClasses} ${field.prefix ? 'pl-14' : ''}`}
           aria-label={field.label}
@@ -170,6 +173,7 @@ function CompactFieldInput({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={onKeyDown}
+        onPaste={onPaste}
         placeholder={field.placeholder || field.label}
         maxLength={field.maxLength}
         min={field.min}
@@ -483,6 +487,7 @@ function DesktopVirtualizedTable({
   setRowType,
   rows,
   getFieldErrorId,
+  handleSmartAutoAdd,
 }: {
   displayRows: Array<any>;
   formFields: FormField[];
@@ -506,6 +511,7 @@ function DesktopVirtualizedTable({
   setRowType: (rowId: string, typeId: number) => void;
   rows: Array<any>;
   getFieldErrorId: (rowId: string, fieldName: string) => string;
+  handleSmartAutoAdd: (rowId: string, fieldName: string) => void;
 }) {
   const parentRef = useRef<HTMLDivElement>(null);
 
@@ -646,6 +652,7 @@ function DesktopVirtualizedTable({
                           handleFieldChange(row.id, field.name, value)
                         }
                         onKeyDown={(e) => handleFieldKeyDown(e, row.id, field.name)}
+                        onPaste={() => handleSmartAutoAdd(row.id, field.name)}
                         error={fieldError}
                         errorId={errorId}
                       />
@@ -680,7 +687,7 @@ function DesktopVirtualizedTable({
         </div>
         {displayRows.length === 0 && (
           <div className="p-8 text-center text-muted-foreground/50 text-xs">
-            Click &quot;Add Row&quot; or import CSV to get started
+            Click &quot;Add Row&quot;, Power Paste, or drag & drop CSV to get started
           </div>
         )}
       </div>
@@ -1056,6 +1063,21 @@ export default function BulkDataEntry() {
     toast.success(`Duplicated ${allIds.length} rows`);
   }, [rows, duplicateRows, _pushUndoSnapshot]);
 
+  // ⚡ Smart Auto-Add: When user pastes into an empty field, auto-spawn next row
+  const handleSmartAutoAdd = useCallback((rowId: string, fieldName: string) => {
+    const currentRow = rows.find(r => r.id === rowId);
+    if (!currentRow) return;
+    // Only auto-add if this is the last row and the field was empty before paste
+    const isLastRow = rows[rows.length - 1]?.id === rowId;
+    const fieldWasEmpty = !currentRow.data[fieldName]?.trim();
+    if (isLastRow && fieldWasEmpty) {
+      // Spawn a new empty row after a tiny delay so paste completes first
+      setTimeout(() => {
+        addRowWithDefaults({});
+      }, 50);
+    }
+  }, [rows, addRowWithDefaults]);
+
   // Handle field change for a specific row — mark field as touched
   const handleFieldChange = useCallback(
     (rowId: string, fieldName: string, value: string) => {
@@ -1379,9 +1401,9 @@ export default function BulkDataEntry() {
             className="absolute inset-0 z-50 bg-emerald-500/10 border-2 border-dashed border-emerald-500 rounded-xl flex items-center justify-center backdrop-blur-sm"
           >
             <div className="text-center p-6">
-              <FileUp className="h-10 w-10 text-emerald-500 mx-auto mb-2" />
-              <p className="text-sm font-medium text-emerald-700 dark:text-emerald-300">Drop CSV file here</p>
-              <p className="text-xs text-muted-foreground">Release to import</p>
+              <FileUp className="h-10 w-10 text-emerald-500 mx-auto mb-2 animate-bounce" />
+              <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">Drop CSV to auto-import</p>
+              <p className="text-xs text-muted-foreground mt-1">Release to import instantly</p>
             </div>
           </motion.div>
         )}
@@ -1557,15 +1579,19 @@ export default function BulkDataEntry() {
           </AnimatePresence>
         </div>
 
-        {/* Feature #2: Paste URLs */}
+        {/* Feature #2: Power Paste */}
         <Button
           variant="outline"
           size="sm"
           onClick={() => setShowPasteURLs(!showPasteURLs)}
-          className="h-8 sm:h-9 text-xs sm:text-sm gap-1 sm:gap-1.5"
+          className={`h-8 sm:h-9 text-xs sm:text-sm gap-1 sm:gap-1.5 transition-colors ${
+            showPasteURLs
+              ? 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300'
+              : ''
+          }`}
         >
-          <Link2 className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">Paste URLs</span>
+          <Zap className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">Power Paste</span>
           <span className="sm:hidden">Paste</span>
         </Button>
 
@@ -1863,56 +1889,41 @@ export default function BulkDataEntry() {
         </div>
       )}
 
-      {/* Feature #2: Paste URLs Modal */}
+      {/* 🔹 POWER PASTE SECTION */}
       <AnimatePresence>
         {showPasteURLs && (
           <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="overflow-hidden"
+            className="overflow-hidden mb-3"
           >
-            <div className="rounded-lg border border-emerald-200/50 dark:border-emerald-800/40 bg-emerald-50/30 dark:bg-emerald-950/10 p-3 space-y-2">
+            <div className="border border-emerald-500/30 rounded-lg p-3 bg-emerald-50/50 dark:bg-emerald-950/20 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-medium flex items-center gap-1.5">
-                  <Link2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                  Paste {formFields[0]?.label || 'Data'}
-                </span>
-                <button
-                  onClick={() => setShowPasteURLs(false)}
-                  className="h-6 w-6 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
-                >
-                  <X className="h-3 w-3" />
-                </button>
+                <h4 className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
+                  <Zap className="h-3.5 w-3.5" />
+                  Power Paste (One item per line)
+                </h4>
+                <Button variant="ghost" size="sm" onClick={() => { setShowPasteURLs(false); setPasteURLsText(''); }} className="h-6 text-xs">Cancel</Button>
               </div>
-              <p className="text-[10px] text-muted-foreground">
-                Paste one value per line. Each line becomes a new row with the first field ({formFields[0]?.label}) auto-filled.
-              </p>
               <textarea
                 value={pasteURLsText}
                 onChange={(e) => setPasteURLsText(e.target.value)}
                 placeholder={`https://example1.com\nhttps://example2.com\nhttps://example3.com`}
-                className="w-full min-h-[80px] text-xs rounded-md border border-border bg-background px-3 py-2 resize-y font-mono placeholder:text-muted-foreground/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/20 focus-visible:border-emerald-500"
-                aria-label="Paste URLs or data"
+                className="w-full h-28 p-2 text-sm border border-border/50 rounded-md bg-background focus:ring-2 focus:ring-emerald-500/20 resize-none font-mono placeholder:text-muted-foreground/50 focus-visible:outline-none focus-visible:border-emerald-500"
+                aria-label="Power Paste URLs or data"
+                autoFocus
               />
-              <div className="flex items-center gap-2">
+              <div className="flex gap-2">
                 <Button
                   size="sm"
                   onClick={handlePasteURLs}
                   disabled={!pasteURLsText.trim()}
-                  className="h-7 text-[11px] gap-1 bg-gradient-to-r from-emerald-600 to-emerald-700 text-white"
+                  className="flex-1 h-8 text-xs gap-1.5 bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white"
                 >
-                  <Plus className="h-3 w-3" />
-                  Add Rows
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => { setShowPasteURLs(false); setPasteURLsText(''); }}
-                  className="h-7 text-[11px]"
-                >
-                  Cancel
+                  <Plus className="h-3.5 w-3.5" />
+                  Add {pasteURLsText.split('\n').filter(l => l.trim()).length || 0} Rows
                 </Button>
               </div>
             </div>
@@ -2356,7 +2367,7 @@ export default function BulkDataEntry() {
             No rows added yet
           </p>
           <p className="text-[10px] sm:text-xs text-muted-foreground/70 max-w-[280px]">
-            Click &quot;Add Row&quot; to manually enter data, use &quot;CSV Import&quot;, or drag & drop a CSV file here.
+            Click &quot;Add Row&quot;, use Power Paste, or drag & drop a CSV file here.
           </p>
           {/* Feature #15: Quick Start */}
           <Button
@@ -2474,6 +2485,7 @@ export default function BulkDataEntry() {
                         value={row.data[field.name] || ''}
                         onChange={(value) => handleFieldChange(row.id, field.name, value)}
                         onKeyDown={(e) => handleFieldKeyDown(e, row.id, field.name)}
+                        onPaste={() => handleSmartAutoAdd(row.id, field.name)}
                         error={fieldError}
                         errorId={errorId}
                       />
@@ -2532,6 +2544,7 @@ export default function BulkDataEntry() {
         setRowType={setRowType}
         rows={rows}
         getFieldErrorId={getFieldErrorId}
+        handleSmartAutoAdd={handleSmartAutoAdd}
       />
 
       {/* Quick Add Row at Bottom */}
