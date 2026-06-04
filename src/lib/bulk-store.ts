@@ -793,13 +793,14 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
   },
 
   // ─── Live Preview: Encode rows with all required fields filled ─────────
+  // ✅ Enterprise Mixed Mode: Uses row._typeId for per-row type encoding,
+  // falling back to the global selectedTypeId when _typeId is not set.
   liveEncodeRows: () => {
     const state = get();
     if (!state.selectedTypeId) return;
-    const type = getTypeById(state.selectedTypeId);
-    if (!type) return;
+    const globalType = getTypeById(state.selectedTypeId);
+    if (!globalType) return;
 
-    const requiredFields = type.formFields.filter(f => f.required);
     let changed = false;
 
     const updatedRows = state.rows.map((row) => {
@@ -808,7 +809,19 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
       // Skip rows currently generating
       if (row.status === 'generating') return row;
 
-      // Check if all required fields are filled
+      // ✅ Mixed Mode: Use the row's specific type if it exists, otherwise global type
+      const rowType = row._typeId ? getTypeById(row._typeId) : globalType;
+      if (!rowType) {
+        // No valid type for this row — mark as error
+        if (row.status !== 'error') {
+          changed = true;
+          return { ...row, status: 'error' as const, error: 'No type selected' };
+        }
+        return row;
+      }
+
+      // Check if all required fields are filled (using the row's specific type)
+      const requiredFields = rowType.formFields.filter(f => f.required);
       const hasAllRequired = requiredFields.every(f => row.data[f.name]?.trim());
       if (!hasAllRequired) {
         // If row was previously encoded but now missing data, reset to pending
@@ -819,9 +832,9 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
         return row;
       }
 
-      // Encode data and mark as done for live preview
+      // Encode data using the correct row type and mark as done for live preview
       try {
-        const encodedContent = type.encodeData(row.data);
+        const encodedContent = rowType.encodeData(row.data);
         if (encodedContent.trim()) {
           changed = true;
           return { ...row, encodedContent, status: 'done' as const, dataUrl: null, error: undefined };

@@ -4,7 +4,11 @@ import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useBulkStore, MAX_BULK_ROWS, MAX_CSV_FILE_SIZE, parseCSVLine, type SequentialConfig, type ColumnMergeConfig } from '@/lib/bulk-store';
-import { getTypeById, CATEGORIES } from '@/lib/qr-types';
+// ✅ Performance: Import lightweight CATEGORIES from qr-categories (5KB).
+// getTypeById needs the full QR_TYPES array — acceptable since BulkDataEntry
+// only renders in Step 2 (after BulkTypeList already loaded the 800KB).
+import { CATEGORIES } from '@/lib/qr-categories';
+import { getTypeById } from '@/lib/qr-types';
 import type { FormField } from '@/lib/qr-types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

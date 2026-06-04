@@ -244,16 +244,22 @@ export default function BulkDownloadPanel() {
             return { id: row.id, status: 'done' as const, encodedContent: freshRow.encodedContent };
           }
 
-          // Check required fields
-          const requiredFields = type.formFields.filter(f => f.required);
+          // ✅ Mixed Mode: Use the row's specific type if it exists, otherwise global type
+          const rowType = freshRow._typeId ? getTypeById(freshRow._typeId) : type;
+          if (!rowType) {
+            return { id: row.id, status: 'error' as const, error: 'No type selected' };
+          }
+
+          // Check required fields (using the row's specific type)
+          const requiredFields = rowType.formFields.filter(f => f.required);
           const hasRequired = requiredFields.every(f => freshRow.data[f.name]?.trim());
           if (!hasRequired) {
             return { id: row.id, status: 'error' as const, error: 'Missing required fields' };
           }
 
-          // Encode data & generate QR
+          // Encode data using the correct row type & generate QR
           try {
-            const encodedContent = type.encodeData(freshRow.data);
+            const encodedContent = rowType.encodeData(freshRow.data);
             if (!encodedContent.trim()) {
               return { id: row.id, status: 'error' as const, error: 'Empty encoded content' };
             }

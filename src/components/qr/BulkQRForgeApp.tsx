@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, Component, type ReactNode, type ErrorInfo } from 'react';
+import dynamic from 'next/dynamic';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Shield,
@@ -18,7 +19,18 @@ import { get, set, del } from 'idb-keyval';
 import { toast } from 'sonner';
 
 import BulkCategoryGrid from '@/components/qr/BulkCategoryGrid';
-import BulkTypeList from '@/components/qr/BulkTypeList';
+// ✅ Performance: Lazy-load BulkTypeList — it depends on the 800KB QR_TYPES dictionary.
+// Using next/dynamic prevents the heavy array from loading until the user
+// actually clicks a category (Step 1 → Step 2 transition).
+const BulkTypeList = dynamic(() => import('@/components/qr/BulkTypeList'), {
+  ssr: false,
+  loading: () => (
+    <div className="flex flex-col items-center justify-center py-12 gap-3">
+      <div className="h-8 w-8 animate-spin rounded-full border-4 border-muted-foreground/20 border-t-emerald-500" />
+      <p className="text-xs text-muted-foreground">Loading types…</p>
+    </div>
+  ),
+});
 import BulkDataEntry from '@/components/qr/BulkDataEntry';
 import BulkQRPreview from '@/components/qr/BulkQRPreview';
 import BulkDownloadPanel from '@/components/qr/BulkDownloadPanel';

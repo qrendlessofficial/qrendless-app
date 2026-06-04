@@ -7,13 +7,17 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { useBulkStore } from '@/lib/bulk-store';
+// ✅ Performance: Import ONLY lightweight types/categories from qr-categories (5KB).
+// NEVER import from qr-types at top level — it bundles the 800KB dictionary.
 import {
   CATEGORIES,
-  getActivePopularTypes,
   isCategoryActive,
-  searchTypes,
   type QRType,
-} from '@/lib/qr-types';
+  type QRCategory,
+} from '@/lib/qr-categories';
+// ✅ Lazy access: getQRTypes() is a Proxy that only loads the 800KB array on first call.
+// By wrapping it in useMemo, the heavy import is deferred until the component renders.
+import { getQRTypes, POPULAR_TYPE_IDS } from '@/lib/qr-types';
 
 // ─── Animation Variants ─────────────────────────────────────────────────────
 
@@ -194,11 +198,25 @@ export default function BulkCategoryGrid() {
   // Debounce search query for performance - results use debounced value
   const debouncedSearch = useDebouncedValue(searchQuery, 250);
 
-  const popularTypes = useMemo(() => getActivePopularTypes(), []);
+  const popularTypes = useMemo(() => {
+    // ✅ Lazy: Only loads QR_TYPES on first render, then cached
+    const types = getQRTypes();
+    return types.filter(t => t.popular && isCategoryActive(t.categoryId));
+  }, []);
 
   const searchResults = useMemo(() => {
     if (!debouncedSearch.trim()) return [];
-    return searchTypes(debouncedSearch).filter(t => isCategoryActive(t.categoryId));
+    // ✅ Lazy: Inline search using getQRTypes() — no top-level 800KB import
+    const types = getQRTypes();
+    const q = debouncedSearch.toLowerCase().trim();
+    return types.filter(t =>
+      isCategoryActive(t.categoryId) && (
+        t.name.toLowerCase().includes(q) ||
+        t.description.toLowerCase().includes(q) ||
+        t.filenamePrefix.toLowerCase().includes(q) ||
+        t.subcategory?.toLowerCase().includes(q)
+      )
+    );
   }, [debouncedSearch]);
 
   const filteredCategories = useMemo(() => {

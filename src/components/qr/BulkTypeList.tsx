@@ -6,13 +6,16 @@ import { ChevronRight, ArrowLeft } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useBulkStore } from '@/lib/bulk-store';
+// ✅ Performance: Import ONLY lightweight types/categories from qr-categories (5KB).
+// NEVER import from qr-types at top level — it bundles the 800KB dictionary.
 import {
   CATEGORIES,
-  getTypesByCategory,
   isCategoryActive,
-  searchTypes,
   type QRType,
-} from '@/lib/qr-types';
+} from '@/lib/qr-categories';
+// ✅ Lazy access: getQRTypes() is a Proxy that only loads the 800KB array on first call.
+// By wrapping it in useMemo, the heavy import is deferred until the component renders.
+import { getQRTypes } from '@/lib/qr-types';
 
 // ─── Animation Variants ─────────────────────────────────────────────────────
 
@@ -138,7 +141,7 @@ export default function BulkTypeList() {
   );
 
   const types = useMemo(
-    () => (selectedCategoryId ? getTypesByCategory(selectedCategoryId) : []),
+    () => (selectedCategoryId ? getQRTypes().filter(t => t.categoryId === selectedCategoryId) : []),
     [selectedCategoryId]
   );
 
@@ -160,7 +163,17 @@ export default function BulkTypeList() {
 
   const searchResults = useMemo(() => {
     if (!searchQuery.trim()) return [];
-    return searchTypes(searchQuery).filter(t => isCategoryActive(t.categoryId));
+    // ✅ Lazy: Inline search using getQRTypes() — no top-level 800KB import
+    const allTypes = getQRTypes();
+    const q = searchQuery.toLowerCase().trim();
+    return allTypes.filter(t =>
+      isCategoryActive(t.categoryId) && (
+        t.name.toLowerCase().includes(q) ||
+        t.description.toLowerCase().includes(q) ||
+        t.filenamePrefix.toLowerCase().includes(q) ||
+        t.subcategory?.toLowerCase().includes(q)
+      )
+    );
   }, [searchQuery]);
 
   const handleTypeClick = useCallback(
