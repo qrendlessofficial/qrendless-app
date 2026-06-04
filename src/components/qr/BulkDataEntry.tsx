@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useVirtualizer } from '@tanstack/react-virtual';
 import { useBulkStore, MAX_BULK_ROWS, MAX_CSV_FILE_SIZE, parseCSVLine, type SequentialConfig, type ColumnMergeConfig } from '@/lib/bulk-store';
 import { getTypeById, CATEGORIES } from '@/lib/qr-types';
 import type { FormField } from '@/lib/qr-types';
@@ -454,6 +455,242 @@ function CSVImportSection({
         </div>
       </div>
     </motion.div>
+  );
+}
+
+// ─── Enterprise: Virtualized Desktop Table ──────────────────────────────────
+
+function DesktopVirtualizedTable({
+  displayRows,
+  formFields,
+  selectedRowIds,
+  toggleRowSelection,
+  validationErrors,
+  hasRowRequiredMissing,
+  handleFieldChange,
+  handleFieldKeyDown,
+  duplicateRow,
+  removeRow,
+  _pushUndoSnapshot,
+  isAllSelected,
+  isSomeSelected,
+  selectAllRows,
+  deselectAllRows,
+  filenameColumn,
+  mixedMode,
+  selectedTypeId,
+  selectedType,
+  setRowType,
+  rows,
+  getFieldErrorId,
+}: {
+  displayRows: Array<any>;
+  formFields: FormField[];
+  selectedRowIds: Set<string>;
+  toggleRowSelection: (id: string) => void;
+  validationErrors: Record<string, Record<string, string | null>>;
+  hasRowRequiredMissing: (row: any) => boolean;
+  handleFieldChange: (rowId: string, fieldName: string, value: string) => void;
+  handleFieldKeyDown: (e: React.KeyboardEvent, rowId: string, fieldName: string) => void;
+  duplicateRow: (id: string) => void;
+  removeRow: (id: string) => void;
+  _pushUndoSnapshot: () => void;
+  isAllSelected: boolean;
+  isSomeSelected: boolean;
+  selectAllRows: () => void;
+  deselectAllRows: () => void;
+  filenameColumn: string | null;
+  mixedMode: boolean;
+  selectedTypeId: number | null;
+  selectedType: any;
+  setRowType: (rowId: string, typeId: number) => void;
+  rows: Array<any>;
+  getFieldErrorId: (rowId: string, fieldName: string) => string;
+}) {
+  const parentRef = useRef<HTMLDivElement>(null);
+
+  const rowVirtualizer = useVirtualizer({
+    count: displayRows.length,
+    getScrollElement: () => parentRef.current,
+    estimateSize: () => 48, // Estimated height of each row in px
+    overscan: 5, // Render 5 rows above/below viewport
+  });
+
+  return (
+    <div className="hidden sm:block rounded-lg border border-border/60 overflow-hidden">
+      {/* Fixed header */}
+      <div className="overflow-x-auto">
+        <table className="w-full text-xs" role="grid" aria-label="Bulk QR data entry table">
+          <thead>
+            <tr className="border-b border-border/50 bg-muted/30">
+              <th className="p-2 text-left w-8" scope="col">
+                <button
+                  onClick={() => isAllSelected ? deselectAllRows() : selectAllRows()}
+                  className="text-muted-foreground hover:text-foreground transition-colors"
+                  aria-label={isAllSelected ? 'Deselect all rows' : 'Select all rows'}
+                  title={isAllSelected ? 'Deselect all' : 'Select all'}
+                >
+                  {isAllSelected ? (
+                    <CheckSquare className="h-3.5 w-3.5 text-emerald-500" />
+                  ) : isSomeSelected ? (
+                    <div className="h-3.5 w-3.5 rounded border-2 border-emerald-500 bg-emerald-500/20 flex items-center justify-center">
+                      <div className="h-1.5 w-2.5 bg-emerald-500 rounded-sm" />
+                    </div>
+                  ) : (
+                    <Square className="h-3.5 w-3.5" />
+                  )}
+                </button>
+              </th>
+              <th className="p-2 text-left w-10 font-medium text-muted-foreground" scope="col">
+                #
+              </th>
+              <th className="p-2 w-7" scope="col">
+                <span className="sr-only">Status</span>
+              </th>
+              {filenameColumn && (
+                <th className="p-2 text-left font-medium text-muted-foreground whitespace-nowrap" scope="col">
+                  Filename
+                </th>
+              )}
+              {formFields.map((f) => (
+                <th
+                  key={f.name}
+                  className="p-2 text-left font-medium text-muted-foreground whitespace-nowrap"
+                  scope="col"
+                >
+                  {f.label}
+                  {f.required && <span className="text-red-500 ml-0.5">*</span>}
+                </th>
+              ))}
+              <th className="p-2 w-16" scope="col">
+                <span className="sr-only">Actions</span>
+              </th>
+            </tr>
+          </thead>
+        </table>
+      </div>
+
+      {/* Virtualized scrollable body */}
+      <div
+        ref={parentRef}
+        className="overflow-auto scroll-smooth overscroll-contain"
+        style={{ maxHeight: displayRows.length > 20 ? '480px' : 'auto', WebkitOverflowScrolling: 'touch' }}
+      >
+        <div
+          style={{
+            height: `${rowVirtualizer.getTotalSize()}px`,
+            width: '100%',
+            position: 'relative',
+          }}
+        >
+          {rowVirtualizer.getVirtualItems().map((virtualRow) => {
+            const row = displayRows[virtualRow.index];
+            if (!row) return null;
+            const idx = virtualRow.index;
+
+            return (
+              <div
+                key={row.id}
+                style={{
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  width: '100%',
+                  height: `${virtualRow.size}px`,
+                  transform: `translateY(${virtualRow.start}px)`,
+                }}
+                className={`flex items-center border-b border-border/20 px-2 ${selectedRowIds.has(row.id) ? 'bg-emerald-50/50 dark:bg-emerald-950/20' : 'hover:bg-muted/20'}`}
+              >
+                {/* Checkbox */}
+                <div className="w-8 shrink-0 flex items-center justify-center">
+                  <button
+                    onClick={() => toggleRowSelection(row.id)}
+                    className="text-muted-foreground hover:text-foreground"
+                    aria-label={`Select row ${idx + 1}`}
+                  >
+                    {selectedRowIds.has(row.id) ? (
+                      <CheckSquare className="h-3.5 w-3.5 text-emerald-500" />
+                    ) : (
+                      <Square className="h-3.5 w-3.5" />
+                    )}
+                  </button>
+                </div>
+                {/* Row number */}
+                <div className="w-10 shrink-0 text-muted-foreground tabular-nums font-medium text-center">
+                  {idx + 1}
+                </div>
+                {/* Status icon */}
+                <div className="w-7 shrink-0 flex items-center justify-center">
+                  <StatusIcon
+                    status={row.status}
+                    hasErrors={!!validationErrors[row.id] && Object.values(validationErrors[row.id]).some(e => e)}
+                    hasRequiredMissing={hasRowRequiredMissing(row)}
+                  />
+                </div>
+                {/* Filename cell */}
+                {filenameColumn && (
+                  <div className="shrink-0 w-[120px] text-[10px] text-muted-foreground truncate pr-2" title={row._filename}>
+                    {row._filename || '—'}
+                  </div>
+                )}
+                {/* Field inputs */}
+                {formFields.map((field) => {
+                  const fieldError = validationErrors[row.id]?.[field.name] || null;
+                  const errorId = getFieldErrorId(row.id, field.name);
+                  return (
+                    <div key={field.name} className="flex-1 min-w-[120px] px-0.5">
+                      <CompactFieldInput
+                        field={field}
+                        value={row.data[field.name] || ''}
+                        onChange={(value) =>
+                          handleFieldChange(row.id, field.name, value)
+                        }
+                        onKeyDown={(e) => handleFieldKeyDown(e, row.id, field.name)}
+                        error={fieldError}
+                        errorId={errorId}
+                      />
+                      {fieldError && (
+                        <p id={errorId} className="text-[9px] text-red-500 mt-0.5 leading-tight truncate" role="alert" title={fieldError}>
+                          {fieldError}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+                {/* Actions */}
+                <div className="w-16 shrink-0 flex items-center gap-0.5 justify-center">
+                  <button
+                    onClick={() => { _pushUndoSnapshot(); duplicateRow(row.id); }}
+                    className="h-7 w-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
+                    aria-label={`Duplicate row ${idx + 1}`}
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    onClick={() => { _pushUndoSnapshot(); removeRow(row.id); }}
+                    className="h-7 w-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+                    aria-label={`Remove row ${idx + 1}`}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        {displayRows.length === 0 && (
+          <div className="p-8 text-center text-muted-foreground/50 text-xs">
+            Click &quot;Add Row&quot; or import CSV to get started
+          </div>
+        )}
+      </div>
+      {/* Row count indicator */}
+      {displayRows.length > 20 && (
+        <div className="border-t border-border/30 px-3 py-1.5 text-[9px] text-muted-foreground/50 text-center bg-muted/20">
+          Showing {rowVirtualizer.getVirtualItems().length} of {displayRows.length} rows (virtualized)
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -2258,158 +2495,31 @@ export default function BulkDataEntry() {
         </AnimatePresence>
       </div>
 
-      {/* ─── Desktop: Table Layout ────────────────────────────────────────── */}
-      <div className="hidden sm:block overflow-x-auto rounded-lg border border-border/60">
-        <table className="w-full text-xs" role="grid" aria-label="Bulk QR data entry table">
-          <thead>
-            <tr className="border-b border-border/50 bg-muted/30">
-              {/* Feature #10: Checkbox column in desktop table too */}
-              <th className="p-2 text-left w-8" scope="col">
-                <button
-                  onClick={() => isAllSelected ? deselectAllRows() : selectAllRows()}
-                  className="text-muted-foreground hover:text-foreground transition-colors"
-                  aria-label={isAllSelected ? 'Deselect all rows' : 'Select all rows'}
-                  title={isAllSelected ? 'Deselect all' : 'Select all'}
-                >
-                  {isAllSelected ? (
-                    <CheckSquare className="h-3.5 w-3.5 text-emerald-500" />
-                  ) : isSomeSelected ? (
-                    <div className="h-3.5 w-3.5 rounded border-2 border-emerald-500 bg-emerald-500/20 flex items-center justify-center">
-                      <div className="h-1.5 w-2.5 bg-emerald-500 rounded-sm" />
-                    </div>
-                  ) : (
-                    <Square className="h-3.5 w-3.5" />
-                  )}
-                </button>
-              </th>
-              <th className="p-2 text-left w-10 font-medium text-muted-foreground" scope="col">
-                #
-              </th>
-              {/* Feature #8: Enhanced status column header */}
-              <th className="p-2 w-7" scope="col">
-                <span className="sr-only">Status</span>
-              </th>
-              {/* Feature #4: Filename column indicator */}
-              {filenameColumn && (
-                <th className="p-2 text-left font-medium text-muted-foreground whitespace-nowrap" scope="col">
-                  Filename
-                </th>
-              )}
-              {formFields.map((f) => (
-                <th
-                  key={f.name}
-                  className="p-2 text-left font-medium text-muted-foreground whitespace-nowrap"
-                  scope="col"
-                >
-                  {f.label}
-                  {f.required && <span className="text-red-500 ml-0.5">*</span>}
-                </th>
-              ))}
-              <th className="p-2 w-16" scope="col">
-                <span className="sr-only">Actions</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <AnimatePresence initial={false}>
-              {displayRows.map((row, idx) => (
-                <motion.tr
-                  key={row.id}
-                  initial={{ opacity: 0, y: 4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, x: -20, transition: { duration: 0.12 } }}
-                  transition={{ duration: 0.15 }}
-                  className={`border-b border-border/20 transition-colors ${selectedRowIds.has(row.id) ? 'bg-emerald-50/50 dark:bg-emerald-950/20' : 'hover:bg-muted/20'}`}
-                >
-                  {/* Feature #10: Checkbox in desktop table */}
-                  <td className="p-1.5">
-                    <button
-                      onClick={() => toggleRowSelection(row.id)}
-                      className="text-muted-foreground hover:text-foreground"
-                      aria-label={`Select row ${idx + 1}`}
-                    >
-                      {selectedRowIds.has(row.id) ? (
-                        <CheckSquare className="h-3.5 w-3.5 text-emerald-500" />
-                      ) : (
-                        <Square className="h-3.5 w-3.5" />
-                      )}
-                    </button>
-                  </td>
-                  <td className="p-1.5 text-muted-foreground tabular-nums font-medium">
-                    {idx + 1}
-                  </td>
-                  {/* Feature #8: Enhanced status icon */}
-                  <td className="p-1.5">
-                    <StatusIcon
-                      status={row.status}
-                      hasErrors={!!validationErrors[row.id] && Object.values(validationErrors[row.id]).some(e => e)}
-                      hasRequiredMissing={hasRowRequiredMissing(row)}
-                    />
-                  </td>
-                  {/* Feature #4: Filename cell */}
-                  {filenameColumn && (
-                    <td className="p-1.5 text-[10px] text-muted-foreground truncate max-w-[120px]" title={row._filename}>
-                      {row._filename || '—'}
-                    </td>
-                  )}
-                  {formFields.map((field) => {
-                    const fieldError = validationErrors[row.id]?.[field.name] || null;
-                    const errorId = getFieldErrorId(row.id, field.name);
-                    return (
-                      <td key={field.name} className="p-1.5">
-                        <CompactFieldInput
-                          field={field}
-                          value={row.data[field.name] || ''}
-                          onChange={(value) =>
-                            handleFieldChange(row.id, field.name, value)
-                          }
-                          onKeyDown={(e) => handleFieldKeyDown(e, row.id, field.name)}
-                          error={fieldError}
-                          errorId={errorId}
-                        />
-                        {fieldError && (
-                          <p id={errorId} className="text-[9px] text-red-500 mt-0.5 leading-tight truncate" role="alert" title={fieldError}>
-                            {fieldError}
-                          </p>
-                        )}
-                      </td>
-                    );
-                  })}
-                  <td className="p-1.5">
-                    <div className="flex items-center gap-0.5">
-                      <button
-                        onClick={() => { _pushUndoSnapshot(); duplicateRow(row.id); }}
-                        className="h-7 w-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
-                        aria-label={`Duplicate row ${idx + 1}`}
-                      >
-                        <Copy className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        onClick={() => { _pushUndoSnapshot(); removeRow(row.id); }}
-                        className="h-7 w-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
-                        aria-label={`Remove row ${idx + 1}`}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </td>
-                </motion.tr>
-              ))}
-            </AnimatePresence>
-
-            {rows.length === 0 && (
-              <tr>
-                <td
-                  colSpan={formFields.length + 4 + (filenameColumn ? 1 : 0)}
-                  className="p-8 text-center text-muted-foreground/50 text-xs"
-                >
-                  Click &quot;Add Row&quot; or import CSV to get started
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+      {/* ─── Desktop: Virtualized Table Layout ──────────────────────────────── */}
+      <DesktopVirtualizedTable
+        displayRows={displayRows}
+        formFields={formFields}
+        selectedRowIds={selectedRowIds}
+        toggleRowSelection={toggleRowSelection}
+        validationErrors={validationErrors}
+        hasRowRequiredMissing={hasRowRequiredMissing}
+        handleFieldChange={handleFieldChange}
+        handleFieldKeyDown={handleFieldKeyDown}
+        duplicateRow={duplicateRow}
+        removeRow={removeRow}
+        _pushUndoSnapshot={_pushUndoSnapshot}
+        isAllSelected={isAllSelected}
+        isSomeSelected={isSomeSelected}
+        selectAllRows={selectAllRows}
+        deselectAllRows={deselectAllRows}
+        filenameColumn={filenameColumn}
+        mixedMode={mixedMode}
+        selectedTypeId={selectedTypeId}
+        selectedType={selectedType}
+        setRowType={setRowType}
+        rows={rows}
+        getFieldErrorId={getFieldErrorId}
+      />
 
       {/* Quick Add Row at Bottom */}
       {rows.length > 0 && (

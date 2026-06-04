@@ -2,6 +2,7 @@
 
 import { useRef, useCallback, useMemo, useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import QRCode from 'qrcode';
 import { useBulkStore } from '@/lib/bulk-store';
 import { getTypeById } from '@/lib/qr-types';
 import { Card, CardContent } from '@/components/ui/card';
@@ -14,6 +15,55 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 
+// ─── Enterprise: Just-in-time preview image generation ────────────────────────
+// Generates dataUrl for a small subset of visible rows on-the-fly.
+// This prevents storing 1000+ base64 images in Zustand state (~1GB RAM).
+
+function usePreviewImages(rows: Array<{ id: string; encodedContent: string; status: string }>, maxImages: number = 12) {
+  const [imageMap, setImageMap] = useState<Record<string, string>>({});
+  const generatingRef = useRef<Set<string>>(new Set());
+
+  const fg = useBulkStore.getState().foregroundColor;
+  const bg = useBulkStore.getState().backgroundColor;
+  const ecc = useBulkStore.getState().errorCorrectionLevel;
+
+  const rowsToPreview = rows.filter(r => r.status === 'done' && r.encodedContent).slice(0, maxImages);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const generateMissing = async () => {
+      for (const row of rowsToPreview) {
+        if (cancelled) break;
+        if (imageMap[row.id]) continue; // Already generated
+        if (generatingRef.current.has(row.id)) continue; // Already in progress
+
+        generatingRef.current.add(row.id);
+        try {
+          const dataUrl = await QRCode.toDataURL(row.encodedContent, {
+            errorCorrectionLevel: ecc,
+            width: 256, // Small preview size
+            margin: 2,
+            color: { dark: fg, light: bg },
+          });
+          if (!cancelled) {
+            setImageMap(prev => ({ ...prev, [row.id]: dataUrl }));
+          }
+        } catch {
+          // Skip failed generations
+        } finally {
+          generatingRef.current.delete(row.id);
+        }
+      }
+    };
+
+    generateMissing();
+    return () => { cancelled = true; };
+  }, [rowsToPreview.map(r => r.id).join(','), ecc, fg, bg]);
+
+  return imageMap;
+}
+
 export default function BulkQRPreview({ compact = false, showcase = false }: { compact?: boolean; showcase?: boolean }) {
   const {
     rows,
@@ -21,6 +71,8 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
     selectedTypeId,
     errorCorrectionLevel,
     downloadSize,
+    foregroundColor,
+    backgroundColor,
   } = useBulkStore();
 
   const selectedType = selectedTypeId ? getTypeById(selectedTypeId) : null;
@@ -38,8 +90,12 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
     return () => window.removeEventListener('keydown', handleKey);
   }, [showViewAll]);
 
-  const validRows = useMemo(() => rows.filter((r) => r.status === 'done' && r.dataUrl), [rows]);
+  // Enterprise: validRows no longer depends on dataUrl
+  const validRows = useMemo(() => rows.filter((r) => r.status === 'done' && r.encodedContent), [rows]);
   const errorRows = useMemo(() => rows.filter((r) => r.status === 'error'), [rows]);
+
+  // Generate preview images just-in-time for visible rows
+  const previewImages = usePreviewImages(validRows, 50);
 
   const hasGenerated = validRows.length > 0;
   const mmSize = Math.round((downloadSize / 300) * 25.4);
@@ -67,6 +123,23 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
       setExpandedIdx(null);
     }
   }, []);
+
+  // Helper: render QR image with on-the-fly generated preview
+  const renderQRImage = (row: typeof validRows[0], idx: number, className: string, loadingThreshold: number = 5) => {
+    const imgSrc = previewImages[row.id];
+    if (imgSrc) {
+      return (
+        <img
+          src={imgSrc}
+          alt={`QR Code ${idx + 1}`}
+          className={className}
+          loading={idx > loadingThreshold ? 'lazy' : undefined}
+        />
+      );
+    }
+    // Fallback: show QR icon while generating
+    return <QrCode className={`${className} text-muted-foreground/40 p-2`} />;
+  };
 
   // ── Showcase Mode (Download step — premium hero, full-height, rich gradient bg) ──
   if (showcase) {
@@ -114,12 +187,7 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
                       role="button"
                       tabIndex={0}
                     >
-                      <img
-                        src={row.dataUrl!}
-                        alt={`QR Code ${idx + 1}`}
-                        className="w-full h-full object-contain p-1"
-                        loading={idx > 5 ? 'lazy' : undefined}
-                      />
+                      {renderQRImage(row, idx, 'w-full h-full object-contain p-1')}
                     </div>
                   ))}
                 </div>
@@ -143,44 +211,14 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
 
         {/* Expanded QR overlay */}
         {expandedIdx !== null && validRows[expandedIdx] && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
-            onClick={() => setExpandedIdx(null)}
+          <ExpandedQROverlay
+            row={validRows[expandedIdx]}
+            idx={expandedIdx}
+            total={validRows.length}
+            imageSrc={previewImages[validRows[expandedIdx].id]}
+            onClose={() => setExpandedIdx(null)}
             onKeyDown={handleExpandedKeyDown}
-            role="dialog"
-            aria-modal="true"
-            aria-label={`QR Code ${expandedIdx + 1} expanded view`}
-          >
-            <motion.div
-              initial={{ scale: 0.85, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.85, opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="relative bg-background rounded-xl border border-border/60 shadow-2xl p-4 max-w-sm w-full"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <button
-                onClick={() => setExpandedIdx(null)}
-                className="absolute top-2 right-2 h-7 w-7 rounded-full bg-muted/80 hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
-                aria-label="Close expanded QR"
-              >
-                <X className="h-4 w-4" />
-              </button>
-              <div className="flex flex-col items-center gap-3">
-                <img
-                  src={validRows[expandedIdx].dataUrl!}
-                  alt={`QR Code ${expandedIdx + 1}`}
-                  className="w-full max-w-[280px] aspect-square object-contain rounded-lg border border-border/40 bg-white dark:bg-slate-900 p-2"
-                />
-                <p className="text-xs font-medium text-foreground">
-                  QR #{expandedIdx + 1} of {validRows.length}
-                </p>
-              </div>
-            </motion.div>
-          </motion.div>
+          />
         )}
 
         {/* Bottom info strip — white text on gradient */}
@@ -227,6 +265,7 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
 
   // ── Compact Mode (Mobile bottom bar) ──
   if (compact) {
+    const firstImage = validRows[0] ? previewImages[validRows[0].id] : null;
     return (
       <div className="flex items-center gap-2 sm:gap-2.5">
         <div
@@ -235,12 +274,14 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
         >
           {isGenerating ? (
             <div className="h-3 w-3 sm:h-4 sm:w-4 animate-spin rounded-full border-2 border-emerald-500 border-t-transparent" />
-          ) : hasGenerated && validRows[0]?.dataUrl ? (
+          ) : hasGenerated && firstImage ? (
             <img
-              src={validRows[0].dataUrl}
+              src={firstImage}
               alt="QR Code"
               className="w-full h-full object-contain p-0.5"
             />
+          ) : hasGenerated ? (
+            <QrCode className="h-4 w-4 sm:h-5 sm:w-5 text-emerald-500/60" />
           ) : (
             <QrCode className="h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground/40" />
           )}
@@ -318,12 +359,7 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
                         aria-label={`QR Code ${idx + 1}. Click to expand.`}
                         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setExpandedIdx(idx); } }}
                       >
-                        <img
-                          src={row.dataUrl!}
-                          alt={`QR Code ${idx + 1}: ${row.encodedContent?.slice(0, 30)}${row.encodedContent && row.encodedContent.length > 30 ? '...' : ''}`}
-                          className="w-full h-full object-contain p-1.5"
-                          loading={idx > 5 ? 'lazy' : undefined}
-                        />
+                        {renderQRImage(row, idx, 'w-full h-full object-contain p-1.5')}
                       </motion.div>
                     ))}
                   </div>
@@ -361,51 +397,14 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
 
           {/* Expanded QR overlay */}
           {expandedIdx !== null && validRows[expandedIdx] && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
-              onClick={() => setExpandedIdx(null)}
+            <ExpandedQROverlay
+              row={validRows[expandedIdx]}
+              idx={expandedIdx}
+              total={validRows.length}
+              imageSrc={previewImages[validRows[expandedIdx].id]}
+              onClose={() => setExpandedIdx(null)}
               onKeyDown={handleExpandedKeyDown}
-              role="dialog"
-              aria-modal="true"
-              aria-label={`QR Code ${expandedIdx + 1} expanded view`}
-            >
-              <motion.div
-                initial={{ scale: 0.85, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                exit={{ scale: 0.85, opacity: 0 }}
-                transition={{ duration: 0.2 }}
-                className="relative bg-background rounded-xl border border-border/60 shadow-2xl p-4 max-w-sm w-full"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <button
-                  onClick={() => setExpandedIdx(null)}
-                  className="absolute top-2 right-2 h-7 w-7 rounded-full bg-muted/80 hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
-                  aria-label="Close expanded QR"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-                <div className="flex flex-col items-center gap-3">
-                  <img
-                    src={validRows[expandedIdx].dataUrl!}
-                    alt={`QR Code ${expandedIdx + 1}: ${validRows[expandedIdx].encodedContent?.slice(0, 50)}`}
-                    className="w-full max-w-[280px] aspect-square object-contain rounded-lg border border-border/40 bg-white dark:bg-slate-900 p-2"
-                  />
-                  <div className="text-center w-full">
-                    <p className="text-xs font-medium text-foreground">
-                      QR #{expandedIdx + 1} of {validRows.length}
-                    </p>
-                    {validRows[expandedIdx].encodedContent && (
-                      <p className="text-[10px] text-muted-foreground truncate mt-0.5 max-w-[260px] mx-auto">
-                        {validRows[expandedIdx].encodedContent}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              </motion.div>
-            </motion.div>
+            />
           )}
 
           {/* LIVE Badge + Scan Status Badge */}
@@ -548,12 +547,7 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
                       tabIndex={0}
                       aria-label={`QR Code ${idx + 1}`}
                     >
-                      <img
-                        src={row.dataUrl!}
-                        alt={`QR Code ${idx + 1}`}
-                        className="w-full h-full object-contain p-1"
-                        loading={idx > 10 ? 'lazy' : undefined}
-                      />
+                      {renderQRImage(row, idx, 'w-full h-full object-contain p-1', 10)}
                     </div>
                   ))}
                 </div>
@@ -569,5 +563,77 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
       </AnimatePresence>
 
     </div>
+  );
+}
+
+// ─── Expanded QR Overlay Component ──────────────────────────────────────────
+
+function ExpandedQROverlay({
+  row,
+  idx,
+  total,
+  imageSrc,
+  onClose,
+  onKeyDown,
+}: {
+  row: { id: string; encodedContent: string };
+  idx: number;
+  total: number;
+  imageSrc: string | undefined;
+  onClose: () => void;
+  onKeyDown: (e: React.KeyboardEvent) => void;
+}) {
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+      onClick={onClose}
+      onKeyDown={onKeyDown}
+      role="dialog"
+      aria-modal="true"
+      aria-label={`QR Code ${idx + 1} expanded view`}
+    >
+      <motion.div
+        initial={{ scale: 0.85, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        exit={{ scale: 0.85, opacity: 0 }}
+        transition={{ duration: 0.2 }}
+        className="relative bg-background rounded-xl border border-border/60 shadow-2xl p-4 max-w-sm w-full"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <button
+          onClick={onClose}
+          className="absolute top-2 right-2 h-7 w-7 rounded-full bg-muted/80 hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
+          aria-label="Close expanded QR"
+        >
+          <X className="h-4 w-4" />
+        </button>
+        <div className="flex flex-col items-center gap-3">
+          {imageSrc ? (
+            <img
+              src={imageSrc}
+              alt={`QR Code ${idx + 1}: ${row.encodedContent?.slice(0, 50)}`}
+              className="w-full max-w-[280px] aspect-square object-contain rounded-lg border border-border/40 bg-white dark:bg-slate-900 p-2"
+            />
+          ) : (
+            <div className="w-full max-w-[280px] aspect-square rounded-lg border border-border/40 bg-white dark:bg-slate-900 p-2 flex items-center justify-center">
+              <QrCode className="h-16 w-16 text-muted-foreground/40" />
+            </div>
+          )}
+          <div className="text-center w-full">
+            <p className="text-xs font-medium text-foreground">
+              QR #{idx + 1} of {total}
+            </p>
+            {row.encodedContent && (
+              <p className="text-[10px] text-muted-foreground truncate mt-0.5 max-w-[260px] mx-auto">
+                {row.encodedContent}
+              </p>
+            )}
+          </div>
+        </div>
+      </motion.div>
+    </motion.div>
   );
 }

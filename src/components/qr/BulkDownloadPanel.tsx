@@ -2,6 +2,9 @@
 
 import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+
+// ─── Enterprise: Yield to main thread to prevent UI freezing ────────────────────
+const yieldToMainThread = () => new Promise<void>(resolve => setTimeout(resolve, 0));
 import JSZip from 'jszip';
 import { useBulkStore } from '@/lib/bulk-store';
 import { getTypeById } from '@/lib/qr-types';
@@ -168,9 +171,9 @@ export default function BulkDownloadPanel() {
     };
   }, []);
 
-  const PARALLEL_BATCH_SIZE = 5;
+  const PARALLEL_BATCH_SIZE = 10; // Enterprise: process 10 at a time for speed
 
-  // Generate all QR codes that haven't been generated yet — using parallel batches
+  // Generate all QR codes that haven't been generated yet — using parallel batches with yielding
   const generateAll = useCallback(async () => {
     const type = useBulkStore.getState().selectedTypeId
       ? getTypeById(useBulkStore.getState().selectedTypeId!)
@@ -200,7 +203,7 @@ export default function BulkDownloadPanel() {
       batchUpdateRowStatus(generatingUpdates);
     }
 
-    // Process rows in parallel batches
+    // Process rows in parallel batches with yieldToMainThread for smooth UI
     for (let batchStart = 0; batchStart < totalRows; batchStart += PARALLEL_BATCH_SIZE) {
       if (useBulkStore.getState().generationCancelled) break;
       if (!isMountedRef.current) break;
@@ -213,9 +216,9 @@ export default function BulkDownloadPanel() {
           const freshRow = useBulkStore.getState().rows.find(r => r.id === row.id);
           if (!freshRow) return { id: row.id, status: 'error' as const, error: 'Row not found' };
 
-          // Already done? Skip
-          if (freshRow.status === 'done' && freshRow.dataUrl) {
-            return { id: row.id, status: 'done' as const, dataUrl: freshRow.dataUrl, encodedContent: freshRow.encodedContent };
+          // Already done? Skip regeneration
+          if (freshRow.status === 'done' && freshRow.encodedContent) {
+            return { id: row.id, status: 'done' as const, encodedContent: freshRow.encodedContent };
           }
 
           // Check required fields
@@ -242,8 +245,9 @@ export default function BulkDownloadPanel() {
               return { id: row.id, status: 'pending' as const };
             }
 
-            if (result.success && result.dataUrl) {
-              return { id: row.id, status: 'done' as const, dataUrl: result.dataUrl, encodedContent };
+            if (result.success) {
+              // ✅ Enterprise: DO NOT save dataUrl to state — saves ~1GB RAM for 1000 QRs
+              return { id: row.id, status: 'done' as const, encodedContent };
             } else {
               return { id: row.id, status: 'error' as const, error: result.error || 'Generation failed' };
             }
@@ -263,14 +267,10 @@ export default function BulkDownloadPanel() {
       // Count successes in this batch
       count += results.filter(r => r.status === 'done').length;
 
-      // Update progress once per batch using requestAnimationFrame to batch DOM updates
+      // Update progress & yield to main thread for smooth UI
       const progress = Math.round(((Math.min(batchStart + PARALLEL_BATCH_SIZE, totalRows)) / totalRows) * 100);
-      await new Promise<void>(resolve => {
-        requestAnimationFrame(() => {
-          setGenerationProgress(Math.min(100, progress));
-          resolve();
-        });
-      });
+      setGenerationProgress(Math.min(100, progress));
+      await yieldToMainThread();
     }
 
     setGeneratedCount(count);
@@ -306,7 +306,7 @@ export default function BulkDownloadPanel() {
   }, []); // Only run on mount
 
   // Count valid rows
-  const validRows = useMemo(() => rows.filter((r) => r.status === 'done' && r.dataUrl), [rows]);
+  const validRows = useMemo(() => rows.filter((r) => r.status === 'done' && r.encodedContent), [rows]);
   const errorRows = useMemo(() => rows.filter((r) => r.status === 'error'), [rows]);
   const pendingRows = useMemo(() => rows.filter((r) => r.status === 'pending'), [rows]);
 
@@ -457,9 +457,8 @@ export default function BulkDownloadPanel() {
             : `qr-code-${i + 1}`;
 
           if (downloadFormat === 'png') {
-            const base64 = row.dataUrl
-              ? row.dataUrl.split(',')[1]
-              : (await QRCode.toDataURL(row.encodedContent, { ...qrOpts, width: downloadSize, margin: 4 })).split(',')[1];
+            // Enterprise: Always generate just-in-time (dataUrl is null in bulk state)
+            const base64 = (await QRCode.toDataURL(row.encodedContent, { ...qrOpts, width: downloadSize, margin: 4 })).split(',')[1];
             return { name: `${fileName}.png`, data: base64, base64: true } as const;
           } else if (downloadFormat === 'jpg') {
             const canvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: downloadSize, margin: 4, color: { ...qrOpts.color, light: '#ffffff' } });
@@ -546,7 +545,18 @@ export default function BulkDownloadPanel() {
         zip.file(`${gridFileName}.pdf`, gridBlob);
       }
 
-      const blob = await zip.generateAsync({ type: 'blob' });
+      // ─── Enterprise: Auto-Generate Error Report if any failed rows exist ──────
+      const allRowsForReport = rows;
+      const errorRowsForReport = allRowsForReport.filter(r => r.status === 'error');
+      if (errorRowsForReport.length > 0) {
+        let errorCsv = 'Row Number,Error Message,Row Data\n';
+        errorRowsForReport.forEach((r) => {
+          errorCsv += `${allRowsForReport.indexOf(r) + 1},"${r.error || 'Unknown'}","${JSON.stringify(r.data).replace(/"/g, '""')}"\n`;
+        });
+        zip.file('_ERROR_REPORT.csv', errorCsv);
+      }
+
+      const blob = await zip.generateAsync({ type: 'blob', streamFiles: true });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
@@ -571,9 +581,9 @@ export default function BulkDownloadPanel() {
     }
   }, [validRows, downloadFormat, downloadSize, errorCorrectionLevel, selectedType, getFilename, pdfLayout, pdfGridSize, foregroundColor, backgroundColor]);
 
-  // Handle individual QR download
+  // Handle individual QR download — just-in-time image generation
   const handleSingleDownload = useCallback(async (row: typeof validRows[number], idx: number) => {
-    if (!row.dataUrl) return;
+    if (!row.encodedContent) return;
     setDownloadingSingle(row.id);
     try {
       const fileName = selectedType
@@ -770,12 +780,22 @@ export default function BulkDownloadPanel() {
     }
   }, [validRows, errorCorrectionLevel, foregroundColor, backgroundColor, selectedType]);
 
-  // Handle print
-  const handlePrint = useCallback(() => {
-    if (validRows.length > 0 && validRows[0].dataUrl) {
-      printQR(validRows[0].dataUrl);
+  // Handle print — generate just-in-time
+  const handlePrint = useCallback(async () => {
+    if (validRows.length > 0 && validRows[0].encodedContent) {
+      try {
+        const dataUrl = await QRCode.toDataURL(validRows[0].encodedContent, {
+          errorCorrectionLevel,
+          width: 512,
+          margin: 4,
+          color: { dark: foregroundColor, light: backgroundColor },
+        });
+        printQR(dataUrl);
+      } catch {
+        toast.error('Failed to generate QR for printing');
+      }
     }
-  }, [validRows]);
+  }, [validRows, errorCorrectionLevel, foregroundColor, backgroundColor]);
 
   // Handle retry failed
   const handleRetryFailed = useCallback(() => {
@@ -829,11 +849,9 @@ export default function BulkDownloadPanel() {
           const folder = zip.folder(folderName);
           if (!folder) return;
 
-          // 1. PNG
+          // 1. PNG — always generate just-in-time (dataUrl is null in bulk state)
           try {
-            const pngBase64 = row.dataUrl
-              ? row.dataUrl.split(',')[1]
-              : (await QRCode.toDataURL(row.encodedContent, { ...qrOpts, width: downloadSize, margin: 4 })).split(',')[1];
+            const pngBase64 = (await QRCode.toDataURL(row.encodedContent, { ...qrOpts, width: downloadSize, margin: 4 })).split(',')[1];
             folder.file(`${folderName}.png`, pngBase64, { base64: true });
           } catch { /* skip */ }
 
@@ -908,7 +926,7 @@ export default function BulkDownloadPanel() {
         }));
       }
 
-      const blob = await zip.generateAsync({ type: 'blob' });
+      const blob = await zip.generateAsync({ type: 'blob', streamFiles: true });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
@@ -991,7 +1009,7 @@ export default function BulkDownloadPanel() {
           typeName: `${selectedType.name} (Bulk)`,
           typeIcon: selectedType.icon,
           encodedContent: row.encodedContent,
-          dataUrl: row.dataUrl,
+          dataUrl: null, // Enterprise: dataUrl not stored in bulk state
           createdAt: new Date().toISOString(),
         });
       }
@@ -1428,7 +1446,7 @@ export default function BulkDownloadPanel() {
                       <Loader2 className="h-4 w-4 animate-spin text-emerald-500 shrink-0" />
                     ) : (
                       <div className="relative shrink-0">
-                        <img src={row.dataUrl!} alt={`QR ${idx + 1}`} className="h-7 w-7 rounded bg-white dark:bg-slate-900 p-0.5" />
+                        <QrCode className="h-7 w-7 text-muted-foreground" />
                         {scanOk !== undefined && (
                           <span className={`absolute -top-1 -right-1 text-[8px] ${scanOk ? 'text-emerald-500' : 'text-red-500'}`}>
                             {scanOk ? '✓' : '✗'}

@@ -456,7 +456,7 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
         return {
           ...r,
           status: update.status,
-          dataUrl: update.dataUrl ?? r.dataUrl,
+          dataUrl: null, // ✅ Enterprise: ALWAYS NULL in bulk state — prevents RAM crash with 1000+ QRs
           encodedContent: update.encodedContent ?? r.encodedContent,
           error: update.error,
         };

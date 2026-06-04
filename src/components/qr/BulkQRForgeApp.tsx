@@ -14,6 +14,8 @@ import {
 import { useBulkStore, type BulkStep } from '@/lib/bulk-store';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { get, set, del } from 'idb-keyval';
+import { toast } from 'sonner';
 
 import BulkCategoryGrid from '@/components/qr/BulkCategoryGrid';
 import BulkTypeList from '@/components/qr/BulkTypeList';
@@ -302,7 +304,7 @@ function BulkFooter() {
 
 function BulkBottomActionBar() {
   const { step, rows, downloadFormat } = useBulkStore();
-  const shouldShow = step === 'download' && rows.some((r) => r.status === 'done' && r.dataUrl);
+  const shouldShow = step === 'download' && rows.some((r) => r.status === 'done' && r.encodedContent);
   const [visible, setVisible] = useState(false);
   const observerRef = useRef<IntersectionObserver | null>(null);
 
@@ -442,15 +444,18 @@ function useBulkKeyboardShortcuts() {
   }, [step, goBack]);
 }
 
-// ─── Session Persistence (Auto-save to sessionStorage) ───────────────────────
+// ─── Session Persistence (Auto-save to IndexedDB — Enterprise Grade) ──────────
+
+const IDB_KEY = 'qrforge-bulk-session';
 
 function useSessionPersistence() {
   const hasRestored = useRef(false);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const lastSavedJsonRef = useRef<string>('');
+  const lastSavedRef = useRef<string>('');
 
+  // SAVE to IndexedDB (debounced 2 seconds) — unlimited storage, survives tab close
   useEffect(() => {
-    const MAX_SAVED_ROWS = 50;
+    const MAX_SAVED_ROWS = 5000; // IndexedDB has no 5MB limit
 
     const unsub = useBulkStore.subscribe((state) => {
       // Skip saving during generation (rows are rapidly changing)
@@ -460,15 +465,16 @@ function useSessionPersistence() {
       if (saveTimerRef.current) {
         clearTimeout(saveTimerRef.current);
       }
-      saveTimerRef.current = setTimeout(() => {
+      saveTimerRef.current = setTimeout(async () => {
         try {
           const toSave = {
             selectedTypeId: state.selectedTypeId,
             selectedCategoryId: state.selectedCategoryId,
             step: state.step,
-            rows: state.rows.slice(0, MAX_SAVED_ROWS).map((r: { id: string; data: Record<string, string> }) => ({
+            rows: state.rows.slice(0, MAX_SAVED_ROWS).map((r: { id: string; data: Record<string, string>; encodedContent: string }) => ({
               id: r.id,
               data: r.data,
+              encodedContent: r.encodedContent,
               status: 'pending' as const, // Force pending so it regenerates on restore
             })),
             totalRows: state.rows.length,
@@ -482,48 +488,17 @@ function useSessionPersistence() {
             pdfLayout: state.pdfLayout,
             pdfGridSize: state.pdfGridSize,
           };
-          
+
           const json = JSON.stringify(toSave);
           // Skip if nothing changed since last save
-          if (json === lastSavedJsonRef.current) return;
-          lastSavedJsonRef.current = json;
-          
-          sessionStorage.setItem('qrforge-bulk-session', json);
-        } catch (err) {
-          // Handle quota exceeded — try saving with fewer rows
-          if (err instanceof DOMException && (err.name === 'QuotaExceededError' || err.name === 'NS_ERROR_DOM_QUOTA_REACHED')) {
-            try {
-              const minimalSave = {
-                selectedTypeId: state.selectedTypeId,
-                selectedCategoryId: state.selectedCategoryId,
-                step: state.step,
-                rows: state.rows.slice(0, 10).map((r: { id: string; data: Record<string, string> }) => ({
-                  id: r.id,
-                  data: r.data,
-                  status: 'pending' as const, // Force pending so it regenerates on restore
-                })),
-                totalRows: state.rows.length,
-                downloadFormat: state.downloadFormat,
-                downloadSize: state.downloadSize,
-                errorCorrectionLevel: state.errorCorrectionLevel,
-                filename: state.filename,
-                includeDate: state.includeDate,
-                foregroundColor: state.foregroundColor,
-                backgroundColor: state.backgroundColor,
-                pdfLayout: state.pdfLayout,
-                pdfGridSize: state.pdfGridSize,
-              };
-              const json = JSON.stringify(minimalSave);
-              if (json !== lastSavedJsonRef.current) {
-                lastSavedJsonRef.current = json;
-                sessionStorage.setItem('qrforge-bulk-session', json);
-              }
-            } catch {
-              // Still can't save — give up silently
-            }
-          }
+          if (json === lastSavedRef.current) return;
+          lastSavedRef.current = json;
+
+          await set(IDB_KEY, toSave);
+        } catch (e) {
+          console.error('[BulkQR] Failed to save session to IndexedDB:', e);
         }
-      }, 1000); // Increased from 500ms to 1000ms
+      }, 2000);
     });
 
     return () => {
@@ -534,44 +509,48 @@ function useSessionPersistence() {
     };
   }, []);
 
-  // Restore on mount (unchanged)
+  // RESTORE from IndexedDB on mount
   useEffect(() => {
     if (hasRestored.current) return;
     hasRestored.current = true;
 
-    try {
-      const saved = sessionStorage.getItem('qrforge-bulk-session');
-      if (!saved) return;
+    (async () => {
+      try {
+        const data: any = await get(IDB_KEY);
+        if (!data || !data.selectedTypeId) return;
 
-      const data = JSON.parse(saved);
-      if (!data || !data.selectedTypeId) return;
+        const store = useBulkStore.getState();
+        // Only restore if we're still at initial state
+        if (store.step === 'choose-type' && store.selectedTypeId === null) {
+          store.setSelectedCategory(data.selectedCategoryId);
+          store.setSelectedType(data.selectedTypeId);
+          store.setStep(data.step || 'bulk-data');
+          store.setDownloadFormat(data.downloadFormat || 'png');
+          store.setDownloadSize(data.downloadSize || 512);
+          store.setErrorCorrectionLevel(data.errorCorrectionLevel || 'M');
+          store.setFilename(data.filename || 'qrforge-bulk');
+          store.setIncludeDate(data.includeDate || false);
+          store.setForegroundColor(data.foregroundColor || '#000000');
+          store.setBackgroundColor(data.backgroundColor || '#ffffff');
+          store.setPdfLayout(data.pdfLayout || 'single');
+          store.setPdfGridSize(data.pdfGridSize || 3);
 
-      const store = useBulkStore.getState();
-      // Only restore if we're still at initial state
-      if (store.step === 'choose-type' && store.selectedTypeId === null) {
-        store.setSelectedCategory(data.selectedCategoryId);
-        store.setSelectedType(data.selectedTypeId);
-        store.setStep(data.step || 'bulk-data');
-        store.setDownloadFormat(data.downloadFormat || 'png');
-        store.setDownloadSize(data.downloadSize || 512);
-        store.setErrorCorrectionLevel(data.errorCorrectionLevel || 'M');
-        store.setFilename(data.filename || 'qrforge-bulk');
-        store.setIncludeDate(data.includeDate || false);
-        store.setForegroundColor(data.foregroundColor || '#000000');
-        store.setBackgroundColor(data.backgroundColor || '#ffffff');
-        store.setPdfLayout(data.pdfLayout || 'single');
-        store.setPdfGridSize(data.pdfGridSize || 3);
-
-        // Restore rows (reset status to pending since dataUrls aren't saved)
-        if (data.rows && Array.isArray(data.rows)) {
-          for (const row of data.rows) {
-            store.addRowWithDefaults(row.data);
+          // Restore rows (reset status to pending since dataUrls aren't saved)
+          if (data.rows && Array.isArray(data.rows)) {
+            for (const row of data.rows) {
+              store.addRowWithDefaults(row.data);
+            }
           }
+
+          toast.success('Previous session restored!', {
+            description: `${data.rows?.length ?? 0} rows recovered`,
+            duration: 3000,
+          });
         }
+      } catch {
+        // Invalid data — ignore silently
       }
-    } catch {
-      // Invalid JSON — ignore
-    }
+    })();
   }, []);
 }
 
