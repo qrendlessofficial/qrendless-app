@@ -709,7 +709,7 @@ function DesktopVirtualizedTable({
 
 export default function BulkDataEntry() {
   const {
-    selectedTypeId, rows, addRowWithDefaults, addMultipleRows, duplicateRow, duplicateRows,
+    selectedTypeId, rows, addRowWithDefaults, addMultipleRows, addMultipleRowsWithDifferentData, duplicateRow, duplicateRows,
     removeRow, removeRows, removeSelectedRows, updateRowData, importCSV, importCSVWithMapping, clearRows,
     setStep, goBack, selectedRowIds, toggleRowSelection, selectAllRows, deselectAllRows,
     // New store methods
@@ -1272,16 +1272,15 @@ export default function BulkDataEntry() {
       return;
     }
 
+    // ✅ PERF FIX: Use batch add (single Zustand set() call) instead of O(N²) individual calls
     const count = Math.min(lines.length, MAX_BULK_ROWS - rows.length);
-    for (let i = 0; i < count; i++) {
-      const data: Record<string, string> = { [firstField]: lines[i].trim() };
-      addRowWithDefaults(data);
-    }
+    const rowsData = lines.slice(0, count).map(l => ({ [firstField]: l.trim() }));
+    addMultipleRowsWithDifferentData(rowsData);
 
     toast.success(`Added ${count} rows from pasted data`);
     setShowPasteURLs(false);
     setPasteURLsText('');
-  }, [pasteURLsText, selectedType, rows.length, addRowWithDefaults, _pushUndoSnapshot]);
+  }, [pasteURLsText, selectedType, rows.length, addMultipleRowsWithDifferentData, _pushUndoSnapshot]);
 
   // Feature #15: Quick Start examples
   const handleQuickStart = useCallback(() => {

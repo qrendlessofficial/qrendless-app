@@ -131,6 +131,7 @@ export default function BulkDownloadPanel() {
     generationProgress,
     setGenerationProgress,
     setGenerationCancelled,
+    generationCancelled,
     cancelGeneration,
     filename,
     setFilename,
@@ -304,7 +305,12 @@ export default function BulkDownloadPanel() {
 
     setGeneratedCount(count);
     setIsGenerating(false);
-    setGenerationDone(true);
+    // ✅ CRITICAL FIX: Only mark as "done" if generation wasn't cancelled
+    // If user cancelled mid-loop, showing "Done ✓" with 100% progress is misleading —
+    // users would download incomplete ZIPs thinking generation completed.
+    if (!useBulkStore.getState().generationCancelled) {
+      setGenerationDone(true);
+    }
 
     // Scannability check: verify each generated QR can be re-created without error
     const scanResults: Record<string, boolean> = {};
@@ -502,7 +508,8 @@ export default function BulkDownloadPanel() {
     canvas: HTMLCanvasElement,
     labelText: string,
     fgColor: string = '#000000',
-    bgColor: string = '#ffffff'
+    bgColor: string = '#ffffff',
+    preserveTransparency: boolean = false
   ): HTMLCanvasElement {
     if (!labelText.trim()) return canvas;
 
@@ -513,12 +520,22 @@ export default function BulkDownloadPanel() {
     const ctx = labeledCanvas.getContext('2d');
     if (!ctx) return canvas;
 
-    // Fill background for label area
-    ctx.fillStyle = bgColor;
-    ctx.fillRect(0, 0, labeledCanvas.width, labeledCanvas.height);
-
-    // Draw QR code at the top
-    ctx.drawImage(canvas, 0, 0);
+    // ✅ CRITICAL FIX: Draw QR code FIRST to preserve transparency
+    // For transparent PNGs, we must NOT fillRect the QR area with bgColor,
+    // or the source-over compositing will make all alpha=0 pixels opaque.
+    // Instead: draw QR first (preserving alpha), then fill ONLY the label strip.
+    if (preserveTransparency) {
+      // Draw QR code first — transparent pixels stay transparent
+      ctx.drawImage(canvas, 0, 0);
+      // Fill ONLY the label area below the QR code (not the QR area)
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(0, canvas.height, labeledCanvas.width, labelHeight);
+    } else {
+      // Opaque mode: fill entire canvas first for clean background
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(0, 0, labeledCanvas.width, labeledCanvas.height);
+      ctx.drawImage(canvas, 0, 0);
+    }
 
     // Draw label text below QR
     ctx.fillStyle = fgColor;
@@ -649,8 +666,9 @@ export default function BulkDownloadPanel() {
             // ─── Label Mode: Add label below transparent QR (label area is opaque) ──────
             let finalCanvas = tCanvas;
             if (includeLabel) {
-              // For transparent PNG, label area should have white background
-              finalCanvas = addLabelToCanvas(tCanvas, getLabelText(row, i), qrOpts.color.dark, '#ffffff');
+              // ✅ CRITICAL: preserveTransparency=true — draw QR first, fill ONLY label strip
+              // This prevents the transparent QR background from becoming opaque white
+              finalCanvas = addLabelToCanvas(tCanvas, getLabelText(row, i), qrOpts.color.dark, '#ffffff', true);
             }
             const blob = await new Promise<Blob>((resolve, reject) => {
               finalCanvas.toBlob((b) => b ? resolve(b) : reject(new Error('Transparent PNG blob failed')), 'image/png', 1.0);
@@ -870,7 +888,8 @@ export default function BulkDownloadPanel() {
         // Label Mode: Add label below transparent QR
         let finalCanvas = tCanvas;
         if (includeLabel) {
-          finalCanvas = addLabelToCanvas(tCanvas, getLabelText(row, idx), fg, '#ffffff');
+          // ✅ CRITICAL: preserveTransparency=true — draw QR first, fill ONLY label strip
+          finalCanvas = addLabelToCanvas(tCanvas, getLabelText(row, idx), fg, '#ffffff', true);
         }
         const blob = await new Promise<Blob>((resolve, reject) => {
           finalCanvas.toBlob((b) => b ? resolve(b) : reject(new Error('Transparent PNG blob failed')), 'image/png', 1.0);
@@ -1360,11 +1379,11 @@ export default function BulkDownloadPanel() {
       </motion.div>
 
       {/* ── Generation Progress Bar ── */}
-      {(isGenerating || generationDone) && (
+      {(isGenerating || generationDone || (generationCancelled && generatedCount > 0)) && (
         <div className="space-y-1">
           <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
             <motion.div
-              className={`h-full rounded-full ${generationDone ? 'bg-gradient-to-r from-emerald-500 to-emerald-400' : 'bg-gradient-to-r from-emerald-500 to-emerald-600'}`}
+              className={`h-full rounded-full ${generationDone ? 'bg-gradient-to-r from-emerald-500 to-emerald-400' : generationCancelled ? 'bg-gradient-to-r from-amber-500 to-amber-400' : 'bg-gradient-to-r from-emerald-500 to-emerald-600'}`}
               initial={{ width: 0 }}
               animate={{ width: `${generationDone ? 100 : generationProgress}%` }}
               transition={{ duration: 0.3 }}
@@ -1382,6 +1401,12 @@ export default function BulkDownloadPanel() {
                   </span>
                 )}
               </div>
+            ) : generationCancelled ? (
+              <div className="flex items-center gap-2">
+                <p className="text-[10px] font-semibold text-amber-600 dark:text-amber-400">
+                  ⚠ Cancelled — {generatedCount} of {rows.length} generated
+                </p>
+              </div>
             ) : (
               <div className="flex items-center gap-2">
                 <p className="text-[10px] text-muted-foreground">
@@ -1395,7 +1420,7 @@ export default function BulkDownloadPanel() {
                 )}
               </div>
             )}
-            {!generationDone && (
+            {!generationDone && !generationCancelled && (
               <Button
                 variant="ghost"
                 size="sm"

@@ -146,6 +146,7 @@ interface BulkQRState {
   addRow: () => void;
   addRowWithDefaults: (defaultData: Record<string, string>) => void;
   addMultipleRows: (defaultData: Record<string, string>, count: number) => void;
+  addMultipleRowsWithDifferentData: (rowsData: Record<string, string>[]) => void;
   removeRow: (id: string) => void;
   removeRows: (ids: string[]) => void;
   updateRowData: (id: string, field: string, value: string) => void;
@@ -427,6 +428,22 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
       dataUrl: null,
       status: 'pending' as const,
     }));
+    return { rows: [...state.rows, ...newRows] };
+  }),
+
+  // ✅ Batch add with DIFFERENT data per row — O(N) single set() call
+  // Used by Power Paste and session restore to avoid O(N²) individual addRowWithDefaults calls
+  addMultipleRowsWithDifferentData: (rowsData) => set((state) => {
+    const remaining = MAX_BULK_ROWS - state.rows.length;
+    const actualRows = rowsData.slice(0, remaining);
+    if (actualRows.length === 0) return state;
+    const newRows: BulkRow[] = actualRows.map((data) => {
+      const truncated: Record<string, string> = {};
+      for (const [key, val] of Object.entries(data)) {
+        truncated[key] = truncateField(val);
+      }
+      return { id: newId(), data: truncated, encodedContent: '', dataUrl: null, status: 'pending' as const };
+    });
     return { rows: [...state.rows, ...newRows] };
   }),
 

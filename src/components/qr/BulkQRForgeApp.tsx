@@ -565,6 +565,12 @@ function useSessionPersistence() {
           await set(IDB_KEY, toSave);
         } catch (e) {
           console.error('[BulkQR] Failed to save session to IndexedDB:', e);
+          // ✅ Notify user that session data couldn't be saved
+          // This happens when browser storage quota is exceeded (rare but possible with 5000+ heavy rows)
+          toast.warning('Session could not be saved — storage quota exceeded', {
+            description: 'Your work is safe in this tab, but won\'t persist if you close it.',
+            duration: 5000,
+          });
         }
       }, 2000);
     });
@@ -605,10 +611,10 @@ function useSessionPersistence() {
           store.setQrMargin(data.qrMargin ?? 4);
 
           // Restore rows (reset status to pending since dataUrls aren't saved)
+          // ✅ PERF FIX: Use batch add (single set() call) instead of O(N²) individual addRowWithDefaults
           if (data.rows && Array.isArray(data.rows)) {
-            for (const row of data.rows) {
-              store.addRowWithDefaults(row.data);
-            }
+            const rowsData = data.rows.map((r: { data: Record<string, string> }) => r.data);
+            store.addMultipleRowsWithDifferentData(rowsData);
           }
 
           toast.success('Previous session restored!', {
