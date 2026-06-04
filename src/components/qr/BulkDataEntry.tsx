@@ -782,10 +782,15 @@ export default function BulkDataEntry() {
   }, [showClearConfirm]);
 
   // ─── Live Preview: Auto-encode rows as data is entered (debounced 300ms) ───
+  // ✅ Enterprise: ONLY auto-encode for small batches (≤50 rows).
+  // Large imports (100+ rows) would freeze the UI on Step 2.
+  // Step 3 (BulkDownloadPanel) handles heavy generation with chunked batches.
   useEffect(() => {
     if (!selectedTypeId) return;
     // Don't auto-encode while generation is in progress
     if (useBulkStore.getState().isGenerating) return;
+    // ✅ Cap: Skip live encoding for large datasets — Step 3 will do the heavy lifting
+    if (rows.length > 50) return;
 
     const timer = setTimeout(() => {
       liveEncodeRows();

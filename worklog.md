@@ -374,3 +374,19 @@ Stage Summary:
 - All 3 download functions now use `_filename` from CSV column when available
 - Enterprise Error Report CSV includes Filename column and proper CSV escaping
 - Batch size increased from 10→20 for `handleDownload()`, remains 5 for all-formats (7x more files per row)
+---
+Task ID: 2
+Agent: Main Agent
+Task: Apply Enterprise Audit Fixes — sanitizeInput, liveEncodeRows cap, Power Paste verification
+
+Work Log:
+- Verified BUG 1 (sanitizeInput) — ALREADY FIXED in previous session. Line 49 of bulk-store.ts confirms removal. All 5 import/update paths use truncateField() only.
+- Applied BUG 2 (liveEncodeRows cap) — Added `if (rows.length > 50) return;` guard to the liveEncodeRows useEffect in BulkDataEntry.tsx. Large batches (>50 rows) skip Step 2 auto-encoding; Step 3 handles heavy generation with chunked batches.
+- Verified Power Paste logic — handlePasteURLs (lines 1244-1270) correctly auto-detects primary field via `selectedType?.formFields[0]?.name`, maps each line to that field, caps at MAX_BULK_ROWS, closes panel, toasts. UI already labeled "Power Paste".
+
+Stage Summary:
+- BUG 1: ✅ Already fixed (sanitizeInput deleted)
+- BUG 2: ✅ Fixed — liveEncodeRows capped at ≤50 rows
+- Power Paste: ✅ Verified — primary field auto-detection works correctly
+- Lint: 0 errors, 2 pre-existing warnings
+- Dev server: Running clean
