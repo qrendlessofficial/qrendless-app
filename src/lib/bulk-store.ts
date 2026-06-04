@@ -196,6 +196,10 @@ interface BulkQRState {
   pdfGridSize: 2 | 3 | 4 | 6;
   setPdfGridSize: (size: 2 | 3 | 4 | 6) => void;
 
+  // ─── QR Margin / Quiet Zone (Enterprise Print Safety) ────────────────────
+  qrMargin: number; // 0–5 modules. Default 4 (standard). 4+ for Zebra/Dymo label printers.
+  setQrMargin: (margin: number) => void;
+
   // Generation progress
   isGenerating: boolean;
   setIsGenerating: (generating: boolean) => void;
@@ -271,6 +275,7 @@ const initialBulkState = {
   backgroundColor: '#ffffff',
   pdfLayout: 'single' as const,
   pdfGridSize: 3 as const,
+  qrMargin: 4, // Standard QR quiet zone (4 modules = spec-compliant)
   isGenerating: false,
   generatedCount: 0,
   generationProgress: 0,
@@ -517,7 +522,12 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
   }),
 
   importCSV: (csvText, fieldNames) => {
-    const lines = csvText.trim().split('\n');
+    // ✅ Enterprise: Strip UTF-8 BOM (\uFEFF) from Excel/Google Sheets exports
+    let cleanCsvText = csvText;
+    if (cleanCsvText.charCodeAt(0) === 0xFEFF) {
+      cleanCsvText = cleanCsvText.slice(1);
+    }
+    const lines = cleanCsvText.trim().split('\n');
     const newRows: BulkRow[] = [];
 
     // Detect if first line is a header by checking if it matches field names
@@ -570,7 +580,12 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
 
   // ─── NEW: Feature #3 - Smart CSV column picker ─────────────────────────
   importCSVWithMapping: (csvText, columnMapping, filenameColumn) => {
-    const lines = csvText.trim().split('\n');
+    // ✅ Enterprise: Strip UTF-8 BOM (\uFEFF) from Excel/Google Sheets exports
+    let cleanCsvText = csvText;
+    if (cleanCsvText.charCodeAt(0) === 0xFEFF) {
+      cleanCsvText = cleanCsvText.slice(1);
+    }
+    const lines = cleanCsvText.trim().split('\n');
     const newRows: BulkRow[] = [];
 
     // Parse the header to get CSV column names
@@ -697,6 +712,7 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
   setBackgroundColor: (color) => set({ backgroundColor: color }),
   setPdfLayout: (layout) => set({ pdfLayout: layout }),
   setPdfGridSize: (size) => set({ pdfGridSize: size }),
+  setQrMargin: (margin) => set({ qrMargin: Math.max(0, Math.min(5, margin)) }),
   setIsGenerating: (generating) => set({ isGenerating: generating }),
   setGeneratedCount: (count) => set({ generatedCount: count }),
   setGenerationProgress: (progress) => set({ generationProgress: Math.min(100, Math.max(0, progress)) }),

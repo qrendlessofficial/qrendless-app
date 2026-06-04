@@ -144,6 +144,8 @@ export default function BulkDownloadPanel() {
     setPdfLayout,
     pdfGridSize,
     setPdfGridSize,
+    qrMargin,
+    setQrMargin,
     retryFailedRows,
     resetAll,
   } = useBulkStore();
@@ -330,7 +332,7 @@ export default function BulkDownloadPanel() {
   async function generatePdfBlob(content: string, index: number): Promise<Blob> {
     const fg = useBulkStore.getState().foregroundColor;
     const bg = useBulkStore.getState().backgroundColor;
-    const rendererOpts = { errorCorrectionLevel, width: Math.max(downloadSize, 1024), margin: 4, color: { dark: fg, light: bg } };
+    const rendererOpts = { errorCorrectionLevel, width: Math.max(downloadSize, 1024), margin: qrMargin, color: { dark: fg, light: bg } };
     const dataUrl = await QRCode.toDataURL(content, rendererOpts);
     const { default: jsPDF } = await import('jspdf');
     const doc = new jsPDF({ orientation: 'p', unit: 'mm', format: pdfPaperSize });
@@ -355,7 +357,7 @@ export default function BulkDownloadPanel() {
   }
 
   async function generatePdfGridBlob(contents: { content: string; index: number }[]): Promise<Blob> {
-    const rendererOpts = { errorCorrectionLevel, width: 512, margin: 2, color: { dark: foregroundColor, light: backgroundColor } };
+    const rendererOpts = { errorCorrectionLevel, width: 512, margin: qrMargin, color: { dark: foregroundColor, light: backgroundColor } };
     const dataUrls = await Promise.all(contents.map((c) => QRCode.toDataURL(c.content, rendererOpts)));
     const { default: jsPDF } = await import('jspdf');
     const doc = new jsPDF({ orientation: 'p', unit: 'mm', format: pdfPaperSize });
@@ -461,17 +463,17 @@ export default function BulkDownloadPanel() {
 
           if (downloadFormat === 'png') {
             // Enterprise: Always generate just-in-time (dataUrl is null in bulk state)
-            const base64 = (await QRCode.toDataURL(row.encodedContent, { ...qrOpts, width: downloadSize, margin: 4 })).split(',')[1];
+            const base64 = (await QRCode.toDataURL(row.encodedContent, { ...qrOpts, width: downloadSize, margin: qrMargin })).split(',')[1];
             return { name: `${fileName}.png`, data: base64, base64: true } as const;
           } else if (downloadFormat === 'jpg') {
-            const canvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: downloadSize, margin: 4, color: { ...qrOpts.color, light: '#ffffff' } });
+            const canvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: downloadSize, margin: qrMargin, color: { ...qrOpts.color, light: '#ffffff' } });
             const blob = await new Promise<Blob>((resolve, reject) => {
               canvas.toBlob((b) => b ? resolve(b) : reject(new Error('JPG blob failed')), 'image/jpeg', 0.92);
             });
             const arrayBuf = await blob.arrayBuffer();
             return { name: `${fileName}.jpg`, data: arrayBuf, base64: false } as const;
           } else if (downloadFormat === 'webp') {
-            const canvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: downloadSize, margin: 4 });
+            const canvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: downloadSize, margin: qrMargin });
             const blob = await new Promise<Blob>((resolve, reject) => {
               canvas.toBlob((b) => b ? resolve(b) : reject(new Error('WebP blob failed')), 'image/webp', 0.90);
             });
@@ -480,7 +482,7 @@ export default function BulkDownloadPanel() {
           } else if (downloadFormat === 'png-transparent') {
             // CRITICAL: Render with white background first, then strip white pixels.
             // #00000000 is misinterpreted by the qrcode library as black.
-            const canvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: downloadSize, margin: 4, color: { ...qrOpts.color, light: '#ffffff' } });
+            const canvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: downloadSize, margin: qrMargin, color: { ...qrOpts.color, light: '#ffffff' } });
             const tCanvas = document.createElement('canvas');
             tCanvas.width = canvas.width;
             tCanvas.height = canvas.height;
@@ -514,7 +516,7 @@ export default function BulkDownloadPanel() {
             const svgString = await QRCode.toString(row.encodedContent, {
               ...qrOpts,
               type: 'svg',
-              margin: 4,
+              margin: qrMargin,
             });
             return { name: `${fileName}.svg`, data: svgString, base64: false } as const;
           } else if (downloadFormat === 'pdf') {
@@ -545,9 +547,10 @@ export default function BulkDownloadPanel() {
       if (downloadFormat === 'pdf' && pdfLayout === 'grid') {
         const contents = validRows.map((row, i) => ({ content: row.encodedContent, index: i }));
         const gridBlob = await generatePdfGridBlob(contents);
-        const gridFileName = selectedType
-          ? `${selectedType.filenamePrefix}-grid-${validRows.length}-codes`
-          : `qr-grid-${validRows.length}-codes`;
+        // ✅ Enterprise: Smart filename with type name + grid size + optional date
+        const typeName = selectedType?.filenamePrefix || 'bulk';
+        const dateStr = includeDate ? `_${new Date().toISOString().slice(0, 10)}` : '';
+        const gridFileName = `${typeName}-grid-${pdfGridSize}x${pdfGridSize}${dateStr}`;
         zip.file(`${gridFileName}.pdf`, gridBlob);
       }
 
@@ -595,7 +598,7 @@ export default function BulkDownloadPanel() {
     } finally {
       setDownloading(false);
     }
-  }, [validRows, downloadFormat, downloadSize, errorCorrectionLevel, selectedType, getFilename, pdfLayout, pdfGridSize, foregroundColor, backgroundColor]);
+  }, [validRows, downloadFormat, downloadSize, errorCorrectionLevel, selectedType, getFilename, pdfLayout, pdfGridSize, qrMargin, foregroundColor, backgroundColor]);
 
   // Handle individual QR download — just-in-time image generation
   const handleSingleDownload = useCallback(async (row: typeof validRows[number], idx: number) => {
@@ -616,7 +619,7 @@ export default function BulkDownloadPanel() {
         const pngDataUrl = await QRCode.toDataURL(row.encodedContent, {
           errorCorrectionLevel,
           width: downloadSize,
-          margin: 4,
+          margin: qrMargin,
           color: { dark: fg, light: bg },
         });
         const link = document.createElement('a');
@@ -628,7 +631,7 @@ export default function BulkDownloadPanel() {
         const canvas = await QRCode.toCanvas(row.encodedContent, {
           errorCorrectionLevel,
           width: downloadSize,
-          margin: 4,
+          margin: qrMargin,
           color: { dark: fg, light: '#ffffff' },
         });
         const blob = await new Promise<Blob>((resolve, reject) => {
@@ -646,7 +649,7 @@ export default function BulkDownloadPanel() {
         const canvas = await QRCode.toCanvas(row.encodedContent, {
           errorCorrectionLevel,
           width: downloadSize,
-          margin: 4,
+          margin: qrMargin,
           color: { dark: fg, light: bg },
         });
         const blob = await new Promise<Blob>((resolve, reject) => {
@@ -665,7 +668,7 @@ export default function BulkDownloadPanel() {
         const canvas = await QRCode.toCanvas(row.encodedContent, {
           errorCorrectionLevel,
           width: downloadSize,
-          margin: 4,
+          margin: qrMargin,
           color: { dark: fg, light: '#ffffff' },
         });
         const tCanvas = document.createElement('canvas');
@@ -701,7 +704,7 @@ export default function BulkDownloadPanel() {
         link.click();
         setTimeout(() => URL.revokeObjectURL(url), 100);
       } else if (downloadFormat === 'svg') {
-        const svgString = await QRCode.toString(row.encodedContent, { errorCorrectionLevel, type: 'svg', margin: 4 });
+        const svgString = await QRCode.toString(row.encodedContent, { errorCorrectionLevel, type: 'svg', margin: qrMargin });
         const blob = new Blob([svgString], { type: 'image/svg+xml' });
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
@@ -733,7 +736,7 @@ export default function BulkDownloadPanel() {
     } finally {
       setDownloadingSingle(null);
     }
-  }, [downloadFormat, downloadSize, errorCorrectionLevel, selectedType]);
+  }, [downloadFormat, downloadSize, errorCorrectionLevel, selectedType, qrMargin]);
 
   // Handle copy
   const handleCopy = useCallback(async () => {
@@ -806,7 +809,7 @@ export default function BulkDownloadPanel() {
         const dataUrl = await QRCode.toDataURL(validRows[0].encodedContent, {
           errorCorrectionLevel,
           width: 512,
-          margin: 4,
+          margin: qrMargin,
           color: { dark: foregroundColor, light: backgroundColor },
         });
         printQR(dataUrl);
@@ -873,13 +876,13 @@ export default function BulkDownloadPanel() {
 
           // 1. PNG — always generate just-in-time (dataUrl is null in bulk state)
           try {
-            const pngBase64 = (await QRCode.toDataURL(row.encodedContent, { ...qrOpts, width: downloadSize, margin: 4 })).split(',')[1];
+            const pngBase64 = (await QRCode.toDataURL(row.encodedContent, { ...qrOpts, width: downloadSize, margin: qrMargin })).split(',')[1];
             folder.file(`${folderName}.png`, pngBase64, { base64: true });
           } catch { /* skip */ }
 
           // 2. JPG
           try {
-            const jpgCanvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: downloadSize, margin: 4, color: { ...qrOpts.color, light: '#ffffff' } });
+            const jpgCanvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: downloadSize, margin: qrMargin, color: { ...qrOpts.color, light: '#ffffff' } });
             const jpgBlob = await new Promise<Blob>((resolve, reject) => {
               jpgCanvas.toBlob((b) => b ? resolve(b) : reject(new Error('JPG blob failed')), 'image/jpeg', 0.92);
             });
@@ -888,7 +891,7 @@ export default function BulkDownloadPanel() {
 
           // 3. WebP
           try {
-            const webpCanvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: downloadSize, margin: 4 });
+            const webpCanvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: downloadSize, margin: qrMargin });
             const webpBlob = await new Promise<Blob>((resolve, reject) => {
               webpCanvas.toBlob((b) => b ? resolve(b) : reject(new Error('WebP blob failed')), 'image/webp', 0.90);
             });
@@ -899,7 +902,7 @@ export default function BulkDownloadPanel() {
           try {
             const tCanvas = document.createElement('canvas');
             // CRITICAL: Render with white background, then strip white pixels.
-            const srcCanvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: downloadSize, margin: 4, color: { ...qrOpts.color, light: '#ffffff' } });
+            const srcCanvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: downloadSize, margin: qrMargin, color: { ...qrOpts.color, light: '#ffffff' } });
             tCanvas.width = srcCanvas.width;
             tCanvas.height = srcCanvas.height;
             const tCtx = tCanvas.getContext('2d');
@@ -930,7 +933,7 @@ export default function BulkDownloadPanel() {
 
           // 5. SVG
           try {
-            const svgString = await QRCode.toString(row.encodedContent, { ...qrOpts, type: 'svg', margin: 4 });
+            const svgString = await QRCode.toString(row.encodedContent, { ...qrOpts, type: 'svg', margin: qrMargin });
             folder.file(`${folderName}.svg`, svgString);
           } catch { /* skip */ }
 
@@ -995,7 +998,7 @@ export default function BulkDownloadPanel() {
     } finally {
       setDownloadingAllFormats(false);
     }
-  }, [validRows, downloadSize, errorCorrectionLevel, selectedType, getFilename, foregroundColor, backgroundColor]);
+  }, [validRows, downloadSize, errorCorrectionLevel, selectedType, getFilename, qrMargin, foregroundColor, backgroundColor]);
 
   // Estimated file size for download
   const estimatedFileSize = useMemo(() => {
@@ -1085,6 +1088,15 @@ export default function BulkDownloadPanel() {
 
   return (
     <div className="flex flex-col gap-2.5 sm:gap-4 max-w-2xl mx-auto w-full">
+      {/* ── 💰 Desktop Ad Placement (Safe Zone: Above controls, highest visibility) ── */}
+      <div className="hidden sm:block">
+        <div className="ad-container ad-slot-bulk-desktop w-full min-h-[90px] rounded-lg border border-border/30 bg-muted/20 flex items-center justify-center overflow-hidden">
+          <div className="text-[10px] text-muted-foreground/40 text-center py-4">
+            Advertisement
+          </div>
+        </div>
+      </div>
+
       {/* ── Premium Header ── */}
       <motion.div
         initial={{ opacity: 0, y: -8 }}
@@ -1281,6 +1293,46 @@ export default function BulkDownloadPanel() {
             );
           })}
         </div>
+      </div>
+
+      {/* ── Quiet Zone / Margin Control (Enterprise Print Safety) ── */}
+      <div>
+        <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">
+          📐 Quiet Zone (Margin)
+        </Label>
+        <div className="grid grid-cols-5 gap-1.5">
+          {[
+            { value: 0, label: '0', desc: 'None' },
+            { value: 1, label: '1x', desc: 'Tight' },
+            { value: 2, label: '2x', desc: 'Std' },
+            { value: 4, label: '4x', desc: 'Safe ★' },
+            { value: 5, label: '5x', desc: 'Max' },
+          ].map((opt) => {
+            const isActive = qrMargin === opt.value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                aria-pressed={isActive}
+                onClick={() => setQrMargin(opt.value)}
+                className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
+                  isActive
+                    ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30 shadow-sm scale-[1.03]'
+                    : 'border-border hover:border-emerald-300 hover:bg-muted/50 active:scale-95'
+                }`}
+              >
+                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-emerald-700 dark:text-emerald-300' : 'text-foreground'}`}>{opt.label}</span>
+                <span className="text-[9px] sm:text-[8px] text-muted-foreground leading-tight">{opt.desc}</span>
+              </button>
+            );
+          })}
+        </div>
+        {qrMargin < 2 && (
+          <p className="text-[10px] text-amber-600 dark:text-amber-400 mt-1 flex items-center gap-1">
+            <AlertTriangle className="h-3 w-3 shrink-0" />
+            Low margin may cause scan failures on label printers
+          </p>
+        )}
       </div>
 
       {/* ── 3. Format — Full width, format buttons ── */}
@@ -1511,6 +1563,15 @@ export default function BulkDownloadPanel() {
           </div>
         </div>
       )}
+
+      {/* ── 💰 Mobile Ad Placement (Safe Zone: Between progress & download, no accidental clicks during data entry) ── */}
+      <div className="sm:hidden">
+        <div className="ad-container ad-slot-bulk-mobile w-full min-h-[50px] rounded-lg border border-border/30 bg-muted/20 flex items-center justify-center overflow-hidden">
+          <div className="text-[10px] text-muted-foreground/40 text-center py-3">
+            Advertisement
+          </div>
+        </div>
+      </div>
 
       {/* ── Download Button ── */}
       <motion.div whileTap={{ scale: 0.98 }} data-download-section>

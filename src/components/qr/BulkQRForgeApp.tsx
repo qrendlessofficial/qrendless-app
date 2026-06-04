@@ -487,6 +487,7 @@ function useSessionPersistence() {
             backgroundColor: state.backgroundColor,
             pdfLayout: state.pdfLayout,
             pdfGridSize: state.pdfGridSize,
+            qrMargin: state.qrMargin,
           };
 
           const json = JSON.stringify(toSave);
@@ -534,6 +535,7 @@ function useSessionPersistence() {
           store.setBackgroundColor(data.backgroundColor || '#ffffff');
           store.setPdfLayout(data.pdfLayout || 'single');
           store.setPdfGridSize(data.pdfGridSize || 3);
+          store.setQrMargin(data.qrMargin ?? 4);
 
           // Restore rows (reset status to pending since dataUrls aren't saved)
           if (data.rows && Array.isArray(data.rows)) {

@@ -390,3 +390,27 @@ Stage Summary:
 - Power Paste: ✅ Verified — primary field auto-detection works correctly
 - Lint: 0 errors, 2 pre-existing warnings
 - Dev server: Running clean
+---
+Task ID: 3
+Agent: Main Agent
+Task: Apply 4 Real-World Workflow GAP fixes — UTF-8 BOM, Quiet Zone, Smart PDF Naming, Ad Placement
+
+Work Log:
+- GAP 1: Added UTF-8 BOM stripping (charCodeAt(0) === 0xFEFF) to both importCSV and importCSVWithMapping in bulk-store.ts
+- GAP 2: Added qrMargin state to bulk-store.ts (0-5 range, default 4) + setQrMargin action + IndexedDB persistence
+- GAP 2: Added qrMargin/setQrMargin to BulkDownloadPanel store destructure
+- GAP 2: Replaced all 15 hardcoded `margin: 4` with `margin: qrMargin` in BulkDownloadPanel.tsx (handleDownload, handleSingleDownload, handleDownloadAllFormats, generatePdfBlob, generatePdfGridBlob)
+- GAP 2: Added Quiet Zone UI control (5 buttons: 0, 1x, 2x, 4x Safe★, 5x Max) after ECC section with warning for < 2
+- GAP 2: Updated 3 useCallback dependency arrays to include qrMargin
+- GAP 2: Added qrMargin to IndexedDB session save/restore in BulkQRForgeApp.tsx
+- GAP 3: Replaced grid PDF filename from `{prefix}-grid-{N}-codes.pdf` to smart `{typeName}-grid-{NxN}{date}.pdf`
+- GAP 4: Added desktop ad slot (hidden sm:block) above Premium Header in BulkDownloadPanel
+- GAP 4: Added mobile ad slot (sm:hidden) between progress section and download button
+
+Stage Summary:
+- GAP 1 ✅ UTF-8 BOM stripped — prevents Excel/Google Sheets import corruption
+- GAP 2 ✅ Quiet Zone control — prevents Zebra/Dymo label printer scan failures
+- GAP 3 ✅ Smart Grid PDF naming — e.g., "website-url-grid-3x3_2024-05-20.pdf"
+- GAP 4 ✅ Safe ad placements — desktop above controls, mobile between progress & download
+- Lint: 0 errors, 2 pre-existing warnings
+- Dev server: Running clean
