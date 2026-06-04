@@ -54,7 +54,7 @@ const FEATURE_CARDS = [
   {
     icon: Layers,
     title: 'Bulk Generation',
-    description: 'Generate hundreds of QR codes at once with CSV import and batch export.',
+    description: 'Free bulk QR code generator — create thousands of QR codes at once with CSV import, print Grid PDFs, and auto-sequence URLs.',
     color: 'from-sky-500 to-cyan-600',
     shadowColor: 'shadow-sky-500/20',
   },
@@ -703,19 +703,24 @@ export default function PremiumHomePage() {
               </div>
 
               {/* Trust line */}
-              <div className="mt-5 sm:mt-6 flex items-center justify-center gap-3 sm:gap-4 text-[10px] sm:text-[11px] text-white/40">
-                <span className="flex items-center gap-1">
-                  <CheckCircle2 className="h-3 w-3 text-emerald-300/60" />
-                  No signup
-                </span>
-                <span className="flex items-center gap-1">
-                  <CheckCircle2 className="h-3 w-3 text-emerald-300/60" />
-                  No watermarks
-                </span>
-                <span className="flex items-center gap-1">
-                  <CheckCircle2 className="h-3 w-3 text-emerald-300/60" />
-                  No data collection
-                </span>
+              <div className="mt-5 sm:mt-6 flex flex-col items-center gap-2">
+                <div className="flex items-center justify-center gap-3 sm:gap-4 text-[10px] sm:text-[11px] text-white/40">
+                  <span className="flex items-center gap-1">
+                    <CheckCircle2 className="h-3 w-3 text-emerald-300/60" />
+                    No signup
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <CheckCircle2 className="h-3 w-3 text-emerald-300/60" />
+                    No watermarks
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <CheckCircle2 className="h-3 w-3 text-emerald-300/60" />
+                    No data collection
+                  </span>
+                </div>
+                <p className="text-[10px] sm:text-[11px] text-white/30">
+                  Need multiple codes? Try our <button onClick={() => setMode('bulk')} className="text-white/60 underline underline-offset-2 hover:text-white/80 transition-colors">Free Bulk QR Generator</button>
+                </p>
               </div>
             </motion.div>
           </div>

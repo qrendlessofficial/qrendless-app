@@ -165,17 +165,69 @@ function BulkHeroHeader() {
         <div className="flex items-center justify-center gap-1.5 sm:gap-2 mb-1 sm:mb-1.5">
           <Zap className="h-3 w-3 sm:h-4 sm:w-4 text-emerald-500" />
           <span className="text-[10px] sm:text-xs font-medium text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
-            Bulk · Fast · Secure
+            Unlimited · Free · No Watermarks
           </span>
         </div>
         <h1 className="text-xl sm:text-3xl font-bold tracking-tight text-foreground mb-0.5 sm:mb-1">
-          Bulk QR Codes
+          Free Bulk QR Code Generator
         </h1>
-        <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto">
-          Generate multiple QR codes at once. Import CSV or add rows manually.
+        <p className="text-xs sm:text-sm text-muted-foreground max-w-lg mx-auto">
+          Generate thousands of QR codes at once. Print Grid PDFs for badges, add custom labels, and auto-sequence URLs. 100% browser-based — your data never leaves your device.
         </p>
       </motion.div>
     </div>
+  );
+}
+
+// ─── SEO Content Block ───────────────────────────────────────────────────────
+
+function BulkSEOContent() {
+  const step = useBulkStore((s) => s.step);
+  if (step !== 'choose-type') return null;
+
+  return (
+    <section className="mx-auto max-w-4xl px-4 sm:px-6 py-8 text-sm text-muted-foreground space-y-6">
+      <div>
+        <h2 className="text-lg font-semibold text-foreground mb-2">
+          How Does the Bulk QR Code Generator Work?
+        </h2>
+        <p>
+          QRForge PRO&apos;s Bulk Generator allows businesses, event organizers, and marketers to create thousands of customized QR codes in seconds. Simply choose your QR type, import your data via CSV or our Power Paste feature, and download a ZIP file or Print-Ready Grid PDF. Unlike other tools, all processing happens in your browser—your sensitive data never touches our servers.
+        </p>
+      </div>
+
+      <div>
+        <h3 className="text-base font-semibold text-foreground mb-2">
+          Premium Features — 100% Free
+        </h3>
+        <ul className="list-disc list-inside space-y-1">
+          <li><strong>Print-Ready Grid PDFs:</strong> Generate 3x3, 4x4, or 5x5 badge layouts on A4 paper, ready for your printer.</li>
+          <li><strong>Custom Text Labels:</strong> Automatically print filenames or URLs directly under each QR code so you never mix up your batches.</li>
+          <li><strong>URL / UTM Sequencer:</strong> Instantly generate hundreds of unique tracking URLs (e.g., site.com/promo?id=1 to id=500) for marketing campaigns.</li>
+          <li><strong>Smart CSV Import:</strong> Upload a spreadsheet with column auto-mapping and custom filenames.</li>
+          <li><strong>Repeat xN:</strong> Duplicate any row hundreds of times with one click — perfect for printing identical QR codes in bulk.</li>
+          <li><strong>Enterprise Error Reports:</strong> If any rows fail, download a detailed error log CSV to fix issues instantly.</li>
+        </ul>
+      </div>
+
+      <div>
+        <h3 className="text-base font-semibold text-foreground mb-2">
+          Who Uses Bulk QR Codes?
+        </h3>
+        <p>
+          Event managers use Grid PDFs for conference badges. Restaurants print identical menu QR codes using Repeat ×N. Marketers track campaigns with the UTM Sequencer. Real estate agents generate vCards for hundreds of property listings via CSV. Schools create student ID QR codes for entire districts. All for free, with zero watermarks.
+        </p>
+      </div>
+
+      <div>
+        <h3 className="text-base font-semibold text-foreground mb-2">
+          Supported QR Code Types
+        </h3>
+        <p>
+          Generate bulk QR codes for URLs, WiFi, vCards, UPI payments, email, SMS, phone numbers, Google Maps locations, social media profiles, and 1,400+ more types. Every QR type supports custom error correction levels, colors, and download sizes.
+        </p>
+      </div>
+    </section>
   );
 }
 
@@ -210,7 +262,10 @@ function BulkStepContent() {
               </motion.div>
             )}
             {selectedCategoryId === null ? (
-              <BulkCategoryGrid />
+              <div>
+                <BulkCategoryGrid />
+                <BulkSEOContent />
+              </div>
             ) : (
               <BulkTypeList />
             )}
@@ -304,7 +359,7 @@ function BulkFooter() {
             🔒 Zero-knowledge · No server processing · Your data never leaves your device
           </p>
           <p className="text-[8px] sm:text-[10px] text-muted-foreground/40">
-            QRForge BULK &middot; 100% Browser-Based Bulk QR Generation
+            QRForge BULK &middot; Free Bulk QR Code Generator &middot; No Watermarks &middot; 100% Browser-Based
           </p>
         </div>
       </div>

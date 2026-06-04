@@ -17,25 +17,29 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://qrforge.pro"),
-  title: "QRForge PRO — Free QR Code Generator, Scanner, Enhancer & Password Protect",
+  title: "Free Bulk QR Code Generator — Print-Ready Grids & Labels | QRForge PRO",
   description:
-    "The ultimate free QR code toolkit: 1,469+ types, premium customization, bulk generation, quality enhancer, scanner, decoder, and password-protect with AES-256-GCM encryption. 100% browser-based, zero server data.",
+    "Generate 5,000+ QR codes instantly. Free Bulk QR Generator with Print-Ready Grid PDFs (3x3, 4x4), Custom Text Labels, UTM Sequencer, and CSV Import. 100% Private & No Watermarks.",
   keywords: [
+    "bulk qr code generator",
+    "free bulk qr generator",
+    "qr code grid pdf",
+    "print qr codes with labels",
+    "qr code sequencer",
+    "bulk qr code download",
+    "multiple qr code generator",
+    "batch qr code maker",
+    "utm qr generator",
     "QR code generator",
     "free QR code",
     "QR code scanner",
     "QR code enhancer",
     "QR code password protect",
     "encrypted QR code",
-    "bulk QR code",
     "QR code customization",
     "QR code decoder",
     "AES-256 QR code",
     "secure QR code",
-    "QR code lock",
-    "bulk QR encryption",
-    "QR password generator",
-    "QR code decrypt",
     "QRForge PRO",
   ],
   authors: [{ name: "QRForge PRO" }],
@@ -61,27 +65,27 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: "QR Protect PRO — Password-Protect QR Codes",
+    title: "Free Bulk QR Code Generator — No Watermarks | QRForge PRO",
     description:
-      "Password-protect QR codes with AES-256-GCM encryption. Single & bulk. Zero server data. Free forever.",
+      "Generate thousands of QR codes at once. Print Grid PDFs, add labels, auto-sequence URLs. 100% Free & Browser-Based.",
     url: "https://qrforge.pro",
-    siteName: "QR Protect PRO",
+    siteName: "QRForge PRO",
     type: "website",
     images: [
       {
-        url: "/og-image.png",
-        width: 1152,
-        height: 864,
-        alt: "QR Protect PRO — Password-Protect QR Codes",
+        url: "/og-bulk.png",
+        width: 1200,
+        height: 630,
+        alt: "Free Bulk QR Code Generator — Print-Ready Grids & Labels | QRForge PRO",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "QR Protect PRO — Password-Protect QR Codes",
+    title: "Free Bulk QR Code Generator with Print Labels",
     description:
-      "Password-protect QR codes with AES-256-GCM encryption. Free forever.",
-    images: ["/og-image.png"],
+      "Generate 5,000+ QR codes instantly. Grid PDFs, Labels, CSV Import. 100% Free.",
+    images: ["/og-bulk.png"],
   },
 };
 
@@ -105,6 +109,42 @@ export default function RootLayout({
           crossOrigin="anonymous"
         />
         <link rel="manifest" href="/manifest.json" />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "SoftwareApplication",
+              name: "QRForge Bulk QR Generator",
+              description:
+                "Generate 5,000+ QR codes instantly. Free Bulk QR Generator with Print-Ready Grid PDFs, Custom Text Labels, UTM Sequencer, and CSV Import. 100% Private & No Watermarks.",
+              url: "https://qrforge.pro",
+              applicationCategory: "UtilitiesApplication",
+              operatingSystem: "Any",
+              offers: {
+                "@type": "Offer",
+                price: "0",
+                priceCurrency: "USD",
+              },
+              featureList: [
+                "Bulk QR code generation",
+                "Print-Ready Grid PDFs (3x3, 4x4, 5x5)",
+                "Custom Text Labels under QR codes",
+                "URL / UTM Sequencer",
+                "Smart CSV Import with auto-mapping",
+                "Enterprise Error Reports",
+                "Repeat xN for identical QRs",
+                "Smart ZIP naming with date and count",
+                "1469+ QR code types",
+                "PNG, SVG, PDF, EPS formats",
+                "No signup required",
+                "100% browser-based",
+                "Free forever",
+                "No watermarks",
+              ],
+            }),
+          }}
+        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
