@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Separator } from '@/components/ui/separator';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -56,12 +57,14 @@ function StatusIcon({
   status,
   hasErrors,
   hasRequiredMissing,
+  isQueued,
 }: {
   status: 'pending' | 'generating' | 'done' | 'error';
   hasErrors?: boolean;
   hasRequiredMissing?: boolean;
+  isQueued?: boolean;
 }) {
-  // Priority: error > done > generating > incomplete > pending
+  // Priority: error > done > generating > queued > incomplete > pending
   if (status === 'error' || hasErrors) {
     return <span role="status" aria-label="Error" title="Error" className="shrink-0"><XCircle className="h-4 w-4 text-red-500" /></span>;
   }
@@ -73,6 +76,26 @@ function StatusIcon({
   }
   if (hasRequiredMissing) {
     return <span role="status" aria-label="Incomplete" title="Missing required fields" className="shrink-0"><AlertTriangle className="h-4 w-4 text-amber-500" /></span>;
+  }
+  // ✅ Enterprise: "Queued" badge for rows beyond the 50-row live preview limit
+  // When a user adds >50 rows, rows 51+ show "⏳ Queued" instead of "Pending"
+  // so they understand live preview is capped, not broken.
+  if (isQueued) {
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span role="status" aria-label="Queued" className="shrink-0 cursor-help">
+            <Badge variant="outline" className="text-blue-600 border-blue-200 bg-blue-50 dark:text-blue-400 dark:border-blue-800 dark:bg-blue-950/30 text-[9px] px-1.5 py-0 gap-0.5 font-medium">
+              <Clock className="h-2.5 w-2.5" />
+              Queued
+            </Badge>
+          </span>
+        </TooltipTrigger>
+        <TooltipContent side="top" className="text-xs">
+          Will be generated on the Download step
+        </TooltipContent>
+      </Tooltip>
+    );
   }
   return <span role="status" aria-label="Pending" title="Pending" className="shrink-0"><Clock className="h-4 w-4 text-muted-foreground/40" /></span>;
 }
@@ -635,6 +658,7 @@ function DesktopVirtualizedTable({
                     status={row.status}
                     hasErrors={!!validationErrors[row.id] && Object.values(validationErrors[row.id]).some(e => e)}
                     hasRequiredMissing={hasRowRequiredMissing(row)}
+                    isQueued={row.status === 'pending' && !row.encodedContent && idx >= 50}
                   />
                 </div>
                 {/* Filename cell */}
@@ -2631,6 +2655,7 @@ export default function BulkDataEntry() {
                     status={row.status}
                     hasErrors={!!validationErrors[row.id] && Object.values(validationErrors[row.id]).some(e => e)}
                     hasRequiredMissing={hasRowRequiredMissing(row)}
+                    isQueued={row.status === 'pending' && !row.encodedContent && idx >= 50}
                   />
                   <span className="text-xs font-medium text-muted-foreground">
                     #{idx + 1}

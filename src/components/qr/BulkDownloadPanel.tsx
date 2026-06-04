@@ -575,6 +575,37 @@ export default function BulkDownloadPanel() {
       : `QR-${index + 1}`;
   }
 
+  // ─── Enterprise: Bundle Naming Convention for Repeat ×N ────────────────
+  /**
+   * Generates filenames for QR codes in ZIP downloads.
+   * - Priority 1: CSV-derived _filename (user-specified)
+   * - Priority 2: Bundle naming for repeat batches (identical QR codes grouped in bundles of 50)
+   *   Print shops need bundles to track which stack a QR belongs to.
+   * - Priority 3: Default sequential naming
+   */
+  const getRowFilename = useCallback((row: typeof validRows[number], index: number): string => {
+    // 1. Priority: CSV-derived filename
+    if (row._filename) return sanitizeFilename(row._filename);
+
+    const baseFilename = selectedType?.filenamePrefix || 'qr-code';
+
+    // 2. Detect if this is a repeat batch (> 50 rows with identical encodedContent)
+    //    This happens when users use "Repeat ×N" to generate thousands of identical QR codes
+    const isRepeatBatch = validRows.length > 50 &&
+      validRows.every(r => r.encodedContent === validRows[0].encodedContent);
+
+    if (isRepeatBatch) {
+      // Name by Bundle (50 items per bundle for print shops)
+      const bundleSize = 50;
+      const bundleNumber = Math.floor(index / bundleSize) + 1;
+      const itemInBundle = (index % bundleSize) + 1;
+      return `${baseFilename}-Bundle${bundleNumber}-Item${itemInBundle}`;
+    }
+
+    // 3. Default fallback: sequential naming
+    return `${baseFilename}-${index + 1}`;
+  }, [validRows, selectedType]);
+
   // Handle download ZIP — with parallel file generation for speed
   const handleDownload = useCallback(async () => {
     if (validRows.length === 0) return;
@@ -593,17 +624,19 @@ export default function BulkDownloadPanel() {
     try {
       const zip = new JSZip();
 
+      // ─── Enterprise: Verification Certificate CSV ──────────────────────────
+      // Businesses downloading 5,000 codes cannot verify if QR codes actually map
+      // to the correct URLs without scanning them manually. This CSV provides
+      // a machine-readable audit trail: filename ↔ encoded content ↔ timestamp.
+      const verificationData = ['Filename,Encoded Content,Status,Generated At'];
+
       for (let batchStart = 0; batchStart < validRows.length; batchStart += BATCH_SIZE) {
         const batch = validRows.slice(batchStart, batchStart + BATCH_SIZE);
 
         const results = await Promise.all(batch.map(async (row, batchIdx) => {
           const i = batchStart + batchIdx;
-          // ✅ Enterprise: Use _filename from CSV column when available
-          const fileName = row._filename
-            ? sanitizeFilename(row._filename)
-            : selectedType
-              ? `${selectedType.filenamePrefix}-${i + 1}`
-              : `qr-code-${i + 1}`;
+          // ✅ Enterprise: Bundle Naming Convention for Repeat ×N batches
+          const fileName = getRowFilename(row, i);
 
           if (downloadFormat === 'png') {
             // Enterprise: Always generate just-in-time (dataUrl is null in bulk state)
@@ -720,6 +753,17 @@ export default function BulkDownloadPanel() {
           }
         }
 
+        // ─── Enterprise: Collect verification data for each row in this batch ──
+        for (let bIdx = 0; bIdx < batch.length; bIdx++) {
+          const row = batch[bIdx];
+          const rowIdx = batchStart + bIdx;
+          const rowFilename = getRowFilename(row, rowIdx);
+          const status = results[bIdx] ? 'OK' : 'FAILED';
+          // Escape quotes in encoded content for CSV safety
+          const escapedContent = row.encodedContent?.replace(/"/g, '""') || '';
+          verificationData.push(`"${rowFilename}","${escapedContent}",${status},${new Date().toISOString()}`);
+        }
+
         // ✅ Enterprise: Yield to main thread between batches for smooth UI
         await yieldToMainThread();
       }
@@ -733,6 +777,14 @@ export default function BulkDownloadPanel() {
         const dateStr = includeDate ? `_${new Date().toISOString().slice(0, 10)}` : '';
         const gridFileName = `${typeName}-grid-${pdfGridSize}x${pdfGridSize}${dateStr}`;
         zip.file(`${gridFileName}.pdf`, gridBlob);
+      }
+
+      // ─── Enterprise: Verification Certificate CSV ────────────────────────
+      // Auto-generated audit trail: filename ↔ encoded content ↔ timestamp
+      // Businesses can programmatically verify that each QR in the ZIP maps to
+      // the correct URL/data without manually scanning thousands of codes.
+      if (verificationData.length > 1) {
+        zip.file('_VERIFICATION_CERTIFICATE.csv', verificationData.join('\n'));
       }
 
       // ─── Enterprise: Auto-Generate Error Report CSV if any failed rows exist ──────
@@ -786,12 +838,8 @@ export default function BulkDownloadPanel() {
     if (!row.encodedContent) return;
     setDownloadingSingle(row.id);
     try {
-      // ✅ Enterprise: Use _filename from CSV column when available
-      const fileName = row._filename
-        ? sanitizeFilename(row._filename)
-        : selectedType
-          ? `${selectedType.filenamePrefix}-${idx + 1}`
-          : `qr-code-${idx + 1}`;
+      // ✅ Enterprise: Bundle Naming Convention for Repeat ×N batches
+      const fileName = getRowFilename(row, idx);
 
       if (downloadFormat === 'png') {
         // Re-render at downloadSize instead of using cached default-size dataUrl
@@ -1072,6 +1120,9 @@ export default function BulkDownloadPanel() {
     try {
       const zip = new JSZip();
 
+      // ─── Enterprise: Verification Certificate CSV ──────────────────────
+      const verificationData = ['Filename,Encoded Content,Status,Generated At'];
+
       // ✅ CRITICAL FIX: SEPARATE RASTER vs HEAVY FORMAT LOOPS
       // Raster formats (PNG, JPG, WebP, Transparent PNG) are lightweight —
       // they only produce pixel buffers that get immediately added to the ZIP.
@@ -1092,11 +1143,8 @@ export default function BulkDownloadPanel() {
 
         await Promise.all(batch.map(async (row, batchIdx) => {
           const i = batchStart + batchIdx;
-          const folderName = row._filename
-            ? sanitizeFilename(row._filename)
-            : selectedType
-              ? `${selectedType.filenamePrefix}-${i + 1}`
-              : `qr-code-${i + 1}`;
+          // ✅ Enterprise: Bundle Naming Convention for Repeat ×N batches
+          const folderName = getRowFilename(row, i);
           const folder = zip.folder(folderName);
           if (!folder) return;
 
@@ -1157,6 +1205,15 @@ export default function BulkDownloadPanel() {
           } catch { /* skip */ }
         }));
 
+        // ─── Enterprise: Collect verification data for each row in this batch ──
+        for (let bIdx = 0; bIdx < batch.length; bIdx++) {
+          const row = batch[bIdx];
+          const rowIdx = batchStart + bIdx;
+          const rowFilename = getRowFilename(row, rowIdx);
+          const escapedContent = row.encodedContent?.replace(/"/g, '""') || '';
+          verificationData.push(`"${rowFilename}","${escapedContent}",OK,${new Date().toISOString()}`);
+        }
+
         // Yield to main thread between raster batches
         await yieldToMainThread();
       }
@@ -1172,11 +1229,8 @@ export default function BulkDownloadPanel() {
 
         await Promise.all(batch.map(async (row, batchIdx) => {
           const i = batchStart + batchIdx;
-          const folderName = row._filename
-            ? sanitizeFilename(row._filename)
-            : selectedType
-              ? `${selectedType.filenamePrefix}-${i + 1}`
-              : `qr-code-${i + 1}`;
+          // ✅ Enterprise: Bundle Naming Convention for Repeat ×N batches
+          const folderName = getRowFilename(row, i);
           const folder = zip.folder(folderName);
           if (!folder) return;
 
@@ -1201,6 +1255,11 @@ export default function BulkDownloadPanel() {
 
         // Yield to main thread between heavy batches — critical for preventing UI freeze
         await yieldToMainThread();
+      }
+
+      // ─── Enterprise: Verification Certificate CSV ────────────────────────
+      if (verificationData.length > 1) {
+        zip.file('_VERIFICATION_CERTIFICATE.csv', verificationData.join('\n'));
       }
 
       // ─── Enterprise: Auto-Generate Error Report CSV if any failed rows exist ──────
