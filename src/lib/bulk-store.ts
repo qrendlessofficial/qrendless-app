@@ -538,14 +538,41 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
     const lines = cleanCsvText.trim().split('\n');
     const newRows: BulkRow[] = [];
 
-    // Detect if first line is a header by checking if it matches field names
+    // ✅ CRITICAL FIX: Stricter header detection to prevent silent data loss
+    // Old check required EXACT positional match of ALL fields — too strict.
+    // If a CSV has columns in a different order, or extra columns, or numeric IDs
+    // as headers (e.g., Salesforce export), the old check would fail and treat
+    // the header row as data, generating a QR code of the word "FirstName".
+    //
+    // New algorithm: A row is a HEADER if EITHER:
+    //   1. Exact positional match (original check) — highest confidence
+    //   2. A significant portion (>50%) of fields match field names regardless
+    //      of position — catches reordered/extra-column CSVs
+    //   3. Any field looks like a header keyword (non-numeric, matches a field name)
     let startIdx = 0;
     if (lines.length > 1) {
       const firstLineFields = parseCSVLine(lines[0]).map((f) => f.trim().toLowerCase());
       const fieldNamesLower = fieldNames.map((f) => f.toLowerCase());
-      // If the first line looks like a header (matches field names), skip it
-      if (firstLineFields.length === fieldNamesLower.length &&
-          firstLineFields.every((f, i) => f === fieldNamesLower[i])) {
+
+      // Check 1: Exact positional match (original check)
+      const isExactMatch = firstLineFields.length === fieldNamesLower.length &&
+          firstLineFields.every((f, i) => f === fieldNamesLower[i]);
+
+      // Check 2: Partial match — count how many first-line fields match ANY field name
+      // This catches CSVs with extra columns or different column order
+      const matchCount = firstLineFields.filter(f =>
+        fieldNamesLower.includes(f)
+      ).length;
+      const matchRatio = firstLineFields.length > 0 ? matchCount / firstLineFields.length : 0;
+      const isPartialMatch = matchRatio > 0.5; // >50% of columns match field names
+
+      // Check 3: Any non-numeric field in the first line matches a field name
+      // This catches cases like "FirstName,1,URL" where only some fields are header-like
+      const hasHeaderKeyword = firstLineFields.some(f =>
+        f.length > 0 && !/^\d+$/.test(f) && fieldNamesLower.includes(f)
+      );
+
+      if (isExactMatch || isPartialMatch || hasHeaderKeyword) {
         startIdx = 1;
       }
     }
