@@ -31,8 +31,16 @@ import {
 import type { QRType, QRCategory } from './qr-categories';
 
 // ─── ALL 1469 QR TYPES ───────────────────────────────────────────────────────
+// Lazy-loaded: The 14,000+ line array is wrapped in a getter function so it is
+// NOT parsed on initial page load. Only when a component actually needs the
+// full type list does the array get allocated. This cuts initial bundle parse
+// time significantly.
 
-export const QR_TYPES: QRType[] = [
+let _QR_TYPES: QRType[] | null = null;
+
+export function getQRTypes(): QRType[] {
+  if (!_QR_TYPES) {
+    _QR_TYPES = [
 
   // ═══════════════════════════════════════════════════════════════════════════
   // CATEGORY 1: COMMUNICATION (IDs 1-14)
@@ -14229,11 +14237,26 @@ export const QR_TYPES: QRType[] = [
     encodeData: (d) => d.data,
   },
 ];
+  } // end if (!_QR_TYPES)
+  return _QR_TYPES;
+}
+
+// Backward-compatible export: components that import { QR_TYPES } still work,
+// but the array is now lazily initialized on first access.
+export const QR_TYPES: QRType[] = new Proxy([] as QRType[], {
+  get(_target, prop) {
+    // Lazy-init on first property access (e.g., QR_TYPES.filter, QR_TYPES.find)
+    if (_QR_TYPES === null) _QR_TYPES = getQRTypes();
+    const value = Reflect.get(_QR_TYPES, prop);
+    if (typeof value === 'function') return value.bind(_QR_TYPES);
+    return value;
+  },
+});
 
 // ─── HELPER FUNCTIONS ────────────────────────────────────────────────────────
 
 export function getTypesByCategory(categoryId: number): QRType[] {
-  return QR_TYPES.filter(t => t.categoryId === categoryId);
+  return getQRTypes().filter(t => t.categoryId === categoryId);
 }
 
 /**
@@ -14242,26 +14265,26 @@ export function getTypesByCategory(categoryId: number): QRType[] {
  * Use this function in the UI for accurate counts.
  */
 export function getCategoryTypeCount(categoryId: number): number {
-  return QR_TYPES.filter(t => t.categoryId === categoryId).length;
+  return getQRTypes().filter(t => t.categoryId === categoryId).length;
 }
 
 export function getTypeById(id: number): QRType | undefined {
-  return QR_TYPES.find(t => t.id === id);
+  return getQRTypes().find(t => t.id === id);
 }
 
 export function getPopularTypes(): QRType[] {
-  return QR_TYPES.filter(t => t.popular);
+  return getQRTypes().filter(t => t.popular);
 }
 
 export function getActivePopularTypes(): QRType[] {
-  return _POPULAR_TYPE_IDS.map(id => QR_TYPES.find(t => t.id === id))
+  return _POPULAR_TYPE_IDS.map(id => getQRTypes().find(t => t.id === id))
     .filter((t): t is QRType => !!t && _isCategoryActive(t.categoryId));
 }
 
 export function searchTypes(query: string): QRType[] {
   const q = query.toLowerCase().trim();
   if (!q) return [];
-  return QR_TYPES.filter(t =>
+  return getQRTypes().filter(t =>
     t.name.toLowerCase().includes(q) ||
     t.description.toLowerCase().includes(q) ||
     t.filenamePrefix.toLowerCase().includes(q)

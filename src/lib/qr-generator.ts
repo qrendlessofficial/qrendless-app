@@ -34,34 +34,6 @@ export interface QRGenerationResult {
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 /**
- * Sanitize QR input data by stripping HTML/script tags and event handler
- * attributes that could be exploited as XSS vectors when the data is
- * rendered inside an SVG output.
- *
- * The QR-encoded data itself is just bytes, but if the raw string contains
- * `<script>` tags they will appear verbatim in the SVG markup produced by
- * the `qrcode` library, creating an XSS risk when that SVG is embedded
- * inline in a document.
- */
-export function sanitizeQRData(data: string): string {
-  return data
-    // Remove <script>…</script> blocks (including multiline)
-    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
-    // Remove on* event handler attributes (onclick, onload, onerror, etc.)
-    // Word boundary (\b) ensures this only matches ASCII word characters,
-    // so Unicode/emoji characters are never affected.
-    .replace(/\bon\w+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
-    // Remove dangerous embed-like tags only (iframe, object, embed).
-    // We intentionally do NOT strip <svg>, <img>, <form>, <input>, <button>,
-    // <link>, <meta>, <base> here because:
-    //   1. The qrcode library encodes data as binary QR modules, not as
-    //      literal text in SVG/HTML output, so these tags pose negligible risk.
-    //   2. Stripping them could mangle legitimate Unicode/emoji content that
-    //      happens to contain angle-bracket-like sequences.
-    .replace(/<(?:iframe|object|embed)\b[^>]*>/gi, '');
-}
-
-/**
  * Sanitize a filename by removing or replacing special characters.
  * Only keeps alphanumeric characters, hyphens, underscores, and dots.
  */

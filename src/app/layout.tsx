@@ -160,13 +160,6 @@ export default function RootLayout({
                 "Print-ready QR code export",
                 "100% browser-based and secure",
               ],
-              aggregateRating: {
-                "@type": "AggregateRating",
-                ratingValue: "4.9",
-                ratingCount: "12450",
-                bestRating: "5",
-                worstRating: "1",
-              },
             }),
           }}
         />
