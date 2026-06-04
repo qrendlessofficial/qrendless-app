@@ -30,7 +30,6 @@ import {
   Eye,
   EyeOff,
   ArrowLeft,
-  Upload,
   CheckCircle2,
   ChevronDown,
   Code2,
@@ -254,35 +253,17 @@ function FormFieldRenderer({
       case 'file':
         return (
           <div
-            className={`border-2 border-dashed rounded-lg p-6 sm:p-6 min-h-[100px] text-center cursor-pointer transition-colors duration-200 hover:border-indigo-400 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/20 flex flex-col items-center justify-center ${
-              error ? 'border-red-500' : 'border-muted-foreground/25'
+            className={`border-2 border-dashed rounded-lg p-6 sm:p-6 min-h-[100px] text-center transition-colors duration-200 flex flex-col items-center justify-center ${
+              error ? 'border-red-500' : 'border-amber-300 dark:border-amber-700 bg-amber-50/50 dark:bg-amber-950/10'
             }`}
-            onClick={() => {
-              const input = document.createElement('input');
-              input.type = 'file';
-              input.accept = field.accept || 'image/*,.pdf,.txt';
-              input.onchange = (e) => {
-                const file = (e.target as HTMLInputElement).files?.[0];
-                if (file) {
-                  // Read file as data URL so the content is actually usable
-                  const reader = new FileReader();
-                  reader.onload = (ev) => {
-                    const dataUrl = ev.target?.result as string;
-                    onChange(field.name, dataUrl || file.name);
-                  };
-                  reader.onerror = () => {
-                    // Fallback to just filename if reading fails
-                    onChange(field.name, file.name);
-                  };
-                  reader.readAsDataURL(file);
-                }
-              };
-              input.click();
-            }}
           >
-            <Upload className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
-            <p className="text-sm text-muted-foreground">
-              {value && value.startsWith('data:') ? `✓ File uploaded` : value ? value : field.placeholder || 'Click to upload a file'}
+            <AlertTriangle className="h-7 w-7 mx-auto mb-2 text-amber-500" />
+            <p className="text-sm font-medium text-amber-700 dark:text-amber-400 mb-1">
+              QR codes cannot store files
+            </p>
+            <p className="text-xs text-muted-foreground leading-relaxed max-w-xs">
+              Upload your file to Google Drive, Dropbox, or any cloud storage, then paste the <strong>shareable URL link</strong> instead.
+              QR codes can only hold text/URLs (max ~4,000 chars), not file data.
             </p>
           </div>
         );

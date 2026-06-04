@@ -373,9 +373,13 @@ async function generateQRBlob(
       }
       const x = (pageWidth - clampedSizeMM) / 2;
       const y = (pageHeight - clampedSizeMM) / 2 - 5;
+      const zipPdfPadding = clampedSizeMM < 50 ? 5 : 2;
+      const zipPdfTotal = clampedSizeMM + zipPdfPadding * 2;
+      const zipPdfX = (pageWidth - zipPdfTotal) / 2;
+      const zipPdfY = (pageHeight - zipPdfTotal) / 2 - 5;
       doc.setFillColor(255, 255, 255);
-      doc.rect(x - 2, y - 2, clampedSizeMM + 4, clampedSizeMM + 4, 'F');
-      doc.addImage(pngDataUrl, 'PNG', x, y, clampedSizeMM, clampedSizeMM);
+      doc.rect(zipPdfX, zipPdfY, zipPdfTotal, zipPdfTotal, 'F');
+      doc.addImage(pngDataUrl, 'PNG', zipPdfX + zipPdfPadding, zipPdfY + zipPdfPadding, clampedSizeMM, clampedSizeMM);
       const blob = doc.output('blob');
       return { blob, ext: 'pdf' };
     }
@@ -624,8 +628,12 @@ export default function DownloadPanel() {
             const x = (pageWidth - clampedSizeMM) / 2;
             const y = (pageHeight - clampedSizeMM) / 2 - 5;
             doc.setFillColor(255, 255, 255);
-            doc.rect(x - 2, y - 2, clampedSizeMM + 4, clampedSizeMM + 4, 'F');
-            doc.addImage(pngDataUrl, 'PNG', x, y, clampedSizeMM, clampedSizeMM);
+            const pdfPaddingMM = clampedSizeMM < 50 ? 5 : 2;
+            const pdfTotalMM = clampedSizeMM + pdfPaddingMM * 2;
+            const pdfTotalX = (pageWidth - pdfTotalMM) / 2;
+            const pdfTotalY = (pageHeight - pdfTotalMM) / 2 - 5;
+            doc.rect(pdfTotalX, pdfTotalY, pdfTotalMM, pdfTotalMM, 'F');
+            doc.addImage(pngDataUrl, 'PNG', pdfTotalX + pdfPaddingMM, pdfTotalY + pdfPaddingMM, clampedSizeMM, clampedSizeMM);
             const safeName = sanitizeFilename(fname);
             doc.save(safeName.endsWith('.pdf') ? safeName : `${safeName}.pdf`);
           } else {
@@ -770,11 +778,58 @@ export default function DownloadPanel() {
   }, [encodedContent, errorCorrectionLevel, foregroundColor, backgroundColor, selectedType]);
 
   // Handle WhatsApp share
-  const handleWhatsAppShare = useCallback(() => {
+  // For machine-readable data (WiFi, vCard, tel:, etc.), sharing raw text via
+  // wa.me is useless gibberish. Instead, convert the QR to a PNG and use the
+  // Web Share API with files. If Web Share API is unavailable, show a tooltip.
+  const handleWhatsAppShare = useCallback(async () => {
     if (!encodedContent) return;
+
+    // Detect machine-readable QR content that would be gibberish as raw text
+    const machineReadablePrefixes = ['WIFI:', 'BEGIN:VCARD', 'tel:', 'sms:', 'mailto:', 'upi://', 'pix:', 'sgnl:', 'skype:', 'viber:'];
+    const isMachineReadable = machineReadablePrefixes.some(prefix => encodedContent.startsWith(prefix));
+
+    if (isMachineReadable) {
+      // Try Web Share API with QR image file
+      if (navigator.share && navigator.canShare) {
+        try {
+          const canvas = await QRCode.toCanvas(encodedContent, {
+            errorCorrectionLevel,
+            width: 512,
+            margin: 4,
+            color: { dark: foregroundColor, light: backgroundColor },
+          });
+          const blob = await new Promise<Blob>((resolve, reject) => {
+            canvas.toBlob(
+              (b) => { if (b) resolve(b); else reject(new Error('Failed to create blob')); },
+              'image/png',
+              1.0
+            );
+          });
+          const file = new File([blob], 'qrcode.png', { type: 'image/png' });
+          const shareData = { title: 'QR Code', text: 'Scan this QR code', files: [file] };
+
+          if (navigator.canShare(shareData)) {
+            await navigator.share(shareData);
+            toast.success('Shared via WhatsApp', { description: 'QR image sent' });
+            return;
+          }
+        } catch (err) {
+          // User cancelled or share failed — fall through to tooltip
+          if (err instanceof Error && err.name === 'AbortError') return;
+        }
+      }
+      // Web Share API unavailable or failed — inform user
+      toast.info('Download the QR image to share', {
+        description: 'Web Share API not available. Download the QR as PNG and attach it in WhatsApp.',
+        duration: 4000,
+      });
+      return;
+    }
+
+    // For human-readable content (URLs, plain text), use wa.me text API
     window.open('https://wa.me/?text=' + encodeURIComponent(encodedContent), '_blank');
     toast.success('Opening WhatsApp...', { description: 'Share your QR code content' });
-  }, [encodedContent]);
+  }, [encodedContent, errorCorrectionLevel, foregroundColor, backgroundColor]);
 
   // Handle print
   const handlePrint = useCallback(() => {

@@ -239,3 +239,24 @@ Stage Summary:
 - Enhancement: 4K preset visible in PrintSizeSelector
 - Refactor: Duplicated transparent background code eliminated (shared utility)
 - All files modified: DynamicForm.tsx, qr-generator.ts, DownloadPanel.tsx, TypeList.tsx, qr-store.ts, PrintSizeSelector.tsx, qr-visual-utils.ts
+---
+Task ID: 1-8
+Agent: Main Agent
+Task: Implement 8 critical architectural fixes for QRForge PRO Single QR Tool
+
+Work Log:
+- DIRECTIVE 1: Removed sanitizeQRData() call from generateQR() in qr-generator.ts. Raw data now passes directly to QR matrix. Added detailed comment explaining the security rationale. Kept sanitizeSVG() active for SVG rendering.
+- DIRECTIVE 2: Created src/lib/qr-categories.ts (lightweight types + CATEGORIES + helpers). Updated qr-types.ts to import from qr-categories and re-export. Added next/dynamic lazy loading for TypeList in QRForgeApp.tsx to keep QR_TYPES out of initial bundle.
+- DIRECTIVE 3: Rewrote handleWhatsAppShare in DownloadPanel.tsx. Now detects machine-readable prefixes (WIFI:, BEGIN:VCARD, tel:, etc.) and uses Web Share API with PNG blob instead of wa.me text API. Falls back to toast guidance if Web Share unavailable.
+- DIRECTIVE 4: Added getCategoryTypeCount() helper in qr-types.ts. Updated SingleCategoryGrid.tsx and TypeList.tsx to use dynamic counts instead of hardcoded category.typeCount.
+- DIRECTIVE 5: Replaced file input in DynamicForm.tsx with a prominent warning card explaining QR codes cannot store files, directing users to use cloud storage URLs instead. Removed Upload icon import.
+- DIRECTIVE 6: Fixed clearQRResult() in qr-store.ts to only clear visual outputs (qrDataUrl, qrSvgString, qrGenerated) without clearing encodedContent or formData, preventing preview flicker.
+- DIRECTIVE 7: Added 5mm padding for small QR codes (< 50mm) in PDF generation across all 3 PDF paths (qr-generator.ts downloadPDF, DownloadPanel.tsx logo PDF, DownloadPanel.tsx ZIP PDF). Contrast warning already existed in DownloadPanel.tsx.
+- DIRECTIVE 8: Updated public/_headers with comprehensive Cloudflare protection including CSP, /_next/static/* cache rules, strict security headers, and permissions policy.
+
+Stage Summary:
+- All 8 directives implemented successfully
+- Lint passes (only pre-existing file size note for qr-types.ts)
+- Dev server compiles without errors
+- Browser verification confirms: home page loads, QR Generator works, category grid shows dynamic counts, TypeList lazy-loads correctly, form fills and generates QR codes, download panel renders with all format options
+- Zero console errors from our changes (pre-existing hydration mismatch from ThemeProvider remains)

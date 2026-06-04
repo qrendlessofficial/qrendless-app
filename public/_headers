@@ -1,14 +1,64 @@
-/*.js
-  Content-Type: application/javascript
+# ─── Next.js Static Assets ───────────────────────────────────────────────────
+# NEVER block or challenge requests to /_next/static/* — this ensures JS bundles
+# always load. Cloudflare Bot Management / WAF must not interfere with chunk downloads.
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
   Access-Control-Allow-Origin: *
+  X-Content-Type-Options: nosniff
 
+# ─── Service Worker ──────────────────────────────────────────────────────────
 /sw.js
   Content-Type: application/javascript
   Service-Worker-Allowed: /
+  Cache-Control: no-cache
 
-/*
-  X-Frame-Options: DENY
+# ─── Static Assets ───────────────────────────────────────────────────────────
+/*.js
+  Content-Type: application/javascript
+  Access-Control-Allow-Origin: *
   X-Content-Type-Options: nosniff
+
+/*.css
+  Content-Type: text/css
+  X-Content-Type-Options: nosniff
+
+/*.woff2
+  Content-Type: font/woff2
+  Access-Control-Allow-Origin: *
+
+# ─── Images & Media ─────────────────────────────────────────────────────────
+/*.png
+  Cache-Control: public, max-age=86400
+/*.jpg
+  Cache-Control: public, max-age=86400
+/*.svg
+  Cache-Control: public, max-age=86400
+/*.ico
+  Cache-Control: public, max-age=604800
+
+# ─── Global Security Headers ────────────────────────────────────────────────
+# Applied to ALL routes (including Next.js pages and API routes).
+# Cloudflare will merge these with any Page Rules.
+/*
+  # Prevent clickjacking — our app is standalone, not an iframe widget
+  X-Frame-Options: DENY
+  # Prevent MIME-type sniffing (Cloudflare + browser security)
+  X-Content-Type-Options: nosniff
+  # Only send referrer to same-origin and on downgrades
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(self), microphone=(), clipboard-write=(self), share=(self)
+  # XSS filter for legacy browsers
   X-XSS-Protection: 1; mode=block
+  # Permissions — we use clipboard-write for copy, share for Web Share API
+  Permissions-Policy: camera=(), microphone=(), clipboard-write=(self), share=(self)
+  # Content Security Policy — strict but allows our domain + Cloudflare inline scripts
+  # - default-src: only same-origin by default
+  # - script-src: allow Next.js inline scripts (sha256 hashes added by Next.js at build)
+  #   and Cloudflare's Rocket Loader beacon if active
+  # - style-src: allow inline styles (Tailwind CSS generates inline styles)
+  # - img-src: allow data: URIs (QR code data URLs) and blob: URIs (canvas exports)
+  # - font-src: allow same-origin fonts and data: URIs
+  # - connect-src: same-origin only (pure client-side app, no external API calls)
+  # - worker-src: allow service worker from same-origin
+  # - frame-ancestors: none (equivalent to X-Frame-Options: DENY for CSP)
+  # - form-action: same-origin only
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; frame-ancestors 'none'; form-action 'self'; base-uri 'self'

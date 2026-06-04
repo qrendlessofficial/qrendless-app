@@ -174,7 +174,9 @@ export const useQRStore = create<QRState>((set, get) => ({
     qrVersion: null,
     qrModuleCount: null,
     qrDataLength: null,
-    encodedContent: '',
+    // NOTE: We intentionally do NOT clear encodedContent or formData here.
+    // Clearing encodedContent causes DynamicForm to re-render and the preview
+    // to flicker/disappear erratically. Only visual outputs are cleared.
   }),
 
   setDownloadFormat: (format) => set({ downloadFormat: format }),

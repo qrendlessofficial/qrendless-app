@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, Component, type ReactNode, type ErrorInfo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import dynamic from 'next/dynamic';
 import {
   QrCode,
   Shield,
@@ -17,7 +18,17 @@ import { generateQR } from '@/lib/qr-generator';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
-import TypeList from '@/components/qr/TypeList';
+// Lazy-load TypeList — it's only shown when a user clicks a category.
+// This keeps the massive QR_TYPES array out of the initial page bundle,
+// significantly improving Core Web Vitals (LCP/TTI).
+const TypeList = dynamic(() => import('@/components/qr/TypeList'), {
+  loading: () => (
+    <div className="flex items-center justify-center py-20">
+      <div className="h-8 w-8 animate-spin rounded-full border-4 border-indigo-200 border-t-indigo-600" />
+    </div>
+  ),
+});
+
 import DynamicForm from '@/components/qr/DynamicForm';
 import QRPreview from '@/components/qr/QRPreview';
 import DownloadPanel from '@/components/qr/DownloadPanel';

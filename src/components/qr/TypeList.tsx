@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { useQRStore } from '@/lib/qr-store';
 import {
   CATEGORIES,
+  getCategoryTypeCount,
   getTypesByCategory,
   isCategoryActive,
   searchTypes,
@@ -200,7 +201,7 @@ export default function TypeList() {
             <span className="text-3xl sm:text-4xl">🚧</span>
             <h3 className="text-base sm:text-lg font-bold text-foreground">Coming Soon</h3>
             <p className="text-xs text-muted-foreground">
-              <span className="font-semibold text-foreground">{category.typeCount}</span> QR types will be available here
+              <span className="font-semibold text-foreground">{getCategoryTypeCount(category.id)}</span> QR types will be available here
             </p>
           </div>
         </motion.div>

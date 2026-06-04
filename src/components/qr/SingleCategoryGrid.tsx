@@ -10,6 +10,7 @@ import { useQRStore } from '@/lib/qr-store';
 import {
   CATEGORIES,
   getActivePopularTypes,
+  getCategoryTypeCount,
   getTypeById,
   isCategoryActive,
   searchTypes,
@@ -112,7 +113,7 @@ function CategoryCard({
                 variant="secondary"
                 className="text-[10px] sm:text-[10px] font-medium tabular-nums px-1 sm:px-1.5 py-0"
               >
-                {category.typeCount}
+                {getCategoryTypeCount(category.id)}
               </Badge>
               {!isActive && (
                 <Badge
