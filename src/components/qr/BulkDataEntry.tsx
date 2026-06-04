@@ -755,6 +755,15 @@ export default function BulkDataEntry() {
   // Feature #18: Column merge panel
   const [showColumnMergePanel, setShowColumnMergePanel] = useState(false);
 
+  // Feature: URL Sequencer (UTM Builder)
+  const [showURLSequencer, setShowURLSequencer] = useState(false);
+  const [sequencerBaseURL, setSequencerBaseURL] = useState('');
+  const [sequencerParam, setSequencerParam] = useState('?id=');
+  const [sequencerStart, setSequencerStart] = useState(1);
+  const [sequencerEnd, setSequencerEnd] = useState(10);
+  const [sequencerStep, setSequencerStep] = useState(1);
+  const [sequencerPad, setSequencerPad] = useState(0);
+
   // Feature #6: Drag-drop state
   const [isDragOver, setIsDragOver] = useState(false);
 
@@ -859,6 +868,7 @@ export default function BulkDataEntry() {
         if (showRepeatInput) { setShowRepeatInput(false); return; }
         if (showSequentialPanel) { setShowSequentialPanel(false); return; }
         if (showColumnMergePanel) { setShowColumnMergePanel(false); return; }
+        if (showURLSequencer) { setShowURLSequencer(false); return; }
         if (showGoogleSheets) { setShowGoogleSheets(false); return; }
         if (showShortcuts) { setShowShortcuts(false); return; }
         if (selectedRowIds.size > 0) { deselectAllRows(); return; }
@@ -875,7 +885,7 @@ export default function BulkDataEntry() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [canUndo, canRedo, undo, redo, rows, clearRows, setTouchedFields, _pushUndoSnapshot, selectAllRows, deselectAllRows, removeSelectedRows, selectedRowIds, showPasteURLs, showRepeatInput, showSequentialPanel, showColumnMergePanel, showGoogleSheets, showShortcuts]);
+  }, [canUndo, canRedo, undo, redo, rows, clearRows, setTouchedFields, _pushUndoSnapshot, selectAllRows, deselectAllRows, removeSelectedRows, selectedRowIds, showPasteURLs, showRepeatInput, showSequentialPanel, showColumnMergePanel, showURLSequencer, showGoogleSheets, showShortcuts]);
 
   // Track how many rows have at least some data entered
   const hasAnyData = useMemo(() => {
@@ -1358,6 +1368,48 @@ export default function BulkDataEntry() {
     setShowColumnMergePanel(false);
   }, [columnMerge, applyColumnMerge, rows.length, _pushUndoSnapshot]);
 
+  // URL Sequencer: Generate rows with sequential URLs/UTM parameters
+  const handleURLSequence = useCallback(() => {
+    if (!sequencerBaseURL.trim()) {
+      toast.error('Please enter a base URL');
+      return;
+    }
+    if (sequencerEnd < sequencerStart) {
+      toast.error('End number must be ≥ start number');
+      return;
+    }
+    const count = Math.floor((sequencerEnd - sequencerStart) / sequencerStep) + 1;
+    if (count > MAX_BULK_ROWS - rows.length) {
+      toast.error(`Not enough room. Only ${MAX_BULK_ROWS - rows.length} rows available.`);
+      return;
+    }
+
+    _pushUndoSnapshot();
+
+    // Determine the first form field (primary URL field)
+    const firstField = selectedType?.formFields[0]?.name;
+    if (!firstField) {
+      toast.error('No fields available for this QR type');
+      return;
+    }
+
+    for (let i = sequencerStart; i <= sequencerEnd; i += sequencerStep) {
+      const numStr = String(i).padStart(sequencerPad, '0');
+      const url = `${sequencerBaseURL}${sequencerParam}${numStr}`;
+      addRowWithDefaults({ [firstField]: url });
+    }
+
+    toast.success(`Generated ${count} sequential URLs`);
+    setShowURLSequencer(false);
+    // Reset state
+    setSequencerBaseURL('');
+    setSequencerParam('?id=');
+    setSequencerStart(1);
+    setSequencerEnd(10);
+    setSequencerStep(1);
+    setSequencerPad(0);
+  }, [sequencerBaseURL, sequencerParam, sequencerStart, sequencerEnd, sequencerStep, sequencerPad, rows.length, selectedType, addRowWithDefaults, _pushUndoSnapshot]);
+
   // Feature #17: Keyboard nav for field input
   const handleFieldKeyDown = useCallback((e: React.KeyboardEvent, rowId: string, fieldName: string) => {
     if (e.key === 'Enter') {
@@ -1733,6 +1785,23 @@ export default function BulkDataEntry() {
         >
           <Merge className="h-3.5 w-3.5" />
           <span className="hidden sm:inline">Merge</span>
+        </Button>
+
+        {/* URL Sequencer (UTM Builder) */}
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setShowURLSequencer(!showURLSequencer)}
+          disabled={rows.length >= MAX_BULK_ROWS}
+          className={`h-8 sm:h-9 text-xs sm:text-sm gap-1 sm:gap-1.5 transition-colors ${
+            showURLSequencer
+              ? 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300'
+              : ''
+          }`}
+        >
+          <Link2 className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">URL Seq</span>
+          <span className="sm:hidden">Seq</span>
         </Button>
 
         <Button
@@ -2189,6 +2258,147 @@ export default function BulkDataEntry() {
                   variant="outline"
                   size="sm"
                   onClick={() => setShowColumnMergePanel(false)}
+                  className="h-7 text-[11px]"
+                >
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* URL Sequencer (UTM Builder) Panel */}
+      <AnimatePresence>
+        {showURLSequencer && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.2 }}
+            className="overflow-hidden"
+          >
+            <div className="rounded-lg border border-emerald-200/50 dark:border-emerald-800/40 bg-emerald-50/30 dark:bg-emerald-950/10 p-3 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium flex items-center gap-1.5">
+                  <Link2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                  URL Sequencer (UTM Builder)
+                </span>
+                <button
+                  onClick={() => setShowURLSequencer(false)}
+                  className="h-6 w-6 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+              <p className="text-[10px] text-muted-foreground">
+                Generate sequential URLs with auto-incrementing counters. Perfect for campaign tracking, UTM tags, and numbered pages.
+              </p>
+              <div className="space-y-2">
+                <div>
+                  <Label className="text-[10px]">Base URL</Label>
+                  <Input
+                    type="url"
+                    value={sequencerBaseURL}
+                    onChange={(e) => setSequencerBaseURL(e.target.value)}
+                    placeholder="https://mywebsite.com/promo"
+                    className="h-7 text-xs mt-0.5"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <Label className="text-[10px]">Append Counter</Label>
+                    <Input
+                      type="text"
+                      value={sequencerParam}
+                      onChange={(e) => setSequencerParam(e.target.value)}
+                      placeholder="?id="
+                      className="h-7 text-xs mt-0.5"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-[10px]">Zero-pad</Label>
+                    <select
+                      value={sequencerPad}
+                      onChange={(e) => setSequencerPad(parseInt(e.target.value) || 0)}
+                      className="w-full h-7 text-[10px] rounded-md border border-border bg-background px-2 mt-0.5"
+                    >
+                      <option value="0">None (1, 2, 3)</option>
+                      <option value="2">2 digits (01, 02)</option>
+                      <option value="3">3 digits (001, 002)</option>
+                      <option value="4">4 digits (0001, 0002)</option>
+                    </select>
+                  </div>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <div>
+                    <Label className="text-[10px]">From</Label>
+                    <Input
+                      type="number"
+                      value={sequencerStart}
+                      onChange={(e) => setSequencerStart(parseInt(e.target.value) || 1)}
+                      min={0}
+                      className="h-7 text-xs mt-0.5"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-[10px]">To</Label>
+                    <Input
+                      type="number"
+                      value={sequencerEnd}
+                      onChange={(e) => setSequencerEnd(parseInt(e.target.value) || 10)}
+                      min={1}
+                      className="h-7 text-xs mt-0.5"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-[10px]">Step</Label>
+                    <Input
+                      type="number"
+                      value={sequencerStep}
+                      onChange={(e) => setSequencerStep(Math.max(1, parseInt(e.target.value) || 1))}
+                      min={1}
+                      className="h-7 text-xs mt-0.5"
+                    />
+                  </div>
+                </div>
+                {/* Live Preview */}
+                {sequencerBaseURL.trim() && (
+                  <div className="text-[10px] text-muted-foreground bg-muted/30 rounded-md px-2 py-1.5 space-y-0.5">
+                    <span className="font-medium text-foreground">Preview:</span>
+                    {Array.from({ length: Math.min(3, Math.floor((sequencerEnd - sequencerStart) / sequencerStep) + 1) }, (_, idx) => {
+                      const num = sequencerStart + idx * sequencerStep;
+                      if (num > sequencerEnd) return null;
+                      return (
+                        <div key={idx} className="font-mono text-[9px] truncate">
+                          {sequencerBaseURL}{sequencerParam}{String(num).padStart(sequencerPad, '0')}
+                        </div>
+                      );
+                    })}
+                    {(() => {
+                      const count = Math.floor((sequencerEnd - sequencerStart) / sequencerStep) + 1;
+                      if (count > 3) {
+                        return <div className="text-[9px] text-muted-foreground/70">... and {count - 3} more URLs</div>;
+                      }
+                      return null;
+                    })()}
+                  </div>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  onClick={handleURLSequence}
+                  disabled={!sequencerBaseURL.trim() || sequencerEnd < sequencerStart}
+                  className="h-7 text-[11px] gap-1 bg-gradient-to-r from-emerald-600 to-emerald-700 text-white"
+                >
+                  <Link2 className="h-3 w-3" />
+                  Generate URLs
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowURLSequencer(false)}
                   className="h-7 text-[11px]"
                 >
                   Cancel

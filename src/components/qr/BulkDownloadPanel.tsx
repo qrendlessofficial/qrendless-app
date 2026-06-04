@@ -146,6 +146,10 @@ export default function BulkDownloadPanel() {
     setPdfGridSize,
     qrMargin,
     setQrMargin,
+    includeLabel,
+    setIncludeLabel,
+    labelSource,
+    setLabelSource,
     retryFailedRows,
     resetAll,
   } = useBulkStore();
@@ -160,6 +164,23 @@ export default function BulkDownloadPanel() {
   const [pdfPaperSize, setPdfPaperSize] = useState<'a4' | 'letter' | 'legal'>('a4');
   const [scannabilityMap, setScannabilityMap] = useState<Record<string, boolean>>({});
   const [generationStartTime, setGenerationStartTime] = useState<number | null>(null);
+
+  // ─── Smart ZIP Naming: Auto-populate filename from QR type ─────────────────
+  // When selectedType changes, update the filename if it's still the default
+  const prevTypeIdRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (selectedTypeId && selectedTypeId !== prevTypeIdRef.current) {
+      const currentFilename = useBulkStore.getState().filename;
+      // Only auto-populate if the filename is still the default
+      if (currentFilename === 'qrforge-bulk' || currentFilename.startsWith('qrforge-')) {
+        const typeData = getTypeById(selectedTypeId);
+        if (typeData?.filenamePrefix) {
+          setFilename(typeData.filenamePrefix);
+        }
+      }
+      prevTypeIdRef.current = selectedTypeId;
+    }
+  }, [selectedTypeId, setFilename]);
   const [generationDone, setGenerationDone] = useState(false);
 
   const hasTriggeredRef = useRef(false);
@@ -317,19 +338,21 @@ export default function BulkDownloadPanel() {
     return validRows.reduce((sum, r) => sum + (r.encodedContent?.length ?? 0), 0);
   }, [validRows]);
 
-  // Get final filename
+  // Get final filename — Smart ZIP naming with type prefix, count, and optional date
   const getFilename = useCallback(() => {
     let name = filename || 'qrforge-bulk';
+    // Smart: Append count of codes
+    name += `-${validRows.length}codes`;
     if (includeDate) {
       const date = new Date().toISOString().split('T')[0];
       name += `_${date}`;
     }
     return name;
-  }, [filename, includeDate]);
+  }, [filename, includeDate, validRows.length]);
 
   // ─── PDF/EPS Helper Functions ─────────────────────────────────────────────
 
-  async function generatePdfBlob(content: string, index: number): Promise<Blob> {
+  async function generatePdfBlob(content: string, index: number, labelText?: string): Promise<Blob> {
     const fg = useBulkStore.getState().foregroundColor;
     const bg = useBulkStore.getState().backgroundColor;
     const rendererOpts = { errorCorrectionLevel, width: Math.max(downloadSize, 1024), margin: qrMargin, color: { dark: fg, light: bg } };
@@ -350,13 +373,20 @@ export default function BulkDownloadPanel() {
     doc.setFillColor(255, 255, 255);
     doc.rect(x - 2, y - 2, clampedSizeMM + 4, clampedSizeMM + 4, 'F');
     doc.addImage(dataUrl, 'PNG', x, y, clampedSizeMM, clampedSizeMM);
+    // ─── Label Mode: Add label text below QR in PDF ──────
+    if (labelText && labelText.trim()) {
+      doc.setFontSize(10);
+      doc.setTextColor(fg === '#000000' ? 0 : parseInt(fg.slice(1, 3), 16), parseInt(fg.slice(3, 5), 16), parseInt(fg.slice(5, 7), 16));
+      const truncatedLabel = labelText.length > 40 ? labelText.slice(0, 37) + '...' : labelText;
+      doc.text(truncatedLabel, pageWidth / 2, y + clampedSizeMM + 6, { align: 'center' });
+    }
     doc.setFontSize(8);
     doc.setTextColor(150, 150, 150);
     doc.text(`QR #${index + 1} | QRForge PRO | ${new Date().toLocaleString()}`, pageWidth / 2, pageHeight - 10, { align: 'center' });
     return doc.output('blob');
   }
 
-  async function generatePdfGridBlob(contents: { content: string; index: number }[]): Promise<Blob> {
+  async function generatePdfGridBlob(contents: { content: string; index: number; labelText?: string }[]): Promise<Blob> {
     const rendererOpts = { errorCorrectionLevel, width: 512, margin: qrMargin, color: { dark: foregroundColor, light: backgroundColor } };
     const dataUrls = await Promise.all(contents.map((c) => QRCode.toDataURL(c.content, rendererOpts)));
     const { default: jsPDF } = await import('jspdf');
@@ -366,7 +396,8 @@ export default function BulkDownloadPanel() {
     const margin = 15;
     const cols = pdfGridSize;
     const cellWidth = (pageWidth - margin * 2) / cols;
-    const cellHeight = cellWidth; // Square cells
+    const labelSpaceMM = includeLabel ? 5 : 0; // Reserve space for label text
+    const cellHeight = cellWidth + labelSpaceMM; // Taller cells when labels enabled
 
     let pageIdx = 0;
     for (let i = 0; i < dataUrls.length; i++) {
@@ -383,6 +414,18 @@ export default function BulkDownloadPanel() {
       doc.setFillColor(255, 255, 255);
       doc.rect(x - 1, y - 1, qrSize + 2, qrSize + 2, 'F');
       doc.addImage(dataUrls[i], 'PNG', x, y, qrSize, qrSize);
+      // ─── Label Mode: Add text below each QR in grid ──────
+      if (includeLabel && contents[i].labelText?.trim()) {
+        doc.setFontSize(5);
+        const fgRgb = foregroundColor === '#000000' ? [0, 0, 0] : [
+          parseInt(foregroundColor.slice(1, 3), 16),
+          parseInt(foregroundColor.slice(3, 5), 16),
+          parseInt(foregroundColor.slice(5, 7), 16),
+        ];
+        doc.setTextColor(fgRgb[0], fgRgb[1], fgRgb[2]);
+        const truncatedLabel = contents[i].labelText!.length > 25 ? contents[i].labelText!.slice(0, 22) + '...' : contents[i].labelText!;
+        doc.text(truncatedLabel, x + qrSize / 2, y + qrSize + 3.5, { align: 'center' });
+      }
     }
 
     // Footer on last page
@@ -436,6 +479,79 @@ export default function BulkDownloadPanel() {
     return epsLines.join('\n');
   }
 
+  // ─── Label Mode: Burn text label below QR code on canvas ─────────────────
+  /**
+   * Adds a text label below the QR code on a canvas.
+   * Used for print-ready stickers/badges where offline identification matters.
+   * When a business prints 500 QR codes, they need "Table-5" or "Product-ABC"
+   * printed right under the QR so they don't mix them up.
+   *
+   * @param canvas - The QR code canvas to modify
+   * @param labelText - The text to display below the QR
+   * @param fgColor - Foreground color for the label text
+   * @param bgColor - Background color for the label area
+   * @returns A new canvas with the label added below the QR
+   */
+  function addLabelToCanvas(
+    canvas: HTMLCanvasElement,
+    labelText: string,
+    fgColor: string = '#000000',
+    bgColor: string = '#ffffff'
+  ): HTMLCanvasElement {
+    if (!labelText.trim()) return canvas;
+
+    const labelHeight = 30; // Extra pixels for the label text
+    const labeledCanvas = document.createElement('canvas');
+    labeledCanvas.width = canvas.width;
+    labeledCanvas.height = canvas.height + labelHeight;
+    const ctx = labeledCanvas.getContext('2d');
+    if (!ctx) return canvas;
+
+    // Fill background for label area
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, labeledCanvas.width, labeledCanvas.height);
+
+    // Draw QR code at the top
+    ctx.drawImage(canvas, 0, 0);
+
+    // Draw label text below QR
+    ctx.fillStyle = fgColor;
+    ctx.font = `${Math.max(12, Math.round(canvas.width / 35))}px Arial, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    // Truncate label if too long for canvas width
+    let displayText = labelText;
+    const maxWidth = canvas.width - 16;
+    while (ctx.measureText(displayText).width > maxWidth && displayText.length > 3) {
+      displayText = displayText.slice(0, -4) + '...';
+    }
+    ctx.fillText(displayText, canvas.width / 2, canvas.height + labelHeight / 2);
+
+    return labeledCanvas;
+  }
+
+  /**
+   * Get the label text for a row based on the labelSource setting.
+   * 'filename' → uses _filename from CSV, falls back to type prefix + row number
+   * 'url' → uses the encoded content (URL/data) truncated
+   * 'data' → uses the first form field value
+   */
+  function getLabelText(row: typeof validRows[number], index: number): string {
+    if (labelSource === 'url') {
+      return row.encodedContent?.substring(0, 50) || '';
+    }
+    if (labelSource === 'data') {
+      const firstValue = Object.values(row.data).find(v => v?.trim());
+      return firstValue?.substring(0, 40) || '';
+    }
+    // Default: 'filename'
+    if (row._filename) return row._filename;
+    return selectedType
+      ? `${selectedType.filenamePrefix}-${index + 1}`
+      : `QR-${index + 1}`;
+  }
+
   // Handle download ZIP — with parallel file generation for speed
   const handleDownload = useCallback(async () => {
     if (validRows.length === 0) return;
@@ -463,17 +579,29 @@ export default function BulkDownloadPanel() {
 
           if (downloadFormat === 'png') {
             // Enterprise: Always generate just-in-time (dataUrl is null in bulk state)
-            const base64 = (await QRCode.toDataURL(row.encodedContent, { ...qrOpts, width: downloadSize, margin: qrMargin })).split(',')[1];
+            let canvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: downloadSize, margin: qrMargin });
+            // ─── Label Mode: Burn text below QR for offline identification ──────
+            if (includeLabel) {
+              canvas = addLabelToCanvas(canvas, getLabelText(row, i), qrOpts.color.dark, qrOpts.color.light);
+            }
+            const dataUrl = canvas.toDataURL('image/png');
+            const base64 = dataUrl.split(',')[1];
             return { name: `${fileName}.png`, data: base64, base64: true } as const;
           } else if (downloadFormat === 'jpg') {
-            const canvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: downloadSize, margin: qrMargin, color: { ...qrOpts.color, light: '#ffffff' } });
+            let canvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: downloadSize, margin: qrMargin, color: { ...qrOpts.color, light: '#ffffff' } });
+            if (includeLabel) {
+              canvas = addLabelToCanvas(canvas, getLabelText(row, i), qrOpts.color.dark, '#ffffff');
+            }
             const blob = await new Promise<Blob>((resolve, reject) => {
               canvas.toBlob((b) => b ? resolve(b) : reject(new Error('JPG blob failed')), 'image/jpeg', 0.92);
             });
             const arrayBuf = await blob.arrayBuffer();
             return { name: `${fileName}.jpg`, data: arrayBuf, base64: false } as const;
           } else if (downloadFormat === 'webp') {
-            const canvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: downloadSize, margin: qrMargin });
+            let canvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: downloadSize, margin: qrMargin });
+            if (includeLabel) {
+              canvas = addLabelToCanvas(canvas, getLabelText(row, i), qrOpts.color.dark, qrOpts.color.light);
+            }
             const blob = await new Promise<Blob>((resolve, reject) => {
               canvas.toBlob((b) => b ? resolve(b) : reject(new Error('WebP blob failed')), 'image/webp', 0.90);
             });
@@ -507,24 +635,48 @@ export default function BulkDownloadPanel() {
               }
               tCtx.putImageData(imageData, 0, 0);
             }
+            // ─── Label Mode: Add label below transparent QR (label area is opaque) ──────
+            let finalCanvas = tCanvas;
+            if (includeLabel) {
+              // For transparent PNG, label area should have white background
+              finalCanvas = addLabelToCanvas(tCanvas, getLabelText(row, i), qrOpts.color.dark, '#ffffff');
+            }
             const blob = await new Promise<Blob>((resolve, reject) => {
-              tCanvas.toBlob((b) => b ? resolve(b) : reject(new Error('Transparent PNG blob failed')), 'image/png', 1.0);
+              finalCanvas.toBlob((b) => b ? resolve(b) : reject(new Error('Transparent PNG blob failed')), 'image/png', 1.0);
             });
             const arrayBuf = await blob.arrayBuffer();
             return { name: `${fileName}.png`, data: arrayBuf, base64: false } as const;
           } else if (downloadFormat === 'svg') {
-            const svgString = await QRCode.toString(row.encodedContent, {
+            let svgString = await QRCode.toString(row.encodedContent, {
               ...qrOpts,
               type: 'svg',
               margin: qrMargin,
             });
+            // ─── Label Mode: Add text element below QR in SVG ──────
+            if (includeLabel) {
+              const labelText = getLabelText(row, i);
+              if (labelText.trim()) {
+                // Parse SVG dimensions to position text below QR
+                const svgMatch = svgString.match(/<svg[^>]*width="([^"]*)"[^>]*height="([^"]*)"/);
+                if (svgMatch) {
+                  const svgHeight = parseFloat(svgMatch[2]);
+                  const fontSize = Math.max(12, Math.round(parseFloat(svgMatch[1]) / 35));
+                  const escapedLabel = labelText.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                  // Increase SVG height and add text
+                  const newHeight = svgHeight + 30;
+                  svgString = svgString
+                    .replace(`height="${svgMatch[2]}"`, `height="${newHeight}"`)
+                    .replace('</svg>', `<text x="50%" y="${svgHeight + 20}" text-anchor="middle" font-family="Arial, sans-serif" font-size="${fontSize}" fill="${qrOpts.color.dark || '#000000'}">${escapedLabel}</text></svg>`);
+                }
+              }
+            }
             return { name: `${fileName}.svg`, data: svgString, base64: false } as const;
           } else if (downloadFormat === 'pdf') {
             if (pdfLayout === 'grid') {
               // For grid layout, skip individual PDFs — we generate one grid PDF below
               return null;
             }
-            const pdfBlob = await generatePdfBlob(row.encodedContent, i);
+            const pdfBlob = await generatePdfBlob(row.encodedContent, i, includeLabel ? getLabelText(row, i) : undefined);
             return { name: `${fileName}.pdf`, data: pdfBlob, base64: false } as const;
           } else if (downloadFormat === 'eps') {
             const epsString = generateEpsString(row.encodedContent, i);
@@ -545,7 +697,7 @@ export default function BulkDownloadPanel() {
 
       // PDF grid layout — one multi-page PDF with grid of QR codes
       if (downloadFormat === 'pdf' && pdfLayout === 'grid') {
-        const contents = validRows.map((row, i) => ({ content: row.encodedContent, index: i }));
+        const contents = validRows.map((row, i) => ({ content: row.encodedContent, index: i, labelText: includeLabel ? getLabelText(row, i) : undefined }));
         const gridBlob = await generatePdfGridBlob(contents);
         // ✅ Enterprise: Smart filename with type name + grid size + optional date
         const typeName = selectedType?.filenamePrefix || 'bulk';
@@ -572,7 +724,7 @@ export default function BulkDownloadPanel() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = sanitizeFilename(`${fname}-${validRows.length}-codes`) + '.zip';
+      link.download = sanitizeFilename(fname) + '.zip';
       link.style.display = 'none';
       document.body.appendChild(link);
       link.click();
@@ -584,11 +736,11 @@ export default function BulkDownloadPanel() {
       // ✅ Enterprise: Differentiated toast — warning if errors found, success if clean
       if (errorRowsForReport.length > 0) {
         toast.warning(`Downloaded ${validRows.length} QRs. ${errorRowsForReport.length} errors found in _ERROR_REPORT.csv inside the ZIP.`, {
-          description: `${fname}-${validRows.length}-codes.zip`,
+          description: `${fname}.zip`,
         });
       } else {
         toast.success(`Successfully downloaded ${validRows.length} QR codes!`, {
-          description: `${fname}-${validRows.length}-codes.zip`,
+          description: `${fname}.zip`,
         });
       }
     } catch (err) {
@@ -598,7 +750,7 @@ export default function BulkDownloadPanel() {
     } finally {
       setDownloading(false);
     }
-  }, [validRows, downloadFormat, downloadSize, errorCorrectionLevel, selectedType, getFilename, pdfLayout, pdfGridSize, qrMargin, foregroundColor, backgroundColor]);
+  }, [validRows, downloadFormat, downloadSize, errorCorrectionLevel, selectedType, getFilename, pdfLayout, pdfGridSize, qrMargin, includeLabel, labelSource, foregroundColor, backgroundColor]);
 
   // Handle individual QR download — just-in-time image generation
   const handleSingleDownload = useCallback(async (row: typeof validRows[number], idx: number) => {
@@ -616,24 +768,31 @@ export default function BulkDownloadPanel() {
         // Re-render at downloadSize instead of using cached default-size dataUrl
         const fg = useBulkStore.getState().foregroundColor;
         const bg = useBulkStore.getState().backgroundColor;
-        const pngDataUrl = await QRCode.toDataURL(row.encodedContent, {
+        let canvas = await QRCode.toCanvas(row.encodedContent, {
           errorCorrectionLevel,
           width: downloadSize,
           margin: qrMargin,
           color: { dark: fg, light: bg },
         });
+        if (includeLabel) {
+          canvas = addLabelToCanvas(canvas, getLabelText(row, idx), fg, bg);
+        }
+        const dataUrl = canvas.toDataURL('image/png');
         const link = document.createElement('a');
-        link.href = pngDataUrl;
+        link.href = dataUrl;
         link.download = `${fileName}.png`;
         link.click();
       } else if (downloadFormat === 'jpg') {
         const fg = useBulkStore.getState().foregroundColor;
-        const canvas = await QRCode.toCanvas(row.encodedContent, {
+        let canvas = await QRCode.toCanvas(row.encodedContent, {
           errorCorrectionLevel,
           width: downloadSize,
           margin: qrMargin,
           color: { dark: fg, light: '#ffffff' },
         });
+        if (includeLabel) {
+          canvas = addLabelToCanvas(canvas, getLabelText(row, idx), fg, '#ffffff');
+        }
         const blob = await new Promise<Blob>((resolve, reject) => {
           canvas.toBlob((b) => b ? resolve(b) : reject(new Error('JPG blob failed')), 'image/jpeg', 0.92);
         });
@@ -646,12 +805,15 @@ export default function BulkDownloadPanel() {
       } else if (downloadFormat === 'webp') {
         const fg = useBulkStore.getState().foregroundColor;
         const bg = useBulkStore.getState().backgroundColor;
-        const canvas = await QRCode.toCanvas(row.encodedContent, {
+        let canvas = await QRCode.toCanvas(row.encodedContent, {
           errorCorrectionLevel,
           width: downloadSize,
           margin: qrMargin,
           color: { dark: fg, light: bg },
         });
+        if (includeLabel) {
+          canvas = addLabelToCanvas(canvas, getLabelText(row, idx), fg, bg);
+        }
         const blob = await new Promise<Blob>((resolve, reject) => {
           canvas.toBlob((b) => b ? resolve(b) : reject(new Error('WebP blob failed')), 'image/webp', 0.90);
         });
@@ -694,8 +856,13 @@ export default function BulkDownloadPanel() {
           }
           tCtx.putImageData(imageData, 0, 0);
         }
+        // Label Mode: Add label below transparent QR
+        let finalCanvas = tCanvas;
+        if (includeLabel) {
+          finalCanvas = addLabelToCanvas(tCanvas, getLabelText(row, idx), fg, '#ffffff');
+        }
         const blob = await new Promise<Blob>((resolve, reject) => {
-          tCanvas.toBlob((b) => b ? resolve(b) : reject(new Error('Transparent PNG blob failed')), 'image/png', 1.0);
+          finalCanvas.toBlob((b) => b ? resolve(b) : reject(new Error('Transparent PNG blob failed')), 'image/png', 1.0);
         });
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
@@ -704,7 +871,23 @@ export default function BulkDownloadPanel() {
         link.click();
         setTimeout(() => URL.revokeObjectURL(url), 100);
       } else if (downloadFormat === 'svg') {
-        const svgString = await QRCode.toString(row.encodedContent, { errorCorrectionLevel, type: 'svg', margin: qrMargin });
+        let svgString = await QRCode.toString(row.encodedContent, { errorCorrectionLevel, type: 'svg', margin: qrMargin });
+        // Label Mode: Add text element below QR in SVG
+        if (includeLabel) {
+          const labelText = getLabelText(row, idx);
+          if (labelText.trim()) {
+            const svgMatch = svgString.match(/<svg[^>]*width="([^"]*)"[^>]*height="([^"]*)"/);
+            if (svgMatch) {
+              const svgHeight = parseFloat(svgMatch[2]);
+              const fontSize = Math.max(12, Math.round(parseFloat(svgMatch[1]) / 35));
+              const escapedLabel = labelText.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+              const newHeight = svgHeight + 30;
+              svgString = svgString
+                .replace(`height="${svgMatch[2]}"`, `height="${newHeight}"`)
+                .replace('</svg>', `<text x="50%" y="${svgHeight + 20}" text-anchor="middle" font-family="Arial, sans-serif" font-size="${fontSize}" fill="${foregroundColor}">${escapedLabel}</text></svg>`);
+            }
+          }
+        }
         const blob = new Blob([svgString], { type: 'image/svg+xml' });
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
@@ -713,7 +896,7 @@ export default function BulkDownloadPanel() {
         link.click();
         setTimeout(() => URL.revokeObjectURL(url), 100);
       } else if (downloadFormat === 'pdf') {
-        const pdfBlob = await generatePdfBlob(row.encodedContent, idx);
+        const pdfBlob = await generatePdfBlob(row.encodedContent, idx, includeLabel ? getLabelText(row, idx) : undefined);
         const url = URL.createObjectURL(pdfBlob);
         const link = document.createElement('a');
         link.href = url;
@@ -736,7 +919,7 @@ export default function BulkDownloadPanel() {
     } finally {
       setDownloadingSingle(null);
     }
-  }, [downloadFormat, downloadSize, errorCorrectionLevel, selectedType, qrMargin]);
+  }, [downloadFormat, downloadSize, errorCorrectionLevel, selectedType, qrMargin, includeLabel, labelSource, foregroundColor]);
 
   // Handle copy
   const handleCopy = useCallback(async () => {
@@ -939,7 +1122,7 @@ export default function BulkDownloadPanel() {
 
           // 6. PDF
           try {
-            const pdfBlob = await generatePdfBlob(row.encodedContent, i);
+            const pdfBlob = await generatePdfBlob(row.encodedContent, i, includeLabel ? getLabelText(row, i) : undefined);
             folder.file(`${folderName}.pdf`, pdfBlob);
           } catch { /* skip */ }
 
@@ -972,7 +1155,7 @@ export default function BulkDownloadPanel() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = sanitizeFilename(`${fname}-all-formats-${validRows.length}-codes`) + '.zip';
+      link.download = sanitizeFilename(`${fname}-all-formats`) + '.zip';
       link.style.display = 'none';
       document.body.appendChild(link);
       link.click();
@@ -1335,6 +1518,54 @@ export default function BulkDownloadPanel() {
         )}
       </div>
 
+      {/* ── Label Mode: Print text under QR for offline identification ── */}
+      <div className="rounded-lg border border-border/50 bg-muted/20 p-3 space-y-2">
+        <label className="flex items-center gap-2 cursor-pointer min-h-[36px]">
+          <Checkbox
+            id="bulk-include-label"
+            checked={includeLabel}
+            onCheckedChange={(checked) => setIncludeLabel(checked === true)}
+            className="h-4 w-4"
+          />
+          <div>
+            <span className="text-[11px] sm:text-[11px] font-semibold text-foreground">🏷️ Label Mode</span>
+            <span className="text-[9px] sm:text-[9px] text-muted-foreground ml-1.5">Print text under QR for easy printing</span>
+          </div>
+        </label>
+        {includeLabel && (
+          <div className="flex items-center gap-2 pl-6">
+            <span className="text-[10px] text-muted-foreground whitespace-nowrap">Text from:</span>
+            <div className="flex gap-1">
+              {[
+                { value: 'filename' as const, label: 'Filename' },
+                { value: 'url' as const, label: 'URL/Data' },
+                { value: 'data' as const, label: 'First Field' },
+              ].map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  aria-pressed={labelSource === opt.value}
+                  onClick={() => setLabelSource(opt.value)}
+                  className={`px-2 py-1 rounded-md text-[9px] font-medium transition-all ${
+                    labelSource === opt.value
+                      ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700'
+                      : 'bg-muted/50 text-muted-foreground border border-border/50 hover:bg-muted'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {includeLabel && (
+          <p className="text-[9px] text-emerald-600 dark:text-emerald-400 pl-6 flex items-center gap-1">
+            <CheckCircle2 className="h-2.5 w-2.5 shrink-0" />
+            Filenames will be printed below each QR code — perfect for stickers &amp; badges
+          </p>
+        )}
+      </div>
+
       {/* ── 3. Format — Full width, format buttons ── */}
       <div>
         <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📥 Format</Label>
@@ -1467,16 +1698,16 @@ export default function BulkDownloadPanel() {
         </div>
       )}
 
-      {/* ── Filename — inline compact ── */}
+      {/* ── Filename — inline compact (Smart ZIP Naming) ── */}
       <div className="flex flex-wrap items-center gap-2">
         <Input
           type="text"
           value={filename}
           onChange={(e) => setFilename(e.target.value)}
-          placeholder="qrforge-bulk"
+          placeholder={selectedType?.filenamePrefix || 'qrforge-bulk'}
           className="h-10 sm:h-8 text-[13px] sm:text-[11px] flex-1 min-w-[140px]"
         />
-        <span className="text-[10px] text-muted-foreground shrink-0 tabular-nums">.{downloadFormat}.zip</span>
+        <span className="text-[10px] text-muted-foreground shrink-0 tabular-nums">-{validRows.length}codes.{downloadFormat}.zip</span>
         <label className="flex items-center gap-1.5 shrink-0 cursor-pointer min-h-[36px]">
           <Checkbox
             id="bulk-include-date"

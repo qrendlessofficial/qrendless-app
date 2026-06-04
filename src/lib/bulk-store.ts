@@ -200,6 +200,12 @@ interface BulkQRState {
   qrMargin: number; // 0–5 modules. Default 4 (standard). 4+ for Zebra/Dymo label printers.
   setQrMargin: (margin: number) => void;
 
+  // ─── Label Mode (Print text under QR for offline identification) ────────────
+  includeLabel: boolean; // Print filename/URL as text below QR code
+  setIncludeLabel: (val: boolean) => void;
+  labelSource: 'filename' | 'url' | 'data'; // What text to show under QR
+  setLabelSource: (source: 'filename' | 'url' | 'data') => void;
+
   // Generation progress
   isGenerating: boolean;
   setIsGenerating: (generating: boolean) => void;
@@ -276,6 +282,8 @@ const initialBulkState = {
   pdfLayout: 'single' as const,
   pdfGridSize: 3 as const,
   qrMargin: 4, // Standard QR quiet zone (4 modules = spec-compliant)
+  includeLabel: false,
+  labelSource: 'filename' as const,
   isGenerating: false,
   generatedCount: 0,
   generationProgress: 0,
@@ -713,6 +721,8 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
   setPdfLayout: (layout) => set({ pdfLayout: layout }),
   setPdfGridSize: (size) => set({ pdfGridSize: size }),
   setQrMargin: (margin) => set({ qrMargin: Math.max(0, Math.min(5, margin)) }),
+  setIncludeLabel: (val) => set({ includeLabel: val }),
+  setLabelSource: (source) => set({ labelSource: source }),
   setIsGenerating: (generating) => set({ isGenerating: generating }),
   setGeneratedCount: (count) => set({ generatedCount: count }),
   setGenerationProgress: (progress) => set({ generationProgress: Math.min(100, Math.max(0, progress)) }),

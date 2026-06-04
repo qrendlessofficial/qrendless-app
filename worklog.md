@@ -414,3 +414,48 @@ Stage Summary:
 - GAP 4 ✅ Safe ad placements — desktop above controls, mobile between progress & download
 - Lint: 0 errors, 2 pre-existing warnings
 - Dev server: Running clean
+
+---
+Task ID: 4
+Agent: Main Agent
+Task: Implement 5 Premium Workflow Features for Bulk QR Tool — Label Mode, Grid PDF, Smart ZIP Naming, Repeat ×N, URL Sequencer
+
+Work Log:
+- Analyzed existing codebase: Grid PDF Layouts and Repeat ×N were ALREADY BUILT from previous sessions
+- GAP 1: **Label Mode** (Print text under QR for offline identification):
+  - Added `includeLabel: boolean` and `labelSource: 'filename'|'url'|'data'` state to bulk-store.ts
+  - Added `setIncludeLabel` and `setLabelSource` actions
+  - Created `addLabelToCanvas()` helper in BulkDownloadPanel.tsx — adds 30px label area below QR code with centered, auto-truncated text
+  - Created `getLabelText()` helper — returns label based on labelSource: 'filename' uses _filename or type prefix, 'url' uses encodedContent, 'data' uses first form field value
+  - Modified ALL canvas-based downloads (PNG, JPG, WebP, PNG-transparent) in handleDownload, handleSingleDownload to apply label when includeLabel=true
+  - Modified SVG downloads to add <text> element below QR when includeLabel=true (SVG height increased by 30px)
+  - Modified PDF single-page generation to add label text below QR using jsPDF
+  - Modified PDF grid generation to add label text below each cell QR with 5mm reserved space
+  - Added Label Mode UI: Checkbox toggle + label source selector (Filename/URL/Data/First Field) + info text
+- GAP 2: **Grid PDF Layouts** — VERIFIED ALREADY BUILT (single/grid toggle, 2×2/3×3/4×4/6×6 options, paper size selector)
+- GAP 3: **Smart ZIP Naming**:
+  - Added useEffect to auto-populate filename from selectedType.filenamePrefix when type changes
+  - Updated getFilename() to append `-{count}codes` suffix
+  - Updated ZIP download filename to use getFilename() without redundant count suffix
+  - Updated filename input placeholder to show type prefix
+  - Updated filename display suffix to show `-{N}codes.{format}.zip`
+  - Result: "website-url-10codes.png.zip" instead of "qrforge-bulk-10-codes.zip"
+- GAP 4: **Repeat ×N** — VERIFIED ALREADY BUILT (input popup, count 1-500, duplicates selected/first row)
+- GAP 5: **URL Sequencer** (UTM Builder):
+  - Added 7 state variables in BulkDataEntry.tsx: showURLSequencer, sequencerBaseURL, sequencerParam, sequencerStart, sequencerEnd, sequencerStep, sequencerPad
+  - Created handleURLSequence callback with validation, auto-detection of first form field, and sequential URL generation
+  - Added URL Seq button in Action Bar with active state styling
+  - Added URL Sequencer panel UI with: Base URL input, Append Counter input, Zero-pad dropdown, From/To/Step spinbuttons, Live Preview (3 examples + count), Generate URLs button
+  - Added Escape key handler for showURLSequencer panel
+  - Added dependency array updates for keyboard shortcut effect
+- Updated 3 useCallback dependency arrays to include includeLabel, labelSource, foregroundColor
+- Lint: 0 errors, 2 pre-existing warnings (cloudflare worker, useVirtualizer)
+- Dev server: Running clean, all features browser-verified
+
+Stage Summary:
+- **Label Mode**: ✅ Complete — prints filenames/URLs under QR codes in ALL formats (PNG, JPG, WebP, SVG, PDF single, PDF grid)
+- **Grid PDF**: ✅ Already built — 3×3/4×4 grid layouts for stickers/badges
+- **Smart ZIP Naming**: ✅ Complete — auto-names from type prefix + count + optional date (e.g., "website-url-10codes.png.zip")
+- **Repeat ×N**: ✅ Already built — 1-click to duplicate rows
+- **URL Sequencer**: ✅ Complete — generates sequential URLs with UTM counters, zero-padding, live preview
+- All 5 premium features working — Bulk QR tool now competes with paid platforms
