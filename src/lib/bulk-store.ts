@@ -238,6 +238,9 @@ interface BulkQRState {
   canRedo: () => boolean;
   _pushUndoSnapshot: () => void;
 
+  // ─── Live Preview: Auto-encode rows as data is entered ──────────────────
+  liveEncodeRows: () => void;
+
   // Reset
   resetAll: () => void;
   goBack: () => void;
@@ -429,7 +432,16 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
 
   updateRowData: (id, field, value) => set((state) => ({
     rows: state.rows.map((r) =>
-      r.id === id ? { ...r, data: { ...r.data, [field]: truncateField(value, MAX_FIELD_LENGTH) } } : r
+      r.id === id
+        ? {
+            ...r,
+            data: { ...r.data, [field]: truncateField(value, MAX_FIELD_LENGTH) },
+            // Live Preview: Reset encoded content when data changes so it gets re-encoded
+            encodedContent: r.status === 'done' ? '' : r.encodedContent,
+            status: r.status === 'done' ? ('pending' as const) : r.status,
+            error: r.status === 'done' ? undefined : r.error,
+          }
+        : r
     ),
   })),
 
@@ -752,6 +764,51 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
         };
       }),
     }));
+  },
+
+  // ─── Live Preview: Encode rows with all required fields filled ─────────
+  liveEncodeRows: () => {
+    const state = get();
+    if (!state.selectedTypeId) return;
+    const type = getTypeById(state.selectedTypeId);
+    if (!type) return;
+
+    const requiredFields = type.formFields.filter(f => f.required);
+    let changed = false;
+
+    const updatedRows = state.rows.map((row) => {
+      // Skip rows already correctly encoded (status === 'done' with encodedContent)
+      if (row.status === 'done' && row.encodedContent) return row;
+      // Skip rows currently generating
+      if (row.status === 'generating') return row;
+
+      // Check if all required fields are filled
+      const hasAllRequired = requiredFields.every(f => row.data[f.name]?.trim());
+      if (!hasAllRequired) {
+        // If row was previously encoded but now missing data, reset to pending
+        if (row.encodedContent) {
+          changed = true;
+          return { ...row, encodedContent: '', status: 'pending' as const, error: undefined };
+        }
+        return row;
+      }
+
+      // Encode data and mark as done for live preview
+      try {
+        const encodedContent = type.encodeData(row.data);
+        if (encodedContent.trim()) {
+          changed = true;
+          return { ...row, encodedContent, status: 'done' as const, dataUrl: null, error: undefined };
+        }
+      } catch {
+        // Encoding failed — leave as pending
+      }
+      return row;
+    });
+
+    if (changed) {
+      set({ rows: updatedRows });
+    }
   },
 
   resetAll: () => {
