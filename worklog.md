@@ -339,3 +339,38 @@ Stage Summary:
 - IndexedDB persistence with 5,000 row capacity (vs 50 before)
 - Auto error reports in ZIP downloads
 - Backward compatible — no breaking changes to existing functionality
+---
+Task ID: 1
+Agent: Main Agent
+Task: Implement Enterprise ZIP Download with Error Report CSV in BulkDownloadPanel.tsx
+
+Work Log:
+- Read BulkDownloadPanel.tsx (~990 lines) and bulk-store.ts (~853 lines) to understand existing download architecture
+- Identified existing `handleDownload()` already had basic Error Report CSV (only Row Number, Error Message, Row Data)
+- Identified `handleDownloadAllFormats()` had NO Error Report CSV at all
+- Identified `_filename` field on BulkRow was NOT being used in any download naming
+
+Changes to BulkDownloadPanel.tsx:
+1. **handleDownload()** — Enterprise Error Report CSV upgrade:
+   - Upgraded CSV columns: `Row Number,Filename,Error Message,Raw Data`
+   - Added `_filename` support for per-row filenames (`r._filename || 'Row {n}'`)
+   - Increased BATCH_SIZE from 10 → 20 for faster parallel downloads
+   - Added `yieldToMainThread()` between batches for smooth UI
+   - Upgraded toast: `toast.warning()` when errors exist, `toast.success()` when clean
+   - Added `_filename` to per-row download filename (`row._filename ? sanitizeFilename(row._filename) : ...`)
+
+2. **handleDownloadAllFormats()** — Same enterprise enhancements:
+   - Added `_filename` support for per-row folder names
+   - Added Enterprise Error Report CSV (was completely missing)
+   - Added `yieldToMainThread()` between batches
+   - Upgraded toast with differentiated warning/success messages
+
+3. **handleSingleDownload()** — `_filename` support:
+   - Added `_filename` support for individual QR download filename
+
+Stage Summary:
+- 0 lint errors, 2 pre-existing warnings (unchanged)
+- Dev server running cleanly, no compilation errors
+- All 3 download functions now use `_filename` from CSV column when available
+- Enterprise Error Report CSV includes Filename column and proper CSV escaping
+- Batch size increased from 10→20 for `handleDownload()`, remains 5 for all-formats (7x more files per row)

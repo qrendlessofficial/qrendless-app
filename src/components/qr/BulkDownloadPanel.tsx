@@ -445,16 +445,19 @@ export default function BulkDownloadPanel() {
     try {
       const zip = new JSZip();
 
-      // Process in parallel batches of 10 for better performance
-      const BATCH_SIZE = 10;
+      // ✅ Enterprise: Process in parallel batches of 20 for maximum download speed
+      const BATCH_SIZE = 20;
       for (let batchStart = 0; batchStart < validRows.length; batchStart += BATCH_SIZE) {
         const batch = validRows.slice(batchStart, batchStart + BATCH_SIZE);
 
         const results = await Promise.all(batch.map(async (row, batchIdx) => {
           const i = batchStart + batchIdx;
-          const fileName = selectedType
-            ? `${selectedType.filenamePrefix}-${i + 1}`
-            : `qr-code-${i + 1}`;
+          // ✅ Enterprise: Use _filename from CSV column when available
+          const fileName = row._filename
+            ? sanitizeFilename(row._filename)
+            : selectedType
+              ? `${selectedType.filenamePrefix}-${i + 1}`
+              : `qr-code-${i + 1}`;
 
           if (downloadFormat === 'png') {
             // Enterprise: Always generate just-in-time (dataUrl is null in bulk state)
@@ -533,6 +536,9 @@ export default function BulkDownloadPanel() {
             zip.file(result.name, result.data, result.base64 ? { base64: true } : undefined);
           }
         }
+
+        // ✅ Enterprise: Yield to main thread between batches for smooth UI
+        await yieldToMainThread();
       }
 
       // PDF grid layout — one multi-page PDF with grid of QR codes
@@ -545,15 +551,18 @@ export default function BulkDownloadPanel() {
         zip.file(`${gridFileName}.pdf`, gridBlob);
       }
 
-      // ─── Enterprise: Auto-Generate Error Report if any failed rows exist ──────
+      // ─── Enterprise: Auto-Generate Error Report CSV if any failed rows exist ──────
       const allRowsForReport = rows;
       const errorRowsForReport = allRowsForReport.filter(r => r.status === 'error');
       if (errorRowsForReport.length > 0) {
-        let errorCsv = 'Row Number,Error Message,Row Data\n';
+        let errorCsvContent = 'Row Number,Filename,Error Message,Raw Data\n';
         errorRowsForReport.forEach((r) => {
-          errorCsv += `${allRowsForReport.indexOf(r) + 1},"${r.error || 'Unknown'}","${JSON.stringify(r.data).replace(/"/g, '""')}"\n`;
+          const rowIndex = allRowsForReport.indexOf(r) + 1;
+          const fileDisplayName = r._filename || `Row ${rowIndex}`;
+          const rawData = JSON.stringify(r.data).replace(/"/g, '""'); // Escape quotes for CSV
+          errorCsvContent += `${rowIndex},"${fileDisplayName}","${r.error || 'Generation failed'}","${rawData}"\n`;
         });
-        zip.file('_ERROR_REPORT.csv', errorCsv);
+        zip.file('_ERROR_REPORT.csv', errorCsvContent);
       }
 
       const blob = await zip.generateAsync({ type: 'blob', streamFiles: true });
@@ -569,9 +578,16 @@ export default function BulkDownloadPanel() {
         document.body.removeChild(link);
       }, 100);
 
-      toast.success(`Downloaded as ${downloadFormat.toUpperCase()} ZIP`, {
-        description: `${fname}-${validRows.length}-codes.zip`,
-      });
+      // ✅ Enterprise: Differentiated toast — warning if errors found, success if clean
+      if (errorRowsForReport.length > 0) {
+        toast.warning(`Downloaded ${validRows.length} QRs. ${errorRowsForReport.length} errors found in _ERROR_REPORT.csv inside the ZIP.`, {
+          description: `${fname}-${validRows.length}-codes.zip`,
+        });
+      } else {
+        toast.success(`Successfully downloaded ${validRows.length} QR codes!`, {
+          description: `${fname}-${validRows.length}-codes.zip`,
+        });
+      }
     } catch (err) {
       toast.error('Download failed', {
         description: err instanceof Error ? err.message : 'Please try again',
@@ -586,9 +602,12 @@ export default function BulkDownloadPanel() {
     if (!row.encodedContent) return;
     setDownloadingSingle(row.id);
     try {
-      const fileName = selectedType
-        ? `${selectedType.filenamePrefix}-${idx + 1}`
-        : `qr-code-${idx + 1}`;
+      // ✅ Enterprise: Use _filename from CSV column when available
+      const fileName = row._filename
+        ? sanitizeFilename(row._filename)
+        : selectedType
+          ? `${selectedType.filenamePrefix}-${idx + 1}`
+          : `qr-code-${idx + 1}`;
 
       if (downloadFormat === 'png') {
         // Re-render at downloadSize instead of using cached default-size dataUrl
@@ -843,9 +862,12 @@ export default function BulkDownloadPanel() {
 
         await Promise.all(batch.map(async (row, batchIdx) => {
           const i = batchStart + batchIdx;
-          const folderName = selectedType
-            ? `${selectedType.filenamePrefix}-${i + 1}`
-            : `qr-code-${i + 1}`;
+          // ✅ Enterprise: Use _filename from CSV column when available
+          const folderName = row._filename
+            ? sanitizeFilename(row._filename)
+            : selectedType
+              ? `${selectedType.filenamePrefix}-${i + 1}`
+              : `qr-code-${i + 1}`;
           const folder = zip.folder(folderName);
           if (!folder) return;
 
@@ -924,6 +946,23 @@ export default function BulkDownloadPanel() {
             folder.file(`${folderName}.eps`, epsString);
           } catch { /* skip */ }
         }));
+
+        // ✅ Enterprise: Yield to main thread between batches for smooth UI
+        await yieldToMainThread();
+      }
+
+      // ─── Enterprise: Auto-Generate Error Report CSV if any failed rows exist ──────
+      const allRowsForAllFormatsReport = rows;
+      const errorRowsForAllFormatsReport = allRowsForAllFormatsReport.filter(r => r.status === 'error');
+      if (errorRowsForAllFormatsReport.length > 0) {
+        let errorCsvContent = 'Row Number,Filename,Error Message,Raw Data\n';
+        errorRowsForAllFormatsReport.forEach((r) => {
+          const rowIndex = allRowsForAllFormatsReport.indexOf(r) + 1;
+          const fileDisplayName = r._filename || `Row ${rowIndex}`;
+          const rawData = JSON.stringify(r.data).replace(/"/g, '""');
+          errorCsvContent += `${rowIndex},"${fileDisplayName}","${r.error || 'Generation failed'}","${rawData}"\n`;
+        });
+        zip.file('_ERROR_REPORT.csv', errorCsvContent);
       }
 
       const blob = await zip.generateAsync({ type: 'blob', streamFiles: true });
@@ -939,9 +978,16 @@ export default function BulkDownloadPanel() {
         document.body.removeChild(link);
       }, 100);
 
-      toast.success(`Downloaded All Formats ZIP`, {
-        description: `7 formats × ${validRows.length} codes = ${7 * validRows.length} files`,
-      });
+      // ✅ Enterprise: Differentiated toast — warning if errors found, success if clean
+      if (errorRowsForAllFormatsReport.length > 0) {
+        toast.warning(`Downloaded all formats for ${validRows.length} QRs. ${errorRowsForAllFormatsReport.length} errors found in _ERROR_REPORT.csv inside the ZIP.`, {
+          description: `7 formats × ${validRows.length} codes = ${7 * validRows.length} files`,
+        });
+      } else {
+        toast.success(`Downloaded All Formats ZIP`, {
+          description: `7 formats × ${validRows.length} codes = ${7 * validRows.length} files`,
+        });
+      }
     } catch (err) {
       toast.error('Download failed', {
         description: err instanceof Error ? err.message : 'Please try again',
