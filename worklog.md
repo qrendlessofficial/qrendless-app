@@ -281,3 +281,16 @@ Stage Summary:
 - Contrast warning already exists (2-tier: red/amber)
 - Lint clean (0 errors, 1 warning in cloudflare worker only)
 - Dev server running, browser-verified QR generation works end-to-end
+
+---
+Task ID: 10
+Agent: Main Architect
+Task: Provide complete A-to-Z Single QR Code Generator Architecture Document
+
+Work Log:
+- Audited all 13+ core files of the Single QR Generator tool
+- Verified all 4 previously specified fixes are already applied
+- Compiled comprehensive architecture document covering file structure, data flow, state, rendering, and download pipelines
+
+Stage Summary:
+- Complete A-to-Z architecture document produced below
