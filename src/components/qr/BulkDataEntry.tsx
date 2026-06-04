@@ -707,6 +707,7 @@ export default function BulkDataEntry() {
     columnMerge, setColumnMerge, applyColumnMerge,
     undo, redo, canUndo, canRedo, _pushUndoSnapshot,
     filenameColumn, setFilenameColumn,
+    liveEncodeRows,
   } = useBulkStore();
   const selectedType = selectedTypeId ? getTypeById(selectedTypeId) ?? null : null;
   const selectedCategory = selectedType ? CATEGORIES.find(c => c.id === selectedType.categoryId) : null;
@@ -772,6 +773,18 @@ export default function BulkDataEntry() {
     const timer = setTimeout(() => setShowClearConfirm(false), 3000);
     return () => clearTimeout(timer);
   }, [showClearConfirm]);
+
+  // ─── Live Preview: Auto-encode rows as data is entered (debounced 300ms) ───
+  useEffect(() => {
+    if (!selectedTypeId) return;
+    // Don't auto-encode while generation is in progress
+    if (useBulkStore.getState().isGenerating) return;
+
+    const timer = setTimeout(() => {
+      liveEncodeRows();
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [rows, selectedTypeId, liveEncodeRows]);
 
   // Feature #17: Keyboard shortcuts
   useEffect(() => {
