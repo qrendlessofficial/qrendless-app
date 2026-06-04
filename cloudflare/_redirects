@@ -1,0 +1,15 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# QRForge PRO — Cloudflare Pages _redirects
+# ═══════════════════════════════════════════════════════════════════════════
+# Place this file in the `public/` folder of your Next.js project.
+# Cloudflare Pages reads this on deploy to set up redirects.
+# ═══════════════════════════════════════════════════════════════════════════
+
+# Force HTTPS
+http://<YOUR_DOMAIN>/*    https://<YOUR_DOMAIN>/:splat    301
+
+# Force www to non-www (or vice versa — choose one)
+https://www.<YOUR_DOMAIN>/*    https://<YOUR_DOMAIN>/:splat    301
+
+# SPA fallback — all routes go to index.html for client-side routing
+/*    /index.html    200
