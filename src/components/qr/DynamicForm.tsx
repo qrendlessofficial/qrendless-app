@@ -727,7 +727,9 @@ export default function DynamicForm() {
   const qrGeneratedRef = useRef(qrGenerated);
   qrGeneratedRef.current = qrGenerated;
   const isCancelledRef = useRef(false);
-  const lastEncodedRef = useRef('');
+  // Track both content AND visual settings to ensure preview updates
+  // when colors/ECC/size change even if encoded content stays the same
+  const lastPreviewKeyRef = useRef('');
 
   useEffect(() => {
     isCancelledRef.current = false;
@@ -740,11 +742,15 @@ export default function DynamicForm() {
       return;
     }
 
-    // Skip if content hasn't actually changed (prevents unnecessary regeneration)
-    if (lastEncodedRef.current === encodedContent) return;
-    lastEncodedRef.current = encodedContent;
+    // Build a composite key that includes content AND visual settings
+    // so changes to colors/ECC/size also trigger preview regeneration
+    const previewKey = `${encodedContent}|${errorCorrectionLevel}|${foregroundColor}|${backgroundColor}|${downloadSize}`;
 
-    // Debounce: wait 200ms after last keystroke before generating
+    // Skip if nothing actually changed (prevents unnecessary regeneration)
+    if (lastPreviewKeyRef.current === previewKey) return;
+    lastPreviewKeyRef.current = previewKey;
+
+    // Debounce: wait 200ms after last change before generating
     if (generateTimeoutRef.current) {
       clearTimeout(generateTimeoutRef.current);
     }

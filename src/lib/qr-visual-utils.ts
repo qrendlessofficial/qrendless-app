@@ -96,7 +96,8 @@ export function getSizeLabel(size: number): { label: string; desc: string } {
   if (size <= 256) return { label: 'S', desc: 'Small' };
   if (size <= 512) return { label: 'M', desc: 'Medium' };
   if (size <= 1024) return { label: 'L', desc: 'Large' };
-  return { label: 'XL', desc: 'Extra Large' };
+  if (size <= 2048) return { label: 'XL', desc: 'Extra Large' };
+  return { label: '4K', desc: 'Ultra HD' };
 }
 
 // ─── Size range constants ──────────────────────────────────────────────────────

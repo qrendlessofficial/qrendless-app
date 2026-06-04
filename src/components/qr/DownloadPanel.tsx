@@ -22,6 +22,7 @@ import {
   shareQR,
   printQR,
   sanitizeFilename,
+  makeBackgroundTransparent,
 } from '@/lib/qr-generator';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -320,38 +321,14 @@ async function generateQRBlob(
         margin: 4,
         color: { ...colorOpts, light: '#ffffff' }, // Force white for reliable stripping
       });
-      // Make background transparent
+      // Make background transparent using shared utility
       const transCanvas = document.createElement('canvas');
       transCanvas.width = canvas.width;
       transCanvas.height = canvas.height;
       const tCtx = transCanvas.getContext('2d');
       if (tCtx) {
         tCtx.drawImage(canvas, 0, 0);
-        // Robust transparent background: strip white pixels using
-        // whiteness threshold + anti-aliased edge handling
-        const imageData = tCtx.getImageData(0, 0, transCanvas.width, transCanvas.height);
-        const pixelData = imageData.data;
-        // Parse foreground color for anti-alias blending
-        const fgR = parseInt(fg.slice(1, 3), 16);
-        const fgG = parseInt(fg.slice(3, 5), 16);
-        const fgB = parseInt(fg.slice(5, 7), 16);
-        for (let i = 0; i < pixelData.length; i += 4) {
-          const r = pixelData[i];
-          const g = pixelData[i + 1];
-          const b = pixelData[i + 2];
-          const whiteness = (r + g + b) / (3 * 255);
-          if (whiteness > 0.94) {
-            // Near-white background → fully transparent
-            pixelData[i + 3] = 0;
-          } else if (whiteness > 0.5) {
-            // Anti-aliased edge: blend alpha by distance from foreground
-            const distToFG = Math.sqrt((r - fgR) ** 2 + (g - fgG) ** 2 + (b - fgB) ** 2);
-            const maxDist = Math.sqrt(255 ** 2 * 3);
-            const fgProximity = 1 - (distToFG / maxDist);
-            pixelData[i + 3] = Math.round(Math.max(0, Math.min(255, fgProximity * 255)));
-          }
-        }
-        tCtx.putImageData(imageData, 0, 0);
+        makeBackgroundTransparent(tCtx, transCanvas.width, transCanvas.height, fg);
       }
       let dataUrl = transCanvas.toDataURL('image/png', 1.0);
       if (logoData) {
@@ -373,16 +350,6 @@ async function generateQRBlob(
     }
     case 'pdf': {
       const qrSizeMM = Math.max(10, Math.round((size / 300) * 25.4));
-      const renderWidth = Math.max(1024, Math.round(qrSizeMM * 300 / 25.4));
-      let pngDataUrl = await QRCode.toDataURL(data, {
-        errorCorrectionLevel: ecc,
-        width: renderWidth,
-        margin: 4,
-        color: colorOpts,
-      });
-      if (logoData) {
-        pngDataUrl = await compositeLogoWithQR(pngDataUrl, logoData, logoPercent);
-      }
       const { default: jsPDF } = await import('jspdf');
       const doc = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
       const pageWidth = doc.internal.pageSize.getWidth();
@@ -393,6 +360,17 @@ async function generateQRBlob(
       const marginBottom = 25;
       const maxQRSize = Math.min(pageWidth - marginH * 2, pageHeight - marginTop - marginBottom);
       const clampedSizeMM = Math.min(qrSizeMM, maxQRSize);
+      // Use CLAMPED size for render resolution to prevent 4K crop issue
+      const renderWidth = Math.max(1024, Math.round(clampedSizeMM * 300 / 25.4));
+      let pngDataUrl = await QRCode.toDataURL(data, {
+        errorCorrectionLevel: ecc,
+        width: renderWidth,
+        margin: 4,
+        color: colorOpts,
+      });
+      if (logoData) {
+        pngDataUrl = await compositeLogoWithQR(pngDataUrl, logoData, logoPercent);
+      }
       const x = (pageWidth - clampedSizeMM) / 2;
       const y = (pageHeight - clampedSizeMM) / 2 - 5;
       doc.setFillColor(255, 255, 255);
@@ -609,27 +587,8 @@ export default function DownloadPanel() {
             const tCtx = transCanvas.getContext('2d');
             if (tCtx) {
               tCtx.drawImage(canvas, 0, 0);
-              // Robust transparent: whiteness threshold + anti-alias edge handling
-              const imageData = tCtx.getImageData(0, 0, transCanvas.width, transCanvas.height);
-              const pixelData = imageData.data;
-              const fgR = parseInt(foregroundColor.slice(1, 3), 16);
-              const fgG = parseInt(foregroundColor.slice(3, 5), 16);
-              const fgB = parseInt(foregroundColor.slice(5, 7), 16);
-              for (let i = 0; i < pixelData.length; i += 4) {
-                const r = pixelData[i];
-                const g = pixelData[i + 1];
-                const b = pixelData[i + 2];
-                const whiteness = (r + g + b) / (3 * 255);
-                if (whiteness > 0.94) {
-                  pixelData[i + 3] = 0;
-                } else if (whiteness > 0.5) {
-                  const distToFG = Math.sqrt((r - fgR) ** 2 + (g - fgG) ** 2 + (b - fgB) ** 2);
-                  const maxDist = Math.sqrt(255 ** 2 * 3);
-                  const fgProximity = 1 - (distToFG / maxDist);
-                  pixelData[i + 3] = Math.round(Math.max(0, Math.min(255, fgProximity * 255)));
-                }
-              }
-              tCtx.putImageData(imageData, 0, 0);
+              // Use shared utility for consistent transparent background handling
+              makeBackgroundTransparent(tCtx, transCanvas.width, transCanvas.height, foregroundColor);
             }
             let dataUrl = transCanvas.toDataURL('image/png', 1.0);
             dataUrl = await compositeLogoWithQR(dataUrl, logoDataUrl, logoSize);
@@ -648,9 +607,6 @@ export default function DownloadPanel() {
         case 'pdf': {
           if (logoDataUrl) {
             const qrSizeMM = Math.max(10, Math.round((downloadSize / 300) * 25.4));
-            const renderWidth = Math.max(1024, Math.round(qrSizeMM * 300 / 25.4));
-            let pngDataUrl = await QRCode.toDataURL(encodedContent, { ...qrOpts, width: renderWidth, margin: 4 });
-            pngDataUrl = await compositeLogoWithQR(pngDataUrl, logoDataUrl, logoSize);
             const { default: jsPDF } = await import('jspdf');
             const doc = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
             const pageWidth = doc.internal.pageSize.getWidth();
@@ -661,6 +617,10 @@ export default function DownloadPanel() {
             const marginBottom = 25;
             const maxQRSize = Math.min(pageWidth - marginH * 2, pageHeight - marginTop - marginBottom);
             const clampedSizeMM = Math.min(qrSizeMM, maxQRSize);
+            // Use CLAMPED size for render resolution to prevent 4K crop issue
+            const renderWidth = Math.max(1024, Math.round(clampedSizeMM * 300 / 25.4));
+            let pngDataUrl = await QRCode.toDataURL(encodedContent, { ...qrOpts, width: renderWidth, margin: 4 });
+            pngDataUrl = await compositeLogoWithQR(pngDataUrl, logoDataUrl, logoSize);
             const x = (pageWidth - clampedSizeMM) / 2;
             const y = (pageHeight - clampedSizeMM) / 2 - 5;
             doc.setFillColor(255, 255, 255);

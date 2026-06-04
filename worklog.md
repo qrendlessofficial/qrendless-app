@@ -213,3 +213,29 @@ Stage Summary:
 - All features working: Encrypt, Decrypt, PassGen, Bulk tabs
 - Multiple download formats: PNG, SVG, PDF, JPG, WebP, EPS
 - No lint errors, no runtime errors, clean dev server
+
+---
+Task ID: 7
+Agent: Main Developer
+Task: Fix all issues in single QR Generator tool (safe mode)
+
+Work Log:
+- Deep analyzed all 13+ QR Generator core files to identify issues
+- Fixed DynamicForm live preview bug: `lastEncodedRef` only compared `encodedContent`, so color/ECC/size changes were silently skipped. Replaced with composite `previewKey` that includes all visual settings
+- Fixed 4K PDF crop bug: `renderWidth` was calculated from unclamped `qrSizeMM` (347mm for 4096px), causing jsPDF to generate oversized image data. Changed to use `clampedSizeMM` for render resolution in both `qr-generator.ts` and `DownloadPanel.tsx`
+- Fixed TypeList not saving to recently used types: Added localStorage save logic matching SingleCategoryGrid's implementation
+- Fixed goBack behavior: When `showCategoryGrid` was already false and no category selected, pressing Escape did nothing. Now it sets `showCategoryGrid: true` to show the category grid
+- Added 4K (4096px) preset to PrintSizeSelector's QUICK_PRESETS array
+- Updated getSizeLabel in qr-visual-utils.ts to include "4K / Ultra HD" label
+- Exported `makeBackgroundTransparent` from qr-generator.ts and refactored DownloadPanel.tsx to use it instead of duplicated inline pixel-stripping code (3 locations cleaned up)
+- All changes verified: lint clean, dev server running with no errors, browser-tested QR Generator flow
+
+Stage Summary:
+- 6 issues fixed in single QR tool (safe mode — no breaking changes)
+- Bug 1: Live preview now updates when colors/ECC/size change
+- Bug 2: 4K PDF no longer crops — render resolution based on clamped page size
+- Bug 3: Types clicked from category view now appear in "Recent" section
+- Bug 4: Escape key always does something visible (shows category grid)
+- Enhancement: 4K preset visible in PrintSizeSelector
+- Refactor: Duplicated transparent background code eliminated (shared utility)
+- All files modified: DynamicForm.tsx, qr-generator.ts, DownloadPanel.tsx, TypeList.tsx, qr-store.ts, PrintSizeSelector.tsx, qr-visual-utils.ts

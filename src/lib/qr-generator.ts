@@ -398,7 +398,7 @@ export async function downloadWebP(
  * Handles anti-aliased edges by scaling alpha proportionally to how close
  * a pixel is to white vs the foreground color.
  */
-function makeBackgroundTransparent(
+export function makeBackgroundTransparent(
   ctx: CanvasRenderingContext2D,
   width: number,
   height: number,
@@ -565,15 +565,6 @@ export async function downloadPDF(
       ...qrOpts
     } = options;
 
-    // Generate QR as PNG data URL for embedding in PDF
-    // Use the specified qrSizeMM to determine render resolution at 300 DPI
-    const rendererOpts = toRendererOptions(qrOpts);
-    const renderWidth = Math.max(1024, Math.round(qrSizeMM * 300 / 25.4));
-    const dataUrl = await QRCode.toDataURL(data, {
-      ...rendererOpts,
-      width: renderWidth,
-    });
-
     // Dynamically import jsPDF only when PDF export is requested
     // This avoids bundling the ~800KB jspdf library on initial page load
     const { default: jsPDF } = await import('jspdf');
@@ -606,6 +597,17 @@ export async function downloadPDF(
       pageHeight - marginTop - marginBottom
     );
     const clampedSizeMM = Math.min(qrSizeMM, maxQRSize);
+
+    // Generate QR as PNG data URL for embedding in PDF
+    // Use the CLAMPED size to determine render resolution at 300 DPI.
+    // This prevents excessively large images at 4K (e.g. 4096px → 347mm → 4099px image)
+    // which can cause jsPDF to crop or corrupt the output.
+    const rendererOpts = toRendererOptions(qrOpts);
+    const renderWidth = Math.max(1024, Math.round(clampedSizeMM * 300 / 25.4));
+    const dataUrl = await QRCode.toDataURL(data, {
+      ...rendererOpts,
+      width: renderWidth,
+    });
 
     // Center the QR code on the page (using clamped size)
     const x = (pageWidth - clampedSizeMM) / 2;

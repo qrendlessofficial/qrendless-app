@@ -202,8 +202,12 @@ export const useQRStore = create<QRState>((set, get) => ({
     } else if (step === 'choose-type' && selectedCategoryId) {
       set({ selectedCategoryId: null });
     } else if (step === 'choose-type') {
+      // If showCategoryGrid is already false and no category selected,
+      // set it to true so the grid becomes visible (better UX than doing nothing)
       const { showCategoryGrid } = get();
-      if (showCategoryGrid) set({ showCategoryGrid: false });
+      if (!showCategoryGrid) {
+        set({ showCategoryGrid: true });
+      }
     }
   },
 }));

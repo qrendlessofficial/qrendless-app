@@ -167,6 +167,15 @@ export default function TypeList() {
     (type: QRType) => {
       setSelectedType(type.id);
       setStep('enter-data');
+      // Save to recently used (consistent with SingleCategoryGrid)
+      try {
+        const existing = JSON.parse(localStorage.getItem('qrforge-recent-types') || '[]');
+        const filtered = existing.filter((id: number) => id !== type.id);
+        filtered.unshift(type.id);
+        localStorage.setItem('qrforge-recent-types', JSON.stringify(filtered.slice(0, 10)));
+      } catch {
+        // Storage full or unavailable
+      }
     },
     [setSelectedType, setStep]
   );

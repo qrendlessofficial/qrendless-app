@@ -35,6 +35,7 @@ const QUICK_PRESETS = [
   { value: 512, label: 'M', desc: '512px' },
   { value: 1024, label: 'L', desc: '1024px' },
   { value: 2048, label: 'XL', desc: '2048px' },
+  { value: 4096, label: '4K', desc: '4096px' },
 ];
 
 // ─── Print Presets ─────────────────────────────────────────────────────────────
