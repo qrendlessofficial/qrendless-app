@@ -2,7 +2,7 @@
  * QRForge PRO - Bulk QR Store
  * Central state management for the Bulk QR creation tool
  *
- * Security: crypto.randomUUID for IDs, input sanitization, file size limits
+ * Security: crypto.randomUUID for IDs, field truncation, file size limits
  * Performance: Batch operations, throttled updates, memory management
  */
 
@@ -46,16 +46,10 @@ export interface ColumnMergeConfig {
 }
 
 /**
- * Sanitize a string value to prevent XSS when rendering.
- * Removes <script> tags and dangerous attributes.
+ * sanitizeInput() was removed — raw QR data is binary bytes, not HTML DOM.
+ * It cannot execute XSS when scanned by a camera. React's {} rendering
+ * auto-escapes strings, so XSS is impossible in the data table anyway.
  */
-export function sanitizeInput(value: string): string {
-  return value
-    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
-    .replace(/on\w+\s*=\s*["'][^"']*["']/gi, '')
-    .replace(/on\w+\s*=\s*[^\s>]*/gi, '')
-    .trim();
-}
 
 /**
  * Truncate a string to a maximum length.
@@ -336,6 +330,8 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
   // ─── Undo/Redo helpers (Feature #20) ──────────────────────────────────
   _pushUndoSnapshot: () => {
     const state = get();
+    // Prevent memory crash: Disable undo for very large datasets
+    if (state.rows.length > 100) return;
     const snapshot: UndoSnapshot = {
       rows: state.rows.map(r => ({ ...r, data: { ...r.data } })),
       selectedRowIds: [...state.selectedRowIds],
@@ -391,13 +387,12 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
 
   addRowWithDefaults: (defaultData) => set((state) => {
     if (state.rows.length >= MAX_BULK_ROWS) return state;
-    // Sanitize default values
-    const sanitizedData: Record<string, string> = {};
+    const data: Record<string, string> = {};
     for (const [key, val] of Object.entries(defaultData)) {
-      sanitizedData[key] = truncateField(sanitizeInput(val));
+      data[key] = truncateField(val);
     }
     return {
-      rows: [...state.rows, { id: newId(), data: sanitizedData, encodedContent: '', dataUrl: null, status: 'pending' as const }],
+      rows: [...state.rows, { id: newId(), data, encodedContent: '', dataUrl: null, status: 'pending' as const }],
     };
   }),
 
@@ -405,14 +400,13 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
     const remaining = MAX_BULK_ROWS - state.rows.length;
     const actualCount = Math.min(count, remaining);
     if (actualCount <= 0) return state;
-    // Sanitize default values
-    const sanitizedData: Record<string, string> = {};
+    const data: Record<string, string> = {};
     for (const [key, val] of Object.entries(defaultData)) {
-      sanitizedData[key] = truncateField(sanitizeInput(val));
+      data[key] = truncateField(val);
     }
     const newRows: BulkRow[] = Array.from({ length: actualCount }, () => ({
       id: newId(),
-      data: { ...sanitizedData },
+      data: { ...data },
       encodedContent: '',
       dataUrl: null,
       status: 'pending' as const,
@@ -542,8 +536,8 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
       const values = parseCSVLine(line);
       const data: Record<string, string> = {};
       fieldNames.forEach((name, idx) => {
-        // Sanitize and truncate each imported value
-        data[name] = truncateField(sanitizeInput(values[idx] ?? ''), MAX_FIELD_LENGTH);
+        // Truncate each imported value (no sanitize — QR data is binary, not HTML)
+        data[name] = truncateField(values[idx] ?? '', MAX_FIELD_LENGTH);
       });
       newRows.push({
         id: newId(),
@@ -599,7 +593,7 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
           h => h.trim().toLowerCase() === csvCol.toLowerCase()
         );
         if (colIdx >= 0 && values[colIdx] !== undefined) {
-          data[formField] = truncateField(sanitizeInput(values[colIdx]), MAX_FIELD_LENGTH);
+          data[formField] = truncateField(values[colIdx], MAX_FIELD_LENGTH);
         }
       }
 
@@ -610,7 +604,7 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
           h => h.trim().toLowerCase() === filenameColumn.toLowerCase()
         );
         if (fnIdx >= 0 && values[fnIdx]) {
-          _filename = sanitizeInput(values[fnIdx]);
+          _filename = values[fnIdx];
         }
       }
 

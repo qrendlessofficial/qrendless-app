@@ -294,3 +294,23 @@ Work Log:
 
 Stage Summary:
 - Complete A-to-Z architecture document produced below
+
+---
+Task ID: 1
+Agent: main
+Task: Apply 3 critical bug fixes to Bulk QR Generator
+
+Work Log:
+- Read `src/lib/bulk-store.ts` (802 lines) and `src/components/qr/BulkQRForgeApp.tsx` (622 lines)
+- FIX 1 (CRITICAL): Deleted `sanitizeInput()` function from bulk-store.ts — removed the regex that was corrupting legitimate QR data like WiFi SSIDs containing "On" patterns (e.g., "ConnectOn5G" → "C"). Removed all 5 usages: `addRowWithDefaults`, `addMultipleRows`, `importCSV`, `importCSVWithMapping`, and filename extraction. Replaced with direct `truncateField()` only.
+- FIX 2 (HIGH): Added `if (state.rows.length > 100) return;` guard in `_pushUndoSnapshot()` to prevent browser memory crash when users import 500-row CSVs and make multiple edits (which would deep-clone 2500+ objects into memory).
+- FIX 3 (HIGH): Stripped `encodedContent` and `error` from sessionStorage saves in `BulkQRForgeApp.tsx` — both the normal save (50 rows) and the quota-exceeded fallback (10 rows). Force `status: 'pending'` so QR codes regenerate on restore instead of trying to use stale data URLs.
+- Updated file header comment to reflect removal of "input sanitization"
+- Verified: lint passes (0 errors), dev server compiles cleanly
+
+Stage Summary:
+- 3 bug fixes applied to Bulk QR Generator
+- `sanitizeInput()` completely removed — prevents data corruption
+- Undo/Redo disabled for >100 rows — prevents OOM crash
+- Session persistence saves only raw input data — prevents storage quota crash
+- All changes are backward compatible with existing session data

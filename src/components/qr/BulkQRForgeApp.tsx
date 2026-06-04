@@ -466,12 +466,10 @@ function useSessionPersistence() {
             selectedTypeId: state.selectedTypeId,
             selectedCategoryId: state.selectedCategoryId,
             step: state.step,
-            rows: state.rows.slice(0, MAX_SAVED_ROWS).map((r: { id: string; data: Record<string, string>; status: string; encodedContent: string; error?: string }) => ({
+            rows: state.rows.slice(0, MAX_SAVED_ROWS).map((r: { id: string; data: Record<string, string> }) => ({
               id: r.id,
               data: r.data,
-              status: r.status,
-              encodedContent: r.encodedContent,
-              error: r.error,
+              status: 'pending' as const, // Force pending so it regenerates on restore
             })),
             totalRows: state.rows.length,
             downloadFormat: state.downloadFormat,
@@ -499,12 +497,10 @@ function useSessionPersistence() {
                 selectedTypeId: state.selectedTypeId,
                 selectedCategoryId: state.selectedCategoryId,
                 step: state.step,
-                rows: state.rows.slice(0, 10).map((r: { id: string; data: Record<string, string>; status: string; encodedContent: string; error?: string }) => ({
+                rows: state.rows.slice(0, 10).map((r: { id: string; data: Record<string, string> }) => ({
                   id: r.id,
                   data: r.data,
-                  status: r.status,
-                  encodedContent: r.encodedContent,
-                  error: r.error,
+                  status: 'pending' as const, // Force pending so it regenerates on restore
                 })),
                 totalRows: state.rows.length,
                 downloadFormat: state.downloadFormat,
