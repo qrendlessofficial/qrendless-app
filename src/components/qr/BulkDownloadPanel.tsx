@@ -285,18 +285,34 @@ export default function BulkDownloadPanel() {
       adaptiveBatchSize = tier.chunkSize;
     }
 
-    let count = 0;
+    // === CHANGE 2: Partial Repeat Cache Filter ===
+    // ONLY process rows that are NOT done or missing encoded content.
+    // This is the key optimization: on repeat generation, already-done rows
+    // are skipped entirely — no re-encoding, no canvas rendering, no RAM waste.
+    const rowsToProcess = rowsSnapshot.filter(
+      row => row.status !== 'done' || !row.encodedContent
+    );
 
-    // Mark all pending rows as 'generating' in one batch
-    const generatingUpdates = rowsSnapshot
-      .filter(r => r.status !== 'done')
-      .map(r => ({ id: r.id, status: 'generating' as const }));
+    // Full cache hit: all rows already done — skip the entire loop
+    if (rowsToProcess.length === 0 && rowsSnapshot.length > 0) {
+      setIsGenerating(false);
+      setGenerationProgress(100);
+      setGeneratedCount(rowsSnapshot.length);
+      setGenerationDone(true);
+      return;
+    }
+
+    // Count already-done rows from the cache hit
+    let count = rowsSnapshot.length - rowsToProcess.length;
+
+    // Mark only the rows that NEED processing as 'generating'
+    const generatingUpdates = rowsToProcess.map(r => ({ id: r.id, status: 'generating' as const }));
     if (generatingUpdates.length > 0) {
       batchUpdateRowStatus(generatingUpdates);
     }
 
-    // Process rows in parallel batches with yieldToMainThread for smooth UI
-    for (let batchStart = 0; batchStart < totalRows; batchStart += adaptiveBatchSize) {
+    // Process only rowsToProcess in parallel batches with yieldToMainThread for smooth UI
+    for (let batchStart = 0; batchStart < rowsToProcess.length; batchStart += adaptiveBatchSize) {
       // ─── Step 4: Pause/Resume Check ────────────────────────────────────
       while (useBulkStore.getState().isPaused) {
         await new Promise(r => setTimeout(r, 250)); // Sleep while paused
@@ -306,7 +322,7 @@ export default function BulkDownloadPanel() {
       if (useBulkStore.getState().generationCancelled) break;
       if (!isMountedRef.current) break;
 
-      const batchRows = rowsSnapshot.slice(batchStart, batchStart + adaptiveBatchSize);
+      const batchRows = rowsToProcess.slice(batchStart, batchStart + adaptiveBatchSize);
 
       const results = await Promise.all(
         batchRows.map(async (row) => {
@@ -372,7 +388,7 @@ export default function BulkDownloadPanel() {
       count += results.filter(r => r.status === 'done').length;
 
       // Update progress & yield to main thread for smooth UI
-      const progress = Math.round(((Math.min(batchStart + adaptiveBatchSize, totalRows)) / totalRows) * 100);
+      const progress = Math.round(((Math.min(batchStart + adaptiveBatchSize, rowsToProcess.length)) / rowsToProcess.length) * 100);
       setGenerationProgress(Math.min(100, progress));
 
       // ─── Step 5: Update document title so user can switch tabs ──────────
