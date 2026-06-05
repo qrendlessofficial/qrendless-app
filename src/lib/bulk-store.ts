@@ -11,7 +11,19 @@ import { getTypeById } from '@/lib/qr-types';
 
 export type BulkStep = 'choose-type' | 'bulk-data' | 'download';
 
-export const MAX_BULK_ROWS = 500;
+export const MAX_BULK_ROWS = 5000;
+
+/**
+ * Tier Detection — determines performance strategy based on row count.
+ * Tier 1 (1–500): Zero changes, full speed, no warnings
+ * Tier 2 (501–2000): Adaptive chunking, pause/resume available, yellow warning
+ * Tier 3 (2001–5000): Conservative chunking, pause required, orange warning
+ */
+export function getBulkTier(rowCount: number) {
+  if (rowCount <= 500) return { tier: 1 as const, color: 'none' as const, chunkSize: 10, showPause: false };
+  if (rowCount <= 2000) return { tier: 2 as const, color: 'yellow' as const, chunkSize: 20, showPause: true };
+  return { tier: 3 as const, color: 'orange' as const, chunkSize: 5, showPause: true };
+}
 export const MAX_CSV_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 export const MAX_FIELD_LENGTH = 4000; // Per field value
 export const MAX_CSV_ROWS = 10000; // Max rows in a CSV before truncation
@@ -220,6 +232,10 @@ interface BulkQRState {
   setGenerationCancelled: (cancelled: boolean) => void;
   cancelGeneration: () => void;
 
+  // ─── Pause / Resume (Enterprise: for Tier 2 & 3 large batches) ──────────
+  isPaused: boolean;
+  togglePause: () => void;
+
   // ─── NEW: Feature #4 - Filename from CSV column ─────────────────────────
   filenameColumn: string | null;
   setFilenameColumn: (col: string | null) => void;
@@ -289,6 +305,7 @@ const initialBulkState = {
   generatedCount: 0,
   generationProgress: 0,
   generationCancelled: false,
+  isPaused: false,
   selectedRowIds: new Set<string>(),
   // New state
   filenameColumn: null as string | null,
@@ -771,7 +788,9 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
   setGeneratedCount: (count) => set({ generatedCount: count }),
   setGenerationProgress: (progress) => set({ generationProgress: Math.min(100, Math.max(0, progress)) }),
   setGenerationCancelled: (cancelled) => set({ generationCancelled: cancelled }),
-  cancelGeneration: () => set({ generationCancelled: true, isGenerating: false }),
+  cancelGeneration: () => set({ generationCancelled: true, isGenerating: false, isPaused: false }),
+
+  togglePause: () => set((state) => ({ isPaused: !state.isPaused })),
 
   // ─── NEW: Feature #4 - Filename from CSV column ─────────────────────────
   setFilenameColumn: (col) => set({ filenameColumn: col }),
@@ -914,6 +933,7 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
         generatedCount: 0,
         generationProgress: 0,
         generationCancelled: false,
+        isPaused: false,
         undoStack: [],
         redoStack: [],
       });

@@ -522,7 +522,8 @@ function useSessionPersistence() {
 
   // SAVE to IndexedDB (debounced 2 seconds) — unlimited storage, survives tab close
   useEffect(() => {
-    const MAX_SAVED_ROWS = 5000; // IndexedDB has no 5MB limit
+    const MAX_SAVED_ROWS = 500; // Step 7: Smart limit — only save first 500 rows to prevent IDB quota crash
+    let hasWarnedLargeBatch = false;
 
     const unsub = useBulkStore.subscribe((state) => {
       // Skip saving during generation (rows are rapidly changing)
@@ -534,16 +535,36 @@ function useSessionPersistence() {
       }
       saveTimerRef.current = setTimeout(async () => {
         try {
+          // ─── Step 7: Smart IndexedDB Save ──────────────────────────────────
+          // Only save the first 500 rows when >1000 to prevent crashing IndexedDB.
+          // Rows beyond 500 are lightweight to re-enter (CSV re-import or Power Paste).
+          const rowsToSave = state.rows.length > 1000
+            ? state.rows.slice(0, MAX_SAVED_ROWS).map((r: { id: string; data: Record<string, string>; encodedContent: string; _filename?: string }) => ({
+                id: r.id,
+                data: r.data,
+                encodedContent: r.encodedContent,
+                status: 'pending' as const,
+                _filename: r._filename,
+              }))
+            : state.rows.slice(0, 5000).map((r: { id: string; data: Record<string, string>; encodedContent: string; _filename?: string }) => ({
+                id: r.id,
+                data: r.data,
+                encodedContent: r.encodedContent,
+                status: 'pending' as const, // Force pending so it regenerates on restore
+                _filename: r._filename,
+              }));
+
+          // Warn once about large batch auto-save limit
+          if (state.rows.length > 1000 && !hasWarnedLargeBatch) {
+            hasWarnedLargeBatch = true;
+            toast.info('Large batch: Auto-save limited to first 500 rows to save memory', { duration: 4000 });
+          }
+
           const toSave = {
             selectedTypeId: state.selectedTypeId,
             selectedCategoryId: state.selectedCategoryId,
             step: state.step,
-            rows: state.rows.slice(0, MAX_SAVED_ROWS).map((r: { id: string; data: Record<string, string>; encodedContent: string }) => ({
-              id: r.id,
-              data: r.data,
-              encodedContent: r.encodedContent,
-              status: 'pending' as const, // Force pending so it regenerates on restore
-            })),
+            rows: rowsToSave,
             totalRows: state.rows.length,
             downloadFormat: state.downloadFormat,
             downloadSize: state.downloadSize,

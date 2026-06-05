@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 // ─── Enterprise: Yield to main thread to prevent UI freezing ────────────────────
 const yieldToMainThread = () => new Promise<void>(resolve => setTimeout(resolve, 0));
 import JSZip from 'jszip';
-import { useBulkStore } from '@/lib/bulk-store';
+import { useBulkStore, getBulkTier, MAX_BULK_ROWS } from '@/lib/bulk-store';
 import { getTypeById } from '@/lib/qr-types';
 import {
   generateQR,
@@ -52,6 +52,8 @@ import {
   Clock,
   FileArchive,
   ScanLine,
+  Pause,
+  Play,
 } from 'lucide-react';
 import PrintSizeSelector from '@/components/qr/PrintSizeSelector';
 import { calculateScanDistance } from '@/lib/qr-visual-utils';
@@ -151,6 +153,8 @@ export default function BulkDownloadPanel() {
     setIncludeLabel,
     labelSource,
     setLabelSource,
+    isPaused,
+    togglePause,
     retryFailedRows,
     resetAll,
   } = useBulkStore();
@@ -195,6 +199,41 @@ export default function BulkDownloadPanel() {
     };
   }, []);
 
+  // ─── Step 2: Device Benchmark (Adaptive Chunking) ────────────────────────
+  // Before starting generation, test the device speed to adjust batch sizes.
+  // Fast desktops can handle 50 in parallel; budget phones need 5.
+  const benchmarkDevice = useCallback(() => {
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512; canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return 10; // Default fallback
+      const start = performance.now();
+      for (let i = 0; i < 50; i++) {
+        ctx.fillStyle = i % 2 === 0 ? '#000' : '#fff';
+        ctx.fillRect(0, 0, 512, 512);
+      }
+      const elapsed = performance.now() - start;
+
+      if (elapsed < 10) return 50;  // Beast machine
+      if (elapsed < 30) return 20;  // Good laptop
+      if (elapsed < 60) return 10;  // Average device
+      return 5;                      // Slow / budget device
+    } catch {
+      return 10; // Default fallback
+    }
+  }, []);
+
+  // ─── Step 6: Aggressive RAM Cleanup Hint ─────────────────────────────────
+  // Force GC hint between chunks. Only works in some environments (Chromium
+  // with --js-flags="--expose-gc"), harmless otherwise.
+  const forceGCHint = useCallback(async () => {
+    await new Promise(resolve => setTimeout(resolve, 0)); // Yield to main thread & GC
+    if (typeof window !== 'undefined' && 'gc' in window) {
+      try { (window as unknown as { gc: () => void }).gc(); } catch { /* noop */ }
+    }
+  }, []);
+
   const PARALLEL_BATCH_SIZE = 10; // Enterprise: process 10 at a time for speed
 
   // Generate all QR codes that haven't been generated yet — using parallel batches with yielding
@@ -204,6 +243,26 @@ export default function BulkDownloadPanel() {
       : null;
     if (!type) return;
 
+    const rowsSnapshot = useBulkStore.getState().rows;
+    const totalRows = rowsSnapshot.length;
+
+    // ─── Step 8: Tier Warnings ──────────────────────────────────────────────
+    const tier = getBulkTier(totalRows);
+
+    if (totalRows > MAX_BULK_ROWS) {
+      toast.error(`Maximum limit reached (${MAX_BULK_ROWS}). For ${totalRows.toLocaleString()}+ QRs, please use our API.`, { duration: 8000 });
+      return; // Block execution
+    }
+
+    if (tier.tier === 2) {
+      const estMinutes = Math.ceil(totalRows * 0.03); // rough estimate: ~0.03s per QR
+      toast.warning(`Large batch (${totalRows.toLocaleString()} QRs) — estimated ~${estMinutes} minute${estMinutes > 1 ? 's' : ''}. Keep tab open.`, { duration: 6000 });
+    }
+    if (tier.tier === 3) {
+      const estMinutes = Math.ceil(totalRows * 0.05);
+      toast.error(`Very large batch (${totalRows.toLocaleString()} QRs) — estimated ~${estMinutes} minutes. Do not close tab or switch apps. Keep device plugged in.`, { duration: 10000 });
+    }
+
     setIsGenerating(true);
     setGenerationCancelled(false);
     setGenerationProgress(0);
@@ -211,13 +270,22 @@ export default function BulkDownloadPanel() {
     setGenerationDone(false);
     setScannabilityMap({});
 
-    const rowsSnapshot = useBulkStore.getState().rows;
     const fg = useBulkStore.getState().foregroundColor;
     const bg = useBulkStore.getState().backgroundColor;
     const ecc = useBulkStore.getState().errorCorrectionLevel;
 
+    // ─── Step 2: Adaptive Batch Size from Device Benchmark ────────────────
+    // Tier 1: Use device benchmark result (default 10, up to 50 for fast devices)
+    // Tier 2: Use tier chunkSize (20)
+    // Tier 3: Use tier chunkSize (5) — conservative for large batches
+    let adaptiveBatchSize: number;
+    if (tier.tier === 1) {
+      adaptiveBatchSize = benchmarkDevice();
+    } else {
+      adaptiveBatchSize = tier.chunkSize;
+    }
+
     let count = 0;
-    const totalRows = rowsSnapshot.length;
 
     // Mark all pending rows as 'generating' in one batch
     const generatingUpdates = rowsSnapshot
@@ -228,11 +296,17 @@ export default function BulkDownloadPanel() {
     }
 
     // Process rows in parallel batches with yieldToMainThread for smooth UI
-    for (let batchStart = 0; batchStart < totalRows; batchStart += PARALLEL_BATCH_SIZE) {
+    for (let batchStart = 0; batchStart < totalRows; batchStart += adaptiveBatchSize) {
+      // ─── Step 4: Pause/Resume Check ────────────────────────────────────
+      while (useBulkStore.getState().isPaused) {
+        await new Promise(r => setTimeout(r, 250)); // Sleep while paused
+        if (useBulkStore.getState().generationCancelled) break;
+      }
+
       if (useBulkStore.getState().generationCancelled) break;
       if (!isMountedRef.current) break;
 
-      const batchRows = rowsSnapshot.slice(batchStart, batchStart + PARALLEL_BATCH_SIZE);
+      const batchRows = rowsSnapshot.slice(batchStart, batchStart + adaptiveBatchSize);
 
       const results = await Promise.all(
         batchRows.map(async (row) => {
@@ -298,9 +372,18 @@ export default function BulkDownloadPanel() {
       count += results.filter(r => r.status === 'done').length;
 
       // Update progress & yield to main thread for smooth UI
-      const progress = Math.round(((Math.min(batchStart + PARALLEL_BATCH_SIZE, totalRows)) / totalRows) * 100);
+      const progress = Math.round(((Math.min(batchStart + adaptiveBatchSize, totalRows)) / totalRows) * 100);
       setGenerationProgress(Math.min(100, progress));
+
+      // ─── Step 5: Update document title so user can switch tabs ──────────
+      if (typeof document !== 'undefined') {
+        document.title = `(${Math.round(progress)}%) QR Generation...`;
+      }
+
       await yieldToMainThread();
+
+      // ─── Step 6: Aggressive RAM Cleanup between chunks ──────────────────
+      await forceGCHint();
     }
 
     setGeneratedCount(count);
@@ -310,6 +393,11 @@ export default function BulkDownloadPanel() {
     // users would download incomplete ZIPs thinking generation completed.
     if (!useBulkStore.getState().generationCancelled) {
       setGenerationDone(true);
+    }
+
+    // ─── Step 5: Reset document title on finish ───────────────────────────
+    if (typeof document !== 'undefined') {
+      document.title = 'QRForge PRO';
     }
 
     // Scannability check: verify each generated QR can be re-created without error
@@ -326,7 +414,7 @@ export default function BulkDownloadPanel() {
       }
     }
     setScannabilityMap(scanResults);
-  }, [batchUpdateRowStatus, setIsGenerating, setGeneratedCount, setGenerationProgress, setGenerationCancelled]);
+  }, [batchUpdateRowStatus, setIsGenerating, setGeneratedCount, setGenerationProgress, setGenerationCancelled, benchmarkDevice, forceGCHint]);
 
   // Auto-generate on mount if needed (only triggers once)
   useEffect(() => {
@@ -631,7 +719,20 @@ export default function BulkDownloadPanel() {
       const verificationData = ['Filename,Encoded Content,Status,Generated At'];
 
       for (let batchStart = 0; batchStart < validRows.length; batchStart += BATCH_SIZE) {
+        // ─── Step 4: Pause/Resume Check in download loop ─────────────────
+        while (useBulkStore.getState().isPaused) {
+          await new Promise(r => setTimeout(r, 250));
+          if (useBulkStore.getState().generationCancelled) break;
+        }
+        if (useBulkStore.getState().generationCancelled) break;
+
         const batch = validRows.slice(batchStart, batchStart + BATCH_SIZE);
+
+        // ─── Step 5: Update document title during download ────────────────
+        const downloadProgress = Math.round(((batchStart + BATCH_SIZE) / validRows.length) * 100);
+        if (typeof document !== 'undefined') {
+          document.title = `(${Math.min(downloadProgress, 100)}%) Downloading ZIP...`;
+        }
 
         const results = await Promise.all(batch.map(async (row, batchIdx) => {
           const i = batchStart + batchIdx;
@@ -766,6 +867,14 @@ export default function BulkDownloadPanel() {
 
         // ✅ Enterprise: Yield to main thread between batches for smooth UI
         await yieldToMainThread();
+
+        // ─── Step 6: Aggressive RAM Cleanup between chunks ──────────────────
+        await forceGCHint();
+      }
+
+      // ─── Step 5: Reset document title after download ───────────────────────
+      if (typeof document !== 'undefined') {
+        document.title = 'QRForge PRO';
       }
 
       // PDF grid layout — one multi-page PDF with grid of QR codes
@@ -831,7 +940,7 @@ export default function BulkDownloadPanel() {
     } finally {
       setDownloading(false);
     }
-  }, [validRows, downloadFormat, downloadSize, errorCorrectionLevel, selectedType, getFilename, pdfLayout, pdfGridSize, qrMargin, includeLabel, labelSource, foregroundColor, backgroundColor]);
+  }, [validRows, downloadFormat, downloadSize, errorCorrectionLevel, selectedType, getFilename, pdfLayout, pdfGridSize, qrMargin, includeLabel, labelSource, foregroundColor, backgroundColor, forceGCHint]);
 
   // Handle individual QR download — just-in-time image generation
   const handleSingleDownload = useCallback(async (row: typeof validRows[number], idx: number) => {
@@ -1139,6 +1248,19 @@ export default function BulkDownloadPanel() {
       // These are lightweight — can safely process 20 at a time in parallel
       const RASTER_BATCH_SIZE = 20;
       for (let batchStart = 0; batchStart < validRows.length; batchStart += RASTER_BATCH_SIZE) {
+        // ─── Step 4: Pause/Resume Check in all-formats download ────────────
+        while (useBulkStore.getState().isPaused) {
+          await new Promise(r => setTimeout(r, 250));
+          if (useBulkStore.getState().generationCancelled) break;
+        }
+        if (useBulkStore.getState().generationCancelled) break;
+
+        // ─── Step 5: Update document title during all-formats download ─────
+        if (typeof document !== 'undefined') {
+          const dlProgress = Math.round(((batchStart + RASTER_BATCH_SIZE) / validRows.length) * 50); // 50% for raster loop
+          document.title = `(${Math.min(dlProgress, 50)}%) Downloading All Formats...`;
+        }
+
         const batch = validRows.slice(batchStart, batchStart + RASTER_BATCH_SIZE);
 
         await Promise.all(batch.map(async (row, batchIdx) => {
@@ -1216,6 +1338,9 @@ export default function BulkDownloadPanel() {
 
         // Yield to main thread between raster batches
         await yieldToMainThread();
+
+        // ─── Step 6: Aggressive RAM Cleanup between chunks ──────────────────
+        await forceGCHint();
       }
 
       // ─── LOOP 2: Heavy Formats (SVG, PDF, EPS) ──────────────────────────
@@ -1225,6 +1350,19 @@ export default function BulkDownloadPanel() {
       // SVG: lightweight string, but grouped with PDF/EPS for sequential safety
       const HEAVY_BATCH_SIZE = 5;
       for (let batchStart = 0; batchStart < validRows.length; batchStart += HEAVY_BATCH_SIZE) {
+        // ─── Step 4: Pause/Resume Check in heavy loop ──────────────────────
+        while (useBulkStore.getState().isPaused) {
+          await new Promise(r => setTimeout(r, 250));
+          if (useBulkStore.getState().generationCancelled) break;
+        }
+        if (useBulkStore.getState().generationCancelled) break;
+
+        // ─── Step 5: Update document title during heavy format download ────
+        if (typeof document !== 'undefined') {
+          const heavyProgress = 50 + Math.round(((batchStart + HEAVY_BATCH_SIZE) / validRows.length) * 50); // 50-100%
+          document.title = `(${Math.min(heavyProgress, 100)}%) Downloading All Formats...`;
+        }
+
         const batch = validRows.slice(batchStart, batchStart + HEAVY_BATCH_SIZE);
 
         await Promise.all(batch.map(async (row, batchIdx) => {
@@ -1255,6 +1393,14 @@ export default function BulkDownloadPanel() {
 
         // Yield to main thread between heavy batches — critical for preventing UI freeze
         await yieldToMainThread();
+
+        // ─── Step 6: Aggressive RAM Cleanup between heavy chunks ────────────
+        await forceGCHint();
+      }
+
+      // ─── Step 5: Reset document title after all-formats download ────────────
+      if (typeof document !== 'undefined') {
+        document.title = 'QRForge PRO';
       }
 
       // ─── Enterprise: Verification Certificate CSV ────────────────────────
@@ -1306,7 +1452,7 @@ export default function BulkDownloadPanel() {
     } finally {
       setDownloadingAllFormats(false);
     }
-  }, [validRows, downloadSize, errorCorrectionLevel, selectedType, getFilename, qrMargin, foregroundColor, backgroundColor]);
+  }, [validRows, downloadSize, errorCorrectionLevel, selectedType, getFilename, qrMargin, foregroundColor, backgroundColor, forceGCHint]);
 
   // Estimated file size for download
   const estimatedFileSize = useMemo(() => {
@@ -1442,7 +1588,7 @@ export default function BulkDownloadPanel() {
         <div className="space-y-1">
           <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
             <motion.div
-              className={`h-full rounded-full ${generationDone ? 'bg-gradient-to-r from-emerald-500 to-emerald-400' : generationCancelled ? 'bg-gradient-to-r from-amber-500 to-amber-400' : 'bg-gradient-to-r from-emerald-500 to-emerald-600'}`}
+              className={`h-full rounded-full ${generationDone ? 'bg-gradient-to-r from-emerald-500 to-emerald-400' : generationCancelled ? 'bg-gradient-to-r from-amber-500 to-amber-400' : isPaused ? 'bg-gradient-to-r from-amber-400 to-amber-300' : 'bg-gradient-to-r from-emerald-500 to-emerald-600'}`}
               initial={{ width: 0 }}
               animate={{ width: `${generationDone ? 100 : generationProgress}%` }}
               transition={{ duration: 0.3 }}
@@ -1469,9 +1615,9 @@ export default function BulkDownloadPanel() {
             ) : (
               <div className="flex items-center gap-2">
                 <p className="text-[10px] text-muted-foreground">
-                  Generating {Math.round((generationProgress / 100) * rows.length)}/{rows.length}...
+                  {isPaused ? '⏸ Paused' : `Generating ${Math.round((generationProgress / 100) * rows.length)}/${rows.length}...`}
                 </p>
-                {estimatedTimeRemaining && (
+                {!isPaused && estimatedTimeRemaining && (
                   <span className="flex items-center gap-0.5 text-[9px] text-muted-foreground/70">
                     <Clock className="h-2.5 w-2.5" />
                     {estimatedTimeRemaining}
@@ -1480,14 +1626,28 @@ export default function BulkDownloadPanel() {
               </div>
             )}
             {!generationDone && !generationCancelled && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={cancelGeneration}
-                className="h-6 text-[10px] px-2 text-destructive hover:text-destructive"
-              >
-                Cancel
-              </Button>
+              <div className="flex items-center gap-1">
+                {/* ─── Step 4: Pause/Resume Button (Tier 2 & 3 only) ────────── */}
+                {getBulkTier(rows.length).showPause && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={togglePause}
+                    className={`h-6 text-[10px] px-2 ${isPaused ? 'text-emerald-600 hover:text-emerald-700' : 'text-amber-600 hover:text-amber-700'}`}
+                  >
+                    {isPaused ? <Play className="h-3 w-3 mr-0.5" /> : <Pause className="h-3 w-3 mr-0.5" />}
+                    {isPaused ? 'Resume' : 'Pause'}
+                  </Button>
+                )}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={cancelGeneration}
+                  className="h-6 text-[10px] px-2 text-destructive hover:text-destructive"
+                >
+                  Cancel
+                </Button>
+              </div>
             )}
           </div>
         </div>
