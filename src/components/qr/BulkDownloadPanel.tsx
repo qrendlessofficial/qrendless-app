@@ -292,8 +292,9 @@ export default function BulkDownloadPanel() {
       row => row.status !== 'done' || !row.encodedContent
     );
 
-    // Full cache hit: all rows already done — skip the entire loop
+    // Full cache hit: all rows already done — skip the entire loop (Step 9)
     if (rowsToProcess.length === 0 && rowsSnapshot.length > 0) {
+      toast.info('QR data already generated! Preparing your download...');
       setIsGenerating(false);
       setGenerationProgress(100);
       setGeneratedCount(rowsSnapshot.length);
@@ -828,6 +829,15 @@ export default function BulkDownloadPanel() {
               }
               tCtx.putImageData(imageData, 0, 0);
             }
+            // ─── PATCH 1: RGBA Buffer Cleanup ────────────────────────────────────
+            // getImageData() allocates 1MB+ uncompressed buffers per QR.
+            // Null them immediately to allow GC before the next iteration.
+            // Without this, 5000 transparent PNGs = ~5GB zombie RGBA arrays.
+            // @ts-ignore — intentional null for GC
+            imageData = null;
+            // @ts-ignore — intentional null for GC (px references imageData.data)
+            px = null;
+            canvas.width = 0; canvas.height = 0;
             // ─── Label Mode: Add label below transparent QR (label area is opaque) ──────
             let finalCanvas = tCanvas;
             if (includeLabel) {
@@ -949,7 +959,21 @@ export default function BulkDownloadPanel() {
         zip.file('_ERROR_REPORT.csv', errorCsvContent);
       }
 
-      const blob = await zip.generateAsync({ type: 'blob', streamFiles: true });
+      // ─── PATCH 3: ZIP OOM Protection ────────────────────────────────────
+      // If device runs out of memory during zip.generateAsync, UI freezes silently at 100%.
+      // Catch memory-specific errors and give user actionable feedback.
+      let blob: Blob;
+      try {
+        blob = await zip.generateAsync({ type: 'blob', streamFiles: true });
+      } catch (error: any) {
+        if (error?.message?.includes('memory') || error instanceof RangeError) {
+          toast.error('Device out of memory! Try a smaller batch or use a lower resolution.', { duration: 8000 });
+        } else {
+          toast.error('Download failed to compile. Please try again.', { duration: 5000 });
+        }
+        setDownloading(false);
+        return;
+      }
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
@@ -1081,6 +1105,12 @@ export default function BulkDownloadPanel() {
           }
           tCtx.putImageData(imageData, 0, 0);
         }
+        // ─── PATCH 1: RGBA Buffer Cleanup (single download) ──────────────
+        // @ts-ignore — intentional null for GC
+        imageData = null;
+        // @ts-ignore — intentional null for GC
+        px = null;
+        canvas.width = 0; canvas.height = 0;
         // Label Mode: Add label below transparent QR
         let finalCanvas = tCanvas;
         if (includeLabel) {
@@ -1468,7 +1498,19 @@ export default function BulkDownloadPanel() {
         zip.file('_ERROR_REPORT.csv', errorCsvContent);
       }
 
-      const blob = await zip.generateAsync({ type: 'blob', streamFiles: true });
+      // ─── PATCH 3: ZIP OOM Protection (all-formats) ─────────────────────
+      let blob: Blob;
+      try {
+        blob = await zip.generateAsync({ type: 'blob', streamFiles: true });
+      } catch (error: any) {
+        if (error?.message?.includes('memory') || error instanceof RangeError) {
+          toast.error('Device out of memory! Try a smaller batch or use a lower resolution.', { duration: 8000 });
+        } else {
+          toast.error('Download failed to compile. Please try again.', { duration: 5000 });
+        }
+        setDownloadingAllFormats(false);
+        return;
+      }
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
@@ -1617,6 +1659,22 @@ export default function BulkDownloadPanel() {
           </div>
         </div>
         <div className="flex items-center gap-1 shrink-0">
+          {/* ─── PATCH 4: Regenerate button with disabled guard ─── */}
+          {generationDone && !isGenerating && (
+            <Button variant="ghost" size="sm" onClick={() => {
+              // Reset all rows to pending so they re-encode with current settings
+              const store = useBulkStore.getState();
+              useBulkStore.setState({ rows: store.rows.map(r => ({ ...r, status: 'pending' as const })) });
+              hasTriggeredRef.current = false;
+              setTimeout(() => {
+                hasTriggeredRef.current = true;
+                generateAll();
+              }, 50);
+            }} disabled={isGenerating} className="h-8 gap-1.5 text-[11px] px-2.5 text-emerald-600 hover:text-emerald-700">
+              <RefreshCw className="h-3.5 w-3.5" />
+              Regenerate
+            </Button>
+          )}
           {errorRows.length > 0 && !isGenerating && (
             <Button variant="ghost" size="sm" onClick={handleRetryFailed} className="h-8 gap-1.5 text-[11px] px-2.5 text-amber-600 hover:text-amber-700">
               <RefreshCw className="h-3.5 w-3.5" />
@@ -2150,7 +2208,7 @@ export default function BulkDownloadPanel() {
       <motion.div whileTap={{ scale: 0.98 }} data-download-section>
         <Button
           onClick={handleDownload}
-          disabled={downloading || validRows.length === 0}
+          disabled={downloading || isGenerating || validRows.length === 0}
           data-download-btn
           className="w-full h-11 sm:h-12 rounded-xl text-[14px] sm:text-[14px] font-bold bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white shadow-lg shadow-emerald-500/25 transition-all duration-200 disabled:opacity-50"
         >

@@ -773,12 +773,25 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
 
   setSearchQuery: (query) => set({ searchQuery: query }),
   setDownloadFormat: (format) => set({ downloadFormat: format }),
-  setDownloadSize: (size) => set({ downloadSize: size }),
-  setErrorCorrectionLevel: (level) => set({ errorCorrectionLevel: level }),
+  // PATCH 2: Settings change must invalidate repeat cache — prevent stale QRs in ZIP
+  setDownloadSize: (size) => set((state) => ({
+    downloadSize: size,
+    rows: state.rows.map(r => ({ ...r, status: 'pending' as const })),
+  })),
+  setErrorCorrectionLevel: (level) => set((state) => ({
+    errorCorrectionLevel: level,
+    rows: state.rows.map(r => ({ ...r, status: 'pending' as const })),
+  })),
   setFilename: (name) => set({ filename: name }),
   setIncludeDate: (include) => set({ includeDate: include }),
-  setForegroundColor: (color) => set({ foregroundColor: color }),
-  setBackgroundColor: (color) => set({ backgroundColor: color }),
+  setForegroundColor: (color) => set((state) => ({
+    foregroundColor: color,
+    rows: state.rows.map(r => ({ ...r, status: 'pending' as const })),
+  })),
+  setBackgroundColor: (color) => set((state) => ({
+    backgroundColor: color,
+    rows: state.rows.map(r => ({ ...r, status: 'pending' as const })),
+  })),
   setPdfLayout: (layout) => set({ pdfLayout: layout }),
   setPdfGridSize: (size) => set({ pdfGridSize: size }),
   setQrMargin: (margin) => set({ qrMargin: Math.max(0, Math.min(5, margin)) }),
