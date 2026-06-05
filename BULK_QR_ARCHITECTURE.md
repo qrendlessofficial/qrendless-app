@@ -1,9 +1,8 @@
-# QRForge PRO — Bulk QR Code Generator: Complete Architecture Document
+# QRForge PRO — Bulk QR Code Generator: Complete A-to-Z Architecture
 
-> **Version**: Enterprise 5K (v-qrforge-pro-audit-passed)  
-> **Last Updated**: 2025-01-30  
-> **Scope**: Every feature, every file, every data flow — A to Z  
-> **No Code Updates**: This is a read-only reference of the current system
+> **Version**: Production (post-5000-scale upgrade)  
+> **Last Updated**: 2025  
+> **Scope**: Every file, function, data flow, and design decision — documented end-to-end
 
 ---
 
@@ -11,48 +10,56 @@
 
 1. [System Overview](#1-system-overview)
 2. [File Architecture](#2-file-architecture)
-3. [State Management (bulk-store.ts)](#3-state-management-bulk-storets)
-4. [3-Step User Flow](#4-3-step-user-flow)
-5. [Tier Detection & Adaptive Scaling](#5-tier-detection--adaptive-scaling)
-6. [Data Entry Engine (BulkDataEntry.tsx)](#6-data-entry-engine-bulkdataentrytsx)
-7. [Generation Pipeline (BulkDownloadPanel.tsx)](#7-generation-pipeline-bulkdownloadpaneltsx)
-8. [Download Engine (BulkDownloadPanel.tsx)](#8-download-engine-bulkdownloadpaneltsx)
-9. [Preview System (BulkQRPreview.tsx)](#9-preview-system-bulkqrpreviewtsx)
-10. [Session Persistence (BulkQRForgeApp.tsx)](#10-session-persistence-bulkqrforgeapptsx)
-11. [QR Type System (qr-types.ts + qr-categories.ts)](#11-qr-type-system)
-12. [Security Model](#12-security-model)
-13. [Performance Architecture](#13-performance-architecture)
-14. [Memory Management](#14-memory-management)
-15. [Error Handling & Recovery](#15-error-handling--recovery)
-16. [Feature Matrix](#16-feature-matrix)
-17. [Keyboard Shortcuts](#17-keyboard-shortcuts)
-18. [SEO Architecture](#18-seo-architecture)
-19. [Known Limitations & Design Decisions](#19-known-limitations--design-decisions)
-20. [Dependency Map](#20-dependency-map)
+3. [State Management](#3-state-management---bulk-storets)
+4. [3-Step Flow](#4-3-step-user-flow)
+5. [Tier Detection System](#5-tier-detection-system)
+6. [Step 1 — Category & Type Selection](#6-step-1--category--type-selection)
+7. [Step 2 — Data Entry Engine](#7-step-2--data-entry-engine)
+8. [Step 3 — Generation Pipeline](#8-step-3--generation-pipeline)
+9. [Step 3 — Download Engine](#9-step-3--download-engine)
+10. [Preview System](#10-preview-system)
+11. [Session Persistence](#11-session-persistence)
+12. [QR Type System](#12-qr-type-system)
+13. [Security Model](#13-security-model)
+14. [Performance Architecture](#14-performance-architecture)
+15. [Memory Management](#15-memory-management)
+16. [Error Handling](#16-error-handling)
+17. [Feature Matrix](#17-feature-matrix)
+18. [Keyboard Shortcuts](#18-keyboard-shortcuts)
+19. [SEO Architecture](#19-seo-architecture)
+20. [Known Limitations](#20-known-limitations)
+21. [Dependency Map](#21-dependency-map)
+22. [Data Flow Diagrams](#22-data-flow-diagrams)
 
 ---
 
 ## 1. System Overview
 
-**QRForge PRO Bulk QR Generator** creates up to 5,000 QR codes in a single batch, entirely client-side. Zero server processing. Zero watermarks. The system handles everything from data entry (CSV, Power Paste, URL Sequencer) through parallel QR generation to multi-format ZIP downloads with verification certificates.
+The Bulk QR Generator is an enterprise-grade, client-side-only batch QR code creation tool within the QRForge PRO platform. It can generate, encode, and download up to **5,000 QR codes** in a single session — entirely in the browser with zero server-side processing.
 
-### Key Differentiators
+**Core Capabilities:**
+- 1,469 QR code types across 39 categories (URLs, WiFi, vCard, UPI, etc.)
+- CSV import with smart column mapping and RFC 4180 parser
+- Power Paste for instant multi-line data entry
+- Virtualized table for 5,000+ rows at 60fps
+- 7 export formats: PNG, JPG, WebP, Transparent PNG, SVG, PDF, EPS
+- Grid PDF layouts (2×2, 3×3, 4×4, 6×6) for sticker sheets
+- Label Mode — prints filenames/URLs under QR codes for offline identification
+- Pause/Resume/Cancel for large batch generation
+- Adaptive device benchmarking for optimal parallelism
+- Session persistence via IndexedDB with smart memory management
+- Verification Certificate CSV and Error Report CSV in every ZIP
 
-| Feature | Implementation |
-|---|---|
-| **Capacity** | 5,000 QR codes per batch |
-| **Formats** | PNG, JPG, WebP, Transparent PNG, SVG, PDF (single + grid), EPS |
-| **Privacy** | 100% browser-based, IndexedDB persistence, zero server calls |
-| **Enterprise** | Verification Certificate CSV, Error Report CSV, Bundle Naming |
-| **Scaling** | 3-tier adaptive system (Tier 1/2/3) with device benchmarking |
-| **Labels** | Print-ready text labels under each QR for offline identification |
-
-### Architecture Philosophy
-
-- **Just-in-Time Generation**: QR images are never stored in state. Generated on-demand for preview and download.
-- **Batch Everything**: Single `set()` call for multi-row operations (no O(N²) individual updates).
-- **Yield-Based Concurrency**: `setTimeout(0)` between batches keeps UI responsive during 5K generation.
-- **Progressive Degradation**: Tier 1 gets instant feedback, Tier 3 gets conservative chunking with pause/resume.
+**Technology Stack:**
+- **Framework**: Next.js 16 App Router (client component only)
+- **State**: Zustand (no middleware, no persistence plugin)
+- **Virtualization**: @tanstack/react-virtual
+- **QR Generation**: `qrcode` npm package (canvas + SVG)
+- **ZIP**: JSZip with `streamFiles: true`
+- **PDF**: jsPDF (dynamic import)
+- **Persistence**: idb-keyval → IndexedDB
+- **Animations**: Framer Motion
+- **Toasts**: Sonner
 
 ---
 
@@ -61,162 +68,183 @@
 ```
 src/
 ├── lib/
-│   ├── bulk-store.ts          ← Central Zustand state (957 lines)
-│   ├── qr-generator.ts        ← QR generation + export utilities (1086 lines)
-│   ├── qr-types.ts            ← 1,469 QR type definitions (14,291 lines)
-│   └── qr-categories.ts       ← Lightweight categories + helpers (127 lines)
+│   ├── bulk-store.ts              ← Zustand state (958 lines)
+│   ├── qr-generator.ts            ← QR generation + 7 export formats (1086 lines)
+│   ├── qr-categories.ts           ← 39 category definitions (127 lines)
+│   └── qr-types.ts                ← 1,469 QR type definitions (14,000+ lines, lazy)
 │
 ├── components/qr/
-│   ├── BulkQRForgeApp.tsx     ← Root orchestrator (694 lines)
-│   ├── BulkCategoryGrid.tsx   ← Step 1: Category picker (390 lines)
-│   ├── BulkTypeList.tsx       ← Step 1: Type list within category (325 lines)
-│   ├── BulkDataEntry.tsx      ← Step 2: Data entry engine (2836 lines)
-│   ├── BulkQRPreview.tsx      ← Live QR preview (640 lines)
-│   ├── BulkDownloadPanel.tsx  ← Step 3: Generation + Download (2101 lines)
-│   └── PrintSizeSelector.tsx  ← Reusable size picker
+│   ├── BulkQRForgeApp.tsx          ← Root orchestrator + session persistence (710 lines)
+│   ├── BulkDownloadPanel.tsx       ← Generation engine + ZIP download (~2100 lines)
+│   ├── BulkDataEntry.tsx           ← Data entry table + CSV import (~2100 lines)
+│   ├── BulkQRPreview.tsx           ← Live QR preview (3 modes) (640 lines)
+│   ├── BulkCategoryGrid.tsx        ← Category selection grid (390 lines)
+│   └── BulkTypeList.tsx            ← Type list within category (325 lines)
 ```
 
-### File Dependency Graph
+**Line Count**: ~6,000 lines of application code + 14,000 lines of QR type data
 
+**Import Graph:**
 ```
 BulkQRForgeApp
-  ├── BulkCategoryGrid (direct import)
-  ├── BulkTypeList (next/dynamic lazy — 800KB deferred)
-  ├── BulkDataEntry (direct import)
-  ├── BulkQRPreview (direct import)
-  └── BulkDownloadPanel (direct import)
-
-All components → bulk-store.ts (Zustand)
-All components → qr-categories.ts (lightweight, 5KB)
-BulkDataEntry, BulkDownloadPanel → qr-types.ts (heavy, 800KB)
-All generation → qr-generator.ts (qrcode library wrapper)
+  ├── BulkCategoryGrid     → qr-categories (5KB)
+  ├── BulkTypeList         → qr-types (lazy 800KB)
+  ├── BulkDataEntry        → qr-categories (5KB), qr-types (800KB, acceptable in Step 2)
+  ├── BulkQRPreview        → qrcode (JIT preview)
+  ├── BulkDownloadPanel    → qrcode, jszip, jspdf (dynamic), bulk-store
+  └── useSessionPersistence → idb-keyval, bulk-store
 ```
-
-### Import Strategy (Critical Performance)
-
-| Component | Imports From | Why |
-|---|---|---|
-| BulkCategoryGrid | `qr-categories.ts` (5KB) | Only needs CATEGORIES + type metadata |
-| BulkTypeList | `qr-categories.ts` + lazy `getQRTypes()` | Deferred until category click |
-| BulkDataEntry | `qr-categories.ts` + `qr-types.ts` | Needs full formFields + encodeData |
-| BulkDownloadPanel | `qr-types.ts` + `qr-generator.ts` | Needs encodeData + generateQR |
-| BulkQRPreview | `qr-types.ts` | Needs type info for display only |
-
-**Key Rule**: NEVER import from `qr-types.ts` at the top level in Step 1 components. The 800KB dictionary must only load after the user selects a type.
 
 ---
 
-## 3. State Management (bulk-store.ts)
+## 3. State Management — `bulk-store.ts`
 
-### Store: `useBulkStore` (Zustand)
+### 3.1 Constants
+
+| Constant | Value | Purpose |
+|----------|-------|---------|
+| `MAX_BULK_ROWS` | 5000 | Hard row cap (attempting >5000 blocks generation) |
+| `MAX_CSV_FILE_SIZE` | 5MB | CSV upload size limit |
+| `MAX_FIELD_LENGTH` | 4000 | Per-field character limit |
+| `MAX_CSV_ROWS` | 10000 | CSV row limit before truncation |
+| `MAX_UNDO_HISTORY` | 30 | Undo/redo stack depth |
+
+### 3.2 Tier Detection — `getBulkTier()`
+
+```typescript
+function getBulkTier(rowCount: number) {
+  if (rowCount <= 500)  return { tier: 1, color: 'none',    chunkSize: 10, showPause: false };
+  if (rowCount <= 2000) return { tier: 2, color: 'yellow',  chunkSize: 20, showPause: true  };
+  return                      { tier: 3, color: 'orange',  chunkSize: 5,  showPause: true  };
+}
+```
+
+**Behavior by Tier:**
+
+| Property | Tier 1 (1–500) | Tier 2 (501–2000) | Tier 3 (2001–5000) |
+|----------|----------------|-------------------|---------------------|
+| Batch size | Device benchmark (10–50) | Fixed 20 | Fixed 5 (conservative) |
+| Warning toast | None | Yellow: "Large batch" | Red: "Very large batch" |
+| Pause/Resume button | Hidden | Visible | Visible |
+| Generation time estimate | None | ~0.03s per QR | ~0.05s per QR |
+| Hard block | — | — | >5000 rows blocked |
+
+### 3.3 Core Types
+
+```typescript
+type BulkStep = 'choose-type' | 'bulk-data' | 'download';
+
+interface BulkRow {
+  id: string;                          // crypto.randomUUID()
+  data: Record<string, string>;        // Form field values
+  encodedContent: string;              // Encoded QR string (e.g., "https://example.com")
+  dataUrl: string | null;              // ALWAYS null in bulk mode (RAM optimization)
+  status: 'pending' | 'generating' | 'done' | 'error';
+  error?: string;                      // Error message if status='error'
+  _filename?: string;                  // Per-row filename from CSV column
+  _typeId?: number;                    // Per-row QR type for mixed mode
+}
+
+interface SequentialConfig {
+  prefix: string;    // e.g., "TICKET-"
+  start: number;     // Starting number
+  step: number;      // Increment
+  field: string;     // Target form field name
+  enabled: boolean;
+}
+
+interface ColumnMergeConfig {
+  fields: string[];       // Source fields to merge
+  separator: string;      // e.g., " - "
+  enabled: boolean;
+  targetField: string;    // Destination field name
+}
+```
+
+### 3.4 Complete State Shape
 
 ```typescript
 interface BulkQRState {
-  // ─── Navigation ─────────────────────────────
-  step: BulkStep;                           // 'choose-type' | 'bulk-data' | 'download'
-  selectedCategoryId: number | null;
-  selectedTypeId: number | null;
+  // ─── Navigation ───
+  step: BulkStep;                           // Current wizard step
+  selectedCategoryId: number | null;        // Active category
+  selectedTypeId: number | null;            // Active QR type
 
-  // ─── Row Data ───────────────────────────────
-  rows: BulkRow[];                          // The core dataset
-  selectedRowIds: Set<string>;              // For multi-select operations
-  searchQuery: string;                      // Global search filter
+  // ─── Row Data ───
+  rows: BulkRow[];                          // All rows (up to 5000)
+  selectedRowIds: Set<string>;              // Selected rows for bulk actions
+  searchQuery: string;                      // Table search filter
 
-  // ─── Download Settings ──────────────────────
+  // ─── Download Configuration ───
   downloadFormat: 'png' | 'svg' | 'pdf' | 'eps' | 'jpg' | 'webp' | 'png-transparent';
-  downloadSize: number;                     // 256 | 512 | 1024 | 2048 | 4096
+  downloadSize: number;                     // Pixels: 256 | 512 | 1024 | 2048 | 4096
   errorCorrectionLevel: 'L' | 'M' | 'Q' | 'H';
   filename: string;                         // ZIP filename prefix
-  includeDate: boolean;                     // Append date to ZIP name
+  includeDate: boolean;                     // Append date to filename
+  foregroundColor: string;                  // QR dark color
+  backgroundColor: string;                  // QR light color
+  qrMargin: number;                         // Quiet zone: 0–5 modules (default 4)
 
-  // ─── QR Appearance ──────────────────────────
-  foregroundColor: string;                  // Hex color (#000000)
-  backgroundColor: string;                  // Hex color (#ffffff)
-  qrMargin: number;                         // 0–5 modules (default 4 = spec-compliant)
+  // ─── PDF Layout ───
+  pdfLayout: 'single' | 'grid';            // Single page or grid layout
+  pdfGridSize: 2 | 3 | 4 | 6;             // Grid NxN
 
-  // ─── Label Mode ─────────────────────────────
-  includeLabel: boolean;                    // Print text under QR
-  labelSource: 'filename' | 'url' | 'data'; // What text to show
+  // ─── Label Mode ───
+  includeLabel: boolean;                    // Print text below QR
+  labelSource: 'filename' | 'url' | 'data';// What text to show
 
-  // ─── PDF Layout ─────────────────────────────
-  pdfLayout: 'single' | 'grid';
-  pdfGridSize: 2 | 3 | 4 | 6;
+  // ─── Advanced Features ───
+  filenameColumn: string | null;            // CSV column for per-row filenames
+  mixedMode: boolean;                       // Enable per-row QR types
+  rowTypes: Record<string, number>;         // rowId → typeId mapping
+  sequentialConfig: SequentialConfig;       // Auto-numbering
+  columnMerge: ColumnMergeConfig;           // Merge multiple fields
 
-  // ─── Generation Progress ────────────────────
+  // ─── Generation State ───
   isGenerating: boolean;
   generatedCount: number;
   generationProgress: number;               // 0–100
   generationCancelled: boolean;
-  isPaused: boolean;                        // Tier 2/3 pause/resume
+  isPaused: boolean;                        // Pause/resume for Tier 2 & 3
 
-  // ─── Feature #4: Filename from CSV ──────────
-  filenameColumn: string | null;
-
-  // ─── Feature #5: Mixed QR Types ─────────────
-  mixedMode: boolean;
-  rowTypes: Record<string, number>;         // rowId → typeId
-
-  // ─── Feature #13: Sequential Numbering ──────
-  sequentialConfig: SequentialConfig;
-
-  // ─── Feature #18: Column Merge ──────────────
-  columnMerge: ColumnMergeConfig;
-
-  // ─── Feature #20: Undo/Redo ─────────────────
+  // ─── Undo/Redo ───
   undoStack: UndoSnapshot[];
   redoStack: UndoSnapshot[];
-
-  // ─── Actions ────────────────────────────────
-  // 30+ action methods (see below)
+  // Disabled when rows.length > 100 (memory safety)
 }
 ```
 
-### BulkRow Interface
+### 3.5 Key Store Actions
 
-```typescript
-interface BulkRow {
-  id: string;                    // crypto.randomUUID-based
-  data: Record<string, string>;  // Field name → value map
-  encodedContent: string;        // Final encoded QR string (URL, vCard, WiFi, etc.)
-  dataUrl: string | null;        // ALWAYS NULL in bulk state (Enterprise memory rule)
-  status: 'pending' | 'generating' | 'done' | 'error';
-  error?: string;
-  _filename?: string;            // Feature #4: CSV-derived filename
-  _typeId?: number;              // Feature #5: Per-row QR type for mixed mode
-}
-```
+| Action | Purpose | Complexity |
+|--------|---------|------------|
+| `addMultipleRowsWithDifferentData()` | O(N) batch insert for CSV/Power Paste | Single `set()` call |
+| `importCSV()` | Auto-header detection, RFC 4180, BOM stripping | O(N) parse + insert |
+| `importCSVWithMapping()` | Smart column mapper + filename column | O(N) with column lookup |
+| `updateRowData()` | Edit field + reset encodedContent if done | O(N) map |
+| `batchUpdateRowStatus()` | Bulk status update, `dataUrl: null` always | O(N) with Map lookup |
+| `liveEncodeRows()` | Auto-encode ≤50 rows with all required fields | O(N) capped at 50 |
+| `retryFailedRows()` | Reset error rows to pending | O(N) filter + map |
+| `applySequentialNumbering()` | Prefix + padded numbers to field | O(N) |
+| `applyColumnMerge()` | Merge 2+ fields with separator | O(N×F) |
+| `clearRows()` | Wipe all rows + selection | O(1) |
+| `cancelGeneration()` | Set cancelled + stop generating + un-pause | O(1) |
+| `togglePause()` | Flip isPaused | O(1) |
 
-### Critical Constants
+### 3.6 CSV Parser — `parseCSVLine()`
 
-```typescript
-export const MAX_BULK_ROWS = 5000;          // Hard row limit
-export const MAX_CSV_FILE_SIZE = 5 * 1024 * 1024;  // 5MB CSV file limit
-export const MAX_FIELD_LENGTH = 4000;       // Per-field truncation
-export const MAX_CSV_ROWS = 10000;          // CSV import row limit
-export const MAX_UNDO_HISTORY = 30;         // Undo/Redo stack depth
-```
+Implements RFC 4180 with:
+- Quoted fields containing commas: `"value, with, commas"`
+- Escaped double-quotes inside quoted fields: `"she said ""hello"""`
+- Unquoted fields
+- Trailing comma handling
 
-### Key Actions
-
-| Action | Purpose | Performance Note |
-|---|---|---|
-| `addMultipleRowsWithDifferentData()` | Batch add N rows in single `set()` | O(N) — avoids O(N²) individual adds |
-| `batchUpdateRowStatus()` | Update N rows at once | Forces `dataUrl: null` always |
-| `importCSV()` | Parse CSV text → rows | 3-tier header detection |
-| `importCSVWithMapping()` | CSV with column mapping | Supports filename column extraction |
-| `liveEncodeRows()` | Auto-encode rows with filled fields | Capped at ≤50 rows |
-| `applySequentialNumbering()` | Fill field with TICKET-001, etc. | Zero-padded auto-width |
-| `applyColumnMerge()` | Merge N fields into one | Custom separator |
-| `undo()` / `redo()` | Undo/Redo | Disabled for >100 rows |
-| `togglePause()` | Pause/Resume generation | Only for Tier 2/3 |
-| `cancelGeneration()` | Cancel + reset state | Also resets isPaused |
-
-### Row ID Generation
+### 3.7 ID Generation — `newId()`
 
 ```typescript
 function newId(): string {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) {
-    return `row-${crypto.randomUUID()}`;  // Cryptographically secure
+    return `row-${crypto.randomUUID()}`;
   }
   return `row-${Date.now()}-${++rowCounter}-${Math.random().toString(36).slice(2, 8)}`;
 }
@@ -227,715 +255,662 @@ function newId(): string {
 ## 4. 3-Step User Flow
 
 ```
-┌──────────────────┐     ┌──────────────────┐     ┌──────────────────┐
-│   Step 1:        │     │   Step 2:        │     │   Step 3:        │
-│   Choose Type    │────▶│   Enter Data     │────▶│   Download       │
-│                  │     │                  │     │                  │
-│ • Category Grid  │     │ • Table Editor   │     │ • Auto-Generate  │
-│ • Type List      │     │ • CSV Import     │     │ • ZIP Download   │
-│ • Search         │     │ • Power Paste    │     │ • Grid PDF       │
-│ • Popular Pills  │     │ • URL Sequencer  │     │ • Label Mode     │
-│                  │     │ • Repeat ×N      │     │ • Pause/Resume   │
-│                  │     │ • Sequential #   │     │ • Verification   │
-│                  │     │ • Column Merge   │     │   Certificate    │
-│                  │     │ • Undo/Redo      │     │ • Error Report   │
-└──────────────────┘     └──────────────────┘     └──────────────────┘
-     5KB load              800KB load              Just-in-time gen
+Step 1: Choose Type          Step 2: Enter Data           Step 3: Download
+┌──────────────────┐    ┌──────────────────────┐    ┌──────────────────────┐
+│ Category Grid    │    │ Virtualized Table    │    │ Progress Bar         │
+│ (39 categories)  │───▶│ CSV Import           │───▶│ Generate All QRs     │
+│                  │    │ Power Paste          │    │ Download ZIP         │
+│ Type List        │    │ Sequential Numbering │    │ 7 Formats            │
+│ (1,469 types)    │    │ Column Merge         │    │ Grid PDF             │
+│                  │    │ URL Sequencer        │    │ Verification CSV     │
+│ Search / Popular │    │ Repeat ×N            │    │ Error Report CSV     │
+└──────────────────┘    └──────────────────────┘    └──────────────────────┘
+         │                       │                           │
+         └─── QR Preview ───────┘──── QR Preview ──────────┘
 ```
 
-### Step Transitions
-
-| Transition | Trigger | State Changes |
-|---|---|---|
-| Step 1 → Step 2 | User clicks a type | `setSelectedType(id)`, `setStep('bulk-data')` |
-| Step 2 → Step 3 | User clicks "Generate & Download" | `setStep('download')` |
-| Any → Step 1 | User clicks "Back" or Escape | `resetAll()` or `goBack()` |
-| Step 1 Sub-navigation | Click category card | `setSelectedCategory(id)` shows TypeList |
-
-### Layout Per Step
-
-| Step | Desktop | Mobile |
-|---|---|---|
-| choose-type | Full-width grid + SEO content | Same, responsive |
-| bulk-data | 60% data entry + 40% QR preview | Full data entry + compact preview bar |
-| download | 45% showcase preview + 55% controls | 40vh preview + scrollable controls |
+**Step Transitions:**
+- `choose-type → bulk-data`: User selects a QR type
+- `bulk-data → download`: User clicks "Proceed to Download" / "Generate All"
+- `download → choose-type`: User clicks "Start Over" or "Go Back" (resets everything)
 
 ---
 
-## 5. Tier Detection & Adaptive Scaling
+## 5. Tier Detection System
 
-### `getBulkTier()` Function
+The tier system is the core scaling strategy. It determines **all** performance behavior based on row count.
+
+### Tier Logic (in `getBulkTier()`)
+
+| Row Count | Tier | Chunk Size | Show Pause? | Warning |
+|-----------|------|-----------|-------------|---------|
+| 1–500 | 1 | Benchmark (10–50) | No | None |
+| 501–2000 | 2 | 20 | Yes | Yellow toast |
+| 2001–5000 | 3 | 5 (conservative) | Yes | Red toast |
+| >5000 | — | — | — | **Hard block** (API upsell) |
+
+### Where Tier Is Used
+
+1. **`generateAll()`** — Determines `adaptiveBatchSize` and shows warning toasts
+2. **`BulkDownloadPanel` UI** — Shows/hides Pause button via `getBulkTier(rows.length).showPause`
+3. **`benchmarkDevice()`** — Only runs for Tier 1; Tier 2/3 use fixed `tier.chunkSize`
+
+---
+
+## 6. Step 1 — Category & Type Selection
+
+### `BulkCategoryGrid.tsx` (390 lines)
+
+**Features:**
+- 39 category cards in a responsive grid (2–4 columns)
+- Debounced search (250ms) across name, description, filenamePrefix, subcategory
+- Popular Type Pills — horizontal scroll of `POPULAR_TYPE_IDS` (10 types)
+- Active/inactive category states with type count badges
+- "Coming Soon" badge for inactive categories
+- Framer Motion staggered grid animation
+
+**Performance:**
+- Imports `CATEGORIES` from `qr-categories.ts` (5KB) — NOT the 800KB `qr-types.ts`
+- `getQRTypes()` called inside `useMemo` — defers load until first render
+- Search results computed via `useMemo` with debounce
+
+### `BulkTypeList.tsx` (325 lines)
+
+**Features:**
+- Subcategory grouping — types grouped by `subcategory` field with headers
+- Search across all categories when search is active
+- Back navigation to category grid via `goBack()`
+- Spring-based list animations (stiffness: 400, damping: 28)
+
+**Lazy Loading:**
+```typescript
+// In BulkQRForgeApp.tsx:
+const BulkTypeList = dynamic(() => import('./BulkTypeList'), {
+  ssr: false,
+  loading: () => <Spinner />,
+});
+```
+This prevents the 800KB QR_TYPES array from loading until the user clicks a category.
+
+---
+
+## 7. Step 2 — Data Entry Engine
+
+### `BulkDataEntry.tsx` (~2100 lines)
+
+This is the largest and most feature-rich component. It handles all data input methods.
+
+### 7.1 Sub-components
+
+| Component | Purpose |
+|-----------|---------|
+| `StatusIcon` | Priority icon: error > done > generating > queued > incomplete > pending |
+| `CompactFieldInput` | Maps FormField types → HTML inputs, datalist for selects |
+| `CSVImportSection` | Smart column mapper + filename column picker |
+| `DesktopVirtualizedTable` | `@tanstack/react-virtual` for 5,000+ rows |
+
+### 7.2 Feature Inventory
+
+| # | Feature | Implementation Details |
+|---|---------|----------------------|
+| 1 | **Repeat ×N** | Duplicate selected/first row N times (1–500). Input popup with validation. |
+| 2 | **Power Paste** | Multi-line textarea → batch `addMultipleRowsWithDifferentData()`. Auto-detects primary field. |
+| 3 | **Smart Column Picker** | Auto-maps CSV headers → form fields. Dropdown for unmapped columns. |
+| 4 | **Filename from CSV** | Select column for per-row `_filename` field. Used in ZIP naming. |
+| 5 | **Mixed Mode** | Per-row `_typeId` override. Each row can be a different QR type. |
+| 6 | **Drag-drop CSV** | Full drag-over overlay with auto-import on drop. |
+| 7 | **Add 100 button** | Batch add with default field values. |
+| 8 | **Enhanced Status Icons** | "Queued" badge for rows beyond the 50-row live preview limit. |
+| 9 | **Clear All (confirm)** | Auto-dismisses after 3 seconds. |
+| 10 | **Bulk delete count** | Shows selected count in delete button. |
+| 11 | **Sort dropdown** | Sort by #, status, or any field value. |
+| 13 | **Sequential Numbering** | Prefix + zero-padded numbers applied to a target field. |
+| 15 | **Quick Start** | 3 example rows with type-aware sample data. |
+| 16 | **Google Sheets** | Fetch published CSV URL and import. |
+| 17 | **Keyboard shortcuts** | Ctrl+Z undo, Ctrl+A select all, Delete remove, Escape back, ? help |
+| 18 | **Column Merge** | Merge 2+ fields with separator into a target field. |
+| 19 | **Live size estimate** | Format-based KB/MB calculation for the ZIP. |
+| 20 | **Undo/Redo** | Snapshot-based (disabled for >100 rows to prevent OOM). |
+
+### 7.3 Virtualized Table
+
+Uses `@tanstack/react-virtual` to render only visible rows:
 
 ```typescript
-function getBulkTier(rowCount: number) {
-  if (rowCount <= 500)  return { tier: 1, color: 'none',    chunkSize: 10, showPause: false };
-  if (rowCount <= 2000) return { tier: 2, color: 'yellow',  chunkSize: 20, showPause: true  };
-  return                  { tier: 3, color: 'orange', chunkSize: 5,  showPause: true  };
+const rowVirtualizer = useVirtualizer({
+  count: displayRows.length,
+  getScrollElement: () => parentRef.current,
+  estimateSize: () => 48,  // 48px per row
+  overscan: 5,             // Render 5 extra rows above/below viewport
+});
+```
+
+**Result**: DOM stays at ~20–30 elements regardless of row count (5,000+ rows at 60fps).
+
+### 7.4 Field Validation
+
+```typescript
+function validateField(field: FormField, value: string): string | null {
+  // Required check
+  if (field.required && !value.trim()) return `${field.label} is required`;
+  // Type-specific validation
+  if (field.type === 'email') → regex check
+  if (field.type === 'url')   → URL constructor
+  if (field.type === 'tel')   → phone pattern
+  if (field.type === 'number') → min/max/NaN
+  if (field.maxLength)        → length check
+  if (field.pattern)          → RegExp check
+  return null;
 }
 ```
 
-### Tier Behavior Matrix
+Only validates **touched** fields (progressive disclosure — no red wall of errors on initial load).
 
-| Aspect | Tier 1 (≤500) | Tier 2 (501–2000) | Tier 3 (2001–5000) |
-|---|---|---|---|
-| **Chunk Size** | Device benchmark (5–50) | Fixed 20 | Fixed 5 (conservative) |
-| **Pause/Resume** | Hidden | Visible | Visible (recommended) |
-| **Warning Toast** | None | Yellow warning | Red warning |
-| **Document Title** | Updated with % | Updated with % | Updated with % |
-| **IDB Save Limit** | All rows (up to 5000) | First 500 if >1000 | First 500 if >1000 |
-| **GC Hints** | Between batches | Between batches | Between batches |
-| **Live Preview** | Auto (≤50 rows) | Manual only | Manual only |
+### 7.5 Live Encoding (≤50 rows)
 
-### Device Benchmark
+When ≤50 rows have all required fields filled, `liveEncodeRows()` auto-encodes them:
+- Uses the QR type's `encodeData()` function
+- Sets `status: 'done'` and `encodedContent` in the store
+- Rows >50 show "Queued" badge instead
+
+### 7.6 URL Sequencer
+
+Generates sequential URLs with counters:
+- Base URL input
+- Append Counter parameter name
+- Zero-pad dropdown (1–6 digits)
+- From/To/Step spinbuttons
+- Live preview (3 examples + total count)
+- Auto-detects first form field as target
+
+---
+
+## 8. Step 3 — Generation Pipeline
+
+### `BulkDownloadPanel.tsx` — `generateAll()` function
+
+The generation pipeline runs when the user enters Step 3 (download). It's also auto-triggered on mount if pending/error rows exist.
+
+### 8.1 Pipeline Steps
+
+```
+1. Tier Warning Check
+   ├─ >5000 rows → Block + API upsell toast
+   ├─ Tier 2    → Yellow warning toast
+   └─ Tier 3    → Red error toast
+
+2. Device Benchmark (Tier 1 only)
+   └─ Canvas fill test (50 iterations) → adaptiveBatchSize (5–50)
+
+3. Partial Repeat Cache Filter
+   └─ rowsToProcess = rows.filter(r => r.status !== 'done' || !r.encodedContent)
+   └─ If rowsToProcess.length === 0 → instant completion (full cache hit)
+
+4. Mark Processing Rows
+   └─ batchUpdateRowStatus(rowsToProcess → 'generating')
+
+5. Parallel Batched Generation Loop
+   for (batchStart = 0; batchStart < rowsToProcess.length; batchStart += adaptiveBatchSize)
+   ├─ Pause check: while(isPaused) sleep(250ms)
+   ├─ Cancel check: if(generationCancelled) break
+   ├─ Promise.all(batch.map(row => generateQR(row)))
+   │   ├─ Mixed mode: row._typeId ? getTypeById(_typeId) : globalType
+   │   ├─ Required field check
+   │   ├─ type.encodeData(row.data) → encodedContent
+   │   └─ QRCode.toCanvas() → canvas → {status: 'done', encodedContent}
+   ├─ Progress update: (batchStart + batchSize) / rowsToProcess.length * 100
+   ├─ Speed calculation: QR/sec (after 0.5s warmup)
+   ├─ Document title: "(XX%) QR Generation..."
+   ├─ batchUpdateRowStatus(results)
+   ├─ yieldToMainThread() — setTimeout(0)
+   └─ forceGCHint() — window.gc() if available
+
+6. Scannability Verification
+   └─ QRCode.create() for each done row → verify matrix is valid
+   └─ Stores scannability map: { rowId: { scannable, total, percent } }
+
+7. Completion
+   ├─ setIsGenerating(false)
+   ├─ setGenerationProgress(100)
+   ├─ setGenerationDone(true)
+   ├─ Document title → "QRForge PRO"
+   └─ Speed display → 0 (reset)
+```
+
+### 8.2 Device Benchmark — `benchmarkDevice()`
 
 ```typescript
-const benchmarkDevice = () => {
+const benchmarkDevice = useCallback(() => {
   const canvas = document.createElement('canvas');
-  canvas.width = 512; canvas.height = 512;
-  const ctx = canvas.getContext('2d')!;
+  canvas.width = 200; canvas.height = 200;
+  const ctx = canvas.getContext('2d');
   const start = performance.now();
   for (let i = 0; i < 50; i++) {
     ctx.fillStyle = i % 2 === 0 ? '#000' : '#fff';
-    ctx.fillRect(0, 0, 512, 512);
+    ctx.fillRect(0, 0, 200, 200);
   }
   const elapsed = performance.now() - start;
-  if (elapsed < 10) return 50;   // Beast desktop
-  if (elapsed < 30) return 20;   // Good laptop
-  if (elapsed < 60) return 10;   // Average device
-  return 5;                       // Budget phone
-};
+  canvas.width = 0; canvas.height = 0; // Cleanup
+  if (elapsed < 5) return 50;   // Fast device
+  if (elapsed < 15) return 20;  // Medium
+  if (elapsed < 30) return 10;  // Slow
+  return 5;                     // Very slow
+}, []);
 ```
 
-### Tier Warnings (Before Generation)
+### 8.3 Auto-Generation on Mount
 
 ```typescript
-// Tier 2: Yellow toast
-toast.warning(`Large batch (1,200 QRs) — estimated ~1 minute. Keep tab open.`);
-
-// Tier 3: Red toast
-toast.error(`Very large batch (3,500 QRs) — estimated ~3 minutes. Do not close tab or switch apps.`);
-
-// Over limit: Block execution
-toast.error(`Maximum limit reached (5000). For 5,001+ QRs, please use our API.`);
-return; // Hard block
-```
-
----
-
-## 6. Data Entry Engine (BulkDataEntry.tsx)
-
-### Overview
-
-The data entry engine is the largest component (~2836 lines). It handles all data input methods, validation, and the virtualized table.
-
-### Input Methods
-
-| Method | How It Works | Max Input |
-|---|---|---|
-| **Manual Add** | `addRow()` / `addRowWithDefaults()` | One row at a time |
-| **CSV Import** | Paste or drag-drop CSV text | 10,000 rows, 5MB file |
-| **Smart Column Mapper** | Auto-maps CSV headers to form fields | Detects partial matches |
-| **Filename Column Picker** | Select CSV column for per-row filenames | Feature #4 |
-| **Power Paste** | Paste multi-line text → one row per line | Auto-detects primary field |
-| **URL Sequencer** | Generate sequential URLs with counters | From/To/Step/Zero-pad |
-| **Repeat ×N** | Duplicate a row N times | 1–500 copies |
-| **Google Sheets Import** | Paste public Sheets URL | Fetches CSV export |
-| **Sequential Numbering** | Auto-fill field with TICKET-001 pattern | Zero-padded auto-width |
-| **Column Merge** | Combine N fields into one with separator | Custom separator |
-
-### CSV Import Pipeline
-
-```
-CSV Text Input
-      │
-      ▼
-┌─────────────────────────────┐
-│ 1. Strip UTF-8 BOM (0xFEFF) │  ← Excel/Google Sheets compatibility
-└──────────┬──────────────────┘
-           │
-           ▼
-┌─────────────────────────────────────────────────────┐
-│ 2. Header Detection (3-tier algorithm)               │
-│    a. Exact positional match (original check)        │
-│    b. Partial match >50% columns match field names   │
-│    c. Header keyword: non-numeric field matching name│
-└──────────┬──────────────────────────────────────────┘
-           │
-           ▼
-┌─────────────────────────────┐
-│ 3. Parse each line via RFC 4180 parser │
-│    - Quoted fields with commas        │
-│    - Escaped double-quotes (""→")     │
-│    - Unquoted fields                  │
-└──────────┬──────────────────┘
-           │
-           ▼
-┌─────────────────────────────┐
-│ 4. Truncate each field to MAX_FIELD_LENGTH (4000) │
-└──────────┬──────────────────┘
-           │
-           ▼
-┌─────────────────────────────┐
-│ 5. Create BulkRow objects (status: 'pending', dataUrl: null) │
-└──────────┬──────────────────┘
-           │
-           ▼
-┌─────────────────────────────┐
-│ 6. Single set() call via addMultipleRowsWithDifferentData() │
-└─────────────────────────────┘
-```
-
-### Smart Column Mapper (Feature #3)
-
-When CSV headers don't exactly match form field names:
-1. Parse all CSV header columns
-2. Auto-map matching headers (case-insensitive)
-3. Show dropdown for unmapped columns: map to any form field or skip
-4. Show filename column picker: select any CSV column for per-row filenames
-
-### Virtualized Table
-
-Uses `@tanstack/react-virtual` for desktop:
-- Only renders visible rows (~15–20 at a time)
-- Fixed header row stays in view
-- Overscan: 5 rows above/below viewport
-- Row height estimate: 48px
-- Row count indicator when >20 rows visible
-
-### Validation
-
-- **Touched-only**: Only validates fields the user has interacted with
-- **Per-field validation**: email, URL, phone, number (min/max), maxLength, regex pattern
-- **Required field detection**: Checks all required fields are filled
-- **Status icons**: CheckCircle (done), XCircle (error), Clock (pending), AlertTriangle (missing required), "Queued" badge (row >50)
-
-### Live Encoding (Feature: Auto-Preview)
-
-```typescript
-// In BulkDataEntry.tsx useEffect:
 useEffect(() => {
-  if (!selectedTypeId) return;
-  if (useBulkStore.getState().isGenerating) return;
-  if (rows.length > 50) return;  // ← CAP: Skip for large datasets
-
-  const timer = setTimeout(() => {
-    liveEncodeRows();  // Debounced 300ms
-  }, 300);
-  return () => clearTimeout(timer);
-}, [rows, selectedTypeId, liveEncodeRows]);
+  if (hasTriggeredRef.current) return;
+  const state = useBulkStore.getState();
+  const hasPending = state.rows.some(r => r.status === 'pending');
+  const hasErrors = state.rows.some(r => r.status === 'error');
+  if ((hasPending || hasErrors) && !state.isGenerating) {
+    hasTriggeredRef.current = true;
+    generateAll();
+  }
+}, []); // Only runs once on mount
 ```
 
-**Why the 50-row cap?** Auto-encoding 500+ rows on every keystroke would freeze the UI. Step 3 (BulkDownloadPanel) handles heavy generation with chunked batches.
+If ALL rows are already 'done' with `encodedContent`, `generateAll()` returns immediately via the cache hit path — no re-encoding.
+
+### 8.4 Speed & Time Tracking
+
+```typescript
+// Local state in BulkDownloadPanel
+const [generationStartTime, setGenerationStartTime] = useState<number | null>(null);
+const [generationSpeed, setGenerationSpeed] = useState(0);
+
+// In the generation loop:
+if (generationStartTime) {
+  const elapsedSec = (Date.now() - generationStartTime) / 1000;
+  if (elapsedSec > 0.5) { // Warmup period
+    setGenerationSpeed(Math.round(count / elapsedSec));
+  }
+}
+
+// ETA calculation (computed):
+const estimatedTimeRemaining = useMemo(() => {
+  if (!isGenerating || !generationStartTime || generationProgress === 0) return null;
+  const elapsed = (Date.now() - generationStartTime) / 1000;
+  const remaining = (elapsed / generationProgress) * (100 - generationProgress);
+  if (remaining < 60) return `~${Math.ceil(remaining)}s`;
+  return `~${Math.ceil(remaining / 60)}m`;
+}, [isGenerating, generationStartTime, generationProgress]);
+```
 
 ---
 
-## 7. Generation Pipeline (BulkDownloadPanel.tsx)
+## 9. Step 3 — Download Engine
 
-### Flow Diagram
+### 9.1 `handleDownload()` — Single-Format ZIP
 
+**7 formats**, each with just-in-time rendering:
+
+| Format | Method | Batch Size | Notes |
+|--------|--------|-----------|-------|
+| PNG | `QRCode.toCanvas()` → `toDataURL('image/png')` | 20 | Base64 split |
+| JPG | `QRCode.toCanvas()` → `toBlob('image/jpeg', 0.92)` | 20 | White bg forced |
+| WebP | `QRCode.toCanvas()` → `toBlob('image/webp', 0.90)` | 20 | With fallback |
+| Transparent PNG | Canvas + pixel stripping (whiteness >94%) | 20 | Alpha edge preservation |
+| SVG | `QRCode.toString({type: 'svg'})` | 20 | String, no canvas |
+| PDF | `generatePdfBlob()` → dynamic `import('jspdf')` | 5 | Heavy format |
+| EPS | `generateEpsString()` → PostScript rectangles | 5 | Heavy format |
+
+**Download Flow:**
 ```
-User clicks "Generate & Download" (or auto-triggers on mount)
-      │
-      ▼
-┌──────────────────────────────┐
-│ 1. Tier Detection            │
-│    getBulkTier(totalRows)    │
-│    → Show tier warnings      │
-│    → Block if >5000          │
-└──────────┬───────────────────┘
-           │
-           ▼
-┌──────────────────────────────┐
-│ 2. Set generation state      │
-│    isGenerating = true       │
-│    generationCancelled = false│
-│    generationProgress = 0    │
-│    isPaused = false          │
-└──────────┬───────────────────┘
-           │
-           ▼
-┌──────────────────────────────┐
-│ 3. Device Benchmark (Tier 1) │
-│    or Fixed chunk size (2/3) │
-│    adaptiveBatchSize = 5-50  │
-└──────────┬───────────────────┘
-           │
-           ▼
-┌──────────────────────────────┐
-│ 4. Mark all pending → generating (batch update) │
-└──────────┬───────────────────┘
-           │
-           ▼
-┌──────────────────────────────────────────────┐
-│ 5. LOOP: For each batch (batchStart += adaptiveBatchSize) │
-│    ┌────────────────────────────────────┐    │
-│    │ a. Pause check: while(isPaused)   │    │
-│    │    sleep 250ms, check cancelled   │    │
-│    ├────────────────────────────────────┤    │
-│    │ b. Cancel check                    │    │
-│    ├────────────────────────────────────┤    │
-│    │ c. Slice batch rows               │    │
-│    ├────────────────────────────────────┤    │
-│    │ d. Promise.all: generate each row │    │
-│    │    - Read fresh row state          │    │
-│    │    - Skip if already done          │    │
-│    │    - Resolve per-row type (mixed)  │    │
-│    │    - Check required fields         │    │
-│    │    - encodeData(row.data)          │    │
-│    │    - generateQR(encoded, opts)     │    │
-│    │    - Return {id, status, content}  │    │
-│    │    - DO NOT save dataUrl           │    │
-│    ├────────────────────────────────────┤    │
-│    │ e. batchUpdateRowStatus(results)   │    │
-│    ├────────────────────────────────────┤    │
-│    │ f. Update progress (0–100%)       │    │
-│    ├────────────────────────────────────┤    │
-│    │ g. document.title = "(XX%) QR..." │    │
-│    ├────────────────────────────────────┤    │
-│    │ h. yieldToMainThread()            │    │
-│    ├────────────────────────────────────┤    │
-│    │ i. forceGCHint()                  │    │
-│    └────────────────────────────────────┘    │
-└──────────┬───────────────────────────────────┘
-           │
-           ▼
-┌──────────────────────────────┐
-│ 6. Finalize                  │
-│    setGeneratedCount(count)  │
-│    isGenerating = false      │
-│    setGenerationDone(true)   │  ← Only if NOT cancelled
-│    document.title = "QRForge PRO" │
-└──────────┬───────────────────┘
-           │
-           ▼
-┌──────────────────────────────┐
-│ 7. Scannability Check        │
-│    QRCode.create() each row  │
-│    → scannabilityMap[id]     │
-└──────────────────────────────┘
+1. Create JSZip instance
+2. Init Verification Certificate CSV
+3. For each batch of rows:
+   a. Pause/Resume check (250ms polling)
+   b. Cancel check
+   c. Parallel Promise.all → generate all rows in batch
+   d. Add results to ZIP
+   e. Null out results[ri] after ZIP add (RAM cleanup)
+   f. Collect verification data
+   g. yieldToMainThread()
+   h. forceGCHint()
+4. Add Verification Certificate CSV to ZIP
+5. Add Error Report CSV to ZIP (if any errors)
+6. zip.generateAsync({ type: 'blob', streamFiles: true })
+7. Trigger download
+8. Reset document title
+9. Show success/warning toast
 ```
 
-### Mixed Mode Encoding
+### 9.2 `handleDownloadAllFormats()` — All 7 Formats ZIP
 
-When `mixedMode` is enabled, each row can have a different QR type:
-
-```typescript
-// In generation loop:
-const rowType = freshRow._typeId ? getTypeById(freshRow._typeId) : type;
-```
-
-This allows WiFi + URL + vCard rows in the same batch. Falls back to the global `selectedTypeId` when `_typeId` is not set.
-
-### Cancel Guard (Critical Fix)
-
-```typescript
-// After loop ends:
-if (!useBulkStore.getState().generationCancelled) {
-  setGenerationDone(true);  // Only show "Done ✓" if NOT cancelled
-}
-```
-
-**Why this matters**: Without this guard, cancelling mid-generation shows "Done ✓" with 100% progress — users download incomplete ZIPs thinking generation completed.
-
-### Pause/Resume Mechanism
-
-```typescript
-// At the start of every batch iteration:
-while (useBulkStore.getState().isPaused) {
-  await new Promise(r => setTimeout(r, 250));  // Sleep while paused
-  if (useBulkStore.getState().generationCancelled) break;
-}
-```
-
-- Pause button only visible for Tier 2/3 (`getBulkTier().showPause`)
-- During pause: amber progress bar, "⏸ Paused" text
-- Cancel still works during pause (checks `generationCancelled` every 250ms)
-
-### Document Title Updates
-
-```typescript
-// During generation:
-document.title = `(${Math.round(progress)}%) QR Generation...`;
-
-// During download:
-document.title = `(${Math.min(downloadProgress, 100)}%) Downloading ZIP...`;
-
-// After completion:
-document.title = 'QRForge PRO';
-```
-
-This allows users to switch tabs and still track progress via browser tab title.
-
----
-
-## 8. Download Engine (BulkDownloadPanel.tsx)
-
-### Format Support Matrix
-
-| Format | Extension | Method | Label Support | Notes |
-|---|---|---|---|---|
-| PNG | `.png` | Canvas → toDataURL | Canvas label | Default format |
-| JPG | `.jpg` | Canvas → toBlob | Canvas label | White BG forced (no transparency) |
-| WebP | `.webp` | Canvas → toBlob | Canvas label | Quality 0.90 |
-| Transparent PNG | `.png` | Canvas → pixel strip | Canvas label (opaque strip) | Alpha threshold 0.94 |
-| SVG | `.svg` | QRCode.toString | SVG `<text>` element | Vector, infinite zoom |
-| PDF Single | `.pdf` | jsPDF | jsPDF text | One QR per page |
-| PDF Grid | `.pdf` | jsPDF grid | jsPDF text below cells | 2×2, 3×3, 4×4, 6×6 |
-| EPS | `.eps` | Manual PostScript | N/A | Pro print shops |
-
-### ZIP Download Pipeline
+Two-loop strategy to prevent OOM:
 
 ```
-handleDownload() called
-      │
-      ▼
-┌──────────────────────────────┐
-│ 1. Create JSZip instance     │
-│    Init verificationData[]   │
-└──────────┬───────────────────┘
-           │
-           ▼
-┌────────────────────────────────────────────────────┐
-│ 2. LOOP: For each batch (BATCH_SIZE = 5 for heavy, 20 for raster) │
-│    ┌──────────────────────────────────────────┐    │
-│    │ a. Pause check (same as generation)      │    │
-│    ├──────────────────────────────────────────┤    │
-│    │ b. Cancel check                          │    │
-│    ├──────────────────────────────────────────┤    │
-│    │ c. document.title update                 │    │
-│    ├──────────────────────────────────────────┤    │
-│    │ d. Promise.all: generate each file       │    │
-│    │    - Generate QR just-in-time            │    │
-│    │    - Apply label if enabled              │    │
-│    │    - Convert to format (PNG/JPG/WebP/…)  │    │
-│    │    - Return {name, data, base64}         │    │
-│    ├──────────────────────────────────────────┤    │
-│    │ e. Add files to ZIP                      │    │
-│    ├──────────────────────────────────────────┤    │
-│    │ f. Collect verification data             │    │
-│    ├──────────────────────────────────────────┤    │
-│    │ g. yieldToMainThread() + forceGCHint()   │    │
-│    └──────────────────────────────────────────┘    │
-└──────────┬─────────────────────────────────────────┘
-           │
-           ▼
-┌──────────────────────────────┐
-│ 3. Add Grid PDF (if layout=grid) │
-│    Generate all QRs at 512px │
-│    Create multi-page jsPDF   │
-│    Add to ZIP as single file │
-└──────────┬───────────────────┘
-           │
-           ▼
-┌──────────────────────────────┐
-│ 4. Add Verification Certificate CSV │
-│    _VERIFICATION_CERTIFICATE.csv │
-│    Filename, Content, Status, Timestamp │
-└──────────┬───────────────────┘
-           │
-           ▼
-┌──────────────────────────────┐
-│ 5. Add Error Report CSV (if errors) │
-│    _ERROR_REPORT.csv          │
-│    Row, Filename, Error, Data │
-└──────────┬───────────────────┘
-           │
-           ▼
-┌──────────────────────────────┐
-│ 6. Generate ZIP blob         │
-│    zip.generateAsync({       │
-│      type: 'blob',           │
-│      streamFiles: true       │  ← Streaming ZIP (low RAM)
-│    })                        │
-└──────────┬───────────────────┘
-           │
-           ▼
-┌──────────────────────────────┐
-│ 7. Trigger browser download  │
-│    saveAs(blob, fname.zip)   │
-└──────────────────────────────┘
+Loop 1: RASTER FORMATS (PNG, JPG, WebP, Transparent PNG)
+  ├─ Batch size: 20
+  ├─ Progress: 0% → 50%
+  ├─ Each row → 4 files in per-row folder
+  └─ RAM cleanup after each batch
+
+Loop 2: HEAVY FORMATS (SVG, PDF, EPS)
+  ├─ Batch size: 5
+  ├─ Progress: 50% → 100%
+  ├─ Each row → 3 files in per-row folder
+  └─ RAM cleanup + forceGCHint after each batch
+
+Final:
+  ├─ Verification Certificate CSV
+  ├─ Error Report CSV (if any)
+  └─ zip.generateAsync({ streamFiles: true })
 ```
 
-### Label Mode
+**Why two loops?** PDF requires dynamic `import('jspdf')` + canvas rendering (~5MB heap per instance). Running all 7 formats in one parallel loop causes OOM crashes with 1000+ QR codes (7000+ files simultaneously in memory).
 
-#### Canvas Label (PNG, JPG, WebP, Transparent PNG)
+### 9.3 Label Mode — `addLabelToCanvas()`
+
+Burns text below QR code for offline identification:
 
 ```typescript
 function addLabelToCanvas(
   canvas: HTMLCanvasElement,
   labelText: string,
-  fgColor: string,     // Label text color
-  bgColor: string,     // Label background color
-  preserveTransparency: boolean  // Critical for transparent PNGs
-): HTMLCanvasElement
+  fgColor: string,
+  bgColor: string,
+  preserveTransparency?: boolean  // For transparent PNG
+): HTMLCanvasElement {
+  // 1. Create new canvas with 30px extra height
+  // 2. If preserveTransparency: draw QR first, fill ONLY label strip
+  // 3. Otherwise: fill background, draw QR, fill label strip, draw text
+  // 4. Text: centered, Arial, auto-truncated to fit width
+  // 5. Font size: canvas.width / 35 (min 12px)
+}
 ```
 
-**Transparent PNG Fix**: When `preserveTransparency=true`:
-1. Draw QR code FIRST (preserves alpha=0 pixels)
-2. Fill ONLY the 30px label strip below the QR
-3. Draw label text on the opaque strip
+**Label Sources:**
+- `filename`: Uses `_filename` or type prefix (e.g., "website-url-1")
+- `url`: Uses `encodedContent` (the full URL/data)
+- `data`: Uses first form field value
 
-Without this fix, `fillRect(0, 0, w, h)` with bgColor would make all transparent pixels opaque white.
+### 9.4 PDF Generation
 
-#### SVG Label
+**Single Page — `generatePdfBlob()`**
+```
+1. Dynamic import('jspdf')
+2. Calculate page dimensions (A4/Letter/Legal based on downloadSize)
+3. Clamp QR render size to fit page (with 10mm padding)
+4. Add 5mm padding for small QRs (< 50mm)
+5. Render QR to canvas → addImage to jsPDF
+6. Add label text below QR if includeLabel
+7. Return blob
+```
+
+**Grid Layout — `generatePdfGridBlob()`**
+```
+1. Dynamic import('jspdf')
+2. Calculate cell size = (pageWidth - margins) / gridSize
+3. For each QR in grid:
+   a. Render QR to small canvas (cellSize - padding)
+   b. AddImage at grid position
+   c. Add label below QR if includeLabel (5mm reserved)
+4. When grid fills, add new page
+5. Smart filename: {typeName}-grid-{NxN}{date}.pdf
+```
+
+### 9.5 EPS Generation — `generateEpsString()`
+
+```
+1. QRCode.create(data, opts) → QR matrix
+2. PostScript header with bounding box
+3. For each dark module: rectfill command
+4. MM → pt conversion (72/25.4)
+5. Foreground/background color support
+6. Label text as PostScript text object
+```
+
+### 9.6 Smart ZIP Naming
 
 ```typescript
-// Increase SVG height by 30px and add <text> element
-svgString = svgString
-  .replace(`height="${svgHeight}"`, `height="${newHeight}"`)
-  .replace('</svg>', `<text x="50%" y="${svgHeight + 20}" ...>${escapedLabel}</text></svg>`);
+// Auto-populated from QR type prefix
+const filename = selectedType?.filenamePrefix || 'qrforge-bulk';
+// Result: "website-url-10codes.png.zip"
 ```
 
-#### PDF Label
+**Per-row filename priority:**
+1. `row._filename` (from CSV filename column)
+2. `{typePrefix}-{index + 1}` (sequential with type name)
+3. `qr-{index + 1}` (generic fallback)
 
-```typescript
-// Single page: label text below QR
-doc.text(truncatedLabel, pageWidth / 2, y + clampedSizeMM + 6, { align: 'center' });
-
-// Grid page: label text below each cell
-doc.text(truncatedLabel, x + qrSize / 2, y + qrSize + 3.5, { align: 'center' });
-```
-
-### Label Source Options
-
-| Source | Text Display | Example |
-|---|---|---|
-| `filename` | `_filename` field or `{typePrefix}-{N}` | `website-url-5` |
-| `url` | Encoded content (truncated to 50 chars) | `https://example.com/page...` |
-| `data` | First non-empty form field value (truncated to 40) | `John Smith` |
-
-### Bundle Naming Convention
-
-For Repeat ×N batches (>50 identical QR codes):
-
-```
-{prefix}-Bundle{N}-Item{M}
-e.g., restaurant-menu-Bundle1-Item1 through Bundle1-Item50, Bundle2-Item1...
-```
-
-Bundle size: 50 items. Print shops use bundles to track which stack a QR belongs to.
-
-### Smart ZIP Naming
-
-```
-{typePrefix}-{count}codes_{date}.zip
-e.g., website-url-10codes_2025-01-30.zip
-```
-
-Auto-populated from `selectedType.filenamePrefix` when type changes.
-
-### PDF Grid Layout
-
-| Grid Size | QRs Per Page | Use Case |
-|---|---|---|
-| 2×2 | 4 | Large QR codes for posters |
-| 3×3 | 9 | Conference badges |
-| 4×4 | 16 | Sticker sheets |
-| 6×6 | 36 | Small QR codes for labels |
-
-Paper sizes: A4, Letter, Legal. Footer with generation timestamp.
-
-### EPS Generation (Enterprise)
-
-Generates valid PostScript with:
-- `%!PS-Adobe-3.0 EPSF-3.0` header
-- BoundingBox
-- Custom foreground/background colors
-- Each dark module as a filled rectangle
-- PostScript coordinate system (origin bottom-left, y-flipped)
-
-### Verification Certificate CSV
+### 9.7 Verification Certificate CSV
 
 Auto-generated in every ZIP download:
-
 ```csv
 Filename,Encoded Content,Status,Generated At
-"website-url-1","https://example.com/page1",OK,2025-01-30T10:30:00.000Z
-"website-url-2","https://example.com/page2",OK,2025-01-30T10:30:00.123Z
+"website-url-1","https://example.com",OK,2025-01-15T10:30:00.000Z
+"website-url-2","https://test.com",OK,2025-01-15T10:30:00.123Z
 ```
 
-Purpose: Businesses downloading 5,000 codes can programmatically verify each QR maps to the correct URL without manually scanning.
+### 9.8 Error Report CSV
 
-### Error Report CSV
-
-Generated only when errors exist:
-
+Auto-generated when any rows have `status: 'error'`:
 ```csv
 Row Number,Filename,Error Message,Raw Data
-5,"website-url-5","Missing required fields","{url: ''}"
-12,"website-url-12","Empty encoded content","{url: 'invalid'}"
+3,"Row 3","Missing required fields","{""url"":""""}"
+7,"custom-name","Empty encoded content","{""url"":""  ""}"
 ```
 
 ---
 
-## 9. Preview System (BulkQRPreview.tsx)
+## 10. Preview System
 
-### Three Modes
+### `BulkQRPreview.tsx` (640 lines)
 
-| Mode | When Used | Layout |
-|---|---|---|
-| **Showcase** | Step 3 (download), left panel | Gradient background, glow orbs, rich badges |
-| **Full** | Step 2 (data entry), desktop sidebar | Card layout, QR grid, metadata cards |
-| **Compact** | Step 2, mobile bottom bar | Single QR + count badge |
+### 10.1 Three Modes
 
-### Just-in-Time Preview Images
+| Mode | Context | Max Previews | Size |
+|------|---------|-------------|------|
+| **Full** | Desktop sidebar (Step 2) | 12 | 256px |
+| **Compact** | Mobile bottom bar | 1 | 128px |
+| **Showcase** | Download step (Step 3) | 50 | 256px |
+
+### 10.2 Just-in-Time Preview — `usePreviewImages()`
 
 ```typescript
 function usePreviewImages(rows, maxImages = 12) {
   const [imageMap, setImageMap] = useState<Record<string, string>>({});
-  // Only generates dataUrl for visible rows on-the-fly
-  // NOT stored in Zustand state — prevents 1GB RAM usage
-  // Uses QRCode.toDataURL at 256px (small preview size)
-  // Respects fg/bg/ecc settings
+  const generatingRef = useRef<Set<string>>(new Set());
+
+  // Filter to 'done' rows with encodedContent, limit to maxImages
+  const rowsToPreview = rows.filter(r => r.status === 'done' && r.encodedContent).slice(0, maxImages);
+
+  useEffect(() => {
+    let cancelled = false;
+    const generateMissing = async () => {
+      for (const row of rowsToPreview) {
+        if (cancelled) break;
+        if (imageMap[row.id]) continue;          // Already generated
+        if (generatingRef.current.has(row.id)) continue;  // In progress
+
+        generatingRef.current.add(row.id);
+        try {
+          const dataUrl = await QRCode.toDataURL(row.encodedContent, {
+            errorCorrectionLevel: ecc,
+            width: 256,
+            margin: 2,
+            color: { dark: fg, light: bg },
+          });
+          if (!cancelled) setImageMap(prev => ({ ...prev, [row.id]: dataUrl }));
+        } catch { /* skip */ }
+        finally { generatingRef.current.delete(row.id); }
+      }
+    };
+    generateMissing();
+    return () => { cancelled = true; };
+  }, [rowsToPreview.map(r => r.id).join(','), ecc, fg, bg]);
+
+  return imageMap;
 }
 ```
 
-**Why not store dataUrl in state?** At 5,000 rows, each 256px PNG is ~4KB base64 → 20MB just for previews. At 512px download size, it would be ~100KB each → 500MB. Preview images are generated on-demand and stored only in local component state.
+**Why this matters**: With 5000 rows, storing 5000 base64 dataUrls would consume ~1GB RAM. By generating only 12–50 small (256px) previews on-the-fly, RAM stays flat.
 
-### Preview Limits
+### 10.3 Expanded QR Overlay
 
-| Context | Max Visible | Scroll |
-|---|---|---|
-| Showcase grid | 12 (2×6) | "View All" modal |
-| Full sidebar | 50 | Scrollable with max-height |
-| Compact mobile | 1 | No scroll |
-
-### View All Modal
-
-Shows all valid QR codes in a responsive grid (3–5 columns). Click to expand individual QR.
-
-### Expanded QR Overlay
-
-Full-size view of a single QR code with:
-- 280px max width
-- Encoded content text (truncated)
-- QR #N of M label
-- Close on Escape or click outside
+Full-screen modal for individual QR inspection:
+- Click any QR thumbnail → expand to full size
+- Keyboard: Escape to close, Enter/Space to expand
+- Shows QR data, type, and format info
 
 ---
 
-## 10. Session Persistence (BulkQRForgeApp.tsx)
+## 11. Session Persistence
 
-### Architecture: IndexedDB via idb-keyval
+### `useSessionPersistence()` hook in `BulkQRForgeApp.tsx`
+
+### 11.1 Save — Debounced 2s to IndexedDB
 
 ```typescript
-const IDB_KEY = 'qrforge-bulk-session';
-
-// SAVE: Debounced 2 seconds (subscribed to Zustand changes)
 useBulkStore.subscribe((state) => {
   if (state.isGenerating) return;  // Skip during rapid changes
-  // Debounce 2000ms...
-  // Save to IndexedDB...
-});
 
-// RESTORE: On mount (runs once)
+  // Debounce 2 seconds
+  clearTimeout(saveTimerRef.current);
+  saveTimerRef.current = setTimeout(async () => {
+    // Smart IndexedDB Save:
+    // >1000 rows → save first 500 only (prevent IDB quota crash)
+    // ≤1000 rows → save up to 5000
+    const rowsToSave = state.rows.length > 1000
+      ? state.rows.slice(0, 500).map(r => ({
+          id: r.id,
+          data: r.data,
+          encodedContent: r.encodedContent,
+          // ✅ Keep 'done' status if encodedContent exists
+          status: (r.status === 'done' && r.encodedContent) ? 'done' : 'pending',
+          _filename: r._filename,
+        }))
+      : state.rows.slice(0, 5000).map(r => ({
+          id: r.id,
+          data: r.data,
+          encodedContent: r.encodedContent,
+          status: (r.status === 'done' && r.encodedContent) ? 'done' : 'pending',
+          _filename: r._filename,
+        }));
+
+    // Warn once about large batch auto-save limit
+    if (state.rows.length > 1000 && !hasWarnedLargeBatch) {
+      hasWarnedLargeBatch = true;
+      toast.info('Large batch: Auto-save limited to first 500 rows');
+    }
+
+    const toSave = {
+      selectedTypeId, selectedCategoryId, step,
+      rows: rowsToSave,
+      totalRows: state.rows.length,
+      downloadFormat, downloadSize, errorCorrectionLevel,
+      filename, includeDate, foregroundColor, backgroundColor,
+      pdfLayout, pdfGridSize, qrMargin,
+    };
+
+    // Skip if nothing changed
+    const json = JSON.stringify(toSave);
+    if (json === lastSavedRef.current) return;
+    lastSavedRef.current = json;
+
+    await set(IDB_KEY, toSave);  // idb-keyval
+  }, 2000);
+});
+```
+
+### 11.2 Restore — On Mount
+
+```typescript
 useEffect(() => {
-  const data = await get(IDB_KEY);
-  if (data.selectedTypeId) {
-    // Restore all settings + rows
-    store.addMultipleRowsWithDifferentData(rowsData);  // Single set() call
-    toast.success('Previous session restored!');
-  }
+  if (hasRestored.current) return;
+  hasRestored.current = true;
+
+  (async () => {
+    const data = await get(IDB_KEY);
+    if (!data?.selectedTypeId) return;
+
+    const store = useBulkStore.getState();
+    if (store.step === 'choose-type' && store.selectedTypeId === null) {
+      // Restore all settings
+      store.setSelectedCategory(data.selectedCategoryId);
+      store.setSelectedType(data.selectedTypeId);
+      store.setStep(data.step || 'bulk-data');
+      store.setDownloadFormat(data.downloadFormat || 'png');
+      // ... all other settings
+
+      // ✅ Restore rows with preserved 'done' status
+      if (data.rows?.length) {
+        const restoredRows: BulkRow[] = data.rows.map(r => ({
+          id: `row-${crypto.randomUUID()}`,
+          data: r.data || {},
+          encodedContent: r.encodedContent || '',
+          dataUrl: null,  // NEVER restore dataUrl — too large for IDB
+          status: (r.status === 'done' && r.encodedContent) ? 'done' : 'pending',
+          _filename: r._filename,
+        }));
+        useBulkStore.setState({ rows: restoredRows });
+      }
+
+      toast.success('Previous session restored!', {
+        description: `${data.rows?.length ?? 0} rows recovered`,
+      });
+    }
+  })();
 }, []);
 ```
 
-### Smart Save Strategy (Step 7)
+**Key Design Decision**: The restore uses `useBulkStore.setState({ rows: restoredRows })` directly instead of `addMultipleRowsWithDifferentData()`, because the latter strips `encodedContent` and forces all rows to `'pending'`.
 
-```typescript
-// For >1000 rows: only save first 500 (without dataUrl)
-const rowsToSave = state.rows.length > 1000
-  ? state.rows.slice(0, 500).map(r => ({
-      id: r.id, data: r.data, encodedContent: r.encodedContent,
-      status: 'pending' as const, _filename: r._filename
-    }))
-  : state.rows.slice(0, 5000).map(r => ({
-      id: r.id, data: r.data, encodedContent: r.encodedContent,
-      status: 'pending' as const, _filename: r._filename
-    }));
-```
+### 11.3 IDB Key & Storage
 
-**Why force `status: 'pending'`?** Stored dataUrls would be stale (wrong colors, wrong size, wrong ECC). Forcing pending ensures full regeneration on restore.
-
-### Saved Data
-
-| Field | Saved? | Notes |
-|---|---|---|
-| selectedTypeId | ✅ | To restore the correct QR type |
-| selectedCategoryId | ✅ | Category context |
-| step | ✅ | Which step user was on |
-| rows (limited) | ✅ | Max 500 for >1000, max 5000 otherwise |
-| totalRows | ✅ | Original count (may differ from saved rows) |
-| downloadFormat | ✅ | |
-| downloadSize | ✅ | |
-| errorCorrectionLevel | ✅ | |
-| filename | ✅ | |
-| includeDate | ✅ | |
-| foregroundColor | ✅ | |
-| backgroundColor | ✅ | |
-| pdfLayout | ✅ | |
-| pdfGridSize | ✅ | |
-| qrMargin | ✅ | |
-| dataUrl | ❌ | NEVER saved — too large, always stale |
-| isGenerating | ❌ | Always false on restore |
-| generationProgress | ❌ | Always 0 on restore |
-
-### Quota Exceeded Handling
-
-```typescript
-catch (e) {
-  toast.warning('Session could not be saved — storage quota exceeded', {
-    description: "Your work is safe in this tab, but won't persist if you close it."
-  });
-}
-```
+- **Key**: `qrforge-bulk-session`
+- **Database**: `keyval-store` (idb-keyval default)
+- **Estimated size**: ~50KB for 500 rows (just text data, no images)
+- **Survives**: Tab close, browser restart, crash recovery
+- **Does NOT survive**: Clear browsing data, Incognito mode close
 
 ---
 
-## 11. QR Type System
+## 12. QR Type System
 
-### Architecture: Lazy-Loaded 800KB Dictionary
+### `qr-categories.ts` (127 lines) — Lightweight Category Data
 
 ```typescript
-// qr-types.ts uses a Proxy-based lazy loader:
-let _qrTypes: QRType[] | null = null;
+type FieldType = 'text' | 'email' | 'url' | 'tel' | 'textarea' | 'number'
+  | 'select' | 'checkbox' | 'date' | 'time' | 'datetime-local'
+  | 'file' | 'password' | 'color' | 'range';
 
-export function getQRTypes(): QRType[] {
-  if (!_qrTypes) {
-    _qrTypes = [ /* 1,469 type definitions */ ];
-  }
-  return _qrTypes;
+interface FormField {
+  name: string;
+  label: string;
+  type: FieldType;
+  placeholder?: string;
+  required?: boolean;
+  defaultValue?: string;
+  options?: { value: string; label: string }[];
+  helperText?: string;
+  prefix?: string;
+  maxLength?: number;
+  min?: number;
+  max?: number;
+  pattern?: string;
+  autoComplete?: string;
+  section?: string;
 }
 
-// Backward-compatible export (lazy via Proxy):
-export const QR_TYPES = new Proxy([] as QRType[], {
-  get(target, prop) {
-    if (prop === 'length') return getQRTypes().length;
-    return Reflect.get(getQRTypes(), prop);
-  }
-});
-```
-
-### Type Definition
-
-```typescript
 interface QRType {
   id: number;
   name: string;
   description: string;
-  icon: string;            // Emoji icon
+  icon: string;
   categoryId: number;
   formFields: FormField[];
-  encodeData: (data: Record<string, string>) => string;  // ← THE ENCODER
+  encodeData: (data: Record<string, string>) => string;
   popular?: boolean;
-  filenamePrefix: string;  // e.g., "website-url"
+  filenamePrefix: string;
   subcategory?: string;
 }
-```
 
-### Category System
-
-```typescript
-// qr-categories.ts (5KB — safe for top-level import)
 interface QRCategory {
   id: number;
   name: string;
@@ -943,264 +918,280 @@ interface QRCategory {
   description: string;
   typeCount: number;
   color: string;
-  active: boolean;  // Only active categories show types
+  active: boolean;
 }
-// 39 categories, from Communication to Customize QR
 ```
 
-### Encoding Pipeline
+### `qr-types.ts` (14,000+ lines) — 1,469 QR Types
 
-```
-User fills form fields → row.data = { url: 'https://example.com', label: 'My Site' }
-                              │
-                              ▼
-                    type.encodeData(row.data)
-                              │
-                              ▼
-                    "https://example.com"  (for URL type)
-                    "WIFI:T:WPA;S:MyWiFi;P:password;;"  (for WiFi type)
-                    "BEGIN:VCARD\nVERSION:3.0\nFN:John\nEND:VCARD"  (for vCard type)
-```
-
-Each type's `encodeData()` function is the bridge between user input and the QR-encodable string.
-
----
-
-## 12. Security Model
-
-### No Input Sanitization (By Design)
-
+**Lazy Loading Strategy:**
 ```typescript
-// REMOVED: sanitizeInput() — was corrupting legitimate data
-// "ConnectOn5G" WiFi SSID became "C5G" due to /on/i regex match
-// QR data is binary bytes, not HTML DOM — XSS is impossible upon scanning
-// React's {} rendering auto-escapes strings for the data table
-```
+let _QR_TYPES: QRType[] | null = null;
 
-### Where Sanitization IS Applied
-
-| Context | Method | Why |
-|---|---|---|
-| SVG rendering | `sanitizeSVG()` | Prevents XSS via `<script>` or `on*` in innerHTML |
-| Filenames | `sanitizeFilename()` | Removes special chars: only `[a-zA-Z0-9._-]` |
-| CSV output | Double-quote escaping | Prevents CSV injection in verification/error reports |
-
-### ID Generation
-
-```typescript
-// Cryptographically secure via crypto.randomUUID()
-// Fallback: Date.now() + counter + random(36) for environments without crypto
-```
-
-### Client-Side Only
-
-- Zero server calls for QR generation
-- Zero tracking/analytics on QR data
-- IndexedDB for session persistence (not cookies, not server storage)
-- All QR encoding happens in the browser
-
----
-
-## 13. Performance Architecture
-
-### Critical Performance Decisions
-
-| Decision | Rationale |
-|---|---|
-| `dataUrl: null` always in state | Prevents ~1GB RAM for 1000+ QRs |
-| Just-in-time preview generation | Only 12 images generated at a time |
-| Virtualized table (@tanstack/react-virtual) | Renders ~20 rows, not 5000 |
-| Batch operations (single `set()` call) | Avoids O(N²) re-renders |
-| Lazy QR_TYPES import | 800KB only loads when needed |
-| `next/dynamic` for BulkTypeList | Deferred until category click |
-| `streamFiles: true` in JSZip | Streaming ZIP, low RAM footprint |
-| `yieldToMainThread()` between batches | Keeps UI responsive during generation |
-| Debounced auto-save (2 seconds) | Prevents IndexedDB spam during rapid edits |
-| `liveEncodeRows` capped at 50 rows | Prevents UI freeze on data entry step |
-
-### Yield Pattern
-
-```typescript
-const yieldToMainThread = () => new Promise<void>(resolve => setTimeout(resolve, 0));
-```
-
-Called after every batch in:
-- `generateAll()` — QR code generation
-- `handleDownload()` — ZIP file creation
-- `handleDownloadAllFormats()` — All-formats ZIP
-
-### GC Hint Pattern
-
-```typescript
-const forceGCHint = async () => {
-  await new Promise(resolve => setTimeout(resolve, 0));  // Yield + GC opportunity
-  if (typeof window !== 'undefined' && 'gc' in window) {
-    try { (window as any).gc(); } catch { /* noop */ }
+export function getQRTypes(): QRType[] {
+  if (!_QR_TYPES) {
+    _QR_TYPES = [ /* 14,000+ lines */ ];
   }
-};
-```
+  return _QR_TYPES;
+}
 
-Only works in Chromium with `--js-flags="--expose-gc"`. Harmless in other browsers.
-
-### Streaming ZIP
-
-```typescript
-zip.generateAsync({ type: 'blob', streamFiles: true }, (metadata) => {
-  // metadata.percent — ZIP generation progress
+// Proxy-based backward compatibility
+export const QR_TYPES = new Proxy([] as QRType[], {
+  get(target, prop) {
+    if (prop === 'length') return getQRTypes().length;
+    const val = getQRTypes()[prop as any];
+    return val;
+  }
 });
 ```
 
-`streamFiles: true` tells JSZip to stream file data instead of buffering everything in memory. This keeps RAM flat during 5,000-file ZIP generation.
+**Helper Functions (all use `getQRTypes()` internally):**
+- `getTypesByCategory(categoryId)` — Filter by category
+- `getCategoryTypeCount(categoryId)` — Count types in category
+- `getTypeById(id)` — Single type lookup
+- `getPopularTypes()` — Filter by `popular: true`
+- `getActivePopularTypes()` — Popular + active category
+- `searchTypes(query)` — Name/description/subcategory search
 
 ---
 
-## 14. Memory Management
+## 13. Security Model
 
-### RAM Budget at Scale
+### 13.1 Input Handling
 
-| Scenario | Rows | RAM per QR | Total RAM | Strategy |
-|---|---|---|---|---|
-| Small batch | 50 | ~4KB | ~200KB | Live preview, store dataUrl |
-| Medium batch | 500 | ~4KB | ~2MB | No dataUrl in state, JIT preview |
-| Large batch | 2000 | ~4KB | ~8MB | JIT only, Tier 2 warnings |
-| Max batch | 5000 | ~4KB | ~20MB | JIT only, Tier 3 warnings, pause/resume |
+- **No sanitizeInput()** — Removed entirely. Raw QR data is binary bytes, not HTML. React's `{}` rendering auto-escapes strings, making XSS impossible in the data table.
+- **Field truncation** — `truncateField()` caps each value at 4,000 characters
+- **CSV size limit** — 5MB max file upload
+- **Row count limit** — 5,000 hard cap
 
-Note: The "RAM per QR" is for encoded content only (no dataUrl). If dataUrl were stored:
-- 512px PNG base64 = ~100KB × 5000 = ~500MB → Browser crash
+### 13.2 ID Security
 
-### Memory Rules
+- **crypto.randomUUID()** — Cryptographically secure row IDs (not sequential/predictable)
+- **Fallback** — `Date.now()` + counter + random hex for environments without `crypto.randomUUID`
 
-1. **NEVER store `dataUrl` in Zustand state** — `batchUpdateRowStatus()` forces `dataUrl: null`
-2. **Preview images generated on-demand** — `usePreviewImages()` hook, max 12–50 images
-3. **Download images generated just-in-time** — Each QR re-rendered during ZIP creation
-4. **Smart IDB save** — Max 500 rows when >1000 total
-5. **Undo/Redo disabled for >100 rows** — Prevents snapshot memory crash
+### 13.3 SVG Sanitization
+
+- `sanitizeSVG()` removes `<script>` blocks and `on*` event attributes from SVG output
+- Only applied to SVG downloads, not to raw QR data
+
+### 13.4 No Server-Side Data
+
+- All processing is 100% client-side
+- No data sent to any server
+- IndexedDB is local-only
+- No analytics tracking of QR content
 
 ---
 
-## 15. Error Handling & Recovery
+## 14. Performance Architecture
 
-### Error Boundary
+### 14.1 Load-Time Optimizations
+
+| Optimization | Impact | Implementation |
+|-------------|--------|----------------|
+| Lazy QR_TYPES | -800KB initial bundle | `getQRTypes()` + Proxy + `next/dynamic()` |
+| Lightweight categories | 5KB vs 800KB | `qr-categories.ts` for UI, `qr-types.ts` for encoding |
+| Dynamic jsPDF | -800KB initial bundle | `import('jspdf')` only when PDF is requested |
+| No data URLs in state | -1GB RAM for 1000+ QRs | `batchUpdateRowStatus` forces `dataUrl: null` |
+| JIT preview images | ~50 small previews | `usePreviewImages()` generates on demand |
+
+### 14.2 Runtime Optimizations
+
+| Optimization | Impact | Implementation |
+|-------------|--------|----------------|
+| Virtualized table | 60fps with 5000 rows | `@tanstack/react-virtual` |
+| Adaptive batch size | Optimal parallelism | `benchmarkDevice()` canvas fill test |
+| Yield to main thread | Smooth UI during generation | `setTimeout(0)` between batches |
+| Force GC hint | Lower peak RAM | `window.gc()` in Chromium |
+| Streaming ZIP | Flat RAM during download | JSZip `streamFiles: true` |
+| Aggressive RAM cleanup | No memory leaks | canvas.width=0, null after ZIP add |
+| Debounced operations | Reduced CPU waste | Search 250ms, IDB save 2000ms |
+
+### 14.3 Partial Repeat Cache
+
+The most impactful optimization for repeat downloads:
+
+```typescript
+// Filter out rows that don't need processing
+const rowsToProcess = rowsSnapshot.filter(
+  row => row.status !== 'done' || !row.encodedContent
+);
+
+// Full cache hit: skip entire generation loop
+if (rowsToProcess.length === 0 && rowsSnapshot.length > 0) {
+  setIsGenerating(false);
+  setGenerationProgress(100);
+  setGeneratedCount(rowsSnapshot.length);
+  setGenerationDone(true);
+  return; // ← INSTANT — zero re-encoding
+}
+```
+
+**Real-world impact**: User generates 500 QRs, changes 1 row, clicks Generate again → only 1 row is re-encoded (499 cached).
+
+---
+
+## 15. Memory Management
+
+### 15.1 RAM Budget at Scale
+
+| Row Count | Generation RAM | Download RAM (PNG) | Download RAM (All Formats) |
+|-----------|---------------|-------------------|---------------------------|
+| 500 | ~5MB | ~30MB | ~100MB |
+| 2000 | ~10MB | ~120MB | ~400MB |
+| 5000 | ~15MB | ~300MB | ~1GB+ |
+
+### 15.2 Aggressive RAM Cleanup Pattern
+
+Applied in every download loop (handleDownload, handleDownloadAllFormats):
+
+```typescript
+// After extracting data from canvas:
+canvas.width = 0; canvas.height = 0;
+canvas = null as unknown as HTMLCanvasElement;
+
+// After adding to ZIP:
+(results as unknown[])[ri] = null;
+
+// Between batches:
+await yieldToMainThread();
+await forceGCHint();
+```
+
+### 15.3 Why dataUrl is ALWAYS null
+
+```typescript
+// In batchUpdateRowStatus():
+return {
+  ...r,
+  status: update.status,
+  dataUrl: null,  // ✅ Enterprise: ALWAYS NULL — prevents RAM crash with 1000+ QRs
+  encodedContent: update.encodedContent ?? r.encodedContent,
+};
+```
+
+A single 512×512 PNG dataUrl is ~40KB. For 5000 rows, that's 200MB of base64 strings sitting in Zustand state — forever. By storing only `encodedContent` (the raw QR string, ~100 bytes) and regenerating images just-in-time during download, RAM stays flat.
+
+---
+
+## 16. Error Handling
+
+### 16.1 Error Boundaries
 
 `BulkErrorBoundary` wraps the entire Bulk QR app:
-- Catches render errors
-- Shows "Something went wrong" with Try Again / Start Over buttons
-- Dev mode shows error stack trace
-- Does NOT lose data — rows are in Zustand, not component state
+- React class component error boundary
+- Shows fallback UI with error message and "Try Again" button
+- Resets step to 'choose-type' on retry
 
-### Row-Level Errors
+### 16.2 Generation Errors
 
-Each row has `status: 'error'` and `error: string`:
-- "Missing required fields"
-- "Empty encoded content"
-- "No type selected"
-- "Generation failed"
-- "Row not found" (edge case during generation)
+- Each row tracks its own `error` field
+- Error rows show red X icon in the table
+- "Retry Failed" button resets error rows to 'pending' and re-triggers generation
+- `retryFailedRows()` returns `false` if ALL rows are errors (likely systemic issue)
 
-### Retry Failed Rows
+### 16.3 Download Errors
 
-```typescript
-retryFailedRows(): boolean {
-  // Resets all error rows to 'pending' for re-generation
-  // Returns false if ALL rows are error (likely systemic issue)
-}
-```
+- Try/catch around entire download pipeline
+- Error toast with descriptive message
+- `setDownloading(false)` in `finally` block — prevents stuck loading state
 
-### Cancel Generation
+### 16.4 Session Persistence Errors
 
-```typescript
-cancelGeneration(): void {
-  set({ generationCancelled: true, isGenerating: false, isPaused: false });
-}
-```
+- Try/catch around IDB save/restore
+- IDB quota exceeded → toast warning: "Session could not be saved — storage quota exceeded"
+- Invalid restore data → silent ignore (no crash)
 
-Cancels immediately. Rows already generated remain as `done`. Partially processed rows stay as `pending`. The generationCancelled guard prevents showing "Done ✓" after cancel.
+### 16.5 Validation Errors
+
+- Per-field validation (email, URL, phone, number, pattern)
+- Only shows errors for touched fields
+- Required field check on generation
 
 ---
 
-## 16. Feature Matrix
+## 17. Feature Matrix
 
-| # | Feature | File | Status |
-|---|---|---|---|
-| 1 | Repeat ×N | BulkDataEntry.tsx | ✅ Built |
-| 2 | Power Paste (multi-line) | BulkDataEntry.tsx | ✅ Built |
-| 3 | Smart Column Mapper | BulkDataEntry.tsx | ✅ Built |
-| 4 | Filename from CSV Column | bulk-store.ts + BulkDataEntry.tsx | ✅ Built |
-| 5 | Mixed QR Types per Batch | bulk-store.ts + BulkDownloadPanel.tsx | ✅ Built |
-| 6 | Drag-Drop CSV | BulkDataEntry.tsx | ✅ Built |
-| 7 | Row Reorder | bulk-store.ts | ✅ Built |
-| 8 | Enhanced Status Icons | BulkDataEntry.tsx | ✅ Built |
-| 9 | Clear All with Confirm | BulkDataEntry.tsx | ✅ Built |
-| 10 | Search/Filter Rows | BulkDataEntry.tsx | ✅ Built |
-| 11 | Sort Rows | BulkDataEntry.tsx | ✅ Built |
-| 12 | Rename Rows | BulkDataEntry.tsx | ✅ Built |
-| 13 | Sequential Numbering | bulk-store.ts + BulkDataEntry.tsx | ✅ Built |
-| 14 | Live QR Preview | BulkQRPreview.tsx | ✅ Built |
-| 15 | Multi-format ZIP Download | BulkDownloadPanel.tsx | ✅ Built |
-| 16 | Google Sheets Import | BulkDataEntry.tsx | ✅ Built |
-| 17 | Keyboard Shortcuts | BulkDataEntry.tsx + BulkQRForgeApp.tsx | ✅ Built |
-| 18 | Column Merge | bulk-store.ts + BulkDataEntry.tsx | ✅ Built |
-| 19 | Live Size Estimate | BulkDataEntry.tsx | ✅ Built |
-| 20 | Undo/Redo | bulk-store.ts + BulkDataEntry.tsx | ✅ Built |
-| 21 | Label Mode (Print Text) | BulkDownloadPanel.tsx | ✅ Built |
-| 22 | Grid PDF Layouts | BulkDownloadPanel.tsx | ✅ Built |
-| 23 | Smart ZIP Naming | BulkDownloadPanel.tsx | ✅ Built |
-| 24 | URL Sequencer / UTM Builder | BulkDataEntry.tsx | ✅ Built |
-| 25 | QR Margin / Quiet Zone | bulk-store.ts + BulkDownloadPanel.tsx | ✅ Built |
-| 26 | Verification Certificate CSV | BulkDownloadPanel.tsx | ✅ Built |
-| 27 | Error Report CSV | BulkDownloadPanel.tsx | ✅ Built |
-| 28 | Bundle Naming (Repeat ×N) | BulkDownloadPanel.tsx | ✅ Built |
-| 29 | Tier Detection (1/2/3) | bulk-store.ts | ✅ Built |
-| 30 | Device Benchmark | BulkDownloadPanel.tsx | ✅ Built |
-| 31 | Pause/Resume Generation | bulk-store.ts + BulkDownloadPanel.tsx | ✅ Built |
-| 32 | Progress + Document Title | BulkDownloadPanel.tsx | ✅ Built |
-| 33 | GC Hints Between Batches | BulkDownloadPanel.tsx | ✅ Built |
-| 34 | Smart IndexedDB Save | BulkQRForgeApp.tsx | ✅ Built |
-| 35 | Tier Warnings (Toast) | BulkDownloadPanel.tsx | ✅ Built |
-| 36 | Cancel Generation Guard | BulkDownloadPanel.tsx | ✅ Built |
-| 37 | Streaming ZIP | BulkDownloadPanel.tsx | ✅ Built |
-| 38 | Virtualized Table | BulkDataEntry.tsx | ✅ Built |
-| 39 | Just-in-Time Preview | BulkQRPreview.tsx | ✅ Built |
-| 40 | Session Restore (IndexedDB) | BulkQRForgeApp.tsx | ✅ Built |
-| 41 | Transparent PNG Label Fix | BulkDownloadPanel.tsx | ✅ Built |
-| 42 | UTF-8 BOM Stripping | bulk-store.ts | ✅ Built |
-| 43 | EPS Format (Pro Print) | BulkDownloadPanel.tsx | ✅ Built |
-| 44 | 3-Tier CSV Header Detection | bulk-store.ts | ✅ Built |
-| 45 | Mixed Mode Live Encoding | bulk-store.ts | ✅ Built |
-| 46 | SEO Content Block | BulkQRForgeApp.tsx | ✅ Built |
-| 47 | Sticky Bottom Action Bar (Mobile) | BulkQRForgeApp.tsx | ✅ Built |
+| # | Feature | Component | Status |
+|---|---------|-----------|--------|
+| 1 | Repeat ×N | BulkDataEntry | ✅ Complete |
+| 2 | Power Paste | BulkDataEntry | ✅ Complete |
+| 3 | Smart Column Picker | BulkDataEntry | ✅ Complete |
+| 4 | Filename from CSV | BulkDataEntry + BulkDownloadPanel | ✅ Complete |
+| 5 | Mixed Mode (per-row type) | BulkDataEntry + bulk-store | ✅ Complete |
+| 6 | Drag-drop CSV | BulkDataEntry | ✅ Complete |
+| 7 | Add 100 | BulkDataEntry | ✅ Complete |
+| 8 | Enhanced Status Icons | BulkDataEntry | ✅ Complete |
+| 9 | Clear All (confirm) | BulkDataEntry | ✅ Complete |
+| 10 | Bulk delete | BulkDataEntry | ✅ Complete |
+| 11 | Sort dropdown | BulkDataEntry | ✅ Complete |
+| 13 | Sequential Numbering | BulkDataEntry | ✅ Complete |
+| 15 | Quick Start | BulkDataEntry | ✅ Complete |
+| 16 | Google Sheets import | BulkDataEntry | ✅ Complete |
+| 17 | Keyboard shortcuts | BulkQRForgeApp + BulkDataEntry | ✅ Complete |
+| 18 | Column Merge | BulkDataEntry | ✅ Complete |
+| 19 | Live size estimate | BulkDataEntry | ✅ Complete |
+| 20 | Undo/Redo | BulkDataEntry + bulk-store | ✅ Complete |
+| 21 | 7 Download Formats | BulkDownloadPanel | ✅ Complete |
+| 22 | Grid PDF Layout | BulkDownloadPanel | ✅ Complete |
+| 23 | Label Mode | BulkDownloadPanel | ✅ Complete |
+| 24 | Smart ZIP Naming | BulkDownloadPanel | ✅ Complete |
+| 25 | Verification Certificate | BulkDownloadPanel | ✅ Complete |
+| 26 | Error Report CSV | BulkDownloadPanel | ✅ Complete |
+| 27 | Pause/Resume/Cancel | BulkDownloadPanel + bulk-store | ✅ Complete |
+| 28 | Adaptive Benchmark | BulkDownloadPanel | ✅ Complete |
+| 29 | Tier Warnings | BulkDownloadPanel | ✅ Complete |
+| 30 | Session Persistence | BulkQRForgeApp | ✅ Complete |
+| 31 | URL Sequencer | BulkDataEntry | ✅ Complete |
+| 32 | Virtualized Table | BulkDataEntry | ✅ Complete |
+| 33 | Just-in-Time Preview | BulkQRPreview | ✅ Complete |
+| 34 | QR Margin / Quiet Zone | BulkDownloadPanel + bulk-store | ✅ Complete |
+| 35 | Speed Display (QR/s) | BulkDownloadPanel | ✅ Complete |
+| 36 | Tab Title Progress | BulkDownloadPanel | ✅ Complete |
+| 37 | Scannability Check | BulkDownloadPanel | ✅ Complete |
+| 38 | Transparent PNG | BulkDownloadPanel | ✅ Complete |
+| 39 | EPS Export | BulkDownloadPanel | ✅ Complete |
+| 40 | SVG Download | BulkDownloadPanel | ✅ Complete |
+| 41 | Share (Web API) | BulkDownloadPanel | ✅ Complete |
+| 42 | Print | BulkDownloadPanel | ✅ Complete |
+| 43 | Save to History | BulkDownloadPanel | ✅ Complete |
+| 44 | Individual QR Download | BulkDownloadPanel | ✅ Complete |
+| 45 | Copy to Clipboard | BulkDownloadPanel | ✅ Complete |
+| 46 | 5000 Row Scale | bulk-store + BulkDownloadPanel | ✅ Complete |
+| 47 | Partial Repeat Cache | BulkDownloadPanel | ✅ Complete |
 
 ---
 
-## 17. Keyboard Shortcuts
+## 18. Keyboard Shortcuts
 
 | Shortcut | Context | Action |
-|---|---|---|
+|----------|---------|--------|
 | `Ctrl+Enter` | Any step | Click Generate button |
-| `Ctrl+S` | Step 3 | Click Download button |
-| `Ctrl+C` | Step 3 (no selection) | Click Copy button |
-| `Escape` | Any step | Go back / close panels |
-| `/` | Step 1 | Focus search input |
-| `Ctrl+Z` | Step 2 | Undo |
-| `Ctrl+Shift+Z` | Step 2 | Redo |
-| `Ctrl+A` | Step 2 (not in input) | Select all rows |
-| `Delete` | Step 2 (not in input, rows selected) | Delete selected rows |
-| `Ctrl+Shift+Delete` | Step 2 | Clear all rows |
-| `?` | Step 2 (not in input) | Toggle shortcuts panel |
+| `Ctrl+S` | Download step | Click Download button |
+| `Ctrl+C` | Download step (no text selected) | Copy QR to clipboard |
+| `Escape` | Any step | Go back one step |
+| `/` | Choose-type step | Focus search input |
+| `Ctrl+Z` | Data entry step | Undo |
+| `Ctrl+Y` | Data entry step | Redo |
+| `Ctrl+A` | Data entry step | Select all rows |
+| `Delete` | Data entry step (rows selected) | Delete selected rows |
+| `?` | Data entry step | Show keyboard shortcuts help |
+
+Implementation: `useBulkKeyboardShortcuts()` hook in `BulkQRForgeApp.tsx` with `data-*` attribute selectors for buttons.
 
 ---
 
-## 18. SEO Architecture
+## 19. SEO Architecture
 
-### Meta Tags (layout.tsx)
+### 19.1 Page Metadata (layout.tsx)
 
 ```
-Title: "Free Bulk QR Code Generator — Print-Ready Grids & Labels | QRForge PRO"
-Description: "Generate up to 5,000 QR codes instantly. CSV import, URL sequencing, custom labels, grid PDFs for badges..."
-Keywords: "bulk qr code generator, qr code batch, qr code csv, bulk qr download..."
+Title: Free Bulk QR Code Generator — Print-Ready Grids & Labels | QRForge PRO
+Description: Generate up to 5000 QR codes at once. CSV import, grid PDF layouts, label mode, 7 formats. Free, no watermarks, 100% offline.
+Keywords: bulk qr code generator, batch qr codes, qr code csv, bulk qr download
 ```
 
-### JSON-LD Structured Data
+### 19.2 JSON-LD Structured Data
 
 ```json
 {
@@ -1212,160 +1203,317 @@ Keywords: "bulk qr code generator, qr code batch, qr code csv, bulk qr download.
 }
 ```
 
-No fake `aggregateRating` — Google penalizes fabricated reviews.
-
-### Content Architecture (Step 1)
-
-- **H1**: "Free Bulk QR Code Generator"
-- **H2**: "How Does the Bulk QR Code Generator Work?"
-- **H3**: "Premium Features — 100% Free"
-- **H3**: "Who Uses Bulk QR Codes?"
-- **H3**: "Supported QR Code Types"
-
-### Internal Linking
-
-- PremiumHomePage links to "Free Bulk QR Generator"
-- Security badge: "Zero-knowledge · No server processing"
-
----
-
-## 19. Known Limitations & Design Decisions
-
-### Intentional Limitations
-
-| Limitation | Reason |
-|---|---|
-| Max 5,000 rows | Browser memory ceiling for ZIP generation |
-| Live preview capped at 50 rows | Prevents UI freeze on data entry |
-| Undo/Redo disabled >100 rows | Snapshot deep-clone would crash memory |
-| IDB saves max 500 rows for >1000 | Prevents storage quota exceeded |
-| EPS has no label support | PostScript text rendering is unreliable cross-platform |
-| Google Sheets import requires public URL | No OAuth — client-side only |
-| `window.gc()` only works with `--js-flags="--expose-gc"` | V8-specific, harmless no-op elsewhere |
-
-### Design Decisions
-
-| Decision | Alternative Considered | Why This Way |
-|---|---|---|
-| No input sanitization | HTML-escape all inputs | QR data is binary, not DOM. XSS impossible on scan. |
-| Force `dataUrl: null` in state | Cache generated images | 5000 × 100KB = 500MB RAM crash |
-| Just-in-time generation | Pre-generate all images | Download re-renders each QR but keeps RAM flat |
-| IndexedDB over sessionStorage | Server-side sessions | 100% client-side, unlimited storage, survives tab close |
-| Zustand over Redux | Context API | Better performance for high-frequency updates |
-| Framer Motion for animations | CSS transitions | Better control over stagger, spring physics |
-| RFC 4180 CSV parser | String.split(',') | Handles quoted fields, escaped quotes, edge cases |
-| 3-tier header detection | Exact match only | Prevents "FirstName" QR codes from Salesforce exports |
-
----
-
-## 20. Dependency Map
-
-### npm Dependencies
-
-| Package | Version | Purpose |
-|---|---|---|
-| `zustand` | ^4.x | State management |
-| `qrcode` | ^1.5.x | QR code generation (canvas, SVG, data URL) |
-| `jszip` | ^3.10.x | ZIP file creation with streaming |
-| `jspdf` | ^2.5.x | PDF generation (dynamically imported) |
-| `@tanstack/react-virtual` | ^3.14.x | Virtualized table rendering |
-| `idb-keyval` | ^6.2.x | IndexedDB wrapper for session persistence |
-| `framer-motion` | ^11.x | Animations and transitions |
-| `sonner` | ^1.x | Toast notifications |
-| `lucide-react` | ^0.x | Icon library |
-
-### Internal Dependencies
+### 19.3 Semantic HTML Structure
 
 ```
-bulk-store.ts
-  ├── qr-types.ts (getTypeById for type resolution)
-  └── No other internal deps
+H1: "Free Bulk QR Code Generator"
+H2: "How It Works" (3-step process)
+H3: "Premium Features", "Who Uses Bulk QR", "Supported Types"
+```
 
-BulkDownloadPanel.tsx
-  ├── bulk-store.ts (state + getBulkTier + MAX_BULK_ROWS)
-  ├── qr-types.ts (getTypeById for mixed mode)
-  ├── qr-generator.ts (generateQR, sanitizeFilename, copy utilities)
-  └── qrcode (direct for canvas/dataURL/PDF/EPS generation)
+### 19.4 Internal Linking
 
-BulkDataEntry.tsx
-  ├── bulk-store.ts (all state + actions)
-  ├── qr-categories.ts (CATEGORIES, lightweight)
-  └── qr-types.ts (getTypeById, FormField type)
+- Home page → "Free Bulk QR Generator" link in CTA section
+- Feature cards link to Bulk QR tool
 
-BulkQRPreview.tsx
-  ├── bulk-store.ts (state)
-  ├── qr-types.ts (getTypeById)
-  └── qrcode (direct for preview generation)
+---
 
-BulkQRForgeApp.tsx
-  ├── bulk-store.ts (all state)
-  ├── qr-categories.ts (NOT qr-types — performance)
-  └── idb-keyval (session persistence)
+## 20. Known Limitations
 
-BulkCategoryGrid.tsx
-  ├── bulk-store.ts (search, category selection)
-  ├── qr-categories.ts (CATEGORIES, isCategoryActive, QRType)
-  └── qr-types.ts (getQRTypes lazy, POPULAR_TYPE_IDS)
+| Limitation | Reason | Workaround |
+|-----------|--------|------------|
+| Undo/Redo disabled for >100 rows | Memory safety — deep cloning 5000 rows × 30 snapshots = OOM | Use CSV re-import for large batches |
+| Smart IDB saves only 500 rows when >1000 | Prevents IDB quota crash on browsers with 50MB limit | Re-import CSV for remaining rows |
+| PDF requires A4/Letter/Legal page sizes | jsPDF limitation | Use custom page size via code modification |
+| `window.gc()` only works in Chromium with `--expose-gc` flag | Browser security | GC happens naturally, just less aggressively |
+| Transparent PNG edges may have slight artifacts | Alpha threshold at 94% whiteness | Acceptable for 99% of use cases |
+| WhatsApp share uses text API, not image | wa.me API limitation | Use Share API on supported browsers |
+| No server-side processing | Privacy-first design | All computation is client-side |
+| No concurrent generation | Single browser tab | Open multiple tabs for parallel work |
+| Live encoding capped at 50 rows | Prevents UI freeze during typing | Remaining rows auto-encode on download step |
 
-BulkTypeList.tsx
-  ├── bulk-store.ts (category, type selection, search)
-  ├── qr-categories.ts (CATEGORIES, isCategoryActive, QRType)
-  └── qr-types.ts (getQRTypes lazy)
+---
+
+## 21. Dependency Map
+
+### Production Dependencies
+
+```json
+{
+  "zustand": "^5.x",           // State management
+  "qrcode": "^1.5.x",         // QR code generation
+  "jszip": "^3.10.x",         // ZIP file creation
+  "jspdf": "^2.5.x",          // PDF generation (dynamic import)
+  "idb-keyval": "^6.2.x",     // IndexedDB wrapper
+  "@tanstack/react-virtual": "^3.x",  // Virtual scrolling
+  "framer-motion": "^11.x",   // Animations
+  "sonner": "^1.x",           // Toast notifications
+  "lucide-react": "^0.x",     // Icons
+  "next": "^16.x"             // Framework
+}
+```
+
+### Import Graph (Critical Path)
+
+```
+BulkQRForgeApp
+  ├─ bulk-store (Zustand — always loaded)
+  ├─ BulkCategoryGrid
+  │    └─ qr-categories (5KB — lightweight)
+  ├─ BulkTypeList (LAZY — next/dynamic)
+  │    └─ qr-types (800KB — deferred)
+  ├─ BulkDataEntry
+  │    ├─ qr-categories (5KB)
+  │    └─ qr-types (800KB — acceptable in Step 2)
+  ├─ BulkQRPreview
+  │    └─ qrcode (JIT preview only)
+  └─ BulkDownloadPanel
+       ├─ qrcode (generation + download)
+       ├─ jszip (ZIP creation)
+       ├─ jspdf (DYNAMIC import — PDF only)
+       └─ idb-keyval (not used here — only in session persistence)
+```
+
+---
+
+## 22. Data Flow Diagrams
+
+### 22.1 Generation Data Flow
+
+```
+User clicks "Generate"
+       │
+       ▼
+  BulkDataEntry.setStep('download')
+       │
+       ▼
+  BulkDownloadPanel mounts
+       │
+       ▼
+  generateAll() auto-triggers (if pending/error rows exist)
+       │
+       ├─ Tier check (getBulkTier)
+       │    ├─ >5000 → BLOCK + toast
+       │    ├─ Tier 2 → yellow toast
+       │    └─ Tier 3 → red toast
+       │
+       ├─ benchmarkDevice() (Tier 1 only)
+       │    └─ adaptiveBatchSize = 5–50
+       │
+       ├─ Partial Repeat Cache Filter
+       │    ├─ rowsToProcess = rows.filter(not done || no encodedContent)
+       │    └─ if empty → instant completion
+       │
+       ├─ For each batch:
+       │    ├─ Pause check (250ms polling)
+       │    ├─ Cancel check
+       │    ├─ Promise.all(batch.map(row => {
+       │    │     rowType = row._typeId ? getTypeById(row._typeId) : globalType
+       │    │     encodedContent = rowType.encodeData(row.data)
+       │    │     canvas = QRCode.toCanvas(encodedContent, opts)
+       │    │     return { id, status: 'done', encodedContent }
+       │    │   }))
+       │    ├─ batchUpdateRowStatus(results)
+       │    │    └─ dataUrl: null ALWAYS
+       │    ├─ yieldToMainThread()
+       │    └─ forceGCHint()
+       │
+       └─ Completion
+            ├─ isGenerating = false
+            ├─ progress = 100
+            ├─ generationDone = true
+            └─ document.title = 'QRForge PRO'
+```
+
+### 22.2 Download Data Flow
+
+```
+User clicks "Download PNG ZIP"
+       │
+       ▼
+  handleDownload()
+       │
+       ├─ JSZip instance created
+       ├─ Verification Certificate CSV initialized
+       │
+       ├─ For each batch (BATCH_SIZE = 20 raster, 5 heavy):
+       │    ├─ Pause/Cancel check
+       │    ├─ Promise.all(batch.map(row => {
+       │    │     canvas = QRCode.toCanvas(row.encodedContent, opts)
+       │    │     if (includeLabel) canvas = addLabelToCanvas(canvas, label, ...)
+       │    │     data = canvas.toDataURL() or canvas.toBlob()
+       │    │     canvas.width = 0; canvas.height = 0; canvas = null  ← RAM cleanup
+       │    │     return { name, data, base64 }
+       │    │   }))
+       │    ├─ zip.file(result.name, result.data)
+       │    ├─ results[ri] = null  ← RAM cleanup
+       │    ├─ Verification CSV row added
+       │    ├─ yieldToMainThread()
+       │    └─ forceGCHint()
+       │
+       ├─ Add Verification Certificate CSV
+       ├─ Add Error Report CSV (if errors)
+       │
+       ├─ zip.generateAsync({ type: 'blob', streamFiles: true })
+       │    └─ Streaming ZIP — flat RAM usage
+       │
+       ├─ URL.createObjectURL(blob) → download link → click()
+       ├─ URL.revokeObjectURL (100ms delayed)
+       └─ Toast: success or warning
+```
+
+### 22.3 Session Persistence Data Flow
+
+```
+State Change (any field)
+       │
+       ▼
+  Zustand subscribe listener
+       │
+       ├─ Skip if isGenerating
+       │
+       ├─ Debounce 2 seconds
+       │
+       ├─ Smart Row Limit:
+       │    ├─ rows > 1000 → save first 500 only
+       │    └─ rows ≤ 1000 → save up to 5000
+       │
+       ├─ Preserve 'done' status:
+       │    status = (r.status === 'done' && r.encodedContent) ? 'done' : 'pending'
+       │
+       ├─ JSON.stringify → skip if unchanged
+       │
+       └─ idb-keyval.set('qrforge-bulk-session', data)
+
+
+Page Load / Refresh
+       │
+       ▼
+  useSessionPersistence() mount
+       │
+       ├─ hasRestored guard (run once)
+       │
+       ├─ idb-keyval.get('qrforge-bulk-session')
+       │
+       ├─ Validate data exists + has selectedTypeId
+       │
+       ├─ Only restore if at initial state
+       │
+       ├─ Restore settings (type, format, colors, etc.)
+       │
+       ├─ Restore rows with BulkRow[] creation:
+       │    ├─ New crypto.randomUUID() for each row
+       │    ├─ encodedContent preserved
+       │    ├─ dataUrl: null (NEVER restored)
+       │    └─ status = (r.status === 'done' && r.encodedContent) ? 'done' : 'pending'
+       │
+       ├─ useBulkStore.setState({ rows: restoredRows })
+       │    └─ NOT addMultipleRowsWithDifferentData() — that strips encodedContent
+       │
+       └─ Toast: "Previous session restored!"
+```
+
+### 22.4 Repeat Cache Flow
+
+```
+User generates 500 QRs → all 500 are 'done' with encodedContent
+       │
+       ▼
+  User changes 1 row's data → that row resets to 'pending'
+       │
+       ▼
+  User clicks Generate again
+       │
+       ▼
+  generateAll()
+       │
+       ├─ rowsSnapshot = all 500 rows
+       ├─ rowsToProcess = rowsSnapshot.filter(r => r.status !== 'done' || !r.encodedContent)
+       │    └─ Result: 1 row (the changed one)
+       │
+       ├─ Full cache hit check:
+       │    └─ rowsToProcess.length === 0? → NO (1 remaining)
+       │
+       ├─ count = 500 - 1 = 499 (already done)
+       │
+       ├─ Generation loop processes ONLY 1 row
+       │    └─ 499 rows SKIPPED — no re-encoding, no canvas rendering, no RAM waste
+       │
+       └─ Total time: ~0.1s instead of ~30s for 500 rows
 ```
 
 ---
 
 ## Appendix A: Critical Bug Fixes Applied
 
-| Bug | Impact | Fix |
-|---|---|---|
-| `sanitizeInput()` data corruption | "ConnectOn5G" WiFi SSID → "C5G" | Removed entirely, use `truncateField()` only |
-| Cancel shows "Done ✓" | Users download incomplete ZIPs | `generationCancelled` guard prevents false "done" state |
-| Power Paste O(N²) | 500-row paste = 250,000 re-renders | `addMultipleRowsWithDifferentData()` — single `set()` |
-| IndexedDB quota crash | 5000 rows × 100KB dataUrl = crash | Smart save (first 500 rows, no dataUrl) |
-| Transparent PNG + Label | Transparent background becomes opaque | `preserveTransparency=true` — draw QR first, fill label strip only |
-| 4K PDF crop | 4096px QR → 347mm → cropped image | `clampedSizeMM` for render resolution |
-| UTF-8 BOM import failure | Excel CSVs with BOM corrupt first field | Strip `0xFEFF` character before parsing |
-| Mixed mode encoding | WiFi rows encoded as URLs | Per-row `_typeId` resolution in both `liveEncodeRows` and `generateAll` |
+| # | Bug | Root Cause | Fix |
+|---|-----|-----------|-----|
+| 1 | Data corruption | `sanitizeInput()` regex corrupted legitimate data (e.g., "ConnectOn5G" → "C") | Removed `sanitizeInput()` entirely. QR data is binary, not HTML. |
+| 2 | OOM crash on large CSV import | Undo/Redo deep-cloned all rows on every edit | Added `if (rows.length > 100) return;` guard in `_pushUndoSnapshot()` |
+| 3 | Session restore loses all progress | `addMultipleRowsWithDifferentData()` stripped `encodedContent` and forced `status: 'pending'` | Direct `setState({ rows: restoredRows })` with preserved status |
+| 4 | Live preview RAM crash | `dataUrl` stored for every row in Zustand state (~1GB for 1000+ QRs) | `batchUpdateRowStatus` forces `dataUrl: null`. JIT generation only. |
+| 5 | Dual 800KB bundle | Both Single QR and Bulk QR imported `qr-types.ts` (800KB) at top level | Bulk components import `qr-categories.ts` (5KB). `qr-types.ts` deferred. |
+| 6 | Mixed mode encoding broken | `liveEncodeRows()` and `generateAll()` used global type only | Per-row `_typeId` lookup: `row._typeId ? getTypeById(row._typeId) : globalType` |
+| 7 | Session restore on refresh = full re-encode | Save logic forced `status: 'pending'` on all rows | Save preserves `(r.status === 'done' && r.encodedContent) ? 'done' : 'pending'` |
+| 8 | 5000+ row generation crashes browser | No tier system, no pause/resume, no RAM management | 3-tier system with adaptive batching, pause/resume, aggressive RAM cleanup |
 
 ---
 
-## Appendix B: Data Flow Diagrams
-
-### Single Row Lifecycle
+## Appendix B: Component Tree
 
 ```
-CREATE: addRow() / importCSV() / Power Paste / URL Sequencer
-    ↓
-row = { id, data: {}, encodedContent: '', dataUrl: null, status: 'pending' }
-    ↓
-EDIT: updateRowData() → status reverts to 'pending' if was 'done'
-    ↓
-LIVE ENCODE: liveEncodeRows() (if ≤50 rows)
-    ↓
-row = { ..., encodedContent: 'https://...', status: 'done' }
-    ↓
-GENERATE: generateAll() → batch loop
-    ↓
-row = { ..., encodedContent: 'https://...', status: 'done', dataUrl: null }
-    ↓
-DOWNLOAD: handleDownload() → just-in-time QR generation → ZIP file
-```
-
-### Error Recovery Flow
-
-```
-row.status === 'error'
-    ↓
-User clicks "Retry Failed"
-    ↓
-retryFailedRows() → status = 'pending'
-    ↓
-Next generation picks them up
-    ↓
-If ALL rows error → retryFailedRows() returns false (systemic issue)
+BulkQRForgeApp
+├── BulkErrorBoundary
+├── StepIndicator (3-step progress bar)
+├── BulkHeroHeader (SEO hero, shown on landing only)
+├── AnimatePresence (step transition)
+│   ├── Step 1: choose-type
+│   │   ├── BulkCategoryGrid (39 categories + search + popular pills)
+│   │   ├── BulkTypeList (LAZY — per-category type list + search)
+│   │   └── BulkSEOContent (rich marketing text)
+│   │
+│   ├── Step 2: bulk-data
+│   │   ├── BulkDataEntry (table + CSV + Power Paste + features)
+│   │   │   ├── StatusIcon (5-state icon)
+│   │   │   ├── CompactFieldInput (type-aware input)
+│   │   │   ├── DesktopVirtualizedTable (@tanstack/react-virtual)
+│   │   │   ├── CSVImportSection (column mapper)
+│   │   │   ├── URLSequencerPanel (sequential URLs)
+│   │   │   ├── ColumnMergePanel (field merging)
+│   │   │   ├── RepeatNDialog (duplicate ×N)
+│   │   │   ├── PowerPastePanel (multi-line paste)
+│   │   │   └── KeyboardShortcutsDialog
+│   │   │
+│   │   └── BulkQRPreview (Full mode — sidebar)
+│   │       ├── usePreviewImages (JIT generation, 12 max)
+│   │       └── ViewAllModal (expanded overlay)
+│   │
+│   └── Step 3: download
+│       ├── BulkQRPreview (Showcase mode — 50 previews)
+│       └── BulkDownloadPanel
+│           ├── Premium Header (status + retry + reset)
+│           ├── Progress Bar (animated, color-coded)
+│           │   ├── ETA display
+│           │   ├── Speed display (QR/s)
+│           │   ├── Pause/Resume button (Tier 2 & 3)
+│           │   └── Cancel button
+│           ├── Size presets (256–4096)
+│           ├── ECC level selector (L/M/Q/H)
+│           ├── QR Margin selector (0–5)
+│           ├── Label Mode toggle + source selector
+│           ├── Format selector (7 formats)
+│           ├── PDF Layout (single/grid + grid size)
+│           ├── Filename input + date checkbox
+│           ├── Color pickers (fg/bg)
+│           ├── Download ZIP button
+│           ├── Download All Formats button
+│           ├── QR code thumbnails (scrollable)
+│           └── Action buttons (Copy, Share, Print, Save, WhatsApp)
+│
+├── BulkBottomActionBar (mobile sticky CTA, IntersectionObserver-driven)
+└── BulkFooter (privacy footer)
 ```
 
 ---
 
-*End of Bulk QR Architecture Document. This is a living reference — update when features change.*
+*End of Architecture Document*
