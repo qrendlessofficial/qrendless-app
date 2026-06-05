@@ -953,4 +953,5 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
       set({ selectedCategoryId: null });
     }
   },
+
 }));
