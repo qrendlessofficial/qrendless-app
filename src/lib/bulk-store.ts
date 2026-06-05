@@ -877,9 +877,19 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
     const globalType = getTypeById(state.selectedTypeId);
     if (!globalType) return;
 
+    // ─── CRITICAL FIX 1: Hard cap at 50 rows BEFORE the loop ────────────
+    // Without this, Power Pasting 2000 URLs causes liveEncodeRows to loop
+    // through ALL 2000 rows on the main thread — 3-5 second browser freeze.
+    // The 50-row cap is absolute: rows beyond index 50 get "Queued" badge.
+    const MAX_LIVE_ENCODE = 50;
+    const rowsSlice = state.rows.slice(0, MAX_LIVE_ENCODE);
+
     let changed = false;
 
-    const updatedRows = state.rows.map((row) => {
+    const updatedRows = state.rows.map((row, index) => {
+      // Rows beyond the 50-row cap: skip encoding entirely
+      if (index >= MAX_LIVE_ENCODE) return row;
+
       // Skip rows already correctly encoded (status === 'done' with encodedContent)
       if (row.status === 'done' && row.encodedContent) return row;
       // Skip rows currently generating

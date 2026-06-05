@@ -728,15 +728,79 @@ export default function BulkDownloadPanel() {
     const fname = getFilename();
     const qrOpts = { errorCorrectionLevel, color: { dark: foregroundColor, light: backgroundColor } };
 
-    // ✅ CRITICAL FIX: Use smaller batch size for memory-heavy formats (PDF, EPS)
-    // PDF requires dynamic import('jspdf') + canvas rendering per QR
-    // EPS requires string concatenation of hundreds of PostScript rectangles
-    // These formats hold significantly more memory per QR than raster formats
+    // ─── CRITICAL FIX 2: Transparent PNG auto-downgrade for large batches ───
+    // getImageData() + pixel manipulation runs on the main thread.
+    // For 5000 rows, this is 5000 × 1MB buffers = 5GB allocation/deallocation.
+    // Auto-downgrade to 256px for batches > 1000 to prevent jank/crash.
+    let effectiveDownloadSize = downloadSize;
+    if (downloadFormat === 'png-transparent' && validRows.length > 1000 && downloadSize > 256) {
+      effectiveDownloadSize = 256;
+      toast.warning('Large batch + Transparent PNG: Resolution reduced to 256px for stability.', { duration: 6000 });
+    }
+
+    // ─── CRITICAL FIX 3: Split ZIPs for 2000+ rows ───────────────────────
+    // Even with streamFiles:true, a single 5000-PNG ZIP at 512px is ~200-300MB.
+    // The final Blob must be held entirely in RAM to trigger download.
+    // Split into 1000-QR ZIPs to cap each Blob at ~60MB.
+    const SPLIT_THRESHOLD = 2000;
+    const SPLIT_CHUNK_SIZE = 1000;
+
+    if (validRows.length > SPLIT_THRESHOLD) {
+      // Split mode: generate multiple ZIPs sequentially
+      const totalChunks = Math.ceil(validRows.length / SPLIT_CHUNK_SIZE);
+      for (let chunkIdx = 0; chunkIdx < totalChunks; chunkIdx++) {
+        const chunkStart = chunkIdx * SPLIT_CHUNK_SIZE;
+        const chunkEnd = Math.min((chunkIdx + 1) * SPLIT_CHUNK_SIZE, validRows.length);
+        const chunkRows = validRows.slice(chunkStart, chunkEnd);
+        const chunkFname = totalChunks > 1 ? `${fname}-part${chunkIdx + 1}of${totalChunks}` : fname;
+
+        toast.info(`Downloading part ${chunkIdx + 1} of ${totalChunks}...`, { duration: 3000 });
+
+        try {
+          await generateAndDownloadZip(chunkRows, chunkFname, qrOpts, effectiveDownloadSize, chunkStart);
+        } catch (err) {
+          toast.error(`Part ${chunkIdx + 1} download failed`, {
+            description: err instanceof Error ? err.message : 'Please try again',
+          });
+          break;
+        }
+
+        // Brief pause between ZIPs to let GC run
+        if (chunkIdx < totalChunks - 1) {
+          await new Promise(r => setTimeout(r, 500));
+          await forceGCHint();
+        }
+      }
+      setDownloading(false);
+      if (typeof document !== 'undefined') document.title = 'QRForge PRO';
+      return;
+    }
+
+    // Single ZIP mode (≤2000 rows)
+    try {
+      await generateAndDownloadZip(validRows, fname, qrOpts, effectiveDownloadSize, 0);
+    } catch (err) {
+      toast.error('Download failed', {
+        description: err instanceof Error ? err.message : 'Please try again',
+      });
+    } finally {
+      setDownloading(false);
+      if (typeof document !== 'undefined') document.title = 'QRForge PRO';
+    }
+  }, [validRows, downloadFormat, downloadSize, errorCorrectionLevel, foregroundColor, backgroundColor, filename, getFilename, getRowFilename, includeLabel, labelSource, selectedType, qrMargin, pdfLayout, pdfGridSize, includeDate, forceGCHint]);
+
+  // ─── Core ZIP generation function — used by both single and split modes ──
+  const generateAndDownloadZip = useCallback(async (
+    rowsToZip: typeof validRows,
+    zipFname: string,
+    qrOpts: { errorCorrectionLevel: string; color: { dark: string; light: string } },
+    effectiveSize: number,
+    globalRowOffset: number,
+  ) => {
     const isHeavyFormat = downloadFormat === 'pdf' || downloadFormat === 'eps';
     const BATCH_SIZE = isHeavyFormat ? 5 : 20;
 
-    try {
-      const zip = new JSZip();
+    const zip = new JSZip();
 
       // ─── Enterprise: Verification Certificate CSV ──────────────────────────
       // Businesses downloading 5,000 codes cannot verify if QR codes actually map
@@ -744,7 +808,7 @@ export default function BulkDownloadPanel() {
       // a machine-readable audit trail: filename ↔ encoded content ↔ timestamp.
       const verificationData = ['Filename,Encoded Content,Status,Generated At'];
 
-      for (let batchStart = 0; batchStart < validRows.length; batchStart += BATCH_SIZE) {
+      for (let batchStart = 0; batchStart < rowsToZip.length; batchStart += BATCH_SIZE) {
         // ─── Step 4: Pause/Resume Check in download loop ─────────────────
         while (useBulkStore.getState().isPaused) {
           await new Promise(r => setTimeout(r, 250));
@@ -752,22 +816,22 @@ export default function BulkDownloadPanel() {
         }
         if (useBulkStore.getState().generationCancelled) break;
 
-        const batch = validRows.slice(batchStart, batchStart + BATCH_SIZE);
+        const batch = rowsToZip.slice(batchStart, batchStart + BATCH_SIZE);
 
         // ─── Step 5: Update document title during download ────────────────
-        const downloadProgress = Math.round(((batchStart + BATCH_SIZE) / validRows.length) * 100);
+        const downloadProgress = Math.round(((batchStart + BATCH_SIZE) / rowsToZip.length) * 100);
         if (typeof document !== 'undefined') {
           document.title = `(${Math.min(downloadProgress, 100)}%) Downloading ZIP...`;
         }
 
         const results = await Promise.all(batch.map(async (row, batchIdx) => {
-          const i = batchStart + batchIdx;
+          const i = globalRowOffset + batchStart + batchIdx;
           // ✅ Enterprise: Bundle Naming Convention for Repeat ×N batches
           const fileName = getRowFilename(row, i);
 
           if (downloadFormat === 'png') {
             // Enterprise: Always generate just-in-time (dataUrl is null in bulk state)
-            let canvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: downloadSize, margin: qrMargin });
+            let canvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: effectiveSize, margin: qrMargin });
             // ─── Label Mode: Burn text below QR for offline identification ──────
             if (includeLabel) {
               canvas = addLabelToCanvas(canvas, getLabelText(row, i), qrOpts.color.dark, qrOpts.color.light);
@@ -778,7 +842,7 @@ export default function BulkDownloadPanel() {
             canvas.width = 0; canvas.height = 0; canvas = null as unknown as HTMLCanvasElement;
             return { name: `${fileName}.png`, data: base64, base64: true } as const;
           } else if (downloadFormat === 'jpg') {
-            let canvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: downloadSize, margin: qrMargin, color: { ...qrOpts.color, light: '#ffffff' } });
+            let canvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: effectiveSize, margin: qrMargin, color: { ...qrOpts.color, light: '#ffffff' } });
             if (includeLabel) {
               canvas = addLabelToCanvas(canvas, getLabelText(row, i), qrOpts.color.dark, '#ffffff');
             }
@@ -790,7 +854,7 @@ export default function BulkDownloadPanel() {
             canvas.width = 0; canvas.height = 0; canvas = null as unknown as HTMLCanvasElement;
             return { name: `${fileName}.jpg`, data: arrayBuf, base64: false } as const;
           } else if (downloadFormat === 'webp') {
-            let canvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: downloadSize, margin: qrMargin });
+            let canvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: effectiveSize, margin: qrMargin });
             if (includeLabel) {
               canvas = addLabelToCanvas(canvas, getLabelText(row, i), qrOpts.color.dark, qrOpts.color.light);
             }
@@ -804,7 +868,7 @@ export default function BulkDownloadPanel() {
           } else if (downloadFormat === 'png-transparent') {
             // CRITICAL: Render with white background first, then strip white pixels.
             // #00000000 is misinterpreted by the qrcode library as black.
-            const canvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: downloadSize, margin: qrMargin, color: { ...qrOpts.color, light: '#ffffff' } });
+            const canvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: effectiveSize, margin: qrMargin, color: { ...qrOpts.color, light: '#ffffff' } });
             const tCanvas = document.createElement('canvas');
             tCanvas.width = canvas.width;
             tCanvas.height = canvas.height;
@@ -928,7 +992,7 @@ export default function BulkDownloadPanel() {
 
       // PDF grid layout — one multi-page PDF with grid of QR codes
       if (downloadFormat === 'pdf' && pdfLayout === 'grid') {
-        const contents = validRows.map((row, i) => ({ content: row.encodedContent, index: i, labelText: includeLabel ? getLabelText(row, i) : undefined }));
+        const contents = rowsToZip.map((row, i) => ({ content: row.encodedContent, index: globalRowOffset + i, labelText: includeLabel ? getLabelText(row, globalRowOffset + i) : undefined }));
         const gridBlob = await generatePdfGridBlob(contents);
         // ✅ Enterprise: Smart filename with type name + grid size + optional date
         const typeName = selectedType?.filenamePrefix || 'bulk';
@@ -972,12 +1036,12 @@ export default function BulkDownloadPanel() {
           toast.error('Download failed to compile. Please try again.', { duration: 5000 });
         }
         setDownloading(false);
-        return;
+        throw new Error('ZIP generation failed');
       }
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = sanitizeFilename(fname) + '.zip';
+      link.download = sanitizeFilename(zipFname) + '.zip';
       link.style.display = 'none';
       document.body.appendChild(link);
       link.click();
@@ -988,22 +1052,15 @@ export default function BulkDownloadPanel() {
 
       // ✅ Enterprise: Differentiated toast — warning if errors found, success if clean
       if (errorRowsForReport.length > 0) {
-        toast.warning(`Downloaded ${validRows.length} QRs. ${errorRowsForReport.length} errors found in _ERROR_REPORT.csv inside the ZIP.`, {
-          description: `${fname}.zip`,
+        toast.warning(`Downloaded ${rowsToZip.length} QRs. ${errorRowsForReport.length} errors found in _ERROR_REPORT.csv inside the ZIP.`, {
+          description: `${zipFname}.zip`,
         });
       } else {
-        toast.success(`Successfully downloaded ${validRows.length} QR codes!`, {
-          description: `${fname}.zip`,
+        toast.success(`Successfully downloaded ${rowsToZip.length} QR codes!`, {
+          description: `${zipFname}.zip`,
         });
       }
-    } catch (err) {
-      toast.error('Download failed', {
-        description: err instanceof Error ? err.message : 'Please try again',
-      });
-    } finally {
-      setDownloading(false);
-    }
-  }, [validRows, downloadFormat, downloadSize, errorCorrectionLevel, selectedType, getFilename, pdfLayout, pdfGridSize, qrMargin, includeLabel, labelSource, foregroundColor, backgroundColor, forceGCHint]);
+  }, [validRows, downloadFormat, downloadSize, errorCorrectionLevel, selectedType, getFilename, getRowFilename, pdfLayout, pdfGridSize, qrMargin, includeLabel, labelSource, foregroundColor, backgroundColor, forceGCHint]);
 
   // Handle individual QR download — just-in-time image generation
   const handleSingleDownload = useCallback(async (row: typeof validRows[number], idx: number) => {
