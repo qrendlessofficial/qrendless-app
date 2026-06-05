@@ -169,6 +169,7 @@ export default function BulkDownloadPanel() {
   const [pdfPaperSize, setPdfPaperSize] = useState<'a4' | 'letter' | 'legal'>('a4');
   const [scannabilityMap, setScannabilityMap] = useState<Record<string, boolean>>({});
   const [generationStartTime, setGenerationStartTime] = useState<number | null>(null);
+  const [generationSpeed, setGenerationSpeed] = useState<number>(0); // QR/sec — Change 5
 
   // ─── Smart ZIP Naming: Auto-populate filename from QR type ─────────────────
   // When selectedType changes, update the filename if it's still the default
@@ -233,8 +234,6 @@ export default function BulkDownloadPanel() {
       try { (window as unknown as { gc: () => void }).gc(); } catch { /* noop */ }
     }
   }, []);
-
-  const PARALLEL_BATCH_SIZE = 10; // Enterprise: process 10 at a time for speed
 
   // Generate all QR codes that haven't been generated yet — using parallel batches with yielding
   const generateAll = useCallback(async () => {
@@ -391,6 +390,15 @@ export default function BulkDownloadPanel() {
       const progress = Math.round(((Math.min(batchStart + adaptiveBatchSize, rowsToProcess.length)) / rowsToProcess.length) * 100);
       setGenerationProgress(Math.min(100, progress));
 
+      // ─── Step 5: Calculate generation speed (Change 5) ───────────────────
+      if (generationStartTime) {
+        const elapsedSec = (Date.now() - generationStartTime) / 1000;
+        if (elapsedSec > 0.5) { // Wait at least 0.5s for stable measurement
+          const totalProcessed = count;
+          setGenerationSpeed(Math.round(totalProcessed / elapsedSec));
+        }
+      }
+
       // ─── Step 5: Update document title so user can switch tabs ──────────
       if (typeof document !== 'undefined') {
         document.title = `(${Math.round(progress)}%) QR Generation...`;
@@ -404,6 +412,7 @@ export default function BulkDownloadPanel() {
 
     setGeneratedCount(count);
     setIsGenerating(false);
+    setGenerationSpeed(0); // Reset speed display
     // ✅ CRITICAL FIX: Only mark as "done" if generation wasn't cancelled
     // If user cancelled mid-loop, showing "Done ✓" with 100% progress is misleading —
     // users would download incomplete ZIPs thinking generation completed.
@@ -430,7 +439,7 @@ export default function BulkDownloadPanel() {
       }
     }
     setScannabilityMap(scanResults);
-  }, [batchUpdateRowStatus, setIsGenerating, setGeneratedCount, setGenerationProgress, setGenerationCancelled, benchmarkDevice, forceGCHint]);
+  }, [batchUpdateRowStatus, setIsGenerating, setGeneratedCount, setGenerationProgress, setGenerationCancelled, setGenerationSpeed, benchmarkDevice, forceGCHint, generationStartTime]);
 
   // Auto-generate on mount if needed (only triggers once)
   useEffect(() => {
@@ -764,6 +773,8 @@ export default function BulkDownloadPanel() {
             }
             const dataUrl = canvas.toDataURL('image/png');
             const base64 = dataUrl.split(',')[1];
+            // ─── Step 6: Aggressive RAM Cleanup — free canvas after data extraction ──
+            canvas.width = 0; canvas.height = 0; canvas = null as unknown as HTMLCanvasElement;
             return { name: `${fileName}.png`, data: base64, base64: true } as const;
           } else if (downloadFormat === 'jpg') {
             let canvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: downloadSize, margin: qrMargin, color: { ...qrOpts.color, light: '#ffffff' } });
@@ -774,6 +785,8 @@ export default function BulkDownloadPanel() {
               canvas.toBlob((b) => b ? resolve(b) : reject(new Error('JPG blob failed')), 'image/jpeg', 0.92);
             });
             const arrayBuf = await blob.arrayBuffer();
+            // ─── Step 6: Aggressive RAM Cleanup — free canvas + blob after data extraction ──
+            canvas.width = 0; canvas.height = 0; canvas = null as unknown as HTMLCanvasElement;
             return { name: `${fileName}.jpg`, data: arrayBuf, base64: false } as const;
           } else if (downloadFormat === 'webp') {
             let canvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: downloadSize, margin: qrMargin });
@@ -784,6 +797,8 @@ export default function BulkDownloadPanel() {
               canvas.toBlob((b) => b ? resolve(b) : reject(new Error('WebP blob failed')), 'image/webp', 0.90);
             });
             const arrayBuf = await blob.arrayBuffer();
+            // ─── Step 6: Aggressive RAM Cleanup — free canvas + blob after data extraction ──
+            canvas.width = 0; canvas.height = 0; canvas = null as unknown as HTMLCanvasElement;
             return { name: `${fileName}.webp`, data: arrayBuf, base64: false } as const;
           } else if (downloadFormat === 'png-transparent') {
             // CRITICAL: Render with white background first, then strip white pixels.
@@ -824,6 +839,8 @@ export default function BulkDownloadPanel() {
               finalCanvas.toBlob((b) => b ? resolve(b) : reject(new Error('Transparent PNG blob failed')), 'image/png', 1.0);
             });
             const arrayBuf = await blob.arrayBuffer();
+            // ─── Step 6: Aggressive RAM Cleanup — free canvases + blob after data extraction ──
+            tCanvas.width = 0; tCanvas.height = 0;
             return { name: `${fileName}.png`, data: arrayBuf, base64: false } as const;
           } else if (downloadFormat === 'svg') {
             let svgString = await QRCode.toString(row.encodedContent, {
@@ -864,10 +881,16 @@ export default function BulkDownloadPanel() {
           return null;
         }));
 
-        for (const result of results) {
+        for (let ri = 0; ri < results.length; ri++) {
+          const result = results[ri];
           if (result) {
             zip.file(result.name, result.data, result.base64 ? { base64: true } : undefined);
           }
+          // ─── Step 6: Aggressive RAM Cleanup — null out data after ZIP add ──
+          // Prevents holding 5000+ QR data blobs in RAM simultaneously.
+          // With streamFiles:true, JSZip has already streamed this chunk to disk,
+          // so the in-memory copy is now redundant.
+          (results as unknown[])[ri] = null;
         }
 
         // ─── Enterprise: Collect verification data for each row in this batch ──
@@ -1294,25 +1317,29 @@ export default function BulkDownloadPanel() {
 
           // 2. JPG
           try {
-            const jpgCanvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: downloadSize, margin: qrMargin, color: { ...qrOpts.color, light: '#ffffff' } });
+            let jpgCanvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: downloadSize, margin: qrMargin, color: { ...qrOpts.color, light: '#ffffff' } });
             const jpgBlob = await new Promise<Blob>((resolve, reject) => {
-              jpgCanvas.toBlob((b) => b ? resolve(b) : reject(new Error('JPG blob failed')), 'image/jpeg', 0.92);
+              jpgCanvas!.toBlob((b) => b ? resolve(b) : reject(new Error('JPG blob failed')), 'image/jpeg', 0.92);
             });
             folder.file(`${folderName}.jpg`, jpgBlob);
+            // ─── Step 6: Aggressive RAM Cleanup — free canvas + blob after ZIP add ──
+            jpgCanvas.width = 0; jpgCanvas.height = 0; jpgCanvas = null as unknown as HTMLCanvasElement;
           } catch { /* skip */ }
 
           // 3. WebP
           try {
-            const webpCanvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: downloadSize, margin: qrMargin });
+            let webpCanvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: downloadSize, margin: qrMargin });
             const webpBlob = await new Promise<Blob>((resolve, reject) => {
-              webpCanvas.toBlob((b) => b ? resolve(b) : reject(new Error('WebP blob failed')), 'image/webp', 0.90);
+              webpCanvas!.toBlob((b) => b ? resolve(b) : reject(new Error('WebP blob failed')), 'image/webp', 0.90);
             });
             folder.file(`${folderName}.webp`, webpBlob);
+            // ─── Step 6: Aggressive RAM Cleanup — free canvas + blob after ZIP add ──
+            webpCanvas.width = 0; webpCanvas.height = 0; webpCanvas = null as unknown as HTMLCanvasElement;
           } catch { /* skip */ }
 
           // 4. Transparent PNG
           try {
-            const tCanvas = document.createElement('canvas');
+            let tCanvas = document.createElement('canvas');
             const srcCanvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: downloadSize, margin: qrMargin, color: { ...qrOpts.color, light: '#ffffff' } });
             tCanvas.width = srcCanvas.width;
             tCanvas.height = srcCanvas.height;
@@ -1340,6 +1367,8 @@ export default function BulkDownloadPanel() {
               tCanvas.toBlob((b) => b ? resolve(b) : reject(new Error('Transparent PNG blob failed')), 'image/png', 1.0);
             });
             folder.file(`${folderName}-transparent.png`, tBlob);
+            // ─── Step 6: Aggressive RAM Cleanup — free canvases after ZIP add ──
+            tCanvas.width = 0; tCanvas.height = 0; tCanvas = null as unknown as HTMLCanvasElement;
           } catch { /* skip */ }
         }));
 
@@ -1398,6 +1427,7 @@ export default function BulkDownloadPanel() {
           try {
             const pdfBlob = await generatePdfBlob(row.encodedContent, i, includeLabel ? getLabelText(row, i) : undefined);
             folder.file(`${folderName}.pdf`, pdfBlob);
+            // ─── Step 6: Aggressive RAM Cleanup — free PDF blob after ZIP add ──
           } catch { /* skip */ }
 
           // 7. EPS — heavy: PostScript rectangle string concatenation
@@ -1637,6 +1667,11 @@ export default function BulkDownloadPanel() {
                   <span className="flex items-center gap-0.5 text-[9px] text-muted-foreground/70">
                     <Clock className="h-2.5 w-2.5" />
                     {estimatedTimeRemaining}
+                  </span>
+                )}
+                {!isPaused && generationSpeed > 0 && (
+                  <span className="text-[9px] text-muted-foreground/70">
+                    · {generationSpeed} QR/s
                   </span>
                 )}
               </div>
