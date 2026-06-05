@@ -545,3 +545,21 @@ Stage Summary:
 - Tier 3 users (2001-5000) get conservative chunking, pause/resume required, red warnings
 - RAM stays flat with GC hints + streamFiles:true + aggressive cleanup
 - Smart IndexedDB prevents quota crashes on large batches
+---
+Task ID: arch-doc
+Agent: Main Agent
+Task: Create comprehensive BULK_QR_ARCHITECTURE.md documenting everything A-Z (no code updates)
+
+Work Log:
+- Read all 7 Bulk QR source files in full (bulk-store.ts, BulkDownloadPanel.tsx, BulkQRForgeApp.tsx, BulkDataEntry.tsx, BulkQRPreview.tsx, BulkCategoryGrid.tsx, BulkTypeList.tsx)
+- Read qr-generator.ts (1086 lines) and qr-categories.ts (127 lines) for complete understanding
+- Read existing worklog.md for context on all previous changes
+- Created /home/z/my-project/BULK_QR_ARCHITECTURE.md with 20 major sections + 2 appendices
+- Documented every feature, every data flow, every design decision
+- No code changes made — documentation only
+
+Stage Summary:
+- Complete A-to-Z architecture document created at /home/z/my-project/BULK_QR_ARCHITECTURE.md
+- 20 sections covering: System Overview, File Architecture, State Management, 3-Step Flow, Tier Detection, Data Entry Engine, Generation Pipeline, Download Engine, Preview System, Session Persistence, QR Type System, Security Model, Performance Architecture, Memory Management, Error Handling, Feature Matrix (47 features), Keyboard Shortcuts, SEO Architecture, Known Limitations, Dependency Map
+- 2 Appendices: Critical Bug Fixes Applied (8 bugs), Data Flow Diagrams
+- Zero code changes — read-only reference document
