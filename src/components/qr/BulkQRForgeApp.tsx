@@ -12,7 +12,7 @@ import {
   RotateCcw,
   ChevronRight,
 } from 'lucide-react';
-import { useBulkStore, type BulkStep } from '@/lib/bulk-store';
+import { useBulkStore, type BulkStep, type BulkRow } from '@/lib/bulk-store';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { get, set, del } from 'idb-keyval';
@@ -539,18 +539,20 @@ function useSessionPersistence() {
           // Only save the first 500 rows when >1000 to prevent crashing IndexedDB.
           // Rows beyond 500 are lightweight to re-enter (CSV re-import or Power Paste).
           const rowsToSave = state.rows.length > 1000
-            ? state.rows.slice(0, MAX_SAVED_ROWS).map((r: { id: string; data: Record<string, string>; encodedContent: string; _filename?: string }) => ({
+            ? state.rows.slice(0, MAX_SAVED_ROWS).map((r: { id: string; data: Record<string, string>; encodedContent: string; status: BulkRow['status']; _filename?: string }) => ({
                 id: r.id,
                 data: r.data,
                 encodedContent: r.encodedContent,
-                status: 'pending' as const,
+                // ✅ Keep 'done' status if encodedContent exists — prevents re-encoding on restore
+                status: (r.status === 'done' && r.encodedContent) ? 'done' as const : 'pending' as const,
                 _filename: r._filename,
               }))
-            : state.rows.slice(0, 5000).map((r: { id: string; data: Record<string, string>; encodedContent: string; _filename?: string }) => ({
+            : state.rows.slice(0, 5000).map((r: { id: string; data: Record<string, string>; encodedContent: string; status: BulkRow['status']; _filename?: string }) => ({
                 id: r.id,
                 data: r.data,
                 encodedContent: r.encodedContent,
-                status: 'pending' as const, // Force pending so it regenerates on restore
+                // ✅ Keep 'done' status if encodedContent exists — prevents re-encoding on restore
+                status: (r.status === 'done' && r.encodedContent) ? 'done' as const : 'pending' as const,
                 _filename: r._filename,
               }));
 
@@ -631,11 +633,25 @@ function useSessionPersistence() {
           store.setPdfGridSize(data.pdfGridSize || 3);
           store.setQrMargin(data.qrMargin ?? 4);
 
-          // Restore rows (reset status to pending since dataUrls aren't saved)
-          // ✅ PERF FIX: Use batch add (single set() call) instead of O(N²) individual addRowWithDefaults
+          // Restore rows with preserved 'done' status and encodedContent
+          // ✅ SESSION RESTORE FIX: Previously, addMultipleRowsWithDifferentData() stripped both
+          // status and encodedContent, forcing all rows to re-encode even if already done.
+          // Now we directly create rows with the correct status so 'done' rows survive page refresh.
           if (data.rows && Array.isArray(data.rows)) {
-            const rowsData = data.rows.map((r: { data: Record<string, string> }) => r.data);
-            store.addMultipleRowsWithDifferentData(rowsData);
+            const restoredRows: BulkRow[] = data.rows.map((r: any) => ({
+              id: typeof crypto !== 'undefined' && crypto.randomUUID
+                ? `row-${crypto.randomUUID()}`
+                : `row-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+              data: r.data || {},
+              encodedContent: r.encodedContent || '',
+              dataUrl: null, // Never persist dataUrl — too large for IndexedDB
+              // ✅ Keep 'done' status if encodedContent exists — prevents unnecessary re-encoding
+              status: (r.status === 'done' && r.encodedContent)
+                ? 'done' as const
+                : 'pending' as const,
+              _filename: r._filename,
+            }));
+            useBulkStore.setState({ rows: restoredRows });
           }
 
           toast.success('Previous session restored!', {
