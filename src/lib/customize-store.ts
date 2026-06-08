@@ -62,7 +62,7 @@ export type FinderInnerStyle =
 // ─── Gradient Types (5 options) ───────────────────────────────────────────────
 export type GradientType = 'linear' | 'radial' | 'conic' | 'diamond' | 'spiral';
 
-// ─── Premium SVG Frame Styles (15 options) ───────────────────────────────────
+// ─── Premium SVG Frame Styles (21 options) ───────────────────────────────────
 export type FrameStyle =
   // Modern Frames (7)
   | 'rounded-pill-frame' | 'top-banner-frame' | 'pointed-tooltip-frame'
@@ -71,7 +71,10 @@ export type FrameStyle =
   // Themed Frames (8)
   | 'gift-tag-frame' | 'price-tag-frame' | 'certificate-frame'
   | 'eco-leaf-frame' | 'medical-cross-frame' | 'shield-trust-frame'
-  | 'wave-liquid-frame' | 'minimal-dashed-frame';
+  | 'wave-liquid-frame' | 'minimal-dashed-frame'
+  // Professional Frames (6)
+  | 'bottom-frame' | 'bubble-frame' | 'bottom-tooltip-frame'
+  | 'video-frame' | 'letter-frame' | 'takeaway-frame';
 
 // ─── Style Template Presets (30 options) ──────────────────────────────────────
 export type StyleTemplate =

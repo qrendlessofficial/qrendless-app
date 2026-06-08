@@ -194,11 +194,12 @@ const FINDER_INNER_STYLES: { key: FinderInnerStyle; label: string; icon: string 
   { key: 'crescent', label: 'Crescent', icon: '🌙' },
 ];
 
-// ─── 16 Frame Styles (matching qr-code-generator.com) ──────────────────────────
+// ─── 22 Frame Styles (matching qr-code-generator.com) ──────────────────────────
 
 const FRAME_CATEGORIES: { label: string; templateIds: string[] }[] = [
   { label: 'Modern', templateIds: ['rounded-pill-frame', 'top-banner-frame', 'pointed-tooltip-frame', 'badge-circle-frame', 'neon-glow-frame', 'smartphone-frame', 'ticket-stub-frame'] },
   { label: 'Themed', templateIds: ['gift-tag-frame', 'price-tag-frame', 'certificate-frame', 'eco-leaf-frame', 'medical-cross-frame', 'shield-trust-frame', 'wave-liquid-frame', 'minimal-dashed-frame'] },
+  { label: 'Professional', templateIds: ['bottom-frame', 'bubble-frame', 'bottom-tooltip-frame', 'video-frame', 'letter-frame', 'takeaway-frame'] },
 ];
 
 const FRAME_STYLES = FRAME_CATEGORIES.flatMap(cat => 
