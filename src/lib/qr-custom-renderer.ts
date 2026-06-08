@@ -5433,11 +5433,29 @@ export async function generateFramedQR(
   svgStr = svgStr.replace('<!-- QR_PLACEHOLDER -->', qrImageElement);
 
   // Replace text placeholder with the CTA text
+  // Font-size is calculated proportional to the textViewBox dimensions,
+  // ensuring text fills the available area without overflowing.
   const escapedText = frameText ? escapeXml(frameText) : '';
-  const textElement = escapedText
-    ? `<text x="${template.textViewBox.x + template.textViewBox.width / 2}" y="${template.textViewBox.y + template.textViewBox.height / 2}" text-anchor="middle" dominant-baseline="central" class="text-color" font-family="Arial, Helvetica, sans-serif" font-size="${Math.min(template.textViewBox.height * 0.65, 18)}" font-weight="bold">${escapedText}</text>`
-    : '';
-  svgStr = svgStr.replace('<!-- TEXT_PLACEHOLDER -->', textElement);
+  if (escapedText) {
+    // Calculate font-size based on textViewBox dimensions
+    // Use 55% of textViewBox height as base, with a proportional cap
+    // based on the text width relative to available space
+    const baseFontSize = template.textViewBox.height * 0.55;
+    // Estimate character width at ~0.6× font-size for bold sans-serif
+    const estimatedTextWidth = escapedText.length * baseFontSize * 0.6;
+    // If estimated text is wider than available space, scale down
+    const widthScaleFactor = estimatedTextWidth > template.textViewBox.width * 0.9
+      ? (template.textViewBox.width * 0.9) / estimatedTextWidth
+      : 1;
+    const fontSize = Math.round(baseFontSize * widthScaleFactor * 10) / 10;
+    const textCenterX = template.textViewBox.x + template.textViewBox.width / 2;
+    const textCenterY = template.textViewBox.y + template.textViewBox.height / 2;
+
+    const textElement = `<text x="${textCenterX}" y="${textCenterY}" text-anchor="middle" dominant-baseline="central" class="text-color" font-family="Arial, Helvetica, sans-serif" font-size="${fontSize}" font-weight="bold" letter-spacing="0.5">${escapedText}</text>`;
+    svgStr = svgStr.replace('<!-- TEXT_PLACEHOLDER -->', textElement);
+  } else {
+    svgStr = svgStr.replace('<!-- TEXT_PLACEHOLDER -->', '');
+  }
 
   return svgStr;
 }

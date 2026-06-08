@@ -494,9 +494,10 @@ export const QR_FRAME_TEMPLATES: QRFrameTemplate[] = [
   {
     id: 'bottom-frame',
     name: 'Bottom CTA',
-    qrViewBox: { x: 10.6, y: 17.9, width: 258, height: 258 },
-    textViewBox: { x: 0, y: 280, width: 279.1, height: 66 },
-    svgTemplate: `<svg version="1.1" id="bottom-frame" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px"
+    qrViewBox: { x: 10.6, y: 17.9, width: 258, height: 243.3 },
+    textViewBox: { x: 40, y: 278, width: 199, height: 50 },
+    svgTemplate: `<?xml version="1.0" encoding="utf-8"?>
+<svg version="1.1" id="bottom-frame" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px"
      y="0px" viewBox="0 0 279.1 346.6" style="enable-background:new 0 0 279.1 346.6;" xml:space="preserve">
 <style type="text/css">
     .frame-color{fill:#000000;}
@@ -515,9 +516,10 @@ export const QR_FRAME_TEMPLATES: QRFrameTemplate[] = [
   {
     id: 'bubble-frame',
     name: 'Speech Bubble',
-    qrViewBox: { x: 10.5, y: 132.6, width: 258, height: 258 },
-    textViewBox: { x: 0, y: 5, width: 279, height: 105 },
-    svgTemplate: `<svg version="1.1" id="bubble-frame" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px"
+    qrViewBox: { x: 10.5, y: 132.6, width: 258, height: 243.3 },
+    textViewBox: { x: 20, y: 15, width: 239, height: 60 },
+    svgTemplate: `<?xml version="1.0" encoding="utf-8"?>
+<svg version="1.1" id="bubble-frame" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px"
      y="0px" viewBox="0 0 279 401.2" style="enable-background:new 0 0 279 401.2;" xml:space="preserve">
 <style type="text/css">
     .frame-color{fill:#000000;}
@@ -538,9 +540,10 @@ export const QR_FRAME_TEMPLATES: QRFrameTemplate[] = [
   {
     id: 'bottom-tooltip-frame',
     name: 'Bottom Tooltip',
-    qrViewBox: { x: 10.6, y: 17.9, width: 258, height: 258 },
-    textViewBox: { x: 0, y: 318, width: 279, height: 80 },
-    svgTemplate: `<svg version="1.1" id="bottom-tooltip-frame" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+    qrViewBox: { x: 10.6, y: 17.9, width: 258, height: 243.3 },
+    textViewBox: { x: 15, y: 343, width: 249, height: 42 },
+    svgTemplate: `<?xml version="1.0" encoding="utf-8"?>
+<svg version="1.1" id="bottom-tooltip-frame" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
      x="0px" y="0px" viewBox="0 0 279 401.3" style="enable-background:new 0 0 279 401.3;" xml:space="preserve">
 <style type="text/css">
     .frame-color{fill:#000000;}
@@ -561,9 +564,10 @@ export const QR_FRAME_TEMPLATES: QRFrameTemplate[] = [
   {
     id: 'video-frame',
     name: 'Video Play',
-    qrViewBox: { x: 10.5, y: 10.5, width: 258, height: 258 },
-    textViewBox: { x: 65, y: 296, width: 207, height: 60 },
-    svgTemplate: `<svg version="1.1" id="video-frame" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px"
+    qrViewBox: { x: 10.5, y: 10.5, width: 258, height: 243.3 },
+    textViewBox: { x: 70, y: 304, width: 200, height: 40 },
+    svgTemplate: `<?xml version="1.0" encoding="utf-8"?>
+<svg version="1.1" id="video-frame" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px"
      y="0px" viewBox="0 0 279 361.7" style="enable-background:new 0 0 279 361.7;" xml:space="preserve">
 <style type="text/css">
     .frame-color{fill:#000000;}
@@ -601,9 +605,10 @@ export const QR_FRAME_TEMPLATES: QRFrameTemplate[] = [
   {
     id: 'letter-frame',
     name: 'Envelope',
-    qrViewBox: { x: 42, y: 22, width: 253, height: 238 },
-    textViewBox: { x: 30, y: 370, width: 277, height: 65 },
-    svgTemplate: `<svg version="1.1" id="letter-frame" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px"
+    qrViewBox: { x: 42, y: 18.7, width: 253, height: 238 },
+    textViewBox: { x: 40, y: 378, width: 257, height: 45 },
+    svgTemplate: `<?xml version="1.0" encoding="utf-8"?>
+<svg version="1.1" id="letter-frame" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px"
      y="0px" viewBox="0 0 337.1 437.9" style="enable-background:new 0 0 337.1 437.9;" xml:space="preserve">
 <style type="text/css">
     .frame-color{fill:#000000;}
@@ -613,16 +618,15 @@ export const QR_FRAME_TEMPLATES: QRFrameTemplate[] = [
     .shadow-35{opacity:0.35;fill:#000000;}
     .shadow-15{opacity:0.15;fill:#000000;}
 </style>
-<path id="FrameBody" class="frame-color" d="M328.9,239.8L308,221.2v51.7l-104.8,51.5l-25.9-14.6c-5.5-3.1-12.1-3.1-17.6,0l-25.9,14.6L29.1,272.9v-51.7
+    <path id="FrameBody" class="frame-color" d="M328.9,239.8L308,221.2v51.7l-104.8,51.5l-25.9-14.6c-5.5-3.1-12.1-3.1-17.6,0l-25.9,14.6L29.1,272.9v-51.7
     L8.2,239.8C3,244.7,0,251.5,0,258.6v166.7c0,6.9,5.6,12.6,12.6,12.6h311.9c6.9,0,12.6-5.6,12.6-12.6V258.6
     C337.1,251.5,334.1,244.7,328.9,239.8z"/>
-<path id="WhiteBackground" class="background-color" d="M294.3,2H168.6H42.8c-7.5,0-13.7,7.5-13.7,16.7v254.2l104.8,51.5l25.9-14.6
+    <path id="WhiteBackground" class="background-color" d="M294.3,2H168.6H42.8c-7.5,0-13.7,7.5-13.7,16.7v254.2l104.8,51.5l25.9-14.6
     c5.5-3.1,12.1-3.1,17.6,0l25.9,14.6L308,272.9V18.7C308,9.5,301.8,2,294.3,2z"/>
-
-<path id="Outline" class="outline" d="M29.1,221.2V18.7C29.1,9.5,35.3,2,42.8,2h125.8h125.8c7.5,0,13.7,7.5,13.7,16.7v202.5l2,1.8V18.7
+    <path id="Outline" class="outline" d="M29.1,221.2V18.7C29.1,9.5,35.3,2,42.8,2h125.8h125.8c7.5,0,13.7,7.5,13.7,16.7v202.5l2,1.8V18.7
     C310,8.4,303,0,294.3,0H168.6H42.8c-8.7,0-15.7,8.4-15.7,18.7V223L29.1,221.2z"/>
-<path id="ShadowDarker" class="shadow-35" d="M29.1,267.8v5.1l-0.2-0.1L0,258.6h29.1V267.8z M308,267.8v5.1l0.2-0.1l28.9-14.2H308V267.8z"/>
-<path id="ShadowDark" class="shadow-15" d="M308,258.6v-37.4l20.9,18.6c5.2,4.9,8.2,11.7,8.2,18.8l0,0H308z M29,258.6v-37.4L8.2,239.8
+    <path id="ShadowDarker" class="shadow-35" d="M29.1,267.8v5.1l-0.2-0.1L0,258.6h29.1V267.8z M308,267.8v5.1l0.2-0.1l28.9-14.2H308V267.8z"/>
+    <path id="ShadowDark" class="shadow-15" d="M308,258.6v-37.4l20.9,18.6c5.2,4.9,8.2,11.7,8.2,18.8l0,0H308z M29,258.6v-37.4L8.2,239.8
     C3,244.7,0,251.5,0,258.6H29z M308,267.8l-104.3,51.1l-25.3-14.4c-6.1-3.5-13.6-3.5-19.8,0l-25.3,14.4L29.1,267.8v5.1l99.3,48.9v0
     l0,0l-47.9,32.6l79.2-44.6c5.5-3.1,12.1-3.1,17.6,0l79.3,44.6l-47.9-32.6l99.3-48.9V267.8z"/>
 <!-- QR_PLACEHOLDER -->
@@ -634,9 +638,10 @@ export const QR_FRAME_TEMPLATES: QRFrameTemplate[] = [
   {
     id: 'takeaway-frame',
     name: 'Takeaway Cup',
-    qrViewBox: { x: 132, y: 92, width: 258, height: 258 },
-    textViewBox: { x: 132, y: 368, width: 265, height: 58 },
-    svgTemplate: `<svg version="1.1" id="takeaway-frame-01" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px"
+    qrViewBox: { x: 132, y: 92, width: 258, height: 243.3 },
+    textViewBox: { x: 140, y: 374, width: 250, height: 42 },
+    svgTemplate: `<?xml version="1.0" encoding="utf-8"?>
+<svg version="1.1" id="takeaway-frame-01" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px"
      y="0px" viewBox="0 0 421 428.1" style="enable-background:new 0 0 421 428.1;" xml:space="preserve">
 <style type="text/css">
     .frame-color{fill:#000000;}
