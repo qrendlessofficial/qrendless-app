@@ -2,7 +2,7 @@
  * QRForge PRO - Premium QR Code Custom Renderer
  * Canvas-based renderer with premium visual customizations
  *
- * 42 Dot Styles, 40 Finder Styles, 20 Finder Inner Styles, 16 Premium Frame Styles (qr-code-generator.com match),
+ * 42 Dot Styles, 40 Finder Styles, 20 Finder Inner Styles, 25 Premium SVG Frame Styles,
  * Background Patterns, Glow, Emboss, Noise effects,
  * Advanced Logo with shapes/borders/shadows, and 30+ Style Templates
  */
@@ -10,6 +10,8 @@
 import QRCode from 'qrcode';
 import LZString from 'lz-string';
 import type { DotStyle, FinderStyle, FinderInnerStyle, GradientType, FrameStyle, StyleTemplate, LogoBgShape, BackgroundPattern } from './customize-store';
+import type { QRFrameTemplate } from './qr-frame-templates';
+import { getFrameTemplateById } from './qr-frame-templates';
 
 // ─── Interfaces ────────────────────────────────────────────────────────────────
 
@@ -5349,4 +5351,92 @@ export function compressStateToURL(state: Record<string, unknown>): string {
 export function decompressStateFromURL(compressed: string): Record<string, unknown> {
   const json = LZString.decompressFromEncodedURIComponent(compressed);
   return json ? JSON.parse(json) : {};
+}
+
+// ─── Frame Template Integration ────────────────────────────────────────────────
+
+/**
+ * Generate a QR code on a canvas (without frame), returning the canvas element.
+ * Used as an intermediate step for framed QR generation.
+ */
+export async function generateCustomQROnCanvas(
+  options: CustomQROptions
+): Promise<HTMLCanvasElement> {
+  const result = await generateCustomQR({ ...options, frameEnabled: false });
+  if (!result.success || !result.dataUrl) {
+    throw new Error(result.error || 'Failed to generate QR on canvas');
+  }
+  // Create an image from the data URL, then draw it onto a fresh canvas
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.src = result.dataUrl;
+  await new Promise<void>((resolve, reject) => {
+    img.onload = () => resolve();
+    img.onerror = () => reject(new Error('Failed to load QR image'));
+  });
+  const canvas = document.createElement('canvas');
+  canvas.width = img.naturalWidth;
+  canvas.height = img.naturalHeight;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Failed to create canvas context');
+  ctx.drawImage(img, 0, 0);
+  return canvas;
+}
+
+/**
+ * Generate a framed QR code SVG string by injecting a QR canvas into a frame template.
+ * Returns the complete SVG as a string.
+ */
+export async function generateFramedQR(
+  qrCanvas: HTMLCanvasElement,
+  template: QRFrameTemplate,
+  frameColor: string,
+  backgroundColor: string,
+  frameTextColor: string,
+  frameText: string
+): Promise<string> {
+  // Convert the QR canvas to a base64 PNG data URL
+  const qrDataUrl = qrCanvas.toDataURL('image/png');
+
+  // Inject dynamic colors into the SVG template's CSS classes
+  let svgStr = template.svgTemplate;
+  svgStr = svgStr.replace(/\.frame-color\{fill:#000000;\}/g, `.frame-color{fill:${frameColor};}`);
+  svgStr = svgStr.replace(/\.background-color\{fill:#FFFFFF;\}/g, `.background-color{fill:${backgroundColor};}`);
+  svgStr = svgStr.replace(/\.text-color\{fill:#FFFFFF;\}/g, `.text-color{fill:${frameTextColor};}`);
+
+  // Replace QR placeholder with the QR image
+  const qrImageElement = `<image href="${qrDataUrl}" x="${template.qrViewBox.x}" y="${template.qrViewBox.y}" width="${template.qrViewBox.width}" height="${template.qrViewBox.height}" preserveAspectRatio="xMidYMid meet"/>`;
+  svgStr = svgStr.replace('<!-- QR_PLACEHOLDER -->', qrImageElement);
+
+  // Replace text placeholder with the CTA text
+  const textElement = frameText
+    ? `<text x="${template.textViewBox.x + template.textViewBox.width / 2}" y="${template.textViewBox.y + template.textViewBox.height / 2}" text-anchor="middle" dominant-baseline="central" class="text-color" font-family="Arial, Helvetica, sans-serif" font-size="${Math.min(template.textViewBox.height * 0.65, 18)}" font-weight="bold">${frameText}</text>`
+    : '';
+  svgStr = svgStr.replace('<!-- TEXT_PLACEHOLDER -->', textElement);
+
+  return svgStr;
+}
+
+/**
+ * Rasterize an SVG string to a canvas at the given pixel size.
+ * Uses an Image + Blob approach for browser-native SVG rendering.
+ */
+export async function rasterizeSvgToCanvas(svgString: string, pixelSize: number): Promise<HTMLCanvasElement> {
+  const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.src = url;
+  await new Promise<void>((resolve, reject) => {
+    img.onload = () => resolve();
+    img.onerror = () => reject(new Error('Failed to load SVG for rasterization'));
+  });
+  const canvas = document.createElement('canvas');
+  canvas.width = pixelSize;
+  canvas.height = pixelSize;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Failed to create canvas context');
+  ctx.drawImage(img, 0, 0, pixelSize, pixelSize);
+  URL.revokeObjectURL(url);
+  return canvas;
 }

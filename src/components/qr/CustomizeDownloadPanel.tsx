@@ -42,6 +42,7 @@ import {
   Globe,
 } from 'lucide-react';
 import { calculateScanDistance } from '@/lib/qr-visual-utils';
+import { QR_FRAME_TEMPLATES } from '@/lib/qr-frame-templates';
 import { toast } from 'sonner';
 
 // ─── Constants ──────────────────────────────────────────────────────────────────
@@ -195,46 +196,19 @@ const FINDER_INNER_STYLES: { key: FinderInnerStyle; label: string; icon: string 
 
 // ─── 16 Frame Styles (matching qr-code-generator.com) ──────────────────────────
 
-const FRAME_CATEGORIES: { label: string; styles: { key: FrameStyle; label: string; icon: string }[] }[] = [
-  {
-    label: 'Classic',
-    styles: [
-      { key: 'bottom-frame', label: 'Bottom', icon: '▬' },
-      { key: 'bubble-frame', label: 'Bubble', icon: '💬' },
-      { key: 'bottom-tooltip', label: 'Tooltip', icon: '🔺' },
-      { key: 'basic-frame', label: 'Basic', icon: '─' },
-    ],
-  },
-  {
-    label: 'Themed',
-    styles: [
-      { key: 'video-frame', label: 'Video', icon: '▶' },
-      { key: 'letter-frame', label: 'Letter', icon: '✉' },
-      { key: 'script-frame', label: 'Script', icon: '✎' },
-      { key: 'arrow-frame', label: 'Arrow', icon: '➤' },
-    ],
-  },
-  {
-    label: 'Object',
-    styles: [
-      { key: 'shopping-bag', label: 'Bag', icon: '🛍' },
-      { key: 'scratch-frame', label: 'Scratch', icon: '⚡' },
-      { key: 'takeaway-01', label: 'Takeaway', icon: '☕' },
-      { key: 'gift-frame', label: 'Gift', icon: '🎁' },
-    ],
-  },
-  {
-    label: 'More',
-    styles: [
-      { key: 'coffee-frame', label: 'Coffee', icon: '☕' },
-      { key: 'takeaway-02', label: 'Delivery', icon: '🛵' },
-      { key: 'chef-frame', label: 'Chef', icon: '👨‍🍳' },
-      { key: 'bottom-header', label: 'Header', icon: '📋' },
-    ],
-  },
+const FRAME_CATEGORIES: { label: string; templateIds: string[] }[] = [
+  { label: 'Classic', templateIds: ['bottom-frame', 'bubble-frame', 'bottom-tooltip-frame', 'basic-frame', 'video-frame', 'letter-frame'] },
+  { label: 'Themed', templateIds: ['script-frame', 'arrow-frame', 'top-banner', 'takeaway-frame-01', 'shopping-bag', 'scratch-frame'] },
+  { label: 'Object', templateIds: ['gift-frame', 'coffee-frame', 'takeaway-02', 'chef-frame', 'bottom-header', 'ticket-frame', 'badge-frame'] },
+  { label: 'More', templateIds: ['stamp-frame', 'phone-frame', 'tv-frame', 'tag-frame', 'ribbon-frame', 'polaroid-frame'] },
 ];
 
-const FRAME_STYLES: { key: FrameStyle; label: string; icon: string }[] = FRAME_CATEGORIES.flatMap(c => c.styles);
+const FRAME_STYLES = FRAME_CATEGORIES.flatMap(cat => 
+  cat.templateIds.map(id => {
+    const tpl = QR_FRAME_TEMPLATES.find(t => t.id === id);
+    return { key: id as FrameStyle, label: tpl?.name || id, icon: '🖼' };
+  })
+);
 
 // ─── 30 Style Templates ────────────────────────────────────────────────────────
 
@@ -520,14 +494,39 @@ export default function CustomizeDownloadPanel() {
     if (!encodedContent || !qrGenerated) return;
     setDownloading(true);
     try {
-      await downloadCustomPNG({ ...buildCustomOptions(), filename: getFilename() });
-      toast.success(`Downloaded as PNG`, { description: `${getFilename()}.png` });
+      if (frameEnabled && frameStyle) {
+        const { generateFramedQR, generateCustomQROnCanvas, rasterizeSvgToCanvas } = await import('@/lib/qr-custom-renderer');
+        const template = QR_FRAME_TEMPLATES.find(t => t.id === frameStyle);
+        if (template) {
+          const qrCanvas = await generateCustomQROnCanvas(buildCustomOptions());
+          const framedSvg = await generateFramedQR(
+            qrCanvas, template, frameColor, backgroundColor, frameTextColor, frameText
+          );
+          const finalCanvas = await rasterizeSvgToCanvas(framedSvg, downloadSize * 2);
+          finalCanvas.toBlob((blob) => {
+            if (!blob) { toast.error('Download failed'); return; }
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${getFilename()}.png`;
+            a.click();
+            URL.revokeObjectURL(url);
+            toast.success(`Downloaded as PNG`, { description: `${getFilename()}.png` });
+          }, 'image/png');
+        } else {
+          await downloadCustomPNG({ ...buildCustomOptions(), filename: getFilename() });
+          toast.success(`Downloaded as PNG`, { description: `${getFilename()}.png` });
+        }
+      } else {
+        await downloadCustomPNG({ ...buildCustomOptions(), filename: getFilename() });
+        toast.success(`Downloaded as PNG`, { description: `${getFilename()}.png` });
+      }
     } catch (err) {
       toast.error('Download failed', { description: err instanceof Error ? err.message : 'Please try again' });
     } finally {
       setDownloading(false);
     }
-  }, [encodedContent, qrGenerated, getFilename, buildCustomOptions]);
+  }, [encodedContent, qrGenerated, getFilename, buildCustomOptions, frameEnabled, frameStyle, frameColor, backgroundColor, frameTextColor, frameText, downloadSize]);
 
   // ─── Copy ───────────────────────────────────────────────────────────────────
 
@@ -723,7 +722,22 @@ export default function CustomizeDownloadPanel() {
     if (!encodedContent || !qrGenerated) return;
     try {
       const { generateCustomSVG } = await import('@/lib/qr-custom-renderer');
-      const svgString = generateCustomSVG(buildCustomOptions());
+      let svgString = generateCustomSVG(buildCustomOptions());
+      
+      // If frame enabled, wrap QR in the frame template
+      if (frameEnabled && frameStyle) {
+        const { generateFramedQR } = await import('@/lib/qr-custom-renderer');
+        const template = QR_FRAME_TEMPLATES.find(t => t.id === frameStyle);
+        if (template) {
+          // Generate QR on a canvas first
+          const { generateCustomQROnCanvas } = await import('@/lib/qr-custom-renderer');
+          const qrCanvas = await generateCustomQROnCanvas(buildCustomOptions());
+          svgString = await generateFramedQR(
+            qrCanvas, template, frameColor, backgroundColor, frameTextColor, frameText
+          );
+        }
+      }
+      
       const blob = new Blob([svgString], { type: 'image/svg+xml' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -735,7 +749,7 @@ export default function CustomizeDownloadPanel() {
     } catch (err) {
       toast.error('SVG export failed');
     }
-  }, [encodedContent, qrGenerated, buildCustomOptions, getFilename]);
+  }, [encodedContent, qrGenerated, buildCustomOptions, getFilename, frameEnabled, frameStyle, frameColor, backgroundColor, frameTextColor, frameText]);
 
   // ─── Download Print-Ready ───────────────────────────────────────────────────
 
@@ -1234,16 +1248,50 @@ export default function CustomizeDownloadPanel() {
   const renderFrameTab = () => (
     <motion.div key="frame" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
       <div className="flex items-center justify-between">
-        <SectionLabel icon={<Frame className="h-3 w-3 text-emerald-500" />}>Frame (16 styles)</SectionLabel>
+        <SectionLabel icon={<Frame className="h-3 w-3 text-emerald-500" />}>Frame (25 SVG styles)</SectionLabel>
         <Switch checked={frameEnabled} onCheckedChange={setFrameEnabled} />
       </div>
       {frameEnabled && (
         <>
-          <div className="flex flex-col gap-3">
+          {/* Frame selector with SVG previews */}
+          <div className="space-y-3">
             {FRAME_CATEGORIES.map((cat) => (
               <div key={cat.label}>
-                <div className="text-[9px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">{cat.label}</div>
-                <StyleButtonGrid items={cat.styles} selected={frameStyle} onSelect={setFrameStyle} columns={5} />
+                <SectionLabel icon={<Frame className="h-3 w-3" />}>{cat.label}</SectionLabel>
+                <div className="grid grid-cols-3 gap-2">
+                  {cat.templateIds.map((id) => {
+                    const tpl = QR_FRAME_TEMPLATES.find(t => t.id === id);
+                    if (!tpl) return null;
+                    const isActive = frameStyle === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        aria-pressed={isActive}
+                        onClick={() => {
+                          pushUndo();
+                          setFrameStyle(id as FrameStyle);
+                          setFrameEnabled(true);
+                        }}
+                        className={`flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-lg border-2 transition-all duration-100 min-h-[72px] ${
+                          isActive ? `${AC.border} ${AC.bg} shadow-sm` : `border-border ${AC.hover} hover:bg-muted/50 active:scale-95`
+                        }`}
+                      >
+                        <div 
+                          className="w-full h-12 bg-muted/30 rounded overflow-hidden flex items-center justify-center"
+                          dangerouslySetInnerHTML={{ 
+                            __html: tpl.svgTemplate
+                              .replace('<!-- QR_PLACEHOLDER -->', '')
+                              .replace('<!-- TEXT_PLACEHOLDER -->', '') 
+                          }} 
+                        />
+                        <span className={`text-[8px] font-semibold leading-tight ${isActive ? AC.text : 'text-muted-foreground'}`}>
+                          {tpl.name}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             ))}
           </div>

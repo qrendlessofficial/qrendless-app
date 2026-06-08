@@ -4,7 +4,7 @@
  * Separate from qr-store — fully independent Customize mode
  *
  * Features:
- * - 42 Dot Styles, 40 Finder Styles, 16 Frame Styles (qr-code-generator.com match)
+ * - 42 Dot Styles, 40 Finder Styles, 25 Premium SVG Frame Styles
  * - 30+ Style Templates, Advanced Logo, Effects, Patterns
  * - Undo/Redo History System
  * - Real-time Scannability Score
@@ -62,16 +62,20 @@ export type FinderInnerStyle =
 // ─── Gradient Types (5 options) ───────────────────────────────────────────────
 export type GradientType = 'linear' | 'radial' | 'conic' | 'diamond' | 'spiral';
 
-// ─── Premium Frame Styles (16 options — matching qr-code-generator.com) ────────
+// ─── Premium SVG Frame Styles (25 options) ───────────────────────────────────
 export type FrameStyle =
-  // Classic Frames
-  | 'bottom-frame' | 'bubble-frame' | 'bottom-tooltip' | 'basic-frame'
-  // Themed Frames
-  | 'video-frame' | 'letter-frame' | 'script-frame' | 'arrow-frame'
-  // Object Frames
-  | 'shopping-bag' | 'scratch-frame' | 'takeaway-01' | 'gift-frame'
-  // More Object Frames
-  | 'coffee-frame' | 'takeaway-02' | 'chef-frame' | 'bottom-header';
+  // Classic Frames (6)
+  | 'bottom-frame' | 'bubble-frame' | 'bottom-tooltip-frame' | 'basic-frame'
+  | 'video-frame' | 'letter-frame'
+  // Themed Frames (6)
+  | 'script-frame' | 'arrow-frame' | 'top-banner' | 'takeaway-frame-01'
+  | 'shopping-bag' | 'scratch-frame'
+  // Object Frames (7)
+  | 'gift-frame' | 'coffee-frame' | 'takeaway-02' | 'chef-frame'
+  | 'bottom-header' | 'ticket-frame' | 'badge-frame'
+  // More Frames (6)
+  | 'stamp-frame' | 'phone-frame' | 'tv-frame'
+  | 'tag-frame' | 'ribbon-frame' | 'polaroid-frame';
 
 // ─── Style Template Presets (30 options) ──────────────────────────────────────
 export type StyleTemplate =
