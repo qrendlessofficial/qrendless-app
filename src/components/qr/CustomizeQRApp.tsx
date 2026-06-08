@@ -15,8 +15,9 @@ import {
 } from 'lucide-react';
 import { useCustomizeStore } from '@/lib/customize-store';
 import { QR_TYPES, CATEGORIES, getTypeById } from '@/lib/qr-types';
-import { generateCustomQR } from '@/lib/qr-custom-renderer';
+import { generateCustomQR, isSvgTemplateFrame } from '@/lib/qr-custom-renderer';
 import type { CustomQROptions } from '@/lib/qr-custom-renderer';
+import { QR_FRAME_TEMPLATES } from '@/lib/qr-frame-templates';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
@@ -647,6 +648,57 @@ function useLiveQRRegeneration() {
           if (isCancelledRef.current) return;
 
           if (result.success && result.dataUrl) {
+            // If an SVG template frame is enabled, wrap the raw QR in the frame
+            if (frameEnabled && frameStyle && isSvgTemplateFrame(frameStyle)) {
+              try {
+                const { generateFramedQR, rasterizeSvgToCanvas } = await import('@/lib/qr-custom-renderer');
+                const template = QR_FRAME_TEMPLATES.find(t => t.id === frameStyle);
+                if (template) {
+                  // Convert the raw QR data URL to a canvas
+                  const qrImg = new Image();
+                  qrImg.crossOrigin = 'anonymous';
+                  qrImg.src = result.dataUrl;
+                  await new Promise<void>((resolve, reject) => {
+                    qrImg.onload = () => resolve();
+                    qrImg.onerror = () => reject(new Error('Failed to load QR image'));
+                  });
+                  const qrCanvas = document.createElement('canvas');
+                  qrCanvas.width = qrImg.naturalWidth;
+                  qrCanvas.height = qrImg.naturalHeight;
+                  const qrCtx = qrCanvas.getContext('2d');
+                  if (qrCtx) {
+                    qrCtx.drawImage(qrImg, 0, 0);
+                  }
+
+                  // Inject QR into SVG template
+                  const framedSvg = await generateFramedQR(
+                    qrCanvas, template, frameColor, backgroundColor, frameTextColor, frameText || 'SCAN ME'
+                  );
+
+                  // Rasterize the framed SVG back to a preview canvas
+                  const previewSize = 400; // preview size
+                  const finalCanvas = await rasterizeSvgToCanvas(framedSvg, previewSize);
+                  const framedDataUrl = finalCanvas.toDataURL('image/png');
+
+                  if (!isCancelledRef.current) {
+                    setQRResult({
+                      dataUrl: framedDataUrl,
+                      svgString: framedSvg,
+                      generated: true,
+                      generationTime: 0,
+                      version: 0,
+                      moduleCount: 0,
+                      dataLength: 0,
+                    });
+                  }
+                  return; // Skip the non-framed setQRResult below
+                }
+              } catch (frameErr) {
+                // If frame rendering fails, fall through to raw QR display
+                console.warn('SVG frame rendering failed, showing raw QR:', frameErr);
+              }
+            }
+
             setQRResult({
               dataUrl: result.dataUrl,
               svgString: '', // Custom renderer doesn't produce SVG

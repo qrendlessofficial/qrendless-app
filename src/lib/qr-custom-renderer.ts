@@ -11,7 +11,23 @@ import QRCode from 'qrcode';
 import LZString from 'lz-string';
 import type { DotStyle, FinderStyle, FinderInnerStyle, GradientType, FrameStyle, StyleTemplate, LogoBgShape, BackgroundPattern } from './customize-store';
 import type { QRFrameTemplate } from './qr-frame-templates';
-import { getFrameTemplateById } from './qr-frame-templates';
+import { getFrameTemplateById, QR_FRAME_TEMPLATES } from './qr-frame-templates';
+
+// ─── SVG Template Frame Detection ─────────────────────────────────────────────
+// SVG template frames (like 'rounded-pill-frame', 'badge-circle-frame') are
+// rendered via SVG template injection, NOT via the old Canvas drawFrame() code.
+// When a frameStyle matches an SVG template, the Canvas renderer must skip
+// frame drawing and let the SVG template injection handle it in a post-processing step.
+
+const SVG_TEMPLATE_FRAME_IDS = new Set(QR_FRAME_TEMPLATES.map(t => t.id));
+
+function isSvgTemplateFrame(frameStyle: string): boolean {
+  return SVG_TEMPLATE_FRAME_IDS.has(frameStyle);
+}
+
+// Exported for use by preview components that need to know whether to
+// apply SVG template frame rendering after Canvas QR generation.
+export { isSvgTemplateFrame };
 
 // ─── Interfaces ────────────────────────────────────────────────────────────────
 
@@ -3476,8 +3492,13 @@ export async function generateCustomQR(
     const moduleSize = options.size / totalModules;
     const qrRenderSize = options.size;
 
+    // SVG template frames are rendered via SVG injection, NOT Canvas drawFrame().
+    // When an SVG template frame is selected, Canvas should render just the raw QR
+    // (no frame). The frame is applied in a post-processing step by generateFramedQR().
+    const isSvgFrame = options.frameEnabled && isSvgTemplateFrame(options.frameStyle);
+
     let layout: FrameLayout;
-    if (options.frameEnabled) {
+    if (options.frameEnabled && !isSvgFrame) {
       layout = computeFrameLayout(qrRenderSize, options);
     } else {
       layout = {
@@ -3509,7 +3530,8 @@ export async function generateCustomQR(
     ctx.fillRect(0, 0, layout.canvasWidth, layout.canvasHeight);
 
     // ── 2. Frame ──
-    if (options.frameEnabled) {
+    // Skip Canvas frame drawing for SVG template frames — they are rendered via SVG injection
+    if (options.frameEnabled && !isSvgFrame) {
       drawFrame(ctx, layout, options);
     }
 
@@ -4152,7 +4174,8 @@ export function generateCustomSVG(options: CustomQROptions): string {
   const moduleSize = options.size / totalModules;
 
   let layout: FrameLayout;
-  if (options.frameEnabled) {
+  const isSvgFrame = options.frameEnabled && isSvgTemplateFrame(options.frameStyle);
+  if (options.frameEnabled && !isSvgFrame) {
     layout = computeFrameLayout(options.size, options);
   } else {
     layout = {
@@ -4241,7 +4264,8 @@ export function generateCustomSVG(options: CustomQROptions): string {
   }
 
   // ── Frame (simplified) ──
-  if (options.frameEnabled) {
+  // Skip old Canvas-style frame drawing for SVG template frames
+  if (options.frameEnabled && !isSvgFrame) {
     const pad = options.framePadding;
     const bw = options.frameBorderWidth;
     const cr = options.frameCornerRadius;
@@ -5409,8 +5433,9 @@ export async function generateFramedQR(
   svgStr = svgStr.replace('<!-- QR_PLACEHOLDER -->', qrImageElement);
 
   // Replace text placeholder with the CTA text
-  const textElement = frameText
-    ? `<text x="${template.textViewBox.x + template.textViewBox.width / 2}" y="${template.textViewBox.y + template.textViewBox.height / 2}" text-anchor="middle" dominant-baseline="central" class="text-color" font-family="Arial, Helvetica, sans-serif" font-size="${Math.min(template.textViewBox.height * 0.65, 18)}" font-weight="bold">${frameText}</text>`
+  const escapedText = frameText ? escapeXml(frameText) : '';
+  const textElement = escapedText
+    ? `<text x="${template.textViewBox.x + template.textViewBox.width / 2}" y="${template.textViewBox.y + template.textViewBox.height / 2}" text-anchor="middle" dominant-baseline="central" class="text-color" font-family="Arial, Helvetica, sans-serif" font-size="${Math.min(template.textViewBox.height * 0.65, 18)}" font-weight="bold">${escapedText}</text>`
     : '';
   svgStr = svgStr.replace('<!-- TEXT_PLACEHOLDER -->', textElement);
 
