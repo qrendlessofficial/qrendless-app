@@ -5431,12 +5431,32 @@ export async function rasterizeSvgToCanvas(svgString: string, pixelSize: number)
     img.onload = () => resolve();
     img.onerror = () => reject(new Error('Failed to load SVG for rasterization'));
   });
+  
+  // Parse viewBox from SVG to get correct aspect ratio
+  const viewBoxMatch = svgString.match(/viewBox=["']([^"']+)["']/);
+  let canvasWidth = pixelSize;
+  let canvasHeight = pixelSize;
+  
+  if (viewBoxMatch) {
+    const parts = viewBoxMatch[1].trim().split(/[\s,]+/).map(Number);
+    if (parts.length === 4 && parts[2] > 0 && parts[3] > 0) {
+      const aspectRatio = parts[2] / parts[3];
+      if (aspectRatio >= 1) {
+        canvasWidth = pixelSize;
+        canvasHeight = Math.round(pixelSize / aspectRatio);
+      } else {
+        canvasHeight = pixelSize;
+        canvasWidth = Math.round(pixelSize * aspectRatio);
+      }
+    }
+  }
+  
   const canvas = document.createElement('canvas');
-  canvas.width = pixelSize;
-  canvas.height = pixelSize;
+  canvas.width = canvasWidth;
+  canvas.height = canvasHeight;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Failed to create canvas context');
-  ctx.drawImage(img, 0, 0, pixelSize, pixelSize);
+  ctx.drawImage(img, 0, 0, canvasWidth, canvasHeight);
   URL.revokeObjectURL(url);
   return canvas;
 }

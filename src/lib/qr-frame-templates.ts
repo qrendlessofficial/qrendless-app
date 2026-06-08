@@ -21,692 +21,476 @@ export interface QRFrameTemplate {
 }
 
 export const QR_FRAME_TEMPLATES: QRFrameTemplate[] = [
-  // ─── 1. Bottom Frame ────────────────────────────────────────────────────────
+  // ─── 1. Rounded Pill Frame ─────────────────────────────────────────────────
   {
-    id: 'bottom-frame',
-    name: 'Bottom Frame',
-    qrViewBox: { x: 10.6, y: 17.9, width: 258, height: 258 },
-    textViewBox: { x: 0, y: 285, width: 279.1, height: 60 },
+    id: 'rounded-pill-frame',
+    name: 'Rounded Pill',
+    qrViewBox: { x: 10, y: 10, width: 259, height: 259 },
+    textViewBox: { x: 0, y: 282, width: 279, height: 50 },
     svgTemplate: `<?xml version="1.0" encoding="utf-8"?>
-<svg version="1.1" id="bottom-frame" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px"
-     y="0px" viewBox="0 0 279.1 346.6" style="enable-background:new 0 0 279.1 346.6;" xml:space="preserve">
+<svg version="1.1" id="rounded-pill-frame" xmlns="http://www.w3.org/2000/svg" x="0px"
+     y="0px" viewBox="0 0 279 342" xml:space="preserve">
 <style type="text/css">
     .frame-color{fill:#000000;}
     .background-color{fill:#FFFFFF;}
     .text-color{fill:#FFFFFF;}
 </style>
-<path id="FrameBody" class="frame-color" d="M13.7,346.6h251.7c7.6,0,13.7-6.2,13.7-13.7V13.7c0-7.6-6.2-13.7-13.7-13.7H13.8C6.2,0,0.1,6.2,0,13.7 v319.2C0,340.5,6.2,346.6,13.7,346.6z M10.6,17.9c0-4.1,3.3-7.4,7.4-7.4h243.2c4.1,0,7.4,3.3,7.4,7.4v243.3c0,4.1-3.3,7.4-7.4,7.4 H18c-4.1,0-7.4-3.3-7.4-7.4V17.9z"/>
+<!-- Pill outer shape -->
+<rect class="frame-color" x="0" y="0" width="279" height="342" rx="20" ry="20"/>
+<!-- QR white area -->
+<rect class="background-color" x="10" y="10" width="259" height="259" rx="12" ry="12"/>
+<!-- CTA bottom area inside pill -->
+<rect class="frame-color" x="8" y="278" width="263" height="52" rx="10" ry="10"/>
 <!-- QR_PLACEHOLDER -->
 <!-- TEXT_PLACEHOLDER -->
 </svg>`,
   },
 
-  // ─── 2. Bubble Frame ────────────────────────────────────────────────────────
+  // ─── 2. Top Banner Frame ───────────────────────────────────────────────────
   {
-    id: 'bubble-frame',
-    name: 'Bubble Frame',
-    qrViewBox: { x: 10.6, y: 10.6, width: 258, height: 258 },
-    textViewBox: { x: 0, y: 285, width: 279.1, height: 60 },
-    svgTemplate: `<?xml version="1.0" encoding="utf-8"?>
-<svg version="1.1" id="bubble-frame" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px"
-     y="0px" viewBox="0 0 279.1 368" style="enable-background:new 0 0 279.1 368;" xml:space="preserve">
-<style type="text/css">
-    .frame-color{fill:#000000;}
-    .background-color{fill:#FFFFFF;}
-    .text-color{fill:#FFFFFF;}
-</style>
-<path class="frame-color" d="M139.5,0C62.5,0,0,57.3,0,128c0,38.5,19.8,73,50.9,96.2L35.2,256l44.8-18.5 C98.9,247.7,118.4,253,139.5,253c77,0,139.5-55.8,139.5-124.6S216.5,0,139.5,0z M18,17.9h243.2c4.1,0,7.4,3.3,7.4,7.4v220.3 c0,4.1-3.3,7.4-7.4,7.4H18c-4.1,0-7.4-3.3-7.4-7.4V25.3C10.6,21.2,13.9,17.9,18,17.9z"/>
-<!-- QR_PLACEHOLDER -->
-<!-- TEXT_PLACEHOLDER -->
-</svg>`,
-  },
-
-  // ─── 3. Bottom Tooltip Frame ────────────────────────────────────────────────
-  {
-    id: 'bottom-tooltip-frame',
-    name: 'Tooltip Frame',
-    qrViewBox: { x: 10.6, y: 10.6, width: 258, height: 258 },
-    textViewBox: { x: 0, y: 295, width: 279.1, height: 50 },
-    svgTemplate: `<?xml version="1.0" encoding="utf-8"?>
-<svg version="1.1" id="bottom-tooltip-frame" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px"
-     y="0px" viewBox="0 0 279.1 372" style="enable-background:new 0 0 279.1 372;" xml:space="preserve">
-<style type="text/css">
-    .frame-color{fill:#000000;}
-    .background-color{fill:#FFFFFF;}
-    .text-color{fill:#FFFFFF;}
-</style>
-<path class="frame-color" d="M13.7,279H0l279.1,0h-13.7c7.6,0,13.7-6.2,13.7-13.7V13.7c0-7.6-6.2-13.7-13.7-13.7H13.8 C6.2,0,0.1,6.2,0,13.7v251.6C0,272.9,6.2,279,13.7,279z M10.6,17.9c0-4.1,3.3-7.4,7.4-7.4h243.2c4.1,0,7.4,3.3,7.4,7.4v243.3 c0,4.1-3.3,7.4-7.4,7.4H18c-4.1,0-7.4-3.3-7.4-7.4V17.9z"/>
-<polygon class="frame-color" points="125,279 139.5,305 154,279"/>
-<!-- QR_PLACEHOLDER -->
-<!-- TEXT_PLACEHOLDER -->
-</svg>`,
-  },
-
-  // ─── 4. Video Frame ─────────────────────────────────────────────────────────
-  {
-    id: 'video-frame',
-    name: 'Video Frame',
-    qrViewBox: { x: 10.6, y: 10.6, width: 258, height: 258 },
-    textViewBox: { x: 0, y: 285, width: 279.1, height: 55 },
-    svgTemplate: `<?xml version="1.0" encoding="utf-8"?>
-<svg version="1.1" id="video-frame" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px"
-     y="0px" viewBox="0 0 279.1 348" style="enable-background:new 0 0 279.1 348;" xml:space="preserve">
-<style type="text/css">
-    .frame-color{fill:#000000;}
-    .background-color{fill:#FFFFFF;}
-    .text-color{fill:#FFFFFF;}
-</style>
-<path class="frame-color" d="M13.7,348h251.7c7.6,0,13.7-6.2,13.7-13.7V13.7c0-7.6-6.2-13.7-13.7-13.7H13.8C6.2,0,0.1,6.2,0,13.7 v320.6C0,341.9,6.2,348,13.7,348z M10.6,17.9c0-4.1,3.3-7.4,7.4-7.4h243.2c4.1,0,7.4,3.3,7.4,7.4v243.3c0,4.1-3.3,7.4-7.4,7.4 H18c-4.1,0-7.4-3.3-7.4-7.4V17.9z"/>
-<circle class="frame-color" cx="139.5" cy="139.5" r="30"/>
-<polygon class="background-color" points="130,122 130,157 158,139.5"/>
-<!-- QR_PLACEHOLDER -->
-<!-- TEXT_PLACEHOLDER -->
-</svg>`,
-  },
-
-  // ─── 5. Letter Frame ────────────────────────────────────────────────────────
-  {
-    id: 'letter-frame',
-    name: 'Letter Frame',
-    qrViewBox: { x: 10.6, y: 50, width: 258, height: 230 },
-    textViewBox: { x: 0, y: 5, width: 279.1, height: 42 },
-    svgTemplate: `<?xml version="1.0" encoding="utf-8"?>
-<svg version="1.1" id="letter-frame" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px"
-     y="0px" viewBox="0 0 279.1 340" style="enable-background:new 0 0 279.1 340;" xml:space="preserve">
-<style type="text/css">
-    .frame-color{fill:#000000;}
-    .background-color{fill:#FFFFFF;}
-    .text-color{fill:#FFFFFF;}
-</style>
-<path class="frame-color" d="M13.7,340h251.7c7.6,0,13.7-6.2,13.7-13.7V13.7c0-7.6-6.2-13.7-13.7-13.7H13.8C6.2,0,0.1,6.2,0,13.7 v312.6C0,333.9,6.2,340,13.7,340z"/>
-<path class="background-color" d="M18,8h243.2c4.1,0,7.4,3.3,7.4,7.4v308c0,4.1-3.3,7.4-7.4,7.4H18c-4.1,0-7.4-3.3-7.4-7.4V15.3 C10.6,11.2,13.9,8,18,8z"/>
-<path class="frame-color" d="M0,0l139.5,90L279.1,0H0z"/>
-<!-- QR_PLACEHOLDER -->
-<!-- TEXT_PLACEHOLDER -->
-</svg>`,
-  },
-
-  // ─── 6. Takeaway Frame 01 ──────────────────────────────────────────────────
-  {
-    id: 'takeaway-frame-01',
-    name: 'Takeaway',
-    qrViewBox: { x: 20, y: 20, width: 239, height: 239 },
-    textViewBox: { x: 0, y: 278, width: 279, height: 55 },
-    svgTemplate: `<?xml version="1.0" encoding="utf-8"?>
-<svg version="1.1" id="takeaway-frame-01" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px"
-     y="0px" viewBox="0 0 279 342" style="enable-background:new 0 0 279 342;" xml:space="preserve">
-<style type="text/css">
-    .frame-color{fill:#000000;}
-    .background-color{fill:#FFFFFF;}
-    .text-color{fill:#FFFFFF;}
-</style>
-<rect class="frame-color" x="0" y="0" width="279" height="342" rx="18" ry="18"/>
-<rect class="background-color" x="14" y="14" width="251" height="253" rx="10" ry="10"/>
-<rect class="frame-color" x="8" y="275" width="263" height="55" rx="10" ry="10"/>
-<!-- QR_PLACEHOLDER -->
-<!-- TEXT_PLACEHOLDER -->
-</svg>`,
-  },
-
-  // ─── 7. Basic Frame ─────────────────────────────────────────────────────────
-  {
-    id: 'basic-frame',
-    name: 'Basic Frame',
-    qrViewBox: { x: 15, y: 15, width: 249, height: 249 },
-    textViewBox: { x: 0, y: 278, width: 279, height: 50 },
-    svgTemplate: `<?xml version="1.0" encoding="utf-8"?>
-<svg version="1.1" id="basic-frame" xmlns="http://www.w3.org/2000/svg" x="0px"
-     y="0px" viewBox="0 0 279 335" xml:space="preserve">
-<style type="text/css">
-    .frame-color{fill:#000000;}
-    .background-color{fill:#FFFFFF;}
-    .text-color{fill:#FFFFFF;}
-</style>
-<rect class="frame-color" x="0" y="0" width="279" height="280" rx="4" ry="4"/>
-<rect class="background-color" x="8" y="8" width="263" height="264" rx="2" ry="2"/>
-<rect class="frame-color" x="0" y="284" width="279" height="51" rx="4" ry="4"/>
-<!-- QR_PLACEHOLDER -->
-<!-- TEXT_PLACEHOLDER -->
-</svg>`,
-  },
-
-  // ─── 8. Top Banner Frame ────────────────────────────────────────────────────
-  {
-    id: 'top-banner',
+    id: 'top-banner-frame',
     name: 'Top Banner',
     qrViewBox: { x: 10.6, y: 65, width: 258, height: 258 },
-    textViewBox: { x: 0, y: 5, width: 279.1, height: 55 },
+    textViewBox: { x: 0, y: 8, width: 279.1, height: 50 },
     svgTemplate: `<?xml version="1.0" encoding="utf-8"?>
-<svg version="1.1" id="top-banner" xmlns="http://www.w3.org/2000/svg" x="0px"
+<svg version="1.1" id="top-banner-frame" xmlns="http://www.w3.org/2000/svg" x="0px"
      y="0px" viewBox="0 0 279.1 335" xml:space="preserve">
 <style type="text/css">
     .frame-color{fill:#000000;}
     .background-color{fill:#FFFFFF;}
     .text-color{fill:#FFFFFF;}
 </style>
+<!-- Bold top banner for CTA -->
 <rect class="frame-color" x="0" y="0" width="279.1" height="56" rx="6" ry="6"/>
+<!-- QR frame body -->
 <path class="frame-color" d="M10.6,65h257.9c4.1,0,7.4,3.3,7.4,7.4v255.2c0,4.1-3.3,7.4-7.4,7.4H10.6 c-4.1,0-7.4-3.3-7.4-7.4V72.4C3.2,68.3,6.5,65,10.6,65z"/>
+<!-- QR white area -->
 <rect class="background-color" x="10.6" y="65" width="258" height="258" rx="0" ry="0"/>
 <!-- QR_PLACEHOLDER -->
 <!-- TEXT_PLACEHOLDER -->
 </svg>`,
   },
 
-  // ─── 9. Script Frame ────────────────────────────────────────────────────────
+  // ─── 3. Pointed Tooltip Frame ──────────────────────────────────────────────
   {
-    id: 'script-frame',
-    name: 'Script Frame',
-    qrViewBox: { x: 15, y: 15, width: 249, height: 249 },
-    textViewBox: { x: 0, y: 280, width: 279, height: 55 },
+    id: 'pointed-tooltip-frame',
+    name: 'Top Tooltip',
+    qrViewBox: { x: 10.6, y: 35, width: 258, height: 258 },
+    textViewBox: { x: 0, y: 303, width: 279.1, height: 50 },
     svgTemplate: `<?xml version="1.0" encoding="utf-8"?>
-<svg version="1.1" id="script-frame" xmlns="http://www.w3.org/2000/svg" x="0px"
-     y="0px" viewBox="0 0 279 342" xml:space="preserve">
+<svg version="1.1" id="pointed-tooltip-frame" xmlns="http://www.w3.org/2000/svg" x="0px"
+     y="0px" viewBox="0 0 279.1 360" xml:space="preserve">
 <style type="text/css">
     .frame-color{fill:#000000;}
     .background-color{fill:#FFFFFF;}
     .text-color{fill:#FFFFFF;}
 </style>
-<path class="frame-color" d="M24,0h231c13.3,0,24,10.7,24,24v278c0,13.3-10.7,24-24,24H24c-13.3,0-24-10.7-24-24V24 C0,10.7,10.7,0,24,0z M15,15h249v249H15V15z"/>
-<path class="frame-color" d="M0,280h279v38c0,13.3-10.7,24-24,24H24c-13.3,0-24-10.7-24-24V280z"/>
-<line class="frame-color" x1="15" y1="268" x2="264" y2="268" stroke="#FFFFFF" stroke-width="3" stroke-dasharray="8,4"/>
+<!-- Speech bubble body -->
+<path class="frame-color" d="M13.7,25h251.7c7.6,0,13.7,6.2,13.7,13.7v243.3c0,7.6-6.2,13.7-13.7,13.7H13.8 C6.2,295.7,0.1,289.5,0,281.9V38.7C0,31.2,6.2,25,13.7,25z"/>
+<!-- Pointer at top pointing up -->
+<polygon class="frame-color" points="125,25 139.5,0 154,25"/>
+<!-- QR white area -->
+<rect class="background-color" x="10.6" y="35" width="258" height="258" rx="4" ry="4"/>
+<!-- Bottom CTA bar -->
+<path class="frame-color" d="M0,303h279.1v43.3c0,7.6-6.2,13.7-13.7,13.7H13.8c-7.6,0-13.7-6.2-13.7-13.7V303z"/>
 <!-- QR_PLACEHOLDER -->
 <!-- TEXT_PLACEHOLDER -->
 </svg>`,
   },
 
-  // ─── 10. Arrow Frame ────────────────────────────────────────────────────────
+  // ─── 4. Badge Circle Frame ─────────────────────────────────────────────────
   {
-    id: 'arrow-frame',
-    name: 'Arrow Frame',
-    qrViewBox: { x: 10.6, y: 10.6, width: 258, height: 258 },
-    textViewBox: { x: 0, y: 290, width: 279.1, height: 50 },
+    id: 'badge-circle-frame',
+    name: 'Circle Badge',
+    qrViewBox: { x: 25, y: 25, width: 229, height: 229 },
+    textViewBox: { x: 0, y: 290, width: 279, height: 50 },
     svgTemplate: `<?xml version="1.0" encoding="utf-8"?>
-<svg version="1.1" id="arrow-frame" xmlns="http://www.w3.org/2000/svg" x="0px"
-     y="0px" viewBox="0 0 279.1 350" xml:space="preserve">
-<style type="text/css">
-    .frame-color{fill:#000000;}
-    .background-color{fill:#FFFFFF;}
-    .text-color{fill:#FFFFFF;}
-</style>
-<path class="frame-color" d="M13.7,279h251.7c7.6,0,13.7-6.2,13.7-13.7V13.7c0-7.6-6.2-13.7-13.7-13.7H13.8C6.2,0,0.1,6.2,0,13.7 v251.6C0,272.9,6.2,279,13.7,279z"/>
-<rect class="background-color" x="10.6" y="10.6" width="258" height="258" rx="2" ry="2"/>
-<polygon class="frame-color" points="90,279 139.5,350 189,279"/>
-<!-- QR_PLACEHOLDER -->
-<!-- TEXT_PLACEHOLDER -->
-</svg>`,
-  },
-
-  // ─── 11. Shopping Bag Frame ─────────────────────────────────────────────────
-  {
-    id: 'shopping-bag',
-    name: 'Shopping Bag',
-    qrViewBox: { x: 15, y: 50, width: 249, height: 249 },
-    textViewBox: { x: 0, y: 308, width: 279, height: 45 },
-    svgTemplate: `<?xml version="1.0" encoding="utf-8"?>
-<svg version="1.1" id="shopping-bag" xmlns="http://www.w3.org/2000/svg" x="0px"
-     y="0px" viewBox="0 0 279 360" xml:space="preserve">
-<style type="text/css">
-    .frame-color{fill:#000000;}
-    .background-color{fill:#FFFFFF;}
-    .text-color{fill:#FFFFFF;}
-</style>
-<path class="frame-color" d="M24,40h231c13.3,0,24,10.7,24,24v272c0,13.3-10.7,24-24,24H24c-13.3,0-24-10.7-24-24V64 C0,50.7,10.7,40,24,40z"/>
-<rect class="background-color" x="15" y="50" width="249" height="249" rx="4" ry="4"/>
-<path class="frame-color" d="M90,40V25c0-13.8,22.4-25,50-25s50,11.2,50,25v15" fill="none" stroke-width="8" stroke-linecap="round"/>
-<!-- QR_PLACEHOLDER -->
-<!-- TEXT_PLACEHOLDER -->
-</svg>`,
-  },
-
-  // ─── 12. Scratch Frame ──────────────────────────────────────────────────────
-  {
-    id: 'scratch-frame',
-    name: 'Scratch Card',
-    qrViewBox: { x: 12, y: 12, width: 255, height: 255 },
-    textViewBox: { x: 0, y: 280, width: 279, height: 55 },
-    svgTemplate: `<?xml version="1.0" encoding="utf-8"?>
-<svg version="1.1" id="scratch-frame" xmlns="http://www.w3.org/2000/svg" x="0px"
-     y="0px" viewBox="0 0 279 342" xml:space="preserve">
-<style type="text/css">
-    .frame-color{fill:#000000;}
-    .background-color{fill:#FFFFFF;}
-    .text-color{fill:#FFFFFF;}
-</style>
-<rect class="frame-color" x="0" y="0" width="279" height="280" rx="12" ry="12"/>
-<rect class="background-color" x="12" y="12" width="255" height="255" rx="6" ry="6"/>
-<rect class="frame-color" x="0" y="280" width="279" height="62" rx="0" ry="12"/>
-<!-- Decorative scratch lines -->
-<line x1="12" y1="268" x2="267" y2="268" stroke="#666" stroke-width="1" stroke-dasharray="4,3"/>
-<line x1="12" y1="264" x2="267" y2="264" stroke="#666" stroke-width="1" stroke-dasharray="2,5"/>
-<line x1="12" y1="272" x2="267" y2="272" stroke="#666" stroke-width="1" stroke-dasharray="6,2"/>
-<!-- QR_PLACEHOLDER -->
-<!-- TEXT_PLACEHOLDER -->
-</svg>`,
-  },
-
-  // ─── 13. Gift Frame ─────────────────────────────────────────────────────────
-  {
-    id: 'gift-frame',
-    name: 'Gift Box',
-    qrViewBox: { x: 15, y: 55, width: 249, height: 222 },
-    textViewBox: { x: 0, y: 288, width: 279, height: 50 },
-    svgTemplate: `<?xml version="1.0" encoding="utf-8"?>
-<svg version="1.1" id="gift-frame" xmlns="http://www.w3.org/2000/svg" x="0px"
-     y="0px" viewBox="0 0 279 345" xml:space="preserve">
-<style type="text/css">
-    .frame-color{fill:#000000;}
-    .background-color{fill:#FFFFFF;}
-    .text-color{fill:#FFFFFF;}
-</style>
-<!-- Box body -->
-<rect class="frame-color" x="0" y="45" width="279" height="250" rx="6" ry="6"/>
-<rect class="background-color" x="15" y="55" width="249" height="222" rx="2" ry="2"/>
-<!-- Ribbon vertical -->
-<rect class="frame-color" x="120" y="45" width="39" height="250" rx="0" ry="0"/>
-<!-- Ribbon horizontal -->
-<rect class="frame-color" x="0" y="140" width="279" height="30" rx="0" ry="0"/>
-<!-- Bow -->
-<ellipse class="frame-color" cx="115" cy="30" rx="30" ry="25"/>
-<ellipse class="frame-color" cx="164" cy="30" rx="30" ry="25"/>
-<circle class="frame-color" cx="139.5" cy="35" r="12"/>
-<!-- Bottom banner -->
-<rect class="frame-color" x="0" y="295" width="279" height="50" rx="6" ry="6"/>
-<!-- QR_PLACEHOLDER -->
-<!-- TEXT_PLACEHOLDER -->
-</svg>`,
-  },
-
-  // ─── 14. Coffee Frame ───────────────────────────────────────────────────────
-  {
-    id: 'coffee-frame',
-    name: 'Coffee Cup',
-    qrViewBox: { x: 20, y: 20, width: 220, height: 220 },
-    textViewBox: { x: 0, y: 255, width: 260, height: 50 },
-    svgTemplate: `<?xml version="1.0" encoding="utf-8"?>
-<svg version="1.1" id="coffee-frame" xmlns="http://www.w3.org/2000/svg" x="0px"
-     y="0px" viewBox="0 0 279 345" xml:space="preserve">
-<style type="text/css">
-    .frame-color{fill:#000000;}
-    .background-color{fill:#FFFFFF;}
-    .text-color{fill:#FFFFFF;}
-</style>
-<!-- Cup body -->
-<path class="frame-color" d="M20,10h220c5.5,0,10,4.5,10,10v240c0,5.5-4.5,10-10,10H20c-5.5,0-10-4.5-10-10V20 C10,14.5,14.5,10,20,10z"/>
-<rect class="background-color" x="20" y="20" width="220" height="220" rx="4" ry="4"/>
-<!-- Handle -->
-<path class="frame-color" d="M240,80h15c13.3,0,24,10.7,24,24v60c0,13.3-10.7,24-24,24h-15" fill="none" stroke-width="14"/>
-<!-- Steam lines -->
-<path d="M80,0 Q85,10 80,20 Q75,30 80,40" fill="none" stroke-width="3" stroke-linecap="round" class="frame-color"/>
-<path d="M130,0 Q135,10 130,20 Q125,30 130,40" fill="none" stroke-width="3" stroke-linecap="round" class="frame-color"/>
-<path d="M180,0 Q185,10 180,20 Q175,30 180,40" fill="none" stroke-width="3" stroke-linecap="round" class="frame-color"/>
-<!-- Sleeve / bottom banner -->
-<rect class="frame-color" x="0" y="260" width="260" height="55" rx="4" ry="4"/>
-<!-- QR_PLACEHOLDER -->
-<!-- TEXT_PLACEHOLDER -->
-</svg>`,
-  },
-
-  // ─── 15. Takeaway Frame 02 ─────────────────────────────────────────────────
-  {
-    id: 'takeaway-02',
-    name: 'Delivery',
-    qrViewBox: { x: 12, y: 12, width: 255, height: 230 },
-    textViewBox: { x: 0, y: 255, width: 279, height: 55 },
-    svgTemplate: `<?xml version="1.0" encoding="utf-8"?>
-<svg version="1.1" id="takeaway-02" xmlns="http://www.w3.org/2000/svg" x="0px"
-     y="0px" viewBox="0 0 279 315" xml:space="preserve">
-<style type="text/css">
-    .frame-color{fill:#000000;}
-    .background-color{fill:#FFFFFF;}
-    .text-color{fill:#FFFFFF;}
-</style>
-<rect class="frame-color" x="0" y="0" width="279" height="252" rx="14" ry="14"/>
-<rect class="background-color" x="12" y="12" width="255" height="228" rx="8" ry="8"/>
-<rect class="frame-color" x="0" y="252" width="279" height="63" rx="0" ry="14"/>
-<!-- Speed lines -->
-<line x1="20" y1="248" x2="50" y2="248" stroke="#666" stroke-width="2"/>
-<line x1="230" y1="248" x2="259" y2="248" stroke="#666" stroke-width="2"/>
-<!-- QR_PLACEHOLDER -->
-<!-- TEXT_PLACEHOLDER -->
-</svg>`,
-  },
-
-  // ─── 16. Chef Frame ─────────────────────────────────────────────────────────
-  {
-    id: 'chef-frame',
-    name: 'Chef Hat',
-    qrViewBox: { x: 15, y: 60, width: 249, height: 222 },
-    textViewBox: { x: 0, y: 295, width: 279, height: 50 },
-    svgTemplate: `<?xml version="1.0" encoding="utf-8"?>
-<svg version="1.1" id="chef-frame" xmlns="http://www.w3.org/2000/svg" x="0px"
+<svg version="1.1" id="badge-circle-frame" xmlns="http://www.w3.org/2000/svg" x="0px"
      y="0px" viewBox="0 0 279 350" xml:space="preserve">
 <style type="text/css">
     .frame-color{fill:#000000;}
     .background-color{fill:#FFFFFF;}
     .text-color{fill:#FFFFFF;}
 </style>
-<!-- Hat top (puffy) -->
-<path class="frame-color" d="M40,60 Q0,60 0,30 Q0,0 40,0 Q70,0 90,15 Q110,0 139.5,0 Q169,0 189,15 Q209,0 239,0 Q279,0 279,30 Q279,60 239,60 Z"/>
-<!-- Hat band -->
-<rect class="frame-color" x="0" y="55" width="279" height="12"/>
-<!-- Body -->
-<rect class="frame-color" x="0" y="60" width="279" height="240" rx="4" ry="4"/>
-<rect class="background-color" x="15" y="60" width="249" height="222" rx="2" ry="2"/>
-<!-- Bottom banner -->
-<rect class="frame-color" x="0" y="300" width="279" height="50" rx="4" ry="4"/>
+<!-- Thick circular border -->
+<circle class="frame-color" cx="139.5" cy="139.5" r="132"/>
+<!-- Inner white circle -->
+<circle class="background-color" cx="139.5" cy="139.5" r="118"/>
+<!-- Inner border ring accent -->
+<circle cx="139.5" cy="139.5" r="118" fill="none" stroke="#000" stroke-width="3" opacity="0.15"/>
+<!-- Bottom CTA rectangle -->
+<rect class="frame-color" x="20" y="285" width="239" height="55" rx="8" ry="8"/>
 <!-- QR_PLACEHOLDER -->
 <!-- TEXT_PLACEHOLDER -->
 </svg>`,
   },
 
-  // ─── 17. Bottom Header Frame ────────────────────────────────────────────────
+  // ─── 5. Neon Glow Frame ───────────────────────────────────────────────────
   {
-    id: 'bottom-header',
-    name: 'Header Banner',
-    qrViewBox: { x: 10.6, y: 10.6, width: 258, height: 258 },
-    textViewBox: { x: 0, y: 283, width: 279.1, height: 55 },
+    id: 'neon-glow-frame',
+    name: 'Neon Glow',
+    qrViewBox: { x: 18, y: 18, width: 243, height: 243 },
+    textViewBox: { x: 0, y: 282, width: 279, height: 50 },
     svgTemplate: `<?xml version="1.0" encoding="utf-8"?>
-<svg version="1.1" id="bottom-header" xmlns="http://www.w3.org/2000/svg" x="0px"
-     y="0px" viewBox="0 0 279.1 345" xml:space="preserve">
+<svg version="1.1" id="neon-glow-frame" xmlns="http://www.w3.org/2000/svg" x="0px"
+     y="0px" viewBox="0 0 279 340" xml:space="preserve">
 <style type="text/css">
     .frame-color{fill:#000000;}
     .background-color{fill:#FFFFFF;}
     .text-color{fill:#FFFFFF;}
 </style>
-<path class="frame-color" d="M13.7,279h251.7c7.6,0,13.7-6.2,13.7-13.7V13.7c0-7.6-6.2-13.7-13.7-13.7H13.8C6.2,0,0.1,6.2,0,13.7 v251.6C0,272.9,6.2,279,13.7,279z"/>
-<rect class="background-color" x="10.6" y="10.6" width="258" height="258" rx="2" ry="2"/>
-<!-- Wide banner -->
-<path class="frame-color" d="M0,283h279.1v48.3c0,7.6-6.2,13.7-13.7,13.7H13.8c-7.6,0-13.7-6.2-13.7-13.7V283z"/>
-<!-- Decorative line -->
-<rect x="20" y="279" width="239" height="3" rx="1.5" class="frame-color" opacity="0.4"/>
+<!-- Outer border (double-border effect) -->
+<rect class="frame-color" x="0" y="0" width="279" height="278" rx="6" ry="6"/>
+<!-- Gap between borders -->
+<rect class="background-color" x="6" y="6" width="267" height="266" rx="4" ry="4"/>
+<!-- Inner border -->
+<rect class="frame-color" x="10" y="10" width="259" height="258" rx="3" ry="3"/>
+<!-- QR white area -->
+<rect class="background-color" x="18" y="18" width="243" height="243" rx="2" ry="2"/>
+<!-- Neon dashed accent lines (top) -->
+<line x1="30" y1="14" x2="249" y2="14" stroke-width="1.5" stroke-dasharray="8,4" class="frame-color" opacity="0.5"/>
+<!-- Neon dashed accent lines (bottom) -->
+<line x1="30" y1="264" x2="249" y2="264" stroke-width="1.5" stroke-dasharray="8,4" class="frame-color" opacity="0.5"/>
+<!-- Neon dashed accent lines (left) -->
+<line x1="14" y1="30" x2="14" y2="248" stroke-width="1.5" stroke-dasharray="8,4" class="frame-color" opacity="0.5"/>
+<!-- Neon dashed accent lines (right) -->
+<line x1="265" y1="30" x2="265" y2="248" stroke-width="1.5" stroke-dasharray="8,4" class="frame-color" opacity="0.5"/>
+<!-- Bottom CTA bar -->
+<rect class="frame-color" x="0" y="282" width="279" height="58" rx="6" ry="6"/>
 <!-- QR_PLACEHOLDER -->
 <!-- TEXT_PLACEHOLDER -->
 </svg>`,
   },
 
-  // ─── 18. Ticket Frame ───────────────────────────────────────────────────────
+  // ─── 6. Smartphone Frame ──────────────────────────────────────────────────
   {
-    id: 'ticket-frame',
-    name: 'Ticket',
-    qrViewBox: { x: 15, y: 15, width: 249, height: 210 },
-    textViewBox: { x: 0, y: 240, width: 279, height: 55 },
-    svgTemplate: `<?xml version="1.0" encoding="utf-8"?>
-<svg version="1.1" id="ticket-frame" xmlns="http://www.w3.org/2000/svg" x="0px"
-     y="0px" viewBox="0 0 279 305" xml:space="preserve">
-<style type="text/css">
-    .frame-color{fill:#000000;}
-    .background-color{fill:#FFFFFF;}
-    .text-color{fill:#FFFFFF;}
-</style>
-<!-- Main ticket body -->
-<rect class="frame-color" x="0" y="0" width="279" height="305" rx="8" ry="8"/>
-<rect class="background-color" x="15" y="15" width="249" height="210" rx="4" ry="4"/>
-<!-- Perforation line -->
-<line x1="10" y1="233" x2="269" y2="233" stroke="#999" stroke-width="1.5" stroke-dasharray="6,4"/>
-<!-- Bottom section -->
-<rect class="frame-color" x="0" y="237" width="279" height="68" rx="0" ry="0"/>
-<!-- Notches -->
-<circle cx="0" cy="233" r="8" class="background-color"/>
-<circle cx="279" cy="233" r="8" class="background-color"/>
-<!-- QR_PLACEHOLDER -->
-<!-- TEXT_PLACEHOLDER -->
-</svg>`,
-  },
-
-  // ─── 19. Badge Frame ────────────────────────────────────────────────────────
-  {
-    id: 'badge-frame',
-    name: 'Badge',
-    qrViewBox: { x: 24, y: 24, width: 231, height: 231 },
-    textViewBox: { x: 0, y: 270, width: 279, height: 55 },
-    svgTemplate: `<?xml version="1.0" encoding="utf-8"?>
-<svg version="1.1" id="badge-frame" xmlns="http://www.w3.org/2000/svg" x="0px"
-     y="0px" viewBox="0 0 279 330" xml:space="preserve">
-<style type="text/css">
-    .frame-color{fill:#000000;}
-    .background-color{fill:#FFFFFF;}
-    .text-color{fill:#FFFFFF;}
-</style>
-<!-- Scalloped badge edge (12 scallops) -->
-<path class="frame-color" d="M139.5,4 L163.5,4 L172.2,24.6 L195.8,17 L208.5,34.5 L230.5,33.8 L234.6,55.5 L255,62 L250.5,83.5 L268,95.5 L255.5,113 L270,130 L253.5,143.5 L262,163.5 L242.5,170 L244,191 L223,189.5 L217,209.5 L197,203 L184,219 L167,207 L149,219 L137,200 L116,205 L112,184 L90.5,183 L95,162 L74,155 L84,135 L65,123 L82,108 L70,88 L91,82 L87,60.5 L109,62 L115,41 L134,50 Z"/>
-<circle class="background-color" cx="139.5" cy="139.5" r="115.5"/>
-<!-- Bottom banner -->
-<rect class="frame-color" x="0" y="274" width="279" height="56" rx="28" ry="28"/>
-<!-- QR_PLACEHOLDER -->
-<!-- TEXT_PLACEHOLDER -->
-</svg>`,
-  },
-
-  // ─── 20. Stamp Frame ────────────────────────────────────────────────────────
-  {
-    id: 'stamp-frame',
-    name: 'Postage Stamp',
-    qrViewBox: { x: 20, y: 20, width: 239, height: 239 },
-    textViewBox: { x: 0, y: 272, width: 279, height: 50 },
-    svgTemplate: `<?xml version="1.0" encoding="utf-8"?>
-<svg version="1.1" id="stamp-frame" xmlns="http://www.w3.org/2000/svg" x="0px"
-     y="0px" viewBox="0 0 279 328" xml:space="preserve">
-<style type="text/css">
-    .frame-color{fill:#000000;}
-    .background-color{fill:#FFFFFF;}
-    .text-color{fill:#FFFFFF;}
-</style>
-<!-- Stamp perforated edge -->
-<rect class="frame-color" x="0" y="0" width="279" height="278" rx="4" ry="4"/>
-<!-- Perforation circles (top) -->
-<circle cx="20" cy="0" r="6" class="background-color"/>
-<circle cx="46" cy="0" r="6" class="background-color"/>
-<circle cx="72" cy="0" r="6" class="background-color"/>
-<circle cx="98" cy="0" r="6" class="background-color"/>
-<circle cx="124" cy="0" r="6" class="background-color"/>
-<circle cx="155" cy="0" r="6" class="background-color"/>
-<circle cx="181" cy="0" r="6" class="background-color"/>
-<circle cx="207" cy="0" r="6" class="background-color"/>
-<circle cx="233" cy="0" r="6" class="background-color"/>
-<circle cx="259" cy="0" r="6" class="background-color"/>
-<!-- Perforation circles (bottom) -->
-<circle cx="20" cy="278" r="6" class="background-color"/>
-<circle cx="46" cy="278" r="6" class="background-color"/>
-<circle cx="72" cy="278" r="6" class="background-color"/>
-<circle cx="98" cy="278" r="6" class="background-color"/>
-<circle cx="124" cy="278" r="6" class="background-color"/>
-<circle cx="155" cy="278" r="6" class="background-color"/>
-<circle cx="181" cy="278" r="6" class="background-color"/>
-<circle cx="207" cy="278" r="6" class="background-color"/>
-<circle cx="233" cy="278" r="6" class="background-color"/>
-<circle cx="259" cy="278" r="6" class="background-color"/>
-<!-- Perforation circles (left) -->
-<circle cx="0" cy="20" r="6" class="background-color"/>
-<circle cx="0" cy="46" r="6" class="background-color"/>
-<circle cx="0" cy="72" r="6" class="background-color"/>
-<circle cx="0" cy="98" r="6" class="background-color"/>
-<circle cx="0" cy="124" r="6" class="background-color"/>
-<circle cx="0" cy="155" r="6" class="background-color"/>
-<circle cx="0" cy="181" r="6" class="background-color"/>
-<circle cx="0" cy="207" r="6" class="background-color"/>
-<circle cx="0" cy="233" r="6" class="background-color"/>
-<circle cx="0" cy="259" r="6" class="background-color"/>
-<!-- Perforation circles (right) -->
-<circle cx="279" cy="20" r="6" class="background-color"/>
-<circle cx="279" cy="46" r="6" class="background-color"/>
-<circle cx="279" cy="72" r="6" class="background-color"/>
-<circle cx="279" cy="98" r="6" class="background-color"/>
-<circle cx="279" cy="124" r="6" class="background-color"/>
-<circle cx="279" cy="155" r="6" class="background-color"/>
-<circle cx="279" cy="181" r="6" class="background-color"/>
-<circle cx="279" cy="207" r="6" class="background-color"/>
-<circle cx="279" cy="233" r="6" class="background-color"/>
-<circle cx="279" cy="259" r="6" class="background-color"/>
-<!-- Inner white area -->
-<rect class="background-color" x="8" y="8" width="263" height="262" rx="2" ry="2"/>
-<!-- Bottom banner -->
-<rect class="frame-color" x="0" y="282" width="279" height="46" rx="4" ry="4"/>
-<!-- QR_PLACEHOLDER -->
-<!-- TEXT_PLACEHOLDER -->
-</svg>`,
-  },
-
-  // ─── 21. Phone Frame ────────────────────────────────────────────────────────
-  {
-    id: 'phone-frame',
-    name: 'Phone',
-    qrViewBox: { x: 18, y: 45, width: 243, height: 243 },
+    id: 'smartphone-frame',
+    name: 'Smartphone',
+    qrViewBox: { x: 18, y: 42, width: 243, height: 238 },
     textViewBox: { x: 0, y: 300, width: 279, height: 50 },
     svgTemplate: `<?xml version="1.0" encoding="utf-8"?>
-<svg version="1.1" id="phone-frame" xmlns="http://www.w3.org/2000/svg" x="0px"
-     y="0px" viewBox="0 0 279 355" xml:space="preserve">
+<svg version="1.1" id="smartphone-frame" xmlns="http://www.w3.org/2000/svg" x="0px"
+     y="0px" viewBox="0 0 279 360" xml:space="preserve">
 <style type="text/css">
     .frame-color{fill:#000000;}
     .background-color{fill:#FFFFFF;}
     .text-color{fill:#FFFFFF;}
 </style>
 <!-- Phone body -->
-<rect class="frame-color" x="5" y="0" width="269" height="295" rx="28" ry="28"/>
-<!-- Screen -->
-<rect class="background-color" x="18" y="45" width="243" height="243" rx="4" ry="4"/>
-<!-- Top speaker/notch -->
-<rect class="background-color" x="100" y="12" width="79" height="6" rx="3" ry="3"/>
-<!-- Top camera -->
-<circle class="background-color" cx="85" cy="15" r="5"/>
-<!-- Bottom home indicator -->
-<rect class="background-color" x="110" y="278" width="59" height="5" rx="2.5" ry="2.5"/>
-<!-- Bottom text bar -->
-<rect class="frame-color" x="0" y="300" width="279" height="55" rx="10" ry="10"/>
+<rect class="frame-color" x="5" y="0" width="269" height="295" rx="30" ry="30"/>
+<!-- Screen area -->
+<rect class="background-color" x="18" y="42" width="243" height="238" rx="4" ry="4"/>
+<!-- Dynamic Island (pill-shaped notch) -->
+<rect class="frame-color" x="100" y="10" width="79" height="24" rx="12" ry="12"/>
+<!-- Front camera dot -->
+<circle class="background-color" cx="157" cy="22" r="4"/>
+<!-- Status bar left -->
+<rect class="background-color" x="18" y="10" width="75" height="26" rx="0" ry="0"/>
+<!-- Status bar right -->
+<rect class="background-color" x="186" y="10" width="75" height="26" rx="0" ry="0"/>
+<!-- Home indicator bar -->
+<rect class="background-color" x="110" y="280" width="59" height="5" rx="2.5" ry="2.5"/>
+<!-- Bottom CTA bar -->
+<rect class="frame-color" x="0" y="300" width="279" height="60" rx="10" ry="10"/>
 <!-- QR_PLACEHOLDER -->
 <!-- TEXT_PLACEHOLDER -->
 </svg>`,
   },
 
-  // ─── 22. TV Frame ───────────────────────────────────────────────────────────
+  // ─── 7. Ticket Stub Frame ─────────────────────────────────────────────────
   {
-    id: 'tv-frame',
-    name: 'TV Monitor',
-    qrViewBox: { x: 10, y: 25, width: 259, height: 195 },
-    textViewBox: { x: 0, y: 235, width: 279, height: 50 },
+    id: 'ticket-stub-frame',
+    name: 'Ticket Stub',
+    qrViewBox: { x: 12, y: 12, width: 182, height: 230 },
+    textViewBox: { x: 208, y: 90, width: 60, height: 80 },
     svgTemplate: `<?xml version="1.0" encoding="utf-8"?>
-<svg version="1.1" id="tv-frame" xmlns="http://www.w3.org/2000/svg" x="0px"
-     y="0px" viewBox="0 0 279 320" xml:space="preserve">
+<svg version="1.1" id="ticket-stub-frame" xmlns="http://www.w3.org/2000/svg" x="0px"
+     y="0px" viewBox="0 0 279 254" xml:space="preserve">
 <style type="text/css">
     .frame-color{fill:#000000;}
     .background-color{fill:#FFFFFF;}
     .text-color{fill:#FFFFFF;}
 </style>
-<!-- TV body -->
-<rect class="frame-color" x="0" y="15" width="279" height="215" rx="10" ry="10"/>
-<!-- Screen -->
-<rect class="background-color" x="10" y="25" width="259" height="195" rx="4" ry="4"/>
-<!-- Antennas -->
-<line x1="90" y1="15" x2="70" y2="0" stroke-width="4" stroke-linecap="round" class="frame-color"/>
-<line x1="189" y1="15" x2="209" y2="0" stroke-width="4" stroke-linecap="round" class="frame-color"/>
-<!-- Stand -->
-<rect class="frame-color" x="105" y="230" width="69" height="10" rx="2" ry="2"/>
-<rect class="frame-color" x="85" y="240" width="109" height="8" rx="4" ry="4"/>
-<!-- Bottom text banner -->
-<rect class="frame-color" x="0" y="258" width="279" height="55" rx="8" ry="8"/>
-<!-- Power LED -->
-<circle cx="139.5" cy="218" r="3" class="background-color" opacity="0.6"/>
+<!-- Main ticket body -->
+<rect class="frame-color" x="0" y="0" width="279" height="254" rx="8" ry="8"/>
+<!-- QR white area (main section) -->
+<rect class="background-color" x="12" y="12" width="182" height="230" rx="4" ry="4"/>
+<!-- Stub section background (right side) -->
+<rect class="background-color" x="208" y="12" width="60" height="230" rx="4" ry="4"/>
+<!-- Dashed vertical perforation line -->
+<line x1="200" y1="8" x2="200" y2="246" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="6,4"/>
+<!-- Notches at perforation -->
+<circle cx="200" cy="0" r="8" class="background-color"/>
+<circle cx="200" cy="254" r="8" class="background-color"/>
 <!-- QR_PLACEHOLDER -->
 <!-- TEXT_PLACEHOLDER -->
 </svg>`,
   },
 
-  // ─── 23. Tag Frame ──────────────────────────────────────────────────────────
+  // ─── 8. Gift Tag Frame ─────────────────────────────────────────────────────
   {
-    id: 'tag-frame',
-    name: 'Price Tag',
-    qrViewBox: { x: 18, y: 18, width: 225, height: 225 },
-    textViewBox: { x: 0, y: 255, width: 261, height: 50 },
+    id: 'gift-tag-frame',
+    name: 'Gift Tag',
+    qrViewBox: { x: 20, y: 55, width: 239, height: 239 },
+    textViewBox: { x: 0, y: 305, width: 279, height: 50 },
     svgTemplate: `<?xml version="1.0" encoding="utf-8"?>
-<svg version="1.1" id="tag-frame" xmlns="http://www.w3.org/2000/svg" x="0px"
-     y="0px" viewBox="0 0 279 312" xml:space="preserve">
+<svg version="1.1" id="gift-tag-frame" xmlns="http://www.w3.org/2000/svg" x="0px"
+     y="0px" viewBox="0 0 279 370" xml:space="preserve">
 <style type="text/css">
     .frame-color{fill:#000000;}
     .background-color{fill:#FFFFFF;}
     .text-color{fill:#FFFFFF;}
 </style>
 <!-- Tag body -->
-<path class="frame-color" d="M0,0h243c5.5,0,10,4.5,10,10v243c0,5.5-4.5,10-10,10H0V0z"/>
-<rect class="background-color" x="18" y="18" width="225" height="225" rx="4" ry="4"/>
-<!-- Tag hole -->
-<circle cx="215" cy="25" r="14" class="background-color"/>
-<circle cx="215" cy="25" r="8" class="frame-color"/>
-<!-- String -->
-<path d="M215,17 Q250,0 265,20 Q279,40 260,55" fill="none" stroke-width="3" stroke-linecap="round" class="frame-color"/>
-<!-- Bottom banner -->
-<rect class="frame-color" x="0" y="258" width="261" height="54" rx="6" ry="6"/>
+<rect class="frame-color" x="0" y="35" width="279" height="335" rx="6" ry="6"/>
+<!-- QR white area -->
+<rect class="background-color" x="20" y="55" width="239" height="239" rx="4" ry="4"/>
+<!-- Hole -->
+<circle class="background-color" cx="139.5" cy="18" r="12"/>
+<circle class="frame-color" cx="139.5" cy="18" r="7"/>
+<!-- String loop -->
+<path d="M139.5,11 C139.5,0 160,0 160,11 C160,22 139.5,22 139.5,11" fill="none" stroke-width="3" class="frame-color"/>
+<!-- CTA bottom bar -->
+<rect class="frame-color" x="0" y="305" width="279" height="55" rx="0" ry="6"/>
 <!-- QR_PLACEHOLDER -->
 <!-- TEXT_PLACEHOLDER -->
 </svg>`,
   },
 
-  // ─── 24. Ribbon Frame ───────────────────────────────────────────────────────
+  // ─── 9. Price Tag Frame ────────────────────────────────────────────────────
   {
-    id: 'ribbon-frame',
-    name: 'Ribbon',
-    qrViewBox: { x: 10.6, y: 10.6, width: 258, height: 258 },
-    textViewBox: { x: 0, y: 285, width: 279.1, height: 55 },
+    id: 'price-tag-frame',
+    name: 'Price Tag',
+    qrViewBox: { x: 15, y: 50, width: 249, height: 249 },
+    textViewBox: { x: 0, y: 310, width: 279, height: 50 },
     svgTemplate: `<?xml version="1.0" encoding="utf-8"?>
-<svg version="1.1" id="ribbon-frame" xmlns="http://www.w3.org/2000/svg" x="0px"
-     y="0px" viewBox="0 0 279.1 348" xml:space="preserve">
+<svg version="1.1" id="price-tag-frame" xmlns="http://www.w3.org/2000/svg" x="0px"
+     y="0px" viewBox="0 0 279 370" xml:space="preserve">
 <style type="text/css">
     .frame-color{fill:#000000;}
     .background-color{fill:#FFFFFF;}
     .text-color{fill:#FFFFFF;}
 </style>
-<!-- Main frame -->
-<path class="frame-color" d="M13.7,279h251.7c7.6,0,13.7-6.2,13.7-13.7V13.7c0-7.6-6.2-13.7-13.7-13.7H13.8C6.2,0,0.1,6.2,0,13.7 v251.6C0,272.9,6.2,279,13.7,279z"/>
-<rect class="background-color" x="10.6" y="10.6" width="258" height="258" rx="2" ry="2"/>
-<!-- Ribbon banner -->
-<path class="frame-color" d="M0,285h279.1v43c0,7.6-6.2,13.7-13.7,13.7H13.8c-7.6,0-13.7-6.2-13.7-13.7V285z"/>
-<!-- Ribbon tails -->
-<polygon class="frame-color" points="0,285 0,328 15,306"/>
-<polygon class="frame-color" points="279.1,285 279.1,328 264.1,306"/>
-<!-- Ribbon fold shadows -->
-<path class="frame-color" opacity="0.3" d="M0,285h12v43H0V285z"/>
-<path class="frame-color" opacity="0.3" d="M267,285h12v43h-12V285z"/>
+<!-- Tag body -->
+<rect class="frame-color" x="0" y="35" width="279" height="335" rx="6" ry="6"/>
+<!-- QR white area -->
+<rect class="background-color" x="15" y="50" width="249" height="249" rx="4" ry="4"/>
+<!-- Reinforced hole (top right) -->
+<circle class="background-color" cx="245" cy="22" r="14"/>
+<circle class="frame-color" cx="245" cy="22" r="9"/>
+<!-- Reinforcement ring -->
+<circle cx="245" cy="22" r="16" fill="none" stroke-width="3" class="frame-color"/>
+<!-- Small string -->
+<path d="M245,14 Q265,2 272,18 Q279,34 268,45" fill="none" stroke-width="3" stroke-linecap="round" class="frame-color"/>
+<!-- CTA bottom bar -->
+<rect class="frame-color" x="0" y="310" width="279" height="55" rx="0" ry="6"/>
 <!-- QR_PLACEHOLDER -->
 <!-- TEXT_PLACEHOLDER -->
 </svg>`,
   },
 
-  // ─── 25. Polaroid Frame ─────────────────────────────────────────────────────
+  // ─── 10. Certificate Frame ─────────────────────────────────────────────────
   {
-    id: 'polaroid-frame',
-    name: 'Polaroid',
-    qrViewBox: { x: 15, y: 15, width: 249, height: 230 },
-    textViewBox: { x: 0, y: 260, width: 279, height: 45 },
+    id: 'certificate-frame',
+    name: 'Certificate',
+    qrViewBox: { x: 20, y: 20, width: 239, height: 239 },
+    textViewBox: { x: 0, y: 290, width: 279, height: 55 },
     svgTemplate: `<?xml version="1.0" encoding="utf-8"?>
-<svg version="1.1" id="polaroid-frame" xmlns="http://www.w3.org/2000/svg" x="0px"
-     y="0px" viewBox="0 0 279 318" xml:space="preserve">
+<svg version="1.1" id="certificate-frame" xmlns="http://www.w3.org/2000/svg" x="0px"
+     y="0px" viewBox="0 0 279 360" xml:space="preserve">
 <style type="text/css">
     .frame-color{fill:#000000;}
     .background-color{fill:#FFFFFF;}
-    .text-color{fill:#000000;}
+    .text-color{fill:#FFFFFF;}
 </style>
-<!-- Polaroid outer -->
-<rect class="frame-color" x="0" y="0" width="279" height="318" rx="4" ry="4"/>
-<!-- White card -->
-<rect class="background-color" x="8" y="8" width="263" height="302" rx="2" ry="2"/>
-<!-- Photo area (where QR goes) -->
-<rect class="frame-color" x="15" y="15" width="249" height="230" rx="2" ry="2"/>
-<rect class="background-color" x="15" y="15" width="249" height="230" rx="2" ry="2"/>
-<!-- Bottom white space for text -->
+<!-- Outer border -->
+<rect class="frame-color" x="0" y="0" width="279" height="292" rx="4" ry="4"/>
+<!-- Inner gap -->
+<rect class="background-color" x="6" y="6" width="267" height="280" rx="2" ry="2"/>
+<!-- Inner border -->
+<rect class="frame-color" x="12" y="12" width="255" height="268" rx="2" ry="2"/>
+<!-- QR white area -->
+<rect class="background-color" x="20" y="20" width="239" height="239" rx="0" ry="0"/>
+<!-- Decorative corner squares (top-left) -->
+<rect class="frame-color" x="14" y="14" width="14" height="14" rx="0" ry="0"/>
+<!-- Decorative corner squares (top-right) -->
+<rect class="frame-color" x="251" y="14" width="14" height="14" rx="0" ry="0"/>
+<!-- Decorative corner squares (bottom-left of inner border) -->
+<rect class="frame-color" x="14" y="264" width="14" height="14" rx="0" ry="0"/>
+<!-- Decorative corner squares (bottom-right of inner border) -->
+<rect class="frame-color" x="251" y="264" width="14" height="14" rx="0" ry="0"/>
+<!-- Inner corner white squares -->
+<rect class="background-color" x="16" y="16" width="10" height="10" rx="0" ry="0"/>
+<rect class="background-color" x="253" y="16" width="10" height="10" rx="0" ry="0"/>
+<rect class="background-color" x="16" y="266" width="10" height="10" rx="0" ry="0"/>
+<rect class="background-color" x="253" y="266" width="10" height="10" rx="0" ry="0"/>
+<!-- Bottom CTA bar -->
+<rect class="frame-color" x="0" y="296" width="279" height="64" rx="4" ry="4"/>
+<!-- QR_PLACEHOLDER -->
+<!-- TEXT_PLACEHOLDER -->
+</svg>`,
+  },
+
+  // ─── 11. Eco Leaf Frame ────────────────────────────────────────────────────
+  {
+    id: 'eco-leaf-frame',
+    name: 'Eco Leaf',
+    qrViewBox: { x: 12, y: 12, width: 255, height: 255 },
+    textViewBox: { x: 0, y: 282, width: 279, height: 55 },
+    svgTemplate: `<?xml version="1.0" encoding="utf-8"?>
+<svg version="1.1" id="eco-leaf-frame" xmlns="http://www.w3.org/2000/svg" x="0px"
+     y="0px" viewBox="0 0 279 350" xml:space="preserve">
+<style type="text/css">
+    .frame-color{fill:#000000;}
+    .background-color{fill:#FFFFFF;}
+    .text-color{fill:#FFFFFF;}
+</style>
+<!-- Main frame body -->
+<rect class="frame-color" x="0" y="0" width="279" height="279" rx="4" ry="4"/>
+<!-- QR white area -->
+<rect class="background-color" x="12" y="12" width="255" height="255" rx="2" ry="2"/>
+<!-- Leaf decoration (top-right corner) -->
+<path class="frame-color" d="M250,12 C260,2 275,5 277,18 C279,31 268,38 258,34 C248,30 245,20 250,12 Z"/>
+<path class="frame-color" d="M256,14 C262,8 270,10 271,18 C272,26 266,28 261,25 C256,22 254,18 256,14 Z"/>
+<!-- Small vine tendril top-right -->
+<path d="M260,20 C265,15 270,18 268,24" fill="none" stroke-width="1.5" class="frame-color"/>
+<!-- Leaf decoration (bottom-left corner) -->
+<path class="frame-color" d="M12,255 C2,265 5,278 18,277 C31,276 38,265 34,255 C30,245 20,248 12,255 Z"/>
+<path class="frame-color" d="M14,258 C8,264 10,272 18,272 C26,272 28,266 25,261 C22,256 18,254 14,258 Z"/>
+<!-- Small vine tendril bottom-left -->
+<path d="M20,260 C15,265 18,270 24,268" fill="none" stroke-width="1.5" class="frame-color"/>
+<!-- Bottom CTA bar -->
+<rect class="frame-color" x="0" y="285" width="279" height="65" rx="4" ry="4"/>
+<!-- QR_PLACEHOLDER -->
+<!-- TEXT_PLACEHOLDER -->
+</svg>`,
+  },
+
+  // ─── 12. Medical Cross Frame ───────────────────────────────────────────────
+  {
+    id: 'medical-cross-frame',
+    name: 'Medical Cross',
+    qrViewBox: { x: 12, y: 45, width: 255, height: 240 },
+    textViewBox: { x: 0, y: 300, width: 279, height: 50 },
+    svgTemplate: `<?xml version="1.0" encoding="utf-8"?>
+<svg version="1.1" id="medical-cross-frame" xmlns="http://www.w3.org/2000/svg" x="0px"
+     y="0px" viewBox="0 0 279 360" xml:space="preserve">
+<style type="text/css">
+    .frame-color{fill:#000000;}
+    .background-color{fill:#FFFFFF;}
+    .text-color{fill:#FFFFFF;}
+</style>
+<!-- Main frame body -->
+<rect class="frame-color" x="0" y="0" width="279" height="290" rx="4" ry="4"/>
+<!-- Medical cross integrated into top border -->
+<!-- Cross horizontal bar -->
+<rect class="background-color" x="99" y="0" width="81" height="40" rx="0" ry="0"/>
+<!-- Cross vertical bar -->
+<rect class="background-color" x="114" y="0" width="51" height="55" rx="0" ry="0"/>
+<!-- Cross shape (frame-color over white to form +) -->
+<rect class="frame-color" x="104" y="5" width="71" height="15" rx="0" ry="0"/>
+<rect class="frame-color" x="126" y="0" width="27" height="35" rx="0" ry="0"/>
+<!-- QR white area -->
+<rect class="background-color" x="12" y="45" width="255" height="240" rx="2" ry="2"/>
+<!-- Bottom CTA bar -->
+<rect class="frame-color" x="0" y="296" width="279" height="64" rx="4" ry="4"/>
+<!-- QR_PLACEHOLDER -->
+<!-- TEXT_PLACEHOLDER -->
+</svg>`,
+  },
+
+  // ─── 13. Shield Trust Frame ────────────────────────────────────────────────
+  {
+    id: 'shield-trust-frame',
+    name: 'Shield Trust',
+    qrViewBox: { x: 30, y: 25, width: 219, height: 219 },
+    textViewBox: { x: 0, y: 310, width: 279, height: 55 },
+    svgTemplate: `<?xml version="1.0" encoding="utf-8"?>
+<svg version="1.1" id="shield-trust-frame" xmlns="http://www.w3.org/2000/svg" x="0px"
+     y="0px" viewBox="0 0 279 420" xml:space="preserve">
+<style type="text/css">
+    .frame-color{fill:#000000;}
+    .background-color{fill:#FFFFFF;}
+    .text-color{fill:#FFFFFF;}
+</style>
+<!-- Shield shape -->
+<path class="frame-color" d="M139.5,0 L25,25 L25,180 C25,290 139.5,350 139.5,350 C139.5,350 254,290 254,180 L254,25 Z"/>
+<!-- Inner shield border -->
+<path class="background-color" d="M139.5,10 L35,32 L35,178 C35,278 139.5,335 139.5,335 C139.5,335 244,278 244,178 L244,32 Z"/>
+<!-- Inner shield frame -->
+<path class="frame-color" d="M139.5,18 L42,37 L42,175 C42,268 139.5,322 139.5,322 C139.5,322 237,268 237,175 L237,37 Z"/>
+<!-- QR white area -->
+<rect class="background-color" x="30" y="25" width="219" height="219" rx="4" ry="4"/>
+<!-- Bottom CTA bar -->
+<rect class="frame-color" x="15" y="310" width="249" height="55" rx="8" ry="8"/>
+<!-- QR_PLACEHOLDER -->
+<!-- TEXT_PLACEHOLDER -->
+</svg>`,
+  },
+
+  // ─── 14. Wave Liquid Frame ─────────────────────────────────────────────────
+  {
+    id: 'wave-liquid-frame',
+    name: 'Wave Liquid',
+    qrViewBox: { x: 12, y: 35, width: 255, height: 240 },
+    textViewBox: { x: 0, y: 298, width: 279, height: 50 },
+    svgTemplate: `<?xml version="1.0" encoding="utf-8"?>
+<svg version="1.1" id="wave-liquid-frame" xmlns="http://www.w3.org/2000/svg" x="0px"
+     y="0px" viewBox="0 0 279 360" xml:space="preserve">
+<style type="text/css">
+    .frame-color{fill:#000000;}
+    .background-color{fill:#FFFFFF;}
+    .text-color{fill:#FFFFFF;}
+</style>
+<!-- Wave top border -->
+<path class="frame-color" d="M0,35 C40,20 70,45 100,30 C130,15 160,40 190,28 C220,16 250,38 279,25 L279,0 L0,0 Z"/>
+<!-- Wave bottom fill + bottom body -->
+<path class="frame-color" d="M0,35 C40,20 70,45 100,30 C130,15 160,40 190,28 C220,16 250,38 279,25 L279,280 C250,295 220,270 190,285 C160,300 130,275 100,290 C70,305 40,280 0,295 Z"/>
+<!-- QR white area -->
+<rect class="background-color" x="12" y="35" width="255" height="240" rx="0" ry="0"/>
+<!-- Wave bottom border -->
+<path class="frame-color" d="M0,295 C40,280 70,305 100,290 C130,275 160,300 190,285 C220,270 250,295 279,280 L279,360 L0,360 Z"/>
+<!-- CTA bar area (inside wave bottom) -->
+<rect class="frame-color" x="0" y="300" width="279" height="60" rx="0" ry="0"/>
+<!-- QR_PLACEHOLDER -->
+<!-- TEXT_PLACEHOLDER -->
+</svg>`,
+  },
+
+  // ─── 15. Minimal Dashed Frame ──────────────────────────────────────────────
+  {
+    id: 'minimal-dashed-frame',
+    name: 'Minimal Dashed',
+    qrViewBox: { x: 15, y: 15, width: 249, height: 249 },
+    textViewBox: { x: 0, y: 280, width: 279, height: 50 },
+    svgTemplate: `<?xml version="1.0" encoding="utf-8"?>
+<svg version="1.1" id="minimal-dashed-frame" xmlns="http://www.w3.org/2000/svg" x="0px"
+     y="0px" viewBox="0 0 279 340" xml:space="preserve">
+<style type="text/css">
+    .frame-color{fill:#000000;}
+    .background-color{fill:#FFFFFF;}
+    .text-color{fill:#FFFFFF;}
+</style>
+<!-- QR white area -->
+<rect class="background-color" x="15" y="15" width="249" height="249" rx="0" ry="0"/>
+<!-- Dashed border rectangle -->
+<rect x="5" y="5" width="269" height="269" rx="2" ry="2" fill="none" stroke-width="1.5" stroke-dasharray="6,4" class="frame-color"/>
+<!-- L-shape corner accent (top-left) -->
+<path class="frame-color" d="M0,0 L20,0 L20,5 L5,5 L5,20 L0,20 Z"/>
+<!-- L-shape corner accent (top-right) -->
+<path class="frame-color" d="M279,0 L259,0 L259,5 L274,5 L274,20 L279,20 Z"/>
+<!-- L-shape corner accent (bottom-left of QR area) -->
+<path class="frame-color" d="M0,279 L20,279 L20,274 L5,274 L5,259 L0,259 Z"/>
+<!-- L-shape corner accent (bottom-right of QR area) -->
+<path class="frame-color" d="M279,279 L259,279 L259,274 L274,274 L274,259 L279,259 Z"/>
+<!-- Bottom CTA bar -->
+<rect class="frame-color" x="0" y="284" width="279" height="56" rx="4" ry="4"/>
 <!-- QR_PLACEHOLDER -->
 <!-- TEXT_PLACEHOLDER -->
 </svg>`,
   },
 ];
 
-/**
- * Find a template by its ID.
- */
 export function getFrameTemplateById(id: string): QRFrameTemplate | undefined {
   return QR_FRAME_TEMPLATES.find(t => t.id === id);
-}
-
-/**
- * Get all template IDs.
- */
-export function getAllFrameTemplateIds(): string[] {
-  return QR_FRAME_TEMPLATES.map(t => t.id);
 }

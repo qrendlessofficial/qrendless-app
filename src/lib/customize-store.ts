@@ -62,20 +62,16 @@ export type FinderInnerStyle =
 // ─── Gradient Types (5 options) ───────────────────────────────────────────────
 export type GradientType = 'linear' | 'radial' | 'conic' | 'diamond' | 'spiral';
 
-// ─── Premium SVG Frame Styles (25 options) ───────────────────────────────────
+// ─── Premium SVG Frame Styles (15 options) ───────────────────────────────────
 export type FrameStyle =
-  // Classic Frames (6)
-  | 'bottom-frame' | 'bubble-frame' | 'bottom-tooltip-frame' | 'basic-frame'
-  | 'video-frame' | 'letter-frame'
-  // Themed Frames (6)
-  | 'script-frame' | 'arrow-frame' | 'top-banner' | 'takeaway-frame-01'
-  | 'shopping-bag' | 'scratch-frame'
-  // Object Frames (7)
-  | 'gift-frame' | 'coffee-frame' | 'takeaway-02' | 'chef-frame'
-  | 'bottom-header' | 'ticket-frame' | 'badge-frame'
-  // More Frames (6)
-  | 'stamp-frame' | 'phone-frame' | 'tv-frame'
-  | 'tag-frame' | 'ribbon-frame' | 'polaroid-frame';
+  // Modern Frames (7)
+  | 'rounded-pill-frame' | 'top-banner-frame' | 'pointed-tooltip-frame'
+  | 'badge-circle-frame' | 'neon-glow-frame' | 'smartphone-frame'
+  | 'ticket-stub-frame'
+  // Themed Frames (8)
+  | 'gift-tag-frame' | 'price-tag-frame' | 'certificate-frame'
+  | 'eco-leaf-frame' | 'medical-cross-frame' | 'shield-trust-frame'
+  | 'wave-liquid-frame' | 'minimal-dashed-frame';
 
 // ─── Style Template Presets (30 options) ──────────────────────────────────────
 export type StyleTemplate =
@@ -527,7 +523,7 @@ const initialCustomizeState = {
   logoShadowEnabled: false,
 
   frameEnabled: false,
-  frameStyle: 'bottom-frame' as FrameStyle,
+  frameStyle: 'rounded-pill-frame' as FrameStyle,
   frameColor: '#1f2937',
   frameTextColor: '#ffffff',
   frameText: 'SCAN ME',
