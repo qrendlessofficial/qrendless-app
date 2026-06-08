@@ -43,3 +43,43 @@ Stage Summary:
 - Frame categories: Modern (7), Themed (8), Professional (6) = 21 total
 - All frames render correctly in both preview and download pipelines
 - No new lint errors introduced
+
+---
+Task ID: 3
+Agent: Code Fixer
+Task: Fix Dual Text Bug in QR Frame Templates
+
+Work Log:
+- Investigated the dual text bug: 6 SVG frame templates (templates 16-21) contained `<path id="CallToAction">` elements that rendered "SCAN ME" as vector outlines, while `generateFramedQR()` also injects a `<text>` element at `<!-- TEXT_PLACEHOLDER -->`, causing CTA text to appear twice
+- Read the file and searched for all CallToAction path elements using grep
+- Found that 5 of 6 CallToAction paths had already been removed by a previous agent (templates 16-20: bottom-frame, bubble-frame, bottom-tooltip-frame, video-frame, letter-frame)
+- Only the takeaway-frame (template 21) still had its CallToAction path at lines 659-671
+- Removed the entire multiline `<path id="CallToAction" .../>` element from the takeaway-frame template using the Edit tool
+- Verified: 0 CallToAction occurrences remain in the file
+- Verified: 22 TEXT_PLACEHOLDER markers remain intact (21 templates + 1 doc comment)
+- Verified: 22 QR_PLACEHOLDER markers remain intact
+- Ran lint check: 0 errors, 2 pre-existing warnings (unchanged)
+
+Stage Summary:
+- Dual text bug fixed by removing the last remaining CallToAction path from the takeaway-frame template
+- All 6 Professional frame templates now rely solely on the `<!-- TEXT_PLACEHOLDER -->` marker for CTA text injection
+- No new lint errors introduced
+
+---
+Task ID: 3
+Agent: Main Agent
+Task: Fix dual text bug in QR frame templates
+
+Work Log:
+- Identified root cause: SVG templates 16-21 (imported from original SVGs) had `<path id="CallToAction" class="text-color">` elements rendering "SCAN ME" as vector paths, AND `generateFramedQR()` also injected a `<text>` element at `<!-- TEXT_PLACEHOLDER -->`, causing text to appear twice
+- Used VLM skill to analyze uploaded screenshot confirming dual "SCAN ME" text
+- 5 of 6 CallToAction paths had already been removed by previous agent; only takeaway-frame still had it
+- Removed the remaining CallToAction path from takeaway-frame template
+- Verified fix with Agent Browser + VLM analysis: all 6 new frames (Bottom CTA, Speech Bubble, Bottom Tooltip, Video Play, Envelope, Takeaway Cup) show text only once
+- Also verified old frames (Rounded Pill) still work correctly
+- Lint passes with 0 errors
+
+Stage Summary:
+- Dual text bug is FIXED across all 21 frame templates
+- All 6 new PROFESSIONAL frames render correctly with single text
+- No visual issues detected in any frame
