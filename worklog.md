@@ -83,3 +83,30 @@ Stage Summary:
 - Dual text bug is FIXED across all 21 frame templates
 - All 6 new PROFESSIONAL frames render correctly with single text
 - No visual issues detected in any frame
+
+---
+Task ID: 4
+Agent: Main Agent
+Task: Fix Bulk QR preview disappearing on option change + PNG-Transparent export
+
+Work Log:
+- Investigated `usePreviewImages` hook in `BulkQRPreview.tsx` — found RACE CONDITION between two separate `useEffect` hooks:
+  - Effect 1: `setImageMap({})` when `settingsKey` (fg/bg/ecc) changes — clears cached preview images
+  - Effect 2: `generateMissing()` checks `imageMap[row.id]` from stale closure — finds old images, SKIPS regeneration
+  - Result: After settings change, imageMap is cleared but never regenerated → blank preview
+- Merged two effects into a single unified effect using `prevSettingsKeyRef` to detect settings changes
+- When settings change (`settingsChanged=true`), the new effect forces regeneration of ALL images (ignoring stale cache)
+- When settings haven't changed, only missing images are generated (preserving cache)
+- Added `qrMargin` to `settingsKey` so preview updates when margin changes
+- Used `margin` (from store) instead of hardcoded `2` in preview QR generation
+- Tested PNG-Transparent download: code is correct, the "doesn't work" complaint was caused by the preview bug (users couldn't see preview when selecting transparent format)
+- Browser-tested: 6 QR codes remain visible after changing size (512→1024), ECC (M→H), foreground color (#000→#ff0000), background color, and format (PNG→Transparent)
+- PNG-Transparent ZIP download works correctly (no console errors)
+
+Stage Summary:
+- ROOT CAUSE: Race condition in `usePreviewImages` hook — two separate useEffects with stale closure over `imageMap`
+- FIX: Merged into single effect with `prevSettingsKeyRef` for change detection, forcing regeneration when settings change
+- Also added `qrMargin` to preview settings and used store margin value instead of hardcoded 2
+- PNG-Transparent export was already working — the perceived issue was the preview disappearing
+- Key file modified: `src/components/qr/BulkQRPreview.tsx`
+- All option changes (size, quality, color, format, margin) now preserve/regenerate preview correctly

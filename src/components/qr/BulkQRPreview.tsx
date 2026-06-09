@@ -18,45 +18,65 @@ import {
 // ─── Enterprise: Just-in-time preview image generation ────────────────────────
 // Generates dataUrl for a small subset of visible rows on-the-fly.
 // This prevents storing 1000+ base64 images in Zustand state (~1GB RAM).
+//
+// ✅ CRITICAL FIX: Previous implementation had two separate useEffects:
+//   1. Clear imageMap when settingsKey changes (setImageMap({}))
+//   2. Generate missing images (checking imageMap from stale closure)
+// This caused a RACE CONDITION: Effect 2 read the pre-clear imageMap,
+// found existing images, SKIPPED regeneration. Then the clear applied,
+// leaving imageMap empty with no regeneration running → blank preview.
+//
+// Fix: Merge into a single effect that uses a ref to detect settings changes
+// and forces regeneration WITHOUT relying on the stale imageMap state.
 
 function usePreviewImages(rows: Array<{ id: string; encodedContent: string; status: string }>, maxImages: number = 12) {
   const [imageMap, setImageMap] = useState<Record<string, string>>({});
   const generatingRef = useRef<Set<string>>(new Set());
+  const prevSettingsKeyRef = useRef<string>('');
 
-  // ✅ FIX: Use reactive store selectors instead of getState() so React re-renders on change
+  // ✅ Use reactive store selectors instead of getState() so React re-renders on change
   const fg = useBulkStore((s) => s.foregroundColor);
   const bg = useBulkStore((s) => s.backgroundColor);
   const ecc = useBulkStore((s) => s.errorCorrectionLevel);
+  const margin = useBulkStore((s) => s.qrMargin);
 
   const rowsToPreview = rows.filter(r => r.status === 'done' && r.encodedContent).slice(0, maxImages);
 
-  // ✅ FIX: Invalidate cached images when visual settings (fg/bg/ecc) change.
-  // Without this, old images with stale colors/ECC persist even after settings change.
-  const settingsKey = `${fg}-${bg}-${ecc}`;
+  // Settings key tracks ALL visual properties that affect QR rendering.
+  // When any of these change, cached preview images must be regenerated.
+  const settingsKey = `${fg}-${bg}-${ecc}-${margin}`;
 
-  useEffect(() => {
-    // Clear all cached images when visual settings change so they get regenerated
-    setImageMap({});
-  }, [settingsKey]);
-
+  // Single unified effect: handles cache invalidation AND generation
+  // No more race condition between separate clearing and generation effects.
   useEffect(() => {
     let cancelled = false;
 
-    const generateMissing = async () => {
+    // Detect settings change by comparing current vs previous settingsKey.
+    // On first render, prevSettingsKeyRef is '' → settingsChanged=false (no forced regeneration).
+    // On subsequent renders where settingsKey changes → settingsChanged=true (force regeneration).
+    const settingsChanged = prevSettingsKeyRef.current !== '' && prevSettingsKeyRef.current !== settingsKey;
+    prevSettingsKeyRef.current = settingsKey;
+
+    const generateImages = async () => {
       for (const row of rowsToPreview) {
         if (cancelled) break;
-        if (imageMap[row.id]) continue; // Already generated
         if (generatingRef.current.has(row.id)) continue; // Already in progress
+
+        // ✅ KEY FIX: When settings changed, ALWAYS regenerate (ignore stale cache).
+        // When settings haven't changed, skip rows that already have cached images.
+        if (!settingsChanged && imageMap[row.id]) continue;
 
         generatingRef.current.add(row.id);
         try {
           const dataUrl = await QRCode.toDataURL(row.encodedContent, {
             errorCorrectionLevel: ecc,
             width: 256, // Small preview size
-            margin: 2,
+            margin,
             color: { dark: fg, light: bg },
           });
           if (!cancelled) {
+            // Use updater function to always merge with latest state,
+            // not the stale imageMap from the closure.
             setImageMap(prev => ({ ...prev, [row.id]: dataUrl }));
           }
         } catch {
@@ -67,7 +87,7 @@ function usePreviewImages(rows: Array<{ id: string; encodedContent: string; stat
       }
     };
 
-    generateMissing();
+    generateImages();
     return () => { cancelled = true; };
   }, [rowsToPreview.map(r => r.id).join(','), settingsKey]);
 
