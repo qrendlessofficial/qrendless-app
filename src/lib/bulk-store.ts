@@ -773,25 +773,16 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
 
   setSearchQuery: (query) => set({ searchQuery: query }),
   setDownloadFormat: (format) => set({ downloadFormat: format }),
-  // PATCH 2: Settings change must invalidate repeat cache — prevent stale QRs in ZIP
-  setDownloadSize: (size) => set((state) => ({
-    downloadSize: size,
-    rows: state.rows.map(r => ({ ...r, status: 'pending' as const })),
-  })),
-  setErrorCorrectionLevel: (level) => set((state) => ({
-    errorCorrectionLevel: level,
-    rows: state.rows.map(r => ({ ...r, status: 'pending' as const })),
-  })),
+  // ✅ FIX: Visual settings (size, ECC, colors) do NOT change encodedContent (text data).
+  // The actual QR rendering for both preview and download uses current store settings on-the-fly.
+  // Resetting row status to 'pending' would empty validRows, causing the preview to go blank.
+  // Only data changes (updateRowData) should reset status, not visual settings.
+  setDownloadSize: (size) => set({ downloadSize: size }),
+  setErrorCorrectionLevel: (level) => set({ errorCorrectionLevel: level }),
   setFilename: (name) => set({ filename: name }),
   setIncludeDate: (include) => set({ includeDate: include }),
-  setForegroundColor: (color) => set((state) => ({
-    foregroundColor: color,
-    rows: state.rows.map(r => ({ ...r, status: 'pending' as const })),
-  })),
-  setBackgroundColor: (color) => set((state) => ({
-    backgroundColor: color,
-    rows: state.rows.map(r => ({ ...r, status: 'pending' as const })),
-  })),
+  setForegroundColor: (color) => set({ foregroundColor: color }),
+  setBackgroundColor: (color) => set({ backgroundColor: color }),
   setPdfLayout: (layout) => set({ pdfLayout: layout }),
   setPdfGridSize: (size) => set({ pdfGridSize: size }),
   setQrMargin: (margin) => set({ qrMargin: Math.max(0, Math.min(5, margin)) }),

@@ -876,8 +876,8 @@ export default function BulkDownloadPanel() {
             if (tCtx) {
               tCtx.drawImage(canvas, 0, 0);
               // Strip white background → transparent
-              const imageData = tCtx.getImageData(0, 0, tCanvas.width, tCanvas.height);
-              const px = imageData.data;
+              let imageData = tCtx.getImageData(0, 0, tCanvas.width, tCanvas.height);
+              let px = imageData.data;
               const fgHex = qrOpts.color.dark || '#000000';
               const fR = parseInt(fgHex.slice(1, 3), 16);
               const fG = parseInt(fgHex.slice(3, 5), 16);
@@ -892,15 +892,16 @@ export default function BulkDownloadPanel() {
                 }
               }
               tCtx.putImageData(imageData, 0, 0);
+              // ─── PATCH 1: RGBA Buffer Cleanup ────────────────────────────────────
+              // getImageData() allocates 1MB+ uncompressed buffers per QR.
+              // Null them immediately to allow GC before the next iteration.
+              // ✅ FIX: Must be INSIDE the if(tCtx) block where imageData/px are scoped.
+              // Previously these were outside the block, causing ReferenceError at runtime.
+              // @ts-ignore — intentional null for GC
+              imageData = null;
+              // @ts-ignore — intentional null for GC (px references imageData.data)
+              px = null;
             }
-            // ─── PATCH 1: RGBA Buffer Cleanup ────────────────────────────────────
-            // getImageData() allocates 1MB+ uncompressed buffers per QR.
-            // Null them immediately to allow GC before the next iteration.
-            // Without this, 5000 transparent PNGs = ~5GB zombie RGBA arrays.
-            // @ts-ignore — intentional null for GC
-            imageData = null;
-            // @ts-ignore — intentional null for GC (px references imageData.data)
-            px = null;
             canvas.width = 0; canvas.height = 0;
             // ─── Label Mode: Add label below transparent QR (label area is opaque) ──────
             let finalCanvas = tCanvas;
@@ -1146,8 +1147,8 @@ export default function BulkDownloadPanel() {
         if (tCtx) {
           tCtx.drawImage(canvas, 0, 0);
           // Strip white background → transparent
-          const imageData = tCtx.getImageData(0, 0, tCanvas.width, tCanvas.height);
-          const px = imageData.data;
+          let imageData = tCtx.getImageData(0, 0, tCanvas.width, tCanvas.height);
+          let px = imageData.data;
           const fR = parseInt(fg.slice(1, 3), 16);
           const fG = parseInt(fg.slice(3, 5), 16);
           const fB = parseInt(fg.slice(5, 7), 16);
@@ -1161,12 +1162,13 @@ export default function BulkDownloadPanel() {
             }
           }
           tCtx.putImageData(imageData, 0, 0);
+          // ─── PATCH 1: RGBA Buffer Cleanup (single download) ──────────────
+          // ✅ FIX: Must be INSIDE the if(tCtx) block where imageData/px are scoped.
+          // @ts-ignore — intentional null for GC
+          imageData = null;
+          // @ts-ignore — intentional null for GC
+          px = null;
         }
-        // ─── PATCH 1: RGBA Buffer Cleanup (single download) ──────────────
-        // @ts-ignore — intentional null for GC
-        imageData = null;
-        // @ts-ignore — intentional null for GC
-        px = null;
         canvas.width = 0; canvas.height = 0;
         // Label Mode: Add label below transparent QR
         let finalCanvas = tCanvas;

@@ -23,11 +23,21 @@ function usePreviewImages(rows: Array<{ id: string; encodedContent: string; stat
   const [imageMap, setImageMap] = useState<Record<string, string>>({});
   const generatingRef = useRef<Set<string>>(new Set());
 
-  const fg = useBulkStore.getState().foregroundColor;
-  const bg = useBulkStore.getState().backgroundColor;
-  const ecc = useBulkStore.getState().errorCorrectionLevel;
+  // ✅ FIX: Use reactive store selectors instead of getState() so React re-renders on change
+  const fg = useBulkStore((s) => s.foregroundColor);
+  const bg = useBulkStore((s) => s.backgroundColor);
+  const ecc = useBulkStore((s) => s.errorCorrectionLevel);
 
   const rowsToPreview = rows.filter(r => r.status === 'done' && r.encodedContent).slice(0, maxImages);
+
+  // ✅ FIX: Invalidate cached images when visual settings (fg/bg/ecc) change.
+  // Without this, old images with stale colors/ECC persist even after settings change.
+  const settingsKey = `${fg}-${bg}-${ecc}`;
+
+  useEffect(() => {
+    // Clear all cached images when visual settings change so they get regenerated
+    setImageMap({});
+  }, [settingsKey]);
 
   useEffect(() => {
     let cancelled = false;
@@ -59,7 +69,7 @@ function usePreviewImages(rows: Array<{ id: string; encodedContent: string; stat
 
     generateMissing();
     return () => { cancelled = true; };
-  }, [rowsToPreview.map(r => r.id).join(','), ecc, fg, bg]);
+  }, [rowsToPreview.map(r => r.id).join(','), settingsKey]);
 
   return imageMap;
 }
