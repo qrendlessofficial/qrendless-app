@@ -110,3 +110,40 @@ Stage Summary:
 - PNG-Transparent export was already working — the perceived issue was the preview disappearing
 - Key file modified: `src/components/qr/BulkQRPreview.tsx`
 - All option changes (size, quality, color, format, margin) now preserve/regenerate preview correctly
+
+---
+Task ID: 5
+Agent: Main Agent
+Task: Fix Bulk QR size option not working properly — preview doesn't reflect size increase/decrease
+
+Work Log:
+- Deep analyzed the `usePreviewImages` hook in `BulkQRPreview.tsx` — found 4 root causes:
+  1. `settingsKey` didn't include `downloadSize` → useEffect never re-ran on size change → preview images never regenerated
+  2. Preview images always generated at hardcoded `width: 256` → no visual quality difference between sizes
+  3. Preview container didn't scale with downloadSize → QR codes looked identical regardless of size selection
+  4. Showcase mode scaling formula `Math.max(260, percent * 4.5)` made S and M both clamp to 260px (zero visual difference)
+- Fixed all 4 root causes:
+  1. Added `downloadSize` to `settingsKey`: `` `${fg}-${bg}-${ecc}-${margin}-${downloadSize}` ``
+  2. Added `downloadSize` as reactive store selector in hook
+  3. Generated preview at proportional width: `Math.min(384, Math.max(96, downloadSize * 0.3))`
+  4. Added `getContainerScale()` utility mapping downloadSize to visual scale (0.45→1.0)
+  5. Added `getShowcaseMaxWidth()` utility for dramatic showcase container scaling (180→420px)
+  6. Scaled grid cell size in full mode based on containerScale
+  7. Scaled compact thumbnail based on containerScale
+  8. Fixed showcase progress bar to use `currentSizeVisual.percent` directly
+  9. Added size badge (Ruler + downloadSize) in full mode preview
+  10. Added download size info in QR Info Card
+  11. Improved size label mapping with 6 tiers (XS/S/M/L/XL/4K) for better granularity
+- When settings change (including size), stale images are cleared immediately via `setImageMap({})` and regenerated fresh
+- Used `imageMapRef` (useRef) instead of module-level variable to avoid stale closure and lint warnings
+- Lint: 0 errors, 0 new warnings
+- Browser verified: All size presets (S 256px, M 512px, L 1024px, XL 2048px, 4K 4096px) work correctly
+- QR preview remains visible and updates properly on size increase AND decrease
+- Download button shows correct size in label (e.g., "Download PNG ZIP (3) (1024px)")
+- No browser errors, no runtime errors
+
+Stage Summary:
+- ROOT CAUSE: `settingsKey` in `usePreviewImages` didn't include `downloadSize`, so the effect never re-ran when size changed. Combined with fixed 256px preview width and no container scaling, the preview looked identical for all sizes.
+- FIX: Added downloadSize to settingsKey, proportional preview width, and visual container scaling in all 3 modes (full/compact/showcase)
+- Key file modified: `src/components/qr/BulkQRPreview.tsx`
+- Size option now properly works for both increase and decrease, with visible visual feedback in preview

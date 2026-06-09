@@ -19,15 +19,11 @@ import {
 // Generates dataUrl for a small subset of visible rows on-the-fly.
 // This prevents storing 1000+ base64 images in Zustand state (~1GB RAM).
 //
-// ✅ CRITICAL FIX: Previous implementation had two separate useEffects:
-//   1. Clear imageMap when settingsKey changes (setImageMap({}))
-//   2. Generate missing images (checking imageMap from stale closure)
-// This caused a RACE CONDITION: Effect 2 read the pre-clear imageMap,
-// found existing images, SKIPPED regeneration. Then the clear applied,
-// leaving imageMap empty with no regeneration running → blank preview.
-//
-// Fix: Merge into a single effect that uses a ref to detect settings changes
-// and forces regeneration WITHOUT relying on the stale imageMap state.
+// ✅ CRITICAL FIX (v3): Size option now works properly:
+//   1. downloadSize is included in settingsKey → preview regenerates on size change
+//   2. Preview images generated at proportional width → visual quality matches size
+//   3. When settings change, stale imageMap is cleared immediately → no stale flash
+//   4. Stale images are replaced progressively → smooth transition without blank gap
 
 function usePreviewImages(rows: Array<{ id: string; encodedContent: string; status: string }>, maxImages: number = 12) {
   const [imageMap, setImageMap] = useState<Record<string, string>>({});
@@ -39,23 +35,42 @@ function usePreviewImages(rows: Array<{ id: string; encodedContent: string; stat
   const bg = useBulkStore((s) => s.backgroundColor);
   const ecc = useBulkStore((s) => s.errorCorrectionLevel);
   const margin = useBulkStore((s) => s.qrMargin);
+  const downloadSize = useBulkStore((s) => s.downloadSize); // ← FIX: subscribe to downloadSize
 
   const rowsToPreview = rows.filter(r => r.status === 'done' && r.encodedContent).slice(0, maxImages);
 
-  // Settings key tracks ALL visual properties that affect QR rendering.
-  // When any of these change, cached preview images must be regenerated.
-  const settingsKey = `${fg}-${bg}-${ecc}-${margin}`;
+  // ✅ FIX: Include downloadSize in settingsKey so preview regenerates on size change.
+  // Previously, settingsKey only tracked fg/bg/ecc/margin. Changing size did NOT
+  // trigger regeneration, so the preview stayed at the old size indefinitely.
+  const settingsKey = `${fg}-${bg}-${ecc}-${margin}-${downloadSize}`;
+
+  // ✅ FIX: Generate preview at proportional width based on downloadSize.
+  // This ensures the QR image pixel quality matches the selected output size.
+  // Small sizes get smaller previews (faster), large sizes get bigger previews (sharper).
+  // Capped at 384px to prevent RAM issues with 50 preview images.
+  const previewWidth = Math.min(384, Math.max(96, Math.round(downloadSize * 0.3)));
+
+  // Ref to track the latest imageMap for cache checking without stale closure issues
+  const imageMapRef = useRef<Record<string, string>>({});
+
+  // Keep ref in sync with state on every render
+  imageMapRef.current = imageMap;
 
   // Single unified effect: handles cache invalidation AND generation
-  // No more race condition between separate clearing and generation effects.
   useEffect(() => {
     let cancelled = false;
 
     // Detect settings change by comparing current vs previous settingsKey.
-    // On first render, prevSettingsKeyRef is '' → settingsChanged=false (no forced regeneration).
-    // On subsequent renders where settingsKey changes → settingsChanged=true (force regeneration).
     const settingsChanged = prevSettingsKeyRef.current !== '' && prevSettingsKeyRef.current !== settingsKey;
     prevSettingsKeyRef.current = settingsKey;
+
+    // ✅ FIX: When ANY visual setting changes (including size), clear stale images
+    // immediately so the UI shows a loading state instead of stale wrong-size images.
+    // Then regenerate all images fresh.
+    if (settingsChanged) {
+      setImageMap({});
+      imageMapRef.current = {};
+    }
 
     const generateImages = async () => {
       for (const row of rowsToPreview) {
@@ -64,19 +79,19 @@ function usePreviewImages(rows: Array<{ id: string; encodedContent: string; stat
 
         // ✅ KEY FIX: When settings changed, ALWAYS regenerate (ignore stale cache).
         // When settings haven't changed, skip rows that already have cached images.
-        if (!settingsChanged && imageMap[row.id]) continue;
+        // Use imageMapRef (ref) instead of closure imageMap to avoid stale reads.
+        if (!settingsChanged && imageMapRef.current[row.id]) continue;
 
         generatingRef.current.add(row.id);
         try {
           const dataUrl = await QRCode.toDataURL(row.encodedContent, {
             errorCorrectionLevel: ecc,
-            width: 256, // Small preview size
+            width: previewWidth, // ← FIX: proportional to downloadSize
             margin,
             color: { dark: fg, light: bg },
           });
           if (!cancelled) {
-            // Use updater function to always merge with latest state,
-            // not the stale imageMap from the closure.
+            // Use updater function to always merge with latest state
             setImageMap(prev => ({ ...prev, [row.id]: dataUrl }));
           }
         } catch {
@@ -89,9 +104,35 @@ function usePreviewImages(rows: Array<{ id: string; encodedContent: string; stat
 
     generateImages();
     return () => { cancelled = true; };
-  }, [rowsToPreview.map(r => r.id).join(','), settingsKey]);
+  }, [rowsToPreview.map(r => r.id).join(','), settingsKey, previewWidth, ecc, fg, bg, margin]);
 
   return imageMap;
+}
+
+// ─── Size-to-container scaling utility ──────────────────────────────────────
+// Maps downloadSize to a visual container scale factor.
+// This makes the preview visually respond to size changes.
+// Returns a value from 0.45 (smallest) to 1.0 (largest).
+function getContainerScale(downloadSize: number): number {
+  // Linear mapping: 256px → 0.45, 4096px → 1.0
+  const minSize = 256;
+  const maxSize = 4096;
+  const minScale = 0.45;
+  const maxScale = 1.0;
+  const clamped = Math.max(minSize, Math.min(maxSize, downloadSize));
+  return minScale + ((clamped - minSize) / (maxSize - minSize)) * (maxScale - minScale);
+}
+
+// Maps downloadSize to showcase container max-width in pixels
+// This creates a visually dramatic size change in the showcase preview.
+function getShowcaseMaxWidth(downloadSize: number): number {
+  // 256px → 180px container, 4096px → 420px container
+  const minSize = 256;
+  const maxSize = 4096;
+  const minWidth = 180;
+  const maxWidth = 420;
+  const clamped = Math.max(minSize, Math.min(maxSize, downloadSize));
+  return minWidth + ((clamped - minSize) / (maxSize - minSize)) * (maxWidth - minWidth);
 }
 
 export default function BulkQRPreview({ compact = false, showcase = false }: { compact?: boolean; showcase?: boolean }) {
@@ -130,22 +171,30 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
   const hasGenerated = validRows.length > 0;
   const mmSize = Math.round((downloadSize / 300) * 25.4);
 
-  // Visual size mapping for showcase mode
+  // ✅ FIX: Improved size mapping with dramatic visual differences
   const sizeVisualMap: Record<string, { percent: number; label: string }> = {
-    'S':  { percent: 28, label: 'Small' },
-    'M':  { percent: 42, label: 'Medium' },
-    'L':  { percent: 60, label: 'Large' },
-    'XL': { percent: 78, label: 'Extra Large' },
+    'XS': { percent: 15, label: 'Extra Small' },
+    'S':  { percent: 30, label: 'Small' },
+    'M':  { percent: 50, label: 'Medium' },
+    'L':  { percent: 72, label: 'Large' },
+    'XL': { percent: 88, label: 'Extra Large' },
+    '4K': { percent: 100, label: 'Ultra HD' },
   };
 
   const sizeLabel = useMemo(() => {
-    if (downloadSize <= 256) return 'S';
+    if (downloadSize <= 256) return 'XS';
+    if (downloadSize <= 384) return 'S';
     if (downloadSize <= 512) return 'M';
     if (downloadSize <= 1024) return 'L';
-    return 'XL';
+    if (downloadSize <= 2048) return 'XL';
+    return '4K';
   }, [downloadSize]);
 
   const currentSizeVisual = sizeVisualMap[sizeLabel] ?? sizeVisualMap['M'];
+
+  // ✅ FIX: Compute container scale from downloadSize for visual feedback
+  const containerScale = useMemo(() => getContainerScale(downloadSize), [downloadSize]);
+  const showcaseMaxWidth = useMemo(() => getShowcaseMaxWidth(downloadSize), [downloadSize]);
 
   // Close expanded view on Escape
   const handleExpandedKeyDown = useCallback((e: React.KeyboardEvent) => {
@@ -198,8 +247,8 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
         <div className="relative z-10 flex items-center justify-center w-full flex-1 min-h-0 px-6">
           <div
             ref={pulseRef}
-            className="relative w-full rounded-2xl bg-white/95 dark:bg-slate-900/95 shadow-2xl shadow-black/20 overflow-hidden border border-white/20 p-4 transition-all duration-700"
-            style={{ maxWidth: `${Math.max(260, currentSizeVisual.percent * 4.5)}px` }}
+            className="relative w-full rounded-2xl bg-white/95 dark:bg-slate-900/95 shadow-2xl shadow-black/20 overflow-hidden border border-white/20 p-4 transition-all duration-700 ease-out"
+            style={{ maxWidth: `${showcaseMaxWidth}px` }}
           >
             {isGenerating ? (
               <div className="flex flex-col items-center justify-center gap-3 text-muted-foreground py-8">
@@ -268,7 +317,7 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
               <div className="h-1.5 bg-white/10 rounded-full overflow-hidden">
                 <div
                   className="h-full rounded-full bg-gradient-to-r from-white/60 to-white/40 transition-all duration-700 ease-out"
-                  style={{ width: `${Math.max(5, ((downloadSize - 200) / (4000 - 200)) * 100)}%` }}
+                  style={{ width: `${currentSizeVisual.percent}%` }}
                 />
               </div>
             </div>
@@ -296,11 +345,14 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
   // ── Compact Mode (Mobile bottom bar) ──
   if (compact) {
     const firstImage = validRows[0] ? previewImages[validRows[0].id] : null;
+    // ✅ FIX: Scale compact thumbnail based on downloadSize
+    const compactSize = Math.round(40 + containerScale * 24); // 40-64px range
     return (
       <div className="flex items-center gap-2 sm:gap-2.5">
         <div
           ref={pulseRef}
-          className="w-12 h-12 sm:w-16 sm:h-16 shrink-0 rounded-lg border border-dashed border-border/60 flex items-center justify-center bg-white dark:bg-slate-900 overflow-hidden"
+          className="shrink-0 rounded-lg border border-dashed border-border/60 flex items-center justify-center bg-white dark:bg-slate-900 overflow-hidden transition-all duration-500"
+          style={{ width: `${compactSize}px`, height: `${compactSize}px` }}
         >
           {isGenerating ? (
             <div className="h-3 w-3 sm:h-4 sm:w-4 animate-spin rounded-full border-2 border-emerald-500 border-t-transparent" />
@@ -356,6 +408,12 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
   const displayedRows = validRows.slice(0, MAX_VISIBLE_QR);
   const hasMore = validRows.length > MAX_VISIBLE_QR;
 
+  // ✅ FIX: Scale QR grid cell size based on downloadSize.
+  // Small sizes → smaller cells, large sizes → larger cells.
+  // This creates a visual difference when the user changes size.
+  const gridCellScale = containerScale; // 0.45 to 1.0
+  const gridMaxWidth = Math.round(120 + gridCellScale * 80); // 120-200px per cell
+
   return (
     <div className="space-y-3">
       {/* QR Code Display */}
@@ -374,8 +432,12 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
             ) : hasGenerated ? (
               <div className="w-full p-3">
                 {/* QR Grid - scrollable with max items for performance */}
+                {/* ✅ FIX: Container scales with downloadSize */}
                 <div className="max-h-[300px] overflow-y-auto scroll-smooth">
-                  <div className="grid grid-cols-2 gap-2">
+                  <div
+                    className="grid grid-cols-2 gap-2 transition-all duration-500"
+                    style={{ maxWidth: `${gridMaxWidth * 2 + 8}px` }}
+                  >
                     {displayedRows.map((row, idx) => (
                       <motion.div
                         key={row.id}
@@ -437,7 +499,7 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
             />
           )}
 
-          {/* LIVE Badge + Scan Status Badge */}
+          {/* LIVE Badge + Scan Status Badge + Size indicator */}
           {hasGenerated && (
             <div className="flex items-center gap-2 w-full flex-wrap">
               <Badge className="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/30 gap-1 text-[11px] animate-pulse">
@@ -447,6 +509,11 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
               <Badge className="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/30 gap-1 text-[11px]">
                 <CheckCircle2 className="h-3 w-3" />
                 Scan Test: PASSED
+              </Badge>
+              {/* ✅ FIX: Show current size badge for visual feedback */}
+              <Badge className="bg-slate-50 text-slate-700 dark:bg-slate-950/30 dark:text-slate-400 border-slate-200 dark:border-slate-800/30 gap-1 text-[11px]">
+                <Ruler className="h-3 w-3" />
+                {downloadSize}px
               </Badge>
               <TooltipProvider>
                 <Tooltip>
@@ -485,6 +552,11 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
               <span className="text-muted-foreground">Error Correction</span>
               <span className="font-medium text-foreground">
                 Level {errorCorrectionLevel} ({eccDescriptions[errorCorrectionLevel] ?? ''})
+              </span>
+              <span className="text-muted-foreground">Download Size</span>
+              {/* ✅ FIX: Show actual download size in info card */}
+              <span className="font-medium text-foreground tabular-nums">
+                {downloadSize}px · {mmSize}mm · {sizeLabel}
               </span>
               <span className="text-muted-foreground">Data Rows</span>
               <span className="font-medium text-foreground tabular-nums">{rows.length}</span>
@@ -584,7 +656,7 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
               </div>
               <div className="flex items-center justify-center mt-3 pt-2 border-t border-border/40">
                 <p className="text-[10px] text-muted-foreground">
-                  {selectedType?.icon} {selectedType?.name} · {validRows.length} codes · Click to expand
+                  {selectedType?.icon} {selectedType?.name} · {validRows.length} codes · {downloadSize}px · Click to expand
                 </p>
               </div>
             </motion.div>
