@@ -1,15 +1,15 @@
 /**
- * QRForge PRO — Enterprise Scanner Worker Pool (v5 - Destructive Engineering Hardened)
+ * QRForge PRO — Enterprise Scanner Worker Pool (v6 - Zero-Copy Transfer)
  * Concurrent manager that spawns Web Workers equal to CPU core count.
  *
- * v5 hardening over v4:
- *   - AbortController support: cancel in-flight scans on unmount
- *   - Pending task cleanup: reject all pending promises on terminate()
- *   - Corrupt payload resilience: workers never crash the pool
- *   - Queue overflow protection: max 200 pending tasks
- *   - Buffer lifecycle safety: always clone (never transfer) to avoid
- *     Watchlist Item #1 (canvas turns black after transfer)
- *   - Structured error response: workers report { status, error, results }
+ * v6 changes over v5:
+ *   - Zero-copy buffer transfer: transfers the ImageData buffer directly
+ *     to the worker instead of cloning it first. This saves ~2ms per scan
+ *     for 1280x720 images and much more for larger images.
+ *   - SAFE because: getImageData() creates a fresh buffer each frame in
+ *     the camera loop, so neutering the previous ImageData has no effect.
+ *     For upload/bulk, the ImageData is used once and discarded.
+ *   - Retained: AbortController, queue overflow protection, structured errors
  */
 
 import type { DecodedResult } from '@/workers/zxing-worker';
@@ -111,16 +111,20 @@ class ScannerWorkerPool {
    * Scan an image using the worker pool.
    * Returns an array of decoded results (empty if no codes found).
    *
-   * @param imageData - The pixel data from a canvas
+   * @param imageData - The pixel data from a canvas (ImageData object)
    * @param width - Image width in pixels
    * @param height - Image height in pixels
    * @param scanMultiple - If true, find ALL codes in the image
    * @param abortSignal - Optional AbortSignal to cancel the scan
    *
-   * WATCHLIST FIX #1: We always CLONE the buffer (buffer.slice(0)), never transfer it.
-   * Transferring would neuter the main thread's ImageData, causing the camera canvas
-   * to turn black on the next drawImage() call. The copy overhead (~2ms for 1280x720)
-   * is negligible compared to the ZXing decode time (~50-200ms).
+   * v6: ZERO-COPY TRANSFER — we transfer the ArrayBuffer directly
+   * instead of cloning it. This is safe because:
+   * 1. Camera loop: getImageData() creates a fresh buffer each frame
+   * 2. Upload: ImageData is used once and discarded
+   * 3. Bulk: Same as upload — one-shot use
+   *
+   * The ImageData object becomes "neutered" after transfer (its buffer
+   * is detached), but this is fine because it's never accessed again.
    */
   async scan(
     imageData: ImageData,
@@ -150,10 +154,11 @@ class ScannerWorkerPool {
     return new Promise<DecodedResult[]>((resolve, reject) => {
       const id = crypto.randomUUID();
 
-      // Clone the buffer — original stays usable by caller (Watchlist Fix #1)
-      const bufferCopy = imageData.data.buffer.slice(0);
+      // v6: Zero-copy — transfer the buffer directly (no clone)
+      // The imageData is consumed after this point; do NOT access .data afterwards.
+      const imageBuffer = imageData.data.buffer;
 
-      const task: QueuedScan = { id, imageBuffer: bufferCopy, width, height, scanMultiple, abortSignal };
+      const task: QueuedScan = { id, imageBuffer, width, height, scanMultiple, abortSignal };
 
       // Set up abort handling
       let abortHandler: (() => void) | undefined;
@@ -184,7 +189,7 @@ class ScannerWorkerPool {
     });
   }
 
-  /** Dispatch a task to a specific worker */
+  /** Dispatch a task to a specific worker — transfers buffer for zero-copy */
   private dispatchToWorker(worker: Worker, task: QueuedScan): void {
     this.busyWorkers.add(worker);
 
@@ -200,7 +205,8 @@ class ScannerWorkerPool {
       return;
     }
 
-    // Transfer the buffer — worker takes ownership (this is a COPY, not the original)
+    // Transfer the buffer — worker takes ownership (zero-copy)
+    // This is the original buffer from getImageData(), not a clone.
     worker.postMessage(
       { id: task.id, imageBuffer: task.imageBuffer, width: task.width, height: task.height, scanMultiple: task.scanMultiple },
       [task.imageBuffer]
@@ -262,7 +268,7 @@ class ScannerWorkerPool {
     this.workers = [];
     this.busyWorkers.clear();
 
-    // Reject all pending tasks gracefully
+    // Resolve all pending tasks gracefully
     for (const [id, pending] of this.pendingTasks) {
       pending.resolve([]); // Resolve with empty rather than reject to avoid unhandled errors
     }
