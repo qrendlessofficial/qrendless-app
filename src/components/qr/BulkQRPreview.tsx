@@ -189,16 +189,22 @@ function SingleQRCarousel({
   // S (256) → small, M (512) → medium, L (1024) → large, XL (2048) → extra large, 4K (4096) → max
   const qrMaxWidthPx = useMemo(() => {
     const fraction = downloadSizeToVisualFraction(downloadSize);
-    // Map fraction (0.18-0.92) to pixel range (90-320px) for a clear visual difference
-    let maxPx = Math.round(90 + fraction * (320 - 90));
-    // Constrain by maxHeight if provided (QR is square, so width ≤ height)
+
+    // When maxHeight is constrained (mobile showcase), use PROPORTIONAL scaling
+    // so all sizes S→4K show clear visual progression within available space.
+    // Fixed pixel ranges get clamped to the same value for XL/4K, destroying the effect.
     if (maxHeight && maxHeight !== 'auto') {
       const maxH = parseInt(maxHeight, 10);
       if (!isNaN(maxH) && maxH > 0) {
-        maxPx = Math.min(maxPx, maxH - 10); // 10px for dots/navigation
+        // fraction ranges 0.18-0.92, map to 38%-92% of available height
+        const normalizedFraction = (fraction - 0.18) / (0.92 - 0.18);
+        const ratio = 0.38 + normalizedFraction * (0.92 - 0.38);
+        return Math.max(50, Math.round(maxH * ratio));
       }
     }
-    return maxPx;
+
+    // Desktop: fixed pixel range (no height constraint)
+    return Math.round(90 + fraction * (320 - 90));
   }, [downloadSize, maxHeight]);
 
   const goTo = useCallback((idx: number) => {
@@ -448,13 +454,25 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
   }, [showcase, isMobile]);
 
   // Constrain the showcaseContainerMaxWidth on mobile to also respect available height
-  // The white container must be square-ish, so maxWidth can't exceed maxHeight
+  // Uses PROPORTIONAL scaling so all sizes S→4K show clear visual progression.
+  // Fixed pixel ranges + clamping caused XL/4K to look the same as S/M on mobile.
   const showcaseEffectiveMaxWidth = useMemo(() => {
     if (!isMobile) return `min(50vw, ${showcaseContainerMaxWidth})`;
-    // On mobile: constrain by both width and height (subtract padding)
-    const heightConstrained = `${showcaseHeightMax - 20}px`;
-    return `min(85vw, ${showcaseContainerMaxWidth}, ${heightConstrained})`;
-  }, [isMobile, showcaseContainerMaxWidth, showcaseHeightMax]);
+
+    // Mobile: map fraction proportionally to available space
+    const fraction = downloadSizeToVisualFraction(downloadSize);
+    const vw85 = typeof window !== 'undefined' ? window.innerWidth * 0.85 : 320;
+    const heightConstraint = showcaseHeightMax - 10;
+    const availablePx = Math.min(vw85, heightConstraint);
+
+    // Map fraction (0.18-0.92) to (42%-95%) of available space
+    // This ensures S is visibly small and 4K nearly fills the space
+    const normalizedFraction = (fraction - 0.18) / (0.92 - 0.18);
+    const ratio = 0.42 + normalizedFraction * (0.95 - 0.42);
+    const resultPx = Math.round(availablePx * ratio);
+
+    return `${Math.max(60, resultPx)}px`;
+  }, [isMobile, showcaseContainerMaxWidth, showcaseHeightMax, downloadSize]);
 
   // Close expanded view on Escape
   const handleExpandedKeyDown = useCallback((e: React.KeyboardEvent) => {
