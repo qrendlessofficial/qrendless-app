@@ -15,9 +15,10 @@
  *   - Worker pool termination: terminates pool on unmount for clean cleanup
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   useScannerStore,
+  createScanResult,
   ALLOWED_IMAGE_TYPES,
   MAX_FILE_SIZE,
   MAX_IMAGE_DIMENSION,
@@ -204,7 +205,7 @@ function JobStatusBadge({ status, resultCount }: { status: BulkJob['status']; re
 
 // ─── Result Card Component ──────────────────────────────────────────────────
 
-function JobResultCard({ job, onCopy }: { job: BulkJob; onCopy: (text: string) => void }) {
+const JobResultCard = React.memo(function JobResultCard({ job, onCopy }: { job: BulkJob; onCopy: (text: string) => void }) {
   const borderColor =
     job.status === 'success'
       ? 'border-emerald-500'
@@ -295,7 +296,7 @@ function JobResultCard({ job, onCopy }: { job: BulkJob; onCopy: (text: string) =
       </div>
     </motion.div>
   );
-}
+})
 
 // ─── Main BulkScanner Component ─────────────────────────────────────────────
 
@@ -481,10 +482,11 @@ export default function BulkScanner() {
       if (abortSignal.aborted) return;
 
       if (decodedResults.length > 0) {
-        const scanResults: ScanResult[] = decodedResults.map((dr) => {
-          const result = useScannerStore.getState().addResult(dr.content, 'bulk', dr.format as BarcodeFormat);
-          return result;
-        });
+        // CRITICAL FIX: Use createScanResult instead of addResult.
+        // addResult overwrites currentResult/history — catastrophic during parallel bulk scans.
+        const scanResults: ScanResult[] = decodedResults.map((dr) =>
+          createScanResult(dr.content, 'bulk', dr.format as BarcodeFormat, dr.bounds)
+        );
 
         useScannerStore.getState().updateBulkJob(job.id, {
           status: 'success',

@@ -250,6 +250,27 @@ function downloadBlob(content: string, filename: string, mimeType: string): void
   URL.revokeObjectURL(url);
 }
 
+// ─── Store-Free Scan Result Factory ─────────────────────────────────────────
+
+/** Create a ScanResult without updating the store — used by bulk scanning */
+export function createScanResult(
+  content: string,
+  method: ScanMethod,
+  format: BarcodeFormat = 'UNKNOWN',
+  bounds?: { x: number; y: number }[]
+): ScanResult {
+  const sanitized = sanitizeContent(content);
+  return {
+    id: generateId(),
+    content: sanitized,
+    type: detectQRType(sanitized),
+    format,
+    timestamp: Date.now(),
+    method,
+    bounds,
+  };
+}
+
 // ─── Store Interface ─────────────────────────────────────────────────────────
 
 interface ScannerState {
@@ -369,6 +390,12 @@ export const useScannerStore = create<ScannerState>((set, get) => ({
       method,
       bounds,
     };
+
+    // CRITICAL FIX: Bulk is a batch operation. Do NOT overwrite currentResult/history.
+    if (method === 'bulk') {
+      return result;
+    }
+
     set((state) => ({
       currentResult: result,
       status: 'success',
@@ -392,6 +419,12 @@ export const useScannerStore = create<ScannerState>((set, get) => ({
       method,
       bounds: dr.bounds,
     }));
+
+    // CRITICAL FIX: Bulk is a batch operation. Its state lives in bulkJobs[].
+    // Do NOT overwrite currentResult, history, or scanCount during bulk scans.
+    if (method === 'bulk') {
+      return scanResults;
+    }
 
     if (scanResults.length > 0) {
       set((state) => ({

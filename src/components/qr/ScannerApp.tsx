@@ -38,7 +38,7 @@
  *   - Safe URL validation before opening links
  */
 
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback, memo } from 'react';
 import {
   useScannerStore,
   getSafeUrl,
@@ -1327,7 +1327,14 @@ export function ScannerApp() {
   }, [setCurrentResult, setError, setStatus]);
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 relative overflow-hidden">
+    <main itemScope itemType="https://schema.org/WebApplication" className="flex-1 flex flex-col min-h-0 relative overflow-hidden">
+      <meta itemProp="name" content="QRForge PRO Scanner" />
+      <meta itemProp="applicationCategory" content="UtilitiesApplication" />
+      <meta itemProp="operatingSystem" content="Any" />
+      <h1 className="sr-only" itemProp="name">Enterprise QR Code & Barcode Scanner</h1>
+      <h2 className="sr-only">Scan Multiple QR Codes at Once — 100% Browser-Based</h2>
+      <h3 className="sr-only">Secure Zero-Trust Scanning: No images leave your device</h3>
+
       {/* Flash effect on successful scan */}
       <AnimatePresence>
         {flashActive && (
@@ -1454,6 +1461,6 @@ export function ScannerApp() {
           </div>
         </div>
       )}
-    </div>
+    </main>
   );
 }

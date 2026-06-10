@@ -427,3 +427,33 @@ Stage Summary:
 - **Performance improved**: Zero-copy buffer transfer saves ~2ms per scan frame (no buffer.slice(0) clone)
 - **Files changed**: src/workers/zxing-worker.ts, src/lib/worker-pool.ts
 - **Files unchanged**: ScannerApp.tsx, BulkScanner.tsx (API-compatible, no changes needed)
+---
+Task ID: 1
+Agent: Main Agent
+Task: Fix critical bulk scan bug — addResult overwrites currentResult during parallel scans + add SEO markup
+
+Work Log:
+- Read worklog.md and all 3 target files (scanner-store.ts, BulkScanner.tsx, ScannerApp.tsx)
+- Fixed scanner-store.ts:
+  - Added `createScanResult` exported helper function that creates ScanResult objects without touching the store — used by BulkScanner's processJob
+  - Fixed `addResult`: when method is 'bulk', skip currentResult/history/scanCount/flashActive updates (early return with result object)
+  - Fixed `addDecodedResults`: when method is 'bulk', skip currentResult/history/scanCount/status/flashActive updates (early return with scanResults array)
+  - Root cause: During parallel bulk scans, each call to addResult() overwrote currentResult, so only the last scan result was visible in the UI. Bulk state should live exclusively in bulkJobs[].
+- Fixed BulkScanner.tsx:
+  - Added `React` to import (from 'react')
+  - Added `createScanResult` to import from scanner-store
+  - Replaced `useScannerStore.getState().addResult(dr.content, 'bulk', ...)` with `createScanResult(dr.content, 'bulk', ...)` in processJob — eliminates the overwrite bug entirely
+  - Wrapped `JobResultCard` with `React.memo` for performance optimization during re-renders of large job grids
+- Fixed ScannerApp.tsx:
+  - Added `memo` to import from 'react'
+  - Changed ScannerApp outer wrapper from `<div>` to `<main>` with Schema.org WebApplication markup
+  - Added `<meta itemProp>` tags for name, applicationCategory, operatingSystem
+  - Added `<h1>`, `<h2>`, `<h3>` with `sr-only` class for semantic SEO (visually hidden, accessible to screen readers and crawlers)
+- Lint: 0 errors, 2 pre-existing warnings
+- Dev server: GET / 200
+
+Stage Summary:
+- **Critical bug fixed**: Bulk scan parallel overwrites — createScanResult is store-free, addResult/addDecodedResults skip store mutations when method='bulk'
+- **Performance**: JobResultCard wrapped in React.memo to prevent unnecessary re-renders of large job grids
+- **SEO**: ScannerApp wrapped in semantic `<main>` with Schema.org WebApplication markup and sr-only headings
+- **Files changed**: src/lib/scanner-store.ts, src/components/qr/BulkScanner.tsx, src/components/qr/ScannerApp.tsx
