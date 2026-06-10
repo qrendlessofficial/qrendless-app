@@ -52,3 +52,22 @@ prompt
 server.log
 # Skills directory
 /skills/
+
+# Test/debug directories (cause Turbopack panic)
+/test-browser/
+/test-results/
+
+# Test screenshots in project root
+/test-*.png
+/bulk-qr-*.png
+/verify-*.png
+/stamp-*.png
+/enterprise-*.png
+/test-screenshot-*.png
+/test-enhancer*.png
+/test-mobile-*.png
+/test-bulk-*.png
+/homepage-*.png
+
+# Upload directory (root-owned, causes permission issues)
+/upload/

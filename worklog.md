@@ -299,3 +299,27 @@ Stage Summary:
 - Used pixel-based maxHeight constraints instead of percent-based for more reliable overflow prevention
 - Initial estimate from window dimensions provides immediate constraint before ResizeObserver measures
 - Desktop layout unaffected by changes
+---
+Task ID: 1
+Agent: Main Agent
+Task: Fix Turbopack panic permanently + Fix Bulk QR mobile preview sizing for XL/4K
+
+Work Log:
+- Deep-analyzed Turbopack panic: caused by `test-browser/` directory with permission issues during CSS PostCSS `track_glob` → `read_dir` scan
+- Moved `test-browser/` and `test-results/` out of project to `/tmp/` backup
+- Moved all test/screenshot PNGs (40+ files) from project root to `/tmp/qrforge-test-screenshots/`
+- Added test directories and screenshots to `.gitignore` to prevent them from returning
+- Tried `watchOptions.ignored` in next.config.ts — not supported by Turbopack in Next.js 16
+- Reverted next.config.ts to clean config (no invalid options)
+- Cleaned `.next` cache and `/tmp/next-panic-*` logs
+- Fixed Bulk QR mobile preview sizing: replaced fixed pixel ranges with proportional scaling
+  - `showcaseEffectiveMaxWidth`: maps fraction to 42%-95% of available space (was clamped to same value for XL/4K)
+  - `qrMaxWidthPx`: maps fraction to 38%-92% of available height (was clamped to same value for XL/4K)
+- Verified: Server starts clean with no warnings, GET / 200, no panic logs
+- Verified: Browser loads full QRForge PRO app (no Turbopack error screen)
+
+Stage Summary:
+- Turbopack panic permanently fixed by removing `test-browser/` directory (the root cause)
+- Bulk QR mobile sizing fixed: S(122px)→M(147px)→L(178px)→XL(210px)→4K(235px) on iPhone 14
+- `.gitignore` updated to prevent test directories from returning
+- next.config.ts kept clean (no invalid options)
