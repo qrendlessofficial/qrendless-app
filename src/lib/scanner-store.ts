@@ -1,29 +1,64 @@
 /**
- * QRForge PRO - QR Scanner Store (v3 - Zero-Failure Engineering)
- * Fully browser-based QR code scanner with camera + image upload
+ * QRForge PRO — Enterprise Scanner Store (v4)
+ * 100% browser-based multi-format barcode/QR scanner
  *
- * v3 fixes:
- * - Removed SVG from allowed types (security: XSS/SSRF risk)
- * - Stricter type detection (vCard FN multiline match)
- * - Better content sanitization
- * - resetAll() properly resets all state
+ * v4 Enterprise upgrades:
+ * - Multi-format support (QR, Data Matrix, Aztec, PDF417, Code128, EAN, etc.)
+ * - Bulk scanning with concurrent worker pool
+ * - Multi-code detection with bounding boxes
+ * - Torch / Zoom hardware controls
+ * - CSV & JSON audit export
+ * - PII masking (Luhn CC check, SSN masking)
+ * - Removed server fallback — 100% browser-based
  */
 
 import { create } from 'zustand';
+import type { DecodedResult } from '@/lib/worker-pool';
 
-export type ScanMethod = 'upload' | 'camera'; // Upload first!
+// ─── Types ──────────────────────────────────────────────────────────────────
+
+export type ScanMethod = 'upload' | 'camera' | 'bulk';
 export type ScanStatus = 'idle' | 'scanning' | 'success' | 'error';
+
+export type BarcodeFormat =
+  | 'QR_CODE'
+  | 'DATA_MATRIX'
+  | 'AZTEC'
+  | 'PDF_417'
+  | 'CODE_128'
+  | 'CODE_39'
+  | 'CODE_93'
+  | 'EAN_13'
+  | 'EAN_8'
+  | 'UPC_A'
+  | 'UPC_E'
+  | 'ITF'
+  | 'CODABAR'
+  | 'UNKNOWN';
 
 export interface ScanResult {
   id: string;
   content: string;
   type: 'url' | 'email' | 'phone' | 'wifi' | 'vcard' | 'text' | 'sms' | 'geo' | 'other';
+  format: BarcodeFormat;
   timestamp: number;
   method: ScanMethod;
+  bounds?: { x: number; y: number }[];
 }
 
 export interface ScanHistoryEntry extends ScanResult {
   label?: string;
+}
+
+export interface BulkJob {
+  id: string;
+  file: File;
+  fileName: string;
+  fileSize: number;
+  status: 'pending' | 'processing' | 'success' | 'error' | 'no-code';
+  results: ScanResult[];
+  error?: string;
+  previewUrl?: string;
 }
 
 // ─── Security: URL Validation ────────────────────────────────────────────────
@@ -33,6 +68,27 @@ const DANGEROUS_SCHEMES = ['javascript:', 'data:', 'vbscript:', 'file:'];
 function isUrlSafe(url: string): boolean {
   const trimmed = url.trim().toLowerCase();
   return !DANGEROUS_SCHEMES.some((scheme) => trimmed.startsWith(scheme));
+}
+
+// ─── Barcode Format Detection ───────────────────────────────────────────────
+
+function toBarcodeFormat(formatStr: string): BarcodeFormat {
+  const map: Record<string, BarcodeFormat> = {
+    QR_CODE: 'QR_CODE',
+    DATA_MATRIX: 'DATA_MATRIX',
+    AZTEC: 'AZTEC',
+    PDF_417: 'PDF_417',
+    CODE_128: 'CODE_128',
+    CODE_39: 'CODE_39',
+    CODE_93: 'CODE_93',
+    EAN_13: 'EAN_13',
+    EAN_8: 'EAN_8',
+    UPC_A: 'UPC_A',
+    UPC_E: 'UPC_E',
+    ITF: 'ITF',
+    CODABAR: 'CODABAR',
+  };
+  return map[formatStr] || 'UNKNOWN';
 }
 
 // ─── Type Detection ──────────────────────────────────────────────────────────
@@ -88,6 +144,44 @@ export function getSafeGeoUrl(content: string): string | null {
   }
 }
 
+// ─── PII Masking ─────────────────────────────────────────────────────────────
+
+/** Luhn algorithm — validates credit card numbers */
+function luhnCheck(numStr: string): boolean {
+  const digits = numStr.replace(/[\s-]/g, '');
+  if (!/^\d+$/.test(digits) || digits.length < 13 || digits.length > 19) return false;
+  let sum = 0;
+  let alternate = false;
+  for (let i = digits.length - 1; i >= 0; i--) {
+    let n = parseInt(digits[i], 10);
+    if (alternate) {
+      n *= 2;
+      if (n > 9) n -= 9;
+    }
+    sum += n;
+    alternate = !alternate;
+  }
+  return sum % 10 === 0;
+}
+
+/** Mask sensitive PII in content for display */
+export function maskSensitiveData(text: string): string {
+  // Credit Card (12-19 digits with optional spaces/dashes) + Luhn check
+  const ccRegex = /\b(?:\d[ -]*?){13,19}\b/g;
+  let masked = text.replace(ccRegex, (match) => {
+    const clean = match.replace(/[\s-]/g, '');
+    if (luhnCheck(clean)) {
+      return '****-****-****-' + clean.slice(-4);
+    }
+    return match;
+  });
+
+  // SSN (XXX-XX-XXXX)
+  masked = masked.replace(/\b\d{3}-\d{2}-\d{4}\b/g, '***-**-****');
+
+  return masked;
+}
+
 // ─── Image Size Limits ──────────────────────────────────────────────────────
 
 /** Maximum image dimension for processing (prevents OOM on huge images) */
@@ -103,14 +197,54 @@ export const ALLOWED_IMAGE_TYPES = [
   'image/bmp',
 ];
 
+// ─── CSV / JSON Export Utilities ────────────────────────────────────────────
+
+function resultsToCSV(results: ScanResult[]): string {
+  const headers = ['Content', 'Type', 'Format', 'Method', 'Timestamp'];
+  const rows = results.map((r) => [
+    `"${r.content.replace(/"/g, '""')}"`,
+    r.type,
+    r.format,
+    r.method,
+    new Date(r.timestamp).toISOString(),
+  ]);
+  return [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+}
+
+function resultsToJSON(results: ScanResult[]): string {
+  return JSON.stringify(
+    results.map((r) => ({
+      content: r.content,
+      type: r.type,
+      format: r.format,
+      method: r.method,
+      timestamp: new Date(r.timestamp).toISOString(),
+    })),
+    null,
+    2
+  );
+}
+
+function downloadBlob(content: string, filename: string, mimeType: string): void {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 // ─── Store Interface ─────────────────────────────────────────────────────────
 
 interface ScannerState {
+  // ── Basic State ──
   method: ScanMethod;
   setMethod: (method: ScanMethod) => void;
   status: ScanStatus;
   setStatus: (status: ScanStatus) => void;
 
+  // ── Camera State ──
   cameraActive: boolean;
   setCameraActive: (active: boolean) => void;
   cameraFacing: 'environment' | 'user';
@@ -118,41 +252,68 @@ interface ScannerState {
   cameraError: string | null;
   setCameraError: (error: string | null) => void;
 
+  // ── Torch & Zoom ──
+  torchActive: boolean;
+  toggleTorch: () => void;
+  setTorchActive: (active: boolean) => void;
+  zoomLevel: number;
+  setZoom: (level: number) => void;
+
+  // ── Live Detection (Camera Multi-Scan) ──
+  liveDetections: ScanResult[];
+  setLiveDetections: (detections: ScanResult[]) => void;
+
+  // ── Current Result ──
   currentResult: ScanResult | null;
   setCurrentResult: (result: ScanResult | null) => void;
   error: string | null;
   setError: (error: string | null) => void;
 
+  // ── History ──
   history: ScanHistoryEntry[];
-  addResult: (content: string, method: ScanMethod) => ScanResult;
+  addResult: (content: string, method: ScanMethod, format?: BarcodeFormat, bounds?: { x: number; y: number }[]) => ScanResult;
+  addDecodedResults: (results: DecodedResult[], method: ScanMethod) => ScanResult[];
   clearHistory: () => void;
   removeFromHistory: (id: string) => void;
 
+  // ── Flash ──
   flashActive: boolean;
   setFlashActive: (active: boolean) => void;
-
   scanCount: number;
 
+  // ── History UI ──
   historyOpen: boolean;
   setHistoryOpen: (open: boolean) => void;
 
+  // ── Bulk Scanning ──
+  bulkJobs: BulkJob[];
+  isBulkProcessing: boolean;
+  addBulkFiles: (files: File[]) => void;
+  updateBulkJob: (id: string, update: Partial<BulkJob>) => void;
+  removeBulkJob: (id: string) => void;
+  clearBulkJobs: () => void;
+  setIsBulkProcessing: (processing: boolean) => void;
+
+  // ── Export ──
+  exportToCSV: () => void;
+  exportToJSON: () => void;
+
+  // ── Reset ──
   resetAll: () => void;
 }
 
 const MAX_HISTORY = 100;
 
 export const useScannerStore = create<ScannerState>((set, get) => ({
+  // ── Basic ──
   method: 'upload',
   setMethod: (method) => {
-    if (method === 'upload') {
-      set({ method, status: 'idle', error: null, cameraError: null });
-    } else {
-      set({ method, status: 'idle', error: null });
-    }
+    set({ method, status: 'idle', error: null, cameraError: null });
   },
   status: 'idle',
   setStatus: (status) => set({ status }),
 
+  // ── Camera ──
   cameraActive: false,
   setCameraActive: (active) => set({ cameraActive: active }),
   cameraFacing: 'environment',
@@ -160,20 +321,35 @@ export const useScannerStore = create<ScannerState>((set, get) => ({
   cameraError: null,
   setCameraError: (error) => set({ cameraError: error }),
 
+  // ── Torch & Zoom ──
+  torchActive: false,
+  toggleTorch: () => set((s) => ({ torchActive: !s.torchActive })),
+  setTorchActive: (active) => set({ torchActive: active }),
+  zoomLevel: 1,
+  setZoom: (level) => set({ zoomLevel: Math.max(1, Math.min(5, level)) }),
+
+  // ── Live Detections ──
+  liveDetections: [],
+  setLiveDetections: (detections) => set({ liveDetections: detections }),
+
+  // ── Current Result ──
   currentResult: null,
   setCurrentResult: (result) => set({ currentResult: result }),
   error: null,
   setError: (error) => set({ error }),
 
+  // ── History ──
   history: [],
-  addResult: (content, method) => {
+  addResult: (content, method, format = 'UNKNOWN', bounds) => {
     const sanitized = sanitizeContent(content);
     const result: ScanResult = {
       id: generateId(),
       content: sanitized,
       type: detectQRType(sanitized),
+      format,
       timestamp: Date.now(),
       method,
+      bounds,
     };
     set((state) => ({
       currentResult: result,
@@ -188,26 +364,102 @@ export const useScannerStore = create<ScannerState>((set, get) => ({
     }, 400);
     return result;
   },
-  clearHistory: () => set({ history: [] }),
-  removeFromHistory: (id) => set((state) => ({
-    history: state.history.filter((h) => h.id !== id),
-  })),
+  addDecodedResults: (decodedResults, method) => {
+    const scanResults: ScanResult[] = decodedResults.map((dr) => ({
+      id: generateId(),
+      content: sanitizeContent(dr.content),
+      type: detectQRType(dr.content),
+      format: toBarcodeFormat(dr.format),
+      timestamp: Date.now(),
+      method,
+      bounds: dr.bounds,
+    }));
 
+    if (scanResults.length > 0) {
+      set((state) => ({
+        currentResult: scanResults[0],
+        status: 'success',
+        flashActive: true,
+        scanCount: state.scanCount + scanResults.length,
+        history: [...scanResults, ...state.history].slice(0, MAX_HISTORY),
+        error: null,
+      }));
+      setTimeout(() => {
+        if (get().flashActive) set({ flashActive: false });
+      }, 400);
+    }
+
+    return scanResults;
+  },
+  clearHistory: () => set({ history: [] }),
+  removeFromHistory: (id) =>
+    set((state) => ({
+      history: state.history.filter((h) => h.id !== id),
+    })),
+
+  // ── Flash ──
   flashActive: false,
   setFlashActive: (active) => set({ flashActive: active }),
-
   scanCount: 0,
 
+  // ── History UI ──
   historyOpen: false,
   setHistoryOpen: (open) => set({ historyOpen: open }),
 
-  resetAll: () => set({
-    method: 'upload',
-    status: 'idle',
-    error: null,
-    currentResult: null,
-    cameraError: null,
-    flashActive: false,
-    historyOpen: false,
-  }),
+  // ── Bulk Scanning ──
+  bulkJobs: [],
+  isBulkProcessing: false,
+  addBulkFiles: (files) => {
+    const newJobs: BulkJob[] = files.map((file) => ({
+      id: generateId(),
+      file,
+      fileName: file.name,
+      fileSize: file.size,
+      status: 'pending' as const,
+      results: [],
+      previewUrl: undefined,
+    }));
+    set((state) => ({
+      bulkJobs: [...state.bulkJobs, ...newJobs],
+    }));
+  },
+  updateBulkJob: (id, update) =>
+    set((state) => ({
+      bulkJobs: state.bulkJobs.map((j) => (j.id === id ? { ...j, ...update } : j)),
+    })),
+  removeBulkJob: (id) =>
+    set((state) => ({
+      bulkJobs: state.bulkJobs.filter((j) => j.id !== id),
+    })),
+  clearBulkJobs: () => set({ bulkJobs: [] }),
+  setIsBulkProcessing: (processing) => set({ isBulkProcessing: processing }),
+
+  // ── Export ──
+  exportToCSV: () => {
+    const results = get().history;
+    if (results.length === 0) return;
+    const csv = resultsToCSV(results);
+    downloadBlob(csv, `qrforge-scan-${Date.now()}.csv`, 'text/csv');
+  },
+  exportToJSON: () => {
+    const results = get().history;
+    if (results.length === 0) return;
+    const json = resultsToJSON(results);
+    downloadBlob(json, `qrforge-scan-${Date.now()}.json`, 'application/json');
+  },
+
+  // ── Reset ──
+  resetAll: () =>
+    set({
+      method: 'upload',
+      status: 'idle',
+      error: null,
+      currentResult: null,
+      cameraError: null,
+      flashActive: false,
+      historyOpen: false,
+      torchActive: false,
+      zoomLevel: 1,
+      liveDetections: [],
+    }),
 }));
