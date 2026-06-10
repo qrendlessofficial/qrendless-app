@@ -773,14 +773,19 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
 
   setSearchQuery: (query) => set({ searchQuery: query }),
   setDownloadFormat: (format) => set({ downloadFormat: format }),
-  // ✅ FIX: Visual settings (size, ECC, colors) do NOT change encodedContent (text data).
-  // The actual QR rendering for both preview and download uses current store settings on-the-fly.
-  // Resetting row status to 'pending' would empty validRows, causing the preview to go blank.
-  // Only data changes (updateRowData) should reset status, not visual settings.
+  // ✅ FIX: downloadSize does NOT affect encoding — only export dimensions.
+  // Resetting rows to 'pending' on size change blanks the preview for no reason.
+  // The download ZIP always uses the current downloadSize at export time.
   setDownloadSize: (size) => set({ downloadSize: size }),
+  // ✅ FIX: ECC/Color changes don't need to reset row status either.
+  // The preview hook (usePreviewImages) watches ecc/fg/bg in its dependency array
+  // and regenerates images automatically. The download ZIP uses current settings.
+  // Resetting to 'pending' destroys the preview without any benefit.
   setErrorCorrectionLevel: (level) => set({ errorCorrectionLevel: level }),
   setFilename: (name) => set({ filename: name }),
   setIncludeDate: (include) => set({ includeDate: include }),
+  // ✅ FIX: Color changes are visual-only — they don't affect encoded content.
+  // The preview regenerates automatically via usePreviewImages dependency tracking.
   setForegroundColor: (color) => set({ foregroundColor: color }),
   setBackgroundColor: (color) => set({ backgroundColor: color }),
   setPdfLayout: (layout) => set({ pdfLayout: layout }),

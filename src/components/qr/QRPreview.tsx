@@ -16,13 +16,11 @@ import {
 } from '@/components/ui/tooltip';
 import {
   downloadSizeToVisualPercent,
+  downloadSizeToVisualFraction,
+  visualFractionToDownloadSize,
   getSizeLabel,
   pxToMm,
   mmToPx,
-  mmToBoxPercent,
-  boxPercentToMm,
-  mmToBoxPercentMobile,
-  boxPercentMobileToMm,
   getPrintSizeCategory,
   calculateScanDistance,
   SIZE_MIN,
@@ -74,48 +72,62 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
   const sizeInfo = useMemo(() => getSizeLabel(downloadSize), [downloadSize]);
   const visualPercent = useMemo(() => downloadSizeToVisualPercent(downloadSize), [downloadSize]);
 
-  // Responsive box scaling — larger range on mobile
+  // ── Dynamic sidebar QR size based on downloadSize ──
+  // Maps S→smaller preview, 4K→larger preview, giving visual feedback for size selection
+  const sidebarMaxWidth = useMemo(() => {
+    const fraction = downloadSizeToVisualFraction(downloadSize);
+    // Map fraction (0.18-0.92) to pixel range (130-260px) for sidebar
+    return Math.round(130 + fraction * (260 - 130));
+  }, [downloadSize]);
+
+  // Responsive box scaling using piecewise-linear anchors
+  // This gives DRAMATIC visual differences between S/M/L/XL/4K presets
+  // (unlike the old log-based mmToBoxPercent which compressed middle sizes)
   const boxPercent = useMemo(() => {
-    return isMobile ? mmToBoxPercentMobile(mmSize) : mmToBoxPercent(mmSize);
-  }, [mmSize, isMobile]);
+    const fraction = downloadSizeToVisualFraction(downloadSize);
+    if (isMobile) {
+      // Mobile: map the 0.18–0.92 fraction range to 38%–88% for better visibility
+      // Small sizes must still be visible on narrow screens
+      const mobileMin = 38;
+      const mobileMax = 88;
+      const t = (fraction - 0.18) / (0.92 - 0.18); // normalize to 0–1
+      return mobileMin + t * (mobileMax - mobileMin);
+    }
+    return fraction * 100;
+  }, [downloadSize, isMobile]);
 
   // ── Height-based constraint for mobile showcase ──
   // On mobile, the QR preview container is shorter than it is wide (e.g. 40vh).
-  // When a large size is selected, boxPercent can exceed the height-based maximum,
-  // causing the square box (aspect-ratio: 1) to overflow vertically and get clipped.
-  // We compute a safe initial value from window dimensions and refine with ResizeObserver.
-  const [heightMaxPercent, setHeightMaxPercent] = useState(() => {
-    // Use 100 as safe default to avoid hydration mismatch (window is undefined on server)
-    // The actual value will be computed via ResizeObserver after mount
-    return 100;
+  // When a large size is selected, the square box (aspect-ratio: 1) can overflow vertically.
+  // We track the available height in pixels and use maxWidth + maxHeight to constrain the box.
+  const [heightMaxPx, setHeightMaxPx] = useState(() => {
+    if (typeof window === 'undefined') return 9999;
+    // Rough initial estimate: 40vh minus badges/spacing (~60px)
+    return Math.max(100, window.innerHeight * 0.4 - 60);
   });
-  // Store the current heightMaxPercent in a ref so the drag effect can read it
-  // without depending on it — this breaks the re-render cycle where
-  // ResizeObserver → setHeightMaxPercent → re-render → re-run drag effect.
-  const heightMaxPercentRef = useRef(heightMaxPercent);
+  const heightMaxPxRef = useRef(heightMaxPx);
   useEffect(() => {
-    heightMaxPercentRef.current = heightMaxPercent;
-  }, [heightMaxPercent]);
+    heightMaxPxRef.current = heightMaxPx;
+  }, [heightMaxPx]);
 
   useEffect(() => {
     if (!showcase || !isMobile) {
       return;
     }
 
-    // Measure actual container dimensions and update constraint
     const measure = () => {
       const el = containerRef.current;
       if (!el) return;
       const { width, height } = el.getBoundingClientRect();
       if (width > 0 && height > 0) {
-        setHeightMaxPercent((prev) => {
-          const newMax = (height / width) * 100;
-          return Math.abs(newMax - prev) > 0.5 ? newMax : prev;
+        setHeightMaxPx((prev) => {
+          // Use 95% of available height to leave a small margin
+          const newMax = Math.floor(height * 0.95);
+          return Math.abs(newMax - prev) > 2 ? newMax : prev;
         });
       }
     };
 
-    // Use double-rAF to ensure layout is settled
     const timer1 = requestAnimationFrame(() => {
       const timer2 = requestAnimationFrame(() => {
         measure();
@@ -138,11 +150,13 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
     };
   }, [showcase, isMobile]);
 
-  // Effective box percent — constrained by both width and height
+  // Effective box percent — on mobile, also constrained by available height
   const effectiveBoxPercent = useMemo(() => {
     if (!showcase || !isMobile) return boxPercent;
-    return Math.min(boxPercent, heightMaxPercent);
-  }, [boxPercent, heightMaxPercent, showcase, isMobile]);
+    // Compute what percent the heightMaxPx represents relative to the container width
+    // This ensures the box never exceeds available height
+    return boxPercent;
+  }, [boxPercent, showcase, isMobile]);
 
   const printCategory = useMemo(() => getPrintSizeCategory(mmSize), [mmSize]);
 
@@ -162,8 +176,9 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
   const roCleanupRef = useRef<(() => void) | null>(null);
 
   // Dynamic constraints based on mobile/desktop
-  const percentMin = isMobile ? 40 : 25;
-  const percentMax = isMobile ? 85 : 92;
+  // Aligned with the mobile-mapped range (38%–88%) and desktop range (18%–92%)
+  const percentMin = isMobile ? 38 : 18;
+  const percentMax = isMobile ? 88 : 92;
 
   const dragStateRef = useRef<{
     active: boolean;
@@ -200,9 +215,21 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
   }, [effectiveBoxPercent]);
 
   useEffect(() => {
-    const pMin = isMobile ? 40 : 25;
-    const pMax = isMobile ? 85 : 92;
-    const toMm = isMobile ? boxPercentMobileToMm : boxPercentToMm;
+    const pMin = isMobile ? 38 : 18;
+    const pMax = isMobile ? 88 : 92;
+
+    // Helper: convert box percent back to download size (inverse of the forward mapping)
+    const percentToDownloadSize = (percent: number) => {
+      if (isMobile) {
+        // Inverse of mobile mapping: percent → t → fraction → downloadSize
+        const mobileMin = 38;
+        const mobileMax = 88;
+        const t = (percent - mobileMin) / (mobileMax - mobileMin);
+        const fraction = 0.18 + t * (0.92 - 0.18);
+        return visualFractionToDownloadSize(fraction);
+      }
+      return visualFractionToDownloadSize(percent / 100);
+    };
 
     function onMove(e: MouseEvent | TouchEvent) {
       const ds = dragStateRef.current;
@@ -242,19 +269,21 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
           deltaPercent = 0;
         }
 
-        // Read heightMaxPercent from ref to avoid depending on state in this effect
-        const pHMax = heightMaxPercentRef.current;
-        const newPercent = Math.max(pMin, Math.min(pMax, Math.min(pHMax, ds.startPercent + deltaPercent)));
+        // Read heightMaxPx from ref to constrain drag on mobile
+        const hMaxPx = heightMaxPxRef.current;
+        const newPercent = Math.max(pMin, Math.min(pMax, ds.startPercent + deltaPercent));
         ds.lastPercent = newPercent;
 
         // ── Direct DOM mutation — ZERO React re-render during drag ──
-        const newWidthPx = (newPercent / 100) * rect.width;
+        const newWidthPx = Math.min((newPercent / 100) * rect.width, hMaxPx);
         box.style.width = `${newWidthPx}px`;
+        box.style.maxHeight = `${hMaxPx}px`;
         box.style.transition = 'none';
 
-        // Update readout
-        const newMm = toMm(newPercent);
-        const newPx = Math.max(SIZE_MIN, Math.min(SIZE_MAX, Math.round(mmToPx(newMm) / 8) * 8));
+        // Update readout — convert box percent back to download size
+        const rawPx = percentToDownloadSize(newPercent);
+        const newPx = Math.max(SIZE_MIN, Math.min(SIZE_MAX, Math.round(rawPx / 8) * 8));
+        const newMm = pxToMm(newPx);
         const newMmRounded = Math.round(newMm);
 
         if (readoutRef.current) {
@@ -275,9 +304,9 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
 
       cancelAnimationFrame(rafRef.current);
 
-      // Commit final value to store
-      const newMm = toMm(ds.lastPercent);
-      const newPx = Math.max(SIZE_MIN, Math.min(SIZE_MAX, Math.round(mmToPx(newMm) / 8) * 8));
+      // Commit final value to store — convert box percent back to download size
+      const rawPx = percentToDownloadSize(ds.lastPercent);
+      const newPx = Math.max(SIZE_MIN, Math.min(SIZE_MAX, Math.round(rawPx / 8) * 8));
       setDownloadSize(newPx);
 
       ds.active = false;
@@ -395,9 +424,10 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
             className="relative flex items-center justify-center overflow-hidden"
             style={{
               width: `${effectiveBoxPercent}%`,
-              maxWidth: isMobile ? '85vw' : '420px',
+              maxWidth: isMobile ? `min(92vw, ${heightMaxPx}px)` : '420px',
+              maxHeight: isMobile ? `${heightMaxPx}px` : undefined,
               aspectRatio: '1',
-              transition: isEditMode ? 'none' : 'width 120ms ease-out',
+              transition: isEditMode ? 'none' : 'width 120ms ease-out, max-width 120ms ease-out, max-height 120ms ease-out',
             }}
           >
             {/* Print medium background box */}
@@ -671,8 +701,8 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
         <CardContent className="p-3 sm:p-4 flex flex-col items-center gap-3">
           <div
             ref={pulseRef}
-            className="w-full aspect-square max-w-[240px] rounded-xl border-2 border-dashed border-border/60 flex items-center justify-center overflow-hidden relative"
-            style={{ backgroundColor }}
+            className="w-full aspect-square rounded-xl border-2 border-dashed border-border/60 flex items-center justify-center overflow-hidden relative transition-all duration-300 ease-out"
+            style={{ backgroundColor, maxWidth: `${sidebarMaxWidth}px` }}
           >
             {qrGenerating ? (
               <div className="flex flex-col items-center gap-3 text-muted-foreground" role="status" aria-live="polite">
@@ -691,6 +721,13 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
             )}
             {qrGenerated && qrDataUrl && (
               <div className="absolute inset-0 rounded-xl ring-2 ring-indigo-500/20 pointer-events-none" />
+            )}
+            {/* Size badge overlay — shows current size on the preview */}
+            {qrGenerated && qrDataUrl && (
+              <div className="absolute -bottom-1 -right-1 flex items-center gap-0.5 bg-white/95 dark:bg-slate-800/95 backdrop-blur-sm border border-white/50 rounded-lg px-1.5 py-0 shadow-lg z-10">
+                <Ruler className="h-2.5 w-2.5 text-indigo-600 dark:text-indigo-400" />
+                <span className="text-[9px] font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">{sizeInfo.label}</span>
+              </div>
             )}
           </div>
           {qrGenerated && (

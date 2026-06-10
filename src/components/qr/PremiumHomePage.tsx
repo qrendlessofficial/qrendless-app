@@ -29,7 +29,7 @@ import {
   Pencil,
   Code2,
 } from 'lucide-react';
-import AdSenseFooter from './AdSenseFooter';
+// AdSenseFooter removed — no ad banners
 
 // ─── Constants ──────────────────────────────────────────────────────────────
 
@@ -727,10 +727,7 @@ export default function PremiumHomePage() {
         </div>
       </section>
 
-      {/* ═══════════════════════════════════════════════════════════════════
-          SECTION 8: ADSENSE-OPTIMIZED FOOTER
-          ═══════════════════════════════════════════════════════════════════ */}
-      <AdSenseFooter />
+      {/* Footer removed — ad banner removed from mobile and desktop */}
     </div>
   );
 }

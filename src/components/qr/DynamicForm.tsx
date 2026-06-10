@@ -707,14 +707,13 @@ export default function DynamicForm() {
   // Auto-generate QR preview with debounce
   const qrGeneratedRef = useRef(qrGenerated);
   qrGeneratedRef.current = qrGenerated;
-  const isCancelledRef = useRef(false);
+  // Use generation counter to prevent race conditions when switching sizes rapidly
+  const previewGenerationRef = useRef(0);
   // Track both content AND visual settings to ensure preview updates
   // when colors/ECC/size change even if encoded content stays the same
   const lastPreviewKeyRef = useRef('');
 
   useEffect(() => {
-    isCancelledRef.current = false;
-
     if (!encodedContent || !encodedContent.trim() || !allRequiredFilled) {
       // Clear preview if no valid content, content is only whitespace, or required fields not filled
       if (qrGeneratedRef.current) {
@@ -731,17 +730,22 @@ export default function DynamicForm() {
     if (lastPreviewKeyRef.current === previewKey) return;
     lastPreviewKeyRef.current = previewKey;
 
+    // Increment generation counter — any in-flight async work from a previous
+    // effect will see a stale value and discard its result
+    const thisGeneration = ++previewGenerationRef.current;
+
     // Debounce: wait 200ms after last change before generating
     if (generateTimeoutRef.current) {
       clearTimeout(generateTimeoutRef.current);
     }
 
     generateTimeoutRef.current = setTimeout(async () => {
-      if (isCancelledRef.current) return;
+      // Check if a newer effect has started since we were scheduled
+      if (previewGenerationRef.current !== thisGeneration) return;
       try {
         const result = await generateQR(encodedContent, { errorCorrectionLevel, width: downloadSize, color: { dark: foregroundColor, light: backgroundColor } });
-        // Check again after async operation — component may have unmounted or content changed
-        if (isCancelledRef.current) return;
+        // Check again after async operation — a newer effect may have started
+        if (previewGenerationRef.current !== thisGeneration) return;
         if (result.success && result.dataUrl && result.svgString) {
           // Update the store with preview data (but don't navigate to download step)
           setQRResult({
@@ -761,7 +765,6 @@ export default function DynamicForm() {
     }, 200);
 
     return () => {
-      isCancelledRef.current = true;
       if (generateTimeoutRef.current) {
         clearTimeout(generateTimeoutRef.current);
       }

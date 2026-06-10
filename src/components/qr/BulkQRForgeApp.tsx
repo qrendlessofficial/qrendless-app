@@ -5,14 +5,12 @@ import dynamic from 'next/dynamic';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Shield,
-  Zap,
   Download,
   Copy,
   AlertTriangle,
   RotateCcw,
-  ChevronRight,
 } from 'lucide-react';
-import { useBulkStore, type BulkStep, type BulkRow } from '@/lib/bulk-store';
+import { useBulkStore, type BulkRow } from '@/lib/bulk-store';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { get, set, del } from 'idb-keyval';
@@ -102,82 +100,9 @@ class BulkErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState
   }
 }
 
-// ─── Step Indicator ──────────────────────────────────────────────────────────
+// ─── Step Indicator removed — cleaner UI without numbered steps
 
-const STEPS: { key: BulkStep; label: string; shortLabel: string }[] = [
-  { key: 'choose-type', label: 'Choose Type', shortLabel: 'Type' },
-  { key: 'bulk-data', label: 'Enter Data', shortLabel: 'Data' },
-  { key: 'download', label: 'Download', shortLabel: 'Get' },
-];
-
-function StepIndicator() {
-  const step = useBulkStore((s) => s.step);
-  const currentIdx = STEPS.findIndex((s) => s.key === step);
-
-  return (
-    <nav className="flex items-center gap-1 sm:gap-1.5" aria-label="Progress steps">
-      {STEPS.map((s, idx) => {
-        const isCompleted = idx < currentIdx;
-        const isCurrent = idx === currentIdx;
-
-        return (
-          <div key={s.key} className="flex items-center gap-1 sm:gap-1.5">
-            {idx > 0 && (
-              <ChevronRight className={`h-3 w-3 ${idx <= currentIdx ? 'text-emerald-500' : 'text-muted-foreground/30'}`} />
-            )}
-            <div
-              className={`flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-medium transition-colors ${
-                isCompleted
-                  ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400'
-                  : isCurrent
-                    ? 'bg-emerald-500 text-white'
-                    : 'bg-muted/50 text-muted-foreground/50'
-              }`}
-              aria-current={isCurrent ? 'step' : undefined}
-            >
-              <span className="tabular-nums">{idx + 1}</span>
-              <span className="hidden sm:inline">{s.label}</span>
-              <span className="sm:hidden">{s.shortLabel}</span>
-            </div>
-          </div>
-        );
-      })}
-    </nav>
-  );
-}
-
-// ─── Hero Header ─────────────────────────────────────────────────────────────
-
-function BulkHeroHeader() {
-  const { step, selectedCategoryId } = useBulkStore();
-
-  if (step !== 'choose-type') return null;
-  if (selectedCategoryId !== null) return null;
-
-  return (
-    <div className="mx-auto max-w-7xl px-3 sm:px-6 pt-2 sm:pt-5 pb-1 sm:pb-1.5 shrink-0">
-      <motion.div
-        initial={{ opacity: 0, y: -8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4 }}
-        className="text-center"
-      >
-        <div className="flex items-center justify-center gap-1.5 sm:gap-2 mb-1 sm:mb-1.5">
-          <Zap className="h-3 w-3 sm:h-4 sm:w-4 text-emerald-500" />
-          <span className="text-[10px] sm:text-xs font-medium text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
-            Unlimited · Free · No Watermarks
-          </span>
-        </div>
-        <h1 className="text-xl sm:text-3xl font-bold tracking-tight text-foreground mb-0.5 sm:mb-1">
-          Free Bulk QR Code Generator
-        </h1>
-        <p className="text-xs sm:text-sm text-muted-foreground max-w-lg mx-auto">
-          Generate thousands of QR codes at once. Print Grid PDFs for badges, add custom labels, and auto-sequence URLs. 100% browser-based — your data never leaves your device.
-        </p>
-      </motion.div>
-    </div>
-  );
-}
+// ─── Hero Header removed — cleaner UI without banner
 
 // ─── SEO Content Block ───────────────────────────────────────────────────────
 
@@ -286,7 +211,7 @@ function BulkStepContent() {
                 <BulkQRPreview />
               </div>
             </div>
-            <div className="lg:hidden shrink-0 border-t border-border/40 bg-muted/10 px-2.5 sm:px-3 py-1.5 sm:py-2 max-h-[120px] sm:max-h-[140px] overflow-hidden">
+            <div className="lg:hidden shrink-0 border-t border-border/40 bg-background/95 backdrop-blur-md px-3 sm:px-4 py-2.5 sm:py-3 max-h-[180px] sm:max-h-[160px] overflow-y-auto">
               <BulkQRPreview compact />
             </div>
           </div>
@@ -302,13 +227,16 @@ function BulkStepContent() {
                 <BulkDownloadPanel />
               </div>
             </div>
+            {/* Mobile: QR stays visible at top, controls scroll below */}
             <div className="flex-1 min-h-0 flex flex-col lg:hidden">
-              {/* Compact sticky QR area — about 40% of viewport */}
+              {/* QR area — 40% of viewport (consistent with Single QR) */}
               <div className="shrink-0 bg-gradient-to-br from-emerald-600 via-emerald-700 to-teal-800 dark:from-emerald-900 dark:via-emerald-950 dark:to-teal-950 relative overflow-hidden" style={{ height: '40vh' }}>
                 <BulkQRPreview showcase />
               </div>
               {/* Controls area — scrolls within remaining space */}
-              <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain bg-background rounded-t-[28px] sm:rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]">
+              <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain bg-background rounded-t-[28px] sm:rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]"
+                style={{ WebkitOverflowScrolling: 'touch' }}
+              >
                 <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-[max(7rem,env(safe-area-inset-bottom)+6rem)]">
                   <BulkDownloadPanel />
                 </div>
@@ -371,7 +299,9 @@ function BulkFooter() {
 
 function BulkBottomActionBar() {
   const { step, rows, downloadFormat } = useBulkStore();
-  const shouldShow = step === 'download' && rows.some((r) => r.status === 'done' && r.encodedContent);
+  // ✅ FIX: Use encodedContent instead of status === 'done' — option changes
+  // no longer reset row status, but for robustness, check encodedContent directly.
+  const shouldShow = step === 'download' && rows.some((r) => r.encodedContent);
   const [visible, setVisible] = useState(false);
   const observerRef = useRef<IntersectionObserver | null>(null);
 
@@ -677,17 +607,12 @@ export function BulkQRForgeApp() {
     <BulkErrorBoundary>
       <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
         {/* Step Indicator — visible when not on choose-type landing */}
-        {step !== 'choose-type' && (
-          <div className="shrink-0 border-b border-border/30 bg-background/80 backdrop-blur-sm px-3 sm:px-6 py-1.5 sm:py-2">
-            <StepIndicator />
-          </div>
-        )}
+        {/* Step indicator removed */}
 
         {step === 'choose-type' && (
           <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain"
             style={{ WebkitOverflowScrolling: 'touch' }}
           >
-            <BulkHeroHeader />
             <BulkStepContent />
             <BulkFooter />
           </div>

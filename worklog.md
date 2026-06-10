@@ -1,149 +1,301 @@
 ---
 Task ID: 1
 Agent: Main
-Task: Fix SVG QR frame templates not rendering in live preview
+Task: Deep analyze and fix bulk QR size option, quiet zone/margin, and PNG-transparent export
 
 Work Log:
-- Investigated the root cause: `generateCustomQR()` Canvas renderer used old frame style IDs (`bottom-frame`, `basic-frame`, etc.) that didn't match the new SVG template frame IDs (`rounded-pill-frame`, `badge-circle-frame`, etc.)
-- When SVG template frame IDs were passed to the Canvas renderer's `computeFrameLayout()` and `drawFrame()`, they fell through to default cases and no frame was drawn
-- Added `isSvgTemplateFrame()` helper function to detect SVG template frame IDs vs old Canvas frame IDs
-- Modified `generateCustomQR()` to skip Canvas frame drawing (`computeFrameLayout` + `drawFrame`) when the selected frame is an SVG template — Canvas now renders just the raw QR code
-- Modified `generateCustomSVG()` similarly to skip old frame drawing for SVG template frames
-- Added SVG frame wrapping logic to live preview in `CustomizeQRApp.tsx` (`useLiveQRRegeneration` hook) — after generating raw QR, if SVG template frame is selected, wraps it with `generateFramedQR()` and `rasterizeSvgToCanvas()`
-- Added SVG frame wrapping logic to initial QR generation in `CustomizeDynamicForm.tsx` — ensures the first generation also shows frames
-- Added `escapeXml()` call for frame text in `generateFramedQR()` for security
-- Exported `isSvgTemplateFrame` from `qr-custom-renderer.ts` for use by other components
-- Verified download pipeline already worked correctly for SVG template frames
-- Browser-tested all three frame types (Circle Badge, Neon Glow, Smartphone) — all render correctly in live preview with frames visible
+- Deep analyzed `BulkQRPreview.tsx` usePreviewImages hook - found hardcoded `width: 256` and `margin: 2` ignoring store values
+- Deep analyzed `settingsKey` - found it only included `ecc|fg|bg`, missing `downloadSize` and `qrMargin`
+- Deep analyzed `BulkDownloadPanel.tsx` PNG-transparent code - found `const imageData = null; px = null;` outside block scope causing ReferenceError
+- Fixed `usePreviewImages` to subscribe to `downloadSize` and `qrMargin` from store
+- Added `downloadSize` and `qrMargin` to `settingsKey` so changes trigger preview regeneration
+- Made preview width scale with downloadSize (capped at 512px for performance)
+- Changed hardcoded `margin: 2` to `margin: qrMargin` from store
+- Fixed PNG-transparent bulk ZIP download: removed out-of-scope `const` variable null assignments that caused ReferenceError
+- Fixed PNG-transparent single download: same out-of-scope variable bug
+- Verified all fixes via agent browser: size changes work, margin changes work, PNG-transparent download works
 
 Stage Summary:
-- SVG template frames now render correctly in both live preview AND downloads
-- The architectural mismatch between old Canvas frame code and new SVG template system is resolved
-- All 15 SVG frame templates work: Rounded Pill, Top Banner, Top Tooltip, Circle Badge, Neon Glow, Smartphone, Ticket Stub, Gift Tag, Price Tag, Certificate, Eco Leaf, Medical Cross, Shield Trust, Wave Liquid, Minimal Dashed
-- Key files modified: `qr-custom-renderer.ts`, `CustomizeQRApp.tsx`, `CustomizeDynamicForm.tsx`
+- 3 critical bugs fixed in bulk QR feature
+- Size option now properly affects preview and triggers regeneration
+- Quiet zone/margin now properly visible in preview
+- PNG-transparent export no longer crashes due to block-scoped variable ReferenceError
+- All browser tests passed with no errors
 
 ---
 Task ID: 1
-Agent: Main
-Task: Add 6 new SVG frame templates to QRForge
+Agent: Main Agent
+Task: Remove step indicator tags (1 Choose Type, 2 Enter Data, 3 Download) and banner from Bulk QR, fix size option visual scaling
 
 Work Log:
-- Read current qr-frame-templates.ts (15 existing templates), customize-store.ts (FrameStyle type), and CustomizeDownloadPanel.tsx (FRAME_CATEGORIES)
-- Analyzed 6 user-provided SVG frames: bottom-frame, bubble-frame, bottom-tooltip-frame, video-frame, letter-frame, takeaway-frame
-- Calculated qrViewBox and textViewBox for each frame based on SVG path analysis
-- Added <!-- QR_PLACEHOLDER --> and <!-- TEXT_PLACEHOLDER --> markers to each SVG template
-- Added 6 new templates (templates 16-21) to QR_FRAME_TEMPLATES array in qr-frame-templates.ts
-- Updated FrameStyle type in customize-store.ts: added 'bottom-frame', 'bubble-frame', 'bottom-tooltip-frame', 'video-frame', 'letter-frame', 'takeaway-frame'
-- Added new "Professional" category to FRAME_CATEGORIES in CustomizeDownloadPanel.tsx
-- Ran lint check: 0 errors, 2 pre-existing warnings
-- Verified with Agent Browser: all 6 new frames visible, selectable, and rendering correctly in preview
+- Removed StepIndicator component and its usage from BulkQRForgeApp.tsx
+- Removed BulkHeroHeader component and its usage from BulkQRForgeApp.tsx
+- Cleaned up unused imports (Zap, ChevronRight, BulkStep type)
+- Fixed usePreviewImages hook: changed cache key from `rowId|settingsKey` to `rowId` so old images remain visible while new ones regenerate when size/margin/color changes
+- Added `lastSettingsRef` to detect settings changes and trigger regeneration without blanking preview
+- Changed memory cleanup to remove stale row entries instead of stale settings entries
+- Added continuous visual size scaling (`sizeVisualPercent`) instead of 4 fixed breakpoints
+- Added adaptive grid columns based on downloadSize (3 cols for S, 2 for M/L, 1 for XL/4K)
+- Added size indicator badge (S·256px, XL·2048px, etc.) to full mode preview
+- Added `sizeDescription` and updated `sizeLabel` for better size labels
+- Updated showcase mode to use continuous scaling instead of fixed sizeVisualMap
+- Verified all changes with agent browser: step tags removed, banner removed, all size options (S/M/L/XL/4K) work with visible preview
 
 Stage Summary:
-- 6 new Professional SVG frame templates successfully added
-- Frame categories: Modern (7), Themed (8), Professional (6) = 21 total
-- All frames render correctly in both preview and download pipelines
-- No new lint errors introduced
+- Step indicator tags completely removed from Bulk QR
+- Hero banner completely removed from Bulk QR  
+- Size option now works properly for ALL sizes - preview area visually scales bigger/smaller
+- QR preview no longer goes blank when changing size/margin/color settings
+- All verified via agent browser testing
+---
+Task ID: 1
+Agent: Main Agent
+Task: Fix QR preview grid columns and mobile responsiveness - S=4, M=6, L=4, XL=2, 4K=1
 
+Work Log:
+- Read current BulkQRPreview.tsx to understand existing grid layout (S=3, M=2, L=2, XL=1, 4K=1)
+- Identified that container width was too narrow for more columns (22% for S couldn't fit 4 QRs)
+- Inverted sizeVisualPercent mapping: smaller sizes now get wider containers (S=95%, M=100%, L=88%, XL=65%, 4K=48%)
+- Updated gridCols: S=4, M=6, L=4, XL=2, 4K=1
+- Added showcaseGridClass with responsive breakpoints for mobile/tablet/desktop
+- Added showcaseMaxWidth for direct pixel-based container sizing
+- Updated maxShowQr formula: 1col=4, 2col=8, 4col=12, 6col=18
+- Updated full mode container minWidth from 22% to 40%
+- Updated full mode grid class to use object lookup for 1-6 columns
+- Verified with Agent Browser: all grid layouts render correctly on desktop and mobile
+- Lint check: no errors
+
+Stage Summary:
+- Grid columns now match user requirements: S=4, M=6, L=4, XL=2, 4K=1
+- Container width is inverted: wider for smaller sizes (more columns need more width)
+- Showcase mode uses responsive Tailwind classes for mobile/tablet/desktop breakpoints
+- Mobile showcase: 3 columns base, scaling up to 6 on md+ for M size
+- Desktop sidebar: Full column counts (4-6) working correctly
+- Scrollability maintained with overflow-y-auto and proper max-height
+---
+Task ID: 2
+Agent: Main Agent
+Task: Professional QR preview redesign + permanent project save
+
+Work Log:
+- Identified unprofessional issues: dashed borders, tiny QRs in 6-col grid, useless mobile compact preview, badge misalignment
+- Completely rewrote BulkQRPreview.tsx with professional design:
+  - Replaced dashed border (border-2 border-dashed) with solid border (border border-border/30)
+  - Removed flashy ring glow effect
+  - Split grid column config: sidebar (3/3/2/2/1) vs showcase (4/6/4/2/1)
+  - Added responsive showcase grid classes with mobile breakpoints
+  - Redesigned compact mode: shows up to 3 QRs with +N overlay instead of single tiny QR
+  - Replaced pipe-separated metadata with chip-style badges (rounded-full bg-white/10)
+  - Added Eye icon badge for code count in sidebar
+  - Added size badge (S/M/L/XL/4K) in showcase top badges
+  - Improved hover effects: border-emerald-400 + shadow-md + shadow-emerald-500/10
+  - Changed QR cell borders from border-border/40 to border-slate-200/60 for professional look
+  - Increased compact preview area from max-h-[120px] to max-h-[130px] with better padding
+  - Increased QR sizes in compact mode from 12x12 to 14x14 (w-14 h-14)
+- Verified with Agent Browser: desktop sidebar, showcase mode, size switching (S/M/4K), mobile (375px)
+- All views working correctly, no console errors
+- Committed all changes with git: "Professional QR preview redesign"
+
+Stage Summary:
+- BulkQRPreview completely redesigned with professional appearance
+- Dashed borders → solid borders, flash effects removed
+- Mobile compact preview now shows multi-QR grid instead of single tiny QR
+- Showcase mode has chip-style metadata instead of pipe-separated text
+- Grid columns: sidebar S=3 M=3 L=2 XL=2 4K=1, showcase S=4 M=6 L=4 XL=2 4K=1
+- All changes permanently saved with git commit
 ---
 Task ID: 3
-Agent: Code Fixer
-Task: Fix Dual Text Bug in QR Frame Templates
+Agent: Main Agent
+Task: Single QR preview with horizontal scroll + remove ad banner
 
 Work Log:
-- Investigated the dual text bug: 6 SVG frame templates (templates 16-21) contained `<path id="CallToAction">` elements that rendered "SCAN ME" as vector outlines, while `generateFramedQR()` also injects a `<text>` element at `<!-- TEXT_PLACEHOLDER -->`, causing CTA text to appear twice
-- Read the file and searched for all CallToAction path elements using grep
-- Found that 5 of 6 CallToAction paths had already been removed by a previous agent (templates 16-20: bottom-frame, bubble-frame, bottom-tooltip-frame, video-frame, letter-frame)
-- Only the takeaway-frame (template 21) still had its CallToAction path at lines 659-671
-- Removed the entire multiline `<path id="CallToAction" .../>` element from the takeaway-frame template using the Edit tool
-- Verified: 0 CallToAction occurrences remain in the file
-- Verified: 22 TEXT_PLACEHOLDER markers remain intact (21 templates + 1 doc comment)
-- Verified: 22 QR_PLACEHOLDER markers remain intact
-- Ran lint check: 0 errors, 2 pre-existing warnings (unchanged)
+- Completely redesigned BulkQRPreview.tsx to use single QR carousel
+- Created SingleQRCarousel component: shows 1 QR at a time with left/right arrows, dot indicators, horizontal scroll/swipe
+- Carousel features: ChevronLeft/ChevronRight arrows, emerald dot indicators, "1/5" counter, horizontal scroll with pointer events
+- Applied to both showcase mode (download step) and full mode (desktop sidebar)
+- Compact mode (mobile bottom bar) still shows single thumbnail
+- Removed AdSenseFooter from PremiumHomePage.tsx (ad banner removed from both mobile and desktop)
+- Used key prop on carousel to reset state when rows change
+- Fixed lint errors (no setState in effect, no ref writes in render)
+- Verified with Agent Browser: desktop sidebar, showcase mode, mobile (375px)
+- All views working correctly, no console errors
+- Committed permanently with git
 
 Stage Summary:
-- Dual text bug fixed by removing the last remaining CallToAction path from the takeaway-frame template
-- All 6 Professional frame templates now rely solely on the `<!-- TEXT_PLACEHOLDER -->` marker for CTA text injection
-- No new lint errors introduced
+- Bulk QR preview now shows ONE QR at a time with horizontal scroll and arrows
+- Dot indicators + counter (e.g. "3/8") show current position
+- Ad banner (AdSenseFooter) completely removed from homepage
+- Changes saved permanently in git
 
 ---
-Task ID: 3
-Agent: Main Agent
-Task: Fix dual text bug in QR frame templates
+Task ID: 1
+Agent: main
+Task: Add quiet zone visual indicator in QR preview + Remove ad banners from bulk QR
 
 Work Log:
-- Identified root cause: SVG templates 16-21 (imported from original SVGs) had `<path id="CallToAction" class="text-color">` elements rendering "SCAN ME" as vector paths, AND `generateFramedQR()` also injected a `<text>` element at `<!-- TEXT_PLACEHOLDER -->`, causing text to appear twice
-- Used VLM skill to analyze uploaded screenshot confirming dual "SCAN ME" text
-- 5 of 6 CallToAction paths had already been removed by previous agent; only takeaway-frame still had it
-- Removed the remaining CallToAction path from takeaway-frame template
-- Verified fix with Agent Browser + VLM analysis: all 6 new frames (Bottom CTA, Speech Bubble, Bottom Tooltip, Video Play, Envelope, Takeaway Cup) show text only once
-- Also verified old frames (Rounded Pill) still work correctly
-- Lint passes with 0 errors
+- Read uploaded screenshot to understand the quiet zone visibility issue
+- Analyzed BulkQRPreview.tsx, bulk-store.ts, BulkQRForgeApp.tsx, and BulkDownloadPanel.tsx
+- Found two ad containers in BulkDownloadPanel.tsx (desktop: line 1686, mobile: line 2251)
+- Created QuietZoneWrapper component with:
+  - Subtle diagonal stripe pattern background for quiet zone area
+  - Dashed inner border showing QR content boundary
+  - QZ badge showing margin value (e.g., "QZ 4")
+  - Proportional padding based on qrMargin (1x→3%, 5x→12%)
+- Modified usePreviewImages hook to generate QR with margin=0 (quiet zone shown via CSS instead)
+- Added qrMargin prop to SingleQRCarousel and ExpandedQROverlay components
+- Passed qrMargin from main BulkQRPreview component to all child components
+- Removed both ad containers (desktop + mobile) from BulkDownloadPanel.tsx
+- Verified with agent browser + VLM that quiet zone visual works correctly
+- Verified no ad banners visible on the page
+- Git committed all changes
 
 Stage Summary:
-- Dual text bug is FIXED across all 21 frame templates
-- All 6 new PROFESSIONAL frames render correctly with single text
-- No visual issues detected in any frame
+- Quiet zone is now visually distinguishable in QR preview with QZ badge + dashed border + tinted area
+- Ad banners completely removed from bulk QR section (both mobile and desktop)
+- All changes committed to git
 
 ---
-Task ID: 4
-Agent: Main Agent
-Task: Fix Bulk QR preview disappearing on option change + PNG-Transparent export
+Task ID: 2
+Agent: main
+Task: Improve quiet zone visual indicator - make it clean and professional, preview only
 
 Work Log:
-- Investigated `usePreviewImages` hook in `BulkQRPreview.tsx` — found RACE CONDITION between two separate `useEffect` hooks:
-  - Effect 1: `setImageMap({})` when `settingsKey` (fg/bg/ecc) changes — clears cached preview images
-  - Effect 2: `generateMissing()` checks `imageMap[row.id]` from stale closure — finds old images, SKIPS regeneration
-  - Result: After settings change, imageMap is cleared but never regenerated → blank preview
-- Merged two effects into a single unified effect using `prevSettingsKeyRef` to detect settings changes
-- When settings change (`settingsChanged=true`), the new effect forces regeneration of ALL images (ignoring stale cache)
-- When settings haven't changed, only missing images are generated (preserving cache)
-- Added `qrMargin` to `settingsKey` so preview updates when margin changes
-- Used `margin` (from store) instead of hardcoded `2` in preview QR generation
-- Tested PNG-Transparent download: code is correct, the "doesn't work" complaint was caused by the preview bug (users couldn't see preview when selecting transparent format)
-- Browser-tested: 6 QR codes remain visible after changing size (512→1024), ECC (M→H), foreground color (#000→#ff0000), background color, and format (PNG→Transparent)
-- PNG-Transparent ZIP download works correctly (no console errors)
+- Analyzed user's screenshot showing the previous dashed border quiet zone visual
+- Redesigned QuietZoneWrapper from diagonal stripes + dashed border → clean solid approach:
+  - Subtle solid tint background (bg-slate-100) for quiet zone area
+  - Clean thin solid line (border-slate-300/80) showing QR content boundary
+  - Moved QZ badge to bottom-right with better visibility (8px bold, border, shadow)
+  - QR code sits inside a white container within the tinted quiet zone area
+- Verified with agent browser + VLM that:
+  - Quiet zone visual looks clean and professional
+  - QZ badge is visible and readable
+  - QR code is fully visible without being cut off
+  - No ad banners visible
+- Visual is CSS-based (preview only) — does NOT appear in downloaded QR codes
+- Git committed
 
 Stage Summary:
-- ROOT CAUSE: Race condition in `usePreviewImages` hook — two separate useEffects with stale closure over `imageMap`
-- FIX: Merged into single effect with `prevSettingsKeyRef` for change detection, forcing regeneration when settings change
-- Also added `qrMargin` to preview settings and used store margin value instead of hardcoded 2
-- PNG-Transparent export was already working — the perceived issue was the preview disappearing
-- Key file modified: `src/components/qr/BulkQRPreview.tsx`
-- All option changes (size, quality, color, format, margin) now preserve/regenerate preview correctly
+- Quiet zone visual is now clean and professional (solid tint + thin solid line + QZ badge)
+- Preview only — downloads use actual qrMargin baked into the image
+- Committed to git
+---
+Task ID: 1
+Agent: Main Agent
+Task: Fix Bulk QR section to match Single QR mobile-friendliness
+
+Work Log:
+- Analyzed Single QR (QRForgeApp.tsx) mobile layout as reference
+- Compared Bulk QR (BulkQRForgeApp.tsx) layout differences with Single QR
+- Fixed BulkQRForgeApp.tsx: Changed mobile download step QR area height from `clamp(180px, 36vh, 320px)` to `40vh` to match Single QR
+- Fixed BulkQRForgeApp.tsx: Changed mobile controls rounded corners from `rounded-t-[20px]` to `rounded-t-[28px]` matching Single QR
+- Fixed BulkQRForgeApp.tsx: Changed mobile negative margin from `-mt-4 sm:-mt-5` to `-mt-5` matching Single QR
+- Fixed BulkQRForgeApp.tsx: Changed content padding from `px-3.5 sm:px-5 pt-3.5 sm:pt-5` to `px-4 sm:px-5 pt-4 sm:pt-5` matching Single QR
+- Fixed BulkQRForgeApp.tsx: Added `WebkitOverflowScrolling: 'touch'` style and `overscroll-contain` class
+- Fixed BulkQRForgeApp.tsx: Updated bulk-data mobile preview strip to use `bg-background/95 backdrop-blur-md` with `max-h-[180px]` and `overflow-y-auto` (matching Single QR)
+- Fixed BulkQRPreview.tsx showcase mode: Made more compact on mobile (tighter padding, smaller badges, smaller text)
+- Fixed BulkQRPreview.tsx showcase mode: Used `min(50vw, showcaseContainerMaxWidth)` for responsive QR container sizing
+- Fixed BulkQRPreview.tsx showcase mode: Bottom info strip now hides size bar on mobile, uses compact chips
+- Fixed BulkQRPreview.tsx showcase mode: Privacy text hidden on mobile to save vertical space
+- Fixed BulkQRPreview.tsx SingleQRCarousel: Smaller arrow buttons on mobile (h-6 w-6 vs h-8 w-8)
+- Fixed BulkQRPreview.tsx SingleQRCarousel: Compact dot indicators on mobile (h-1, gap-0.5, smaller text)
+- Fixed BulkQRPreview.tsx QuietZoneWrapper: Compact QZ label on mobile (6px text, smaller padding)
+- Verified with Agent Browser on iPhone 14 viewport - VLM confirms no broken elements
+- Verified with Agent Browser on desktop viewport - VLM confirms proper split layout
+
+Stage Summary:
+- Bulk QR download step mobile layout now matches Single QR's proven mobile-friendly design
+- QR preview showcase mode is properly compact and responsive on mobile
+- All interactive elements (arrows, dots, badges) scale properly between mobile and desktop
+- QuietZoneWrapper label is compact on mobile without overlapping
+- Both mobile and desktop verified working by VLM analysis
+---
+Task ID: 1
+Agent: main
+Task: Fix single QR preview size selection - M/L/XL sizes not working visually
+
+Work Log:
+- Investigated the QRPreview.tsx showcase mode box size calculation
+- Found the root cause: `mmToBoxPercent`/`mmToBoxPercentMobile` used logarithmic scaling that compressed middle sizes (M/L/XL) into a narrow visual range (~7pp steps = ~24px on mobile), making them look identical
+- Replaced the log-based mapping with the existing `SIZE_VISUAL_ANCHORS` piecewise-linear mapping (`downloadSizeToVisualFraction`) which provides dramatic visual differences (14-18pp steps = 33-91px per step)
+- Added mobile-specific range scaling: maps 0.18-0.92 fraction range to 38%-88% on mobile (instead of raw 18%-92% which made S too small)
+- Updated drag-to-resize inverse mapping to use `visualFractionToDownloadSize` with proper mobile scaling
+- Fixed race condition in `useLiveQRRegeneration` by replacing `isCancelledRef` pattern with generation counter
+- Fixed same race condition in `DynamicForm` auto-preview effect
+
+Stage Summary:
+- QR preview box sizes now show DRAMATIC visual differences between ALL 5 presets (S/M/L/XL/4K)
+- Mobile: S=157px, M=190px (+33), L=233px (+43), XL=276px (+43), 4K=289px (height-constrained)
+- Desktop: S=141px, M=211px (+70), L=301px (+90), XL=392px (+91), 4K=420px (max-width)
+- VLM verification confirmed all 5 sizes are "visually distinct" with "clear" differences
+- Race condition fix prevents stale QR images from briefly appearing when rapidly switching sizes
 
 ---
-Task ID: 5
-Agent: Main Agent
-Task: Fix Bulk QR size option not working properly — preview doesn't reflect size increase/decrease
+Task ID: 1
+Agent: main
+Task: Fix single QR preview size responsiveness for all S/M/L/XL/4K sizes + match bulk QR preview + ensure proper white square area + mobile friendliness
 
 Work Log:
-- Deep analyzed the `usePreviewImages` hook in `BulkQRPreview.tsx` — found 4 root causes:
-  1. `settingsKey` didn't include `downloadSize` → useEffect never re-ran on size change → preview images never regenerated
-  2. Preview images always generated at hardcoded `width: 256` → no visual quality difference between sizes
-  3. Preview container didn't scale with downloadSize → QR codes looked identical regardless of size selection
-  4. Showcase mode scaling formula `Math.max(260, percent * 4.5)` made S and M both clamp to 260px (zero visual difference)
-- Fixed all 4 root causes:
-  1. Added `downloadSize` to `settingsKey`: `` `${fg}-${bg}-${ecc}-${margin}-${downloadSize}` ``
-  2. Added `downloadSize` as reactive store selector in hook
-  3. Generated preview at proportional width: `Math.min(384, Math.max(96, downloadSize * 0.3))`
-  4. Added `getContainerScale()` utility mapping downloadSize to visual scale (0.45→1.0)
-  5. Added `getShowcaseMaxWidth()` utility for dramatic showcase container scaling (180→420px)
-  6. Scaled grid cell size in full mode based on containerScale
-  7. Scaled compact thumbnail based on containerScale
-  8. Fixed showcase progress bar to use `currentSizeVisual.percent` directly
-  9. Added size badge (Ruler + downloadSize) in full mode preview
-  10. Added download size info in QR Info Card
-  11. Improved size label mapping with 6 tiers (XS/S/M/L/XL/4K) for better granularity
-- When settings change (including size), stale images are cleared immediately via `setImageMap({})` and regenerated fresh
-- Used `imageMapRef` (useRef) instead of module-level variable to avoid stale closure and lint warnings
-- Lint: 0 errors, 0 new warnings
-- Browser verified: All size presets (S 256px, M 512px, L 1024px, XL 2048px, 4K 4096px) work correctly
-- QR preview remains visible and updates properly on size increase AND decrease
-- Download button shows correct size in label (e.g., "Download PNG ZIP (3) (1024px)")
-- No browser errors, no runtime errors
+- Deep-analyzed QRPreview.tsx, BulkQRPreview.tsx, and qr-visual-utils.ts to understand size scaling
+- Found 3 root causes:
+  1. Single QR default mode (desktop sidebar) was fixed at max-w-[240px] — didn't respond to size changes at all
+  2. Bulk QR showcase mode used mmToBoxPercent() (logarithmic) instead of downloadSizeToVisualFraction() (piecewise-linear) — different scaling curve than single QR, compressing middle sizes
+  3. Mobile constraint min(50vw, ...) was too restrictive, clamping all sizes on mobile to same width
+- Fixed QRPreview.tsx:
+  - Added dynamic sidebarMaxWidth using downloadSizeToVisualFraction() — maps fraction 0.18-0.92 to 130-260px
+  - Replaced fixed max-w-[240px] with dynamic maxWidth style
+  - Added size badge overlay (Ruler icon + size label) on the sidebar preview
+  - Moved useMemo before early returns to fix react-hooks/rules-of-hooks error
+- Fixed BulkQRPreview.tsx:
+  - Replaced mmToBoxPercent(pxToMm()) with downloadSizeToVisualFraction() for showcaseContainerMaxWidth — now uses SAME piecewise-linear scaling as single QR
+  - Changed mobile constraint from min(50vw, ...) to min(85vw, ...) — allows size differences on mobile
+  - Added useIsMobile hook import for responsive constraint
+  - Removed unused mmToBoxPercent and pxToMm imports
+- Verified QuietZoneWrapper produces proper square at all sizes (w-full aspect-square with equal padding on all sides)
+- Lint passes with no errors
+- VLM browser verification confirmed:
+  - Single QR: All 5 sizes (S/M/L/XL/4K) show "clearly visible and distinct" differences on both desktop and mobile
+  - Bulk QR: All 5 sizes show "distinct" differences with "no subtle" changes — M, L, XL all clearly distinguishable
+  - White area is "a perfect square at all sizes" for both single and bulk QR
+  - Mobile layout is "mobile-friendly" with "no overflow, no broken structure"
 
 Stage Summary:
-- ROOT CAUSE: `settingsKey` in `usePreviewImages` didn't include `downloadSize`, so the effect never re-ran when size changed. Combined with fixed 256px preview width and no container scaling, the preview looked identical for all sizes.
-- FIX: Added downloadSize to settingsKey, proportional preview width, and visual container scaling in all 3 modes (full/compact/showcase)
-- Key file modified: `src/components/qr/BulkQRPreview.tsx`
-- Size option now properly works for both increase and decrease, with visible visual feedback in preview
+- Single QR sidebar preview now dynamically resizes based on downloadSize (130-260px range)
+- Bulk QR showcase now uses consistent piecewise-linear scaling matching single QR
+- Mobile constraint increased to 85vw for proper size differentiation
+- All sizes S/M/L/XL/4K produce visibly distinct preview sizes on both desktop and mobile
+- White/quiet zone areas remain proper squares at all sizes
+
+---
+Task ID: 2
+Agent: main
+Task: Fix mobile XL/4K layout break in single and bulk QR preview
+
+Work Log:
+- Investigated using agent browser + VLM: confirmed QR preview overflows container at XL and 4K on mobile (375px width, 40vh showcase height)
+- Root cause: On mobile, the showcase container is 40vh (~325px on iPhone X) but the QR box could grow to 88% of width (~330px) or more via aspect-ratio: 1, causing vertical overflow
+- Single QR (QRPreview.tsx) fixes:
+  - Replaced percent-based heightMaxPercent with pixel-based heightMaxPx constraint
+  - Added initial estimate: window.innerHeight * 0.4 - 60 for immediate constraint before ResizeObserver
+  - Added maxHeight: ${heightMaxPx}px to the box style on mobile
+  - Changed maxWidth on mobile to min(92vw, ${heightMaxPx}px) to constrain by both width and height
+  - Updated drag handler to use heightMaxPxRef instead of heightMaxPercentRef
+  - Added max-height style to drag DOM mutations
+- Bulk QR (BulkQRPreview.tsx) fixes:
+  - Added showcaseContainerRef with ResizeObserver to measure available height
+  - Added showcaseHeightMax state (initialized from window dimensions)
+  - Added showcaseEffectiveMaxWidth that constrains by height on mobile: min(85vw, containerMaxWidth, heightConstrained)
+  - Added maxHeight style to the white container on mobile
+  - Updated SingleQRCarousel to constrain qrMaxWidthPx by maxHeight prop
+  - Added maxHeight: '100%' to QR card style
+  - Passed maxHeight prop from showcase to carousel
+- VLM verification confirmed:
+  - Single QR: "No overflow occurs. The QR code remains fully contained within its dashed border container at both XL and 4K"
+  - Bulk QR: "No overflow. The white container remains fully contained within its parent at both XL and 4K"
+  - Desktop: "No layout breaks or overflow occur"
+  - All sizes S/M/L/XL/4K produce proper square white areas with no clipping
+
+Stage Summary:
+- Mobile XL/4K overflow completely fixed for both single and bulk QR
+- Used pixel-based maxHeight constraints instead of percent-based for more reliable overflow prevention
+- Initial estimate from window dimensions provides immediate constraint before ResizeObserver measures
+- Desktop layout unaffected by changes

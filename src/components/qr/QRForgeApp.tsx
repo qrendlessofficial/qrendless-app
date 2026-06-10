@@ -588,13 +588,19 @@ function useLiveQRRegeneration() {
   const setQRResult = useQRStore((s) => s.setQRResult);
 
   const regenerateTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const isCancelledRef = useRef(false);
+  // Use a generation counter instead of isCancelledRef to prevent race conditions.
+  // When a new effect runs, it increments the counter. The async callback checks
+  // if the counter still matches — if it doesn't, a newer effect has started
+  // and this result should be discarded.
+  const generationRef = useRef(0);
 
   useEffect(() => {
-    isCancelledRef.current = false;
-
     // Only regenerate in the download step, when QR is already generated
     if (step !== 'download' || !qrGenerated || !encodedContent) return;
+
+    // Increment generation counter — any in-flight async work from a previous
+    // effect will see a stale value and discard its result
+    const thisGeneration = ++generationRef.current;
 
     // Debounce to avoid rapid regeneration while dragging sliders
     if (regenerateTimeoutRef.current) {
@@ -602,7 +608,8 @@ function useLiveQRRegeneration() {
     }
 
     regenerateTimeoutRef.current = setTimeout(async () => {
-      if (isCancelledRef.current) return;
+      // Check if a newer effect has started since we were scheduled
+      if (generationRef.current !== thisGeneration) return;
       // NOTE: We intentionally do NOT call setQRGenerating(true) here.
       // Live regeneration (settings changes) should update silently —
       // the existing QR stays visible until the new one replaces it.
@@ -615,7 +622,8 @@ function useLiveQRRegeneration() {
           color: { dark: foregroundColor, light: backgroundColor },
         });
 
-        if (isCancelledRef.current) return;
+        // Check again after async operation — a newer effect may have started
+        if (generationRef.current !== thisGeneration) return;
 
         if (result.success && result.dataUrl && result.svgString) {
           setQRResult({
@@ -634,7 +642,6 @@ function useLiveQRRegeneration() {
     }, 150);
 
     return () => {
-      isCancelledRef.current = true;
       if (regenerateTimeoutRef.current) {
         clearTimeout(regenerateTimeoutRef.current);
       }

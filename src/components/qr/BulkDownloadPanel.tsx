@@ -454,10 +454,12 @@ export default function BulkDownloadPanel() {
     }
   }, []); // Only run on mount
 
-  // Count valid rows
-  const validRows = useMemo(() => rows.filter((r) => r.status === 'done' && r.encodedContent), [rows]);
+  // ✅ FIX: Count valid rows by encodedContent, not by status === 'done'.
+  // Previously, option changes (size/ECC/color) reset status to 'pending',
+  // which made validRows empty even though encodedContent was still valid.
+  const validRows = useMemo(() => rows.filter((r) => r.encodedContent), [rows]);
   const errorRows = useMemo(() => rows.filter((r) => r.status === 'error'), [rows]);
-  const pendingRows = useMemo(() => rows.filter((r) => r.status === 'pending'), [rows]);
+  const pendingRows = useMemo(() => rows.filter((r) => r.status === 'pending' && !r.encodedContent), [rows]);
 
   // Compute bulk metadata
   const totalDataSize = useMemo(() => {
@@ -876,8 +878,8 @@ export default function BulkDownloadPanel() {
             if (tCtx) {
               tCtx.drawImage(canvas, 0, 0);
               // Strip white background → transparent
-              let imageData = tCtx.getImageData(0, 0, tCanvas.width, tCanvas.height);
-              let px = imageData.data;
+              const imageData = tCtx.getImageData(0, 0, tCanvas.width, tCanvas.height);
+              const px = imageData.data;
               const fgHex = qrOpts.color.dark || '#000000';
               const fR = parseInt(fgHex.slice(1, 3), 16);
               const fG = parseInt(fgHex.slice(3, 5), 16);
@@ -892,15 +894,10 @@ export default function BulkDownloadPanel() {
                 }
               }
               tCtx.putImageData(imageData, 0, 0);
-              // ─── PATCH 1: RGBA Buffer Cleanup ────────────────────────────────────
-              // getImageData() allocates 1MB+ uncompressed buffers per QR.
-              // Null them immediately to allow GC before the next iteration.
-              // ✅ FIX: Must be INSIDE the if(tCtx) block where imageData/px are scoped.
-              // Previously these were outside the block, causing ReferenceError at runtime.
-              // @ts-ignore — intentional null for GC
-              imageData = null;
-              // @ts-ignore — intentional null for GC (px references imageData.data)
-              px = null;
+              // ✅ FIX: imageData and px are block-scoped const — they'll be GC'd
+              // when this if(tCtx) block exits. Previously, null assignments
+              // were placed OUTSIDE this block, causing ReferenceError which
+              // silently killed the entire PNG-transparent download.
             }
             canvas.width = 0; canvas.height = 0;
             // ─── Label Mode: Add label below transparent QR (label area is opaque) ──────
@@ -1147,8 +1144,8 @@ export default function BulkDownloadPanel() {
         if (tCtx) {
           tCtx.drawImage(canvas, 0, 0);
           // Strip white background → transparent
-          let imageData = tCtx.getImageData(0, 0, tCanvas.width, tCanvas.height);
-          let px = imageData.data;
+          const imageData = tCtx.getImageData(0, 0, tCanvas.width, tCanvas.height);
+          const px = imageData.data;
           const fR = parseInt(fg.slice(1, 3), 16);
           const fG = parseInt(fg.slice(3, 5), 16);
           const fB = parseInt(fg.slice(5, 7), 16);
@@ -1162,12 +1159,7 @@ export default function BulkDownloadPanel() {
             }
           }
           tCtx.putImageData(imageData, 0, 0);
-          // ─── PATCH 1: RGBA Buffer Cleanup (single download) ──────────────
-          // ✅ FIX: Must be INSIDE the if(tCtx) block where imageData/px are scoped.
-          // @ts-ignore — intentional null for GC
-          imageData = null;
-          // @ts-ignore — intentional null for GC
-          px = null;
+          // ✅ FIX: RGBA Buffer Cleanup — inside the if(tCtx) block where variables are declared
         }
         canvas.width = 0; canvas.height = 0;
         // Label Mode: Add label below transparent QR
@@ -1689,15 +1681,6 @@ export default function BulkDownloadPanel() {
 
   return (
     <div className="flex flex-col gap-2.5 sm:gap-4 max-w-2xl mx-auto w-full">
-      {/* ── 💰 Desktop Ad Placement (Safe Zone: Above controls, highest visibility) ── */}
-      <div className="hidden sm:block">
-        <div className="ad-container ad-slot-bulk-desktop w-full min-h-[90px] rounded-lg border border-border/30 bg-muted/20 flex items-center justify-center overflow-hidden">
-          <div className="text-[10px] text-muted-foreground/40 text-center py-4">
-            Advertisement
-          </div>
-        </div>
-      </div>
-
       {/* ── Premium Header ── */}
       <motion.div
         initial={{ opacity: 0, y: -8 }}
@@ -2028,7 +2011,7 @@ export default function BulkDownloadPanel() {
       {/* ── 3. Format — Full width, format buttons ── */}
       <div>
         <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📥 Format</Label>
-        <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
+        <div className="grid grid-cols-4 sm:grid-cols-7 gap-1 sm:gap-1.5">
           {FORMATS.map((fmt) => {
             const Icon = fmt.icon;
             const isActive = downloadFormat === fmt.key;
@@ -2038,14 +2021,14 @@ export default function BulkDownloadPanel() {
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => setDownloadFormat(fmt.key)}
-                className={`flex flex-col items-center justify-center gap-0.5 py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
+                className={`flex flex-col items-center justify-center gap-0.5 py-2 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
                   isActive
                     ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30 shadow-sm scale-[1.03]'
                     : 'border-border hover:border-emerald-300 hover:bg-muted/50 active:scale-95'
                 }`}
               >
-                <Icon className={`h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 ${isActive ? 'text-emerald-600 dark:text-emerald-400' : fmt.color}`} />
-                <span className={`text-[11px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-emerald-700 dark:text-emerald-300' : 'text-foreground'}`}>
+                <Icon className={`h-3 w-3 sm:h-4 sm:w-4 shrink-0 ${isActive ? 'text-emerald-600 dark:text-emerald-400' : fmt.color}`} />
+                <span className={`text-[10px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-emerald-700 dark:text-emerald-300' : 'text-foreground'}`}>
                   {fmt.label}
                 </span>
               </button>
@@ -2254,15 +2237,6 @@ export default function BulkDownloadPanel() {
         </div>
       )}
 
-      {/* ── 💰 Mobile Ad Placement (Safe Zone: Between progress & download, no accidental clicks during data entry) ── */}
-      <div className="sm:hidden">
-        <div className="ad-container ad-slot-bulk-mobile w-full min-h-[50px] rounded-lg border border-border/30 bg-muted/20 flex items-center justify-center overflow-hidden">
-          <div className="text-[10px] text-muted-foreground/40 text-center py-3">
-            Advertisement
-          </div>
-        </div>
-      </div>
-
       {/* ── Download Button ── */}
       <motion.div whileTap={{ scale: 0.98 }} data-download-section>
         <Button
@@ -2323,7 +2297,7 @@ export default function BulkDownloadPanel() {
       )}
 
       {/* ── Quick Actions ── */}
-      <div className="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-1.5">
+      <div className="grid grid-cols-3 sm:flex sm:items-center gap-1 sm:gap-1.5">
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
