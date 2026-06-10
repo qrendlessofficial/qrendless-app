@@ -177,6 +177,25 @@ function AnimatedCounter({ target, suffix = '' }: { target: string; suffix?: str
 
 // ─── Floating QR Code Animation ─────────────────────────────────────────────
 
+/** Deterministic pseudo-random — same output on server & client (no hydration mismatch) */
+function seededRandom(seed: number): number {
+  const x = Math.sin(seed * 9301 + 49297) * 49297;
+  return x - Math.floor(x);
+}
+
+/** Round to N decimals — ensures SSR & client serialize identical CSS values */
+const r1 = (n: number) => +n.toFixed(1);
+const r2 = (n: number) => +n.toFixed(2);
+
+/** Pre-computed floating positions — deterministic, no Math.random(), no hydration mismatch */
+const FLOATING_ITEMS = Array.from({ length: 12 }, (_, i) => ({
+  size: r1(6 + seededRandom(i * 5 + 1) * 10),
+  left: r1(55 + seededRandom(i * 5 + 2) * 40),
+  top: r1(10 + seededRandom(i * 5 + 3) * 70),
+  delay: r2(seededRandom(i * 5 + 4) * 3),
+  duration: r1(4 + seededRandom(i * 5 + 5) * 4),
+}));
+
 function FloatingQR() {
   const isMobile = useIsMobile();
   if (isMobile) return null;
@@ -184,36 +203,29 @@ function FloatingQR() {
   return (
     <div className="absolute inset-0 overflow-hidden pointer-events-none">
       {/* Floating QR modules */}
-      {[...Array(12)].map((_, i) => {
-        const size = 6 + Math.random() * 10;
-        const left = 55 + Math.random() * 40;
-        const top = 10 + Math.random() * 70;
-        const delay = Math.random() * 3;
-        const duration = 4 + Math.random() * 4;
-        return (
-          <motion.div
-            key={i}
-            className="absolute rounded-sm bg-white/[0.07]"
-            style={{
-              width: size,
-              height: size,
-              left: `${left}%`,
-              top: `${top}%`,
-            }}
-            animate={{
-              y: [0, -15, 0],
-              opacity: [0.3, 0.7, 0.3],
-              rotate: [0, 180, 360],
-            }}
-            transition={{
-              duration,
-              delay,
-              repeat: Infinity,
-              ease: 'easeInOut',
-            }}
-          />
-        );
-      })}
+      {FLOATING_ITEMS.map((item, i) => (
+        <motion.div
+          key={i}
+          className="absolute rounded-sm bg-white/[0.07]"
+          style={{
+            width: item.size,
+            height: item.size,
+            left: `${item.left}%`,
+            top: `${item.top}%`,
+          }}
+          animate={{
+            y: [0, -15, 0],
+            opacity: [0.3, 0.7, 0.3],
+            rotate: [0, 180, 360],
+          }}
+          transition={{
+            duration: item.duration,
+            delay: item.delay,
+            repeat: Infinity,
+            ease: 'easeInOut',
+          }}
+        />
+      ))}
       {/* Central glow */}
       <div className="absolute top-1/2 right-[15%] -translate-y-1/2 w-80 h-80 rounded-full bg-indigo-400/10 blur-3xl" />
       <div className="absolute top-1/3 right-[25%] w-48 h-48 rounded-full bg-violet-400/8 blur-2xl" />

@@ -1,11 +1,11 @@
 {
-  "name": "QRWave Pro - Free QR Code Generator",
-  "short_name": "QRWave",
-  "description": "Free QR code generator with 1100+ types. Create URL, WiFi, UPI, vCard QR codes instantly.",
+  "name": "QRForge PRO - Free QR Code Generator",
+  "short_name": "QRForge",
+  "description": "Free QR code generator with 1,469+ types. Create URL, WiFi, UPI, vCard QR codes instantly. Bulk generation, customization, scanning, and encryption.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#000000",
-  "theme_color": "#000000",
+  "background_color": "#0f172a",
+  "theme_color": "#4f46e5",
   "icons": [
     {
       "src": "/favicon.svg",

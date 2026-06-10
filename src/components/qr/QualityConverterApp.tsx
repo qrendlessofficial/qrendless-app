@@ -423,7 +423,9 @@ async function getDataUrlBlob(dataUrl: string): Promise<Blob> {
 const supportsOffscreenCanvas = typeof OffscreenCanvas !== 'undefined' && typeof Worker !== 'undefined';
 
 if (!supportsOffscreenCanvas) {
-  console.warn('[QRForge] OffscreenCanvas not supported. Using main-thread fallback for enhancements.');
+  if (process.env.NODE_ENV === 'development') {
+    console.warn('[QRForge] OffscreenCanvas not supported. Using main-thread fallback for enhancements.');
+  }
 }
 
 let _enhanceWorker: Worker | null = null;
