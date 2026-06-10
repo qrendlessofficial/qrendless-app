@@ -372,3 +372,37 @@ Stage Summary:
 - Camera: continuous multi-scan with bounding boxes, torch, zoom
 - Export: CSV and JSON audit exports
 - PII masking: Luhn credit card check, SSN masking
+
+---
+Task ID: 3
+Agent: Main Agent
+Task: Destructive Engineering Hardening - Enterprise Scanner v5
+
+Work Log:
+- Updated src/lib/worker-pool.ts (v5): Added AbortController support for canceling in-flight scans, pending task cleanup on terminate(), queue overflow protection (max 200), buffer lifecycle safety (always clone, never transfer to avoid canvas black-out per Watchlist #1), structured error response handling
+- Updated src/workers/zxing-worker.ts (v5): Added dimension validation (reject zero/negative width/height), buffer size verification, zero-byte buffer check, self-healing reader re-creation after persistent errors, bounds-checked pixel array reads during multi-region scanning
+- Updated src/lib/scanner-store.ts (v5): Added CSV injection escape (prefixes =, +, -, @, \t, \r with single quote), UTF-8 BOM (\uFEFF) in CSV export for Excel/Sheets non-ASCII support, bulkAbortController with cancelBulkScan() action, escapeCsvCell() utility function
+- Updated src/components/qr/BulkScanner.tsx (v5): Parallel processing with concurrency = worker count (was sequential), AbortController for instant unmount/cancellation, worker pool termination on unmount, cancel button during scan, zero-byte file rejection, CSV injection escape + BOM in export
+- Updated src/components/qr/ScannerApp.tsx (v5): 
+  - Camera: devicechange listener for USB camera hot-plug (Test 2.2)
+  - Camera: videoTrack.onended handler for mid-stream permission revoke (Test 2.1)
+  - Camera: object-cover-aware bounding box scaling with coverScale + offsets (Watchlist #2)
+  - Camera: dedup Map with 3-second cooldown instead of Set (Watchlist #3)
+  - ScanResultPanel: PII masking for display (maskSensitiveData), original content for copy (Test 3.2)
+  - Upload: clearer error message for renamed/corrupt files (Test 1.3)
+  - Worker pool termination on unmount
+- Lint: 0 errors, 2 pre-existing warnings
+- Browser verification: Home page, Scanner Upload/Camera/Bulk tabs all render correctly, no console errors, no hydration errors
+
+Stage Summary:
+- All 4 destructive engineering phases addressed with hardening fixes
+- Watchlist Item #1 (Memory Leaks): Always clone buffer, never transfer — canvas stays intact
+- Watchlist Item #2 (Bbox Scaling): object-cover math with coverScale + offsets for accurate positioning
+- Watchlist Item #3 (Infinite Dedup): Map with 3-second cooldown prevents 24fps history spam
+- Test 1.2 (Unmount Spike): AbortController + worker pool terminate() on unmount
+- Test 1.3 (Corrupt Payload): Worker validates dimensions, buffer size, catches all errors
+- Test 2.1 (Permission Revoke): videoTrack.onended handler with graceful error
+- Test 2.2 (USB Hot-Plug): devicechange listener with toast notifications
+- Test 3.2 (PII Masking): Display masked, copy original
+- Test 3.3 (CSV Injection): Formula characters escaped with single quote prefix
+- Test 4.2 (UTF-8 BOM): \uFEFF prefix in CSV export

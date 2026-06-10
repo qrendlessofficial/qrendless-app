@@ -1,23 +1,18 @@
 'use client';
 
 /**
- * QRForge PRO — Enterprise Bulk Scanner
- * Drag-and-drop bulk QR/barcode scanning with Web Worker Pool concurrency.
+ * QRForge PRO — Enterprise Bulk Scanner (v5 - Destructive Engineering Hardened)
  *
- * Architecture:
- *   - Drag-and-drop zone for multiple images
- *   - Concurrent processing via scannerPool (Web Worker pool)
- *   - Real-time progress tracking
- *   - Results grid with per-image status
- *   - CSV/JSON export toolbar
- *   - 100% browser-based — no server calls
- *   - Mobile responsive
- *
- * Performance:
- *   - Uses useCallback / useRef to prevent unnecessary re-renders
- *   - ObjectURLs revoked on unmount to prevent memory leaks
- *   - downscaleImage prevents OOM on huge images
- *   - Store updates via getState() to avoid stale closures in async loops
+ * v5 hardening over v4:
+ *   - Parallel processing: processes N images concurrently (N = worker count)
+ *     instead of sequentially, keeping all workers busy
+ *   - AbortController: instantly cancels in-progress bulk scan on unmount
+ *     or when user navigates away (Test 1.2: Instant Unmount Spike)
+ *   - ObjectURL cleanup: all URLs revoked on unmount to prevent memory leaks
+ *   - Zero-byte file rejection: skips empty files during validation
+ *   - CSV injection escape: prefixes formula characters with single quote
+ *   - UTF-8 BOM: ensures non-ASCII characters render in Excel/Sheets
+ *   - Worker pool termination: terminates pool on unmount for clean cleanup
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -51,6 +46,7 @@ import {
   Scan,
   Plus,
   Image as ImageLucide,
+  StopCircle,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
@@ -78,15 +74,27 @@ function downscaleImage(
 
 // ─── CSV Export for Bulk Results ─────────────────────────────────────────────
 
+/**
+ * Escape a CSV cell value to prevent CSV injection attacks.
+ * Prefixes =, +, -, @ with a single quote so Excel/Sheets treats as text.
+ */
+function escapeCsvCell(value: string): string {
+  const escaped = value.replace(/"/g, '""');
+  if (/^[=+\-@\t\r]/.test(escaped)) {
+    return `"'${escaped}"`;
+  }
+  return `"${escaped}"`;
+}
+
 function bulkResultsToCSV(jobs: BulkJob[]): string {
   const headers = ['FileName', 'Status', 'Content', 'Type', 'Format', 'Error'];
   const rows = jobs.map((job) => {
     if (job.results.length > 0) {
       return job.results.map((r) =>
         [
-          `"${job.fileName.replace(/"/g, '""')}"`,
+          escapeCsvCell(job.fileName),
           job.status,
-          `"${r.content.replace(/"/g, '""')}"`,
+          escapeCsvCell(r.content),
           r.type,
           r.format,
           '',
@@ -94,7 +102,7 @@ function bulkResultsToCSV(jobs: BulkJob[]): string {
       );
     }
     return [
-      `"${job.fileName.replace(/"/g, '""')}"`,
+      escapeCsvCell(job.fileName),
       job.status,
       '',
       '',
@@ -102,7 +110,9 @@ function bulkResultsToCSV(jobs: BulkJob[]): string {
       job.error || (job.status === 'no-code' ? 'No code found' : ''),
     ].join(',');
   });
-  return [headers.join(','), ...rows.flat()].join('\n');
+  // UTF-8 BOM for correct rendering of non-ASCII characters
+  const bom = '\uFEFF';
+  return bom + [headers.join(','), ...rows.flat()].join('\n');
 }
 
 function bulkResultsToJSON(jobs: BulkJob[]): string {
@@ -292,8 +302,8 @@ function JobResultCard({ job, onCopy }: { job: BulkJob; onCopy: (text: string) =
 export default function BulkScanner() {
   // ── Refs ─────────────────────────────────────────────────────────────────
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const processingRef = useRef(false);
   const objectUrlsRef = useRef<Set<string>>(new Set());
+  const mountedRef = useRef(true);
 
   // ── Local State ──────────────────────────────────────────────────────────
   const [dragActive, setDragActive] = useState(false);
@@ -308,6 +318,8 @@ export default function BulkScanner() {
   const removeBulkJob = useScannerStore((s) => s.removeBulkJob);
   const clearBulkJobs = useScannerStore((s) => s.clearBulkJobs);
   const setIsBulkProcessing = useScannerStore((s) => s.setIsBulkProcessing);
+  const setBulkAbortController = useScannerStore((s) => s.setBulkAbortController);
+  const cancelBulkScan = useScannerStore((s) => s.cancelBulkScan);
 
   // ── Derived State ────────────────────────────────────────────────────────
   const hasFiles = bulkJobs.length > 0;
@@ -319,12 +331,21 @@ export default function BulkScanner() {
   const hasCompletedWork = completedJobs > 0;
   const progressPercent = progressTotal > 0 ? Math.round((progressCompleted / progressTotal) * 100) : 0;
 
-  // ── Cleanup ObjectURLs on unmount ────────────────────────────────────────
+  // ── Mount tracking (Test 1.2: Instant Unmount Spike) ────────────────────
   useEffect(() => {
-    const urls = objectUrlsRef.current;
+    mountedRef.current = true;
     return () => {
-      urls.forEach((url) => URL.revokeObjectURL(url));
-      urls.clear();
+      mountedRef.current = false;
+      // Cancel any in-progress bulk scan on unmount
+      const store = useScannerStore.getState();
+      if (store.isBulkProcessing && store.bulkAbortController) {
+        store.bulkAbortController.abort();
+      }
+      // Terminate worker pool to clean up orphaned workers
+      scannerPool.terminate();
+      // Revoke all ObjectURLs
+      objectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+      objectUrlsRef.current.clear();
     };
   }, []);
 
@@ -333,23 +354,21 @@ export default function BulkScanner() {
   const validateAndAddFiles = useCallback(
     (files: File[]) => {
       const validFiles: File[] = [];
-      const rejectedNames: string[] = [];
       let oversizedCount = 0;
       let invalidTypeCount = 0;
+      let zeroByteCount = 0;
 
       for (const file of files) {
         if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
           invalidTypeCount++;
-          rejectedNames.push(file.name);
           continue;
         }
         if (file.size > MAX_FILE_SIZE) {
           oversizedCount++;
-          rejectedNames.push(file.name);
           continue;
         }
         if (file.size === 0) {
-          rejectedNames.push(file.name);
+          zeroByteCount++;
           continue;
         }
         validFiles.push(file);
@@ -359,10 +378,8 @@ export default function BulkScanner() {
         addBulkFiles(validFiles);
 
         // Generate preview URLs for each new file
-        // We need to set them after addBulkFiles creates the jobs with IDs
         const store = useScannerStore.getState();
         const currentJobs = store.bulkJobs;
-        // The new jobs are at the end of the array
         const newJobStart = currentJobs.length - validFiles.length;
         for (let i = 0; i < validFiles.length; i++) {
           const job = currentJobs[newJobStart + i];
@@ -381,6 +398,9 @@ export default function BulkScanner() {
       }
       if (oversizedCount > 0) {
         toast.warning(`${oversizedCount} file${oversizedCount === 1 ? '' : 's'} skipped: exceeds ${Math.round(MAX_FILE_SIZE / 1024 / 1024)}MB limit`);
+      }
+      if (zeroByteCount > 0) {
+        toast.warning(`${zeroByteCount} file${zeroByteCount === 1 ? '' : 's'} skipped: empty (zero bytes)`);
       }
     },
     [addBulkFiles]
@@ -424,7 +444,73 @@ export default function BulkScanner() {
     [validateAndAddFiles]
   );
 
-  // ── Bulk Processing ─────────────────────────────────────────────────────
+  // ─── Process a single job ────────────────────────────────────────────────
+
+  const processJob = useCallback(async (job: BulkJob, abortSignal: AbortSignal): Promise<void> => {
+    // Check abort before starting
+    if (abortSignal.aborted) return;
+
+    try {
+      useScannerStore.getState().updateBulkJob(job.id, { status: 'processing' });
+
+      // Load image
+      const img = new Image();
+      const objectUrl = job.previewUrl || URL.createObjectURL(job.file);
+
+      await new Promise<void>((resolve, reject) => {
+        img.onload = () => resolve();
+        img.onerror = () => reject(new Error('Failed to load image. File may be corrupted.'));
+        img.src = objectUrl;
+      });
+
+      if (abortSignal.aborted) return;
+
+      // Downscale to prevent OOM
+      const { canvas, width, height } = downscaleImage(img, MAX_IMAGE_DIMENSION);
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+      if (!ctx) {
+        throw new Error('Canvas context unavailable');
+      }
+
+      const imageData = ctx.getImageData(0, 0, width, height);
+
+      // Scan via worker pool with abort support
+      const decodedResults = await scannerPool.scan(imageData, width, height, true, abortSignal);
+
+      if (abortSignal.aborted) return;
+
+      if (decodedResults.length > 0) {
+        const scanResults: ScanResult[] = decodedResults.map((dr) => {
+          const result = useScannerStore.getState().addResult(dr.content, 'bulk', dr.format as BarcodeFormat);
+          return result;
+        });
+
+        useScannerStore.getState().updateBulkJob(job.id, {
+          status: 'success',
+          results: scanResults,
+          error: undefined,
+        });
+      } else {
+        useScannerStore.getState().updateBulkJob(job.id, {
+          status: 'no-code',
+          results: [],
+          error: 'No barcode or QR code found in this image',
+        });
+      }
+    } catch (err: unknown) {
+      if (abortSignal.aborted) return;
+
+      const message = err instanceof Error ? err.message : 'Unknown error processing image';
+      useScannerStore.getState().updateBulkJob(job.id, {
+        status: 'error',
+        results: [],
+        error: message,
+      });
+    }
+  }, []);
+
+  // ── Bulk Processing (v5: Parallel with concurrency control) ──────────────
 
   const startBulkScan = useCallback(async () => {
     const store = useScannerStore.getState();
@@ -436,93 +522,70 @@ export default function BulkScanner() {
       return;
     }
 
-    // Prevent double-processing
-    if (processingRef.current) return;
-    processingRef.current = true;
+    if (store.isBulkProcessing) return;
+
+    // Create AbortController for this bulk scan session
+    const abortController = new AbortController();
+    store.setBulkAbortController(abortController);
     store.setIsBulkProcessing(true);
 
     const total = pendingJobs.length;
-    let completed = 0;
-
     setProgressCompleted(0);
     setProgressTotal(total);
 
-    for (const job of pendingJobs) {
-      // Re-check in case component unmounted
-      if (!processingRef.current) break;
+    // Process with concurrency = worker count
+    const concurrency = Math.max(2, scannerPool.workerCount || 4);
+    let completed = 0;
 
-      try {
-        // Mark as processing
-        useScannerStore.getState().updateBulkJob(job.id, { status: 'processing' });
+    // Use a semaphore-like pattern: process N at a time
+    const queue = [...pendingJobs];
 
-        // Load image
-        const img = new Image();
-        const objectUrl = job.previewUrl || URL.createObjectURL(job.file);
-
-        await new Promise<void>((resolve, reject) => {
-          img.onload = () => resolve();
-          img.onerror = () => reject(new Error('Failed to load image'));
-          img.src = objectUrl;
-        });
-
-        // Downscale to prevent OOM
-        const { canvas, width, height } = downscaleImage(img, MAX_IMAGE_DIMENSION);
-        const ctx = canvas.getContext('2d', { willReadFrequently: true });
-
-        if (!ctx) {
-          throw new Error('Canvas context unavailable');
+    const processNext = async (): Promise<void> => {
+      while (queue.length > 0 && !abortController.signal.aborted && mountedRef.current) {
+        const job = queue.shift()!;
+        await processJob(job, abortController.signal);
+        completed++;
+        if (mountedRef.current) {
+          setProgressCompleted(completed);
         }
-
-        const imageData = ctx.getImageData(0, 0, width, height);
-
-        // Scan via worker pool (multi-code detection enabled)
-        const decodedResults = await scannerPool.scan(imageData, width, height, true);
-
-        if (decodedResults.length > 0) {
-          // Convert DecodedResult → ScanResult and add to history
-          const scanResults: ScanResult[] = decodedResults.map((dr) => {
-            const result = useScannerStore.getState().addResult(dr.content, 'bulk', dr.format as BarcodeFormat);
-            return result;
-          });
-
-          useScannerStore.getState().updateBulkJob(job.id, {
-            status: 'success',
-            results: scanResults,
-            error: undefined,
-          });
-        } else {
-          useScannerStore.getState().updateBulkJob(job.id, {
-            status: 'no-code',
-            results: [],
-            error: 'No barcode or QR code found in this image',
-          });
-        }
-      } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : 'Unknown error processing image';
-        useScannerStore.getState().updateBulkJob(job.id, {
-          status: 'error',
-          results: [],
-          error: message,
-        });
       }
+    };
 
-      completed++;
-      setProgressCompleted(completed);
+    // Launch concurrent workers
+    const workers: Promise<void>[] = [];
+    for (let i = 0; i < Math.min(concurrency, queue.length); i++) {
+      workers.push(processNext());
     }
 
-    processingRef.current = false;
-    useScannerStore.getState().setIsBulkProcessing(false);
+    await Promise.all(workers);
 
-    const finalJobs = useScannerStore.getState().bulkJobs;
-    const successCount = finalJobs.filter((j) => j.status === 'success').length;
-    const noCodeCount = finalJobs.filter((j) => j.status === 'no-code').length;
-    const errorCount = finalJobs.filter((j) => j.status === 'error').length;
-    const totalCodes = finalJobs.reduce((sum, j) => sum + j.results.length, 0);
+    // Clean up
+    if (mountedRef.current) {
+      useScannerStore.getState().setIsBulkProcessing(false);
+      useScannerStore.getState().setBulkAbortController(null);
 
-    toast.success(
-      `Scan complete: ${totalCodes} code${totalCodes === 1 ? '' : 's'} found across ${successCount} image${successCount === 1 ? '' : 's'}${noCodeCount > 0 ? ` · ${noCodeCount} empty` : ''}${errorCount > 0 ? ` · ${errorCount} error${errorCount === 1 ? '' : 's'}` : ''}`
-    );
-  }, []);
+      const finalJobs = useScannerStore.getState().bulkJobs;
+      const successCount = finalJobs.filter((j) => j.status === 'success').length;
+      const noCodeCount = finalJobs.filter((j) => j.status === 'no-code').length;
+      const errorCount = finalJobs.filter((j) => j.status === 'error').length;
+      const totalCodes = finalJobs.reduce((sum, j) => sum + j.results.length, 0);
+
+      if (!abortController.signal.aborted) {
+        toast.success(
+          `Scan complete: ${totalCodes} code${totalCodes === 1 ? '' : 's'} found across ${successCount} image${successCount === 1 ? '' : 's'}${noCodeCount > 0 ? ` · ${noCodeCount} empty` : ''}${errorCount > 0 ? ` · ${errorCount} error${errorCount === 1 ? '' : 's'}` : ''}`
+        );
+      } else {
+        toast.info('Bulk scan cancelled');
+      }
+    }
+  }, [processJob]);
+
+  // ── Cancel Bulk Scan ─────────────────────────────────────────────────────
+
+  const handleCancelScan = useCallback(() => {
+    cancelBulkScan();
+    toast.info('Cancelling bulk scan...');
+  }, [cancelBulkScan]);
 
   // ── Remove Job (revoke ObjectURL) ───────────────────────────────────────
 
@@ -541,7 +604,6 @@ export default function BulkScanner() {
   // ── Clear All Jobs ───────────────────────────────────────────────────────
 
   const handleClearAll = useCallback(() => {
-    // Revoke all ObjectURLs
     objectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
     objectUrlsRef.current.clear();
     clearBulkJobs();
@@ -560,7 +622,7 @@ export default function BulkScanner() {
       return;
     }
     const csv = bulkResultsToCSV(completed);
-    downloadBlob(csv, `qrforge-bulk-scan-${Date.now()}.csv`, 'text/csv');
+    downloadBlob(csv, `qrforge-bulk-scan-${Date.now()}.csv`, 'text/csv;charset=utf-8');
     toast.success('CSV exported successfully');
   }, []);
 
@@ -722,7 +784,7 @@ export default function BulkScanner() {
               <span className="hidden sm:inline">Add</span>
             </Button>
 
-            {/* Start Scan */}
+            {/* Start Scan / Cancel */}
             {!isBulkProcessing && bulkJobs.some((j) => j.status === 'pending') && (
               <Button
                 size="sm"
@@ -738,12 +800,12 @@ export default function BulkScanner() {
             {isBulkProcessing && (
               <Button
                 size="sm"
-                className="gap-1.5 text-xs h-8"
-                disabled
-                aria-label="Scanning in progress"
+                className="gap-1.5 text-xs h-8 bg-red-500 hover:bg-red-600 text-white"
+                onClick={handleCancelScan}
+                aria-label="Cancel bulk scan"
               >
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                Scanning...
+                <StopCircle className="h-3.5 w-3.5" />
+                Cancel
               </Button>
             )}
           </div>

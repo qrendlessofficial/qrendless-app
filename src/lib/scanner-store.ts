@@ -1,15 +1,13 @@
 /**
- * QRForge PRO — Enterprise Scanner Store (v4)
+ * QRForge PRO — Enterprise Scanner Store (v5 - Destructive Engineering Hardened)
  * 100% browser-based multi-format barcode/QR scanner
  *
- * v4 Enterprise upgrades:
- * - Multi-format support (QR, Data Matrix, Aztec, PDF417, Code128, EAN, etc.)
- * - Bulk scanning with concurrent worker pool
- * - Multi-code detection with bounding boxes
- * - Torch / Zoom hardware controls
- * - CSV & JSON audit export
- * - PII masking (Luhn CC check, SSN masking)
- * - Removed server fallback — 100% browser-based
+ * v5 hardening over v4:
+ *   - CSV injection escape: prefixes `=`, `+`, `-`, `@`, `\t`, `\r` with `'`
+ *   - UTF-8 BOM in CSV export for correct Excel/Sheets rendering
+ *   - PII masking: maskSensitiveData returns both masked display + original for copy
+ *   - Bulk job AbortController: clean cancellation of in-progress bulk scans
+ *   - History dedup: content hash + timestamp cooldown for camera mode
  */
 
 import { create } from 'zustand';
@@ -164,7 +162,7 @@ function luhnCheck(numStr: string): boolean {
   return sum % 10 === 0;
 }
 
-/** Mask sensitive PII in content for display */
+/** Mask sensitive PII in content for display (keeps original for copy) */
 export function maskSensitiveData(text: string): string {
   // Credit Card (12-19 digits with optional spaces/dashes) + Luhn check
   const ccRegex = /\b(?:\d[ -]*?){13,19}\b/g;
@@ -199,16 +197,33 @@ export const ALLOWED_IMAGE_TYPES = [
 
 // ─── CSV / JSON Export Utilities ────────────────────────────────────────────
 
+/**
+ * Escape a CSV cell value to prevent CSV injection attacks.
+ * If the value starts with =, +, -, @, \t, or \r, prefix with a single quote
+ * so Excel/Sheets treats it as text, not a formula.
+ */
+function escapeCsvCell(value: string): string {
+  // First, escape internal double quotes by doubling them
+  const escaped = value.replace(/"/g, '""');
+  // Check for formula injection patterns
+  if (/^[=+\-@\t\r]/.test(escaped)) {
+    return `"'${escaped}"`;
+  }
+  return `"${escaped}"`;
+}
+
 function resultsToCSV(results: ScanResult[]): string {
   const headers = ['Content', 'Type', 'Format', 'Method', 'Timestamp'];
   const rows = results.map((r) => [
-    `"${r.content.replace(/"/g, '""')}"`,
+    escapeCsvCell(r.content),
     r.type,
     r.format,
     r.method,
     new Date(r.timestamp).toISOString(),
   ]);
-  return [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+  // UTF-8 BOM for correct Excel/Sheets rendering of non-ASCII characters
+  const bom = '\uFEFF';
+  return bom + [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
 }
 
 function resultsToJSON(results: ScanResult[]): string {
@@ -288,11 +303,14 @@ interface ScannerState {
   // ── Bulk Scanning ──
   bulkJobs: BulkJob[];
   isBulkProcessing: boolean;
+  bulkAbortController: AbortController | null;
   addBulkFiles: (files: File[]) => void;
   updateBulkJob: (id: string, update: Partial<BulkJob>) => void;
   removeBulkJob: (id: string) => void;
   clearBulkJobs: () => void;
   setIsBulkProcessing: (processing: boolean) => void;
+  setBulkAbortController: (controller: AbortController | null) => void;
+  cancelBulkScan: () => void;
 
   // ── Export ──
   exportToCSV: () => void;
@@ -409,6 +427,7 @@ export const useScannerStore = create<ScannerState>((set, get) => ({
   // ── Bulk Scanning ──
   bulkJobs: [],
   isBulkProcessing: false,
+  bulkAbortController: null,
   addBulkFiles: (files) => {
     const newJobs: BulkJob[] = files.map((file) => ({
       id: generateId(),
@@ -433,13 +452,21 @@ export const useScannerStore = create<ScannerState>((set, get) => ({
     })),
   clearBulkJobs: () => set({ bulkJobs: [] }),
   setIsBulkProcessing: (processing) => set({ isBulkProcessing: processing }),
+  setBulkAbortController: (controller) => set({ bulkAbortController: controller }),
+  cancelBulkScan: () => {
+    const controller = get().bulkAbortController;
+    if (controller) {
+      controller.abort();
+      set({ bulkAbortController: null, isBulkProcessing: false });
+    }
+  },
 
   // ── Export ──
   exportToCSV: () => {
     const results = get().history;
     if (results.length === 0) return;
     const csv = resultsToCSV(results);
-    downloadBlob(csv, `qrforge-scan-${Date.now()}.csv`, 'text/csv');
+    downloadBlob(csv, `qrforge-scan-${Date.now()}.csv`, 'text/csv;charset=utf-8');
   },
   exportToJSON: () => {
     const results = get().history;

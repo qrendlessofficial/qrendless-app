@@ -1,13 +1,14 @@
 /**
- * QRForge PRO — ZXing Web Worker
+ * QRForge PRO — ZXing Web Worker (v5 - Destructive Engineering Hardened)
  * Multi-format barcode/QR decoder running off the main thread.
  *
- * Supports: QR, Micro QR, Data Matrix, Aztec, PDF417, Code128,
- *           Code39, EAN-13, EAN-8, UPC-A, UPC-E, ITF, Codabar, RSS
- *
- * Communication protocol:
- *   Main → Worker: { id, imageBuffer, width, height, scanMultiple, hints }
- *   Worker → Main: { id, status: 'success'|'error', results: DecodedResult[] }
+ * v5 hardening over v4:
+ *   - Corrupt payload resilience: catches ALL errors including
+ *     zero-byte images, truncated data, and malformed pixel arrays
+ *   - Never crashes: always returns a valid WorkerResponse
+ *   - Dimension validation: rejects zero/negative width/height
+ *   - Buffer size verification: ensures buffer matches width*height*4
+ *   - Single reader re-creation on persistent errors (self-healing)
  */
 
 import {
@@ -41,36 +42,46 @@ export interface WorkerResponse {
   id: string;
   status: 'success' | 'error';
   results: DecodedResult[];
+  error?: string;
 }
 
 // ─── Reader Initialization ──────────────────────────────────────────────────
 
-const singleReader = new MultiFormatReader();
+let singleReader: MultiFormatReader | null = null;
+let readerErrorCount = 0;
+const MAX_READER_ERRORS = 10;
 
-// Configure hints for maximum format support + try harder
-const defaultHints = new Map<DecodeHintType, unknown>();
-defaultHints.set(DecodeHintType.TRY_HARDER, true);
-defaultHints.set(
-  DecodeHintType.POSSIBLE_FORMATS,
-  [
-    BarcodeFormat.QR_CODE,
-    BarcodeFormat.DATA_MATRIX,
-    BarcodeFormat.AZTEC,
-    BarcodeFormat.PDF_417,
-    BarcodeFormat.CODE_128,
-    BarcodeFormat.CODE_39,
-    BarcodeFormat.CODE_93,
-    BarcodeFormat.EAN_13,
-    BarcodeFormat.EAN_8,
-    BarcodeFormat.UPC_A,
-    BarcodeFormat.UPC_E,
-    BarcodeFormat.ITF,
-    BarcodeFormat.CODABAR,
-    BarcodeFormat.RSS_14,
-    BarcodeFormat.RSS_EXPANDED,
-  ]
-);
-singleReader.setHints(defaultHints);
+function getReader(): MultiFormatReader {
+  // Self-healing: re-create reader after persistent errors
+  if (!singleReader || readerErrorCount >= MAX_READER_ERRORS) {
+    singleReader = new MultiFormatReader();
+    const hints = new Map<DecodeHintType, unknown>();
+    hints.set(DecodeHintType.TRY_HARDER, true);
+    hints.set(
+      DecodeHintType.POSSIBLE_FORMATS,
+      [
+        BarcodeFormat.QR_CODE,
+        BarcodeFormat.DATA_MATRIX,
+        BarcodeFormat.AZTEC,
+        BarcodeFormat.PDF_417,
+        BarcodeFormat.CODE_128,
+        BarcodeFormat.CODE_39,
+        BarcodeFormat.CODE_93,
+        BarcodeFormat.EAN_13,
+        BarcodeFormat.EAN_8,
+        BarcodeFormat.UPC_A,
+        BarcodeFormat.UPC_E,
+        BarcodeFormat.ITF,
+        BarcodeFormat.CODABAR,
+        BarcodeFormat.RSS_14,
+        BarcodeFormat.RSS_EXPANDED,
+      ]
+    );
+    singleReader.setHints(hints);
+    readerErrorCount = 0;
+  }
+  return singleReader;
+}
 
 // ─── Helper: Convert Result to DecodedResult ────────────────────────────────
 
@@ -93,10 +104,11 @@ function decodeMultipleFromBitmap(
 ): DecodedResult[] {
   const results: DecodedResult[] = [];
   const seenContents = new Set<string>();
+  const reader = getReader();
 
   // 1. Try full image decode
   try {
-    const res = singleReader.decode(bitmap);
+    const res = reader.decode(bitmap);
     const decoded = toDecodedResult(res);
     if (!seenContents.has(decoded.content)) {
       seenContents.add(decoded.content);
@@ -108,15 +120,20 @@ function decodeMultipleFromBitmap(
 
   // 2. Try quadrant crops for multiple codes
   const regions = [
-    { x: 0, y: 0, w: Math.floor(width / 2), h: Math.floor(height / 2) },       // top-left
-    { x: Math.floor(width / 2), y: 0, w: Math.floor(width / 2), h: Math.floor(height / 2) },  // top-right
-    { x: 0, y: Math.floor(height / 2), w: Math.floor(width / 2), h: Math.floor(height / 2) },  // bottom-left
-    { x: Math.floor(width / 2), y: Math.floor(height / 2), w: Math.floor(width / 2), h: Math.floor(height / 2) }, // bottom-right
-    { x: Math.floor(width * 0.1), y: Math.floor(height * 0.1), w: Math.floor(width * 0.8), h: Math.floor(height * 0.8) }, // center 80%
+    { x: 0, y: 0, w: Math.floor(width / 2), h: Math.floor(height / 2) },
+    { x: Math.floor(width / 2), y: 0, w: Math.floor(width / 2), h: Math.floor(height / 2) },
+    { x: 0, y: Math.floor(height / 2), w: Math.floor(width / 2), h: Math.floor(height / 2) },
+    { x: Math.floor(width / 2), y: Math.floor(height / 2), w: Math.floor(width / 2), h: Math.floor(height / 2) },
+    { x: Math.floor(width * 0.1), y: Math.floor(height * 0.1), w: Math.floor(width * 0.8), h: Math.floor(height * 0.8) },
+    // Additional scan regions for better multi-code coverage
+    { x: 0, y: 0, w: Math.floor(width * 0.6), h: Math.floor(height * 0.6) },
+    { x: Math.floor(width * 0.4), y: 0, w: Math.floor(width * 0.6), h: Math.floor(height * 0.6) },
+    { x: 0, y: Math.floor(height * 0.4), w: Math.floor(width * 0.6), h: Math.floor(height * 0.6) },
+    { x: Math.floor(width * 0.4), y: Math.floor(height * 0.4), w: Math.floor(width * 0.6), h: Math.floor(height * 0.6) },
   ];
 
   for (const region of regions) {
-    if (region.w < 50 || region.h < 50) continue; // Skip tiny regions
+    if (region.w < 50 || region.h < 50) continue;
 
     try {
       // Extract sub-image data
@@ -124,14 +141,19 @@ function decodeMultipleFromBitmap(
       for (let row = 0; row < region.h; row++) {
         const srcOffset = ((region.y + row) * width + region.x) * 4;
         const dstOffset = row * region.w * 4;
-        subPixels.set(pixels.subarray(srcOffset, srcOffset + region.w * 4), dstOffset);
+        // Bounds check to prevent OOB reads on corrupt data
+        const endOffset = Math.min(srcOffset + region.w * 4, pixels.length);
+        if (srcOffset >= pixels.length) continue;
+        const copyLength = endOffset - srcOffset;
+        if (copyLength <= 0) continue;
+        subPixels.set(pixels.subarray(srcOffset, srcOffset + copyLength), dstOffset);
       }
 
       const subSource = new RGBLuminanceSource(subPixels, region.w, region.h);
       const subBinarizer = new HybridBinarizer(subSource);
       const subBitmap = new BinaryBitmap(subBinarizer);
 
-      const res = singleReader.decode(subBitmap);
+      const res = reader.decode(subBitmap);
       const decoded = toDecodedResult(res);
 
       // Adjust bounds back to full image coordinates
@@ -158,34 +180,102 @@ self.onmessage = (e: MessageEvent<WorkerRequest>) => {
   const { id, imageBuffer, width, height, scanMultiple } = e.data;
 
   try {
-    // Reconstruct Uint8ClampedArray from transferred buffer
-    const pixels = new Uint8ClampedArray(imageBuffer);
+    // ── Phase 1: Input Validation ────────────────────────────────────
 
-    // Build ZXing binary bitmap
-    const luminanceSource = new RGBLuminanceSource(pixels, width, height);
-    const binarizer = new HybridBinarizer(luminanceSource);
-    const bitmap = new BinaryBitmap(binarizer);
+    // Dimension check: reject zero/negative dimensions
+    if (!width || !height || width <= 0 || height <= 0) {
+      const response: WorkerResponse = {
+        id,
+        status: 'error',
+        results: [],
+        error: `Invalid dimensions: ${width}x${height}`,
+      };
+      self.postMessage(response);
+      return;
+    }
+
+    // Buffer size verification: ensure buffer matches expected size
+    const expectedSize = width * height * 4;
+    if (imageBuffer.byteLength < expectedSize) {
+      const response: WorkerResponse = {
+        id,
+        status: 'error',
+        results: [],
+        error: `Buffer underflow: expected ${expectedSize} bytes, got ${imageBuffer.byteLength}`,
+      };
+      self.postMessage(response);
+      return;
+    }
+
+    // Zero-byte buffer check
+    if (imageBuffer.byteLength === 0) {
+      const response: WorkerResponse = {
+        id,
+        status: 'error',
+        results: [],
+        error: 'Empty image buffer (zero bytes)',
+      };
+      self.postMessage(response);
+      return;
+    }
+
+    // ── Phase 2: Build ZXing Binary Bitmap ───────────────────────────
+
+    const pixels = new Uint8ClampedArray(imageBuffer, 0, expectedSize);
+
+    let luminanceSource: RGBLuminanceSource;
+    let binarizer: HybridBinarizer;
+    let bitmap: BinaryBitmap;
+
+    try {
+      luminanceSource = new RGBLuminanceSource(pixels, width, height);
+      binarizer = new HybridBinarizer(luminanceSource);
+      bitmap = new BinaryBitmap(binarizer);
+    } catch (bitmapErr) {
+      // Corrupt pixel data that ZXing can't process
+      const response: WorkerResponse = {
+        id,
+        status: 'error',
+        results: [],
+        error: `Bitmap construction failed: ${bitmapErr instanceof Error ? bitmapErr.message : 'corrupt data'}`,
+      };
+      self.postMessage(response);
+      return;
+    }
+
+    // ── Phase 3: Decode ──────────────────────────────────────────────
 
     let results: DecodedResult[] = [];
 
     if (scanMultiple) {
-      // Decode ALL codes in the image using multi-region scanning
       results = decodeMultipleFromBitmap(bitmap, width, height, pixels);
     } else {
-      // Single decode (faster for camera frames)
       try {
-        const res = singleReader.decode(bitmap);
+        const reader = getReader();
+        const res = reader.decode(bitmap);
         results = [toDecodedResult(res)];
       } catch {
         // No code found — normal, not an error
       }
     }
 
+    // Reset error count on success
+    readerErrorCount = 0;
+
     const response: WorkerResponse = { id, status: 'success', results };
     self.postMessage(response);
-  } catch {
-    // Decode failure is normal (no code in image, corrupted data, etc.)
-    const response: WorkerResponse = { id, status: 'error', results: [] };
+  } catch (fatalErr) {
+    // ── Phase 4: Fatal Error Recovery ────────────────────────────────
+    // This catches ANY unhandled error — we NEVER let the worker crash.
+    // Increment error count for self-healing reader re-creation.
+    readerErrorCount++;
+
+    const response: WorkerResponse = {
+      id,
+      status: 'error',
+      results: [],
+      error: fatalErr instanceof Error ? fatalErr.message : 'Unknown decode error',
+    };
     self.postMessage(response);
   }
 };

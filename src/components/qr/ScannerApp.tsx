@@ -19,6 +19,8 @@
  *   - Zoom slider (when hardware supports it)
  *   - "Stop Scanning" button to manually end session
  *   - Auto-adds NEW codes to history (deduplicates against previous detections)
+ *   - devicechange listener for USB camera hot-plug notifications
+ *   - videoTrack.onended handler for mid-stream permission revoke
  *
  * V3 AUDIT FIXES PRESERVED (where still applicable):
  *   C1 - Camera race condition: version guard prevents stale getUserMedia
@@ -41,6 +43,13 @@
  *   M8 - vCard FN regex uses multiline flag
  *   M9 - Drop handler uses ALLOWED_IMAGE_TYPES
  *   L1-L8 - All still applicable
+ *
+ * v4 HARDENING:
+ *   - Bounding box: object-cover-aware scaling (uses coverScale + offsets)
+ *   - Camera dedup: content key + 3-second timestamp cooldown (Map-based)
+ *   - ScanResultPanel: PII masking for display, original content for copy
+ *   - Worker pool termination on scanner unmount
+ *   - File upload: clearer error for renamed/corrupt image files
  */
 
 import { useEffect, useRef, useState, useCallback } from 'react';
@@ -49,6 +58,7 @@ import {
   getSafeUrl,
   getSafeGeoUrl,
   sanitizeContent,
+  maskSensitiveData,
   MAX_IMAGE_DIMENSION,
   MAX_FILE_SIZE,
   ALLOWED_IMAGE_TYPES,
@@ -232,6 +242,10 @@ function downscaleImage(
   return { canvas, width: w, height: h };
 }
 
+// ─── Dedup cooldown constant ────────────────────────────────────────────────
+// Same content within this window is considered a duplicate burst from the scan loop
+const DEDUP_COOLDOWN_MS = 3000;
+
 // ─── Camera Scanner ────────────────────────────────────────────────────────
 
 function CameraScanner() {
@@ -247,7 +261,9 @@ function CameraScanner() {
   const cameraVersionRef = useRef(0); // FIX C1: Race condition guard
   const scanLineRef = useRef<HTMLDivElement>(null); // FIX H1: Direct DOM for scan line
   const scanInFlightRef = useRef(false); // Guard against overlapping async scans
-  const previousDetectionKeysRef = useRef<Set<string>>(new Set()); // Deduplicate detections
+  // Deduplicate detections: Map<contentKey, lastAddedTimestamp>
+  // Same content within DEDUP_COOLDOWN_MS is skipped to prevent 24fps spam
+  const previousDetectionKeysRef = useRef<Map<string, number>>(new Map());
   const videoTrackRef = useRef<MediaStreamTrack | null>(null);
 
   // FIX H2: Use individual selectors instead of full store subscription
@@ -297,7 +313,11 @@ function CameraScanner() {
       animationRef.current = 0;
     }
     if (streamRef.current) {
-      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current.getTracks().forEach((track) => {
+        // Remove onended listener before stopping to avoid double-fire
+        track.onended = null;
+        track.stop();
+      });
       streamRef.current = null;
     }
     videoTrackRef.current = null;
@@ -310,7 +330,8 @@ function CameraScanner() {
     // Clear live detections when camera stops
     setLiveDetections([]);
     setTorchActive(false);
-  }, [setLiveDetections, setTorchActive]);
+    setZoom(1); // Reset zoom to default
+  }, [setLiveDetections, setTorchActive, setZoom]);
 
   const startCamera = useCallback(async () => {
     // FIX C1: Increment version to invalidate stale requests
@@ -346,6 +367,22 @@ function CameraScanner() {
       // Store the video track for torch/zoom capabilities
       const videoTrack = stream.getVideoTracks()[0] || null;
       videoTrackRef.current = videoTrack;
+
+      // v4 HARDENING: Detect mid-stream permission revoke (Test 2.1)
+      // When the browser revokes camera permission while the stream is active,
+      // the track ends. We detect this and gracefully stop the camera.
+      if (videoTrack) {
+        videoTrack.onended = () => {
+          // FIX C1: Only handle if this is still the current version
+          if (version !== cameraVersionRef.current) return;
+          stopCameraResources();
+          setCameraActive(false);
+          setCameraError('Camera access was revoked.');
+          setTorchActive(false);
+          setZoom(1);
+          setStatus('idle');
+        };
+      }
 
       // Check torch capability
       if (videoTrack) {
@@ -400,7 +437,7 @@ function CameraScanner() {
         setCameraError('Camera error. Try image upload instead.');
       }
     }
-  }, [cameraFacing, setCameraActive, setCameraError, setStatus, stopCameraResources]);
+  }, [cameraFacing, setCameraActive, setCameraError, setStatus, stopCameraResources, setTorchActive, setZoom]);
 
   // Start camera when facing changes
   // Use requestAnimationFrame to avoid synchronous setState within effect body
@@ -412,6 +449,40 @@ function CameraScanner() {
       setCameraActive(false);
     };
   }, [startCamera, stopCameraResources, setCameraActive]);
+
+  // ─── devicechange listener for USB camera hot-plug (Test 2.2) ─────────
+  // Fires when a USB camera is plugged in or removed.
+  // Shows a toast notification but does NOT crash or auto-restart the camera.
+  useEffect(() => {
+    if (!navigator.mediaDevices?.addEventListener) return;
+
+    const handleDeviceChange = () => {
+      // Enumerate devices to determine if a camera was added or removed
+      navigator.mediaDevices.enumerateDevices().then((devices) => {
+        const videoDevices = devices.filter((d) => d.kind === 'videoinput');
+        if (videoDevices.length > 0) {
+          // A device change occurred — determine if it's likely an addition
+          // We can't definitively know add vs remove without tracking previous state,
+          // so we show a generic notification
+          const hasActiveStream = streamRef.current && streamRef.current.active;
+          if (hasActiveStream) {
+            toast.info('Camera device change detected. Switch cameras if needed.');
+          } else {
+            toast.info('New camera detected. Start scanning to use it.');
+          }
+        } else {
+          toast.warning('Camera disconnected. No cameras available.');
+        }
+      }).catch(() => {
+        // enumerateDevices can fail in some contexts; ignore silently
+      });
+    };
+
+    navigator.mediaDevices.addEventListener('devicechange', handleDeviceChange);
+    return () => {
+      navigator.mediaDevices.removeEventListener('devicechange', handleDeviceChange);
+    };
+  }, []);
 
   // ─── Torch Control ──────────────────────────────────────────────────────
 
@@ -441,7 +512,11 @@ function CameraScanner() {
     }
   }, [zoomRange, setZoom]);
 
-  // ─── Bounding Box Drawing ───────────────────────────────────────────────
+  // ─── Bounding Box Drawing (object-cover aware) ─────────────────────────
+  // The video element uses object-cover CSS, which crops the video to fill
+  // the container. The bounding box coordinates from the scanner are in
+  // video-resolution space, so we must account for the cover scaling and
+  // centering offset when drawing on the overlay canvas.
 
   const drawBoundingBoxes = useCallback((detections: ScanResult[]) => {
     const overlayCanvas = overlayCanvasRef.current;
@@ -462,9 +537,12 @@ function CameraScanner() {
     const vh = video.videoHeight;
     if (vw === 0 || vh === 0) return;
 
-    // Scale factors from video resolution to display size
-    const scaleX = rect.width / vw;
-    const scaleY = rect.height / vh;
+    // object-cover uses the LARGER scale factor and centers the result
+    const coverScale = Math.max(rect.width / vw, rect.height / vh);
+    const scaledW = vw * coverScale;
+    const scaledH = vh * coverScale;
+    const offsetX = (rect.width - scaledW) / 2;
+    const offsetY = (rect.height - scaledH) / 2;
 
     for (const det of detections) {
       if (!det.bounds || det.bounds.length < 2) continue;
@@ -474,9 +552,9 @@ function CameraScanner() {
       octx.fillStyle = 'rgba(52, 211, 153, 0.08)';
 
       octx.beginPath();
-      octx.moveTo(det.bounds[0].x * scaleX, det.bounds[0].y * scaleY);
+      octx.moveTo(det.bounds[0].x * coverScale + offsetX, det.bounds[0].y * coverScale + offsetY);
       for (let i = 1; i < det.bounds.length; i++) {
-        octx.lineTo(det.bounds[i].x * scaleX, det.bounds[i].y * scaleY);
+        octx.lineTo(det.bounds[i].x * coverScale + offsetX, det.bounds[i].y * coverScale + offsetY);
       }
       octx.closePath();
       octx.fill();
@@ -570,21 +648,27 @@ function CameraScanner() {
                 setLiveDetectionsRef.current(scanResults);
               }
 
-              // Auto-add NEW codes to history (deduplicate by content)
+              // Auto-add NEW codes to history (deduplicate by content + cooldown)
+              const nowMs = Date.now();
               for (const result of scanResults) {
                 const key = result.content;
-                if (!previousDetectionKeysRef.current.has(key)) {
-                  previousDetectionKeysRef.current.add(key);
-                  if (addResultRef.current) {
-                    addResultRef.current(result.content, 'camera', result.format, result.bounds);
-                  }
+                const lastTime = previousDetectionKeysRef.current.get(key);
+                // Skip if same content was added within the cooldown window
+                if (lastTime !== undefined && (nowMs - lastTime) < DEDUP_COOLDOWN_MS) {
+                  continue;
+                }
+                previousDetectionKeysRef.current.set(key, nowMs);
+                if (addResultRef.current) {
+                  addResultRef.current(result.content, 'camera', result.format, result.bounds);
                 }
               }
 
-              // Keep detection set from growing unbounded (max 500 unique keys)
+              // Keep detection map from growing unbounded (max 500 unique keys)
               if (previousDetectionKeysRef.current.size > 500) {
-                const entries = Array.from(previousDetectionKeysRef.current);
-                previousDetectionKeysRef.current = new Set(entries.slice(-250));
+                const entries = Array.from(previousDetectionKeysRef.current.entries());
+                // Sort by timestamp, keep the most recent 250
+                entries.sort((a, b) => a[1] - b[1]);
+                previousDetectionKeysRef.current = new Map(entries.slice(-250));
               }
             } else {
               // No codes found — clear bounding boxes
@@ -860,7 +944,12 @@ function UploadScanner() {
 
       await new Promise<void>((resolve, reject) => {
         img.onload = () => resolve();
-        img.onerror = () => reject(new Error('Failed to load image. The file may be corrupted.'));
+        // v4 HARDENING (Test 1.3): Clearer error for renamed/corrupt files.
+        // A file with a valid image extension but non-image content (e.g. a .txt
+        // renamed to .png) will trigger onerror — tell the user it may be renamed.
+        img.onerror = () => reject(new Error(
+          'Failed to load image. The file may be corrupted, or a non-image file may have been renamed with an image extension.'
+        ));
         img.src = objectUrl;
       });
 
@@ -1040,6 +1129,8 @@ function ScanResultPanel({ result, onScanAgain }: { result: ScanResult; onScanAg
   const parsed = parseContent(result);
 
   const handleCopy = async () => {
+    // v4 HARDENING (Test 3.2): Copy uses ORIGINAL unmasked content so user
+    // gets the real data (e.g. full credit card number, full SSN).
     const success = await safeCopyToClipboard(result.content);
     if (success) {
       setCopied(true);
@@ -1129,10 +1220,11 @@ function ScanResultPanel({ result, onScanAgain }: { result: ScanResult; onScanAg
           </div>
         </div>
 
-        {/* Content */}
+        {/* Content — v4 HARDENING (Test 3.2): Display uses PII-masked content,
+            but Copy button copies the original unmasked result.content */}
         <div className="p-3 rounded-xl bg-muted/50 border border-border/30 mb-3 max-h-32 overflow-y-auto">
           <p className="text-[11px] text-foreground break-all leading-relaxed font-mono whitespace-pre-wrap select-all">
-            {sanitizeContent(result.content)}
+            {maskSensitiveData(sanitizeContent(result.content))}
           </p>
         </div>
 
@@ -1300,6 +1392,14 @@ export function ScannerApp() {
   const setError = useScannerStore((s) => s.setError);
   const scanCount = useScannerStore((s) => s.scanCount);
   const flashActive = useScannerStore((s) => s.flashActive);
+
+  // v4 HARDENING: Terminate worker pool when scanner app unmounts
+  // to free Web Worker resources
+  useEffect(() => {
+    return () => {
+      scannerPool.terminate();
+    };
+  }, []);
 
   const handleScanAgain = useCallback(() => {
     setCurrentResult(null);
