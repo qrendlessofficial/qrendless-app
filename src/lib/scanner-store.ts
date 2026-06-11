@@ -64,8 +64,14 @@ export interface BulkJob {
 const DANGEROUS_SCHEMES = ['javascript:', 'data:', 'vbscript:', 'file:'];
 
 function isUrlSafe(url: string): boolean {
-  const trimmed = url.trim().toLowerCase();
-  return !DANGEROUS_SCHEMES.some((scheme) => trimmed.startsWith(scheme));
+  // PENTEST FIX 2.2: Strip ALL ASCII control characters and whitespace
+  // before scheme check. This prevents bypasses like:
+  //   java\x09script:alert(1)  (tab injection)
+  //   java\x0Ascript:alert(1)  (newline injection)
+  //   ja\x00vaScript:alert(1)  (null byte injection)
+  // Browsers ignore these control chars when parsing URL schemes.
+  const stripped = url.replace(/[\x00-\x20\x7f]/g, '').toLowerCase();
+  return !DANGEROUS_SCHEMES.some((scheme) => stripped.startsWith(scheme));
 }
 
 // ─── Barcode Format Detection ───────────────────────────────────────────────
@@ -186,6 +192,8 @@ export function maskSensitiveData(text: string): string {
 export const MAX_IMAGE_DIMENSION = 2048;
 /** Maximum file size: 20MB */
 export const MAX_FILE_SIZE = 20 * 1024 * 1024;
+/** PENTEST FIX 1.3: Maximum bulk files to prevent memory exhaustion (500 images × 16MB canvas = 8GB peak) */
+export const MAX_BULK_FILES = 100;
 /** Allowed image MIME types (NO SVG - security risk: XSS/SSRF/canvas taint) */
 export const ALLOWED_IMAGE_TYPES = [
   'image/png',
@@ -199,14 +207,22 @@ export const ALLOWED_IMAGE_TYPES = [
 
 /**
  * Escape a CSV cell value to prevent CSV injection attacks.
- * If the value starts with =, +, -, @, \t, or \r, prefix with a single quote
- * so Excel/Sheets treats it as text, not a formula.
+ * If the value starts with =, +, -, @, \t, \r, or a space followed
+ * by a formula character, prefix with a single quote so Excel/Sheets
+ * treats it as text, not a formula.
+ *
+ * PENTEST FIX 4.1: Also strips leading whitespace before the formula
+ * character check. ` =CMD(...)` was bypassing the old regex because
+ * the space before `=` wasn't caught. Old Excel versions treat
+ * space-prefixed formulas as executable.
  */
 function escapeCsvCell(value: string): string {
   // First, escape internal double quotes by doubling them
   const escaped = value.replace(/"/g, '""');
-  // Check for formula injection patterns
-  if (/^[=+\-@\t\r]/.test(escaped)) {
+  // Trim leading whitespace to check for hidden formula characters
+  const trimmedStart = escaped.trimStart();
+  // Check for formula injection patterns (after stripping leading spaces)
+  if (/^[=+\-@\t\r]/.test(trimmedStart)) {
     return `"'${escaped}"`;
   }
   return `"${escaped}"`;
@@ -462,7 +478,13 @@ export const useScannerStore = create<ScannerState>((set, get) => ({
   isBulkProcessing: false,
   bulkAbortController: null,
   addBulkFiles: (files) => {
-    const newJobs: BulkJob[] = files.map((file) => ({
+    // PENTEST FIX 1.3: Cap total bulk jobs to prevent memory exhaustion
+    const currentCount = get().bulkJobs.length;
+    const remaining = Math.max(0, MAX_BULK_FILES - currentCount);
+    if (remaining === 0) return; // Already at cap
+    const filesToAdd = files.slice(0, remaining);
+
+    const newJobs: BulkJob[] = filesToAdd.map((file) => ({
       id: generateId(),
       file,
       fileName: file.name,
@@ -476,9 +498,18 @@ export const useScannerStore = create<ScannerState>((set, get) => ({
     }));
   },
   updateBulkJob: (id, update) =>
-    set((state) => ({
-      bulkJobs: state.bulkJobs.map((j) => (j.id === id ? { ...j, ...update } : j)),
-    })),
+    set((state) => {
+      // VECTOR 3: Defensive check — ensure the job still exists before updating.
+      // Prevents stale async updates from modifying a job that was already removed.
+      const jobExists = state.bulkJobs.some((j) => j.id === id);
+      if (!jobExists) {
+        // Job was removed while async scan was in flight — skip silently
+        return state;
+      }
+      return {
+        bulkJobs: state.bulkJobs.map((j) => (j.id === id ? { ...j, ...update } : j)),
+      };
+    }),
   removeBulkJob: (id) =>
     set((state) => ({
       bulkJobs: state.bulkJobs.filter((j) => j.id !== id),

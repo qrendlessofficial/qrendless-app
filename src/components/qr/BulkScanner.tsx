@@ -22,11 +22,12 @@ import {
   ALLOWED_IMAGE_TYPES,
   MAX_FILE_SIZE,
   MAX_IMAGE_DIMENSION,
+  MAX_BULK_FILES,
   type BulkJob,
   type ScanResult,
   type BarcodeFormat,
 } from '@/lib/scanner-store';
-import { scannerPool } from '@/lib/worker-pool';
+import { getScannerPool } from '@/lib/worker-pool';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
@@ -48,16 +49,42 @@ import {
   Plus,
   Image as ImageLucide,
   StopCircle,
+  ChevronDown,
+  Layers,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 
-// ─── Image Downscale Utility ────────────────────────────────────────────────
+// ─── Image Downscale Utility (VECTOR 1 hardened) ─────────────────────────
+
+/**
+ * VECTOR 1 FIX: Verify canvas has non-blank pixel data after drawImage.
+ */
+function isCanvasBlank(ctx: CanvasRenderingContext2D, w: number, h: number): boolean {
+  if (w === 0 || h === 0) return true;
+  const points = [
+    { x: 0, y: 0 },
+    { x: w - 1, y: 0 },
+    { x: 0, y: h - 1 },
+    { x: w - 1, y: h - 1 },
+    { x: Math.floor(w / 2), y: Math.floor(h / 2) },
+  ];
+  let allBlack = true;
+  let allWhite = true;
+  let allTransparent = true;
+  for (const p of points) {
+    const d = ctx.getImageData(p.x, p.y, 1, 1).data;
+    if (d[0] !== 0 || d[1] !== 0 || d[2] !== 0) allBlack = false;
+    if (d[0] !== 255 || d[1] !== 255 || d[2] !== 255) allWhite = false;
+    if (d[3] !== 0) allTransparent = false;
+  }
+  return allTransparent || allBlack || allWhite;
+}
 
 function downscaleImage(
   img: HTMLImageElement,
   maxDim: number
-): { canvas: HTMLCanvasElement; width: number; height: number } {
+): { canvas: HTMLCanvasElement; width: number; height: number; ctx: CanvasRenderingContext2D | null } {
   let w = img.naturalWidth;
   let h = img.naturalHeight;
   if (w > maxDim || h > maxDim) {
@@ -69,8 +96,20 @@ function downscaleImage(
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  if (ctx) ctx.drawImage(img, 0, 0, w, h);
-  return { canvas, width: w, height: h };
+  if (!ctx) return { canvas, width: w, height: h, ctx: null };
+
+  // SAFETY NET: Fill with solid white background FIRST — guarantees zero transparent
+  // pixels in the buffer. PNG QR codes with transparent backgrounds will composite
+  // correctly onto white instead of becoming "gray sludge" from premultiplied alpha.
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.drawImage(img, 0, 0, w, h);
+  // VECTOR 1: Verify canvas received pixel data
+  if (isCanvasBlank(ctx, w, h)) {
+    return { canvas, width: w, height: h, ctx: null };
+  }
+  return { canvas, width: w, height: h, ctx };
 }
 
 // ─── CSV Export for Bulk Results ─────────────────────────────────────────────
@@ -78,10 +117,12 @@ function downscaleImage(
 /**
  * Escape a CSV cell value to prevent CSV injection attacks.
  * Prefixes =, +, -, @ with a single quote so Excel/Sheets treats as text.
+ * PENTEST FIX 4.1: Also catches space-prefixed formulas (e.g., " =CMD(...)")
  */
 function escapeCsvCell(value: string): string {
   const escaped = value.replace(/"/g, '""');
-  if (/^[=+\-@\t\r]/.test(escaped)) {
+  const trimmedStart = escaped.trimStart();
+  if (/^[=+\-@\t\r]/.test(trimmedStart)) {
     return `"'${escaped}"`;
   }
   return `"${escaped}"`;
@@ -300,7 +341,7 @@ const JobResultCard = React.memo(function JobResultCard({ job, onCopy }: { job: 
 
 // ─── Main BulkScanner Component ─────────────────────────────────────────────
 
-export default function BulkScanner() {
+export default function BulkScanner({ onMethodChange }: { onMethodChange?: (method: 'upload' | 'camera' | 'bulk') => void }) {
   // ── Refs ─────────────────────────────────────────────────────────────────
   const fileInputRef = useRef<HTMLInputElement>(null);
   const objectUrlsRef = useRef<Set<string>>(new Set());
@@ -332,25 +373,8 @@ export default function BulkScanner() {
   const hasCompletedWork = completedJobs > 0;
   const progressPercent = progressTotal > 0 ? Math.round((progressCompleted / progressTotal) * 100) : 0;
 
-  // ── Mount tracking (Test 1.2: Instant Unmount Spike) ────────────────────
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-      // Cancel any in-progress bulk scan on unmount
-      const store = useScannerStore.getState();
-      if (store.isBulkProcessing && store.bulkAbortController) {
-        store.bulkAbortController.abort();
-      }
-      // Terminate worker pool to clean up orphaned workers
-      scannerPool.terminate();
-      // Revoke all ObjectURLs
-      objectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
-      objectUrlsRef.current.clear();
-    };
-  }, []);
-
   // ── File Validation & Addition ───────────────────────────────────────────
+  // NOTE: Must be defined before the paste useEffect below (TDZ — temporal dead zone)
 
   const validateAndAddFiles = useCallback(
     (files: File[]) => {
@@ -376,13 +400,15 @@ export default function BulkScanner() {
       }
 
       if (validFiles.length > 0) {
+        const prevCount = useScannerStore.getState().bulkJobs.length;
         addBulkFiles(validFiles);
 
         // Generate preview URLs for each new file
         const store = useScannerStore.getState();
         const currentJobs = store.bulkJobs;
-        const newJobStart = currentJobs.length - validFiles.length;
-        for (let i = 0; i < validFiles.length; i++) {
+        const actuallyAdded = currentJobs.length - prevCount;
+        const newJobStart = prevCount;
+        for (let i = 0; i < actuallyAdded; i++) {
           const job = currentJobs[newJobStart + i];
           if (job) {
             const url = URL.createObjectURL(validFiles[i]);
@@ -391,7 +417,12 @@ export default function BulkScanner() {
           }
         }
 
-        toast.success(`${validFiles.length} image${validFiles.length === 1 ? '' : 's'} added`);
+        toast.success(`${actuallyAdded} image${actuallyAdded === 1 ? '' : 's'} added`);
+
+        // PENTEST FIX 1.3: Warn if some files were truncated by the cap
+        if (actuallyAdded < validFiles.length) {
+          toast.warning(`${validFiles.length - actuallyAdded} file(s) skipped: maximum ${MAX_BULK_FILES} images allowed`);
+        }
       }
 
       if (invalidTypeCount > 0) {
@@ -406,6 +437,46 @@ export default function BulkScanner() {
     },
     [addBulkFiles]
   );
+
+  // ── Paste from clipboard ──────────────────────────────────────────────
+  useEffect(() => {
+    const handlePaste = (e: ClipboardEvent) => {
+      if (isBulkProcessing) return;
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      const imageFiles: File[] = [];
+      for (const item of Array.from(items)) {
+        if (item.type.startsWith('image/')) {
+          const file = item.getAsFile();
+          if (file) imageFiles.push(file);
+        }
+      }
+      if (imageFiles.length > 0) {
+        e.preventDefault();
+        validateAndAddFiles(imageFiles);
+      }
+    };
+    document.addEventListener('paste', handlePaste);
+    return () => document.removeEventListener('paste', handlePaste);
+  }, [isBulkProcessing, validateAndAddFiles]);
+
+  // ── Mount tracking (Test 1.2: Instant Unmount Spike) ────────────────────
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      // Cancel any in-progress bulk scan on unmount
+      const store = useScannerStore.getState();
+      if (store.isBulkProcessing && store.bulkAbortController) {
+        store.bulkAbortController.abort();
+      }
+      // Terminate worker pool to clean up orphaned workers
+      getScannerPool().terminate();
+      // Revoke all ObjectURLs
+      objectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+      objectUrlsRef.current.clear();
+    };
+  }, []);
 
   // ── Drag & Drop Handlers ────────────────────────────────────────────────
 
@@ -466,18 +537,35 @@ export default function BulkScanner() {
 
       if (abortSignal.aborted) return;
 
+      // PENTEST FIX 1.1: Decompression Bomb Defense
+      // Check decompressed dimensions BEFORE allocating canvas memory.
+      const maxPixels = MAX_IMAGE_DIMENSION * MAX_IMAGE_DIMENSION;
+      const pixelArea = img.naturalWidth * img.naturalHeight;
+      if (img.naturalWidth <= 0 || img.naturalHeight <= 0 || pixelArea > maxPixels * 4) {
+        throw new Error(
+          `Image too large (${img.naturalWidth}×${img.naturalHeight}). Possible decompression bomb.`
+        );
+      }
+
       // Downscale to prevent OOM
-      const { canvas, width, height } = downscaleImage(img, MAX_IMAGE_DIMENSION);
-      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      // VECTOR 1: downscaleImage now returns ctx directly (or null if canvas is blank)
+      const { canvas, width, height, ctx } = downscaleImage(img, MAX_IMAGE_DIMENSION);
 
       if (!ctx) {
-        throw new Error('Canvas context unavailable');
+        throw new Error(
+          'Canvas blank or unavailable — image may not have fully decoded before scanning (VECTOR 1 race condition). Try again.'
+        );
       }
 
       const imageData = ctx.getImageData(0, 0, width, height);
 
+      // VECTOR 2: Verify imageData has non-zero buffer before sending to worker
+      if (imageData.data.buffer.byteLength === 0) {
+        throw new Error('Image buffer is empty (0 bytes) — possible buffer neutering (VECTOR 2).');
+      }
+
       // Scan via worker pool with abort support
-      const decodedResults = await scannerPool.scan(imageData, width, height, true, abortSignal);
+      const decodedResults = await getScannerPool().scan(imageData, width, height, true, abortSignal);
 
       if (abortSignal.aborted) return;
 
@@ -536,7 +624,7 @@ export default function BulkScanner() {
     setProgressTotal(total);
 
     // Process with concurrency = worker count
-    const concurrency = Math.max(2, scannerPool.workerCount || 4);
+    const concurrency = Math.max(2, getScannerPool().workerCount || 4);
     let completed = 0;
 
     // Use a semaphore-like pattern: process N at a time
@@ -665,100 +753,103 @@ export default function BulkScanner() {
   // ── Render ───────────────────────────────────────────────────────────────
 
   return (
-    <div className="w-full flex flex-col gap-4">
+    <div className="w-full h-full flex flex-col overflow-hidden">
       {/* ── Drop Zone (shown when no files) ──────────────────────────────── */}
       {!hasFiles && (
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3 }}
+        <div
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+          onClick={() => fileInputRef.current?.click()}
+          className={`
+            absolute inset-0 flex flex-col items-center justify-center gap-2
+            cursor-pointer transition-all duration-300 p-3 sm:p-5
+            rounded-2xl border-2 border-dashed
+            ${dragActive
+              ? 'border-emerald-400 bg-emerald-50/80 dark:bg-emerald-950/20'
+              : 'border-muted-foreground/25 bg-muted/20 hover:border-emerald-400/60 hover:bg-emerald-50/30 dark:bg-muted/10 dark:hover:border-emerald-500/40 dark:hover:bg-emerald-950/10'
+            }
+          `}
+          role="button"
+          tabIndex={0}
+          aria-label="Drop images or click to browse for bulk QR code scanning"
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              fileInputRef.current?.click();
+            }
+          }}
         >
-          <Card className="border-dashed border-2">
-            <CardContent className="p-0">
-              <div
-                onDragOver={handleDragOver}
-                onDragLeave={handleDragLeave}
-                onDrop={handleDrop}
-                onClick={() => fileInputRef.current?.click()}
-                className={`
-                  relative flex flex-col items-center justify-center gap-4 py-12 px-6 cursor-pointer
-                  rounded-xl transition-all duration-200
-                  ${dragActive
-                    ? 'border-emerald-400 bg-emerald-50/80 dark:bg-emerald-950/20 scale-[1.005]'
-                    : 'hover:border-emerald-400/40 hover:bg-muted/10'
-                  }
-                `}
-                role="button"
-                tabIndex={0}
-                aria-label="Drop images or click to browse for bulk QR code scanning"
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    fileInputRef.current?.click();
-                  }
-                }}
-              >
-                <motion.div
-                  animate={dragActive ? { scale: 1.1, y: -4 } : { scale: 1, y: 0 }}
-                  transition={{ type: 'spring', stiffness: 300, damping: 20 }}
-                  className={`h-16 w-16 rounded-2xl flex items-center justify-center transition-colors ${
-                    dragActive ? 'bg-emerald-100 dark:bg-emerald-950/40' : 'bg-muted/60'
-                  }`}
-                >
-                  <Upload
-                    className={`h-8 w-8 transition-colors ${
-                      dragActive ? 'text-emerald-500' : 'text-muted-foreground'
-                    }`}
-                  />
-                </motion.div>
-
-                <div className="text-center">
-                  <p className="text-sm font-bold text-foreground mb-1">
-                    {dragActive ? 'Drop Images Here' : 'Drop images or click to browse'}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    Bulk scan multiple QR codes & barcodes at once
-                  </p>
-                  <p className="text-[10px] text-muted-foreground/60 mt-1">
-                    Supports PNG, JPG, WebP, GIF, BMP · Max {Math.round(MAX_FILE_SIZE / 1024 / 1024)}MB per file
-                  </p>
-                </div>
-
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="gap-2"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    fileInputRef.current?.click();
-                  }}
-                >
-                  <Plus className="h-4 w-4" />
-                  Choose Images
-                </Button>
-
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".png,.jpg,.jpeg,.webp,.gif,.bmp"
-                  multiple
-                  onChange={handleFileInput}
-                  className="hidden"
-                  aria-hidden="true"
-                />
+          <div className="flex flex-col items-center gap-1.5 relative z-10">
+            {/* Folder + Layers icon */}
+            <motion.div
+              animate={dragActive ? { y: [0, -3, 0], scale: 1.05 } : { y: 0, scale: 1 }}
+              transition={dragActive ? { duration: 0.6, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.2 }}
+              className="relative"
+            >
+              {/* Folder body */}
+              <div className={`h-8 w-10 sm:h-9 sm:w-11 rounded-md flex items-center justify-center transition-all duration-200 ${
+                dragActive
+                  ? 'bg-amber-400 shadow-lg shadow-amber-500/30'
+                  : 'bg-amber-100 dark:bg-amber-900/40 border border-amber-200 dark:border-amber-800/50'
+              }`}>
+                <svg width="18" height="14" viewBox="0 0 28 24" fill="none" className="sm:w-5 sm:h-4">
+                  <path d="M2 4C2 2.89543 2.89543 2 4 2H10L12 5H24C25.1046 5 26 5.89543 26 7V20C26 21.1046 25.1046 22 24 22H4C2.89543 22 2 21.1046 2 20V4Z" className={dragActive ? 'fill-amber-600' : 'fill-amber-400 dark:fill-amber-600'} />
+                  <path d="M2 8H26V20C26 21.1046 25.1046 22 24 22H4C2.89543 22 2 21.1046 2 20V8Z" className={dragActive ? 'fill-amber-500' : 'fill-amber-300 dark:fill-amber-700'} />
+                </svg>
               </div>
-            </CardContent>
-          </Card>
-        </motion.div>
+              {/* Green bulk/layers overlay */}
+              <div className={`absolute -top-1 -right-1 h-4 w-4 sm:h-[18px] sm:w-[18px] rounded-full flex items-center justify-center shadow-sm transition-colors duration-200 ${
+                dragActive
+                  ? 'bg-emerald-500 shadow-emerald-500/40'
+                  : 'bg-emerald-500 shadow-emerald-500/20'
+              }`}>
+                <Layers className="h-2 w-2 sm:h-2.5 sm:w-2.5 text-white" />
+              </div>
+            </motion.div>
+
+            <div className="text-center">
+              {/* Main headline */}
+              <p className="text-xs sm:text-sm font-bold text-foreground leading-snug">
+                {dragActive ? 'Drop QR images here' : 'Drop QR images here, or browse'}
+              </p>
+              {/* Paste shortcut line */}
+              <div className="flex items-center justify-center gap-1 mt-1 text-[10px] sm:text-[11px] text-muted-foreground">
+                <span>or paste</span>
+                <kbd className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">
+                  Ctrl
+                </kbd>
+                <span className="text-muted-foreground/60">/</span>
+                <kbd className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">
+                  ⌘
+                </kbd>
+                <span className="text-muted-foreground/60">+</span>
+                <kbd className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">
+                  V
+                </kbd>
+              </div>
+              {/* Supporting text */}
+              <p className="text-[8px] sm:text-[9px] text-muted-foreground/70 mt-1">
+                Multiple images · PNG, JPG, WebP, GIF, BMP
+              </p>
+            </div>
+          </div>
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".png,.jpg,.jpeg,.webp,.gif,.bmp"
+            multiple
+            onChange={handleFileInput}
+            className="hidden"
+            aria-hidden="true"
+          />
+        </div>
       )}
 
       {/* ── Header Bar (when files exist) ────────────────────────────────── */}
       {hasFiles && (
-        <motion.div
-          initial={{ opacity: 0, y: -8 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="flex flex-wrap items-center justify-between gap-2"
-        >
+        <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 p-3 pb-2">
           <div className="flex items-center gap-2">
             <Scan className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
             <h3 className="text-sm font-bold text-foreground">Bulk Scanner</h3>
@@ -821,7 +912,7 @@ export default function BulkScanner() {
             className="hidden"
             aria-hidden="true"
           />
-        </motion.div>
+        </div>
       )}
 
       {/* ── Progress Bar ─────────────────────────────────────────────────── */}
@@ -832,29 +923,28 @@ export default function BulkScanner() {
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.2 }}
+            className="shrink-0 px-3"
           >
-            <Card>
-              <CardContent className="p-4">
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-foreground">
-                      Processing images...
-                    </span>
-                    <span className="text-muted-foreground tabular-nums">
-                      {progressCompleted}/{progressTotal} ({progressPercent}%)
-                    </span>
-                  </div>
-                  <Progress
-                    value={progressPercent}
-                    className="h-2.5 [&>[data-slot=progress-indicator]]:bg-emerald-500"
-                    aria-label={`Bulk scan progress: ${progressPercent}%`}
-                    aria-valuenow={progressPercent}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                  />
+            <div className="p-3 rounded-xl bg-muted/30 border border-border/30">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-medium text-foreground">
+                    Processing images...
+                  </span>
+                  <span className="text-muted-foreground tabular-nums">
+                    {progressCompleted}/{progressTotal} ({progressPercent}%)
+                  </span>
                 </div>
-              </CardContent>
-            </Card>
+                <Progress
+                  value={progressPercent}
+                  className="h-2 [&>[data-slot=progress-indicator]]:bg-emerald-500"
+                  aria-label={`Bulk scan progress: ${progressPercent}%`}
+                  aria-valuenow={progressPercent}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                />
+              </div>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -862,10 +952,9 @@ export default function BulkScanner() {
       {/* ── Results Grid ─────────────────────────────────────────────────── */}
       {hasFiles && (
         <div
-          className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 max-h-96 overflow-y-auto pr-1"
+          className="flex-1 min-h-0 grid grid-cols-2 sm:grid-cols-3 gap-2 px-3 pb-2 overflow-y-auto"
           style={{
             scrollbarWidth: 'thin',
-            scrollbarGutter: 'stable',
           }}
           role="list"
           aria-label="Bulk scan results"
@@ -901,87 +990,83 @@ export default function BulkScanner() {
         </div>
       )}
 
-      {/* ── Summary Stats ────────────────────────────────────────────────── */}
-      {hasCompletedWork && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          className="flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground"
-        >
-          <span className="flex items-center gap-1">
-            <Check className="h-3 w-3 text-emerald-500" />
-            {successfulJobs.length} decoded
-          </span>
-          <span className="flex items-center gap-1">
-            <Search className="h-3 w-3 text-gray-400" />
-            {bulkJobs.filter((j) => j.status === 'no-code').length} empty
-          </span>
-          <span className="flex items-center gap-1">
-            <AlertTriangle className="h-3 w-3 text-red-400" />
-            {bulkJobs.filter((j) => j.status === 'error').length} error{bulkJobs.filter((j) => j.status === 'error').length === 1 ? '' : 's'}
-          </span>
-          <span className="flex items-center gap-1">
-            <ImageLucide className="h-3 w-3" />
-            {allResults.length} total code{allResults.length === 1 ? '' : 's'}
-          </span>
-          {allResults.length > 0 && (
-            <span className="flex items-center gap-1">
-              {(() => {
-                const formats = [...new Set(allResults.map((r) => r.format))];
-                return formats.map((f) => (
-                  <Badge key={f} variant="outline" className="text-[8px] px-1 py-0 h-4">
-                    {formatLabel(f)}
-                  </Badge>
-                ));
-              })()}
-            </span>
+      {/* ── Bottom toolbar (summary + export) ─────────────────────────────── */}
+      {hasFiles && (
+        <div className="shrink-0 px-3 pb-3 space-y-2">
+          {/* Summary Stats */}
+          {hasCompletedWork && (
+            <div className="flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground">
+              <span className="flex items-center gap-1">
+                <Check className="h-3 w-3 text-emerald-500" />
+                {successfulJobs.length} decoded
+              </span>
+              <span className="flex items-center gap-1">
+                <Search className="h-3 w-3 text-gray-400" />
+                {bulkJobs.filter((j) => j.status === 'no-code').length} empty
+              </span>
+              <span className="flex items-center gap-1">
+                <AlertTriangle className="h-3 w-3 text-red-400" />
+                {bulkJobs.filter((j) => j.status === 'error').length} error{bulkJobs.filter((j) => j.status === 'error').length === 1 ? '' : 's'}
+              </span>
+              <span className="flex items-center gap-1">
+                <ImageLucide className="h-3 w-3" />
+                {allResults.length} total code{allResults.length === 1 ? '' : 's'}
+              </span>
+              {allResults.length > 0 && (
+                <span className="flex items-center gap-1">
+                  {(() => {
+                    const formats = [...new Set(allResults.map((r) => r.format))];
+                    return formats.map((f) => (
+                      <Badge key={f} variant="outline" className="text-[8px] px-1 py-0 h-4">
+                        {formatLabel(f)}
+                      </Badge>
+                    ));
+                  })()}
+                </span>
+              )}
+            </div>
           )}
-        </motion.div>
-      )}
 
-      {/* ── Export Toolbar ────────────────────────────────────────────────── */}
-      {hasCompletedWork && (
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-          className="flex flex-wrap items-center gap-2 pt-1"
-        >
-          <Button
-            variant="outline"
-            size="sm"
-            className="gap-1.5 text-xs h-8"
-            onClick={handleExportCSV}
-            disabled={isBulkProcessing}
-            aria-label="Export results as CSV"
-          >
-            <FileSpreadsheet className="h-3.5 w-3.5" />
-            CSV
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            className="gap-1.5 text-xs h-8"
-            onClick={handleExportJSON}
-            disabled={isBulkProcessing}
-            aria-label="Export results as JSON"
-          >
-            <Braces className="h-3.5 w-3.5" />
-            JSON
-          </Button>
-          <div className="flex-1" />
-          <Button
-            variant="outline"
-            size="sm"
-            className="gap-1.5 text-xs h-8 text-destructive hover:text-destructive hover:bg-destructive/10"
-            onClick={handleClearAll}
-            disabled={isBulkProcessing}
-            aria-label="Clear all results"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-            Clear All
-          </Button>
-        </motion.div>
+          {/* Export Toolbar */}
+          {hasCompletedWork && (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-1.5 text-xs h-7"
+                onClick={handleExportCSV}
+                disabled={isBulkProcessing}
+                aria-label="Export results as CSV"
+              >
+                <FileSpreadsheet className="h-3 w-3" />
+                CSV
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-1.5 text-xs h-7"
+                onClick={handleExportJSON}
+                disabled={isBulkProcessing}
+                aria-label="Export results as JSON"
+              >
+                <Braces className="h-3 w-3" />
+                JSON
+              </Button>
+              <div className="flex-1" />
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-1.5 text-xs h-7 text-destructive hover:text-destructive hover:bg-destructive/10"
+                onClick={handleClearAll}
+                disabled={isBulkProcessing}
+                aria-label="Clear all results"
+              >
+                <Trash2 className="h-3 w-3" />
+                Clear All
+              </Button>
+            </div>
+          )}
+        </div>
       )}
     </div>
   );

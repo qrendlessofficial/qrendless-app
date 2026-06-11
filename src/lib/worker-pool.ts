@@ -1,15 +1,16 @@
 /**
- * QRForge PRO — Enterprise Scanner Worker Pool (v6 - Zero-Copy Transfer)
+ * QRForge PRO — Enterprise Scanner Worker Pool (v7 - Destructive Engineering Hardened)
  * Concurrent manager that spawns Web Workers equal to CPU core count.
  *
- * v6 changes over v5:
- *   - Zero-copy buffer transfer: transfers the ImageData buffer directly
- *     to the worker instead of cloning it first. This saves ~2ms per scan
- *     for 1280x720 images and much more for larger images.
- *   - SAFE because: getImageData() creates a fresh buffer each frame in
- *     the camera loop, so neutering the previous ImageData has no effect.
- *     For upload/bulk, the ImageData is used once and discarded.
- *   - Retained: AbortController, queue overflow protection, structured errors
+ * v7 hardening over v6:
+ *   - VECTOR 2: Buffer validation before transfer — verifies the ArrayBuffer
+ *     is non-empty and has the expected byteLength before posting to worker.
+ *     Logs a dev-mode warning if the buffer appears neutered (0 bytes).
+ *   - VECTOR 4: Queue depth monitoring — tracks dropped frames and queue
+ *     backlog. In dev mode, logs warnings when the pool is falling behind
+ *     the camera's 24fps scan rate.
+ *   - Safe zero-copy transfer retained from v6
+ *   - AbortController, queue overflow protection, structured errors retained
  */
 
 import type { DecodedResult } from '@/workers/zxing-worker';
@@ -102,9 +103,19 @@ class ScannerWorkerPool {
     return this.workers.length;
   }
 
-  /** Get queue depth for monitoring */
+  /** Get queue depth for monitoring (VECTOR 4) */
   get queueDepth(): number {
     return this.taskQueue.length;
+  }
+
+  /** Get number of busy workers (VECTOR 4 monitoring) */
+  get busyCount(): number {
+    return this.busyWorkers.size;
+  }
+
+  /** VECTOR 4: Check if the pool is keeping up with the scan rate */
+  get isKeepingUp(): boolean {
+    return this.taskQueue.length <= this.workers.length;
   }
 
   /**
@@ -205,6 +216,30 @@ class ScannerWorkerPool {
       return;
     }
 
+    // VECTOR 2: Validate buffer before transfer — catch neutered buffers
+    if (task.imageBuffer.byteLength === 0) {
+      if (process.env.NODE_ENV === 'development') {
+        console.warn(
+          `[QRForge Worker Pool] VECTOR 2: Neutered buffer detected for task ${task.id.slice(0, 8)}. Buffer is 0 bytes — skipping.`
+        );
+      }
+      this.busyWorkers.delete(worker);
+      const pending = this.pendingTasks.get(task.id);
+      if (pending) {
+        pending.resolve([]);
+        this.pendingTasks.delete(task.id);
+      }
+      this.processQueue();
+      return;
+    }
+
+    // VECTOR 4: Dev-mode queue depth warning
+    if (process.env.NODE_ENV === 'development' && this.taskQueue.length > 10) {
+      console.warn(
+        `[QRForge Worker Pool] VECTOR 4: Queue depth ${this.taskQueue.length} — pool may be falling behind camera scan rate. Workers: ${this.workers.length}, busy: ${this.busyWorkers.size}`
+      );
+    }
+
     // Transfer the buffer — worker takes ownership (zero-copy)
     // This is the original buffer from getImageData(), not a clone.
     worker.postMessage(
@@ -282,7 +317,24 @@ class ScannerWorkerPool {
   }
 }
 
-// ─── Singleton Export ───────────────────────────────────────────────────────
+// ─── Lazy Singleton Export (SSR-safe) ────────────────────────────────────────
+// Web Workers only exist in the browser. If Next.js tries to render a Client
+// Component that imports this module during Server-Side Rendering, the Worker
+// constructor would crash. The lazy singleton + typeof window guard prevents that.
 
-export const scannerPool = new ScannerWorkerPool();
+let _scannerPool: ScannerWorkerPool | null = null;
+
+export function getScannerPool(): ScannerWorkerPool {
+  if (typeof window === 'undefined') {
+    // We are on the server — Worker pool cannot be initialized here.
+    // This should never be called during SSR because scanner components
+    // only invoke the pool inside useEffect (browser-only).
+    throw new Error('ScannerWorkerPool cannot be initialized on the server.');
+  }
+  if (!_scannerPool) {
+    _scannerPool = new ScannerWorkerPool();
+  }
+  return _scannerPool;
+}
+
 export type { DecodedResult };

@@ -47,7 +47,8 @@ import PremiumHomePage from '@/components/qr/PremiumHomePage';
 import { QRForgeApp } from '@/components/qr/QRForgeApp';
 import { BulkQRForgeApp } from '@/components/qr/BulkQRForgeApp';
 import { CustomizeQRApp } from '@/components/qr/CustomizeQRApp';
-import { ScannerApp } from '@/components/qr/ScannerApp';
+import ScannerLandingPage from '@/components/qr/ScannerLandingPage';
+import QRGeneratorLandingPage from '@/components/qr/QRGeneratorLandingPage';
 import { QualityConverterApp } from '@/components/qr/QualityConverterApp';
 import { DecoderApp } from '@/components/qr/DecoderApp';
 import QRProtectApp from '@/components/qr-protect/QRProtectApp';
@@ -298,13 +299,29 @@ function ToolContentRouter() {
     );
   }
 
-  // Tool views: fixed height, tool handles its own layout
+  // Scanner: scrollable landing page with embedded scanner
+  if (mode === 'scanner') {
+    return (
+      <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth">
+        <ScannerLandingPage />
+      </div>
+    );
+  }
+
+  // QR Generator: scrollable landing page with embedded generator + SEO content
+  if (mode === 'single') {
+    return (
+      <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth">
+        <QRGeneratorLandingPage />
+      </div>
+    );
+  }
+
+  // Other tool views: fixed height, tool handles its own layout
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-      {mode === 'single' && <QRForgeApp />}
       {mode === 'bulk' && <BulkQRForgeApp />}
       {mode === 'customize' && <CustomizeQRApp />}
-      {mode === 'scanner' && <ScannerApp />}
       {mode === 'converter' && <QualityConverterApp />}
       {mode === 'decoder' && <DecoderApp />}
       {mode === 'protect' && <QRProtectApp />}
