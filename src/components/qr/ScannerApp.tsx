@@ -1015,17 +1015,38 @@ function UploadScanner() {
         img.src = objectUrl;
       });
 
-      // PENTEST FIX 1.1: Decompression Bomb Defense
+      // PENTEST FIX 1.1: Decompression Bomb Defense (v2 — Smarter threshold)
       // Check decompressed dimensions BEFORE allocating canvas memory.
-      // A 20MB PNG can decompress to 16384×16384 pixels (1GB RAM).
-      // Reject images whose pixel area exceeds MAX_IMAGE_DIMENSION² to prevent OOM.
-      const maxPixels = MAX_IMAGE_DIMENSION * MAX_IMAGE_DIMENSION;
+      //
+      // v1 bug: The old check rejected images where pixelArea > 16.7M (2048²×4),
+      // which blocked valid 8192×8192 images (67M pixels) from modern phones.
+      // The downscaleImage function can handle these just fine.
+      //
+      // v2 fix: Only reject truly dangerous images:
+      //   - Invalid dimensions (≤0)
+      //   - Either dimension > 16384 (browser canvas limit on most devices)
+      //   - Suspiciously small file size for huge pixel count (decompression bomb)
+      //     e.g., a 50KB file that decompresses to 16000×16000 = 1GB RAM
       const pixelArea = img.naturalWidth * img.naturalHeight;
-      if (img.naturalWidth <= 0 || img.naturalHeight <= 0 || pixelArea > maxPixels * 4) {
+      const ABSOLUTE_MAX_DIM = 16384; // Browser canvas hard limit
+      const SUSPICIOUS_RATIO = 0.5; // < 0.5 bytes per pixel = likely bomb
+      const minExpectedBytes = pixelArea * SUSPICIOUS_RATIO;
+
+      if (img.naturalWidth <= 0 || img.naturalHeight <= 0) {
+        throw new Error('Invalid image dimensions. The file may be corrupted.');
+      }
+      if (img.naturalWidth > ABSOLUTE_MAX_DIM || img.naturalHeight > ABSOLUTE_MAX_DIM) {
         throw new Error(
           `Image dimensions too large (${img.naturalWidth}×${img.naturalHeight}). ` +
-          `Maximum supported pixel area is ${maxPixels * 4} pixels. ` +
+          `Maximum supported dimension is ${ABSOLUTE_MAX_DIM}px. ` +
           `This may be a decompression bomb — the file is small but expands to an enormous image.`
+        );
+      }
+      if (file.size < minExpectedBytes && pixelArea > 4_000_000) {
+        throw new Error(
+          `Image dimensions too large (${img.naturalWidth}×${img.naturalHeight}). ` +
+          `The file size (${(file.size / 1024).toFixed(0)}KB) is suspiciously small for ${pixelArea.toLocaleString()} pixels. ` +
+          `This may be a decompression bomb.`
         );
       }
 

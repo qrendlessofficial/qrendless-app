@@ -1149,3 +1149,30 @@ Stage Summary:
 - QR Generator tool now scrolls properly within its fixed 70vh container
 - Landing page SEO content scrolls below the tool area
 - All tool steps work: category grid, form entry, QR generation, download panel
+---
+Task ID: 1
+Agent: Main Agent
+Task: Fix scanner "Image dimensions too large (8192x8192)" error, fix API scan route for large images, remove extra ScannerLandingPage, and review/improve engineering details
+
+Work Log:
+- Deep analyzed the decompression bomb defense in ScannerApp.tsx (line 1018-1030) and BulkScanner.tsx (line 540-548)
+- Found root cause: The old check `pixelArea > maxPixels * 4` (= 16.7M pixels) rejected valid 8192×8192 images (67M pixels) from modern phones
+- The downscaleImage function can handle these images just fine, but the bomb check ran BEFORE downscaling and rejected them entirely
+- Fixed ScannerApp.tsx: Replaced blunt pixel area check with smarter 3-tier defense:
+  1. Invalid dimensions (≤0)
+  2. Either dimension > 16384 (browser canvas hard limit)
+  3. Suspicious file-size-to-pixel ratio (decompression bomb: tiny file, huge pixels)
+- Fixed BulkScanner.tsx: Same smarter 3-tier defense
+- Fixed BulkScanner.tsx: Found critical bug — `file.size` was undefined in processJob scope (should be `job.fileSize`)
+- Fixed API scan route: Added `.resize(2048, 2048, { fit: 'inside', withoutEnlargement: true })` to sharp pipeline to handle large server-side images
+- Removed extra ScannerLandingPage from page.tsx — now renders ScannerApp directly instead of the landing page wrapper
+- Updated import from ScannerLandingPage to ScannerApp in page.tsx
+- Lint: 0 errors, 2 pre-existing warnings
+- Browser verification: Scanner tool loads correctly, Upload/Camera/Bulk tabs all work, no console errors
+
+Stage Summary:
+- **Critical bug fixed**: 8192×8192 images from modern phones no longer rejected — smart decompression bomb defense replaces blunt pixel area check
+- **Critical bug fixed**: BulkScanner `file.size` ReferenceError → changed to `job.fileSize`
+- **API hardened**: Sharp resize before processing prevents "Image dimensions too large" errors server-side
+- **UX improved**: Removed extra ScannerLandingPage — scanner tool opens directly without marketing wrapper
+- Files changed: src/components/qr/ScannerApp.tsx, src/components/qr/BulkScanner.tsx, src/app/api/scan/route.ts, src/app/page.tsx

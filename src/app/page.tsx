@@ -47,7 +47,7 @@ import PremiumHomePage from '@/components/qr/PremiumHomePage';
 import { QRForgeApp } from '@/components/qr/QRForgeApp';
 import { BulkQRForgeApp } from '@/components/qr/BulkQRForgeApp';
 import { CustomizeQRApp } from '@/components/qr/CustomizeQRApp';
-import ScannerLandingPage from '@/components/qr/ScannerLandingPage';
+import { ScannerApp } from '@/components/qr/ScannerApp';
 import QRGeneratorLandingPage from '@/components/qr/QRGeneratorLandingPage';
 import { QualityConverterApp } from '@/components/qr/QualityConverterApp';
 import { DecoderApp } from '@/components/qr/DecoderApp';
@@ -299,11 +299,11 @@ function ToolContentRouter() {
     );
   }
 
-  // Scanner: scrollable landing page with embedded scanner
+  // Scanner: direct tool view with scrollable content
   if (mode === 'scanner') {
     return (
       <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth">
-        <ScannerLandingPage />
+        <ScannerApp />
       </div>
     );
   }

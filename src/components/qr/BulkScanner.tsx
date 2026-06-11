@@ -537,13 +537,24 @@ export default function BulkScanner({ onMethodChange }: { onMethodChange?: (meth
 
       if (abortSignal.aborted) return;
 
-      // PENTEST FIX 1.1: Decompression Bomb Defense
-      // Check decompressed dimensions BEFORE allocating canvas memory.
-      const maxPixels = MAX_IMAGE_DIMENSION * MAX_IMAGE_DIMENSION;
+      // PENTEST FIX 1.1: Decompression Bomb Defense (v2 — Smarter threshold)
+      // Only reject truly dangerous images, not valid high-res photos from modern phones.
       const pixelArea = img.naturalWidth * img.naturalHeight;
-      if (img.naturalWidth <= 0 || img.naturalHeight <= 0 || pixelArea > maxPixels * 4) {
+      const ABSOLUTE_MAX_DIM = 16384;
+      const SUSPICIOUS_RATIO = 0.5;
+      const minExpectedBytes = pixelArea * SUSPICIOUS_RATIO;
+
+      if (img.naturalWidth <= 0 || img.naturalHeight <= 0) {
+        throw new Error('Invalid image dimensions.');
+      }
+      if (img.naturalWidth > ABSOLUTE_MAX_DIM || img.naturalHeight > ABSOLUTE_MAX_DIM) {
         throw new Error(
-          `Image too large (${img.naturalWidth}×${img.naturalHeight}). Possible decompression bomb.`
+          `Image too large (${img.naturalWidth}×${img.naturalHeight}). Maximum dimension is ${ABSOLUTE_MAX_DIM}px.`
+        );
+      }
+      if (job.fileSize < minExpectedBytes && pixelArea > 4_000_000) {
+        throw new Error(
+          `Image too large (${img.naturalWidth}×${img.naturalHeight}). File size is suspiciously small — possible decompression bomb.`
         );
       }
 

@@ -106,8 +106,16 @@ export async function POST(request: NextRequest) {
     }
 
     // Use sharp to convert any image format to raw RGBA pixels
+    // Resize large images to prevent "Image dimensions too large" errors
+    // and avoid decompression bomb crashes. Max 2048px on any side is
+    // more than sufficient for QR code detection.
+    const MAX_SCAN_DIMENSION = 2048;
     const sharp = (await import('sharp')).default;
     const { data, info } = await sharp(imageData)
+      .resize(MAX_SCAN_DIMENSION, MAX_SCAN_DIMENSION, {
+        fit: 'inside',       // Maintain aspect ratio
+        withoutEnlargement: true, // Don't upscale small images
+      })
       .ensureAlpha()
       .raw()
       .toBuffer({ resolveWithObject: true });
