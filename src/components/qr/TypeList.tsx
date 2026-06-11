@@ -111,7 +111,7 @@ function SearchResultItem({
           </span>
           {category && (
             <Badge variant="outline" className="shrink-0 text-[10px] sm:text-[10px] px-1 py-0">
-              {category.icon} {category.name}
+              {category.name}
             </Badge>
           )}
         </div>
