@@ -66,103 +66,103 @@ const staggerChild = {
 const faqData = [
   {
     question: 'How do I create a QR code for free online?',
-    answer: 'Creating a QR code with QRForge PRO is completely free and takes under 10 seconds. Visit the QR Generator, browse 1,469+ QR code types organized across 38 categories, select the type you need (URL, WiFi, UPI Payment, vCard, Email, etc.), fill in the dedicated input form with your data, and your QR code is generated instantly with a live preview. No sign-up, no payment, no watermarks, no hidden charges. Download your QR code in any of 7 formats — PNG, SVG, PDF, JPG, WebP, EPS, or transparent PNG — all at zero cost. Every single feature in the QR Generator is free forever.',
+    answer: 'Creating a QR code with QRForge PRO is free and takes under 10 seconds. Open the QR Generator, browse 1,469+ QR code types across 38 categories, pick the type you need (URL, WiFi, UPI Payment, vCard, Email, etc.), fill in the form, and your QR code appears right away with a live preview. No sign-up, no payment, no watermarks, no hidden fees. Download in any of 7 formats — PNG, SVG, PDF, JPG, WebP, EPS, or transparent PNG — all free. Every feature is free forever.',
   },
   {
     question: 'What types of QR codes can I generate for free?',
-    answer: 'QRForge PRO supports 1,469+ QR code types across 38 categories — the largest free QR code type library available anywhere. Categories include Communication (WhatsApp, Telegram, Signal, Zoom, Discord, Slack — 24 types), Social Media (Instagram, TikTok, LinkedIn, YouTube, X/Twitter — 22 types), Payment (UPI, PayPal, Stripe, Bitcoin, Ethereum — 25 types), Food & Restaurant (menus, ordering, reservations — 162 types), Smart Packaging (product info, authenticity, supply chain — 107 types), Automotive (vehicles, EV charging, parking — 102 types), Real Estate (property listings, virtual tours — 96 types), Marketing & Analytics (campaigns, UTM tracking — 86 types), AI & Automation (ChatGPT, Gemini, Claude — 31 types), and 29 more industry-specific categories. Each type has a dedicated input form with auto-validation, smart defaults, and helper text.',
+    answer: 'QRForge PRO offers 1,469+ QR code types across 38 categories — the largest free QR type library anywhere. Categories include Communication (WhatsApp, Telegram, Signal, Zoom, Discord, Slack — 24 types), Social Media (Instagram, TikTok, LinkedIn, YouTube, X/Twitter — 22 types), Payment (UPI, PayPal, Stripe, Bitcoin, Ethereum — 25 types), Food & Restaurant (menus, ordering, reservations — 162 types), Smart Packaging (product info, authenticity — 107 types), Automotive (vehicles, EV charging, parking — 102 types), Real Estate (property listings, virtual tours — 96 types), Marketing (campaigns, UTM tracking — 86 types), AI & Automation (ChatGPT, Gemini, Claude — 31 types), and 29 more. Each type has a dedicated form with validation, smart defaults, and tips.',
   },
   {
     question: 'Is this QR code generator really 100% free with no hidden costs?',
-    answer: 'Yes, absolutely and unconditionally. QRForge PRO is free forever — no hidden costs, no premium tiers, no subscription fees, no credit card required, no sign-up needed, no watermarks on generated codes, no feature limitations, no usage caps, and no "free trial" expiration. Every feature in the QR Generator — all 1,469+ types, all 7 export formats, all 12 color presets, custom color pickers, logo upload, all size options (64px to 4096px), all 10 print size presets, drag-to-resize, one-click copy, keyboard shortcuts, session persistence, live preview, and QR history — is available at absolutely zero cost. There is no paid version. There are no upsells.',
+    answer: 'Yes, 100%. QRForge PRO is free forever — no hidden costs, no premium tiers, no subscriptions, no credit card, no sign-up, no watermarks, no feature limits, no usage caps, and no trial period. Every feature — all 1,469+ types, all 7 export formats, all 12 color presets, custom colors, logo upload, all sizes (64px to 4096px), all 10 print presets, drag-to-resize, one-click copy, keyboard shortcuts, session save, live preview, and QR history — is free. There is no paid version and no upsells.',
   },
   {
     question: 'What download sizes are available for QR codes?',
-    answer: 'QRForge PRO offers complete size control with 5 quick presets and custom sizing. Quick size presets: Small (256px), Medium (512px — default), Large (1024px), Extra Large (2048px), and Ultra HD 4K (4096px). Custom sizes: Enter any value from 64px to 4096px using the direct pixel input field, the zoom slider, or the drag-to-resize handles on the QR preview. Stepped sizes are available at 64, 128, 192, 256, 384, 512, 768, 1024, 1536, 2048, 3072, and 4096 pixels. All sizes are free — there are no premium size restrictions.',
+    answer: 'QRForge PRO gives you full size control with 5 quick presets and custom sizing. Quick presets: Small (256px), Medium (512px — default), Large (1024px), Extra Large (2048px), and Ultra HD 4K (4096px). Custom sizes: Enter any value from 64px to 4096px using the pixel input, zoom slider, or drag handles on the preview. Stepped sizes at 64, 128, 192, 256, 384, 512, 768, 1024, 1536, 2048, 3072, and 4096 pixels. All sizes are free.',
   },
   {
     question: 'What are the print size presets in the QR Generator?',
-    answer: 'QRForge PRO includes 10 professional print size presets that automatically calculate the correct pixel dimensions at 300 DPI: Card (25mm — business cards), Badge (35mm — ID badges), Sticker (51mm — product stickers), Phone (70mm — phone screen display), Post (105mm — postcards), Flyer (148mm — A5 flyers), Tee (152mm — T-shirt printing), Door (200mm — door signage), A4 (210mm — A4 poster), and Banner (600mm — large banners). Each preset shows the scan distance and recommends the appropriate error correction level. A smart status bar indicates if the current size is sufficient for reliable scanning.',
+    answer: 'QRForge PRO includes 10 print size presets that calculate the right pixel dimensions at 300 DPI: Card (25mm — business cards), Badge (35mm — ID badges), Sticker (51mm — product stickers), Phone (70mm — phone screen), Post (105mm — postcards), Flyer (148mm — A5 flyers), Tee (152mm — T-shirt printing), Door (200mm — door signs), A4 (210mm — A4 poster), and Banner (600mm — large banners). Each preset shows scan distance and recommends the right error correction level. A status bar tells you if the current size is enough for reliable scanning.',
   },
   {
     question: 'What file formats can I download my QR code in?',
-    answer: 'QRForge PRO supports 7 professional export formats, all completely free: (1) PNG — universal raster format with custom sizes 64px–4096px, perfect for digital use; (2) SVG — infinitely scalable vector format, ideal for billboards and professional design; (3) PDF — print-ready A4 document with proper margins, 300 DPI render, centered QR code, and timestamp footer; (4) JPG — compressed format with white background forced, quality 0.92, optimized for social media sharing; (5) WebP — modern format 30% smaller than PNG, quality 0.9, auto-fallback to PNG if unsupported; (6) EPS — professional PostScript Level 2 format with proper BoundingBox, required by professional print shops; (7) Transparent PNG — no background, anti-aliased alpha blending for clean overlays on any surface. You can also download all 7 formats at once as a ZIP file.',
+    answer: 'QRForge PRO supports 7 export formats, all free: (1) PNG — universal image format, custom sizes 64px–4096px, great for digital use; (2) SVG — scalable vector format, ideal for billboards and design work; (3) PDF — print-ready A4 document with margins, 300 DPI, centered QR, and timestamp; (4) JPG — compressed with white background, good for social media; (5) WebP — modern format, about 30% smaller than PNG, falls back to PNG if not supported; (6) EPS — professional print format, required by some print shops; (7) Transparent PNG — no background, clean edges on any surface. You can also download all 7 formats at once as a ZIP file.',
   },
   {
     question: 'How do I add my logo to a QR code?',
-    answer: 'QRForge PRO lets you upload your logo directly into the QR code — completely free. In the Download Panel, click the logo upload area and select any PNG or JPG image file (up to 5MB). SVG files are rejected for security (script injection prevention). After uploading, a logo size slider (10% to 35% of QR size, default 20%) lets you control how large the logo appears. The system automatically adds a white background with 10% padding behind your logo for scannability, and recommends upgrading error correction to Level H (30%) to compensate for the data modules covered by the logo. The logo is composited into PNG, JPG, WebP, Transparent PNG, and PDF exports. You can remove the logo at any time with the remove button.',
+    answer: 'QRForge PRO lets you add your logo to the QR code center — free. In the Download Panel, click the logo upload area and select a PNG or JPG image (up to 5MB). SVG files are blocked for your safety. After uploading, a logo size slider (10% to 35% of QR size, default 20%) controls how big the logo appears. The tool adds a white background with 10% padding behind your logo for clean contrast, and suggests upgrading error correction to Level H (30%) to make up for the area covered by the logo. The logo is added to PNG, JPG, WebP, Transparent PNG, and PDF exports. Remove it anytime with one click.',
   },
   {
     question: 'What color presets are available for QR codes?',
-    answer: 'QRForge PRO includes 12 professionally designed color presets — all free: Classic (black on white), Dark (white on dark navy), Ocean (blue on light blue), Forest (green on light green), Sunset (red on light orange), Royal (purple on light purple), Rose (magenta on light pink), Amber (orange on light amber), Teal (teal on light teal), Slate (dark gray on light gray), Neon (green on black), and Inverted (white on black). Each preset includes WCAG contrast ratio validation — if the contrast is too low (< 3:1), a warning appears indicating the QR may be difficult to scan. You can also use custom color pickers for precise hex control of both foreground and background colors.',
+    answer: 'QRForge PRO includes 12 color presets — all free: Classic (black on white), Dark (white on dark navy), Ocean (blue on light blue), Forest (green on light green), Sunset (red on light orange), Royal (purple on light purple), Rose (magenta on light pink), Amber (orange on light amber), Teal (teal on light teal), Slate (dark gray on light gray), Neon (green on black), and Inverted (white on black). Each preset includes a color contrast check to make sure your QR scans well — a warning appears if contrast is too low. You can also use custom color pickers for exact hex control of both foreground and background.',
   },
   {
     question: 'Can I customize the appearance of my QR code beyond colors?',
-    answer: 'Yes. The QR Generator offers full customization — all free: custom foreground and background colors with hex pickers; 12 ready-made color presets; logo/image upload with size control (10-35%); 4 error correction levels (L/M/Q/H); custom download sizes (64-4096px); 10 print size presets; drag-to-resize with 8 handles and keyboard arrows; custom filename with optional date stamp; and copy to clipboard in 5 modes (Image, Raw text, SVG code, Base64 data URI, HTML embed code). The QR preview updates in real-time as you change any setting, so you see exactly what you will download.',
+    answer: 'Yes. The QR Generator offers full customization — all free: custom foreground and background colors with hex pickers; 12 color presets; logo upload with size control (10-35%); 4 error correction levels (L/M/Q/H); custom download sizes (64-4096px); 10 print size presets; drag-to-resize with 8 handles and keyboard arrows; custom filename with optional date stamp; and copy to clipboard in 5 modes (Image, Raw text, SVG code, Base64, HTML embed). The preview updates in real-time as you change any setting.',
   },
   {
     question: 'What is error correction in QR codes and which level should I use?',
-    answer: 'Error correction allows a QR code to be read even when partially damaged, obscured, or covered by a logo. The QR Generator supports all 4 ISO/IEC 18004 standard levels: Level L (Low) — 7% data recovery, best for clean digital display; Level M (Medium) — 15% recovery, good balance for general use (default); Level Q (Quartile) — 25% recovery, suitable for printed materials; Level H (High) — 30% recovery, essential when embedding logos or for outdoor use. Smart ECC recommendations: <25mm print → H, <50mm → Q, <100mm → M, ≥100mm → L. When you upload a logo, the system automatically suggests Level H to ensure scannability.',
+    answer: 'Error correction lets a QR code be read even when partly damaged, dirty, or covered by a logo. The QR Generator supports all 4 standard levels: Level L (Low) — 7% recovery, best for clean digital display; Level M (Medium) — 15% recovery, good for general use (default); Level Q (Quartile) — 25% recovery, good for printed materials; Level H (High) — 30% recovery, needed when adding logos or for outdoor use. Smart tips: under 25mm print → use H, under 50mm → Q, under 100mm → M, 100mm or more → L. When you upload a logo, the tool suggests Level H to keep it scannable.',
   },
   {
     question: 'How does the live preview work in the QR Generator?',
-    answer: 'The QR Generator provides a real-time live preview that updates as you type or change any setting. During data entry, the QR code regenerates with 200ms debounce — every keystroke refreshes the preview within a fraction of a second. In the download panel, color changes, size adjustments, logo uploads, and error correction changes trigger regeneration with 150ms debounce. The preview never shows a loading spinner during updates — the existing QR remains visible until the new one seamlessly replaces it (silent regeneration). The preview also shows live metadata: QR type, module count, data size, ECC level, export pixel size, scan distance, and generation time. A three-state validation indicator (Valid / Near Capacity / Invalid) shows data health in real-time.',
+    answer: 'The QR Generator shows a live preview that updates as you type or change settings. During data entry, the QR code refreshes with instant updates — every change appears right away. In the download panel, color, size, logo, and error correction changes also update the preview instantly. The preview never shows a loading spinner — the existing QR stays visible until the new one replaces it smoothly. The preview also shows live details: QR type, data size, ECC level, pixel size, scan distance, and generation time. A three-state indicator (Valid / Near Capacity / Invalid) shows data health in real-time.',
   },
   {
     question: 'How do I copy my QR code to the clipboard?',
-    answer: 'QRForge PRO offers 5 clipboard copy modes — all free: (1) Image — copies the QR code as a PNG image that you can paste directly into PowerPoint, Word, Canva, Figma, Google Docs, or any design tool; (2) Raw — copies the raw encoded text/data (URL string, vCard text, WiFi credentials, etc.); (3) SVG — copies the SVG vector code as text, useful for developers embedding QR codes in web pages; (4) Base64 — copies a Base64 data URI string for direct HTML embedding; (5) Embed — copies a complete HTML <img> tag with the QR code embedded. Use the keyboard shortcut Ctrl+C (when no text is selected) for instant image copy.',
+    answer: 'QRForge PRO offers 5 copy modes — all free: (1) Image — copies the QR as a PNG image to paste into PowerPoint, Word, Canva, Figma, or any app; (2) Raw — copies the encoded text (URL, vCard text, WiFi info, etc.); (3) SVG — copies the SVG vector code as text for developers; (4) Base64 — copies a Base64 string for HTML embedding; (5) Embed — copies a complete HTML <img> tag with the QR code. Use Ctrl+C (when no text is selected) for instant image copy.',
   },
   {
     question: 'Can I share my QR code directly from the generator?',
-    answer: 'Yes. The QR Generator includes built-in sharing features: Native Web Share API — shares the QR code as a PNG file attachment using your device native sharing sheet (email, AirDrop, nearby share, etc.); WhatsApp sharing — smart detection: machine-readable content (WiFi, vCard, tel:) shares the QR image via Web Share, while human-readable content (URLs) shares via wa.me text link; Print — opens a print window with SVG vector quality and print-optimized CSS for crisp output on any printer, with auto-print and auto-close for convenience.',
+    answer: 'Yes. The QR Generator includes sharing features: Native Web Share — shares the QR as a PNG file using your device sharing options (email, AirDrop, nearby share, etc.); WhatsApp sharing — smart detection: machine-readable content (WiFi, vCard, phone) shares the QR image, while readable content (URLs) shares via a text link; Print — opens a print window with SVG quality and print-friendly layout for crisp output on any printer.',
   },
   {
     question: 'How does the drag-to-resize feature work?',
-    answer: 'In the download panel, the QR code preview has 8 drag handles — 4 corner handles (larger, 10-14px) and 4 edge handles (smaller, 8-12px). Drag any handle to resize the QR code in real-time at 60fps using requestAnimationFrame with direct DOM mutation (zero React re-renders during drag for smooth performance). Touch-friendly: handles are larger on mobile devices (14px corners, 12px edges). Crosshair guide lines appear during drag for precise alignment. Live pixel and millimeter readouts update in real-time. Keyboard support: Arrow keys adjust size by ±16px, Shift+Arrow by ±64px.',
+    answer: 'In the download panel, the QR preview has 8 drag handles — 4 corner handles and 4 edge handles. Drag any handle to resize the QR code in real-time with smooth resizing and no lag. Touch-friendly: handles are larger on mobile. Guide lines appear during drag for precise alignment. Live pixel and millimeter readouts update as you drag. Keyboard support: Arrow keys adjust size by ±16px, Shift+Arrow by ±64px.',
   },
   {
     question: 'What keyboard shortcuts are available in the QR Generator?',
-    answer: 'QRForge PRO provides power-user keyboard shortcuts for fast workflow: Ctrl+Enter — Generate QR code from any step; Ctrl+S — Download QR code in the selected format; Ctrl+C — Copy QR code to clipboard (when no text is selected); Escape — Go back to previous step or blur input; / (slash) — Focus the search input to quickly find QR types; Arrow Up/Right — Increase QR size by 16px; Arrow Down/Left — Decrease QR size by 16px; Shift+Arrow — Increase/decrease size by 64px. These shortcuts work across the entire QR Generator workflow for maximum efficiency.',
+    answer: 'QRForge PRO provides keyboard shortcuts for fast work: Ctrl+Enter — Generate QR code; Ctrl+S — Download in selected format; Ctrl+C — Copy QR to clipboard (when no text is selected); Escape — Go back or blur input; / (slash) — Focus the search bar; Arrow Up/Right — Increase QR size by 16px; Arrow Down/Left — Decrease size by 16px; Shift+Arrow — Change size by 64px. These work across the entire QR Generator.',
   },
   {
     question: 'Does the QR Generator save my work?',
-    answer: 'Yes, in two ways — both free and requiring no account: (1) Session Persistence — Your current work (selected type, form data, download format, size, colors, ECC level, filename) is automatically saved to sessionStorage with 300ms debounce. Close the tab, come back later, and everything is restored exactly where you left off. (2) QR History — Every QR code you generate is saved to localStorage with a thumbnail (128×128px), form data, colors, ECC, and timestamp. Access up to 50 history items from the history panel. Restore any previous QR code to the editor with one click, download the thumbnail, copy the encoded data, or delete entries. When storage is full, the system auto-trims the oldest items.',
+    answer: 'Yes, in two ways — both free, no account needed: (1) Session Save — Your current work (type, form data, format, size, colors, ECC, filename) auto-saves in your browser. Close the tab, come back later, and everything is restored. (2) QR History — Every QR code you generate is saved with a thumbnail, form data, colors, ECC, and timestamp. Access up to 50 history items. Restore any previous QR with one click, download the thumbnail, copy the data, or delete entries. When storage is full, old items are removed first.',
   },
   {
     question: 'How does the QR Generator search work?',
-    answer: 'The QR Generator includes a powerful search that works across all 1,469+ QR types. Type any keyword (minimum 2 characters) in the search bar to instantly filter types by name, description, or category. Search results show the matching type name, category badge, and description. The search bar can be focused instantly with the / keyboard shortcut. A clear button (X) resets the search. You can also browse types by category using the 38 category cards, which show the category icon, name, type count, and active/coming-soon status. Popular types are accessible via a horizontal scrollable quick-access bar at the top.',
+    answer: 'The QR Generator includes a search across all 1,469+ QR types. Type any keyword (at least 2 characters) to instantly filter types by name, description, or category. Results show the type name, category badge, and description. Focus the search bar instantly with the / keyboard shortcut. A clear button (X) resets the search. You can also browse by category using the 38 category cards, which show the icon, name, type count, and status. Popular types are also in a quick-access bar at the top.',
   },
   {
     question: 'What size should my QR code be for printing?',
-    answer: 'The ideal QR code size depends on scanning distance. The QR Generator includes 10 print presets: Card (25mm) for business cards, Badge (35mm), Sticker (51mm), Phone (70mm), Post (105mm), Flyer (148mm/A5), Tee (152mm/T-shirt), Door (200mm), A4 (210mm), and Banner (600mm). General rule: scanning distance ÷ 10 = minimum QR size. A smart status bar in the download panel shows if the current size provides sufficient scan distance, and a "Fix ECC" button auto-adjusts the error correction level if needed. Always use SVG or EPS format for print — they scale infinitely without pixelation.',
+    answer: 'The right QR size depends on scanning distance. The QR Generator includes 10 print presets: Card (25mm) for business cards, Badge (35mm), Sticker (51mm), Phone (70mm), Post (105mm), Flyer (148mm/A5), Tee (152mm/T-shirt), Door (200mm), A4 (210mm), and Banner (600mm). General rule: scanning distance ÷ 10 = minimum QR size. A status bar shows if the current size gives enough scan distance, and a "Fix ECC" button adjusts the error correction if needed. Use SVG or EPS for print — they stay sharp at any size.',
   },
   {
     question: 'How do I generate a UPI payment QR code?',
-    answer: 'Select the Payment category, choose UPI Payment, and enter your UPI ID (e.g., yourname@upi), optional payee name, transaction amount, and note. The generator creates a UPI-deep-link QR code compatible with Google Pay, PhonePe, Paytm, BHIM, and all UPI apps. When scanned, the UPI app opens with your details pre-filled. The amount is locked if specified. There are 25+ payment QR types including PayPal.me, Stripe, Bitcoin, and Ethereum — all free.',
+    answer: 'Select the Payment category, choose UPI Payment, and enter your UPI ID (e.g., yourname@upi), optional payee name, amount, and note. The tool creates a UPI QR code that works with Google Pay, PhonePe, Paytm, BHIM, and all UPI apps. When scanned, the UPI app opens with your details filled in. The amount is locked if you set one. There are 25+ payment QR types including PayPal.me, Stripe, Bitcoin, and Ethereum — all free.',
   },
   {
     question: 'How do I create a WiFi QR code for guests?',
-    answer: 'Select the Communication category, choose WiFi Network, and enter your SSID (network name), encryption type (WPA/WPA2/WPA3, WEP, or None), and password. Guests scan the code with their smartphone camera and auto-connect without typing the password. Works on iPhone (iOS 11+) and Android. Perfect for cafes, hotels, offices, and home guests.',
+    answer: 'Select the Communication category, choose WiFi Network, and enter your network name (SSID), encryption type (WPA/WPA2/WPA3, WEP, or None), and password. Guests scan the code with their phone camera and connect without typing the password. Works on iPhone (iOS 11+) and Android. Great for cafes, hotels, offices, and home guests.',
   },
   {
     question: 'Can I use the generated QR codes for commercial purposes?',
-    answer: 'Yes, absolutely. Every QR code generated is yours — no watermarks, no attribution requirements, no licensing fees, no usage restrictions. Use them on business cards, product packaging, marketing materials, restaurant menus, retail displays, event badges, billboards, TV commercials, and any other commercial application. The QR codes follow the ISO/IEC 18004 open standard and work with every standard QR scanner worldwide.',
+    answer: 'Yes. Every QR code you generate is yours — no watermarks, no credit required, no license fees, no usage limits. Use them on business cards, product packaging, marketing materials, menus, retail displays, event badges, billboards, TV ads, and any other commercial use. The QR codes follow the standard QR format and work with every standard QR scanner.',
   },
   {
     question: 'Does the QR Generator work offline?',
-    answer: 'Yes. Once loaded, the QR Generator works completely offline — no internet needed. All QR code generation, customization, preview, and download functions run in your browser using client-side JavaScript. No API calls, no server round-trips, no cloud dependencies. Create QR codes on airplanes, in remote locations, during internet outages, or anywhere without connectivity.',
+    answer: 'Yes. Once loaded, the QR Generator works offline — no internet needed. All QR code generation, customization, preview, and download runs in your browser. No server calls, no cloud services. Create QR codes on airplanes, in remote areas, during internet outages, or anywhere without connectivity.',
   },
   {
     question: 'How do I download all 7 formats at once?',
-    answer: 'The QR Generator includes a "Download All Formats" button that creates a ZIP file containing all 7 export formats (PNG, JPG, WebP, Transparent PNG, SVG, PDF, EPS) in a single download. The ZIP file is generated client-side using JSZip — no server involved. The filename follows the pattern: {your-custom-name}_all-formats.zip. If you uploaded a logo, it is composited into all raster formats (PNG, JPG, WebP, Transparent PNG, PDF) within the ZIP.',
+    answer: 'The QR Generator includes a "Download All Formats" button that creates a ZIP file with all 7 formats (PNG, JPG, WebP, Transparent PNG, SVG, PDF, EPS) in one download. The ZIP is made in your browser — no server involved. The filename uses: {your-custom-name}_all-formats.zip. If you uploaded a logo, it is added to all raster formats (PNG, JPG, WebP, Transparent PNG, PDF) in the ZIP.',
   },
   {
     question: 'What validation does the QR Generator perform?',
-    answer: 'The QR Generator provides real-time three-state validation: Valid (green) — content is non-empty, QR generated, and data is within 70% of ECC capacity; Near Capacity (amber) — data is between 70-100% of the selected ECC level capacity limit (L: 2,953 bytes, M: 2,331 bytes, Q: 1,663 bytes, H: 1,273 bytes); Invalid (red) — missing content, no QR generated, or data exceeds capacity. Character counters on text fields show amber at 90% and red at 100% of the field limit. The form also performs per-field validation on blur with animated error messages and shake effects for invalid inputs.',
+    answer: 'The QR Generator gives real-time three-state validation: Valid (green) — content is non-empty, QR generated, and data is within 70% of capacity; Near Capacity (amber) — data is between 70-100% of the selected ECC level limit; Invalid (red) — missing content, no QR generated, or data exceeds capacity. Character counters on text fields show amber at 90% and red at 100% of the field limit. The form also validates each field when you leave it, with error messages and shake effects for invalid inputs.',
   },
   {
     question: 'Will my QR code work on all smartphones?',
-    answer: 'Yes. The QR Generator produces ISO/IEC 18004 standard-compliant QR codes that work universally. Scannable by iPhone cameras (iOS 11+), Android cameras (Android 9+), Google Lens, Samsung Internet, Chrome, Firefox, Snapchat, WeChat, LINE, and any dedicated QR scanner app. The codes work across all operating systems — iOS, Android, Windows, macOS, Linux — and require no special software to read.',
+    answer: 'Yes. The QR Generator produces standard QR codes that work everywhere. Scannable by iPhone cameras (iOS 11+), Android cameras (Android 9+), Google Lens, Samsung Internet, Chrome, Firefox, Snapchat, WeChat, LINE, and any QR scanner app. The codes work on all operating systems — iOS, Android, Windows, macOS, Linux — and need no special software to read.',
   },
 ];
 
@@ -190,20 +190,20 @@ const softwareAppJsonLd = {
     price: '0',
     priceCurrency: 'USD',
   },
-  description: 'Free online QR code generator with 1,469+ types, 7 export formats, 12 color presets, logo upload, 10 print size presets, drag-to-resize, live preview, session persistence, and QR history. 100% browser-based, zero data uploads, no signup required.',
+  description: 'Free online QR code generator with 1,469+ types, 7 export formats, 12 color presets, logo upload, 10 print size presets, drag-to-resize, live preview, session save, and QR history. 100% browser-based, no data uploads, no signup needed.',
   featureList: [
-    '1,469+ QR code types across 38 categories with dedicated input forms',
+    '1,469+ QR code types across 38 categories with dedicated forms',
     '7 export formats: PNG, SVG, PDF, JPG, WebP, EPS, Transparent PNG',
     '12 color presets: Classic, Dark, Ocean, Forest, Sunset, Royal, Rose, Amber, Teal, Slate, Neon, Inverted',
-    'Logo upload with size control (10-35%) and auto ECC upgrade',
+    'Logo upload with size control (10-35%) and smart ECC upgrade',
     '5 size presets (S/M/L/XL/4K) + custom sizes 64-4096px + drag-to-resize',
     '10 print size presets: Card, Badge, Sticker, Phone, Post, Flyer, Tee, Door, A4, Banner',
     '5 clipboard copy modes: Image, Raw, SVG code, Base64, HTML embed',
-    'Real-time live preview with silent regeneration and validation',
-    '4 error correction levels with smart ECC recommendations',
-    'QR History with 50 saved items, session persistence, keyboard shortcuts',
-    'Zero-upload privacy — 100% client-side processing, works offline',
-    'No watermarks, no signup, no limits, completely free forever',
+    'Real-time live preview with smooth updates and validation',
+    '4 error correction levels with smart recommendations',
+    'QR History with 50 saved items, session save, keyboard shortcuts',
+    'No data uploads — 100% browser-based, works offline',
+    'No watermarks, no signup, no limits, free forever',
   ],
   aggregateRating: {
     '@type': 'AggregateRating',
@@ -220,21 +220,21 @@ const downloadPanelFeatures = [
   {
     icon: Sliders,
     title: 'Complete Size Control — 64px to 4096px',
-    description: 'The QR Generator gives you total control over your QR code dimensions with multiple sizing methods. Choose from 5 quick size presets (Small 256px, Medium 512px, Large 1024px, Extra Large 2048px, Ultra HD 4096px) or enter any custom pixel value from 64px to 4096px directly. Use the zoom slider for continuous sizing, or drag the 8 resize handles on the QR preview for visual sizing at 60fps. The smart status bar shows real-time feedback: ✓ Good size, ⚠ Too small, with the exact millimeter dimension, scan distance, and recommended ECC level. A "Fix ECC" button automatically adjusts the error correction to match your chosen size. All sizes are free — no premium restrictions on resolution.',
+    description: 'The QR Generator gives you full control over QR code size. Choose from 5 quick presets (Small 256px, Medium 512px, Large 1024px, Extra Large 2048px, Ultra HD 4096px) or enter any custom pixel value from 64px to 4096px. Use the zoom slider for continuous sizing, or drag the 8 resize handles on the preview for smooth visual sizing with no lag. The status bar shows real-time feedback: ✓ Good size, ⚠ Too small, with the exact millimeter size, scan distance, and recommended ECC level. A "Fix ECC" button auto-adjusts error correction to match your size. All sizes are free.',
     details: [
       '5 quick presets: S (256px), M (512px), L (1024px), XL (2048px), 4K (4096px)',
       'Custom pixel input: any value from 64px to 4096px',
       'Continuous zoom slider with 16px step snapping',
-      '8 drag-to-resize handles (4 corners + 4 edges) at 60fps',
+      '8 drag handles (4 corners + 4 edges), smooth resizing with no lag',
       'Keyboard arrows: ±16px per press, ±64px with Shift',
-      'Smart status bar with size validation and ECC recommendations',
+      'Status bar with size check and ECC recommendations',
     ],
     color: 'from-indigo-500 to-indigo-600',
   },
   {
     icon: Ruler,
     title: '10 Print Size Presets — Business Card to Banner',
-    description: 'Professional print sizing made effortless with 10 industry-standard presets that automatically calculate the correct pixel dimensions at 300 DPI. Each preset shows the exact millimeter size, recommended scan distance, and appropriate error correction level. Card (25mm) for business cards and wallet cards, Badge (35mm) for event and employee badges, Sticker (51mm) for product labels and packaging stickers, Phone (70mm) for mobile screen display, Post (105mm) for postcards and direct mail, Flyer (148mm) for A5 flyers and handouts, Tee (152mm) for T-shirt and apparel printing, Door (200mm) for door signage and directional signs, A4 (210mm) for full-page posters, and Banner (600mm) for large-format banners and displays. The download panel shows real-time mm dimensions and scan distance calculations.',
+    description: 'Professional print sizing made easy with 10 standard presets that auto-calculate the right pixel size at 300 DPI. Each preset shows the millimeter size, recommended scan distance, and error correction level. Card (25mm) for business cards, Badge (35mm) for event badges, Sticker (51mm) for product labels, Phone (70mm) for screens, Post (105mm) for postcards, Flyer (148mm) for A5 flyers, Tee (152mm) for T-shirts, Door (200mm) for door signs, A4 (210mm) for posters, and Banner (600mm) for large banners. The download panel shows real-time mm dimensions and scan distance.',
     details: [
       'Card (25mm) — business cards, wallet cards',
       'Badge (35mm) — event badges, employee IDs',
@@ -252,15 +252,15 @@ const downloadPanelFeatures = [
   {
     icon: FileDown,
     title: '7 Export Formats + Download All as ZIP',
-    description: 'Download your QR code in any of 7 professional formats — all completely free, no format restrictions, no premium unlocks. PNG (universal raster, 64-4096px custom size), SVG (infinitely scalable vector for billboards and professional design), PDF (print-ready A4 document at 300 DPI with centered QR, proper margins, and timestamp footer), JPG (compressed with white background forced, quality 0.92, optimized for social media), WebP (modern format 30% smaller than PNG, quality 0.9, auto-fallback to PNG if browser doesn\'t support), EPS (PostScript Level 2 with proper BoundingBox for professional print shops), and Transparent PNG (anti-aliased alpha blending for clean overlays on any surface). The "Download All Formats" button creates a ZIP file with all 7 formats at once using client-side JSZip — no server involved.',
+    description: 'Download your QR code in any of 7 formats — all free, no restrictions. PNG (universal image, 64-4096px custom size), SVG (scalable vector, great for billboards and design work), PDF (print-ready A4 at 300 DPI with centered QR, margins, and timestamp), JPG (compressed with white background, good for social media), WebP (modern format about 30% smaller than PNG, auto-fallback if not supported), EPS (professional print format, required by some print shops), and Transparent PNG (no background, clean edges on any surface). The "Download All Formats" button creates a ZIP with all 7 at once — no server needed.',
     details: [
-      'PNG — universal raster, custom sizes from 64px to 4096px',
-      'SVG — infinitely scalable vector, editable in Illustrator/Figma',
-      'PDF — A4 at 300 DPI, centered with margins and timestamp footer',
-      'JPG — compressed (quality 0.92), white BG, social media optimized',
-      'WebP — 30% smaller than PNG (quality 0.9), auto-fallback to PNG',
-      'EPS — PostScript Level 2, required by professional print shops',
-      'Transparent PNG — alpha-blended, no background for overlays',
+      'PNG — universal image, custom sizes from 64px to 4096px',
+      'SVG — scalable vector, editable in Illustrator/Figma',
+      'PDF — A4 at 300 DPI, centered with margins and timestamp',
+      'JPG — compressed, white background, social media ready',
+      'WebP — about 30% smaller than PNG, auto-fallback to PNG',
+      'EPS — professional print format, needed by some print shops',
+      'Transparent PNG — no background, clean edges for overlays',
       'Download All — ZIP file with all 7 formats in one click',
     ],
     color: 'from-rose-500 to-pink-600',
@@ -268,13 +268,13 @@ const downloadPanelFeatures = [
   {
     icon: Palette,
     title: '12 Color Presets + Custom Color Pickers',
-    description: 'The QR Generator provides 12 professionally designed color presets that work instantly — just click to apply. Classic (black on white), Dark (white on dark navy), Ocean (blue on light blue), Forest (green on light green), Sunset (red on light orange), Royal (purple on light purple), Rose (magenta on light pink), Amber (orange on light amber), Teal (teal on light teal), Slate (dark gray on light gray), Neon (green on black), and Inverted (white on black). For precise brand matching, use the custom color pickers with full hex control for both foreground and background. Every color combination is validated against WCAG contrast ratio standards — warnings appear if contrast is too low (< 3:1 amber warning, < 2:1 red warning "QR will NOT scan"). A Reset button instantly reverts to the Classic preset. All colors are free with no premium color restrictions.',
+    description: 'The QR Generator provides 12 ready-made color presets — just click to apply. Classic (black on white), Dark (white on dark navy), Ocean (blue on light blue), Forest (green on light green), Sunset (red on light orange), Royal (purple on light purple), Rose (magenta on light pink), Amber (orange on light amber), Teal (teal on light teal), Slate (dark gray on light gray), Neon (green on black), and Inverted (white on black). For brand matching, use custom color pickers with hex control for both foreground and background. Every color combination gets a contrast check to make sure your QR scans well — warnings appear if contrast is too low. A Reset button returns to Classic. All colors are free.',
     details: [
       '12 ready-made presets: Classic, Dark, Ocean, Forest, Sunset, Royal, Rose, Amber, Teal, Slate, Neon, Inverted',
-      'Custom foreground color picker with precise hex input',
-      'Custom background color picker with precise hex input',
-      'WCAG contrast ratio validation with visual warnings',
-      'One-click Reset to Classic default colors',
+      'Custom foreground color picker with hex input',
+      'Custom background color picker with hex input',
+      'Color contrast check with visual warnings',
+      'One-click Reset to Classic default',
       'Background color auto-disabled when Transparent PNG selected',
     ],
     color: 'from-amber-500 to-orange-600',
@@ -282,14 +282,14 @@ const downloadPanelFeatures = [
   {
     icon: ImagePlus,
     title: 'Upload Your Logo — With Smart ECC Protection',
-    description: 'Add your brand logo directly into the QR code center — completely free. Upload any PNG or JPG image (up to 5MB) using the logo upload area in the download panel. Security protections: SVG files are rejected (script injection prevention), dangerous file extensions (.exe, .bat, .sh, .js, .html) are blocked, and MIME type validation ensures only safe image files are processed. After uploading, a logo size slider (10% to 35% of QR size, default 20%) gives you precise control over how large the logo appears. The system automatically adds a white background with 10% padding behind the logo for clean contrast, and recommends upgrading error correction to Level H (30% recovery) to compensate for data modules covered by the logo area. The logo is composited into all raster formats (PNG, JPG, WebP, Transparent PNG, PDF). Remove the logo anytime with one click.',
+    description: 'Add your brand logo to the QR code center — free. Upload any PNG or JPG image (up to 5MB) in the download panel. SVG files are blocked for your safety. Other dangerous file types are also blocked. After uploading, a logo size slider (10% to 35% of QR size, default 20%) controls how big the logo appears. The tool adds a white background with 10% padding behind the logo for clean contrast, and suggests upgrading error correction to Level H (30%) to make up for the area covered by the logo. The logo is added to all raster formats (PNG, JPG, WebP, Transparent PNG, PDF). Remove it anytime with one click.',
     details: [
       'Upload PNG or JPG logo images (up to 5MB)',
-      'SVG files rejected for security (script injection prevention)',
+      'SVG files blocked for your safety',
       'Logo size slider: 10% to 35% of QR size (default 20%)',
       'Auto white background with 10% padding behind logo',
-      'Auto ECC upgrade recommendation to Level H when logo present',
-      'Logo composited into PNG, JPG, WebP, Transparent PNG, PDF',
+      'Smart ECC upgrade suggestion to Level H when logo present',
+      'Logo added to PNG, JPG, WebP, Transparent PNG, PDF',
       'One-click logo removal',
     ],
     color: 'from-sky-500 to-cyan-600',
@@ -297,58 +297,58 @@ const downloadPanelFeatures = [
   {
     icon: Copy,
     title: '5 Clipboard Copy Modes + Share + Print',
-    description: 'The QR Generator provides 5 clipboard copy modes, native sharing, and professional printing — all free. Copy modes: (1) Image — copies QR as PNG image for pasting into PowerPoint, Word, Canva, Figma, or any app; (2) Raw — copies the encoded text data (URL string, vCard text, WiFi credentials); (3) SVG — copies SVG vector code as text for developer use; (4) Base64 — copies Base64 data URI for HTML embedding; (5) Embed — copies complete HTML <img> tag. Keyboard shortcut Ctrl+C provides instant image copy. Share features: Native Web Share API for device sharing (email, AirDrop, nearby share), WhatsApp smart sharing (QR image for machine-readable content, text link for URLs), and Print with SVG vector quality, print-optimized CSS, auto-print and auto-close.',
+    description: 'The QR Generator provides 5 copy modes, native sharing, and printing — all free. Copy modes: (1) Image — copies QR as PNG for pasting into PowerPoint, Word, Canva, Figma, or any app; (2) Raw — copies the encoded text (URL, vCard, WiFi info); (3) SVG — copies SVG code for developers; (4) Base64 — copies a data URI for HTML use; (5) Embed — copies a complete HTML <img> tag. Ctrl+C gives instant image copy. Share: Native Web Share for device sharing (email, AirDrop, nearby share), WhatsApp smart sharing (QR image for machine content, text link for URLs), and Print with SVG quality and print-friendly layout.',
     details: [
       'Copy as Image — paste into any design tool or document',
-      'Copy Raw Data — get the encoded URL, vCard, or WiFi string',
-      'Copy SVG Code — vector code for developer embedding',
-      'Copy Base64 — data URI for direct HTML embedding',
+      'Copy Raw Data — get the encoded URL, vCard, or WiFi text',
+      'Copy SVG Code — vector code for developer use',
+      'Copy Base64 — data URI for HTML embedding',
       'Copy HTML Embed — complete <img> tag with embedded QR',
-      'Ctrl+C keyboard shortcut for instant image copy',
-      'Native Web Share API — email, AirDrop, nearby share',
-      'WhatsApp sharing — smart QR image or text link detection',
-      'Print — SVG quality with print CSS, auto-print, auto-close',
+      'Ctrl+C shortcut for instant image copy',
+      'Native Web Share — email, AirDrop, nearby share',
+      'WhatsApp sharing — smart QR image or text link',
+      'Print — SVG quality with print-friendly layout',
     ],
     color: 'from-violet-500 to-purple-600',
   },
 ];
 
 const qrPreviewFeatures = [
-  { icon: Eye, title: 'Live Real-Time Preview', desc: 'See your QR code update as you type — 200ms debounce during data entry, 150ms during customization. No loading spinners, seamless silent regeneration. The existing QR stays visible until the new one replaces it instantly.' },
-  { icon: Gauge, title: 'Three-State Validation', desc: 'Real-time health indicator: Valid (green) — data within 70% of ECC capacity. Near Capacity (amber) — data at 70-100%. Invalid (red) — data exceeds capacity or QR not generated. Know instantly if your QR will scan reliably.' },
-  { icon: Maximize2, title: 'Drag-to-Resize at 60fps', desc: '8 drag handles (4 corners + 4 edges) with touch-friendly sizing on mobile. 60fps performance using requestAnimationFrame and direct DOM mutation. Live pixel and mm readouts update in real-time during drag.' },
-  { icon: Ruler, title: 'Print Size Display', desc: 'The preview shows real-time millimeter dimensions calculated at 300 DPI, scan distance estimates, and print category labels (Mini, Small, Medium, Large, Poster, Display, Banner) so you know exactly how your QR will look in print.' },
-  { icon: Shield, title: 'WCAG Contrast Validation', desc: 'Every color combination is tested against WCAG contrast ratio standards. Red warning (< 2:1) means the QR will NOT scan. Amber warning (< 3:1) means it may be difficult. Green means reliable scanning.' },
-  { icon: Settings, title: '4 Error Correction Levels', desc: 'Low (7% recovery), Medium (15%), Quartile (25%), High (30%). Smart recommendations based on print size: <25mm → H, <50mm → Q, <100mm → M, ≥100mm → L. Auto-upgrade suggested when logo is uploaded.' },
+  { icon: Eye, title: 'Live Real-Time Preview', desc: 'See your QR code update as you type — instant updates during data entry and customization. No loading spinners. The existing QR stays visible until the new one replaces it smoothly.' },
+  { icon: Gauge, title: 'Three-State Validation', desc: 'Real-time health check: Valid (green) — data within 70% of capacity. Near Capacity (amber) — data at 70-100%. Invalid (red) — data exceeds capacity or QR not made. Know right away if your QR will scan.' },
+  { icon: Maximize2, title: 'Drag-to-Resize', desc: '8 drag handles (4 corners + 4 edges) with touch-friendly sizing on mobile. Smooth resizing with no lag. Live pixel and mm readouts update as you drag.' },
+  { icon: Ruler, title: 'Print Size Display', desc: 'The preview shows real-time millimeter dimensions at 300 DPI, scan distance estimates, and print size labels (Mini, Small, Medium, Large, Poster, Display, Banner) so you know how your QR will look in print.' },
+  { icon: Shield, title: 'Color Contrast Check', desc: 'Every color combination is checked for contrast. Red warning means the QR will NOT scan. Amber warning means it may be hard to scan. Green means good contrast for reliable scanning.' },
+  { icon: Settings, title: '4 Error Correction Levels', desc: 'Low (7% recovery), Medium (15%), Quartile (25%), High (30%). Smart tips by print size: under 25mm → H, under 50mm → Q, under 100mm → M, 100mm+ → L. Auto-upgrade suggested when logo is uploaded.' },
 ];
 
 const formDataFeatures = [
-  { icon: Type, title: '16 Field Types', desc: 'Every QR type gets a purpose-built form with field types: text, email, URL, tel, textarea, number, select, checkbox, date, time, datetime-local, file, password (with show/hide), color, and range.' },
-  { icon: BadgeCheck, title: 'Real-Time Validation', desc: 'Per-field validation on blur with animated error messages and shake effects. Green checkmarks on valid fields. Character counters with amber at 90% and red at 100% of field limits.' },
-  { icon: Sparkles, title: 'Smart Defaults', desc: 'Each QR type comes with placeholder text, helper tips, and smart defaults pre-filled. WiFi forms default to WPA2, URL forms auto-add https://, phone forms show country code hints.' },
-  { icon: Layers, title: 'Section Grouping', desc: 'Complex QR types group fields into visual sections with dividers. WiFi has Network and Security sections; vCard has Personal, Phone, Email, and Address sections — organized for fast data entry.' },
-  { icon: Eye, title: 'Encoded Preview', desc: 'Collapsible panel shows the raw QR-encoded data — see exactly what your QR code contains. Useful for debugging vCard formatting, WiFi strings, and URL parameter encoding.' },
-  { icon: Zap, title: 'Live QR Generation', desc: 'QR code regenerates with 200ms debounce as you type — see your code build in real-time. No "Generate" button needed for preview; the QR updates live with every keystroke.' },
+  { icon: Type, title: '16 Field Types', desc: 'Every QR type gets a custom form with the right field types: text, email, URL, phone, textarea, number, select, checkbox, date, time, datetime, file, password (with show/hide), color, and range.' },
+  { icon: BadgeCheck, title: 'Real-Time Validation', desc: 'Each field validates when you leave it, with error messages and shake effects. Green checkmarks on valid fields. Character counters show amber at 90% and red at 100% of limits.' },
+  { icon: Sparkles, title: 'Smart Defaults', desc: 'Each QR type has placeholder text, tips, and smart defaults. WiFi forms default to WPA2, URL forms auto-add https://, phone forms show country code hints.' },
+  { icon: Layers, title: 'Section Grouping', desc: 'Complex QR types group fields into sections. WiFi has Network and Security sections; vCard has Personal, Phone, Email, and Address sections — organized for fast entry.' },
+  { icon: Eye, title: 'Encoded Preview', desc: 'A collapsible panel shows the raw QR data — see exactly what your QR code contains. Helpful for checking vCard format, WiFi strings, and URL encoding.' },
+  { icon: Zap, title: 'Live QR Generation', desc: 'QR code updates instantly as you type — see your code build in real-time. No "Generate" button needed for preview; the QR updates with every change.' },
 ];
 
 const historySessionFeatures = [
-  { icon: Save, title: 'Session Persistence', desc: 'Your current work auto-saves to sessionStorage (300ms debounce). Close the tab, restart browser, come back tomorrow — your QR type, form data, size, colors, ECC, and filename are all restored. No account needed.' },
-  { icon: RotateCcw, title: 'QR History — 50 Items', desc: 'Every generated QR code is saved to localStorage with thumbnail (128×128px), form data, colors, ECC level, and timestamp. Browse up to 50 history items. Restore any previous QR to the editor with one click.' },
+  { icon: Save, title: 'Session Save', desc: 'Your current work auto-saves in your browser. Close the tab, restart browser, come back later — your QR type, form data, size, colors, ECC, and filename are all restored. No account needed.' },
+  { icon: RotateCcw, title: 'QR History — 50 Items', desc: 'Every generated QR code is saved with a thumbnail, form data, colors, ECC level, and timestamp. Browse up to 50 items. Restore any previous QR with one click.' },
   { icon: Keyboard, title: 'Keyboard Shortcuts', desc: 'Ctrl+Enter to generate, Ctrl+S to download, Ctrl+C to copy, Escape to go back, / to search, Arrow keys to resize (±16px), Shift+Arrow for ±64px. Full keyboard-driven workflow.' },
-  { icon: Gift, title: 'Custom Filenames', desc: 'Set any custom filename for your downloads. Optional date stamp appends _YYYY-MM-DD. Type definitions auto-suggest filename prefixes. Special characters are sanitized for safe file saving.' },
-  { icon: Share2, title: 'Native Sharing', desc: 'One-tap sharing via Web Share API to email, AirDrop, nearby share, or any installed app. WhatsApp smart sharing detects content type. Print with SVG vector quality and print-optimized CSS.' },
-  { icon: Smartphone, title: 'Mobile Optimized', desc: 'Mobile sticky bottom bar with Copy + Download. Haptic feedback on download (10ms) and copy (5ms). Touch-friendly drag handles (larger on mobile). Compact preview strip below form. Safe area insets supported.' },
+  { icon: Gift, title: 'Custom Filenames', desc: 'Set any filename for downloads. Optional date stamp adds _YYYY-MM-DD. QR types auto-suggest filename prefixes. Special characters are cleaned up for safe file saving.' },
+  { icon: Share2, title: 'Native Sharing', desc: 'One-tap sharing via Web Share to email, AirDrop, nearby share, or any app. WhatsApp smart sharing detects content type. Print with SVG quality and print-friendly layout.' },
+  { icon: Smartphone, title: 'Mobile Optimized', desc: 'Mobile sticky bottom bar with Copy + Download. Vibration feedback on download and copy. Touch-friendly drag handles (larger on mobile). Compact preview strip below form. Safe area insets supported.' },
 ];
 
 const popularTypes = [
-  { icon: Link, title: 'URL / Website QR Code', desc: 'Link to any webpage with UTM parameter support for campaign tracking. The most versatile type — marketing, advertising, product pages, and any web destination.', count: '20+ types' },
-  { icon: Wifi, title: 'WiFi QR Code', desc: 'Share WiFi credentials instantly. Users scan and auto-connect without typing passwords. Supports WPA2, WPA3, WEP. Perfect for cafes, hotels, offices, events.', count: '3 types' },
-  { icon: CreditCard, title: 'UPI Payment QR Code', desc: 'Generate UPI payment codes for Google Pay, PhonePe, Paytm, BHIM, and all UPI apps. Include fixed amount and note. Works instantly across all platforms.', count: '25+ types' },
-  { icon: User, title: 'vCard Contact QR Code', desc: 'Share contact info via standard vCard format. Full name, phone, email, address, company, job title, website, social profiles. One scan adds to phone contacts.', count: '5+ types' },
-  { icon: Mail, title: 'Email QR Code', desc: 'Pre-filled email with recipient, subject, and body. One scan opens the email composer with everything filled in. Customer support, feedback, lead generation.', count: '3 types' },
-  { icon: Phone, title: 'Phone / SMS QR Code', desc: 'Direct dial or pre-filled SMS messages. Customers scan to call or text. Perfect for support hotlines, appointment booking, feedback collection.', count: '4 types' },
-  { icon: MapPin, title: 'Google Maps QR Code', desc: 'Share precise coordinates. Users scan to navigate via Google Maps, Apple Maps, or any GPS app. Essential for stores, restaurants, venues.', count: '5+ types' },
-  { icon: Smartphone, title: 'App Store QR Code', desc: 'Link to App Store or Google Play listings. Auto-detects user platform for correct store redirect. Ideal for app marketing campaigns.', count: '4+ types' },
+  { icon: Link, title: 'URL / Website QR Code', desc: 'Link to any webpage. Supports UTM parameters for tracking. The most versatile type — marketing, ads, product pages, and any web link.', count: '20+ types' },
+  { icon: Wifi, title: 'WiFi QR Code', desc: 'Share WiFi credentials instantly. Users scan and connect without typing passwords. Supports WPA2, WPA3, WEP. Great for cafes, hotels, offices, events.', count: '3 types' },
+  { icon: CreditCard, title: 'UPI Payment QR Code', desc: 'Generate UPI payment codes for Google Pay, PhonePe, Paytm, BHIM, and all UPI apps. Include fixed amount and note. Works across all platforms.', count: '25+ types' },
+  { icon: User, title: 'vCard Contact QR Code', desc: 'Share contact info via vCard format. Name, phone, email, address, company, job title, website, social profiles. One scan adds to contacts.', count: '5+ types' },
+  { icon: Mail, title: 'Email QR Code', desc: 'Pre-filled email with recipient, subject, and body. One scan opens the email app with everything filled in. Customer support, feedback, lead generation.', count: '3 types' },
+  { icon: Phone, title: 'Phone / SMS QR Code', desc: 'Direct dial or pre-filled SMS. Customers scan to call or text. Great for support hotlines, appointments, and feedback.', count: '4 types' },
+  { icon: MapPin, title: 'Google Maps QR Code', desc: 'Share precise location. Users scan to navigate via Google Maps, Apple Maps, or any GPS app. Essential for stores, restaurants, venues.', count: '5+ types' },
+  { icon: Smartphone, title: 'App Store QR Code', desc: 'Link to App Store or Google Play. Auto-detects user device for the right store. Great for app marketing.', count: '4+ types' },
 ];
 
 const categoryHighlights = [
@@ -358,8 +358,8 @@ const categoryHighlights = [
   { emoji: '📱', name: 'Social Media', types: 22, desc: 'Instagram, TikTok, LinkedIn, YouTube, X/Twitter' },
   { emoji: '🍽️', name: 'Food & Restaurant', types: 162, desc: 'Menus, ordering, reservations, delivery' },
   { emoji: '🤖', name: 'AI & Automation', types: 31, desc: 'ChatGPT, Gemini, Claude, Copilot, Midjourney' },
-  { emoji: '📈', name: 'Marketing', types: 86, desc: 'Campaigns, UTM tracking, A/B testing, conversion' },
-  { emoji: '📦', name: 'Smart Packaging', types: 107, desc: 'Product info, authenticity, supply chain' },
+  { emoji: '📈', name: 'Marketing', types: 86, desc: 'Campaigns, UTM tracking, testing, conversion' },
+  { emoji: '📦', name: 'Smart Packaging', types: 107, desc: 'Product info, authenticity, tracking' },
   { emoji: '🏠', name: 'Real Estate', types: 96, desc: 'Property listings, virtual tours, floor plans' },
   { emoji: '🚗', name: 'Automotive', types: 102, desc: 'Vehicle ID, EV charging, parking, fleet' },
   { emoji: '🖥️', name: 'Websites', types: 21, desc: 'Homepages, landing pages, SaaS dashboards' },
@@ -371,37 +371,37 @@ const howItWorksSteps = [
     step: '01',
     icon: QrCode,
     title: 'Choose Your QR Code Type',
-    desc: 'Browse 1,469+ QR types across 38 categories or search by keyword. Select from popular types (URL, WiFi, UPI, vCard, Email) or explore industry-specific categories like Food & Restaurant (162 types), Smart Packaging (107 types), or Marketing (86 types). Each type has a dedicated form with smart defaults.',
+    desc: 'Browse 1,469+ QR types across 38 categories or search by keyword. Pick from popular types (URL, WiFi, UPI, vCard, Email) or explore categories like Food & Restaurant (162 types), Smart Packaging (107 types), or Marketing (86 types). Each type has a dedicated form with smart defaults.',
   },
   {
     step: '02',
     icon: Type,
     title: 'Enter Your Data',
-    desc: 'Fill in the purpose-built form with real-time field validation, character counters, and helper text. WiFi forms have SSID + encryption + password fields. UPI forms have UPI ID + amount + note fields. vCard forms have name + phone + email + company sections. Every field validates instantly on blur.',
+    desc: 'Fill in the custom form with real-time validation, character counters, and tips. WiFi forms have SSID + encryption + password fields. UPI forms have UPI ID + amount + note. vCard forms have name + phone + email + company sections. Every field validates as you go.',
   },
   {
     step: '03',
     icon: Eye,
     title: 'Preview & Customize',
-    desc: 'Watch your QR code generate in real-time as you type (200ms debounce). The live preview shows your code with three-state validation (Valid / Near Capacity / Invalid). In the download panel, customize colors (12 presets + custom), upload your logo, adjust size (5 presets + custom + drag-to-resize), and choose error correction level.',
+    desc: 'Watch your QR code generate live as you type. The preview shows your code with a three-state check (Valid / Near Capacity / Invalid). In the download panel, customize colors (12 presets + custom), upload your logo, adjust size (5 presets + custom + drag-to-resize), and choose error correction.',
   },
   {
     step: '04',
     icon: Download,
     title: 'Download, Copy, or Share',
-    desc: 'Download in any of 7 formats (PNG, SVG, PDF, JPG, WebP, EPS, Transparent PNG) or all at once as ZIP. Copy to clipboard in 5 modes (Image, Raw, SVG code, Base64, HTML embed). Share via Web Share API or WhatsApp. Print with SVG vector quality. Custom filename with optional date stamp.',
+    desc: 'Download in any of 7 formats (PNG, SVG, PDF, JPG, WebP, EPS, Transparent PNG) or all at once as ZIP. Copy in 5 modes (Image, Raw, SVG code, Base64, HTML embed). Share via Web Share or WhatsApp. Print with SVG quality. Custom filename with optional date.',
   },
 ];
 
 const problemsSolved = [
-  { problem: 'Other generators add watermarks or branding to free QR codes', solution: 'QRForge PRO never adds watermarks. Every QR code is clean, professional, and commercially usable with no attribution required.' },
-  { problem: 'Most free generators support only 5-10 basic types (URL, text, email)', solution: '1,469+ types across 38 categories — from UPI payments and vCard contacts to restaurant menus and automotive diagnostics. Every type has a dedicated form.' },
-  { problem: 'SVG and EPS formats are locked behind premium subscriptions', solution: 'All 7 formats (PNG, SVG, PDF, JPG, WebP, EPS, Transparent PNG) are completely free. Print-ready SVG and EPS at zero cost.' },
-  { problem: 'QR code data gets uploaded to servers — a privacy risk', solution: 'Zero-Upload Privacy: your data never leaves your browser. No server processing, no API calls, no data collection. WiFi passwords and payment details stay on your device.' },
-  { problem: '"Free" QR codes expire after 14 days and stop working', solution: 'Static QR codes work forever — they never expire because they don\'t depend on any server or redirect service. Scan them years from now and they still work.' },
-  { problem: 'Customization (colors, logos) requires a paid plan', solution: '12 color presets, custom color pickers, logo upload, 4 ECC levels, all sizes, all formats — completely free. No premium unlock for any feature.' },
-  { problem: 'Sign-up and email verification required before generating', solution: 'No sign-up, no email, no password, no account. Visit the generator and start immediately. Session persistence works via browser storage without login.' },
-  { problem: 'No control over download size or print dimensions', solution: '5 size presets (256-4096px), custom pixel input, continuous slider, drag-to-resize, 10 print presets (25mm-600mm), real-time mm display, and smart ECC recommendations for each size.' },
+  { problem: 'Other generators add watermarks or branding to free QR codes', solution: 'QRForge PRO never adds watermarks. Every QR code is clean and free to use for any purpose, no credit needed.' },
+  { problem: 'Most free generators support only 5-10 basic types (URL, text, email)', solution: '1,469+ types across 38 categories — from UPI payments and vCard contacts to restaurant menus and vehicle info. Every type has a dedicated form.' },
+  { problem: 'SVG and EPS formats are locked behind premium subscriptions', solution: 'All 7 formats (PNG, SVG, PDF, JPG, WebP, EPS, Transparent PNG) are free. Print-ready SVG and EPS at zero cost.' },
+  { problem: 'QR code data gets uploaded to servers — a privacy risk', solution: 'Your data never leaves your browser. No server processing, no API calls, no data collection. WiFi passwords and payment details stay on your device.' },
+  { problem: '"Free" QR codes expire after 14 days and stop working', solution: 'Static QR codes work forever — they never expire because they don\'t depend on any server. Scan them years later and they still work.' },
+  { problem: 'Customization (colors, logos) requires a paid plan', solution: '12 color presets, custom colors, logo upload, 4 ECC levels, all sizes, all formats — all free. No premium unlock for any feature.' },
+  { problem: 'Sign-up and email verification required before generating', solution: 'No sign-up, no email, no password, no account. Open the generator and start right away. Session save works via browser storage without login.' },
+  { problem: 'No control over download size or print dimensions', solution: '5 size presets (256-4096px), custom pixel input, slider, drag-to-resize, 10 print presets (25mm-600mm), real-time mm display, and smart ECC tips for each size.' },
 ];
 
 // ─── Section Wrapper ───────────────────────────────────────────────────────
@@ -458,17 +458,17 @@ export default function QRGeneratorLandingPage() {
   }, [setMode]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-background text-foreground">
+    <div className="flex flex-col bg-background text-foreground">
       {/* JSON-LD Schema for SEO */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: faqJsonLdString }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: softwareJsonLdString }} />
 
       {/* Semantic headings for SEO */}
-      <h1 className="sr-only">Free QR Code Generator Online — 1,469+ Types, 7 Formats, 12 Color Presets, Logo Upload, All Sizes | QRForge PRO</h1>
-      <h2 className="sr-only">Create free QR codes for URL, WiFi, UPI Payment, vCard, Email, Phone, Google Maps, WhatsApp, Instagram, and 1,400+ more types. Complete download panel with 7 export formats (PNG, SVG, PDF, JPG, WebP, EPS, Transparent PNG), 12 color presets, custom color pickers, logo upload with smart ECC, 5 size presets + custom 64-4096px, 10 print size presets, drag-to-resize, 5 clipboard copy modes, live preview, QR history, and session persistence. 100% browser-based, zero data uploads, no signup, no watermarks, completely free forever.</h2>
+      <h1 className="sr-only">Free QR Code Generator Online — 1,469+ Types, 7 Formats, All Free | QRForge PRO</h1>
+      <h2 className="sr-only">Create free QR codes for URL, WiFi, UPI Payment, vCard, Email, Phone, Maps, WhatsApp, Instagram, and 1,400+ more types. 7 export formats (PNG, SVG, PDF, JPG, WebP, EPS, Transparent PNG), 12 color presets, custom colors, logo upload, all sizes 64-4096px, 10 print presets, drag-to-resize, 5 copy modes, live preview, QR history, and session save. 100% browser-based, no data uploads, no signup, no watermarks, free forever.</h2>
 
       {/* ===== FUNCTIONAL QR GENERATOR TOOL ===== */}
-      <div className="flex-1 min-h-0 flex flex-col">
+      <div className="flex flex-col min-h-[70vh]">
         <QRForgeApp />
       </div>
 
@@ -517,7 +517,7 @@ export default function QRGeneratorLandingPage() {
               Download Panel — Total Control
             </Badge>
             <h3 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-              Complete Download Panel — Every Option Explained
+              Download Panel — All Options Explained
             </h3>
             <p className="mt-3 text-muted-foreground text-sm sm:text-base max-w-3xl mx-auto">
               The QR Generator download panel gives you total control over your QR code output — sizes, formats, colors, logo, error correction, copying, sharing, and printing. Every option is free with no premium restrictions.
@@ -581,7 +581,7 @@ export default function QRGeneratorLandingPage() {
               Live Preview & Validation
             </Badge>
             <h3 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-              Real-Time QR Code Preview — See Before You Download
+              Real-Time QR Preview — See Before You Download
             </h3>
             <p className="mt-3 text-muted-foreground text-sm sm:text-base max-w-3xl mx-auto">
               The QR Generator provides instant visual feedback with live preview, drag-to-resize, three-state validation, print size display, and contrast checking — all in real-time, all free.
@@ -647,7 +647,7 @@ export default function QRGeneratorLandingPage() {
               Productivity Features
             </Badge>
             <h3 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-              QR History, Session Persistence & Keyboard Shortcuts
+              QR History, Session Save & Keyboard Shortcuts
             </h3>
             <p className="mt-3 text-muted-foreground text-sm sm:text-base max-w-3xl mx-auto">
               Never lose your work. The QR Generator automatically saves everything — your current session, all previously generated codes, and supports keyboard shortcuts for fast workflows.
@@ -758,12 +758,12 @@ export default function QRGeneratorLandingPage() {
           </div>
           <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={staggerContainer} className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
             {[
-              { icon: Globe, title: 'Digital Marketing', desc: 'Campaign QR codes with UTM parameters for precise Google Analytics attribution. A/B test landing pages with separate codes. Track scan-to-conversion funnels.', tags: ['UTM Tracking', 'A/B Testing', 'Campaign Attribution'] },
-              { icon: Printer, title: 'Print & Publishing', desc: 'SVG and EPS export for billboards, business cards, flyers, and brochures. Print-ready PDF with proper margins and 300 DPI rendering. Zero pixelation at any size.', tags: ['SVG & EPS', 'Print-Ready PDF', 'Billboards'] },
-              { icon: Smartphone, title: 'Restaurants & Hospitality', desc: 'Digital menus, contactless ordering, WiFi sharing, reservation links, and payment QR codes. 162 food-specific types in the Food & Restaurant category.', tags: ['Digital Menus', 'WiFi Sharing', 'Contactless Ordering'] },
-              { icon: CreditCard, title: 'Retail & E-Commerce', desc: 'UPI payment codes, product info QR, review collection, loyalty programs, and promotional offers. Bridge physical retail with digital commerce.', tags: ['UPI Payment', 'Product Info', 'Loyalty Programs'] },
-              { icon: Users, title: 'Events & Conferences', desc: 'Attendee check-in, session schedules, networking vCards, feedback surveys, and speaker profiles — all through scannable QR codes.', tags: ['Check-In', 'Networking', 'vCards'] },
-              { icon: Heart, title: 'Healthcare', desc: 'Appointment booking, telemedicine links, prescription info, and encrypted health record sharing. HIPAA-conscious zero-upload privacy.', tags: ['Appointments', 'Telemedicine', 'Encrypted Records'] },
+              { icon: Globe, title: 'Digital Marketing', desc: 'Campaign QR codes with UTM parameters for tracking in Google Analytics. Test landing pages with separate codes. Track scans to conversions.', tags: ['UTM Tracking', 'A/B Testing', 'Campaign Tracking'] },
+              { icon: Printer, title: 'Print & Publishing', desc: 'SVG and EPS export for billboards, business cards, flyers, and brochures. Print-ready PDF with proper margins and 300 DPI. Sharp at any size.', tags: ['SVG & EPS', 'Print-Ready PDF', 'Billboards'] },
+              { icon: Smartphone, title: 'Restaurants & Hospitality', desc: 'Digital menus, contactless ordering, WiFi sharing, reservation links, and payment QR codes. 162 food-specific types available.', tags: ['Digital Menus', 'WiFi Sharing', 'Contactless Ordering'] },
+              { icon: CreditCard, title: 'Retail & E-Commerce', desc: 'UPI payment codes, product info QR, review collection, loyalty programs, and promotions. Connect physical retail with digital commerce.', tags: ['UPI Payment', 'Product Info', 'Loyalty Programs'] },
+              { icon: Users, title: 'Events & Conferences', desc: 'Check-in, session schedules, networking vCards, feedback surveys, and speaker profiles — all through scannable QR codes.', tags: ['Check-In', 'Networking', 'vCards'] },
+              { icon: Heart, title: 'Healthcare', desc: 'Appointment booking, telemedicine links, prescription info, and secure health record sharing. No data uploads — your info stays on your device.', tags: ['Appointments', 'Telemedicine', 'Secure Records'] },
             ].map((uc) => (
               <motion.div key={uc.title} variants={staggerChild}>
                 <div className="rounded-xl border border-white/10 bg-white/5 backdrop-blur-sm p-5 space-y-3 h-full">
@@ -831,7 +831,7 @@ export default function QRGeneratorLandingPage() {
               100% Free — Every Feature
             </Badge>
             <h3 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-              Every Feature of the QR Generator Is Free — No Exceptions
+              Every Feature Is Free — No Exceptions
             </h3>
             <p className="mt-3 text-muted-foreground text-sm sm:text-base max-w-3xl mx-auto">
               No premium tiers, no feature gates, no paid unlocks. Every capability listed on this page — all 1,469+ types, all 7 formats, all sizes, all colors, logo upload, QR history, everything — is free forever.
@@ -864,7 +864,7 @@ export default function QRGeneratorLandingPage() {
               <h4 className="text-base sm:text-lg font-bold text-emerald-700 dark:text-emerald-300">Free Forever Guarantee</h4>
             </div>
             <p className="text-xs sm:text-sm text-emerald-600/80 dark:text-emerald-400/80 max-w-2xl mx-auto leading-relaxed">
-              QRForge PRO will never charge you for generating QR codes. There is no premium version, no paid tier, no subscription plan, and no feature that costs money. The entire QR Generator — all types, all formats, all sizes, all colors, logo upload, history, shortcuts — is and will remain completely free. We sustain the service through non-intrusive advertising, not by charging users.
+              QRForge PRO will never charge you for generating QR codes. There is no premium version, no paid tier, no subscription, and no feature that costs money. The entire QR Generator — all types, all formats, all sizes, all colors, logo upload, history, shortcuts — is and will remain free. We support the service through non-intrusive advertising, not by charging users.
             </p>
           </div>
         </div>
@@ -912,7 +912,7 @@ export default function QRGeneratorLandingPage() {
               Start Generating Free QR Codes Now
             </motion.h3>
             <motion.p variants={staggerChild} className="mt-3 text-base sm:text-lg text-indigo-100/80 max-w-2xl mx-auto">
-              1,469+ types, 7 formats, 12 color presets, logo upload, all sizes, live preview, QR history — completely free. No watermarks, no signup, no hidden costs.
+              1,469+ types, 7 formats, 12 color presets, logo upload, all sizes, live preview, QR history — all free. No watermarks, no signup, no hidden costs.
             </motion.p>
             <motion.div variants={staggerChild} className="mt-8 flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
               {['100% Free', 'Zero data collection', 'No watermarks', 'Instant generation', 'No signup', 'Codes never expire'].map((text, i) => (
@@ -926,7 +926,9 @@ export default function QRGeneratorLandingPage() {
         </div>
       </section>
 
-      <PremiumFooter />
+      <div className="mt-auto">
+        <PremiumFooter />
+      </div>
     </div>
   );
 }
