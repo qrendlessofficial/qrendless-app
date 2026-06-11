@@ -468,7 +468,7 @@ export default function QRGeneratorLandingPage() {
       <h2 className="sr-only">Create free QR codes for URL, WiFi, UPI Payment, vCard, Email, Phone, Maps, WhatsApp, Instagram, and 1,400+ more types. 7 export formats (PNG, SVG, PDF, JPG, WebP, EPS, Transparent PNG), 12 color presets, custom colors, logo upload, all sizes 64-4096px, 10 print presets, drag-to-resize, 5 copy modes, live preview, QR history, and session save. 100% browser-based, no data uploads, no signup, no watermarks, free forever.</h2>
 
       {/* ===== FUNCTIONAL QR GENERATOR TOOL ===== */}
-      <div className="flex flex-col min-h-[70vh]">
+      <div className="flex flex-col h-[70vh] shrink-0">
         <QRForgeApp />
       </div>
 

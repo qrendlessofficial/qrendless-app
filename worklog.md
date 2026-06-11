@@ -1130,3 +1130,22 @@ Stage Summary:
 - All content is simple, clear, fluent, tool-related only
 - Fully AdSense-safe with no harmful or deceptive words
 - 25 FAQs, 12 sections all present and polished
+---
+Task ID: 2
+Agent: main
+Task: Fix QR Generator tool scroll issue - tool wasn't scrollable inside landing page
+
+Work Log:
+- Diagnosed issue: QRForgeApp uses `flex-1 min-h-0 overflow-hidden` internally which requires a constrained-height parent
+- The previous fix changed the wrapper to `min-h-[70vh]` which only sets a minimum — `flex-1` had no constrained height to fill
+- Changed QRForgeApp wrapper from `flex flex-col min-h-[70vh]` to `flex flex-col h-[70vh] shrink-0`
+- `h-[70vh]` gives a fixed height so the tool can manage its internal scrolling
+- `shrink-0` prevents the tool area from shrinking when the outer page scrolls
+- Verified: QR Generator tool works properly (choose type → enter data → generate → download panel)
+- Verified: Outer page scrolls smoothly through all SEO content sections
+- Verified: No dev server errors, lint passes with 0 errors
+
+Stage Summary:
+- QR Generator tool now scrolls properly within its fixed 70vh container
+- Landing page SEO content scrolls below the tool area
+- All tool steps work: category grid, form entry, QR generation, download panel
