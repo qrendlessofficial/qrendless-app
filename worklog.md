@@ -965,3 +965,25 @@ Stage Summary:
 - Commit: 4d446d7
 - Branch: main (the only active branch)
 - All features saved: 7 tools, premium footer, legal pages, scanner landing page
+
+---
+Task ID: 3
+Agent: main
+Task: Fix dual logo bug + Create QR Generator SEO landing page
+
+Work Log:
+- Fixed dual logo: removed emoji prefixes from 10 category names in qr-categories.ts
+- Created QRGeneratorLandingPage.tsx with comprehensive SEO content
+- Added 8 sections: Why QRForge PRO, Core Features (alternating layout), Export Formats (7), Popular Types, Categories, Use Cases, FAQ (10 Qs + JSON-LD), CTA
+- Added footer navigation event listener
+- Integrated into page.tsx as scrollable landing page for 'single' mode
+- Fixed duplicate h4 heading in visual side (changed to span)
+- Added missing Transparent PNG to export formats (7 total now)
+- Committed and tagged as v1.2.0-qr-generator-seo
+
+Stage Summary:
+- Dual logo bug fixed (10 categories)
+- QR Generator now has full SEO landing page with 8 content sections
+- FAQ with JSON-LD structured data for Google ranking
+- All export formats properly documented (7 formats)
+- Permanent tag: v1.2.0-qr-generator-seo
