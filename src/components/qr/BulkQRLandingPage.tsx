@@ -9,7 +9,7 @@
  * No other tools mentioned. 100% free, AdSense-safe content.
  */
 
-import { useMemo, useEffect } from 'react';
+import { useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { BulkQRForgeApp } from '@/components/qr/BulkQRForgeApp';
 import { Badge } from '@/components/ui/badge';
@@ -21,7 +21,7 @@ import {
   AccordionContent,
 } from '@/components/ui/accordion';
 import PremiumFooter from '@/components/shared/PremiumFooter';
-import { useModeStore, type AppMode } from '@/lib/mode-store';
+import { useModeStore } from '@/lib/mode-store';
 import { useBulkStore } from '@/lib/bulk-store';
 import {
   QrCode, Shield, Zap, Download, Layers, Palette,
@@ -446,19 +446,8 @@ export default function BulkQRLandingPage() {
   const softwareJsonLdString = useMemo(() => JSON.stringify(softwareAppJsonLd), []);
   const setMode = useModeStore((s) => s.setMode);
 
-  useEffect(() => {
-    const handler = (e: Event) => {
-      const customEvent = e as CustomEvent<AppMode>;
-      const mode = customEvent.detail;
-      setMode(mode);
-      requestAnimationFrame(() => {
-        const scrollable = document.querySelector('.overflow-y-auto');
-        if (scrollable) scrollable.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-      });
-    };
-    window.addEventListener('qrforge-navigate', handler);
-    return () => window.removeEventListener('qrforge-navigate', handler);
-  }, [setMode]);
+  // Note: Footer navigation now uses Zustand store directly (useModeStore).
+  // The old qrforge-navigate custom event pattern has been removed.
 
   return (
     <div className="flex flex-col bg-background text-foreground">

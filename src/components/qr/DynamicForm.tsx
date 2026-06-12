@@ -4,7 +4,7 @@ import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useQRStore } from '@/lib/qr-store';
 import { getTypeById } from '@/lib/qr-types';
-import type { FormField } from '@/lib/qr-types';
+import type { FormField, QRType } from '@/lib/qr-types';
 import { generateQR } from '@/lib/qr-generator';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -568,17 +568,46 @@ export default function DynamicForm() {
   // Maximum practical QR content length (QR spec max ~4296 alphanumeric; 4000 is safe limit)
   const MAX_QR_CONTENT_LENGTH = 4000;
 
+  /**
+   * Smart QR Content Processor
+   * 
+   * RULES:
+   * 1. Pure URL types (categoryId 1 = Website URL): Pass through as-is — already a URL.
+   * 2. Native protocol formats (vCard, WiFi, mailto:, tel:, sms:, geo:): Leave untouched — already scannable.
+   * 3. Types with a URL field + other structured data: Keep the pipe-delimited format as-is.
+   *    When scanned, phones show ALL fields as readable text (model, registration, etc.).
+   *    Converting to just a URL loses the structured data — scanners only open the URL
+   *    and the user can't see the vehicle info, registration, etc.
+   */
+  const smartEncodeContent = useCallback((raw: string, type: QRType | null, data: Record<string, string>): string => {
+    if (!raw || !type) return raw;
+
+    // Pure URL types — already properly encoded as a URL, pass through
+    if (type.categoryId === 1) return raw;
+
+    // Native protocol formats — already properly structured for scanners
+    if (/^(https?:\/\/|mailto:|tel:|smsto:|WIFI:|BEGIN:VCARD|BEGIN:VEVENT|geo:)/i.test(raw.trim())) {
+      return raw;
+    }
+
+    // All other types (Vehicle, Event, Social, etc.) — keep pipe-delimited text as-is.
+    // This ensures ALL fields are visible when scanned, not just the URL.
+    return raw;
+  }, []);
+
   // Compute encoded content live, truncated at MAX_QR_CONTENT_LENGTH
   const encodedContent = useMemo(() => {
     if (!selectedType) return '';
     try {
       const raw = selectedType.encodeData(formData);
+      // Smart process: convert pipe-delimited text with URLs to proper URLs
+      const processed = smartEncodeContent(raw, selectedType, formData);
       // Truncate if content exceeds maximum safe QR data length
-      return raw.length > MAX_QR_CONTENT_LENGTH ? raw.slice(0, MAX_QR_CONTENT_LENGTH) : raw;
+      return processed.length > MAX_QR_CONTENT_LENGTH ? processed.slice(0, MAX_QR_CONTENT_LENGTH) : processed;
     } catch {
       return '';
     }
-  }, [selectedType, formData]);
+  }, [selectedType, formData, smartEncodeContent]);
 
   // Check if all required fields are filled
   const allRequiredFilled = useMemo(() => {

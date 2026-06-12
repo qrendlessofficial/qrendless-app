@@ -814,7 +814,9 @@ function EditStep() {
                   <option value={256}>256px</option>
                   <option value={512}>512px</option>
                   <option value={1024}>1024px</option>
+                  <option value={1536}>1536px</option>
                   <option value={2048}>2048px</option>
+                  <option value={3840}>3840px (4K)</option>
                 </select>
               </div>
               <div className="flex-1">

@@ -68,7 +68,9 @@ const PIXEL_PRESETS = [
   { value: 256, label: 'S', desc: 'Small' },
   { value: 512, label: 'M', desc: 'Medium ★' },
   { value: 1024, label: 'L', desc: 'Large' },
-  { value: 2048, label: 'XL', desc: 'Extra Large' },
+  { value: 1536, label: 'XL', desc: 'Extra Large' },
+  { value: 2048, label: '2K', desc: 'Full HD' },
+  { value: 3840, label: '4K', desc: 'Ultra HD' },
 ];
 
 // ─── 42 Dot Styles ─────────────────────────────────────────────────────────────
@@ -1901,34 +1903,54 @@ export default function CustomizeDownloadPanel() {
           </div>
         </div>
 
-        {/* Size + ECC */}
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <SectionLabel>Size</SectionLabel>
-            <div className="grid grid-cols-4 gap-1">
-              {PIXEL_PRESETS.map((preset) => (
-                <button key={preset.value} type="button" onClick={() => setDownloadSize(preset.value)}
-                  className={`py-2 rounded-lg border-2 text-center transition-all ${
-                    downloadSize === preset.value ? `${AC.border} ${AC.bg}` : 'border-border hover:bg-muted/50'
-                  }`}>
-                  <span className="text-[11px] font-bold">{preset.label}</span>
-                  <span className="block text-[8px] text-muted-foreground">{preset.value}px</span>
-                </button>
-              ))}
-            </div>
+        {/* Size + ECC — Single row on desktop */}
+        <div>
+          <div className="flex items-center gap-1.5 mb-1.5">
+            <SectionLabel>📐 Size</SectionLabel>
+            <span className="text-[9px] text-muted-foreground/50">·</span>
+            <SectionLabel>🛡️ Quality</SectionLabel>
           </div>
-          <div>
-            <SectionLabel>Error Correction</SectionLabel>
-            <div className="grid grid-cols-4 gap-1">
-              {ECC_LEVELS.map((level) => (
-                <button key={level.value} type="button" onClick={() => setErrorCorrectionLevel(level.value)}
-                  className={`py-2 rounded-lg border-2 text-center transition-all ${
-                    errorCorrectionLevel === level.value ? `${AC.border} ${AC.bg}` : 'border-border hover:bg-muted/50'
+          <div className="flex flex-wrap gap-1.5">
+            {PIXEL_PRESETS.map((preset) => {
+              const isActive = downloadSize === preset.value;
+              return (
+                <button key={preset.value} type="button" onClick={() => setDownloadSize(preset.value)}
+                  className={`flex flex-col items-center justify-center py-1.5 rounded-lg border-2 transition-all flex-1 min-w-[44px] max-w-[72px] ${
+                    isActive ? `${AC.border} ${AC.bg} shadow-sm scale-[1.03]` : `border-border ${AC.hover} hover:bg-muted/50 active:scale-95`
                   }`}>
-                  <span className="text-[11px] font-bold">{level.label}</span>
-                  <span className="block text-[8px] text-muted-foreground">{level.percent}</span>
+                  <span className={`text-[11px] font-bold leading-tight ${isActive ? AC.text : 'text-foreground'}`}>{preset.label}</span>
+                  <span className={`text-[7px] leading-tight ${isActive ? AC.textSub : 'text-muted-foreground'}`}>{preset.value}px</span>
                 </button>
-              ))}
+              );
+            })}
+            {/* Divider */}
+            <div className="hidden sm:block w-px bg-border/50 self-stretch mx-0.5" />
+            {ECC_LEVELS.map((level) => {
+              const isActive = errorCorrectionLevel === level.value;
+              return (
+                <button key={level.value} type="button" onClick={() => setErrorCorrectionLevel(level.value)}
+                  className={`flex flex-col items-center justify-center py-1.5 rounded-lg border-2 transition-all flex-1 min-w-[36px] max-w-[60px] ${
+                    isActive ? `${AC.border} ${AC.bg} shadow-sm scale-[1.03]` : `border-border ${AC.hover} hover:bg-muted/50 active:scale-95`
+                  }`}>
+                  <span className={`text-[11px] font-bold leading-tight ${isActive ? AC.text : 'text-foreground'}`}>{level.label}</span>
+                  <span className="text-[7px] text-muted-foreground leading-tight">{level.percent}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="flex items-center justify-between gap-2 mt-1.5 px-0.5">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className={`text-[11px] font-bold tabular-nums ${AC.text}`}>
+                {downloadSize}px
+              </span>
+              <span className="text-[9px] text-muted-foreground tabular-nums">
+                {Math.round((downloadSize / 300) * 25.4)}mm
+              </span>
+              {Math.round((downloadSize / 300) * 25.4) >= 25 ? (
+                <span className="text-[9px] text-emerald-600 dark:text-emerald-400">✓</span>
+              ) : (
+                <span className="text-[9px] text-amber-500">⚠</span>
+              )}
             </div>
           </div>
         </div>

@@ -87,6 +87,10 @@ interface QRState {
   setLogoDataUrl: (url: string | null) => void;
   logoSize: number; // percentage of QR (10-35)
   setLogoSize: (size: number) => void;
+  logoPadding: number; // white section padding as % of logo size (5-50)
+  setLogoPadding: (padding: number) => void;
+  logoBgColor: string; // background color behind logo (default white)
+  setLogoBgColor: (color: string) => void;
 
   // Reset
   resetAll: () => void;
@@ -119,6 +123,8 @@ const initialState = {
   showSizeEditor: false,
   logoDataUrl: null as string | null,
   logoSize: 20,
+  logoPadding: 15,
+  logoBgColor: '#ffffff',
 };
 
 export const useQRStore = create<QRState>((set, get) => ({
@@ -192,6 +198,8 @@ export const useQRStore = create<QRState>((set, get) => ({
   setShowSizeEditor: (show) => set({ showSizeEditor: show }),
   setLogoDataUrl: (url) => set({ logoDataUrl: url }),
   setLogoSize: (size) => set({ logoSize: size }),
+  setLogoPadding: (padding) => set({ logoPadding: padding }),
+  setLogoBgColor: (color) => set({ logoBgColor: color }),
 
   resetAll: () => set({ ...initialState, showCategoryGrid: false }),
 

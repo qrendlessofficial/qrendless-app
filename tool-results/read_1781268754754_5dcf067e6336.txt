@@ -1,0 +1,591 @@
+  1520→
+  1521→// ─── Main Scanner App — Full Landing Page with Scanner Tool ────────────────
+  1522→
+  1523→export function ScannerApp() {
+  1524→  const method = useScannerStore((s) => s.method);
+  1525→  const setMethod = useScannerStore((s) => s.setMethod);
+  1526→  const status = useScannerStore((s) => s.status);
+  1527→  const setStatus = useScannerStore((s) => s.setStatus);
+  1528→  const currentResult = useScannerStore((s) => s.currentResult);
+  1529→  const setCurrentResult = useScannerStore((s) => s.setCurrentResult);
+  1530→  const setError = useScannerStore((s) => s.setError);
+  1531→  const scanCount = useScannerStore((s) => s.scanCount);
+  1532→  const flashActive = useScannerStore((s) => s.flashActive);
+  1533→  const [faqOpen, setFaqOpen] = useState<string | undefined>(undefined);
+  1534→
+  1535→  // Terminate worker pool when scanner app unmounts
+  1536→  useEffect(() => {
+  1537→    return () => {
+  1538→      getScannerPool().terminate();
+  1539→    };
+  1540→  }, []);
+  1541→
+  1542→  const handleScanAgain = useCallback(() => {
+  1543→    setCurrentResult(null);
+  1544→    setError(null);
+  1545→    setStatus('idle');
+  1546→  }, [setCurrentResult, setError, setStatus]);
+  1547→
+  1548→  const handleMethodChange = useCallback((newMethod: ScanMethod) => {
+  1549→    setMethod(newMethod);
+  1550→    setError(null);
+  1551→    setStatus('idle');
+  1552→  }, [setMethod, setError, setStatus]);
+  1553→
+  1554→  return (
+  1555→    <main itemScope itemType="https://schema.org/WebApplication" className="w-full">
+  1556→      <meta itemProp="name" content="QRForge PRO Scanner" />
+  1557→      <meta itemProp="applicationCategory" content="UtilitiesApplication" />
+  1558→      <meta itemProp="operatingSystem" content="Any" />
+  1559→      <h1 className="sr-only" itemProp="name">Enterprise QR Code & Barcode Scanner</h1>
+  1560→      <h2 className="sr-only">Scan Multiple QR Codes at Once — 100% Browser-Based</h2>
+  1561→      <h3 className="sr-only">Secure Zero-Trust Scanning: No images leave your device</h3>
+  1562→
+  1563→      {/* Flash effect on successful scan */}
+  1564→      <AnimatePresence>
+  1565→        {flashActive && (
+  1566→          <motion.div
+  1567→            initial={{ opacity: 0.6 }}
+  1568→            animate={{ opacity: 0 }}
+  1569→            exit={{ opacity: 0 }}
+  1570→            transition={{ duration: 0.4 }}
+  1571→            className="fixed inset-0 z-[100] bg-emerald-400 pointer-events-none"
+  1572→          />
+  1573→        )}
+  1574→      </AnimatePresence>
+  1575→
+  1576→      {/* ═══════════════════════════════════════════════════════════════════════ */}
+  1577→      {/* SECTION A: Scanner Tool Area                                            */}
+  1578→      {/* ═══════════════════════════════════════════════════════════════════════ */}
+  1579→      <section className="px-4 sm:px-6 pt-3 sm:pt-5 pb-3">
+  1580→        <div className="max-w-lg mx-auto">
+  1581→          {/* Scanner Title */}
+  1582→          <div className="text-center mb-3">
+  1583→            <div className="inline-flex items-center gap-1.5 mb-1.5">
+  1584→              <div className="h-6 w-6 rounded-md bg-gradient-to-br from-emerald-500 to-emerald-600 flex items-center justify-center shadow-sm shadow-emerald-500/20">
+  1585→                <Scan className="h-3 w-3 text-white" />
+  1586→              </div>
+  1587→              <h2 className="text-sm sm:text-base font-extrabold text-foreground tracking-tight">
+  1588→                QR & Barcode Scanner
+  1589→              </h2>
+  1590→            </div>
+  1591→            <p className="text-[10px] sm:text-[11px] text-muted-foreground max-w-sm mx-auto">
+  1592→              Scan any QR code or barcode — upload, camera, or batch-process.
+  1593→            </p>
+  1594→          </div>
+  1595→
+  1596→          {/* Scan result overlay — appears over scanner area */}
+  1597→          <AnimatePresence>
+  1598→            {currentResult && (
+  1599→              <motion.div
+  1600→                key="result"
+  1601→                initial={{ opacity: 0, y: 12 }}
+  1602→                animate={{ opacity: 1, y: 0 }}
+  1603→                exit={{ opacity: 0, y: -12 }}
+  1604→                transition={{ duration: 0.2 }}
+  1605→                className="mb-4"
+  1606→              >
+  1607→                <div className="flex items-start justify-center">
+  1608→                  <ScanResultPanel result={currentResult} onScanAgain={handleScanAgain} />
+  1609→                </div>
+  1610→              </motion.div>
+  1611→            )}
+  1612→          </AnimatePresence>
+  1613→
+  1614→          {/* Scanner Container — consistent size for all modes */}
+  1615→          {!currentResult && (
+  1616→            <div className="rounded-2xl overflow-hidden relative aspect-[7/4] shadow-lg shadow-black/5 dark:shadow-black/10 bg-card border-0">
+  1617→              <AnimatePresence mode="wait">
+  1618→                {method === 'upload' && (
+  1619→                  <motion.div
+  1620→                    key="upload"
+  1621→                    initial={{ opacity: 0 }}
+  1622→                    animate={{ opacity: 1 }}
+  1623→                    exit={{ opacity: 0 }}
+  1624→                    transition={{ duration: 0.15 }}
+  1625→                    className="absolute inset-0"
+  1626→                  >
+  1627→                    <UploadScanner />
+  1628→                  </motion.div>
+  1629→                )}
+  1630→                {method === 'camera' && (
+  1631→                  <motion.div
+  1632→                    key="camera"
+  1633→                    initial={{ opacity: 0 }}
+  1634→                    animate={{ opacity: 1 }}
+  1635→                    exit={{ opacity: 0 }}
+  1636→                    transition={{ duration: 0.15 }}
+  1637→                    className="absolute inset-0"
+  1638→                  >
+  1639→                    <CameraScanner />
+  1640→                  </motion.div>
+  1641→                )}
+  1642→                {method === 'bulk' && (
+  1643→                  <motion.div
+  1644→                    key="bulk"
+  1645→                    initial={{ opacity: 0 }}
+  1646→                    animate={{ opacity: 1 }}
+  1647→                    exit={{ opacity: 0 }}
+  1648→                    transition={{ duration: 0.15 }}
+  1649→                    className="absolute inset-0"
+  1650→                  >
+  1651→                    <BulkScanner onMethodChange={handleMethodChange} />
+  1652→                  </motion.div>
+  1653→                )}
+  1654→              </AnimatePresence>
+  1655→            </div>
+  1656→          )}
+  1657→
+  1658→          {/* Mode Switching Buttons — below scanner container */}
+  1659→          {!currentResult && (
+  1660→            <div className="flex items-center justify-center gap-1.5 mt-2">
+  1661→              <Button
+  1662→                variant={method === 'upload' ? 'default' : 'outline'}
+  1663→                size="sm"
+  1664→                onClick={() => handleMethodChange('upload')}
+  1665→                className={`gap-1.5 rounded-full px-3 h-8 text-xs ${
+  1666→                  method === 'upload'
+  1667→                    ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm shadow-emerald-600/30'
+  1668→                    : 'hover:bg-muted'
+  1669→                }`}
+  1670→                aria-label="Upload QR image"
+  1671→              >
+  1672→                <Upload className="h-3.5 w-3.5" />
+  1673→                <span>Upload QR</span>
+  1674→              </Button>
+  1675→              <Button
+  1676→                variant={method === 'camera' ? 'default' : 'outline'}
+  1677→                size="sm"
+  1678→                onClick={() => handleMethodChange('camera')}
+  1679→                className={`gap-1.5 rounded-full px-3 h-8 text-xs ${
+  1680→                  method === 'camera'
+  1681→                    ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm shadow-emerald-600/30'
+  1682→                    : 'hover:bg-muted'
+  1683→                }`}
+  1684→                aria-label="Camera scan"
+  1685→              >
+  1686→                <Camera className="h-3.5 w-3.5" />
+  1687→                <span>Camera</span>
+  1688→              </Button>
+  1689→              <Button
+  1690→                variant={method === 'bulk' ? 'default' : 'outline'}
+  1691→                size="sm"
+  1692→                onClick={() => handleMethodChange('bulk')}
+  1693→                className={`gap-1.5 rounded-full px-3 h-8 text-xs ${
+  1694→                  method === 'bulk'
+  1695→                    ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm shadow-emerald-600/30'
+  1696→                    : 'hover:bg-muted'
+  1697→                }`}
+  1698→                aria-label="Bulk scan"
+  1699→              >
+  1700→                <Layers className="h-3.5 w-3.5" />
+  1701→                <span>Bulk Scan</span>
+  1702→              </Button>
+  1703→            </div>
+  1704→          )}
+  1705→
+  1706→          {/* Scan History Panel */}
+  1707→          <ScanHistoryPanel />
+  1708→
+  1709→          {/* QR Type Pills — what types the scanner can detect */}
+  1710→          {!currentResult && (
+  1711→            <div className="flex items-center justify-center gap-2 flex-wrap mt-4">
+  1712→              {[
+  1713→                { icon: Wifi, label: 'WiFi' },
+  1714→                { icon: Mail, label: 'Email' },
+  1715→                { icon: Phone, label: 'Phone' },
+  1716→                { icon: User, label: 'vCard' },
+  1717→                { icon: MessageSquare, label: 'SMS' },
+  1718→                { icon: MapPin, label: 'Location' },
+  1719→                { icon: FileText, label: 'Text' },
+  1720→              ].map((t) => (
+  1721→                <span
+  1722→                  key={t.label}
+  1723→                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-muted/50 border border-border/50 text-foreground"
+  1724→                >
+  1725→                  <t.icon className="h-3 w-3 text-muted-foreground" />
+  1726→                  {t.label}
+  1727→                </span>
+  1728→              ))}
+  1729→            </div>
+  1730→          )}
+  1731→
+  1732→          {/* Privacy Badge */}
+  1733→          {!currentResult && (
+  1734→            <div className="flex items-center justify-center mt-4">
+  1735→              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-medium bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+  1736→                <Shield className="h-3.5 w-3.5" />
+  1737→                100% Browser-Based · Zero Server Processing · Zero Tracking
+  1738→              </span>
+  1739→            </div>
+  1740→          )}
+  1741→        </div>
+  1742→      </section>
+  1743→
+  1744→      {/* ═══════════════════════════════════════════════════════════════════════ */}
+  1745→      {/* SECTION B: Hero — Dark gradient banner                                  */}
+  1746→      {/* ═══════════════════════════════════════════════════════════════════════ */}
+  1747→      <section className="bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-950 py-16 sm:py-20 px-4 sm:px-6">
+  1748→        <div className="max-w-4xl mx-auto text-center">
+  1749→          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white tracking-tight leading-tight mb-4">
+  1750→            QRForge PRO: The Ultimate Enterprise
+  1751→            <br className="hidden sm:block" />{' '}
+  1752→            <span className="text-emerald-400">QR Code & Barcode Scanner</span>
+  1753→          </h2>
+  1754→          <p className="text-sm sm:text-base text-slate-300 max-w-2xl mx-auto leading-relaxed mb-8">
+  1755→            Stop uploading sensitive documents to random servers. The world&apos;s first 100% browser-based, Zero-Trust Enterprise Scanner is here — and it&apos;s completely free.
+  1756→          </p>
+  1757→          <div className="flex items-center justify-center gap-3 flex-wrap">
+  1758→            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+  1759→              <Shield className="h-3.5 w-3.5" /> Zero-Upload Privacy
+  1760→            </span>
+  1761→            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+  1762→              <Zap className="h-3.5 w-3.5" /> Advanced Decoding Engine
+  1763→            </span>
+  1764→            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/30">
+  1765→              <Layers className="h-3.5 w-3.5" /> 13+ Barcode Formats
+  1766→            </span>
+  1767→          </div>
+  1768→        </div>
+  1769→      </section>
+  1770→
+  1771→      {/* ═══════════════════════════════════════════════════════════════════════ */}
+  1772→      {/* SECTION C: Why This Isn't Just Another Scanner                          */}
+  1773→      {/* ═══════════════════════════════════════════════════════════════════════ */}
+  1774→      <section className="py-14 sm:py-16 px-4 sm:px-6 bg-muted/30">
+  1775→        <div className="max-w-5xl mx-auto">
+  1776→          <div className="text-center mb-10">
+  1777→            <h3 className="text-xl sm:text-2xl font-extrabold text-foreground tracking-tight mb-3">
+  1778→              Why This Isn&apos;t Just Another Scanner
+  1779→            </h3>
+  1780→            <p className="text-sm text-muted-foreground max-w-2xl mx-auto leading-relaxed">
+  1781→              Most online QR code scanners quietly upload your images to remote servers for processing. That means your sensitive QR codes — boarding passes, payment links, personal contacts — travel across the internet to a server you don&apos;t control. We built QRForge PRO differently.
+  1782→            </p>
+  1783→          </div>
+  1784→
+  1785→          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+  1786→            {/* Card 1 */}
+  1787→            <div className="p-5 rounded-xl border border-border bg-card">
+  1788→              <div className="h-10 w-10 rounded-lg bg-amber-100 dark:bg-amber-950/40 flex items-center justify-center mb-3">
+  1789→                <Zap className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+  1790→              </div>
+  1791→              <h4 className="text-sm font-bold text-foreground mb-1.5">Advanced Decoding Engine</h4>
+  1792→              <p className="text-xs text-muted-foreground leading-relaxed">
+  1793→                A compiled binary decoding module delivers near-native decoding speed right in your browser — no server round-trips, no waiting for uploads.
+  1794→              </p>
+  1795→            </div>
+  1796→
+  1797→            {/* Card 2 */}
+  1798→            <div className="p-5 rounded-xl border border-border bg-card">
+  1799→              <div className="h-10 w-10 rounded-lg bg-sky-100 dark:bg-sky-950/40 flex items-center justify-center mb-3">
+  1800→                <Layers className="h-5 w-5 text-sky-600 dark:text-sky-400" />
+  1801→              </div>
+  1802→              <h4 className="text-sm font-bold text-foreground mb-1.5">Multi-Threaded Processing</h4>
+  1803→              <p className="text-xs text-muted-foreground leading-relaxed">
+  1804→                Background scanning via a multi-worker pool means your browser never freezes. Scanning happens in parallel threads while you keep browsing.
+  1805→              </p>
+  1806→            </div>
+  1807→
+  1808→            {/* Card 3 */}
+  1809→            <div className="p-5 rounded-xl border border-border bg-card">
+  1810→              <div className="h-10 w-10 rounded-lg bg-emerald-100 dark:bg-emerald-950/40 flex items-center justify-center mb-3">
+  1811→                <Shield className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+  1812→              </div>
+  1813→              <h4 className="text-sm font-bold text-foreground mb-1.5">Zero-Upload Privacy (Zero-Trust)</h4>
+  1814→              <p className="text-xs text-muted-foreground leading-relaxed">
+  1815→                All processing happens locally in your browser. Zero data leaves your device. No server uploads, no cloud processing, no tracking — ever.
+  1816→              </p>
+  1817→            </div>
+  1818→          </div>
+  1819→        </div>
+  1820→      </section>
+  1821→
+  1822→      {/* ═══════════════════════════════════════════════════════════════════════ */}
+  1823→      {/* SECTION D: Unmatched Features                                           */}
+  1824→      {/* ═══════════════════════════════════════════════════════════════════════ */}
+  1825→      <section className="py-14 sm:py-16 px-4 sm:px-6 bg-background">
+  1826→        <div className="max-w-5xl mx-auto">
+  1827→          <div className="text-center mb-10">
+  1828→            <h3 className="text-xl sm:text-2xl font-extrabold text-foreground tracking-tight mb-2">
+  1829→              Unmatched Features
+  1830→            </h3>
+  1831→            <p className="text-sm text-muted-foreground">Built for professionals who demand reliability and speed.</p>
+  1832→          </div>
+  1833→
+  1834→          <div className="space-y-8">
+  1835→            {/* Enterprise Bulk Scanner */}
+  1836→            <div className="p-6 rounded-xl border border-border bg-card">
+  1837→              <div className="flex items-center gap-3 mb-4">
+  1838→                <div className="h-9 w-9 rounded-lg bg-emerald-100 dark:bg-emerald-950/40 flex items-center justify-center shrink-0">
+  1839→                  <Layers className="h-4.5 w-4.5 text-emerald-600 dark:text-emerald-400" />
+  1840→                </div>
+  1841→                <h4 className="text-base font-bold text-foreground">Enterprise Bulk Scanner</h4>
+  1842→              </div>
+  1843→              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+  1844→                {[
+  1845→                  'Concurrent Processing with Multi-Worker Pool',
+  1846→                  'Zero-Copy Memory with Transferable Arrays',
+  1847→                  'Visual Progress Grid with Live Thumbnails',
+  1848→                  'One-Click Export to CSV and JSON',
+  1849→                ].map((feature) => (
+  1850→                  <div key={feature} className="flex items-start gap-2">
+  1851→                    <Check className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
+  1852→                    <span className="text-xs text-muted-foreground leading-relaxed">{feature}</span>
+  1853→                  </div>
+  1854→                ))}
+  1855→              </div>
+  1856→            </div>
+  1857→
+  1858→            {/* Multi-Code Camera Scanning */}
+  1859→            <div className="p-6 rounded-xl border border-border bg-card">
+  1860→              <div className="flex items-center gap-3 mb-4">
+  1861→                <div className="h-9 w-9 rounded-lg bg-sky-100 dark:bg-sky-950/40 flex items-center justify-center shrink-0">
+  1862→                  <Camera className="h-4.5 w-4.5 text-sky-600 dark:text-sky-400" />
+  1863→                </div>
+  1864→                <h4 className="text-base font-bold text-foreground">Multi-Code Camera Scanning</h4>
+  1865→              </div>
+  1866→              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+  1867→                {[
+  1868→                  'Multi-ROI Decoder — scan multiple codes in one frame',
+  1869→                  'Live Bounding Boxes with Green Rectangles',
+  1870→                ].map((feature) => (
+  1871→                  <div key={feature} className="flex items-start gap-2">
+  1872→                    <Check className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
+  1873→                    <span className="text-xs text-muted-foreground leading-relaxed">{feature}</span>
+  1874→                  </div>
+  1875→                ))}
+  1876→              </div>
+  1877→            </div>
+  1878→
+  1879→            {/* Universal Format Support */}
+  1880→            <div className="p-6 rounded-xl border border-border bg-card">
+  1881→              <div className="flex items-center gap-3 mb-4">
+  1882→                <div className="h-9 w-9 rounded-lg bg-amber-100 dark:bg-amber-950/40 flex items-center justify-center shrink-0">
+  1883→                  <QrCode className="h-4.5 w-4.5 text-amber-600 dark:text-amber-400" />
+  1884→                </div>
+  1885→                <h4 className="text-base font-bold text-foreground">Universal Format Support</h4>
+  1886→              </div>
+  1887→              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+  1888→                <div>
+  1889→                  <p className="text-xs font-semibold text-foreground mb-2">2D Codes</p>
+  1890→                  <div className="flex flex-wrap gap-1.5">
+  1891→                    {['QR Code', 'Micro QR', 'Data Matrix', 'Aztec', 'PDF417'].map((f) => (
+  1892→                      <Badge key={f} variant="secondary" className="text-[10px] font-medium">{f}</Badge>
+  1893→                    ))}
+  1894→                  </div>
+  1895→                </div>
+  1896→                <div>
+  1897→                  <p className="text-xs font-semibold text-foreground mb-2">1D Codes</p>
+  1898→                  <div className="flex flex-wrap gap-1.5">
+  1899→                    {['Code 128', 'Code 39', 'EAN-13', 'UPC-A', 'ITF', 'Codabar'].map((f) => (
+  1900→                      <Badge key={f} variant="secondary" className="text-[10px] font-medium">{f}</Badge>
+  1901→                    ))}
+  1902→                  </div>
+  1903→                </div>
+  1904→              </div>
+  1905→            </div>
+  1906→
+  1907→            {/* Extreme Distortion & Blur Tolerance */}
+  1908→            <div className="p-6 rounded-xl border border-border bg-card">
+  1909→              <div className="flex items-center gap-3 mb-4">
+  1910→                <div className="h-9 w-9 rounded-lg bg-rose-100 dark:bg-rose-950/40 flex items-center justify-center shrink-0">
+  1911→                  <Scan className="h-4.5 w-4.5 text-rose-600 dark:text-rose-400" />
+  1912→                </div>
+  1913→                <h4 className="text-base font-bold text-foreground">Extreme Distortion & Blur Tolerance</h4>
+  1914→              </div>
+  1915→              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+  1916→                {[
+  1917→                  'Dual-Inversion Scanning — tries both light-on-dark and dark-on-light',
+  1918→                  'Advanced Error Correction with optimized binarization',
+  1919→                ].map((feature) => (
+  1920→                  <div key={feature} className="flex items-start gap-2">
+  1921→                    <Check className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
+  1922→                    <span className="text-xs text-muted-foreground leading-relaxed">{feature}</span>
+  1923→                  </div>
+  1924→                ))}
+  1925→              </div>
+  1926→            </div>
+  1927→          </div>
+  1928→        </div>
+  1929→      </section>
+  1930→
+  1931→      {/* ═══════════════════════════════════════════════════════════════════════ */}
+  1932→      {/* SECTION E: Professional Camera Hardware Integration                     */}
+  1933→      {/* ═══════════════════════════════════════════════════════════════════════ */}
+  1934→      <section className="py-14 sm:py-16 px-4 sm:px-6 bg-muted/30">
+  1935→        <div className="max-w-5xl mx-auto">
+  1936→          <div className="text-center mb-10">
+  1937→            <h3 className="text-xl sm:text-2xl font-extrabold text-foreground tracking-tight mb-2">
+  1938→              Professional Camera Hardware Integration
+  1939→            </h3>
+  1940→            <p className="text-sm text-muted-foreground">Full control over your camera hardware for demanding environments.</p>
+  1941→          </div>
+  1942→
+  1943→          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+  1944→            {[
+  1945→              { icon: Flashlight, label: 'Torch / Flashlight Toggle', desc: 'Illuminate codes in low-light environments' },
+  1946→              { icon: ZoomIn, label: 'Hardware Zoom', desc: 'Pinch-to-zoom with native camera optics' },
+  1947→              { icon: Scan, label: 'Smart Deduplication', desc: 'Auto-ignores duplicate scans within cooldown' },
+  1948→              { icon: Camera, label: 'Hot-Plug USB Detection', desc: 'Detect USB cameras as they connect' },
+  1949→              { icon: RotateCcw, label: 'Instant Permission Recovery', desc: 'Graceful handling of camera permission changes' },
+  1950→            ].map((item) => (
+  1951→              <div key={item.label} className="p-4 rounded-xl border border-border bg-card text-center">
+  1952→                <div className="h-9 w-9 rounded-lg bg-emerald-100 dark:bg-emerald-950/40 flex items-center justify-center mx-auto mb-2.5">
+  1953→                  <item.icon className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+  1954→                </div>
+  1955→                <p className="text-xs font-bold text-foreground mb-1">{item.label}</p>
+  1956→                <p className="text-[10px] text-muted-foreground leading-relaxed">{item.desc}</p>
+  1957→              </div>
+  1958→            ))}
+  1959→          </div>
+  1960→        </div>
+  1961→      </section>
+  1962→
+  1963→      {/* ═══════════════════════════════════════════════════════════════════════ */}
+  1964→      {/* SECTION F: Security & Data Privacy                                       */}
+  1965→      {/* ═══════════════════════════════════════════════════════════════════════ */}
+  1966→      <section className="py-14 sm:py-16 px-4 sm:px-6 bg-background">
+  1967→        <div className="max-w-5xl mx-auto">
+  1968→          <div className="text-center mb-10">
+  1969→            <h3 className="text-xl sm:text-2xl font-extrabold text-foreground tracking-tight mb-2">
+  1970→              Uncompromising Security & Data Privacy
+  1971→            </h3>
+  1972→            <p className="text-sm text-muted-foreground">Every design decision prioritizes your data protection.</p>
+  1973→          </div>
+  1974→
+  1975→          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+  1976→            {[
+  1977→              { icon: Shield, label: '100% Client-Side Processing', desc: 'All decoding happens in your browser. No images are ever uploaded to any server — period.' },
+  1978→              { icon: Eye, label: 'PII Visual Masking', desc: 'Sensitive data like credit card numbers are automatically masked in the UI while preserving the original for copying.' },
+  1979→              { icon: FileSpreadsheet, label: 'CSV Injection Prevention', desc: 'Export files are sanitized against formula injection attacks that could compromise spreadsheet applications.' },
+  1980→              { icon: AlertTriangle, label: 'SVG & Zero-Byte Blocking', desc: 'Dangerous file types (SVG for XSS, zero-byte files for DoS) are blocked before processing begins.' },
+  1981→            ].map((item) => (
+  1982→              <div key={item.label} className="flex items-start gap-3 p-4 rounded-xl border border-border bg-card">
+  1983→                <div className="h-9 w-9 rounded-lg bg-emerald-100 dark:bg-emerald-950/40 flex items-center justify-center shrink-0">
+  1984→                  <item.icon className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+  1985→                </div>
+  1986→                <div>
+  1987→                  <p className="text-xs font-bold text-foreground mb-1">{item.label}</p>
+  1988→                  <p className="text-[11px] text-muted-foreground leading-relaxed">{item.desc}</p>
+  1989→                </div>
+  1990→              </div>
+  1991→            ))}
+  1992→          </div>
+  1993→        </div>
+  1994→      </section>
+  1995→
+  1996→      {/* ═══════════════════════════════════════════════════════════════════════ */}
+  1997→      {/* SECTION G: Who Is This Built For?                                       */}
+  1998→      {/* ═══════════════════════════════════════════════════════════════════════ */}
+  1999→      <section className="py-14 sm:py-16 px-4 sm:px-6 bg-muted/30">
+  2000→        <div className="max-w-5xl mx-auto">
+  2001→          <div className="text-center mb-10">
+  2002→            <h3 className="text-xl sm:text-2xl font-extrabold text-foreground tracking-tight mb-2">
+  2003→              Who Is This Built For?
+  2004→            </h3>
+  2005→            <p className="text-sm text-muted-foreground">From enterprise workflows to everyday convenience.</p>
+  2006→          </div>
+  2007→
+  2008→          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+  2009→            {[
+  2010→              { icon: '📦', label: 'Logistics & Warehousing', desc: 'Batch-scan inventory codes at receiving docks' },
+  2011→              { icon: '🏥', label: 'Healthcare & Pharma', desc: 'Trace medication serials without exposing PHI' },
+  2012→              { icon: '🎟️', label: 'Event Management', desc: 'Validate hundreds of tickets per minute' },
+  2013→              { icon: '🛒', label: 'Retail & E-Commerce', desc: 'Look up product barcodes instantly in-store' },
+  2014→              { icon: '👤', label: 'Everyday Users', desc: 'Scan any QR code safely, no app install needed' },
+  2015→            ].map((item) => (
+  2016→              <div key={item.label} className="p-4 rounded-xl border border-border bg-card text-center">
+  2017→                <span className="text-2xl mb-2.5 block">{item.icon}</span>
+  2018→                <p className="text-xs font-bold text-foreground mb-1">{item.label}</p>
+  2019→                <p className="text-[10px] text-muted-foreground leading-relaxed">{item.desc}</p>
+  2020→              </div>
+  2021→            ))}
+  2022→          </div>
+  2023→        </div>
+  2024→      </section>
+  2025→
+  2026→      {/* ═══════════════════════════════════════════════════════════════════════ */}
+  2027→      {/* SECTION H: FAQ                                                          */}
+  2028→      {/* ═══════════════════════════════════════════════════════════════════════ */}
+  2029→      <section className="py-14 sm:py-16 px-4 sm:px-6 bg-background">
+  2030→        <div className="max-w-3xl mx-auto">
+  2031→          <div className="text-center mb-10">
+  2032→            <h3 className="text-xl sm:text-2xl font-extrabold text-foreground tracking-tight mb-2">
+  2033→              Frequently Asked Questions
+  2034→            </h3>
+  2035→            <p className="text-sm text-muted-foreground">Quick answers to common questions about QRForge PRO Scanner.</p>
+  2036→          </div>
+  2037→
+  2038→          <div className="rounded-xl border border-border bg-card overflow-hidden divide-y divide-border">
+  2039→            {[
+  2040→              {
+  2041→                q: 'Can I scan multiple QR codes at once?',
+  2042→                a: 'Yes! QRForge PRO offers two ways to scan multiple codes. The Bulk Scanner lets you upload and process dozens of images simultaneously with a visual progress grid. The Camera Scanner can detect multiple QR codes in a single video frame, displaying live bounding boxes around each detected code.',
+  2043→              },
+  2044→              {
+  2045→                q: 'Is my data safe when scanning QR codes online?',
+  2046→                a: 'Absolutely. QRForge PRO is 100% browser-based with zero-trust architecture. Your images and scanned data never leave your device — all decoding happens locally in your browser. There are no server uploads, no cloud processing, and no tracking. Your sensitive QR codes (boarding passes, payment links, personal contacts) stay completely private.',
+  2047→              },
+  2048→              {
+  2049→                q: 'What barcode formats are supported?',
+  2050→                a: 'QRForge PRO supports 13+ barcode formats including 2D codes (QR Code, Micro QR, Data Matrix, Aztec, PDF417) and 1D codes (Code 128, Code 39, Code 93, EAN-13, EAN-8, UPC-A, UPC-E, ITF, Codabar). This covers virtually every barcode format used in logistics, retail, healthcare, and everyday life.',
+  2051→              },
+  2052→              {
+  2053→                q: 'Why does this scanner work when others fail on blurry images?',
+  2054→                a: 'QRForge PRO uses a dual-inversion scanning approach that tries both light-on-dark and dark-on-light patterns, combined with advanced error correction and optimized image binarization. This allows it to decode QR codes and barcodes from blurry, distorted, or poorly lit images where other scanners give up.',
+  2055→              },
+  2056→              {
+  2057→                q: 'Can I export scanned barcodes to Excel?',
+  2058→                a: 'Yes! QRForge PRO provides one-click export to both CSV and JSON formats. The CSV export includes UTF-8 BOM encoding for correct rendering in Excel and Google Sheets, and all cells are sanitized against CSV injection attacks for your safety.',
+  2059→              },
+  2060→            ].map((faq, index) => (
+  2061→              <div key={index}>
+  2062→                <button
+  2063→                  onClick={() => setFaqOpen(faqOpen === String(index) ? undefined : String(index))}
+  2064→                  className="w-full flex items-center justify-between gap-3 px-5 py-4 text-left hover:bg-muted/30 transition-colors"
+  2065→                  aria-expanded={faqOpen === String(index)}
+  2066→                >
+  2067→                  <span className="text-sm font-semibold text-foreground">{faq.q}</span>
+  2068→                  <ChevronDown
+  2069→                    className={`h-4 w-4 text-muted-foreground shrink-0 transition-transform duration-200 ${
+  2070→                      faqOpen === String(index) ? 'rotate-180' : ''
+  2071→                    }`}
+  2072→                  />
+  2073→                </button>
+  2074→                <AnimatePresence>
+  2075→                  {faqOpen === String(index) && (
+  2076→                    <motion.div
+  2077→                      initial={{ height: 0, opacity: 0 }}
+  2078→                      animate={{ height: 'auto', opacity: 1 }}
+  2079→                      exit={{ height: 0, opacity: 0 }}
+  2080→                      transition={{ duration: 0.2 }}
+  2081→                      className="overflow-hidden"
+  2082→                    >
+  2083→                      <div className="px-5 pb-4">
+  2084→                        <p className="text-xs text-muted-foreground leading-relaxed">{faq.a}</p>
+  2085→                      </div>
+  2086→                    </motion.div>
+  2087→                  )}
+  2088→                </AnimatePresence>
+  2089→              </div>
+  2090→            ))}
+  2091→          </div>
+  2092→        </div>
+  2093→      </section>
+  2094→
+  2095→      {/* ═══════════════════════════════════════════════════════════════════════ */}
+  2096→      {/* SECTION I: Footer CTA                                                    */}
+  2097→      {/* ═══════════════════════════════════════════════════════════════════════ */}
+  2098→      <section className="py-10 sm:py-12 px-4 sm:px-6 bg-muted/30 border-t border-border/40">
+  2099→        <div className="max-w-3xl mx-auto text-center">
+  2100→          <p className="text-xs text-muted-foreground leading-relaxed">
+  2101→            QRForge PRO Scanner — Free, private, and powerful. No sign-up required. No data collected.
+  2102→            <br className="hidden sm:block" />
+  2103→            Scan QR codes, barcodes, and more — all processing happens in your browser.
+  2104→          </p>
+  2105→        </div>
+  2106→      </section>
+  2107→    </main>
+  2108→  );
+  2109→}
+  2110→

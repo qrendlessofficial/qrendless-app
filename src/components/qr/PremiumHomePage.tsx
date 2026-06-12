@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, useInView, useScroll, useTransform } from 'framer-motion';
 import { useQRStore } from '@/lib/qr-store';
-import { useModeStore, type AppMode } from '@/lib/mode-store';
+import { useModeStore } from '@/lib/mode-store';
 import { CATEGORIES, QR_TYPES, getActivePopularTypes } from '@/lib/qr-types';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Button } from '@/components/ui/button';
@@ -293,27 +293,8 @@ export default function PremiumHomePage() {
     setMode('single');
   }, [setShowCategoryGrid, setMode]);
 
-  // Listen for footer navigation events
-  useEffect(() => {
-    const handler = (e: Event) => {
-      const customEvent = e as CustomEvent<AppMode>;
-      const mode = customEvent.detail;
-      if (mode === 'single') {
-        const qrState = useQRStore.getState();
-        if (qrState.step === 'choose-type' && qrState.selectedCategoryId === null && !qrState.showCategoryGrid) {
-          useQRStore.getState().setShowCategoryGrid(true);
-        }
-      }
-      setMode(mode);
-      // Scroll to top after navigation
-      requestAnimationFrame(() => {
-        const scrollable = document.querySelector('.overflow-y-auto');
-        if (scrollable) scrollable.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-      });
-    };
-    window.addEventListener('qrforge-navigate', handler);
-    return () => window.removeEventListener('qrforge-navigate', handler);
-  }, [setMode]);
+  // Note: Footer navigation now uses Zustand store directly (useModeStore).
+  // The old qrforge-navigate custom event pattern has been removed.
 
   return (
     <div className="w-full">

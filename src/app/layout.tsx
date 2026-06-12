@@ -73,7 +73,7 @@ export const metadata: Metadata = {
     type: "website",
     images: [
       {
-        url: "/og-bulk.png",
+        url: "/og-image.png",
         width: 1200,
         height: 630,
         alt: "Free Bulk QR Code Generator — Print-Ready Grids & Labels | QRForge PRO",
@@ -85,7 +85,7 @@ export const metadata: Metadata = {
     title: "Free Bulk QR Code Generator with Print Labels",
     description:
       "Generate 5,000+ QR codes instantly. Grid PDFs, Labels, CSV Import. 100% Free.",
-    images: ["/og-bulk.png"],
+    images: ["/og-image.png"],
   },
 };
 
@@ -101,7 +101,7 @@ export default function RootLayout({
         <link rel="icon" type="image/x-icon" href="/favicon.ico" />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <link rel="apple-touch-icon" href="/favicon.svg" />
-        <meta name="theme-color" content="#4f46e5" />
+        <meta name="theme-color" content="#0f172a" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
           rel="preconnect"

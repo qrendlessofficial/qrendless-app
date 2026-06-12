@@ -13,6 +13,6 @@ interface ModeState {
 }
 
 export const useModeStore = create<ModeState>((set) => ({
-  mode: 'single',
+  mode: 'home',
   setMode: (mode) => set({ mode }),
 }));

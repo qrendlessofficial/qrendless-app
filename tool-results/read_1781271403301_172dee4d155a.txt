@@ -1,0 +1,1013 @@
+     1→# QRForge PRO — Scanner Tool: A-to-Z Deep Code Architecture
+     2→
+     3→> Complete technical blueprint for the Scanner tool. **READ ONLY — do not modify, remove, or replace any existing code.**
+     4→
+     5→---
+     6→
+     7→## 📋 Table of Contents
+     8→
+     9→1. [System Overview](#1-system-overview)
+    10→2. [File Map — Every File & Its Role](#2-file-map--every-file--its-role)
+    11→3. [Data Flow Architecture](#3-data-flow-architecture)
+    12→4. [Core Types & Interfaces](#4-core-types--interfaces)
+    13→5. [State Management (scanner-store.ts)](#5-state-management-scanner-storets)
+    14→6. [Worker Infrastructure](#6-worker-infrastructure)
+    15→7. [Component Architecture](#7-component-architecture)
+    16→8. [Camera System Deep Dive](#8-camera-system-deep-dive)
+    17→9. [Upload System Deep Dive](#9-upload-system-deep-dive)
+    18→10. [Bulk Scanner Deep Dive](#10-bulk-scanner-deep-dive)
+    19→11. [Security & Privacy Architecture](#11-security--privacy-architecture)
+    20→12. [Image Processing Pipeline](#12-image-processing-pipeline)
+    21→13. [API Route (Server-Side Fallback)](#13-api-route-server-side-fallback)
+    22→14. [Page Integration](#14-page-integration)
+    23→15. [What's Missing / Enhancement Blueprint](#15-whats-missing--enhancement-blueprint)
+    24→
+    25→---
+    26→
+    27→## 1. System Overview
+    28→
+    29→```
+    30→┌──────────────────────────────────────────────────────────────┐
+    31→│                    QRForge PRO App                            │
+    32→│  page.tsx → AppHeader → ToolContentRouter                    │
+    33→│                    │                                         │
+    34→│            mode === 'scanner'                                │
+    35→│                    ↓                                         │
+    36→│  ┌─────────────────────────────────────────────────────────┐ │
+    37→│  │              ScannerApp (2,110 lines)                    │ │
+    38→│  │  ┌──────────┐ ┌──────────────┐ ┌────────────────────┐  │ │
+    39→│  │  │  Upload   │ │   Camera     │ │   Bulk (delegates) │  │ │
+    40→│  │  │  Scanner  │ │   Scanner    │ │   → BulkScanner    │  │ │
+    41→│  │  └─────┬────┘ └──────┬───────┘ └────────┬───────────┘  │ │
+    42→│  │        │              │                   │              │ │
+    43→│  │        └──────────────┼───────────────────┘              │ │
+    44→│  │                       ↓                                  │ │
+    45→│  │              useScannerStore (Zustand)                    │ │
+    46→│  │                       ↓                                  │ │
+    47→│  │            getScannerPool().scan()                        │ │
+    48→│  │                       ↓                                  │ │
+    49→│  │         ScannerWorkerPool (N workers)                     │ │
+    50→│  │              ↓          ↓          ↓                     │ │
+    51→│  │         Worker[0]    Worker[1]   Worker[N]               │ │
+    52→│  │         zxing-worker.ts in each                           │ │
+    53→│  │              ↓          ↓          ↓                     │ │
+    54→│  │         DecodedResult[] back to pool                      │ │
+    55→│  │                       ↓                                  │ │
+    56→│  │         addDecodedResults() → update UI                  │ │
+    57→│  └─────────────────────────────────────────────────────────┘ │
+    58→└──────────────────────────────────────────────────────────────┘
+    59→```
+    60→
+    61→**Key Principle:** 100% browser-based. No images ever leave the device. All decoding happens in Web Workers.
+    62→
+    63→---
+    64→
+    65→## 2. File Map — Every File & Its Role
+    66→
+    67→| # | File Path | Lines | Role | Status |
+    68→|---|-----------|-------|------|--------|
+    69→| 1 | `src/components/qr/ScannerApp.tsx` | 2,110 | **Main orchestrator** — Camera, Upload, Result, History, Landing page | ✅ Built |
+    70→| 2 | `src/components/qr/BulkScanner.tsx` | 1,085 | **Bulk scanner** — Parallel batch processing, progress grid, export | ✅ Built |
+    71→| 3 | `src/components/qr/ScannerLandingPage.tsx` | 865 | **Alt landing page** — SEO wrapper with ScannerApp embedded (NOT used by page.tsx) | ⚠️ Unused |
+    72→| 4 | `src/components/qr/ScannerAdSection.tsx` | 848 | **Ad/SEO section** — Feature cards, FAQ, marketing (NOT used) | ⚠️ Unused |
+    73→| 5 | `src/lib/scanner-store.ts` | 557 | **Zustand store** — All scanner state, types, security utils, export | ✅ Built |
+    74→| 6 | `src/lib/worker-pool.ts` | 341 | **Worker pool** — Concurrent manager, zero-copy, queue, abort | ✅ Built |
+    75→| 7 | `src/workers/zxing-worker.ts` | 467 | **Decoder worker** — @zxing/library, dual-inversion, quadrant scan | ✅ Built |
+    76→| 8 | `src/workers/decode-worker.ts` | ~100 | **Alt decoder** — jsQR-based, used by Decoder tool (not Scanner) | ✅ Built |
+    77→| 9 | `src/app/api/scan/route.ts` | 160 | **Server API** — jsQR + sharp fallback (NOT used by client scanner) | ⚠️ Unused |
+    78→| 10 | `src/app/page.tsx` | 365 | **App shell** — ToolContentRouter renders ScannerApp for scanner mode | ✅ Built |
+    79→
+    80→### Dependencies (npm packages used)
+    81→
+    82→| Package | Purpose | Used By |
+    83→|---------|---------|---------|
+    84→| `@zxing/library` | Multi-format barcode/QR decoder | `zxing-worker.ts` |
+    85→| `jsqr` | QR-only decoder (simpler) | `decode-worker.ts`, `api/scan/route.ts` |
+    86→| `sharp` | Server-side image processing | `api/scan/route.ts` |
+    87→| `zustand` | Client state management | `scanner-store.ts` |
+    88→| `framer-motion` | UI animations | `ScannerApp.tsx`, `BulkScanner.tsx` |
+    89→| `lucide-react` | Icons | All components |
+    90→| `sonner` | Toast notifications | `ScannerApp.tsx`, `BulkScanner.tsx` |
+    91→
+    92→---
+    93→
+    94→## 3. Data Flow Architecture
+    95→
+    96→### 3.1 Upload Scan Flow
+    97→
+    98→```
+    99→User drops/selects/pastes image
+   100→  ↓
+   101→UploadScanner.processImage(file)
+   102→  ↓
+   103→Validate: file type ∈ ALLOWED_IMAGE_TYPES, size ≤ 20MB, not empty
+   104→  ↓
+   105→Create Image() + load from ObjectURL
+   106→  ↓
+   107→Decompression bomb check:
+   108→  - dimensions > 16,384px → REJECT
+   109→  - dimensions > 4M pixels AND bytes-per-pixel < 0.5 → REJECT
+   110→  ↓
+   111→downscaleImage(img, 2048):
+   112→  - Calculate target dimensions
+   113→  - Create canvas, fill white background
+   114→  - drawImage()
+   115→  - isCanvasBlank() check → if blank, REJECT
+   116→  ↓
+   117→ctx.getImageData() → ImageData
+   118→  ↓
+   119→getScannerPool().scan(imageData, w, h, true)
+   120→  ↓ (zero-copy ArrayBuffer transfer)
+   121→Worker: zxing-worker.ts
+   122→  - Buffer validation (VECTOR 2)
+   123→  - BPP auto-detect (VECTOR 5)
+   124→  - RawImageDataLuminanceSource (BT.601 + premultiplied alpha fix)
+   125→  - Dual-inversion scan (normal + inverted)
+   126→  - Quadrant multi-scan (9 sub-regions)
+   127→  - 15s decode timeout (PENTEST 3.2)
+   128→  ↓
+   129→DecodedResult[] → ScannerWorkerPool → Promise resolve
+   130→  ↓
+   131→useScannerStore.getState().addDecodedResults(results, 'upload')
+   132→  ↓
+   133→Store updates:
+   134→  - currentResult = first result
+   135→  - status = 'success'
+   136→  - flashActive = true (400ms)
+   137→  - scanCount += N
+   138→  - history = [results, ...history].slice(0, 100)
+   139→  ↓
+   140→React re-render → ScanResultPanel appears
+   141→```
+   142→
+   143→### 3.2 Camera Scan Flow
+   144→
+   145→```
+   146→User clicks "Open camera to scan"
+   147→  ↓
+   148→CameraScanner.startCamera()
+   149→  ↓
+   150→cameraVersionRef++ (race condition guard)
+   151→  ↓
+   152→stopCameraResources() (cleanup previous)
+   153→  ↓
+   154→navigator.mediaDevices.getUserMedia({ video: { facingMode, width: 1280, height: 720 } })
+   155→  ↓
+   156→Stream → videoRef.srcObject → video.play()
+   157→  ↓
+   158→Detect capabilities: torch, zoom range
+   159→  ↓
+   160→Set videoTrack.onended (permission revoke detection)
+   161→  ↓
+   162→status = 'scanning' → triggers scan loop useEffect
+   163→  ↓
+   164→┌─── Scan Loop (requestAnimationFrame, ~24fps) ───────────────┐
+   165→│                                                              │
+   166→│  tick() {                                                    │
+   167→│    if (!scanLoopActive) return                               │
+   168→│    if (video.readyState < HAVE_ENOUGH_DATA) → skip           │
+   169→│    if (now - lastScanTime < 42ms) → skip (throttle)          │
+   170→│                                                              │
+   171→│    Resize canvas if video dimensions changed                 │
+   172→│    ctx.drawImage(video, 0, 0)                                │
+   173→│                                                              │
+   174→│    if (!scanInFlightRef) {                                   │
+   175→│      scanInFlightRef = true                                  │
+   176→│      imageData = ctx.getImageData()                          │
+   177→│      pool.scan(imageData, w, h, true)                        │
+   178→│        .then(results => {                                    │
+   179→│          scanInFlightRef = false                             │
+   180→│          store = useScannerStore.getState()  ← KEY FIX       │
+   181→│                                                              │
+   182→│          if (results.length > 0) {                           │
+   183→│            scanResults = store.addDecodedResults(results)    │
+   184→│            store.setLiveDetections(scanResults)              │
+   185→│                                                              │
+   186→│            // Dedup by content + 3s cooldown                 │
+   187→│            for (result of scanResults) {                     │
+   188→│              if (previousDetectionKeys.has(content)           │
+   189→│                  && now - lastTime < 3000) → SKIP             │
+   190→│              store.addResult(content, 'camera', format)      │
+   191→│            }                                                 │
+   192→│          } else {                                            │
+   193→│            store.setLiveDetections([])  // clear boxes       │
+   194→│          }                                                   │
+   195→│        })                                                    │
+   196→│    }                                                         │
+   197→│                                                              │
+   198→│    requestAnimationFrame(tick)  ← KEEP SCANNING              │
+   199→│  }                                                           │
+   200→└──────────────────────────────────────────────────────────────┘
+   201→  ↓
+   202→Bounding boxes drawn on overlayCanvas (object-cover-aware scaling)
+   203→  ↓
+   204→Camera controls: Torch toggle, Zoom slider, Flip camera, Stop
+   205→```
+   206→
+   207→### 3.3 Bulk Scan Flow
+   208→
+   209→```
+   210→User drags/selects multiple images (max 100)
+   211→  ↓
+   212→BulkScanner: useScannerStore.addBulkFiles(files)
+   213→  ↓
+   214→Creates BulkJob[] with status: 'pending'
+   215→  ↓
+   216→User clicks "Start Scan"
+   217→  ↓
+   218→Process in PARALLEL (N concurrent = worker count)
+   219→  ↓
+   220→For each pending job:
+   221→  1. Create ObjectURL for preview
+   222→  2. Load Image
+   223→  3. Decompression bomb check
+   224→  4. downscaleImage(img, 2048)
+   225→  5. pool.scan(imageData, w, h, true, abortSignal)
+   226→  6. On success: updateBulkJob(id, { status: 'success', results })
+   227→  7. On error: updateBulkJob(id, { status: 'error', error: msg })
+   228→  8. On no code: updateBulkJob(id, { status: 'no-code' })
+   229→  ↓
+   230→Progress tracked per-job (visual grid with color-coded status)
+   231→  ↓
+   232→Cancel: bulkAbortController.abort() → all in-flight scans resolve with []
+   233→  ↓
+   234→Export all results as CSV or JSON
+   235→```
+   236→
+   237→---
+   238→
+   239→## 4. Core Types & Interfaces
+   240→
+   241→### scanner-store.ts exports
+   242→
+   243→```typescript
+   244→// ─── Scan Mode ──────────────────────────────────────────────
+   245→export type ScanMethod = 'upload' | 'camera' | 'bulk';
+   246→
+   247→// ─── Scan Status ────────────────────────────────────────────
+   248→export type ScanStatus = 'idle' | 'scanning' | 'success' | 'error';
+   249→
+   250→// ─── 14 Barcode Formats ────────────────────────────────────
+   251→export type BarcodeFormat =
+   252→  | 'QR_CODE'      // Standard QR codes
+   253→  | 'DATA_MATRIX'  // 2D data matrix (logistics, pharma)
+   254→  | 'AZTEC'        // Transport tickets, boarding passes
+   255→  | 'PDF_417'      // ID cards, boarding passes
+   256→  | 'CODE_128'     // Shipping, supply chain
+   257→  | 'CODE_39'      // Automotive, defense
+   258→  | 'CODE_93'      // Canada Post, some retail
+   259→  | 'EAN_13'       // International product barcode
+   260→  | 'EAN_8'        // Small product barcode
+   261→  | 'UPC_A'        // US product barcode
+   262→  | 'UPC_E'        // Compressed US barcode
+   263→  | 'ITF'          // Shipping containers, cartons
+   264→  | 'CODABAR'      // Libraries, blood banks, FedEx
+   265→  | 'UNKNOWN';     // Unrecognized format
+   266→
+   267→// ─── Scan Result ────────────────────────────────────────────
+   268→export interface ScanResult {
+   269→  id: string;          // Unique ID (timestamp36 + random36)
+   270→  content: string;     // Decoded text content (sanitized)
+   271→  type: 'url' | 'email' | 'phone' | 'wifi' | 'vcard' 
+   272→      | 'text' | 'sms' | 'geo' | 'other';
+   273→  format: BarcodeFormat;
+   274→  timestamp: number;   // Date.now()
+   275→  method: ScanMethod;
+   276→  bounds?: { x: number; y: number }[];  // Corner points for bounding box
+   277→}
+   278→
+   279→// ─── History Entry ──────────────────────────────────────────
+   280→export interface ScanHistoryEntry extends ScanResult {
+   281→  label?: string;      // Optional user label
+   282→}
+   283→
+   284→// ─── Bulk Job ───────────────────────────────────────────────
+   285→export interface BulkJob {
+   286→  id: string;
+   287→  file: File;
+   288→  fileName: string;
+   289→  fileSize: number;
+   290→  status: 'pending' | 'processing' | 'success' | 'error' | 'no-code';
+   291→  results: ScanResult[];
+   292→  error?: string;
+   293→  previewUrl?: string;
+   294→}
+   295→
+   296→// ─── Exported Constants ─────────────────────────────────────
+   297→export const MAX_IMAGE_DIMENSION = 2048;   // Max canvas dimension
+   298→export const MAX_FILE_SIZE = 20 * 1024 * 1024;  // 20MB
+   299→export const MAX_BULK_FILES = 100;         // Max bulk images
+   300→export const ALLOWED_IMAGE_TYPES = [       // NO SVG (XSS risk)
+   301→  'image/png', 'image/jpeg', 'image/webp',
+   302→  'image/gif', 'image/bmp',
+   303→];
+   304→
+   305→// ─── Exported Utility Functions ─────────────────────────────
+   306→export function sanitizeContent(content: string): string;
+   307→export function getSafeUrl(content: string): string | null;
+   308→export function getSafeGeoUrl(content: string): string | null;
+   309→export function maskSensitiveData(text: string): string;
+   310→export function createScanResult(content, method, format?, bounds?): ScanResult;
+   311→```
+   312→
+   313→### worker-pool.ts exports
+   314→
+   315→```typescript
+   316→export interface DecodedResult {
+   317→  content: string;
+   318→  format: string;     // BarcodeFormat as string
+   319→  bounds: { x: number; y: number }[];
+   320→}
+   321→
+   322→export function getScannerPool(): ScannerWorkerPool;
+   323→```
+   324→
+   325→### zxing-worker.ts exports
+   326→
+   327→```typescript
+   328→export interface WorkerRequest {
+   329→  id: string;
+   330→  imageBuffer: ArrayBuffer;  // Zero-copy transfer
+   331→  width: number;
+   332→  height: number;
+   333→  scanMultiple: boolean;
+   334→}
+   335→
+   336→export interface WorkerResponse {
+   337→  id: string;
+   338→  status: 'success' | 'error';
+   339→  results: DecodedResult[];
+   340→  error?: string;
+   341→}
+   342→```
+   343→
+   344→---
+   345→
+   346→## 5. State Management (scanner-store.ts)
+   347→
+   348→### Store Shape
+   349→
+   350→```typescript
+   351→interface ScannerState {
+   352→  // ── Basic ──────────────────────────────
+   353→  method: ScanMethod;              // 'upload' (default) | 'camera' | 'bulk'
+   354→  setMethod: (method) => void;     // Resets status, error, cameraError
+   355→  status: ScanStatus;              // 'idle' | 'scanning' | 'success' | 'error'
+   356→  setStatus: (status) => void;
+   357→
+   358→  // ── Camera ─────────────────────────────
+   359→  cameraActive: boolean;
+   360→  setCameraActive: (active) => void;
+   361→  cameraFacing: 'environment' | 'user';  // Default: 'environment'
+   362→  setCameraFacing: (facing) => void;
+   363→  cameraError: string | null;
+   364→  setCameraError: (error) => void;
+   365→
+   366→  // ── Torch & Zoom ───────────────────────
+   367→  torchActive: boolean;            // Default: false
+   368→  toggleTorch: () => void;
+   369→  setTorchActive: (active) => void;
+   370→  zoomLevel: number;               // 1.0 - 5.0, default: 1
+   371→  setZoom: (level) => void;        // Clamped to [1, 5]
+   372→
+   373→  // ── Live Detections ────────────────────
+   374→  liveDetections: ScanResult[];    // Camera bounding box targets
+   375→  setLiveDetections: (detections) => void;
+   376→
+   377→  // ── Current Result ─────────────────────
+   378→  currentResult: ScanResult | null;  // Single latest result (upload/camera)
+   379→  setCurrentResult: (result) => void;
+   380→  error: string | null;
+   381→  setError: (error) => void;
+   382→
+   383→  // ── History ────────────────────────────
+   384→  history: ScanHistoryEntry[];     // Max 100 entries, newest first
+   385→  addResult: (content, method, format?, bounds?) => ScanResult;
+   386→  addDecodedResults: (decoded, method) => ScanResult[];
+   387→  clearHistory: () => void;
+   388→  removeFromHistory: (id) => void;
+   389→
+   390→  // ── Flash Effect ───────────────────────
+   391→  flashActive: boolean;            // 400ms green flash on success
+   392→  setFlashActive: (active) => void;
+   393→  scanCount: number;               // Total scans this session
+   394→
+   395→  // ── History UI ─────────────────────────
+   396→  historyOpen: boolean;
+   397→  setHistoryOpen: (open) => void;
+   398→
+   399→  // ── Bulk ───────────────────────────────
+   400→  bulkJobs: BulkJob[];
+   401→  isBulkProcessing: boolean;
+   402→  bulkAbortController: AbortController | null;
+   403→  addBulkFiles: (files) => void;        // Capped at MAX_BULK_FILES
+   404→  updateBulkJob: (id, update) => void;  // Defensive: skips missing jobs
+   405→  removeBulkJob: (id) => void;
+   406→  clearBulkJobs: () => void;
+   407→  setIsBulkProcessing: (processing) => void;
+   408→  setBulkAbortController: (controller) => void;
+   409→  cancelBulkScan: () => void;           // Aborts + resets
+   410→
+   411→  // ── Export ─────────────────────────────
+   412→  exportToCSV: () => void;        // UTF-8 BOM + CSV injection prevention
+   413→  exportToJSON: () => void;
+   414→
+   415→  // ── Reset ──────────────────────────────
+   416→  resetAll: () => void;
+   417→}
+   418→```
+   419→
+   420→### Key Behavior Rules
+   421→
+   422→| Rule | Detail |
+   423→|------|--------|
+   424→| `addResult` for bulk | Returns result but does NOT update `currentResult`/`history`/`scanCount` |
+   425→| `addDecodedResults` for bulk | Same — bulk state lives in `bulkJobs[]` only |
+   426→| `flashActive` | Auto-clears after 400ms via `setTimeout` |
+   427→| `history` | Capped at 100 entries (FIFO — newest first) |
+   428→| `addBulkFiles` | Caps total at `MAX_BULK_FILES` (100), ignores overflow |
+   429→| `updateBulkJob` | Silently skips if job ID doesn't exist (defensive against stale async) |
+   430→| `setZoom` | Clamps to [1, 5] |
+   431→| `exportToCSV` | Adds UTF-8 BOM, escapes formula characters, includes timestamp |
+   432→| `maskSensitiveData` | Luhn-check credit cards, mask SSN pattern |
+   433→
+   434→---
+   435→
+   436→## 6. Worker Infrastructure
+   437→
+   438→### ScannerWorkerPool Architecture
+   439→
+   440→```
+   441→                    ┌─────────────────────┐
+   442→                    │  ScannerWorkerPool   │
+   443→                    │  (Lazy Singleton)    │
+   444→                    └─────────┬───────────┘
+   445→                              │
+   446→            ┌─────────────────┼─────────────────┐
+   447→            │                 │                  │
+   448→     ┌──────▼──────┐  ┌──────▼──────┐  ┌───────▼─────┐
+   449→     │  Worker[0]  │  │  Worker[1]  │  │  Worker[N]  │
+   450→     │  zxing.ts   │  │  zxing.ts   │  │  zxing.ts   │
+   451→     └─────────────┘  └─────────────┘  └─────────────┘
+   452→     
+   453→     Worker count = max(2, hardwareConcurrency - 2)
+   454→```
+   455→
+   456→### Pool Lifecycle
+   457→
+   458→| Phase | Behavior |
+   459→|-------|----------|
+   460→| **Lazy init** | Workers created on first `scan()` call, not on import |
+   461→| **Task dispatch** | Find first non-busy worker, or queue if all busy |
+   462→| **Zero-copy transfer** | `imageData.data.buffer` transferred directly (no clone) |
+   463→| **Queue overflow** | Max 200 tasks — drops scans if queue exceeds limit |
+   464→| **Abort support** | Each task can have `AbortSignal` — removes from queue on abort |
+   465→| **Error recovery** | Worker `onerror` marks it not-busy, processes next task |
+   466→| **Termination** | All workers `.terminate()`, all pending tasks resolve with `[]` |
+   467→| **SSR guard** | `getScannerPool()` throws if `typeof window === 'undefined'` |
+   468→
+   469→### Worker Message Protocol
+   470→
+   471→```
+   472→Main Thread → Worker:
+   473→{
+   474→  id: string,            // Task UUID
+   475→  imageBuffer: ArrayBuffer,  // Zero-copy transfer
+   476→  width: number,
+   477→  height: number,
+   478→  scanMultiple: boolean  // true = find ALL codes, false = stop on first
+   479→}
+   480→
+   481→Worker → Main Thread:
+   482→{
+   483→  id: string,
+   484→  status: 'success' | 'error',
+   485→  results: DecodedResult[],
+   486→  error?: string
+   487→}
+   488→```
+   489→
+   490→### zxing-worker.ts Decode Pipeline
+   491→
+   492→```
+   493→1. Input Validation
+   494→   - dimensions > 0
+   495→   - buffer.byteLength > 0 (neutered buffer defense)
+   496→   - BPP auto-detect (4=RGBA, 3=RGB, else fill 128)
+   497→
+   498→2. Build Luminance Source
+   499→   - RawImageDataLuminanceSource (custom, no canvas dependency)
+   500→   - BT.601 luminance: Y = 0.299R + 0.587G + 0.114B
+   501→   - Premultiplied alpha fix:
+   502→     - alpha=0 → white (255) — transparent PNG fix
+   503→     - alpha=255 → standard BT.601
+   504→     - 0<alpha<255 → un-premultiply then BT.601
+   505→
+   506→3. Dual-Inversion Scan
+   507→   - Try normal luminance → HybridBinarizer → decode
+   508→   - Try inverted luminance → HybridBinarizer → decode
+   509→   - Deduplicate by content string
+   510→
+   511→4. Multi-Scan (if scanMultiple=true)
+   512→   - Full image decode first
+   513→   - Then 9 quadrant/sub-region crops:
+   514→     - 4 quadrants (TL, TR, BL, BR)
+   515→     - Center 80% strip
+   516→     - 4 corner regions (60%×60%)
+   517→   - Cap at 10 results per inversion
+   518→   - Skip regions < 50×50px
+   519→
+   520→5. Timeout (PENTEST 3.2)
+   521→   - Promise.race between decode and 15s timeout
+   522→   - If timeout wins, return [] (worker stays usable)
+   523→
+   524→6. Self-Healing
+   525→   - Track readerErrorCount
+   526→   - After 10 consecutive errors, reset and re-create MultiFormatReader
+   527→   - Reader configured with TRY_HARDER + all 14 barcode formats
+   528→```
+   529→
+   530→---
+   531→
+   532→## 7. Component Architecture
+   533→
+   534→### ScannerApp.tsx (2,110 lines) — Component Tree
+   535→
+   536→```
+   537→ScannerApp (exported)
+   538→├── <main> with schema.org microdata
+   539→├── Flash overlay (AnimatePresence + flashActive)
+   540→│
+   541→├── SECTION A: Scanner Tool Area
+   542→│   ├── Title: "QR & Barcode Scanner"
+   543→│   ├── Method Tabs: Upload | Camera | Bulk
+   544→│   ├── Scan Result Overlay (if currentResult)
+   545→│   │   └── ScanResultPanel
+   546→│   │       ├── Success header (Check icon, type, method, time)
+   547→│   │       ├── Result card (type icon, label, format badge)
+   548→│   │       ├── Content display (PII-masked, monospace, scrollable)
+   549→│   │       └── Action buttons (Copy, Open, Share, Scan Again)
+   550→│   │
+   551→│   ├── Scanner Container (aspect-[7/4], rounded-2xl)
+   552→│   │   ├── UploadScanner (method === 'upload')
+   553→│   │   │   ├── Drop zone (dashed border, drag & drop)
+   554→│   │   │   ├── Folder + Upload icon animation
+   555→│   │   │   ├── Paste shortcut hint (Ctrl/⌘+V)
+   556→│   │   │   ├── File input (hidden, .png/.jpg/.webp/.gif/.bmp)
+   557→│   │   │   └── Error toast (AnimatePresence, red card)
+   558→│   │   │
+   559→│   │   ├── CameraScanner (method === 'camera')
+   560→│   │   │   ├── Idle state (dashed border, camera icon, "Open camera")
+   561→│   │   │   ├── Live state
+   562→│   │   │   │   ├── <video> element (object-cover)
+   563→│   │   │   │   ├── Hidden <canvas> for frame capture
+   564→│   │   │   │   ├── Overlay canvas (bounding boxes)
+   565→│   │   │   │   ├── Dark border frame (top/bottom/left/right)
+   566→│   │   │   │   ├── Scan line animation (emerald gradient)
+   567→│   │   │   │   ├── Corner brackets (emerald-400)
+   568→│   │   │   │   ├── Status badge ("Scanning..." + count)
+   569→│   │   │   │   └── Controls (Torch, Zoom slider, Flip, Stop)
+   570→│   │   │   └── Error state (red border, retry + upload buttons)
+   571→│   │   │
+   572→│   │   └── BulkScanner (method === 'bulk')
+   573→│   │       └── (entire BulkScanner component)
+   574→│   │
+   575→│   └── ScanHistoryPanel (below scanner)
+   576→│       ├── Toggle header (History badge + count)
+   577→│       ├── Export buttons (CSV, JSON)
+   578→│       ├── Clear button
+   579→│       └── History list (type icon, label, time, copy/delete)
+   580→│
+   581→├── SECTION B: Hero Banner (dark gradient)
+   582→├── SECTION C: "Why This Isn't Just Another Scanner" (3 cards)
+   583→├── SECTION D: Unmatched Features (4 cards)
+   584→├── SECTION E: Camera Hardware Integration (6 features)
+   585→├── SECTION F: Security & Privacy (6 features)
+   586→├── SECTION G: Who Is This Built For? (8 industry cards)
+   587→├── SECTION H: FAQ (5 items, accordion)
+   588→└── SECTION I: Footer CTA
+   589→```
+   590→
+   591→### BulkScanner.tsx (1,085 lines) — Component Tree
+   592→
+   593→```
+   594→BulkScanner (default export)
+   595→├── Drop zone (multi-file drag & drop)
+   596→├── File list grid (preview + status per file)
+   597→│   ├── Pending (gray)
+   598→│   ├── Processing (spinner)
+   599→│   ├── Success (green check + result count)
+   600→│   ├── No Code (amber warning)
+   601→│   └── Error (red X + error message)
+   602→├── Progress bar
+   603→├── Action buttons
+   604→│   ├── Start Scan (emerald)
+   605→│   ├── Cancel (red, shown during processing)
+   606→│   ├── Add More Files
+   607→│   ├── Clear All
+   608→│   └── Export (CSV / JSON, shown after results)
+   609→└── Results summary
+   610→```
+   611→
+   612→---
+   613→
+   614→## 8. Camera System Deep Dive
+   615→
+   616→### Camera Lifecycle
+   617→
+   618→```
+   619→IDLE → (user clicks) → startCamera() → SCANNING
+   620→SCANNING → (user clicks X) → handleStopScanning() → IDLE
+   621→SCANNING → (flip camera) → handleFlipCamera() → restart → SCANNING
+   622→SCANNING → (permission revoked) → videoTrack.onended → IDLE + error
+   623→SCANNING → (camera disconnected) → devicechange listener → toast
+   624→IDLE → (camera error) → ERROR state with retry/upload buttons
+   625→```
+   626→
+   627→### Camera Refs
+   628→
+   629→| Ref | Purpose |
+   630→|-----|---------|
+   631→| `videoRef` | DOM `<video>` element |
+   632→| `canvasRef` | Hidden canvas for frame capture |
+   633→| `overlayCanvasRef` | Bounding box overlay |
+   634→| `animationRef` | requestAnimationFrame ID (for cancel) |
+   635→| `streamRef` | Current MediaStream (for track stop) |
+   636→| `ctxRef` | Canvas 2D context (reused, not recreated per frame) |
+   637→| `scanLoopActive` | Boolean flag — false stops tick loop |
+   638→| `cameraVersionRef` | Incremented on each start — discards stale streams |
+   639→| `scanInFlightRef` | True while worker processing — prevents queue backlog |
+   640→| `previousDetectionKeysRef` | Map<content, timestamp> — 3s dedup cooldown |
+   641→| `videoTrackRef` | Current video track — for torch/zoom/onended |
+   642→| `droppedFrameCountRef` | Dev-mode monitoring counter |
+   643→
+   644→### Bounding Box Rendering
+   645→
+   646→The overlay canvas uses **object-cover-aware scaling** to map video coordinates to screen coordinates:
+   647→
+   648→```
+   649→coverScale = max(rect.width / videoWidth, rect.height / videoHeight)
+   650→scaledW = videoWidth * coverScale
+   651→scaledH = videoHeight * coverScale
+   652→offsetX = (rect.width - scaledW) / 2
+   653→offsetY = (rect.height - scaledH) / 2
+   654→
+   655→For each detection with bounds[]:
+   656→  canvasX = bounds[i].x * coverScale + offsetX
+   657→  canvasY = bounds[i].y * coverScale + offsetY
+   658→```
+   659→
+   660→### Camera Error Messages
+   661→
+   662→| Error Name | User Message |
+   663→|------------|-------------|
+   664→| `NotAllowedError` | "Camera permission denied. Please allow camera access..." |
+   665→| `NotFoundError` | "No camera found. Please connect a camera..." |
+   666→| `NotReadableError` | "Camera is already in use by another application..." |
+   667→| `OverconstrainedError` | "Requested camera type not available..." |
+   668→| `TypeError` | "Camera not supported in this browser..." |
+   669→| Other | "Camera error. Try image upload instead." |
+   670→
+   671→---
+   672→
+   673→## 9. Upload System Deep Dive
+   674→
+   675→### Upload Validation Pipeline
+   676→
+   677→```
+   678→1. File type check: ALLOWED_IMAGE_TYPES.includes(file.type)
+   679→   ❌ SVG blocked (XSS risk)
+   680→
+   681→2. File size check: file.size ≤ 20MB
+   682→
+   683→3. Zero-byte check: file.size === 0 → "Empty file"
+   684→
+   685→4. Image load: new Image() + URL.createObjectURL()
+   686→   ❌ onerror → "Failed to load image..."
+   687→
+   688→5. Decompression bomb check:
+   689→   a. dimensions ≤ 0 → "Invalid image dimensions"
+   690→   b. dimension > 16,384 → "Image dimensions too large"
+   691→   c. pixels > 4M AND bytes-per-pixel < 0.5 → "Suspiciously small file"
+   692→
+   693→6. Canvas draw + blank check:
+   694→   a. Fill white background (transparent PNG fix)
+   695→   b. drawImage(img, 0, 0)
+   696→   c. isCanvasBlank() → 5-point sample check
+   697→   ❌ blank → "Canvas not available or image appears blank"
+   698→
+   699→7. Worker pool scan: getScannerPool().scan(imageData, w, h, true)
+   700→   ✅ results.length > 0 → addDecodedResults()
+   701→   ❌ results.length === 0 → "No barcode or QR code found..."
+   702→```
+   703→
+   704→### Clipboard Paste
+   705→
+   706→```typescript
+   707→// Global paste listener (only when not already processing)
+   708→document.addEventListener('paste', (e) => {
+   709→  if (processing) return;
+   710→  for (item of e.clipboardData.items) {
+   711→    if (item.type.startsWith('image/')) {
+   712→      e.preventDefault();
+   713→      processImage(item.getAsFile());
+   714→      return;
+   715→    }
+   716→  }
+   717→});
+   718→```
+   719→
+   720→---
+   721→
+   722→## 10. Bulk Scanner Deep Dive
+   723→
+   724→### Parallel Processing Algorithm
+   725→
+   726→```
+   727→1. Filter pending jobs
+   728→2. Create AbortController
+   729→3. Process N concurrent jobs (N = worker pool size)
+   730→4. For each job:
+   731→   a. Mark as 'processing'
+   732→   b. Create preview ObjectURL
+   733→   c. Load Image from ObjectURL
+   734→   d. Decompression bomb check
+   735→   e. downscaleImage()
+   736→   f. pool.scan(imageData, w, h, true, abortSignal)
+   737→   g. On success: mark 'success', store results
+   738→   h. On no code: mark 'no-code'
+   739→   i. On error: mark 'error', store message
+   740→   j. Revoke ObjectURL
+   741→5. After all done: setIsBulkProcessing(false)
+   742→```
+   743→
+   744→### Bulk File Validation
+   745→
+   746→- Max 100 files total
+   747→- Each file validated individually
+   748→- Failed files don't block others
+   749→- ObjectURLs revoked after processing
+   750→- AbortController cancels all in-flight scans
+   751→
+   752→---
+   753→
+   754→## 11. Security & Privacy Architecture
+   755→
+   756→### Defense Layers
+   757→
+   758→| # | Vector | Defense | Where |
+   759→|---|--------|---------|-------|
+   760→| 1 | Decompression bomb | Dimension check + BPP ratio | ScannerApp, BulkScanner |
+   761→| 2 | Neutered buffer | byteLength === 0 check | worker-pool, zxing-worker |
+   762→| 3 | Stale async updates | Job existence check before update | scanner-store.updateBulkJob |
+   763→| 4 | Worker queue overflow | MAX_QUEUE_SIZE=200 | worker-pool |
+   764→| 5 | Invalid BPP | Auto-detect RGBA/RGB, validate buffer size | zxing-worker |
+   765→| 6 | XSS via SVG | SVG not in ALLOWED_IMAGE_TYPES | scanner-store |
+   766→| 7 | XSS via URL scheme | Blocks javascript:, data:, vbscript:, file: | scanner-store.isUrlSafe |
+   767→| 8 | Control char injection | Strips \x00-\x20\x7f before URL check | scanner-store.isUrlSafe |
+   768→| 9 | CSV injection | Escapes =, +, -, @, \t, \r with single quote | scanner-store.escapeCsvCell |
+   769→| 10 | CSV leading space bypass | trimStart() before formula check | scanner-store.escapeCsvCell |
+   770→| 11 | PII exposure | maskSensitiveData() for display, original for copy | scanner-store |
+   771→| 12 | Credit card Luhn check | Validates CC numbers before masking | scanner-store |
+   772→| 13 | SSN pattern mask | \d{3}-\d{2}-\d{4} → \*-\*-\* | scanner-store |
+   773→| 14 | WASM hang | 15s decode timeout per worker | zxing-worker |
+   774→| 15 | Worker crash | Self-healing reader after 10 errors | zxing-worker |
+   775→| 16 | Zero data retention | No server upload, all browser-based | Architecture |
+   776→
+   777→### URL Validation Details
+   778→
+   779→```typescript
+   780→// Blocks these schemes (with control char stripping):
+   781→const DANGEROUS_SCHEMES = ['javascript:', 'data:', 'vbscript:', 'file:'];
+   782→
+   783→// Example bypasses prevented:
+   784→// java\tscript:alert(1)    → stripped → javascript: → BLOCKED
+   785→// java\nscript:alert(1)    → stripped → javascript: → BLOCKED
+   786→// ja\x00vaScript:alert(1)  → stripped → javascript: → BLOCKED
+   787→
+   788→// getSafeUrl() also validates:
+   789→// - Must parse as valid URL
+   790→// - Protocol must be http: or https:
+   791→// - Returns null for anything else
+   792→```
+   793→
+   794→---
+   795→
+   796→## 12. Image Processing Pipeline
+   797→
+   798→### downscaleImage() — Step by Step
+   799→
+   800→```typescript
+   801→function downscaleImage(img: HTMLImageElement, maxDim: number) {
+   802→  let w = img.naturalWidth;
+   803→  let h = img.naturalHeight;
+   804→
+   805→  // Step 1: Calculate scaled dimensions
+   806→  if (w > maxDim || h > maxDim) {
+   807→    const ratio = Math.min(maxDim / w, maxDim / h);
+   808→    w = Math.max(1, Math.round(w * ratio));
+   809→    h = Math.max(1, Math.round(h * ratio));
+   810→  }
+   811→
+   812→  // Step 2: Create canvas
+   813→  const canvas = document.createElement('canvas');
+   814→  canvas.width = w;
+   815→  canvas.height = h;
+   816→  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+   817→  if (!ctx) return { canvas, width: w, height: h, ctx: null };
+   818→
+   819→  // Step 3: WHITE BACKGROUND — compositing fix
+   820→  // Transparent PNGs become gray sludge without this
+   821→  ctx.fillStyle = '#FFFFFF';
+   822→  ctx.fillRect(0, 0, w, h);
+   823→
+   824→  // Step 4: Draw image on top of white
+   825→  ctx.drawImage(img, 0, 0, w, h);
+   826→
+   827→  // Step 5: Blank check — race condition detection
+   828→  if (isCanvasBlank(ctx, w, h)) {
+   829→    return { canvas, width: w, height: h, ctx: null };  // ← ctx=null signals failure
+   830→  }
+   831→
+   832→  return { canvas, width: w, height: h, ctx };
+   833→}
+   834→```
+   835→
+   836→### isCanvasBlank() — 5-Point Sampling
+   837→
+   838→```
+   839→Samples: top-left, top-right, bottom-left, bottom-right, center
+   840→Checks: all-transparent, all-black, or all-white → likely blank
+   841→Why: Catches race condition where drawImage() runs before image fully decodes
+   842→```
+   843→
+   844→### Premultiplied Alpha Fix (in zxing-worker)
+   845→
+   846→```
+   847→For each pixel in RGBA data:
+   848→  if alpha === 0:       → luminance = 255 (white) — QR on transparent bg
+   849→  if alpha === 255:     → standard BT.601
+   850→  if 0 < alpha < 255:   → un-premultiply first, then BT.601
+   851→
+   852→Why: Browser canvas stores premultiplied alpha.
+   853→  A semi-transparent black pixel (R=0,G=0,B=0,A=128) stores as (0,0,0,128).
+   854→  Without un-premultiply, BT.601 gives Y=0 (black), but the actual color
+   855→  depends on what's behind it. With white background compositing, it should
+   856→  be ~128 (mid-gray). The fix handles this correctly.
+   857→```
+   858→
+   859→---
+   860→
+   861→## 13. API Route (Server-Side Fallback)
+   862→
+   863→**File:** `src/app/api/scan/route.ts` (160 lines)
+   864→**Status:** ⚠️ NOT used by client-side scanner. Exists as server-side fallback.
+   865→
+   866→### How It Works
+   867→
+   868→```
+   869→POST /api/scan
+   870→Content-Type: application/json  →  { image: "base64..." }
+   871→Content-Type: multipart/form-data  →  file field "image"
+   872→
+   873→1. Size check: max 10MB base64
+   874→2. Sharp: resize to max 2048px, ensureAlpha, raw RGBA
+   875→3. jsQR: decode with inversionAttempts: 'attemptBoth'
+   876→4. Return: { success, data: { content, type, location } }
+   877→```
+   878→
+   879→### Why It's Not Used
+   880→
+   881→The client-side scanner uses Web Workers instead of this API route because:
+   882→- **Zero latency** — no network round-trip
+   883→- **Privacy** — images never leave the device
+   884→- **Offline capable** — works without internet
+   885→- **Better decoders** — @zxing/library supports 14 formats (jsQR only does QR)
+   886→
+   887→---
+   888→
+   889→## 14. Page Integration
+   890→
+   891→### ToolContentRouter in page.tsx
+   892→
+   893→```typescript
+   894→// When mode === 'scanner':
+   895→if (mode === 'scanner') {
+   896→  return (
+   897→    <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth">
+   898→      <ScannerApp />
+   899→    </div>
+   900→  );
+   901→}
+   902→```
+   903→
+   904→### Mode Navigation
+   905→
+   906→```
+   907→AppHeader → "Scanner" button → handleNavClick('scanner') → setMode('scanner')
+   908→ToolContentRouter detects mode change → renders ScannerApp
+   909→Browser tab title: "Free QR Code Scanner — Scan & Decode Instantly | QRForge PRO"
+   910→```
+   911→
+   912→---
+   913→
+   914→## 15. What's Missing / Enhancement Blueprint
+   915→
+   916→### Current Gaps
+   917→
+   918→| # | Gap | Impact |
+   919→|---|-----|--------|
+   920→| 1 | `ScannerLandingPage.tsx` exists but is NOT used | Missing 12 SEO sections below the scanner tool |
+   921→| 2 | `ScannerAdSection.tsx` exists but is NOT used | Duplicate SEO content, unused |
+   922→| 3 | No `ScannerEnhanced.tsx` wrapper | ScannerApp renders without SEO content below |
+   923→| 4 | WiFi scan result has no "Connect" action | User must manually copy SSID/password |
+   924→| 5 | vCard scan result has no "Add to Contacts" | User must manually copy vCard |
+   925→| 6 | No scan statistics panel | No session summary (codes by type, method, etc.) |
+   926→| 7 | No keyboard shortcuts | No Esc to stop camera, no 1/2/3 for tab switch |
+   927→| 8 | No sound/haptic on scan | No audio feedback option |
+   928→| 9 | No scan result "Create QR" link | Can't convert scanned content back to QR |
+   929→| 10 | No persistent history (IndexedDB) | History lost on page refresh |
+   930→| 11 | API route uses jsQR (QR only) | Should use @zxing/library for all 14 formats server-side |
+   931→| 12 | No image preview in upload scanner | User can't see what they uploaded |
+   932→
+   933→### Enhancement Architecture (What to Build)
+   934→
+   935→```
+   936→NEW FILE: src/components/qr/ScannerEnhanced.tsx
+   937→─────────────────────────────────────────────────
+   938→Purpose: Wrapper that renders ScannerApp + 12 SEO sections below
+   939→Does NOT modify ScannerApp.tsx (read-only)
+   940→
+   941→Structure:
+   942→  <ScannerApp />  ← existing scanner, untouched
+   943→  <Section1 /> 14 Barcode Formats Grid
+   944→  <Section2 /> 3 Professional Scanning Modes
+   945→  <Section3 /> Enterprise Security & Privacy
+   946→  <Section4 /> Camera Hardware Integration
+   947→  <Section5 /> Industry Use Cases (8 cards)
+   948→  <Section6 /> Scanner vs Competition Table
+   949→  <Section7 /> How Scanning Works (4 steps)
+   950→  <Section8 /> Technical Specifications
+   951→  <Section9 /> Advanced Image Processing
+   952→  <Section10 /> Scan History & Export
+   953→  <Section11 /> FAQ (8 items, Accordion)
+   954→  <Section12 /> CTA Section
+   955→  <PremiumFooter />
+   956→
+   957→UPDATE: src/app/page.tsx
+   958→──────────────────────────
+   959→Change: ToolContentRouter uses ScannerEnhanced instead of ScannerApp
+   960→  if (mode === 'scanner') {
+   961→    return (
+   962→      <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth">
+   963→        <ScannerEnhanced />   ← changed from <ScannerApp />
+   964→      </div>
+   965→    );
+   966→  }
+   967→```
+   968→
+   969→### Component Hierarchy (After Enhancement)
+   970→
+   971→```
+   972→page.tsx
+   973→└── ToolContentRouter
+   974→    └── mode === 'scanner'
+   975→        └── ScannerEnhanced  ← NEW WRAPPER
+   976→            ├── ScannerApp   ← UNTOUCHED
+   977→            │   ├── CameraScanner
+   978→            │   ├── UploadScanner
+   979→            │   ├── BulkScanner
+   980→            │   ├── ScanResultPanel
+   981→            │   └── ScanHistoryPanel
+   982→            ├── SEO Section 1-12  ← NEW
+   983→            └── PremiumFooter     ← NEW
+   984→```
+   985→
+   986→---
+   987→
+   988→## Summary Statistics
+   989→
+   990→| Metric | Value |
+   991→|--------|-------|
+   992→| Total scanner code | ~5,500 lines |
+   993→| Core component | ScannerApp.tsx (2,110 lines) |
+   994→| Bulk scanner | BulkScanner.tsx (1,085 lines) |
+   995→| State management | scanner-store.ts (557 lines) |
+   996→| Worker pool | worker-pool.ts (341 lines) |
+   997→| Decode worker | zxing-worker.ts (467 lines) |
+   998→| Server API | route.ts (160 lines, unused) |
+   999→| Unused landing pages | ScannerLandingPage (865) + ScannerAdSection (848) |
+  1000→| Supported formats | 14 barcode formats |
+  1001→| Security defenses | 16 layers |
+  1002→| Max image size | 20MB / 16,384px |
+  1003→| Max bulk files | 100 |
+  1004→| History limit | 100 entries |
+  1005→| Camera scan rate | ~24fps |
+  1006→| Worker count | max(2, hardwareConcurrency - 2) |
+  1007→| Decode timeout | 15 seconds |
+  1008→| Dedup cooldown | 3 seconds |
+  1009→
+  1010→---
+  1011→
+  1012→**This document is the complete A-to-Z architecture of the Scanner tool. All existing code is READ-ONLY — do not modify, remove, or replace anything. Use this as the blueprint for building the `ScannerEnhanced.tsx` wrapper.**
+  1013→

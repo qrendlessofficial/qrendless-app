@@ -1,0 +1,1695 @@
+     1→'use client';
+     2→
+     3→import { useState, useCallback, useRef } from 'react';
+     4→import { motion, AnimatePresence } from 'framer-motion';
+     5→import { useQRStore } from '@/lib/qr-store';
+     6→import { useModeStore } from '@/lib/mode-store';
+     7→import { useCustomizeStore } from '@/lib/customize-store';
+     8→import { getTypeById } from '@/lib/qr-types';
+     9→import {
+    10→  downloadPNG,
+    11→  downloadSVG,
+    12→  downloadPDF,
+    13→  downloadEPS,
+    14→  downloadJPG,
+    15→  downloadWebP,
+    16→  downloadTransparentPNG,
+    17→  copyToClipboard,
+    18→  copyRawData,
+    19→  copySVGCode,
+    20→  copyBase64,
+    21→  copyEmbedCode,
+    22→  shareQR,
+    23→  printQR,
+    24→  sanitizeFilename,
+    25→  makeBackgroundTransparent,
+    26→} from '@/lib/qr-generator';
+    27→import { Button } from '@/components/ui/button';
+    28→import { Input } from '@/components/ui/input';
+    29→import { Label } from '@/components/ui/label';
+    30→import { Checkbox } from '@/components/ui/checkbox';
+    31→import { Slider } from '@/components/ui/slider';
+    32→import {
+    33→  Download,
+    34→  Copy,
+    35→  Share2,
+    36→  Printer,
+    37→  CheckCircle2,
+    38→  QrCode,
+    39→  Image,
+    40→  FileText,
+    41→  FileCode2,
+    42→  Palette,
+    43→  Loader2,
+    44→  ArrowLeft,
+    45→  Bookmark,
+    46→  Code,
+    47→  Trash2,
+    48→  Pencil,
+    49→  X,
+    50→  ChevronDown,
+    51→  Globe,
+    52→  Eye,
+    53→  MessageCircle,
+    54→  Archive,
+    55→  Upload,
+    56→  Sparkles,
+    57→  AlertTriangle,
+    58→  Layers,
+    59→} from 'lucide-react';
+    60→import PrintSizeSelector from '@/components/qr/PrintSizeSelector';
+    61→import { calculateScanDistance } from '@/lib/qr-visual-utils';
+    62→import {
+    63→  Tooltip,
+    64→  TooltipContent,
+    65→  TooltipProvider,
+    66→  TooltipTrigger,
+    67→} from '@/components/ui/tooltip';
+    68→import { toast } from 'sonner';
+    69→import JSZip from 'jszip';
+    70→import QRCode from 'qrcode';
+    71→
+    72→// ─── Format Config ───────────────────────────────────────────────────────────
+    73→
+    74→const FORMATS = [
+    75→  { key: 'png' as const, label: 'PNG', icon: Image, desc: 'Raster', color: 'text-blue-500' },
+    76→  { key: 'jpg' as const, label: 'JPG', icon: Image, desc: 'Social', color: 'text-amber-600' },
+    77→  { key: 'webp' as const, label: 'WebP', icon: Globe, desc: 'Modern', color: 'text-emerald-500' },
+    78→  { key: 'png-transparent' as const, label: 'Trans.', icon: Eye, desc: 'No BG', color: 'text-violet-500' },
+    79→  { key: 'svg' as const, label: 'SVG', icon: FileCode2, desc: 'Vector', color: 'text-orange-500' },
+    80→  { key: 'pdf' as const, label: 'PDF', icon: FileText, desc: 'Print', color: 'text-red-500' },
+    81→  { key: 'eps' as const, label: 'EPS', icon: Palette, desc: 'Pro', color: 'text-purple-500' },
+    82→];
+    83→
+    84→// ─── ECC Levels ──────────────────────────────────────────────────────────────
+    85→
+    86→const ECC_LEVELS = [
+    87→  { value: 'L' as const, label: 'L', percent: '~7%', desc: 'Low' },
+    88→  { value: 'M' as const, label: 'M', percent: '~15%', desc: 'Med ★' },
+    89→  { value: 'Q' as const, label: 'Q', percent: '~25%', desc: 'Quartile' },
+    90→  { value: 'H' as const, label: 'H', percent: '~30%', desc: 'High' },
+    91→];
+    92→
+    93→// ─── Pixel Presets (with 4K) ─────────────────────────────────────────────────
+    94→
+    95→const PIXEL_PRESETS = [
+    96→  { value: 256, label: 'S', desc: 'Small' },
+    97→  { value: 512, label: 'M', desc: 'Medium ★' },
+    98→  { value: 1024, label: 'L', desc: 'Large' },
+    99→  { value: 1536, label: 'XL', desc: 'Extra Large' },
+   100→  { value: 2048, label: '4K', desc: 'Ultra HD' },
+   101→];
+   102→
+   103→// ─── Color Presets ───────────────────────────────────────────────────────────
+   104→
+   105→const COLOR_PRESETS = [
+   106→  { name: 'Classic', fg: '#000000', bg: '#ffffff' },
+   107→  { name: 'Midnight', fg: '#1a1a2e', bg: '#e8eaf6' },
+   108→  { name: 'Ocean', fg: '#0d47a1', bg: '#e3f2fd' },
+   109→  { name: 'Forest', fg: '#1b5e20', bg: '#e8f5e9' },
+   110→  { name: 'Sunset', fg: '#bf360c', bg: '#fff3e0' },
+   111→  { name: 'Royal', fg: '#4a148c', bg: '#f3e5f5' },
+   112→  { name: 'Rose', fg: '#880e4f', bg: '#fce4ec' },
+   113→  { name: 'Amber', fg: '#e65100', bg: '#fff8e1' },
+   114→  { name: 'Teal', fg: '#004d40', bg: '#e0f2f1' },
+   115→  { name: 'Slate', fg: '#263238', bg: '#eceff1' },
+   116→  { name: 'Inverted', fg: '#ffffff', bg: '#000000' },
+   117→  { name: 'Crimson', fg: '#b71c1c', bg: '#ffebee' },
+   118→  { name: 'Indigo Night', fg: '#1a237e', bg: '#e8eaf6' },
+   119→  { name: 'Emerald', fg: '#00695c', bg: '#e0f2f1' },
+   120→  { name: 'Copper', fg: '#795548', bg: '#efebe9' },
+   121→  { name: 'Steel Blue', fg: '#37474f', bg: '#eceff1' },
+   122→  { name: 'Deep Purple', fg: '#311b92', bg: '#ede7f6' },
+   123→  { name: 'Charcoal', fg: '#212121', bg: '#fafafa' },
+   124→];
+   125→
+   126→// ─── Contrast Ratio Helpers ─────────────────────────────────────────────────
+   127→
+   128→/**
+   129→ * Calculate relative luminance of a hex color using the WCAG formula.
+   130→ */
+   131→function getRelativeLuminance(hex: string): number {
+   132→  const r = parseInt(hex.slice(1, 3), 16) / 255;
+   133→  const g = parseInt(hex.slice(3, 5), 16) / 255;
+   134→  const b = parseInt(hex.slice(5, 7), 16) / 255;
+   135→  const toLinear = (c: number) =>
+   136→    c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+   137→  return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+   138→}
+   139→
+   140→/**
+   141→ * Calculate the WCAG contrast ratio between two hex colors.
+   142→ * Returns a ratio where 1:1 = no contrast, 21:1 = max contrast.
+   143→ */
+   144→function getContrastRatio(fg: string, bg: string): number {
+   145→  const l1 = getRelativeLuminance(fg);
+   146→  const l2 = getRelativeLuminance(bg);
+   147→  const lighter = Math.max(l1, l2);
+   148→  const darker = Math.min(l1, l2);
+   149→  return (lighter + 0.05) / (darker + 0.05);
+   150→}
+   151→
+   152→// ─── Logo Compositing Helper ─────────────────────────────────────────────────
+   153→
+   154→async function compositeLogoWithQR(
+   155→  qrDataUrl: string,
+   156→  logoDataUrl: string,
+   157→  logoPercent: number,
+   158→  logoPaddingPercent: number = 15,
+   159→  logoBgColor: string = '#ffffff'
+   160→): Promise<string> {
+   161→  return new Promise((resolve) => {
+   162→    const qrImg = new window.Image();
+   163→    qrImg.onload = () => {
+   164→      const logoImg = new window.Image();
+   165→      logoImg.onload = () => {
+   166→        const canvas = document.createElement('canvas');
+   167→        canvas.width = qrImg.naturalWidth;
+   168→        canvas.height = qrImg.naturalHeight;
+   169→        const ctx = canvas.getContext('2d');
+   170→        if (!ctx) { resolve(qrDataUrl); return; }
+   171→        // Draw QR
+   172→        ctx.drawImage(qrImg, 0, 0);
+   173→        // Draw logo centered
+   174→        const logoSize = Math.min(canvas.width, canvas.height) * (logoPercent / 100);
+   175→        const x = (canvas.width - logoSize) / 2;
+   176→        const y = (canvas.height - logoSize) / 2;
+   177→        // Background section behind logo for scannability (white or custom color)
+   178→        const padding = logoSize * (logoPaddingPercent / 100);
+   179→        ctx.fillStyle = logoBgColor;
+   180→        ctx.fillRect(x - padding, y - padding, logoSize + padding * 2, logoSize + padding * 2);
+   181→        // Draw logo
+   182→        ctx.drawImage(logoImg, x, y, logoSize, logoSize);
+   183→        resolve(canvas.toDataURL('image/png'));
+   184→      };
+   185→      logoImg.onerror = () => resolve(qrDataUrl);
+   186→      logoImg.src = logoDataUrl;
+   187→    };
+   188→    qrImg.onerror = () => resolve(qrDataUrl);
+   189→    qrImg.src = qrDataUrl;
+   190→  });
+   191→}
+   192→
+   193→// ─── Download DataUrl Helper ─────────────────────────────────────────────────
+   194→
+   195→function downloadDataUrl(dataUrl: string, filename: string) {
+   196→  const a = document.createElement('a');
+   197→  a.href = dataUrl;
+   198→  a.download = filename;
+   199→  a.style.display = 'none';
+   200→  document.body.appendChild(a);
+   201→  a.click();
+   202→  // Clean up DOM element after download starts
+   203→  requestAnimationFrame(() => {
+   204→    setTimeout(() => {
+   205→      try {
+   206→        document.body.removeChild(a);
+   207→      } catch {
+   208→        // Element may have already been removed
+   209→      }
+   210→    }, 100);
+   211→  });
+   212→}
+   213→
+   214→// ─── Generate QR Blob for ZIP ────────────────────────────────────────────────
+   215→
+   216→function dataUrlToBlob(dataUrl: string): Promise<Blob> {
+   217→  return new Promise((resolve, reject) => {
+   218→    const byteString = atob(dataUrl.split(',')[1]);
+   219→    const mimeString = dataUrl.split(',')[0].split(':')[1].split(';')[0];
+   220→    const ab = new ArrayBuffer(byteString.length);
+   221→    const ia = new Uint8Array(ab);
+   222→    for (let i = 0; i < byteString.length; i++) {
+   223→      ia[i] = byteString.charCodeAt(i);
+   224→    }
+   225→    resolve(new Blob([ab], { type: mimeString }));
+   226→  });
+   227→}
+   228→
+   229→async function generateQRBlob(
+   230→  data: string,
+   231→  format: string,
+   232→  size: number,
+   233→  ecc: 'L' | 'M' | 'Q' | 'H',
+   234→  fg: string,
+   235→  bg: string,
+   236→  logoData: string | null,
+   237→  logoPercent: number,
+   238→  logoPaddingPercent: number = 15,
+   239→  logoBg: string = '#ffffff',
+   240→): Promise<{ blob: Blob; ext: string }> {
+   241→  const colorOpts = { dark: fg, light: bg };
+   242→
+   243→  switch (format) {
+   244→    case 'png': {
+   245→      const canvas = await QRCode.toCanvas(data, {
+   246→        errorCorrectionLevel: ecc,
+   247→        width: size,
+   248→        margin: 4,
+   249→        color: colorOpts,
+   250→      });
+   251→      let dataUrl = canvas.toDataURL('image/png', 1.0);
+   252→      if (logoData) {
+   253→        dataUrl = await compositeLogoWithQR(dataUrl, logoData, logoPercent, logoPaddingPercent, logoBg);
+   254→      }
+   255→      const blob = await dataUrlToBlob(dataUrl);
+   256→      return { blob, ext: 'png' };
+   257→    }
+   258→    case 'jpg': {
+   259→      const canvas = await QRCode.toCanvas(data, {
+   260→        errorCorrectionLevel: ecc,
+   261→        width: size,
+   262→        margin: 4,
+   263→        color: { dark: fg, light: '#ffffff' },
+   264→      });
+   265→      let dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+   266→      if (logoData) {
+   267→        // Need to re-composite with the JPG dataUrl
+   268→        dataUrl = await compositeLogoWithQR(canvas.toDataURL('image/png'), logoData, logoPercent, logoPaddingPercent, logoBg);
+   269→        // Re-convert to JPG
+   270→        const compositedImg = new window.Image();
+   271→        await new Promise<void>((resolve) => {
+   272→          compositedImg.onload = () => resolve();
+   273→          compositedImg.src = dataUrl;
+   274→        });
+   275→        const jpgCanvas = document.createElement('canvas');
+   276→        jpgCanvas.width = compositedImg.naturalWidth;
+   277→        jpgCanvas.height = compositedImg.naturalHeight;
+   278→        const jpgCtx = jpgCanvas.getContext('2d');
+   279→        if (jpgCtx) {
+   280→          jpgCtx.fillStyle = '#ffffff';
+   281→          jpgCtx.fillRect(0, 0, jpgCanvas.width, jpgCanvas.height);
+   282→          jpgCtx.drawImage(compositedImg, 0, 0);
+   283→          dataUrl = jpgCanvas.toDataURL('image/jpeg', 0.92);
+   284→        }
+   285→      }
+   286→      const blob = await dataUrlToBlob(dataUrl);
+   287→      return { blob, ext: 'jpg' };
+   288→    }
+   289→    case 'webp': {
+   290→      const canvas = await QRCode.toCanvas(data, {
+   291→        errorCorrectionLevel: ecc,
+   292→        width: size,
+   293→        margin: 4,
+   294→        color: colorOpts,
+   295→      });
+   296→      let dataUrl: string;
+   297→      const webpSupported = document.createElement('canvas').toDataURL('image/webp').startsWith('data:image/webp');
+   298→      if (webpSupported) {
+   299→        dataUrl = canvas.toDataURL('image/webp', 0.9);
+   300→      } else {
+   301→        dataUrl = canvas.toDataURL('image/png', 1.0);
+   302→      }
+   303→      if (logoData) {
+   304→        dataUrl = await compositeLogoWithQR(canvas.toDataURL('image/png'), logoData, logoPercent, logoPaddingPercent, logoBg);
+   305→        if (webpSupported) {
+   306→          const compositedImg = new window.Image();
+   307→          await new Promise<void>((resolve) => {
+   308→            compositedImg.onload = () => resolve();
+   309→            compositedImg.src = dataUrl;
+   310→          });
+   311→          const webpCanvas = document.createElement('canvas');
+   312→          webpCanvas.width = compositedImg.naturalWidth;
+   313→          webpCanvas.height = compositedImg.naturalHeight;
+   314→          const webpCtx = webpCanvas.getContext('2d');
+   315→          if (webpCtx) {
+   316→            webpCtx.drawImage(compositedImg, 0, 0);
+   317→            dataUrl = webpCanvas.toDataURL('image/webp', 0.9);
+   318→          }
+   319→        }
+   320→      }
+   321→      const blob = await dataUrlToBlob(dataUrl);
+   322→      return { blob, ext: webpSupported ? 'webp' : 'png' };
+   323→    }
+   324→    case 'png-transparent': {
+   325→      // CRITICAL: Render with white background first, then strip white pixels.
+   326→      // The qrcode library does NOT handle 8-char hex (#00000000) — it
+   327→      // misinterprets it as black, making the background opaque black.
+   328→      const canvas = await QRCode.toCanvas(data, {
+   329→        errorCorrectionLevel: ecc,
+   330→        width: size,
+   331→        margin: 4,
+   332→        color: { ...colorOpts, light: '#ffffff' }, // Force white for reliable stripping
+   333→      });
+   334→      // Make background transparent using shared utility
+   335→      const transCanvas = document.createElement('canvas');
+   336→      transCanvas.width = canvas.width;
+   337→      transCanvas.height = canvas.height;
+   338→      const tCtx = transCanvas.getContext('2d');
+   339→      if (tCtx) {
+   340→        tCtx.drawImage(canvas, 0, 0);
+   341→        makeBackgroundTransparent(tCtx, transCanvas.width, transCanvas.height, fg);
+   342→      }
+   343→      let dataUrl = transCanvas.toDataURL('image/png', 1.0);
+   344→      if (logoData) {
+   345→        dataUrl = await compositeLogoWithQR(dataUrl, logoData, logoPercent, logoPaddingPercent, logoBg);
+   346→      }
+   347→      const blob = await dataUrlToBlob(dataUrl);
+   348→      return { blob, ext: 'png' };
+   349→    }
+   350→    case 'svg': {
+   351→      const svgString = await QRCode.toString(data, {
+   352→        errorCorrectionLevel: ecc,
+   353→        margin: 4,
+   354→        type: 'svg',
+   355→        color: colorOpts,
+   356→      });
+   357→      // SVG doesn't support logo overlay easily
+   358→      const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+   359→      return { blob, ext: 'svg' };
+   360→    }
+   361→    case 'pdf': {
+   362→      const qrSizeMM = Math.max(10, Math.round((size / 300) * 25.4));
+   363→      const { default: jsPDF } = await import('jspdf');
+   364→      const doc = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
+   365→      const pageWidth = doc.internal.pageSize.getWidth();
+   366→      const pageHeight = doc.internal.pageSize.getHeight();
+   367→      // Clamp QR size to fit within page with margins
+   368→      const marginH = 20;
+   369→      const marginTop = 20;
+   370→      const marginBottom = 25;
+   371→      const maxQRSize = Math.min(pageWidth - marginH * 2, pageHeight - marginTop - marginBottom);
+   372→      const clampedSizeMM = Math.min(qrSizeMM, maxQRSize);
+   373→      // Use CLAMPED size for render resolution to prevent 4K crop issue
+   374→      const renderWidth = Math.max(1024, Math.round(clampedSizeMM * 300 / 25.4));
+   375→      let pngDataUrl = await QRCode.toDataURL(data, {
+   376→        errorCorrectionLevel: ecc,
+   377→        width: renderWidth,
+   378→        margin: 4,
+   379→        color: colorOpts,
+   380→      });
+   381→      if (logoData) {
+   382→        pngDataUrl = await compositeLogoWithQR(pngDataUrl, logoData, logoPercent, logoPaddingPercent, logoBg);
+   383→      }
+   384→      const x = (pageWidth - clampedSizeMM) / 2;
+   385→      const y = (pageHeight - clampedSizeMM) / 2 - 5;
+   386→      const zipPdfPadding = clampedSizeMM < 50 ? 5 : 2;
+   387→      const zipPdfTotal = clampedSizeMM + zipPdfPadding * 2;
+   388→      const zipPdfX = (pageWidth - zipPdfTotal) / 2;
+   389→      const zipPdfY = (pageHeight - zipPdfTotal) / 2 - 5;
+   390→      doc.setFillColor(255, 255, 255);
+   391→      doc.rect(zipPdfX, zipPdfY, zipPdfTotal, zipPdfTotal, 'F');
+   392→      doc.addImage(pngDataUrl, 'PNG', zipPdfX + zipPdfPadding, zipPdfY + zipPdfPadding, clampedSizeMM, clampedSizeMM);
+   393→      const blob = doc.output('blob');
+   394→      return { blob, ext: 'pdf' };
+   395→    }
+   396→    case 'eps': {
+   397→      const sizeMM = Math.max(10, Math.round((size / 300) * 25.4));
+   398→      const qrObj = QRCode.create(data, { errorCorrectionLevel: ecc });
+   399→      const moduleCount = qrObj.modules.size;
+   400→      const marginCount = 4;
+   401→      const totalModules = moduleCount + marginCount * 2;
+   402→      const moduleSizeMM = sizeMM / totalModules;
+   403→      const MM_TO_PT = 72 / 25.4;
+   404→      const sizePt = sizeMM * MM_TO_PT;
+   405→      const moduleSizePt = moduleSizeMM * MM_TO_PT;
+   406→
+   407→      // Parse colors
+   408→      function parseHex(hex: string, defaults: [number, number, number]): [number, number, number] {
+   409→        try {
+   410→          const clean = hex.replace('#', '');
+   411→          if (clean.length >= 6) {
+   412→            const r = parseInt(clean.slice(0, 2), 16) / 255;
+   413→            const g = parseInt(clean.slice(2, 4), 16) / 255;
+   414→            const b = parseInt(clean.slice(4, 6), 16) / 255;
+   415→            if (!isNaN(r) && !isNaN(g) && !isNaN(b)) return [r, g, b];
+   416→          }
+   417→        } catch { /* fallback */ }
+   418→        return [defaults[0] / 255, defaults[1] / 255, defaults[2] / 255];
+   419→      }
+   420→
+   421→      const lines: string[] = [];
+   422→      lines.push('%!PS-Adobe-3.0 EPSF-3.0');
+   423→      lines.push(`%%BoundingBox: 0 0 ${Math.ceil(sizePt)} ${Math.ceil(sizePt)}`);
+   424→      lines.push('%%Title: QR Code - QRForge PRO');
+   425→      lines.push('%%Creator: QRForge PRO');
+   426→      lines.push(`%%CreationDate: ${new Date().toISOString()}`);
+   427→      lines.push('%%EndComments');
+   428→      lines.push('/rectfill { /h exch def /w exch def /y exch def /x exch def');
+   429→      lines.push('  newpath x y moveto w 0 rlineto 0 h rlineto w neg 0 rlineto closepath fill } def');
+   430→      lines.push('');
+   431→      const [bgR, bgG, bgB] = parseHex(bg, [255, 255, 255]);
+   432→      lines.push(`${bgR.toFixed(4)} ${bgG.toFixed(4)} ${bgB.toFixed(4)} setrgbcolor`);
+   433→      lines.push(`0 0 ${sizePt} ${sizePt} rectfill`);
+   434→      const [fgR, fgG, fgB] = parseHex(fg, [0, 0, 0]);
+   435→      lines.push(`${fgR.toFixed(4)} ${fgG.toFixed(4)} ${fgB.toFixed(4)} setrgbcolor`);
+   436→      lines.push('');
+   437→      for (let row = 0; row < moduleCount; row++) {
+   438→        for (let col = 0; col < moduleCount; col++) {
+   439→          if (qrObj.modules.get(row, col) === 1) {
+   440→            const px = (marginCount + col) * moduleSizePt;
+   441→            const py = sizePt - (marginCount + row + 1) * moduleSizePt;
+   442→            lines.push(`${px.toFixed(3)} ${py.toFixed(3)} ${moduleSizePt.toFixed(3)} ${moduleSizePt.toFixed(3)} rectfill`);
+   443→          }
+   444→        }
+   445→      }
+   446→      lines.push('%%EOF');
+   447→      const blob = new Blob([lines.join('\n')], { type: 'application/postscript' });
+   448→      return { blob, ext: 'eps' };
+   449→    }
+   450→    default: {
+   451→      // Fallback to PNG
+   452→      const canvas = await QRCode.toCanvas(data, {
+   453→        errorCorrectionLevel: ecc,
+   454→        width: size,
+   455→        margin: 4,
+   456→        color: colorOpts,
+   457→      });
+   458→      const dataUrl = canvas.toDataURL('image/png', 1.0);
+   459→      const blob = await dataUrlToBlob(dataUrl);
+   460→      return { blob, ext: 'png' };
+   461→    }
+   462→  }
+   463→}
+   464→
+   465→// ─── Main Component ──────────────────────────────────────────────────────────
+   466→
+   467→export default function DownloadPanel() {
+   468→  // Use individual selectors to avoid re-rendering on unrelated store changes
+   469→  const qrDataUrl = useQRStore((s) => s.qrDataUrl);
+   470→  const qrSvgString = useQRStore((s) => s.qrSvgString);
+   471→  const qrGenerated = useQRStore((s) => s.qrGenerated);
+   472→  const encodedContent = useQRStore((s) => s.encodedContent);
+   473→  const formData = useQRStore((s) => s.formData);
+   474→  const downloadFormat = useQRStore((s) => s.downloadFormat);
+   475→  const setDownloadFormat = useQRStore((s) => s.setDownloadFormat);
+   476→  const downloadSize = useQRStore((s) => s.downloadSize);
+   477→  const setDownloadSize = useQRStore((s) => s.setDownloadSize);
+   478→  const errorCorrectionLevel = useQRStore((s) => s.errorCorrectionLevel);
+   479→  const setErrorCorrectionLevel = useQRStore((s) => s.setErrorCorrectionLevel);
+   480→  const filename = useQRStore((s) => s.filename);
+   481→  const setFilename = useQRStore((s) => s.setFilename);
+   482→  const includeDate = useQRStore((s) => s.includeDate);
+   483→  const setIncludeDate = useQRStore((s) => s.setIncludeDate);
+   484→  const goBack = useQRStore((s) => s.goBack);
+   485→  const selectedTypeId = useQRStore((s) => s.selectedTypeId);
+   486→  const qrModuleCount = useQRStore((s) => s.qrModuleCount);
+   487→  const qrDataLength = useQRStore((s) => s.qrDataLength);
+   488→  const qrVersion = useQRStore((s) => s.qrVersion);
+   489→  const qrGenerationTime = useQRStore((s) => s.qrGenerationTime);
+   490→  const foregroundColor = useQRStore((s) => s.foregroundColor);
+   491→  const setForegroundColor = useQRStore((s) => s.setForegroundColor);
+   492→  const backgroundColor = useQRStore((s) => s.backgroundColor);
+   493→  const setBackgroundColor = useQRStore((s) => s.setBackgroundColor);
+   494→  const resetAll = useQRStore((s) => s.resetAll);
+   495→  const showSizeEditor = useQRStore((s) => s.showSizeEditor);
+   496→  const setShowSizeEditor = useQRStore((s) => s.setShowSizeEditor);
+   497→  const logoDataUrl = useQRStore((s) => s.logoDataUrl);
+   498→  const setLogoDataUrl = useQRStore((s) => s.setLogoDataUrl);
+   499→  const logoSize = useQRStore((s) => s.logoSize);
+   500→  const setLogoSize = useQRStore((s) => s.setLogoSize);
+   501→  const logoPadding = useQRStore((s) => s.logoPadding);
+   502→  const setLogoPadding = useQRStore((s) => s.setLogoPadding);
+   503→  const logoBgColor = useQRStore((s) => s.logoBgColor);
+   504→  const setLogoBgColor = useQRStore((s) => s.setLogoBgColor);
+   505→
+   506→  const [downloading, setDownloading] = useState(false);
+   507→  const [zipDownloading, setZipDownloading] = useState(false);
+   508→  const [copyMode, setCopyMode] = useState<'image' | 'raw' | 'svg' | 'base64' | 'embed'>('image');
+   509→  const logoInputRef = useRef<HTMLInputElement>(null);
+   510→
+   511→  const selectedType = selectedTypeId ? getTypeById(selectedTypeId) : null;
+   512→
+   513→  // Get final filename
+   514→  const getFilename = useCallback(() => {
+   515→    let name = filename || 'qrforge-qr-code';
+   516→    if (includeDate) {
+   517→      const date = new Date().toISOString().split('T')[0];
+   518→      name += `_${date}`;
+   519→    }
+   520→    return name;
+   521→  }, [filename, includeDate]);
+   522→
+   523→  // Handle download
+   524→  const handleDownload = useCallback(async () => {
+   525→    if (!encodedContent || !qrGenerated) return;
+   526→    if (downloading) return; // Prevent duplicate downloads
+   527→
+   528→    setDownloading(true);
+   529→    const fname = getFilename();
+   530→    const qrOpts = { errorCorrectionLevel, color: { dark: foregroundColor, light: backgroundColor } };
+   531→
+   532→    try {
+   533→      switch (downloadFormat) {
+   534→        case 'png': {
+   535→          if (logoDataUrl) {
+   536→            // Generate QR, composite logo, download from dataUrl
+   537→            const canvas = await QRCode.toCanvas(encodedContent, { ...qrOpts, width: downloadSize, margin: 4 });
+   538→            let dataUrl = canvas.toDataURL('image/png', 1.0);
+   539→            dataUrl = await compositeLogoWithQR(dataUrl, logoDataUrl, logoSize, logoPadding, logoBgColor);
+   540→            const safeName = sanitizeFilename(fname);
+   541→            downloadDataUrl(dataUrl, safeName.endsWith('.png') ? safeName : `${safeName}.png`);
+   542→          } else {
+   543→            await downloadPNG(encodedContent, { ...qrOpts, size: downloadSize, filename: fname });
+   544→          }
+   545→          break;
+   546→        }
+   547→        case 'jpg': {
+   548→          if (logoDataUrl) {
+   549→            const canvas = await QRCode.toCanvas(encodedContent, { ...qrOpts, width: downloadSize, margin: 4, color: { dark: foregroundColor, light: '#ffffff' } });
+   550→            let dataUrl = canvas.toDataURL('image/png', 1.0);
+   551→            dataUrl = await compositeLogoWithQR(dataUrl, logoDataUrl, logoSize, logoPadding, logoBgColor);
+   552→            // Convert composited PNG to JPG
+   553→            const compositedImg = new window.Image();
+   554→            await new Promise<void>((resolve) => { compositedImg.onload = () => resolve(); compositedImg.src = dataUrl; });
+   555→            const jpgCanvas = document.createElement('canvas');
+   556→            jpgCanvas.width = compositedImg.naturalWidth;
+   557→            jpgCanvas.height = compositedImg.naturalHeight;
+   558→            const jpgCtx = jpgCanvas.getContext('2d');
+   559→            if (jpgCtx) {
+   560→              jpgCtx.fillStyle = '#ffffff';
+   561→              jpgCtx.fillRect(0, 0, jpgCanvas.width, jpgCanvas.height);
+   562→              jpgCtx.drawImage(compositedImg, 0, 0);
+   563→              dataUrl = jpgCanvas.toDataURL('image/jpeg', 0.92);
+   564→            }
+   565→            const safeName = sanitizeFilename(fname);
+   566→            downloadDataUrl(dataUrl, safeName.endsWith('.jpg') ? safeName : `${safeName}.jpg`);
+   567→          } else {
+   568→            await downloadJPG(encodedContent, { ...qrOpts, size: downloadSize, filename: fname });
+   569→          }
+   570→          break;
+   571→        }
+   572→        case 'webp': {
+   573→          if (logoDataUrl) {
+   574→            const canvas = await QRCode.toCanvas(encodedContent, { ...qrOpts, width: downloadSize, margin: 4 });
+   575→            let dataUrl = canvas.toDataURL('image/png', 1.0);
+   576→            dataUrl = await compositeLogoWithQR(dataUrl, logoDataUrl, logoSize, logoPadding, logoBgColor);
+   577→            const webpSupported = document.createElement('canvas').toDataURL('image/webp').startsWith('data:image/webp');
+   578→            if (webpSupported) {
+   579→              const compositedImg = new window.Image();
+   580→              await new Promise<void>((resolve) => { compositedImg.onload = () => resolve(); compositedImg.src = dataUrl; });
+   581→              const webpCanvas = document.createElement('canvas');
+   582→              webpCanvas.width = compositedImg.naturalWidth;
+   583→              webpCanvas.height = compositedImg.naturalHeight;
+   584→              const webpCtx = webpCanvas.getContext('2d');
+   585→              if (webpCtx) {
+   586→                webpCtx.drawImage(compositedImg, 0, 0);
+   587→                dataUrl = webpCanvas.toDataURL('image/webp', 0.9);
+   588→              }
+   589→            }
+   590→            const safeName = sanitizeFilename(fname);
+   591→            downloadDataUrl(dataUrl, safeName.endsWith('.webp') ? safeName : `${safeName}.webp`);
+   592→          } else {
+   593→            await downloadWebP(encodedContent, { ...qrOpts, size: downloadSize, filename: fname });
+   594→          }
+   595→          break;
+   596→        }
+   597→        case 'png-transparent': {
+   598→          if (logoDataUrl) {
+   599→            // CRITICAL: Render with white background first, then strip white pixels.
+   600→            // #00000000 is misinterpreted by the qrcode library as black.
+   601→            const canvas = await QRCode.toCanvas(encodedContent, { ...qrOpts, width: downloadSize, margin: 4, color: { dark: foregroundColor, light: '#ffffff' } });
+   602→            const transCanvas = document.createElement('canvas');
+   603→            transCanvas.width = canvas.width;
+   604→            transCanvas.height = canvas.height;
+   605→            const tCtx = transCanvas.getContext('2d');
+   606→            if (tCtx) {
+   607→              tCtx.drawImage(canvas, 0, 0);
+   608→              // Use shared utility for consistent transparent background handling
+   609→              makeBackgroundTransparent(tCtx, transCanvas.width, transCanvas.height, foregroundColor);
+   610→            }
+   611→            let dataUrl = transCanvas.toDataURL('image/png', 1.0);
+   612→            dataUrl = await compositeLogoWithQR(dataUrl, logoDataUrl, logoSize, logoPadding, logoBgColor);
+   613→            const safeName = sanitizeFilename(fname);
+   614→            downloadDataUrl(dataUrl, safeName.endsWith('.png') ? safeName : `${safeName}.png`);
+   615→          } else {
+   616→            await downloadTransparentPNG(encodedContent, { ...qrOpts, size: downloadSize, filename: fname });
+   617→          }
+   618→          break;
+   619→        }
+   620→        case 'svg': {
+   621→          // SVG doesn't support logo overlay
+   622→          await downloadSVG(encodedContent, { ...qrOpts, filename: fname });
+   623→          break;
+   624→        }
+   625→        case 'pdf': {
+   626→          if (logoDataUrl) {
+   627→            const qrSizeMM = Math.max(10, Math.round((downloadSize / 300) * 25.4));
+   628→            const { default: jsPDF } = await import('jspdf');
+   629→            const doc = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
+   630→            const pageWidth = doc.internal.pageSize.getWidth();
+   631→            const pageHeight = doc.internal.pageSize.getHeight();
+   632→            // Clamp QR size to fit within page with margins
+   633→            const marginH = 20;
+   634→            const marginTop = 20;
+   635→            const marginBottom = 25;
+   636→            const maxQRSize = Math.min(pageWidth - marginH * 2, pageHeight - marginTop - marginBottom);
+   637→            const clampedSizeMM = Math.min(qrSizeMM, maxQRSize);
+   638→            // Use CLAMPED size for render resolution to prevent 4K crop issue
+   639→            const renderWidth = Math.max(1024, Math.round(clampedSizeMM * 300 / 25.4));
+   640→            let pngDataUrl = await QRCode.toDataURL(encodedContent, { ...qrOpts, width: renderWidth, margin: 4 });
+   641→            pngDataUrl = await compositeLogoWithQR(pngDataUrl, logoDataUrl, logoSize, logoPadding, logoBgColor);
+   642→            const x = (pageWidth - clampedSizeMM) / 2;
+   643→            const y = (pageHeight - clampedSizeMM) / 2 - 5;
+   644→            doc.setFillColor(255, 255, 255);
+   645→            const pdfPaddingMM = clampedSizeMM < 50 ? 5 : 2;
+   646→            const pdfTotalMM = clampedSizeMM + pdfPaddingMM * 2;
+   647→            const pdfTotalX = (pageWidth - pdfTotalMM) / 2;
+   648→            const pdfTotalY = (pageHeight - pdfTotalMM) / 2 - 5;
+   649→            doc.rect(pdfTotalX, pdfTotalY, pdfTotalMM, pdfTotalMM, 'F');
+   650→            doc.addImage(pngDataUrl, 'PNG', pdfTotalX + pdfPaddingMM, pdfTotalY + pdfPaddingMM, clampedSizeMM, clampedSizeMM);
+   651→            const safeName = sanitizeFilename(fname);
+   652→            doc.save(safeName.endsWith('.pdf') ? safeName : `${safeName}.pdf`);
+   653→          } else {
+   654→            const qrSizeMM = Math.round((downloadSize / 300) * 25.4);
+   655→            await downloadPDF(encodedContent, { ...qrOpts, filename: fname, qrSizeMM: Math.max(10, qrSizeMM) });
+   656→          }
+   657→          break;
+   658→        }
+   659→        case 'eps': {
+   660→          // EPS doesn't support logo overlay (vector format)
+   661→          const epsSizeMM = Math.round((downloadSize / 300) * 25.4);
+   662→          await downloadEPS(encodedContent, { ...qrOpts, filename: fname, sizeMM: Math.max(10, epsSizeMM) });
+   663→          break;
+   664→        }
+   665→      }
+   666→      toast.success(`Downloaded as ${downloadFormat.toUpperCase()}`, {
+   667→        description: `${fname}.${downloadFormat === 'png-transparent' ? 'png' : downloadFormat === 'jpg' ? 'jpg' : downloadFormat}`,
+   668→      });
+   669→    } catch (err) {
+   670→      toast.error('Download failed', {
+   671→        description: err instanceof Error ? err.message : 'Please try again',
+   672→      });
+   673→    } finally {
+   674→      setDownloading(false);
+   675→    }
+   676→  }, [encodedContent, qrGenerated, downloadFormat, downloadSize, errorCorrectionLevel, foregroundColor, backgroundColor, getFilename, logoDataUrl, logoSize, logoPadding, logoBgColor]);
+   677→
+   678→  // Handle Download All ZIP
+   679→  const handleDownloadZip = useCallback(async () => {
+   680→    if (!encodedContent || !qrGenerated) return;
+   681→    if (zipDownloading) return; // Prevent duplicate downloads
+   682→
+   683→    setZipDownloading(true);
+   684→    const fname = getFilename();
+   685→    const formats = ['png', 'jpg', 'webp', 'png-transparent', 'svg', 'pdf', 'eps'];
+   686→
+   687→    try {
+   688→      const zip = new JSZip();
+   689→      const safeName = sanitizeFilename(fname);
+   690→
+   691→      for (const fmt of formats) {
+   692→        try {
+   693→          const { blob, ext } = await generateQRBlob(
+   694→            encodedContent, fmt, downloadSize, errorCorrectionLevel,
+   695→            foregroundColor, backgroundColor, logoDataUrl, logoSize,
+   696→            logoPadding, logoBgColor
+   697→          );
+   698→          const suffix = fmt === 'png-transparent' ? 'transparent' : fmt;
+   699→          zip.file(`${safeName}_${suffix}.${ext}`, blob);
+   700→        } catch {
+   701→          // Skip failed formats silently
+   702→        }
+   703→      }
+   704→
+   705→      const zipBlob = await zip.generateAsync({ type: 'blob' });
+   706→      const url = URL.createObjectURL(zipBlob);
+   707→      const link = document.createElement('a');
+   708→      link.href = url;
+   709→      link.download = `${safeName}_all-formats.zip`;
+   710→      link.style.display = 'none';
+   711→      document.body.appendChild(link);
+   712→      link.click();
+   713→      // Delay cleanup to ensure browser has started the download
+   714→      requestAnimationFrame(() => {
+   715→        setTimeout(() => {
+   716→          URL.revokeObjectURL(url);
+   717→          try { document.body.removeChild(link); } catch { /* already removed */ }
+   718→        }, 100);
+   719→      });
+   720→
+   721→      toast.success('Downloaded 7 formats as ZIP', {
+   722→        description: `${safeName}_all-formats.zip`,
+   723→      });
+   724→    } catch (err) {
+   725→      toast.error('ZIP download failed', {
+   726→        description: err instanceof Error ? err.message : 'Please try again',
+   727→      });
+   728→    } finally {
+   729→      setZipDownloading(false);
+   730→    }
+   731→  }, [encodedContent, qrGenerated, downloadSize, errorCorrectionLevel, foregroundColor, backgroundColor, getFilename, logoDataUrl, logoSize, logoPadding, logoBgColor]);
+   732→
+   733→  // Handle copy
+   734→  const handleCopy = useCallback(async () => {
+   735→    if (!encodedContent) return;
+   736→
+   737→    try {
+   738→      let success = false;
+   739→      const colorOpts = { errorCorrectionLevel, color: { dark: foregroundColor, light: backgroundColor } };
+   740→      switch (copyMode) {
+   741→        case 'image':
+   742→          success = await copyToClipboard(encodedContent, colorOpts);
+   743→          break;
+   744→        case 'raw':
+   745→          success = await copyRawData(encodedContent);
+   746→          break;
+   747→        case 'svg':
+   748→          success = await copySVGCode(encodedContent, colorOpts);
+   749→          break;
+   750→        case 'base64':
+   751→          success = await copyBase64(encodedContent, colorOpts);
+   752→          break;
+   753→        case 'embed':
+   754→          await copyEmbedCode(encodedContent, colorOpts);
+   755→          success = true;
+   756→          break;
+   757→      }
+   758→      if (success) {
+   759→        const modeLabels: Record<typeof copyMode, string> = {
+   760→          image: 'QR image',
+   761→          raw: 'Raw data',
+   762→          svg: 'SVG code',
+   763→          base64: 'Base64 data',
+   764→          embed: 'Embed HTML',
+   765→        };
+   766→        toast.success('Copied to clipboard!', {
+   767→          description: `${modeLabels[copyMode]} copied`,
+   768→        });
+   769→      } else {
+   770→        toast.error('Copy failed', { description: 'Please check clipboard permissions' });
+   771→      }
+   772→    } catch {
+   773→      toast.error('Copy failed');
+   774→    }
+   775→  }, [encodedContent, copyMode, errorCorrectionLevel, foregroundColor, backgroundColor]);
+   776→
+   777→  // Handle share
+   778→  const handleShare = useCallback(async () => {
+   779→    if (!encodedContent) return;
+   780→    const success = await shareQR(encodedContent, {
+   781→      errorCorrectionLevel,
+   782→      color: { dark: foregroundColor, light: backgroundColor },
+   783→      title: `${selectedType?.name || 'QR'} Code`,
+   784→    });
+   785→    if (!success) {
+   786→      const copied = await copyToClipboard(encodedContent, { errorCorrectionLevel, color: { dark: foregroundColor, light: backgroundColor } });
+   787→      if (copied) {
+   788→        toast.success('QR copied to clipboard!', { description: 'Paste it in any app to share' });
+   789→      } else {
+   790→        toast.info('Share not available', { description: 'Try copying the QR code instead' });
+   791→      }
+   792→    }
+   793→  }, [encodedContent, errorCorrectionLevel, foregroundColor, backgroundColor, selectedType]);
+   794→
+   795→  // Handle WhatsApp share
+   796→  // For machine-readable data (WiFi, vCard, tel:, etc.), sharing raw text via
+   797→  // wa.me is useless gibberish. Instead, convert the QR to a PNG and use the
+   798→  // Web Share API with files. If Web Share API is unavailable, show a tooltip.
+   799→  const handleWhatsAppShare = useCallback(async () => {
+   800→    if (!encodedContent) return;
+   801→
+   802→    // Detect machine-readable QR content that would be gibberish as raw text
+   803→    const machineReadablePrefixes = ['WIFI:', 'BEGIN:VCARD', 'tel:', 'sms:', 'mailto:', 'upi://', 'pix:', 'sgnl:', 'skype:', 'viber:'];
+   804→    const isMachineReadable = machineReadablePrefixes.some(prefix => encodedContent.startsWith(prefix));
+   805→
+   806→    if (isMachineReadable) {
+   807→      // Try Web Share API with QR image file
+   808→      if (navigator.share && navigator.canShare) {
+   809→        try {
+   810→          const canvas = await QRCode.toCanvas(encodedContent, {
+   811→            errorCorrectionLevel,
+   812→            width: 512,
+   813→            margin: 4,
+   814→            color: { dark: foregroundColor, light: backgroundColor },
+   815→          });
+   816→          const blob = await new Promise<Blob>((resolve, reject) => {
+   817→            canvas.toBlob(
+   818→              (b) => { if (b) resolve(b); else reject(new Error('Failed to create blob')); },
+   819→              'image/png',
+   820→              1.0
+   821→            );
+   822→          });
+   823→          const file = new File([blob], 'qrcode.png', { type: 'image/png' });
+   824→          const shareData = { title: 'QR Code', text: 'Scan this QR code', files: [file] };
+   825→
+   826→          if (navigator.canShare(shareData)) {
+   827→            await navigator.share(shareData);
+   828→            toast.success('Shared via WhatsApp', { description: 'QR image sent' });
+   829→            return;
+   830→          }
+   831→        } catch (err) {
+   832→          // User cancelled or share failed — fall through to tooltip
+   833→          if (err instanceof Error && err.name === 'AbortError') return;
+   834→        }
+   835→      }
+   836→      // Web Share API unavailable or failed — inform user
+   837→      toast.info('Download the QR image to share', {
+   838→        description: 'Web Share API not available. Download the QR as PNG and attach it in WhatsApp.',
+   839→        duration: 4000,
+   840→      });
+   841→      return;
+   842→    }
+   843→
+   844→    // For human-readable content (URLs, plain text), use wa.me text API
+   845→    window.open('https://wa.me/?text=' + encodeURIComponent(encodedContent), '_blank');
+   846→    toast.success('Opening WhatsApp...', { description: 'Share your QR code content' });
+   847→  }, [encodedContent, errorCorrectionLevel, foregroundColor, backgroundColor]);
+   848→
+   849→  // Handle print
+   850→  const handlePrint = useCallback(() => {
+   851→    if (qrDataUrl) {
+   852→      const sizeMM = Math.round((downloadSize / 300) * 25.4);
+   853→      printQR(qrDataUrl, qrSvgString ?? undefined, Math.max(10, sizeMM));
+   854→    }
+   855→  }, [qrDataUrl, qrSvgString, downloadSize]);
+   856→
+   857→  // Handle transfer to Customize mode
+   858→  const handleOpenInCustomize = useCallback(() => {
+   859→    if (!encodedContent) return;
+   860→    const customizeStore = useCustomizeStore.getState();
+   861→    customizeStore.setEncodedContent(encodedContent);
+   862→    customizeStore.setForegroundColor(foregroundColor);
+   863→    customizeStore.setBackgroundColor(backgroundColor);
+   864→    customizeStore.setErrorCorrectionLevel(errorCorrectionLevel);
+   865→    customizeStore.setDownloadSize(downloadSize);
+   866→    customizeStore.setSelectedType(selectedTypeId);
+   867→    customizeStore.setFormData(formData);
+   868→    if (logoDataUrl) {
+   869→      customizeStore.setLogoEnabled(true);
+   870→      customizeStore.setLogoDataUrl(logoDataUrl);
+   871→      customizeStore.setLogoSize(logoSize);
+   872→    }
+   873→    useModeStore.getState().setMode('customize');
+   874→    toast.success('Transferred to Customize', { description: 'Your QR data has been loaded in Customize mode' });
+   875→  }, [encodedContent, foregroundColor, backgroundColor, errorCorrectionLevel, downloadSize, selectedTypeId, formData, logoDataUrl, logoSize, logoPadding, logoBgColor]);
+   876→
+   877→  // Handle transfer to Bulk mode
+   878→  const handleOpenInBulk = useCallback(() => {
+   879→    if (!encodedContent) return;
+   880→    useModeStore.getState().setMode('bulk');
+   881→    toast.success('Transferred to Bulk', { description: 'Switch to Bulk mode to generate multiple QR codes' });
+   882→  }, [encodedContent]);
+   883→
+   884→  // Create a thumbnail dataUrl by resizing to 128x128 to save localStorage space
+   885→  const createThumbnail = useCallback((dataUrl: string, maxSize = 128): Promise<string> => {
+   886→    return new Promise((resolve) => {
+   887→      try {
+   888→        const img = document.createElement('img');
+   889→        img.onload = () => {
+   890→          const canvas = document.createElement('canvas');
+   891→          canvas.width = maxSize;
+   892→          canvas.height = maxSize;
+   893→          const ctx = canvas.getContext('2d');
+   894→          if (!ctx) { resolve(dataUrl); return; }
+   895→          ctx.drawImage(img, 0, 0, maxSize, maxSize);
+   896→          resolve(canvas.toDataURL('image/png', 0.7));
+   897→        };
+   898→        img.onerror = () => resolve(dataUrl);
+   899→        img.src = dataUrl;
+   900→      } catch {
+   901→        resolve(dataUrl);
+   902→      }
+   903→    });
+   904→  }, []);
+   905→
+   906→  // Handle save to history
+   907→  const handleSaveToHistory = useCallback(async () => {
+   908→    if (!encodedContent || !qrDataUrl || !selectedType) return;
+   909→
+   910→    const thumbnail = await createThumbnail(qrDataUrl, 128);
+   911→
+   912→    const historyItem = {
+   913→      id: Date.now().toString(),
+   914→      typeId: selectedType.id,
+   915→      typeName: selectedType.name,
+   916→      typeIcon: selectedType.icon,
+   917→      encodedContent,
+   918→      dataUrl: thumbnail,
+   919→      createdAt: new Date().toISOString(),
+   920→      formData: formData,
+   921→      selectedTypeId: selectedType.id,
+   922→      downloadSize,
+   923→      foregroundColor,
+   924→      backgroundColor,
+   925→      errorCorrectionLevel,
+   926→      downloadFormat,
+   927→    };
+   928→
+   929→    try {
+   930→      const existing = JSON.parse(localStorage.getItem('qrforge-history') || '[]');
+   931→      existing.unshift(historyItem);
+   932→      if (existing.length > 50) existing.splice(50);
+   933→      localStorage.setItem('qrforge-history', JSON.stringify(existing));
+   934→      toast.success('Saved to history!', { description: 'Find it in your QR History' });
+   935→    } catch (err) {
+   936→      if (err instanceof DOMException && (err.name === 'QuotaExceededError' || err.name === 'NS_ERROR_DOM_QUOTA_REACHED')) {
+   937→        try {
+   938→          const existing = JSON.parse(localStorage.getItem('qrforge-history') || '[]');
+   939→          while (existing.length > 20) {
+   940→            existing.pop();
+   941→          }
+   942→          existing.unshift(historyItem);
+   943→          localStorage.setItem('qrforge-history', JSON.stringify(existing));
+   944→          toast.success('Saved to history!', { description: 'Older entries removed to free space' });
+   945→        } catch {
+   946→          toast.error('Storage full', { description: 'Browser storage is full. Try clearing some history items.' });
+   947→        }
+   948→      } else {
+   949→        toast.error('Save failed', { description: 'Could not save to local storage' });
+   950→      }
+   951→    }
+   952→  }, [encodedContent, qrDataUrl, selectedType, formData, downloadSize, foregroundColor, backgroundColor, errorCorrectionLevel, downloadFormat, createThumbnail]);
+   953→
+   954→  // Handle logo file upload
+   955→  const handleLogoUpload = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+   956→    const file = e.target.files?.[0];
+   957→    if (!file) return;
+   958→
+   959→    // Reject dangerous file extensions even if MIME type detection fails
+   960→    const dangerousExtensions = ['.exe', '.bat', '.cmd', '.sh', '.js', '.html', '.htm'];
+   961→    const fileName = file.name.toLowerCase();
+   962→    if (dangerousExtensions.some((ext) => fileName.endsWith(ext))) {
+   963→      toast.error('Unsafe file type', { description: `Files with ${fileName.slice(fileName.lastIndexOf('.'))} extension are not allowed. Please use PNG or JPG.` });
+   964→      return;
+   965→    }
+   966→
+   967→    if (!file.type.startsWith('image/')) {
+   968→      toast.error('Invalid file', { description: 'Please upload an image file' });
+   969→      return;
+   970→    }
+   971→
+   972→    // Reject SVG files for security — they can contain script tags
+   973→    if (file.type === 'image/svg+xml') {
+   974→      toast.error('SVG logos not supported', { description: 'SVG logos are not supported for security reasons. Please use PNG or JPG.' });
+   975→      return;
+   976→    }
+   977→
+   978→    if (file.size > 5 * 1024 * 1024) {
+   979→      toast.error('File too large', { description: 'Logo must be under 5MB' });
+   980→      return;
+   981→    }
+   982→
+   983→    const reader = new FileReader();
+   984→    reader.onload = (ev) => {
+   985→      const result = ev.target?.result as string;
+   986→      setLogoDataUrl(result);
+   987→      // Auto-suggest ECC H for better scannability with logo
+   988→      if (errorCorrectionLevel !== 'H') {
+   989→        setErrorCorrectionLevel('H');
+   990→        toast.info('ECC set to H', { description: '⚠️ Logo reduces scannability — ECC H for best results' });
+   991→      }
+   992→    };
+   993→    reader.readAsDataURL(file);
+   994→
+   995→    // Reset input so same file can be re-selected
+   996→    if (logoInputRef.current) logoInputRef.current.value = '';
+   997→  }, [errorCorrectionLevel, setLogoDataUrl, setErrorCorrectionLevel]);
+   998→
+   999→  // Get the file extension for the current format
+  1000→  const getFormatExtension = () => {
+  1001→    switch (downloadFormat) {
+  1002→      case 'png-transparent': return '.png';
+  1003→      case 'jpg': return '.jpg';
+  1004→      case 'webp': return '.webp';
+  1005→      case 'png': return '.png';
+  1006→      case 'svg': return '.svg';
+  1007→      case 'pdf': return '.pdf';
+  1008→      case 'eps': return '.eps';
+  1009→      default: return '.png';
+  1010→    }
+  1011→  };
+  1012→
+  1013→  // Get the format display label
+  1014→  const getFormatLabel = () => {
+  1015→    switch (downloadFormat) {
+  1016→      case 'png-transparent': return 'Trans. PNG';
+  1017→      default: return downloadFormat.toUpperCase();
+  1018→    }
+  1019→  };
+  1020→
+  1021→  if (!qrGenerated || !qrDataUrl) {
+  1022→    return (
+  1023→      <div className="flex flex-col items-center justify-center py-20 text-center">
+  1024→        <QrCode className="h-16 w-16 text-muted-foreground/30 mb-4" />
+  1025→        <h2 className="text-lg font-semibold text-foreground mb-1">No QR Code Generated</h2>
+  1026→        <p className="text-sm text-muted-foreground mb-6">Go back and fill in the form to generate your QR code</p>
+  1027→        <Button onClick={goBack} variant="outline" className="gap-2">
+  1028→          <ArrowLeft className="h-4 w-4" />
+  1029→          Go Back
+  1030→        </Button>
+  1031→      </div>
+  1032→    );
+  1033→  }
+  1034→
+  1035→  return (
+  1036→    <div className="flex flex-col gap-2.5 sm:gap-4 max-w-2xl mx-auto w-full">
+  1037→      {/* ── Premium Header ── */}
+  1038→      <motion.div
+  1039→        initial={{ opacity: 0, y: -8 }}
+  1040→        animate={{ opacity: 1, y: 0 }}
+  1041→        className="flex items-center justify-between gap-3"
+  1042→      >
+  1043→        <div className="flex items-center gap-2.5">
+  1044→          <div className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl bg-emerald-100 dark:bg-emerald-900/30">
+  1045→            <CheckCircle2 className="h-4 w-4 sm:h-4.5 sm:w-4.5 text-emerald-600 dark:text-emerald-400" />
+  1046→          </div>
+  1047→          <div className="min-w-0">
+  1048→            <h2 className="text-[13px] sm:text-sm font-bold text-foreground leading-tight">QR Code Ready</h2>
+  1049→            <p className="text-[10px] text-muted-foreground truncate">
+  1050→              {selectedType?.icon} {selectedType?.name} · {qrModuleCount ? `${qrModuleCount}×${qrModuleCount}` : 'QR'} · ECC {errorCorrectionLevel}
+  1051→            </p>
+  1052→          </div>
+  1053→        </div>
+  1054→        <div className="flex items-center gap-1 shrink-0">
+  1055→          <Button variant="ghost" size="sm" onClick={goBack} className="h-8 gap-1.5 text-[11px] px-2.5 text-muted-foreground hover:text-foreground">
+  1056→            <ArrowLeft className="h-3.5 w-3.5" />
+  1057→            Edit
+  1058→          </Button>
+  1059→          <Button variant="ghost" size="sm" onClick={resetAll} className="h-8 gap-1.5 text-[11px] px-2.5 text-muted-foreground hover:text-destructive">
+  1060→            <Trash2 className="h-3.5 w-3.5" />
+  1061→          </Button>
+  1062→        </div>
+  1063→      </motion.div>
+  1064→
+  1065→      {/* ── 1. Size ── */}
+  1066→      <AnimatePresence mode="wait">
+  1067→        {!showSizeEditor ? (
+  1068→          <motion.div
+  1069→            key="size-simple"
+  1070→            initial={{ opacity: 0 }}
+  1071→            animate={{ opacity: 1 }}
+  1072→            exit={{ opacity: 0 }}
+  1073→            transition={{ duration: 0.1 }}
+  1074→          >
+  1075→            <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📐 Size</Label>
+  1076→            <div className="grid grid-cols-5 gap-1.5">
+  1077→              {PIXEL_PRESETS.map((preset) => {
+  1078→                const isActive = downloadSize === preset.value;
+  1079→                return (
+  1080→                  <button
+  1081→                    key={preset.value}
+  1082→                    type="button"
+  1083→                    aria-pressed={isActive}
+  1084→                    onClick={() => setDownloadSize(preset.value)}
+  1085→                    className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
+  1086→                      isActive
+  1087→                        ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30 shadow-sm scale-[1.03]'
+  1088→                        : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95'
+  1089→                    }`}
+  1090→                  >
+  1091→                    <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>{preset.label}</span>
+  1092→                    <span className={`text-[9px] sm:text-[8px] leading-tight ${isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-muted-foreground'}`}>{preset.value}px</span>
+  1093→                  </button>
+  1094→                );
+  1095→              })}
+  1096→            </div>
+  1097→            {/* Inline size info + Edit link */}
+  1098→            <div className="flex items-center justify-between gap-2 mt-1.5 px-0.5">
+  1099→              <div className="flex items-center gap-1.5 min-w-0">
+  1100→                <span className="text-[12px] sm:text-[11px] font-bold tabular-nums text-indigo-600 dark:text-indigo-400">
+  1101→                  {downloadSize}px
+  1102→                </span>
+  1103→                <span className="text-[10px] sm:text-[9px] text-muted-foreground tabular-nums">
+  1104→                  {Math.round((downloadSize / 300) * 25.4)}mm
+  1105→                </span>
+  1106→                {Math.round((downloadSize / 300) * 25.4) >= 25 ? (
+  1107→                  <span className="text-[9px] text-emerald-600 dark:text-emerald-400">✓</span>
+  1108→                ) : (
+  1109→                  <span className="text-[9px] text-amber-500">⚠</span>
+  1110→                )}
+  1111→              </div>
+  1112→              <button
+  1113→                type="button"
+  1114→                onClick={() => setShowSizeEditor(true)}
+  1115→                className="flex items-center gap-1 text-[10px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline underline-offset-2 shrink-0 transition-colors min-h-[36px] min-w-[36px]"
+  1116→              >
+  1117→                <Pencil className="h-3 w-3" />
+  1118→                Edit
+  1119→              </button>
+  1120→            </div>
+  1121→          </motion.div>
+  1122→        ) : (
+  1123→          <motion.div
+  1124→            key="size-editor"
+  1125→            initial={{ opacity: 0 }}
+  1126→            animate={{ opacity: 1 }}
+  1127→            exit={{ opacity: 0 }}
+  1128→            transition={{ duration: 0.1 }}
+  1129→          >
+  1130→            <div className="flex items-center justify-between mb-2">
+  1131→              <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+  1132→                <Pencil className="h-3 w-3 text-indigo-500" />
+  1133→                Edit Size
+  1134→              </Label>
+  1135→              <button
+  1136→                type="button"
+  1137→                onClick={() => setShowSizeEditor(false)}
+  1138→                className="flex items-center gap-1 text-[10px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline underline-offset-2 shrink-0 transition-colors"
+  1139→              >
+  1140→                <X className="h-3 w-3" />
+  1141→                Done
+  1142→              </button>
+  1143→            </div>
+  1144→            <PrintSizeSelector
+  1145→              downloadSize={downloadSize}
+  1146→              setDownloadSize={setDownloadSize}
+  1147→              errorCorrectionLevel={errorCorrectionLevel}
+  1148→              setErrorCorrectionLevel={setErrorCorrectionLevel}
+  1149→              accentColor="indigo"
+  1150→            />
+  1151→          </motion.div>
+  1152→        )}
+  1153→      </AnimatePresence>
+  1154→
+  1155→      {/* 4K format recommendation */}
+  1156→      {downloadSize === 4096 && (
+  1157→        <motion.div
+  1158→          initial={{ opacity: 0, y: -4 }}
+  1159→          animate={{ opacity: 1, y: 0 }}
+  1160→          className="rounded-lg bg-indigo-50 dark:bg-indigo-950/20 border border-indigo-200 dark:border-indigo-800/30 px-3 py-2"
+  1161→        >
+  1162→          <p className="text-[11px] sm:text-[10px] text-indigo-700 dark:text-indigo-300 font-medium">
+  1163→            💡 For 4K output, consider SVG or EPS for infinite scalability
+  1164→          </p>
+  1165→        </motion.div>
+  1166→      )}
+  1167→
+  1168→      {/* ── 2. Quality — Full width, 4 buttons in a row ── */}
+  1169→      <div>
+  1170→        <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">🛡️ Quality</Label>
+  1171→        <div className="grid grid-cols-4 gap-1.5">
+  1172→          {ECC_LEVELS.map((level) => {
+  1173→            const isActive = errorCorrectionLevel === level.value;
+  1174→            return (
+  1175→              <button
+  1176→                key={level.value}
+  1177→                type="button"
+  1178→                aria-pressed={isActive}
+  1179→                onClick={() => setErrorCorrectionLevel(level.value)}
+  1180→                className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
+  1181→                  isActive
+  1182→                    ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30 shadow-sm scale-[1.03]'
+  1183→                    : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95'
+  1184→                }`}
+  1185→              >
+  1186→                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>{level.label}</span>
+  1187→                <span className="text-[9px] sm:text-[8px] text-muted-foreground leading-tight">{level.percent}</span>
+  1188→              </button>
+  1189→            );
+  1190→          })}
+  1191→        </div>
+  1192→      </div>
+  1193→
+  1194→      {/* ── 3. Format — Full width, 7 format buttons ── */}
+  1195→      <div>
+  1196→        <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📥 Format</Label>
+  1197→        <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
+  1198→          {FORMATS.map((fmt) => {
+  1199→            const Icon = fmt.icon;
+  1200→            const isActive = downloadFormat === fmt.key;
+  1201→            return (
+  1202→              <button
+  1203→                key={fmt.key}
+  1204→                type="button"
+  1205→                aria-pressed={isActive}
+  1206→                onClick={() => setDownloadFormat(fmt.key)}
+  1207→                className={`flex flex-col items-center justify-center gap-0.5 py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
+  1208→                  isActive
+  1209→                    ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30 shadow-sm scale-[1.03]'
+  1210→                    : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95'
+  1211→                }`}
+  1212→              >
+  1213→                <Icon className={`h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 ${isActive ? 'text-indigo-600 dark:text-indigo-400' : fmt.color}`} />
+  1214→                <span className={`text-[10px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>
+  1215→                  {fmt.label}
+  1216→                </span>
+  1217→                <span className={`text-[8px] leading-tight hidden sm:block ${isActive ? 'text-indigo-500 dark:text-indigo-400' : 'text-muted-foreground'}`}>
+  1218→                  {fmt.desc}
+  1219→                </span>
+  1220→              </button>
+  1221→            );
+  1222→          })}
+  1223→        </div>
+  1224→      </div>
+  1225→
+  1226→      {/* Format info banners */}
+  1227→      {downloadFormat === 'eps' && (
+  1228→        <div className="rounded-lg bg-purple-50 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-800/30 px-3 py-2">
+  1229→          <p className="text-[11px] sm:text-[10px] text-purple-700 dark:text-purple-300 font-medium">🎨 EPS = Professional Print (Illustrator, CorelDRAW)</p>
+  1230→        </div>
+  1231→      )}
+  1232→      {downloadFormat === 'jpg' && (
+  1233→        <div className="rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/30 px-3 py-2">
+  1234→          <p className="text-[11px] sm:text-[10px] text-amber-700 dark:text-amber-300 font-medium">📱 JPG = Best for WhatsApp, Social Media & Email sharing</p>
+  1235→        </div>
+  1236→      )}
+  1237→      {downloadFormat === 'webp' && (
+  1238→        <div className="rounded-lg bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/30 px-3 py-2">
+  1239→          <p className="text-[11px] sm:text-[10px] text-emerald-700 dark:text-emerald-300 font-medium">🌐 WebP = Modern web format, smaller file size</p>
+  1240→        </div>
+  1241→      )}
+  1242→      {downloadFormat === 'png-transparent' && (
+  1243→        <div className="rounded-lg bg-violet-50 dark:bg-violet-950/20 border border-violet-200 dark:border-violet-800/30 px-3 py-2">
+  1244→          <p className="text-[11px] sm:text-[10px] text-violet-700 dark:text-violet-300 font-medium">👁️ Transparent PNG = For designers, colored backgrounds & overlays</p>
+  1245→        </div>
+  1246→      )}
+  1247→
+  1248→      {/* ── Colors — inline ── */}
+  1249→      <div>
+  1250→        <div className="flex items-center justify-between mb-1">
+  1251→          <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">🎨 Colors</Label>
+  1252→          {(foregroundColor !== '#000000' || backgroundColor !== '#ffffff') && (
+  1253→            <button
+  1254→              type="button"
+  1255→              onClick={() => { setForegroundColor('#000000'); setBackgroundColor('#ffffff'); }}
+  1256→              className="flex items-center gap-1 text-[10px] sm:text-[9px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline underline-offset-2 transition-colors min-h-[36px] min-w-[36px]"
+  1257→            >
+  1258→              <Trash2 className="h-2.5 w-2.5" />
+  1259→              Reset
+  1260→            </button>
+  1261→          )}
+  1262→        </div>
+  1263→        <div className="flex items-center gap-4 sm:gap-3">
+  1264→          <div className="flex items-center gap-2 min-h-[44px]">
+  1265→            <input
+  1266→              type="color"
+  1267→              value={foregroundColor}
+  1268→              onChange={(e) => setForegroundColor(e.target.value)}
+  1269→              className="h-10 w-12 sm:h-8 sm:w-10 rounded-lg border-2 border-border cursor-pointer"
+  1270→              aria-label="Foreground color"
+  1271→            />
+  1272→            <span className="text-[11px] sm:text-[9px] text-muted-foreground">FG</span>
+  1273→          </div>
+  1274→          <div className="flex items-center gap-2 min-h-[44px]">
+  1275→            <input
+  1276→              type="color"
+  1277→              value={backgroundColor}
+  1278→              onChange={(e) => setBackgroundColor(e.target.value)}
+  1279→              className="h-10 w-12 sm:h-8 sm:w-10 rounded-lg border-2 border-border cursor-pointer disabled:opacity-50"
+  1280→              aria-label="Background color"
+  1281→              disabled={downloadFormat === 'png-transparent'}
+  1282→            />
+  1283→            <span className="text-[11px] sm:text-[9px] text-muted-foreground">BG</span>
+  1284→            {downloadFormat === 'png-transparent' && (
+  1285→              <span className="text-[9px] text-violet-500 font-medium ml-1">None</span>
+  1286→            )}
+  1287→          </div>
+  1288→        </div>
+  1289→
+  1290→        {/* ── Color Presets ── */}
+  1291→        <div className="mt-2">
+  1292→          <div className="flex items-center gap-1.5 mb-1.5">
+  1293→            <Sparkles className="h-3 w-3 text-indigo-500" />
+  1294→            <span className="text-[10px] sm:text-[9px] font-semibold text-muted-foreground uppercase tracking-wider">Presets</span>
+  1295→          </div>
+  1296→          <div className="flex flex-wrap gap-1.5">
+  1297→            {COLOR_PRESETS.map((preset) => {
+  1298→              const isActive = foregroundColor === preset.fg && backgroundColor === preset.bg;
+  1299→              const presetRatio = getContrastRatio(preset.fg, preset.bg);
+  1300→              const isBorderline = presetRatio >= 3 && presetRatio < 4.5;
+  1301→              return (
+  1302→                <TooltipProvider key={preset.name}>
+  1303→                  <Tooltip>
+  1304→                    <TooltipTrigger asChild>
+  1305→                      <button
+  1306→                        type="button"
+  1307→                        aria-label={`Color preset: ${preset.name}${isBorderline ? ' — low contrast' : ''}`}
+  1308→                        onClick={() => { setForegroundColor(preset.fg); setBackgroundColor(preset.bg); }}
+  1309→                        className={`relative h-8 w-8 sm:h-7 sm:w-7 rounded-full border-2 transition-all duration-100 shrink-0 active:scale-90 ${
+  1310→                          isActive
+  1311→                            ? 'border-indigo-500 ring-2 ring-indigo-300 dark:ring-indigo-700 scale-110'
+  1312→                            : isBorderline
+  1313→                              ? 'border-amber-400 hover:border-amber-500 hover:scale-105'
+  1314→                              : 'border-border hover:border-indigo-300 hover:scale-105'
+  1315→                        }`}
+  1316→                        style={{ backgroundColor: preset.bg }}
+  1317→                      >
+  1318→                        <span
+  1319→                          className="absolute inset-1 rounded-full"
+  1320→                          style={{ backgroundColor: preset.fg }}
+  1321→                        />
+  1322→                        {isBorderline && (
+  1323→                          <span className="absolute -top-1 -right-1 h-3 w-3 rounded-full bg-amber-400 border border-white flex items-center justify-center">
+  1324→                            <AlertTriangle className="h-2 w-2 text-white" />
+  1325→                          </span>
+  1326→                        )}
+  1327→                      </button>
+  1328→                    </TooltipTrigger>
+  1329→                    <TooltipContent>
+  1330→                      <p className="text-xs">
+  1331→                        {preset.name}
+  1332→                        {isBorderline && (
+  1333→                          <span className="ml-1 text-amber-500">⚠️ Low contrast ({presetRatio.toFixed(1)}:1)</span>
+  1334→                        )}
+  1335→                      </p>
+  1336→                    </TooltipContent>
+  1337→                  </Tooltip>
+  1338→                </TooltipProvider>
+  1339→              );
+  1340→            })}
+  1341→          </div>
+  1342→        </div>
+  1343→
+  1344→        {/* ── Low Contrast Warning ── */}
+  1345→        {(() => {
+  1346→          try {
+  1347→            const ratio = getContrastRatio(foregroundColor, backgroundColor);
+  1348→            if (ratio < 2) {
+  1349→              return (
+  1350→                <div className="mt-2 rounded-lg bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800 px-3 py-2 flex items-center gap-2">
+  1351→                  <AlertTriangle className="h-4 w-4 text-red-500 shrink-0" />
+  1352→                  <p className="text-[11px] sm:text-[10px] text-red-600 dark:text-red-400 font-medium">
+  1353→                    ⚠️ Very low contrast ({ratio.toFixed(1)}:1) — QR will NOT scan. Increase color difference.
+  1354→                  </p>
+  1355→                </div>
+  1356→              );
+  1357→            }
+  1358→            if (ratio < 3) {
+  1359→              return (
+  1360→                <div className="mt-2 rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 px-3 py-2 flex items-center gap-2">
+  1361→                  <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0" />
+  1362→                  <p className="text-[11px] sm:text-[10px] text-amber-600 dark:text-amber-400 font-medium">
+  1363→                    ⚠️ Low contrast ({ratio.toFixed(1)}:1) — QR may be hard to scan. Recommend 3:1 or higher.
+  1364→                  </p>
+  1365→                </div>
+  1366→              );
+  1367→            }
+  1368→            if (ratio < 4.5) {
+  1369→              return (
+  1370→                <div className="mt-2 rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 px-3 py-2 flex items-center gap-2">
+  1371→                  <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0" />
+  1372→                  <p className="text-[11px] sm:text-[10px] text-amber-600 dark:text-amber-400 font-medium">
+  1373→                    ⚠️ Low contrast ({ratio.toFixed(1)}:1) — May reduce QR scan reliability. Recommend 4.5:1 or higher.
+  1374→                  </p>
+  1375→                </div>
+  1376→              );
+  1377→            }
+  1378→          } catch {
+  1379→            // Silently skip if colors can't be parsed
+  1380→          }
+  1381→          return null;
+  1382→        })()}
+  1383→      </div>
+  1384→
+  1385→      {/* ── Logo Upload ── */}
+  1386→      <div>
+  1387→        <div className="flex items-center justify-between mb-1">
+  1388→          <Label id="logo-upload-label" className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">🏷️ Logo</Label>
+  1389→          {logoDataUrl && (
+  1390→            <button
+  1391→              type="button"
+  1392→              onClick={() => setLogoDataUrl(null)}
+  1393→              className="flex items-center gap-1 text-[10px] sm:text-[9px] font-medium text-red-500 hover:text-red-600 transition-colors min-h-[36px] min-w-[36px]"
+  1394→            >
+  1395→              <X className="h-2.5 w-2.5" />
+  1396→              Remove
+  1397→            </button>
+  1398→          )}
+  1399→        </div>
+  1400→
+  1401→        {/* Hidden file input */}
+  1402→        <input
+  1403→          ref={logoInputRef}
+  1404→          type="file"
+  1405→          accept="image/*"
+  1406→          onChange={handleLogoUpload}
+  1407→          className="hidden"
+  1408→          aria-labelledby="logo-upload-label"
+  1409→        />
+  1410→
+  1411→        {!logoDataUrl ? (
+  1412→          <button
+  1413→            type="button"
+  1414→            onClick={() => logoInputRef.current?.click()}
+  1415→            className="flex items-center justify-center gap-2 w-full py-3 sm:py-2.5 rounded-lg border-2 border-dashed border-border hover:border-indigo-400 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/10 transition-all duration-150 min-h-[44px] text-muted-foreground hover:text-indigo-600"
+  1416→          >
+  1417→            <Upload className="h-4 w-4" />
+  1418→            <span className="text-[11px] sm:text-[10px] font-medium">Upload Logo Image</span>
+  1419→          </button>
+  1420→        ) : (
+  1421→          <div className="flex items-start gap-3 rounded-lg border-2 border-indigo-200 dark:border-indigo-800/40 bg-indigo-50/50 dark:bg-indigo-950/10 px-3 py-2.5">
+  1422→            {/* Logo preview */}
+  1423→            <div className="relative shrink-0">
+  1424→              <div className="h-12 w-12 sm:h-10 sm:w-10 rounded-lg border border-border overflow-hidden bg-white dark:bg-muted flex items-center justify-center">
+  1425→                <img
+  1426→                  src={logoDataUrl}
+  1427→                  alt="Logo preview"
+  1428→                  className="h-full w-full object-contain"
+  1429→                />
+  1430→              </div>
+  1431→            </div>
+  1432→            {/* Logo controls */}
+  1433→            <div className="flex-1 min-w-0">
+  1434→              <p className="text-[11px] sm:text-[10px] font-medium text-foreground mb-1">Logo added</p>
+  1435→              {/* Size slider */}
+  1436→              <div className="flex items-center gap-2">
+  1437→                <span className="text-[9px] text-muted-foreground shrink-0">Size</span>
+  1438→                <Slider
+  1439→                  value={[logoSize]}
+  1440→                  min={10}
+  1441→                  max={35}
+  1442→                  step={1}
+  1443→                  onValueChange={(v) => setLogoSize(v[0])}
+  1444→                  className="flex-1"
+  1445→                  aria-label="Logo size"
+  1446→                />
+  1447→                <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 tabular-nums w-7 text-right shrink-0">{logoSize}%</span>
+  1448→              </div>
+  1449→              {/* Warning */}
+  1450→              <p className="text-[9px] text-amber-600 dark:text-amber-400 mt-1">
+  1451→                ⚠️ Logo reduces scannability — use ECC H for best results
+  1452→              </p>
+  1453→              {/* White Section Padding slider */}
+  1454→              <div className="flex items-center gap-2 mt-1.5">
+  1455→                <span className="text-[9px] text-muted-foreground shrink-0">Padding</span>
+  1456→                <Slider
+  1457→                  value={[logoPadding]}
+  1458→                  min={5}
+  1459→                  max={50}
+  1460→                  step={1}
+  1461→                  onValueChange={(v) => setLogoPadding(v[0])}
+  1462→                  className="flex-1"
+  1463→                  aria-label="Logo white section padding"
+  1464→                />
+  1465→                <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 tabular-nums w-7 text-right shrink-0">{logoPadding}%</span>
+  1466→              </div>
+  1467→              {/* Background color for logo section */}
+  1468→              <div className="flex items-center gap-2 mt-1.5">
+  1469→                <span className="text-[9px] text-muted-foreground shrink-0">BG</span>
+  1470→                <div className="flex items-center gap-1.5">
+  1471→                  {['#ffffff', '#f0f0f0', '#e8e8e8', '#000000', backgroundColor].filter((v, i, a) => a.indexOf(v) === i).map((color) => (
+  1472→                    <button
+  1473→                      key={color}
+  1474→                      type="button"
+  1475→                      onClick={() => setLogoBgColor(color)}
+  1476→                      className={`h-5 w-5 rounded-full border-2 transition-all duration-100 shrink-0 ${
+  1477→                        logoBgColor === color
+  1478→                          ? 'border-indigo-500 ring-1 ring-indigo-300 scale-110'
+  1479→                          : 'border-border hover:border-indigo-300'
+  1480→                      }`}
+  1481→                      style={{ backgroundColor: color }}
+  1482→                      aria-label={`Logo background: ${color}`}
+  1483→                    />
+  1484→                  ))}
+  1485→                  <input
+  1486→                    type="color"
+  1487→                    value={logoBgColor}
+  1488→                    onChange={(e) => setLogoBgColor(e.target.value)}
+  1489→                    className="h-5 w-5 rounded-full cursor-pointer border border-border"
+  1490→                    aria-label="Custom logo background color"
+  1491→                  />
+  1492→                </div>
+  1493→              </div>
+  1494→            </div>
+  1495→          </div>
+  1496→        )}
+  1497→      </div>
+  1498→
+  1499→      {/* ── Filename — inline compact ── */}
+  1500→      <div className="flex flex-wrap items-center gap-2">
+  1501→        <Input
+  1502→          type="text"
+  1503→          value={filename}
+  1504→          onChange={(e) => setFilename(e.target.value)}
+  1505→          placeholder="my-qr-code"
+  1506→          className="h-10 sm:h-8 text-[13px] sm:text-[11px] flex-1 min-w-[140px]"
+  1507→        />
+  1508→        <span className="text-[10px] text-muted-foreground shrink-0 tabular-nums">{getFormatExtension()}</span>
+  1509→        <label className="flex items-center gap-1.5 shrink-0 cursor-pointer min-h-[36px]">
+  1510→          <Checkbox
+  1511→            id="include-date"
+  1512→            checked={includeDate}
+  1513→            onCheckedChange={(checked) => setIncludeDate(checked === true)}
+  1514→            className="h-3.5 w-3.5"
+  1515→          />
+  1516→          <span className="text-[11px] sm:text-[10px] text-muted-foreground">Date</span>
+  1517→        </label>
+  1518→      </div>
+  1519→
+  1520→      {/* ── Download Buttons ── */}
+  1521→      <motion.div whileTap={{ scale: 0.98 }} data-download-section className="flex gap-2">
+  1522→        <Button
+  1523→          onClick={handleDownload}
+  1524→          disabled={downloading}
+  1525→          data-download-btn
+  1526→          className="flex-1 h-11 sm:h-12 rounded-xl text-[14px] sm:text-[14px] font-bold bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white shadow-lg shadow-indigo-500/25 transition-all duration-200 disabled:opacity-50"
+  1527→        >
+  1528→          {downloading ? (
+  1529→            <span className="flex items-center gap-2">
+  1530→              <Loader2 className="h-4.5 w-4.5 animate-spin" />
+  1531→              Preparing...
+  1532→            </span>
+  1533→          ) : (
+  1534→            <span className="flex items-center gap-2">
+  1535→              <Download className="h-4.5 w-4.5" />
+  1536→              Download {getFormatLabel()}
+  1537→              {['png', 'jpg', 'webp', 'png-transparent'].includes(downloadFormat) && ` (${downloadSize}px)`}
+  1538→              {downloadFormat === 'pdf' && ` (${Math.round((downloadSize / 300) * 25.4)}mm)`}
+  1539→              {downloadFormat === 'eps' && ` (${Math.round((downloadSize / 300) * 25.4)}mm)`}
+  1540→            </span>
+  1541→          )}
+  1542→        </Button>
+  1543→        <TooltipProvider>
+  1544→          <Tooltip>
+  1545→            <TooltipTrigger asChild>
+  1546→              <Button
+  1547→                onClick={handleDownloadZip}
+  1548→                disabled={zipDownloading}
+  1549→                variant="outline"
+  1550→                className="h-11 sm:h-12 px-4 rounded-xl border-indigo-200 dark:border-indigo-800/40 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/20 transition-all duration-200 disabled:opacity-50"
+  1551→              >
+  1552→                {zipDownloading ? (
+  1553→                  <Loader2 className="h-4.5 w-4.5 animate-spin" />
+  1554→                ) : (
+  1555→                  <Archive className="h-4.5 w-4.5" />
+  1556→                )}
+  1557→              </Button>
+  1558→            </TooltipTrigger>
+  1559→            <TooltipContent><p className="text-xs">Download all 7 formats as ZIP</p></TooltipContent>
+  1560→          </Tooltip>
+  1561→        </TooltipProvider>
+  1562→      </motion.div>
+  1563→
+  1564→      {/* ── Quick Actions ── */}
+  1565→      <div className="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-1.5">
+  1566→        <TooltipProvider>
+  1567→          <Tooltip>
+  1568→            <TooltipTrigger asChild>
+  1569→              <Button variant="outline" size="sm" onClick={handleCopy} data-copy-btn className="h-11 sm:h-9 gap-1.5 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
+  1570→                <Copy className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+  1571→                Copy
+  1572→              </Button>
+  1573→            </TooltipTrigger>
+  1574→            <TooltipContent><p className="text-xs">Copy as {copyMode === 'image' ? 'PNG' : copyMode === 'raw' ? 'data' : copyMode.toUpperCase()}</p></TooltipContent>
+  1575→          </Tooltip>
+  1576→          <Tooltip>
+  1577→            <TooltipTrigger asChild>
+  1578→              <Button variant="outline" size="sm" onClick={handleShare} className="h-11 sm:h-9 gap-1.5 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
+  1579→                <Share2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+  1580→                Share
+  1581→              </Button>
+  1582→            </TooltipTrigger>
+  1583→            <TooltipContent><p className="text-xs">Share via system</p></TooltipContent>
+  1584→          </Tooltip>
+  1585→          <Tooltip>
+  1586→            <TooltipTrigger asChild>
+  1587→              <Button variant="outline" size="sm" onClick={handleWhatsAppShare} className="h-11 sm:h-9 gap-1.5 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
+  1588→                <MessageCircle className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+  1589→                <span className="sm:hidden">WhatsApp</span>
+  1590→              </Button>
+  1591→            </TooltipTrigger>
+  1592→            <TooltipContent><p className="text-xs">Share via WhatsApp</p></TooltipContent>
+  1593→          </Tooltip>
+  1594→          <Tooltip>
+  1595→            <TooltipTrigger asChild>
+  1596→              <Button variant="outline" size="sm" onClick={handlePrint} className="h-11 sm:h-9 gap-1.5 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
+  1597→                <Printer className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+  1598→                Print
+  1599→              </Button>
+  1600→            </TooltipTrigger>
+  1601→            <TooltipContent><p className="text-xs">Print QR code</p></TooltipContent>
+  1602→          </Tooltip>
+  1603→          <Tooltip>
+  1604→            <TooltipTrigger asChild>
+  1605→              <Button variant="outline" size="sm" onClick={handleSaveToHistory} className="h-11 sm:h-9 gap-1.5 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
+  1606→                <Bookmark className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+  1607→                Save
+  1608→              </Button>
+  1609→            </TooltipTrigger>
+  1610→            <TooltipContent><p className="text-xs">Save to history</p></TooltipContent>
+  1611→          </Tooltip>
+  1612→          <Tooltip>
+  1613→            <TooltipTrigger asChild>
+  1614→              <Button
+  1615→                variant="outline"
+  1616→                size="sm"
+  1617→                onClick={() => {
+  1618→                  const modes: typeof copyMode[] = ['image', 'raw', 'svg', 'base64', 'embed'];
+  1619→                  const nextIdx = (modes.indexOf(copyMode) + 1) % modes.length;
+  1620→                  setCopyMode(modes[nextIdx]);
+  1621→                  toast.info(`Copy: ${modes[nextIdx]}`, { duration: 1500 });
+  1622→                }}
+  1623→                className="h-11 sm:h-9 px-3 sm:px-3 text-[12px] sm:text-[11px] font-medium gap-1.5"
+  1624→              >
+  1625→                {copyMode === 'embed' ? <Code className="h-4 w-4 sm:h-3.5 sm:w-3.5" /> : <FileCode2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />}
+  1626→                <span className="sm:hidden">{copyMode === 'image' ? 'IMG' : copyMode === 'raw' ? 'Raw' : copyMode.toUpperCase()}</span>
+  1627→              </Button>
+  1628→            </TooltipTrigger>
+  1629→            <TooltipContent><p className="text-xs">Copy mode: {copyMode}</p></TooltipContent>
+  1630→          </Tooltip>
+  1631→        </TooltipProvider>
+  1632→      </div>
+  1633→
+  1634→      {/* ── QR Metadata ── */}
+  1635→      <details className="group">
+  1636→        <summary className="text-[11px] sm:text-[10px] font-semibold text-muted-foreground/60 uppercase tracking-wider cursor-pointer hover:text-muted-foreground transition-colors flex items-center gap-1 min-h-[44px] py-2 select-none">
+  1637→          <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />
+  1638→          Technical Details
+  1639→        </summary>
+  1640→        <div className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-1 text-[11px] sm:text-[10px] bg-muted/30 rounded-lg px-3 py-2">
+  1641→          <span className="text-muted-foreground">QR Version</span>
+  1642→          <span className="font-medium text-foreground tabular-nums">{qrVersion ?? '\u2014'}</span>
+  1643→          <span className="text-muted-foreground">Modules</span>
+  1644→          <span className="font-medium text-foreground tabular-nums">{qrModuleCount ? `${qrModuleCount}\u00D7${qrModuleCount}` : '\u2014'}</span>
+  1645→          <span className="text-muted-foreground">Data Size</span>
+  1646→          <span className="font-medium text-foreground tabular-nums">{qrDataLength != null ? `${qrDataLength} bytes` : '\u2014'}</span>
+  1647→          <span className="text-muted-foreground">Print Size</span>
+  1648→          <span className="font-medium text-foreground tabular-nums">{Math.round((downloadSize / 300) * 25.4)}mm</span>
+  1649→          <span className="text-muted-foreground">Scan Distance</span>
+  1650→          <span className="font-medium text-foreground tabular-nums">~{calculateScanDistance(downloadSize)}</span>
+  1651→          {qrGenerationTime != null && (
+  1652→            <>
+  1653→              <span className="text-muted-foreground">Generation</span>
+  1654→              <span className="font-medium text-foreground tabular-nums">{qrGenerationTime}ms</span>
+  1655→            </>
+  1656→          )}
+  1657→          {logoDataUrl && (
+  1658→            <>
+  1659→              <span className="text-muted-foreground">Logo</span>
+  1660→              <span className="font-medium text-foreground">{logoSize}% size</span>
+  1661→            </>
+  1662→          )}
+  1663→        </div>
+  1664→      </details>
+  1665→
+  1666→      {/* ── Transfer to Other Modes ── */}
+  1667→      <div className="flex flex-col gap-1.5">
+  1668→        <Label className="text-[11px] sm:text-[10px] font-semibold text-muted-foreground/60 uppercase tracking-wider">Transfer</Label>
+  1669→        <div className="flex items-center gap-2">
+  1670→          <Button
+  1671→            variant="outline"
+  1672→            size="sm"
+  1673→            onClick={handleOpenInCustomize}
+  1674→            className="h-8 gap-1.5 text-[11px] px-3 border-dashed hover:border-solid hover:bg-emerald-50 dark:hover:bg-emerald-950/30 hover:text-emerald-700 dark:hover:text-emerald-300"
+  1675→            data-transfer-customize
+  1676→          >
+  1677→            <Palette className="h-3.5 w-3.5" />
+  1678→            Open in Customize
+  1679→          </Button>
+  1680→          <Button
+  1681→            variant="outline"
+  1682→            size="sm"
+  1683→            onClick={handleOpenInBulk}
+  1684→            className="h-8 gap-1.5 text-[11px] px-3 border-dashed hover:border-solid hover:bg-amber-50 dark:hover:bg-amber-950/30 hover:text-amber-700 dark:hover:text-amber-300"
+  1685→            data-transfer-bulk
+  1686→          >
+  1687→            <Layers className="h-3.5 w-3.5" />
+  1688→            Open in Bulk
+  1689→          </Button>
+  1690→        </div>
+  1691→      </div>
+  1692→    </div>
+  1693→  );
+  1694→}
+  1695→

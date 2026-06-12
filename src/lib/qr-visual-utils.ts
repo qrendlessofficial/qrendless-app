@@ -15,11 +15,12 @@
 
 const SIZE_VISUAL_ANCHORS = [
   { size: 64,   fraction: 0.18 },   // Minimum — tiny
-  { size: 256,  fraction: 0.28 },   // S preset
-  { size: 512,  fraction: 0.42 },   // M preset
-  { size: 1024, fraction: 0.60 },   // L preset
-  { size: 2048, fraction: 0.78 },   // XL preset
-  { size: 4096, fraction: 0.92 },   // Maximum — huge
+  { size: 256,  fraction: 0.25 },   // S preset
+  { size: 512,  fraction: 0.35 },   // M preset
+  { size: 1024, fraction: 0.48 },   // L preset
+  { size: 1536, fraction: 0.60 },   // XL preset
+  { size: 2048, fraction: 0.74 },   // 2K preset
+  { size: 3840, fraction: 0.92 },   // 4K / Maximum — Ultra HD
 ];
 
 /**
@@ -96,18 +97,19 @@ export function getSizeLabel(size: number): { label: string; desc: string } {
   if (size <= 256) return { label: 'S', desc: 'Small' };
   if (size <= 512) return { label: 'M', desc: 'Medium' };
   if (size <= 1024) return { label: 'L', desc: 'Large' };
-  if (size <= 2048) return { label: 'XL', desc: 'Extra Large' };
+  if (size <= 1536) return { label: 'XL', desc: 'Extra Large' };
+  if (size <= 2048) return { label: '2K', desc: 'Full HD' };
   return { label: '4K', desc: 'Ultra HD' };
 }
 
 // ─── Size range constants ──────────────────────────────────────────────────────
 
 export const SIZE_MIN = 64;
-export const SIZE_MAX = 4096;
+export const SIZE_MAX = 3840;
 
 // ─── Step sizes for +/- buttons ────────────────────────────────────────────────
 
-export const SIZE_STEPS = [64, 128, 192, 256, 384, 512, 768, 1024, 1536, 2048, 3072, 4096];
+export const SIZE_STEPS = [64, 128, 192, 256, 384, 512, 768, 1024, 1536, 2048, 2560, 3072, 3840];
 
 export function getNextSizeUp(current: number): number {
   for (const s of SIZE_STEPS) {

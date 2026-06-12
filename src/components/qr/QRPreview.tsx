@@ -7,7 +7,7 @@ import { validateQRContent, type ValidationResult } from '@/lib/qr-validation';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { QrCode, CheckCircle2, Info, Zap, Shield, Ruler, Grip, ScanLine, FileOutput, AlertTriangle } from 'lucide-react';
+import { QrCode, CheckCircle2, Info, Zap, Shield, Ruler, Grip, ScanLine, FileOutput, AlertTriangle, ImageIcon } from 'lucide-react';
 import {
   Tooltip,
   TooltipContent,
@@ -26,6 +26,51 @@ import {
   SIZE_MIN,
   SIZE_MAX,
 } from '@/lib/qr-visual-utils';
+
+// ─── Logo Compositing Helper ─────────────────────────────────────────────────
+
+async function compositeLogoWithQR(
+  qrDataUrl: string,
+  logoDataUrl: string,
+  logoPercent: number,
+  logoPaddingPercent: number = 15,
+  logoBgColor: string = '#ffffff'
+): Promise<string> {
+  return new Promise((resolve) => {
+    const qrImg = new window.Image();
+    qrImg.onload = () => {
+      const logoImg = new window.Image();
+      logoImg.onload = () => {
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = qrImg.naturalWidth;
+          canvas.height = qrImg.naturalHeight;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) { resolve(qrDataUrl); return; }
+          // Draw QR
+          ctx.drawImage(qrImg, 0, 0);
+          // Draw logo centered
+          const logoSize = Math.min(canvas.width, canvas.height) * (logoPercent / 100);
+          const x = (canvas.width - logoSize) / 2;
+          const y = (canvas.height - logoSize) / 2;
+          // Background section behind logo for scannability (white or custom color)
+          const padding = logoSize * (logoPaddingPercent / 100);
+          ctx.fillStyle = logoBgColor;
+          ctx.fillRect(x - padding, y - padding, logoSize + padding * 2, logoSize + padding * 2);
+          // Draw logo
+          ctx.drawImage(logoImg, x, y, logoSize, logoSize);
+          resolve(canvas.toDataURL('image/png'));
+        } catch {
+          resolve(qrDataUrl);
+        }
+      };
+      logoImg.onerror = () => resolve(qrDataUrl);
+      logoImg.src = logoDataUrl;
+    };
+    qrImg.onerror = () => resolve(qrDataUrl);
+    qrImg.src = qrDataUrl;
+  });
+}
 
 // ─── Drag handle positions ────────────────────────────────────────────────────
 type HandlePosition = 'tl' | 'tr' | 'bl' | 'br' | 't' | 'r' | 'b' | 'l';
@@ -60,9 +105,46 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
   const showSizeEditor = useQRStore((s) => s.showSizeEditor);
   const downloadFormat = useQRStore((s) => s.downloadFormat);
   const backgroundColor = useQRStore((s) => s.backgroundColor);
+  const logoDataUrl = useQRStore((s) => s.logoDataUrl);
+  const logoSize = useQRStore((s) => s.logoSize);
+  const logoPadding = useQRStore((s) => s.logoPadding);
+  const logoBgColor = useQRStore((s) => s.logoBgColor);
 
   const isMobile = useIsMobile();
   const selectedType = selectedTypeId ? getTypeById(selectedTypeId) : null;
+
+  // ── Logo compositing state ──
+  // We keep the composited dataUrl in state and recompute it async whenever
+  // any logo-related value or the base QR changes.
+  // Key for cache invalidation: tracks the inputs that produced the current compositedUrl
+  const compositeKey = qrDataUrl && logoDataUrl ? `${qrDataUrl}|${logoDataUrl}|${logoSize}|${logoPadding}|${logoBgColor}` : null;
+  const lastCompositeKeyRef = useRef<string | null>(null);
+  const [compositedUrl, setCompositedUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!qrDataUrl || !logoDataUrl) {
+      // If either is missing, clear composited ref — the displayUrl will fall back to raw QR
+      lastCompositeKeyRef.current = null;
+      // Use a microtask to avoid synchronous setState in effect
+      const raf = requestAnimationFrame(() => setCompositedUrl(null));
+      return () => cancelAnimationFrame(raf);
+    }
+    // Skip if key hasn't changed and we already have a composited result
+    if (compositeKey === lastCompositeKeyRef.current && compositedUrl) return;
+    lastCompositeKeyRef.current = compositeKey;
+    let cancelled = false;
+    compositeLogoWithQR(qrDataUrl, logoDataUrl, logoSize, logoPadding, logoBgColor)
+      .then((result) => {
+        if (!cancelled) setCompositedUrl(result);
+      })
+      .catch(() => {
+        if (!cancelled) setCompositedUrl(null);
+      });
+    return () => { cancelled = true; };
+  }, [compositeKey, qrDataUrl, logoDataUrl, logoSize, logoPadding, logoBgColor, compositedUrl]);
+
+  // The effective image source: composited if logo present, otherwise raw QR
+  const displayUrl = (logoDataUrl && compositedUrl) ? compositedUrl : qrDataUrl;
 
   const pulseRef = useRef<HTMLDivElement>(null);
 
@@ -411,6 +493,12 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
               <FileOutput className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />
               {downloadFormat.toUpperCase()}
             </Badge>
+            {logoDataUrl && (
+              <Badge className={`bg-sky-400/20 text-sky-100 border-sky-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
+                <ImageIcon className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />
+                LOGO
+              </Badge>
+            )}
           </div>
         )}
 
@@ -424,7 +512,7 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
             className="relative flex items-center justify-center overflow-hidden"
             style={{
               width: `${effectiveBoxPercent}%`,
-              maxWidth: isMobile ? `min(92vw, ${heightMaxPx}px)` : '420px',
+              maxWidth: isMobile ? `min(92vw, ${heightMaxPx}px)` : '380px',
               maxHeight: isMobile ? `${heightMaxPx}px` : undefined,
               aspectRatio: '1',
               transition: isEditMode ? 'none' : 'width 120ms ease-out, max-width 120ms ease-out, max-height 120ms ease-out',
@@ -525,7 +613,7 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
                   </div>
                 ) : qrGenerated && qrDataUrl ? (
                   <img
-                    src={qrDataUrl}
+                    src={displayUrl}
                     alt={selectedType ? `Generated QR code for ${selectedType.name}` : 'Generated QR Code'}
                     className="w-full h-full object-contain p-1.5 sm:p-2.5"
                     style={{ imageRendering: 'crisp-edges' }}
@@ -633,7 +721,7 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
           {qrGenerating ? (
             <div className="h-4 w-4 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent" role="status" aria-label="Generating QR code" />
           ) : qrGenerated && qrDataUrl ? (
-            <img src={qrDataUrl} alt={selectedType ? `Generated QR code for ${selectedType.name}` : 'Generated QR Code'} className="w-full h-full object-contain p-1" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
+            <img src={displayUrl} alt={selectedType ? `Generated QR code for ${selectedType.name}` : 'Generated QR Code'} className="w-full h-full object-contain p-1" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
           ) : (
             <QrCode className="h-6 w-6 text-muted-foreground/25" aria-hidden="true" />
           )}
@@ -663,6 +751,11 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
                 <Badge className="bg-slate-50 text-slate-600 dark:bg-slate-900/30 dark:text-slate-400 border-slate-200 dark:border-slate-800/30 text-[8px] px-1 py-0 tabular-nums font-bold">
                   {downloadSize}px
                 </Badge>
+                {logoDataUrl && (
+                  <Badge className="bg-sky-50 text-sky-700 dark:bg-sky-950/30 dark:text-sky-400 border-sky-200 dark:border-sky-800/30 gap-0.5 text-[8px] px-1 py-0">
+                    <ImageIcon className="h-2 w-2" />LOGO
+                  </Badge>
+                )}
               </div>
 
               {/* Type + size info in one line */}
@@ -710,7 +803,7 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
                 <span className="text-xs font-medium">Generating...</span>
               </div>
             ) : qrGenerated && qrDataUrl ? (
-              <img src={qrDataUrl} alt={selectedType ? `Generated QR code for ${selectedType.name}` : 'Generated QR Code'} className="w-full h-full object-contain p-3" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
+              <img src={displayUrl} alt={selectedType ? `Generated QR code for ${selectedType.name}` : 'Generated QR Code'} className="w-full h-full object-contain p-3" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
             ) : (
               <div className="flex flex-col items-center gap-2 text-muted-foreground/50 p-4" role="status" aria-live="polite">
                 <QrCode className="h-12 w-12" aria-hidden="true" />
@@ -738,6 +831,11 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
               <Badge className="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/30 gap-1 text-[11px]">
                 <CheckCircle2 className="h-3 w-3" />ECC {errorCorrectionLevel}
               </Badge>
+              {logoDataUrl && (
+                <Badge className="bg-sky-50 text-sky-700 dark:bg-sky-950/30 dark:text-sky-400 border-sky-200 dark:border-sky-800/30 gap-1 text-[11px]">
+                  <ImageIcon className="h-3 w-3" />LOGO
+                </Badge>
+              )}
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>

@@ -1,20 +1,61 @@
 /**
- * QRForge PRO - QR Decoder Store (v1 - Zero-Failure Engineering)
- * QR to Code converter — decode QR images into multiple code formats
+ * QRForge PRO - QR Decoder Store (v2 - Universal Barcode + Deep Code Generation)
+ * Barcode/QR to Code converter — decode ANY barcode image into multiple code formats
  *
- * Features:
- * - Upload QR image → decode in real-time
- * - Output formats: Raw, JSON, SVG, HTML, Base64, CSS, Markdown, Python, JavaScript
- * - Auto-detect QR type
- * - Copy any format instantly
- * - Download code as file
- * - Unlimited, fully browser-based, secure
+ * v2 upgrades over v1:
+ *   - BarcodeFormat awareness: Tracks QR_CODE, DATA_MATRIX, AZTEC, PDF417, etc.
+ *   - Deep vCard/WiFi/URL parsing for JSON, Python, JavaScript outputs
+ *   - Enterprise-grade code generation with parsed structured data
+ *   - Barcode format metadata embedded in all code outputs
  */
 
 import { create } from 'zustand';
 
 export type QRContentType = 'url' | 'email' | 'phone' | 'wifi' | 'vcard' | 'text' | 'sms' | 'geo' | 'other';
 export type CodeFormat = 'raw' | 'json' | 'svg' | 'html' | 'base64' | 'css' | 'markdown' | 'python' | 'javascript';
+
+// ─── Barcode Format Type ──────────────────────────────────────────────────────
+
+export type BarcodeFormat =
+  | 'QR_CODE'
+  | 'DATA_MATRIX'
+  | 'AZTEC'
+  | 'PDF_417'
+  | 'CODE_128'
+  | 'CODE_39'
+  | 'CODE_93'
+  | 'EAN_13'
+  | 'EAN_8'
+  | 'UPC_A'
+  | 'UPC_E'
+  | 'ITF'
+  | 'CODABAR'
+  | 'UNKNOWN';
+
+/** Human-readable label for barcode formats */
+export function getBarcodeFormatLabel(format: BarcodeFormat): string {
+  switch (format) {
+    case 'QR_CODE': return 'QR Code';
+    case 'DATA_MATRIX': return 'Data Matrix';
+    case 'AZTEC': return 'Aztec';
+    case 'PDF_417': return 'PDF417';
+    case 'CODE_128': return 'Code 128';
+    case 'CODE_39': return 'Code 39';
+    case 'CODE_93': return 'Code 93';
+    case 'EAN_13': return 'EAN-13';
+    case 'EAN_8': return 'EAN-8';
+    case 'UPC_A': return 'UPC-A';
+    case 'UPC_E': return 'UPC-E';
+    case 'ITF': return 'ITF';
+    case 'CODABAR': return 'Codabar';
+    default: return 'Unknown';
+  }
+}
+
+/** Check if barcode format is a 1D barcode (linear) */
+export function is1DBarcode(format: BarcodeFormat): boolean {
+  return ['CODE_128', 'CODE_39', 'CODE_93', 'EAN_13', 'EAN_8', 'UPC_A', 'UPC_E', 'ITF', 'CODABAR'].includes(format);
+}
 
 // ─── Type Detection ──────────────────────────────────────────────────────────
 
@@ -29,6 +70,95 @@ export function detectQRType(content: string): QRContentType {
   if (/^smsto:/i.test(trimmed)) return 'sms';
   if (/^geo:/i.test(trimmed)) return 'geo';
   return 'text';
+}
+
+// ─── Deep vCard Parser ───────────────────────────────────────────────────────
+
+interface VCardParsed {
+  fn: string;
+  phone: string[];
+  email: string[];
+  org: string;
+  title: string;
+  url: string[];
+  adr: string[];
+  note: string;
+}
+
+function parseVCard(content: string): VCardParsed {
+  const result: VCardParsed = {
+    fn: '',
+    phone: [],
+    email: [],
+    org: '',
+    title: '',
+    url: [],
+    adr: [],
+    note: '',
+  };
+
+  // Extract FN (Formatted Name)
+  const fnMatch = content.match(/FN[^:]*:(.*)/i);
+  if (fnMatch) result.fn = fnMatch[1].trim();
+
+  // Extract phones (TEL)
+  const phoneMatches = content.match(/TEL[^:]*:(.*)/gi);
+  if (phoneMatches) {
+    result.phone = phoneMatches.map(m => m.replace(/^TEL[^:]*:/i, '').trim()).filter(Boolean);
+  }
+
+  // Extract emails
+  const emailMatches = content.match(/EMAIL[^:]*:(.*)/gi);
+  if (emailMatches) {
+    result.email = emailMatches.map(m => m.replace(/^EMAIL[^:]*:/i, '').trim()).filter(Boolean);
+  }
+
+  // Extract ORG
+  const orgMatch = content.match(/ORG[^:]*:(.*)/i);
+  if (orgMatch) result.org = orgMatch[1].replace(/;/g, ' ').trim();
+
+  // Extract TITLE
+  const titleMatch = content.match(/TITLE[^:]*:(.*)/i);
+  if (titleMatch) result.title = titleMatch[1].trim();
+
+  // Extract URLs
+  const urlMatches = content.match(/URL[^:]*:(.*)/gi);
+  if (urlMatches) {
+    result.url = urlMatches.map(m => m.replace(/^URL[^:]*:/i, '').trim()).filter(Boolean);
+  }
+
+  // Extract ADR
+  const adrMatches = content.match(/ADR[^:]*:(.*)/gi);
+  if (adrMatches) {
+    result.adr = adrMatches.map(m => m.replace(/^ADR[^:]*:/i, '').replace(/;/g, ', ').trim()).filter(Boolean);
+  }
+
+  // Extract NOTE
+  const noteMatch = content.match(/NOTE[^:]*:(.*)/i);
+  if (noteMatch) result.note = noteMatch[1].trim();
+
+  return result;
+}
+
+// ─── Deep WiFi Parser ────────────────────────────────────────────────────────
+
+interface WiFiParsed {
+  ssid: string;
+  password: string;
+  encryption: string;
+  hidden: boolean;
+}
+
+function parseWiFi(content: string): WiFiParsed {
+  const result: WiFiParsed = { ssid: '', password: '', encryption: 'WPA', hidden: false };
+  const ssidMatch = content.match(/S:([^;]*)/);
+  if (ssidMatch) result.ssid = ssidMatch[1];
+  const passwordMatch = content.match(/P:([^;]*)/);
+  if (passwordMatch) result.password = passwordMatch[1];
+  const encryptionMatch = content.match(/T:([^;]*)/);
+  if (encryptionMatch) result.encryption = encryptionMatch[1] || 'WPA';
+  if (content.includes('H:true')) result.hidden = true;
+  return result;
 }
 
 // ─── Code Format Generators ──────────────────────────────────────────────────
@@ -50,72 +180,274 @@ export function generateCodeOutput(
   type: QRContentType,
   format: CodeFormat,
   svgString?: string | null,
-  dataUrl?: string | null
+  dataUrl?: string | null,
+  barcodeFormat: BarcodeFormat = 'UNKNOWN'
 ): string {
+  const formatLabel = getBarcodeFormatLabel(barcodeFormat);
+
   switch (format) {
     case 'raw':
       return content;
 
     case 'json': {
-      const obj: Record<string, string> = {
+      const obj: Record<string, unknown> = {
         type,
+        barcodeFormat: formatLabel,
         content,
-        length: String(content.length),
+        length: content.length,
         detectedFormat: type,
       };
-      // Add parsed fields
-      if (type === 'wifi') {
-        const ssid = content.match(/S:([^;]*)/)?.[1] || '';
-        const password = content.match(/P:([^;]*)/)?.[1] || '';
-        const encryption = content.match(/T:([^;]*)/)?.[1] || 'WPA';
-        obj.ssid = ssid;
-        obj.password = password;
-        obj.encryption = encryption;
+
+      // Deep parsing for structured types
+      if (type === 'vcard') {
+        const vcard = parseVCard(content);
+        obj.parsed = {
+          name: vcard.fn,
+          phones: vcard.phone,
+          emails: vcard.email,
+          organization: vcard.org,
+          title: vcard.title,
+          urls: vcard.url,
+          addresses: vcard.adr,
+          note: vcard.note,
+        };
+      } else if (type === 'wifi') {
+        const wifi = parseWiFi(content);
+        obj.parsed = {
+          ssid: wifi.ssid,
+          password: wifi.password,
+          encryption: wifi.encryption,
+          hidden: wifi.hidden,
+        };
       } else if (type === 'url') {
         try {
           const url = new URL(content);
-          obj.protocol = url.protocol.replace(':', '');
-          obj.hostname = url.hostname;
-          obj.pathname = url.pathname;
-          obj.query = url.search;
+          obj.parsed = {
+            protocol: url.protocol.replace(':', ''),
+            hostname: url.hostname,
+            pathname: url.pathname,
+            query: url.search,
+            hash: url.hash,
+          };
         } catch { /* not a valid URL */ }
       } else if (type === 'email') {
-        obj.to = content.replace(/^mailto:/i, '').split('?')[0];
+        const emailContent = content.replace(/^mailto:/i, '');
+        const parts = emailContent.split('?');
+        obj.parsed = {
+          to: parts[0],
+          subject: (() => { const m = emailContent.match(/[?&]subject=([^&]*)/i); return m ? decodeURIComponent(m[1]) : ''; })(),
+          body: (() => { const m = emailContent.match(/[?&]body=([^&]*)/i); return m ? decodeURIComponent(m[1]) : ''; })(),
+        };
       } else if (type === 'phone') {
-        obj.number = content.replace(/^tel:/i, '');
+        obj.parsed = { number: content.replace(/^tel:/i, '') };
+      } else if (type === 'sms') {
+        const smsContent = content.replace(/^smsto:/i, '');
+        const parts = smsContent.split(':');
+        obj.parsed = { number: parts[0] || '', message: parts[1] || '' };
+      } else if (type === 'geo') {
+        const geoMatch = content.match(/^geo:([^,]+),([^,?]+)/i);
+        if (geoMatch) {
+          obj.parsed = { latitude: parseFloat(geoMatch[1]), longitude: parseFloat(geoMatch[2]) };
+        }
       }
+
       return JSON.stringify(obj, null, 2);
     }
 
     case 'svg':
-      return svgString || `<!-- SVG not available. Upload a QR image to generate SVG code. -->`;
+      return svgString || `<!-- SVG not available. Upload a barcode image to generate SVG code. -->`;
 
     case 'html':
       if (dataUrl) {
-        return `<img src="${dataUrl}" alt="QR Code" width="256" height="256" />\n<!-- QR Content: ${escapeHtml(content.slice(0, 100))}${content.length > 100 ? '...' : ''} -->`;
+        return `<img src="${dataUrl}" alt="${escapeHtml(formatLabel)}" width="256" height="256" />\n<!-- ${escapeHtml(formatLabel)} Content: ${escapeHtml(content.slice(0, 100))}${content.length > 100 ? '...' : ''} -->`;
       }
-      return `<!-- QR Code Image -->\n<img src="YOUR_QR_IMAGE_URL" alt="QR Code" width="256" height="256" />\n<!-- Content: ${escapeHtml(content)} -->`;
+      return `<!-- ${escapeHtml(formatLabel)} Image -->\n<img src="YOUR_IMAGE_URL" alt="${escapeHtml(formatLabel)}" width="256" height="256" />\n<!-- Content: ${escapeHtml(content)} -->`;
 
     case 'base64':
       return dataUrl || `<!-- Base64 data URL not available -->`;
 
     case 'css':
       if (dataUrl) {
-        return `.qr-code {\n  width: 256px;\n  height: 256px;\n  background-image: url("${dataUrl}");\n  background-size: contain;\n  background-repeat: no-repeat;\n  background-position: center;\n}\n\n/* QR Content: ${escapeHtml(content.slice(0, 80))} */`;
+        return `.qr-code {\n  width: 256px;\n  height: 256px;\n  background-image: url("${dataUrl}");\n  background-size: contain;\n  background-repeat: no-repeat;\n  background-position: center;\n}\n\n/* ${escapeHtml(formatLabel)} Content: ${escapeHtml(content.slice(0, 80))} */`;
       }
-      return `.qr-code {\n  width: 256px;\n  height: 256px;\n  background-image: url("YOUR_QR_IMAGE_URL");\n  background-size: contain;\n  background-repeat: no-repeat;\n  background-position: center;\n}`;
+      return `.qr-code {\n  width: 256px;\n  height: 256px;\n  background-image: url("YOUR_IMAGE_URL");\n  background-size: contain;\n  background-repeat: no-repeat;\n  background-position: center;\n}`;
 
     case 'markdown':
       if (dataUrl) {
-        return `![QR Code](${dataUrl})\n\n> **Type:** ${type} | **Content:** \`${content.slice(0, 60)}${content.length > 60 ? '...' : ''}\``;
+        return `![${formatLabel}](${dataUrl})\n\n> **Type:** ${type} | **Format:** ${formatLabel} | **Content:** \`${content.slice(0, 60)}${content.length > 60 ? '...' : ''}\``;
       }
-      return `![QR Code](YOUR_QR_IMAGE_URL)\n\n> **Type:** ${type} | **Content:** \`${content.slice(0, 60)}${content.length > 60 ? '...' : ''}\``;
+      return `![${formatLabel}](YOUR_IMAGE_URL)\n\n> **Type:** ${type} | **Format:** ${formatLabel} | **Content:** \`${content.slice(0, 60)}${content.length > 60 ? '...' : ''}\``;
 
-    case 'python':
-      return `# QR Code Data - Auto-detected type: ${type}\nqr_content = '${escapePython(content)}'\nqr_type = '${type}'\n\n# Parse by type\nif qr_type == 'url':\n    print(f"URL: {qr_content}")\nelif qr_type == 'wifi':\n    import re\n    ssid = re.search(r'S:([^;]*)', qr_content).group(1) if re.search(r'S:([^;]*)', qr_content) else ''\n    password = re.search(r'P:([^;]*)', qr_content).group(1) if re.search(r'P:([^;]*)', qr_content) else ''\n    print(f"WiFi: {ssid}")\nelif qr_type == 'email':\n    print(f"Email: {qr_content.replace('mailto:', '')}")\nelse:\n    print(f"Content: {qr_content}")`;
+    case 'python': {
+      // Deep parsing for Python
+      if (type === 'vcard') {
+        const vcard = parseVCard(content);
+        return `# Decoded from: ${formatLabel}
+# Auto-detected type: vCard (Contact Card)
+import json
 
-    case 'javascript':
-      return `// QR Code Data - Auto-detected type: ${type}\nconst qrContent = "${escapeJs(content)}";\nconst qrType = "${type}";\n\n// Parse by type\nswitch (qrType) {\n  case "url":\n    console.log("URL:", qrContent);\n    break;\n  case "wifi": {\n    const ssid = qrContent.match(/S:([^;]*)/)?.[1] ?? "";\n    const password = qrContent.match(/P:([^;]*)/)?.[1] ?? "";\n    console.log("WiFi:", ssid);\n    break;\n  }\n  case "email":\n    console.log("Email:", qrContent.replace(/^mailto:/i, ""));\n    break;\n  default:\n    console.log("Content:", qrContent);\n}`;
+vcard_data = {
+    "name": "${escapePython(vcard.fn)}",
+    "phones": ${JSON.stringify(vcard.phone)},
+    "emails": ${JSON.stringify(vcard.email)},
+    "organization": "${escapePython(vcard.org)}",
+    "title": "${escapePython(vcard.title)}",
+}
+
+print(f"Contact: {vcard_data['name']}")
+if vcard_data['organization']:
+    print(f"Organization: {vcard_data['organization']}")
+if vcard_data['emails']:
+    print(f"Email: {vcard_data['emails'][0]}")
+if vcard_data['phones']:
+    print(f"Phone: {vcard_data['phones'][0]}")
+
+# Raw content
+qr_content = '''${escapePython(content)}'''
+barcode_format = '${barcodeFormat}'`;
+      }
+
+      if (type === 'wifi') {
+        const wifi = parseWiFi(content);
+        return `# Decoded from: ${formatLabel}
+# Auto-detected type: WiFi
+wifi_config = {
+    "ssid": "${escapePython(wifi.ssid)}",
+    "password": "${escapePython(wifi.password)}",
+    "encryption": "${wifi.encryption}",
+    "hidden": ${wifi.hidden},
+}
+
+print(f"WiFi Network: {wifi_config['ssid']}")
+print(f"Encryption: {wifi_config['encryption']}")
+
+# Raw content
+qr_content = '''${escapePython(content)}'''
+barcode_format = '${barcodeFormat}'`;
+      }
+
+      if (type === 'url') {
+        return `# Decoded from: ${formatLabel}
+# Auto-detected type: URL
+from urllib.parse import urlparse
+
+qr_content = '${escapePython(content)}'
+barcode_format = '${barcodeFormat}'
+
+parsed = urlparse(qr_content)
+print(f"URL: {qr_content}")
+print(f"Protocol: {parsed.scheme}")
+print(f"Domain: {parsed.hostname}")
+print(f"Path: {parsed.path}")
+if parsed.query:
+    print(f"Query: {parsed.query}")`;
+      }
+
+      // Generic Python output
+      return `# Decoded from: ${formatLabel}
+# Auto-detected type: ${type}
+qr_content = '${escapePython(content)}'
+qr_type = '${type}'
+barcode_format = '${barcodeFormat}'
+
+if qr_type == 'url':
+    print(f"URL: {qr_content}")
+elif qr_type == 'wifi':
+    import re
+    ssid_match = re.search(r'S:([^;]*)', qr_content)
+    ssid = ssid_match.group(1) if ssid_match else ''
+    print(f"WiFi: {ssid}")
+elif qr_type == 'email':
+    print(f"Email: {qr_content.replace('mailto:', '')}")
+elif qr_type == 'phone':
+    print(f"Phone: {qr_content.replace('tel:', '')}")
+else:
+    print(f"Content: {qr_content}")`;
+    }
+
+    case 'javascript': {
+      // Deep parsing for JavaScript
+      if (type === 'vcard') {
+        const vcard = parseVCard(content);
+        return `// Decoded from: ${formatLabel}
+// Auto-detected type: vCard (Contact Card)
+const vcardData = {
+  name: "${escapeJs(vcard.fn)}",
+  phones: ${JSON.stringify(vcard.phone)},
+  emails: ${JSON.stringify(vcard.email)},
+  organization: "${escapeJs(vcard.org)}",
+  title: "${escapeJs(vcard.title)}",
+};
+
+console.log(\`Contact: \${vcardData.name}\`);
+if (vcardData.organization) console.log(\`Org: \${vcardData.organization}\`);
+if (vcardData.emails.length) console.log(\`Email: \${vcardData.emails[0]}\`);
+if (vcardData.phones.length) console.log(\`Phone: \${vcardData.phones[0]}\`);
+
+// Raw content
+const qrContent = "${escapeJs(content)}";
+const barcodeFormat = "${barcodeFormat}";`;
+      }
+
+      if (type === 'wifi') {
+        const wifi = parseWiFi(content);
+        return `// Decoded from: ${formatLabel}
+// Auto-detected type: WiFi
+const wifiConfig = {
+  ssid: "${escapeJs(wifi.ssid)}",
+  password: "${escapeJs(wifi.password)}",
+  encryption: "${wifi.encryption}",
+  hidden: ${wifi.hidden},
+};
+
+console.log(\`WiFi: \${wifiConfig.ssid} (\${wifiConfig.encryption})\`);
+
+// Raw content
+const qrContent = "${escapeJs(content)}";
+const barcodeFormat = "${barcodeFormat}";`;
+      }
+
+      if (type === 'url') {
+        return `// Decoded from: ${formatLabel}
+// Auto-detected type: URL
+const qrContent = "${escapeJs(content)}";
+const barcodeFormat = "${barcodeFormat}";
+
+const parsedUrl = new URL(qrContent);
+console.log(\`URL: \${qrContent}\`);
+console.log(\`Protocol: \${parsedUrl.protocol}\`);
+console.log(\`Domain: \${parsedUrl.hostname}\`);
+console.log(\`Path: \${parsedUrl.pathname}\`);
+if (parsedUrl.search) console.log(\`Query: \${parsedUrl.search}\`);`;
+      }
+
+      // Generic JavaScript output
+      return `// Decoded from: ${formatLabel}
+// Auto-detected type: ${type}
+const qrContent = "${escapeJs(content)}";
+const qrType = "${type}";
+const barcodeFormat = "${barcodeFormat}";
+
+switch (qrType) {
+  case "url":
+    console.log("URL:", qrContent);
+    break;
+  case "wifi": {
+    const ssid = qrContent.match(/S:([^;]*)/)?.[1] ?? "";
+    const password = qrContent.match(/P:([^;]*)/)?.[1] ?? "";
+    console.log("WiFi:", ssid);
+    break;
+  }
+  case "email":
+    console.log("Email:", qrContent.replace(/^mailto:/i, ""));
+    break;
+  case "phone":
+    console.log("Phone:", qrContent.replace(/^tel:/i, ""));
+    break;
+  default:
+    console.log("Content:", qrContent);
+}`;
+    }
 
     default:
       return content;
@@ -155,8 +487,11 @@ export function getCodeFormatExtension(format: CodeFormat): string {
 interface DecoderState {
   // Decoded content
   content: string | null;
-  setContent: (content: string | null) => void;
+  setContent: (content: string | null, format?: BarcodeFormat) => void;
   detectedType: QRContentType;
+
+  // Barcode format (QR_CODE, DATA_MATRIX, AZTEC, etc.)
+  barcodeFormat: BarcodeFormat;
 
   // QR generation result (for SVG, Base64 outputs)
   qrDataUrl: string | null;
@@ -185,6 +520,7 @@ interface DecoderState {
 const initialState = {
   content: null as string | null,
   detectedType: 'text' as QRContentType,
+  barcodeFormat: 'UNKNOWN' as BarcodeFormat,
   qrDataUrl: null as string | null,
   qrSvgString: null as string | null,
   format: 'raw' as CodeFormat,
@@ -196,17 +532,19 @@ const initialState = {
 export const useDecoderStore = create<DecoderState>((set, get) => ({
   ...initialState,
 
-  setContent: (content) => {
+  setContent: (content, format = 'UNKNOWN') => {
     if (content === null) {
-      set({ content: null, detectedType: 'text', codeOutput: '', error: null });
+      set({ content: null, detectedType: 'text', barcodeFormat: 'UNKNOWN', codeOutput: '', error: null });
       return;
     }
     const detectedType = detectQRType(content);
-    const { format, qrDataUrl, qrSvgString } = get();
-    const codeOutput = generateCodeOutput(content, detectedType, format, qrSvgString, qrDataUrl);
+    const currentFormat = get().format;
+    const { qrDataUrl, qrSvgString } = get();
+    const codeOutput = generateCodeOutput(content, detectedType, currentFormat, qrSvgString, qrDataUrl, format);
     set((state) => ({
       content,
       detectedType,
+      barcodeFormat: format,
       codeOutput,
       error: null,
       decodeCount: state.decodeCount + 1,
@@ -214,17 +552,17 @@ export const useDecoderStore = create<DecoderState>((set, get) => ({
   },
 
   setQROutput: (dataUrl, svgString) => {
-    const { content, detectedType, format } = get();
+    const { content, detectedType, format, barcodeFormat } = get();
     const codeOutput = content
-      ? generateCodeOutput(content, detectedType, format, svgString, dataUrl)
+      ? generateCodeOutput(content, detectedType, format, svgString, dataUrl, barcodeFormat)
       : '';
     set({ qrDataUrl: dataUrl, qrSvgString: svgString, codeOutput });
   },
 
   setFormat: (format) => {
-    const { content, detectedType, qrSvgString, qrDataUrl } = get();
+    const { content, detectedType, qrSvgString, qrDataUrl, barcodeFormat } = get();
     const codeOutput = content
-      ? generateCodeOutput(content, detectedType, format, qrSvgString, qrDataUrl)
+      ? generateCodeOutput(content, detectedType, format, qrSvgString, qrDataUrl, barcodeFormat)
       : '';
     set({ format, codeOutput });
   },

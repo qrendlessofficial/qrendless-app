@@ -16,6 +16,8 @@
  */
 
 import { useState, useCallback } from 'react';
+import { useModeStore, type AppMode } from '@/lib/mode-store';
+import { useQRStore } from '@/lib/qr-store';
 import {
   QrCode,
   Shield,
@@ -298,6 +300,7 @@ function LegalDialog({
 export default function PremiumFooter() {
   const [legalPage, setLegalPage] = useState<LegalPage | null>(null);
   const [legalOpen, setLegalOpen] = useState(false);
+  const setMode = useModeStore((s) => s.setMode);
 
   const handleLegalClick = useCallback((page: LegalPage) => {
     setLegalPage(page);
@@ -370,8 +373,19 @@ export default function PremiumFooter() {
                       href="#"
                       onClick={(e) => {
                         e.preventDefault();
-                        // Dispatch mode change via custom event so footer doesn't need store
-                        window.dispatchEvent(new CustomEvent('qrforge-navigate', { detail: tool.mode }));
+                        // Ensure QR Generator shows the category grid, not a blank page
+                        if (tool.mode === 'single') {
+                          const qrState = useQRStore.getState();
+                          if (qrState.step === 'choose-type' && qrState.selectedCategoryId === null && !qrState.showCategoryGrid) {
+                            useQRStore.getState().setShowCategoryGrid(true);
+                          }
+                        }
+                        setMode(tool.mode as AppMode);
+                        // Scroll to top on navigation
+                        requestAnimationFrame(() => {
+                          const scrollable = document.querySelector('.overflow-y-auto');
+                          if (scrollable) scrollable.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+                        });
                       }}
                       className="group flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
                     >

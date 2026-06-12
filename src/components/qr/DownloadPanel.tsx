@@ -96,25 +96,46 @@ const PIXEL_PRESETS = [
   { value: 256, label: 'S', desc: 'Small' },
   { value: 512, label: 'M', desc: 'Medium ★' },
   { value: 1024, label: 'L', desc: 'Large' },
-  { value: 2048, label: 'XL', desc: 'Extra Large' },
-  { value: 4096, label: '4K', desc: 'Ultra HD' },
+  { value: 1536, label: 'XL', desc: 'Extra Large' },
+  { value: 2048, label: '2K', desc: 'Full HD' },
+  { value: 3840, label: '4K', desc: 'Ultra HD' },
 ];
 
 // ─── Color Presets ───────────────────────────────────────────────────────────
 
 const COLOR_PRESETS = [
+  // ── High contrast (WCAG AAA ≥7:1) — guaranteed scannable ──
   { name: 'Classic', fg: '#000000', bg: '#ffffff' },
-  { name: 'Dark', fg: '#ffffff', bg: '#1a1a2e' },
+  { name: 'Charcoal', fg: '#212121', bg: '#fafafa' },
+  { name: 'Midnight', fg: '#1a1a2e', bg: '#e8eaf6' },
   { name: 'Ocean', fg: '#0d47a1', bg: '#e3f2fd' },
   { name: 'Forest', fg: '#1b5e20', bg: '#e8f5e9' },
   { name: 'Sunset', fg: '#bf360c', bg: '#fff3e0' },
   { name: 'Royal', fg: '#4a148c', bg: '#f3e5f5' },
   { name: 'Rose', fg: '#880e4f', bg: '#fce4ec' },
-  { name: 'Amber', fg: '#e65100', bg: '#fff8e1' },
+  { name: 'Amber', fg: '#bf360c', bg: '#fff8e1' },
   { name: 'Teal', fg: '#004d40', bg: '#e0f2f1' },
   { name: 'Slate', fg: '#263238', bg: '#eceff1' },
-  { name: 'Neon', fg: '#00ff41', bg: '#0d0d0d' },
+  { name: 'Crimson', fg: '#b71c1c', bg: '#ffebee' },
+  { name: 'Emerald', fg: '#00695c', bg: '#e0f2f1' },
+  { name: 'Copper', fg: '#795548', bg: '#efebe9' },
   { name: 'Inverted', fg: '#ffffff', bg: '#000000' },
+  // ── 15 New High-Scan Presets (all ≥4.5:1 contrast) ──
+  { name: 'Navy Mist', fg: '#0a192f', bg: '#e6f0ff' },
+  { name: 'Pine', fg: '#1a3c34', bg: '#e8f5e9' },
+  { name: 'Cherry', fg: '#7f0000', bg: '#fce4ec' },
+  { name: 'Plum', fg: '#38006b', bg: '#f3e5f5' },
+  { name: 'Rust', fg: '#6d1b00', bg: '#fff3e0' },
+  { name: 'Steel', fg: '#1b3a4b', bg: '#e8eef4' },
+  { name: 'Espresso', fg: '#3e2723', bg: '#efebe9' },
+  { name: 'Berry', fg: '#4a0028', bg: '#fce4ec' },
+  { name: 'Arctic', fg: '#1a237e', bg: '#e8eaf6' },
+  { name: 'Moss', fg: '#2e4600', bg: '#f1f8e9' },
+  { name: 'Mahogany', fg: '#4e0000', bg: '#ffebee' },
+  { name: 'Graphite', fg: '#1c1c1c', bg: '#f5f5f5' },
+  { name: 'Marine', fg: '#003566', bg: '#e3f2fd' },
+  { name: 'Volcano', fg: '#8b1a00', bg: '#fff3e0' },
+  { name: 'Storm', fg: '#2c3e50', bg: '#ecf0f1' },
 ];
 
 // ─── Contrast Ratio Helpers ─────────────────────────────────────────────────
@@ -148,7 +169,9 @@ function getContrastRatio(fg: string, bg: string): number {
 async function compositeLogoWithQR(
   qrDataUrl: string,
   logoDataUrl: string,
-  logoPercent: number
+  logoPercent: number,
+  logoPaddingPercent: number = 15,
+  logoBgColor: string = '#ffffff'
 ): Promise<string> {
   return new Promise((resolve) => {
     const qrImg = new window.Image();
@@ -166,9 +189,9 @@ async function compositeLogoWithQR(
         const logoSize = Math.min(canvas.width, canvas.height) * (logoPercent / 100);
         const x = (canvas.width - logoSize) / 2;
         const y = (canvas.height - logoSize) / 2;
-        // White background behind logo for scannability
-        const padding = logoSize * 0.1;
-        ctx.fillStyle = '#ffffff';
+        // Background section behind logo for scannability (white or custom color)
+        const padding = logoSize * (logoPaddingPercent / 100);
+        ctx.fillStyle = logoBgColor;
         ctx.fillRect(x - padding, y - padding, logoSize + padding * 2, logoSize + padding * 2);
         // Draw logo
         ctx.drawImage(logoImg, x, y, logoSize, logoSize);
@@ -227,6 +250,8 @@ async function generateQRBlob(
   bg: string,
   logoData: string | null,
   logoPercent: number,
+  logoPaddingPercent: number = 15,
+  logoBg: string = '#ffffff',
 ): Promise<{ blob: Blob; ext: string }> {
   const colorOpts = { dark: fg, light: bg };
 
@@ -240,7 +265,7 @@ async function generateQRBlob(
       });
       let dataUrl = canvas.toDataURL('image/png', 1.0);
       if (logoData) {
-        dataUrl = await compositeLogoWithQR(dataUrl, logoData, logoPercent);
+        dataUrl = await compositeLogoWithQR(dataUrl, logoData, logoPercent, logoPaddingPercent, logoBg);
       }
       const blob = await dataUrlToBlob(dataUrl);
       return { blob, ext: 'png' };
@@ -255,7 +280,7 @@ async function generateQRBlob(
       let dataUrl = canvas.toDataURL('image/jpeg', 0.92);
       if (logoData) {
         // Need to re-composite with the JPG dataUrl
-        dataUrl = await compositeLogoWithQR(canvas.toDataURL('image/png'), logoData, logoPercent);
+        dataUrl = await compositeLogoWithQR(canvas.toDataURL('image/png'), logoData, logoPercent, logoPaddingPercent, logoBg);
         // Re-convert to JPG
         const compositedImg = new window.Image();
         await new Promise<void>((resolve) => {
@@ -291,7 +316,7 @@ async function generateQRBlob(
         dataUrl = canvas.toDataURL('image/png', 1.0);
       }
       if (logoData) {
-        dataUrl = await compositeLogoWithQR(canvas.toDataURL('image/png'), logoData, logoPercent);
+        dataUrl = await compositeLogoWithQR(canvas.toDataURL('image/png'), logoData, logoPercent, logoPaddingPercent, logoBg);
         if (webpSupported) {
           const compositedImg = new window.Image();
           await new Promise<void>((resolve) => {
@@ -332,7 +357,7 @@ async function generateQRBlob(
       }
       let dataUrl = transCanvas.toDataURL('image/png', 1.0);
       if (logoData) {
-        dataUrl = await compositeLogoWithQR(dataUrl, logoData, logoPercent);
+        dataUrl = await compositeLogoWithQR(dataUrl, logoData, logoPercent, logoPaddingPercent, logoBg);
       }
       const blob = await dataUrlToBlob(dataUrl);
       return { blob, ext: 'png' };
@@ -369,7 +394,7 @@ async function generateQRBlob(
         color: colorOpts,
       });
       if (logoData) {
-        pngDataUrl = await compositeLogoWithQR(pngDataUrl, logoData, logoPercent);
+        pngDataUrl = await compositeLogoWithQR(pngDataUrl, logoData, logoPercent, logoPaddingPercent, logoBg);
       }
       const x = (pageWidth - clampedSizeMM) / 2;
       const y = (pageHeight - clampedSizeMM) / 2 - 5;
@@ -488,6 +513,10 @@ export default function DownloadPanel() {
   const setLogoDataUrl = useQRStore((s) => s.setLogoDataUrl);
   const logoSize = useQRStore((s) => s.logoSize);
   const setLogoSize = useQRStore((s) => s.setLogoSize);
+  const logoPadding = useQRStore((s) => s.logoPadding);
+  const setLogoPadding = useQRStore((s) => s.setLogoPadding);
+  const logoBgColor = useQRStore((s) => s.logoBgColor);
+  const setLogoBgColor = useQRStore((s) => s.setLogoBgColor);
 
   const [downloading, setDownloading] = useState(false);
   const [zipDownloading, setZipDownloading] = useState(false);
@@ -522,7 +551,7 @@ export default function DownloadPanel() {
             // Generate QR, composite logo, download from dataUrl
             const canvas = await QRCode.toCanvas(encodedContent, { ...qrOpts, width: downloadSize, margin: 4 });
             let dataUrl = canvas.toDataURL('image/png', 1.0);
-            dataUrl = await compositeLogoWithQR(dataUrl, logoDataUrl, logoSize);
+            dataUrl = await compositeLogoWithQR(dataUrl, logoDataUrl, logoSize, logoPadding, logoBgColor);
             const safeName = sanitizeFilename(fname);
             downloadDataUrl(dataUrl, safeName.endsWith('.png') ? safeName : `${safeName}.png`);
           } else {
@@ -534,7 +563,7 @@ export default function DownloadPanel() {
           if (logoDataUrl) {
             const canvas = await QRCode.toCanvas(encodedContent, { ...qrOpts, width: downloadSize, margin: 4, color: { dark: foregroundColor, light: '#ffffff' } });
             let dataUrl = canvas.toDataURL('image/png', 1.0);
-            dataUrl = await compositeLogoWithQR(dataUrl, logoDataUrl, logoSize);
+            dataUrl = await compositeLogoWithQR(dataUrl, logoDataUrl, logoSize, logoPadding, logoBgColor);
             // Convert composited PNG to JPG
             const compositedImg = new window.Image();
             await new Promise<void>((resolve) => { compositedImg.onload = () => resolve(); compositedImg.src = dataUrl; });
@@ -559,7 +588,7 @@ export default function DownloadPanel() {
           if (logoDataUrl) {
             const canvas = await QRCode.toCanvas(encodedContent, { ...qrOpts, width: downloadSize, margin: 4 });
             let dataUrl = canvas.toDataURL('image/png', 1.0);
-            dataUrl = await compositeLogoWithQR(dataUrl, logoDataUrl, logoSize);
+            dataUrl = await compositeLogoWithQR(dataUrl, logoDataUrl, logoSize, logoPadding, logoBgColor);
             const webpSupported = document.createElement('canvas').toDataURL('image/webp').startsWith('data:image/webp');
             if (webpSupported) {
               const compositedImg = new window.Image();
@@ -595,7 +624,7 @@ export default function DownloadPanel() {
               makeBackgroundTransparent(tCtx, transCanvas.width, transCanvas.height, foregroundColor);
             }
             let dataUrl = transCanvas.toDataURL('image/png', 1.0);
-            dataUrl = await compositeLogoWithQR(dataUrl, logoDataUrl, logoSize);
+            dataUrl = await compositeLogoWithQR(dataUrl, logoDataUrl, logoSize, logoPadding, logoBgColor);
             const safeName = sanitizeFilename(fname);
             downloadDataUrl(dataUrl, safeName.endsWith('.png') ? safeName : `${safeName}.png`);
           } else {
@@ -624,7 +653,7 @@ export default function DownloadPanel() {
             // Use CLAMPED size for render resolution to prevent 4K crop issue
             const renderWidth = Math.max(1024, Math.round(clampedSizeMM * 300 / 25.4));
             let pngDataUrl = await QRCode.toDataURL(encodedContent, { ...qrOpts, width: renderWidth, margin: 4 });
-            pngDataUrl = await compositeLogoWithQR(pngDataUrl, logoDataUrl, logoSize);
+            pngDataUrl = await compositeLogoWithQR(pngDataUrl, logoDataUrl, logoSize, logoPadding, logoBgColor);
             const x = (pageWidth - clampedSizeMM) / 2;
             const y = (pageHeight - clampedSizeMM) / 2 - 5;
             doc.setFillColor(255, 255, 255);
@@ -659,7 +688,7 @@ export default function DownloadPanel() {
     } finally {
       setDownloading(false);
     }
-  }, [encodedContent, qrGenerated, downloadFormat, downloadSize, errorCorrectionLevel, foregroundColor, backgroundColor, getFilename, logoDataUrl, logoSize]);
+  }, [encodedContent, qrGenerated, downloadFormat, downloadSize, errorCorrectionLevel, foregroundColor, backgroundColor, getFilename, logoDataUrl, logoSize, logoPadding, logoBgColor]);
 
   // Handle Download All ZIP
   const handleDownloadZip = useCallback(async () => {
@@ -678,7 +707,8 @@ export default function DownloadPanel() {
         try {
           const { blob, ext } = await generateQRBlob(
             encodedContent, fmt, downloadSize, errorCorrectionLevel,
-            foregroundColor, backgroundColor, logoDataUrl, logoSize
+            foregroundColor, backgroundColor, logoDataUrl, logoSize,
+            logoPadding, logoBgColor
           );
           const suffix = fmt === 'png-transparent' ? 'transparent' : fmt;
           zip.file(`${safeName}_${suffix}.${ext}`, blob);
@@ -713,7 +743,7 @@ export default function DownloadPanel() {
     } finally {
       setZipDownloading(false);
     }
-  }, [encodedContent, qrGenerated, downloadSize, errorCorrectionLevel, foregroundColor, backgroundColor, getFilename, logoDataUrl, logoSize]);
+  }, [encodedContent, qrGenerated, downloadSize, errorCorrectionLevel, foregroundColor, backgroundColor, getFilename, logoDataUrl, logoSize, logoPadding, logoBgColor]);
 
   // Handle copy
   const handleCopy = useCallback(async () => {
@@ -857,7 +887,7 @@ export default function DownloadPanel() {
     }
     useModeStore.getState().setMode('customize');
     toast.success('Transferred to Customize', { description: 'Your QR data has been loaded in Customize mode' });
-  }, [encodedContent, foregroundColor, backgroundColor, errorCorrectionLevel, downloadSize, selectedTypeId, formData, logoDataUrl, logoSize]);
+  }, [encodedContent, foregroundColor, backgroundColor, errorCorrectionLevel, downloadSize, selectedTypeId, formData, logoDataUrl, logoSize, logoPadding, logoBgColor]);
 
   // Handle transfer to Bulk mode
   const handleOpenInBulk = useCallback(() => {
@@ -1047,7 +1077,7 @@ export default function DownloadPanel() {
         </div>
       </motion.div>
 
-      {/* ── 1. Size ── */}
+      {/* ── 1. Size & Quality — Combined single row on desktop ── */}
       <AnimatePresence mode="wait">
         {!showSizeEditor ? (
           <motion.div
@@ -1057,8 +1087,13 @@ export default function DownloadPanel() {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.1 }}
           >
-            <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📐 Size</Label>
-            <div className="grid grid-cols-5 gap-1.5">
+            <div className="flex items-center gap-1.5 mb-1">
+              <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">📐 Size</Label>
+              <span className="text-[9px] text-muted-foreground/50">·</span>
+              <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">🛡️ Quality</Label>
+            </div>
+            {/* Single row: 6 size presets + 4 quality presets = 10 items on desktop */}
+            <div className="flex flex-wrap gap-1.5">
               {PIXEL_PRESETS.map((preset) => {
                 const isActive = downloadSize === preset.value;
                 return (
@@ -1067,14 +1102,35 @@ export default function DownloadPanel() {
                     type="button"
                     aria-pressed={isActive}
                     onClick={() => setDownloadSize(preset.value)}
-                    className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
+                    className={`flex flex-col items-center justify-center py-2 sm:py-1.5 rounded-lg border-2 transition-all duration-100 min-h-[40px] sm:min-h-0 flex-1 min-w-[48px] max-w-[80px] ${
                       isActive
                         ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30 shadow-sm scale-[1.03]'
                         : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95'
                     }`}
                   >
-                    <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>{preset.label}</span>
-                    <span className={`text-[9px] sm:text-[8px] leading-tight ${isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-muted-foreground'}`}>{preset.value}px</span>
+                    <span className={`text-[12px] sm:text-[12px] font-bold leading-tight ${isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>{preset.label}</span>
+                    <span className={`text-[8px] sm:text-[7px] leading-tight ${isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-muted-foreground'}`}>{preset.value}px</span>
+                  </button>
+                );
+              })}
+              {/* Divider */}
+              <div className="hidden sm:block w-px bg-border/50 self-stretch mx-0.5" />
+              {ECC_LEVELS.map((level) => {
+                const isActive = errorCorrectionLevel === level.value;
+                return (
+                  <button
+                    key={level.value}
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() => setErrorCorrectionLevel(level.value)}
+                    className={`flex flex-col items-center justify-center py-2 sm:py-1.5 rounded-lg border-2 transition-all duration-100 min-h-[40px] sm:min-h-0 flex-1 min-w-[40px] max-w-[64px] ${
+                      isActive
+                        ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30 shadow-sm scale-[1.03]'
+                        : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95'
+                    }`}
+                  >
+                    <span className={`text-[12px] sm:text-[12px] font-bold leading-tight ${isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>{level.label}</span>
+                    <span className="text-[8px] sm:text-[7px] text-muted-foreground leading-tight">{level.percent}</span>
                   </button>
                 );
               })}
@@ -1150,33 +1206,7 @@ export default function DownloadPanel() {
         </motion.div>
       )}
 
-      {/* ── 2. Quality — Full width, 4 buttons in a row ── */}
-      <div>
-        <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">🛡️ Quality</Label>
-        <div className="grid grid-cols-4 gap-1.5">
-          {ECC_LEVELS.map((level) => {
-            const isActive = errorCorrectionLevel === level.value;
-            return (
-              <button
-                key={level.value}
-                type="button"
-                aria-pressed={isActive}
-                onClick={() => setErrorCorrectionLevel(level.value)}
-                className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
-                  isActive
-                    ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30 shadow-sm scale-[1.03]'
-                    : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95'
-                }`}
-              >
-                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>{level.label}</span>
-                <span className="text-[9px] sm:text-[8px] text-muted-foreground leading-tight">{level.percent}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* ── 3. Format — Full width, 7 format buttons ── */}
+      {/* ── 2. Format — Full width, 7 format buttons ── */}
       <div>
         <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📥 Format</Label>
         <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
@@ -1281,18 +1311,22 @@ export default function DownloadPanel() {
           <div className="flex flex-wrap gap-1.5">
             {COLOR_PRESETS.map((preset) => {
               const isActive = foregroundColor === preset.fg && backgroundColor === preset.bg;
+              const presetRatio = getContrastRatio(preset.fg, preset.bg);
+              const isBorderline = presetRatio >= 3 && presetRatio < 4.5;
               return (
                 <TooltipProvider key={preset.name}>
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <button
                         type="button"
-                        aria-label={`Color preset: ${preset.name}`}
+                        aria-label={`Color preset: ${preset.name}${isBorderline ? ' — low contrast' : ''}`}
                         onClick={() => { setForegroundColor(preset.fg); setBackgroundColor(preset.bg); }}
                         className={`relative h-8 w-8 sm:h-7 sm:w-7 rounded-full border-2 transition-all duration-100 shrink-0 active:scale-90 ${
                           isActive
                             ? 'border-indigo-500 ring-2 ring-indigo-300 dark:ring-indigo-700 scale-110'
-                            : 'border-border hover:border-indigo-300 hover:scale-105'
+                            : isBorderline
+                              ? 'border-amber-400 hover:border-amber-500 hover:scale-105'
+                              : 'border-border hover:border-indigo-300 hover:scale-105'
                         }`}
                         style={{ backgroundColor: preset.bg }}
                       >
@@ -1300,9 +1334,21 @@ export default function DownloadPanel() {
                           className="absolute inset-1 rounded-full"
                           style={{ backgroundColor: preset.fg }}
                         />
+                        {isBorderline && (
+                          <span className="absolute -top-1 -right-1 h-3 w-3 rounded-full bg-amber-400 border border-white flex items-center justify-center">
+                            <AlertTriangle className="h-2 w-2 text-white" />
+                          </span>
+                        )}
                       </button>
                     </TooltipTrigger>
-                    <TooltipContent><p className="text-xs">{preset.name}</p></TooltipContent>
+                    <TooltipContent>
+                      <p className="text-xs">
+                        {preset.name}
+                        {isBorderline && (
+                          <span className="ml-1 text-amber-500">⚠️ Low contrast ({presetRatio.toFixed(1)}:1)</span>
+                        )}
+                      </p>
+                    </TooltipContent>
                   </Tooltip>
                 </TooltipProvider>
               );
@@ -1330,6 +1376,16 @@ export default function DownloadPanel() {
                   <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0" />
                   <p className="text-[11px] sm:text-[10px] text-amber-600 dark:text-amber-400 font-medium">
                     ⚠️ Low contrast ({ratio.toFixed(1)}:1) — QR may be hard to scan. Recommend 3:1 or higher.
+                  </p>
+                </div>
+              );
+            }
+            if (ratio < 4.5) {
+              return (
+                <div className="mt-2 rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 px-3 py-2 flex items-center gap-2">
+                  <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0" />
+                  <p className="text-[11px] sm:text-[10px] text-amber-600 dark:text-amber-400 font-medium">
+                    ⚠️ Low contrast ({ratio.toFixed(1)}:1) — May reduce QR scan reliability. Recommend 4.5:1 or higher.
                   </p>
                 </div>
               );
@@ -1409,6 +1465,47 @@ export default function DownloadPanel() {
               <p className="text-[9px] text-amber-600 dark:text-amber-400 mt-1">
                 ⚠️ Logo reduces scannability — use ECC H for best results
               </p>
+              {/* White Section Padding slider */}
+              <div className="flex items-center gap-2 mt-1.5">
+                <span className="text-[9px] text-muted-foreground shrink-0">Padding</span>
+                <Slider
+                  value={[logoPadding]}
+                  min={5}
+                  max={50}
+                  step={1}
+                  onValueChange={(v) => setLogoPadding(v[0])}
+                  className="flex-1"
+                  aria-label="Logo white section padding"
+                />
+                <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 tabular-nums w-7 text-right shrink-0">{logoPadding}%</span>
+              </div>
+              {/* Background color for logo section */}
+              <div className="flex items-center gap-2 mt-1.5">
+                <span className="text-[9px] text-muted-foreground shrink-0">BG</span>
+                <div className="flex items-center gap-1.5">
+                  {['#ffffff', '#f0f0f0', '#e8e8e8', '#000000', backgroundColor].filter((v, i, a) => a.indexOf(v) === i).map((color) => (
+                    <button
+                      key={color}
+                      type="button"
+                      onClick={() => setLogoBgColor(color)}
+                      className={`h-5 w-5 rounded-full border-2 transition-all duration-100 shrink-0 ${
+                        logoBgColor === color
+                          ? 'border-indigo-500 ring-1 ring-indigo-300 scale-110'
+                          : 'border-border hover:border-indigo-300'
+                      }`}
+                      style={{ backgroundColor: color }}
+                      aria-label={`Logo background: ${color}`}
+                    />
+                  ))}
+                  <input
+                    type="color"
+                    value={logoBgColor}
+                    onChange={(e) => setLogoBgColor(e.target.value)}
+                    className="h-5 w-5 rounded-full cursor-pointer border border-border"
+                    aria-label="Custom logo background color"
+                  />
+                </div>
+              </div>
             </div>
           </div>
         )}

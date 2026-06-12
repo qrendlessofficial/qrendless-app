@@ -1,0 +1,1052 @@
+     1→'use client';
+     2→
+     3→import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
+     4→import { motion, AnimatePresence } from 'framer-motion';
+     5→import { useQRStore } from '@/lib/qr-store';
+     6→import { getTypeById, buildUrl } from '@/lib/qr-types';
+     7→import type { FormField } from '@/lib/qr-types';
+     8→import { generateQR } from '@/lib/qr-generator';
+     9→import { Button } from '@/components/ui/button';
+    10→import { Input } from '@/components/ui/input';
+    11→import { Label } from '@/components/ui/label';
+    12→import { Textarea } from '@/components/ui/textarea';
+    13→import {
+    14→  Select,
+    15→  SelectContent,
+    16→  SelectItem,
+    17→  SelectTrigger,
+    18→  SelectValue,
+    19→} from '@/components/ui/select';
+    20→import { Checkbox } from '@/components/ui/checkbox';
+    21→import { Separator } from '@/components/ui/separator';
+    22→import {
+    23→  Collapsible,
+    24→  CollapsibleContent,
+    25→  CollapsibleTrigger,
+    26→} from '@/components/ui/collapsible';
+    27→import {
+    28→  Sparkles,
+    29→  Loader2,
+    30→  Eye,
+    31→  EyeOff,
+    32→  ArrowLeft,
+    33→  CheckCircle2,
+    34→  ChevronDown,
+    35→  Code2,
+    36→  RotateCcw,
+    37→  AlertTriangle,
+    38→} from 'lucide-react';
+    39→import {
+    40→  AlertDialog,
+    41→  AlertDialogAction,
+    42→  AlertDialogCancel,
+    43→  AlertDialogContent,
+    44→  AlertDialogDescription,
+    45→  AlertDialogFooter,
+    46→  AlertDialogHeader,
+    47→  AlertDialogTitle,
+    48→  AlertDialogTrigger,
+    49→} from '@/components/ui/alert-dialog';
+    50→
+    51→// ─── Validation ──────────────────────────────────────────────────────────────
+    52→
+    53→interface FieldError {
+    54→  [fieldName: string]: string | null;
+    55→}
+    56→
+    57→function validateField(field: FormField, value: string): string | null {
+    58→  if (field.required && !value.trim()) {
+    59→    return `${field.label} is required`;
+    60→  }
+    61→
+    62→  if (!value.trim()) return null; // Non-required empty fields are valid
+    63→
+    64→  switch (field.type) {
+    65→    case 'email': {
+    66→      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    67→      if (!emailRegex.test(value)) return 'Please enter a valid email address';
+    68→      break;
+    69→    }
+    70→    case 'url': {
+    71→      try {
+    72→        new URL(value.startsWith('http') ? value : `https://${value}`);
+    73→      } catch {
+    74→        return 'Please enter a valid URL';
+    75→      }
+    76→      break;
+    77→    }
+    78→    case 'tel': {
+    79→      const telRegex = /^[+]?[\d\s()-]{7,20}$/;
+    80→      if (!telRegex.test(value)) return 'Please enter a valid phone number';
+    81→      break;
+    82→    }
+    83→    case 'number': {
+    84→      const num = Number(value);
+    85→      if (isNaN(num)) return 'Please enter a valid number';
+    86→      if (field.min !== undefined && num < field.min) return `Minimum value is ${field.min}`;
+    87→      if (field.max !== undefined && num > field.max) return `Maximum value is ${field.max}`;
+    88→      break;
+    89→    }
+    90→    case 'checkbox': {
+    91→      if (field.required && value !== 'true') return `${field.label} must be checked`;
+    92→      break;
+    93→    }
+    94→    case 'color': {
+    95→      if (value && !/^#[0-9a-fA-F]{3,8}$/.test(value)) return 'Please enter a valid color';
+    96→      break;
+    97→    }
+    98→    case 'range': {
+    99→      const num = Number(value);
+   100→      if (isNaN(num)) return 'Please enter a valid number';
+   101→      if (field.min !== undefined && num < field.min) return `Minimum value is ${field.min}`;
+   102→      if (field.max !== undefined && num > field.max) return `Maximum value is ${field.max}`;
+   103→      break;
+   104→    }
+   105→  }
+   106→
+   107→  if (field.maxLength && value.length > field.maxLength) {
+   108→    return `Maximum ${field.maxLength} characters`;
+   109→  }
+   110→
+   111→  if (field.pattern) {
+   112→    const regex = new RegExp(field.pattern);
+   113→    if (!regex.test(value)) return `Invalid format`;
+   114→  }
+   115→
+   116→  return null;
+   117→}
+   118→
+   119→// ─── Section Grouping Helper ─────────────────────────────────────────────────
+   120→
+   121→interface SectionGroup {
+   122→  name: string;
+   123→  fields: FormField[];
+   124→}
+   125→
+   126→function groupFieldsBySection(fields: FormField[]): SectionGroup[] {
+   127→  const sectionMap = new Map<string, FormField[]>();
+   128→  const sectionOrder: string[] = [];
+   129→
+   130→  for (const field of fields) {
+   131→    const sectionName = field.section || '';
+   132→    if (!sectionMap.has(sectionName)) {
+   133→      sectionMap.set(sectionName, []);
+   134→      sectionOrder.push(sectionName);
+   135→    }
+   136→    sectionMap.get(sectionName)!.push(field);
+   137→  }
+   138→
+   139→  return sectionOrder.map((name) => ({
+   140→    name,
+   141→    fields: sectionMap.get(name)!,
+   142→  }));
+   143→}
+   144→
+   145→// ─── Shake Animation Variants ────────────────────────────────────────────────
+   146→
+   147→const shakeVariants = {
+   148→  shake: {
+   149→    x: [0, -6, 6, -4, 4, -2, 2, 0],
+   150→    transition: { duration: 0.4 },
+   151→  },
+   152→  stable: { x: 0 },
+   153→};
+   154→
+   155→// ─── Field Component ─────────────────────────────────────────────────────────
+   156→
+   157→function FormFieldRenderer({
+   158→  field,
+   159→  value,
+   160→  error,
+   161→  isValid,
+   162→  onChange,
+   163→  onBlur,
+   164→}: {
+   165→  field: FormField;
+   166→  value: string;
+   167→  error: string | null;
+   168→  isValid: boolean;
+   169→  onChange: (name: string, value: string) => void;
+   170→  onBlur: (name: string) => void;
+   171→}) {
+   172→  const [showPassword, setShowPassword] = useState(false);
+   173→
+   174→  const inputClasses = `h-12 sm:h-10 rounded-lg text-sm transition-all duration-200 ${
+   175→    error
+   176→      ? 'border-red-500 focus-visible:border-red-500 focus-visible:ring-red-500/20'
+   177→      : isValid
+   178→        ? 'border-green-500/50 focus-visible:border-green-500 focus-visible:ring-green-500/20'
+   179→        : 'focus-visible:border-indigo-500 focus-visible:ring-indigo-500/20'
+   180→  }`;
+   181→
+   182→  const renderInput = () => {
+   183→    switch (field.type) {
+   184→      case 'textarea':
+   185→        return (
+   186→          <div className="relative">
+   187→            <Textarea
+   188→              id={field.name}
+   189→              placeholder={field.placeholder}
+   190→              value={value}
+   191→              onChange={(e) => onChange(field.name, e.target.value)}
+   192→              onBlur={() => onBlur(field.name)}
+   193→              maxLength={field.maxLength}
+   194→              className={`min-h-[120px] sm:min-h-24 rounded-lg text-base sm:text-sm transition-all duration-200 resize-y ${
+   195→                error
+   196→                  ? 'border-red-500 focus-visible:border-red-500 focus-visible:ring-red-500/20'
+   197→                  : isValid
+   198→                    ? 'border-green-500/50 focus-visible:border-green-500 focus-visible:ring-green-500/20'
+   199→                    : 'focus-visible:border-indigo-500 focus-visible:ring-indigo-500/20'
+   200→              }`}
+   201→              aria-invalid={!!error}
+   202→            />
+   203→            {isValid && !error && (
+   204→              <CheckCircle2 className="absolute right-3 top-3 h-4 w-4 text-green-500" />
+   205→            )}
+   206→          </div>
+   207→        );
+   208→
+   209→      case 'select':
+   210→        return (
+   211→          <div className="relative">
+   212→            <Select
+   213→              value={value || field.defaultValue || ''}
+   214→              onValueChange={(val) => onChange(field.name, val)}
+   215→            >
+   216→              <SelectTrigger
+   217→                className={`w-full h-12 sm:h-10 rounded-lg text-sm ${inputClasses}`}
+   218→                aria-invalid={!!error}
+   219→              >
+   220→                <SelectValue placeholder={field.placeholder || `Select ${field.label}`} />
+   221→              </SelectTrigger>
+   222→              <SelectContent>
+   223→                {field.options?.map((opt) => (
+   224→                  <SelectItem key={opt.value} value={opt.value}>
+   225→                    {opt.label}
+   226→                  </SelectItem>
+   227→                ))}
+   228→              </SelectContent>
+   229→            </Select>
+   230→            {isValid && !error && value && (
+   231→              <CheckCircle2 className="absolute right-10 top-3.5 h-4 w-4 text-green-500 pointer-events-none" />
+   232→            )}
+   233→          </div>
+   234→        );
+   235→
+   236→      case 'checkbox':
+   237→        return (
+   238→          <div className="flex items-center gap-3 min-h-[48px]">
+   239→            <Checkbox
+   240→              id={field.name}
+   241→              checked={value === 'true'}
+   242→              onCheckedChange={(checked) =>
+   243→                onChange(field.name, checked ? 'true' : 'false')
+   244→              }
+   245→              className="h-6 w-6 rounded"
+   246→            />
+   247→            <Label htmlFor={field.name} className="text-[15px] font-normal cursor-pointer leading-snug">
+   248→              {field.placeholder || field.label}
+   249→            </Label>
+   250→          </div>
+   251→        );
+   252→
+   253→      case 'file':
+   254→        return (
+   255→          <div
+   256→            className={`border-2 border-dashed rounded-lg p-6 sm:p-6 min-h-[100px] text-center transition-colors duration-200 flex flex-col items-center justify-center ${
+   257→              error ? 'border-red-500' : 'border-amber-300 dark:border-amber-700 bg-amber-50/50 dark:bg-amber-950/10'
+   258→            }`}
+   259→          >
+   260→            <AlertTriangle className="h-7 w-7 mx-auto mb-2 text-amber-500" />
+   261→            <p className="text-sm font-medium text-amber-700 dark:text-amber-400 mb-1">
+   262→              QR codes cannot store files
+   263→            </p>
+   264→            <p className="text-xs text-muted-foreground leading-relaxed max-w-xs">
+   265→              Upload your file to Google Drive, Dropbox, or any cloud storage, then paste the <strong>shareable URL link</strong> instead.
+   266→              QR codes can only hold text/URLs (max ~4,000 chars), not file data.
+   267→            </p>
+   268→          </div>
+   269→        );
+   270→
+   271→      case 'password':
+   272→        return (
+   273→          <div className="relative">
+   274→            <Input
+   275→              id={field.name}
+   276→              type={showPassword ? 'text' : 'password'}
+   277→              placeholder={field.placeholder}
+   278→              value={value}
+   279→              onChange={(e) => onChange(field.name, e.target.value)}
+   280→              onBlur={() => onBlur(field.name)}
+   281→              maxLength={field.maxLength}
+   282→              autoComplete={field.autoComplete}
+   283→              className={`${inputClasses} pr-10`}
+   284→              aria-invalid={!!error}
+   285→            />
+   286→            <button
+   287→              type="button"
+   288→              onClick={() => setShowPassword(!showPassword)}
+   289→              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+   290→              aria-label={showPassword ? 'Hide password' : 'Show password'}
+   291→            >
+   292→              {showPassword ? (
+   293→                <EyeOff className="h-4 w-4" />
+   294→              ) : (
+   295→                <Eye className="h-4 w-4" />
+   296→              )}
+   297→            </button>
+   298→            {isValid && !error && (
+   299→              <CheckCircle2 className="absolute right-10 top-1/2 -translate-y-1/2 h-4 w-4 text-green-500" />
+   300→            )}
+   301→          </div>
+   302→        );
+   303→
+   304→      case 'date':
+   305→      case 'time':
+   306→      case 'datetime-local':
+   307→        return (
+   308→          <div className="relative">
+   309→            <Input
+   310→              id={field.name}
+   311→              type={field.type}
+   312→              value={value}
+   313→              onChange={(e) => onChange(field.name, e.target.value)}
+   314→              onBlur={() => onBlur(field.name)}
+   315→              className={inputClasses}
+   316→              aria-invalid={!!error}
+   317→            />
+   318→            {isValid && !error && value && (
+   319→              <CheckCircle2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-green-500" />
+   320→            )}
+   321→          </div>
+   322→        );
+   323→
+   324→      case 'color':
+   325→        return (
+   326→          <div className="flex items-center gap-3 min-h-[44px]">
+   327→            <input
+   328→              type="color"
+   329→              value={value || '#000000'}
+   330→              onChange={(e) => onChange(field.name, e.target.value)}
+   331→              className="h-12 w-16 rounded-lg border cursor-pointer"
+   332→            />
+   333→            <span className="text-sm text-muted-foreground">{value || '#000000'}</span>
+   334→          </div>
+   335→        );
+   336→
+   337→      case 'range':
+   338→        return (
+   339→          <div className="space-y-2 py-2">
+   340→            <input
+   341→              type="range"
+   342→              min={field.min}
+   343→              max={field.max}
+   344→              value={value || String(field.min || 0)}
+   345→              onChange={(e) => onChange(field.name, e.target.value)}
+   346→              className="w-full accent-indigo-500 h-3"
+   347→              style={{ touchAction: 'none' }}
+   348→            />
+   349→            <div className="flex justify-between text-xs text-muted-foreground">
+   350→              <span>{field.min ?? 0}</span>
+   351→              <span className="font-medium text-foreground">{value || field.min || 0}</span>
+   352→              <span>{field.max ?? 100}</span>
+   353→            </div>
+   354→          </div>
+   355→        );
+   356→
+   357→      case 'number':
+   358→        return (
+   359→          <div className="relative">
+   360→            <Input
+   361→              id={field.name}
+   362→              type="number"
+   363→              placeholder={field.placeholder}
+   364→              value={value}
+   365→              onChange={(e) => onChange(field.name, e.target.value)}
+   366→              onBlur={() => onBlur(field.name)}
+   367→              min={field.min}
+   368→              max={field.max}
+   369→              className={inputClasses}
+   370→              aria-invalid={!!error}
+   371→            />
+   372→            {isValid && !error && value && (
+   373→              <CheckCircle2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-green-500" />
+   374→            )}
+   375→          </div>
+   376→        );
+   377→
+   378→      case 'url':
+   379→        return (
+   380→          <div className="relative">
+   381→            <Input
+   382→              id={field.name}
+   383→              type="url"
+   384→              placeholder={field.placeholder || 'https://'}
+   385→              value={value}
+   386→              onChange={(e) => onChange(field.name, e.target.value)}
+   387→              onBlur={() => onBlur(field.name)}
+   388→              maxLength={field.maxLength}
+   389→              autoComplete={field.autoComplete}
+   390→              className={`${inputClasses} ${field.prefix ? 'pl-20' : ''}`}
+   391→              aria-invalid={!!error}
+   392→            />
+   393→            {field.prefix && (
+   394→              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground pointer-events-none">
+   395→                {field.prefix}
+   396→              </span>
+   397→            )}
+   398→            {isValid && !error && value && !field.prefix && (
+   399→              <CheckCircle2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-green-500" />
+   400→            )}
+   401→          </div>
+   402→        );
+   403→
+   404→      case 'tel':
+   405→        return (
+   406→          <div className="relative">
+   407→            <Input
+   408→              id={field.name}
+   409→              type="tel"
+   410→              placeholder={field.placeholder}
+   411→              value={value}
+   412→              onChange={(e) => onChange(field.name, e.target.value)}
+   413→              onBlur={() => onBlur(field.name)}
+   414→              autoComplete={field.autoComplete}
+   415→              className={`${inputClasses} ${field.prefix ? 'pl-16' : ''}`}
+   416→              aria-invalid={!!error}
+   417→            />
+   418→            {field.prefix && (
+   419→              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground pointer-events-none">
+   420→                {field.prefix}
+   421→              </span>
+   422→            )}
+   423→            {isValid && !error && value && (
+   424→              <CheckCircle2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-green-500" />
+   425→            )}
+   426→          </div>
+   427→        );
+   428→
+   429→      case 'email':
+   430→        return (
+   431→          <div className="relative">
+   432→            <Input
+   433→              id={field.name}
+   434→              type="email"
+   435→              placeholder={field.placeholder}
+   436→              value={value}
+   437→              onChange={(e) => onChange(field.name, e.target.value)}
+   438→              onBlur={() => onBlur(field.name)}
+   439→              maxLength={field.maxLength}
+   440→              autoComplete={field.autoComplete}
+   441→              className={inputClasses}
+   442→              aria-invalid={!!error}
+   443→            />
+   444→            {isValid && !error && value && (
+   445→              <CheckCircle2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-green-500" />
+   446→            )}
+   447→          </div>
+   448→        );
+   449→
+   450→      // Default: text input
+   451→      case 'text':
+   452→      default:
+   453→        return (
+   454→          <div className="relative">
+   455→            <Input
+   456→              id={field.name}
+   457→              type="text"
+   458→              placeholder={field.placeholder}
+   459→              value={value}
+   460→              onChange={(e) => onChange(field.name, e.target.value)}
+   461→              onBlur={() => onBlur(field.name)}
+   462→              maxLength={field.maxLength}
+   463→              autoComplete={field.autoComplete}
+   464→              className={`${inputClasses} ${field.prefix ? 'pl-16' : ''}`}
+   465→              aria-invalid={!!error}
+   466→            />
+   467→            {field.prefix && (
+   468→              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground pointer-events-none">
+   469→                {field.prefix}
+   470→              </span>
+   471→            )}
+   472→            {isValid && !error && value && !field.prefix && (
+   473→              <CheckCircle2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-green-500" />
+   474→            )}
+   475→          </div>
+   476→        );
+   477→    }
+   478→  };
+   479→
+   480→  return (
+   481→    <motion.div
+   482→      className="space-y-1"
+   483→      variants={shakeVariants}
+   484→      animate={error ? 'shake' : 'stable'}
+   485→    >
+   486→      {field.type !== 'checkbox' && (
+   487→        <Label
+   488→          htmlFor={field.name}
+   489→          className="text-sm font-medium leading-none"
+   490→        >
+   491→          {field.label}
+   492→          {field.required && (
+   493→            <span className="text-red-500 ml-0.5">*</span>
+   494→          )}
+   495→        </Label>
+   496→      )}
+   497→      {renderInput()}
+   498→      <div className="min-h-[20px]">
+   499→        {error ? (
+   500→          <motion.p
+   501→            initial={{ opacity: 0, y: -4 }}
+   502→            animate={{ opacity: 1, y: 0 }}
+   503→            className="text-[13px] sm:text-xs text-red-500"
+   504→          >
+   505→            {error}
+   506→          </motion.p>
+   507→        ) : field.helperText ? (
+   508→          <p className="text-[13px] sm:text-xs text-muted-foreground">{field.helperText}</p>
+   509→        ) : null}
+   510→        {field.maxLength && ['text', 'textarea', 'url', 'email', 'tel', 'password'].includes(field.type) && value.length > 0 && (
+   511→          <span className={`text-[11px] sm:text-[10px] tabular-nums ${
+   512→            value.length > field.maxLength * 0.9
+   513→              ? value.length >= field.maxLength
+   514→                ? 'text-red-500 font-semibold'
+   515→                : 'text-amber-500'
+   516→              : 'text-muted-foreground/40'
+   517→          }`}>
+   518→            {value.length}/{field.maxLength}
+   519→          </span>
+   520→        )}
+   521→      </div>
+   522→    </motion.div>
+   523→  );
+   524→}
+   525→
+   526→// ─── Main DynamicForm Component ──────────────────────────────────────────────
+   527→
+   528→export default function DynamicForm() {
+   529→  const {
+   530→    selectedTypeId,
+   531→    formData,
+   532→    updateFormField,
+   533→    resetFormData,
+   534→    setFormData,
+   535→    errorCorrectionLevel,
+   536→    foregroundColor,
+   537→    backgroundColor,
+   538→    downloadSize,
+   539→    setQRGenerating,
+   540→    setQRResult,
+   541→    setStep,
+   542→    setEncodedContent,
+   543→    clearQRResult,
+   544→    goBack,
+   545→  } = useQRStore();
+   546→
+   547→  const qrGenerating = useQRStore((s) => s.qrGenerating);
+   548→  const qrGenerated = useQRStore((s) => s.qrGenerated);
+   549→
+   550→  const [errors, setErrors] = useState<FieldError>({});
+   551→  const [previewOpen, setPreviewOpen] = useState(false);
+   552→
+   553→  // Auto-generate QR preview when encoded content changes (debounced)
+   554→  const generateTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+   555→
+   556→  // Get the selected QR type
+   557→  const selectedType = useMemo(
+   558→    () => (selectedTypeId ? getTypeById(selectedTypeId) : null),
+   559→    [selectedTypeId],
+   560→  );
+   561→
+   562→  // Group fields by section
+   563→  const sectionGroups = useMemo(
+   564→    () => (selectedType ? groupFieldsBySection(selectedType.formFields) : []),
+   565→    [selectedType],
+   566→  );
+   567→
+   568→  // Maximum practical QR content length (QR spec max ~4296 alphanumeric; 4000 is safe limit)
+   569→  const MAX_QR_CONTENT_LENGTH = 4000;
+   570→
+   571→  // Compute encoded content live with smart enrichment, truncated at MAX_QR_CONTENT_LENGTH
+   572→  // SMART ENRICHMENT: Many types have multiple form fields but encodeData only returns a URL,
+   573→  // discarding all other field data. This post-processing step detects URL-only results and
+   574→  // automatically appends all other filled fields as URL query parameters so scanners see
+   575→  // the complete data (e.g., Vehicle QR with model + registration + URL → URL?vehicle_model=X&registration_number=Y)
+   576→  const encodedContent = useMemo(() => {
+   577→    if (!selectedType) return '';
+   578→    try {
+   579→      let raw = selectedType.encodeData(formData);
+   580→
+   581→      // Smart enrichment: if encodeData only returned a URL but the type has more fields with data,
+   582→      // append all other filled fields as URL query parameters
+   583→      if (raw.startsWith('http') && selectedType.formFields.length > 1) {
+   584→        const urlField = selectedType.formFields.find(f => f.type === 'url' && formData[f.name]?.trim() && raw.includes(formData[f.name].trim()));
+   585→        if (urlField) {
+   586→          const extraFields = selectedType.formFields.filter(f => f.name !== urlField.name && formData[f.name]?.trim());
+   587→          if (extraFields.length > 0) {
+   588→            const params: Record<string, string> = {};
+   589→            for (const f of extraFields) {
+   590→              const val = formData[f.name].trim();
+   591→              if (val) {
+   592→                // Use label as key for human-readable query params when scanning
+   593→                params[f.label.replace(/\s+/g, '_').toLowerCase()] = val;
+   594→              }
+   595→            }
+   596→            if (Object.keys(params).length > 0) {
+   597→              raw = buildUrl(raw, params);
+   598→            }
+   599→          }
+   600→        }
+   601→      }
+   602→
+   603→      // Truncate if content exceeds maximum safe QR data length
+   604→      return raw.length > MAX_QR_CONTENT_LENGTH ? raw.slice(0, MAX_QR_CONTENT_LENGTH) : raw;
+   605→    } catch {
+   606→      return '';
+   607→    }
+   608→  }, [selectedType, formData]);
+   609→
+   610→  // Check if all required fields are filled
+   611→  const allRequiredFilled = useMemo(() => {
+   612→    if (!selectedType) return false;
+   613→    return selectedType.formFields
+   614→      .filter((f) => f.required)
+   615→      .every((f) => formData[f.name]?.trim());
+   616→  }, [selectedType, formData]);
+   617→
+   618→  // Handle field change — auto-save to store
+   619→  const handleChange = useCallback(
+   620→    (name: string, value: string) => {
+   621→      updateFormField(name, value);
+   622→    },
+   623→    [updateFormField],
+   624→  );
+   625→
+   626→  // Handle blur — validate the field
+   627→  const handleBlur = useCallback(
+   628→    (name: string) => {
+   629→      if (!selectedType) return;
+   630→      const field = selectedType.formFields.find((f) => f.name === name);
+   631→      if (!field) return;
+   632→      const error = validateField(field, formData[name] || '');
+   633→      setErrors((prev) => ({ ...prev, [name]: error }));
+   634→    },
+   635→    [selectedType, formData],
+   636→  );
+   637→
+   638→  // Validate all fields
+   639→  const validateAll = useCallback((): boolean => {
+   640→    if (!selectedType) return false;
+   641→    const newErrors: FieldError = {};
+   642→    let hasError = false;
+   643→
+   644→    for (const field of selectedType.formFields) {
+   645→      const error = validateField(field, formData[field.name] || '');
+   646→      newErrors[field.name] = error;
+   647→      if (error) hasError = true;
+   648→    }
+   649→
+   650→    setErrors(newErrors);
+   651→    return !hasError;
+   652→  }, [selectedType, formData]);
+   653→
+   654→  // Generate QR code (navigate to download step)
+   655→  const handleGenerate = useCallback(async () => {
+   656→    if (!selectedType) return;
+   657→
+   658→    // Validate all fields
+   659→    const newErrors: FieldError = {};
+   660→    let hasError = false;
+   661→    let firstErrorField: string | null = null;
+   662→
+   663→    for (const field of selectedType.formFields) {
+   664→      const error = validateField(field, formData[field.name] || '');
+   665→      newErrors[field.name] = error;
+   666→      if (error) {
+   667→        hasError = true;
+   668→        if (!firstErrorField) firstErrorField = field.name;
+   669→      }
+   670→    }
+   671→
+   672→    setErrors(newErrors);
+   673→
+   674→    if (hasError) {
+   675→      // Focus the first field with an error for better UX
+   676→      if (firstErrorField) {
+   677→        requestAnimationFrame(() => {
+   678→          const el = document.getElementById(firstErrorField!);
+   679→          el?.focus();
+   680→        });
+   681→      }
+   682→      return;
+   683→    }
+   684→
+   685→    // Use the already-computed enriched encodedContent (includes smart enrichment for multi-field types)
+   686→    // rather than calling encodeData again, to ensure consistency with the live preview
+   687→    const content = encodedContent;
+   688→    if (!content.trim()) return;
+   689→
+   690→    // If QR already generated by live preview with same content, just navigate
+   691→    if (qrGenerated && encodedContent === content) {
+   692→      setStep('download');
+   693→      return;
+   694→    }
+   695→
+   696→    // Otherwise generate fresh
+   697→    setQRGenerating(true);
+   698→    setEncodedContent(content);
+   699→
+   700→    try {
+   701→      const result = await generateQR(content, { errorCorrectionLevel, width: downloadSize, color: { dark: foregroundColor, light: backgroundColor } });
+   702→
+   703→      if (result.success && result.dataUrl && result.svgString) {
+   704→        setQRResult({
+   705→          dataUrl: result.dataUrl,
+   706→          svgString: result.svgString,
+   707→          generated: true,
+   708→          generationTime: result.generationTime ?? 0,
+   709→          version: result.version ?? 1,
+   710→          moduleCount: result.moduleCount ?? 0,
+   711→          dataLength: result.dataLength ?? 0,
+   712→        });
+   713→        setStep('download');
+   714→      } else {
+   715→        setQRGenerating(false);
+   716→        setErrors((prev) => ({
+   717→          ...prev,
+   718→          _general: result.error || 'Failed to generate QR code',
+   719→        }));
+   720→      }
+   721→    } catch (err) {
+   722→      setQRGenerating(false);
+   723→      setErrors((prev) => ({
+   724→        ...prev,
+   725→        _general: err instanceof Error ? err.message : 'Unexpected error',
+   726→      }));
+   727→    }
+   728→  }, [selectedType, formData, errorCorrectionLevel, foregroundColor, backgroundColor, downloadSize, setQRGenerating, setQRResult, setStep, setEncodedContent, qrGenerated, encodedContent]);
+   729→
+   730→  // Auto-generate QR preview with debounce
+   731→  const qrGeneratedRef = useRef(qrGenerated);
+   732→  qrGeneratedRef.current = qrGenerated;
+   733→  // Use generation counter to prevent race conditions when switching sizes rapidly
+   734→  const previewGenerationRef = useRef(0);
+   735→  // Track both content AND visual settings to ensure preview updates
+   736→  // when colors/ECC/size change even if encoded content stays the same
+   737→  const lastPreviewKeyRef = useRef('');
+   738→
+   739→  useEffect(() => {
+   740→    if (!encodedContent || !encodedContent.trim() || !allRequiredFilled) {
+   741→      // Clear preview if no valid content, content is only whitespace, or required fields not filled
+   742→      if (qrGeneratedRef.current) {
+   743→        clearQRResult();
+   744→      }
+   745→      return;
+   746→    }
+   747→
+   748→    // Build a composite key that includes content AND visual settings
+   749→    // so changes to colors/ECC/size also trigger preview regeneration
+   750→    const previewKey = `${encodedContent}|${errorCorrectionLevel}|${foregroundColor}|${backgroundColor}|${downloadSize}`;
+   751→
+   752→    // Skip if nothing actually changed (prevents unnecessary regeneration)
+   753→    if (lastPreviewKeyRef.current === previewKey) return;
+   754→    lastPreviewKeyRef.current = previewKey;
+   755→
+   756→    // Increment generation counter — any in-flight async work from a previous
+   757→    // effect will see a stale value and discard its result
+   758→    const thisGeneration = ++previewGenerationRef.current;
+   759→
+   760→    // Debounce: wait 200ms after last change before generating
+   761→    if (generateTimeoutRef.current) {
+   762→      clearTimeout(generateTimeoutRef.current);
+   763→    }
+   764→
+   765→    generateTimeoutRef.current = setTimeout(async () => {
+   766→      // Check if a newer effect has started since we were scheduled
+   767→      if (previewGenerationRef.current !== thisGeneration) return;
+   768→      try {
+   769→        const result = await generateQR(encodedContent, { errorCorrectionLevel, width: downloadSize, color: { dark: foregroundColor, light: backgroundColor } });
+   770→        // Check again after async operation — a newer effect may have started
+   771→        if (previewGenerationRef.current !== thisGeneration) return;
+   772→        if (result.success && result.dataUrl && result.svgString) {
+   773→          // Update the store with preview data (but don't navigate to download step)
+   774→          setQRResult({
+   775→            dataUrl: result.dataUrl,
+   776→            svgString: result.svgString,
+   777→            generated: true,
+   778→            generationTime: result.generationTime ?? 0,
+   779→            version: result.version ?? 1,
+   780→            moduleCount: result.moduleCount ?? 0,
+   781→            dataLength: result.dataLength ?? 0,
+   782→          });
+   783→          setEncodedContent(encodedContent);
+   784→        }
+   785→      } catch {
+   786→        // Silently fail for preview - don't show errors
+   787→      }
+   788→    }, 200);
+   789→
+   790→    return () => {
+   791→      if (generateTimeoutRef.current) {
+   792→        clearTimeout(generateTimeoutRef.current);
+   793→      }
+   794→    };
+   795→  }, [encodedContent, errorCorrectionLevel, foregroundColor, backgroundColor, downloadSize, allRequiredFilled, setQRResult, setEncodedContent, clearQRResult]);
+   796→
+   797→  // Initialize default values from type definition on mount
+   798→  const defaultsInitialized = useRef<number | null>(null);
+   799→  useEffect(() => {
+   800→    if (!selectedType) return;
+   801→    if (defaultsInitialized.current === selectedType.id) return;
+   802→    defaultsInitialized.current = selectedType.id;
+   803→
+   804→    const defaults: Record<string, string> = {};
+   805→    for (const field of selectedType.formFields) {
+   806→      if (field.defaultValue) {
+   807→        defaults[field.name] = field.defaultValue;
+   808→      }
+   809→    }
+   810→    if (Object.keys(defaults).length > 0) {
+   811→      setFormData(defaults);
+   812→    }
+   813→  }, [selectedType, setFormData]);
+   814→
+   815→  if (!selectedType) {
+   816→    return (
+   817→      <div className="flex flex-col items-center justify-center py-20 text-center">
+   818→        <p className="text-muted-foreground">No QR type selected</p>
+   819→        <Button variant="outline" onClick={goBack} className="mt-4">
+   820→          <ArrowLeft className="h-4 w-4 mr-2" />
+   821→          Choose a Type
+   822→        </Button>
+   823→      </div>
+   824→    );
+   825→  }
+   826→
+   827→  return (
+   828→    <div className="flex flex-col gap-4 sm:gap-4">
+   829→      {/* Back + Type Header */}
+   830→      <div className="flex items-center gap-1">
+   831→        <Button
+   832→          variant="ghost"
+   833→          size="sm"
+   834→          onClick={goBack}
+   835→          className="w-fit gap-1 sm:gap-1.5 text-muted-foreground hover:text-foreground -ml-2 min-h-[44px] text-xs sm:text-sm"
+   836→        >
+   837→          <ArrowLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+   838→          Choose Type
+   839→        </Button>
+   840→        {Object.keys(formData).some(key => formData[key]?.trim()) && (
+   841→          <AlertDialog>
+   842→            <AlertDialogTrigger asChild>
+   843→              <Button
+   844→                variant="ghost"
+   845→                size="sm"
+   846→                className="w-fit gap-1 text-muted-foreground hover:text-destructive -ml-1 h-9 text-xs sm:text-sm"
+   847→              >
+   848→                <RotateCcw className="h-3.5 w-3.5" />
+   849→                Clear
+   850→              </Button>
+   851→            </AlertDialogTrigger>
+   852→            <AlertDialogContent>
+   853→              <AlertDialogHeader>
+   854→                <AlertDialogTitle>Clear all form data?</AlertDialogTitle>
+   855→                <AlertDialogDescription>
+   856→                  This will reset all fields to their default values. This action cannot be undone.
+   857→                </AlertDialogDescription>
+   858→              </AlertDialogHeader>
+   859→              <AlertDialogFooter>
+   860→                <AlertDialogCancel>Cancel</AlertDialogCancel>
+   861→                <AlertDialogAction
+   862→                  onClick={() => resetFormData()}
+   863→                  className="bg-destructive text-white hover:bg-destructive/90"
+   864→                >
+   865→                  Clear
+   866→                </AlertDialogAction>
+   867→              </AlertDialogFooter>
+   868→            </AlertDialogContent>
+   869→          </AlertDialog>
+   870→        )}
+   871→      </div>
+   872→
+   873→      {/* Type Header — compact inline */}
+   874→      <div className="flex items-center gap-2.5 sm:gap-2.5">
+   875→        <span className="text-2xl sm:text-2xl shrink-0" role="img" aria-label={selectedType.name}>
+   876→          {selectedType.icon}
+   877→        </span>
+   878→        <div className="min-w-0 flex-1">
+   879→          <h2 className="text-base sm:text-base font-semibold leading-tight truncate">
+   880→            {selectedType.name}
+   881→          </h2>
+   882→          <p className="text-xs sm:text-xs text-muted-foreground leading-snug line-clamp-1">
+   883→            {selectedType.description}
+   884→          </p>
+   885→        </div>
+   886→      </div>
+   887→
+   888→      <Separator />
+   889→
+   890→      {/* General Error */}
+   891→      <AnimatePresence>
+   892→        {errors._general && (
+   893→          <motion.div
+   894→            initial={{ opacity: 0, height: 0 }}
+   895→            animate={{ opacity: 1, height: 'auto' }}
+   896→            exit={{ opacity: 0, height: 0 }}
+   897→            className="rounded-lg bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800 p-3"
+   898→          >
+   899→            <p className="text-sm text-red-600 dark:text-red-400">{errors._general}</p>
+   900→          </motion.div>
+   901→        )}
+   902→      </AnimatePresence>
+   903→
+   904→      {/* Dynamic Form Fields */}
+   905→      <div className="space-y-4 sm:space-y-3">
+   906→        {sectionGroups.map((group) => (
+   907→          <div key={group.name || '_default'} className="space-y-4 sm:space-y-3">
+   908→            {group.name && (
+   909→              <div className="flex items-center gap-2 sm:gap-3">
+   910→                <h3 className="text-[11px] sm:text-xs font-semibold text-foreground whitespace-nowrap">
+   911→                  {group.name}
+   912→                </h3>
+   913→                <div className="h-px flex-1 bg-border" />
+   914→              </div>
+   915→            )}
+   916→            <div className="space-y-4 sm:space-y-3">
+   917→              {group.fields.map((field) => (
+   918→                <FormFieldRenderer
+   919→                  key={field.name}
+   920→                  field={field}
+   921→                  value={formData[field.name] || ''}
+   922→                  error={errors[field.name] ?? null}
+   923→                  isValid={
+   924→                    !errors[field.name] &&
+   925→                    !!formData[field.name]?.trim() &&
+   926→                    // Only show as valid if the field has been blurred (touched)
+   927→                    field.name in errors
+   928→                  }
+   929→                  onChange={handleChange}
+   930→                  onBlur={handleBlur}
+   931→                />
+   932→              ))}
+   933→            </div>
+   934→          </div>
+   935→        ))}
+   936→      </div>
+   937→
+   938→      {/* Live Preview of Encoded Content */}
+   939→      <Collapsible open={previewOpen} onOpenChange={setPreviewOpen}>
+   940→        <CollapsibleTrigger asChild>
+   941→          <Button
+   942→            variant="ghost"
+   943→            size="sm"
+   944→            className="w-full justify-between text-muted-foreground hover:text-foreground min-h-[44px]"
+   945→          >
+   946→            <span className="flex items-center gap-2">
+   947→              <Code2 className="h-3.5 w-3.5" />
+   948→              Encoded Content Preview
+   949→            </span>
+   950→            <ChevronDown
+   951→              className={`h-4 w-4 transition-transform duration-200 ${
+   952→                previewOpen ? 'rotate-180' : ''
+   953→              }`}
+   954→            />
+   955→          </Button>
+   956→        </CollapsibleTrigger>
+   957→        <CollapsibleContent>
+   958→          <div className="mt-2 rounded-lg border bg-muted/50 p-3 max-h-40 overflow-y-auto">
+   959→            <pre className="text-xs text-muted-foreground whitespace-pre-wrap break-all font-mono">
+   960→              {encodedContent || '(fill in the form to see encoded content)'}
+   961→            </pre>
+   962→          </div>
+   963→        </CollapsibleContent>
+   964→      </Collapsible>
+   965→
+   966→      {/* Data capacity warning — also warns about truncation at 4000 chars */}
+   967→      {encodedContent && allRequiredFilled && (() => {
+   968→        const rawContent = selectedType ? (() => { try { return selectedType.encodeData(formData); } catch { return ''; } })() : '';
+   969→        const dataBytes = new TextEncoder().encode(rawContent).length;
+   970→        const isTruncated = rawContent.length > MAX_QR_CONTENT_LENGTH;
+   971→        const limits = { L: 2953, M: 2331, Q: 1663, H: 1273 };
+   972→        const limit = limits[errorCorrectionLevel];
+   973→        const practicalLimit = Math.floor(limit * 0.7); // 70% is practical limit
+   974→        const isOverCapacity = dataBytes > limit;
+   975→        const isNearCapacity = dataBytes > practicalLimit;
+   976→
+   977→        if (isTruncated) {
+   978→          return (
+   979→            <div className="rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 p-2.5 flex items-start gap-2">
+   980→              <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
+   981→              <div>
+   982→                <p className="text-xs font-semibold text-amber-600 dark:text-amber-400">Content truncated</p>
+   983→                <p className="text-[11px] sm:text-[10px] text-amber-500/80 dark:text-amber-400/70">
+   984→                  Encoded content exceeds {MAX_QR_CONTENT_LENGTH} characters and has been truncated to fit QR code limits.
+   985→                </p>
+   986→              </div>
+   987→            </div>
+   988→          );
+   989→        }
+   990→        if (isOverCapacity) {
+   991→          return (
+   992→            <div className="rounded-lg bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800 p-2.5 flex items-start gap-2">
+   993→              <AlertTriangle className="h-4 w-4 text-red-500 shrink-0 mt-0.5" />
+   994→              <div>
+   995→                <p className="text-xs font-semibold text-red-600 dark:text-red-400">Data too large for QR code</p>
+   996→                <p className="text-[11px] sm:text-[10px] text-red-500/80 dark:text-red-400/70">
+   997→                  {dataBytes} bytes exceeds {limit} byte limit (ECC {errorCorrectionLevel}).
+   998→                  Reduce data or lower error correction.
+   999→                </p>
+  1000→              </div>
+  1001→            </div>
+  1002→          );
+  1003→        }
+  1004→        if (isNearCapacity) {
+  1005→          return (
+  1006→            <div className="rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 p-2.5 flex items-start gap-2">
+  1007→              <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
+  1008→              <div>
+  1009→                <p className="text-xs font-semibold text-amber-600 dark:text-amber-400">Near QR capacity limit</p>
+  1010→                <p className="text-[11px] sm:text-[10px] text-amber-500/80 dark:text-amber-400/70">
+  1011→                  {dataBytes}/{limit} bytes used. QR may be hard to scan.
+  1012→                </p>
+  1013→              </div>
+  1014→            </div>
+  1015→          );
+  1016→        }
+  1017→        return null;
+  1018→      })()}
+  1019→
+  1020→      {/* Generate Button */}
+  1021→      <motion.div whileTap={{ scale: 0.98 }}>
+  1022→        <Button
+  1023→          onClick={handleGenerate}
+  1024→          disabled={!allRequiredFilled || qrGenerating}
+  1025→          data-generate-btn
+  1026→          className="w-full h-[48px] sm:h-[44px] rounded-xl text-base font-semibold bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white shadow-lg shadow-indigo-500/25 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none"
+  1027→          size="lg"
+  1028→        >
+  1029→          {qrGenerating ? (
+  1030→            <span className="flex items-center gap-2">
+  1031→              <Loader2 className="h-5 w-5 animate-spin" />
+  1032→              Generating...
+  1033→            </span>
+  1034→          ) : (
+  1035→            <span className="flex items-center gap-2">
+  1036→              <Sparkles className="h-5 w-5" />
+  1037→              Generate QR Code
+  1038→            </span>
+  1039→          )}
+  1040→        </Button>
+  1041→      </motion.div>
+  1042→
+  1043→      {/* Helper text under button */}
+  1044→      {!allRequiredFilled && selectedType && (
+  1045→        <p className="text-xs sm:text-xs text-center text-muted-foreground">
+  1046→          Fill in all required fields to generate your QR code
+  1047→        </p>
+  1048→      )}
+  1049→    </div>
+  1050→  );
+  1051→}
+  1052→

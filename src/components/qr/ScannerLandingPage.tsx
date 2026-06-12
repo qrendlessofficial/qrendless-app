@@ -7,7 +7,7 @@
  * FAQ with JSON-LD, and full dark/light mode support.
  */
 
-import { useState, useCallback, useMemo, useEffect } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ScannerApp } from '@/components/qr/ScannerApp';
 import { Button } from '@/components/ui/button';
@@ -31,7 +31,7 @@ import {
 } from 'lucide-react';
 import Image from 'next/image';
 import PremiumFooter from '@/components/shared/PremiumFooter';
-import { useModeStore, type AppMode } from '@/lib/mode-store';
+import { useModeStore } from '@/lib/mode-store';
 
 // ─── Animation Variants ────────────────────────────────────────────────────
 
@@ -215,20 +215,8 @@ export default function ScannerLandingPage() {
     });
   }, []);
 
-  // Listen for footer navigation events
-  useEffect(() => {
-    const handler = (e: Event) => {
-      const customEvent = e as CustomEvent<AppMode>;
-      const mode = customEvent.detail;
-      setMode(mode);
-      requestAnimationFrame(() => {
-        const scrollable = document.querySelector('.overflow-y-auto');
-        if (scrollable) scrollable.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-      });
-    };
-    window.addEventListener('qrforge-navigate', handler);
-    return () => window.removeEventListener('qrforge-navigate', handler);
-  }, [setMode]);
+  // Note: Footer navigation now uses Zustand store directly (useModeStore).
+  // The old qrforge-navigate custom event pattern has been removed.
 
   // ─── Full Scanner Mode ─────────────────────────────────────────────────
 
