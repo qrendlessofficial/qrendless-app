@@ -112,7 +112,7 @@ const initialState = {
   filename: 'qrforge-qr-code',
   includeDate: false,
   searchQuery: '',
-  showCategoryGrid: false,
+  showCategoryGrid: true,
   encodedContent: '',
   foregroundColor: '#000000',
   backgroundColor: '#ffffff',
