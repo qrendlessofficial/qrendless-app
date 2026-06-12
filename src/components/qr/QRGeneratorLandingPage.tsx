@@ -10,7 +10,7 @@
  * and more. No other tools mentioned. Total free, no cost.
  */
 
-import { useCallback, useMemo, useEffect } from 'react';
+import { useCallback, useMemo, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { QRForgeApp } from '@/components/qr/QRForgeApp';
 import { Badge } from '@/components/ui/badge';
@@ -39,6 +39,7 @@ import {
   Type, Building,
   Sliders, Upload, Paintbrush, Share2, Save,
   Move, Ruler, FileDown, ImagePlus,
+  ChevronDown,
 } from 'lucide-react';
 
 // ─── Animation Variants ────────────────────────────────────────────────────
@@ -90,7 +91,7 @@ const faqData = [
   },
   {
     question: 'How do I add my logo to a QR code?',
-    answer: 'QRForge PRO lets you add your logo to the QR code center — free. In the Download Panel, click the logo upload area and select a PNG or JPG image (up to 5MB). SVG files are blocked for your safety. After uploading, a logo size slider (10% to 35% of QR size, default 20%) controls how big the logo appears. The tool adds a white background with 10% padding behind your logo for clean contrast, and suggests upgrading error correction to Level H (30%) to make up for the area covered by the logo. The logo is added to PNG, JPG, WebP, Transparent PNG, and PDF exports. Remove it anytime with one click.',
+    answer: 'QRForge PRO lets you add your logo to the QR code center — free. In the Download Panel, click the logo upload area and select a PNG or JPG image (up to 5MB). SVG files are blocked for your safety. Other dangerous file types are also blocked. After uploading, a logo size slider (10% to 35% of QR size, default 20%) controls how big the logo appears. The tool adds a white background with 10% padding behind your logo for clean contrast, and suggests upgrading error correction to Level H (30%) to make up for the area covered by the logo. The logo is added to PNG, JPG, WebP, Transparent PNG, and PDF exports. Remove it anytime with one click.',
   },
   {
     question: 'What color presets are available for QR codes?',
@@ -229,7 +230,7 @@ const downloadPanelFeatures = [
       'Keyboard arrows: ±16px per press, ±64px with Shift',
       'Status bar with size check and ECC recommendations',
     ],
-    color: 'from-indigo-500 to-indigo-600',
+    color: 'from-rose-500 to-pink-600',
   },
   {
     icon: Ruler,
@@ -292,7 +293,7 @@ const downloadPanelFeatures = [
       'Logo added to PNG, JPG, WebP, Transparent PNG, PDF',
       'One-click logo removal',
     ],
-    color: 'from-sky-500 to-cyan-600',
+    color: 'from-teal-500 to-cyan-600',
   },
   {
     icon: Copy,
@@ -309,7 +310,7 @@ const downloadPanelFeatures = [
       'WhatsApp sharing — smart QR image or text link',
       'Print — SVG quality with print-friendly layout',
     ],
-    color: 'from-violet-500 to-purple-600',
+    color: 'from-amber-500 to-rose-600',
   },
 ];
 
@@ -436,6 +437,11 @@ export default function QRGeneratorLandingPage() {
   const faqJsonLdString = useMemo(() => JSON.stringify(faqJsonLd), []);
   const softwareJsonLdString = useMemo(() => JSON.stringify(softwareAppJsonLd), []);
   const setMode = useModeStore((s) => s.setMode);
+  const qrToolRef = useRef<HTMLDivElement>(null);
+
+  const scrollToTool = useCallback(() => {
+    qrToolRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, []);
 
   useEffect(() => {
     const handler = (e: Event) => {
@@ -467,21 +473,109 @@ export default function QRGeneratorLandingPage() {
       <h1 className="sr-only">Free QR Code Generator Online — 1,469+ Types, 7 Formats, All Free | QRForge PRO</h1>
       <h2 className="sr-only">Create free QR codes for URL, WiFi, UPI Payment, vCard, Email, Phone, Maps, WhatsApp, Instagram, and 1,400+ more types. 7 export formats (PNG, SVG, PDF, JPG, WebP, EPS, Transparent PNG), 12 color presets, custom colors, logo upload, all sizes 64-4096px, 10 print presets, drag-to-resize, 5 copy modes, live preview, QR history, and session save. 100% browser-based, no data uploads, no signup, no watermarks, free forever.</h2>
 
-      {/* ===== FUNCTIONAL QR GENERATOR TOOL ===== */}
-      <div className="flex flex-col h-[70vh] shrink-0">
-        <QRForgeApp />
-      </div>
+      {/* ═══════════════════════════════════════════════════════════════════
+          1. HERO BANNER
+          ═══════════════════════════════════════════════════════════════════ */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-rose-500 via-pink-500 to-rose-600">
+        {/* Decorative dot grid */}
+        <div className="absolute inset-0 opacity-10" aria-hidden="true">
+          <div
+            className="absolute inset-0"
+            style={{
+              backgroundImage: `radial-gradient(circle at 1px 1px, rgba(255,255,255,0.4) 1px, transparent 0)`,
+              backgroundSize: '28px 28px',
+            }}
+          />
+        </div>
+        {/* Decorative glow */}
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full bg-white/5 blur-3xl" aria-hidden="true" />
 
-      {/* ===== 1. HOW IT WORKS ===== */}
+        <div className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 lg:py-24 text-center">
+          <motion.div
+            initial="hidden"
+            animate="visible"
+            variants={staggerContainer}
+          >
+            {/* Title */}
+            <motion.h2 variants={staggerChild} className="text-3xl sm:text-4xl lg:text-5xl xl:text-6xl font-extrabold tracking-tight text-white leading-tight">
+              Free QR Code Generator
+            </motion.h2>
+
+            {/* Subtitle */}
+            <motion.p variants={staggerChild} className="mt-4 text-base sm:text-lg lg:text-xl text-white/85 max-w-2xl mx-auto font-medium">
+              1,469+ Types · 7 Formats · 100% Free
+            </motion.p>
+
+            {/* Trust badges */}
+            <motion.div variants={staggerChild} className="mt-6 sm:mt-8 flex flex-wrap items-center justify-center gap-3 sm:gap-4">
+              {[
+                { icon: Shield, label: 'No Watermarks' },
+                { icon: Lock, label: 'No Signup' },
+                { icon: Zap, label: 'Works Offline' },
+                { icon: Gift, label: 'Free Forever' },
+              ].map((badge) => (
+                <div
+                  key={badge.label}
+                  className="flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur-sm px-3.5 py-1.5 text-sm font-medium text-white border border-white/20"
+                >
+                  <badge.icon className="h-3.5 w-3.5" />
+                  {badge.label}
+                </div>
+              ))}
+            </motion.div>
+
+            {/* CTA Button */}
+            <motion.div variants={staggerChild} className="mt-8 sm:mt-10">
+              <button
+                onClick={scrollToTool}
+                className="inline-flex items-center gap-2 rounded-full bg-white text-rose-600 px-6 py-3 sm:px-8 sm:py-3.5 text-base sm:text-lg font-bold shadow-lg shadow-rose-700/30 hover:bg-white/95 hover:shadow-xl hover:shadow-rose-700/40 active:scale-[0.97] transition-all"
+              >
+                Start Creating
+                <ChevronDown className="h-5 w-5 animate-bounce" />
+              </button>
+            </motion.div>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* ═══════════════════════════════════════════════════════════════════
+          2. QR GENERATOR TOOL — Prominent, not constrained
+          ═══════════════════════════════════════════════════════════════════ */}
+      <section ref={qrToolRef} id="qr-generator-tool" className="relative">
+        {/* Try it now label */}
+        <div className="text-center pt-6 pb-2">
+          <div className="inline-flex items-center gap-2 text-sm font-semibold text-rose-600 dark:text-rose-400">
+            <span className="text-lg">&#128071;</span>
+            Try it now — it&apos;s free!
+          </div>
+        </div>
+
+        {/* Tool container with visual border/shadow */}
+        <div className="mx-auto max-w-7xl px-2 sm:px-4 lg:px-6 pb-6">
+          <div className="flex flex-col min-h-[85vh] rounded-xl border border-border/50 shadow-lg shadow-rose-500/5 bg-background overflow-hidden">
+            <QRForgeApp />
+          </div>
+        </div>
+      </section>
+
+      {/* ═══════════════════════════════════════════════════════════════════
+          3. HOW IT WORKS — User Guide
+          ═══════════════════════════════════════════════════════════════════ */}
       <SectionWrapper className="py-14 sm:py-18 bg-background border-t border-border/30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-10">
-            <Badge variant="outline" className="border-emerald-300 bg-emerald-50 text-emerald-700 px-3 py-1 text-xs dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 mb-4">
-              <Zap className="h-3 w-3 mr-1" />
-              How It Works
-            </Badge>
+            <div className="flex items-center justify-center gap-2 mb-4">
+              <Badge variant="outline" className="border-rose-300 bg-rose-50 text-rose-700 px-3 py-1 text-xs dark:border-rose-700 dark:bg-rose-950 dark:text-rose-300">
+                <BookOpen className="h-3 w-3 mr-1" />
+                User Guide
+              </Badge>
+              <Badge variant="outline" className="border-emerald-300 bg-emerald-50 text-emerald-700 px-3 py-1 text-xs dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                <Zap className="h-3 w-3 mr-1" />
+                How It Works
+              </Badge>
+            </div>
             <h3 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-              Generate Your Free QR Code in 4 Simple Steps
+              User Guide: How to Create a QR Code
             </h3>
             <p className="mt-3 text-muted-foreground text-sm sm:text-base max-w-2xl mx-auto">
               From choosing a type to downloading your finished code — the entire process takes under 10 seconds. No signup, no payment, no complexity.
@@ -494,9 +588,9 @@ export default function QRGeneratorLandingPage() {
                 <div key={item.step} className="relative">
                   {index < 3 && <div className="hidden lg:block absolute top-8 left-[calc(50%+40px)] w-[calc(100%-80px)] h-px bg-border/50" aria-hidden="true" />}
                   <div className="text-center">
-                    <div className="relative inline-flex items-center justify-center size-16 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-500/20 mb-4">
+                    <div className="relative inline-flex items-center justify-center size-16 rounded-2xl bg-gradient-to-br from-rose-500 to-pink-600 text-white shadow-lg shadow-rose-500/20 mb-4">
                       <Icon className="h-7 w-7" />
-                      <span className="absolute -top-2 -right-2 flex items-center justify-center size-6 rounded-full bg-background border-2 border-emerald-500 text-[10px] font-bold text-emerald-600">{item.step}</span>
+                      <span className="absolute -top-2 -right-2 flex items-center justify-center size-6 rounded-full bg-background border-2 border-rose-500 text-[10px] font-bold text-rose-600">{item.step}</span>
                     </div>
                     <h4 className="text-sm font-bold text-foreground mb-2">{item.title}</h4>
                     <p className="text-xs text-muted-foreground leading-relaxed">{item.desc}</p>
@@ -508,16 +602,24 @@ export default function QRGeneratorLandingPage() {
         </div>
       </SectionWrapper>
 
-      {/* ===== 2. DOWNLOAD PANEL FEATURES (Main Deep Dive) ===== */}
+      {/* ═══════════════════════════════════════════════════════════════════
+          4. DOWNLOAD PANEL — User Guide: Download & Export
+          ═══════════════════════════════════════════════════════════════════ */}
       <SectionWrapper className="py-14 sm:py-18 bg-muted/30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-10">
-            <Badge variant="outline" className="border-indigo-300 bg-indigo-50 text-indigo-700 px-3 py-1 text-xs dark:border-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 mb-4">
-              <Download className="h-3 w-3 mr-1" />
-              Download Panel — Total Control
-            </Badge>
+            <div className="flex items-center justify-center gap-2 mb-4">
+              <Badge variant="outline" className="border-rose-300 bg-rose-50 text-rose-700 px-3 py-1 text-xs dark:border-rose-700 dark:bg-rose-950 dark:text-rose-300">
+                <BookOpen className="h-3 w-3 mr-1" />
+                User Guide
+              </Badge>
+              <Badge variant="outline" className="border-emerald-300 bg-emerald-50 text-emerald-700 px-3 py-1 text-xs dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                <Download className="h-3 w-3 mr-1" />
+                Download & Export
+              </Badge>
+            </div>
             <h3 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-              Download Panel — All Options Explained
+              User Guide: Download &amp; Export Options
             </h3>
             <p className="mt-3 text-muted-foreground text-sm sm:text-base max-w-3xl mx-auto">
               The QR Generator download panel gives you total control over your QR code output — sizes, formats, colors, logo, error correction, copying, sharing, and printing. Every option is free with no premium restrictions.
@@ -572,16 +674,24 @@ export default function QRGeneratorLandingPage() {
         </div>
       </SectionWrapper>
 
-      {/* ===== 3. QR PREVIEW & VALIDATION ===== */}
+      {/* ═══════════════════════════════════════════════════════════════════
+          5. QR PREVIEW & VALIDATION — User Guide
+          ═══════════════════════════════════════════════════════════════════ */}
       <SectionWrapper className="py-14 sm:py-18 bg-background">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-10">
-            <Badge variant="outline" className="border-indigo-300 bg-indigo-50 text-indigo-700 px-3 py-1 text-xs dark:border-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 mb-4">
-              <Eye className="h-3 w-3 mr-1" />
-              Live Preview & Validation
-            </Badge>
+            <div className="flex items-center justify-center gap-2 mb-4">
+              <Badge variant="outline" className="border-rose-300 bg-rose-50 text-rose-700 px-3 py-1 text-xs dark:border-rose-700 dark:bg-rose-950 dark:text-rose-300">
+                <BookOpen className="h-3 w-3 mr-1" />
+                User Guide
+              </Badge>
+              <Badge variant="outline" className="border-emerald-300 bg-emerald-50 text-emerald-700 px-3 py-1 text-xs dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                <Eye className="h-3 w-3 mr-1" />
+                Preview & Validation
+              </Badge>
+            </div>
             <h3 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-              Real-Time QR Preview — See Before You Download
+              User Guide: Real-Time QR Preview
             </h3>
             <p className="mt-3 text-muted-foreground text-sm sm:text-base max-w-3xl mx-auto">
               The QR Generator provides instant visual feedback with live preview, drag-to-resize, three-state validation, print size display, and contrast checking — all in real-time, all free.
@@ -590,9 +700,9 @@ export default function QRGeneratorLandingPage() {
           <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={staggerContainer} className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
             {qrPreviewFeatures.map((item) => (
               <motion.div key={item.title} variants={staggerChild}>
-                <Card className="h-full rounded-xl border border-border/40 bg-card/80 hover:border-indigo-400/30 hover:shadow-lg hover:shadow-indigo-500/5 transition-all">
+                <Card className="h-full rounded-xl border border-border/40 bg-card/80 hover:border-rose-400/30 hover:shadow-lg hover:shadow-rose-500/5 transition-all">
                   <CardContent className="p-4 sm:p-5 space-y-2.5">
-                    <div className="flex items-center justify-center size-9 rounded-lg bg-indigo-100 text-indigo-600 dark:bg-indigo-900/50 dark:text-indigo-400">
+                    <div className="flex items-center justify-center size-9 rounded-lg bg-rose-100 text-rose-600 dark:bg-rose-900/50 dark:text-rose-400">
                       <item.icon className="h-4.5 w-4.5" />
                     </div>
                     <h4 className="text-sm font-bold text-foreground">{item.title}</h4>
@@ -605,16 +715,24 @@ export default function QRGeneratorLandingPage() {
         </div>
       </SectionWrapper>
 
-      {/* ===== 4. FORM & DATA ENTRY ===== */}
+      {/* ═══════════════════════════════════════════════════════════════════
+          6. FORM & DATA ENTRY — User Guide
+          ═══════════════════════════════════════════════════════════════════ */}
       <SectionWrapper className="py-14 sm:py-18 bg-muted/30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-10">
-            <Badge variant="outline" className="border-indigo-300 bg-indigo-50 text-indigo-700 px-3 py-1 text-xs dark:border-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 mb-4">
-              <Type className="h-3 w-3 mr-1" />
-              Smart Form System
-            </Badge>
+            <div className="flex items-center justify-center gap-2 mb-4">
+              <Badge variant="outline" className="border-rose-300 bg-rose-50 text-rose-700 px-3 py-1 text-xs dark:border-rose-700 dark:bg-rose-950 dark:text-rose-300">
+                <BookOpen className="h-3 w-3 mr-1" />
+                User Guide
+              </Badge>
+              <Badge variant="outline" className="border-emerald-300 bg-emerald-50 text-emerald-700 px-3 py-1 text-xs dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                <Type className="h-3 w-3 mr-1" />
+                Smart Form System
+              </Badge>
+            </div>
             <h3 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-              Purpose-Built Input Forms for Every QR Type
+              User Guide: Purpose-Built Input Forms
             </h3>
             <p className="mt-3 text-muted-foreground text-sm sm:text-base max-w-3xl mx-auto">
               Each of the 1,469+ QR types has a dedicated form with the exact fields needed — auto-validated, smart-defaulted, and organized for fast data entry. No generic text boxes.
@@ -623,7 +741,7 @@ export default function QRGeneratorLandingPage() {
           <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={staggerContainer} className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
             {formDataFeatures.map((item) => (
               <motion.div key={item.title} variants={staggerChild}>
-                <Card className="h-full rounded-xl border border-border/40 bg-card/80 hover:border-indigo-400/30 hover:shadow-lg hover:shadow-indigo-500/5 transition-all">
+                <Card className="h-full rounded-xl border border-border/40 bg-card/80 hover:border-emerald-400/30 hover:shadow-lg hover:shadow-emerald-500/5 transition-all">
                   <CardContent className="p-4 sm:p-5 space-y-2.5">
                     <div className="flex items-center justify-center size-9 rounded-lg bg-emerald-100 text-emerald-600 dark:bg-emerald-900/50 dark:text-emerald-400">
                       <item.icon className="h-4.5 w-4.5" />
@@ -638,16 +756,24 @@ export default function QRGeneratorLandingPage() {
         </div>
       </SectionWrapper>
 
-      {/* ===== 5. HISTORY, SESSION & SHORTCUTS ===== */}
+      {/* ═══════════════════════════════════════════════════════════════════
+          7. HISTORY, SESSION & SHORTCUTS — User Guide
+          ═══════════════════════════════════════════════════════════════════ */}
       <SectionWrapper className="py-14 sm:py-18 bg-background">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-10">
-            <Badge variant="outline" className="border-violet-300 bg-violet-50 text-violet-700 px-3 py-1 text-xs dark:border-violet-700 dark:bg-violet-950 dark:text-violet-300 mb-4">
-              <Save className="h-3 w-3 mr-1" />
-              Productivity Features
-            </Badge>
+            <div className="flex items-center justify-center gap-2 mb-4">
+              <Badge variant="outline" className="border-rose-300 bg-rose-50 text-rose-700 px-3 py-1 text-xs dark:border-rose-700 dark:bg-rose-950 dark:text-rose-300">
+                <BookOpen className="h-3 w-3 mr-1" />
+                User Guide
+              </Badge>
+              <Badge variant="outline" className="border-violet-300 bg-violet-50 text-violet-700 px-3 py-1 text-xs dark:border-violet-700 dark:bg-violet-950 dark:text-violet-300">
+                <Save className="h-3 w-3 mr-1" />
+                Productivity
+              </Badge>
+            </div>
             <h3 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-              QR History, Session Save & Keyboard Shortcuts
+              User Guide: QR History, Session Save &amp; Shortcuts
             </h3>
             <p className="mt-3 text-muted-foreground text-sm sm:text-base max-w-3xl mx-auto">
               Never lose your work. The QR Generator automatically saves everything — your current session, all previously generated codes, and supports keyboard shortcuts for fast workflows.
@@ -671,14 +797,22 @@ export default function QRGeneratorLandingPage() {
         </div>
       </SectionWrapper>
 
-      {/* ===== 6. POPULAR QR CODE TYPES ===== */}
+      {/* ═══════════════════════════════════════════════════════════════════
+          8. POPULAR QR CODE TYPES
+          ═══════════════════════════════════════════════════════════════════ */}
       <SectionWrapper className="py-14 sm:py-18 bg-muted/30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-10">
-            <Badge variant="outline" className="border-indigo-300 bg-indigo-50 text-indigo-700 px-3 py-1 text-xs dark:border-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 mb-4">
-              <QrCode className="h-3 w-3 mr-1" />
-              Popular QR Types
-            </Badge>
+            <div className="flex items-center justify-center gap-2 mb-4">
+              <Badge variant="outline" className="border-rose-300 bg-rose-50 text-rose-700 px-3 py-1 text-xs dark:border-rose-700 dark:bg-rose-950 dark:text-rose-300">
+                <BookOpen className="h-3 w-3 mr-1" />
+                User Guide
+              </Badge>
+              <Badge variant="outline" className="border-amber-300 bg-amber-50 text-amber-700 px-3 py-1 text-xs dark:border-amber-700 dark:bg-amber-950 dark:text-amber-300">
+                <QrCode className="h-3 w-3 mr-1" />
+                Popular QR Types
+              </Badge>
+            </div>
             <h3 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
               The Most Popular Free QR Code Types
             </h3>
@@ -689,10 +823,10 @@ export default function QRGeneratorLandingPage() {
           <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={staggerContainer} className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
             {popularTypes.map((pt) => (
               <motion.div key={pt.title} variants={staggerChild}>
-                <Card className="h-full rounded-xl border border-border/40 bg-card/80 hover:border-indigo-400/30 hover:shadow-lg hover:shadow-indigo-500/5 transition-all">
+                <Card className="h-full rounded-xl border border-border/40 bg-card/80 hover:border-amber-400/30 hover:shadow-lg hover:shadow-amber-500/5 transition-all">
                   <CardContent className="p-4 space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <div className="flex items-center justify-center size-9 rounded-lg bg-indigo-100 text-indigo-600 dark:bg-indigo-900/50 dark:text-indigo-400">
+                      <div className="flex items-center justify-center size-9 rounded-lg bg-amber-100 text-amber-600 dark:bg-amber-900/50 dark:text-amber-400">
                         <pt.icon className="h-4.5 w-4.5" />
                       </div>
                       <Badge variant="secondary" className="text-[9px] px-1.5 py-0">{pt.count}</Badge>
@@ -707,14 +841,22 @@ export default function QRGeneratorLandingPage() {
         </div>
       </SectionWrapper>
 
-      {/* ===== 7. CATEGORY HIGHLIGHTS ===== */}
+      {/* ═══════════════════════════════════════════════════════════════════
+          9. CATEGORY HIGHLIGHTS
+          ═══════════════════════════════════════════════════════════════════ */}
       <SectionWrapper className="py-14 sm:py-18 bg-background">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-10">
-            <Badge variant="outline" className="border-indigo-300 bg-indigo-50 text-indigo-700 px-3 py-1 text-xs dark:border-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 mb-4">
-              <Layers className="h-3 w-3 mr-1" />
-              38 Industry Categories
-            </Badge>
+            <div className="flex items-center justify-center gap-2 mb-4">
+              <Badge variant="outline" className="border-rose-300 bg-rose-50 text-rose-700 px-3 py-1 text-xs dark:border-rose-700 dark:bg-rose-950 dark:text-rose-300">
+                <BookOpen className="h-3 w-3 mr-1" />
+                User Guide
+              </Badge>
+              <Badge variant="outline" className="border-teal-300 bg-teal-50 text-teal-700 px-3 py-1 text-xs dark:border-teal-700 dark:bg-teal-950 dark:text-teal-300">
+                <Layers className="h-3 w-3 mr-1" />
+                38 Industry Categories
+              </Badge>
+            </div>
             <h3 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
               Industry-Specific QR Code Categories
             </h3>
@@ -725,7 +867,7 @@ export default function QRGeneratorLandingPage() {
           <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={staggerContainer} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
             {categoryHighlights.map((cat) => (
               <motion.div key={cat.name} variants={staggerChild}>
-                <Card className="h-full rounded-xl border border-border/40 bg-card/80 hover:border-indigo-400/30 hover:shadow-lg hover:shadow-indigo-500/5 transition-all">
+                <Card className="h-full rounded-xl border border-border/40 bg-card/80 hover:border-teal-400/30 hover:shadow-lg hover:shadow-teal-500/5 transition-all">
                   <CardContent className="p-4 space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="text-2xl">{cat.emoji}</span>
@@ -741,18 +883,26 @@ export default function QRGeneratorLandingPage() {
         </div>
       </SectionWrapper>
 
-      {/* ===== 8. USE CASES ===== */}
-      <SectionWrapper className="py-14 sm:py-18 bg-gradient-to-br from-indigo-950 via-slate-950 to-violet-950 dark:from-slate-950 dark:via-black dark:to-indigo-950">
+      {/* ═══════════════════════════════════════════════════════════════════
+          10. USE CASES
+          ═══════════════════════════════════════════════════════════════════ */}
+      <SectionWrapper className="py-14 sm:py-18 bg-gradient-to-br from-rose-950 via-slate-950 to-pink-950 dark:from-slate-950 dark:via-black dark:to-rose-950">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-10">
-            <Badge className="bg-indigo-500/20 text-indigo-300 border-indigo-500/30 px-3 py-1 text-xs mb-4">
-              <Globe className="h-3 w-3 mr-1" />
-              Real-World Applications
-            </Badge>
+            <div className="flex items-center justify-center gap-2 mb-4">
+              <Badge className="bg-rose-500/20 text-rose-300 border-rose-500/30 px-3 py-1 text-xs">
+                <BookOpen className="h-3 w-3 mr-1" />
+                User Guide
+              </Badge>
+              <Badge className="bg-pink-500/20 text-pink-300 border-pink-500/30 px-3 py-1 text-xs">
+                <Globe className="h-3 w-3 mr-1" />
+                Real-World Applications
+              </Badge>
+            </div>
             <h3 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
               QR Code Use Cases for Every Industry
             </h3>
-            <p className="mt-3 text-indigo-100/60 text-sm sm:text-base max-w-2xl mx-auto">
+            <p className="mt-3 text-rose-100/60 text-sm sm:text-base max-w-2xl mx-auto">
               How businesses use the QR Generator to solve real problems — from marketing to restaurants, events to healthcare.
             </p>
           </div>
@@ -767,7 +917,7 @@ export default function QRGeneratorLandingPage() {
             ].map((uc) => (
               <motion.div key={uc.title} variants={staggerChild}>
                 <div className="rounded-xl border border-white/10 bg-white/5 backdrop-blur-sm p-5 space-y-3 h-full">
-                  <div className="flex items-center justify-center size-10 rounded-lg bg-indigo-500/20 text-indigo-400">
+                  <div className="flex items-center justify-center size-10 rounded-lg bg-rose-500/20 text-rose-400">
                     <uc.icon className="h-5 w-5" />
                   </div>
                   <h4 className="text-sm font-bold text-white">{uc.title}</h4>
@@ -784,14 +934,22 @@ export default function QRGeneratorLandingPage() {
         </div>
       </SectionWrapper>
 
-      {/* ===== 9. PROBLEMS SOLVED ===== */}
+      {/* ═══════════════════════════════════════════════════════════════════
+          11. PROBLEMS SOLVED
+          ═══════════════════════════════════════════════════════════════════ */}
       <SectionWrapper className="py-14 sm:py-18 bg-background">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-10">
-            <Badge variant="outline" className="border-amber-300 bg-amber-50 text-amber-700 px-3 py-1 text-xs dark:border-amber-700 dark:bg-amber-950 dark:text-amber-300 mb-4">
-              <TrendingUp className="h-3 w-3 mr-1" />
-              Why This Is Different
-            </Badge>
+            <div className="flex items-center justify-center gap-2 mb-4">
+              <Badge variant="outline" className="border-rose-300 bg-rose-50 text-rose-700 px-3 py-1 text-xs dark:border-rose-700 dark:bg-rose-950 dark:text-rose-300">
+                <BookOpen className="h-3 w-3 mr-1" />
+                User Guide
+              </Badge>
+              <Badge variant="outline" className="border-amber-300 bg-amber-50 text-amber-700 px-3 py-1 text-xs dark:border-amber-700 dark:bg-amber-950 dark:text-amber-300">
+                <TrendingUp className="h-3 w-3 mr-1" />
+                Why This Is Different
+              </Badge>
+            </div>
             <h3 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
               Common QR Generator Problems — Solved
             </h3>
@@ -805,7 +963,7 @@ export default function QRGeneratorLandingPage() {
                 <CardContent className="p-4 sm:p-5">
                   <div className="flex items-start gap-3">
                     <div className="flex items-center justify-center size-7 rounded-full bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400 shrink-0 mt-0.5">
-                      <span className="text-xs font-bold">✕</span>
+                      <span className="text-xs font-bold">&#10005;</span>
                     </div>
                     <p className="text-sm text-muted-foreground leading-relaxed"><span className="font-semibold text-foreground">Problem:</span> {item.problem}</p>
                   </div>
@@ -822,14 +980,22 @@ export default function QRGeneratorLandingPage() {
         </div>
       </SectionWrapper>
 
-      {/* ===== 10. FREE FOREVER ===== */}
+      {/* ═══════════════════════════════════════════════════════════════════
+          12. FREE FOREVER
+          ═══════════════════════════════════════════════════════════════════ */}
       <SectionWrapper className="py-14 sm:py-18 bg-muted/30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-10">
-            <Badge variant="outline" className="border-emerald-300 bg-emerald-50 text-emerald-700 px-3 py-1 text-xs dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 mb-4">
-              <Gift className="h-3 w-3 mr-1" />
-              100% Free — Every Feature
-            </Badge>
+            <div className="flex items-center justify-center gap-2 mb-4">
+              <Badge variant="outline" className="border-rose-300 bg-rose-50 text-rose-700 px-3 py-1 text-xs dark:border-rose-700 dark:bg-rose-950 dark:text-rose-300">
+                <BookOpen className="h-3 w-3 mr-1" />
+                User Guide
+              </Badge>
+              <Badge variant="outline" className="border-emerald-300 bg-emerald-50 text-emerald-700 px-3 py-1 text-xs dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                <Gift className="h-3 w-3 mr-1" />
+                100% Free — Every Feature
+              </Badge>
+            </div>
             <h3 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
               Every Feature Is Free — No Exceptions
             </h3>
@@ -870,14 +1036,22 @@ export default function QRGeneratorLandingPage() {
         </div>
       </SectionWrapper>
 
-      {/* ===== 11. FAQ ===== */}
+      {/* ═══════════════════════════════════════════════════════════════════
+          13. FAQ
+          ═══════════════════════════════════════════════════════════════════ */}
       <SectionWrapper className="py-14 sm:py-18 bg-background">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-10">
-            <Badge variant="outline" className="border-indigo-300 bg-indigo-50 text-indigo-700 px-3 py-1 text-xs dark:border-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 mb-4">
-              <BookOpen className="h-3 w-3 mr-1" />
-              FAQ
-            </Badge>
+            <div className="flex items-center justify-center gap-2 mb-4">
+              <Badge variant="outline" className="border-rose-300 bg-rose-50 text-rose-700 px-3 py-1 text-xs dark:border-rose-700 dark:bg-rose-950 dark:text-rose-300">
+                <BookOpen className="h-3 w-3 mr-1" />
+                User Guide
+              </Badge>
+              <Badge variant="outline" className="border-amber-300 bg-amber-50 text-amber-700 px-3 py-1 text-xs dark:border-amber-700 dark:bg-amber-950 dark:text-amber-300">
+                <BookOpen className="h-3 w-3 mr-1" />
+                FAQ
+              </Badge>
+            </div>
             <h3 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
               Frequently Asked Questions About the Free QR Code Generator
             </h3>
@@ -887,7 +1061,7 @@ export default function QRGeneratorLandingPage() {
               <Accordion type="single" collapsible className="w-full">
                 {faqData.map((item, index) => (
                   <AccordionItem key={index} value={`faq-${index}`} className="border-border/40">
-                    <AccordionTrigger className="text-sm sm:text-base font-medium text-left hover:no-underline hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
+                    <AccordionTrigger className="text-sm sm:text-base font-medium text-left hover:no-underline hover:text-rose-600 dark:hover:text-rose-400 transition-colors">
                       {item.question}
                     </AccordionTrigger>
                     <AccordionContent className="text-sm text-muted-foreground leading-relaxed">
@@ -901,8 +1075,10 @@ export default function QRGeneratorLandingPage() {
         </div>
       </SectionWrapper>
 
-      {/* ===== 12. FINAL CTA ===== */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-700 dark:from-indigo-800 dark:via-indigo-900 dark:to-violet-900">
+      {/* ═══════════════════════════════════════════════════════════════════
+          14. FINAL CTA
+          ═══════════════════════════════════════════════════════════════════ */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-rose-600 via-pink-600 to-rose-700 dark:from-rose-800 dark:via-pink-900 dark:to-rose-900">
         <div className="absolute inset-0 opacity-10" aria-hidden="true">
           <div className="absolute inset-0" style={{ backgroundImage: `radial-gradient(circle at 1px 1px, rgba(255,255,255,0.3) 1px, transparent 0)`, backgroundSize: '24px 24px' }} />
         </div>
@@ -911,21 +1087,31 @@ export default function QRGeneratorLandingPage() {
             <motion.h3 variants={staggerChild} className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-white leading-tight">
               Start Generating Free QR Codes Now
             </motion.h3>
-            <motion.p variants={staggerChild} className="mt-3 text-base sm:text-lg text-indigo-100/80 max-w-2xl mx-auto">
+            <motion.p variants={staggerChild} className="mt-3 text-base sm:text-lg text-rose-100/80 max-w-2xl mx-auto">
               1,469+ types, 7 formats, 12 color presets, logo upload, all sizes, live preview, QR history — all free. No watermarks, no signup, no hidden costs.
             </motion.p>
             <motion.div variants={staggerChild} className="mt-8 flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
-              {['100% Free', 'Zero data collection', 'No watermarks', 'Instant generation', 'No signup', 'Codes never expire'].map((text, i) => (
+              {['100% Free', 'Zero data collection', 'No watermarks', 'Instant generation', 'No signup', 'Codes never expire'].map((text) => (
                 <div key={text} className="flex items-center gap-1.5 text-sm text-white/90">
                   <CheckCircle2 className="h-4 w-4 text-emerald-300" />
                   {text}
                 </div>
               ))}
             </motion.div>
+            <motion.div variants={staggerChild} className="mt-8">
+              <button
+                onClick={scrollToTool}
+                className="inline-flex items-center gap-2 rounded-full bg-white text-rose-600 px-6 py-3 sm:px-8 sm:py-3.5 text-base sm:text-lg font-bold shadow-lg shadow-rose-900/30 hover:bg-white/95 hover:shadow-xl active:scale-[0.97] transition-all"
+              >
+                <QrCode className="h-5 w-5" />
+                Open QR Generator
+              </button>
+            </motion.div>
           </motion.div>
         </div>
       </section>
 
+      {/* Premium Footer */}
       <div className="mt-auto">
         <PremiumFooter />
       </div>
