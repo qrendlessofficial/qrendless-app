@@ -10,7 +10,7 @@
  * and more. No other tools mentioned. Total free, no cost.
  */
 
-import { useCallback, useMemo, useEffect } from 'react';
+import { useCallback, useMemo, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { QRForgeApp } from '@/components/qr/QRForgeApp';
 import { Badge } from '@/components/ui/badge';
@@ -39,6 +39,7 @@ import {
   Type, Building,
   Sliders, Upload, Paintbrush, Share2, Save,
   Move, Ruler, FileDown, ImagePlus,
+  ChevronDown, ArrowRight,
 } from 'lucide-react';
 
 // ─── Animation Variants ────────────────────────────────────────────────────
@@ -467,8 +468,104 @@ export default function QRGeneratorLandingPage() {
       <h1 className="sr-only">Free QR Code Generator Online — 1,469+ Types, 7 Formats, All Free | QRForge PRO</h1>
       <h2 className="sr-only">Create free QR codes for URL, WiFi, UPI Payment, vCard, Email, Phone, Maps, WhatsApp, Instagram, and 1,400+ more types. 7 export formats (PNG, SVG, PDF, JPG, WebP, EPS, Transparent PNG), 12 color presets, custom colors, logo upload, all sizes 64-4096px, 10 print presets, drag-to-resize, 5 copy modes, live preview, QR history, and session save. 100% browser-based, no data uploads, no signup, no watermarks, free forever.</h2>
 
+      {/* ═══════════════════════════════════════════════════════════════════
+          HERO BANNER — Full advertisement for the QR Generator
+          ═══════════════════════════════════════════════════════════════════ */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-rose-500 via-pink-500 to-rose-600 dark:from-rose-700 dark:via-pink-700 dark:to-rose-800">
+        {/* Decorative dot grid */}
+        <div className="absolute inset-0 opacity-10" aria-hidden="true">
+          <div className="absolute inset-0" style={{ backgroundImage: 'radial-gradient(circle, white 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
+        </div>
+        {/* Decorative glow */}
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[400px] bg-white/10 rounded-full blur-3xl" aria-hidden="true" />
+
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 lg:py-16">
+          <div className="text-center">
+            {/* Badge */}
+            <motion.div
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5 }}
+              className="inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur-sm border border-white/20 px-3 py-1.5 text-xs font-semibold text-white mb-5"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              100% Free · No Signup · No Watermarks
+            </motion.div>
+
+            {/* Main heading */}
+            <motion.h1
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.1 }}
+              className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white mb-3 sm:mb-4"
+            >
+              Free QR Code Generator
+            </motion.h1>
+
+            {/* Subtitle */}
+            <motion.p
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.2 }}
+              className="text-base sm:text-lg text-white/90 max-w-2xl mx-auto mb-6 sm:mb-8"
+            >
+              <span className="font-semibold">1,469+</span> QR types across <span className="font-semibold">38</span> categories ·
+              <span className="font-semibold"> 7</span> export formats ·
+              Live preview · Works offline
+            </motion.p>
+
+            {/* Trust badges */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.5, delay: 0.3 }}
+              className="flex flex-wrap justify-center gap-2 sm:gap-3 mb-7 sm:mb-9"
+            >
+              {[
+                { icon: Shield, label: 'No Watermarks' },
+                { icon: Zap, label: 'Works Offline' },
+                { icon: Lock, label: 'Privacy First' },
+                { icon: Gift, label: 'Free Forever' },
+              ].map((item) => (
+                <div key={item.label} className="flex items-center gap-1.5 rounded-full bg-white/10 backdrop-blur-sm border border-white/15 px-3 py-1.5 text-xs sm:text-sm font-medium text-white">
+                  <item.icon className="h-3.5 w-3.5" />
+                  {item.label}
+                </div>
+              ))}
+            </motion.div>
+
+            {/* CTA Button */}
+            <motion.button
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.4 }}
+              onClick={() => {
+                const toolEl = document.getElementById('qr-generator-tool');
+                toolEl?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }}
+              className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm sm:text-base font-bold text-rose-600 shadow-lg shadow-rose-900/20 hover:bg-white/95 hover:shadow-xl active:scale-[0.98] transition-all"
+            >
+              Start Creating — It&apos;s Free
+              <ChevronDown className="h-4 w-4 animate-bounce" />
+            </motion.button>
+          </div>
+        </div>
+      </section>
+
       {/* ===== FUNCTIONAL QR GENERATOR TOOL ===== */}
-      <div className="flex flex-col h-[70vh] shrink-0">
+      <div id="qr-generator-tool" className="flex flex-col min-h-[85vh] shrink-0 border-b-4 border-rose-500/20">
+        <div className="bg-rose-50/50 dark:bg-rose-950/10 border-b border-rose-200/50 dark:border-rose-800/20">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex items-center gap-2">
+            <QrCode className="h-4 w-4 text-rose-500" />
+            <span className="text-xs sm:text-sm font-semibold text-rose-700 dark:text-rose-400">QR Code Generator</span>
+            <span className="text-xs text-rose-500/60 dark:text-rose-400/50">— Choose a type below to start</span>
+            <div className="flex-1" />
+            <Badge variant="outline" className="border-rose-300 bg-rose-50 text-rose-700 px-2 py-0.5 text-[10px] dark:border-rose-700 dark:bg-rose-950 dark:text-rose-300">
+              <Gift className="h-2.5 w-2.5 mr-0.5" />
+              Free
+            </Badge>
+          </div>
+        </div>
         <QRForgeApp />
       </div>
 
@@ -508,69 +605,7 @@ export default function QRGeneratorLandingPage() {
         </div>
       </SectionWrapper>
 
-      {/* ===== 2. DOWNLOAD PANEL FEATURES (Main Deep Dive) ===== */}
-      <SectionWrapper className="py-14 sm:py-18 bg-muted/30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-10">
-            <Badge variant="outline" className="border-indigo-300 bg-indigo-50 text-indigo-700 px-3 py-1 text-xs dark:border-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 mb-4">
-              <Download className="h-3 w-3 mr-1" />
-              Download Panel — Total Control
-            </Badge>
-            <h3 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-              Download Panel — All Options Explained
-            </h3>
-            <p className="mt-3 text-muted-foreground text-sm sm:text-base max-w-3xl mx-auto">
-              The QR Generator download panel gives you total control over your QR code output — sizes, formats, colors, logo, error correction, copying, sharing, and printing. Every option is free with no premium restrictions.
-            </p>
-          </div>
-          <div className="space-y-12 sm:space-y-16">
-            {downloadPanelFeatures.map((feature, index) => {
-              const Icon = feature.icon;
-              const isEven = index % 2 === 0;
-              return (
-                <div key={feature.title} className="grid lg:grid-cols-2 gap-8 lg:gap-12 items-center">
-                  <div className={isEven ? 'order-1' : 'order-1 lg:order-2'}>
-                    <div className="flex items-center gap-3 mb-4">
-                      <div className={`flex items-center justify-center size-10 rounded-xl bg-gradient-to-br ${feature.color} text-white shadow-sm`}>
-                        <Icon className="h-5 w-5" />
-                      </div>
-                      <h4 className="text-lg sm:text-xl font-bold text-foreground">{feature.title}</h4>
-                    </div>
-                    <p className="text-sm text-muted-foreground leading-relaxed mb-4">{feature.description}</p>
-                    <ul className="space-y-2.5" role="list">
-                      {feature.details.map((detail) => (
-                        <li key={detail} className="flex items-start gap-2 text-sm">
-                          <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0 text-emerald-500" />
-                          <span className="text-muted-foreground">{detail}</span>
-                        </li>
-                      ))}
-                    </ul>
-                    <div className="mt-3 flex items-center gap-1 text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">
-                      <Gift className="h-3.5 w-3.5" />
-                      100% Free — No Premium Unlock Needed
-                    </div>
-                  </div>
-                  <div className={`${isEven ? 'order-2' : 'order-2 lg:order-1'}`}>
-                    <div className="relative rounded-2xl overflow-hidden border border-border/40 bg-muted/30 aspect-[4/3] flex items-center justify-center">
-                      <div className="text-center p-6 sm:p-8">
-                        <div className={`inline-flex items-center justify-center size-16 sm:size-20 rounded-2xl bg-gradient-to-br ${feature.color} text-white shadow-lg mb-4`}>
-                          <Icon className="h-8 w-8 sm:h-10 sm:w-10" />
-                        </div>
-                        <span className="text-base sm:text-lg font-bold text-foreground mb-1 block">{feature.title.split(' — ')[0]}</span>
-                        <div className="mt-4 flex flex-wrap justify-center gap-1.5">
-                          {feature.details.slice(0, 5).map((d) => (
-                            <Badge key={d} variant="secondary" className="text-[10px] px-2 py-0.5">{d.split(' —')[0].split(',')[0].trim()}</Badge>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </SectionWrapper>
+      {/* Download Panel section removed — features are already part of the QR Generator tool itself */}
 
       {/* ===== 3. QR PREVIEW & VALIDATION ===== */}
       <SectionWrapper className="py-14 sm:py-18 bg-background">
