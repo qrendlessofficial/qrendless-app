@@ -84,10 +84,10 @@ const FORMATS = [
 // ─── ECC Levels ──────────────────────────────────────────────────────────────
 
 const ECC_LEVELS = [
-  { value: 'L' as const, label: 'L', percent: '~7%', desc: 'Low' },
-  { value: 'M' as const, label: 'M', percent: '~15%', desc: 'Med ★' },
-  { value: 'Q' as const, label: 'Q', percent: '~25%', desc: 'Quartile' },
-  { value: 'H' as const, label: 'H', percent: '~30%', desc: 'High' },
+  { value: 'L' as const, label: 'Low', percent: '~7%', desc: 'Low' },
+  { value: 'M' as const, label: 'Med', percent: '~15%', desc: 'Medium ★' },
+  { value: 'Q' as const, label: 'High', percent: '~25%', desc: 'Quartile' },
+  { value: 'H' as const, label: 'Max', percent: '~30%', desc: 'High' },
 ];
 
 // ─── Pixel Presets — Size & Quality separated ────────────────────────────────
@@ -97,9 +97,6 @@ const SIZE_PRESETS = [
   { value: 512, label: 'M', desc: 'Medium ★' },
   { value: 1024, label: 'L', desc: 'Large' },
   { value: 1536, label: 'XL', desc: 'Extra Large' },
-];
-
-const QUALITY_PRESETS = [
   { value: 2048, label: '2K', desc: 'Full HD' },
   { value: 3840, label: '4K', desc: 'Ultra HD' },
 ];
@@ -1171,32 +1168,11 @@ export default function DownloadPanel() {
         )}
       </AnimatePresence>
 
-      {/* ── 2. Quality — Separated section with 2K/4K + ECC ── */}
+      {/* ── 2. Quality — ECC levels Low → High ── */}
       <div>
         <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">🛡️ Quality</Label>
-        {/* Single row on desktop: 2 quality presets + divider + 4 ECC levels */}
+        {/* Single row: 4 ECC levels from Low to Max */}
         <div className="flex flex-nowrap gap-1.5">
-          {QUALITY_PRESETS.map((preset) => {
-            const isActive = downloadSize === preset.value;
-            return (
-              <button
-                key={preset.value}
-                type="button"
-                aria-pressed={isActive}
-                onClick={() => setDownloadSize(preset.value)}
-                className={`flex flex-col items-center justify-center py-2 sm:py-1.5 rounded-lg border-2 transition-all duration-100 min-h-[40px] sm:min-h-0 flex-1 min-w-[48px] max-w-[80px] ${
-                  isActive
-                    ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30 shadow-sm scale-[1.03]'
-                    : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95'
-                }`}
-              >
-                <span className={`text-[12px] sm:text-[12px] font-bold leading-tight ${isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>{preset.label}</span>
-                <span className={`text-[8px] sm:text-[7px] leading-tight ${isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-muted-foreground'}`}>{preset.desc}</span>
-              </button>
-            );
-          })}
-          {/* Divider */}
-          <div className="w-px bg-border/50 self-stretch mx-0.5" />
           {ECC_LEVELS.map((level) => {
             const isActive = errorCorrectionLevel === level.value;
             return (
@@ -1205,7 +1181,7 @@ export default function DownloadPanel() {
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => setErrorCorrectionLevel(level.value)}
-                className={`flex flex-col items-center justify-center py-2 sm:py-1.5 rounded-lg border-2 transition-all duration-100 min-h-[40px] sm:min-h-0 flex-1 min-w-[40px] max-w-[64px] ${
+                className={`flex flex-col items-center justify-center py-2 sm:py-1.5 rounded-lg border-2 transition-all duration-100 min-h-[40px] sm:min-h-0 flex-1 min-w-[48px] max-w-[80px] ${
                   isActive
                     ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30 shadow-sm scale-[1.03]'
                     : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95'
