@@ -92,8 +92,10 @@ const ECC_LEVELS = [
 
 const QUALITY_PRESETS = [
   { ecc: 'L' as const, label: 'Low', desc: '~7%' },
+  { ecc: 'L' as const, label: 'Basic', desc: '~7%+' },
   { ecc: 'M' as const, label: 'Med', desc: '~15%' },
   { ecc: 'Q' as const, label: 'High', desc: '~25%' },
+  { ecc: 'Q' as const, label: 'Ultra', desc: '~25%+' },
   { ecc: 'H' as const, label: 'Max', desc: '~30%' },
 ];
 
@@ -526,7 +528,28 @@ export default function DownloadPanel() {
   const [downloading, setDownloading] = useState(false);
   const [zipDownloading, setZipDownloading] = useState(false);
   const [copyMode, setCopyMode] = useState<'image' | 'raw' | 'svg' | 'base64' | 'embed'>('image');
+  const [selectedQualityLabel, setSelectedQualityLabel] = useState<string>('Med');
   const logoInputRef = useRef<HTMLInputElement>(null);
+
+  // Sync quality label when ECC changes externally (e.g. PrintSizeSelector, logo upload)
+  const qualityLabelSyncRef = useRef(false);
+  const syncQualityLabel = useCallback((ecc: 'L' | 'M' | 'Q' | 'H') => {
+    if (qualityLabelSyncRef.current) { qualityLabelSyncRef.current = false; return; }
+    // Map ECC to default label for that level
+    const eccToLabel: Record<string, string> = { L: 'Low', M: 'Med', Q: 'High', H: 'Max' };
+    // Only sync if current label doesn't match the ECC
+    const currentPreset = QUALITY_PRESETS.find(p => p.label === selectedQualityLabel);
+    if (!currentPreset || currentPreset.ecc !== ecc) {
+      setSelectedQualityLabel(eccToLabel[ecc] || 'Med');
+    }
+  }, [selectedQualityLabel]);
+
+  // Watch for external ECC changes
+  const prevEccRef = useRef(errorCorrectionLevel);
+  if (prevEccRef.current !== errorCorrectionLevel) {
+    prevEccRef.current = errorCorrectionLevel;
+    syncQualityLabel(errorCorrectionLevel);
+  }
 
   const selectedType = selectedTypeId ? getTypeById(selectedTypeId) : null;
 
@@ -1006,7 +1029,9 @@ export default function DownloadPanel() {
       setLogoDataUrl(result);
       // Auto-suggest ECC H for better scannability with logo
       if (errorCorrectionLevel !== 'H') {
+        qualityLabelSyncRef.current = true;
         setErrorCorrectionLevel('H');
+        setSelectedQualityLabel('Max');
         toast.info('ECC set to H', { description: '⚠️ Logo reduces scannability — ECC H for best results' });
       }
     };
@@ -1178,14 +1203,14 @@ export default function DownloadPanel() {
         <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">🛡️ Quality</Label>
         <div className="flex flex-nowrap gap-1.5">
           {QUALITY_PRESETS.map((preset) => {
-            const isActive = errorCorrectionLevel === preset.ecc;
+            const isActive = selectedQualityLabel === preset.label;
             return (
               <button
-                key={preset.ecc}
+                key={preset.label}
                 type="button"
                 aria-pressed={isActive}
-                onClick={() => setErrorCorrectionLevel(preset.ecc)}
-                className={`flex flex-col items-center justify-center py-2 sm:py-1.5 rounded-lg border-2 transition-all duration-100 min-h-[40px] sm:min-h-0 flex-1 min-w-[48px] max-w-[80px] ${
+                onClick={() => { qualityLabelSyncRef.current = true; setSelectedQualityLabel(preset.label); setErrorCorrectionLevel(preset.ecc); }}
+                className={`flex flex-col items-center justify-center py-2 sm:py-1.5 rounded-lg border-2 transition-all duration-100 min-h-[40px] sm:min-h-0 flex-1 min-w-[40px] max-w-[72px] ${
                   isActive
                     ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30 shadow-sm scale-[1.03]'
                     : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95'
