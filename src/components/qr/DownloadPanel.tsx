@@ -95,8 +95,6 @@ const QUALITY_PRESETS = [
   { ecc: 'M' as const, label: 'Med', desc: '~15%' },
   { ecc: 'Q' as const, label: 'High', desc: '~25%' },
   { ecc: 'H' as const, label: 'Max', desc: '~30%' },
-  { value: 2048, ecc: 'H' as const, label: '2K', desc: 'Full HD' },
-  { value: 3840, ecc: 'H' as const, label: '4K', desc: 'Ultra HD' },
 ];
 
 const SIZE_PRESETS = [
@@ -1175,25 +1173,18 @@ export default function DownloadPanel() {
         )}
       </AnimatePresence>
 
-      {/* ── 2. Quality — ECC + 2K/4K ── */}
+      {/* ── 2. Quality — ECC Low → Max ── */}
       <div>
         <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">🛡️ Quality</Label>
-        {/* Single row: ECC Low→Max + divider + 2K/4K */}
         <div className="flex flex-nowrap gap-1.5">
           {QUALITY_PRESETS.map((preset) => {
-            const isEccOnly = !('value' in preset);
-            const isActive = isEccOnly
-              ? errorCorrectionLevel === preset.ecc && !QUALITY_PRESETS.some(p => 'value' in p && downloadSize === p.value && errorCorrectionLevel === p.ecc)
-              : downloadSize === (preset as typeof preset & { value: number }).value && errorCorrectionLevel === preset.ecc;
+            const isActive = errorCorrectionLevel === preset.ecc;
             return (
               <button
-                key={preset.label}
+                key={preset.ecc}
                 type="button"
                 aria-pressed={isActive}
-                onClick={() => {
-                  setErrorCorrectionLevel(preset.ecc);
-                  if ('value' in preset) setDownloadSize((preset as typeof preset & { value: number }).value);
-                }}
+                onClick={() => setErrorCorrectionLevel(preset.ecc)}
                 className={`flex flex-col items-center justify-center py-2 sm:py-1.5 rounded-lg border-2 transition-all duration-100 min-h-[40px] sm:min-h-0 flex-1 min-w-[48px] max-w-[80px] ${
                   isActive
                     ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30 shadow-sm scale-[1.03]'
