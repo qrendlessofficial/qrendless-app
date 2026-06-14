@@ -1093,47 +1093,57 @@ export default function DownloadPanel() {
         </div>
       </motion.div>
 
-      {/* ── 1. Size — Always shows presets + slider + print sizes ── */}
+      {/* ── 1. Size — All connected: presets ↔ custom input ↔ print sizes ── */}
       <div>
         <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📐 Size</Label>
-        {/* Size preset buttons — highlights closest match to slider */}
+        {/* Size preset buttons — highlights exact or closest match */}
         <div className="flex flex-nowrap gap-1">
           {SIZE_PRESETS.map((preset) => {
-            const isActive = downloadSize === preset.value;
-            // Also highlight if this is the closest preset to current slider value
-            const isClosest = !SIZE_PRESETS.some(p => Math.abs(downloadSize - p.value) < Math.abs(downloadSize - preset.value));
-            const isHighlighted = isActive || (isClosest && !SIZE_PRESETS.some(p => p.value === downloadSize));
+            const isExact = downloadSize === preset.value;
+            // Closest SIZE_PRESET: only if no exact match exists
+            const isClosest = !isExact && !SIZE_PRESETS.some(p => Math.abs(downloadSize - p.value) < Math.abs(downloadSize - preset.value));
+            const isActive = isExact || isClosest;
             return (
               <button
                 key={preset.value}
                 type="button"
-                aria-pressed={isActive}
+                aria-pressed={isExact}
                 onClick={() => setDownloadSize(preset.value)}
                 className={`flex flex-col items-center justify-center py-1.5 sm:py-1 rounded-md border transition-all duration-100 min-h-[36px] sm:min-h-0 flex-1 ${
-                  isHighlighted
+                  isActive
                     ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30'
                     : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95'
                 }`}
               >
-                <span className={`text-[12px] sm:text-[12px] font-bold leading-tight ${isHighlighted ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>{preset.label}</span>
-                <span className={`text-[8px] sm:text-[7px] leading-tight ${isHighlighted ? 'text-indigo-600 dark:text-indigo-400' : 'text-muted-foreground'}`}>{preset.value}px</span>
+                <span className={`text-[12px] sm:text-[12px] font-bold leading-tight ${isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>{preset.label}</span>
+                <span className={`text-[8px] sm:text-[7px] leading-tight ${isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-muted-foreground'}`}>{preset.value}px</span>
               </button>
             );
           })}
         </div>
-        {/* Size info row + ECC recommendation */}
-        <div className="flex items-center justify-between gap-2 mt-1 px-0.5">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <span className="text-[11px] sm:text-[10px] font-bold tabular-nums text-indigo-600 dark:text-indigo-400">
-              {downloadSize}px
-            </span>
-            <span className="text-[10px] sm:text-[9px] text-muted-foreground tabular-nums">
-              {Math.round((downloadSize / 300) * 25.4)}mm
-            </span>
+        {/* Custom size input + ECC recommendation */}
+        <div className="flex items-center gap-2 mt-1.5">
+          <div className="flex items-center gap-1.5 flex-1">
+            <Input
+              type="number"
+              value={downloadSize}
+              onChange={(e) => {
+                const val = parseInt(e.target.value, 10);
+                if (!isNaN(val) && val >= 64 && val <= 4096) {
+                  setDownloadSize(val);
+                }
+              }}
+              min={64}
+              max={4096}
+              className="h-7 text-[11px] tabular-nums w-[80px] sm:w-[90px] font-bold text-indigo-600 dark:text-indigo-400"
+              aria-label="Custom size in pixels"
+            />
+            <span className="text-[10px] text-muted-foreground tabular-nums shrink-0">px</span>
+            <span className="text-[9px] text-muted-foreground/60 tabular-nums shrink-0">({Math.round((downloadSize / 300) * 25.4)}mm)</span>
             {Math.round((downloadSize / 300) * 25.4) >= 25 ? (
-              <span className="text-[9px] text-emerald-600 dark:text-emerald-400">✓</span>
+              <span className="text-[9px] text-emerald-600 dark:text-emerald-400 shrink-0">✓</span>
             ) : (
-              <span className="text-[9px] text-amber-500">⚠</span>
+              <span className="text-[9px] text-amber-500 shrink-0">⚠</span>
             )}
           </div>
           {errorCorrectionLevel !== recommendECC(downloadSize) && (
@@ -1146,23 +1156,7 @@ export default function DownloadPanel() {
             </button>
           )}
         </div>
-        {/* Slider for fine-tuning size */}
-        <div className="mt-1.5">
-          <Slider
-            value={[downloadSize]}
-            min={64}
-            max={4096}
-            step={1}
-            onValueChange={(v) => setDownloadSize(v[0])}
-            className="w-full"
-            aria-label="Size slider"
-          />
-          <div className="flex items-center justify-between mt-0.5">
-            <span className="text-[9px] sm:text-[7px] text-muted-foreground/50 tabular-nums">64px</span>
-            <span className="text-[9px] sm:text-[7px] text-muted-foreground/50 tabular-nums">4096px</span>
-          </div>
-        </div>
-        {/* Print Size presets */}
+        {/* Print Size presets — connected to size presets above via shared downloadSize */}
         <div className="mt-1.5">
           <p className="text-[10px] sm:text-[9px] font-semibold text-muted-foreground uppercase tracking-wider mb-1 flex items-center gap-1">
             🖨️ Print Sizes
@@ -1170,12 +1164,15 @@ export default function DownloadPanel() {
           <div className="grid grid-cols-5 gap-1">
             {PRINT_PRESETS.map((preset) => {
               const presetPx = mmToPx(preset.mm);
-              const isActive = Math.abs(downloadSize - presetPx) < 30;
+              // Exact match or closest print preset to current downloadSize
+              const isExact = downloadSize === presetPx;
+              const isClosest = !isExact && !PRINT_PRESETS.some(p => Math.abs(downloadSize - mmToPx(p.mm)) < Math.abs(downloadSize - presetPx));
+              const isActive = isExact || isClosest;
               return (
                 <button
                   key={preset.id}
                   type="button"
-                  aria-pressed={isActive}
+                  aria-pressed={isExact}
                   onClick={() => setDownloadSize(presetPx)}
                   className={`flex flex-col items-center justify-center py-1.5 sm:py-1 rounded-md border transition-all duration-100 min-h-[36px] sm:min-h-0 ${
                     isActive
@@ -1232,61 +1229,7 @@ export default function DownloadPanel() {
         </motion.div>
       )}
 
-      {/* ── 3. Format — Full width, 7 format buttons ── */}
-      <div>
-        <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📥 Format</Label>
-        <div className="grid grid-cols-4 sm:grid-cols-7 gap-1">
-          {FORMATS.map((fmt) => {
-            const Icon = fmt.icon;
-            const isActive = downloadFormat === fmt.key;
-            return (
-              <button
-                key={fmt.key}
-                type="button"
-                aria-pressed={isActive}
-                onClick={() => setDownloadFormat(fmt.key)}
-                className={`flex flex-col items-center justify-center gap-0.5 py-2 sm:py-1.5 rounded-md border transition-all duration-100 min-h-[40px] sm:min-h-0 ${
-                  isActive
-                    ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30'
-                    : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95'
-                }`}
-              >
-                <Icon className={`h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 ${isActive ? 'text-indigo-600 dark:text-indigo-400' : fmt.color}`} />
-                <span className={`text-[10px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>
-                  {fmt.label}
-                </span>
-                <span className={`text-[8px] leading-tight hidden sm:block ${isActive ? 'text-indigo-500 dark:text-indigo-400' : 'text-muted-foreground'}`}>
-                  {fmt.desc}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Format info banners */}
-      {downloadFormat === 'eps' && (
-        <div className="rounded-md bg-purple-50 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-800/30 px-2.5 py-1.5">
-          <p className="text-[10px] sm:text-[9px] text-purple-700 dark:text-purple-300 font-medium">🎨 EPS = Professional Print (Illustrator, CorelDRAW)</p>
-        </div>
-      )}
-      {downloadFormat === 'jpg' && (
-        <div className="rounded-md bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/30 px-2.5 py-1.5">
-          <p className="text-[10px] sm:text-[9px] text-amber-700 dark:text-amber-300 font-medium">📱 JPG = Best for WhatsApp, Social Media & Email sharing</p>
-        </div>
-      )}
-      {downloadFormat === 'webp' && (
-        <div className="rounded-md bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/30 px-2.5 py-1.5">
-          <p className="text-[10px] sm:text-[9px] text-emerald-700 dark:text-emerald-300 font-medium">🌐 WebP = Modern web format, smaller file size</p>
-        </div>
-      )}
-      {downloadFormat === 'png-transparent' && (
-        <div className="rounded-md bg-violet-50 dark:bg-violet-950/20 border border-violet-200 dark:border-violet-800/30 px-2.5 py-1.5">
-          <p className="text-[10px] sm:text-[9px] text-violet-700 dark:text-violet-300 font-medium">👁️ Transparent PNG = For designers, colored backgrounds & overlays</p>
-        </div>
-      )}
-
-      {/* ── Colors — inline ── */}
+      {/* ── 3. Colors — inline ── */}
       <div>
         <div className="flex items-center justify-between mb-1">
           <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">🎨 Colors</Label>
@@ -1537,7 +1480,68 @@ export default function DownloadPanel() {
         )}
       </div>
 
-      {/* ── Filename — inline compact ── */}
+      {/* ── 5. Format — Full width, 7 format buttons (last setting before download) ── */}
+      <div>
+        <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📥 Format</Label>
+        <div className="grid grid-cols-4 sm:grid-cols-7 gap-1">
+          {FORMATS.map((fmt) => {
+            const Icon = fmt.icon;
+            const isActive = downloadFormat === fmt.key;
+            return (
+              <button
+                key={fmt.key}
+                type="button"
+                aria-pressed={isActive}
+                onClick={() => setDownloadFormat(fmt.key)}
+                className={`flex flex-col items-center justify-center gap-0.5 py-2 sm:py-1.5 rounded-md border transition-all duration-100 min-h-[40px] sm:min-h-0 ${
+                  isActive
+                    ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30'
+                    : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95'
+                }`}
+              >
+                <Icon className={`h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 ${isActive ? 'text-indigo-600 dark:text-indigo-400' : fmt.color}`} />
+                <span className={`text-[10px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>
+                  {fmt.label}
+                </span>
+                <span className={`text-[8px] leading-tight hidden sm:block ${isActive ? 'text-indigo-500 dark:text-indigo-400' : 'text-muted-foreground'}`}>
+                  {fmt.desc}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Format info banners */}
+      {downloadFormat === 'eps' && (
+        <div className="rounded-md bg-purple-50 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-800/30 px-2.5 py-1.5">
+          <p className="text-[10px] sm:text-[9px] text-purple-700 dark:text-purple-300 font-medium">🎨 EPS = Professional Print (Illustrator, CorelDRAW)</p>
+        </div>
+      )}
+      {downloadFormat === 'jpg' && (
+        <div className="rounded-md bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/30 px-2.5 py-1.5">
+          <p className="text-[10px] sm:text-[9px] text-amber-700 dark:text-amber-300 font-medium">📱 JPG = Best for WhatsApp, Social Media & Email sharing</p>
+        </div>
+      )}
+      {downloadFormat === 'webp' && (
+        <div className="rounded-md bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/30 px-2.5 py-1.5">
+          <p className="text-[10px] sm:text-[9px] text-emerald-700 dark:text-emerald-300 font-medium">🌐 WebP = Modern web format, smaller file size</p>
+        </div>
+      )}
+      {downloadFormat === 'png-transparent' && (
+        <div className="rounded-md bg-violet-50 dark:bg-violet-950/20 border border-violet-200 dark:border-violet-800/30 px-2.5 py-1.5">
+          <p className="text-[10px] sm:text-[9px] text-violet-700 dark:text-violet-300 font-medium">👁️ Transparent PNG = For designers, colored backgrounds & overlays</p>
+        </div>
+      )}
+
+      {/* ── Divider: Settings → Download ── */}
+      <div className="flex items-center gap-2 my-1.5">
+        <div className="flex-1 h-px bg-gradient-to-r from-transparent via-border to-transparent" />
+        <span className="text-[10px] font-bold text-muted-foreground/70 uppercase tracking-widest">📥 Download</span>
+        <div className="flex-1 h-px bg-gradient-to-r from-transparent via-border to-transparent" />
+      </div>
+
+      {/* ── Filename — part of download section ── */}
       <div className="flex flex-wrap items-center gap-2">
         <Input
           type="text"
@@ -1556,13 +1560,6 @@ export default function DownloadPanel() {
           />
           <span className="text-[10px] sm:text-[9px] text-muted-foreground">Date</span>
         </label>
-      </div>
-
-      {/* ── Divider: Settings → Download ── */}
-      <div className="flex items-center gap-2 my-1.5">
-        <div className="flex-1 h-px bg-gradient-to-r from-transparent via-border to-transparent" />
-        <span className="text-[10px] font-bold text-muted-foreground/70 uppercase tracking-widest">📥 Download</span>
-        <div className="flex-1 h-px bg-gradient-to-r from-transparent via-border to-transparent" />
       </div>
 
       {/* ── Download Buttons ── */}
