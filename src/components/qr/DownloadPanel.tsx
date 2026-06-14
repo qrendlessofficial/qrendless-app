@@ -1204,9 +1204,9 @@ export default function DownloadPanel() {
         <motion.div
           initial={{ opacity: 0, y: -4 }}
           animate={{ opacity: 1, y: 0 }}
-          className="rounded-lg bg-indigo-50 dark:bg-indigo-950/20 border border-indigo-200 dark:border-indigo-800/30 px-3 py-2"
+          className="rounded-md bg-indigo-50 dark:bg-indigo-950/20 border border-indigo-200 dark:border-indigo-800/30 px-2.5 py-1.5"
         >
-          <p className="text-[11px] sm:text-[10px] text-indigo-700 dark:text-indigo-300 font-medium">
+          <p className="text-[10px] sm:text-[9px] text-indigo-700 dark:text-indigo-300 font-medium">
             💡 For 4K output, consider SVG or EPS for infinite scalability
           </p>
         </motion.div>
@@ -1246,23 +1246,23 @@ export default function DownloadPanel() {
 
       {/* Format info banners */}
       {downloadFormat === 'eps' && (
-        <div className="rounded-lg bg-purple-50 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-800/30 px-3 py-2">
-          <p className="text-[11px] sm:text-[10px] text-purple-700 dark:text-purple-300 font-medium">🎨 EPS = Professional Print (Illustrator, CorelDRAW)</p>
+        <div className="rounded-md bg-purple-50 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-800/30 px-2.5 py-1.5">
+          <p className="text-[10px] sm:text-[9px] text-purple-700 dark:text-purple-300 font-medium">🎨 EPS = Professional Print (Illustrator, CorelDRAW)</p>
         </div>
       )}
       {downloadFormat === 'jpg' && (
-        <div className="rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/30 px-3 py-2">
-          <p className="text-[11px] sm:text-[10px] text-amber-700 dark:text-amber-300 font-medium">📱 JPG = Best for WhatsApp, Social Media & Email sharing</p>
+        <div className="rounded-md bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/30 px-2.5 py-1.5">
+          <p className="text-[10px] sm:text-[9px] text-amber-700 dark:text-amber-300 font-medium">📱 JPG = Best for WhatsApp, Social Media & Email sharing</p>
         </div>
       )}
       {downloadFormat === 'webp' && (
-        <div className="rounded-lg bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/30 px-3 py-2">
-          <p className="text-[11px] sm:text-[10px] text-emerald-700 dark:text-emerald-300 font-medium">🌐 WebP = Modern web format, smaller file size</p>
+        <div className="rounded-md bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/30 px-2.5 py-1.5">
+          <p className="text-[10px] sm:text-[9px] text-emerald-700 dark:text-emerald-300 font-medium">🌐 WebP = Modern web format, smaller file size</p>
         </div>
       )}
       {downloadFormat === 'png-transparent' && (
-        <div className="rounded-lg bg-violet-50 dark:bg-violet-950/20 border border-violet-200 dark:border-violet-800/30 px-3 py-2">
-          <p className="text-[11px] sm:text-[10px] text-violet-700 dark:text-violet-300 font-medium">👁️ Transparent PNG = For designers, colored backgrounds & overlays</p>
+        <div className="rounded-md bg-violet-50 dark:bg-violet-950/20 border border-violet-200 dark:border-violet-800/30 px-2.5 py-1.5">
+          <p className="text-[10px] sm:text-[9px] text-violet-700 dark:text-violet-300 font-medium">👁️ Transparent PNG = For designers, colored backgrounds & overlays</p>
         </div>
       )}
 
@@ -1274,47 +1274,47 @@ export default function DownloadPanel() {
             <button
               type="button"
               onClick={() => { setForegroundColor('#000000'); setBackgroundColor('#ffffff'); }}
-              className="flex items-center gap-1 text-[10px] sm:text-[9px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline underline-offset-2 transition-colors min-h-[36px] min-w-[36px]"
+              className="flex items-center gap-1 text-[10px] sm:text-[9px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline underline-offset-2 transition-colors"
             >
               <Trash2 className="h-2.5 w-2.5" />
               Reset
             </button>
           )}
         </div>
-        <div className="flex items-center gap-4 sm:gap-3">
-          <div className="flex items-center gap-2 min-h-[44px]">
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1.5">
             <input
               type="color"
               value={foregroundColor}
               onChange={(e) => setForegroundColor(e.target.value)}
-              className="h-10 w-12 sm:h-8 sm:w-10 rounded-lg border-2 border-border cursor-pointer"
+              className="h-8 w-10 sm:h-7 sm:w-9 rounded-md border border-border cursor-pointer"
               aria-label="Foreground color"
             />
-            <span className="text-[11px] sm:text-[9px] text-muted-foreground">FG</span>
+            <span className="text-[10px] sm:text-[9px] text-muted-foreground">FG</span>
           </div>
-          <div className="flex items-center gap-2 min-h-[44px]">
+          <div className="flex items-center gap-1.5">
             <input
               type="color"
               value={backgroundColor}
               onChange={(e) => setBackgroundColor(e.target.value)}
-              className="h-10 w-12 sm:h-8 sm:w-10 rounded-lg border-2 border-border cursor-pointer disabled:opacity-50"
+              className="h-8 w-10 sm:h-7 sm:w-9 rounded-md border border-border cursor-pointer disabled:opacity-50"
               aria-label="Background color"
               disabled={downloadFormat === 'png-transparent'}
             />
-            <span className="text-[11px] sm:text-[9px] text-muted-foreground">BG</span>
+            <span className="text-[10px] sm:text-[9px] text-muted-foreground">BG</span>
             {downloadFormat === 'png-transparent' && (
-              <span className="text-[9px] text-violet-500 font-medium ml-1">None</span>
+              <span className="text-[9px] text-violet-500 font-medium ml-0.5">None</span>
             )}
           </div>
         </div>
 
         {/* ── Color Presets ── */}
-        <div className="mt-2">
-          <div className="flex items-center gap-1.5 mb-1.5">
+        <div className="mt-1.5">
+          <div className="flex items-center gap-1.5 mb-1">
             <Sparkles className="h-3 w-3 text-indigo-500" />
             <span className="text-[10px] sm:text-[9px] font-semibold text-muted-foreground uppercase tracking-wider">Presets</span>
           </div>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-1">
             {COLOR_PRESETS.map((preset) => {
               const isActive = foregroundColor === preset.fg && backgroundColor === preset.bg;
               const presetRatio = getContrastRatio(preset.fg, preset.bg);
@@ -1327,9 +1327,9 @@ export default function DownloadPanel() {
                         type="button"
                         aria-label={`Color preset: ${preset.name}${isBorderline ? ' — low contrast' : ''}`}
                         onClick={() => { setForegroundColor(preset.fg); setBackgroundColor(preset.bg); }}
-                        className={`relative h-8 w-8 sm:h-7 sm:w-7 rounded-full border-2 transition-all duration-100 shrink-0 active:scale-90 ${
+                        className={`relative h-7 w-7 sm:h-6 sm:w-6 rounded-full border transition-all duration-100 shrink-0 active:scale-90 ${
                           isActive
-                            ? 'border-indigo-500 ring-2 ring-indigo-300 dark:ring-indigo-700 scale-110'
+                            ? 'border-indigo-500 ring-2 ring-indigo-300 dark:ring-indigo-700'
                             : isBorderline
                               ? 'border-amber-400 hover:border-amber-500 hover:scale-105'
                               : 'border-border hover:border-indigo-300 hover:scale-105'
@@ -1337,12 +1337,12 @@ export default function DownloadPanel() {
                         style={{ backgroundColor: preset.bg }}
                       >
                         <span
-                          className="absolute inset-1 rounded-full"
+                          className="absolute inset-0.5 rounded-full"
                           style={{ backgroundColor: preset.fg }}
                         />
                         {isBorderline && (
-                          <span className="absolute -top-1 -right-1 h-3 w-3 rounded-full bg-amber-400 border border-white flex items-center justify-center">
-                            <AlertTriangle className="h-2 w-2 text-white" />
+                          <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-amber-400 border border-white flex items-center justify-center">
+                            <AlertTriangle className="h-1.5 w-1.5 text-white" />
                           </span>
                         )}
                       </button>
@@ -1368,30 +1368,30 @@ export default function DownloadPanel() {
             const ratio = getContrastRatio(foregroundColor, backgroundColor);
             if (ratio < 2) {
               return (
-                <div className="mt-2 rounded-lg bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800 px-3 py-2 flex items-center gap-2">
-                  <AlertTriangle className="h-4 w-4 text-red-500 shrink-0" />
-                  <p className="text-[11px] sm:text-[10px] text-red-600 dark:text-red-400 font-medium">
-                    ⚠️ Very low contrast ({ratio.toFixed(1)}:1) — QR will NOT scan. Increase color difference.
+                <div className="mt-1 rounded-md bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800 px-2.5 py-1.5 flex items-center gap-1.5">
+                  <AlertTriangle className="h-3.5 w-3.5 text-red-500 shrink-0" />
+                  <p className="text-[10px] sm:text-[9px] text-red-600 dark:text-red-400 font-medium">
+                    Very low contrast ({ratio.toFixed(1)}:1) — QR will NOT scan
                   </p>
                 </div>
               );
             }
             if (ratio < 3) {
               return (
-                <div className="mt-2 rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 px-3 py-2 flex items-center gap-2">
-                  <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0" />
-                  <p className="text-[11px] sm:text-[10px] text-amber-600 dark:text-amber-400 font-medium">
-                    ⚠️ Low contrast ({ratio.toFixed(1)}:1) — QR may be hard to scan. Recommend 3:1 or higher.
+                <div className="mt-1 rounded-md bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 px-2.5 py-1.5 flex items-center gap-1.5">
+                  <AlertTriangle className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+                  <p className="text-[10px] sm:text-[9px] text-amber-600 dark:text-amber-400 font-medium">
+                    Low contrast ({ratio.toFixed(1)}:1) — QR may be hard to scan
                   </p>
                 </div>
               );
             }
             if (ratio < 4.5) {
               return (
-                <div className="mt-2 rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 px-3 py-2 flex items-center gap-2">
-                  <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0" />
-                  <p className="text-[11px] sm:text-[10px] text-amber-600 dark:text-amber-400 font-medium">
-                    ⚠️ Low contrast ({ratio.toFixed(1)}:1) — May reduce QR scan reliability. Recommend 4.5:1 or higher.
+                <div className="mt-1 rounded-md bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 px-2.5 py-1.5 flex items-center gap-1.5">
+                  <AlertTriangle className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+                  <p className="text-[10px] sm:text-[9px] text-amber-600 dark:text-amber-400 font-medium">
+                    Low contrast ({ratio.toFixed(1)}:1) — May reduce scan reliability
                   </p>
                 </div>
               );
@@ -1411,7 +1411,7 @@ export default function DownloadPanel() {
             <button
               type="button"
               onClick={() => setLogoDataUrl(null)}
-              className="flex items-center gap-1 text-[10px] sm:text-[9px] font-medium text-red-500 hover:text-red-600 transition-colors min-h-[36px] min-w-[36px]"
+              className="flex items-center gap-1 text-[10px] sm:text-[9px] font-medium text-red-500 hover:text-red-600 transition-colors"
             >
               <X className="h-2.5 w-2.5" />
               Remove
@@ -1433,16 +1433,16 @@ export default function DownloadPanel() {
           <button
             type="button"
             onClick={() => logoInputRef.current?.click()}
-            className="flex items-center justify-center gap-2 w-full py-3 sm:py-2.5 rounded-lg border-2 border-dashed border-border hover:border-indigo-400 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/10 transition-all duration-150 min-h-[44px] text-muted-foreground hover:text-indigo-600"
+            className="flex items-center justify-center gap-2 w-full py-2.5 sm:py-2 rounded-md border border-dashed border-border hover:border-indigo-400 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/10 transition-all duration-150 text-muted-foreground hover:text-indigo-600"
           >
-            <Upload className="h-4 w-4" />
+            <Upload className="h-3.5 w-3.5" />
             <span className="text-[11px] sm:text-[10px] font-medium">Upload Logo Image</span>
           </button>
         ) : (
-          <div className="flex items-start gap-3 rounded-lg border-2 border-indigo-200 dark:border-indigo-800/40 bg-indigo-50/50 dark:bg-indigo-950/10 px-3 py-2.5">
+          <div className="flex items-start gap-2.5 rounded-md border border-indigo-200 dark:border-indigo-800/40 bg-indigo-50/50 dark:bg-indigo-950/10 px-2.5 py-2">
             {/* Logo preview */}
             <div className="relative shrink-0">
-              <div className="h-12 w-12 sm:h-10 sm:w-10 rounded-lg border border-border overflow-hidden bg-white dark:bg-muted flex items-center justify-center">
+              <div className="h-10 w-10 sm:h-9 sm:w-9 rounded-md border border-border overflow-hidden bg-white dark:bg-muted flex items-center justify-center">
                 <img
                   src={logoDataUrl}
                   alt="Logo preview"
@@ -1452,9 +1452,9 @@ export default function DownloadPanel() {
             </div>
             {/* Logo controls */}
             <div className="flex-1 min-w-0">
-              <p className="text-[11px] sm:text-[10px] font-medium text-foreground mb-1">Logo added</p>
+              <p className="text-[10px] sm:text-[9px] font-medium text-foreground mb-0.5">Logo added</p>
               {/* Size slider */}
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5">
                 <span className="text-[9px] text-muted-foreground shrink-0">Size</span>
                 <Slider
                   value={[logoSize]}
@@ -1465,15 +1465,15 @@ export default function DownloadPanel() {
                   className="flex-1"
                   aria-label="Logo size"
                 />
-                <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 tabular-nums w-7 text-right shrink-0">{logoSize}%</span>
+                <span className="text-[9px] font-bold text-indigo-600 dark:text-indigo-400 tabular-nums w-6 text-right shrink-0">{logoSize}%</span>
               </div>
               {/* Warning */}
-              <p className="text-[9px] text-amber-600 dark:text-amber-400 mt-1">
-                ⚠️ Logo reduces scannability — use ECC H for best results
+              <p className="text-[8px] text-amber-600 dark:text-amber-400 mt-0.5">
+                ⚠️ Use ECC H for best results
               </p>
               {/* White Section Padding slider */}
-              <div className="flex items-center gap-2 mt-1.5">
-                <span className="text-[9px] text-muted-foreground shrink-0">Padding</span>
+              <div className="flex items-center gap-1.5 mt-1">
+                <span className="text-[9px] text-muted-foreground shrink-0">Pad</span>
                 <Slider
                   value={[logoPadding]}
                   min={5}
@@ -1483,20 +1483,20 @@ export default function DownloadPanel() {
                   className="flex-1"
                   aria-label="Logo white section padding"
                 />
-                <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 tabular-nums w-7 text-right shrink-0">{logoPadding}%</span>
+                <span className="text-[9px] font-bold text-indigo-600 dark:text-indigo-400 tabular-nums w-6 text-right shrink-0">{logoPadding}%</span>
               </div>
               {/* Background color for logo section */}
-              <div className="flex items-center gap-2 mt-1.5">
+              <div className="flex items-center gap-1.5 mt-1">
                 <span className="text-[9px] text-muted-foreground shrink-0">BG</span>
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1">
                   {['#ffffff', '#f0f0f0', '#e8e8e8', '#000000', backgroundColor].filter((v, i, a) => a.indexOf(v) === i).map((color) => (
                     <button
                       key={color}
                       type="button"
                       onClick={() => setLogoBgColor(color)}
-                      className={`h-5 w-5 rounded-full border-2 transition-all duration-100 shrink-0 ${
+                      className={`h-4 w-4 rounded-full border transition-all duration-100 shrink-0 ${
                         logoBgColor === color
-                          ? 'border-indigo-500 ring-1 ring-indigo-300 scale-110'
+                          ? 'border-indigo-500 ring-1 ring-indigo-300'
                           : 'border-border hover:border-indigo-300'
                       }`}
                       style={{ backgroundColor: color }}
@@ -1507,7 +1507,7 @@ export default function DownloadPanel() {
                     type="color"
                     value={logoBgColor}
                     onChange={(e) => setLogoBgColor(e.target.value)}
-                    className="h-5 w-5 rounded-full cursor-pointer border border-border"
+                    className="h-4 w-4 rounded-full cursor-pointer border border-border"
                     aria-label="Custom logo background color"
                   />
                 </div>
@@ -1524,27 +1524,27 @@ export default function DownloadPanel() {
           value={filename}
           onChange={(e) => setFilename(e.target.value)}
           placeholder="my-qr-code"
-          className="h-10 sm:h-8 text-[13px] sm:text-[11px] flex-1 min-w-[140px]"
+          className="h-9 sm:h-7 text-[12px] sm:text-[11px] flex-1 min-w-[140px]"
         />
         <span className="text-[10px] text-muted-foreground shrink-0 tabular-nums">{getFormatExtension()}</span>
-        <label className="flex items-center gap-1.5 shrink-0 cursor-pointer min-h-[36px]">
+        <label className="flex items-center gap-1.5 shrink-0 cursor-pointer">
           <Checkbox
             id="include-date"
             checked={includeDate}
             onCheckedChange={(checked) => setIncludeDate(checked === true)}
             className="h-3.5 w-3.5"
           />
-          <span className="text-[11px] sm:text-[10px] text-muted-foreground">Date</span>
+          <span className="text-[10px] sm:text-[9px] text-muted-foreground">Date</span>
         </label>
       </div>
 
       {/* ── Download Buttons ── */}
-      <motion.div whileTap={{ scale: 0.98 }} data-download-section className="flex gap-2">
+      <motion.div whileTap={{ scale: 0.98 }} data-download-section className="flex gap-1.5">
         <Button
           onClick={handleDownload}
           disabled={downloading}
           data-download-btn
-          className="flex-1 h-11 sm:h-12 rounded-xl text-[14px] sm:text-[14px] font-bold bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white shadow-lg shadow-indigo-500/25 transition-all duration-200 disabled:opacity-50"
+          className="flex-1 h-10 sm:h-11 rounded-lg text-[13px] sm:text-[13px] font-bold bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white shadow-lg shadow-indigo-500/25 transition-all duration-200 disabled:opacity-50"
         >
           {downloading ? (
             <span className="flex items-center gap-2">
@@ -1568,7 +1568,7 @@ export default function DownloadPanel() {
                 onClick={handleDownloadZip}
                 disabled={zipDownloading}
                 variant="outline"
-                className="h-11 sm:h-12 px-4 rounded-xl border-indigo-200 dark:border-indigo-800/40 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/20 transition-all duration-200 disabled:opacity-50"
+                className="h-10 sm:h-11 px-3 rounded-lg border-indigo-200 dark:border-indigo-800/40 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/20 transition-all duration-200 disabled:opacity-50"
               >
                 {zipDownloading ? (
                   <Loader2 className="h-4.5 w-4.5 animate-spin" />
@@ -1583,12 +1583,12 @@ export default function DownloadPanel() {
       </motion.div>
 
       {/* ── Quick Actions ── */}
-      <div className="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-1.5">
+      <div className="grid grid-cols-3 sm:flex sm:items-center gap-1 sm:gap-1">
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="outline" size="sm" onClick={handleCopy} data-copy-btn className="h-11 sm:h-9 gap-1.5 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
-                <Copy className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+              <Button variant="outline" size="sm" onClick={handleCopy} data-copy-btn className="h-10 sm:h-8 gap-1 sm:gap-1 text-[11px] sm:text-[10px] font-medium">
+                <Copy className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
                 Copy
               </Button>
             </TooltipTrigger>
@@ -1596,8 +1596,8 @@ export default function DownloadPanel() {
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="outline" size="sm" onClick={handleShare} className="h-11 sm:h-9 gap-1.5 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
-                <Share2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+              <Button variant="outline" size="sm" onClick={handleShare} className="h-10 sm:h-8 gap-1 sm:gap-1 text-[11px] sm:text-[10px] font-medium">
+                <Share2 className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
                 Share
               </Button>
             </TooltipTrigger>
@@ -1605,8 +1605,8 @@ export default function DownloadPanel() {
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="outline" size="sm" onClick={handleWhatsAppShare} className="h-11 sm:h-9 gap-1.5 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
-                <MessageCircle className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+              <Button variant="outline" size="sm" onClick={handleWhatsAppShare} className="h-10 sm:h-8 gap-1 sm:gap-1 text-[11px] sm:text-[10px] font-medium">
+                <MessageCircle className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
                 <span className="sm:hidden">WhatsApp</span>
               </Button>
             </TooltipTrigger>
@@ -1614,8 +1614,8 @@ export default function DownloadPanel() {
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="outline" size="sm" onClick={handlePrint} className="h-11 sm:h-9 gap-1.5 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
-                <Printer className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+              <Button variant="outline" size="sm" onClick={handlePrint} className="h-10 sm:h-8 gap-1 sm:gap-1 text-[11px] sm:text-[10px] font-medium">
+                <Printer className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
                 Print
               </Button>
             </TooltipTrigger>
@@ -1623,8 +1623,8 @@ export default function DownloadPanel() {
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="outline" size="sm" onClick={handleSaveToHistory} className="h-11 sm:h-9 gap-1.5 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
-                <Bookmark className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+              <Button variant="outline" size="sm" onClick={handleSaveToHistory} className="h-10 sm:h-8 gap-1 sm:gap-1 text-[11px] sm:text-[10px] font-medium">
+                <Bookmark className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
                 Save
               </Button>
             </TooltipTrigger>
@@ -1641,7 +1641,7 @@ export default function DownloadPanel() {
                   setCopyMode(modes[nextIdx]);
                   toast.info(`Copy: ${modes[nextIdx]}`, { duration: 1500 });
                 }}
-                className="h-11 sm:h-9 px-3 sm:px-3 text-[12px] sm:text-[11px] font-medium gap-1.5"
+                className="h-10 sm:h-8 px-2.5 sm:px-2.5 text-[11px] sm:text-[10px] font-medium gap-1 sm:gap-1"
               >
                 {copyMode === 'embed' ? <Code className="h-4 w-4 sm:h-3.5 sm:w-3.5" /> : <FileCode2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />}
                 <span className="sm:hidden">{copyMode === 'image' ? 'IMG' : copyMode === 'raw' ? 'Raw' : copyMode.toUpperCase()}</span>
@@ -1654,11 +1654,11 @@ export default function DownloadPanel() {
 
       {/* ── QR Metadata ── */}
       <details className="group">
-        <summary className="text-[11px] sm:text-[10px] font-semibold text-muted-foreground/60 uppercase tracking-wider cursor-pointer hover:text-muted-foreground transition-colors flex items-center gap-1 min-h-[44px] py-2 select-none">
+        <summary className="text-[10px] sm:text-[9px] font-semibold text-muted-foreground/60 uppercase tracking-wider cursor-pointer hover:text-muted-foreground transition-colors flex items-center gap-1 py-1 select-none">
           <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />
           Technical Details
         </summary>
-        <div className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-1 text-[11px] sm:text-[10px] bg-muted/30 rounded-lg px-3 py-2">
+        <div className="mt-1 grid grid-cols-2 gap-x-4 gap-y-0.5 text-[10px] sm:text-[9px] bg-muted/30 rounded-md px-2.5 py-1.5">
           <span className="text-muted-foreground">QR Version</span>
           <span className="font-medium text-foreground tabular-nums">{qrVersion ?? '\u2014'}</span>
           <span className="text-muted-foreground">Modules</span>
@@ -1685,28 +1685,28 @@ export default function DownloadPanel() {
       </details>
 
       {/* ── Transfer to Other Modes ── */}
-      <div className="flex flex-col gap-1.5">
-        <Label className="text-[11px] sm:text-[10px] font-semibold text-muted-foreground/60 uppercase tracking-wider">Transfer</Label>
-        <div className="flex items-center gap-2">
+      <div className="flex flex-col gap-1">
+        <Label className="text-[10px] sm:text-[9px] font-semibold text-muted-foreground/60 uppercase tracking-wider">Transfer</Label>
+        <div className="flex items-center gap-1.5">
           <Button
             variant="outline"
             size="sm"
             onClick={handleOpenInCustomize}
-            className="h-8 gap-1.5 text-[11px] px-3 border-dashed hover:border-solid hover:bg-emerald-50 dark:hover:bg-emerald-950/30 hover:text-emerald-700 dark:hover:text-emerald-300"
+            className="h-7 gap-1 text-[10px] px-2.5 border-dashed hover:border-solid hover:bg-emerald-50 dark:hover:bg-emerald-950/30 hover:text-emerald-700 dark:hover:text-emerald-300"
             data-transfer-customize
           >
-            <Palette className="h-3.5 w-3.5" />
-            Open in Customize
+            <Palette className="h-3 w-3" />
+            Customize
           </Button>
           <Button
             variant="outline"
             size="sm"
             onClick={handleOpenInBulk}
-            className="h-8 gap-1.5 text-[11px] px-3 border-dashed hover:border-solid hover:bg-amber-50 dark:hover:bg-amber-950/30 hover:text-amber-700 dark:hover:text-amber-300"
+            className="h-7 gap-1 text-[10px] px-2.5 border-dashed hover:border-solid hover:bg-amber-50 dark:hover:bg-amber-950/30 hover:text-amber-700 dark:hover:text-amber-300"
             data-transfer-bulk
           >
-            <Layers className="h-3.5 w-3.5" />
-            Open in Bulk
+            <Layers className="h-3 w-3" />
+            Bulk
           </Button>
         </div>
       </div>
