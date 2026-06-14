@@ -1152,7 +1152,7 @@ export default function DownloadPanel() {
             value={[downloadSize]}
             min={64}
             max={4096}
-            step={16}
+            step={1}
             onValueChange={(v) => setDownloadSize(v[0])}
             className="w-full"
             aria-label="Size slider"
@@ -1169,13 +1169,14 @@ export default function DownloadPanel() {
           </p>
           <div className="grid grid-cols-5 gap-1">
             {PRINT_PRESETS.map((preset) => {
-              const isActive = Math.abs(downloadSize - mmToPx(preset.mm)) < 50;
+              const presetPx = mmToPx(preset.mm);
+              const isActive = Math.abs(downloadSize - presetPx) < 30;
               return (
                 <button
                   key={preset.id}
                   type="button"
                   aria-pressed={isActive}
-                  onClick={() => setDownloadSize(mmToPx(preset.mm))}
+                  onClick={() => setDownloadSize(presetPx)}
                   className={`flex flex-col items-center justify-center py-1.5 sm:py-1 rounded-md border transition-all duration-100 min-h-[36px] sm:min-h-0 ${
                     isActive
                       ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30'
