@@ -1168,11 +1168,34 @@ export default function DownloadPanel() {
         )}
       </AnimatePresence>
 
-      {/* ── 2. Quality — ECC levels Low → High ── */}
+      {/* ── 2. Quality — 2K/4K + ECC levels Low → High ── */}
       <div>
         <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">🛡️ Quality</Label>
-        {/* Single row: 4 ECC levels from Low to Max */}
+        {/* Single row: 2K/4K presets + divider + 4 ECC levels Low → Max */}
         <div className="flex flex-nowrap gap-1.5">
+          {[2048, 3840].map((size) => {
+            const isActive = downloadSize === size;
+            const label = size === 2048 ? '2K' : '4K';
+            const desc = size === 2048 ? 'Full HD' : 'Ultra HD';
+            return (
+              <button
+                key={size}
+                type="button"
+                aria-pressed={isActive}
+                onClick={() => setDownloadSize(size)}
+                className={`flex flex-col items-center justify-center py-2 sm:py-1.5 rounded-lg border-2 transition-all duration-100 min-h-[40px] sm:min-h-0 flex-1 min-w-[48px] max-w-[80px] ${
+                  isActive
+                    ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30 shadow-sm scale-[1.03]'
+                    : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95'
+                }`}
+              >
+                <span className={`text-[12px] sm:text-[12px] font-bold leading-tight ${isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>{label}</span>
+                <span className={`text-[8px] sm:text-[7px] leading-tight ${isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-muted-foreground'}`}>{desc}</span>
+              </button>
+            );
+          })}
+          {/* Divider */}
+          <div className="w-px bg-border/50 self-stretch mx-0.5" />
           {ECC_LEVELS.map((level) => {
             const isActive = errorCorrectionLevel === level.value;
             return (
