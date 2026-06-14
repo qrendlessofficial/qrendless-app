@@ -106,7 +106,8 @@ const SIZE_PRESETS = [
 ];
 
 const PRINT_PRESETS = [
-  { id: 'business-card', name: 'Card', mm: 25, emoji: '💳' },
+  { id: 'gpay', name: 'GPay', mm: 20, emoji: '💳' },
+  { id: 'business-card', name: 'Card', mm: 25, emoji: '🪪' },
   { id: 'badge', name: 'Badge', mm: 35, emoji: '🎖️' },
   { id: 'sticker', name: 'Sticker', mm: 51, emoji: '🏷️' },
   { id: 'phone-screen', name: 'Phone', mm: 70, emoji: '📱' },
@@ -115,7 +116,6 @@ const PRINT_PRESETS = [
   { id: 'tshirt', name: 'Tee', mm: 152, emoji: '👕' },
   { id: 'door-sign', name: 'Door', mm: 200, emoji: '🚪' },
   { id: 'a4-poster', name: 'A4', mm: 210, emoji: '🖼️' },
-  { id: 'banner', name: 'Banner', mm: 600, emoji: '🪧' },
 ];
 
 // ─── Color Presets ───────────────────────────────────────────────────────────
@@ -1096,10 +1096,13 @@ export default function DownloadPanel() {
       {/* ── 1. Size — Always shows presets + slider + print sizes ── */}
       <div>
         <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📐 Size</Label>
-        {/* Size preset buttons */}
+        {/* Size preset buttons — highlights closest match to slider */}
         <div className="flex flex-nowrap gap-1">
           {SIZE_PRESETS.map((preset) => {
             const isActive = downloadSize === preset.value;
+            // Also highlight if this is the closest preset to current slider value
+            const isClosest = !SIZE_PRESETS.some(p => Math.abs(downloadSize - p.value) < Math.abs(downloadSize - preset.value));
+            const isHighlighted = isActive || (isClosest && !SIZE_PRESETS.some(p => p.value === downloadSize));
             return (
               <button
                 key={preset.value}
@@ -1107,13 +1110,13 @@ export default function DownloadPanel() {
                 aria-pressed={isActive}
                 onClick={() => setDownloadSize(preset.value)}
                 className={`flex flex-col items-center justify-center py-1.5 sm:py-1 rounded-md border transition-all duration-100 min-h-[36px] sm:min-h-0 flex-1 ${
-                  isActive
+                  isHighlighted
                     ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30'
                     : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95'
                 }`}
               >
-                <span className={`text-[12px] sm:text-[12px] font-bold leading-tight ${isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>{preset.label}</span>
-                <span className={`text-[8px] sm:text-[7px] leading-tight ${isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-muted-foreground'}`}>{preset.value}px</span>
+                <span className={`text-[12px] sm:text-[12px] font-bold leading-tight ${isHighlighted ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>{preset.label}</span>
+                <span className={`text-[8px] sm:text-[7px] leading-tight ${isHighlighted ? 'text-indigo-600 dark:text-indigo-400' : 'text-muted-foreground'}`}>{preset.value}px</span>
               </button>
             );
           })}
@@ -1228,7 +1231,7 @@ export default function DownloadPanel() {
         </motion.div>
       )}
 
-      {/* ── 2. Format — Full width, 7 format buttons ── */}
+      {/* ── 3. Format — Full width, 7 format buttons ── */}
       <div>
         <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📥 Format</Label>
         <div className="grid grid-cols-4 sm:grid-cols-7 gap-1">
@@ -1552,6 +1555,13 @@ export default function DownloadPanel() {
           />
           <span className="text-[10px] sm:text-[9px] text-muted-foreground">Date</span>
         </label>
+      </div>
+
+      {/* ── Divider: Settings → Download ── */}
+      <div className="flex items-center gap-2 my-1.5">
+        <div className="flex-1 h-px bg-gradient-to-r from-transparent via-border to-transparent" />
+        <span className="text-[10px] font-bold text-muted-foreground/70 uppercase tracking-widest">📥 Download</span>
+        <div className="flex-1 h-px bg-gradient-to-r from-transparent via-border to-transparent" />
       </div>
 
       {/* ── Download Buttons ── */}
