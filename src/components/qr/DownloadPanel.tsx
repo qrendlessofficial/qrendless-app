@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useCallback, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { useQRStore } from '@/lib/qr-store';
 import { useModeStore } from '@/lib/mode-store';
 import { useCustomizeStore } from '@/lib/customize-store';
@@ -45,7 +45,7 @@ import {
   Bookmark,
   Code,
   Trash2,
-  Pencil,
+
   X,
   ChevronDown,
   Globe,
@@ -57,8 +57,7 @@ import {
   AlertTriangle,
   Layers,
 } from 'lucide-react';
-import PrintSizeSelector from '@/components/qr/PrintSizeSelector';
-import { calculateScanDistance } from '@/lib/qr-visual-utils';
+import { calculateScanDistance, recommendECC, mmToPx } from '@/lib/qr-visual-utils';
 import {
   Tooltip,
   TooltipContent,
@@ -104,6 +103,19 @@ const SIZE_PRESETS = [
   { value: 1536, label: 'XL', desc: 'Extra Large' },
   { value: 2048, label: '2K', desc: 'Full HD' },
   { value: 3840, label: '4K', desc: 'Ultra HD' },
+];
+
+const PRINT_PRESETS = [
+  { id: 'business-card', name: 'Card', mm: 25, emoji: '💳' },
+  { id: 'badge', name: 'Badge', mm: 35, emoji: '🎖️' },
+  { id: 'sticker', name: 'Sticker', mm: 51, emoji: '🏷️' },
+  { id: 'phone-screen', name: 'Phone', mm: 70, emoji: '📱' },
+  { id: 'a6-postcard', name: 'Post', mm: 105, emoji: '📬' },
+  { id: 'a5-flyer', name: 'Flyer', mm: 148, emoji: '📄' },
+  { id: 'tshirt', name: 'Tee', mm: 152, emoji: '👕' },
+  { id: 'door-sign', name: 'Door', mm: 200, emoji: '🚪' },
+  { id: 'a4-poster', name: 'A4', mm: 210, emoji: '🖼️' },
+  { id: 'banner', name: 'Banner', mm: 600, emoji: '🪧' },
 ];
 
 // ─── Color Presets ───────────────────────────────────────────────────────────
@@ -512,8 +524,7 @@ export default function DownloadPanel() {
   const backgroundColor = useQRStore((s) => s.backgroundColor);
   const setBackgroundColor = useQRStore((s) => s.setBackgroundColor);
   const resetAll = useQRStore((s) => s.resetAll);
-  const showSizeEditor = useQRStore((s) => s.showSizeEditor);
-  const setShowSizeEditor = useQRStore((s) => s.setShowSizeEditor);
+
   const logoDataUrl = useQRStore((s) => s.logoDataUrl);
   const setLogoDataUrl = useQRStore((s) => s.setLogoDataUrl);
   const logoSize = useQRStore((s) => s.logoSize);
@@ -1074,7 +1085,7 @@ export default function DownloadPanel() {
         <div className="flex items-center gap-1 shrink-0">
           <Button variant="ghost" size="sm" onClick={goBack} className="h-8 gap-1.5 text-[11px] px-2.5 text-muted-foreground hover:text-foreground">
             <ArrowLeft className="h-3.5 w-3.5" />
-            Edit
+            Back
           </Button>
           <Button variant="ghost" size="sm" onClick={resetAll} className="h-8 gap-1.5 text-[11px] px-2.5 text-muted-foreground hover:text-destructive">
             <Trash2 className="h-3.5 w-3.5" />
@@ -1082,96 +1093,101 @@ export default function DownloadPanel() {
         </div>
       </motion.div>
 
-      {/* ── 1. Size — Separate section ── */}
-      <AnimatePresence mode="wait">
-        {!showSizeEditor ? (
-          <motion.div
-            key="size-simple"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.1 }}
-          >
-            <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📐 Size</Label>
-            {/* Single row: size presets — no wrapping on desktop */}
-            <div className="flex flex-nowrap gap-1">
-              {SIZE_PRESETS.map((preset) => {
-                const isActive = downloadSize === preset.value;
-                return (
-                  <button
-                    key={preset.value}
-                    type="button"
-                    aria-pressed={isActive}
-                    onClick={() => setDownloadSize(preset.value)}
-                    className={`flex flex-col items-center justify-center py-1.5 sm:py-1 rounded-md border transition-all duration-100 min-h-[36px] sm:min-h-0 flex-1 ${
-                      isActive
-                        ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30'
-                        : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95'
-                    }`}
-                  >
-                    <span className={`text-[12px] sm:text-[12px] font-bold leading-tight ${isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>{preset.label}</span>
-                    <span className={`text-[8px] sm:text-[7px] leading-tight ${isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-muted-foreground'}`}>{preset.value}px</span>
-                  </button>
-                );
-              })}
-            </div>
-            {/* Inline size info + Edit link */}
-            <div className="flex items-center justify-between gap-2 mt-1 px-0.5">
-              <div className="flex items-center gap-1.5 min-w-0">
-                <span className="text-[11px] sm:text-[10px] font-bold tabular-nums text-indigo-600 dark:text-indigo-400">
-                  {downloadSize}px
-                </span>
-                <span className="text-[10px] sm:text-[9px] text-muted-foreground tabular-nums">
-                  {Math.round((downloadSize / 300) * 25.4)}mm
-                </span>
-                {Math.round((downloadSize / 300) * 25.4) >= 25 ? (
-                  <span className="text-[9px] text-emerald-600 dark:text-emerald-400">✓</span>
-                ) : (
-                  <span className="text-[9px] text-amber-500">⚠</span>
-                )}
-              </div>
+      {/* ── 1. Size — Always shows presets + slider + print sizes ── */}
+      <div>
+        <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📐 Size</Label>
+        {/* Size preset buttons */}
+        <div className="flex flex-nowrap gap-1">
+          {SIZE_PRESETS.map((preset) => {
+            const isActive = downloadSize === preset.value;
+            return (
               <button
+                key={preset.value}
                 type="button"
-                onClick={() => setShowSizeEditor(true)}
-                className="flex items-center gap-1 text-[10px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline underline-offset-2 shrink-0 transition-colors"
+                aria-pressed={isActive}
+                onClick={() => setDownloadSize(preset.value)}
+                className={`flex flex-col items-center justify-center py-1.5 sm:py-1 rounded-md border transition-all duration-100 min-h-[36px] sm:min-h-0 flex-1 ${
+                  isActive
+                    ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30'
+                    : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95'
+                }`}
               >
-                <Pencil className="h-3 w-3" />
-                Edit
+                <span className={`text-[12px] sm:text-[12px] font-bold leading-tight ${isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>{preset.label}</span>
+                <span className={`text-[8px] sm:text-[7px] leading-tight ${isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-muted-foreground'}`}>{preset.value}px</span>
               </button>
-            </div>
-          </motion.div>
-        ) : (
-          <motion.div
-            key="size-editor"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.1 }}
-          >
-            <div className="flex items-center justify-between mb-2">
-              <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                <Pencil className="h-3 w-3 text-indigo-500" />
-                Edit Size
-              </Label>
-              <button
-                type="button"
-                onClick={() => setShowSizeEditor(false)}
-                className="flex items-center gap-1 text-[10px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline underline-offset-2 shrink-0 transition-colors"
-              >
-                <X className="h-3 w-3" />
-                Done
-              </button>
-            </div>
-            <PrintSizeSelector
-              downloadSize={downloadSize}
-              setDownloadSize={setDownloadSize}
-              errorCorrectionLevel={errorCorrectionLevel}
-              setErrorCorrectionLevel={setErrorCorrectionLevel}
-              accentColor="indigo"
-            />
-          </motion.div>
-        )}
-      </AnimatePresence>
+            );
+          })}
+        </div>
+        {/* Size info row + ECC recommendation */}
+        <div className="flex items-center justify-between gap-2 mt-1 px-0.5">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span className="text-[11px] sm:text-[10px] font-bold tabular-nums text-indigo-600 dark:text-indigo-400">
+              {downloadSize}px
+            </span>
+            <span className="text-[10px] sm:text-[9px] text-muted-foreground tabular-nums">
+              {Math.round((downloadSize / 300) * 25.4)}mm
+            </span>
+            {Math.round((downloadSize / 300) * 25.4) >= 25 ? (
+              <span className="text-[9px] text-emerald-600 dark:text-emerald-400">✓</span>
+            ) : (
+              <span className="text-[9px] text-amber-500">⚠</span>
+            )}
+          </div>
+          {errorCorrectionLevel !== recommendECC(downloadSize) && (
+            <button
+              type="button"
+              onClick={() => setErrorCorrectionLevel(recommendECC(downloadSize))}
+              className="text-[9px] font-bold px-2 py-0.5 rounded-full border border-indigo-500 text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/30 hover:opacity-80 transition-opacity shrink-0"
+            >
+              Fix ECC → {recommendECC(downloadSize)}
+            </button>
+          )}
+        </div>
+        {/* Slider for fine-tuning size */}
+        <div className="mt-1.5">
+          <Slider
+            value={[downloadSize]}
+            min={64}
+            max={4096}
+            step={16}
+            onValueChange={(v) => setDownloadSize(v[0])}
+            className="w-full"
+            aria-label="Size slider"
+          />
+          <div className="flex items-center justify-between mt-0.5">
+            <span className="text-[9px] sm:text-[7px] text-muted-foreground/50 tabular-nums">64px</span>
+            <span className="text-[9px] sm:text-[7px] text-muted-foreground/50 tabular-nums">4096px</span>
+          </div>
+        </div>
+        {/* Print Size presets */}
+        <div className="mt-1.5">
+          <p className="text-[10px] sm:text-[9px] font-semibold text-muted-foreground uppercase tracking-wider mb-1 flex items-center gap-1">
+            🖨️ Print Sizes
+          </p>
+          <div className="grid grid-cols-5 gap-1">
+            {PRINT_PRESETS.map((preset) => {
+              const isActive = Math.abs(downloadSize - mmToPx(preset.mm)) < 50;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  aria-pressed={isActive}
+                  onClick={() => setDownloadSize(mmToPx(preset.mm))}
+                  className={`flex flex-col items-center justify-center py-1.5 sm:py-1 rounded-md border transition-all duration-100 min-h-[36px] sm:min-h-0 ${
+                    isActive
+                      ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30'
+                      : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95'
+                  }`}
+                >
+                  <span className="text-[12px] sm:text-[11px] leading-none">{preset.emoji}</span>
+                  <span className={`text-[8px] sm:text-[7px] font-bold leading-tight mt-0.5 ${isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>{preset.name}</span>
+                  <span className="text-[7px] sm:text-[6px] text-muted-foreground leading-tight tabular-nums">{preset.mm}mm</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
 
       {/* ── 2. Quality — ECC Low → Max ── */}
       <div>
