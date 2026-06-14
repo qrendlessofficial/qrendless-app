@@ -103,18 +103,14 @@ const PDF_PAPER_SIZES = [
   { value: 'legal' as const, label: 'Legal', width: 215.9, height: 355.6 },
 ];
 
-// ─── Pixel Presets — Size & Quality separated ────────────────────────────────
+// ─── Pixel Presets ────────────────────────────────────────────────────────────
 
-const SIZE_PRESETS = [
+const PIXEL_PRESETS = [
   { value: 256, label: 'S', desc: 'Small' },
   { value: 512, label: 'M', desc: 'Medium ★' },
   { value: 1024, label: 'L', desc: 'Large' },
-  { value: 1536, label: 'XL', desc: 'Extra Large' },
-];
-
-const QUALITY_PRESETS = [
-  { value: 2048, label: '2K', desc: 'Full HD' },
-  { value: 3840, label: '4K', desc: 'Ultra HD' },
+  { value: 2048, label: 'XL', desc: 'Extra Large' },
+  { value: 4096, label: '4K', desc: 'Ultra HD' },
 ];
 
 // ─── Main Component ──────────────────────────────────────────────────────────
@@ -1819,8 +1815,8 @@ export default function BulkDownloadPanel() {
             transition={{ duration: 0.1 }}
           >
             <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📐 Size</Label>
-            <div className="flex flex-nowrap gap-1.5">
-              {SIZE_PRESETS.map((preset) => {
+            <div className="grid grid-cols-5 gap-1.5">
+              {PIXEL_PRESETS.map((preset) => {
                 const isActive = downloadSize === preset.value;
                 return (
                   <button
@@ -1828,7 +1824,7 @@ export default function BulkDownloadPanel() {
                     type="button"
                     aria-pressed={isActive}
                     onClick={() => setDownloadSize(preset.value)}
-                    className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 flex-1 min-w-[48px] max-w-[80px] ${
+                    className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
                       isActive
                         ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30 shadow-sm scale-[1.03]'
                         : 'border-border hover:border-emerald-300 hover:bg-muted/50 active:scale-95'
@@ -1898,31 +1894,10 @@ export default function BulkDownloadPanel() {
         )}
       </AnimatePresence>
 
-      {/* ── 2. Quality — 2K/4K presets + ECC levels in 1 row ── */}
+      {/* ── 2. Quality — Full width, 4 buttons in a row ── */}
       <div>
         <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">🛡️ Quality</Label>
-        <div className="flex flex-nowrap gap-1.5">
-          {QUALITY_PRESETS.map((preset) => {
-            const isActive = downloadSize === preset.value;
-            return (
-              <button
-                key={preset.value}
-                type="button"
-                aria-pressed={isActive}
-                onClick={() => setDownloadSize(preset.value)}
-                className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 flex-1 min-w-[48px] max-w-[80px] ${
-                  isActive
-                    ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30 shadow-sm scale-[1.03]'
-                    : 'border-border hover:border-emerald-300 hover:bg-muted/50 active:scale-95'
-                }`}
-              >
-                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-emerald-700 dark:text-emerald-300' : 'text-foreground'}`}>{preset.label}</span>
-                <span className={`text-[9px] sm:text-[8px] leading-tight ${isActive ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'}`}>{preset.desc}</span>
-              </button>
-            );
-          })}
-          {/* Divider */}
-          <div className="w-px bg-border/50 self-stretch mx-0.5" />
+        <div className="grid grid-cols-4 gap-1.5">
           {ECC_LEVELS.map((level) => {
             const isActive = errorCorrectionLevel === level.value;
             return (
@@ -1931,7 +1906,7 @@ export default function BulkDownloadPanel() {
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => setErrorCorrectionLevel(level.value)}
-                className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 flex-1 min-w-[40px] max-w-[64px] ${
+                className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
                   isActive
                     ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30 shadow-sm scale-[1.03]'
                     : 'border-border hover:border-emerald-300 hover:bg-muted/50 active:scale-95'
