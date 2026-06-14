@@ -1053,7 +1053,7 @@ export default function DownloadPanel() {
   }
 
   return (
-    <div className="flex flex-col gap-2.5 sm:gap-4 max-w-2xl mx-auto w-full">
+    <div className="flex flex-col gap-2 sm:gap-2.5 w-full">
       {/* ── Premium Header ── */}
       <motion.div
         initial={{ opacity: 0, y: -8 }}
@@ -1093,8 +1093,8 @@ export default function DownloadPanel() {
             transition={{ duration: 0.1 }}
           >
             <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📐 Size</Label>
-            {/* Single row: 4 size presets — no wrapping on desktop */}
-            <div className="flex flex-nowrap gap-1.5">
+            {/* Single row: size presets — no wrapping on desktop */}
+            <div className="flex flex-nowrap gap-1">
               {SIZE_PRESETS.map((preset) => {
                 const isActive = downloadSize === preset.value;
                 return (
@@ -1103,9 +1103,9 @@ export default function DownloadPanel() {
                     type="button"
                     aria-pressed={isActive}
                     onClick={() => setDownloadSize(preset.value)}
-                    className={`flex flex-col items-center justify-center py-2 sm:py-1.5 rounded-lg border-2 transition-all duration-100 min-h-[40px] sm:min-h-0 flex-1 min-w-[48px] max-w-[80px] ${
+                    className={`flex flex-col items-center justify-center py-1.5 sm:py-1 rounded-md border transition-all duration-100 min-h-[36px] sm:min-h-0 flex-1 ${
                       isActive
-                        ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30 shadow-sm scale-[1.03]'
+                        ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30'
                         : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95'
                     }`}
                   >
@@ -1116,9 +1116,9 @@ export default function DownloadPanel() {
               })}
             </div>
             {/* Inline size info + Edit link */}
-            <div className="flex items-center justify-between gap-2 mt-1.5 px-0.5">
+            <div className="flex items-center justify-between gap-2 mt-1 px-0.5">
               <div className="flex items-center gap-1.5 min-w-0">
-                <span className="text-[12px] sm:text-[11px] font-bold tabular-nums text-indigo-600 dark:text-indigo-400">
+                <span className="text-[11px] sm:text-[10px] font-bold tabular-nums text-indigo-600 dark:text-indigo-400">
                   {downloadSize}px
                 </span>
                 <span className="text-[10px] sm:text-[9px] text-muted-foreground tabular-nums">
@@ -1133,7 +1133,7 @@ export default function DownloadPanel() {
               <button
                 type="button"
                 onClick={() => setShowSizeEditor(true)}
-                className="flex items-center gap-1 text-[10px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline underline-offset-2 shrink-0 transition-colors min-h-[36px] min-w-[36px]"
+                className="flex items-center gap-1 text-[10px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline underline-offset-2 shrink-0 transition-colors"
               >
                 <Pencil className="h-3 w-3" />
                 Edit
@@ -1176,7 +1176,7 @@ export default function DownloadPanel() {
       {/* ── 2. Quality — ECC Low → Max ── */}
       <div>
         <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">🛡️ Quality</Label>
-        <div className="flex flex-nowrap gap-1.5">
+        <div className="flex flex-nowrap gap-1">
           {QUALITY_PRESETS.map((preset) => {
             const isActive = errorCorrectionLevel === preset.ecc;
             return (
@@ -1185,9 +1185,9 @@ export default function DownloadPanel() {
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => setErrorCorrectionLevel(preset.ecc)}
-                className={`flex flex-col items-center justify-center py-2 sm:py-1.5 rounded-lg border-2 transition-all duration-100 min-h-[40px] sm:min-h-0 flex-1 min-w-[48px] max-w-[80px] ${
+                className={`flex flex-col items-center justify-center py-1.5 sm:py-1 rounded-md border transition-all duration-100 min-h-[36px] sm:min-h-0 flex-1 ${
                   isActive
-                    ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30 shadow-sm scale-[1.03]'
+                    ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30'
                     : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95'
                 }`}
               >
@@ -1215,7 +1215,7 @@ export default function DownloadPanel() {
       {/* ── 2. Format — Full width, 7 format buttons ── */}
       <div>
         <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📥 Format</Label>
-        <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
+        <div className="grid grid-cols-4 sm:grid-cols-7 gap-1">
           {FORMATS.map((fmt) => {
             const Icon = fmt.icon;
             const isActive = downloadFormat === fmt.key;
@@ -1225,9 +1225,9 @@ export default function DownloadPanel() {
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => setDownloadFormat(fmt.key)}
-                className={`flex flex-col items-center justify-center gap-0.5 py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
+                className={`flex flex-col items-center justify-center gap-0.5 py-2 sm:py-1.5 rounded-md border transition-all duration-100 min-h-[40px] sm:min-h-0 ${
                   isActive
-                    ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30 shadow-sm scale-[1.03]'
+                    ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30'
                     : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95'
                 }`}
               >
