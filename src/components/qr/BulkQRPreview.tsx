@@ -54,6 +54,12 @@ function usePreviewImages(rows: Array<{ id: string; encodedContent: string; stat
     const settingsChanged = lastSettingsRef.current !== '' && lastSettingsRef.current !== settingsKey;
     lastSettingsRef.current = settingsKey;
 
+    // 🔴 FIX: Live Preview Bug — Clear generatingRef when a new effect fires.
+    // The previous effect was cancelled (React cleanup), so any in-flight generation
+    // is stale. Without this, the new effect sees rows as "already generating" and
+    // skips them, causing the preview to never update when data changes rapidly.
+    generatingRef.current.clear();
+
     // Build a quick lookup of current content per row
     const currentContent = new Map<string, string>();
     for (const row of rowsToPreview) {
@@ -96,7 +102,7 @@ function usePreviewImages(rows: Array<{ id: string; encodedContent: string; stat
     const generateMissing = async () => {
       for (const row of rowsToPreview) {
         if (cancelled) break;
-        // Skip if already generating this row
+        // Skip if already generating this row (in THIS effect invocation)
         if (generatingRef.current.has(row.id)) continue;
 
         generatingRef.current.add(row.id);

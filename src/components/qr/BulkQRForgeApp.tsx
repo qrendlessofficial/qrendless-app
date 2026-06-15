@@ -508,6 +508,13 @@ function useSessionPersistence() {
             pdfLayout: state.pdfLayout,
             pdfGridSize: state.pdfGridSize,
             qrMargin: state.qrMargin,
+            // 🔴 FIX: Save rowTypes to IDB so Mixed Mode type overrides survive restore.
+            // Without this, rowTypes was never persisted, so after a page refresh,
+            // all rows reverted to the global type regardless of per-row overrides.
+            rowTypes: state.rowTypes,
+            mixedMode: state.mixedMode,
+            // 🟢 NEW: Save filenameTemplate so Smart Filename Templates survive restore
+            filenameTemplate: state.filenameTemplate,
           };
 
           const json = JSON.stringify(toSave);
@@ -562,16 +569,26 @@ function useSessionPersistence() {
           store.setPdfLayout(data.pdfLayout || 'single');
           store.setPdfGridSize(data.pdfGridSize || 3);
           store.setQrMargin(data.qrMargin ?? 4);
+          // 🔴 FIX: Restore mixedMode so Mixed QR type toggles survive page refresh
+          if (data.mixedMode) store.setMixedMode(data.mixedMode);
+          // 🟢 NEW: Restore filenameTemplate so Smart Filename Templates survive page refresh
+          if (data.filenameTemplate) store.setFilenameTemplate(data.filenameTemplate);
 
           // Restore rows with preserved 'done' status and encodedContent
           // ✅ SESSION RESTORE FIX: Previously, addMultipleRowsWithDifferentData() stripped both
           // status and encodedContent, forcing all rows to re-encode even if already done.
           // Now we directly create rows with the correct status so 'done' rows survive page refresh.
+          //
+          // 🔴 FIX: IDB Row ID Trap — Previously generated BRAND NEW IDs on restore, which broke
+          // rowTypes (Mixed Mode). If row "row-abc-123" had type "WiFi" (rowTypes: {"row-abc-123": 16}),
+          // after restore with a new ID "row-xyz-789", the rowTypes mapping still pointed to the old ID,
+          // silently losing the custom type override.
+          // FIX: Keep original IDs but add a tab-session prefix to prevent collisions across tabs.
           if (data.rows && Array.isArray(data.rows)) {
+            const tabPrefix = `t${Date.now().toString(36)}-`;
             const restoredRows: BulkRow[] = data.rows.map((r: any) => ({
-              id: typeof crypto !== 'undefined' && crypto.randomUUID
-                ? `row-${crypto.randomUUID()}`
-                : `row-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+              ...r,
+              id: tabPrefix + r.id, // Prefix original ID with tab session to prevent multi-tab collisions
               data: r.data || {},
               encodedContent: r.encodedContent || '',
               dataUrl: null, // Never persist dataUrl — too large for IndexedDB
@@ -580,8 +597,21 @@ function useSessionPersistence() {
                 ? 'done' as const
                 : 'pending' as const,
               _filename: r._filename,
+              _typeId: r._typeId,
             }));
-            useBulkStore.setState({ rows: restoredRows });
+
+            // Also update rowTypes keys to match the new prefixed IDs
+            const updatedRowTypes: Record<string, number> = {};
+            if (data.rowTypes && typeof data.rowTypes === 'object') {
+              for (const [oldId, typeId] of Object.entries(data.rowTypes as Record<string, number>)) {
+                updatedRowTypes[tabPrefix + oldId] = typeId;
+              }
+            }
+
+            useBulkStore.setState({
+              rows: restoredRows,
+              ...(Object.keys(updatedRowTypes).length > 0 ? { rowTypes: updatedRowTypes } : {}),
+            });
           }
 
           toast.success('Previous session restored!', {

@@ -196,6 +196,9 @@ interface BulkQRState {
   setFilename: (name: string) => void;
   includeDate: boolean;
   setIncludeDate: (include: boolean) => void;
+  // 🟢 NEW: Smart Filename Template
+  filenameTemplate: string;
+  setFilenameTemplate: (template: string) => void;
 
   // QR Appearance customization
   foregroundColor: string;
@@ -294,6 +297,10 @@ const initialBulkState = {
   errorCorrectionLevel: 'M' as const,
   filename: 'qrforge-bulk',
   includeDate: false,
+  // 🟢 NEW: Smart Filename Template — Dynamic ZIP filenames based on row data.
+  // E.g. "{company}-{product}" → "Acme-Laptop.png" instead of "website-url-001.png"
+  // Uses {fieldName} placeholders that are resolved from each row's data at download time.
+  filenameTemplate: '',
   foregroundColor: '#000000',
   backgroundColor: '#ffffff',
   pdfLayout: 'single' as const,
@@ -784,6 +791,7 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
   setErrorCorrectionLevel: (level) => set({ errorCorrectionLevel: level }),
   setFilename: (name) => set({ filename: name }),
   setIncludeDate: (include) => set({ includeDate: include }),
+  setFilenameTemplate: (template) => set({ filenameTemplate: template }),
   // ✅ FIX: Color changes are visual-only — they don't affect encoded content.
   // The preview regenerates automatically via usePreviewImages dependency tracking.
   setForegroundColor: (color) => set({ foregroundColor: color }),

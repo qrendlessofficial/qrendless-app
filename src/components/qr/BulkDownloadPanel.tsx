@@ -54,6 +54,7 @@ import {
   ScanLine,
   Pause,
   Play,
+  Info,
 } from 'lucide-react';
 import PrintSizeSelector from '@/components/qr/PrintSizeSelector';
 import { calculateScanDistance } from '@/lib/qr-visual-utils';
@@ -157,6 +158,9 @@ export default function BulkDownloadPanel() {
     togglePause,
     retryFailedRows,
     resetAll,
+    // 🟢 NEW: Smart Filename Template
+    filenameTemplate,
+    setFilenameTemplate,
   } = useBulkStore();
 
   const selectedType = selectedTypeId ? getTypeById(selectedTypeId) : null;
@@ -483,19 +487,38 @@ export default function BulkDownloadPanel() {
   async function generatePdfBlob(content: string, index: number, labelText?: string): Promise<Blob> {
     const fg = useBulkStore.getState().foregroundColor;
     const bg = useBulkStore.getState().backgroundColor;
-    const rendererOpts = { errorCorrectionLevel, width: Math.max(downloadSize, 1024), margin: qrMargin, color: { dark: fg, light: bg } };
-    const dataUrl = await QRCode.toDataURL(content, rendererOpts);
     const { default: jsPDF } = await import('jspdf');
     const doc = new jsPDF({ orientation: 'p', unit: 'mm', format: pdfPaperSize });
     const pageWidth = doc.internal.pageSize.getWidth();
     const pageHeight = doc.internal.pageSize.getHeight();
-    const qrSizeMM = Math.max(10, Math.round((downloadSize / 300) * 25.4));
-    // Clamp QR size to fit within page with margins
-    const marginH = 20;
-    const marginTop = 20;
+
+    // 🟠 FIX: PDF "1-Per-Page" Auto-Scale — When pdfLayout is 'single', ignore the user's
+    // pixel size preset and auto-calculate the QR size to fill the printable area.
+    // A 256px QR (S preset) = ~22mm = 2.2cm on A4 — functionally useless for scanning.
+    // Instead, fill the printable area (~180mm on A4) and generate at 300 DPI print resolution.
+    const marginH = 15;
+    const marginTop = 15;
     const marginBottom = 25;
     const maxQRSize = Math.min(pageWidth - marginH * 2, pageHeight - marginTop - marginBottom);
-    const clampedSizeMM = Math.min(qrSizeMM, maxQRSize);
+
+    let clampedSizeMM: number;
+    let renderWidth: number;
+
+    if (pdfLayout === 'single') {
+      // Auto-fill: QR fills the printable area for maximum scan reliability
+      clampedSizeMM = maxQRSize;
+      // Render at 300 DPI for print quality (180mm × 300/25.4 ≈ 2126px)
+      renderWidth = Math.max(1024, Math.round((clampedSizeMM / 25.4) * 300));
+    } else {
+      // Respect user's pixel size preset for non-single layouts
+      const qrSizeMM = Math.max(10, Math.round((downloadSize / 300) * 25.4));
+      clampedSizeMM = Math.min(qrSizeMM, maxQRSize);
+      renderWidth = Math.max(downloadSize, 1024);
+    }
+
+    const rendererOpts = { errorCorrectionLevel, width: renderWidth, margin: qrMargin, color: { dark: fg, light: bg } };
+    const dataUrl = await QRCode.toDataURL(content, rendererOpts);
+
     const x = (pageWidth - clampedSizeMM) / 2;
     const y = (pageHeight - clampedSizeMM) / 2 - 5;
     doc.setFillColor(255, 255, 255);
@@ -691,15 +714,37 @@ export default function BulkDownloadPanel() {
       : `QR-${index + 1}`;
   }
 
+  // ─── 🟢 NEW: Smart Filename Template resolver ────────────────────────────
+  /**
+   * Resolves a filename template by replacing {fieldName} placeholders with
+   * actual row data values. E.g. "{company}-{product}" → "Acme-Laptop"
+   * Unknown fields resolve to "unknown". Results are sanitized for filesystem safety.
+   */
+  const resolveTemplate = useCallback((template: string, rowData: Record<string, string>): string => {
+    const resolved = template.replace(/\{(\w+)\}/g, (_, key: string) => {
+      const value = rowData[key];
+      if (value && value.trim()) return sanitizeFilename(value.trim());
+      return 'unknown';
+    });
+    // Ensure the resolved filename isn't empty (e.g. template was "{missingField}")
+    return resolved || 'qr-code';
+  }, []);
+
   // ─── Enterprise: Bundle Naming Convention for Repeat ×N ────────────────
   /**
    * Generates filenames for QR codes in ZIP downloads.
+   * - Priority 0: Smart Filename Template (e.g. "{company}-{product}" → "Acme-Laptop")
    * - Priority 1: CSV-derived _filename (user-specified)
    * - Priority 2: Bundle naming for repeat batches (identical QR codes grouped in bundles of 50)
    *   Print shops need bundles to track which stack a QR belongs to.
    * - Priority 3: Default sequential naming
    */
   const getRowFilename = useCallback((row: typeof validRows[number], index: number): string => {
+    // 0. 🟢 NEW: Smart Filename Template — highest priority
+    if (filenameTemplate && filenameTemplate.trim()) {
+      return resolveTemplate(filenameTemplate, row.data);
+    }
+
     // 1. Priority: CSV-derived filename
     if (row._filename) return sanitizeFilename(row._filename);
 
@@ -720,7 +765,7 @@ export default function BulkDownloadPanel() {
 
     // 3. Default fallback: sequential naming
     return `${baseFilename}-${index + 1}`;
-  }, [validRows, selectedType]);
+  }, [validRows, selectedType, filenameTemplate, resolveTemplate]);
 
   // Handle download ZIP — with parallel file generation for speed
   const handleDownload = useCallback(async () => {
@@ -2069,6 +2114,15 @@ export default function BulkDownloadPanel() {
               <span className="text-[11px] sm:text-[10px] font-bold">Grid</span>
             </button>
           </div>
+          {/* 🟠 FIX: Auto-scale info badge for single-per-page PDF */}
+          {pdfLayout === 'single' && (
+            <div className="flex items-center gap-1.5 mt-1.5 px-1">
+              <Info className="h-3 w-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <span className="text-[9px] sm:text-[10px] text-emerald-700 dark:text-emerald-300 font-medium">
+                ℹ️ QR auto-scaled to fill {pdfPaperSize.toUpperCase()} page for printing
+              </span>
+            </div>
+          )}
           {pdfLayout === 'grid' && (
             <div className="grid grid-cols-4 gap-1.5 mt-1.5">
               {PDF_GRID_OPTIONS.map((opt) => (
@@ -2159,6 +2213,34 @@ export default function BulkDownloadPanel() {
           />
           <span className="text-[11px] sm:text-[10px] text-muted-foreground">Date</span>
         </label>
+      </div>
+
+      {/* ── 🟢 NEW: Smart Filename Template ── */}
+      <div className="space-y-1.5">
+        <Label className="text-[11px] sm:text-[10px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+          <Bookmark className="h-3 w-3" />
+          Filename Template
+        </Label>
+        <Input
+          type="text"
+          value={filenameTemplate}
+          onChange={(e) => setFilenameTemplate(e.target.value)}
+          placeholder={selectedType?.formFields?.[0] ? `{${selectedType.formFields[0].name}}-{${selectedType.formFields[1]?.name || 'id'}}` : '{url}'}
+          className="h-10 sm:h-8 text-[13px] sm:text-[11px]"
+        />
+        {filenameTemplate && filenameTemplate.trim() && validRows.length > 0 && (
+          <div className="px-2 py-1 rounded-md bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/30">
+            <p className="text-[9px] sm:text-[10px] text-emerald-700 dark:text-emerald-300 font-medium">
+              Preview: {resolveTemplate(filenameTemplate, validRows[0].data)}.png
+              {validRows.length > 1 && <span className="text-emerald-600/60 dark:text-emerald-400/60">, {resolveTemplate(filenameTemplate, validRows[1].data)}.png, …</span>}
+            </p>
+          </div>
+        )}
+        {!filenameTemplate?.trim() && (
+          <p className="text-[9px] text-muted-foreground/60 px-1">
+            Use {'{fieldName}'} placeholders to name files from data. E.g. {'{company}'}-{'{product}'} → Acme-Laptop.png
+          </p>
+        )}
       </div>
 
       {/* ── Error rows quick info (compact) ── */}

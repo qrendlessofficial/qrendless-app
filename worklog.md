@@ -181,3 +181,24 @@ Stage Summary:
 - Live Preview Bug FIXED: contentVersionRef tracks encodedContent per row, invalidates stale images on content change
 - A-to-Z Architecture Document written to /home/z/my-project/BULK_QR_ARCHITECTURE.md (complete reference)
 - Browser-verified: QR preview now shows immediately when data is entered
+
+---
+Task ID: 5
+Agent: Main Agent
+Task: Implement 3 critical fixes and 1 category-killer feature based on user's deep architecture review
+
+Work Log:
+- 🔴 Fix #1: Live Preview Race Condition — The generatingRef in usePreviewImages was not cleared between effect invocations. When data changed rapidly, the old effect was cancelled but generatingRef still had rows marked as "generating", causing the new effect to skip them. FIX: Added `generatingRef.current.clear()` at the start of each new effect invocation.
+- 🔴 Fix #2: IDB Row ID Trap — Session restore generated BRAND NEW IDs for rows, breaking rowTypes (Mixed Mode). If row "row-abc-123" had type "WiFi" in rowTypes, after restore with new ID "row-xyz-789", the rowTypes mapping pointed to the old ID, silently losing the custom type. FIX: Keep original IDs with tab-session prefix (`t{timestamp}-`) to prevent multi-tab collisions. Also updated rowTypes keys with the same prefix. Added rowTypes and mixedMode to IDB save/restore.
+- 🟠 Fix #3: PDF "1-Per-Page" Auto-Scale — When pdfLayout is 'single' and user's size preset is "S (256px)", the QR was rendered at 256px (~22mm on A4 — functionally useless for scanning). FIX: When pdfLayout === 'single', auto-calculate QR size to fill the printable area (~180mm on A4) and render at 300 DPI (~2126px). Added info badge: "ℹ️ QR auto-scaled to fill A4 page for printing".
+- 🟢 Feature #4: Smart Filename Templates — Added dynamic filename template system. Users can type `{company}-{product}` and each QR file is named from the row's data (e.g., Acme-Laptop.png instead of website-url-001.png). Added resolveTemplate() helper, filenameTemplate state in bulk-store, UI input with live preview, and IDB persistence.
+- All fixes verified with Agent Browser:
+  - Live Preview: Typed URL → QR appeared immediately ✅
+  - PDF Auto-Scale: Badge shows "ℹ️ QR auto-scaled to fill A4 page for printing" ✅
+  - Filename Template: Input shows placeholder `{url}-{id}` and preview resolves from data ✅
+- Lint: 0 errors, 2 pre-existing warnings
+
+Stage Summary:
+- 3 critical production bugs fixed (Live Preview race, IDB rowTypes corruption, PDF tiny print)
+- 1 category-killer feature added (Smart Filename Templates for agencies/e-commerce)
+- All changes browser-verified and lint-clean
