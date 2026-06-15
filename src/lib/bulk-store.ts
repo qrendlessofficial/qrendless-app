@@ -7,6 +7,7 @@
  */
 
 import { create } from 'zustand';
+import { toast } from 'sonner';
 import { getTypeById } from '@/lib/qr-types';
 
 export type BulkStep = 'choose-type' | 'bulk-data' | 'download';
@@ -484,20 +485,33 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
     };
   }),
 
-  updateRowData: (id, field, value) => set((state) => ({
-    rows: state.rows.map((r) =>
-      r.id === id
-        ? {
-            ...r,
-            data: { ...r.data, [field]: truncateField(value, MAX_FIELD_LENGTH) },
-            // Live Preview: Reset encoded content when data changes so it gets re-encoded
-            encodedContent: r.status === 'done' ? '' : r.encodedContent,
-            status: r.status === 'done' ? ('pending' as const) : r.status,
-            error: r.status === 'done' ? undefined : r.error,
-          }
-        : r
-    ),
-  })),
+  updateRowData: (id, field, value) => {
+    const isTruncated = value.length > MAX_FIELD_LENGTH;
+    const safeValue = isTruncated ? value.slice(0, MAX_FIELD_LENGTH) : value;
+
+    if (isTruncated) {
+      toast.error('Field limit reached', {
+        description: `Maximum ${MAX_FIELD_LENGTH.toLocaleString()} characters. Content was truncated to prevent QR encoding failure.`,
+        duration: 4000,
+        id: 'field-truncation-warning', // Prevents duplicate toasts on rapid typing
+      });
+    }
+
+    set((state) => ({
+      rows: state.rows.map((r) =>
+        r.id === id
+          ? {
+              ...r,
+              data: { ...r.data, [field]: safeValue },
+              // Live Preview: Reset encoded content when data changes so it gets re-encoded
+              encodedContent: r.status === 'done' ? '' : r.encodedContent,
+              status: r.status === 'done' ? ('pending' as const) : r.status,
+              error: r.status === 'done' ? undefined : r.error,
+            }
+          : r
+      ),
+    }));
+  },
 
   updateRowStatus: (id, status, dataUrl, encodedContent, error) => set((state) => ({
     rows: state.rows.map((r) =>

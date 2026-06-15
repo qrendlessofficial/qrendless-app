@@ -3,7 +3,7 @@
 import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { useBulkStore, MAX_BULK_ROWS, MAX_CSV_FILE_SIZE, parseCSVLine, type SequentialConfig, type ColumnMergeConfig } from '@/lib/bulk-store';
+import { useBulkStore, MAX_BULK_ROWS, MAX_CSV_FILE_SIZE, MAX_FIELD_LENGTH, parseCSVLine, type SequentialConfig, type ColumnMergeConfig } from '@/lib/bulk-store';
 // ✅ Performance: Import lightweight CATEGORIES from qr-categories (5KB).
 // getTypeById needs the full QR_TYPES array — acceptable since BulkDataEntry
 // only renders in Step 2 (after BulkTypeList already loaded the 800KB).
@@ -124,9 +124,14 @@ function CompactFieldInput({
   onKeyDown?: (e: React.KeyboardEvent) => void;
   onPaste?: (e: React.ClipboardEvent) => void;
 }) {
+  // 🛡️ Truncation Detection: Visual warning when user hits MAX_FIELD_LENGTH cap
+  const isAtCap = typeof value === 'string' && value.length >= MAX_FIELD_LENGTH;
+
   const inputClasses =
     'h-8 text-xs rounded-md transition-colors duration-150 focus-visible:border-emerald-500 focus-visible:ring-emerald-500/20';
   const errorClasses = error ? 'border-red-400 focus-visible:border-red-500 focus-visible:ring-red-500/20' : '';
+  // 🛡️ Red border + red ring when at field cap (truncation imminent/occurred)
+  const capClasses = isAtCap ? 'border-red-500 bg-red-50 dark:bg-red-950/20 focus-visible:border-red-500 focus-visible:ring-red-500/20' : '';
 
   // For select fields in bulk mode, we use a simple text input with datalist
   // to keep the compact table layout working
@@ -141,9 +146,9 @@ function CompactFieldInput({
           onKeyDown={onKeyDown}
           onPaste={onPaste}
           placeholder={field.placeholder || field.label}
-          className={`${inputClasses} ${errorClasses} ${field.prefix ? 'pl-14' : ''}`}
+          className={`${inputClasses} ${errorClasses} ${capClasses} ${field.prefix ? 'pl-14' : ''}`}
           aria-label={field.label}
-          aria-invalid={!!error}
+          aria-invalid={!!error || isAtCap}
           aria-errormessage={error ? errorId : undefined}
         />
         <datalist id={datalistId}>
@@ -156,6 +161,11 @@ function CompactFieldInput({
         {field.prefix && (
           <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground pointer-events-none">
             {field.prefix}
+          </span>
+        )}
+        {isAtCap && (
+          <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[9px] font-bold text-red-500 pointer-events-none bg-red-50 dark:bg-red-950/40 px-1 rounded">
+            MAX
           </span>
         )}
       </div>
@@ -206,16 +216,21 @@ function CompactFieldInput({
         min={field.min}
         max={field.max}
         autoComplete={field.autoComplete}
-        className={`${inputClasses} ${errorClasses} ${field.prefix ? 'pl-14' : ''}`}
+        className={`${inputClasses} ${errorClasses} ${capClasses} ${field.prefix ? 'pl-14' : ''} ${isAtCap ? 'pr-10' : ''}`}
         aria-label={field.label}
-        aria-invalid={!!error}
+        aria-invalid={!!error || isAtCap}
         aria-errormessage={error ? errorId : undefined}
       />
       {field.prefix && (
         <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground pointer-events-none">
           {field.prefix}
         </span>
-        )}
+      )}
+      {isAtCap && (
+        <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[9px] font-bold text-red-500 pointer-events-none bg-red-50 dark:bg-red-950/40 px-1 rounded">
+          MAX
+        </span>
+      )}
     </div>
   );
 }
