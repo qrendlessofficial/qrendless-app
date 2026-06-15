@@ -46,6 +46,7 @@ import { useState, useCallback, useEffect } from 'react';
 import PremiumHomePage from '@/components/qr/PremiumHomePage';
 import { QRForgeApp } from '@/components/qr/QRForgeApp';
 import { BulkQRForgeApp } from '@/components/qr/BulkQRForgeApp';
+import BulkQRLandingPage from '@/components/qr/BulkQRLandingPage';
 import { CustomizeQRApp } from '@/components/qr/CustomizeQRApp';
 import { ScannerApp } from '@/components/qr/ScannerApp';
 import QRGeneratorLandingPage from '@/components/qr/QRGeneratorLandingPage';
@@ -317,10 +318,18 @@ function ToolContentRouter() {
     );
   }
 
+  // Bulk QR: scrollable landing page with embedded generator + SEO content
+  if (mode === 'bulk') {
+    return (
+      <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth">
+        <BulkQRLandingPage />
+      </div>
+    );
+  }
+
   // Other tool views: fixed height, tool handles its own layout
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-      {mode === 'bulk' && <BulkQRForgeApp />}
       {mode === 'customize' && <CustomizeQRApp />}
       {mode === 'converter' && <QualityConverterApp />}
       {mode === 'decoder' && <DecoderApp />}
