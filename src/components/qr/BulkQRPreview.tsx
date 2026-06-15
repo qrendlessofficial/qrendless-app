@@ -21,6 +21,9 @@ import {
 
 function usePreviewImages(rows: Array<{ id: string; encodedContent: string; status: string }>, maxImages: number = 50) {
   const [imageMap, setImageMap] = useState<Record<string, string>>({});
+  // Track what encodedContent each image was generated from, so we can detect
+  // when a row's content changed and invalidate the stale cached image.
+  const contentVersionRef = useRef<Record<string, string>>({});
   const generatingRef = useRef<Set<string>>(new Set());
   const lastSettingsRef = useRef<string>('');
 
@@ -43,10 +46,7 @@ function usePreviewImages(rows: Array<{ id: string; encodedContent: string; stat
     return Math.round(128 + curved * (512 - 128));
   }, [downloadSize]);
 
-  // 🔴 FIX: Include encodedContent in the dependency key so the effect re-fires
-  // when a row's encoded content changes (not just when row IDs change).
-  // Previously, typing data → liveEncodeRows → encodedContent changes, but the
-  // row ID was already in the list, so the effect never re-ran → no QR preview.
+  // Content key includes encodedContent so the effect re-fires when data changes.
   const contentKey = rowsToPreview.map(r => `${r.id}:${r.encodedContent.slice(0, 50)}`).join('|');
 
   useEffect(() => {
@@ -54,12 +54,49 @@ function usePreviewImages(rows: Array<{ id: string; encodedContent: string; stat
     const settingsChanged = lastSettingsRef.current !== '' && lastSettingsRef.current !== settingsKey;
     lastSettingsRef.current = settingsKey;
 
+    // Build a quick lookup of current content per row
+    const currentContent = new Map<string, string>();
+    for (const row of rowsToPreview) {
+      currentContent.set(row.id, row.encodedContent);
+    }
+
+    // Invalidate stale images: if a row's encodedContent changed since we last
+    // generated its image, remove the old entry so it gets regenerated.
+    const staleIds: string[] = [];
+    for (const [rowId, prevContent] of Object.entries(contentVersionRef.current)) {
+      const newContent = currentContent.get(rowId);
+      if (newContent !== undefined && newContent !== prevContent) {
+        staleIds.push(rowId);
+      }
+    }
+    if (staleIds.length > 0 || settingsChanged) {
+      setImageMap(prev => {
+        const next = { ...prev };
+        // Remove stale images for rows whose content changed
+        for (const id of staleIds) {
+          delete next[id];
+        }
+        // Remove ALL images if settings changed (colors, size, ECC)
+        if (settingsChanged) {
+          for (const key of Object.keys(next)) {
+            delete next[key];
+          }
+        }
+        return next;
+      });
+      // Clean up content version tracking for stale rows
+      for (const id of staleIds) {
+        delete contentVersionRef.current[id];
+      }
+      if (settingsChanged) {
+        contentVersionRef.current = {};
+      }
+    }
+
     const generateMissing = async () => {
       for (const row of rowsToPreview) {
         if (cancelled) break;
-        // Always regenerate if settings changed; otherwise skip if image exists
-        // and the content hasn't changed (check via contentKey)
-        if (!settingsChanged && imageMap[row.id]) continue;
+        // Skip if already generating this row
         if (generatingRef.current.has(row.id)) continue;
 
         generatingRef.current.add(row.id);
@@ -72,6 +109,8 @@ function usePreviewImages(rows: Array<{ id: string; encodedContent: string; stat
             color: { dark: fg, light: bg },
           });
           if (!cancelled) {
+            // Track the content this image was generated from
+            contentVersionRef.current[row.id] = row.encodedContent;
             setImageMap(prev => ({ ...prev, [row.id]: dataUrl }));
           }
         } catch {
@@ -97,6 +136,10 @@ function usePreviewImages(rows: Array<{ id: string; encodedContent: string; stat
         }
         return next;
       });
+      // Clean up content version tracking for removed rows
+      for (const key of staleKeys) {
+        delete contentVersionRef.current[key];
+      }
     }
   }, [contentKey]);
 

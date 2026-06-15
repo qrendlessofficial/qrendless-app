@@ -144,3 +144,40 @@ Work Log:
 Stage Summary:
 - Live preview bug fixed by tracking encodedContent changes in usePreviewImages dependency
 - All QR types now show preview immediately when data is entered
+---
+Task ID: 4
+Agent: Main Agent
+Task: Fix Live Preview Bug (content version tracking) and provide A-to-Z Architecture Document
+
+Work Log:
+- Read all 8 core Bulk QR files: BulkQRForgeApp.tsx, BulkCategoryGrid.tsx, BulkTypeList.tsx, BulkDataEntry.tsx, BulkQRPreview.tsx, BulkDownloadPanel.tsx, bulk-store.ts, qr-types.ts, qr-categories.ts
+- Diagnosed the Live Preview Bug: When encodedContent changes but settings stay the same, the check `!settingsChanged && imageMap[row.id]` caused stale cached images to be reused, skipping regeneration
+- Fixed usePreviewImages hook in BulkQRPreview.tsx:
+  - Added `contentVersionRef` (useRef<Record<string, string>>) to track what encodedContent each image was generated from
+  - On each effect run, compared current encodedContent per row against contentVersionRef to detect stale images
+  - Invalidate stale images from imageMap before generation loop
+  - Track content version after successful generation
+  - Also clean up contentVersionRef when rows are removed
+- Wrote comprehensive A-to-Z Architecture Document (BULK_QR_ARCHITECTURE.md):
+  - 18 sections covering every aspect of the architecture
+  - Complete file map with sizes, SSR/lazy status, and purposes
+  - All interfaces/types fully documented with field descriptions
+  - Store interface, constants, tier system, critical actions
+  - QR Type System split architecture (5KB + 800KB lazy)
+  - 3-Step Wizard Flow with ASCII layout diagrams (desktop + mobile)
+  - Live Preview System data flow diagram
+  - Download & Export Pipeline (4K auto-cap, ZIP, PDF)
+  - Session Persistence (IndexedDB 2s debounce)
+  - Performance Architecture (bundle splitting, virtual scroll, debouncing)
+  - Security Architecture (no server, input safety, memory safety)
+  - All 20 Enterprise Features documented
+  - Animation variants and responsive design
+  - Error handling and build strategy
+  - Appendices: Dependency graph, Store actions quick reference
+- Browser verified: Added row, typed URL, QR preview showed immediately (before fix, preview was blank until size/feature changed)
+- Lint: 0 errors, 2 pre-existing warnings
+
+Stage Summary:
+- Live Preview Bug FIXED: contentVersionRef tracks encodedContent per row, invalidates stale images on content change
+- A-to-Z Architecture Document written to /home/z/my-project/BULK_QR_ARCHITECTURE.md (complete reference)
+- Browser-verified: QR preview now shows immediately when data is entered
