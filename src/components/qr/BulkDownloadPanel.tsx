@@ -166,6 +166,9 @@ export default function BulkDownloadPanel() {
   const selectedType = selectedTypeId ? getTypeById(selectedTypeId) : null;
 
   const [downloading, setDownloading] = useState(false);
+  const [downloadProgress, setDownloadProgress] = useState(0); // 0-100 for ZIP download
+  const [downloadPhase, setDownloadPhase] = useState<'idle' | 'generating' | 'zipping' | 'done'>('idle');
+  const downloadCancelRef = useRef(false); // Cancel flag for ZIP download
   const [copyMode, setCopyMode] = useState<'image' | 'raw' | 'svg' | 'base64' | 'embed'>('image');
   const [downloadingSingle, setDownloadingSingle] = useState<string | null>(null);
   const [showSizeEditor, setShowSizeEditor] = useState(false);
@@ -772,15 +775,26 @@ export default function BulkDownloadPanel() {
     if (validRows.length === 0) return;
 
     setDownloading(true);
+    setDownloadProgress(0);
+    setDownloadPhase('generating');
+    downloadCancelRef.current = false;
     const fname = getFilename();
     const qrOpts = { errorCorrectionLevel, color: { dark: foregroundColor, light: backgroundColor } };
+
+    // ─── 🟡 FIX: 4K Smart Cap — Auto-downgrade to 1536px for batches >100 rows ──
+    // At 4K (4096px), each QR canvas is ~67MB of RAM. For 500 rows = 33GB allocation/deallocation.
+    // Auto-cap to 1536px (XL) which is still print-quality and keeps RAM under 500MB total.
+    let effectiveDownloadSize = downloadSize;
+    if (downloadSize > 1536 && validRows.length > 100) {
+      effectiveDownloadSize = 1536;
+      toast.warning(`4K size capped at XL (1536px) for ${validRows.length} QR codes to prevent browser crashes. For 4K, use the Single QR tool.`, { duration: 6000 });
+    }
 
     // ─── CRITICAL FIX 2: Transparent PNG auto-downgrade for large batches ───
     // getImageData() + pixel manipulation runs on the main thread.
     // For 5000 rows, this is 5000 × 1MB buffers = 5GB allocation/deallocation.
     // Auto-downgrade to 256px for batches > 1000 to prevent jank/crash.
-    let effectiveDownloadSize = downloadSize;
-    if (downloadFormat === 'png-transparent' && validRows.length > 1000 && downloadSize > 256) {
+    if (downloadFormat === 'png-transparent' && validRows.length > 1000 && effectiveDownloadSize > 256) {
       effectiveDownloadSize = 256;
       toast.warning('Large batch + Transparent PNG: Resolution reduced to 256px for stability.', { duration: 6000 });
     }
@@ -796,6 +810,8 @@ export default function BulkDownloadPanel() {
       // Split mode: generate multiple ZIPs sequentially
       const totalChunks = Math.ceil(validRows.length / SPLIT_CHUNK_SIZE);
       for (let chunkIdx = 0; chunkIdx < totalChunks; chunkIdx++) {
+        if (downloadCancelRef.current) break;
+
         const chunkStart = chunkIdx * SPLIT_CHUNK_SIZE;
         const chunkEnd = Math.min((chunkIdx + 1) * SPLIT_CHUNK_SIZE, validRows.length);
         const chunkRows = validRows.slice(chunkStart, chunkEnd);
@@ -819,6 +835,7 @@ export default function BulkDownloadPanel() {
         }
       }
       setDownloading(false);
+      setDownloadPhase(downloadCancelRef.current ? 'idle' : 'done');
       if (typeof document !== 'undefined') document.title = 'QRForge PRO';
       return;
     }
@@ -827,11 +844,14 @@ export default function BulkDownloadPanel() {
     try {
       await generateAndDownloadZip(validRows, fname, qrOpts, effectiveDownloadSize, 0);
     } catch (err) {
-      toast.error('Download failed', {
-        description: err instanceof Error ? err.message : 'Please try again',
-      });
+      if (!downloadCancelRef.current) {
+        toast.error('Download failed', {
+          description: err instanceof Error ? err.message : 'Please try again',
+        });
+      }
     } finally {
       setDownloading(false);
+      setDownloadPhase(downloadCancelRef.current ? 'idle' : 'done');
       if (typeof document !== 'undefined') document.title = 'QRForge PRO';
     }
   }, [validRows, downloadFormat, downloadSize, errorCorrectionLevel, foregroundColor, backgroundColor, filename, getFilename, getRowFilename, includeLabel, labelSource, selectedType, qrMargin, pdfLayout, pdfGridSize, includeDate, forceGCHint]);
@@ -856,6 +876,9 @@ export default function BulkDownloadPanel() {
       const verificationData = ['Filename,Encoded Content,Status,Generated At'];
 
       for (let batchStart = 0; batchStart < rowsToZip.length; batchStart += BATCH_SIZE) {
+        // ─── 🔴 FIX: ZIP Download Cancel Check ──────────────────────
+        if (downloadCancelRef.current) break;
+
         // ─── Step 4: Pause/Resume Check in download loop ─────────────────
         while (useBulkStore.getState().isPaused) {
           await new Promise(r => setTimeout(r, 250));
@@ -865,10 +888,14 @@ export default function BulkDownloadPanel() {
 
         const batch = rowsToZip.slice(batchStart, batchStart + BATCH_SIZE);
 
+        // ─── 🔴 FIX: ZIP Download Progress Reporting ────────────────────
+        const currentProgress = Math.round(((batchStart + BATCH_SIZE) / rowsToZip.length) * 90); // 0-90% for generation
+        setDownloadProgress(Math.min(currentProgress, 90));
+        const generatedCount = Math.min(batchStart + BATCH_SIZE, rowsToZip.length);
+
         // ─── Step 5: Update document title during download ────────────────
-        const downloadProgress = Math.round(((batchStart + BATCH_SIZE) / rowsToZip.length) * 100);
         if (typeof document !== 'undefined') {
-          document.title = `(${Math.min(downloadProgress, 100)}%) Downloading ZIP...`;
+          document.title = `(${Math.min(currentProgress, 90)}%) Downloading ZIP...`;
         }
 
         const results = await Promise.all(batch.map(async (row, batchIdx) => {
@@ -1069,9 +1096,18 @@ export default function BulkDownloadPanel() {
       // ─── PATCH 3: ZIP OOM Protection ────────────────────────────────────
       // If device runs out of memory during zip.generateAsync, UI freezes silently at 100%.
       // Catch memory-specific errors and give user actionable feedback.
+      setDownloadPhase('zipping');
+      setDownloadProgress(90); // ZIP compression starts at 90%
       let blob: Blob;
       try {
-        blob = await zip.generateAsync({ type: 'blob', streamFiles: true });
+        blob = await zip.generateAsync(
+          { type: 'blob', streamFiles: true },
+          (metadata) => {
+            // 🔴 FIX: ZIP compression progress — maps 90-100% range
+            const zipProgress = 90 + Math.round(metadata.percent * 0.1);
+            setDownloadProgress(Math.min(zipProgress, 99));
+          },
+        );
       } catch (error: any) {
         if (error?.message?.includes('memory') || error instanceof RangeError) {
           toast.error('Device out of memory! Try a smaller batch or use a lower resolution.', { duration: 8000 });
@@ -2320,19 +2356,50 @@ export default function BulkDownloadPanel() {
       )}
 
       {/* ── Download Button ── */}
-      <motion.div whileTap={{ scale: 0.98 }} data-download-section>
-        <Button
-          onClick={handleDownload}
-          disabled={downloading || isGenerating || validRows.length === 0}
-          data-download-btn
-          className="w-full h-11 sm:h-12 rounded-xl text-[14px] sm:text-[14px] font-bold bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white shadow-lg shadow-emerald-500/25 transition-all duration-200 disabled:opacity-50"
-        >
-          {downloading ? (
-            <span className="flex items-center gap-2">
-              <Loader2 className="h-4.5 w-4.5 animate-spin" />
-              Preparing ZIP...
-            </span>
-          ) : (
+      <motion.div whileTap={{ scale: downloading ? 1 : 0.98 }} data-download-section>
+        {downloading ? (
+          /* 🔴 FIX: ZIP Download Progress Bar — replaces static spinner */
+          <div className="w-full rounded-xl overflow-hidden bg-gradient-to-r from-emerald-600 to-emerald-700 shadow-lg shadow-emerald-500/25">
+            {/* Progress fill */}
+            <div className="relative h-11 sm:h-12 flex items-center">
+              <motion.div
+                className="absolute inset-0 bg-emerald-500/30"
+                initial={{ width: 0 }}
+                animate={{ width: `${downloadProgress}%` }}
+                transition={{ duration: 0.3 }}
+              />
+              <div className="relative z-10 w-full px-4 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="text-white text-[13px] sm:text-[14px] font-bold tabular-nums">
+                    {downloadProgress}% {downloadPhase === 'zipping' ? '(Compressing...)' : `(${Math.round((downloadProgress / 90) * validRows.length)}/${validRows.length})`}
+                  </span>
+                </div>
+                <button
+                  onClick={() => { downloadCancelRef.current = true; setDownloading(false); setDownloadPhase('idle'); }}
+                  className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/20 hover:bg-white/30 text-white text-[11px] font-medium transition-colors"
+                >
+                  <X className="h-3.5 w-3.5" />
+                  Cancel
+                </button>
+              </div>
+            </div>
+            {/* Thin progress bar underneath */}
+            <div className="h-1 bg-emerald-900/30">
+              <motion.div
+                className="h-full bg-white/60"
+                initial={{ width: 0 }}
+                animate={{ width: `${downloadProgress}%` }}
+                transition={{ duration: 0.3 }}
+              />
+            </div>
+          </div>
+        ) : (
+          <Button
+            onClick={handleDownload}
+            disabled={isGenerating || validRows.length === 0}
+            data-download-btn
+            className="w-full h-11 sm:h-12 rounded-xl text-[14px] sm:text-[14px] font-bold bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white shadow-lg shadow-emerald-500/25 transition-all duration-200 disabled:opacity-50"
+          >
             <span className="flex items-center gap-2">
               <Download className="h-4.5 w-4.5" />
               Download {downloadFormat.toUpperCase()} ZIP ({validRows.length})
@@ -2343,8 +2410,8 @@ export default function BulkDownloadPanel() {
               {downloadFormat === 'pdf' && ` (${Math.round((downloadSize / 300) * 25.4)}mm)`}
               {downloadFormat === 'eps' && ` (${Math.round((downloadSize / 300) * 25.4)}mm)`}
             </span>
-          )}
-        </Button>
+          </Button>
+        )}
         {/* File size estimate */}
         {estimatedFileSize && !downloading && (
           <p className="text-[9px] text-muted-foreground text-center mt-1">
