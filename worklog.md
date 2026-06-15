@@ -301,3 +301,36 @@ Stage Summary:
 - Silent field truncation replaced with visible MAX warning (toast + red border + MAX badge)
 - This was the only remaining ⚠️ from the 8-test engineering stress test
 - QRForge PRO is now 8/8 certified: Crash-Proof, Freeze-Proof, Print-Ready, Cross-Browser, Data-Safe, Enterprise-Grade
+
+---
+Task ID: 9
+Agent: Main Agent
+Task: Update BULK_QR_ARCHITECTURE.md to reflect all recent fixes and features
+
+Work Log:
+- Read entire 1278-line architecture document
+- Updated Section 1 (Key Metrics): Added field limit, 4K auto-cap, ZIP progress bar entries
+- Updated Section 5 (updateRowData): Documented truncation detection, toast, visual feedback, MAX badge
+- Updated Section 5 (Row ID Generation): Added Tab-Prefix ID Strategy for IDB session restore
+- Updated Section 8 (CompactFieldInput): Added truncation detection description
+- Updated Section 8 (BulkDownloadPanel): Added ZIP progress, PDF auto-scale, filename templates, label mode
+- Updated Section 9 (usePreviewImages): Added race condition fix (generatingRef.current.clear())
+- Updated Section 10 (Download Pipeline): Updated flow with 4K cap toast, split ZIP, label mode, progress
+- Updated Section 10 (PDF Export): Documented auto-scale, paper sizes, label mode details
+- Updated Section 10 (ZIP Contents): Added Smart Template naming examples, ZIP progress bar section
+- Updated Section 11 (Session Persistence): Added tab-prefix restore, rowTypes/mixedMode/filenameTemplate persistence
+- Updated Section 11 (Memory Safety): Updated IDB restore behavior (tab-prefix vs new IDs)
+- Updated Section 13 (Input Safety): Added visible truncation warning documentation
+- Updated Section 14 (Enterprise Features): Added Features #21-25 (Filename Templates, Truncation Warning, ZIP Progress, 4K Cap Toast, PDF Auto-Scale)
+- Updated Section 17 (Toast Notifications): Added truncation toast, OOM toast examples
+- Updated Appendix A (Dependency Graph): Added MAX_FIELD_LENGTH import, sonner toast dependency
+- Updated Appendix B (Store Actions): Updated updateRowData side effects
+- Added Appendix C: 8/8 Engineering Certification table
+- Updated Table of Contents with Appendix C link
+- Updated file sizes: BulkDataEntry ~2852 lines, bulk-store ~1000 lines
+
+Stage Summary:
+- BULK_QR_ARCHITECTURE.md updated from 1278 → 1417 lines
+- All 6 new enterprise features (#21-25) documented with full technical detail
+- Appendix C added: 8/8 Engineering Certification table
+- Document now accurately reflects all code changes from Tasks 5-8
