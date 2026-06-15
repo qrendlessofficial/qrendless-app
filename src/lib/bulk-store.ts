@@ -372,14 +372,17 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
   // ─── Undo/Redo helpers (Feature #20) ──────────────────────────────────
   _pushUndoSnapshot: () => {
     const state = get();
-    // Prevent memory crash: Disable undo for very large datasets
-    if (state.rows.length > 100) return;
+    // ✅ Fix: Graceful degradation instead of hard cliff at 100 rows.
+    // Under 100 rows: 30 snapshots (full undo history).
+    // Over 100 rows: 5 snapshots (reduced but still functional).
+    // This prevents the jarring experience where Ctrl+Z suddenly stops working.
+    const maxSnaps = state.rows.length > 100 ? 5 : MAX_UNDO_HISTORY;
     const snapshot: UndoSnapshot = {
       rows: state.rows.map(r => ({ ...r, data: { ...r.data } })),
       selectedRowIds: [...state.selectedRowIds],
     };
     const newStack = [...state.undoStack, snapshot];
-    if (newStack.length > MAX_UNDO_HISTORY) {
+    if (newStack.length > maxSnaps) {
       newStack.shift();
     }
     set({ undoStack: newStack, redoStack: [] });
@@ -592,6 +595,7 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
     }
     const lines = cleanCsvText.trim().split('\n');
     const newRows: BulkRow[] = [];
+    let hasTruncation = false;
 
     // ✅ CRITICAL FIX: Stricter header detection to prevent silent data loss
     // Old check required EXACT positional match of ALL fields — too strict.
@@ -649,7 +653,9 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
       const data: Record<string, string> = {};
       fieldNames.forEach((name, idx) => {
         // Truncate each imported value (no sanitize — QR data is binary, not HTML)
-        data[name] = truncateField(values[idx] ?? '', MAX_FIELD_LENGTH);
+        const rawVal = values[idx] ?? '';
+        if (rawVal.length > MAX_FIELD_LENGTH) hasTruncation = true;
+        data[name] = truncateField(rawVal, MAX_FIELD_LENGTH);
       });
       newRows.push({
         id: newId(),
@@ -664,6 +670,14 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
     const totalAvailable = lines.length - startIdx;
     skipped += Math.max(0, totalAvailable - newRows.length);
 
+    // ✅ Fix: Warn user when CSV data was silently truncated
+    if (hasTruncation) {
+      toast.warning('Data truncated', {
+        description: `Some fields exceeded ${MAX_FIELD_LENGTH.toLocaleString()} characters and were cut off.`,
+        duration: 5000,
+      });
+    }
+
     set((state) => ({ rows: [...state.rows, ...newRows] }));
     return { imported: newRows.length, skipped };
   },
@@ -677,6 +691,7 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
     }
     const lines = cleanCsvText.trim().split('\n');
     const newRows: BulkRow[] = [];
+    let hasTruncation = false;
 
     // Parse the header to get CSV column names
     const headerFields = parseCSVLine(lines[0]);
@@ -710,7 +725,9 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
           h => h.trim().toLowerCase() === csvCol.toLowerCase()
         );
         if (colIdx >= 0 && values[colIdx] !== undefined) {
-          data[formField] = truncateField(values[colIdx], MAX_FIELD_LENGTH);
+          const rawVal = values[colIdx];
+          if (rawVal.length > MAX_FIELD_LENGTH) hasTruncation = true;
+          data[formField] = truncateField(rawVal, MAX_FIELD_LENGTH);
         }
       }
 
@@ -737,6 +754,14 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
 
     const totalAvailable = lines.length - startIdx;
     skipped += Math.max(0, totalAvailable - newRows.length);
+
+    // ✅ Fix: Warn user when CSV data was silently truncated
+    if (hasTruncation) {
+      toast.warning('Data truncated', {
+        description: `Some fields exceeded ${MAX_FIELD_LENGTH.toLocaleString()} characters and were cut off.`,
+        duration: 5000,
+      });
+    }
 
     set((state) => ({ rows: [...state.rows, ...newRows] }));
     return { imported: newRows.length, skipped };
@@ -962,21 +987,16 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
   goBack: () => {
     const { step, selectedCategoryId } = get();
     if (step === 'download') {
-      // In bulk mode, once on download step, going back means starting over
+      // ✅ Fix: PRESERVE rows when going back from download step.
+      // Users who spend 5 minutes formatting 500 rows should not
+      // lose everything when clicking "Back" to fix a typo.
       set({
-        step: 'choose-type',
-        selectedCategoryId: null,
-        selectedTypeId: null,
-        rows: [],
-        searchQuery: '',
-        selectedRowIds: new Set<string>(),
+        step: 'bulk-data',
         isGenerating: false,
         generatedCount: 0,
         generationProgress: 0,
         generationCancelled: false,
         isPaused: false,
-        undoStack: [],
-        redoStack: [],
       });
     } else if (step === 'bulk-data') {
       // Go back to category grid so user can pick a fresh category/type

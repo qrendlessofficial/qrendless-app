@@ -760,6 +760,12 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
                     </button>
                   </div>
                 )}
+                {/* ✅ Fix: Show preview count so users don't think app is broken for rows 51+ */}
+                {validRows.length > 50 && (
+                  <p className="text-[10px] text-muted-foreground text-center mt-1">
+                    Previewing first 50 of {validRows.length} rows
+                  </p>
+                )}
               </div>
             ) : (
               <div className="flex flex-col items-center gap-3 text-muted-foreground/40 p-6">

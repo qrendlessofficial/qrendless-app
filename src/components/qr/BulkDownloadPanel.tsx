@@ -542,7 +542,18 @@ export default function BulkDownloadPanel() {
 
   async function generatePdfGridBlob(contents: { content: string; index: number; labelText?: string }[]): Promise<Blob> {
     const rendererOpts = { errorCorrectionLevel, width: 512, margin: qrMargin, color: { dark: foregroundColor, light: backgroundColor } };
-    const dataUrls = await Promise.all(contents.map((c) => QRCode.toDataURL(c.content, rendererOpts)));
+    // ✅ Fix: Chunked generation to prevent RAM spike on large grids.
+    // Promise.all on 36+ QR codes causes a massive memory spike.
+    // Batch size 8 keeps RAM under control while still being fast.
+    const dataUrls: string[] = [];
+    const batchSize = 8;
+    for (let i = 0; i < contents.length; i += batchSize) {
+      const chunk = contents.slice(i, i + batchSize);
+      const chunkResults = await Promise.all(chunk.map((c) => QRCode.toDataURL(c.content, rendererOpts)));
+      dataUrls.push(...chunkResults);
+      // Yield to main thread so GC can clean up completed canvases
+      await yieldToMainThread();
+    }
     const { default: jsPDF } = await import('jspdf');
     const doc = new jsPDF({ orientation: 'p', unit: 'mm', format: pdfPaperSize });
     const pageWidth = doc.internal.pageSize.getWidth();

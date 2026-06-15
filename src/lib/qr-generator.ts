@@ -367,18 +367,19 @@ export async function downloadWebP(
  * Make background pixels transparent in an image rendered on a canvas.
  *
  * Strategy: Render QR with a KNOWN white (#ffffff) background, then strip
- * all near-white pixels to alpha=0. This is far more reliable than passing
- * 8-char hex (#RRGGBBAA) to the qrcode library, which many versions
- * misinterpret (e.g. #00000000 → black background instead of transparent).
+ * all pixels matching the requested background color to alpha=0.
+ * This fixes the "halo bug" where light-colored backgrounds (e.g. #FFFDE7)
+ * were incorrectly stripped by the old whiteness>0.94 threshold.
  *
  * Handles anti-aliased edges by scaling alpha proportionally to how close
- * a pixel is to white vs the foreground color.
+ * a pixel is to the background color vs the foreground color.
  */
 export function makeBackgroundTransparent(
   ctx: CanvasRenderingContext2D,
   width: number,
   height: number,
-  foregroundHex: string = '#000000'
+  foregroundHex: string = '#000000',
+  backgroundHex: string = '#ffffff'
 ): void {
   const imageData = ctx.getImageData(0, 0, width, height);
   const pixels = imageData.data;
@@ -388,29 +389,29 @@ export function makeBackgroundTransparent(
   const fgG = parseInt(foregroundHex.slice(3, 5), 16);
   const fgB = parseInt(foregroundHex.slice(5, 7), 16);
 
+  // Parse the ACTUAL background color (not assuming white)
+  const bgR = parseInt(backgroundHex.slice(1, 3), 16);
+  const bgG = parseInt(backgroundHex.slice(3, 5), 16);
+  const bgB = parseInt(backgroundHex.slice(5, 7), 16);
+
   for (let i = 0; i < pixels.length; i += 4) {
     const r = pixels[i];
     const g = pixels[i + 1];
     const b = pixels[i + 2];
 
-    // Calculate "whiteness" — how close to pure white (255,255,255)
-    const whiteness = (r + g + b) / (3 * 255);
+    // Calculate Euclidean distance to the background color
+    const distToBg = Math.sqrt((r - bgR) ** 2 + (g - bgG) ** 2 + (b - bgB) ** 2);
 
-    if (whiteness > 0.94) {
-      // Pixel is near-white background → fully transparent
+    if (distToBg < 30) {
+      // Pixel is very close to the background color → fully transparent
       pixels[i + 3] = 0;
-    } else if (whiteness > 0.5) {
-      // Anti-aliased edge: blend alpha based on distance from foreground
-      // The closer to foreground color, the more opaque it should be
-      const distToFG = Math.sqrt(
-        (r - fgR) ** 2 + (g - fgG) ** 2 + (b - fgB) ** 2
-      );
-      const maxDist = Math.sqrt(255 ** 2 * 3); // ~441.67
-      const fgProximity = 1 - (distToFG / maxDist);
-      // Scale alpha: close to FG → keep opaque, close to white → make transparent
-      pixels[i + 3] = Math.round(Math.max(0, Math.min(255, fgProximity * 255)));
+    } else if (distToBg < 80) {
+      // Anti-aliased edge: blend alpha based on distance from background
+      // Closer to background → more transparent, closer to foreground → more opaque
+      const alpha = Math.round(Math.max(0, Math.min(255, (1 - distToBg / 80) * 255)));
+      pixels[i + 3] = alpha;
     }
-    // else: pixel is dark/foreground → keep full alpha (already opaque)
+    // else: pixel is foreground/dark → keep full alpha (already opaque)
   }
 
   ctx.putImageData(imageData, 0, 0);
@@ -430,6 +431,9 @@ export async function downloadTransparentPNG(
     // background to be opaque black instead of transparent.
     // By rendering with white first, we guarantee the pixel-stripping
     // logic (makeBackgroundTransparent) always works correctly.
+    // Save the user's requested background color BEFORE overriding to white,
+    // so makeBackgroundTransparent can compare against the actual desired color.
+    const userBgHex = qrOpts.color?.light || '#ffffff';
     rendererOpts.color = { ...rendererOpts.color, light: '#ffffff' };
 
     // Render QR with guaranteed white background
@@ -445,12 +449,13 @@ export async function downloadTransparentPNG(
     // Draw the QR code on top (white background + dark modules)
     ctx.drawImage(canvas, 0, 0);
 
-    // Strip white background pixels → transparent
+    // Strip background pixels → transparent (using user's actual bg color for comparison)
     makeBackgroundTransparent(
       ctx,
       transparentCanvas.width,
       transparentCanvas.height,
-      rendererOpts.color.dark
+      rendererOpts.color.dark,
+      userBgHex
     );
 
     // Convert to blob

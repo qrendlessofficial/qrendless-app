@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useCallback, useState, useEffect } from 'react';
+import { useMemo, useCallback, useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
@@ -198,11 +198,21 @@ export default function BulkCategoryGrid() {
   // Debounce search query for performance - results use debounced value
   const debouncedSearch = useDebouncedValue(searchQuery, 250);
 
-  const popularTypes = useMemo(() => {
-    // ✅ Lazy: Only loads QR_TYPES on first render, then cached
-    const types = getQRTypes();
-    return types.filter(t => t.popular && isCategoryActive(t.categoryId));
-  }, []);
+  // ✅ Fix: Defer 800KB QR_TYPES loading until AFTER initial paint.
+  // useMemo loads synchronously on first render, which blocks LCP.
+  // Using useState + requestAnimationFrame defers the heavy load
+  // so the category grid renders instantly, then popular types pop in.
+  const [popularTypes, setPopularTypes] = useState<QRType[]>([]);
+  const popularTypesLoadedRef = useRef<boolean>(null);
+
+  if (popularTypesLoadedRef.current == null) {
+    // Defer to next frame so the category grid renders first
+    popularTypesLoadedRef.current = true;
+    requestAnimationFrame(() => {
+      const types = getQRTypes();
+      setPopularTypes(types.filter(t => t.popular && isCategoryActive(t.categoryId)));
+    });
+  }
 
   const searchResults = useMemo(() => {
     if (!debouncedSearch.trim()) return [];
