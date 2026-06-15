@@ -9,6 +9,7 @@ import {
   Copy,
   AlertTriangle,
   RotateCcw,
+  Layers,
 } from 'lucide-react';
 import { useBulkStore, type BulkRow } from '@/lib/bulk-store';
 import { Button } from '@/components/ui/button';
@@ -100,9 +101,40 @@ class BulkErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState
   }
 }
 
-// ─── Step Indicator removed — cleaner UI without numbered steps
+// ─── Hero Header (matches QR Generator style) ────────────────────────────
 
-// ─── Hero Header removed — cleaner UI without banner
+function BulkHeroHeader() {
+  const { step, selectedCategoryId } = useBulkStore();
+
+  if (step !== 'choose-type') return null;
+  if (selectedCategoryId !== null) return null;
+
+  return (
+    <div className="mx-auto max-w-7xl px-3 sm:px-6 pt-3 sm:pt-5 pb-1.5 sm:pb-1.5 shrink-0">
+      <motion.div
+        initial={{ opacity: 0, y: -8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4 }}
+        className="text-center"
+      >
+        <div className="flex items-center justify-center gap-1.5 sm:gap-2 mb-1 sm:mb-1.5">
+          <Layers className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-sky-500" />
+          <span className="text-[11px] sm:text-xs font-medium text-sky-600 dark:text-sky-400 uppercase tracking-wider">
+            Bulk · Fast · Secure
+          </span>
+        </div>
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground mb-0.5 sm:mb-1">
+          Bulk QR Code Generator
+        </h1>
+        <p className="text-[13px] sm:text-sm text-muted-foreground max-w-md mx-auto">
+          Create thousands of QR codes at once. CSV import, print Grid PDFs, and ZIP download.
+        </p>
+      </motion.div>
+    </div>
+  );
+}
+
+// ─── Step Indicator removed — cleaner UI without numbered steps ──────────────
 
 // ─── SEO Content Block ───────────────────────────────────────────────────────
 
@@ -180,9 +212,9 @@ function BulkStepContent() {
                 transition={{ duration: 0.4, delay: 0.2 }}
                 className="mb-2 sm:mb-4 flex justify-center"
               >
-                <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-border/50 bg-muted/30 px-2.5 sm:px-4 py-1 sm:py-1.5 text-[9px] sm:text-xs text-muted-foreground/70">
-                  <Shield className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-emerald-500/70" />
-                  <span>100% Browser-Based · Zero Data on Servers · No Tracking</span>
+                <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-sky-200/50 dark:border-sky-800/30 bg-sky-50/50 dark:bg-sky-950/20 px-3 sm:px-4 py-1.5 sm:py-1.5 text-[10px] sm:text-xs text-sky-700 dark:text-sky-400">
+                  <Shield className="h-3.5 w-3.5 sm:h-3.5 sm:w-3.5 text-sky-500" />
+                  <span>CSV Import · Grid PDFs · ZIP Export · All Free</span>
                 </div>
               </motion.div>
             )}
@@ -636,6 +668,7 @@ export function BulkQRForgeApp() {
   return (
     <BulkErrorBoundary>
       <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
+        <BulkHeroHeader />
         {/* Step Indicator — visible when not on choose-type landing */}
         {/* Step indicator removed */}
 
