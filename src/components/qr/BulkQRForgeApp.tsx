@@ -611,23 +611,35 @@ function useSessionPersistence() {
 
 export function BulkQRForgeApp() {
   const step = useBulkStore((s) => s.step);
+  const selectedCategoryId = useBulkStore((s) => s.selectedCategoryId);
   useBulkKeyboardShortcuts();
   useSessionPersistence();
 
+  // When on the landing page (choose-type with no category selected),
+  // render without overflow constraints so the parent scroll container
+  // can scroll through the category grid AND the SEO content below.
+  // When in data/download steps, use fixed-height layout with own scroll.
+  const isLanding = step === 'choose-type' && selectedCategoryId === null;
+
   return (
     <BulkErrorBoundary>
-      <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
+      <div className={isLanding ? 'flex flex-col' : 'flex-1 min-h-0 overflow-hidden flex flex-col'}>
         <BulkHeroHeader />
-        {/* Step Indicator — visible when not on choose-type landing */}
-        {/* Step indicator removed */}
 
         {step === 'choose-type' && (
-          <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain"
-            style={{ WebkitOverflowScrolling: 'touch' }}
-          >
-            <BulkStepContent />
-            <BulkFooter />
-          </div>
+          isLanding ? (
+            <>
+              <BulkStepContent />
+              {/* Footer removed on landing — BulkQRLandingPage has SEO content + CTA footer */}
+            </>
+          ) : (
+            <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain"
+              style={{ WebkitOverflowScrolling: 'touch' }}
+            >
+              <BulkStepContent />
+              <BulkFooter />
+            </div>
+          )
         )}
         {step !== 'choose-type' && (
           <>
