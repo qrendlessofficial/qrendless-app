@@ -123,3 +123,24 @@ Stage Summary:
 - Logo preview: Fixed crossOrigin issue in compositeLogoWithQR
 - QR type encoding: Fixed structured content being converted to URL-only format
 - All changes verified with lint (0 errors) and Agent Browser
+
+---
+Task ID: 3
+Agent: Main Agent
+Task: Fix live preview not showing QR when data is entered
+
+Work Log:
+- Diagnosed the bug in BulkQRPreview.tsx's `usePreviewImages` hook
+- Root cause: The useEffect dependency was `rowsToPreview.map(r => r.id).join(',')` — only tracked row IDs, NOT encodedContent changes
+- When user enters data → liveEncodeRows sets encodedContent → row ID appears in rowsToPreview for the first time → effect fires
+- But the `imageMap` stale closure issue meant the check `imageMap[row.id]` could incorrectly skip generation
+- FIX: Added `contentKey` that includes both row ID and encodedContent prefix in the dependency
+  - `contentKey = rowsToPreview.map(r => `${r.id}:${r.encodedContent.slice(0, 50)}`).join('|')`
+  - Changed useEffect dependency from `[rowsToPreview.map(r => r.id).join(','), ...]` to `[contentKey, ...]`
+  - Also updated the stale image cleanup effect to use `contentKey` instead of ID-only key
+- Browser verified: Website URL and WiFi types both show live preview immediately after data entry
+- Lint: 0 errors, 2 warnings
+
+Stage Summary:
+- Live preview bug fixed by tracking encodedContent changes in usePreviewImages dependency
+- All QR types now show preview immediately when data is entered

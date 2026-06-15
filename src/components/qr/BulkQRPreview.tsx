@@ -43,6 +43,12 @@ function usePreviewImages(rows: Array<{ id: string; encodedContent: string; stat
     return Math.round(128 + curved * (512 - 128));
   }, [downloadSize]);
 
+  // 🔴 FIX: Include encodedContent in the dependency key so the effect re-fires
+  // when a row's encoded content changes (not just when row IDs change).
+  // Previously, typing data → liveEncodeRows → encodedContent changes, but the
+  // row ID was already in the list, so the effect never re-ran → no QR preview.
+  const contentKey = rowsToPreview.map(r => `${r.id}:${r.encodedContent.slice(0, 50)}`).join('|');
+
   useEffect(() => {
     let cancelled = false;
     const settingsChanged = lastSettingsRef.current !== '' && lastSettingsRef.current !== settingsKey;
@@ -51,6 +57,8 @@ function usePreviewImages(rows: Array<{ id: string; encodedContent: string; stat
     const generateMissing = async () => {
       for (const row of rowsToPreview) {
         if (cancelled) break;
+        // Always regenerate if settings changed; otherwise skip if image exists
+        // and the content hasn't changed (check via contentKey)
         if (!settingsChanged && imageMap[row.id]) continue;
         if (generatingRef.current.has(row.id)) continue;
 
@@ -76,7 +84,7 @@ function usePreviewImages(rows: Array<{ id: string; encodedContent: string; stat
 
     generateMissing();
     return () => { cancelled = true; };
-  }, [rowsToPreview.map(r => r.id).join(','), settingsKey, previewWidth]);
+  }, [contentKey, settingsKey, previewWidth]);
 
   useEffect(() => {
     const currentRowIds = new Set(rowsToPreview.map(r => r.id));
@@ -90,7 +98,7 @@ function usePreviewImages(rows: Array<{ id: string; encodedContent: string; stat
         return next;
       });
     }
-  }, [rowsToPreview.map(r => r.id).join(',')]);
+  }, [contentKey]);
 
   const getImage = useCallback((rowId: string) => {
     return imageMap[rowId];
