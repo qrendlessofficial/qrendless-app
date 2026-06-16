@@ -2052,6 +2052,95 @@ export default function BulkDownloadPanel() {
         )}
       </div>
 
+      {/* ── Theme Color: Foreground & Background color pickers + preset themes ── */}
+      <div>
+        <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">
+          🎨 Theme Color
+        </Label>
+        <div className="grid grid-cols-2 gap-2 mb-2">
+          {/* Foreground (QR dots) color */}
+          <div className="flex items-center gap-2 rounded-lg border border-border/50 bg-muted/20 p-2">
+            <input
+              type="color"
+              value={foregroundColor}
+              onChange={(e) => setForegroundColor(e.target.value)}
+              className="h-8 w-8 rounded cursor-pointer border-0 bg-transparent shrink-0"
+              aria-label="QR foreground color"
+            />
+            <div className="min-w-0">
+              <div className="text-[10px] font-semibold text-foreground leading-tight">Foreground</div>
+              <div className="text-[9px] text-muted-foreground leading-tight truncate">{foregroundColor.toUpperCase()}</div>
+            </div>
+          </div>
+          {/* Background color */}
+          <div className="flex items-center gap-2 rounded-lg border border-border/50 bg-muted/20 p-2">
+            <input
+              type="color"
+              value={backgroundColor}
+              onChange={(e) => setBackgroundColor(e.target.value)}
+              className="h-8 w-8 rounded cursor-pointer border-0 bg-transparent shrink-0"
+              aria-label="QR background color"
+            />
+            <div className="min-w-0">
+              <div className="text-[10px] font-semibold text-foreground leading-tight">Background</div>
+              <div className="text-[9px] text-muted-foreground leading-tight truncate">{backgroundColor.toUpperCase()}</div>
+            </div>
+          </div>
+        </div>
+        {/* Quick preset themes — applies both fg & bg together */}
+        <div className="flex flex-wrap gap-1.5">
+          {[
+            { name: 'Classic', fg: '#000000', bg: '#ffffff' },
+            { name: 'Emerald', fg: '#047857', bg: '#ecfdf5' },
+            { name: 'Ocean', fg: '#0c4a6e', bg: '#f0f9ff' },
+            { name: 'Sunset', fg: '#9a3412', bg: '#fff7ed' },
+            { name: 'Royal', fg: '#581c87', bg: '#faf5ff' },
+            { name: 'Forest', fg: '#14532d', bg: '#f0fdf4' },
+            { name: 'Mono Dark', fg: '#ffffff', bg: '#000000' },
+            { name: 'Slate', fg: '#1e293b', bg: '#f1f5f9' },
+          ].map((preset) => {
+            const isActive = foregroundColor.toLowerCase() === preset.fg.toLowerCase() && backgroundColor.toLowerCase() === preset.bg.toLowerCase();
+            return (
+              <button
+                key={preset.name}
+                type="button"
+                aria-pressed={isActive}
+                onClick={() => {
+                  setForegroundColor(preset.fg);
+                  setBackgroundColor(preset.bg);
+                }}
+                className={`group flex items-center gap-1.5 px-2 py-1 rounded-md border text-[9px] font-medium transition-all ${
+                  isActive
+                    ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30 shadow-sm scale-[1.03]'
+                    : 'border-border/50 bg-muted/30 hover:bg-muted/60 active:scale-95'
+                }`}
+                title={`${preset.name}: ${preset.fg} on ${preset.bg}`}
+              >
+                <span className="flex shrink-0">
+                  <span className="h-3 w-3 rounded-l-sm border border-border/40" style={{ backgroundColor: preset.fg }} />
+                  <span className="h-3 w-3 rounded-r-sm border border-l-0 border-border/40" style={{ backgroundColor: preset.bg }} />
+                </span>
+                <span className={isActive ? 'text-emerald-700 dark:text-emerald-300' : 'text-muted-foreground'}>{preset.name}</span>
+              </button>
+            );
+          })}
+        </div>
+        {/* Reset to default button */}
+        {(foregroundColor !== '#000000' || backgroundColor !== '#ffffff') && (
+          <button
+            type="button"
+            onClick={() => {
+              setForegroundColor('#000000');
+              setBackgroundColor('#ffffff');
+            }}
+            className="mt-1.5 text-[9px] font-medium text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1"
+          >
+            <RefreshCw className="h-2.5 w-2.5" />
+            Reset to default (Black on White)
+          </button>
+        )}
+      </div>
+
       {/* ── Label Mode: Print text under QR for offline identification ── */}
       <div className="rounded-lg border border-border/50 bg-muted/20 p-3 space-y-2">
         <label className="flex items-center gap-2 cursor-pointer min-h-[36px]">
