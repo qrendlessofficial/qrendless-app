@@ -7,7 +7,6 @@ import type { CustomizeTab, DotStyle, FinderStyle, FinderInnerStyle, FrameStyle,
 import { getTypeById } from '@/lib/qr-types';
 import {
   generateCustomQR,
-  downloadCustomPNG,
   copyCustomToClipboard,
   applyStyleTemplate,
 } from '@/lib/qr-custom-renderer';
@@ -495,39 +494,26 @@ export default function CustomizeDownloadPanel() {
     if (!encodedContent || !qrGenerated) return;
     setDownloading(true);
     try {
-      if (frameEnabled && frameStyle) {
-        const { generateFramedQR, generateCustomQROnCanvas, rasterizeSvgToCanvas } = await import('@/lib/qr-custom-renderer');
-        const template = QR_FRAME_TEMPLATES.find(t => t.id === frameStyle);
-        if (template) {
-          const qrCanvas = await generateCustomQROnCanvas(buildCustomOptions());
-          const framedSvg = await generateFramedQR(
-            qrCanvas, template, frameColor, backgroundColor, frameTextColor, frameText
-          );
-          const finalCanvas = await rasterizeSvgToCanvas(framedSvg, downloadSize * 2);
-          finalCanvas.toBlob((blob) => {
-            if (!blob) { toast.error('Download failed'); return; }
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `${getFilename()}.png`;
-            a.click();
-            URL.revokeObjectURL(url);
-            toast.success(`Downloaded as PNG`, { description: `${getFilename()}.png` });
-          }, 'image/png');
-        } else {
-          await downloadCustomPNG({ ...buildCustomOptions(), filename: getFilename() });
-          toast.success(`Downloaded as PNG`, { description: `${getFilename()}.png` });
-        }
-      } else {
-        await downloadCustomPNG({ ...buildCustomOptions(), filename: getFilename() });
-        toast.success(`Downloaded as PNG`, { description: `${getFilename()}.png` });
-      }
+      const { downloadCustomFormat } = await import('@/lib/qr-custom-renderer');
+      await downloadCustomFormat({
+        ...buildCustomOptions(),
+        size: downloadSize,
+        format: downloadFormat,
+        filename: getFilename(),
+        frameEnabled,
+        frameStyle,
+        frameColor,
+        frameTextColor,
+        frameText,
+      });
+      const ext = (downloadFormat || 'PNG').toLowerCase().replace('png-transparent', 'png');
+      toast.success(`Downloaded as ${downloadFormat.toUpperCase()}`, { description: `${getFilename()}.${ext}` });
     } catch (err) {
       toast.error('Download failed', { description: err instanceof Error ? err.message : 'Please try again' });
     } finally {
       setDownloading(false);
     }
-  }, [encodedContent, qrGenerated, getFilename, buildCustomOptions, frameEnabled, frameStyle, frameColor, backgroundColor, frameTextColor, frameText, downloadSize]);
+  }, [encodedContent, qrGenerated, getFilename, buildCustomOptions, downloadSize, downloadFormat, frameEnabled, frameStyle, frameColor, frameTextColor, frameText]);
 
   // ─── Copy ───────────────────────────────────────────────────────────────────
 

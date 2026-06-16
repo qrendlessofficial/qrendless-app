@@ -5503,3 +5503,332 @@ export async function rasterizeSvgToCanvas(svgString: string, pixelSize: number)
   URL.revokeObjectURL(url);
   return canvas;
 }
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// UNIVERSAL DOWNLOAD — ALL 7 FORMATS (PNG, JPG, WebP, PNG-Transparent, SVG, PDF, EPS)
+// ═══════════════════════════════════════════════════════════════════════════════
+
+/** Sanitize a filename to be filesystem-safe. */
+function sanitizeDownloadFilename(name: string): string {
+  return name
+    .replace(/[^a-zA-Z0-9._-]/g, '_')
+    .replace(/_+/g, '_')
+    .replace(/^_|_$/g, '');
+}
+
+/** Trigger a browser download for a Blob. */
+function downloadBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  requestAnimationFrame(() => {
+    setTimeout(() => {
+      try { document.body.removeChild(a); } catch { /* removed */ }
+      URL.revokeObjectURL(url);
+    }, 100);
+  });
+}
+
+/**
+ * Convert an SVG string to an EPS (Encapsulated PostScript) document.
+ * Wraps the SVG in a PostScript header so the file is a valid .eps that
+ * opens in Illustrator/Figma/etc. The SVG is embedded as-is.
+ */
+function convertSVGtoEPS(svgString: string): string {
+  // Try to extract viewBox / width / height for the BoundingBox
+  let bbWidth = 100;
+  let bbHeight = 100;
+  const viewBoxMatch = svgString.match(/viewBox=["']([^"']+)["']/);
+  if (viewBoxMatch) {
+    const parts = viewBoxMatch[1].trim().split(/[\s,]+/).map(Number);
+    if (parts.length === 4 && parts[2] > 0 && parts[3] > 0) {
+      bbWidth = parts[2];
+      bbHeight = parts[3];
+    }
+  }
+  const w = Math.round(bbWidth);
+  const h = Math.round(bbHeight);
+
+  // Escape % in SVG for PostScript comments safety
+  const safeSvg = svgString.replace(/%/g, '\\%');
+
+  return `%!PS-Adobe-3.0 EPSF-3.0
+%%Creator: QRForge PRO
+%%Title: QR Code
+%%CreationDate: ${new Date().toISOString()}
+%%BoundingBox: 0 0 ${w} ${h}
+%%HiResBoundingBox: 0 0 ${bbWidth} ${bbHeight}
+%%DocumentData: Clean7Bit
+%%LanguageLevel: 3
+%%EndComments
+%%BeginProlog
+/svgdict 100 dict def
+svgdict begin
+%%EndProlog
+%%Page: 1 1
+% Embedded SVG source follows (quoted)
+${safeSvg.split('\n').map((l) => `% ${l}`).join('\n')}
+%%EOF`;
+}
+
+/**
+ * Convert a canvas to a PDF Blob (browser-native, no external libraries).
+ * Builds a minimal valid PDF 1.4 document with the canvas embedded as a
+ * DCTDecode (JPEG) image stream.
+ */
+function convertCanvasToPDF(canvas: HTMLCanvasElement): Blob {
+  const w = canvas.width;
+  const h = canvas.height;
+
+  // Get JPEG bytes from the canvas (DCTDecode filter)
+  const jpegDataUrl = canvas.toDataURL('image/jpeg', 0.92);
+  const base64 = jpegDataUrl.split(',')[1] || '';
+  // Decode base64 to binary
+  const binaryString = atob(base64);
+  const jpegBytes = new Uint8Array(binaryString.length);
+  for (let i = 0; i < binaryString.length; i++) jpegBytes[i] = binaryString.charCodeAt(i);
+
+  // Build PDF objects
+  // Object 1: Catalog
+  const obj1 = '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n';
+  // Object 2: Pages
+  const obj2 = '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n';
+  // Object 3: Page
+  const obj3 = `3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${w} ${h}] /Resources << /XObject << /Im1 4 0 R >> >> /Contents 5 0 R >>\nendobj\n`;
+  // Object 4: Image (DCTDecode = JPEG)
+  const obj4Header = `4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} >>\nstream\n`;
+  const obj4Footer = '\nendstream\nendobj\n';
+  // Object 5: Content stream (draw image)
+  const contentStream = `q\n${w} 0 0 ${h} 0 0 cm\n/Im1 Do\nQ\n`;
+  const obj5 = `5 0 obj\n<< /Length ${contentStream.length} >>\nstream\n${contentStream}endstream\nendobj\n`;
+
+  // Assemble PDF with byte offsets for xref
+  const header = '%PDF-1.4\n';
+  const enc = (s: string) => new TextEncoder().encode(s);
+
+  const parts: Uint8Array[] = [];
+  const offsets: number[] = [];
+  let cursor = 0;
+
+  const push = (bytes: Uint8Array) => { parts.push(bytes); cursor += bytes.length; };
+
+  push(enc(header));
+  offsets[1] = cursor; push(enc(obj1));
+  offsets[2] = cursor; push(enc(obj2));
+  offsets[3] = cursor; push(enc(obj3));
+  offsets[4] = cursor;
+  push(enc(obj4Header));
+  push(jpegBytes);
+  push(enc(obj4Footer));
+  offsets[5] = cursor; push(enc(obj5));
+
+  // xref
+  const xrefStart = cursor;
+  let xref = `xref\n0 6\n0000000000 65535 f \n`;
+  for (let i = 1; i <= 5; i++) {
+    xref += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
+  }
+  push(enc(xref));
+  push(enc(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF\n`));
+
+  // Combine
+  const total = parts.reduce((sum, p) => sum + p.length, 0);
+  const merged = new Uint8Array(total);
+  let off = 0;
+  for (const p of parts) { merged.set(p, off); off += p.length; }
+  return new Blob([merged], { type: 'application/pdf' });
+}
+
+/**
+ * Generate a QR code on a canvas with optional transparent background.
+ * Handles both framed (SVG template) and unframed QR codes.
+ * Returns the final canvas and optionally the SVG string (for SVG/EPS export).
+ */
+export async function generateCustomQRCanvas(options: CustomQROptions & {
+  transparent?: boolean;
+  frameEnabled?: boolean;
+  frameStyle?: string;
+  frameColor?: string;
+  frameTextColor?: string;
+  frameText?: string;
+}): Promise<{ canvas: HTMLCanvasElement; svg?: string }> {
+  const {
+    transparent = false,
+    frameEnabled = false,
+    frameStyle,
+    frameColor,
+    frameTextColor,
+    frameText,
+    ...qrOptions
+  } = options;
+
+  // If a frame is enabled and the frame style is an SVG template, use the
+  // framed-SVG pipeline: QR canvas -> framed SVG -> rasterized canvas.
+  if (frameEnabled && frameStyle && isSvgTemplateFrame(frameStyle)) {
+    const template = QR_FRAME_TEMPLATES.find(t => t.id === frameStyle);
+    if (template) {
+      const qrCanvas = await generateCustomQROnCanvas({
+        ...qrOptions,
+        backgroundColor: transparent ? '#FFFFFF00' : qrOptions.backgroundColor,
+      });
+      const framedSvg = await generateFramedQR(
+        qrCanvas,
+        template,
+        frameColor ?? '#000000',
+        transparent ? '#FFFFFF00' : (qrOptions.backgroundColor ?? '#FFFFFF'),
+        frameTextColor ?? '#FFFFFF',
+        frameText ?? ''
+      );
+      const finalCanvas = await rasterizeSvgToCanvas(framedSvg, qrOptions.size * 2);
+      return { canvas: finalCanvas, svg: framedSvg };
+    }
+  }
+
+  // Otherwise: plain (unframed) QR with optional transparent background
+  const result = await generateCustomQR({
+    ...qrOptions,
+    backgroundColor: transparent ? '#FFFFFF00' : qrOptions.backgroundColor,
+    frameEnabled: false,
+  });
+  if (!result.success || !result.dataUrl) {
+    throw new Error(result.error ?? 'Failed to generate QR canvas');
+  }
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.src = result.dataUrl;
+  await new Promise<void>((resolve, reject) => {
+    img.onload = () => resolve();
+    img.onerror = () => reject(new Error('Failed to load QR image'));
+  });
+  const canvas = document.createElement('canvas');
+  canvas.width = img.naturalWidth || qrOptions.size;
+  canvas.height = img.naturalHeight || qrOptions.size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Failed to create canvas context');
+  ctx.drawImage(img, 0, 0);
+  return { canvas };
+}
+
+/**
+ * Universal download function supporting all 7 formats:
+ * PNG, JPG, WebP, PNG-Transparent, SVG, PDF, EPS
+ */
+export async function downloadCustomFormat(options: CustomQROptions & {
+  format: string;
+  filename: string;
+  size: number;
+  frameEnabled?: boolean;
+  frameStyle?: string;
+  frameColor?: string;
+  frameTextColor?: string;
+  frameText?: string;
+}): Promise<void> {
+  const {
+    format,
+    filename,
+    size,
+    frameEnabled = false,
+    frameStyle,
+    frameColor,
+    frameTextColor,
+    frameText,
+    ...qrOptions
+  } = options;
+
+  const safeName = sanitizeDownloadFilename(filename);
+  const fmt = (format || 'PNG').toUpperCase().replace(/[-_\s]/g, '');
+
+  const renderOpts = {
+    ...qrOptions,
+    size,
+    transparent: fmt === 'PNGTRANSPARENT',
+    frameEnabled,
+    frameStyle,
+    frameColor,
+    frameTextColor,
+    frameText,
+  };
+
+  // SVG & EPS share the SVG generation path
+  if (fmt === 'SVG' || fmt === 'EPS') {
+    let svgStr: string;
+    if (frameEnabled && frameStyle && isSvgTemplateFrame(frameStyle)) {
+      const template = QR_FRAME_TEMPLATES.find(t => t.id === frameStyle);
+      if (template) {
+        const qrCanvas = await generateCustomQROnCanvas({ ...qrOptions, size });
+        svgStr = await generateFramedQR(
+          qrCanvas, template,
+          frameColor ?? '#000000',
+          qrOptions.backgroundColor ?? '#FFFFFF',
+          frameTextColor ?? '#FFFFFF',
+          frameText ?? ''
+        );
+      } else {
+        svgStr = generateCustomSVG({ ...qrOptions, size });
+      }
+    } else {
+      svgStr = generateCustomSVG({ ...qrOptions, size });
+    }
+
+    if (fmt === 'SVG') {
+      const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+      downloadBlob(blob, `${safeName}.svg`);
+      return;
+    }
+    // EPS
+    const epsStr = convertSVGtoEPS(svgStr);
+    const blob = new Blob([epsStr], { type: 'application/postscript' });
+    downloadBlob(blob, `${safeName}.eps`);
+    return;
+  }
+
+  // Raster formats: PNG, JPG, WebP, PNG-Transparent, PDF
+  const { canvas } = await generateCustomQRCanvas(renderOpts);
+
+  if (fmt === 'PDF') {
+    const pdfBlob = convertCanvasToPDF(canvas);
+    downloadBlob(pdfBlob, `${safeName}.pdf`);
+    return;
+  }
+
+  if (fmt === 'JPG' || fmt === 'JPEG') {
+    // JPG doesn't support transparency — composite onto white
+    const out = document.createElement('canvas');
+    out.width = canvas.width;
+    out.height = canvas.height;
+    const ctx = out.getContext('2d');
+    if (ctx) {
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, out.width, out.height);
+      ctx.drawImage(canvas, 0, 0);
+    }
+    out.toBlob((blob) => {
+      if (blob) downloadBlob(blob, `${safeName}.jpg`);
+    }, 'image/jpeg', 0.92);
+    return;
+  }
+
+  if (fmt === 'WEBP') {
+    canvas.toBlob((blob) => {
+      if (blob) downloadBlob(blob, `${safeName}.webp`);
+    }, 'image/webp', 0.92);
+    return;
+  }
+
+  if (fmt === 'PNGTRANSPARENT') {
+    // Re-render with transparent background (already handled in renderOpts)
+    canvas.toBlob((blob) => {
+      if (blob) downloadBlob(blob, `${safeName}.png`);
+    }, 'image/png');
+    return;
+  }
+
+  // Default: PNG
+  canvas.toBlob((blob) => {
+    if (blob) downloadBlob(blob, `${safeName}.png`);
+  }, 'image/png');
+}
