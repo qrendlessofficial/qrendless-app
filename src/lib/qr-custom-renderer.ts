@@ -137,6 +137,11 @@ export interface CustomQROptions {
 
   // ─── Preview mode ───
   previewMode?: boolean;  // When true, renders at 2x instead of 4x, skips noise
+
+  // ─── Quiet Zone / Margin (print safety) ───
+  // Number of blank modules around the QR. Default 4 (spec-compliant).
+  // 0 = no margin, 5 = max. Lower values risk scan failures on label printers.
+  qrMargin?: number;
 }
 
 export interface CustomQRResult {
@@ -3488,7 +3493,8 @@ export async function generateCustomQR(
     const qrObj = QRCode.create(options.data, { errorCorrectionLevel: eccLevel });
     const moduleCount = qrObj.modules.size;
 
-    const totalModules = moduleCount + 2 * QUIET_ZONE_MODULES;
+    const quietZone = options.qrMargin ?? QUIET_ZONE_MODULES;
+    const totalModules = moduleCount + 2 * quietZone;
     const moduleSize = options.size / totalModules;
     const qrRenderSize = options.size;
 
@@ -3588,8 +3594,8 @@ export async function generateCustomQR(
     const bgColor = options.backgroundColor;
 
     // ── 8. Draw data modules ──
-    const qrOffsetX = layout.qrX + QUIET_ZONE_MODULES * moduleSize;
-    const qrOffsetY = layout.qrY + QUIET_ZONE_MODULES * moduleSize;
+    const qrOffsetX = layout.qrX + quietZone * moduleSize;
+    const qrOffsetY = layout.qrY + quietZone * moduleSize;
 
     for (let row = 0; row < moduleCount; row++) {
       for (let col = 0; col < moduleCount; col++) {
@@ -4170,7 +4176,8 @@ export function generateCustomSVG(options: CustomQROptions): string {
   const qrObj = QRCode.create(options.data, { errorCorrectionLevel: eccLevel });
   const moduleCount = qrObj.modules.size;
 
-  const totalModules = moduleCount + 2 * QUIET_ZONE_MODULES;
+  const quietZone = options.qrMargin ?? QUIET_ZONE_MODULES;
+  const totalModules = moduleCount + 2 * quietZone;
   const moduleSize = options.size / totalModules;
 
   let layout: FrameLayout;
@@ -4313,8 +4320,8 @@ export function generateCustomSVG(options: CustomQROptions): string {
   // Determine fill
   const fgFill = options.fgGradientEnabled ? 'url(#fgGrad)' : options.foregroundColor;
 
-  const qrOffsetX = layout.qrX + QUIET_ZONE_MODULES * moduleSize;
-  const qrOffsetY = layout.qrY + QUIET_ZONE_MODULES * moduleSize;
+  const qrOffsetX = layout.qrX + quietZone * moduleSize;
+  const qrOffsetY = layout.qrY + quietZone * moduleSize;
 
   // ── Data modules group (crispEdges for data dots) ──
   parts.push(`<g shape-rendering="crispEdges">`);

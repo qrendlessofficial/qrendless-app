@@ -111,7 +111,7 @@ export type ColorProfile = 'rgb' | 'cmyk';
 
 // ─── Customization Tabs (expanded to 15 tabs) ────────────────────────────────
 export type CustomizeTab =
-  | 'dots' | 'finder' | 'colors' | 'gradient' | 'bg-pattern'
+  | 'dots' | 'finder' | 'colors' | 'gradient'
   | 'logo' | 'frame' | 'shadow-fx' | 'glow-fx' | 'templates'
   | 'scan-assure' | 'animate' | 'print-pro' | 'export-pro' | 'shortcuts';
 
@@ -189,6 +189,10 @@ interface CustomizeState {
   setFilename: (name: string) => void;
   includeDate: boolean;
   setIncludeDate: (include: boolean) => void;
+
+  // QR Margin / Quiet Zone (print safety) — 0–5 modules. Default 4 (spec-compliant).
+  qrMargin: number;
+  setQrMargin: (margin: number) => void;
 
   // Search
   searchQuery: string;
@@ -467,6 +471,7 @@ const UNDO_TRACKED_KEYS = [
   'shadowEnabled', 'shadowColor', 'shadowBlur', 'shadowOffsetX', 'shadowOffsetY',
   'glowEnabled', 'glowColor', 'glowIntensity', 'glowSpread',
   'embossEnabled', 'embossDepth', 'noiseEnabled', 'noiseIntensity',
+  'qrMargin',
 ] as const;
 
 const MAX_UNDO_HISTORY = 30;
@@ -489,6 +494,7 @@ const initialCustomizeState = {
   errorCorrectionLevel: 'H' as const,
   filename: 'qrforge-custom-qr',
   includeDate: false,
+  qrMargin: 4, // Standard QR quiet zone (4 modules = spec-compliant)
   searchQuery: '',
   encodedContent: '',
   foregroundColor: '#000000',
@@ -662,6 +668,7 @@ export const useCustomizeStore = create<CustomizeState>((set, get) => ({
   setErrorCorrectionLevel: (level) => set({ errorCorrectionLevel: level }),
   setFilename: (name) => set({ filename: name }),
   setIncludeDate: (include) => set({ includeDate: include }),
+  setQrMargin: (margin) => set({ qrMargin: Math.max(0, Math.min(5, margin)) }),
   setSearchQuery: (query) => set({ searchQuery: query }),
   setEncodedContent: (content) => set({ encodedContent: content }),
   setForegroundColor: (color) => set({ foregroundColor: color }),

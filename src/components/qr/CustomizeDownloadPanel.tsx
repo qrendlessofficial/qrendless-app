@@ -3,11 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useCustomizeStore } from '@/lib/customize-store';
-import type { CustomizeTab, DotStyle, FinderStyle, FinderInnerStyle, FrameStyle, StyleTemplate, LogoBgShape, BackgroundPattern } from '@/lib/customize-store';
+import type { CustomizeTab, DotStyle, FinderStyle, FinderInnerStyle, FrameStyle, StyleTemplate, LogoBgShape } from '@/lib/customize-store';
 import { getTypeById } from '@/lib/qr-types';
 import {
   generateCustomQR,
-  copyCustomToClipboard,
   applyStyleTemplate,
 } from '@/lib/qr-custom-renderer';
 import type { CustomQROptions } from '@/lib/qr-custom-renderer';
@@ -24,8 +23,8 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import {
-  Download, Copy, Share2, Printer, QrCode, Image, FileText, FileCode2,
-  Palette, Loader2, ArrowLeft, Bookmark, Trash2, Paintbrush, Droplets,
+  Copy, Printer, QrCode, FileCode2,
+  Palette, Loader2, ArrowLeft, Trash2, Droplets,
   ImagePlus, Square, Circle, Diamond, Hexagon, Frame, Sparkles, Sun,
   Layers, Upload, RotateCcw, Type, MoveHorizontal, MoveVertical, Zap,
   ScanLine, Eye, Grid3X3, Star, Crown, Triangle, Heart, Cross,
@@ -38,39 +37,10 @@ import {
   HexagonIcon, DiamondIcon, StarIcon, PentagonIcon, ArrowRight,
   Minus, Plus, ToggleLeft, ToggleRight, Check, X,
   Undo2, Redo2, Clipboard, FileOutput, AlertTriangle,
-  Globe,
 } from 'lucide-react';
 import { calculateScanDistance } from '@/lib/qr-visual-utils';
 import { QR_FRAME_TEMPLATES } from '@/lib/qr-frame-templates';
 import { toast } from 'sonner';
-
-// ─── Constants ──────────────────────────────────────────────────────────────────
-
-const FORMATS = [
-  { key: 'png' as const, label: 'PNG', icon: Image, desc: 'Raster', color: 'text-emerald-500' },
-  { key: 'jpg' as const, label: 'JPG', icon: Image, desc: 'Social', color: 'text-amber-600' },
-  { key: 'webp' as const, label: 'WebP', icon: Globe, desc: 'Modern', color: 'text-emerald-500' },
-  { key: 'png-transparent' as const, label: 'Trans.', icon: Eye, desc: 'No BG', color: 'text-violet-500' },
-  { key: 'svg' as const, label: 'SVG', icon: FileCode2, desc: 'Vector', color: 'text-orange-500' },
-  { key: 'pdf' as const, label: 'PDF', icon: FileText, desc: 'Print', color: 'text-red-500' },
-  { key: 'eps' as const, label: 'EPS', icon: Palette, desc: 'Pro', color: 'text-purple-500' },
-];
-
-const ECC_LEVELS = [
-  { value: 'L' as const, label: 'L', percent: '~7%', desc: 'Low' },
-  { value: 'M' as const, label: 'M', percent: '~15%', desc: 'Med ★' },
-  { value: 'Q' as const, label: 'Q', percent: '~25%', desc: 'Quartile' },
-  { value: 'H' as const, label: 'H', percent: '~30%', desc: 'High' },
-];
-
-const PIXEL_PRESETS = [
-  { value: 256, label: 'S', desc: 'Small' },
-  { value: 512, label: 'M', desc: 'Medium ★' },
-  { value: 1024, label: 'L', desc: 'Large' },
-  { value: 1536, label: 'XL', desc: 'Extra Large' },
-  { value: 2048, label: '2K', desc: 'Full HD' },
-  { value: 3840, label: '4K', desc: 'Ultra HD' },
-];
 
 // ─── 42 Dot Styles ─────────────────────────────────────────────────────────────
 
@@ -245,21 +215,6 @@ const STYLE_TEMPLATES: { key: StyleTemplate; label: string; emoji: string; desc:
   { key: 'watercolor', label: 'Water', emoji: '🎨', desc: 'Art' },
 ];
 
-// ─── Background Patterns ───────────────────────────────────────────────────────
-
-const BG_PATTERNS: { key: BackgroundPattern; label: string; icon: string }[] = [
-  { key: 'none', label: 'None', icon: '—' },
-  { key: 'dots', label: 'Dots', icon: '⋯' },
-  { key: 'lines', label: 'Lines', icon: '≡' },
-  { key: 'grid', label: 'Grid', icon: '#' },
-  { key: 'diagonal', label: 'Diagonal', icon: '╱' },
-  { key: 'crosshatch', label: 'Cross', icon: '╳' },
-  { key: 'noise', label: 'Noise', icon: '▒' },
-  { key: 'geometric', label: 'Geo', icon: '◇' },
-  { key: 'wave', label: 'Wave', icon: '∿' },
-  { key: 'radial-burst', label: 'Burst', icon: '✳' },
-];
-
 // ─── Logo Background Shapes ────────────────────────────────────────────────────
 
 const LOGO_BG_SHAPES: { key: LogoBgShape; label: string; icon: string }[] = [
@@ -294,7 +249,7 @@ const COLOR_PALETTES = [
 
 // ─── Tab Configuration (15 tabs) ───────────────────────────────────────────────
 
-const TAB_KEYS = ['dots', 'finder', 'colors', 'gradient', 'bg-pattern', 'logo', 'frame', 'shadow-fx', 'glow-fx', 'templates', 'scan-assure', 'animate', 'print-pro', 'export-pro', 'shortcuts'] as const;
+const TAB_KEYS = ['dots', 'finder', 'colors', 'gradient', 'logo', 'frame', 'shadow-fx', 'glow-fx', 'templates', 'scan-assure', 'animate', 'print-pro', 'export-pro', 'shortcuts'] as const;
 type TabKey = (typeof TAB_KEYS)[number];
 
 const TAB_CONFIG: { key: TabKey; label: string; icon: React.ReactNode }[] = [
@@ -302,7 +257,6 @@ const TAB_CONFIG: { key: TabKey; label: string; icon: React.ReactNode }[] = [
   { key: 'finder', label: 'Eyes', icon: <Eye className="h-3.5 w-3.5" /> },
   { key: 'colors', label: 'Colors', icon: <Droplets className="h-3.5 w-3.5" /> },
   { key: 'gradient', label: 'Gradient', icon: <Layers className="h-3.5 w-3.5" /> },
-  { key: 'bg-pattern', label: 'Pattern', icon: <Paintbrush className="h-3.5 w-3.5" /> },
   { key: 'logo', label: 'Logo', icon: <ImagePlus className="h-3.5 w-3.5" /> },
   { key: 'frame', label: 'Frame', icon: <Frame className="h-3.5 w-3.5" /> },
   { key: 'shadow-fx', label: 'Shadow', icon: <Sun className="h-3.5 w-3.5" /> },
@@ -318,12 +272,12 @@ const TAB_CONFIG: { key: TabKey; label: string; icon: React.ReactNode }[] = [
 // ─── Accent color class helper ──────────────────────────────────────────────────
 
 const AC = {
-  border: 'border-emerald-500',
-  bg: 'bg-emerald-50 dark:bg-emerald-950/30',
-  text: 'text-emerald-700 dark:text-emerald-300',
-  textSub: 'text-emerald-600 dark:text-emerald-400',
-  hover: 'hover:border-emerald-300',
-  active: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300',
+  border: 'border-indigo-500',
+  bg: 'bg-indigo-50 dark:bg-indigo-950/30',
+  text: 'text-indigo-700 dark:text-indigo-300',
+  textSub: 'text-indigo-600 dark:text-indigo-400',
+  hover: 'hover:border-indigo-300',
+  active: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300',
 };
 
 // ─── Section Label ──────────────────────────────────────────────────────────────
@@ -381,9 +335,9 @@ export default function CustomizeDownloadPanel() {
   const store = useCustomizeStore();
   const {
     qrDataUrl, qrGenerated, encodedContent, formData,
-    downloadFormat, setDownloadFormat, downloadSize, setDownloadSize,
-    errorCorrectionLevel, setErrorCorrectionLevel, filename, setFilename,
-    includeDate, setIncludeDate, goBack, selectedTypeId,
+    downloadFormat, downloadSize,
+    errorCorrectionLevel, setErrorCorrectionLevel, filename,
+    includeDate, qrMargin, goBack, selectedTypeId,
     qrModuleCount, qrDataLength, qrVersion, qrGenerationTime,
     foregroundColor, setForegroundColor, backgroundColor, setBackgroundColor,
     resetAll,
@@ -435,7 +389,6 @@ export default function CustomizeDownloadPanel() {
     applySmartPalette, extractedColors, setExtractedColors,
   } = store;
 
-  const [downloading, setDownloading] = useState(false);
   const [shareLink, setShareLink] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const selectedType = selectedTypeId ? getTypeById(selectedTypeId) : null;
@@ -462,6 +415,7 @@ export default function CustomizeDownloadPanel() {
     glowEnabled, glowColor, glowIntensity, glowSpread,
     embossEnabled, embossDepth,
     noiseEnabled, noiseIntensity,
+    qrMargin,
   }), [
     encodedContent, errorCorrectionLevel, downloadSize,
     foregroundColor, backgroundColor, dotStyle, dotSizeRatio, dotGapSize, dotCornerRadius,
@@ -478,6 +432,7 @@ export default function CustomizeDownloadPanel() {
     shadowEnabled, shadowColor, shadowBlur, shadowOffsetX, shadowOffsetY,
     glowEnabled, glowColor, glowIntensity, glowSpread,
     embossEnabled, embossDepth, noiseEnabled, noiseIntensity,
+    qrMargin,
   ]);
 
   // ─── Filename ───────────────────────────────────────────────────────────────
@@ -492,7 +447,6 @@ export default function CustomizeDownloadPanel() {
 
   const handleDownload = useCallback(async () => {
     if (!encodedContent || !qrGenerated) return;
-    setDownloading(true);
     try {
       const { downloadCustomFormat } = await import('@/lib/qr-custom-renderer');
       await downloadCustomFormat({
@@ -510,57 +464,8 @@ export default function CustomizeDownloadPanel() {
       toast.success(`Downloaded as ${downloadFormat.toUpperCase()}`, { description: `${getFilename()}.${ext}` });
     } catch (err) {
       toast.error('Download failed', { description: err instanceof Error ? err.message : 'Please try again' });
-    } finally {
-      setDownloading(false);
     }
   }, [encodedContent, qrGenerated, getFilename, buildCustomOptions, downloadSize, downloadFormat, frameEnabled, frameStyle, frameColor, frameTextColor, frameText]);
-
-  // ─── Copy ───────────────────────────────────────────────────────────────────
-
-  const handleCopy = useCallback(async () => {
-    if (!encodedContent) return;
-    try {
-      const success = await copyCustomToClipboard(buildCustomOptions());
-      if (success) toast.success('Copied to clipboard!');
-      else toast.error('Copy failed', { description: 'Check clipboard permissions' });
-    } catch { toast.error('Copy failed'); }
-  }, [encodedContent, buildCustomOptions]);
-
-  // ─── Share ──────────────────────────────────────────────────────────────────
-
-  const handleShare = useCallback(async () => {
-    if (!encodedContent) return;
-    try {
-      const result = await generateCustomQR(buildCustomOptions());
-      if (!result.success || !result.dataUrl) { toast.error('Share failed'); return; }
-      if (navigator.share) {
-        const response = await fetch(result.dataUrl);
-        const blob = await response.blob();
-        const file = new File([blob], `${getFilename()}.png`, { type: 'image/png' });
-        await navigator.share({ title: `${selectedType?.name || 'QR'} Code`, files: [file] });
-      } else {
-        const success = await copyCustomToClipboard(buildCustomOptions());
-        if (success) toast.success('QR copied to clipboard!');
-        else toast.info('Share not available');
-      }
-    } catch { /* cancelled */ }
-  }, [encodedContent, buildCustomOptions, getFilename, selectedType]);
-
-  // ─── Print ──────────────────────────────────────────────────────────────────
-
-  const handlePrint = useCallback(async () => {
-    if (!encodedContent) return;
-    try {
-      const result = await generateCustomQR(buildCustomOptions());
-      if (!result.success || !result.dataUrl) return;
-      const printWindow = window.open('', '_blank');
-      if (!printWindow) return;
-      printWindow.document.write(`<html><head><title>Print QR</title></head><body style="display:flex;justify-content:center;align-items:center;min-height:100vh;margin:0;"><img src="${result.dataUrl}" style="max-width:80vh;max-height:80vh;" /></body></html>`);
-      printWindow.document.close();
-      printWindow.focus();
-      printWindow.print();
-    } catch { toast.error('Print failed'); }
-  }, [encodedContent, buildCustomOptions]);
 
   // ─── Save to History ────────────────────────────────────────────────────────
 
@@ -848,8 +753,8 @@ export default function CustomizeDownloadPanel() {
 
       const tabMap: Record<string, CustomizeTab> = {
         '1': 'dots', '2': 'finder', '3': 'colors', '4': 'gradient',
-        '5': 'bg-pattern', '6': 'logo', '7': 'frame', '8': 'shadow-fx',
-        '9': 'glow-fx', '0': 'templates',
+        '5': 'logo', '6': 'frame', '7': 'shadow-fx',
+        '8': 'glow-fx', '9': 'templates',
       };
 
       if (!e.ctrlKey && !e.metaKey) {
@@ -888,7 +793,7 @@ export default function CustomizeDownloadPanel() {
   const renderDotsTab = () => (
     <motion.div key="dots" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
       <div>
-        <SectionLabel icon={<Grid3X3 className="h-3 w-3 text-emerald-500" />}>Dot Style (42 options)</SectionLabel>
+        <SectionLabel icon={<Grid3X3 className="h-3 w-3 text-indigo-500" />}>Dot Style (42 options)</SectionLabel>
         <StyleButtonGrid items={DOT_STYLES} selected={dotStyle} onSelect={setDotStyle} columns={8} />
       </div>
       <div>
@@ -918,11 +823,11 @@ export default function CustomizeDownloadPanel() {
   const renderFinderTab = () => (
     <motion.div key="finder" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
       <div>
-        <SectionLabel icon={<Eye className="h-3 w-3 text-emerald-500" />}>Finder Pattern (40 options)</SectionLabel>
+        <SectionLabel icon={<Eye className="h-3 w-3 text-indigo-500" />}>Finder Pattern (40 options)</SectionLabel>
         <StyleButtonGrid items={FINDER_STYLES} selected={finderStyle} onSelect={setFinderStyle} columns={8} />
       </div>
       <div>
-        <SectionLabel icon={<Eye className="h-3 w-3 text-emerald-500" />}>Inner Eye Style (20 options)</SectionLabel>
+        <SectionLabel icon={<Eye className="h-3 w-3 text-indigo-500" />}>Inner Eye Style (20 options)</SectionLabel>
         <StyleButtonGrid items={FINDER_INNER_STYLES} selected={finderInnerStyle} onSelect={setFinderInnerStyle} columns={6} />
       </div>
       <div>
@@ -939,10 +844,10 @@ export default function CustomizeDownloadPanel() {
     <motion.div key="colors" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
       <div>
         <div className="flex items-center justify-between mb-1.5">
-          <SectionLabel icon={<Droplets className="h-3 w-3 text-emerald-500" />}>Basic Colors</SectionLabel>
+          <SectionLabel icon={<Droplets className="h-3 w-3 text-indigo-500" />}>Basic Colors</SectionLabel>
           {(foregroundColor !== '#000000' || backgroundColor !== '#ffffff') && (
             <button type="button" onClick={() => { setForegroundColor('#000000'); setBackgroundColor('#ffffff'); }}
-              className="flex items-center gap-1 text-[10px] font-medium text-emerald-600 dark:text-emerald-400 hover:underline min-h-[36px]">
+              className="flex items-center gap-1 text-[10px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline min-h-[36px]">
               <RotateCcw className="h-2.5 w-2.5" /> Reset
             </button>
           )}
@@ -989,7 +894,7 @@ export default function CustomizeDownloadPanel() {
       {/* Smart Palette from Logo */}
       {logoDataUrl && (
         <div>
-          <SectionLabel icon={<Palette className="h-3 w-3 text-emerald-500" />}>Brand Colors from Logo</SectionLabel>
+          <SectionLabel icon={<Palette className="h-3 w-3 text-indigo-500" />}>Brand Colors from Logo</SectionLabel>
           <Button onClick={handleExtractColors} variant="outline" size="sm" className="w-full gap-2">
             <Palette className="h-3.5 w-3.5" /> Extract Brand Colors from Logo
           </Button>
@@ -1011,7 +916,7 @@ export default function CustomizeDownloadPanel() {
       <div className="rounded-lg border border-border p-3">
         <div className="flex items-center justify-between mb-2">
           <Label className="text-[11px] font-semibold text-foreground flex items-center gap-1.5">
-            <Layers className="h-3 w-3 text-emerald-500" /> Foreground Gradient
+            <Layers className="h-3 w-3 text-indigo-500" /> Foreground Gradient
           </Label>
           <Switch checked={fgGradientEnabled} onCheckedChange={setFgGradientEnabled} />
         </div>
@@ -1081,7 +986,7 @@ export default function CustomizeDownloadPanel() {
       <div className="rounded-lg border border-border p-3">
         <div className="flex items-center justify-between mb-2">
           <Label className="text-[11px] font-semibold text-foreground flex items-center gap-1.5">
-            <Layers className="h-3 w-3 text-emerald-500" /> Background Gradient
+            <Layers className="h-3 w-3 text-indigo-500" /> Background Gradient
           </Label>
           <Switch checked={bgGradientEnabled} onCheckedChange={setBgGradientEnabled} />
         </div>
@@ -1125,45 +1030,10 @@ export default function CustomizeDownloadPanel() {
     </motion.div>
   );
 
-  const renderBgPatternTab = () => (
-    <motion.div key="bg-pattern" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
-      <div>
-        <SectionLabel icon={<Paintbrush className="h-3 w-3 text-emerald-500" />}>Background Pattern (10 options)</SectionLabel>
-        <StyleButtonGrid items={BG_PATTERNS} selected={bgPattern} onSelect={setBgPattern} columns={5} />
-      </div>
-      {bgPattern !== 'none' && (
-        <>
-          <div>
-            <SectionLabel>Pattern Color</SectionLabel>
-            <div className="flex items-center gap-2">
-              <input type="color" value={bgPatternColor} onChange={(e) => setBgPatternColor(e.target.value)}
-                className="h-8 w-10 rounded border border-border cursor-pointer" />
-              <span className="text-[10px] font-mono text-foreground">{bgPatternColor}</span>
-            </div>
-          </div>
-          <div>
-            <SectionLabel>Opacity</SectionLabel>
-            <div className="flex items-center gap-3">
-              <Slider value={[bgPatternOpacity]} min={0} max={0.5} step={0.01} onValueChange={([v]) => setBgPatternOpacity(v)} className="flex-1" />
-              <span className="text-[10px] font-mono text-foreground w-8 text-right">{bgPatternOpacity.toFixed(2)}</span>
-            </div>
-          </div>
-          <div>
-            <SectionLabel>Scale</SectionLabel>
-            <div className="flex items-center gap-3">
-              <Slider value={[bgPatternScale]} min={0.5} max={2.0} step={0.1} onValueChange={([v]) => setBgPatternScale(v)} className="flex-1" />
-              <span className="text-[10px] font-mono text-foreground w-8 text-right">{bgPatternScale.toFixed(1)}</span>
-            </div>
-          </div>
-        </>
-      )}
-    </motion.div>
-  );
-
   const renderLogoTab = () => (
     <motion.div key="logo" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
       <div className="flex items-center justify-between">
-        <SectionLabel icon={<ImagePlus className="h-3 w-3 text-emerald-500" />}>Logo Overlay</SectionLabel>
+        <SectionLabel icon={<ImagePlus className="h-3 w-3 text-indigo-500" />}>Logo Overlay</SectionLabel>
         <Switch checked={logoEnabled} onCheckedChange={handleLogoToggle} />
       </div>
       {logoEnabled && (
@@ -1235,7 +1105,7 @@ export default function CustomizeDownloadPanel() {
   const renderFrameTab = () => (
     <motion.div key="frame" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
       <div className="flex items-center justify-between">
-        <SectionLabel icon={<Frame className="h-3 w-3 text-emerald-500" />}>Frame (25 SVG styles)</SectionLabel>
+        <SectionLabel icon={<Frame className="h-3 w-3 text-indigo-500" />}>Frame (25 SVG styles)</SectionLabel>
         <Switch checked={frameEnabled} onCheckedChange={setFrameEnabled} />
       </div>
       {frameEnabled && (
@@ -1324,7 +1194,7 @@ export default function CustomizeDownloadPanel() {
   const renderShadowTab = () => (
     <motion.div key="shadow-fx" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
       <div className="flex items-center justify-between">
-        <SectionLabel icon={<Sun className="h-3 w-3 text-emerald-500" />}>Drop Shadow</SectionLabel>
+        <SectionLabel icon={<Sun className="h-3 w-3 text-indigo-500" />}>Drop Shadow</SectionLabel>
         <Switch checked={shadowEnabled} onCheckedChange={setShadowEnabled} />
       </div>
       {shadowEnabled && (
@@ -1379,7 +1249,7 @@ export default function CustomizeDownloadPanel() {
   const renderGlowTab = () => (
     <motion.div key="glow-fx" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
       <div className="flex items-center justify-between">
-        <SectionLabel icon={<Sparkles className="h-3 w-3 text-emerald-500" />}>Glow Effect</SectionLabel>
+        <SectionLabel icon={<Sparkles className="h-3 w-3 text-indigo-500" />}>Glow Effect</SectionLabel>
         <Switch checked={glowEnabled} onCheckedChange={setGlowEnabled} />
       </div>
       {glowEnabled && (
@@ -1405,7 +1275,7 @@ export default function CustomizeDownloadPanel() {
   const renderTemplatesTab = () => (
     <motion.div key="templates" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
       <div>
-        <SectionLabel icon={<Crown className="h-3 w-3 text-emerald-500" />}>Style Templates (30 presets)</SectionLabel>
+        <SectionLabel icon={<Crown className="h-3 w-3 text-indigo-500" />}>Style Templates (30 presets)</SectionLabel>
         <div className="grid grid-cols-5 gap-1.5">
           {STYLE_TEMPLATES.map((tmpl) => {
             const isActive = activeTemplate === tmpl.key;
@@ -1428,7 +1298,7 @@ export default function CustomizeDownloadPanel() {
         </div>
         {activeTemplate && (
           <div className="mt-2 flex items-center gap-2">
-            <Badge variant="secondary" className="text-[10px] gap-1 bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 border-0">
+            <Badge variant="secondary" className="text-[10px] gap-1 bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300 border-0">
               <Sparkles className="h-2.5 w-2.5" />
               {activeTemplate.charAt(0).toUpperCase() + activeTemplate.slice(1)}
             </Badge>
@@ -1473,7 +1343,7 @@ export default function CustomizeDownloadPanel() {
 
       {/* Environment Simulator */}
       <div>
-        <SectionLabel icon={<Sun className="h-3 w-3 text-emerald-500" />}>Environment Simulator</SectionLabel>
+        <SectionLabel icon={<Sun className="h-3 w-3 text-indigo-500" />}>Environment Simulator</SectionLabel>
         <div className="flex gap-2">
           {(['normal', 'sunlight', 'dark-room'] as const).map(mode => (
             <button key={mode} onClick={() => setEnvironmentMode(mode)}
@@ -1507,11 +1377,11 @@ export default function CustomizeDownloadPanel() {
 
   const renderAnimateTab = () => (
     <motion.div key="animate" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
-      <div className="rounded-lg border border-emerald-200 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/20 p-3 mb-2">
-        <div className="flex items-center gap-2 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+      <div className="rounded-lg border border-indigo-200 bg-indigo-50 dark:border-indigo-800 dark:bg-indigo-950/20 p-3 mb-2">
+        <div className="flex items-center gap-2 text-xs font-medium text-indigo-700 dark:text-indigo-300">
           <Zap className="h-3.5 w-3.5" /> Animated QR Export
         </div>
-        <p className="text-[10px] text-emerald-600 dark:text-emerald-400 mt-1">
+        <p className="text-[10px] text-indigo-600 dark:text-indigo-400 mt-1">
           Create animated GIFs with gradient rotation, glow pulse, or logo bounce
         </p>
       </div>
@@ -1761,12 +1631,11 @@ export default function CustomizeDownloadPanel() {
           { keys: '2', action: 'Eyes tab' },
           { keys: '3', action: 'Colors tab' },
           { keys: '4', action: 'Gradient tab' },
-          { keys: '5', action: 'Pattern tab' },
-          { keys: '6', action: 'Logo tab' },
-          { keys: '7', action: 'Frame tab' },
-          { keys: '8', action: 'Shadow tab' },
-          { keys: '9', action: 'Glow tab' },
-          { keys: '0', action: 'Templates tab' },
+          { keys: '5', action: 'Logo tab' },
+          { keys: '6', action: 'Frame tab' },
+          { keys: '7', action: 'Shadow tab' },
+          { keys: '8', action: 'Glow tab' },
+          { keys: '9', action: 'Templates tab' },
           { keys: 'E', action: 'Download/Export' },
           { keys: 'S', action: 'Save to History' },
           { keys: 'Ctrl+C', action: 'Copy Style' },
@@ -1806,7 +1675,6 @@ export default function CustomizeDownloadPanel() {
     'finder': renderFinderTab,
     'colors': renderColorsTab,
     'gradient': renderGradientTab,
-    'bg-pattern': renderBgPatternTab,
     'logo': renderLogoTab,
     'frame': renderFrameTab,
     'shadow-fx': renderShadowTab,
@@ -1848,7 +1716,7 @@ export default function CustomizeDownloadPanel() {
                 onClick={() => setCustomizeTab(tab.key)}
                 className={`flex items-center gap-1 px-2.5 py-2 text-[10px] font-medium rounded-t-lg transition-all whitespace-nowrap shrink-0 ${
                   isActive
-                    ? 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 border-b-2 border-emerald-500'
+                    ? 'bg-indigo-50 dark:bg-indigo-950/30 text-indigo-700 dark:text-indigo-300 border-b-2 border-indigo-500'
                     : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
                 }`}>
                 {tab.icon}
@@ -1863,132 +1731,6 @@ export default function CustomizeDownloadPanel() {
           <AnimatePresence mode="wait">
             {tabRenderers[customizeTab]?.()}
           </AnimatePresence>
-        </div>
-      </div>
-
-      {/* Download Settings */}
-      <div className="rounded-xl border border-border bg-card p-4 flex flex-col gap-4" data-download-section>
-        {/* Format */}
-        <div>
-          <SectionLabel>Format</SectionLabel>
-          <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
-            {FORMATS.map((fmt) => {
-              const isActive = downloadFormat === fmt.key;
-              const Icon = fmt.icon;
-              return (
-                <button key={fmt.key} type="button" onClick={() => setDownloadFormat(fmt.key)}
-                  className={`flex flex-col items-center gap-0.5 py-2.5 px-2 rounded-lg border-2 transition-all ${
-                    isActive ? `${AC.border} ${AC.bg}` : 'border-border hover:bg-muted/50'
-                  }`}>
-                  <Icon className={`h-4 w-4 ${isActive ? fmt.color : 'text-muted-foreground'}`} />
-                  <span className={`text-[10px] font-semibold ${isActive ? 'text-foreground' : 'text-muted-foreground'}`}>{fmt.label}</span>
-                  <span className="text-[8px] text-muted-foreground">{fmt.desc}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Size + ECC — Single row on desktop */}
-        <div>
-          <div className="flex items-center gap-1.5 mb-1.5">
-            <SectionLabel>📐 Size</SectionLabel>
-            <span className="text-[9px] text-muted-foreground/50">·</span>
-            <SectionLabel>🛡️ Quality</SectionLabel>
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {PIXEL_PRESETS.map((preset) => {
-              const isActive = downloadSize === preset.value;
-              return (
-                <button key={preset.value} type="button" onClick={() => setDownloadSize(preset.value)}
-                  className={`flex flex-col items-center justify-center py-1.5 rounded-lg border-2 transition-all flex-1 min-w-[44px] max-w-[72px] ${
-                    isActive ? `${AC.border} ${AC.bg} shadow-sm scale-[1.03]` : `border-border ${AC.hover} hover:bg-muted/50 active:scale-95`
-                  }`}>
-                  <span className={`text-[11px] font-bold leading-tight ${isActive ? AC.text : 'text-foreground'}`}>{preset.label}</span>
-                  <span className={`text-[7px] leading-tight ${isActive ? AC.textSub : 'text-muted-foreground'}`}>{preset.value}px</span>
-                </button>
-              );
-            })}
-            {/* Divider */}
-            <div className="hidden sm:block w-px bg-border/50 self-stretch mx-0.5" />
-            {ECC_LEVELS.map((level) => {
-              const isActive = errorCorrectionLevel === level.value;
-              return (
-                <button key={level.value} type="button" onClick={() => setErrorCorrectionLevel(level.value)}
-                  className={`flex flex-col items-center justify-center py-1.5 rounded-lg border-2 transition-all flex-1 min-w-[36px] max-w-[60px] ${
-                    isActive ? `${AC.border} ${AC.bg} shadow-sm scale-[1.03]` : `border-border ${AC.hover} hover:bg-muted/50 active:scale-95`
-                  }`}>
-                  <span className={`text-[11px] font-bold leading-tight ${isActive ? AC.text : 'text-foreground'}`}>{level.label}</span>
-                  <span className="text-[7px] text-muted-foreground leading-tight">{level.percent}</span>
-                </button>
-              );
-            })}
-          </div>
-          <div className="flex items-center justify-between gap-2 mt-1.5 px-0.5">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <span className={`text-[11px] font-bold tabular-nums ${AC.text}`}>
-                {downloadSize}px
-              </span>
-              <span className="text-[9px] text-muted-foreground tabular-nums">
-                {Math.round((downloadSize / 300) * 25.4)}mm
-              </span>
-              {Math.round((downloadSize / 300) * 25.4) >= 25 ? (
-                <span className="text-[9px] text-emerald-600 dark:text-emerald-400">✓</span>
-              ) : (
-                <span className="text-[9px] text-amber-500">⚠</span>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Filename */}
-        <div>
-          <SectionLabel>Filename</SectionLabel>
-          <div className="flex items-center gap-2">
-            <Input value={filename} onChange={(e) => setFilename(e.target.value)}
-              className="h-8 text-sm" placeholder="qrforge-custom-qr" />
-            <label className="flex items-center gap-1.5 text-[10px] text-muted-foreground whitespace-nowrap cursor-pointer min-h-[36px]">
-              <input type="checkbox" checked={includeDate} onChange={(e) => setIncludeDate(e.target.checked)} className="rounded" />
-              + Date
-            </label>
-          </div>
-        </div>
-
-        {/* QR Info */}
-        {qrModuleCount && (
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-muted-foreground">
-            {qrVersion && <span>Version {qrVersion}</span>}
-            <span>{qrModuleCount}×{qrModuleCount} modules</span>
-            {qrDataLength && <span>{qrDataLength} bytes</span>}
-            {qrGenerationTime && <span>{qrGenerationTime}ms</span>}
-          </div>
-        )}
-      </div>
-
-      {/* Action Buttons */}
-      <div className="flex flex-col gap-2">
-        <div className="grid grid-cols-2 gap-2">
-          <Button onClick={handleDownload} disabled={downloading || !qrGenerated}
-            data-download-btn
-            className="h-11 gap-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-semibold">
-            {downloading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-            Download {downloadFormat.toUpperCase()}
-          </Button>
-          <Button onClick={handleCopy} variant="outline" disabled={!qrGenerated}
-            data-copy-btn className="h-11 gap-2 font-medium">
-            <Copy className="h-4 w-4" /> Copy to Clipboard
-          </Button>
-        </div>
-        <div className="grid grid-cols-3 gap-2">
-          <Button onClick={handleShare} variant="outline" size="sm" disabled={!qrGenerated} className="gap-1.5 h-9">
-            <Share2 className="h-3.5 w-3.5" /> Share
-          </Button>
-          <Button onClick={handlePrint} variant="outline" size="sm" disabled={!qrGenerated} className="gap-1.5 h-9">
-            <Printer className="h-3.5 w-3.5" /> Print
-          </Button>
-          <Button onClick={handleSaveToHistory} variant="outline" size="sm" disabled={!qrGenerated} className="gap-1.5 h-9">
-            <Bookmark className="h-3.5 w-3.5" /> Save
-          </Button>
         </div>
       </div>
     </div>

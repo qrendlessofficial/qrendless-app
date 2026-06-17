@@ -54,6 +54,7 @@ import {
   Info,
   RotateCcw,
   ArrowLeft,
+  AlertTriangle,
 } from 'lucide-react';
 import {
   Tooltip,
@@ -67,9 +68,9 @@ import { toast } from 'sonner';
 // ─── Format Config (mirrors BulkDownloadPanel) ──────────────────────────────
 
 const FORMATS = [
-  { key: 'png' as const, label: 'PNG', icon: Image, desc: 'Raster', color: 'text-emerald-500' },
+  { key: 'png' as const, label: 'PNG', icon: Image, desc: 'Raster', color: 'text-indigo-500' },
   { key: 'jpg' as const, label: 'JPG', icon: Image, desc: 'Social', color: 'text-amber-600' },
-  { key: 'webp' as const, label: 'WebP', icon: Globe, desc: 'Modern', color: 'text-emerald-500' },
+  { key: 'webp' as const, label: 'WebP', icon: Globe, desc: 'Modern', color: 'text-indigo-500' },
   { key: 'png-transparent' as const, label: 'Trans.', icon: Eye, desc: 'No BG', color: 'text-violet-500' },
   { key: 'svg' as const, label: 'SVG', icon: FileCode2, desc: 'Vector', color: 'text-orange-500' },
   { key: 'pdf' as const, label: 'PDF', icon: FileText, desc: 'Print', color: 'text-red-500' },
@@ -103,14 +104,14 @@ const PIXEL_PRESETS = [
   { value: 4096, label: '4K', desc: 'Ultra HD' },
 ];
 
-// ─── Emerald accent (matches Customize tool theme) ───────────────────────────
+// ─── Indigo accent (matches main website theme) ─────────────────────────────
 
 const AC = {
-  border: 'border-emerald-500',
-  bg: 'bg-emerald-50 dark:bg-emerald-950/30',
-  text: 'text-emerald-700 dark:text-emerald-300',
-  textSub: 'text-emerald-600 dark:text-emerald-400',
-  hover: 'hover:border-emerald-300',
+  border: 'border-indigo-500',
+  bg: 'bg-indigo-50 dark:bg-indigo-950/30',
+  text: 'text-indigo-700 dark:text-indigo-300',
+  textSub: 'text-indigo-600 dark:text-indigo-400',
+  hover: 'hover:border-indigo-300',
 };
 
 // ─── Main Component ──────────────────────────────────────────────────────────
@@ -120,7 +121,7 @@ export default function CustomizeDownloadPage() {
     qrDataUrl, qrGenerated, encodedContent, formData,
     downloadFormat, setDownloadFormat, downloadSize, setDownloadSize,
     errorCorrectionLevel, setErrorCorrectionLevel, filename, setFilename,
-    includeDate, setIncludeDate, goBack, selectedTypeId,
+    includeDate, setIncludeDate, qrMargin, setQrMargin, goBack, selectedTypeId,
     qrModuleCount, qrDataLength, qrVersion, qrGenerationTime,
     foregroundColor, backgroundColor,
     dotStyle, dotSizeRatio, dotGapSize, dotCornerRadius,
@@ -166,6 +167,7 @@ export default function CustomizeDownloadPage() {
     shadowEnabled, shadowColor, shadowBlur, shadowOffsetX, shadowOffsetY,
     glowEnabled, glowColor, glowIntensity, glowSpread,
     embossEnabled, embossDepth, noiseEnabled, noiseIntensity,
+    qrMargin,
   }), [
     encodedContent, errorCorrectionLevel, downloadSize,
     foregroundColor, backgroundColor, dotStyle, dotSizeRatio, dotGapSize, dotCornerRadius,
@@ -182,6 +184,7 @@ export default function CustomizeDownloadPage() {
     shadowEnabled, shadowColor, shadowBlur, shadowOffsetX, shadowOffsetY,
     glowEnabled, glowColor, glowIntensity, glowSpread,
     embossEnabled, embossDepth, noiseEnabled, noiseIntensity,
+    qrMargin,
   ]);
 
   // ─── Filename ──────────────────────────────────────────────────────────────
@@ -347,8 +350,8 @@ export default function CustomizeDownloadPage() {
         className="flex items-center justify-between gap-3"
       >
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl bg-emerald-100 dark:bg-emerald-900/30">
-            <CheckCircle2 className="h-4 w-4 sm:h-4.5 sm:w-4.5 text-emerald-600 dark:text-emerald-400" />
+          <div className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl bg-indigo-100 dark:bg-indigo-900/30">
+            <CheckCircle2 className="h-4 w-4 sm:h-4.5 sm:w-4.5 text-indigo-600 dark:text-indigo-400" />
           </div>
           <div className="min-w-0">
             <h2 className="text-[13px] sm:text-sm font-bold text-foreground leading-tight">
@@ -405,14 +408,14 @@ export default function CustomizeDownloadPage() {
             {/* Inline size info + Edit link */}
             <div className="flex items-center justify-between gap-2 mt-1.5 px-0.5">
               <div className="flex items-center gap-1.5 min-w-0">
-                <span className="text-[12px] sm:text-[11px] font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+                <span className="text-[12px] sm:text-[11px] font-bold tabular-nums text-indigo-600 dark:text-indigo-400">
                   {downloadSize}px
                 </span>
                 <span className="text-[10px] sm:text-[9px] text-muted-foreground tabular-nums">
                   {sizeMM}mm
                 </span>
                 {sizeMM >= 25 ? (
-                  <span className="text-[9px] text-emerald-600 dark:text-emerald-400">✓</span>
+                  <span className="text-[9px] text-indigo-600 dark:text-indigo-400">✓</span>
                 ) : (
                   <span className="text-[9px] text-amber-500">⚠</span>
                 )}
@@ -420,7 +423,7 @@ export default function CustomizeDownloadPage() {
               <button
                 type="button"
                 onClick={() => setShowSizeEditor(true)}
-                className="flex items-center gap-1 text-[10px] font-medium text-emerald-600 dark:text-emerald-400 hover:underline underline-offset-2 shrink-0 transition-colors min-h-[36px] min-w-[36px]"
+                className="flex items-center gap-1 text-[10px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline underline-offset-2 shrink-0 transition-colors min-h-[36px] min-w-[36px]"
               >
                 <Pencil className="h-3 w-3" />
                 Edit
@@ -437,13 +440,13 @@ export default function CustomizeDownloadPage() {
           >
             <div className="flex items-center justify-between mb-2">
               <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                <Pencil className="h-3 w-3 text-emerald-500" />
+                <Pencil className="h-3 w-3 text-indigo-500" />
                 Edit Size
               </Label>
               <button
                 type="button"
                 onClick={() => setShowSizeEditor(false)}
-                className="flex items-center gap-1 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline underline-offset-2 shrink-0 transition-colors"
+                className="flex items-center gap-1 text-[10px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline underline-offset-2 shrink-0 transition-colors"
               >
                 <X className="h-3 w-3" />
                 Done
@@ -502,10 +505,10 @@ export default function CustomizeDownloadPage() {
                 className={`flex flex-col items-center justify-center gap-0.5 py-2 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
                   isActive
                     ? `${AC.border} ${AC.bg} shadow-sm scale-[1.03]`
-                    : 'border-border hover:border-emerald-300 hover:bg-muted/50 active:scale-95'
+                    : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95'
                 }`}
               >
-                <Icon className={`h-3 w-3 sm:h-4 sm:w-4 shrink-0 ${isActive ? 'text-emerald-600 dark:text-emerald-400' : fmt.color}`} />
+                <Icon className={`h-3 w-3 sm:h-4 sm:w-4 shrink-0 ${isActive ? 'text-indigo-600 dark:text-indigo-400' : fmt.color}`} />
                 <span className={`text-[10px] sm:text-[11px] font-bold leading-tight ${isActive ? AC.text : 'text-foreground'}`}>
                   {fmt.label}
                 </span>
@@ -527,7 +530,7 @@ export default function CustomizeDownloadPage() {
         <div className="space-y-1.5">
           <div className="flex items-center gap-2">
             {sizeMM >= 25 && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/30 px-2 py-0.5 rounded-md border border-emerald-200 dark:border-emerald-800/30">
+              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/30 px-2 py-0.5 rounded-md border border-indigo-200 dark:border-indigo-800/30">
                 <CheckCircle2 className="h-3 w-3" />
                 ✓ Print Ready
               </span>
@@ -545,7 +548,7 @@ export default function CustomizeDownloadPage() {
                   className={`flex flex-col items-center justify-center py-1.5 rounded-md border-2 transition-all min-h-[36px] ${
                     pdfPaperSize === size.value
                       ? `${AC.border} ${AC.bg}`
-                      : 'border-border hover:border-emerald-300 active:scale-95'
+                      : 'border-border hover:border-indigo-300 active:scale-95'
                   }`}
                 >
                   <span className={`text-[10px] font-bold ${pdfPaperSize === size.value ? AC.text : 'text-foreground'}`}>{size.label}</span>
@@ -554,14 +557,54 @@ export default function CustomizeDownloadPage() {
               ))}
             </div>
             <div className="flex items-center gap-1.5 mt-1.5 px-1">
-              <Info className="h-3 w-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              <span className="text-[9px] sm:text-[10px] text-emerald-700 dark:text-emerald-300 font-medium">
+              <Info className="h-3 w-3 text-indigo-600 dark:text-indigo-400 shrink-0" />
+              <span className="text-[9px] sm:text-[10px] text-indigo-700 dark:text-indigo-300 font-medium">
                 ℹ️ QR auto-scaled to fill {pdfPaperSize.toUpperCase()} page for printing
               </span>
             </div>
           </div>
         </div>
       )}
+
+      {/* ── Quiet Zone / Margin Control (Print Safety) ── */}
+      <div>
+        <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">
+          📐 Quiet Zone (Margin)
+        </Label>
+        <div className="grid grid-cols-5 gap-1.5">
+          {[
+            { value: 0, label: '0', desc: 'None' },
+            { value: 1, label: '1x', desc: 'Tight' },
+            { value: 2, label: '2x', desc: 'Std' },
+            { value: 4, label: '4x', desc: 'Safe ★' },
+            { value: 5, label: '5x', desc: 'Max' },
+          ].map((opt) => {
+            const isActive = qrMargin === opt.value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                aria-pressed={isActive}
+                onClick={() => setQrMargin(opt.value)}
+                className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
+                  isActive
+                    ? `${AC.border} ${AC.bg} shadow-sm scale-[1.03]`
+                    : `border-border ${AC.hover} hover:bg-muted/50 active:scale-95`
+                }`}
+              >
+                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? AC.text : 'text-foreground'}`}>{opt.label}</span>
+                <span className="text-[9px] sm:text-[8px] text-muted-foreground leading-tight">{opt.desc}</span>
+              </button>
+            );
+          })}
+        </div>
+        {qrMargin < 2 && (
+          <p className="text-[10px] text-amber-600 dark:text-amber-400 mt-1 flex items-center gap-1">
+            <AlertTriangle className="h-3 w-3 shrink-0" />
+            Low margin may cause scan failures on label printers
+          </p>
+        )}
+      </div>
 
       {/* ── Filename — inline compact ── */}
       <div className="flex flex-wrap items-center gap-2">
@@ -600,7 +643,7 @@ export default function CustomizeDownloadPage() {
           onClick={handleDownload}
           disabled={downloading || !qrGenerated}
           data-download-btn
-          className="w-full h-11 sm:h-12 rounded-xl text-[14px] sm:text-[14px] font-bold bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-lg shadow-emerald-500/25 transition-all duration-200 disabled:opacity-50"
+          className="w-full h-11 sm:h-12 rounded-xl text-[14px] sm:text-[14px] font-bold bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white shadow-lg shadow-indigo-500/25 transition-all duration-200 disabled:opacity-50"
         >
           <span className="flex items-center gap-2">
             {downloading ? <Loader2 className="h-4.5 w-4.5 animate-spin" /> : <Download className="h-4.5 w-4.5" />}

@@ -611,3 +611,46 @@ Stage Summary:
 - CustomizeDownloadPanel.tsx NOT modified (existing 15-tab customize panel fully preserved)
 - CustomizeQRPreview.tsx NOT modified (QR preview fully preserved)
 - Toggle UX: segmented [Customize | Download] control at top of right panel; click Customize → see 15-tab panel; click Download → see bulk-style download page
+
+---
+Task ID: customize-theme-overhaul
+Agent: Main Agent
+Task: Customize QR tool overhaul — switch to main website indigo theme, remove Pattern feature, remove download section from customize page, add Quiet Zone feature to download page
+
+Work Log:
+- Read CustomizeQRApp.tsx, CustomizeDownloadPanel.tsx, CustomizeDownloadPage.tsx, customize-store.ts, qr-custom-renderer.ts to map current structure
+- Identified main website theme = indigo/violet (PremiumHomePage uses from-indigo-500/600, via-violet); customize tool was using emerald/teal
+- customize-store.ts: added `qrMargin` state (0–5, default 4) + setQrMargin setter; added to UNDO_TRACKED_KEYS; removed 'bg-pattern' from CustomizeTab union type
+- qr-custom-renderer.ts: added `qrMargin?: number` to CustomQROptions; replaced hardcoded QUIET_ZONE_MODULES (4) with `options.qrMargin ?? QUIET_ZONE_MODULES` in generateCustomQR() and generateCustomSVG() — copyCustomToClipboard/generateCustomQROnCanvas/downloadCustomFormat inherit via delegation
+- CustomizeDownloadPanel.tsx:
+  * Color sweep emerald→indigo, teal→violet (AC object, tab active states, all accents)
+  * Removed 'bg-pattern' tab from TAB_KEYS/TAB_CONFIG, removed renderBgPatternTab(), removed BG_PATTERNS const, removed tabRenderers entry
+  * Renumbered keyboard shortcut tabMap (1-9) and shortcuts list (removed Pattern entry)
+  * Removed "Download Settings" section (Format/Size/ECC/Filename) and "Action Buttons" section (Download/Copy/Share/Print/Save) — customize page is now purely the 14-tab customization panel
+  * Removed now-unused handlers (handleCopy/handleShare/handlePrint), downloading state, FORMATS/ECC_LEVELS/PIXEL_PRESETS constants, and unused icon imports (Download/Share2/Bookmark/Image/FileText/Globe/Paintbrush) + BackgroundPattern type import + copyCustomToClipboard import
+  * Added qrMargin to store destructure + buildCustomOptions + deps
+- CustomizeDownloadPage.tsx:
+  * Color sweep emerald→indigo, teal→violet (AC object, header, format buttons, download button gradient, all accents)
+  * Added Quiet Zone (Margin) UI section (0/1x/2x/4x Safe ★/5x Max) mirroring BulkDownloadPanel, with low-margin warning
+  * Added qrMargin + setQrMargin to store destructure + buildCustomOptions + deps; added AlertTriangle import
+- CustomizeQRApp.tsx:
+  * Color sweep emerald→indigo, teal→violet (DownloadViewToggle, showcase gradient backgrounds, hero header, footer badges, error boundary, bottom action bar)
+  * Added qrMargin selector + to useLiveQRRegeneration options + deps array
+  * Added qrMargin to session persistence (toSave + restore)
+- CustomizeDynamicForm.tsx, CustomizeCategoryGrid.tsx, CustomizeTypeList.tsx: color sweep emerald→indigo (did NOT touch CustomizeQRPreview.tsx per user instruction)
+- Fixed duplicate `qrMargin` destructure in CustomizeDownloadPage that caused a 500 error
+- Ran ESLint: 0 errors (3 pre-existing warnings unrelated to changes)
+- Browser-verified via agent-browser: home→Customize→Website URL→generate→download step
+  * Customize view: 14 tabs (no Pattern), no download section, no action buttons ✓
+  * Download view: Size/Quality/Format/Quiet Zone/Filename/Download+quick actions ✓
+  * Quiet Zone warning shows at <2x, disappears at 4x Safe ✓
+  * Color analysis: download page 2544 indigo vs 31 emerald; customize view 3969 indigo vs 57 emerald ✓
+  * No console errors; dev log shows all 200 responses after fix
+
+Stage Summary:
+- Customize QR tool now uses the main website indigo/violet theme (was emerald/teal)
+- Pattern (background pattern) feature removed from the customize panel UI (store fields retained for backward compat, default 'none')
+- Download section (Format/Size/ECC/Filename + Download/Copy/Share/Print/Save buttons) removed from the customize page — all download functionality now lives exclusively on the dedicated Download page
+- New Quiet Zone (Margin) feature added to the Download page with 5 presets (0/1x/2x/4x/5x) and a low-margin scan-failure warning; backed by configurable qrMargin in the renderer (replaces hardcoded 4-module quiet zone)
+- Customize/Download toggle in the same location as before switches between the 14-tab customization panel and the bulk-style download page
+- QR preview and all other tools untouched
