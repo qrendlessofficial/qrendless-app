@@ -494,6 +494,11 @@ function useSessionPersistence() {
           backgroundColor: state.backgroundColor,
           dotStyle: state.dotStyle,
           finderStyle: state.finderStyle,
+          finderColorEnabled: state.finderColorEnabled,
+          finderColor: state.finderColor,
+          finderGradientEnabled: state.finderGradientEnabled,
+          finderGradientStartColor: state.finderGradientStartColor,
+          finderGradientEndColor: state.finderGradientEndColor,
           fgGradientEnabled: state.fgGradientEnabled,
           logoEnabled: state.logoEnabled,
           frameEnabled: state.frameEnabled,
@@ -566,6 +571,11 @@ function useSessionPersistence() {
         if (data.backgroundColor) store.setBackgroundColor(data.backgroundColor);
         if (data.dotStyle) store.setDotStyle(data.dotStyle);
         if (data.finderStyle) store.setFinderStyle(data.finderStyle);
+        if (data.finderColorEnabled !== undefined) store.setFinderColorEnabled(data.finderColorEnabled);
+        if (data.finderColor) store.setFinderColor(data.finderColor);
+        if (data.finderGradientEnabled !== undefined) store.setFinderGradientEnabled(data.finderGradientEnabled);
+        if (data.finderGradientStartColor) store.setFinderGradientStartColor(data.finderGradientStartColor);
+        if (data.finderGradientEndColor) store.setFinderGradientEndColor(data.finderGradientEndColor);
         if (data.fgGradientEnabled !== undefined) store.setFgGradientEnabled(data.fgGradientEnabled);
         if (data.logoEnabled !== undefined) store.setLogoEnabled(data.logoEnabled);
         if (data.frameEnabled !== undefined) store.setFrameEnabled(data.frameEnabled);
@@ -599,6 +609,14 @@ function useLiveQRRegeneration() {
   const finderStyle = useCustomizeStore((s) => s.finderStyle);
   const finderInnerStyle = useCustomizeStore((s) => s.finderInnerStyle);
   const finderScale = useCustomizeStore((s) => s.finderScale);
+  const finderColorEnabled = useCustomizeStore((s) => s.finderColorEnabled);
+  const finderColor = useCustomizeStore((s) => s.finderColor);
+  const finderGradientEnabled = useCustomizeStore((s) => s.finderGradientEnabled);
+  const finderGradientType = useCustomizeStore((s) => s.finderGradientType);
+  const finderGradientStartColor = useCustomizeStore((s) => s.finderGradientStartColor);
+  const finderGradientEndColor = useCustomizeStore((s) => s.finderGradientEndColor);
+  const finderGradientAngle = useCustomizeStore((s) => s.finderGradientAngle);
+  const finderGradientMidColor = useCustomizeStore((s) => s.finderGradientMidColor);
   const fgGradientEnabled = useCustomizeStore((s) => s.fgGradientEnabled);
   const fgGradientType = useCustomizeStore((s) => s.fgGradientType);
   const fgGradientStartColor = useCustomizeStore((s) => s.fgGradientStartColor);
@@ -678,6 +696,9 @@ function useLiveQRRegeneration() {
             foregroundColor, backgroundColor,
             dotStyle, dotSizeRatio, dotGapSize, dotCornerRadius,
             finderStyle, finderInnerStyle, finderScale,
+            finderColorEnabled, finderColor,
+            finderGradientEnabled, finderGradientType, finderGradientStartColor, finderGradientEndColor,
+            finderGradientAngle, finderGradientMidColor,
             fgGradientEnabled, fgGradientType, fgGradientStartColor, fgGradientEndColor,
             fgGradientAngle, fgGradientMidColor,
             bgGradientEnabled, bgGradientType, bgGradientStartColor, bgGradientEndColor,
@@ -777,6 +798,9 @@ function useLiveQRRegeneration() {
     foregroundColor, backgroundColor, errorCorrectionLevel, downloadSize,
     dotStyle, dotSizeRatio, dotGapSize, dotCornerRadius,
     finderStyle, finderInnerStyle, finderScale,
+    finderColorEnabled, finderColor,
+    finderGradientEnabled, finderGradientType, finderGradientStartColor, finderGradientEndColor,
+    finderGradientAngle, finderGradientMidColor,
     fgGradientEnabled, fgGradientType, fgGradientStartColor, fgGradientEndColor,
     fgGradientAngle, fgGradientMidColor,
     bgGradientEnabled, bgGradientType, bgGradientStartColor, bgGradientEndColor,

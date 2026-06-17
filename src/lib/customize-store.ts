@@ -238,6 +238,26 @@ interface CustomizeState {
   finderScale: number;
   setFinderScale: (scale: number) => void;
 
+  // Finder (Eye) Color — separate from foreground dots color
+  finderColorEnabled: boolean;
+  setFinderColorEnabled: (enabled: boolean) => void;
+  finderColor: string;
+  setFinderColor: (color: string) => void;
+
+  // Finder (Eye) Gradient — separate from foreground dots gradient
+  finderGradientEnabled: boolean;
+  setFinderGradientEnabled: (enabled: boolean) => void;
+  finderGradientType: GradientType;
+  setFinderGradientType: (type: GradientType) => void;
+  finderGradientStartColor: string;
+  setFinderGradientStartColor: (color: string) => void;
+  finderGradientEndColor: string;
+  setFinderGradientEndColor: (color: string) => void;
+  finderGradientAngle: number;
+  setFinderGradientAngle: (angle: number) => void;
+  finderGradientMidColor: string | null;
+  setFinderGradientMidColor: (color: string | null) => void;
+
   // Foreground Gradient
   fgGradientEnabled: boolean;
   setFgGradientEnabled: (enabled: boolean) => void;
@@ -458,6 +478,9 @@ interface CustomizeState {
 const UNDO_TRACKED_KEYS = [
   'dotStyle', 'dotSizeRatio', 'dotGapSize', 'dotCornerRadius',
   'finderStyle', 'finderInnerStyle', 'finderScale',
+  'finderColorEnabled', 'finderColor',
+  'finderGradientEnabled', 'finderGradientType', 'finderGradientStartColor', 'finderGradientEndColor',
+  'finderGradientAngle', 'finderGradientMidColor',
   'foregroundColor', 'backgroundColor',
   'fgGradientEnabled', 'fgGradientType', 'fgGradientStartColor', 'fgGradientEndColor',
   'fgGradientAngle', 'fgGradientMidColor',
@@ -509,6 +532,18 @@ const initialCustomizeState = {
   finderStyle: 'square' as FinderStyle,
   finderInnerStyle: 'square' as FinderInnerStyle,
   finderScale: 1.0,
+
+  // Finder (Eye) separate color — disabled by default (uses foreground color)
+  finderColorEnabled: false,
+  finderColor: '#1e293b',
+
+  // Finder (Eye) separate gradient — disabled by default
+  finderGradientEnabled: false,
+  finderGradientType: 'linear' as GradientType,
+  finderGradientStartColor: '#4f46e5',
+  finderGradientEndColor: '#7c3aed',
+  finderGradientAngle: 135,
+  finderGradientMidColor: null as string | null,
 
   fgGradientEnabled: false,
   fgGradientType: 'linear' as GradientType,
@@ -683,6 +718,15 @@ export const useCustomizeStore = create<CustomizeState>((set, get) => ({
   setFinderStyle: (finderStyle) => set({ finderStyle }),
   setFinderInnerStyle: (finderInnerStyle) => set({ finderInnerStyle }),
   setFinderScale: (finderScale) => set({ finderScale }),
+
+  setFinderColorEnabled: (finderColorEnabled) => set({ finderColorEnabled }),
+  setFinderColor: (finderColor) => set({ finderColor }),
+  setFinderGradientEnabled: (finderGradientEnabled) => set({ finderGradientEnabled }),
+  setFinderGradientType: (finderGradientType) => set({ finderGradientType }),
+  setFinderGradientStartColor: (finderGradientStartColor) => set({ finderGradientStartColor }),
+  setFinderGradientEndColor: (finderGradientEndColor) => set({ finderGradientEndColor }),
+  setFinderGradientAngle: (finderGradientAngle) => set({ finderGradientAngle }),
+  setFinderGradientMidColor: (finderGradientMidColor) => set({ finderGradientMidColor }),
 
   setFgGradientEnabled: (fgGradientEnabled) => set({ fgGradientEnabled }),
   setFgGradientType: (fgGradientType) => set({ fgGradientType }),

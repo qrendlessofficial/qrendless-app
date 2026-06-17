@@ -9,7 +9,7 @@ import { validateQRContent } from '@/lib/qr-validation';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { QrCode, CheckCircle2, Info, Zap, Shield, Ruler, Grip, ScanLine, FileOutput, AlertTriangle, Sun, SunDim, Moon, ZoomIn } from 'lucide-react';
+import { QrCode, CheckCircle2, Info, Zap, Shield, Ruler, Grip, ScanLine, FileOutput, AlertTriangle, ZoomIn } from 'lucide-react';
 import {
   Tooltip,
   TooltipContent,
@@ -171,87 +171,6 @@ function ScannabilityCircle({ score, size = 32 }: { score: number; size?: number
   );
 }
 
-// ─── Environment Filter Style ─────────────────────────────────────────────────
-
-function getEnvironmentFilter(mode: string): React.CSSProperties {
-  switch (mode) {
-    case 'sunlight':
-      return { filter: 'brightness(1.5) saturate(0.6) contrast(0.85)' };
-    case 'dark-room':
-      return { filter: 'brightness(0.5) contrast(1.3)' };
-    default:
-      return {};
-  }
-}
-
-// ─── Environment Toggle Buttons ───────────────────────────────────────────────
-
-function EnvironmentToggles({
-  mode,
-  setMode,
-  variant = 'default',
-}: {
-  mode: string;
-  setMode: (m: 'normal' | 'sunlight' | 'dark-room') => void;
-  variant?: 'default' | 'compact';
-}) {
-  const isCompact = variant === 'compact';
-  const buttons: { value: 'normal' | 'sunlight' | 'dark-room'; icon: typeof Sun; label: string; emoji: string }[] = [
-    { value: 'normal', icon: Sun, label: 'Normal', emoji: '☀' },
-    { value: 'sunlight', icon: SunDim, label: 'Sunlight', emoji: '🔆' },
-    { value: 'dark-room', icon: Moon, label: 'Dark Room', emoji: '🌙' },
-  ];
-
-  if (isCompact) {
-    return (
-      <div className="flex items-center gap-0.5">
-        {buttons.map((btn) => {
-          const active = mode === btn.value;
-          return (
-            <button
-              key={btn.value}
-              onClick={() => setMode(btn.value)}
-              className={`flex items-center justify-center rounded transition-colors duration-150 ${
-                isCompact ? 'w-5 h-5' : 'w-7 h-7'
-              } ${
-                active
-                  ? 'bg-white/25 text-white'
-                  : 'bg-white/5 text-white/40 hover:bg-white/10 hover:text-white/60'
-              }`}
-              title={btn.label}
-            >
-              <span className={isCompact ? 'text-[9px]' : 'text-[11px]'}>{btn.emoji}</span>
-            </button>
-          );
-        })}
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex items-center gap-1">
-      {buttons.map((btn) => {
-        const active = mode === btn.value;
-        const Icon = btn.icon;
-        return (
-          <button
-            key={btn.value}
-            onClick={() => setMode(btn.value)}
-            className={`flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[9px] font-semibold transition-colors duration-150 border ${
-              active
-                ? 'bg-white/20 text-white border-white/30'
-                : 'bg-white/5 text-white/50 border-white/10 hover:bg-white/10 hover:text-white/70'
-            }`}
-          >
-            <Icon className="h-2.5 w-2.5" />
-            {btn.label}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
 export default function CustomizeQRPreview({ compact = false, showcase = false }: { compact?: boolean; showcase?: boolean }) {
   // Use shallow selector to avoid re-rendering on unrelated store changes
   const {
@@ -273,8 +192,6 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
     setScannabilityScore,
     scannabilityResult,
     setScannabilityResult,
-    environmentMode,
-    setEnvironmentMode,
     undo,
     redo,
     canUndo,
@@ -307,8 +224,6 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
       setScannabilityScore: s.setScannabilityScore,
       scannabilityResult: s.scannabilityResult,
       setScannabilityResult: s.setScannabilityResult,
-      environmentMode: s.environmentMode,
-      setEnvironmentMode: s.setEnvironmentMode,
       undo: s.undo,
       redo: s.redo,
       canUndo: s.canUndo,
@@ -659,9 +574,6 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
     return () => clearTimeout(timer);
   }, [qrDataUrl, qrGenerated, logoEnabled, logoSize, foregroundColor, backgroundColor, errorCorrectionLevel, dotStyle, fgGradientEnabled, setScannabilityScore, setScannabilityResult]);
 
-  // Environment filter style for the QR image
-  const envFilterStyle = useMemo(() => getEnvironmentFilter(environmentMode), [environmentMode]);
-
   // Scannability badge color & text
   const scanBadge = useMemo(() => {
     if (scannabilityScore >= 90) return { text: `${scannabilityScore}% Scannable`, className: 'bg-emerald-400/20 text-emerald-100 border-emerald-400/30', icon: '✓', dotClass: 'bg-emerald-400' };
@@ -737,13 +649,6 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
                 {scanBadge.text}
               </Badge>
             )}
-          </div>
-        )}
-
-        {/* Environment mode toggles — below top badges in showcase */}
-        {!isEditMode && qrGenerated && qrDataUrl && (
-          <div className={`relative z-10 ${isMobile ? 'mb-1' : 'mb-2 sm:mb-3'}`}>
-            <EnvironmentToggles mode={environmentMode} setMode={setEnvironmentMode} variant={isMobile ? 'compact' : 'default'} />
           </div>
         )}
 
@@ -860,7 +765,7 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
                     src={qrDataUrl}
                     alt="Generated QR Code"
                     className="w-full h-full object-contain p-1.5 sm:p-2.5"
-                    style={{ imageRendering: 'crisp-edges', ...envFilterStyle }}
+                    style={{ imageRendering: 'crisp-edges' }}
                     draggable={false}
                   />
                 ) : (
@@ -993,7 +898,7 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
           {qrGenerating ? (
             <div className="h-5 w-5 sm:h-5 sm:w-5 animate-spin rounded-full border-2 border-emerald-500 border-t-transparent" />
           ) : qrGenerated && qrDataUrl ? (
-            <img src={qrDataUrl} alt="QR Code" className="w-full h-full object-contain p-1.5" style={{ imageRendering: 'crisp-edges', ...envFilterStyle }} draggable={false} />
+            <img src={qrDataUrl} alt="QR Code" className="w-full h-full object-contain p-1.5" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
           ) : (
             <QrCode className="h-8 w-8 sm:h-8 sm:w-8 text-muted-foreground/30" />
           )}
@@ -1003,12 +908,6 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
               <span className="text-[7px] font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">{sizeInfo.label}</span>
               {/* Scannability dot indicator */}
               <span className={`inline-block w-1.5 h-1.5 rounded-full ${compactScanBadge.dotClass}`} title={`${scannabilityScore}% scannable`} />
-            </div>
-          )}
-          {/* Environment toggle icons — compact: small icons next to size badge */}
-          {qrGenerated && qrDataUrl && (
-            <div className="absolute -top-0.5 -right-0.5 flex items-center gap-0">
-              <EnvironmentToggles mode={environmentMode} setMode={setEnvironmentMode} variant="compact" />
             </div>
           )}
         </div>
@@ -1127,7 +1026,7 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
                 <span className="text-xs font-medium">Generating...</span>
               </div>
             ) : qrGenerated && qrDataUrl ? (
-              <img src={qrDataUrl} alt="Generated QR Code" className="w-full h-full object-contain p-3" style={{ imageRendering: 'crisp-edges', ...envFilterStyle }} draggable={false} />
+              <img src={qrDataUrl} alt="Generated QR Code" className="w-full h-full object-contain p-3" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
             ) : (
               <div className="flex flex-col items-center gap-2 text-muted-foreground/50 p-4">
                 <QrCode className="h-12 w-12" />
@@ -1156,13 +1055,6 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
                   <TooltipContent className="text-xs max-w-48">Your QR code has been validated and will scan correctly on all devices</TooltipContent>
                 </Tooltip>
               </TooltipProvider>
-            </div>
-          )}
-          {/* Environment toggles — full mode, below QR card */}
-          {qrGenerated && qrDataUrl && (
-            <div className="flex items-center gap-1 w-full">
-              <span className="text-[10px] text-muted-foreground font-medium mr-1">Environment:</span>
-              <EnvironmentToggles mode={environmentMode} setMode={setEnvironmentMode} variant="default" />
             </div>
           )}
         </CardContent>

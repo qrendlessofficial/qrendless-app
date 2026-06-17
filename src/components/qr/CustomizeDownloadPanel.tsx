@@ -247,6 +247,13 @@ const COLOR_PALETTES = [
   { fg: '#059669', bg: '#ecfdf5', name: 'Emerald' },
 ];
 
+// ─── Finder (Eye) Color Presets — curated high-contrast eye colors ─────────────
+
+const FINDER_EYE_PRESETS = [
+  '#1e293b', '#4f46e5', '#7c3aed', '#be123c',
+  '#059669', '#b45309', '#0369a1', '#be185d',
+];
+
 // ─── Tab Configuration (15 tabs) ───────────────────────────────────────────────
 
 const TAB_KEYS = ['dots', 'finder', 'colors', 'gradient', 'logo', 'frame', 'shadow-fx', 'glow-fx', 'templates', 'scan-assure', 'animate', 'print-pro', 'export-pro', 'shortcuts'] as const;
@@ -345,6 +352,10 @@ export default function CustomizeDownloadPanel() {
     dotGapSize, setDotGapSize, dotCornerRadius, setDotCornerRadius,
     finderStyle, setFinderStyle, finderInnerStyle, setFinderInnerStyle,
     finderScale, setFinderScale,
+    finderColorEnabled, setFinderColorEnabled, finderColor, setFinderColor,
+    finderGradientEnabled, setFinderGradientEnabled, finderGradientType, setFinderGradientType,
+    finderGradientStartColor, setFinderGradientStartColor, finderGradientEndColor, setFinderGradientEndColor,
+    finderGradientAngle, setFinderGradientAngle, finderGradientMidColor, setFinderGradientMidColor,
     activeTemplate, setActiveTemplate, customizeTab, setCustomizeTab,
     fgGradientEnabled, setFgGradientEnabled, fgGradientType, setFgGradientType,
     fgGradientStartColor, setFgGradientStartColor, fgGradientEndColor, setFgGradientEndColor,
@@ -402,6 +413,9 @@ export default function CustomizeDownloadPanel() {
     foregroundColor, backgroundColor,
     dotStyle, dotSizeRatio, dotGapSize, dotCornerRadius,
     finderStyle, finderInnerStyle, finderScale,
+    finderColorEnabled, finderColor,
+    finderGradientEnabled, finderGradientType, finderGradientStartColor, finderGradientEndColor,
+    finderGradientAngle, finderGradientMidColor,
     fgGradientEnabled, fgGradientType, fgGradientStartColor, fgGradientEndColor,
     fgGradientAngle, fgGradientMidColor,
     bgGradientEnabled, bgGradientType, bgGradientStartColor, bgGradientEndColor,
@@ -420,6 +434,9 @@ export default function CustomizeDownloadPanel() {
     encodedContent, errorCorrectionLevel, downloadSize,
     foregroundColor, backgroundColor, dotStyle, dotSizeRatio, dotGapSize, dotCornerRadius,
     finderStyle, finderInnerStyle, finderScale,
+    finderColorEnabled, finderColor,
+    finderGradientEnabled, finderGradientType, finderGradientStartColor, finderGradientEndColor,
+    finderGradientAngle, finderGradientMidColor,
     fgGradientEnabled, fgGradientType, fgGradientStartColor, fgGradientEndColor,
     fgGradientAngle, fgGradientMidColor,
     bgGradientEnabled, bgGradientType, bgGradientStartColor, bgGradientEndColor,
@@ -871,6 +888,55 @@ export default function CustomizeDownloadPanel() {
           </div>
         </div>
       </div>
+      {/* Finder (Eye) Color — separate from dots color */}
+      <div className="rounded-lg border border-border p-3">
+        <div className="flex items-center justify-between mb-2">
+          <SectionLabel icon={<ScanLine className="h-3 w-3 text-indigo-500" />}>Eye (Finder) Color</SectionLabel>
+          <Switch checked={finderColorEnabled} onCheckedChange={setFinderColorEnabled} />
+        </div>
+        <p className="text-[9px] text-muted-foreground mb-2 leading-relaxed">
+          {finderColorEnabled
+            ? 'Eyes use a separate solid color. Disable to match the dots color.'
+            : 'Eyes currently match the dots (FG) color. Enable to set a separate eye color.'}
+        </p>
+        {finderColorEnabled && (
+          <div className="flex flex-col gap-2.5">
+            <div className="flex items-center gap-2 min-h-[44px]">
+              <input type="color" value={finderColor} onChange={(e) => setFinderColor(e.target.value)}
+                className="h-10 w-12 rounded-lg border-2 border-border cursor-pointer" aria-label="Eye color" />
+              <div className="flex flex-col">
+                <span className="text-[10px] text-muted-foreground">EYE</span>
+                <input
+                  type="text"
+                  value={finderColor}
+                  onChange={(e) => { const v = e.target.value; if (/^#[0-9a-fA-F]{0,6}$/.test(v)) setFinderColor(v); }}
+                  className="text-[10px] font-mono text-foreground bg-transparent border-b border-border/60 focus:border-indigo-400 outline-none w-20"
+                  aria-label="Eye hex"
+                />
+              </div>
+              {/* Quick match-to-FG shortcut */}
+              <button type="button" onClick={() => setFinderColor(foregroundColor)}
+                className="ml-auto text-[9px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline min-h-[32px]">
+                Match FG
+              </button>
+            </div>
+            {/* Quick eye-color presets */}
+            <div className="grid grid-cols-8 gap-1">
+              {FINDER_EYE_PRESETS.map((c) => {
+                const isActive = finderColor.toLowerCase() === c.toLowerCase();
+                return (
+                  <button key={c} type="button" onClick={() => setFinderColor(c)}
+                    className={`h-6 rounded-md border-2 transition-all ${isActive ? AC.border : 'border-border hover:scale-110'}`}
+                    style={{ backgroundColor: c }}
+                    title={c}
+                    aria-label={`Eye color ${c}`}
+                  />
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
       <div>
         <SectionLabel>Color Palettes</SectionLabel>
         <div className="grid grid-cols-4 gap-1.5">
@@ -978,6 +1044,93 @@ export default function CustomizeDownloadPanel() {
                   <span className="text-[10px] font-mono text-foreground w-8 text-right">{fgGradientAngle}°</span>
                 </div>
               )}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+      {/* Eye (Finder) Gradient — separate from dots gradient */}
+      <div className="rounded-lg border border-border p-3">
+        <div className="flex items-center justify-between mb-2">
+          <Label className="text-[11px] font-semibold text-foreground flex items-center gap-1.5">
+            <ScanLine className="h-3 w-3 text-indigo-500" /> Eye (Finder) Gradient
+          </Label>
+          <Switch checked={finderGradientEnabled} onCheckedChange={setFinderGradientEnabled} />
+        </div>
+        <p className="text-[9px] text-muted-foreground mb-2 leading-relaxed">
+          {finderGradientEnabled
+            ? 'Eyes use a separate gradient. Takes priority over the eye solid color.'
+            : 'Eyes currently use the dots color/gradient. Enable for a dedicated eye gradient.'}
+        </p>
+        <AnimatePresence>
+          {finderGradientEnabled && (
+            <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.15 }} className="flex flex-col gap-3 overflow-hidden">
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] text-muted-foreground w-10">Type</span>
+                <div className="flex gap-1">
+                  {(['linear', 'radial', 'conic', 'diamond', 'spiral'] as const).map((type) => (
+                    <button key={type} type="button" onClick={() => setFinderGradientType(type)}
+                      className={`px-2 py-1 rounded-md text-[9px] font-medium transition-all ${
+                        finderGradientType === type ? AC.active : 'bg-muted/50 text-muted-foreground hover:bg-muted'
+                      }`}>
+                      {type.charAt(0).toUpperCase() + type.slice(1)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="flex items-center gap-1.5">
+                  <input type="color" value={finderGradientStartColor} onChange={(e) => setFinderGradientStartColor(e.target.value)}
+                    className="h-8 w-8 rounded border border-border cursor-pointer" aria-label="Eye gradient start" />
+                  <span className="text-[9px] text-muted-foreground">Start</span>
+                </div>
+                <div className="flex-1 h-3 rounded-full" style={{
+                  background: `linear-gradient(${finderGradientAngle}deg, ${finderGradientStartColor}, ${finderGradientMidColor || finderGradientEndColor}, ${finderGradientEndColor})`,
+                }} />
+                <div className="flex items-center gap-1.5">
+                  <input type="color" value={finderGradientEndColor} onChange={(e) => setFinderGradientEndColor(e.target.value)}
+                    className="h-8 w-8 rounded border border-border cursor-pointer" aria-label="Eye gradient end" />
+                  <span className="text-[9px] text-muted-foreground">End</span>
+                </div>
+              </div>
+              {/* Mid color */}
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] text-muted-foreground w-10">Mid</span>
+                <div className="flex gap-1">
+                  <button type="button" onClick={() => setFinderGradientMidColor(null)}
+                    className={`px-2 py-1 rounded-md text-[9px] font-medium ${finderGradientMidColor === null ? AC.active : 'bg-muted/50 text-muted-foreground'}`}>
+                    None
+                  </button>
+                  {finderGradientMidColor !== null && (
+                    <input type="color" value={finderGradientMidColor} onChange={(e) => setFinderGradientMidColor(e.target.value)}
+                      className="h-6 w-6 rounded border border-border cursor-pointer" />
+                  )}
+                  {finderGradientMidColor === null && (
+                    <button type="button" onClick={() => setFinderGradientMidColor('#8b5cf6')}
+                      className="px-2 py-1 rounded-md text-[9px] font-medium bg-muted/50 text-muted-foreground hover:bg-muted">
+                      + Add
+                    </button>
+                  )}
+                </div>
+              </div>
+              {finderGradientType === 'linear' && (
+                <div className="flex items-center gap-3">
+                  <span className="text-[10px] text-muted-foreground w-10 shrink-0">Angle</span>
+                  <Slider value={[finderGradientAngle]} min={0} max={360} step={1} onValueChange={([v]) => setFinderGradientAngle(v)} className="flex-1" />
+                  <span className="text-[10px] font-mono text-foreground w-8 text-right">{finderGradientAngle}°</span>
+                </div>
+              )}
+              {/* Copy-from-FG shortcut */}
+              <button type="button"
+                onClick={() => {
+                  setFinderGradientType(fgGradientType);
+                  setFinderGradientStartColor(fgGradientStartColor);
+                  setFinderGradientEndColor(fgGradientEndColor);
+                  setFinderGradientAngle(fgGradientAngle);
+                  setFinderGradientMidColor(fgGradientMidColor);
+                }}
+                className="text-[9px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline self-start min-h-[32px]">
+                Copy from Dots Gradient
+              </button>
             </motion.div>
           )}
         </AnimatePresence>

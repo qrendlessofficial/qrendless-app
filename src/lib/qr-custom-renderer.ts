@@ -50,6 +50,21 @@ export interface CustomQROptions {
   finderInnerStyle: FinderInnerStyle;
   finderScale: number;
 
+  // Finder (Eye) separate color — when finderColorEnabled, finder patterns
+  // use finderColor instead of the foreground color. Takes priority over
+  // the foreground gradient so eyes and dots can be visually separated.
+  finderColorEnabled?: boolean;
+  finderColor?: string;
+
+  // Finder (Eye) separate gradient — when finderGradientEnabled, finder
+  // patterns use a dedicated gradient independent of the dots gradient.
+  finderGradientEnabled?: boolean;
+  finderGradientType?: GradientType;
+  finderGradientStartColor?: string;
+  finderGradientEndColor?: string;
+  finderGradientAngle?: number;
+  finderGradientMidColor?: string | null;
+
   // Foreground gradient
   fgGradientEnabled: boolean;
   fgGradientType: GradientType;
@@ -3591,6 +3606,24 @@ export async function generateCustomQR(
       fgFillStyle = options.foregroundColor;
     }
 
+    // Finder (eye) fill style — separate from the data-dot fill so eyes and
+    // dots can be colored independently. Priority: finder gradient > finder
+    // solid color > foreground fill (gradient or solid).
+    let finderFillStyle: string | CanvasGradient = fgFillStyle;
+    if (options.finderGradientEnabled) {
+      finderFillStyle = createCanvasGradient(
+        ctx,
+        options.finderGradientType ?? 'linear',
+        options.finderGradientStartColor ?? '#4f46e5',
+        options.finderGradientEndColor ?? '#7c3aed',
+        layout.qrX, layout.qrY, layout.qrSize, layout.qrSize,
+        options.finderGradientAngle ?? 135,
+        options.finderGradientMidColor ?? null
+      );
+    } else if (options.finderColorEnabled) {
+      finderFillStyle = options.finderColor ?? options.foregroundColor;
+    }
+
     const bgColor = options.backgroundColor;
 
     // ── 8. Draw data modules ──
@@ -3609,9 +3642,9 @@ export async function generateCustomQR(
     }
 
     // ── 9. Draw finder patterns ──
-    drawFinderPattern(ctx, options.finderStyle, options.finderInnerStyle, qrOffsetX, qrOffsetY, moduleSize, fgFillStyle, bgColor);
-    drawFinderPattern(ctx, options.finderStyle, options.finderInnerStyle, qrOffsetX + (moduleCount - FINDER_SIZE) * moduleSize, qrOffsetY, moduleSize, fgFillStyle, bgColor);
-    drawFinderPattern(ctx, options.finderStyle, options.finderInnerStyle, qrOffsetX, qrOffsetY + (moduleCount - FINDER_SIZE) * moduleSize, moduleSize, fgFillStyle, bgColor);
+    drawFinderPattern(ctx, options.finderStyle, options.finderInnerStyle, qrOffsetX, qrOffsetY, moduleSize, finderFillStyle, bgColor);
+    drawFinderPattern(ctx, options.finderStyle, options.finderInnerStyle, qrOffsetX + (moduleCount - FINDER_SIZE) * moduleSize, qrOffsetY, moduleSize, finderFillStyle, bgColor);
+    drawFinderPattern(ctx, options.finderStyle, options.finderInnerStyle, qrOffsetX, qrOffsetY + (moduleCount - FINDER_SIZE) * moduleSize, moduleSize, finderFillStyle, bgColor);
 
     // ── 10. Emboss effect ──
     if (options.embossEnabled) {
@@ -4224,6 +4257,27 @@ export function generateCustomSVG(options: CustomQROptions): string {
     parts.push(options.fgGradientType === 'linear' ? '</linearGradient>' : '</radialGradient>');
   }
 
+  // Finder (eye) gradient — separate from the foreground dots gradient
+  if (options.finderGradientEnabled) {
+    const gradId = 'finderGrad';
+    const fType = options.finderGradientType ?? 'linear';
+    if (fType === 'linear') {
+      const c = angleToGradientCoords(options.finderGradientAngle ?? 135, layout.qrX, layout.qrY, layout.qrSize, layout.qrSize);
+      parts.push(`<linearGradient id="${gradId}" x1="${c.x0}" y1="${c.y0}" x2="${c.x1}" y2="${c.y1}" gradientUnits="userSpaceOnUse">`);
+    } else {
+      const cx = layout.qrX + layout.qrSize / 2;
+      const cy = layout.qrY + layout.qrSize / 2;
+      const r = Math.max(layout.qrSize, layout.qrSize) / 2;
+      parts.push(`<radialGradient id="${gradId}" cx="${cx}" cy="${cy}" r="${r}" gradientUnits="userSpaceOnUse">`);
+    }
+    parts.push(`<stop offset="0%" stop-color="${options.finderGradientStartColor ?? '#4f46e5'}"/>`);
+    if (options.finderGradientMidColor) {
+      parts.push(`<stop offset="50%" stop-color="${options.finderGradientMidColor}"/>`);
+    }
+    parts.push(`<stop offset="100%" stop-color="${options.finderGradientEndColor ?? '#7c3aed'}"/>`);
+    parts.push(fType === 'linear' ? '</linearGradient>' : '</radialGradient>');
+  }
+
   // Background gradient
   if (options.bgGradientEnabled) {
     const bgGradId = 'bgGrad';
@@ -4320,6 +4374,12 @@ export function generateCustomSVG(options: CustomQROptions): string {
   // Determine fill
   const fgFill = options.fgGradientEnabled ? 'url(#fgGrad)' : options.foregroundColor;
 
+  // Finder (eye) fill — separate from data dots. Priority:
+  //   finder gradient > finder solid color > foreground fill.
+  const finderFill = options.finderGradientEnabled
+    ? 'url(#finderGrad)'
+    : (options.finderColorEnabled ? (options.finderColor ?? options.foregroundColor) : fgFill);
+
   const qrOffsetX = layout.qrX + quietZone * moduleSize;
   const qrOffsetY = layout.qrY + quietZone * moduleSize;
 
@@ -4354,7 +4414,7 @@ export function generateCustomSVG(options: CustomQROptions): string {
   ];
 
   for (const pos of finderPositions) {
-    parts.push(svgFinderPattern(options.finderStyle, options.finderInnerStyle, pos.x, pos.y, moduleSize, fgFill, options.backgroundColor));
+    parts.push(svgFinderPattern(options.finderStyle, options.finderInnerStyle, pos.x, pos.y, moduleSize, finderFill, options.backgroundColor));
   }
 
   parts.push('</g>');
