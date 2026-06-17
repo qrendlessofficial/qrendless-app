@@ -25,7 +25,7 @@ ts() { date '+%Y-%m-%d %H:%M:%S'; }
 log() { echo "[$(ts)] $*" | tee -a "$LOG"; }
 
 SYNC_PATHS=(
-  "src" "prisma" "public" "mini-services" "persistence" ".zscripts/dev.sh"
+  "src" "prisma" "public" "mini-services" "persistence" 
   "package.json" "package-lock.json" "bun.lockb"
   "tsconfig.json" "next.config.ts" "next.config.mjs" "next.config.js"
   "Caddyfile" "components.json"
@@ -57,9 +57,7 @@ do_backup() {
   local synced=0 failed=0
   for path in "${SYNC_PATHS[@]}"; do
     if [ ! -e "$WORK/$path" ]; then continue; fi
-    local rel_flag=""
-    case "$path" in */*) rel_flag="-R"; WORK_BASE="$WORK";; esac
-    if rsync -a $rel_flag --delete $(build_exclude_args) "${WORK_BASE:-$WORK}/$path" "$LIVE/" 2>>"$LOG"; then
+    if rsync -a --delete $(build_exclude_args) "$WORK/$path" "$LIVE/" 2>>"$LOG"; then
       synced=$((synced + 1))
     else
       failed=$((failed + 1))
@@ -87,9 +85,7 @@ do_restore() {
   local restored=0
   for path in "${SYNC_PATHS[@]}"; do
     if [ ! -e "$LIVE/$path" ]; then continue; fi
-    local rel_flag=""
-    case "$path" in */*) rel_flag="-R"; LIVE_BASE="$LIVE";; esac
-    if rsync -a $rel_flag --delete $(build_exclude_args) "${LIVE_BASE:-$LIVE}/$path" "$WORK/" 2>>"$LOG"; then
+    if rsync -a --delete $(build_exclude_args) "$LIVE/$path" "$WORK/" 2>>"$LOG"; then
       restored=$((restored + 1))
     else
       log "  WARN: rsync restore failed for '$path' (continuing)"
