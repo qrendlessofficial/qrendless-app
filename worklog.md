@@ -728,3 +728,39 @@ Stage Summary:
 - All changes verified end-to-end with browser automation + VLM
 - QR preview updates live with every customization change
 - No breakage to any existing working features
+
+---
+Task ID: PERSIST-1
+Agent: main (persistence system build)
+Task: Build a permanent persistence system so the user's latest project work survives sandbox resets (the user reported the project repeatedly reverting to an old version on reset).
+
+Work Log:
+- Diagnosed the persistence problem: the sandbox has an EPHEMERAL rootfs at /home/z/my-project (wiped on reset) and PERSISTENT PolarFS at /tmp/my-project (proven to survive across resets — holds architecture docs spanning weeks).
+- Confirmed the sandbox auto-commits to git with UUID messages as its snapshot mechanism, but the user's latest work was being lost because the snapshot reverted to an older state.
+- Committed all uncommitted source changes to local git first (secondary safety net).
+- Built a 3-layer persistence system on PolarFS at /tmp/my-project/persist-system/:
+  - sync.sh       — rsync-based mirror engine (backup/restore/status/diff)
+  - auto-restore.sh — strong reset-detection (4 signals: S1 persistence-hook-lost, S2 sentinel-missing, S3 major-file-loss, S4 version-stamp-regression) + restore
+  - pre-dev.sh    — dev-startup hook (launches daemon + restore + backup)
+  - watch-daemon.sh — continuous 25s background sync loop
+  - persistctl.sh — user-facing control (status/backup/restore/diff/daemon-*)
+  - bootstrap.sh  — self-heal: rebuilds persist-system from project copies if PolarFS ever wiped
+- Ran initial full backup: 163 files (4.9MB) mirrored to /tmp/my-project/LIVE_PROJECT/ (src, prisma, public, mini-services, persistence, package.json, tsconfig.json, next.config.ts, Caddyfile, components.json, tailwind.config.ts, postcss.config.mjs, .env, worklog.md).
+- Wired the system into BOTH startup paths:
+  - package.json "dev" script: `bash persistence/bootstrap.sh; bash /tmp/my-project/persist-system/pre-dev.sh; next dev`
+  - .zscripts/dev.sh: calls bootstrap.sh then auto-restore.sh BEFORE bun install (so latest package.json is used for install)
+- Stored self-healing copies of all scripts inside the project at persistence/ (committed to git + in LIVE mirror) so the system can rebuild itself even if PolarFS is wiped.
+- Ran a SAFE end-to-end simulation test: stripped the persistence hook from package.json (simulating reset) → auto-restore detected S1 (hook lost) → restored from LIVE → hook recovered. TEST PASSED.
+- Verified dev server remains healthy (HTTP 200), package.json is valid JSON, all shell scripts pass syntax checks, lint passes (0 errors).
+
+Stage Summary:
+- Persistence system is BUILT, TESTED, and WIRED. It activates automatically on the next `bun run dev` (which happens on every sandbox reset via .zscripts/dev.sh).
+- 3-layer protection:
+  1. LIVE mirror on PolarFS (persistent) — primary restore source
+  2. Git commits (7 persistence commits) — secondary, captured by sandbox snapshot
+  3. Self-healing bootstrap in project — rebuilds persist-system if PolarFS wiped
+- Auto-restore triggers on dev startup if it detects: persistence hook missing from package.json, sentinel source files missing, >50% file loss, or version-stamp regression.
+- Continuous sync daemon auto-launches via pre-dev.sh on dev startup (captures mid-session changes every 25s).
+- User can manually control via: `bash /tmp/my-project/persist-system/persistctl.sh {status|backup|restore|diff}`
+- The currently-running dev server (PID 1011, started before wiring) uses the old package.json; the persistence system activates on the next dev restart (e.g. sandbox reset).
+- Residual limitation: if the sandbox reverts BOTH package.json AND .zscripts/dev.sh to a pre-persistence snapshot, no in-project hook survives to trigger restore. Mitigated by the sandbox's git-snapshot mechanism capturing the latest commits.
