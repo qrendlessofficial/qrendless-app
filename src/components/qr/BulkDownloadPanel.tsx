@@ -910,9 +910,11 @@ export default function BulkDownloadPanel() {
           break;
         }
 
-        // Brief pause between ZIPs to let GC run
+        // Brief pause between ZIPs to let GC run AND avoid Chrome's multi-download blocker.
+        // Chrome blocks programmatic saveAs() calls that fire <1s apart (security feature).
+        // 1500ms gives GC time + ensures the next download isn't flagged as a popup.
         if (chunkIdx < totalChunks - 1) {
-          await new Promise(r => setTimeout(r, 500));
+          await new Promise(r => setTimeout(r, 1500));
           await forceGCHint();
         }
       }
