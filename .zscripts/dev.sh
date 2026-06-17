@@ -117,6 +117,11 @@ cd "$PROJECT_DIR"
 
 # --- Persistence: restore latest project from PolarFS before any install ---
 # (best-effort, never blocks startup; survives sandbox resets)
+# Step 1: self-heal persist-system dir from project copies if missing
+if [ -f "$PROJECT_DIR/persistence/bootstrap.sh" ]; then
+        bash "$PROJECT_DIR/persistence/bootstrap.sh" || true
+fi
+# Step 2: auto-restore latest from persistent LIVE mirror
 if [ -f /tmp/my-project/persist-system/auto-restore.sh ]; then
         log_step_start "persistence auto-restore"
         bash /tmp/my-project/persist-system/auto-restore.sh || true
