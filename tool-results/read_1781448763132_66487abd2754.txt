@@ -1,0 +1,710 @@
+     1→     1→'use client';
+     2→     2→
+     3→     3→import { useCallback, useEffect, useRef, useState, useDeferredValue, Component, type ReactNode, type ErrorInfo } from 'react';
+     4→     4→import { motion, AnimatePresence } from 'framer-motion';
+     5→     5→import dynamic from 'next/dynamic';
+     6→     6→import {
+     7→     7→  QrCode,
+     8→     8→  Shield,
+     9→     9→  Zap,
+    10→    10→  Download,
+    11→    11→  Copy,
+    12→    12→  AlertTriangle,
+    13→    13→  RotateCcw,
+    14→    14→} from 'lucide-react';
+    15→    15→import { useQRStore } from '@/lib/qr-store';
+    16→    16→import { getTypeById } from '@/lib/qr-types';
+    17→    17→import { generateQR } from '@/lib/qr-generator';
+    18→    18→import { Button } from '@/components/ui/button';
+    19→    19→import { Badge } from '@/components/ui/badge';
+    20→    20→
+    21→    21→// Lazy-load TypeList — it's only shown when a user clicks a category.
+    22→    22→// This keeps the massive QR_TYPES array out of the initial page bundle,
+    23→    23→// significantly improving Core Web Vitals (LCP/TTI).
+    24→    24→const TypeList = dynamic(() => import('@/components/qr/TypeList'), {
+    25→    25→  loading: () => (
+    26→    26→    <div className="flex items-center justify-center py-20">
+    27→    27→      <div className="h-8 w-8 animate-spin rounded-full border-4 border-indigo-200 border-t-indigo-600" />
+    28→    28→    </div>
+    29→    29→  ),
+    30→    30→});
+    31→    31→
+    32→    32→import DynamicForm from '@/components/qr/DynamicForm';
+    33→    33→import QRPreview from '@/components/qr/QRPreview';
+    34→    34→import DownloadPanel from '@/components/qr/DownloadPanel';
+    35→    35→import SingleCategoryGrid from '@/components/qr/SingleCategoryGrid';
+    36→    36→
+    37→    37→// ─── Haptic Feedback ────────────────────────────────────────────────────────
+    38→    38→
+    39→    39→function haptic(ms: number = 10) {
+    40→    40→  if (typeof navigator !== 'undefined' && navigator.vibrate) {
+    41→    41→    navigator.vibrate(ms);
+    42→    42→  }
+    43→    43→}
+    44→    44→
+    45→    45→// ─── Error Boundary ──────────────────────────────────────────────────────────
+    46→    46→
+    47→    47→interface ErrorBoundaryProps {
+    48→    48→  children: ReactNode;
+    49→    49→  fallback?: ReactNode;
+    50→    50→}
+    51→    51→
+    52→    52→interface ErrorBoundaryState {
+    53→    53→  hasError: boolean;
+    54→    54→  error: Error | null;
+    55→    55→}
+    56→    56→
+    57→    57→class QRErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
+    58→    58→  constructor(props: ErrorBoundaryProps) {
+    59→    59→    super(props);
+    60→    60→    this.state = { hasError: false, error: null };
+    61→    61→  }
+    62→    62→
+    63→    63→  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
+    64→    64→    return { hasError: true, error };
+    65→    65→  }
+    66→    66→
+    67→    67→  componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+    68→    68→    console.error('[QRForge ErrorBoundary]', error, errorInfo);
+    69→    69→  }
+    70→    70→
+    71→    71→  render() {
+    72→    72→    if (this.state.hasError) {
+    73→    73→      if (this.props.fallback) return this.props.fallback;
+    74→    74→      return (
+    75→    75→        <div className="flex flex-col items-center justify-center py-20 text-center gap-4 px-4">
+    76→    76→          <div className="h-16 w-16 rounded-full bg-red-100 dark:bg-red-950/30 flex items-center justify-center">
+    77→    77→            <AlertTriangle className="h-8 w-8 text-red-500" />
+    78→    78→          </div>
+    79→    79→          <h2 className="text-lg font-bold text-foreground">Something went wrong</h2>
+    80→    80→          <p className="text-sm text-muted-foreground max-w-md">
+    81→    81→            The QR generator encountered an error. Try refreshing or starting over.
+    82→    82→          </p>
+    83→    83→          <div className="flex gap-2">
+    84→    84→            <Button
+    85→    85→              variant="outline"
+    86→    86→              onClick={() => this.setState({ hasError: false, error: null })}
+    87→    87→              className="gap-2"
+    88→    88→            >
+    89→    89→              <RotateCcw className="h-4 w-4" />
+    90→    90→              Try Again
+    91→    91→            </Button>
+    92→    92→            <Button
+    93→    93→              onClick={() => useQRStore.getState().resetAll()}
+    94→    94→              className="gap-2"
+    95→    95→            >
+    96→    96→              Start Over
+    97→    97→            </Button>
+    98→    98→          </div>
+    99→    99→        </div>
+   100→   100→      );
+   101→   101→    }
+   102→   102→    return this.props.children;
+   103→   103→  }
+   104→   104→}
+   105→   105→
+   106→   106→// ─── Content Area ────────────────────────────────────────────────────────────
+   107→   107→
+   108→   108→// ─── Hero Header (matches Bulk/Customize style) ────────────────────────────
+   109→   109→
+   110→   110→function HeroHeader() {
+   111→   111→  const { step, selectedCategoryId, showCategoryGrid } = useQRStore();
+   112→   112→
+   113→   113→  if (step !== 'choose-type') return null;
+   114→   114→  if (selectedCategoryId !== null) return null;
+   115→   115→  // Auto-show header when in choose-type with no category (same logic as StepContent)
+   116→   116→  const effectiveShowCategoryGrid = showCategoryGrid || (step === 'choose-type' && selectedCategoryId === null);
+   117→   117→  if (!effectiveShowCategoryGrid) return null;
+   118→   118→
+   119→   119→  return (
+   120→   120→    <div className="mx-auto max-w-7xl px-3 sm:px-6 pt-3 sm:pt-5 pb-1.5 sm:pb-1.5 shrink-0">
+   121→   121→      <motion.div
+   122→   122→        initial={{ opacity: 0, y: -8 }}
+   123→   123→        animate={{ opacity: 1, y: 0 }}
+   124→   124→        transition={{ duration: 0.4 }}
+   125→   125→        className="text-center"
+   126→   126→      >
+   127→   127→        <div className="flex items-center justify-center gap-1.5 sm:gap-2 mb-1 sm:mb-1.5">
+   128→   128→          <QrCode className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-indigo-500" />
+   129→   129→          <span className="text-[11px] sm:text-xs font-medium text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">
+   130→   130→            Single · Fast · Secure
+   131→   131→          </span>
+   132→   132→        </div>
+   133→   133→        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground mb-0.5 sm:mb-1">
+   134→   134→          QR Code Generator
+   135→   135→        </h1>
+   136→   136→        <p className="text-[13px] sm:text-sm text-muted-foreground max-w-md mx-auto">
+   137→   137→          Choose from 1,469+ QR types across 38 categories. Generate, customize, and download.
+   138→   138→        </p>
+   139→   139→      </motion.div>
+   140→   140→    </div>
+   141→   141→  );
+   142→   142→}
+   143→   143→
+   144→   144→// ─── Content Area ────────────────────────────────────────────────────────────
+   145→   145→
+   146→   146→function StepContent() {
+   147→   147→  const { step, selectedCategoryId, showCategoryGrid } = useQRStore();
+   148→   148→
+   149→   149→  // When inside the QR Generator tool (not home page), auto-show the category grid
+   150→   150→  // instead of rendering PremiumHomePage which would be a confusing duplicate
+   151→   151→  const effectiveShowCategoryGrid = showCategoryGrid || (step === 'choose-type' && selectedCategoryId === null);
+   152→   152→
+   153→   153→  return (
+   154→   154→    <AnimatePresence mode="wait">
+   155→   155→      <motion.div
+   156→   156→        key={`${step}-${effectiveShowCategoryGrid}`}
+   157→   157→        initial={{ opacity: 0, y: 12 }}
+   158→   158→        animate={{ opacity: 1, y: 0 }}
+   159→   159→        exit={{ opacity: 0, y: -12 }}
+   160→   160→        transition={{ duration: 0.3, ease: 'easeOut' }}
+   161→   161→        className={step === 'choose-type' ? '' : 'flex-1 min-h-0 overflow-hidden'}
+   162→   162→      >
+   163→   163→        {step === 'choose-type' && selectedCategoryId === null && effectiveShowCategoryGrid && (
+   164→   164→          <div className="mx-auto max-w-7xl px-3 sm:px-6 py-2 sm:py-5">
+   165→   165→            <motion.div
+   166→   166→              initial={{ opacity: 0, y: -4 }}
+   167→   167→              animate={{ opacity: 1, y: 0 }}
+   168→   168→              transition={{ duration: 0.4, delay: 0.2 }}
+   169→   169→              className="mb-2 sm:mb-4 flex justify-center"
+   170→   170→            >
+   171→   171→              <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-indigo-200/50 dark:border-indigo-800/30 bg-indigo-50/50 dark:bg-indigo-950/20 px-3 sm:px-4 py-1.5 sm:py-1.5 text-[10px] sm:text-xs text-indigo-700 dark:text-indigo-400">
+   172→   172→                <Shield className="h-3.5 w-3.5 sm:h-3.5 sm:w-3.5 text-indigo-500" />
+   173→   173→                <span>1,469+ Types · 38 Categories · All Free</span>
+   174→   174→              </div>
+   175→   175→            </motion.div>
+   176→   176→            <SingleCategoryGrid />
+   177→   177→          </div>
+   178→   178→        )}
+   179→   179→        {step === 'choose-type' && selectedCategoryId !== null && (
+   180→   180→          <div className="mx-auto max-w-7xl px-3 sm:px-6 py-2 sm:py-5">
+   181→   181→            <TypeList />
+   182→   182→          </div>
+   183→   183→        )}
+   184→   184→
+   185→   185→        {step === 'enter-data' && (
+   186→   186→          <div className="h-full flex flex-col lg:flex-row gap-0 lg:gap-0">
+   187→   187→            {/* Form area - scrolls independently */}
+   188→   188→            <div className="flex-1 min-h-0 lg:max-w-[55%] xl:max-w-[58%] overflow-y-auto scroll-smooth overscroll-contain"
+   189→   189→              style={{ WebkitOverflowScrolling: 'touch' }}
+   190→   190→            >
+   191→   191→              <div className="mx-auto max-w-2xl px-4 sm:px-6 py-4 sm:py-5 pb-4 sm:pb-6">
+   192→   192→                <DynamicForm />
+   193→   193→              </div>
+   194→   194→            </div>
+   195→   195→            {/* Desktop: Sidebar preview */}
+   196→   196→            <div className="hidden lg:flex lg:w-[45%] xl:w-[42%] border-l border-border/40 bg-muted/20 flex-col">
+   197→   197→              <div className="flex-1 overflow-y-auto p-5 sm:p-6">
+   198→   198→                <QRPreview />
+   199→   199→              </div>
+   200→   200→            </div>
+   201→   201→            {/* Mobile: Inline bottom preview strip — takes real space (like Bulk/Customize) */}
+   202→   202→            <div className="lg:hidden shrink-0 border-t border-border/40 bg-background/95 backdrop-blur-md px-3 sm:px-4 py-2.5 sm:py-3 max-h-[180px] sm:max-h-[160px] overflow-y-auto">
+   203→   203→              <QRPreview compact />
+   204→   204→            </div>
+   205→   205→          </div>
+   206→   206→        )}
+   207→   207→
+   208→   208→        {step === 'download' && (
+   209→   209→          <div className="h-full flex flex-col lg:flex-row">
+   210→   210→            {/* Desktop: Left — QR Showcase */}
+   211→   211→            <div className="hidden lg:flex lg:w-[45%] xl:w-[43%] flex-col relative overflow-hidden bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-800 dark:from-indigo-900 dark:via-indigo-950 dark:to-violet-950">
+   212→   212→              <QRPreview showcase />
+   213→   213→            </div>
+   214→   214→            {/* Desktop: Right — Download Controls */}
+   215→   215→            <div className="hidden lg:flex flex-1 flex-col overflow-y-auto scroll-smooth bg-gradient-to-bl from-slate-50 via-white to-indigo-50/30 dark:from-slate-950 dark:via-background dark:to-indigo-950/10 relative">
+   216→   216→              <div className="flex-1 flex flex-col justify-center px-8 xl:px-12 py-6">
+   217→   217→                <DownloadPanel />
+   218→   218→              </div>
+   219→   219→            </div>
+   220→   220→            {/* Mobile: QR stays visible at top, controls scroll below */}
+   221→   221→            <div className="flex-1 min-h-0 flex flex-col lg:hidden">
+   222→   222→              {/* QR area — 40% of viewport (consistent with Bulk/Customize) */}
+   223→   223→              <div className="shrink-0 bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-800 dark:from-indigo-900 dark:via-indigo-950 dark:to-violet-950 relative overflow-hidden" style={{ height: '40vh' }}>
+   224→   224→                <QRPreview showcase />
+   225→   225→              </div>
+   226→   226→              {/* Controls area — scrolls within remaining space */}
+   227→   227→              <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain bg-background rounded-t-[28px] sm:rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]"
+   228→   228→                style={{ WebkitOverflowScrolling: 'touch' }}
+   229→   229→              >
+   230→   230→                <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-[max(7rem,env(safe-area-inset-bottom)+6rem)]">
+   231→   231→                  <DownloadPanel />
+   232→   232→                </div>
+   233→   233→              </div>
+   234→   234→            </div>
+   235→   235→          </div>
+   236→   236→        )}
+   237→   237→      </motion.div>
+   238→   238→    </AnimatePresence>
+   239→   239→  );
+   240→   240→}
+   241→   241→
+   242→   242→// ─── Footer ──────────────────────────────────────────────────────────────────
+   243→   243→
+   244→   244→function Footer() {
+   245→   245→  const { step } = useQRStore();
+   246→   246→
+   247→   247→  // No footer on download step — full-screen premium layout
+   248→   248→  if (step === 'download') return null;
+   249→   249→
+   250→   250→  if (step === 'enter-data') {
+   251→   251→    return (
+   252→   252→      <footer aria-label="Security notice" className="border-t border-border/40 bg-background/80 backdrop-blur-sm">
+   253→   253→        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-2.5 sm:py-2">
+   254→   254→          <div className="flex items-center justify-center gap-1.5 sm:gap-2">
+   255→   255→            <Shield className="h-3.5 w-3.5 sm:h-3 sm:w-3 text-emerald-500/70" />
+   256→   256→            <p className="text-[10px] sm:text-[10px] text-muted-foreground/50">
+   257→   257→              🔒 Your data never leaves your device
+   258→   258→            </p>
+   259→   259→          </div>
+   260→   260→        </div>
+   261→   261→      </footer>
+   262→   262→    );
+   263→   263→  }
+   264→   264→
+   265→   265→  return (
+   266→   266→    <footer aria-label="Privacy information" className="border-t border-border/40 bg-background/50 backdrop-blur-sm">
+   267→   267→      <div className="mx-auto max-w-7xl px-4 sm:px-6 py-3 sm:py-4">
+   268→   268→        <div className="flex flex-col items-center gap-2 sm:gap-2.5 text-center">
+   269→   269→          <Badge
+   270→   270→            variant="outline"
+   271→   271→            className="h-6 sm:h-5 gap-1 px-3 sm:px-2.5 text-[10px] sm:text-[10px] font-medium text-emerald-600 dark:text-emerald-400 border-emerald-200/50 dark:border-emerald-800/30 bg-emerald-50/50 dark:bg-emerald-950/20"
+   272→   272→          >
+   273→   273→            <Shield className="h-3 w-3 sm:h-2.5 sm:w-2.5" />
+   274→   274→            Privacy First
+   275→   275→          </Badge>
+   276→   276→          <p className="text-[11px] sm:text-[11px] text-muted-foreground/60 leading-relaxed">
+   277→   277→            🔒 Zero-knowledge · No server processing · Your data never leaves your device
+   278→   278→          </p>
+   279→   279→          <p className="text-[10px] sm:text-[10px] text-muted-foreground/40">
+   280→   280→            QRForge PRO · 100% Browser-Based QR Generation
+   281→   281→          </p>
+   282→   282→        </div>
+   283→   283→      </div>
+   284→   284→    </footer>
+   285→   285→  );
+   286→   286→}
+   287→   287→
+   288→   288→// ─── Sticky Bottom Action Bar (Mobile Only) ─────────────────────────────────
+   289→   289→
+   290→   290→function BottomActionBar() {
+   291→   291→  // Use individual selectors to avoid re-rendering on unrelated store changes
+   292→   292→  const step = useQRStore((s) => s.step);
+   293→   293→  const qrGenerated = useQRStore((s) => s.qrGenerated);
+   294→   294→  const encodedContent = useQRStore((s) => s.encodedContent);
+   295→   295→  const downloadFormat = useQRStore((s) => s.downloadFormat);
+   296→   296→  const downloadSize = useQRStore((s) => s.downloadSize);
+   297→   297→  const errorCorrectionLevel = useQRStore((s) => s.errorCorrectionLevel);
+   298→   298→  const foregroundColor = useQRStore((s) => s.foregroundColor);
+   299→   299→  const backgroundColor = useQRStore((s) => s.backgroundColor);
+   300→   300→  const [visible, setVisible] = useState(false);
+   301→   301→  const [copied, setCopied] = useState(false);
+   302→   302→  const [downloadSuccess, setDownloadSuccess] = useState(false);
+   303→   303→  const observerRef = useRef<IntersectionObserver | null>(null);
+   304→   304→
+   305→   305→  useEffect(() => {
+   306→   306→    if (step !== 'download' || !qrGenerated) {
+   307→   307→      setVisible(false);
+   308→   308→      if (observerRef.current) {
+   309→   309→        observerRef.current.disconnect();
+   310→   310→        observerRef.current = null;
+   311→   311→      }
+   312→   312→      return;
+   313→   313→    }
+   314→   314→
+   315→   315→    const timer = setTimeout(() => {
+   316→   316→      const downloadBtn = document.querySelector('[data-download-section]');
+   317→   317→      if (!downloadBtn) {
+   318→   318→        setVisible(true);
+   319→   319→        return;
+   320→   320→      }
+   321→   321→
+   322→   322→      if (observerRef.current) {
+   323→   323→        observerRef.current.disconnect();
+   324→   324→      }
+   325→   325→
+   326→   326→      const observer = new IntersectionObserver(
+   327→   327→        ([entry]) => {
+   328→   328→          setVisible(!entry.isIntersecting);
+   329→   329→        },
+   330→   330→        { threshold: 0.1 }
+   331→   331→      );
+   332→   332→
+   333→   333→      observer.observe(downloadBtn);
+   334→   334→      observerRef.current = observer;
+   335→   335→    }, 200);
+   336→   336→
+   337→   337→    return () => {
+   338→   338→      clearTimeout(timer);
+   339→   339→      if (observerRef.current) {
+   340→   340→        observerRef.current.disconnect();
+   341→   341→        observerRef.current = null;
+   342→   342→      }
+   343→   343→    };
+   344→   344→  }, [step, qrGenerated]);
+   345→   345→
+   346→   346→  const handleQuickDownload = useCallback(async () => {
+   347→   347→    if (!encodedContent) return;
+   348→   348→    const qrGenerator = await import('@/lib/qr-generator');
+   349→   349→    const fname = `qrforge-${downloadFormat}`;
+   350→   350→    const colorOpts = { errorCorrectionLevel, color: { dark: foregroundColor, light: backgroundColor } };
+   351→   351→    switch (downloadFormat) {
+   352→   352→      case 'png':
+   353→   353→        await qrGenerator.downloadPNG(encodedContent, { ...colorOpts, size: downloadSize, filename: fname });
+   354→   354→        break;
+   355→   355→      case 'jpg':
+   356→   356→        await qrGenerator.downloadJPG(encodedContent, { ...colorOpts, size: downloadSize, filename: fname });
+   357→   357→        break;
+   358→   358→      case 'webp':
+   359→   359→        await qrGenerator.downloadWebP(encodedContent, { ...colorOpts, size: downloadSize, filename: fname });
+   360→   360→        break;
+   361→   361→      case 'png-transparent':
+   362→   362→        await qrGenerator.downloadTransparentPNG(encodedContent, { ...colorOpts, size: downloadSize, filename: fname });
+   363→   363→        break;
+   364→   364→      case 'svg':
+   365→   365→        await qrGenerator.downloadSVG(encodedContent, { ...colorOpts, filename: fname });
+   366→   366→        break;
+   367→   367→      case 'pdf':
+   368→   368→        await qrGenerator.downloadPDF(encodedContent, { ...colorOpts, filename: fname });
+   369→   369→        break;
+   370→   370→      case 'eps': {
+   371→   371→        const epsSizeMM = Math.round((downloadSize / 300) * 25.4);
+   372→   372→        await qrGenerator.downloadEPS(encodedContent, { ...colorOpts, filename: fname, sizeMM: Math.max(10, epsSizeMM) });
+   373→   373→        break;
+   374→   374→      }
+   375→   375→    }
+   376→   376→    haptic(10);
+   377→   377→    setDownloadSuccess(true);
+   378→   378→    setTimeout(() => setDownloadSuccess(false), 1000);
+   379→   379→  }, [encodedContent, downloadFormat, downloadSize, errorCorrectionLevel, foregroundColor, backgroundColor]);
+   380→   380→
+   381→   381→  const handleQuickCopy = useCallback(async () => {
+   382→   382→    if (!encodedContent) return;
+   383→   383→    const { copyToClipboard } = await import('@/lib/qr-generator');
+   384→   384→    await copyToClipboard(encodedContent, { errorCorrectionLevel, color: { dark: foregroundColor, light: backgroundColor } });
+   385→   385→    haptic(5);
+   386→   386→    setCopied(true);
+   387→   387→    setTimeout(() => setCopied(false), 2000);
+   388→   388→  }, [encodedContent, errorCorrectionLevel, foregroundColor, backgroundColor]);
+   389→   389→
+   390→   390→  return (
+   391→   391→    <AnimatePresence>
+   392→   392→      {visible && (
+   393→   393→        <motion.div
+   394→   394→          key="bottom-action-bar"
+   395→   395→          initial={{ y: '100%', opacity: 0 }}
+   396→   396→          animate={{ y: 0, opacity: 1 }}
+   397→   397→          exit={{ y: '100%', opacity: 0 }}
+   398→   398→          transition={{ duration: 0.25, ease: 'easeOut' }}
+   399→   399→          className="fixed bottom-0 left-0 right-0 z-40 border-t border-border/40 bg-background/95 backdrop-blur-lg pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden"
+   400→   400→        >
+   401→   401→          <div className="mx-auto max-w-lg flex gap-2.5 sm:gap-2 px-4 sm:px-3 py-2.5 sm:py-3">
+   402→   402→            <Button
+   403→   403→              variant="outline"
+   404→   404→              aria-label="Copy QR code to clipboard"
+   405→   405→              onClick={handleQuickCopy}
+   406→   406→              className={`flex-1 h-12 gap-1.5 sm:gap-2 text-sm font-medium rounded-xl active:scale-95 transition-transform ${copied ? 'border-emerald-400 text-emerald-600 dark:text-emerald-400' : ''}`}
+   407→   407→            >
+   408→   408→              <Copy className="h-4.5 w-4.5 sm:h-4 sm:w-4" />
+   409→   409→              {copied ? 'Copied!' : 'Copy'}
+   410→   410→            </Button>
+   411→   411→            <Button
+   412→   412→              aria-label={`Download QR code as ${downloadFormat.toUpperCase()}`}
+   413→   413→              onClick={handleQuickDownload}
+   414→   414→              className={`flex-1 h-12 gap-1.5 sm:gap-2 text-sm font-semibold rounded-xl active:scale-95 transition-transform ${downloadSuccess ? 'bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800' : 'bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800'} text-white`}
+   415→   415→            >
+   416→   416→              <Download className="h-5 w-5 sm:h-4 sm:w-4" />
+   417→   417→              {downloadSuccess ? 'Saved!' : downloadFormat.toUpperCase()}
+   418→   418→            </Button>
+   419→   419→          </div>
+   420→   420→        </motion.div>
+   421→   421→      )}
+   422→   422→    </AnimatePresence>
+   423→   423→  );
+   424→   424→}
+   425→   425→
+   426→   426→// ─── Keyboard Shortcuts ────────────────────────────────────────────────────────
+   427→   427→
+   428→   428→function useKeyboardShortcuts() {
+   429→   429→  const { step, qrGenerated, setStep, goBack } = useQRStore();
+   430→   430→
+   431→   431→  useEffect(() => {
+   432→   432→    function handleKeyDown(e: KeyboardEvent) {
+   433→   433→      const target = e.target as HTMLElement;
+   434→   434→      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT') {
+   435→   435→        if (e.ctrlKey && e.key === 'Enter') {
+   436→   436→          e.preventDefault();
+   437→   437→          const generateBtn = document.querySelector('[data-generate-btn]') as HTMLButtonElement;
+   438→   438→          generateBtn?.click();
+   439→   439→        }
+   440→   440→        return;
+   441→   441→      }
+   442→   442→
+   443→   443→      if (e.ctrlKey && e.key === 'Enter') {
+   444→   444→        e.preventDefault();
+   445→   445→        const generateBtn = document.querySelector('[data-generate-btn]') as HTMLButtonElement;
+   446→   446→        generateBtn?.click();
+   447→   447→      }
+   448→   448→
+   449→   449→      if (e.ctrlKey && e.key === 's' && step === 'download' && qrGenerated) {
+   450→   450→        e.preventDefault();
+   451→   451→        const downloadBtn = document.querySelector('[data-download-btn]') as HTMLButtonElement;
+   452→   452→        downloadBtn?.click();
+   453→   453→      }
+   454→   454→
+   455→   455→      if (e.ctrlKey && e.key === 'c' && step === 'download' && qrGenerated) {
+   456→   456→        const selection = window.getSelection();
+   457→   457→        if (!selection || selection.toString().length === 0) {
+   458→   458→          e.preventDefault();
+   459→   459→          const copyBtn = document.querySelector('[data-copy-btn]') as HTMLButtonElement;
+   460→   460→          copyBtn?.click();
+   461→   461→        }
+   462→   462→      }
+   463→   463→
+   464→   464→      if (e.key === 'Escape') {
+   465→   465→        // Don't navigate back if user is in an input field — Escape should clear/blur the input instead
+   466→   466→        if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT') {
+   467→   467→          (target as HTMLElement).blur();
+   468→   468→          return;
+   469→   469→        }
+   470→   470→        goBack();
+   471→   471→      }
+   472→   472→
+   473→   473→      if (e.key === '/' && step === 'choose-type') {
+   474→   474→        e.preventDefault();
+   475→   475→        const searchInput = document.querySelector('[data-search-input]') as HTMLInputElement;
+   476→   476→        searchInput?.focus();
+   477→   477→      }
+   478→   478→    }
+   479→   479→
+   480→   480→    window.addEventListener('keydown', handleKeyDown);
+   481→   481→    return () => window.removeEventListener('keydown', handleKeyDown);
+   482→   482→  }, [step, qrGenerated, setStep, goBack]);
+   483→   483→}
+   484→   484→
+   485→   485→// ─── Session Persistence ──────────────────────────────────────────────────────
+   486→   486→
+   487→   487→function useSessionPersistence() {
+   488→   488→  const hasRestored = useRef(false);
+   489→   489→  const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+   490→   490→  const lastSavedRef = useRef<string>('');
+   491→   491→
+   492→   492→  // Save state on changes — debounced, selective
+   493→   493→  useEffect(() => {
+   494→   494→    const unsub = useQRStore.subscribe(
+   495→   495→      (state) => {
+   496→   496→        try {
+   497→   497→          const toSave = {
+   498→   498→            step: state.step,
+   499→   499→            selectedCategoryId: state.selectedCategoryId,
+   500→   500→            selectedTypeId: state.selectedTypeId,
+   501→   501→            formData: state.formData,
+   502→   502→            downloadFormat: state.downloadFormat,
+   503→   503→            downloadSize: state.downloadSize,
+   504→   504→            errorCorrectionLevel: state.errorCorrectionLevel,
+   505→   505→            filename: state.filename,
+   506→   506→            includeDate: state.includeDate,
+   507→   507→            encodedContent: state.encodedContent,
+   508→   508→          };
+   509→   509→          const serialized = JSON.stringify(toSave);
+   510→   510→          // Skip if nothing changed
+   511→   511→          if (serialized === lastSavedRef.current) return;
+   512→   512→          lastSavedRef.current = serialized;
+   513→   513→
+   514→   514→          // Debounce writes
+   515→   515→          if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+   516→   516→          saveTimeoutRef.current = setTimeout(() => {
+   517→   517→            try {
+   518→   518→              sessionStorage.setItem('qrforge-single-session', serialized);
+   519→   519→            } catch {
+   520→   520→              // Storage full or unavailable
+   521→   521→            }
+   522→   522→          }, 300);
+   523→   523→        } catch {
+   524→   524→          // Serialization failed
+   525→   525→        }
+   526→   526→      }
+   527→   527→    );
+   528→   528→
+   529→   529→    return () => {
+   530→   530→      unsub();
+   531→   531→      if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+   532→   532→    };
+   533→   533→  }, []);
+   534→   534→
+   535→   535→  // Restore on mount
+   536→   536→  useEffect(() => {
+   537→   537→    if (hasRestored.current) return;
+   538→   538→    hasRestored.current = true;
+   539→   539→
+   540→   540→    try {
+   541→   541→      const saved = sessionStorage.getItem('qrforge-single-session');
+   542→   542→      if (!saved) return;
+   543→   543→
+   544→   544→      const data = JSON.parse(saved);
+   545→   545→      if (!data) return;
+   546→   546→
+   547→   547→      const store = useQRStore.getState();
+   548→   548→      // Only restore if we're still at initial state
+   549→   549→      if (store.step === 'choose-type' && store.selectedTypeId === null && (data.selectedTypeId || data.selectedCategoryId)) {
+   550→   550→        // Validate that the restored typeId still exists
+   551→   551→        if (data.selectedTypeId) {
+   552→   552→          const restoredType = getTypeById(data.selectedTypeId);
+   553→   553→          if (!restoredType || (data.selectedCategoryId && restoredType.categoryId !== data.selectedCategoryId)) {
+   554→   554→            data.selectedTypeId = null;
+   555→   555→            data.selectedCategoryId = null;
+   556→   556→            data.step = 'choose-type';
+   557→   557→            data.formData = {};
+   558→   558→            data.encodedContent = '';
+   559→   559→          }
+   560→   560→        }
+   561→   561→        if (data.selectedCategoryId) store.setSelectedCategory(data.selectedCategoryId);
+   562→   562→        if (data.selectedTypeId) store.setSelectedType(data.selectedTypeId);
+   563→   563→        if (data.step) store.setStep(data.step);
+   564→   564→        if (data.formData && Object.keys(data.formData).length > 0) store.setFormData(data.formData);
+   565→   565→        if (data.downloadFormat) store.setDownloadFormat(data.downloadFormat);
+   566→   566→        if (data.downloadSize) store.setDownloadSize(data.downloadSize);
+   567→   567→        if (data.errorCorrectionLevel) store.setErrorCorrectionLevel(data.errorCorrectionLevel);
+   568→   568→        if (data.filename) store.setFilename(data.filename);
+   569→   569→        if (data.includeDate !== undefined) store.setIncludeDate(data.includeDate);
+   570→   570→        if (data.encodedContent) store.setEncodedContent(data.encodedContent);
+   571→   571→      }
+   572→   572→    } catch {
+   573→   573→      // Invalid JSON
+   574→   574→    }
+   575→   575→  }, []);
+   576→   576→}
+   577→   577→
+   578→   578→// ─── Live QR Regeneration Hook ──────────────────────────────────────────────
+   579→   579→//
+   580→   580→// 🔴 FIX #1: Wraps generateQR() in try/catch to gracefully handle RangeError
+   581→   581→//    when encoded data balloons past QR capacity (e.g., vCard stitching).
+   582→   582→//    Instead of crashing the UI, sets qrError in the store.
+   583→   583→//
+   584→   584→// 🟠 FIX #3: Uses React 18's useDeferredValue for encodedContent and colors
+   585→   585→//    to prevent main thread freeze during rapid slider/color changes.
+   586→   586→//    Combined with 80ms debounce (reduced from 150ms) for optimal
+   587→   587→//    responsiveness without visual jank.
+   588→   588→
+   589→   589→function useLiveQRRegeneration() {
+   590→   590→  const step = useQRStore((s) => s.step);
+   591→   591→  const qrGenerated = useQRStore((s) => s.qrGenerated);
+   592→   592→  const encodedContent = useQRStore((s) => s.encodedContent);
+   593→   593→  const foregroundColor = useQRStore((s) => s.foregroundColor);
+   594→   594→  const backgroundColor = useQRStore((s) => s.backgroundColor);
+   595→   595→  const errorCorrectionLevel = useQRStore((s) => s.errorCorrectionLevel);
+   596→   596→  const downloadSize = useQRStore((s) => s.downloadSize);
+   597→   597→  const setQRResult = useQRStore((s) => s.setQRResult);
+   598→   598→  const setQRGenerating = useQRStore((s) => s.setQRGenerating);
+   599→   599→  const qrCapacityBytes = useQRStore((s) => s.qrCapacityBytes);
+   600→   600→  const qrCapacityLimit = useQRStore((s) => s.qrCapacityLimit);
+   601→   601→
+   602→   602→  // 🟠 FIX #3: Deferred values prevent main thread freeze during rapid changes
+   603→   603→  const deferredContent = useDeferredValue(encodedContent);
+   604→   604→  const deferredFgColor = useDeferredValue(foregroundColor);
+   605→   605→  const deferredBgColor = useDeferredValue(backgroundColor);
+   606→   606→
+   607→   607→  const regenerateTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+   608→   608→  // Use a generation counter instead of isCancelledRef to prevent race conditions.
+   609→   609→  const generationRef = useRef(0);
+   610→   610→
+   611→   611→  useEffect(() => {
+   612→   612→    // Only regenerate in the download step, when QR is already generated
+   613→   613→    if (step !== 'download' || !qrGenerated || !deferredContent) return;
+   614→   614→
+   615→   615→    // 🔴 FIX #1: Skip generation if data exceeds capacity — prevents fatal RangeError
+   616→   616→    if (qrCapacityBytes > qrCapacityLimit) return;
+   617→   617→
+   618→   618→    const thisGeneration = ++generationRef.current;
+   619→   619→
+   620→   620→    // 🟠 FIX #3: 80ms debounce (reduced from 150ms) keeps UI responsive
+   621→   621→    // while still preventing excessive regeneration during slider drags
+   622→   622→    if (regenerateTimeoutRef.current) {
+   623→   623→      clearTimeout(regenerateTimeoutRef.current);
+   624→   624→    }
+   625→   625→
+   626→   626→    regenerateTimeoutRef.current = setTimeout(async () => {
+   627→   627→      if (generationRef.current !== thisGeneration) return;
+   628→   628→
+   629→   629→      try {
+   630→   630→        const result = await generateQR(deferredContent, {
+   631→   631→          errorCorrectionLevel,
+   632→   632→          width: downloadSize,
+   633→   633→          color: { dark: deferredFgColor, light: deferredBgColor },
+   634→   634→        });
+   635→   635→
+   636→   636→        if (generationRef.current !== thisGeneration) return;
+   637→   637→
+   638→   638→        if (result.success && result.dataUrl && result.svgString) {
+   639→   639→          setQRResult({
+   640→   640→            dataUrl: result.dataUrl,
+   641→   641→            svgString: result.svgString,
+   642→   642→            generated: true,
+   643→   643→            generationTime: result.generationTime ?? 0,
+   644→   644→            version: result.version ?? 1,
+   645→   645→            moduleCount: result.moduleCount ?? 0,
+   646→   646→            dataLength: result.dataLength ?? 0,
+   647→   647→          });
+   648→   648→        } else if (!result.success) {
+   649→   649→          // 🔴 FIX #1: generateQR returned a soft failure — surface the error
+   650→   650→          // but don't crash. Keep the existing QR visible.
+   651→   651→          console.warn('[QRForge] Generation failed:', result.error);
+   652→   652→        }
+   653→   653→      } catch (err: any) {
+   654→   654→        // 🔴 FIX #1: CATCH FATAL RangeError from qrcode library when data
+   655→   655→        // balloons past capacity (e.g., vCard stitching 5 fields → 3000 chars).
+   656→   656→        // Instead of crashing the UI, set qrError so the user sees a message.
+   657→   657→        console.error('[QRForge] Fatal generation error:', err);
+   658→   658→        useQRStore.setState({
+   659→   659→          qrError: `QR generation failed: ${err?.message || 'Data too long for QR code'}`,
+   660→   660→          qrGenerating: false,
+   661→   661→        });
+   662→   662→      }
+   663→   663→    }, 80);
+   664→   664→
+   665→   665→    return () => {
+   666→   666→      if (regenerateTimeoutRef.current) {
+   667→   667→        clearTimeout(regenerateTimeoutRef.current);
+   668→   668→      }
+   669→   669→    };
+   670→   670→  }, [step, qrGenerated, deferredContent, deferredFgColor, deferredBgColor, errorCorrectionLevel, downloadSize, setQRResult, setQRGenerating, qrCapacityBytes, qrCapacityLimit]);
+   671→   671→}
+   672→   672→
+   673→   673→// ─── Main App ────────────────────────────────────────────────────────────────
+   674→   674→
+   675→   675→export function QRForgeApp() {
+   676→   676→  const step = useQRStore((s) => s.step);
+   677→   677→  useKeyboardShortcuts();
+   678→   678→  useSessionPersistence();
+   679→   679→  useLiveQRRegeneration();
+   680→   680→
+   681→   681→  // When in choose-type step, render content at natural height so the
+   682→   682→  // outer page scroll handles everything. This ensures all categories
+   683→   683→  // and type tags are visible without nested scroll containers.
+   684→   684→  // For enter-data/download steps, use fixed height with internal scroll.
+   685→   685→  const isChoosingType = step === 'choose-type';
+   686→   686→
+   687→   687→  return (
+   688→   688→    <QRErrorBoundary>
+   689→   689→      <div className={isChoosingType ? 'flex flex-col' : 'flex-1 min-h-0 overflow-hidden flex flex-col'}>
+   690→   690→        {step === 'choose-type' && (
+   691→   691→          <div>
+   692→   692→            <HeroHeader />
+   693→   693→            <StepContent />
+   694→   694→            <Footer />
+   695→   695→          </div>
+   696→   696→        )}
+   697→   697→        {step !== 'choose-type' && (
+   698→   698→          <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+   699→   699→            <StepContent />
+   700→   700→            <Footer />
+   701→   701→          </div>
+   702→   702→        )}
+   703→   703→        <BottomActionBar />
+   704→   704→      </div>
+   705→   705→    </QRErrorBoundary>
+   706→   706→  );
+   707→   707→}
+   708→   708→
+   709→   709→export default QRForgeApp;
+   710→   710→

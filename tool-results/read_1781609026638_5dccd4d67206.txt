@@ -1,0 +1,974 @@
+     1→'use client';
+     2→
+     3→import { useState, useCallback, useMemo, useRef, useEffect } from 'react';
+     4→import { motion, AnimatePresence } from 'framer-motion';
+     5→import { useCustomizeStore } from '@/lib/customize-store';
+     6→import { getTypeById } from '@/lib/qr-types';
+     7→import {
+     8→  generateCustomQR,
+     9→  downloadCustomPNG,
+    10→  copyCustomToClipboard,
+    11→} from '@/lib/qr-custom-renderer';
+    12→import type { CustomQROptions } from '@/lib/qr-custom-renderer';
+    13→import { QR_FRAME_TEMPLATES } from '@/lib/qr-frame-templates';
+    14→import { Button } from '@/components/ui/button';
+    15→import { Input } from '@/components/ui/input';
+    16→import { Label } from '@/components/ui/label';
+    17→import { Checkbox } from '@/components/ui/checkbox';
+    18→import {
+    19→  Download, Copy, Share2, Printer, QrCode, Image, FileText, FileCode2,
+    20→  Palette, Loader2, Bookmark, X, CheckCircle2, AlertTriangle,
+    21→  Pencil, Globe, Eye, MessageCircle, Info, ChevronDown,
+    22→  Shield, Zap, ArrowLeft,
+    23→} from 'lucide-react';
+    24→import { calculateScanDistance } from '@/lib/qr-visual-utils';
+    25→import {
+    26→  Tooltip,
+    27→  TooltipContent,
+    28→  TooltipProvider,
+    29→  TooltipTrigger,
+    30→} from '@/components/ui/tooltip';
+    31→import PrintSizeSelector from '@/components/qr/PrintSizeSelector';
+    32→import CustomizeQRPreview from '@/components/qr/CustomizeQRPreview';
+    33→import CustomizeDownloadPanel from '@/components/qr/CustomizeDownloadPanel';
+    34→import { toast } from 'sonner';
+    35→
+    36→// ─── Format Config (matching bulk) ────────────────────────────────────────────
+    37→
+    38→const FORMATS = [
+    39→  { key: 'png' as const, label: 'PNG', icon: Image, desc: 'Raster', color: 'text-blue-500' },
+    40→  { key: 'jpg' as const, label: 'JPG', icon: Image, desc: 'Social', color: 'text-indigo-600' },
+    41→  { key: 'webp' as const, label: 'WebP', icon: Globe, desc: 'Modern', color: 'text-indigo-500' },
+    42→  { key: 'png-transparent' as const, label: 'Trans.', icon: Eye, desc: 'No BG', color: 'text-violet-500' },
+    43→  { key: 'svg' as const, label: 'SVG', icon: FileCode2, desc: 'Vector', color: 'text-orange-500' },
+    44→  { key: 'pdf' as const, label: 'PDF', icon: FileText, desc: 'Print', color: 'text-red-500' },
+    45→  { key: 'eps' as const, label: 'EPS', icon: Palette, desc: 'Pro', color: 'text-purple-500' },
+    46→];
+    47→
+    48→// ─── ECC Levels (matching bulk) ───────────────────────────────────────────────
+    49→
+    50→const ECC_LEVELS = [
+    51→  { value: 'L' as const, label: 'L', percent: '~7%', desc: 'Low' },
+    52→  { value: 'M' as const, label: 'M', percent: '~15%', desc: 'Med ★' },
+    53→  { value: 'Q' as const, label: 'Q', percent: '~25%', desc: 'Quartile' },
+    54→  { value: 'H' as const, label: 'H', percent: '~30%', desc: 'High' },
+    55→];
+    56→
+    57→// ─── Pixel Presets (matching bulk) ────────────────────────────────────────────
+    58→
+    59→const PIXEL_PRESETS = [
+    60→  { value: 256, label: 'S', desc: 'Small' },
+    61→  { value: 512, label: 'M', desc: 'Medium ★' },
+    62→  { value: 1024, label: 'L', desc: 'Large' },
+    63→  { value: 2048, label: 'XL', desc: 'Extra Large' },
+    64→  { value: 4096, label: '4K', desc: 'Ultra HD' },
+    65→];
+    66→
+    67→// ─── Margin Presets (matching bulk) ───────────────────────────────────────────
+    68→
+    69→const MARGIN_PRESETS = [
+    70→  { value: 0, label: '0', desc: 'None' },
+    71→  { value: 1, label: '1x', desc: 'Tight' },
+    72→  { value: 2, label: '2x', desc: 'Std' },
+    73→  { value: 4, label: '4x', desc: 'Safe ★' },
+    74→  { value: 5, label: '5x', desc: 'Max' },
+    75→];
+    76→
+    77→// ─── Props ────────────────────────────────────────────────────────────────────
+    78→
+    79→interface CustomizeDownloadPageProps {
+    80→  onBack: () => void;
+    81→}
+    82→
+    83→// ─── Main Component ───────────────────────────────────────────────────────────
+    84→
+    85→export default function CustomizeDownloadPage({ onBack }: CustomizeDownloadPageProps) {
+    86→  const {
+    87→    encodedContent,
+    88→    qrGenerated,
+    89→    downloadFormat,
+    90→    setDownloadFormat,
+    91→    downloadSize,
+    92→    setDownloadSize,
+    93→    errorCorrectionLevel,
+    94→    setErrorCorrectionLevel,
+    95→    qrMargin,
+    96→    setQrMargin,
+    97→    filename,
+    98→    setFilename,
+    99→    includeDate,
+   100→    setIncludeDate,
+   101→    selectedTypeId,
+   102→    foregroundColor,
+   103→    backgroundColor,
+   104→    dotStyle, dotSizeRatio, dotGapSize, dotCornerRadius,
+   105→    finderStyle, finderInnerStyle, finderScale,
+   106→    fgGradientEnabled, fgGradientType, fgGradientStartColor, fgGradientEndColor,
+   107→    fgGradientAngle, fgGradientMidColor,
+   108→    finderGradientEnabled, finderGradientType, finderGradientStartColor, finderGradientEndColor,
+   109→    finderGradientAngle, finderGradientMidColor,
+   110→    bgGradientEnabled, bgGradientType, bgGradientStartColor, bgGradientEndColor,
+   111→    bgPattern, bgPatternColor, bgPatternOpacity, bgPatternScale,
+   112→    logoEnabled, logoDataUrl, logoSize, logoPadding, logoBgColor, logoRounded,
+   113→    logoBgShape, logoBorderEnabled, logoBorderColor, logoBorderWidth,
+   114→    logoOpacity, logoShadowEnabled,
+   115→    finderColor, finderInnerColor, finderCornerRadius, finderOffset,
+   116→    logoShadowColor, logoShadowBlur, logoShadowOffsetX, logoShadowOffsetY,
+   117→    frameEnabled, frameStyle, frameColor, frameTextColor, frameText,
+   118→    framePadding, frameBorderWidth, frameCornerRadius,
+   119→    shadowEnabled, shadowColor, shadowBlur, shadowOffsetX, shadowOffsetY,
+   120→    glowEnabled, glowColor, glowIntensity, glowSpread,
+   121→    embossEnabled, embossDepth,
+   122→    noiseEnabled, noiseIntensity,
+   123→    qrVersion, qrModuleCount, qrDataLength, qrGenerationTime,
+   124→  } = useCustomizeStore();
+   125→
+   126→  const selectedType = selectedTypeId ? getTypeById(selectedTypeId) : null;
+   127→
+   128→  const [downloading, setDownloading] = useState(false);
+   129→  const [downloadProgress, setDownloadProgress] = useState(0);
+   130→  const [downloadPhase, setDownloadPhase] = useState<'idle' | 'generating' | 'done'>('idle');
+   131→  const [copyMode, setCopyMode] = useState<'image' | 'raw' | 'svg' | 'base64' | 'embed'>('image');
+   132→  const [showSizeEditor, setShowSizeEditor] = useState(false);
+   133→  const [pageMode, setPageMode] = useState<'customize' | 'download'>('customize');
+   134→
+   135→  // ─── Build Custom Options ─────────────────────────────────────────────────
+   136→
+   137→  const buildCustomOptions = useCallback((): CustomQROptions => ({
+   138→    data: encodedContent || '',
+   139→    errorCorrectionLevel,
+   140→    size: downloadSize,
+   141→    foregroundColor,
+   142→    backgroundColor,
+   143→    dotStyle,
+   144→    dotSizeRatio,
+   145→    dotGapSize,
+   146→    dotCornerRadius,
+   147→    finderStyle,
+   148→    finderInnerStyle,
+   149→    finderScale,
+   150→    fgGradientEnabled,
+   151→    fgGradientType,
+   152→    fgGradientStartColor,
+   153→    fgGradientEndColor,
+   154→    fgGradientAngle,
+   155→    fgGradientMidColor,
+   156→    finderGradientEnabled,
+   157→    finderGradientType,
+   158→    finderGradientStartColor,
+   159→    finderGradientEndColor,
+   160→    finderGradientAngle,
+   161→    finderGradientMidColor,
+   162→    bgGradientEnabled,
+   163→    bgGradientType,
+   164→    bgGradientStartColor,
+   165→    bgGradientEndColor,
+   166→    bgPattern,
+   167→    bgPatternColor,
+   168→    bgPatternOpacity,
+   169→    bgPatternScale,
+   170→    logoEnabled,
+   171→    logoDataUrl,
+   172→    logoSize,
+   173→    logoPadding,
+   174→    logoBgColor,
+   175→    logoRounded,
+   176→    logoBgShape,
+   177→    logoBorderEnabled,
+   178→    logoBorderColor,
+   179→    logoBorderWidth,
+   180→    logoOpacity,
+   181→    logoShadowEnabled,
+   182→    margin: qrMargin,
+   183→    finderColor,
+   184→    finderInnerColor,
+   185→    finderCornerRadius,
+   186→    finderOffset,
+   187→    logoShadowColor,
+   188→    logoShadowBlur,
+   189→    logoShadowOffsetX,
+   190→    logoShadowOffsetY,
+   191→    frameEnabled,
+   192→    frameStyle,
+   193→    frameColor,
+   194→    frameTextColor,
+   195→    frameText,
+   196→    framePadding,
+   197→    frameBorderWidth,
+   198→    frameCornerRadius,
+   199→    shadowEnabled,
+   200→    shadowColor,
+   201→    shadowBlur,
+   202→    shadowOffsetX,
+   203→    shadowOffsetY,
+   204→    glowEnabled,
+   205→    glowColor,
+   206→    glowIntensity,
+   207→    glowSpread,
+   208→    embossEnabled,
+   209→    embossDepth,
+   210→    noiseEnabled,
+   211→    noiseIntensity,
+   212→  }), [
+   213→    encodedContent, errorCorrectionLevel, downloadSize,
+   214→    foregroundColor, backgroundColor, dotStyle, dotSizeRatio, dotGapSize, dotCornerRadius,
+   215→    finderStyle, finderInnerStyle, finderScale,
+   216→    fgGradientEnabled, fgGradientType, fgGradientStartColor, fgGradientEndColor,
+   217→    fgGradientAngle, fgGradientMidColor,
+   218→    finderGradientEnabled, finderGradientType, finderGradientStartColor, finderGradientEndColor,
+   219→    finderGradientAngle, finderGradientMidColor,
+   220→    bgGradientEnabled, bgGradientType, bgGradientStartColor, bgGradientEndColor,
+   221→    bgPattern, bgPatternColor, bgPatternOpacity, bgPatternScale,
+   222→    logoEnabled, logoDataUrl, logoSize, logoPadding, logoBgColor, logoRounded,
+   223→    logoBgShape, logoBorderEnabled, logoBorderColor, logoBorderWidth,
+   224→    logoOpacity, logoShadowEnabled,
+   225→    qrMargin, finderColor, finderInnerColor, finderCornerRadius, finderOffset,
+   226→    logoShadowColor, logoShadowBlur, logoShadowOffsetX, logoShadowOffsetY,
+   227→    frameEnabled, frameStyle, frameColor, frameTextColor, frameText,
+   228→    framePadding, frameBorderWidth, frameCornerRadius,
+   229→    shadowEnabled, shadowColor, shadowBlur, shadowOffsetX, shadowOffsetY,
+   230→    glowEnabled, glowColor, glowIntensity, glowSpread,
+   231→    embossEnabled, embossDepth, noiseEnabled, noiseIntensity,
+   232→  ]);
+   233→
+   234→  // ─── Filename ───────────────────────────────────────────────────────────────
+   235→
+   236→  const getFilename = useCallback(() => {
+   237→    let name = filename || 'qrforge-custom-qr';
+   238→    if (includeDate) name += `_${new Date().toISOString().split('T')[0]}`;
+   239→    return name;
+   240→  }, [filename, includeDate]);
+   241→
+   242→  // ─── Estimated file size ────────────────────────────────────────────────────
+   243→
+   244→  const estimatedFileSize = useMemo(() => {
+   245→    if (downloadFormat === 'svg' || downloadFormat === 'eps') return '~2KB';
+   246→    const pixels = downloadSize * downloadSize;
+   247→    const bytesPerPixel = downloadFormat === 'png-transparent' ? 4 : 3;
+   248→    const rawBytes = pixels * bytesPerPixel;
+   249→    const compressedRatio = downloadFormat === 'jpg' ? 0.08 : downloadFormat === 'webp' ? 0.06 : 0.15;
+   250→    const estimated = rawBytes * compressedRatio;
+   251→    if (estimated < 1024) return `~${Math.round(estimated)}B`;
+   252→    if (estimated < 1024 * 1024) return `~${Math.round(estimated / 1024)}KB`;
+   253→    return `~${(estimated / (1024 * 1024)).toFixed(1)}MB`;
+   254→  }, [downloadFormat, downloadSize]);
+   255→
+   256→  // ─── Format extension helper ────────────────────────────────────────────────
+   257→
+   258→  const getFormatExtension = () => {
+   259→    switch (downloadFormat) {
+   260→      case 'png-transparent': return 'png';
+   261→      case 'jpg': return 'jpg';
+   262→      case 'webp': return 'webp';
+   263→      case 'svg': return 'svg';
+   264→      case 'pdf': return 'pdf';
+   265→      case 'eps': return 'eps';
+   266→      default: return 'png';
+   267→    }
+   268→  };
+   269→
+   270→  // ─── Download ───────────────────────────────────────────────────────────────
+   271→
+   272→  const handleDownload = useCallback(async () => {
+   273→    if (!encodedContent || !qrGenerated) return;
+   274→    setDownloading(true);
+   275→    setDownloadProgress(0);
+   276→    setDownloadPhase('generating');
+   277→    try {
+   278→      const progressInterval = setInterval(() => {
+   279→        setDownloadProgress(prev => Math.min(prev + Math.random() * 15, 85));
+   280→      }, 200);
+   281→
+   282→      if (frameEnabled && frameStyle) {
+   283→        const { generateFramedQR, generateCustomQROnCanvas, rasterizeSvgToCanvas } = await import('@/lib/qr-custom-renderer');
+   284→        const template = QR_FRAME_TEMPLATES.find(t => t.id === frameStyle);
+   285→        if (template) {
+   286→          const qrCanvas = await generateCustomQROnCanvas(buildCustomOptions());
+   287→          const framedSvg = await generateFramedQR(
+   288→            qrCanvas, template, frameColor, backgroundColor, frameTextColor, frameText
+   289→          );
+   290→          const finalCanvas = await rasterizeSvgToCanvas(framedSvg, downloadSize * 2);
+   291→          clearInterval(progressInterval);
+   292→          setDownloadProgress(95);
+   293→          finalCanvas.toBlob((blob) => {
+   294→            if (!blob) { toast.error('Download failed'); return; }
+   295→            const url = URL.createObjectURL(blob);
+   296→            const a = document.createElement('a');
+   297→            a.href = url;
+   298→            a.download = `${getFilename()}.png`;
+   299→            a.click();
+   300→            URL.revokeObjectURL(url);
+   301→            setDownloadProgress(100);
+   302→            setDownloadPhase('done');
+   303→            setTimeout(() => { setDownloadPhase('idle'); setDownloadProgress(0); }, 1500);
+   304→            toast.success(`Downloaded as PNG`, { description: `${getFilename()}.png` });
+   305→          }, 'image/png');
+   306→        } else {
+   307→          clearInterval(progressInterval);
+   308→          await downloadCustomPNG({ ...buildCustomOptions(), filename: getFilename() });
+   309→          setDownloadProgress(100);
+   310→          setDownloadPhase('done');
+   311→          setTimeout(() => { setDownloadPhase('idle'); setDownloadProgress(0); }, 1500);
+   312→          toast.success(`Downloaded as PNG`, { description: `${getFilename()}.png` });
+   313→        }
+   314→      } else {
+   315→        await downloadCustomPNG({ ...buildCustomOptions(), filename: getFilename() });
+   316→        clearInterval(progressInterval);
+   317→        setDownloadProgress(100);
+   318→        setDownloadPhase('done');
+   319→        setTimeout(() => { setDownloadPhase('idle'); setDownloadProgress(0); }, 1500);
+   320→        toast.success(`Downloaded as ${downloadFormat.toUpperCase()}`, { description: `${getFilename()}.${getFormatExtension()}` });
+   321→      }
+   322→    } catch (err) {
+   323→      toast.error('Download failed', { description: err instanceof Error ? err.message : 'Please try again' });
+   324→      setDownloadPhase('idle');
+   325→    } finally {
+   326→      setDownloading(false);
+   327→    }
+   328→  }, [encodedContent, qrGenerated, getFilename, buildCustomOptions, frameEnabled, frameStyle, frameColor, backgroundColor, frameTextColor, frameText, downloadSize, downloadFormat, getFormatExtension]);
+   329→
+   330→  // ─── Copy ───────────────────────────────────────────────────────────────────
+   331→
+   332→  const handleCopy = useCallback(async () => {
+   333→    if (!encodedContent) return;
+   334→    try {
+   335→      const success = await copyCustomToClipboard(buildCustomOptions());
+   336→      if (success) toast.success('Copied to clipboard!');
+   337→      else toast.error('Copy failed', { description: 'Check clipboard permissions' });
+   338→    } catch { toast.error('Copy failed'); }
+   339→  }, [encodedContent, buildCustomOptions]);
+   340→
+   341→  // ─── Share ──────────────────────────────────────────────────────────────────
+   342→
+   343→  const handleShare = useCallback(async () => {
+   344→    if (!encodedContent) return;
+   345→    try {
+   346→      const result = await generateCustomQR(buildCustomOptions());
+   347→      if (!result.success || !result.dataUrl) { toast.error('Share failed'); return; }
+   348→      if (navigator.share) {
+   349→        const response = await fetch(result.dataUrl);
+   350→        const blob = await response.blob();
+   351→        const file = new File([blob], `${getFilename()}.png`, { type: 'image/png' });
+   352→        await navigator.share({ title: `${selectedType?.name || 'QR'} Code`, files: [file] });
+   353→      } else {
+   354→        const success = await copyCustomToClipboard(buildCustomOptions());
+   355→        if (success) toast.success('QR copied to clipboard!');
+   356→        else toast.info('Share not available');
+   357→      }
+   358→    } catch { /* cancelled */ }
+   359→  }, [encodedContent, buildCustomOptions, getFilename, selectedType]);
+   360→
+   361→  // ─── WhatsApp Share ─────────────────────────────────────────────────────────
+   362→
+   363→  const handleWhatsAppShare = useCallback(() => {
+   364→    const text = encodeURIComponent(encodedContent || '');
+   365→    window.open(`https://wa.me/?text=${text}`, '_blank');
+   366→  }, [encodedContent]);
+   367→
+   368→  // ─── Print ──────────────────────────────────────────────────────────────────
+   369→
+   370→  const handlePrint = useCallback(async () => {
+   371→    if (!encodedContent) return;
+   372→    try {
+   373→      const result = await generateCustomQR(buildCustomOptions());
+   374→      if (!result.success || !result.dataUrl) return;
+   375→      const printWindow = window.open('', '_blank');
+   376→      if (!printWindow) return;
+   377→      printWindow.document.write(`<html><head><title>Print QR</title></head><body style="display:flex;justify-content:center;align-items:center;min-height:100vh;margin:0;"><img src="${result.dataUrl}" style="max-width:80vh;max-height:80vh;" /></body></html>`);
+   378→      printWindow.document.close();
+   379→      printWindow.focus();
+   380→      printWindow.print();
+   381→    } catch { toast.error('Print failed'); }
+   382→  }, [encodedContent, buildCustomOptions]);
+   383→
+   384→  // ─── Save to History ────────────────────────────────────────────────────────
+   385→
+   386→  const handleSaveToHistory = useCallback(async () => {
+   387→    if (!encodedContent || !selectedType) return;
+   388→    try {
+   389→      const result = await generateCustomQR(buildCustomOptions());
+   390→      if (!result.success || !result.dataUrl) { toast.error('Save failed'); return; }
+   391→      const thumbnail = await new Promise<string>((resolve) => {
+   392→        try {
+   393→          const img = document.createElement('img');
+   394→          img.onload = () => {
+   395→            const canvas = document.createElement('canvas');
+   396→            canvas.width = 128; canvas.height = 128;
+   397→            const ctx = canvas.getContext('2d');
+   398→            if (!ctx) { resolve(result.dataUrl!); return; }
+   399→            ctx.drawImage(img, 0, 0, 128, 128);
+   400→            resolve(canvas.toDataURL('image/png', 0.7));
+   401→          };
+   402→          img.onerror = () => resolve(result.dataUrl!);
+   403→          img.src = result.dataUrl;
+   404→        } catch { resolve(result.dataUrl!); }
+   405→      });
+   406→      const historyItem = {
+   407→        id: Date.now().toString(), typeId: selectedType.id, typeName: selectedType.name,
+   408→        typeIcon: selectedType.icon, encodedContent, dataUrl: thumbnail,
+   409→        createdAt: new Date().toISOString(), formData: useCustomizeStore.getState().formData,
+   410→        selectedTypeId: selectedType.id, downloadSize, foregroundColor, backgroundColor,
+   411→        errorCorrectionLevel, downloadFormat, isCustomized: true, dotStyle, finderStyle,
+   412→      };
+   413→      const existing = JSON.parse(localStorage.getItem('qrforge-history') || '[]');
+   414→      existing.unshift(historyItem);
+   415→      if (existing.length > 50) existing.splice(50);
+   416→      localStorage.setItem('qrforge-history', JSON.stringify(existing));
+   417→      toast.success('Saved to history!', { description: 'Find it in your QR History' });
+   418→    } catch {
+   419→      toast.error('Save failed', { description: 'Could not save to local storage' });
+   420→    }
+   421→  }, [encodedContent, selectedType, buildCustomOptions, downloadSize, foregroundColor, backgroundColor, errorCorrectionLevel, downloadFormat, dotStyle, finderStyle]);
+   422→
+   423→  // ─── Render ──────────────────────────────────────────────────────────────────
+   424→
+   425→  return (
+   426→    <div className="h-full flex flex-col lg:flex-row">
+   427→
+   428→      {/* Desktop: Left — QR Showcase */}
+   429→      <div className="hidden lg:flex lg:w-[45%] xl:w-[43%] flex-col relative overflow-hidden bg-gradient-to-br from-indigo-600 via-violet-600 to-indigo-800 dark:from-indigo-900 dark:via-violet-950 dark:to-indigo-950">
+   430→        <CustomizeQRPreview showcase />
+   431→        {/* Header: Back button overlay */}
+   432→        <div className="absolute top-4 left-4 right-4 z-10 flex items-center justify-between">
+   433→          <Button
+   434→            variant="ghost"
+   435→            size="sm"
+   436→            onClick={onBack}
+   437→            className="gap-1.5 text-white/80 hover:text-white hover:bg-white/10 h-9 px-3"
+   438→          >
+   439→            <ArrowLeft className="h-4 w-4" /> Back
+   440→          </Button>
+   441→        </div>
+   442→        {/* Privacy badge overlay */}
+   443→        <div className="absolute bottom-4 left-4 right-4 z-10 flex items-center justify-center gap-1.5">
+   444→          <Shield className="h-3.5 w-3.5 text-white/50" />
+   445→          <p className="text-[10px] text-white/40">
+   446→            🛡️ 100% browser-based · Your data never leaves your device
+   447→          </p>
+   448→        </div>
+   449→      </div>
+   450→
+   451→      {/* Desktop: Right — Mode Toggle + Content */}
+   452→      <div className="hidden lg:flex flex-1 flex-col overflow-hidden bg-gradient-to-bl from-slate-50 via-white to-indigo-50/30 dark:from-slate-950 dark:via-background dark:to-indigo-950/10 relative">
+   453→        {/* Mode Toggle Bar */}
+   454→        <div className="flex items-center gap-2 px-6 pt-4 pb-0 shrink-0">
+   455→          <button
+   456→            type="button"
+   457→            onClick={() => setPageMode('customize')}
+   458→            className={`flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-xl transition-all whitespace-nowrap ${
+   459→              pageMode === 'customize'
+   460→                ? 'bg-indigo-100 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 shadow-sm'
+   461→                : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+   462→            }`}
+   463→          >
+   464→            <Palette className="h-4 w-4" />
+   465→            Customize
+   466→          </button>
+   467→          <button
+   468→            type="button"
+   469→            onClick={() => setPageMode('download')}
+   470→            className={`flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-xl transition-all whitespace-nowrap ${
+   471→              pageMode === 'download'
+   472→                ? 'bg-indigo-100 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 shadow-sm'
+   473→                : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+   474→            }`}
+   475→          >
+   476→            <Download className="h-4 w-4" />
+   477→            Download
+   478→          </button>
+   479→        </div>
+   480→        {/* Content area */}
+   481→        <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth">
+   482→          <AnimatePresence mode="wait">
+   483→            {pageMode === 'customize' && (
+   484→              <motion.div key="customize" initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 10 }} transition={{ duration: 0.15 }} className="px-6 py-4">
+   485→                <CustomizeDownloadPanel onOpenDownloadPopup={() => setPageMode('download')} />
+   486→              </motion.div>
+   487→            )}
+   488→            {pageMode === 'download' && (
+   489→              <motion.div key="download" initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -10 }} transition={{ duration: 0.15 }} className="flex flex-col justify-center px-8 xl:px-12 py-6">
+   490→                <div className="max-w-2xl mx-auto w-full flex flex-col gap-3 sm:gap-4">
+   491→                  <DownloadPageContent
+   492→                    selectedType={selectedType}
+   493→                    downloadFormat={downloadFormat}
+   494→                    setDownloadFormat={setDownloadFormat}
+   495→                    downloadSize={downloadSize}
+   496→                    setDownloadSize={setDownloadSize}
+   497→                    errorCorrectionLevel={errorCorrectionLevel}
+   498→                    setErrorCorrectionLevel={setErrorCorrectionLevel}
+   499→                    qrMargin={qrMargin}
+   500→                    setQrMargin={setQrMargin}
+   501→                    filename={filename}
+   502→                    setFilename={setFilename}
+   503→                    includeDate={includeDate}
+   504→                    setIncludeDate={setIncludeDate}
+   505→                    qrGenerated={qrGenerated}
+   506→                    downloading={downloading}
+   507→                    downloadProgress={downloadProgress}
+   508→                    handleDownload={handleDownload}
+   509→                    handleCopy={handleCopy}
+   510→                    handleShare={handleShare}
+   511→                    handleWhatsAppShare={handleWhatsAppShare}
+   512→                    handlePrint={handlePrint}
+   513→                    handleSaveToHistory={handleSaveToHistory}
+   514→                    copyMode={copyMode}
+   515→                    setCopyMode={setCopyMode}
+   516→                    showSizeEditor={showSizeEditor}
+   517→                    setShowSizeEditor={setShowSizeEditor}
+   518→                    estimatedFileSize={estimatedFileSize}
+   519→                    getFormatExtension={getFormatExtension}
+   520→                    qrVersion={qrVersion}
+   521→                    qrModuleCount={qrModuleCount}
+   522→                    qrDataLength={qrDataLength}
+   523→                    qrGenerationTime={qrGenerationTime}
+   524→                    dotStyle={dotStyle}
+   525→                    finderStyle={finderStyle}
+   526→                    foregroundColor={foregroundColor}
+   527→                    backgroundColor={backgroundColor}
+   528→                  />
+   529→                </div>
+   530→              </motion.div>
+   531→            )}
+   532→          </AnimatePresence>
+   533→        </div>
+   534→      </div>
+   535→
+   536→      {/* Mobile: Full scroll layout */}
+   537→      <div className="flex-1 min-h-0 flex flex-col lg:hidden">
+   538→        {/* QR Showcase — compact at top */}
+   539→        <div className="shrink-0 bg-gradient-to-br from-indigo-600 via-violet-600 to-indigo-800 dark:from-indigo-900 dark:via-violet-950 dark:to-indigo-950 relative overflow-hidden" style={{ height: '35vh' }}>
+   540→          <CustomizeQRPreview showcase />
+   541→          {/* Header: Back button overlay */}
+   542→          <div className="absolute top-3 left-3 right-3 z-10 flex items-center">
+   543→            <Button
+   544→              variant="ghost"
+   545→              size="sm"
+   546→              onClick={onBack}
+   547→              className="gap-1 text-white/80 hover:text-white hover:bg-white/10 h-8 px-2"
+   548→            >
+   549→              <ArrowLeft className="h-3.5 w-3.5" /> Back
+   550→            </Button>
+   551→          </div>
+   552→        </div>
+   553→        {/* Controls area — scrolls within remaining space */}
+   554→        <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain bg-background rounded-t-[28px] sm:rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]">
+   555→          <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-[max(2rem,env(safe-area-inset-bottom)+1rem)]">
+   556→            {/* Mobile Mode Toggle */}
+   557→            <div className="flex items-center gap-2 mb-4">
+   558→              <button
+   559→                type="button"
+   560→                onClick={() => setPageMode('customize')}
+   561→                className={`flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg transition-all whitespace-nowrap ${
+   562→                  pageMode === 'customize'
+   563→                    ? 'bg-indigo-100 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 shadow-sm'
+   564→                    : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+   565→                }`}
+   566→              >
+   567→                <Palette className="h-3.5 w-3.5" />
+   568→                Customize
+   569→              </button>
+   570→              <button
+   571→                type="button"
+   572→                onClick={() => setPageMode('download')}
+   573→                className={`flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg transition-all whitespace-nowrap ${
+   574→                  pageMode === 'download'
+   575→                    ? 'bg-indigo-100 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 shadow-sm'
+   576→                    : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+   577→                }`}
+   578→              >
+   579→                <Download className="h-3.5 w-3.5" />
+   580→                Download
+   581→              </button>
+   582→            </div>
+   583→            <div className="max-w-2xl mx-auto w-full flex flex-col gap-3 sm:gap-4">
+   584→              <AnimatePresence mode="wait">
+   585→                {pageMode === 'customize' && (
+   586→                  <motion.div key="customize" initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 10 }} transition={{ duration: 0.15 }}>
+   587→                    <CustomizeDownloadPanel onOpenDownloadPopup={() => setPageMode('download')} />
+   588→                  </motion.div>
+   589→                )}
+   590→                {pageMode === 'download' && (
+   591→                  <motion.div key="download" initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -10 }} transition={{ duration: 0.15 }}>
+   592→                    <DownloadPageContent
+   593→                      selectedType={selectedType}
+   594→                      downloadFormat={downloadFormat}
+   595→                      setDownloadFormat={setDownloadFormat}
+   596→                      downloadSize={downloadSize}
+   597→                      setDownloadSize={setDownloadSize}
+   598→                      errorCorrectionLevel={errorCorrectionLevel}
+   599→                      setErrorCorrectionLevel={setErrorCorrectionLevel}
+   600→                      qrMargin={qrMargin}
+   601→                      setQrMargin={setQrMargin}
+   602→                      filename={filename}
+   603→                      setFilename={setFilename}
+   604→                      includeDate={includeDate}
+   605→                      setIncludeDate={setIncludeDate}
+   606→                      qrGenerated={qrGenerated}
+   607→                      downloading={downloading}
+   608→                      downloadProgress={downloadProgress}
+   609→                      handleDownload={handleDownload}
+   610→                      handleCopy={handleCopy}
+   611→                      handleShare={handleShare}
+   612→                      handleWhatsAppShare={handleWhatsAppShare}
+   613→                      handlePrint={handlePrint}
+   614→                      handleSaveToHistory={handleSaveToHistory}
+   615→                      copyMode={copyMode}
+   616→                      setCopyMode={setCopyMode}
+   617→                      showSizeEditor={showSizeEditor}
+   618→                      setShowSizeEditor={setShowSizeEditor}
+   619→                      estimatedFileSize={estimatedFileSize}
+   620→                      getFormatExtension={getFormatExtension}
+   621→                      qrVersion={qrVersion}
+   622→                      qrModuleCount={qrModuleCount}
+   623→                      qrDataLength={qrDataLength}
+   624→                      qrGenerationTime={qrGenerationTime}
+   625→                      dotStyle={dotStyle}
+   626→                      finderStyle={finderStyle}
+   627→                      foregroundColor={foregroundColor}
+   628→                      backgroundColor={backgroundColor}
+   629→                    />
+   630→                  </motion.div>
+   631→                )}
+   632→              </AnimatePresence>
+   633→            </div>
+   634→          </div>
+   635→        </div>
+   636→      </div>
+   637→    </div>
+   638→  );
+   639→}
+   640→
+   641→// ─── Download Page Content (shared between desktop & mobile) ──────────────────
+   642→
+   643→function DownloadPageContent({
+   644→  selectedType,
+   645→  downloadFormat, setDownloadFormat,
+   646→  downloadSize, setDownloadSize,
+   647→  errorCorrectionLevel, setErrorCorrectionLevel,
+   648→  qrMargin, setQrMargin,
+   649→  filename, setFilename,
+   650→  includeDate, setIncludeDate,
+   651→  qrGenerated,
+   652→  downloading, downloadProgress,
+   653→  handleDownload, handleCopy, handleShare, handleWhatsAppShare, handlePrint, handleSaveToHistory,
+   654→  copyMode, setCopyMode,
+   655→  showSizeEditor, setShowSizeEditor,
+   656→  estimatedFileSize, getFormatExtension,
+   657→  qrVersion, qrModuleCount, qrDataLength, qrGenerationTime,
+   658→  dotStyle, finderStyle,
+   659→  foregroundColor, backgroundColor,
+   660→}: {
+   661→  selectedType: ReturnType<typeof getTypeById>;
+   662→  downloadFormat: string; setDownloadFormat: (f: any) => void;
+   663→  downloadSize: number; setDownloadSize: (s: number) => void;
+   664→  errorCorrectionLevel: string; setErrorCorrectionLevel: (l: any) => void;
+   665→  qrMargin: number; setQrMargin: (m: number) => void;
+   666→  filename: string; setFilename: (n: string) => void;
+   667→  includeDate: boolean; setIncludeDate: (d: boolean) => void;
+   668→  qrGenerated: boolean;
+   669→  downloading: boolean; downloadProgress: number;
+   670→  handleDownload: () => void;
+   671→  handleCopy: () => void;
+   672→  handleShare: () => void;
+   673→  handleWhatsAppShare: () => void;
+   674→  handlePrint: () => void;
+   675→  handleSaveToHistory: () => void;
+   676→  copyMode: string; setCopyMode: (m: any) => void;
+   677→  showSizeEditor: boolean; setShowSizeEditor: (s: boolean) => void;
+   678→  estimatedFileSize: string; getFormatExtension: () => string;
+   679→  qrVersion: number | null; qrModuleCount: number | null;
+   680→  qrDataLength: number | null; qrGenerationTime: number | null;
+   681→  dotStyle: string; finderStyle: string;
+   682→  foregroundColor: string; backgroundColor: string;
+   683→}) {
+   684→  return (
+   685→    <>
+   686→      {/* ── Premium Header ── */}
+   687→      <motion.div
+   688→        initial={{ opacity: 0, y: -8 }}
+   689→        animate={{ opacity: 1, y: 0 }}
+   690→        className="flex items-center justify-between gap-3"
+   691→      >
+   692→        <div className="flex items-center gap-2.5">
+   693→          <div className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl bg-indigo-100 dark:bg-indigo-900/30">
+   694→            <CheckCircle2 className="h-4 w-4 sm:h-4.5 sm:w-4.5 text-indigo-600 dark:text-indigo-400" />
+   695→          </div>
+   696→          <div className="min-w-0">
+   697→            <h2 className="text-[13px] sm:text-sm font-bold text-foreground leading-tight">
+   698→              ✅ QR Ready
+   699→            </h2>
+   700→            <p className="text-[10px] text-muted-foreground truncate">
+   701→              {selectedType?.icon} {selectedType?.name || 'QR Code'} · ECC {errorCorrectionLevel} · {downloadSize}px
+   702→            </p>
+   703→          </div>
+   704→        </div>
+   705→        {/* Color preview chips */}
+   706→        <div className="flex items-center gap-1.5 shrink-0">
+   707→          <div className="flex items-center gap-1 rounded-lg border border-border/50 bg-muted/30 px-2 py-1">
+   708→            <div className="h-3.5 w-3.5 rounded-full border border-border/30" style={{ backgroundColor: foregroundColor }} />
+   709→            <div className="h-3.5 w-3.5 rounded-full border border-border/30" style={{ backgroundColor: backgroundColor }} />
+   710→          </div>
+   711→        </div>
+   712→      </motion.div>
+   713→
+   714→      {/* ── 1. Size ── */}
+   715→      <AnimatePresence mode="wait">
+   716→        {!showSizeEditor ? (
+   717→          <motion.div key="size-simple" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.1 }}>
+   718→            <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📐 Size</Label>
+   719→            <div className="grid grid-cols-5 gap-1.5">
+   720→              {PIXEL_PRESETS.map((preset) => {
+   721→                const isActive = downloadSize === preset.value;
+   722→                return (
+   723→                  <button key={preset.value} type="button" aria-pressed={isActive} onClick={() => setDownloadSize(preset.value)}
+   724→                    className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
+   725→                      isActive ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30 shadow-sm scale-[1.03]' : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95'
+   726→                    }`}>
+   727→                    <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>{preset.label}</span>
+   728→                    <span className={`text-[9px] sm:text-[8px] leading-tight ${isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-muted-foreground'}`}>{preset.value}px</span>
+   729→                  </button>
+   730→                );
+   731→              })}
+   732→            </div>
+   733→            <div className="flex items-center justify-between gap-2 mt-1.5 px-0.5">
+   734→              <div className="flex items-center gap-1.5 min-w-0">
+   735→                <span className="text-[12px] sm:text-[11px] font-bold tabular-nums text-indigo-600 dark:text-indigo-400">{downloadSize}px</span>
+   736→                <span className="text-[10px] sm:text-[9px] text-muted-foreground tabular-nums">{Math.round((downloadSize / 300) * 25.4)}mm</span>
+   737→                {Math.round((downloadSize / 300) * 25.4) >= 25 ? (
+   738→                  <span className="text-[9px] text-indigo-600 dark:text-indigo-400">✓</span>
+   739→                ) : (
+   740→                  <span className="text-[9px] text-indigo-500">⚠</span>
+   741→                )}
+   742→              </div>
+   743→              <button type="button" onClick={() => setShowSizeEditor(true)}
+   744→                className="flex items-center gap-1 text-[10px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline underline-offset-2 shrink-0 transition-colors min-h-[36px] min-w-[36px]">
+   745→                <Pencil className="h-3 w-3" /> Edit
+   746→              </button>
+   747→            </div>
+   748→          </motion.div>
+   749→        ) : (
+   750→          <motion.div key="size-editor" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.1 }}>
+   751→            <div className="flex items-center justify-between mb-2">
+   752→              <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+   753→                <Pencil className="h-3 w-3 text-indigo-500" /> Edit Size
+   754→              </Label>
+   755→              <button type="button" onClick={() => setShowSizeEditor(false)}
+   756→                className="flex items-center gap-1 text-[10px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline underline-offset-2 shrink-0 transition-colors">
+   757→                <X className="h-3 w-3" /> Done
+   758→              </button>
+   759→            </div>
+   760→            <PrintSizeSelector downloadSize={downloadSize} setDownloadSize={setDownloadSize} errorCorrectionLevel={errorCorrectionLevel} setErrorCorrectionLevel={setErrorCorrectionLevel} accentColor="indigo" />
+   761→          </motion.div>
+   762→        )}
+   763→      </AnimatePresence>
+   764→
+   765→      {/* ── 2. Quality ── */}
+   766→      <div>
+   767→        <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">🛡️ Quality</Label>
+   768→        <div className="grid grid-cols-4 gap-1.5">
+   769→          {ECC_LEVELS.map((level) => {
+   770→            const isActive = errorCorrectionLevel === level.value;
+   771→            return (
+   772→              <button key={level.value} type="button" aria-pressed={isActive} onClick={() => setErrorCorrectionLevel(level.value)}
+   773→                className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
+   774→                  isActive ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30 shadow-sm scale-[1.03]' : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95'
+   775→                }`}>
+   776→                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>{level.label}</span>
+   777→                <span className="text-[9px] sm:text-[8px] text-muted-foreground leading-tight">{level.percent}</span>
+   778→              </button>
+   779→            );
+   780→          })}
+   781→        </div>
+   782→      </div>
+   783→
+   784→      {/* ── Quiet Zone / Margin ── */}
+   785→      <div>
+   786→        <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📐 Quiet Zone (Margin)</Label>
+   787→        <div className="grid grid-cols-5 gap-1.5">
+   788→          {MARGIN_PRESETS.map((opt) => {
+   789→            const isActive = qrMargin === opt.value;
+   790→            return (
+   791→              <button key={opt.value} type="button" aria-pressed={isActive} onClick={() => setQrMargin(opt.value)}
+   792→                className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
+   793→                  isActive ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30 shadow-sm scale-[1.03]' : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95'
+   794→                }`}>
+   795→                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>{opt.label}</span>
+   796→                <span className="text-[9px] sm:text-[8px] text-muted-foreground leading-tight">{opt.desc}</span>
+   797→              </button>
+   798→            );
+   799→          })}
+   800→        </div>
+   801→        {qrMargin < 2 && (
+   802→          <p className="text-[10px] text-indigo-600 dark:text-indigo-400 mt-1 flex items-center gap-1">
+   803→            <AlertTriangle className="h-3 w-3 shrink-0" /> Low margin may cause scan failures on label printers
+   804→          </p>
+   805→        )}
+   806→      </div>
+   807→
+   808→      {/* ── Format ── */}
+   809→      <div>
+   810→        <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📥 Format</Label>
+   811→        <div className="grid grid-cols-4 sm:grid-cols-7 gap-1 sm:gap-1.5">
+   812→          {FORMATS.map((fmt) => {
+   813→            const Icon = fmt.icon;
+   814→            const isActive = downloadFormat === fmt.key;
+   815→            return (
+   816→              <button key={fmt.key} type="button" aria-pressed={isActive} onClick={() => setDownloadFormat(fmt.key)}
+   817→                className={`flex flex-col items-center justify-center gap-0.5 py-2 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
+   818→                  isActive ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30 shadow-sm scale-[1.03]' : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95'
+   819→                }`}>
+   820→                <Icon className={`h-3 w-3 sm:h-4 sm:w-4 shrink-0 ${isActive ? 'text-indigo-600 dark:text-indigo-400' : fmt.color}`} />
+   821→                <span className={`text-[10px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>{fmt.label}</span>
+   822→              </button>
+   823→            );
+   824→          })}
+   825→        </div>
+   826→      </div>
+   827→
+   828→      {/* ── EPS info ── */}
+   829→      {downloadFormat === 'eps' && (
+   830→        <div className="rounded-lg bg-purple-50 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-800/30 px-3 py-2">
+   831→          <p className="text-[11px] sm:text-[10px] text-purple-700 dark:text-purple-300 font-medium">🎨 EPS = Professional Print (Illustrator, CorelDRAW)</p>
+   832→        </div>
+   833→      )}
+   834→
+   835→      {/* ── Print Ready badge ── */}
+   836→      {(downloadFormat === 'pdf' || downloadFormat === 'png') && Math.round((downloadSize / 300) * 25.4) >= 25 && (
+   837→        <div className="flex items-center gap-2">
+   838→          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/30 px-2 py-0.5 rounded-md border border-indigo-200 dark:border-indigo-800/30">
+   839→            <CheckCircle2 className="h-3 w-3" /> ✓ Print Ready
+   840→          </span>
+   841→          <span className="inline-flex items-center gap-1 text-[10px] font-medium text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/30 px-2 py-0.5 rounded-md border border-indigo-200 dark:border-indigo-800/30">
+   842→            <Zap className="h-3 w-3" /> Custom Style
+   843→          </span>
+   844→        </div>
+   845→      )}
+   846→
+   847→      {/* ── Filename ── */}
+   848→      <div className="flex flex-wrap items-center gap-2">
+   849→        <Input type="text" value={filename} onChange={(e) => setFilename(e.target.value)}
+   850→          placeholder={selectedType?.filenamePrefix || 'qrforge-custom-qr'}
+   851→          className="h-10 sm:h-8 text-[13px] sm:text-[11px] flex-1 min-w-[140px]" />
+   852→        <span className="text-[10px] text-muted-foreground shrink-0 tabular-nums">.{getFormatExtension()}</span>
+   853→        <label className="flex items-center gap-1.5 shrink-0 cursor-pointer min-h-[36px]">
+   854→          <Checkbox id="customize-include-date" checked={includeDate} onCheckedChange={(checked) => setIncludeDate(checked === true)} className="h-3.5 w-3.5" />
+   855→          <span className="text-[11px] sm:text-[10px] text-muted-foreground">Date</span>
+   856→        </label>
+   857→      </div>
+   858→
+   859→      {/* ── Download Button ── */}
+   860→      <motion.div whileTap={{ scale: downloading ? 1 : 0.98 }} data-download-section>
+   861→        {downloading ? (
+   862→          <div className="w-full rounded-xl overflow-hidden bg-gradient-to-r from-indigo-600 to-indigo-700 shadow-lg shadow-indigo-500/25">
+   863→            <div className="relative h-11 sm:h-12 flex items-center">
+   864→              <motion.div className="absolute inset-0 bg-indigo-500/30" initial={{ width: 0 }} animate={{ width: `${downloadProgress}%` }} transition={{ duration: 0.3 }} />
+   865→              <div className="relative z-10 w-full px-4 flex items-center justify-between">
+   866→                <div className="flex items-center gap-2">
+   867→                  <span className="text-white text-[13px] sm:text-[14px] font-bold tabular-nums">{Math.round(downloadProgress)}%</span>
+   868→                </div>
+   869→                <button onClick={() => { setDownloading(false); setDownloadPhase('idle'); setDownloadProgress(0); }}
+   870→                  className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/20 hover:bg-white/30 text-white text-[11px] font-medium transition-colors">
+   871→                  <X className="h-3.5 w-3.5" /> Cancel
+   872→                </button>
+   873→              </div>
+   874→            </div>
+   875→            <div className="h-1 bg-indigo-900/30">
+   876→              <motion.div className="h-full bg-white/60" initial={{ width: 0 }} animate={{ width: `${downloadProgress}%` }} transition={{ duration: 0.3 }} />
+   877→            </div>
+   878→          </div>
+   879→        ) : (
+   880→          <Button onClick={handleDownload} disabled={!qrGenerated} data-download-btn
+   881→            className="w-full h-11 sm:h-12 rounded-xl text-[14px] sm:text-[14px] font-bold bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white shadow-lg shadow-indigo-500/25 transition-all duration-200 disabled:opacity-50">
+   882→            <span className="flex items-center gap-2">
+   883→              <Download className="h-4.5 w-4.5" />
+   884→              Download {downloadFormat.toUpperCase()}
+   885→              {(downloadFormat === 'png' || downloadFormat === 'jpg' || downloadFormat === 'webp' || downloadFormat === 'png-transparent') && ` (${downloadSize}px)`}
+   886→              {(downloadFormat === 'pdf' || downloadFormat === 'eps') && ` (${Math.round((downloadSize / 300) * 25.4)}mm)`}
+   887→            </span>
+   888→          </Button>
+   889→        )}
+   890→        {estimatedFileSize && !downloading && (
+   891→          <p className="text-[9px] text-muted-foreground text-center mt-1">{estimatedFileSize} estimated</p>
+   892→        )}
+   893→      </motion.div>
+   894→
+   895→      {/* ── Quick Actions ── */}
+   896→      <div className="grid grid-cols-3 sm:flex sm:items-center gap-1 sm:gap-1.5">
+   897→        <TooltipProvider>
+   898→          <Tooltip><TooltipTrigger asChild>
+   899→            <Button variant="outline" size="sm" onClick={handleCopy} data-copy-btn disabled={!qrGenerated} className="h-11 sm:h-9 gap-1.5 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
+   900→              <Copy className="h-4 w-4 sm:h-3.5 sm:w-3.5" /> Copy
+   901→            </Button>
+   902→          </TooltipTrigger><TooltipContent><p className="text-xs">Copy as {copyMode === 'image' ? 'PNG' : copyMode === 'raw' ? 'data' : copyMode.toUpperCase()}</p></TooltipContent></Tooltip>
+   903→
+   904→          <Tooltip><TooltipTrigger asChild>
+   905→            <Button variant="outline" size="sm" onClick={handleShare} disabled={!qrGenerated} className="h-11 sm:h-9 gap-1.5 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
+   906→              <Share2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" /> Share
+   907→            </Button>
+   908→          </TooltipTrigger><TooltipContent><p className="text-xs">Share via system</p></TooltipContent></Tooltip>
+   909→
+   910→          <Tooltip><TooltipTrigger asChild>
+   911→            <Button variant="outline" size="sm" onClick={handleWhatsAppShare} disabled={!qrGenerated} className="h-11 sm:h-9 gap-1.5 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
+   912→              <MessageCircle className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+   913→              <span className="sm:hidden">WA</span><span className="hidden sm:inline">WhatsApp</span>
+   914→            </Button>
+   915→          </TooltipTrigger><TooltipContent><p className="text-xs">Share via WhatsApp</p></TooltipContent></Tooltip>
+   916→
+   917→          <Tooltip><TooltipTrigger asChild>
+   918→            <Button variant="outline" size="sm" onClick={handlePrint} disabled={!qrGenerated} className="h-11 sm:h-9 gap-1.5 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
+   919→              <Printer className="h-4 w-4 sm:h-3.5 sm:w-3.5" /> Print
+   920→            </Button>
+   921→          </TooltipTrigger><TooltipContent><p className="text-xs">Print QR code</p></TooltipContent></Tooltip>
+   922→
+   923→          <Tooltip><TooltipTrigger asChild>
+   924→            <Button variant="outline" size="sm" onClick={handleSaveToHistory} disabled={!qrGenerated} className="h-11 sm:h-9 gap-1.5 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
+   925→              <Bookmark className="h-4 w-4 sm:h-3.5 sm:w-3.5" /> Save
+   926→            </Button>
+   927→          </TooltipTrigger><TooltipContent><p className="text-xs">Save to history</p></TooltipContent></Tooltip>
+   928→
+   929→          <Tooltip><TooltipTrigger asChild>
+   930→            <Button variant="outline" size="sm"
+   931→              onClick={() => {
+   932→                const modes: typeof copyMode[] = ['image', 'raw', 'svg', 'base64', 'embed'];
+   933→                const nextIdx = (modes.indexOf(copyMode as any) + 1) % modes.length;
+   934→                setCopyMode(modes[nextIdx]);
+   935→                toast.info(`Copy: ${modes[nextIdx]}`, { duration: 1500 });
+   936→              }}
+   937→              className="h-11 sm:h-9 px-3 sm:px-3 text-[12px] sm:text-[11px] font-medium gap-1.5"
+   938→            >
+   939→              <FileCode2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+   940→              <span className="sm:hidden">{copyMode === 'image' ? 'IMG' : copyMode === 'raw' ? 'Raw' : copyMode.toUpperCase()}</span>
+   941→            </Button>
+   942→          </TooltipTrigger><TooltipContent><p className="text-xs">Copy mode: {copyMode}</p></TooltipContent></Tooltip>
+   943→        </TooltipProvider>
+   944→      </div>
+   945→
+   946→      {/* ── Technical Details ── */}
+   947→      <details className="group">
+   948→        <summary className="text-[11px] sm:text-[10px] font-semibold text-muted-foreground/60 uppercase tracking-wider cursor-pointer hover:text-muted-foreground transition-colors flex items-center gap-1 min-h-[44px] py-2 select-none">
+   949→          <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" /> Technical Details
+   950→        </summary>
+   951→        <div className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-1 text-[11px] sm:text-[10px] bg-muted/30 rounded-lg px-3 py-2">
+   952→          {qrVersion && (<><span className="text-muted-foreground">QR Version</span><span className="font-medium text-foreground tabular-nums">{qrVersion}</span></>)}
+   953→          {qrModuleCount && (<><span className="text-muted-foreground">Modules</span><span className="font-medium text-foreground tabular-nums">{qrModuleCount}×{qrModuleCount}</span></>)}
+   954→          <span className="text-muted-foreground">Print Size</span><span className="font-medium text-foreground tabular-nums">{Math.round((downloadSize / 300) * 25.4)}mm</span>
+   955→          <span className="text-muted-foreground">Scan Distance</span><span className="font-medium text-foreground tabular-nums">~{calculateScanDistance(downloadSize)}</span>
+   956→          <span className="text-muted-foreground">ECC Level</span><span className="font-medium text-foreground tabular-nums">{errorCorrectionLevel}</span>
+   957→          <span className="text-muted-foreground">Format</span><span className="font-medium text-foreground tabular-nums">{downloadFormat.toUpperCase()}</span>
+   958→          <span className="text-muted-foreground">Dot Style</span><span className="font-medium text-foreground tabular-nums capitalize">{dotStyle}</span>
+   959→          <span className="text-muted-foreground">Finder Style</span><span className="font-medium text-foreground tabular-nums capitalize">{finderStyle}</span>
+   960→          {selectedType && (<><span className="text-muted-foreground">QR Type</span><span className="font-medium text-foreground">{selectedType.name}</span></>)}
+   961→          {qrDataLength && (<><span className="text-muted-foreground">Data Size</span><span className="font-medium text-foreground tabular-nums">{qrDataLength} bytes</span></>)}
+   962→          {qrGenerationTime && (<><span className="text-muted-foreground">Gen. Time</span><span className="font-medium text-foreground tabular-nums">{qrGenerationTime}ms</span></>)}
+   963→        </div>
+   964→      </details>
+   965→
+   966→      {/* ── Privacy Badge (mobile only — desktop shows in showcase) ── */}
+   967→      <div className="flex items-center justify-center gap-1.5 py-2 lg:hidden">
+   968→        <Shield className="h-3.5 w-3.5 text-indigo-500/70" />
+   969→        <p className="text-[10px] text-muted-foreground/50">🛡️ 100% browser-based · Your data never leaves your device</p>
+   970→      </div>
+   971→    </>
+   972→  );
+   973→}
+   974→

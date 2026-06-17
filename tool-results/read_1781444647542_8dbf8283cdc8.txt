@@ -1,0 +1,1854 @@
+     1→/**
+     2→ * QRForge PRO - QR Code Styling Library Renderer
+     3→ * Wraps the qr-code-styling library for premium QR code rendering
+     4→ * 
+     5→ * Provides:
+     6→ * - 6 neighbor-aware dot types (square, dots, rounded, extra-rounded, classy, classy-rounded)
+     7→ * - 20 premium corner square types (maps to library's 3 native types for rendering)
+     8→ * - 20 premium corner dot types (maps to library's 2 native types for rendering)
+     9→ * - Per-component colors and gradients
+    10→ * - Background round (circular background)
+    11→ * - Circle shape with extra dots
+    12→ * - Image/logo with hideBackgroundDots
+    13→ * - SVG and Canvas export
+    14→ */
+    15→
+    16→import type { DotType as LibDotType, CornerSquareType as LibCornerSquareType, CornerDotType as LibCornerDotType } from 'qr-code-styling';
+    17→import type { CornerSquareType, CornerDotType } from './customize-store';
+    18→
+    19→// Re-export library dot type for use in components
+    20→export type { DotType as LibDotType } from 'qr-code-styling';
+    21→// Re-export our expanded corner types
+    22→export type { CornerSquareType, CornerDotType } from './customize-store';
+    23→
+    24→export interface LibraryGradientOptions {
+    25→  enabled: boolean;
+    26→  type: 'linear' | 'radial';
+    27→  startColor: string;
+    28→  endColor: string;
+    29→  rotation: number;  // in radians
+    30→}
+    31→
+    32→export interface LibraryQROptions {
+    33→  data: string;
+    34→  errorCorrectionLevel: 'L' | 'M' | 'Q' | 'H';
+    35→  size: number;  // output size in px
+    36→
+    37→  // Dot options
+    38→  dotType: LibDotType;
+    39→  dotsColor: string;
+    40→  dotsGradient: LibraryGradientOptions;
+    41→
+    42→  // Corner square options (expanded 20 premium types)
+    43→  cornerSquareType: CornerSquareType;
+    44→  cornerSquareColor: string;
+    45→  cornerSquareGradient: LibraryGradientOptions;
+    46→
+    47→  // Corner dot options (expanded 20 premium types)
+    48→  cornerDotType: CornerDotType;
+    49→  cornerDotColor: string;
+    50→  cornerDotGradient: LibraryGradientOptions;
+    51→
+    52→  // Background options
+    53→  backgroundColor: string;
+    54→  backgroundRound: number;  // 0-1, 1 = circle
+    55→  backgroundGradient?: LibraryGradientOptions;
+    56→
+    57→  // Shape
+    58→  shape: 'square' | 'circle';
+    59→
+    60→  // Image/Logo
+    61→  imageDataUrl: string | null;
+    62→  hideBackgroundDots: boolean;
+    63→  imageSize: number;  // 0.1 - 0.5
+    64→  imageMargin: number;
+    65→
+    66→  // Margin
+    67→  margin: number;
+    68→
+    69→  // Preview mode (smaller size for faster rendering)
+    70→  previewMode?: boolean;
+    71→}
+    72→
+    73→export interface LibraryQRResult {
+    74→  success: boolean;
+    75→  dataUrl?: string;
+    76→  svgString?: string;
+    77→  error?: string;
+    78→}
+    79→
+    80→// Mapping from our DotStyle to library DotType
+    81→// Only these 6 types are natively supported by the library
+    82→const LIBRARY_DOT_TYPES: Record<string, LibDotType> = {
+    83→  'square': 'square',
+    84→  'dots': 'dots',
+    85→  'rounded': 'rounded',
+    86→  'extra-rounded': 'extra-rounded',
+    87→  'classy': 'classy',
+    88→  'classy-rounded': 'classy-rounded',
+    89→  // Map our custom types to closest library equivalent
+    90→  'circle': 'dots',        // circle maps to dots
+    91→  'dot': 'dots',           // dot maps to dots
+    92→  'rounded-extra': 'extra-rounded',  // closest
+    93→};
+    94→
+    95→export function isLibraryDotType(style: string): boolean {
+    96→  return style in LIBRARY_DOT_TYPES;
+    97→}
+    98→
+    99→export function mapToLibDotType(style: string): LibDotType {
+   100→  return LIBRARY_DOT_TYPES[style] || 'square';
+   101→}
+   102→
+   103→// ─── Connected Dot Styles (rendered by qr-code-styling library with neighbor awareness) ───
+   104→const CONNECTED_DOT_STYLES = ['square', 'rounded', 'extra-rounded', 'classy', 'classy-rounded', 'dots'];
+   105→
+   106→export function isConnectedDotStyle(style: string): boolean {
+   107→  return CONNECTED_DOT_STYLES.includes(style);
+   108→}
+   109→
+   110→// Mapping from our expanded CornerSquareType → library's native CornerSquareType
+   111→// The library only supports 3 types: 'square', 'dot', 'extra-rounded'
+   112→// We map our 20 premium types to the closest library equivalent
+   113→export function mapCornerSquareToLib(type: CornerSquareType): LibCornerSquareType {
+   114→  switch (type) {
+   115→    case 'dot':
+   116→    case 'dashed-ring':
+   117→    case 'neon-ring':
+   118→    case 'blob':
+   119→    case 'target':
+   120→    case 'compass':
+   121→    case 'dot-frame':
+   122→    case 'rosette':
+   123→    case 'morph':
+   124→    case 'ribbon':
+   125→      return 'dot';
+   126→    case 'extra-rounded':
+   127→    case 'rounded-square':
+   128→    case 'leaf':
+   129→    case 'petal':
+   130→    case 'flower':
+   131→      return 'extra-rounded';
+   132→    case 'squircle':
+   133→    case 'chamfer':
+   134→    case 'spin':
+   135→    case 'bold-frame':
+   136→    case 'line-frame':
+   137→    case 'bracket':
+   138→    case 'double-diamond':
+   139→    case 'chevron':
+   140→    case 'star-8':
+   141→    case 'starburst':
+   142→    case 'crown':
+   143→    case 'pentagon':
+   144→    case 'cross-star':
+   145→    case 'arrow-head':
+   146→      return 'square';
+   147→    // All others map to 'square' as the closest base
+   148→    default:
+   149→      return 'square';
+   150→  }
+   151→}
+   152→
+   153→// Mapping from our expanded CornerDotType → library's native CornerDotType
+   154→// The library only supports 2 types: 'dot', 'square'
+   155→export function mapCornerDotToLib(type: CornerDotType): LibCornerDotType {
+   156→  switch (type) {
+   157→    case 'dot':
+   158→    case 'rounded':
+   159→    case 'diamond':
+   160→    case 'hexagon':
+   161→    case 'star-4':
+   162→    case 'star-6':
+   163→    case 'heart':
+   164→    case 'triangle':
+   165→    case 'pentagon':
+   166→    case 'octagon':
+   167→    case 'leaf':
+   168→    case 'cross':
+   169→    case 'flower':
+   170→    case 'gear':
+   171→    case 'crystal':
+   172→    case 'shield':
+   173→    case 'arrow':
+   174→    case 'drop':
+   175→    case 'kite':
+   176→    case 'star-8':
+   177→    case 'starburst':
+   178→    case 'crescent':
+   179→    case 'pin':
+   180→    case 'asterisk':
+   181→    case 'teardrop':
+   182→    case 'lightning':
+   183→    case 'crown-dot':
+   184→    case 'compass-dot':
+   185→    case 'ring-dot':
+   186→    case 'chevron-dot':
+   187→    case 'arrow-up':
+   188→    case 'diamond-ring':
+   189→    case 'hex-dot':
+   190→    case 'cross-dot':
+   191→    case 'wave-dot':
+   192→    case 'rosette-dot':
+   193→      return 'dot';
+   194→    case 'squircle':
+   195→    case 'capsule':
+   196→    case 'spin-dot':
+   197→      return 'square';
+   198→    case 'square':
+   199→    default:
+   200→      return 'square';
+   201→  }
+   202→}
+   203→
+   204→// ─── Premium Corner Type Detection ────────────────────────────────────────────
+   205→// Types that are natively supported by the qr-code-styling library
+   206→const NATIVE_CORNER_SQUARE_TYPES = new Set<string>(['square', 'dot', 'extra-rounded']);
+   207→const NATIVE_CORNER_DOT_TYPES = new Set<string>(['dot', 'square']);
+   208→
+   209→function isPremiumCornerSquare(type: CornerSquareType): boolean {
+   210→  return !NATIVE_CORNER_SQUARE_TYPES.has(type);
+   211→}
+   212→
+   213→function isPremiumCornerDot(type: CornerDotType): boolean {
+   214→  return !NATIVE_CORNER_DOT_TYPES.has(type);
+   215→}
+   216→
+   217→// FINDER_SIZE = 7 modules for QR finder pattern
+   218→const FINDER_SIZE = 7;
+   219→
+   220→// ─── Subpath Helpers (for evenodd ring rendering) ──────────────────────────────
+   221→
+   222→function addRectSubpath(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): void {
+   223→  ctx.moveTo(x, y);
+   224→  ctx.lineTo(x + w, y);
+   225→  ctx.lineTo(x + w, y + h);
+   226→  ctx.lineTo(x, y + h);
+   227→  ctx.closePath();
+   228→}
+   229→
+   230→function addCircleSubpath(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number): void {
+   231→  ctx.moveTo(cx + r, cy);
+   232→  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+   233→  ctx.closePath();
+   234→}
+   235→
+   236→function addRoundedRectSubpath(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
+   237→  const radius = Math.min(r, w / 2, h / 2);
+   238→  ctx.moveTo(x + radius, y);
+   239→  ctx.lineTo(x + w - radius, y);
+   240→  ctx.arcTo(x + w, y, x + w, y + radius, radius);
+   241→  ctx.lineTo(x + w, y + h - radius);
+   242→  ctx.arcTo(x + w, y + h, x + w - radius, y + h, radius);
+   243→  ctx.lineTo(x + radius, y + h);
+   244→  ctx.arcTo(x, y + h, x, y + h - radius, radius);
+   245→  ctx.lineTo(x, y + radius);
+   246→  ctx.arcTo(x, y, x + radius, y, radius);
+   247→  ctx.closePath();
+   248→}
+   249→
+   250→function addDiamondSubpath(ctx: CanvasRenderingContext2D, cx: number, cy: number, half: number): void {
+   251→  ctx.moveTo(cx, cy - half);
+   252→  ctx.lineTo(cx + half, cy);
+   253→  ctx.lineTo(cx, cy + half);
+   254→  ctx.lineTo(cx - half, cy);
+   255→  ctx.closePath();
+   256→}
+   257→
+   258→function addHexagonSubpath(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number): void {
+   259→  for (let i = 0; i < 6; i++) {
+   260→    const angle = (i * Math.PI) / 3 - Math.PI / 6;
+   261→    const x = cx + Math.cos(angle) * r;
+   262→    const y = cy + Math.sin(angle) * r;
+   263→    if (i === 0) ctx.moveTo(x, y);
+   264→    else ctx.lineTo(x, y);
+   265→  }
+   266→  ctx.closePath();
+   267→}
+   268→
+   269→function addOctagonSubpath(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number): void {
+   270→  for (let i = 0; i < 8; i++) {
+   271→    const angle = (i * Math.PI) / 4 - Math.PI / 8;
+   272→    const x = cx + Math.cos(angle) * r;
+   273→    const y = cy + Math.sin(angle) * r;
+   274→    if (i === 0) ctx.moveTo(x, y);
+   275→    else ctx.lineTo(x, y);
+   276→  }
+   277→  ctx.closePath();
+   278→}
+   279→
+   280→function addPentagonSubpath(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number): void {
+   281→  for (let i = 0; i < 5; i++) {
+   282→    const angle = (i * 2 * Math.PI) / 5 - Math.PI / 2;
+   283→    const x = cx + Math.cos(angle) * r;
+   284→    const y = cy + Math.sin(angle) * r;
+   285→    if (i === 0) ctx.moveTo(x, y);
+   286→    else ctx.lineTo(x, y);
+   287→  }
+   288→  ctx.closePath();
+   289→}
+   290→
+   291→function addStarSubpath(ctx: CanvasRenderingContext2D, cx: number, cy: number, outerR: number, innerR: number, points: number): void {
+   292→  for (let i = 0; i < points * 2; i++) {
+   293→    const r = i % 2 === 0 ? outerR : innerR;
+   294→    const angle = (i * Math.PI) / points - Math.PI / 2;
+   295→    const x = cx + Math.cos(angle) * r;
+   296→    const y = cy + Math.sin(angle) * r;
+   297→    if (i === 0) ctx.moveTo(x, y);
+   298→    else ctx.lineTo(x, y);
+   299→  }
+   300→  ctx.closePath();
+   301→}
+   302→
+   303→function addLeafSubpath(ctx: CanvasRenderingContext2D, cx: number, cy: number, radius: number): void {
+   304→  ctx.moveTo(cx, cy - radius);
+   305→  ctx.bezierCurveTo(cx + radius * 0.65, cy - radius, cx + radius, cy - radius * 0.65, cx + radius, cy);
+   306→  ctx.bezierCurveTo(cx + radius, cy + radius * 0.65, cx + radius * 0.65, cy + radius, cx, cy + radius);
+   307→  ctx.bezierCurveTo(cx - radius * 0.65, cy + radius, cx - radius, cy + radius * 0.65, cx - radius, cy);
+   308→  ctx.bezierCurveTo(cx - radius, cy - radius * 0.65, cx - radius * 0.65, cy - radius, cx, cy - radius);
+   309→  ctx.closePath();
+   310→}
+   311→
+   312→function addFlowerSubpath(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, petals: number): void {
+   313→  for (let i = 0; i < petals; i++) {
+   314→    const angle = (i * 2 * Math.PI) / petals;
+   315→    const nextAngle = ((i + 1) * 2 * Math.PI) / petals;
+   316→    const midAngle = (angle + nextAngle) / 2;
+   317→    const px1 = cx + Math.cos(angle) * r * 0.4;
+   318→    const py1 = cy + Math.sin(angle) * r * 0.4;
+   319→    const ox = cx + Math.cos(midAngle) * r;
+   320→    const oy = cy + Math.sin(midAngle) * r;
+   321→    const px2 = cx + Math.cos(nextAngle) * r * 0.4;
+   322→    const py2 = cy + Math.sin(nextAngle) * r * 0.4;
+   323→    if (i === 0) ctx.moveTo(px1, py1);
+   324→    ctx.quadraticCurveTo(ox, oy, px2, py2);
+   325→  }
+   326→  ctx.closePath();
+   327→}
+   328→
+   329→function addShieldOuterSubpath(ctx: CanvasRenderingContext2D, px: number, py: number, fullSize: number, moduleSize: number): void {
+   330→  const cx = px + fullSize / 2;
+   331→  ctx.moveTo(px + moduleSize, py);
+   332→  ctx.lineTo(px + fullSize - moduleSize, py);
+   333→  ctx.lineTo(px + fullSize, py + moduleSize);
+   334→  ctx.lineTo(px + fullSize, py + fullSize - moduleSize * 2);
+   335→  ctx.quadraticCurveTo(cx, py + fullSize + moduleSize, px, py + fullSize - moduleSize * 2);
+   336→  ctx.lineTo(px, py + moduleSize);
+   337→  ctx.closePath();
+   338→}
+   339→
+   340→function addShieldInnerSubpath(ctx: CanvasRenderingContext2D, px: number, py: number, fullSize: number, moduleSize: number): void {
+   341→  const cx = px + fullSize / 2;
+   342→  ctx.moveTo(px + 2 * moduleSize, py + moduleSize);
+   343→  ctx.lineTo(px + fullSize - 2 * moduleSize, py + moduleSize);
+   344→  ctx.lineTo(px + fullSize - moduleSize, py + 2 * moduleSize);
+   345→  ctx.lineTo(px + fullSize - moduleSize, py + fullSize - 2 * moduleSize);
+   346→  ctx.quadraticCurveTo(cx, py + fullSize, px + moduleSize, py + fullSize - 2 * moduleSize);
+   347→  ctx.lineTo(px + moduleSize, py + 2 * moduleSize);
+   348→  ctx.closePath();
+   349→}
+   350→
+   351→function roundedRectPath(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
+   352→  const radius = Math.min(r, w / 2, h / 2);
+   353→  ctx.beginPath();
+   354→  ctx.moveTo(x + radius, y);
+   355→  ctx.lineTo(x + w - radius, y);
+   356→  ctx.arcTo(x + w, y, x + w, y + radius, radius);
+   357→  ctx.lineTo(x + w, y + h - radius);
+   358→  ctx.arcTo(x + w, y + h, x + w - radius, y + h, radius);
+   359→  ctx.lineTo(x + radius, y + h);
+   360→  ctx.arcTo(x, y + h, x, y + h - radius, radius);
+   361→  ctx.lineTo(x, y + radius);
+   362→  ctx.arcTo(x, y, x + radius, y, radius);
+   363→  ctx.closePath();
+   364→}
+   365→
+   366→function gearPath(ctx: CanvasRenderingContext2D, cx: number, cy: number, outerR: number, innerR: number, teeth: number): void {
+   367→  ctx.beginPath();
+   368→  for (let i = 0; i < teeth; i++) {
+   369→    const a1 = (i * 2 * Math.PI) / teeth;
+   370→    const a2 = ((i + 0.3) * 2 * Math.PI) / teeth;
+   371→    const a3 = ((i + 0.5) * 2 * Math.PI) / teeth;
+   372→    const a4 = ((i + 0.8) * 2 * Math.PI) / teeth;
+   373→    if (i === 0) {
+   374→      ctx.moveTo(cx + Math.cos(a1) * innerR, cy + Math.sin(a1) * innerR);
+   375→    }
+   376→    ctx.lineTo(cx + Math.cos(a2) * outerR, cy + Math.sin(a2) * outerR);
+   377→    ctx.lineTo(cx + Math.cos(a3) * outerR, cy + Math.sin(a3) * outerR);
+   378→    ctx.lineTo(cx + Math.cos(a4) * innerR, cy + Math.sin(a4) * innerR);
+   379→  }
+   380→  ctx.closePath();
+   381→}
+   382→
+   383→function heartPath(ctx: CanvasRenderingContext2D, cx: number, cy: number, size: number): void {
+   384→  const s = size;
+   385→  ctx.beginPath();
+   386→  ctx.moveTo(cx, cy + s * 0.55);
+   387→  ctx.bezierCurveTo(cx - s * 0.05, cy + s * 0.35, cx - s * 0.65, cy + s * 0.15, cx - s * 0.65, cy - s * 0.1);
+   388→  ctx.bezierCurveTo(cx - s * 0.65, cy - s * 0.45, cx - s * 0.25, cy - s * 0.55, cx, cy - s * 0.25);
+   389→  ctx.bezierCurveTo(cx + s * 0.25, cy - s * 0.55, cx + s * 0.65, cy - s * 0.45, cx + s * 0.65, cy - s * 0.1);
+   390→  ctx.bezierCurveTo(cx + s * 0.65, cy + s * 0.15, cx + s * 0.05, cy + s * 0.35, cx, cy + s * 0.55);
+   391→  ctx.closePath();
+   392→}
+   393→
+   394→function dropPath(ctx: CanvasRenderingContext2D, cx: number, cy: number, size: number): void {
+   395→  ctx.beginPath();
+   396→  ctx.moveTo(cx, cy - size);
+   397→  ctx.bezierCurveTo(cx + size * 0.6, cy - size * 0.3, cx + size * 0.7, cy + size * 0.3, cx, cy + size * 0.8);
+   398→  ctx.bezierCurveTo(cx - size * 0.7, cy + size * 0.3, cx - size * 0.6, cy - size * 0.3, cx, cy - size);
+   399→  ctx.closePath();
+   400→}
+   401→
+   402→function crossPath(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, thickness: number): void {
+   403→  const t = thickness;
+   404→  const s = size;
+   405→  const offset = (s - t) / 2;
+   406→  ctx.beginPath();
+   407→  ctx.moveTo(x + offset, y);
+   408→  ctx.lineTo(x + offset + t, y);
+   409→  ctx.lineTo(x + offset + t, y + offset);
+   410→  ctx.lineTo(x + s, y + offset);
+   411→  ctx.lineTo(x + s, y + offset + t);
+   412→  ctx.lineTo(x + offset + t, y + offset + t);
+   413→  ctx.lineTo(x + offset + t, y + s);
+   414→  ctx.lineTo(x + offset, y + s);
+   415→  ctx.lineTo(x + offset, y + offset + t);
+   416→  ctx.lineTo(x, y + offset + t);
+   417→  ctx.lineTo(x, y + offset);
+   418→  ctx.lineTo(x + offset, y + offset);
+   419→  ctx.closePath();
+   420→}
+   421→
+   422→function starPath(ctx: CanvasRenderingContext2D, cx: number, cy: number, outerR: number, innerR: number, points: number): void {
+   423→  ctx.beginPath();
+   424→  addStarSubpath(ctx, cx, cy, outerR, innerR, points);
+   425→}
+   426→
+   427→/**
+   428→ * Draw a premium corner overlay on the canvas.
+   429→ * Called after the library renders the QR with mapped corner types.
+   430→ * Overlays the actual premium corner shapes.
+   431→ */
+   432→function drawPremiumCornerOverlay(
+   433→  ctx: CanvasRenderingContext2D,
+   434→  cornerSquareType: CornerSquareType,
+   435→  cornerDotType: CornerDotType,
+   436→  px: number, py: number,
+   437→  moduleSize: number,
+   438→  cornerSquareColor: string,
+   439→  cornerDotColor: string,
+   440→  bgColor: string
+   441→): void {
+   442→  const fullSize = FINDER_SIZE * moduleSize;
+   443→  const cx = px + fullSize / 2;
+   444→  const cy = py + fullSize / 2;
+   445→
+   446→  // Clear the finder area (7×7 finder + 1 module border on each side)
+   447→  ctx.fillStyle = bgColor;
+   448→  ctx.fillRect(px - moduleSize, py - moduleSize, fullSize + 2 * moduleSize, fullSize + 2 * moduleSize);
+   449→
+   450→  // Draw outer ring (corner square)
+   451→  const sqFill = cornerSquareColor;
+   452→  switch (cornerSquareType) {
+   453→    case 'square': {
+   454→      ctx.fillStyle = sqFill;
+   455→      ctx.beginPath();
+   456→      addRectSubpath(ctx, px - moduleSize * 0.015, py - moduleSize * 0.015, fullSize + moduleSize * 0.03, fullSize + moduleSize * 0.03);
+   457→      addRectSubpath(ctx, px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize);
+   458→      ctx.fill('evenodd');
+   459→      ctx.fillStyle = bgColor;
+   460→      ctx.fillRect(px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize);
+   461→      break;
+   462→    }
+   463→    case 'dot': {
+   464→      const outerR = fullSize / 2 * 1.03;
+   465→      const gapR = (fullSize - 2 * moduleSize) / 2;
+   466→      ctx.fillStyle = sqFill;
+   467→      ctx.beginPath();
+   468→      addCircleSubpath(ctx, cx, cy, outerR);
+   469→      addCircleSubpath(ctx, cx, cy, gapR);
+   470→      ctx.fill('evenodd');
+   471→      ctx.fillStyle = bgColor;
+   472→      ctx.beginPath();
+   473→      ctx.arc(cx, cy, gapR, 0, Math.PI * 2);
+   474→      ctx.fill();
+   475→      break;
+   476→    }
+   477→    case 'extra-rounded': {
+   478→      const outerR = moduleSize * 2.5;
+   479→      const innerR = outerR - moduleSize;
+   480→      ctx.fillStyle = sqFill;
+   481→      ctx.beginPath();
+   482→      addRoundedRectSubpath(ctx, px - moduleSize * 0.015, py - moduleSize * 0.015, fullSize + moduleSize * 0.03, fullSize + moduleSize * 0.03, outerR);
+   483→      addRoundedRectSubpath(ctx, px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize, innerR);
+   484→      ctx.fill('evenodd');
+   485→      ctx.fillStyle = bgColor;
+   486→      roundedRectPath(ctx, px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize, innerR);
+   487→      ctx.fill();
+   488→      break;
+   489→    }
+   490→    case 'rounded-square': {
+   491→      const outerR = moduleSize * 1.4;
+   492→      const innerR = outerR - moduleSize;
+   493→      ctx.fillStyle = sqFill;
+   494→      ctx.beginPath();
+   495→      addRoundedRectSubpath(ctx, px - moduleSize * 0.015, py - moduleSize * 0.015, fullSize + moduleSize * 0.03, fullSize + moduleSize * 0.03, outerR);
+   496→      addRoundedRectSubpath(ctx, px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize, innerR);
+   497→      ctx.fill('evenodd');
+   498→      ctx.fillStyle = bgColor;
+   499→      roundedRectPath(ctx, px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize, innerR);
+   500→      ctx.fill();
+   501→      break;
+   502→    }
+   503→    case 'diamond': {
+   504→      const outerHalf = fullSize / 2 * 1.03;
+   505→      const gapHalf = (fullSize - 2 * moduleSize) / 2;
+   506→      ctx.fillStyle = sqFill;
+   507→      ctx.beginPath();
+   508→      addDiamondSubpath(ctx, cx, cy, outerHalf);
+   509→      addDiamondSubpath(ctx, cx, cy, gapHalf);
+   510→      ctx.fill('evenodd');
+   511→      ctx.fillStyle = bgColor;
+   512→      ctx.beginPath();
+   513→      addDiamondSubpath(ctx, cx, cy, gapHalf);
+   514→      ctx.fill();
+   515→      break;
+   516→    }
+   517→    case 'hexagon': {
+   518→      const outerR = fullSize / 2 * 1.03;
+   519→      const gapR = (fullSize - 2 * moduleSize) / 2;
+   520→      ctx.fillStyle = sqFill;
+   521→      ctx.beginPath();
+   522→      addHexagonSubpath(ctx, cx, cy, outerR);
+   523→      addHexagonSubpath(ctx, cx, cy, gapR);
+   524→      ctx.fill('evenodd');
+   525→      ctx.fillStyle = bgColor;
+   526→      ctx.beginPath();
+   527→      addHexagonSubpath(ctx, cx, cy, gapR);
+   528→      ctx.fill();
+   529→      break;
+   530→    }
+   531→    case 'octagon': {
+   532→      const outerR = fullSize / 2 * 1.03;
+   533→      const gapR = (fullSize - 2 * moduleSize) / 2;
+   534→      ctx.fillStyle = sqFill;
+   535→      ctx.beginPath();
+   536→      addOctagonSubpath(ctx, cx, cy, outerR);
+   537→      addOctagonSubpath(ctx, cx, cy, gapR);
+   538→      ctx.fill('evenodd');
+   539→      ctx.fillStyle = bgColor;
+   540→      ctx.beginPath();
+   541→      addOctagonSubpath(ctx, cx, cy, gapR);
+   542→      ctx.fill();
+   543→      break;
+   544→    }
+   545→    case 'shield': {
+   546→      ctx.fillStyle = sqFill;
+   547→      ctx.beginPath();
+   548→      addShieldOuterSubpath(ctx, px - moduleSize * 0.015, py - moduleSize * 0.015, fullSize + moduleSize * 0.03, moduleSize);
+   549→      addShieldInnerSubpath(ctx, px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, moduleSize);
+   550→      ctx.fill('evenodd');
+   551→      ctx.fillStyle = bgColor;
+   552→      ctx.beginPath();
+   553→      addShieldInnerSubpath(ctx, px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, moduleSize);
+   554→      ctx.fill();
+   555→      break;
+   556→    }
+   557→    case 'leaf': {
+   558→      const outerR = fullSize / 2 * 1.03;
+   559→      const gapR = (fullSize - 2 * moduleSize) / 2;
+   560→      ctx.fillStyle = sqFill;
+   561→      ctx.beginPath();
+   562→      addLeafSubpath(ctx, cx, cy, outerR);
+   563→      addLeafSubpath(ctx, cx, cy, gapR);
+   564→      ctx.fill('evenodd');
+   565→      ctx.fillStyle = bgColor;
+   566→      ctx.beginPath();
+   567→      addLeafSubpath(ctx, cx, cy, gapR);
+   568→      ctx.fill();
+   569→      break;
+   570→    }
+   571→    case 'star-4': {
+   572→      const outerR = fullSize / 2 * 1.03;
+   573→      const gapR = (fullSize - 2 * moduleSize) / 2;
+   574→      ctx.fillStyle = sqFill;
+   575→      ctx.beginPath();
+   576→      addStarSubpath(ctx, cx, cy, outerR, outerR * 0.5, 4);
+   577→      addStarSubpath(ctx, cx, cy, gapR, gapR * 0.5, 4);
+   578→      ctx.fill('evenodd');
+   579→      ctx.fillStyle = bgColor;
+   580→      ctx.beginPath();
+   581→      addStarSubpath(ctx, cx, cy, gapR, gapR * 0.5, 4);
+   582→      ctx.fill();
+   583→      break;
+   584→    }
+   585→    case 'star-6': {
+   586→      const outerR = fullSize / 2 * 1.03;
+   587→      const gapR = (fullSize - 2 * moduleSize) / 2;
+   588→      ctx.fillStyle = sqFill;
+   589→      ctx.beginPath();
+   590→      addStarSubpath(ctx, cx, cy, outerR, outerR * 0.55, 6);
+   591→      addStarSubpath(ctx, cx, cy, gapR, gapR * 0.55, 6);
+   592→      ctx.fill('evenodd');
+   593→      ctx.fillStyle = bgColor;
+   594→      ctx.beginPath();
+   595→      addStarSubpath(ctx, cx, cy, gapR, gapR * 0.55, 6);
+   596→      ctx.fill();
+   597→      break;
+   598→    }
+   599→    case 'flower': {
+   600→      const outerR = fullSize / 2 * 1.03;
+   601→      const gapR = (fullSize - 2 * moduleSize) / 2;
+   602→      ctx.fillStyle = sqFill;
+   603→      ctx.beginPath();
+   604→      addFlowerSubpath(ctx, cx, cy, outerR, 6);
+   605→      addFlowerSubpath(ctx, cx, cy, gapR, 6);
+   606→      ctx.fill('evenodd');
+   607→      ctx.fillStyle = bgColor;
+   608→      ctx.beginPath();
+   609→      addFlowerSubpath(ctx, cx, cy, gapR, 6);
+   610→      ctx.fill();
+   611→      break;
+   612→    }
+   613→    case 'gear': {
+   614→      const outerR = fullSize / 2 * 1.03;
+   615→      const gapR = (fullSize - 2 * moduleSize) / 2;
+   616→      ctx.fillStyle = sqFill;
+   617→      gearPath(ctx, cx, cy, outerR, outerR * 0.7, 8);
+   618→      gearPath(ctx, cx, cy, gapR, gapR * 0.7, 8);
+   619→      ctx.fill('evenodd');
+   620→      ctx.fillStyle = bgColor;
+   621→      gearPath(ctx, cx, cy, gapR, gapR * 0.7, 8);
+   622→      ctx.fill();
+   623→      break;
+   624→    }
+   625→    case 'crosshair': {
+   626→      const outerR = fullSize / 2 * 1.03;
+   627→      const gapR = (fullSize - 2 * moduleSize) / 2;
+   628→      const lineW = moduleSize * 0.4;
+   629→      ctx.fillStyle = sqFill;
+   630→      ctx.beginPath();
+   631→      addCircleSubpath(ctx, cx, cy, outerR);
+   632→      addCircleSubpath(ctx, cx, cy, gapR);
+   633→      ctx.fill('evenodd');
+   634→      ctx.fillRect(cx - lineW / 2, py - moduleSize * 0.015, lineW, fullSize + moduleSize * 0.03);
+   635→      ctx.fillRect(px - moduleSize * 0.015, cy - lineW / 2, fullSize + moduleSize * 0.03, lineW);
+   636→      ctx.fillStyle = bgColor;
+   637→      ctx.beginPath();
+   638→      ctx.arc(cx, cy, gapR, 0, Math.PI * 2);
+   639→      ctx.fill();
+   640→      break;
+   641→    }
+   642→    case 'heart': {
+   643→      const outerS = fullSize * 0.5 * 1.03;
+   644→      const gapS = (fullSize - 2 * moduleSize) * 0.5;
+   645→      ctx.fillStyle = sqFill;
+   646→      heartPath(ctx, cx, cy, outerS);
+   647→      ctx.fill();
+   648→      ctx.fillStyle = bgColor;
+   649→      heartPath(ctx, cx, cy, gapS);
+   650→      ctx.fill();
+   651→      break;
+   652→    }
+   653→    case 'petal': {
+   654→      const outerR = fullSize / 2 * 1.03;
+   655→      const gapR = (fullSize - 2 * moduleSize) / 2;
+   656→      ctx.fillStyle = sqFill;
+   657→      ctx.beginPath();
+   658→      addFlowerSubpath(ctx, cx, cy, outerR, 4);
+   659→      addFlowerSubpath(ctx, cx, cy, gapR, 4);
+   660→      ctx.fill('evenodd');
+   661→      ctx.fillStyle = bgColor;
+   662→      ctx.beginPath();
+   663→      addFlowerSubpath(ctx, cx, cy, gapR, 4);
+   664→      ctx.fill();
+   665→      break;
+   666→    }
+   667→    case 'crystal': {
+   668→      const outerR = fullSize / 2 * 1.03;
+   669→      const gapR = (fullSize - 2 * moduleSize) / 2;
+   670→      ctx.fillStyle = sqFill;
+   671→      ctx.beginPath();
+   672→      ctx.moveTo(cx, cy - outerR);
+   673→      ctx.lineTo(cx + outerR * 0.6, cy - outerR * 0.3);
+   674→      ctx.lineTo(cx + outerR * 0.6, cy + outerR * 0.3);
+   675→      ctx.lineTo(cx, cy + outerR);
+   676→      ctx.lineTo(cx - outerR * 0.6, cy + outerR * 0.3);
+   677→      ctx.lineTo(cx - outerR * 0.6, cy - outerR * 0.3);
+   678→      ctx.closePath();
+   679→      ctx.moveTo(cx, cy - gapR);
+   680→      ctx.lineTo(cx + gapR * 0.6, cy - gapR * 0.3);
+   681→      ctx.lineTo(cx + gapR * 0.6, cy + gapR * 0.3);
+   682→      ctx.lineTo(cx, cy + gapR);
+   683→      ctx.lineTo(cx - gapR * 0.6, cy + gapR * 0.3);
+   684→      ctx.lineTo(cx - gapR * 0.6, cy - gapR * 0.3);
+   685→      ctx.closePath();
+   686→      ctx.fill('evenodd');
+   687→      ctx.fillStyle = bgColor;
+   688→      ctx.beginPath();
+   689→      ctx.moveTo(cx, cy - gapR);
+   690→      ctx.lineTo(cx + gapR * 0.6, cy - gapR * 0.3);
+   691→      ctx.lineTo(cx + gapR * 0.6, cy + gapR * 0.3);
+   692→      ctx.lineTo(cx, cy + gapR);
+   693→      ctx.lineTo(cx - gapR * 0.6, cy + gapR * 0.3);
+   694→      ctx.lineTo(cx - gapR * 0.6, cy - gapR * 0.3);
+   695→      ctx.closePath();
+   696→      ctx.fill();
+   697→      break;
+   698→    }
+   699→    case 'neon-ring': {
+   700→      const outerR = fullSize / 2 * 1.03;
+   701→      const midR = (outerR + (fullSize - 2 * moduleSize) / 2) / 2;
+   702→      const gapR = (fullSize - 2 * moduleSize) / 2;
+   703→      ctx.fillStyle = sqFill;
+   704→      ctx.beginPath();
+   705→      addCircleSubpath(ctx, cx, cy, outerR);
+   706→      addCircleSubpath(ctx, cx, cy, midR + moduleSize * 0.15);
+   707→      ctx.fill('evenodd');
+   708→      ctx.beginPath();
+   709→      addCircleSubpath(ctx, cx, cy, midR - moduleSize * 0.15);
+   710→      addCircleSubpath(ctx, cx, cy, gapR);
+   711→      ctx.fill('evenodd');
+   712→      ctx.fillStyle = bgColor;
+   713→      ctx.beginPath();
+   714→      ctx.arc(cx, cy, gapR, 0, Math.PI * 2);
+   715→      ctx.fill();
+   716→      break;
+   717→    }
+   718→    case 'dashed-ring': {
+   719→      const outerR = fullSize / 2 * 1.03;
+   720→      const gapR = (fullSize - 2 * moduleSize) / 2;
+   721→      const midR = (outerR + gapR) / 2;
+   722→      const thickness = (outerR - gapR) / 2;
+   723→      const numDashes = 24;
+   724→      ctx.fillStyle = sqFill;
+   725→      for (let i = 0; i < numDashes; i++) {
+   726→        const angle = (i / numDashes) * Math.PI * 2;
+   727→        const dashX = cx + Math.cos(angle) * midR;
+   728→        const dashY = cy + Math.sin(angle) * midR;
+   729→        ctx.beginPath();
+   730→        ctx.arc(dashX, dashY, thickness * 0.75, 0, Math.PI * 2);
+   731→        ctx.fill();
+   732→      }
+   733→      ctx.fillStyle = bgColor;
+   734→      ctx.beginPath();
+   735→      ctx.arc(cx, cy, gapR, 0, Math.PI * 2);
+   736→      ctx.fill();
+   737→      break;
+   738→    }
+   739→    case 'blob': {
+   740→      const outerR = fullSize / 2 * 1.03;
+   741→      const gapR = (fullSize - 2 * moduleSize) / 2;
+   742→      const points = 8;
+   743→      ctx.fillStyle = sqFill;
+   744→      ctx.beginPath();
+   745→      for (let i = 0; i <= points; i++) {
+   746→        const angle = (i / points) * Math.PI * 2;
+   747→        const wobble = 1 + 0.08 * Math.sin(angle * 3 + 1.5) * Math.cos(angle * 2);
+   748→        const bx = cx + Math.cos(angle) * outerR * wobble;
+   749→        const by = cy + Math.sin(angle) * outerR * wobble;
+   750→        if (i === 0) ctx.moveTo(bx, by);
+   751→        else {
+   752→          const prevAngle = ((i - 0.5) / points) * Math.PI * 2;
+   753→          const cpWobble = 1 + 0.08 * Math.sin(prevAngle * 3 + 1.5) * Math.cos(prevAngle * 2);
+   754→          const cpx = cx + Math.cos(prevAngle) * outerR * 1.04 * cpWobble;
+   755→          const cpy = cy + Math.sin(prevAngle) * outerR * 1.04 * cpWobble;
+   756→          ctx.quadraticCurveTo(cpx, cpy, bx, by);
+   757→        }
+   758→      }
+   759→      ctx.closePath();
+   760→      for (let i = 0; i <= points; i++) {
+   761→        const angle = (i / points) * Math.PI * 2;
+   762→        const wobble = 1 + 0.08 * Math.sin(angle * 3 + 1.5) * Math.cos(angle * 2);
+   763→        const bx = cx + Math.cos(angle) * gapR * wobble;
+   764→        const by = cy + Math.sin(angle) * gapR * wobble;
+   765→        if (i === 0) ctx.moveTo(bx, by);
+   766→        else {
+   767→          const prevAngle = ((i - 0.5) / points) * Math.PI * 2;
+   768→          const cpWobble = 1 + 0.08 * Math.sin(prevAngle * 3 + 1.5) * Math.cos(prevAngle * 2);
+   769→          const cpx = cx + Math.cos(prevAngle) * gapR * 1.04 * cpWobble;
+   770→          const cpy = cy + Math.sin(prevAngle) * gapR * 1.04 * cpWobble;
+   771→          ctx.quadraticCurveTo(cpx, cpy, bx, by);
+   772→        }
+   773→      }
+   774→      ctx.closePath();
+   775→      ctx.fill('evenodd');
+   776→      ctx.fillStyle = bgColor;
+   777→      ctx.beginPath();
+   778→      ctx.arc(cx, cy, gapR * 1.05, 0, Math.PI * 2);
+   779→      ctx.fill();
+   780→      break;
+   781→    }
+   782→    // ─── 20 NEW PREMIUM CORNER SQUARE TYPES ──────────────────────────────
+   783→    case 'squircle': {
+   784→      const outerR = fullSize / 2;
+   785→      const gapR = (fullSize - 2 * moduleSize) / 2;
+   786→      const n = 0.45;
+   787→      ctx.fillStyle = sqFill;
+   788→      ctx.beginPath();
+   789→      const steps = 48;
+   790→      for (let i = 0; i <= steps; i++) {
+   791→        const angle = (i / steps) * Math.PI * 2;
+   792→        const cosA = Math.cos(angle); const sinA = Math.sin(angle);
+   793→        const sx = cx + Math.sign(cosA) * Math.pow(Math.abs(cosA), n) * outerR;
+   794→        const sy = cy + Math.sign(sinA) * Math.pow(Math.abs(sinA), n) * outerR;
+   795→        if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+   796→      }
+   797→      ctx.closePath();
+   798→      for (let i = 0; i <= steps; i++) {
+   799→        const angle = (i / steps) * Math.PI * 2;
+   800→        const cosA = Math.cos(angle); const sinA = Math.sin(angle);
+   801→        const sx = cx + Math.sign(cosA) * Math.pow(Math.abs(cosA), n) * gapR;
+   802→        const sy = cy + Math.sign(sinA) * Math.pow(Math.abs(sinA), n) * gapR;
+   803→        if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+   804→      }
+   805→      ctx.closePath();
+   806→      ctx.fill('evenodd');
+   807→      ctx.fillStyle = bgColor;
+   808→      ctx.beginPath();
+   809→      for (let i = 0; i <= steps; i++) {
+   810→        const angle = (i / steps) * Math.PI * 2;
+   811→        const cosA = Math.cos(angle); const sinA = Math.sin(angle);
+   812→        const sx = cx + Math.sign(cosA) * Math.pow(Math.abs(cosA), n) * gapR;
+   813→        const sy = cy + Math.sign(sinA) * Math.pow(Math.abs(sinA), n) * gapR;
+   814→        if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+   815→      }
+   816→      ctx.closePath();
+   817→      ctx.fill();
+   818→      break;
+   819→    }
+   820→    case 'target': {
+   821→      const outerR = fullSize / 2 * 1.03;
+   822→      const midR1 = outerR - moduleSize * 0.35;
+   823→      const midR2 = (fullSize - 2 * moduleSize) / 2 + moduleSize * 0.35;
+   824→      const gapR = (fullSize - 2 * moduleSize) / 2;
+   825→      ctx.fillStyle = sqFill;
+   826→      ctx.beginPath(); addCircleSubpath(ctx, cx, cy, outerR); addCircleSubpath(ctx, cx, cy, midR1); ctx.fill('evenodd');
+   827→      ctx.beginPath(); addCircleSubpath(ctx, cx, cy, midR2); addCircleSubpath(ctx, cx, cy, gapR); ctx.fill('evenodd');
+   828→      ctx.fillStyle = bgColor; ctx.beginPath(); ctx.arc(cx, cy, gapR, 0, Math.PI * 2); ctx.fill();
+   829→      break;
+   830→    }
+   831→    case 'double-diamond': {
+   832→      const outerHalf = fullSize / 2 * 1.03;
+   833→      const gapHalf = (fullSize - 2 * moduleSize) / 2;
+   834→      ctx.fillStyle = sqFill;
+   835→      ctx.beginPath(); addDiamondSubpath(ctx, cx, cy, outerHalf); addDiamondSubpath(ctx, cx, cy, gapHalf); ctx.fill('evenodd');
+   836→      ctx.fillStyle = bgColor; ctx.beginPath(); addDiamondSubpath(ctx, cx, cy, gapHalf); ctx.fill();
+   837→      break;
+   838→    }
+   839→    case 'chevron': {
+   840→      const inset = moduleSize * 0.8;
+   841→      ctx.fillStyle = sqFill;
+   842→      ctx.beginPath();
+   843→      ctx.moveTo(px + inset, py); ctx.lineTo(px + fullSize / 2, py + fullSize / 2 - inset);
+   844→      ctx.lineTo(px + fullSize - inset, py); ctx.lineTo(px + fullSize, py + inset);
+   845→      ctx.lineTo(px + fullSize / 2 + inset, py + fullSize / 2);
+   846→      ctx.lineTo(px + fullSize, py + fullSize - inset);
+   847→      ctx.lineTo(px + fullSize - inset, py + fullSize);
+   848→      ctx.lineTo(px + fullSize / 2, py + fullSize / 2 + inset);
+   849→      ctx.lineTo(px + inset, py + fullSize);
+   850→      ctx.lineTo(px, py + fullSize - inset);
+   851→      ctx.lineTo(px + fullSize / 2 - inset, py + fullSize / 2);
+   852→      ctx.lineTo(px, py + inset);
+   853→      ctx.closePath();
+   854→      const iInset = moduleSize * 1.8;
+   855→      ctx.moveTo(px + iInset, py + moduleSize); ctx.lineTo(px + fullSize / 2, py + fullSize / 2 - iInset + moduleSize);
+   856→      ctx.lineTo(px + fullSize - iInset, py + moduleSize); ctx.lineTo(px + fullSize - moduleSize, py + iInset);
+   857→      ctx.lineTo(px + fullSize / 2 + iInset - moduleSize, py + fullSize / 2);
+   858→      ctx.lineTo(px + fullSize - moduleSize, py + fullSize - iInset);
+   859→      ctx.lineTo(px + fullSize - iInset, py + fullSize - moduleSize);
+   860→      ctx.lineTo(px + fullSize / 2, py + fullSize / 2 + iInset - moduleSize);
+   861→      ctx.lineTo(px + iInset, py + fullSize - moduleSize);
+   862→      ctx.lineTo(px + moduleSize, py + fullSize - iInset);
+   863→      ctx.lineTo(px + fullSize / 2 - iInset + moduleSize, py + fullSize / 2);
+   864→      ctx.lineTo(px + moduleSize, py + iInset);
+   865→      ctx.closePath();
+   866→      ctx.fill('evenodd');
+   867→      ctx.fillStyle = bgColor; ctx.fillRect(px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize);
+   868→      break;
+   869→    }
+   870→    case 'star-8': {
+   871→      const outerR = fullSize / 2 * 1.03; const gapR = (fullSize - 2 * moduleSize) / 2;
+   872→      ctx.fillStyle = sqFill;
+   873→      ctx.beginPath(); addStarSubpath(ctx, cx, cy, outerR, outerR * 0.55, 8); addStarSubpath(ctx, cx, cy, gapR, gapR * 0.55, 8); ctx.fill('evenodd');
+   874→      ctx.fillStyle = bgColor; ctx.beginPath(); addStarSubpath(ctx, cx, cy, gapR, gapR * 0.55, 8); ctx.fill();
+   875→      break;
+   876→    }
+   877→    case 'starburst': {
+   878→      const outerR = fullSize / 2 * 1.03; const gapR = (fullSize - 2 * moduleSize) / 2;
+   879→      ctx.fillStyle = sqFill;
+   880→      ctx.beginPath(); addStarSubpath(ctx, cx, cy, outerR, outerR * 0.7, 16); addStarSubpath(ctx, cx, cy, gapR, gapR * 0.7, 16); ctx.fill('evenodd');
+   881→      ctx.fillStyle = bgColor; ctx.beginPath(); addStarSubpath(ctx, cx, cy, gapR, gapR * 0.7, 16); ctx.fill();
+   882→      break;
+   883→    }
+   884→    case 'crown': {
+   885→      const outerR = fullSize / 2 * 1.03; const gapR = (fullSize - 2 * moduleSize) / 2;
+   886→      ctx.fillStyle = sqFill;
+   887→      ctx.beginPath();
+   888→      const crownPoints = 5;
+   889→      const crownBase = cy + outerR * 0.4;
+   890→      ctx.moveTo(cx - outerR, crownBase);
+   891→      for (let i = 0; i < crownPoints; i++) {
+   892→        const t = i / (crownPoints - 1);
+   893→        const px2 = cx - outerR + t * outerR * 2;
+   894→        ctx.lineTo(px2 + outerR / crownPoints * 0.3, cy - outerR * 0.9);
+   895→        ctx.lineTo(px2 + outerR / crownPoints * 0.7, crownBase);
+   896→      }
+   897→      ctx.lineTo(cx + outerR, crownBase); ctx.lineTo(cx + outerR, cy + outerR); ctx.lineTo(cx - outerR, cy + outerR);
+   898→      ctx.closePath();
+   899→      const iBase = cy + gapR * 0.4;
+   900→      ctx.moveTo(cx - gapR, iBase);
+   901→      for (let i = 0; i < crownPoints; i++) {
+   902→        const t = i / (crownPoints - 1);
+   903→        const px2 = cx - gapR + t * gapR * 2;
+   904→        ctx.lineTo(px2 + gapR / crownPoints * 0.3, cy - gapR * 0.9);
+   905→        ctx.lineTo(px2 + gapR / crownPoints * 0.7, iBase);
+   906→      }
+   907→      ctx.lineTo(cx + gapR, iBase); ctx.lineTo(cx + gapR, cy + gapR); ctx.lineTo(cx - gapR, cy + gapR);
+   908→      ctx.closePath();
+   909→      ctx.fill('evenodd');
+   910→      ctx.fillStyle = bgColor; ctx.beginPath(); ctx.arc(cx, cy, gapR * 1.05, 0, Math.PI * 2); ctx.fill();
+   911→      break;
+   912→    }
+   913→    case 'compass': {
+   914→      const outerR = fullSize / 2 * 1.03; const gapR = (fullSize - 2 * moduleSize) / 2;
+   915→      ctx.fillStyle = sqFill;
+   916→      ctx.beginPath(); addCircleSubpath(ctx, cx, cy, outerR * 0.85); addCircleSubpath(ctx, cx, cy, gapR * 0.85); ctx.fill('evenodd');
+   917→      const pointW = moduleSize * 0.5;
+   918→      for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
+   919→        ctx.beginPath();
+   920→        ctx.moveTo(cx - pointW * (-dy), cy - pointW * dx);
+   921→        ctx.lineTo(cx + dx * outerR, cy + dy * outerR);
+   922→        ctx.lineTo(cx + pointW * (-dy), cy + pointW * dx);
+   923→        ctx.closePath(); ctx.fill();
+   924→      }
+   925→      ctx.fillStyle = bgColor; ctx.beginPath(); ctx.arc(cx, cy, gapR, 0, Math.PI * 2); ctx.fill();
+   926→      break;
+   927→    }
+   928→    case 'dot-frame': {
+   929→      const outerR = fullSize / 2; const gapR = (fullSize - 2 * moduleSize) / 2;
+   930→      const dotR = moduleSize * 0.38; const dotsPerSide = 7;
+   931→      ctx.fillStyle = sqFill;
+   932→      for (let side = 0; side < 4; side++) {
+   933→        for (let i = 0; i < dotsPerSide; i++) {
+   934→          const t = (i + 0.5) / dotsPerSide;
+   935→          let dx: number, dy: number;
+   936→          if (side === 0) { dx = -outerR + t * outerR * 2; dy = -outerR; }
+   937→          else if (side === 1) { dx = outerR; dy = -outerR + t * outerR * 2; }
+   938→          else if (side === 2) { dx = outerR - t * outerR * 2; dy = outerR; }
+   939→          else { dx = -outerR; dy = outerR - t * outerR * 2; }
+   940→          ctx.beginPath(); ctx.arc(cx + dx, cy + dy, dotR, 0, Math.PI * 2); ctx.fill();
+   941→        }
+   942→      }
+   943→      ctx.fillStyle = bgColor; ctx.beginPath(); ctx.arc(cx, cy, gapR, 0, Math.PI * 2); ctx.fill();
+   944→      break;
+   945→    }
+   946→    case 'line-frame': {
+   947→      const lineW = moduleSize * 0.35;
+   948→      ctx.fillStyle = sqFill;
+   949→      ctx.fillRect(px, py, fullSize, lineW); ctx.fillRect(px, py + fullSize - lineW, fullSize, lineW);
+   950→      ctx.fillRect(px, py, lineW, fullSize); ctx.fillRect(px + fullSize - lineW, py, lineW, fullSize);
+   951→      ctx.fillStyle = bgColor; ctx.fillRect(px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize);
+   952→      break;
+   953→    }
+   954→    case 'bold-frame': {
+   955→      const borderW = moduleSize * 1.3;
+   956→      ctx.fillStyle = sqFill;
+   957→      ctx.fillRect(px, py, fullSize, borderW); ctx.fillRect(px, py + fullSize - borderW, fullSize, borderW);
+   958→      ctx.fillRect(px, py, borderW, fullSize); ctx.fillRect(px + fullSize - borderW, py, borderW, fullSize);
+   959→      ctx.fillStyle = bgColor; ctx.fillRect(px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize);
+   960→      break;
+   961→    }
+   962→    case 'chamfer': {
+   963→      const cut = moduleSize * 1.8; const innerCut = moduleSize * 0.8;
+   964→      ctx.fillStyle = sqFill;
+   965→      ctx.beginPath();
+   966→      ctx.moveTo(px + cut, py); ctx.lineTo(px + fullSize - cut, py); ctx.lineTo(px + fullSize, py + cut);
+   967→      ctx.lineTo(px + fullSize, py + fullSize - cut); ctx.lineTo(px + fullSize - cut, py + fullSize);
+   968→      ctx.lineTo(px + cut, py + fullSize); ctx.lineTo(px, py + fullSize - cut); ctx.lineTo(px, py + cut);
+   969→      ctx.closePath();
+   970→      ctx.moveTo(px + moduleSize + innerCut, py + moduleSize); ctx.lineTo(px + fullSize - moduleSize - innerCut, py + moduleSize);
+   971→      ctx.lineTo(px + fullSize - moduleSize, py + moduleSize + innerCut); ctx.lineTo(px + fullSize - moduleSize, py + fullSize - moduleSize - innerCut);
+   972→      ctx.lineTo(px + fullSize - moduleSize - innerCut, py + fullSize - moduleSize); ctx.lineTo(px + moduleSize + innerCut, py + fullSize - moduleSize);
+   973→      ctx.lineTo(px + moduleSize, py + fullSize - moduleSize - innerCut); ctx.lineTo(px + moduleSize, py + moduleSize + innerCut);
+   974→      ctx.closePath();
+   975→      ctx.fill('evenodd');
+   976→      ctx.fillStyle = bgColor; ctx.fillRect(px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize);
+   977→      break;
+   978→    }
+   979→    case 'pentagon': {
+   980→      const outerR = fullSize / 2 * 1.03; const gapR = (fullSize - 2 * moduleSize) / 2;
+   981→      ctx.fillStyle = sqFill;
+   982→      ctx.beginPath(); addPentagonSubpath(ctx, cx, cy, outerR); addPentagonSubpath(ctx, cx, cy, gapR); ctx.fill('evenodd');
+   983→      ctx.fillStyle = bgColor; ctx.beginPath(); addPentagonSubpath(ctx, cx, cy, gapR); ctx.fill();
+   984→      break;
+   985→    }
+   986→    case 'cross-star': {
+   987→      const gapR = (fullSize - 2 * moduleSize) / 2;
+   988→      const armW = moduleSize * 0.55;
+   989→      ctx.fillStyle = sqFill;
+   990→      ctx.fillRect(px, cy - armW, fullSize, armW * 2); ctx.fillRect(cx - armW, py, armW * 2, fullSize);
+   991→      for (const [cpx, cpy] of [[px, py], [px + fullSize, py], [px, py + fullSize], [px + fullSize, py + fullSize]]) {
+   992→        ctx.beginPath(); ctx.moveTo(cpx, cpy - moduleSize * 0.6); ctx.lineTo(cpx + moduleSize * 0.6, cpy);
+   993→        ctx.lineTo(cpx, cpy + moduleSize * 0.6); ctx.lineTo(cpx - moduleSize * 0.6, cpy); ctx.closePath(); ctx.fill();
+   994→      }
+   995→      ctx.fillStyle = bgColor; ctx.beginPath(); ctx.arc(cx, cy, gapR, 0, Math.PI * 2); ctx.fill();
+   996→      break;
+   997→    }
+   998→    case 'spin': {
+   999→      const outerHalf = fullSize / 2 * 0.75; const gapHalf = (fullSize - 2 * moduleSize) / 2 * 0.75;
+  1000→      ctx.fillStyle = sqFill;
+  1001→      ctx.beginPath(); addDiamondSubpath(ctx, cx, cy, outerHalf); addDiamondSubpath(ctx, cx, cy, gapHalf); ctx.fill('evenodd');
+  1002→      ctx.fillStyle = bgColor; ctx.beginPath(); addDiamondSubpath(ctx, cx, cy, gapHalf); ctx.fill();
+  1003→      break;
+  1004→    }
+  1005→    case 'bracket': {
+  1006→      const armLen = moduleSize * 2.2; const armW = moduleSize * 0.9;
+  1007→      ctx.fillStyle = sqFill;
+  1008→      ctx.fillRect(px, py, armLen, armW); ctx.fillRect(px, py, armW, armLen);
+  1009→      ctx.fillRect(px + fullSize - armLen, py, armLen, armW); ctx.fillRect(px + fullSize - armW, py, armW, armLen);
+  1010→      ctx.fillRect(px, py + fullSize - armW, armLen, armW); ctx.fillRect(px, py + fullSize - armLen, armW, armLen);
+  1011→      ctx.fillRect(px + fullSize - armLen, py + fullSize - armW, armLen, armW); ctx.fillRect(px + fullSize - armW, py + fullSize - armLen, armW, armLen);
+  1012→      ctx.fillStyle = bgColor; ctx.fillRect(px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize);
+  1013→      break;
+  1014→    }
+  1015→    case 'rosette': {
+  1016→      const outerR = fullSize / 2 * 1.03; const gapR = (fullSize - 2 * moduleSize) / 2;
+  1017→      ctx.fillStyle = sqFill;
+  1018→      ctx.beginPath(); addStarSubpath(ctx, cx, cy, outerR, outerR * 0.72, 8); addStarSubpath(ctx, cx, cy, gapR, gapR * 0.72, 8); ctx.fill('evenodd');
+  1019→      ctx.fillStyle = bgColor; ctx.beginPath(); addStarSubpath(ctx, cx, cy, gapR, gapR * 0.72, 8); ctx.fill();
+  1020→      break;
+  1021→    }
+  1022→    case 'morph': {
+  1023→      const outerR = fullSize / 2 * 1.03; const gapR = (fullSize - 2 * moduleSize) / 2;
+  1024→      ctx.fillStyle = sqFill;
+  1025→      ctx.beginPath();
+  1026→      const morphPts = 12;
+  1027→      for (let i = 0; i <= morphPts; i++) {
+  1028→        const angle = (i / morphPts) * Math.PI * 2;
+  1029→        const wobble = 1 + 0.04 * Math.sin(angle * 4 + 0.8);
+  1030→        const bx = cx + Math.cos(angle) * outerR * wobble;
+  1031→        const by = cy + Math.sin(angle) * outerR * wobble;
+  1032→        if (i === 0) ctx.moveTo(bx, by); else {
+  1033→          const prevAngle = ((i - 0.5) / morphPts) * Math.PI * 2;
+  1034→          const cpW = 1 + 0.04 * Math.sin(prevAngle * 4 + 0.8);
+  1035→          ctx.quadraticCurveTo(cx + Math.cos(prevAngle) * outerR * 1.02 * cpW, cy + Math.sin(prevAngle) * outerR * 1.02 * cpW, bx, by);
+  1036→        }
+  1037→      }
+  1038→      ctx.closePath();
+  1039→      for (let i = 0; i <= morphPts; i++) {
+  1040→        const angle = (i / morphPts) * Math.PI * 2;
+  1041→        const wobble = 1 + 0.04 * Math.sin(angle * 4 + 0.8);
+  1042→        const bx = cx + Math.cos(angle) * gapR * wobble;
+  1043→        const by = cy + Math.sin(angle) * gapR * wobble;
+  1044→        if (i === 0) ctx.moveTo(bx, by); else {
+  1045→          const prevAngle = ((i - 0.5) / morphPts) * Math.PI * 2;
+  1046→          const cpW = 1 + 0.04 * Math.sin(prevAngle * 4 + 0.8);
+  1047→          ctx.quadraticCurveTo(cx + Math.cos(prevAngle) * gapR * 1.02 * cpW, cy + Math.sin(prevAngle) * gapR * 1.02 * cpW, bx, by);
+  1048→        }
+  1049→      }
+  1050→      ctx.closePath();
+  1051→      ctx.fill('evenodd');
+  1052→      ctx.fillStyle = bgColor; ctx.beginPath(); ctx.arc(cx, cy, gapR * 1.02, 0, Math.PI * 2); ctx.fill();
+  1053→      break;
+  1054→    }
+  1055→    case 'arrow-head': {
+  1056→      const outerR = fullSize / 2 * 1.03; const gapR = (fullSize - 2 * moduleSize) / 2;
+  1057→      ctx.fillStyle = sqFill;
+  1058→      ctx.beginPath();
+  1059→      ctx.moveTo(cx, cy - outerR); ctx.lineTo(cx + outerR * 0.75, cy + outerR * 0.2);
+  1060→      ctx.lineTo(cx + outerR * 0.3, cy + outerR * 0.2); ctx.lineTo(cx + outerR * 0.3, cy + outerR);
+  1061→      ctx.lineTo(cx - outerR * 0.3, cy + outerR); ctx.lineTo(cx - outerR * 0.3, cy + outerR * 0.2);
+  1062→      ctx.lineTo(cx - outerR * 0.75, cy + outerR * 0.2);
+  1063→      ctx.closePath();
+  1064→      ctx.moveTo(cx, cy - gapR); ctx.lineTo(cx + gapR * 0.75, cy + gapR * 0.2);
+  1065→      ctx.lineTo(cx + gapR * 0.3, cy + gapR * 0.2); ctx.lineTo(cx + gapR * 0.3, cy + gapR);
+  1066→      ctx.lineTo(cx - gapR * 0.3, cy + gapR); ctx.lineTo(cx - gapR * 0.3, cy + gapR * 0.2);
+  1067→      ctx.lineTo(cx - gapR * 0.75, cy + gapR * 0.2);
+  1068→      ctx.closePath();
+  1069→      ctx.fill('evenodd');
+  1070→      ctx.fillStyle = bgColor; ctx.beginPath(); ctx.arc(cx, cy, gapR * 1.05, 0, Math.PI * 2); ctx.fill();
+  1071→      break;
+  1072→    }
+  1073→    case 'ribbon': {
+  1074→      const outerR = fullSize / 2 * 1.03; const gapR = (fullSize - 2 * moduleSize) / 2;
+  1075→      ctx.fillStyle = sqFill;
+  1076→      ctx.beginPath(); addCircleSubpath(ctx, cx, cy, outerR * 0.7); addCircleSubpath(ctx, cx, cy, gapR * 0.7); ctx.fill('evenodd');
+  1077→      const tailW = moduleSize * 0.55; const tailLen = outerR * 0.55;
+  1078→      for (const [dx, dy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+  1079→        ctx.fillRect(cx + dx * outerR * 0.35 - (dx > 0 ? 0 : tailW), cy + dy * outerR * 0.35 - (dy > 0 ? 0 : tailW), tailW, tailLen);
+  1080→        ctx.fillRect(cx + dx * outerR * 0.35 - (dx > 0 ? 0 : tailW), cy + dy * outerR * 0.35 - (dy > 0 ? 0 : tailW), tailLen, tailW);
+  1081→      }
+  1082→      ctx.fillStyle = bgColor; ctx.beginPath(); ctx.arc(cx, cy, gapR, 0, Math.PI * 2); ctx.fill();
+  1083→      break;
+  1084→    }
+  1085→  }
+  1086→
+  1087→  // Draw inner dot (corner dot)
+  1088→  const innerSize = 3 * moduleSize;
+  1089→  const innerX = px + 2 * moduleSize;
+  1090→  const innerY = py + 2 * moduleSize;
+  1091→  const innerCx = innerX + innerSize / 2;
+  1092→  const innerCy = innerY + innerSize / 2;
+  1093→  const dotFill = cornerDotColor;
+  1094→
+  1095→  ctx.fillStyle = dotFill;
+  1096→  switch (cornerDotType) {
+  1097→    case 'dot':
+  1098→      ctx.beginPath();
+  1099→      ctx.arc(innerCx, innerCy, innerSize / 2, 0, Math.PI * 2);
+  1100→      ctx.fill();
+  1101→      break;
+  1102→    case 'square':
+  1103→      ctx.fillRect(innerX, innerY, innerSize, innerSize);
+  1104→      break;
+  1105→    case 'rounded':
+  1106→      roundedRectPath(ctx, innerX, innerY, innerSize, innerSize, innerSize * 0.25);
+  1107→      ctx.fill();
+  1108→      break;
+  1109→    case 'diamond': {
+  1110→      const half = innerSize / 2;
+  1111→      ctx.beginPath();
+  1112→      ctx.moveTo(innerCx, innerCy - half);
+  1113→      ctx.lineTo(innerCx + half, innerCy);
+  1114→      ctx.lineTo(innerCx, innerCy + half);
+  1115→      ctx.lineTo(innerCx - half, innerCy);
+  1116→      ctx.closePath();
+  1117→      ctx.fill();
+  1118→      break;
+  1119→    }
+  1120→    case 'hexagon':
+  1121→      ctx.beginPath();
+  1122→      addHexagonSubpath(ctx, innerCx, innerCy, innerSize / 2);
+  1123→      ctx.fill();
+  1124→      break;
+  1125→    case 'star-4':
+  1126→      ctx.beginPath();
+  1127→      addStarSubpath(ctx, innerCx, innerCy, innerSize / 2, innerSize / 4, 4);
+  1128→      ctx.fill();
+  1129→      break;
+  1130→    case 'star-6':
+  1131→      ctx.beginPath();
+  1132→      addStarSubpath(ctx, innerCx, innerCy, innerSize / 2, innerSize / 3.5, 6);
+  1133→      ctx.fill();
+  1134→      break;
+  1135→    case 'heart':
+  1136→      heartPath(ctx, innerCx, innerCy + innerSize * 0.05, innerSize * 0.45);
+  1137→      ctx.fill();
+  1138→      break;
+  1139→    case 'triangle': {
+  1140→      const half = innerSize / 2;
+  1141→      ctx.beginPath();
+  1142→      ctx.moveTo(innerCx, innerCy - half);
+  1143→      ctx.lineTo(innerCx + half, innerCy + half * 0.7);
+  1144→      ctx.lineTo(innerCx - half, innerCy + half * 0.7);
+  1145→      ctx.closePath();
+  1146→      ctx.fill();
+  1147→      break;
+  1148→    }
+  1149→    case 'pentagon':
+  1150→      ctx.beginPath();
+  1151→      addPentagonSubpath(ctx, innerCx, innerCy, innerSize / 2);
+  1152→      ctx.fill();
+  1153→      break;
+  1154→    case 'octagon':
+  1155→      ctx.beginPath();
+  1156→      addOctagonSubpath(ctx, innerCx, innerCy, innerSize / 2);
+  1157→      ctx.fill();
+  1158→      break;
+  1159→    case 'leaf':
+  1160→      ctx.beginPath();
+  1161→      addLeafSubpath(ctx, innerCx, innerCy, innerSize / 2);
+  1162→      ctx.fill();
+  1163→      break;
+  1164→    case 'cross':
+  1165→      crossPath(ctx, innerX, innerY, innerSize, innerSize * 0.35);
+  1166→      ctx.fill();
+  1167→      break;
+  1168→    case 'flower':
+  1169→      ctx.beginPath();
+  1170→      addFlowerSubpath(ctx, innerCx, innerCy, innerSize / 2, 5);
+  1171→      ctx.fill();
+  1172→      break;
+  1173→    case 'gear':
+  1174→      gearPath(ctx, innerCx, innerCy, innerSize / 2, innerSize / 3.5, 6);
+  1175→      ctx.fill();
+  1176→      break;
+  1177→    case 'crystal': {
+  1178→      const r = innerSize / 2;
+  1179→      ctx.beginPath();
+  1180→      ctx.moveTo(innerCx, innerCy - r);
+  1181→      ctx.lineTo(innerCx + r * 0.6, innerCy - r * 0.3);
+  1182→      ctx.lineTo(innerCx + r * 0.6, innerCy + r * 0.3);
+  1183→      ctx.lineTo(innerCx, innerCy + r);
+  1184→      ctx.lineTo(innerCx - r * 0.6, innerCy + r * 0.3);
+  1185→      ctx.lineTo(innerCx - r * 0.6, innerCy - r * 0.3);
+  1186→      ctx.closePath();
+  1187→      ctx.fill();
+  1188→      break;
+  1189→    }
+  1190→    case 'shield':
+  1191→      ctx.beginPath();
+  1192→      addShieldInnerSubpath(ctx, innerX, innerY, innerSize, innerSize / 3);
+  1193→      ctx.fill();
+  1194→      break;
+  1195→    case 'arrow': {
+  1196→      const half = innerSize / 2;
+  1197→      ctx.beginPath();
+  1198→      ctx.moveTo(innerCx, innerCy - half);
+  1199→      ctx.lineTo(innerCx + half * 0.7, innerCy);
+  1200→      ctx.lineTo(innerCx + half * 0.3, innerCy);
+  1201→      ctx.lineTo(innerCx + half * 0.3, innerCy + half);
+  1202→      ctx.lineTo(innerCx - half * 0.3, innerCy + half);
+  1203→      ctx.lineTo(innerCx - half * 0.3, innerCy);
+  1204→      ctx.lineTo(innerCx - half * 0.7, innerCy);
+  1205→      ctx.closePath();
+  1206→      ctx.fill();
+  1207→      break;
+  1208→    }
+  1209→    case 'drop':
+  1210→      dropPath(ctx, innerCx, innerCy, innerSize / 2);
+  1211→      ctx.fill();
+  1212→      break;
+  1213→    case 'kite': {
+  1214→      const hw = innerSize * 0.35;
+  1215→      const hh = innerSize / 2;
+  1216→      ctx.beginPath();
+  1217→      ctx.moveTo(innerCx, innerCy - hh);
+  1218→      ctx.lineTo(innerCx + hw, innerCy);
+  1219→      ctx.lineTo(innerCx, innerCy + hh);
+  1220→      ctx.lineTo(innerCx - hw, innerCy);
+  1221→      ctx.closePath();
+  1222→      ctx.fill();
+  1223→      break;
+  1224→    }
+  1225→    // ─── 20 NEW PREMIUM CORNER DOT TYPES ──────────────────────────────
+  1226→    case 'squircle': {
+  1227→      const r = innerSize / 2; const n = 0.45;
+  1228→      ctx.beginPath();
+  1229→      const dotSteps = 32;
+  1230→      for (let i = 0; i <= dotSteps; i++) {
+  1231→        const angle = (i / dotSteps) * Math.PI * 2;
+  1232→        const cosA = Math.cos(angle); const sinA = Math.sin(angle);
+  1233→        const sx = innerCx + Math.sign(cosA) * Math.pow(Math.abs(cosA), n) * r;
+  1234→        const sy = innerCy + Math.sign(sinA) * Math.pow(Math.abs(sinA), n) * r;
+  1235→        if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+  1236→      }
+  1237→      ctx.closePath(); ctx.fill();
+  1238→      break;
+  1239→    }
+  1240→    case 'star-8':
+  1241→      ctx.beginPath(); addStarSubpath(ctx, innerCx, innerCy, innerSize / 2, innerSize / 4, 8); ctx.fill();
+  1242→      break;
+  1243→    case 'starburst':
+  1244→      ctx.beginPath(); addStarSubpath(ctx, innerCx, innerCy, innerSize / 2, innerSize / 3, 16); ctx.fill();
+  1245→      break;
+  1246→    case 'crescent': {
+  1247→      const r = innerSize / 2;
+  1248→      ctx.beginPath();
+  1249→      ctx.arc(innerCx, innerCy, r, -0.65 * Math.PI, 0.65 * Math.PI);
+  1250→      ctx.arc(innerCx + r * 0.4, innerCy, r * 0.65, 0.65 * Math.PI, -0.65 * Math.PI, true);
+  1251→      ctx.closePath(); ctx.fill();
+  1252→      break;
+  1253→    }
+  1254→    case 'pin': {
+  1255→      const r = innerSize * 0.38;
+  1256→      ctx.beginPath();
+  1257→      ctx.arc(innerCx, innerCy - innerSize * 0.1, r, Math.PI, 0, false);
+  1258→      ctx.lineTo(innerCx, innerCy + innerSize * 0.4);
+  1259→      ctx.closePath(); ctx.fill();
+  1260→      break;
+  1261→    }
+  1262→    case 'capsule':
+  1263→      roundedRectPath(ctx, innerX, innerY, innerSize, innerSize, innerSize / 2); ctx.fill();
+  1264→      break;
+  1265→    case 'asterisk': {
+  1266→      const half = innerSize / 2; const t = innerSize * 0.14;
+  1267→      ctx.fillRect(innerCx - t / 2, innerCy - half, t, half * 2);
+  1268→      ctx.fillRect(innerCx - half, innerCy - t / 2, half * 2, t);
+  1269→      ctx.save(); ctx.translate(innerCx, innerCy); ctx.rotate(Math.PI / 4);
+  1270→      ctx.fillRect(-t / 2, -half, t, half * 2); ctx.fillRect(-half, -t / 2, half * 2, t);
+  1271→      ctx.restore();
+  1272→      break;
+  1273→    }
+  1274→    case 'teardrop': {
+  1275→      const r = innerSize / 2;
+  1276→      ctx.beginPath();
+  1277→      ctx.moveTo(innerCx, innerCy - r);
+  1278→      ctx.bezierCurveTo(innerCx + r * 0.15, innerCy - r * 0.5, innerCx + r * 0.75, innerCy + r * 0.1, innerCx, innerCy + r * 0.9);
+  1279→      ctx.bezierCurveTo(innerCx - r * 0.75, innerCy + r * 0.1, innerCx - r * 0.15, innerCy - r * 0.5, innerCx, innerCy - r);
+  1280→      ctx.closePath(); ctx.fill();
+  1281→      break;
+  1282→    }
+  1283→    case 'lightning': {
+  1284→      const r = innerSize / 2;
+  1285→      ctx.beginPath();
+  1286→      ctx.moveTo(innerCx - r * 0.15, innerCy - r); ctx.lineTo(innerCx + r * 0.5, innerCy - r);
+  1287→      ctx.lineTo(innerCx + r * 0.05, innerCy - r * 0.1); ctx.lineTo(innerCx + r * 0.55, innerCy - r * 0.1);
+  1288→      ctx.lineTo(innerCx - r * 0.2, innerCy + r); ctx.lineTo(innerCx + r * 0.05, innerCy + r * 0.1);
+  1289→      ctx.lineTo(innerCx - r * 0.5, innerCy + r * 0.1);
+  1290→      ctx.closePath(); ctx.fill();
+  1291→      break;
+  1292→    }
+  1293→    case 'crown-dot': {
+  1294→      const r = innerSize / 2;
+  1295→      ctx.beginPath();
+  1296→      ctx.moveTo(innerCx - r, innerCy + r * 0.3); ctx.lineTo(innerCx - r * 0.5, innerCy - r * 0.7);
+  1297→      ctx.lineTo(innerCx, innerCy - r * 0.1); ctx.lineTo(innerCx + r * 0.5, innerCy - r * 0.7);
+  1298→      ctx.lineTo(innerCx + r, innerCy + r * 0.3); ctx.lineTo(innerCx + r * 0.6, innerCy + r * 0.3);
+  1299→      ctx.lineTo(innerCx + r * 0.35, innerCy + r * 0.8); ctx.lineTo(innerCx, innerCy + r * 0.5);
+  1300→      ctx.lineTo(innerCx - r * 0.35, innerCy + r * 0.8); ctx.lineTo(innerCx - r * 0.6, innerCy + r * 0.3);
+  1301→      ctx.closePath(); ctx.fill();
+  1302→      break;
+  1303→    }
+  1304→    case 'compass-dot': {
+  1305→      const r = innerSize / 2;
+  1306→      ctx.beginPath(); ctx.arc(innerCx, innerCy, r * 0.45, 0, Math.PI * 2); ctx.fill();
+  1307→      for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
+  1308→        ctx.beginPath();
+  1309→        ctx.moveTo(innerCx + dx * r * 0.45 - dy * r * 0.25, innerCy + dy * r * 0.45 + dx * r * 0.25);
+  1310→        ctx.lineTo(innerCx + dx * r, innerCy + dy * r);
+  1311→        ctx.lineTo(innerCx + dx * r * 0.45 + dy * r * 0.25, innerCy + dy * r * 0.45 - dx * r * 0.25);
+  1312→        ctx.closePath(); ctx.fill();
+  1313→      }
+  1314→      break;
+  1315→    }
+  1316→    case 'ring-dot': {
+  1317→      const r = innerSize / 2;
+  1318→      ctx.beginPath(); ctx.arc(innerCx, innerCy, r, 0, Math.PI * 2); ctx.arc(innerCx, innerCy, r * 0.55, 0, Math.PI * 2, true); ctx.fill('evenodd');
+  1319→      ctx.beginPath(); ctx.arc(innerCx, innerCy, r * 0.3, 0, Math.PI * 2); ctx.fill();
+  1320→      break;
+  1321→    }
+  1322→    case 'chevron-dot': {
+  1323→      const r = innerSize / 2;
+  1324→      ctx.beginPath();
+  1325→      ctx.moveTo(innerCx - r, innerCy - r * 0.3); ctx.lineTo(innerCx, innerCy + r * 0.7);
+  1326→      ctx.lineTo(innerCx + r, innerCy - r * 0.3); ctx.lineTo(innerCx + r * 0.6, innerCy - r * 0.3);
+  1327→      ctx.lineTo(innerCx, innerCy + r * 0.2); ctx.lineTo(innerCx - r * 0.6, innerCy - r * 0.3);
+  1328→      ctx.closePath(); ctx.fill();
+  1329→      break;
+  1330→    }
+  1331→    case 'spin-dot': {
+  1332→      const half = innerSize * 0.38;
+  1333→      ctx.beginPath();
+  1334→      ctx.moveTo(innerCx, innerCy - half); ctx.lineTo(innerCx + half, innerCy);
+  1335→      ctx.lineTo(innerCx, innerCy + half); ctx.lineTo(innerCx - half, innerCy);
+  1336→      ctx.closePath(); ctx.fill();
+  1337→      break;
+  1338→    }
+  1339→    case 'arrow-up': {
+  1340→      const half = innerSize / 2;
+  1341→      ctx.beginPath();
+  1342→      ctx.moveTo(innerCx, innerCy - half); ctx.lineTo(innerCx + half * 0.7, innerCy);
+  1343→      ctx.lineTo(innerCx + half * 0.3, innerCy); ctx.lineTo(innerCx + half * 0.3, innerCy + half);
+  1344→      ctx.lineTo(innerCx - half * 0.3, innerCy + half); ctx.lineTo(innerCx - half * 0.3, innerCy);
+  1345→      ctx.lineTo(innerCx - half * 0.7, innerCy);
+  1346→      ctx.closePath(); ctx.fill();
+  1347→      break;
+  1348→    }
+  1349→    case 'diamond-ring': {
+  1350→      const half = innerSize / 2;
+  1351→      ctx.beginPath();
+  1352→      ctx.moveTo(innerCx, innerCy - half); ctx.lineTo(innerCx + half, innerCy);
+  1353→      ctx.lineTo(innerCx, innerCy + half); ctx.lineTo(innerCx - half, innerCy);
+  1354→      ctx.closePath(); ctx.fill();
+  1355→      ctx.fillStyle = bgColor; ctx.beginPath(); ctx.arc(innerCx, innerCy, half * 0.4, 0, Math.PI * 2); ctx.fill();
+  1356→      ctx.fillStyle = dotFill; ctx.beginPath(); ctx.arc(innerCx, innerCy, half * 0.25, 0, Math.PI * 2); ctx.fill();
+  1357→      break;
+  1358→    }
+  1359→    case 'hex-dot': {
+  1360→      ctx.beginPath(); addHexagonSubpath(ctx, innerCx, innerCy, innerSize / 2); ctx.fill();
+  1361→      ctx.fillStyle = bgColor; ctx.beginPath(); ctx.arc(innerCx, innerCy, innerSize * 0.18, 0, Math.PI * 2); ctx.fill();
+  1362→      ctx.fillStyle = dotFill; ctx.beginPath(); ctx.arc(innerCx, innerCy, innerSize * 0.1, 0, Math.PI * 2); ctx.fill();
+  1363→      break;
+  1364→    }
+  1365→    case 'cross-dot': {
+  1366→      crossPath(ctx, innerX, innerY, innerSize, innerSize * 0.35); ctx.fill();
+  1367→      ctx.fillStyle = bgColor; ctx.beginPath(); ctx.arc(innerCx, innerCy, innerSize * 0.12, 0, Math.PI * 2); ctx.fill();
+  1368→      break;
+  1369→    }
+  1370→    case 'wave-dot': {
+  1371→      const r = innerSize / 2; const waves = 8;
+  1372→      ctx.beginPath();
+  1373→      for (let i = 0; i <= waves * 4; i++) {
+  1374→        const angle = (i / (waves * 4)) * Math.PI * 2;
+  1375→        const waveR = r * (1 + 0.1 * Math.sin(angle * waves));
+  1376→        const sx = innerCx + Math.cos(angle) * waveR;
+  1377→        const sy = innerCy + Math.sin(angle) * waveR;
+  1378→        if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+  1379→      }
+  1380→      ctx.closePath(); ctx.fill();
+  1381→      break;
+  1382→    }
+  1383→    case 'rosette-dot': {
+  1384→      starPath(ctx, innerCx, innerCy, innerSize / 2, innerSize / 2 * 0.55, 6); ctx.fill();
+  1385→      break;
+  1386→    }
+  1387→  }
+  1388→}
+  1389→
+  1390→// Mapping from finderStyle → library cornerSquareType (legacy)
+  1391→export function mapFinderToCornerSquare(finderStyle: string): CornerSquareType {
+  1392→  const dotTypes = ['circle', 'dot', 'bullseye', 'eye', 'dots-ring', 'target', 'crosshair', 'minimal-dots'];
+  1393→  const roundedTypes = ['rounded', 'extra-rounded', 'corner-cut', 'rounded-circle', 'rounded-square'];
+  1394→  if (dotTypes.includes(finderStyle)) return 'dot';
+  1395→  if (roundedTypes.includes(finderStyle)) return 'extra-rounded';
+  1396→  return 'square';
+  1397→}
+  1398→
+  1399→// Mapping from finderInnerStyle → library cornerDotType (legacy)
+  1400→export function mapFinderInnerToCornerDot(innerStyle: string): CornerDotType {
+  1401→  const dotTypes = ['circle', 'dot', 'rounded'];
+  1402→  if (dotTypes.includes(innerStyle)) return 'dot';
+  1403→  return 'square';
+  1404→}
+  1405→
+  1406→// Auto-detect which render engine to use based on dotStyle
+  1407→export function autoDetectRenderEngine(dotStyle: string): 'library' | 'custom' {
+  1408→  return isConnectedDotStyle(dotStyle) ? 'library' : 'custom';
+  1409→}
+  1410→
+  1411→// Helper: Convert our gradient options to library gradient format
+  1412→function buildLibGradient(gradient: LibraryGradientOptions) {
+  1413→  if (!gradient.enabled) return undefined;
+  1414→  return {
+  1415→    type: gradient.type as 'linear' | 'radial',
+  1416→    rotation: gradient.rotation,
+  1417→    colorStops: [
+  1418→      { offset: 0, color: gradient.startColor },
+  1419→      { offset: 1, color: gradient.endColor }
+  1420→    ]
+  1421→  };
+  1422→}
+  1423→
+  1424→/**
+  1425→ * Generate a QR code using the qr-code-styling library
+  1426→ * Returns a data URL (PNG) for display and optional SVG string
+  1427→ */
+  1428→export async function generateLibraryQR(options: LibraryQROptions): Promise<LibraryQRResult> {
+  1429→  try {
+  1430→    // Dynamic import to avoid SSR issues
+  1431→    const QRCodeStyling = (await import('qr-code-styling')).default;
+  1432→    
+  1433→    const renderSize = options.previewMode ? Math.min(options.size, 400) : options.size;
+  1434→    
+  1435→    const qrOptions: any = {
+  1436→      type: 'canvas',
+  1437→      shape: options.shape,
+  1438→      width: renderSize,
+  1439→      height: renderSize,
+  1440→      data: options.data,
+  1441→      margin: options.margin,
+  1442→      qrOptions: {
+  1443→        typeNumber: 0,
+  1444→        errorCorrectionLevel: options.errorCorrectionLevel,
+  1445→      },
+  1446→      dotsOptions: {
+  1447→        type: options.dotType,
+  1448→        color: options.dotsColor,
+  1449→        gradient: buildLibGradient(options.dotsGradient),
+  1450→        roundSize: true,
+  1451→      },
+  1452→      cornersSquareOptions: {
+  1453→        type: mapCornerSquareToLib(options.cornerSquareType),
+  1454→        color: options.cornerSquareColor,
+  1455→        gradient: buildLibGradient(options.cornerSquareGradient),
+  1456→      },
+  1457→      cornersDotOptions: {
+  1458→        type: mapCornerDotToLib(options.cornerDotType),
+  1459→        color: options.cornerDotColor,
+  1460→        gradient: buildLibGradient(options.cornerDotGradient),
+  1461→      },
+  1462→      backgroundOptions: {
+  1463→        round: options.backgroundRound,
+  1464→        color: options.backgroundColor,
+  1465→        gradient: options.backgroundGradient ? buildLibGradient(options.backgroundGradient) : undefined,
+  1466→      },
+  1467→      imageOptions: {
+  1468→        hideBackgroundDots: options.hideBackgroundDots,
+  1469→        imageSize: options.imageSize,
+  1470→        margin: options.imageMargin,
+  1471→        saveAsBlob: true,
+  1472→      },
+  1473→    };
+  1474→
+  1475→    // Add image if provided
+  1476→    if (options.imageDataUrl) {
+  1477→      qrOptions.image = options.imageDataUrl;
+  1478→    }
+  1479→
+  1480→    const qrCode = new QRCodeStyling(qrOptions);
+  1481→
+  1482→    // The library needs to render before getRawData works.
+  1483→    // Append to a temporary off-screen container to trigger rendering.
+  1484→    const container = document.createElement('div');
+  1485→    container.style.position = 'absolute';
+  1486→    container.style.left = '-9999px';
+  1487→    container.style.top = '-9999px';
+  1488→    container.style.width = `${renderSize}px`;
+  1489→    container.style.height = `${renderSize}px`;
+  1490→    document.body.appendChild(container);
+  1491→    qrCode.append(container);
+  1492→
+  1493→    // Wait for rendering to complete
+  1494→    await new Promise(r => setTimeout(r, 50));
+  1495→
+  1496→    // ── Premium Corner Overlay ──
+  1497→    // If the user selected premium corner types (beyond the library's native 3+2),
+  1498→    // overlay our custom corner shapes on the library's canvas.
+  1499→    const needsPremiumOverlay = isPremiumCornerSquare(options.cornerSquareType) || isPremiumCornerDot(options.cornerDotType);
+  1500→
+  1501→    if (needsPremiumOverlay) {
+  1502→      const canvas = container.querySelector('canvas');
+  1503→      if (canvas) {
+  1504→        const ctx = canvas.getContext('2d');
+  1505→        if (ctx) {
+  1506→          // Calculate module size and finder positions
+  1507→          try {
+  1508→            const QRCodeGen = (await import('qrcode')).default;
+  1509→            const qrModules = QRCodeGen.create(options.data, { errorCorrectionLevel: options.errorCorrectionLevel });
+  1510→            const moduleCount = qrModules.modules.size;
+  1511→            const moduleSize = renderSize / moduleCount;
+  1512→
+  1513→            const cornerSqColor = options.cornerSquareColor || options.dotsColor;
+  1514→            const cornerDtColor = options.cornerDotColor || options.dotsColor;
+  1515→
+  1516→            // Draw premium corners at all 3 finder positions
+  1517→            // Top-left
+  1518→            drawPremiumCornerOverlay(ctx, options.cornerSquareType, options.cornerDotType,
+  1519→              0, 0, moduleSize, cornerSqColor, cornerDtColor, options.backgroundColor);
+  1520→            // Top-right
+  1521→            drawPremiumCornerOverlay(ctx, options.cornerSquareType, options.cornerDotType,
+  1522→              (moduleCount - FINDER_SIZE) * moduleSize, 0, moduleSize, cornerSqColor, cornerDtColor, options.backgroundColor);
+  1523→            // Bottom-left
+  1524→            drawPremiumCornerOverlay(ctx, options.cornerSquareType, options.cornerDotType,
+  1525→              0, (moduleCount - FINDER_SIZE) * moduleSize, moduleSize, cornerSqColor, cornerDtColor, options.backgroundColor);
+  1526→          } catch {
+  1527→            // If module count calculation fails, skip premium overlay
+  1528→          }
+  1529→        }
+  1530→      }
+  1531→    }
+  1532→
+  1533→    // Get raw data as blob
+  1534→    const blob = await qrCode.getRawData('png');
+  1535→
+  1536→    // Clean up the temporary container
+  1537→    try { document.body.removeChild(container); } catch {}
+  1538→    if (!blob) {
+  1539→      return { success: false, error: 'Failed to generate QR code' };
+  1540→    }
+  1541→
+  1542→    // Convert blob to data URL (blob may be Blob or Buffer from library)
+  1543→    const dataUrl = await new Promise<string>((resolve, reject) => {
+  1544→      const reader = new FileReader();
+  1545→      reader.onloadend = () => resolve(reader.result as string);
+  1546→      reader.onerror = reject;
+  1547→      reader.readAsDataURL(blob as Blob);
+  1548→    });
+  1549→
+  1550→    // Also try to get SVG string for SVG export
+  1551→    let svgString = '';
+  1552→    try {
+  1553→      const svgContainer = document.createElement('div');
+  1554→      svgContainer.style.position = 'absolute';
+  1555→      svgContainer.style.left = '-9999px';
+  1556→      document.body.appendChild(svgContainer);
+  1557→      const svgQrCode = new QRCodeStyling({ ...qrOptions, type: 'svg' });
+  1558→      svgQrCode.append(svgContainer);
+  1559→      await new Promise(r => setTimeout(r, 50));
+  1560→      const svgEl = svgContainer.querySelector('svg');
+  1561→      if (svgEl) {
+  1562→        const serializer = new XMLSerializer();
+  1563→        svgString = serializer.serializeToString(svgEl);
+  1564→      }
+  1565→      try { document.body.removeChild(svgContainer); } catch {}
+  1566→    } catch {
+  1567→      // SVG export failed, that's ok
+  1568→    }
+  1569→
+  1570→    return {
+  1571→      success: true,
+  1572→      dataUrl,
+  1573→      svgString,
+  1574→    };
+  1575→  } catch (error: any) {
+  1576→    console.error('[LibraryRenderer] Error:', error);
+  1577→    return {
+  1578→      success: false,
+  1579→      error: error?.message || 'Unknown error generating QR with library',
+  1580→    };
+  1581→  }
+  1582→}
+  1583→
+  1584→/**
+  1585→ * Generate a high-quality QR code using the library for download/export
+  1586→ * Uses the full requested size for maximum quality
+  1587→ */
+  1588→export async function generateLibraryQRForExport(
+  1589→  options: LibraryQROptions,
+  1590→  format: 'png' | 'svg' | 'jpg' | 'webp' = 'png'
+  1591→): Promise<LibraryQRResult> {
+  1592→  try {
+  1593→    const QRCodeStyling = (await import('qr-code-styling')).default;
+  1594→    
+  1595→    const qrOptions: any = {
+  1596→      type: format === 'svg' ? 'svg' : 'canvas',
+  1597→      shape: options.shape,
+  1598→      width: options.size,
+  1599→      height: options.size,
+  1600→      data: options.data,
+  1601→      margin: options.margin,
+  1602→      qrOptions: {
+  1603→        typeNumber: 0,
+  1604→        errorCorrectionLevel: options.errorCorrectionLevel,
+  1605→      },
+  1606→      dotsOptions: {
+  1607→        type: options.dotType,
+  1608→        color: options.dotsColor,
+  1609→        gradient: buildLibGradient(options.dotsGradient),
+  1610→        roundSize: true,
+  1611→      },
+  1612→      cornersSquareOptions: {
+  1613→        type: mapCornerSquareToLib(options.cornerSquareType),
+  1614→        color: options.cornerSquareColor,
+  1615→        gradient: buildLibGradient(options.cornerSquareGradient),
+  1616→      },
+  1617→      cornersDotOptions: {
+  1618→        type: mapCornerDotToLib(options.cornerDotType),
+  1619→        color: options.cornerDotColor,
+  1620→        gradient: buildLibGradient(options.cornerDotGradient),
+  1621→      },
+  1622→      backgroundOptions: {
+  1623→        round: options.backgroundRound,
+  1624→        color: options.backgroundColor,
+  1625→        gradient: options.backgroundGradient ? buildLibGradient(options.backgroundGradient) : undefined,
+  1626→      },
+  1627→      imageOptions: {
+  1628→        hideBackgroundDots: options.hideBackgroundDots,
+  1629→        imageSize: options.imageSize,
+  1630→        margin: options.imageMargin,
+  1631→        saveAsBlob: true,
+  1632→      },
+  1633→    };
+  1634→
+  1635→    if (options.imageDataUrl) {
+  1636→      qrOptions.image = options.imageDataUrl;
+  1637→    }
+  1638→
+  1639→    const qrCode = new QRCodeStyling(qrOptions);
+  1640→
+  1641→    // For SVG export, get the SVG element
+  1642→    if (format === 'svg') {
+  1643→      // Need to render first by appending to a temporary container
+  1644→      const container = document.createElement('div');
+  1645→      container.style.position = 'absolute';
+  1646→      container.style.left = '-9999px';
+  1647→      document.body.appendChild(container);
+  1648→      qrCode.append(container);
+  1649→      
+  1650→      await new Promise(r => setTimeout(r, 100));
+  1651→      
+  1652→      const svgEl = container.querySelector('svg');
+  1653→      let svgString = '';
+  1654→      if (svgEl) {
+  1655→        const serializer = new XMLSerializer();
+  1656→        svgString = serializer.serializeToString(svgEl);
+  1657→      }
+  1658→      document.body.removeChild(container);
+  1659→      
+  1660→      return { success: true, svgString, dataUrl: '' };
+  1661→    }
+  1662→
+  1663→    // For raster formats, render to a container so we can apply premium overlay
+  1664→    const rasterContainer = document.createElement('div');
+  1665→    rasterContainer.style.position = 'absolute';
+  1666→    rasterContainer.style.left = '-9999px';
+  1667→    rasterContainer.style.top = '-9999px';
+  1668→    rasterContainer.style.width = `${options.size}px`;
+  1669→    rasterContainer.style.height = `${options.size}px`;
+  1670→    document.body.appendChild(rasterContainer);
+  1671→    qrCode.append(rasterContainer);
+  1672→
+  1673→    await new Promise(r => setTimeout(r, 100));
+  1674→
+  1675→    // ── Premium Corner Overlay for raster exports ──
+  1676→    if (isPremiumCornerSquare(options.cornerSquareType) || isPremiumCornerDot(options.cornerDotType)) {
+  1677→      const canvas = rasterContainer.querySelector('canvas');
+  1678→      if (canvas) {
+  1679→        const ctx = canvas.getContext('2d');
+  1680→        if (ctx) {
+  1681→          try {
+  1682→            const QRCodeGen = (await import('qrcode')).default;
+  1683→            const qrModules = QRCodeGen.create(options.data, { errorCorrectionLevel: options.errorCorrectionLevel });
+  1684→            const moduleCount = qrModules.modules.size;
+  1685→            const moduleSize = options.size / moduleCount;
+  1686→            const cornerSqColor = options.cornerSquareColor || options.dotsColor;
+  1687→            const cornerDtColor = options.cornerDotColor || options.dotsColor;
+  1688→
+  1689→            drawPremiumCornerOverlay(ctx, options.cornerSquareType, options.cornerDotType,
+  1690→              0, 0, moduleSize, cornerSqColor, cornerDtColor, options.backgroundColor);
+  1691→            drawPremiumCornerOverlay(ctx, options.cornerSquareType, options.cornerDotType,
+  1692→              (moduleCount - FINDER_SIZE) * moduleSize, 0, moduleSize, cornerSqColor, cornerDtColor, options.backgroundColor);
+  1693→            drawPremiumCornerOverlay(ctx, options.cornerSquareType, options.cornerDotType,
+  1694→              0, (moduleCount - FINDER_SIZE) * moduleSize, moduleSize, cornerSqColor, cornerDtColor, options.backgroundColor);
+  1695→          } catch {
+  1696→            // If module count calculation fails, skip premium overlay
+  1697→          }
+  1698→        }
+  1699→      }
+  1700→    }
+  1701→
+  1702→    // For raster formats, get blob from the rendered canvas
+  1703→    const extension = format === 'jpg' ? 'jpeg' : format;
+  1704→    const blob = await qrCode.getRawData(extension as any);
+  1705→
+  1706→    try { document.body.removeChild(rasterContainer); } catch {}
+  1707→
+  1708→    if (!blob) {
+  1709→      return { success: false, error: 'Failed to generate QR code for export' };
+  1710→    }
+  1711→
+  1712→    const dataUrl = await new Promise<string>((resolve, reject) => {
+  1713→      const reader = new FileReader();
+  1714→      reader.onloadend = () => resolve(reader.result as string);
+  1715→      reader.onerror = reject;
+  1716→      reader.readAsDataURL(blob as Blob);
+  1717→    });
+  1718→
+  1719→    return { success: true, dataUrl, svgString: '' };
+  1720→  } catch (error: any) {
+  1721→    console.error('[LibraryRenderer] Export error:', error);
+  1722→    return {
+  1723→      success: false,
+  1724→      error: error?.message || 'Unknown error exporting QR with library',
+  1725→    };
+  1726→  }
+  1727→}
+  1728→
+  1729→/**
+  1730→ * Download QR code generated by the library
+  1731→ */
+  1732→export async function downloadLibraryQR(
+  1733→  options: LibraryQROptions,
+  1734→  format: 'png' | 'svg' | 'jpg' | 'webp' = 'png',
+  1735→  filename: string = 'qrforge-qr'
+  1736→): Promise<void> {
+  1737→  try {
+  1738→    const QRCodeStyling = (await import('qr-code-styling')).default;
+  1739→    
+  1740→    const qrOptions: any = {
+  1741→      type: format === 'svg' ? 'svg' : 'canvas',
+  1742→      shape: options.shape,
+  1743→      width: options.size,
+  1744→      height: options.size,
+  1745→      data: options.data,
+  1746→      margin: options.margin,
+  1747→      qrOptions: {
+  1748→        typeNumber: 0,
+  1749→        errorCorrectionLevel: options.errorCorrectionLevel,
+  1750→      },
+  1751→      dotsOptions: {
+  1752→        type: options.dotType,
+  1753→        color: options.dotsColor,
+  1754→        gradient: buildLibGradient(options.dotsGradient),
+  1755→        roundSize: true,
+  1756→      },
+  1757→      cornersSquareOptions: {
+  1758→        type: mapCornerSquareToLib(options.cornerSquareType),
+  1759→        color: options.cornerSquareColor,
+  1760→        gradient: buildLibGradient(options.cornerSquareGradient),
+  1761→      },
+  1762→      cornersDotOptions: {
+  1763→        type: mapCornerDotToLib(options.cornerDotType),
+  1764→        color: options.cornerDotColor,
+  1765→        gradient: buildLibGradient(options.cornerDotGradient),
+  1766→      },
+  1767→      backgroundOptions: {
+  1768→        round: options.backgroundRound,
+  1769→        color: options.backgroundColor,
+  1770→        gradient: options.backgroundGradient ? buildLibGradient(options.backgroundGradient) : undefined,
+  1771→      },
+  1772→      imageOptions: {
+  1773→        hideBackgroundDots: options.hideBackgroundDots,
+  1774→        imageSize: options.imageSize,
+  1775→        margin: options.imageMargin,
+  1776→        saveAsBlob: true,
+  1777→      },
+  1778→    };
+  1779→
+  1780→    if (options.imageDataUrl) {
+  1781→      qrOptions.image = options.imageDataUrl;
+  1782→    }
+  1783→
+  1784→    const qrCode = new QRCodeStyling(qrOptions);
+  1785→    
+  1786→    // ── Premium Corner Overlay for download ──
+  1787→    // For raster formats with premium corners, render to canvas, overlay, then download manually
+  1788→    if (format !== 'svg' && (isPremiumCornerSquare(options.cornerSquareType) || isPremiumCornerDot(options.cornerDotType))) {
+  1789→      const dlContainer = document.createElement('div');
+  1790→      dlContainer.style.position = 'absolute';
+  1791→      dlContainer.style.left = '-9999px';
+  1792→      dlContainer.style.top = '-9999px';
+  1793→      dlContainer.style.width = `${options.size}px`;
+  1794→      dlContainer.style.height = `${options.size}px`;
+  1795→      document.body.appendChild(dlContainer);
+  1796→      qrCode.append(dlContainer);
+  1797→
+  1798→      await new Promise(r => setTimeout(r, 100));
+  1799→
+  1800→      const canvas = dlContainer.querySelector('canvas');
+  1801→      if (canvas) {
+  1802→        const ctx = canvas.getContext('2d');
+  1803→        if (ctx) {
+  1804→          try {
+  1805→            const QRCodeGen = (await import('qrcode')).default;
+  1806→            const qrModules = QRCodeGen.create(options.data, { errorCorrectionLevel: options.errorCorrectionLevel });
+  1807→            const moduleCount = qrModules.modules.size;
+  1808→            const moduleSize = options.size / moduleCount;
+  1809→            const cornerSqColor = options.cornerSquareColor || options.dotsColor;
+  1810→            const cornerDtColor = options.cornerDotColor || options.dotsColor;
+  1811→
+  1812→            drawPremiumCornerOverlay(ctx, options.cornerSquareType, options.cornerDotType,
+  1813→              0, 0, moduleSize, cornerSqColor, cornerDtColor, options.backgroundColor);
+  1814→            drawPremiumCornerOverlay(ctx, options.cornerSquareType, options.cornerDotType,
+  1815→              (moduleCount - FINDER_SIZE) * moduleSize, 0, moduleSize, cornerSqColor, cornerDtColor, options.backgroundColor);
+  1816→            drawPremiumCornerOverlay(ctx, options.cornerSquareType, options.cornerDotType,
+  1817→              0, (moduleCount - FINDER_SIZE) * moduleSize, moduleSize, cornerSqColor, cornerDtColor, options.backgroundColor);
+  1818→          } catch {
+  1819→            // If module count calculation fails, skip premium overlay
+  1820→          }
+  1821→        }
+  1822→
+  1823→        // Download the modified canvas
+  1824→        const mimeType = format === 'jpg' ? 'image/jpeg' : format === 'webp' ? 'image/webp' : 'image/png';
+  1825→        const ext = format === 'jpg' ? 'jpg' : format;
+  1826→        canvas.toBlob((blob) => {
+  1827→          if (blob) {
+  1828→            const url = URL.createObjectURL(blob);
+  1829→            const a = document.createElement('a');
+  1830→            a.href = url;
+  1831→            a.download = `${filename}.${ext}`;
+  1832→            document.body.appendChild(a);
+  1833→            a.click();
+  1834→            document.body.removeChild(a);
+  1835→            URL.revokeObjectURL(url);
+  1836→          }
+  1837→          try { document.body.removeChild(dlContainer); } catch {}
+  1838→        }, mimeType);
+  1839→        return;
+  1840→      }
+  1841→      try { document.body.removeChild(dlContainer); } catch {}
+  1842→    }
+  1843→
+  1844→    const extension = format === 'jpg' ? 'jpeg' : format;
+  1845→    await qrCode.download({
+  1846→      name: filename,
+  1847→      extension: extension as any,
+  1848→    });
+  1849→  } catch (error: any) {
+  1850→    console.error('[LibraryRenderer] Download error:', error);
+  1851→    throw error;
+  1852→  }
+  1853→}
+  1854→

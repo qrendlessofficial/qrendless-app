@@ -1,0 +1,252 @@
+/home/z/my-project/src/components/qr/DecoderApp.tsx:100:    case 'url': return 'bg-blue-100 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300';
+/home/z/my-project/src/components/qr/DecoderApp.tsx:101:    case 'email': return 'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300';
+/home/z/my-project/src/components/qr/DecoderApp.tsx:102:    case 'phone': return 'bg-green-100 text-green-700 dark:bg-green-950/40 dark:text-green-300';
+/home/z/my-project/src/components/qr/DecoderApp.tsx:103:    case 'wifi': return 'bg-purple-100 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300';
+/home/z/my-project/src/components/qr/DecoderApp.tsx:104:    case 'vcard': return 'bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300';
+/home/z/my-project/src/components/qr/DecoderApp.tsx:105:    case 'sms': return 'bg-cyan-100 text-cyan-700 dark:bg-cyan-950/40 dark:text-cyan-300';
+/home/z/my-project/src/components/qr/DecoderApp.tsx:106:    case 'geo': return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300';
+/home/z/my-project/src/components/qr/DecoderApp.tsx:107:    case 'other': return 'bg-orange-100 text-orange-700 dark:bg-orange-950/40 dark:text-orange-300';
+/home/z/my-project/src/components/qr/DecoderApp.tsx:128:  if (format === 'QR_CODE') return 'bg-violet-100 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300';
+/home/z/my-project/src/components/qr/DecoderApp.tsx:129:  if (format === 'DATA_MATRIX') return 'bg-teal-100 text-teal-700 dark:bg-teal-950/40 dark:text-teal-300';
+/home/z/my-project/src/components/qr/DecoderApp.tsx:130:  if (format === 'AZTEC') return 'bg-orange-100 text-orange-700 dark:bg-orange-950/40 dark:text-orange-300';
+/home/z/my-project/src/components/qr/DecoderApp.tsx:131:  if (format === 'PDF_417') return 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300';
+/home/z/my-project/src/components/qr/DecoderApp.tsx:132:  if (is1DBarcode(format)) return 'bg-sky-100 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300';
+/home/z/my-project/src/components/qr/DecoderApp.tsx:360:              <Upload className={`h-7 w-7 ${dragActive ? 'text-violet-500' : 'text-muted-foreground'}`} />
+/home/z/my-project/src/components/qr/DecoderApp.tsx:371:                <Zap className="h-2.5 w-2.5 text-amber-500" /> WASM
+/home/z/my-project/src/components/qr/DecoderApp.tsx:374:                <Code2 className="h-2.5 w-2.5 text-violet-500" /> 9 Outputs
+/home/z/my-project/src/components/qr/DecoderApp.tsx:377:                <Scan className="h-2.5 w-2.5 text-teal-500" /> 14 Formats
+/home/z/my-project/src/components/qr/DecoderApp.tsx:407:              <XCircle className="h-4 w-4 text-red-500 shrink-0 mt-0.5" />
+/home/z/my-project/src/components/qr/DecoderApp.tsx:408:              <p className="text-xs font-medium text-red-600 dark:text-red-400">{error}</p>
+/home/z/my-project/src/components/qr/DecoderApp.tsx:591:              <Zap className="h-2.5 w-2.5 text-amber-500" /> WASM
+/home/z/my-project/src/components/qr/DecoderApp.tsx:594:              <Shield className="h-2.5 w-2.5 text-emerald-500" /> Secure
+/home/z/my-project/src/components/qr/DecoderApp.tsx:597:              <Scan className="h-2.5 w-2.5 text-teal-500" /> 14 Formats
+/home/z/my-project/src/components/qr/DecoderApp.tsx:613:            { icon: Link2, label: 'URL', color: 'text-blue-500' },
+/home/z/my-project/src/components/qr/DecoderApp.tsx:614:            { icon: Wifi, label: 'WiFi', color: 'text-purple-500' },
+/home/z/my-project/src/components/qr/DecoderApp.tsx:615:            { icon: Mail, label: 'Email', color: 'text-amber-500' },
+/home/z/my-project/src/components/qr/DecoderApp.tsx:616:            { icon: Phone, label: 'Phone', color: 'text-green-500' },
+/home/z/my-project/src/components/qr/DecoderApp.tsx:617:            { icon: User, label: 'vCard', color: 'text-rose-500' },
+/home/z/my-project/src/components/qr/DecoderApp.tsx:618:            { icon: MessageSquare, label: 'SMS', color: 'text-cyan-500' },
+/home/z/my-project/src/components/qr/DecoderApp.tsx:619:            { icon: MapPin, label: 'Location', color: 'text-emerald-500' },
+/home/z/my-project/src/components/qr/DecoderApp.tsx:632:            { icon: QrCode, label: 'QR', color: 'text-violet-500' },
+/home/z/my-project/src/components/qr/DecoderApp.tsx:633:            { icon: ScanLine, label: 'Data Matrix', color: 'text-teal-500' },
+/home/z/my-project/src/components/qr/DecoderApp.tsx:634:            { icon: Scan, label: 'Aztec', color: 'text-orange-500' },
+/home/z/my-project/src/components/qr/DecoderApp.tsx:635:            { icon: FileText, label: 'PDF417', color: 'text-indigo-500' },
+/home/z/my-project/src/components/qr/DecoderApp.tsx:636:            { icon: Barcode, label: 'Code 128', color: 'text-sky-500' },
+/home/z/my-project/src/components/qr/DecoderApp.tsx:637:            { icon: Barcode, label: 'EAN-13', color: 'text-sky-500' },
+/home/z/my-project/src/components/qr/CustomizeCategoryGrid.tsx:61:      className="flex items-center gap-1.5 whitespace-nowrap rounded-full border bg-background px-3 py-2.5 sm:py-2 text-sm font-medium shadow-xs transition-all hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-700 active:scale-95 dark:hover:bg-emerald-950 dark:hover:text-emerald-300 min-h-[44px]"
+/home/z/my-project/src/components/qr/CustomizeCategoryGrid.tsx:119:                  className="bg-amber-100 text-amber-700 text-[9px] sm:text-[9px] px-1 py-0 dark:bg-amber-900/50 dark:text-amber-300"
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:51:  { key: 'png' as const, label: 'PNG', icon: Image, desc: 'Raster', color: 'text-emerald-500' },
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:52:  { key: 'jpg' as const, label: 'JPG', icon: Image, desc: 'Social', color: 'text-amber-600' },
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:53:  { key: 'webp' as const, label: 'WebP', icon: Globe, desc: 'Modern', color: 'text-emerald-500' },
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:54:  { key: 'png-transparent' as const, label: 'Trans.', icon: Eye, desc: 'No BG', color: 'text-violet-500' },
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:55:  { key: 'svg' as const, label: 'SVG', icon: FileCode2, desc: 'Vector', color: 'text-orange-500' },
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:56:  { key: 'pdf' as const, label: 'PDF', icon: FileText, desc: 'Print', color: 'text-red-500' },
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:57:  { key: 'eps' as const, label: 'EPS', icon: Palette, desc: 'Pro', color: 'text-purple-500' },
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:324:  text: 'text-emerald-700 dark:text-emerald-300',
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:325:  textSub: 'text-emerald-600 dark:text-emerald-400',
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:327:  active: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300',
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:930:        <SectionLabel icon={<Grid3X3 className="h-3 w-3 text-emerald-500" />}>Dot Style (42 options)</SectionLabel>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:960:        <SectionLabel icon={<Eye className="h-3 w-3 text-emerald-500" />}>Finder Pattern (40 options)</SectionLabel>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:964:        <SectionLabel icon={<Eye className="h-3 w-3 text-emerald-500" />}>Inner Eye Style (20 options)</SectionLabel>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:981:          <SectionLabel icon={<Droplets className="h-3 w-3 text-emerald-500" />}>Basic Colors</SectionLabel>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:984:              className="flex items-center gap-1 text-[10px] font-medium text-emerald-600 dark:text-emerald-400 hover:underline min-h-[36px]">
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1031:          <SectionLabel icon={<Palette className="h-3 w-3 text-emerald-500" />}>Brand Colors from Logo</SectionLabel>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1053:            <Layers className="h-3 w-3 text-emerald-500" /> Dots Gradient
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1123:            <Layers className="h-3 w-3 text-amber-500" /> Eyes Gradient
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1193:            <Layers className="h-3 w-3 text-emerald-500" /> Background Gradient
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1240:        <SectionLabel icon={<Paintbrush className="h-3 w-3 text-emerald-500" />}>Background Pattern (10 options)</SectionLabel>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1275:        <SectionLabel icon={<ImagePlus className="h-3 w-3 text-emerald-500" />}>Logo Overlay</SectionLabel>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1347:        <SectionLabel icon={<Frame className="h-3 w-3 text-emerald-500" />}>Frame (25 SVG styles)</SectionLabel>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1436:        <SectionLabel icon={<Sun className="h-3 w-3 text-emerald-500" />}>Drop Shadow</SectionLabel>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1491:        <SectionLabel icon={<Sparkles className="h-3 w-3 text-emerald-500" />}>Glow Effect</SectionLabel>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1517:        <SectionLabel icon={<Crown className="h-3 w-3 text-emerald-500" />}>Style Templates (30 presets)</SectionLabel>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1540:            <Badge variant="secondary" className="text-[10px] gap-1 bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 border-0">
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1576:            <div key={i} className="flex items-center gap-2 text-xs text-amber-700 dark:text-amber-400">
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1585:        <SectionLabel icon={<Sun className="h-3 w-3 text-emerald-500" />}>Environment Simulator</SectionLabel>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1620:        <div className="flex items-center gap-2 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1623:        <p className="text-[10px] text-emerald-600 dark:text-emerald-400 mt-1">
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1728:          <div className="flex items-center gap-2 mt-2 text-[10px] text-amber-600">
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1944:        <Button variant="ghost" size="sm" onClick={resetAll} className="gap-1.5 text-muted-foreground hover:text-red-500 h-8 px-2">
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1960:                    ? 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 border-b-2 border-emerald-500'
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:2045:                <span className="text-[9px] text-emerald-600 dark:text-emerald-400">✓</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:2047:                <span className="text-[9px] text-amber-500">⚠</span>
+/home/z/my-project/src/components/qr/CategoryGrid.tsx:61:      className="flex items-center gap-1.5 whitespace-nowrap rounded-full border bg-background px-3 py-2.5 sm:py-2 text-sm font-medium shadow-xs transition-all hover:border-indigo-400 hover:bg-indigo-50 hover:text-indigo-700 active:scale-95 dark:hover:bg-indigo-950 dark:hover:text-indigo-300 min-h-[44px]"
+/home/z/my-project/src/components/qr/CategoryGrid.tsx:119:                  className="bg-amber-100 text-amber-700 text-[9px] sm:text-[9px] px-1 py-0 dark:bg-amber-900/50 dark:text-amber-300"
+/home/z/my-project/src/components/qr/BulkScanner.tsx:216:        <Badge className="bg-emerald-50 text-emerald-700 border-emerald-500 text-[10px] gap-1 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-700">
+/home/z/my-project/src/components/qr/BulkScanner.tsx:222:        <Badge className="bg-red-50 text-red-700 border-red-300 text-[10px] gap-1 dark:bg-red-950/40 dark:text-red-300 dark:border-red-700">
+/home/z/my-project/src/components/qr/BulkScanner.tsx:234:        <Badge className="bg-amber-50 text-amber-700 border-amber-400 text-[10px] gap-1 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-700">
+/home/z/my-project/src/components/qr/BulkScanner.tsx:333:          <p className="text-[9px] text-red-600 dark:text-red-400 truncate" title={job.error}>
+/home/z/my-project/src/components/qr/BulkScanner.tsx:865:            <Scan className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+/home/z/my-project/src/components/qr/BulkScanner.tsx:871:              <Badge className="bg-emerald-50 text-emerald-700 border-emerald-500 text-[10px] dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-700">
+/home/z/my-project/src/components/qr/BulkScanner.tsx:1011:                <Check className="h-3 w-3 text-emerald-500" />
+/home/z/my-project/src/components/qr/BulkScanner.tsx:1019:                <AlertTriangle className="h-3 w-3 text-red-400" />
+/home/z/my-project/src/components/qr/QRPreview.tsx:477:                <Badge className={`bg-emerald-400/20 text-emerald-100 border-emerald-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
+/home/z/my-project/src/components/qr/QRPreview.tsx:482:                <Badge className={`bg-amber-400/20 text-amber-100 border-amber-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
+/home/z/my-project/src/components/qr/QRPreview.tsx:487:                <Badge className={`bg-red-400/20 text-red-100 border-red-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
+/home/z/my-project/src/components/qr/QRPreview.tsx:492:            <Badge className={`bg-violet-400/20 text-violet-100 border-violet-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
+/home/z/my-project/src/components/qr/QRPreview.tsx:497:              <Badge className={`bg-sky-400/20 text-sky-100 border-sky-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
+/home/z/my-project/src/components/qr/QRPreview.tsx:633:                  <span className="text-[9px] sm:text-[10px] font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">{sizeInfo.label}</span>
+/home/z/my-project/src/components/qr/QRPreview.tsx:701:              <Shield className="h-2.5 w-2.5 text-emerald-400/50" />
+/home/z/my-project/src/components/qr/QRPreview.tsx:736:                <Badge className="bg-indigo-50 text-indigo-700 dark:bg-indigo-950/30 dark:text-indigo-400 border-indigo-200 dark:border-indigo-800/30 gap-0.5 text-[8px] px-1 py-0">
+/home/z/my-project/src/components/qr/QRPreview.tsx:740:                    <Badge className="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/30 gap-0.5 text-[8px] px-1 py-0">
+/home/z/my-project/src/components/qr/QRPreview.tsx:744:                    <Badge className="bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400 border-amber-200 dark:border-amber-800/30 gap-0.5 text-[8px] px-1 py-0">
+/home/z/my-project/src/components/qr/QRPreview.tsx:748:                <Badge className="bg-violet-50 text-violet-700 dark:bg-violet-950/30 dark:text-violet-400 border-violet-200 dark:border-violet-800/30 gap-0.5 text-[8px] px-1 py-0">
+/home/z/my-project/src/components/qr/QRPreview.tsx:755:                  <Badge className="bg-sky-50 text-sky-700 dark:bg-sky-950/30 dark:text-sky-400 border-sky-200 dark:border-sky-800/30 gap-0.5 text-[8px] px-1 py-0">
+/home/z/my-project/src/components/qr/QRPreview.tsx:821:                <Ruler className="h-2.5 w-2.5 text-indigo-600 dark:text-indigo-400" />
+/home/z/my-project/src/components/qr/QRPreview.tsx:822:                <span className="text-[9px] font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">{sizeInfo.label}</span>
+/home/z/my-project/src/components/qr/QRPreview.tsx:828:              <Badge className="bg-indigo-50 text-indigo-700 dark:bg-indigo-950/30 dark:text-indigo-400 border-indigo-200 dark:border-indigo-800/30 gap-1 text-[11px] animate-pulse">
+/home/z/my-project/src/components/qr/QRPreview.tsx:831:              <Badge className="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/30 gap-1 text-[11px]">
+/home/z/my-project/src/components/qr/QRPreview.tsx:835:                <Badge className="bg-sky-50 text-sky-700 dark:bg-sky-950/30 dark:text-sky-400 border-sky-200 dark:border-sky-800/30 gap-1 text-[11px]">
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:72:  { key: 'png' as const, label: 'PNG', icon: Image, desc: 'Raster', color: 'text-blue-500' },
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:73:  { key: 'jpg' as const, label: 'JPG', icon: Image, desc: 'Social', color: 'text-amber-600' },
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:74:  { key: 'webp' as const, label: 'WebP', icon: Globe, desc: 'Modern', color: 'text-emerald-500' },
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:75:  { key: 'png-transparent' as const, label: 'Trans.', icon: Eye, desc: 'No BG', color: 'text-violet-500' },
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:76:  { key: 'svg' as const, label: 'SVG', icon: FileCode2, desc: 'Vector', color: 'text-orange-500' },
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:77:  { key: 'pdf' as const, label: 'PDF', icon: FileText, desc: 'Print', color: 'text-red-500' },
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:78:  { key: 'eps' as const, label: 'EPS', icon: Palette, desc: 'Pro', color: 'text-purple-500' },
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:1784:            <CheckCircle2 className="h-4 w-4 sm:h-4.5 sm:w-4.5 text-emerald-600 dark:text-emerald-400" />
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:1807:            }} disabled={isGenerating} className="h-8 gap-1.5 text-[11px] px-2.5 text-emerald-600 hover:text-emerald-700">
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:1813:            <Button variant="ghost" size="sm" onClick={handleRetryFailed} className="h-8 gap-1.5 text-[11px] px-2.5 text-amber-600 hover:text-amber-700">
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:1838:                <p className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:1849:                <p className="text-[10px] font-semibold text-amber-600 dark:text-amber-400">
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:1879:                    className={`h-6 text-[10px] px-2 ${isPaused ? 'text-emerald-600 hover:text-emerald-700' : 'text-amber-600 hover:text-amber-700'}`}
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:1925:                    <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-emerald-700 dark:text-emerald-300' : 'text-foreground'}`}>{preset.label}</span>
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:1926:                    <span className={`text-[9px] sm:text-[8px] leading-tight ${isActive ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'}`}>{preset.value}px</span>
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:1934:                <span className="text-[12px] sm:text-[11px] font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:1941:                  <span className="text-[9px] text-emerald-600 dark:text-emerald-400">✓</span>
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:1943:                  <span className="text-[9px] text-amber-500">⚠</span>
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:1949:                className="flex items-center gap-1 text-[10px] font-medium text-emerald-600 dark:text-emerald-400 hover:underline underline-offset-2 shrink-0 transition-colors min-h-[36px] min-w-[36px]"
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:1966:                <Pencil className="h-3 w-3 text-emerald-500" />
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:1972:                className="flex items-center gap-1 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline underline-offset-2 shrink-0 transition-colors"
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:2007:                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-emerald-700 dark:text-emerald-300' : 'text-foreground'}`}>{level.label}</span>
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:2041:                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-emerald-700 dark:text-emerald-300' : 'text-foreground'}`}>{opt.label}</span>
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:2048:          <p className="text-[10px] text-amber-600 dark:text-amber-400 mt-1 flex items-center gap-1">
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:2085:                      ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700'
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:2096:          <p className="text-[9px] text-emerald-600 dark:text-emerald-400 pl-6 flex items-center gap-1">
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:2122:                <Icon className={`h-3 w-3 sm:h-4 sm:w-4 shrink-0 ${isActive ? 'text-emerald-600 dark:text-emerald-400' : fmt.color}`} />
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:2123:                <span className={`text-[10px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-emerald-700 dark:text-emerald-300' : 'text-foreground'}`}>
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:2167:              <Info className="h-3 w-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:2168:              <span className="text-[9px] sm:text-[10px] text-emerald-700 dark:text-emerald-300 font-medium">
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:2199:          <p className="text-[11px] sm:text-[10px] text-purple-700 dark:text-purple-300 font-medium">🎨 EPS = Professional Print (Illustrator, CorelDRAW)</p>
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:2208:              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/30 px-2 py-0.5 rounded-md border border-emerald-200 dark:border-emerald-800/30">
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:2214:              <span className="inline-flex items-center gap-1 text-[10px] font-medium text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/30 px-2 py-0.5 rounded-md border border-amber-200 dark:border-amber-800/30">
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:2235:                  <span className={`text-[10px] font-bold ${pdfPaperSize === size.value ? 'text-emerald-700 dark:text-emerald-300' : 'text-foreground'}`}>{size.label}</span>
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:2280:            <p className="text-[9px] sm:text-[10px] text-emerald-700 dark:text-emerald-300 font-medium">
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:2282:              {validRows.length > 1 && <span className="text-emerald-600/60 dark:text-emerald-400/60">, {resolveTemplate(filenameTemplate, validRows[1].data)}.png, …</span>}
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:2297:            <AlertTriangle className="h-3 w-3 text-amber-500" />
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:2298:            <span className="text-[9px] text-amber-700 dark:text-amber-400">
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:2306:            className="h-5 text-[9px] px-1.5 gap-0.5 text-amber-600 hover:text-amber-700"
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:2321:              <span className="ml-1.5 inline-flex items-center gap-0.5 font-medium text-emerald-600 dark:text-emerald-400 normal-case tracking-normal">
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:2346:                      <Loader2 className="h-4 w-4 animate-spin text-emerald-500 shrink-0" />
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:2351:                          <span className={`absolute -top-1 -right-1 text-[8px] ${scanOk ? 'text-emerald-500' : 'text-red-500'}`}>
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:2358:                      <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 block leading-tight">#{idx + 1}</span>
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:2440:          className="w-full h-10 sm:h-9 rounded-lg text-[12px] sm:text-[11px] font-semibold border-emerald-200 dark:border-emerald-800/40 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 gap-2"
+/home/z/my-project/src/components/qr/SingleCategoryGrid.tsx:62:      className="flex items-center gap-1.5 whitespace-nowrap rounded-full border bg-background px-3 py-2.5 sm:py-2 text-sm font-medium shadow-xs transition-all hover:border-indigo-400 hover:bg-indigo-50 hover:text-indigo-700 active:scale-95 dark:hover:bg-indigo-950 dark:hover:text-indigo-300 min-h-[44px]"
+/home/z/my-project/src/components/qr/SingleCategoryGrid.tsx:120:                  className="bg-amber-100 text-amber-700 text-[9px] sm:text-[9px] px-1 py-0 dark:bg-amber-900/50 dark:text-amber-300"
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:114:  badgeColor = 'bg-sky-50 text-sky-700 dark:bg-sky-950/30 dark:text-sky-400',
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:424:                      <Icon className="h-5 w-5 text-sky-600 dark:text-sky-400" />
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:436:                        <CheckCircle2 className="h-3.5 w-3.5 text-sky-500 shrink-0" />
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:571:        badgeColor="bg-sky-50 text-sky-700 dark:bg-sky-950/30 dark:text-sky-400"
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:590:                    <Icon className="h-5 w-5 text-sky-600 dark:text-sky-400" />
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:602:                      <CheckCircle2 className="h-4 w-4 text-sky-500 shrink-0 mt-0.5" />
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:609:                  className="mt-2 border-sky-200 dark:border-sky-800/40 bg-sky-50/50 dark:bg-sky-950/20 text-sky-700 dark:text-sky-400 text-xs font-medium"
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:691:        badgeColor="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400"
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:707:                    <Icon className="h-6 w-6 text-emerald-600 dark:text-emerald-400" />
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:763:        badgeColor="bg-violet-50 text-violet-700 dark:bg-violet-950/30 dark:text-violet-400"
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:779:                    <Icon className="h-6 w-6 text-violet-600 dark:text-violet-400" />
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:847:        badgeColor="bg-sky-50 text-sky-700 dark:bg-sky-950/30 dark:text-sky-400"
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:874:                        <CheckCircle2 className="h-3.5 w-3.5 text-sky-500 shrink-0" />
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:937:        badgeColor="bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-400"
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:953:                    <Icon className="h-6 w-6 text-rose-600 dark:text-rose-400" />
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1020:          <Badge variant="outline" className="mb-4 px-3 py-1 text-xs font-medium border-0 bg-sky-800/50 text-sky-300">
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1026:          <p className="text-sky-200/80 max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1044:                      <Icon className="h-6 w-6 text-sky-300" />
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1047:                    <p className="text-sm text-sky-200/70 leading-relaxed">{useCase.description}</p>
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1050:                        <Badge key={tag} variant="secondary" className="text-xs font-medium bg-sky-700/40 text-sky-200 hover:bg-sky-700/60">
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1110:        badgeColor="bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-400"
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1125:                    <XCircle className="h-4 w-4 text-rose-500 shrink-0" />
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1126:                    <h4 className="text-sm font-semibold text-rose-600 dark:text-rose-400">Problem</h4>
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1131:                  <ArrowRight className="h-5 w-5 text-sky-500" />
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1135:                    <CheckCircle2 className="h-4 w-4 text-sky-500 shrink-0" />
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1136:                    <h4 className="text-sm font-semibold text-sky-600 dark:text-sky-400">Solution</h4>
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1173:        badgeColor="bg-sky-50 text-sky-700 dark:bg-sky-950/30 dark:text-sky-400"
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1185:              <CheckCircle2 className="h-5 w-5 text-sky-500 shrink-0" />
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1201:            <p className="text-sky-100 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1310:        badgeColor="bg-violet-50 text-violet-700 dark:bg-violet-950/30 dark:text-violet-400"
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1362:          <p className="text-sky-100 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1371:                <Icon className="h-4 w-4 text-sky-200" />
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1377:        <p className="text-sky-200/60 text-xs">
+/home/z/my-project/src/components/qr/BulkTypeList.tsx:73:            <Badge className="shrink-0 bg-emerald-100 text-emerald-700 text-[8px] sm:text-[9px] px-1 sm:px-1.5 py-0 dark:bg-emerald-900 dark:text-emerald-300">
+/home/z/my-project/src/components/qr/BulkTypeList.tsx:82:      <ChevronRight className="size-3.5 sm:size-4 shrink-0 text-muted-foreground/50 transition-transform group-hover:translate-x-0.5 group-hover:text-emerald-500" />
+/home/z/my-project/src/components/qr/BulkTypeList.tsx:124:      <ChevronRight className="size-3.5 sm:size-4 shrink-0 text-muted-foreground/50 transition-transform group-hover:translate-x-0.5 group-hover:text-emerald-500" />
+/home/z/my-project/src/components/qr/DynamicForm.tsx:204:              <CheckCircle2 className="absolute right-3 top-3 h-4 w-4 text-green-500" />
+/home/z/my-project/src/components/qr/DynamicForm.tsx:231:              <CheckCircle2 className="absolute right-10 top-3.5 h-4 w-4 text-green-500 pointer-events-none" />
+/home/z/my-project/src/components/qr/DynamicForm.tsx:260:            <AlertTriangle className="h-7 w-7 mx-auto mb-2 text-amber-500" />
+/home/z/my-project/src/components/qr/DynamicForm.tsx:261:            <p className="text-sm font-medium text-amber-700 dark:text-amber-400 mb-1">
+/home/z/my-project/src/components/qr/DynamicForm.tsx:299:              <CheckCircle2 className="absolute right-10 top-1/2 -translate-y-1/2 h-4 w-4 text-green-500" />
+/home/z/my-project/src/components/qr/DynamicForm.tsx:319:              <CheckCircle2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-green-500" />
+/home/z/my-project/src/components/qr/DynamicForm.tsx:373:              <CheckCircle2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-green-500" />
+/home/z/my-project/src/components/qr/DynamicForm.tsx:399:              <CheckCircle2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-green-500" />
+/home/z/my-project/src/components/qr/DynamicForm.tsx:424:              <CheckCircle2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-green-500" />
+/home/z/my-project/src/components/qr/DynamicForm.tsx:445:              <CheckCircle2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-green-500" />
+/home/z/my-project/src/components/qr/DynamicForm.tsx:473:              <CheckCircle2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-green-500" />
+/home/z/my-project/src/components/qr/DynamicForm.tsx:493:            <span className="text-red-500 ml-0.5">*</span>
+/home/z/my-project/src/components/qr/DynamicForm.tsx:503:            className="text-[13px] sm:text-xs text-red-500"
+/home/z/my-project/src/components/qr/DynamicForm.tsx:514:                ? 'text-red-500 font-semibold'
+/home/z/my-project/src/components/qr/DynamicForm.tsx:515:                : 'text-amber-500'
+/home/z/my-project/src/components/qr/DynamicForm.tsx:905:            <p className="text-sm text-red-600 dark:text-red-400">{errors._general}</p>
+/home/z/my-project/src/components/qr/DynamicForm.tsx:986:              <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
+/home/z/my-project/src/components/qr/DynamicForm.tsx:988:                <p className="text-xs font-semibold text-amber-600 dark:text-amber-400">Content truncated</p>
+/home/z/my-project/src/components/qr/DynamicForm.tsx:989:                <p className="text-[11px] sm:text-[10px] text-amber-500/80 dark:text-amber-400/70">
+/home/z/my-project/src/components/qr/DynamicForm.tsx:999:              <AlertTriangle className="h-4 w-4 text-red-500 shrink-0 mt-0.5" />
+/home/z/my-project/src/components/qr/DynamicForm.tsx:1001:                <p className="text-xs font-semibold text-red-600 dark:text-red-400">Data too large for QR code</p>
+/home/z/my-project/src/components/qr/DynamicForm.tsx:1002:                <p className="text-[11px] sm:text-[10px] text-red-500/80 dark:text-red-400/70">
+/home/z/my-project/src/components/qr/DynamicForm.tsx:1013:              <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
+/home/z/my-project/src/components/qr/DynamicForm.tsx:1015:                <p className="text-xs font-semibold text-amber-600 dark:text-amber-400">Near QR capacity limit</p>
+/home/z/my-project/src/components/qr/DynamicForm.tsx:1016:                <p className="text-[11px] sm:text-[10px] text-amber-500/80 dark:text-amber-400/70">
+/home/z/my-project/src/components/qr/RenamerApp.tsx:106:    case 'url': return 'bg-blue-100 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300';
+/home/z/my-project/src/components/qr/RenamerApp.tsx:107:    case 'email': return 'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300';
+/home/z/my-project/src/components/qr/RenamerApp.tsx:108:    case 'phone': return 'bg-green-100 text-green-700 dark:bg-green-950/40 dark:text-green-300';
+/home/z/my-project/src/components/qr/RenamerApp.tsx:109:    case 'wifi': return 'bg-purple-100 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300';
+/home/z/my-project/src/components/qr/RenamerApp.tsx:110:    case 'vcard': return 'bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300';
+/home/z/my-project/src/components/qr/RenamerApp.tsx:111:    case 'sms': return 'bg-cyan-100 text-cyan-700 dark:bg-cyan-950/40 dark:text-cyan-300';
+/home/z/my-project/src/components/qr/RenamerApp.tsx:112:    case 'geo': return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300';
+/home/z/my-project/src/components/qr/RenamerApp.tsx:113:    case 'other': return 'bg-orange-100 text-orange-700 dark:bg-orange-950/40 dark:text-orange-300';
+/home/z/my-project/src/components/qr/RenamerApp.tsx:311:                  <Upload className={`h-7 w-7 ${dragActive ? 'text-rose-500' : 'text-muted-foreground'}`} />
+/home/z/my-project/src/components/qr/RenamerApp.tsx:347:              <ClipboardPaste className="h-3.5 w-3.5 text-rose-500" />
+/home/z/my-project/src/components/qr/RenamerApp.tsx:382:              <XCircle className="h-4 w-4 text-red-500 shrink-0 mt-0.5" />
+/home/z/my-project/src/components/qr/RenamerApp.tsx:383:              <p className="text-xs font-medium text-red-600 dark:text-red-400">{error}</p>
+/home/z/my-project/src/components/qr/RenamerApp.tsx:725:            <Badge className="bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 border-0 text-[9px] gap-0.5">
+/home/z/my-project/src/components/qr/RenamerApp.tsx:734:            <Tag className="h-3 w-3 text-rose-500" />
+/home/z/my-project/src/components/qr/RenamerApp.tsx:862:                {copied ? <Check className="h-3 w-3 text-emerald-500" /> : <Copy className="h-3 w-3" />}
+/home/z/my-project/src/components/qr/RenamerApp.tsx:1001:              <Zap className="h-2.5 w-2.5 text-amber-500" /> Fast
+/home/z/my-project/src/components/qr/RenamerApp.tsx:1004:              <Shield className="h-2.5 w-2.5 text-emerald-500" /> Secure
+/home/z/my-project/src/components/qr/RenamerApp.tsx:1007:              <Infinity className="h-2.5 w-2.5 text-blue-500" /> Unlimited
+/home/z/my-project/src/components/qr/RenamerApp.tsx:1027:                  isDone ? 'bg-rose-100 text-rose-600 dark:bg-rose-950/40 dark:text-rose-300' :
+/home/z/my-project/src/components/qr/RenamerApp.tsx:1053:            { icon: Link2, label: 'URL', color: 'text-blue-500' },
+/home/z/my-project/src/components/qr/RenamerApp.tsx:1054:            { icon: Wifi, label: 'WiFi', color: 'text-purple-500' },
+/home/z/my-project/src/components/qr/RenamerApp.tsx:1055:            { icon: Mail, label: 'Email', color: 'text-amber-500' },
+/home/z/my-project/src/components/qr/RenamerApp.tsx:1056:            { icon: Phone, label: 'Phone', color: 'text-green-500' },
+/home/z/my-project/src/components/qr/RenamerApp.tsx:1057:            { icon: User, label: 'vCard', color: 'text-rose-500' },
+/home/z/my-project/src/components/qr/RenamerApp.tsx:1058:            { icon: MessageSquare, label: 'SMS', color: 'text-cyan-500' },
+/home/z/my-project/src/components/qr/RenamerApp.tsx:1059:            { icon: MapPin, label: 'Location', color: 'text-emerald-500' },
+/home/z/my-project/src/components/qr/QRHistoryPanel.tsx:121:              <Bookmark className="h-4 w-4 text-indigo-500" />
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:135:  { key: 'png' as const, label: 'PNG', icon: FileImage, desc: 'Raster', color: 'text-blue-500' },
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:136:  { key: 'jpg' as const, label: 'JPG', icon: ImageIcon, desc: 'Social', color: 'text-amber-600' },
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:137:  { key: 'webp' as const, label: 'WebP', icon: Globe, desc: 'Modern', color: 'text-emerald-500' },
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:138:  { key: 'png-transparent' as const, label: 'Trans.', icon: Eye, desc: 'No BG', color: 'text-violet-500' },
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:139:  { key: 'svg' as const, label: 'SVG', icon: FileCode, desc: 'Vector', color: 'text-orange-500' },
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:140:  { key: 'pdf' as const, label: 'PDF', icon: FileText, desc: 'Print', color: 'text-red-500' },
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:141:  { key: 'eps' as const, label: 'EPS', icon: PenTool, desc: 'Pro', color: 'text-pink-500' },
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:1032:        <Upload className={`h-6 w-6 ${dragActive ? 'text-amber-500' : 'text-muted-foreground'}`} />
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:1451:                    <AlertCircle className="h-8 w-8 text-red-300" />
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:1452:                    <span className="text-xs text-red-300">Failed</span>
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:1465:                      <Loader2 className="h-3.5 w-3.5 text-amber-300 animate-spin" />
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:1743:            <CheckCircle2 className="h-4 w-4 sm:h-4.5 sm:w-4.5 text-emerald-600 dark:text-emerald-400" />
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:1775:            <span className="text-[10px] font-semibold text-amber-600 dark:text-amber-400">Batch Mode</span>
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:1794:          <p className="text-[11px] sm:text-[10px] text-amber-700 dark:text-amber-300 font-medium">⚠️ Logo detected — Enhancement will regenerate QR, logo may not be preserved</p>
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:1848:                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-amber-700 dark:text-amber-300' : 'text-foreground'}`}>{preset.label}</span>
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:1849:                <span className={`text-[9px] sm:text-[8px] leading-tight ${isActive ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground'}`}>{preset.value}px</span>
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:1875:              <span className="text-[12px] sm:text-[11px] font-bold tabular-nums text-amber-600 dark:text-amber-400">
+
+[Showing results with pagination = limit: 250]

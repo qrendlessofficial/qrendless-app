@@ -1,0 +1,982 @@
+     1→/**
+     2→ * QRForge PRO - Bulk QR Store
+     3→ * Central state management for the Bulk QR creation tool
+     4→ *
+     5→ * Security: crypto.randomUUID for IDs, field truncation, file size limits
+     6→ * Performance: Batch operations, throttled updates, memory management
+     7→ */
+     8→
+     9→import { create } from 'zustand';
+    10→import { getTypeById } from '@/lib/qr-types';
+    11→
+    12→export type BulkStep = 'choose-type' | 'bulk-data' | 'download';
+    13→
+    14→export const MAX_BULK_ROWS = 5000;
+    15→
+    16→/**
+    17→ * Tier Detection — determines performance strategy based on row count.
+    18→ * Tier 1 (1–500): Zero changes, full speed, no warnings
+    19→ * Tier 2 (501–2000): Adaptive chunking, pause/resume available, yellow warning
+    20→ * Tier 3 (2001–5000): Conservative chunking, pause required, orange warning
+    21→ */
+    22→export function getBulkTier(rowCount: number) {
+    23→  if (rowCount <= 500) return { tier: 1 as const, color: 'none' as const, chunkSize: 10, showPause: false };
+    24→  if (rowCount <= 2000) return { tier: 2 as const, color: 'yellow' as const, chunkSize: 20, showPause: true };
+    25→  return { tier: 3 as const, color: 'orange' as const, chunkSize: 5, showPause: true };
+    26→}
+    27→export const MAX_CSV_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+    28→export const MAX_FIELD_LENGTH = 4000; // Per field value
+    29→export const MAX_CSV_ROWS = 10000; // Max rows in a CSV before truncation
+    30→export const MAX_UNDO_HISTORY = 30; // Max undo/redo snapshots
+    31→
+    32→export interface BulkRow {
+    33→  id: string;
+    34→  data: Record<string, string>;
+    35→  encodedContent: string;
+    36→  dataUrl: string | null;
+    37→  status: 'pending' | 'generating' | 'done' | 'error';
+    38→  error?: string;
+    39→  _filename?: string; // Metadata: filename derived from CSV column (Feature #4)
+    40→  _typeId?: number; // Per-row type ID for mixed mode (Feature #5)
+    41→}
+    42→
+    43→// Sequential numbering config (Feature #13)
+    44→export interface SequentialConfig {
+    45→  prefix: string;
+    46→  start: number;
+    47→  step: number;
+    48→  field: string;
+    49→  enabled: boolean;
+    50→}
+    51→
+    52→// Column merge config (Feature #18)
+    53→export interface ColumnMergeConfig {
+    54→  fields: string[];
+    55→  separator: string;
+    56→  enabled: boolean;
+    57→  targetField: string;
+    58→}
+    59→
+    60→/**
+    61→ * sanitizeInput() was removed — raw QR data is binary bytes, not HTML DOM.
+    62→ * It cannot execute XSS when scanned by a camera. React's {} rendering
+    63→ * auto-escapes strings, so XSS is impossible in the data table anyway.
+    64→ */
+    65→
+    66→/**
+    67→ * Truncate a string to a maximum length.
+    68→ */
+    69→export function truncateField(value: string, maxLength: number = MAX_FIELD_LENGTH): string {
+    70→  if (value.length <= maxLength) return value;
+    71→  return value.slice(0, maxLength);
+    72→}
+    73→
+    74→/**
+    75→ * Parse a single CSV line according to RFC 4180.
+    76→ * Handles:
+    77→ *  - Quoted fields containing commas: "value, with, commas"
+    78→ *  - Escaped double-quotes inside quoted fields: "she said ""hello"""
+    79→ *  - Unquoted fields
+    80→ */
+    81→export function parseCSVLine(line: string): string[] {
+    82→  const fields: string[] = [];
+    83→  let i = 0;
+    84→  const len = line.length;
+    85→
+    86→  while (i <= len) {
+    87→    // Start of a new field
+    88→    if (i >= len) {
+    89→      // Trailing comma or empty line produces one empty field
+    90→      fields.push('');
+    91→      break;
+    92→    }
+    93→
+    94→    if (line[i] === '"') {
+    95→      // Quoted field
+    96→      i++; // skip opening quote
+    97→      let field = '';
+    98→      while (i < len) {
+    99→        if (line[i] === '"') {
+   100→          // Could be end of field or escaped quote
+   101→          if (i + 1 < len && line[i + 1] === '"') {
+   102→            // Escaped double-quote ""
+   103→            field += '"';
+   104→            i += 2;
+   105→          } else {
+   106→            // End of quoted field
+   107→            i++; // skip closing quote
+   108→            break;
+   109→          }
+   110→        } else {
+   111→          field += line[i];
+   112→          i++;
+   113→        }
+   114→      }
+   115→      fields.push(field);
+   116→      // Skip the comma separator after quoted field
+   117→      if (i < len && line[i] === ',') {
+   118→        i++;
+   119→      }
+   120→    } else {
+   121→      // Unquoted field — read until comma or end of line
+   122→      let field = '';
+   123→      while (i < len && line[i] !== ',') {
+   124→        field += line[i];
+   125→        i++;
+   126→      }
+   127→      fields.push(field);
+   128→      // Skip the comma separator
+   129→      if (i < len && line[i] === ',') {
+   130→        i++;
+   131→      }
+   132→    }
+   133→  }
+   134→
+   135→  return fields;
+   136→}
+   137→
+   138→// ─── Undo/Redo History Types (Feature #20) ────────────────────────────────────
+   139→
+   140→interface UndoSnapshot {
+   141→  rows: BulkRow[];
+   142→  selectedRowIds: string[]; // Serialize Set for storage
+   143→}
+   144→
+   145→interface BulkQRState {
+   146→  // Current step
+   147→  step: BulkStep;
+   148→  setStep: (step: BulkStep) => void;
+   149→
+   150→  // Selected category & type
+   151→  selectedCategoryId: number | null;
+   152→  setSelectedCategory: (id: number | null) => void;
+   153→  selectedTypeId: number | null;
+   154→  setSelectedType: (id: number | null) => void;
+   155→
+   156→  // Bulk rows
+   157→  rows: BulkRow[];
+   158→  addRow: () => void;
+   159→  addRowWithDefaults: (defaultData: Record<string, string>) => void;
+   160→  addMultipleRows: (defaultData: Record<string, string>, count: number) => void;
+   161→  addMultipleRowsWithDifferentData: (rowsData: Record<string, string>[]) => void;
+   162→  removeRow: (id: string) => void;
+   163→  removeRows: (ids: string[]) => void;
+   164→  updateRowData: (id: string, field: string, value: string) => void;
+   165→  updateRowStatus: (id: string, status: BulkRow['status'], dataUrl?: string, encodedContent?: string, error?: string) => void;
+   166→  batchUpdateRowStatus: (updates: Array<{ id: string; status: BulkRow['status']; dataUrl?: string; encodedContent?: string; error?: string }>) => void;
+   167→  clearRows: () => void;
+   168→  duplicateRow: (id: string) => void;
+   169→  duplicateRows: (ids: string[]) => void;
+   170→  importCSV: (csvText: string, fieldNames: string[]) => { imported: number; skipped: number };
+   171→  importCSVWithMapping: (csvText: string, columnMapping: Record<string, string>, filenameColumn?: string | null) => { imported: number; skipped: number };
+   172→  reorderRows: (fromIndex: number, toIndex: number) => void;
+   173→  retryFailedRows: () => boolean;
+   174→
+   175→  // Selected rows for bulk actions
+   176→  selectedRowIds: Set<string>;
+   177→  toggleRowSelection: (id: string) => void;
+   178→  selectAllRows: () => void;
+   179→  deselectAllRows: () => void;
+   180→  removeSelectedRows: () => void;
+   181→
+   182→  // Search
+   183→  searchQuery: string;
+   184→  setSearchQuery: (query: string) => void;
+   185→
+   186→  // Download settings
+   187→  downloadFormat: 'png' | 'svg' | 'pdf' | 'eps' | 'jpg' | 'webp' | 'png-transparent';
+   188→  setDownloadFormat: (format: 'png' | 'svg' | 'pdf' | 'eps' | 'jpg' | 'webp' | 'png-transparent') => void;
+   189→  downloadSize: number;
+   190→  setDownloadSize: (size: number) => void;
+   191→  errorCorrectionLevel: 'L' | 'M' | 'Q' | 'H';
+   192→  setErrorCorrectionLevel: (level: 'L' | 'M' | 'Q' | 'H') => void;
+   193→
+   194→  // Filename & date settings (persisted in store, not local state)
+   195→  filename: string;
+   196→  setFilename: (name: string) => void;
+   197→  includeDate: boolean;
+   198→  setIncludeDate: (include: boolean) => void;
+   199→
+   200→  // QR Appearance customization
+   201→  foregroundColor: string;
+   202→  setForegroundColor: (color: string) => void;
+   203→  backgroundColor: string;
+   204→  setBackgroundColor: (color: string) => void;
+   205→
+   206→  // PDF Layout options
+   207→  pdfLayout: 'single' | 'grid';
+   208→  setPdfLayout: (layout: 'single' | 'grid') => void;
+   209→  pdfGridSize: 2 | 3 | 4 | 6;
+   210→  setPdfGridSize: (size: 2 | 3 | 4 | 6) => void;
+   211→
+   212→  // ─── QR Margin / Quiet Zone (Enterprise Print Safety) ────────────────────
+   213→  qrMargin: number; // 0–5 modules. Default 4 (standard). 4+ for Zebra/Dymo label printers.
+   214→  setQrMargin: (margin: number) => void;
+   215→
+   216→  // ─── Label Mode (Print text under QR for offline identification) ────────────
+   217→  includeLabel: boolean; // Print filename/URL as text below QR code
+   218→  setIncludeLabel: (val: boolean) => void;
+   219→  labelSource: 'filename' | 'url' | 'data'; // What text to show under QR
+   220→  setLabelSource: (source: 'filename' | 'url' | 'data') => void;
+   221→
+   222→  // Generation progress
+   223→  isGenerating: boolean;
+   224→  setIsGenerating: (generating: boolean) => void;
+   225→  generatedCount: number;
+   226→  setGeneratedCount: (count: number) => void;
+   227→  generationProgress: number;
+   228→  setGenerationProgress: (progress: number) => void;
+   229→
+   230→  // Generation cancellation
+   231→  generationCancelled: boolean;
+   232→  setGenerationCancelled: (cancelled: boolean) => void;
+   233→  cancelGeneration: () => void;
+   234→
+   235→  // ─── Pause / Resume (Enterprise: for Tier 2 & 3 large batches) ──────────
+   236→  isPaused: boolean;
+   237→  togglePause: () => void;
+   238→
+   239→  // ─── NEW: Feature #4 - Filename from CSV column ─────────────────────────
+   240→  filenameColumn: string | null;
+   241→  setFilenameColumn: (col: string | null) => void;
+   242→
+   243→  // ─── NEW: Feature #5 - Mixed QR types in one batch ─────────────────────
+   244→  mixedMode: boolean;
+   245→  setMixedMode: (enabled: boolean) => void;
+   246→  rowTypes: Record<string, number>; // rowId -> typeId
+   247→  setRowType: (rowId: string, typeId: number) => void;
+   248→
+   249→  // ─── NEW: Feature #13 - Sequential numbering ───────────────────────────
+   250→  sequentialConfig: SequentialConfig;
+   251→  setSequentialConfig: (config: Partial<SequentialConfig>) => void;
+   252→  applySequentialNumbering: () => void;
+   253→
+   254→  // ─── NEW: Feature #18 - Column merge ────────────────────────────────────
+   255→  columnMerge: ColumnMergeConfig;
+   256→  setColumnMerge: (config: Partial<ColumnMergeConfig>) => void;
+   257→  applyColumnMerge: () => void;
+   258→
+   259→  // ─── NEW: Feature #20 - Undo/Redo ──────────────────────────────────────
+   260→  undoStack: UndoSnapshot[];
+   261→  redoStack: UndoSnapshot[];
+   262→  undo: () => void;
+   263→  redo: () => void;
+   264→  canUndo: () => boolean;
+   265→  canRedo: () => boolean;
+   266→  _pushUndoSnapshot: () => void;
+   267→
+   268→  // ─── Live Preview: Auto-encode rows as data is entered ──────────────────
+   269→  liveEncodeRows: () => void;
+   270→
+   271→  // Reset
+   272→  resetAll: () => void;
+   273→  goBack: () => void;
+   274→}
+   275→
+   276→let rowCounter = 0;
+   277→function newId(): string {
+   278→  // Use crypto.randomUUID for cryptographically secure unique IDs
+   279→  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+   280→    return `row-${crypto.randomUUID()}`;
+   281→  }
+   282→  // Fallback for environments without crypto.randomUUID
+   283→  return `row-${Date.now()}-${++rowCounter}-${Math.random().toString(36).slice(2, 8)}`;
+   284→}
+   285→
+   286→const initialBulkState = {
+   287→  step: 'choose-type' as BulkStep,
+   288→  selectedCategoryId: null as number | null,
+   289→  selectedTypeId: null as number | null,
+   290→  rows: [] as BulkRow[],
+   291→  searchQuery: '',
+   292→  downloadFormat: 'png' as const,
+   293→  downloadSize: 512,
+   294→  errorCorrectionLevel: 'M' as const,
+   295→  filename: 'qrforge-bulk',
+   296→  includeDate: false,
+   297→  foregroundColor: '#000000',
+   298→  backgroundColor: '#ffffff',
+   299→  pdfLayout: 'single' as const,
+   300→  pdfGridSize: 3 as const,
+   301→  qrMargin: 4, // Standard QR quiet zone (4 modules = spec-compliant)
+   302→  includeLabel: false,
+   303→  labelSource: 'filename' as const,
+   304→  isGenerating: false,
+   305→  generatedCount: 0,
+   306→  generationProgress: 0,
+   307→  generationCancelled: false,
+   308→  isPaused: false,
+   309→  selectedRowIds: new Set<string>(),
+   310→  // New state
+   311→  filenameColumn: null as string | null,
+   312→  mixedMode: false,
+   313→  rowTypes: {} as Record<string, number>,
+   314→  sequentialConfig: {
+   315→    prefix: 'TICKET-',
+   316→    start: 1,
+   317→    step: 1,
+   318→    field: '',
+   319→    enabled: false,
+   320→  } as SequentialConfig,
+   321→  columnMerge: {
+   322→    fields: [] as string[],
+   323→    separator: ' - ',
+   324→    enabled: false,
+   325→    targetField: '',
+   326→  } as ColumnMergeConfig,
+   327→  undoStack: [] as UndoSnapshot[],
+   328→  redoStack: [] as UndoSnapshot[],
+   329→};
+   330→
+   331→export const useBulkStore = create<BulkQRState>((set, get) => ({
+   332→  ...initialBulkState,
+   333→
+   334→  setStep: (step) => set({ step }),
+   335→
+   336→  setSelectedCategory: (id) => set({
+   337→    selectedCategoryId: id,
+   338→    selectedTypeId: null,
+   339→  }),
+   340→
+   341→  setSelectedType: (id) => {
+   342→    // Guard: null id means deselection — always clear rows
+   343→    if (id === null) {
+   344→      set({
+   345→        selectedTypeId: null,
+   346→        selectedCategoryId: null,
+   347→        rows: [],
+   348→        selectedRowIds: new Set<string>(),
+   349→      });
+   350→      return;
+   351→    }
+   352→    // Auto-set selectedCategoryId from the type's category so state stays consistent
+   353→    // This is important when selecting via popular type pills which skip setSelectedCategory
+   354→    const typeData = getTypeById(id);
+   355→    const categoryId = typeData ? typeData.categoryId : null;
+   356→    set({
+   357→      selectedTypeId: id,
+   358→      selectedCategoryId: categoryId ?? get().selectedCategoryId,
+   359→      rows: id !== get().selectedTypeId ? [] : get().rows,
+   360→      selectedRowIds: new Set<string>(),
+   361→    });
+   362→  },
+   363→
+   364→  // ─── Undo/Redo helpers (Feature #20) ──────────────────────────────────
+   365→  _pushUndoSnapshot: () => {
+   366→    const state = get();
+   367→    // Prevent memory crash: Disable undo for very large datasets
+   368→    if (state.rows.length > 100) return;
+   369→    const snapshot: UndoSnapshot = {
+   370→      rows: state.rows.map(r => ({ ...r, data: { ...r.data } })),
+   371→      selectedRowIds: [...state.selectedRowIds],
+   372→    };
+   373→    const newStack = [...state.undoStack, snapshot];
+   374→    if (newStack.length > MAX_UNDO_HISTORY) {
+   375→      newStack.shift();
+   376→    }
+   377→    set({ undoStack: newStack, redoStack: [] });
+   378→  },
+   379→
+   380→  canUndo: () => get().undoStack.length > 0,
+   381→  canRedo: () => get().redoStack.length > 0,
+   382→
+   383→  undo: () => {
+   384→    const state = get();
+   385→    if (state.undoStack.length === 0) return;
+   386→    const currentSnapshot: UndoSnapshot = {
+   387→      rows: state.rows.map(r => ({ ...r, data: { ...r.data } })),
+   388→      selectedRowIds: [...state.selectedRowIds],
+   389→    };
+   390→    const previousSnapshot = state.undoStack[state.undoStack.length - 1];
+   391→    set({
+   392→      rows: previousSnapshot.rows,
+   393→      selectedRowIds: new Set(previousSnapshot.selectedRowIds),
+   394→      undoStack: state.undoStack.slice(0, -1),
+   395→      redoStack: [...state.redoStack, currentSnapshot].slice(-MAX_UNDO_HISTORY),
+   396→    });
+   397→  },
+   398→
+   399→  redo: () => {
+   400→    const state = get();
+   401→    if (state.redoStack.length === 0) return;
+   402→    const currentSnapshot: UndoSnapshot = {
+   403→      rows: state.rows.map(r => ({ ...r, data: { ...r.data } })),
+   404→      selectedRowIds: [...state.selectedRowIds],
+   405→    };
+   406→    const nextSnapshot = state.redoStack[state.redoStack.length - 1];
+   407→    set({
+   408→      rows: nextSnapshot.rows,
+   409→      selectedRowIds: new Set(nextSnapshot.selectedRowIds),
+   410→      undoStack: [...state.undoStack, currentSnapshot].slice(-MAX_UNDO_HISTORY),
+   411→      redoStack: state.redoStack.slice(0, -1),
+   412→    });
+   413→  },
+   414→
+   415→  addRow: () => set((state) => {
+   416→    if (state.rows.length >= MAX_BULK_ROWS) return state;
+   417→    return {
+   418→      rows: [...state.rows, { id: newId(), data: {}, encodedContent: '', dataUrl: null, status: 'pending' as const }],
+   419→    };
+   420→  }),
+   421→
+   422→  addRowWithDefaults: (defaultData) => set((state) => {
+   423→    if (state.rows.length >= MAX_BULK_ROWS) return state;
+   424→    const data: Record<string, string> = {};
+   425→    for (const [key, val] of Object.entries(defaultData)) {
+   426→      data[key] = truncateField(val);
+   427→    }
+   428→    return {
+   429→      rows: [...state.rows, { id: newId(), data, encodedContent: '', dataUrl: null, status: 'pending' as const }],
+   430→    };
+   431→  }),
+   432→
+   433→  addMultipleRows: (defaultData, count) => set((state) => {
+   434→    const remaining = MAX_BULK_ROWS - state.rows.length;
+   435→    const actualCount = Math.min(count, remaining);
+   436→    if (actualCount <= 0) return state;
+   437→    const data: Record<string, string> = {};
+   438→    for (const [key, val] of Object.entries(defaultData)) {
+   439→      data[key] = truncateField(val);
+   440→    }
+   441→    const newRows: BulkRow[] = Array.from({ length: actualCount }, () => ({
+   442→      id: newId(),
+   443→      data: { ...data },
+   444→      encodedContent: '',
+   445→      dataUrl: null,
+   446→      status: 'pending' as const,
+   447→    }));
+   448→    return { rows: [...state.rows, ...newRows] };
+   449→  }),
+   450→
+   451→  // ✅ Batch add with DIFFERENT data per row — O(N) single set() call
+   452→  // Used by Power Paste and session restore to avoid O(N²) individual addRowWithDefaults calls
+   453→  addMultipleRowsWithDifferentData: (rowsData) => set((state) => {
+   454→    const remaining = MAX_BULK_ROWS - state.rows.length;
+   455→    const actualRows = rowsData.slice(0, remaining);
+   456→    if (actualRows.length === 0) return state;
+   457→    const newRows: BulkRow[] = actualRows.map((data) => {
+   458→      const truncated: Record<string, string> = {};
+   459→      for (const [key, val] of Object.entries(data)) {
+   460→        truncated[key] = truncateField(val);
+   461→      }
+   462→      return { id: newId(), data: truncated, encodedContent: '', dataUrl: null, status: 'pending' as const };
+   463→    });
+   464→    return { rows: [...state.rows, ...newRows] };
+   465→  }),
+   466→
+   467→  removeRow: (id) => set((state) => ({
+   468→    rows: state.rows.filter((r) => r.id !== id),
+   469→    selectedRowIds: new Set([...state.selectedRowIds].filter((rid) => rid !== id)),
+   470→  })),
+   471→
+   472→  removeRows: (ids) => set((state) => {
+   473→    const idSet = new Set(ids);
+   474→    return {
+   475→      rows: state.rows.filter((r) => !idSet.has(r.id)),
+   476→      selectedRowIds: new Set([...state.selectedRowIds].filter((rid) => !idSet.has(rid))),
+   477→    };
+   478→  }),
+   479→
+   480→  updateRowData: (id, field, value) => set((state) => ({
+   481→    rows: state.rows.map((r) =>
+   482→      r.id === id
+   483→        ? {
+   484→            ...r,
+   485→            data: { ...r.data, [field]: truncateField(value, MAX_FIELD_LENGTH) },
+   486→            // Live Preview: Reset encoded content when data changes so it gets re-encoded
+   487→            encodedContent: r.status === 'done' ? '' : r.encodedContent,
+   488→            status: r.status === 'done' ? ('pending' as const) : r.status,
+   489→            error: r.status === 'done' ? undefined : r.error,
+   490→          }
+   491→        : r
+   492→    ),
+   493→  })),
+   494→
+   495→  updateRowStatus: (id, status, dataUrl, encodedContent, error) => set((state) => ({
+   496→    rows: state.rows.map((r) =>
+   497→      r.id === id
+   498→        ? {
+   499→            ...r,
+   500→            status,
+   501→            dataUrl: dataUrl ?? r.dataUrl,
+   502→            encodedContent: encodedContent ?? r.encodedContent,
+   503→            error,
+   504→          }
+   505→        : r
+   506→    ),
+   507→  })),
+   508→
+   509→  batchUpdateRowStatus: (updates) => set((state) => {
+   510→    const updateMap = new Map(updates.map(u => [u.id, u]));
+   511→    return {
+   512→      rows: state.rows.map((r) => {
+   513→        const update = updateMap.get(r.id);
+   514→        if (!update) return r;
+   515→        return {
+   516→          ...r,
+   517→          status: update.status,
+   518→          dataUrl: null, // ✅ Enterprise: ALWAYS NULL in bulk state — prevents RAM crash with 1000+ QRs
+   519→          encodedContent: update.encodedContent ?? r.encodedContent,
+   520→          error: update.error,
+   521→        };
+   522→      }),
+   523→    };
+   524→  }),
+   525→
+   526→  clearRows: () => set({ rows: [], selectedRowIds: new Set<string>() }),
+   527→
+   528→  duplicateRow: (id) => set((state) => {
+   529→    const sourceRow = state.rows.find((r) => r.id === id);
+   530→    if (!sourceRow || state.rows.length >= MAX_BULK_ROWS) return state;
+   531→    const newRow: BulkRow = {
+   532→      id: newId(),
+   533→      data: { ...sourceRow.data },
+   534→      encodedContent: '',
+   535→      dataUrl: null,
+   536→      status: 'pending' as const,
+   537→      _filename: sourceRow._filename,
+   538→      _typeId: sourceRow._typeId,
+   539→    };
+   540→    // Insert duplicate right after the source row
+   541→    const idx = state.rows.findIndex((r) => r.id === id);
+   542→    const newRows = [...state.rows];
+   543→    newRows.splice(idx + 1, 0, newRow);
+   544→    return { rows: newRows };
+   545→  }),
+   546→
+   547→  duplicateRows: (ids) => set((state) => {
+   548→    const idSet = new Set(ids);
+   549→    const sourceRows = state.rows.filter((r) => idSet.has(r.id));
+   550→    if (sourceRows.length === 0) return state;
+   551→    const remaining = MAX_BULK_ROWS - state.rows.length;
+   552→    const toDuplicate = sourceRows.slice(0, remaining);
+   553→    if (toDuplicate.length === 0) return state;
+   554→    const newRows: BulkRow[] = toDuplicate.map((row) => ({
+   555→      id: newId(),
+   556→      data: { ...row.data },
+   557→      encodedContent: '',
+   558→      dataUrl: null,
+   559→      status: 'pending' as const,
+   560→      _filename: row._filename,
+   561→      _typeId: row._typeId,
+   562→    }));
+   563→    return { rows: [...state.rows, ...newRows] };
+   564→  }),
+   565→
+   566→  importCSV: (csvText, fieldNames) => {
+   567→    // ✅ Enterprise: Strip UTF-8 BOM (\uFEFF) from Excel/Google Sheets exports
+   568→    let cleanCsvText = csvText;
+   569→    if (cleanCsvText.charCodeAt(0) === 0xFEFF) {
+   570→      cleanCsvText = cleanCsvText.slice(1);
+   571→    }
+   572→    const lines = cleanCsvText.trim().split('\n');
+   573→    const newRows: BulkRow[] = [];
+   574→
+   575→    // ✅ CRITICAL FIX: Stricter header detection to prevent silent data loss
+   576→    // Old check required EXACT positional match of ALL fields — too strict.
+   577→    // If a CSV has columns in a different order, or extra columns, or numeric IDs
+   578→    // as headers (e.g., Salesforce export), the old check would fail and treat
+   579→    // the header row as data, generating a QR code of the word "FirstName".
+   580→    //
+   581→    // New algorithm: A row is a HEADER if EITHER:
+   582→    //   1. Exact positional match (original check) — highest confidence
+   583→    //   2. A significant portion (>50%) of fields match field names regardless
+   584→    //      of position — catches reordered/extra-column CSVs
+   585→    //   3. Any field looks like a header keyword (non-numeric, matches a field name)
+   586→    let startIdx = 0;
+   587→    if (lines.length > 1) {
+   588→      const firstLineFields = parseCSVLine(lines[0]).map((f) => f.trim().toLowerCase());
+   589→      const fieldNamesLower = fieldNames.map((f) => f.toLowerCase());
+   590→
+   591→      // Check 1: Exact positional match (original check)
+   592→      const isExactMatch = firstLineFields.length === fieldNamesLower.length &&
+   593→          firstLineFields.every((f, i) => f === fieldNamesLower[i]);
+   594→
+   595→      // Check 2: Partial match — count how many first-line fields match ANY field name
+   596→      // This catches CSVs with extra columns or different column order
+   597→      const matchCount = firstLineFields.filter(f =>
+   598→        fieldNamesLower.includes(f)
+   599→      ).length;
+   600→      const matchRatio = firstLineFields.length > 0 ? matchCount / firstLineFields.length : 0;
+   601→      const isPartialMatch = matchRatio > 0.5; // >50% of columns match field names
+   602→
+   603→      // Check 3: Any non-numeric field in the first line matches a field name
+   604→      // This catches cases like "FirstName,1,URL" where only some fields are header-like
+   605→      const hasHeaderKeyword = firstLineFields.some(f =>
+   606→        f.length > 0 && !/^\d+$/.test(f) && fieldNamesLower.includes(f)
+   607→      );
+   608→
+   609→      if (isExactMatch || isPartialMatch || hasHeaderKeyword) {
+   610→        startIdx = 1;
+   611→      }
+   612→    }
+   613→
+   614→    const remaining = MAX_BULK_ROWS - get().rows.length;
+   615→    let skipped = 0;
+   616→
+   617→    for (let i = startIdx; i < lines.length && newRows.length < remaining; i++) {
+   618→      const line = lines[i].trim();
+   619→      if (!line) continue; // skip blank lines
+   620→
+   621→      // Skip rows beyond max CSV limit
+   622→      if (newRows.length >= MAX_CSV_ROWS) {
+   623→        skipped += lines.length - i;
+   624→        break;
+   625→      }
+   626→
+   627→      const values = parseCSVLine(line);
+   628→      const data: Record<string, string> = {};
+   629→      fieldNames.forEach((name, idx) => {
+   630→        // Truncate each imported value (no sanitize — QR data is binary, not HTML)
+   631→        data[name] = truncateField(values[idx] ?? '', MAX_FIELD_LENGTH);
+   632→      });
+   633→      newRows.push({
+   634→        id: newId(),
+   635→        data,
+   636→        encodedContent: '',
+   637→        dataUrl: null,
+   638→        status: 'pending' as const,
+   639→      });
+   640→    }
+   641→
+   642→    // Count skipped lines (lines beyond the remaining capacity or CSV row limit)
+   643→    const totalAvailable = lines.length - startIdx;
+   644→    skipped += Math.max(0, totalAvailable - newRows.length);
+   645→
+   646→    set((state) => ({ rows: [...state.rows, ...newRows] }));
+   647→    return { imported: newRows.length, skipped };
+   648→  },
+   649→
+   650→  // ─── NEW: Feature #3 - Smart CSV column picker ─────────────────────────
+   651→  importCSVWithMapping: (csvText, columnMapping, filenameColumn) => {
+   652→    // ✅ Enterprise: Strip UTF-8 BOM (\uFEFF) from Excel/Google Sheets exports
+   653→    let cleanCsvText = csvText;
+   654→    if (cleanCsvText.charCodeAt(0) === 0xFEFF) {
+   655→      cleanCsvText = cleanCsvText.slice(1);
+   656→    }
+   657→    const lines = cleanCsvText.trim().split('\n');
+   658→    const newRows: BulkRow[] = [];
+   659→
+   660→    // Parse the header to get CSV column names
+   661→    const headerFields = parseCSVLine(lines[0]);
+   662→
+   663→    // Detect if first line is a header
+   664→    let startIdx = 0;
+   665→    if (lines.length > 1) {
+   666→      startIdx = 1; // Always skip first line when using column mapping
+   667→    }
+   668→
+   669→    const remaining = MAX_BULK_ROWS - get().rows.length;
+   670→    let skipped = 0;
+   671→
+   672→    for (let i = startIdx; i < lines.length && newRows.length < remaining; i++) {
+   673→      const line = lines[i].trim();
+   674→      if (!line) continue;
+   675→
+   676→      if (newRows.length >= MAX_CSV_ROWS) {
+   677→        skipped += lines.length - i;
+   678→        break;
+   679→      }
+   680→
+   681→      const values = parseCSVLine(line);
+   682→      const data: Record<string, string> = {};
+   683→
+   684→      // Map CSV columns to form fields using columnMapping
+   685→      // columnMapping: { csvColumnName: formFieldName }
+   686→      for (const [csvCol, formField] of Object.entries(columnMapping)) {
+   687→        if (!formField) continue; // Skip unmapped columns
+   688→        const colIdx = headerFields.findIndex(
+   689→          h => h.trim().toLowerCase() === csvCol.toLowerCase()
+   690→        );
+   691→        if (colIdx >= 0 && values[colIdx] !== undefined) {
+   692→          data[formField] = truncateField(values[colIdx], MAX_FIELD_LENGTH);
+   693→        }
+   694→      }
+   695→
+   696→      // Extract filename from specified column (Feature #4)
+   697→      let _filename: string | undefined;
+   698→      if (filenameColumn) {
+   699→        const fnIdx = headerFields.findIndex(
+   700→          h => h.trim().toLowerCase() === filenameColumn.toLowerCase()
+   701→        );
+   702→        if (fnIdx >= 0 && values[fnIdx]) {
+   703→          _filename = values[fnIdx];
+   704→        }
+   705→      }
+   706→
+   707→      newRows.push({
+   708→        id: newId(),
+   709→        data,
+   710→        encodedContent: '',
+   711→        dataUrl: null,
+   712→        status: 'pending' as const,
+   713→        _filename,
+   714→      });
+   715→    }
+   716→
+   717→    const totalAvailable = lines.length - startIdx;
+   718→    skipped += Math.max(0, totalAvailable - newRows.length);
+   719→
+   720→    set((state) => ({ rows: [...state.rows, ...newRows] }));
+   721→    return { imported: newRows.length, skipped };
+   722→  },
+   723→
+   724→  reorderRows: (fromIndex, toIndex) => set((state) => {
+   725→    const newRows = [...state.rows];
+   726→    const [moved] = newRows.splice(fromIndex, 1);
+   727→    newRows.splice(toIndex, 0, moved);
+   728→    return { rows: newRows };
+   729→  }),
+   730→
+   731→  retryFailedRows: () => {
+   732→    const state = get();
+   733→    const errorRows = state.rows.filter((r) => r.status === 'error');
+   734→    const nonErrorRows = state.rows.filter((r) => r.status !== 'error');
+   735→
+   736→    // Guard: If ALL rows are in error state, this is likely a systemic issue
+   737→    if (errorRows.length > 0 && nonErrorRows.length === 0) {
+   738→      return false as const;
+   739→    }
+   740→
+   741→    set((state) => ({
+   742→      rows: state.rows.map((r) =>
+   743→        r.status === 'error' ? { ...r, status: 'pending' as const, error: undefined, dataUrl: null, encodedContent: '' } : r
+   744→      ),
+   745→    }));
+   746→    return true as const;
+   747→  },
+   748→
+   749→  // Selected rows for bulk actions
+   750→  toggleRowSelection: (id) => set((state) => {
+   751→    const newSet = new Set(state.selectedRowIds);
+   752→    if (newSet.has(id)) {
+   753→      newSet.delete(id);
+   754→    } else {
+   755→      newSet.add(id);
+   756→    }
+   757→    return { selectedRowIds: newSet };
+   758→  }),
+   759→
+   760→  selectAllRows: () => set((state) => ({
+   761→    selectedRowIds: new Set(state.rows.map((r) => r.id)),
+   762→  })),
+   763→
+   764→  deselectAllRows: () => set({ selectedRowIds: new Set<string>() }),
+   765→
+   766→  removeSelectedRows: () => set((state) => {
+   767→    const idSet = state.selectedRowIds;
+   768→    return {
+   769→      rows: state.rows.filter((r) => !idSet.has(r.id)),
+   770→      selectedRowIds: new Set<string>(),
+   771→    };
+   772→  }),
+   773→
+   774→  setSearchQuery: (query) => set({ searchQuery: query }),
+   775→  setDownloadFormat: (format) => set({ downloadFormat: format }),
+   776→  // ✅ FIX: downloadSize capped at 2048 for bulk (prevents OOM with 5000 rows)
+   777→  // Larger sizes cause canvas memory explosion: 4096px canvas = ~67MB RAM per QR
+   778→  setDownloadSize: (size) => set({ downloadSize: Math.min(2048, Math.max(64, size)) }),
+   779→  // ✅ FIX: ECC/Color changes don't need to reset row status either.
+   780→  // The preview hook (usePreviewImages) watches ecc/fg/bg in its dependency array
+   781→  // and regenerates images automatically. The download ZIP uses current settings.
+   782→  // Resetting to 'pending' destroys the preview without any benefit.
+   783→  setErrorCorrectionLevel: (level) => set({ errorCorrectionLevel: level }),
+   784→  setFilename: (name) => set({ filename: name }),
+   785→  setIncludeDate: (include) => set({ includeDate: include }),
+   786→  // ✅ FIX: Color changes are visual-only — they don't affect encoded content.
+   787→  // The preview regenerates automatically via usePreviewImages dependency tracking.
+   788→  setForegroundColor: (color) => set({ foregroundColor: color }),
+   789→  setBackgroundColor: (color) => set({ backgroundColor: color }),
+   790→  setPdfLayout: (layout) => set({ pdfLayout: layout }),
+   791→  setPdfGridSize: (size) => set({ pdfGridSize: size }),
+   792→  setQrMargin: (margin) => set({ qrMargin: Math.max(0, Math.min(5, margin)) }),
+   793→  setIncludeLabel: (val) => set({ includeLabel: val }),
+   794→  setLabelSource: (source) => set({ labelSource: source }),
+   795→  setIsGenerating: (generating) => set({ isGenerating: generating }),
+   796→  setGeneratedCount: (count) => set({ generatedCount: count }),
+   797→  setGenerationProgress: (progress) => set({ generationProgress: Math.min(100, Math.max(0, progress)) }),
+   798→  setGenerationCancelled: (cancelled) => set({ generationCancelled: cancelled }),
+   799→  cancelGeneration: () => set({ generationCancelled: true, isGenerating: false, isPaused: false }),
+   800→
+   801→  togglePause: () => set((state) => ({ isPaused: !state.isPaused })),
+   802→
+   803→  // ─── NEW: Feature #4 - Filename from CSV column ─────────────────────────
+   804→  setFilenameColumn: (col) => set({ filenameColumn: col }),
+   805→
+   806→  // ─── NEW: Feature #5 - Mixed QR types in one batch ─────────────────────
+   807→  setMixedMode: (enabled) => set({ mixedMode: enabled }),
+   808→  setRowType: (rowId, typeId) => set((state) => ({
+   809→    rowTypes: { ...state.rowTypes, [rowId]: typeId },
+   810→  })),
+   811→
+   812→  // ─── NEW: Feature #13 - Sequential numbering ───────────────────────────
+   813→  setSequentialConfig: (config) => set((state) => ({
+   814→    sequentialConfig: { ...state.sequentialConfig, ...config },
+   815→  })),
+   816→
+   817→  applySequentialNumbering: () => {
+   818→    const state = get();
+   819→    const { prefix, start, step, field } = state.sequentialConfig;
+   820→    if (!field) return;
+   821→
+   822→    const padLength = Math.max(3, String(start + state.rows.length * step).length);
+   823→
+   824→    set((state) => ({
+   825→      rows: state.rows.map((row, idx) => {
+   826→        const num = start + idx * step;
+   827→        const paddedNum = String(num).padStart(padLength, '0');
+   828→        return {
+   829→          ...row,
+   830→          data: {
+   831→            ...row.data,
+   832→            [field]: `${prefix}${paddedNum}`,
+   833→          },
+   834→        };
+   835→      }),
+   836→    }));
+   837→  },
+   838→
+   839→  // ─── NEW: Feature #18 - Column merge ────────────────────────────────────
+   840→  setColumnMerge: (config) => set((state) => ({
+   841→    columnMerge: { ...state.columnMerge, ...config },
+   842→  })),
+   843→
+   844→  applyColumnMerge: () => {
+   845→    const state = get();
+   846→    const { fields, separator, targetField } = state.columnMerge;
+   847→    if (fields.length < 2 || !targetField) return;
+   848→
+   849→    set((state) => ({
+   850→      rows: state.rows.map((row) => {
+   851→        const mergedValue = fields
+   852→          .map(f => row.data[f] || '')
+   853→          .filter(v => v.trim())
+   854→          .join(separator);
+   855→        return {
+   856→          ...row,
+   857→          data: {
+   858→            ...row.data,
+   859→            [targetField]: mergedValue,
+   860→          },
+   861→        };
+   862→      }),
+   863→    }));
+   864→  },
+   865→
+   866→  // ─── Live Preview: Encode rows with all required fields filled ─────────
+   867→  // ✅ Enterprise Mixed Mode: Uses row._typeId for per-row type encoding,
+   868→  // falling back to the global selectedTypeId when _typeId is not set.
+   869→  liveEncodeRows: () => {
+   870→    const state = get();
+   871→    if (!state.selectedTypeId) return;
+   872→    const globalType = getTypeById(state.selectedTypeId);
+   873→    if (!globalType) return;
+   874→
+   875→    // ─── CRITICAL FIX 1: Hard cap at 50 rows BEFORE the loop ────────────
+   876→    // Without this, Power Pasting 2000 URLs causes liveEncodeRows to loop
+   877→    // through ALL 2000 rows on the main thread — 3-5 second browser freeze.
+   878→    // The 50-row cap is absolute: rows beyond index 50 get "Queued" badge.
+   879→    const MAX_LIVE_ENCODE = 50;
+   880→    const rowsSlice = state.rows.slice(0, MAX_LIVE_ENCODE);
+   881→
+   882→    let changed = false;
+   883→
+   884→    const updatedRows = state.rows.map((row, index) => {
+   885→      // Rows beyond the 50-row cap: skip encoding entirely
+   886→      if (index >= MAX_LIVE_ENCODE) return row;
+   887→
+   888→      // Skip rows already correctly encoded (status === 'done' with encodedContent)
+   889→      if (row.status === 'done' && row.encodedContent) return row;
+   890→      // Skip rows currently generating
+   891→      if (row.status === 'generating') return row;
+   892→
+   893→      // ✅ Mixed Mode: Use the row's specific type if it exists, otherwise global type
+   894→      const rowType = row._typeId ? getTypeById(row._typeId) : globalType;
+   895→      if (!rowType) {
+   896→        // No valid type for this row — mark as error
+   897→        if (row.status !== 'error') {
+   898→          changed = true;
+   899→          return { ...row, status: 'error' as const, error: 'No type selected' };
+   900→        }
+   901→        return row;
+   902→      }
+   903→
+   904→      // Check if all required fields are filled (using the row's specific type)
+   905→      const requiredFields = rowType.formFields.filter(f => f.required);
+   906→      const hasAllRequired = requiredFields.every(f => row.data[f.name]?.trim());
+   907→      if (!hasAllRequired) {
+   908→        // If row was previously encoded but now missing data, reset to pending
+   909→        if (row.encodedContent) {
+   910→          changed = true;
+   911→          return { ...row, encodedContent: '', status: 'pending' as const, error: undefined };
+   912→        }
+   913→        return row;
+   914→      }
+   915→
+   916→      // Encode data using the correct row type and mark as done for live preview
+   917→      try {
+   918→        const encodedContent = rowType.encodeData(row.data);
+   919→        if (encodedContent.trim()) {
+   920→          changed = true;
+   921→          return { ...row, encodedContent, status: 'done' as const, dataUrl: null, error: undefined };
+   922→        }
+   923→      } catch {
+   924→        // Encoding failed — leave as pending
+   925→      }
+   926→      return row;
+   927→    });
+   928→
+   929→    if (changed) {
+   930→      set({ rows: updatedRows });
+   931→    }
+   932→  },
+   933→
+   934→  resetAll: () => {
+   935→    rowCounter = 0;
+   936→    set({ ...initialBulkState, selectedRowIds: new Set<string>(), undoStack: [], redoStack: [] });
+   937→  },
+   938→
+   939→  goBack: () => {
+   940→    const { step, selectedCategoryId } = get();
+   941→    if (step === 'download') {
+   942→      // In bulk mode, once on download step, going back means starting over
+   943→      set({
+   944→        step: 'choose-type',
+   945→        selectedCategoryId: null,
+   946→        selectedTypeId: null,
+   947→        rows: [],
+   948→        searchQuery: '',
+   949→        selectedRowIds: new Set<string>(),
+   950→        isGenerating: false,
+   951→        generatedCount: 0,
+   952→        generationProgress: 0,
+   953→        generationCancelled: false,
+   954→        isPaused: false,
+   955→        undoStack: [],
+   956→        redoStack: [],
+   957→      });
+   958→    } else if (step === 'bulk-data') {
+   959→      // Go back to category grid so user can pick a fresh category/type
+   960→      set({
+   961→        step: 'choose-type',
+   962→        selectedCategoryId: null,
+   963→        selectedTypeId: null,
+   964→        rows: [],
+   965→        searchQuery: '',
+   966→        selectedRowIds: new Set<string>(),
+   967→        undoStack: [],
+   968→        redoStack: [],
+   969→      });
+   970→    } else if (step === 'choose-type' && selectedCategoryId) {
+   971→      set({ selectedCategoryId: null });
+   972→    }
+   973→  },
+   974→
+   975→}));
+   976→
+   977→// ─── Dev/Testing: Expose store on window for console injection ──────────
+   978→// Kept for debugging — stripped in production by tree-shaking
+   979→if (typeof window !== 'undefined' && process.env.NODE_ENV === 'development') {
+   980→  (window as any).__BULK_STORE__ = useBulkStore;
+   981→}
+   982→

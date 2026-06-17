@@ -1,0 +1,895 @@
+     1→/**
+     2→ * QRForge PRO - Customize QR Store
+     3→ * World-Class QR code customization state management
+     4→ * Separate from qr-store — fully independent Customize mode
+     5→ *
+     6→ * Features:
+     7→ * - 42 Dot Styles, 40 Finder Styles, 25 Premium SVG Frame Styles
+     8→ * - 30+ Style Templates, Advanced Logo, Effects, Patterns
+     9→ * - Undo/Redo History System
+    10→ * - Real-time Scannability Score
+    11→ * - Environment Simulator (Normal/Sunlight/Dark Room)
+    12→ * - Advanced Export (DPI, Scale 1x-10x, Transparent BG, Anti-alias)
+    13→ * - Print Specifications (Bleed/Trim, CMYK, Safe Zone)
+    14→ * - Animated GIF Export
+    15→ * - URL State Compression (LZ-String)
+    16→ * - Keyboard Shortcuts
+    17→ * - Smart Palette from Logo
+    18→ */
+    19→
+    20→import { create } from 'zustand';
+    21→import { getTypeById } from '@/lib/qr-types';
+    22→
+    23→export type AppStep = 'choose-type' | 'enter-data' | 'download';
+    24→
+    25→// ─── Premium Dot Styles (42 options) ─────────────────────────────────────────
+    26→export type DotStyle =
+    27→  | 'square' | 'rounded' | 'circle' | 'diamond' | 'dot'
+    28→  | 'star' | 'cross' | 'heart' | 'hexagon' | 'triangle'
+    29→  | 'leaf' | 'arrow' | 'drop' | 'clover' | 'kite'
+    30→  | 'octagon' | 'pentagon' | 'flower' | 'gear' | 'crystal'
+    31→  | 'wave' | 'pixel'
+    32→  // New dot styles (20 more)
+    33→  | 'rounded-extra' | 'square-outline' | 'circle-outline' | 'diamond-outline'
+    34→  | 'star-outline' | 'heart-outline' | 'hexagon-outline' | 'star-4'
+    35→  | 'star-6' | 'star-8' | 'asterisk' | 'spiral'
+    36→  | 'pin' | 'crescent' | 'capsule' | 'squircle'
+    37→  | 'teardrop' | 'parallelogram' | 'zigzag' | 'dots-grid';
+    38→
+    39→// ─── Premium Finder/Eye Styles (40 options) ─────────────────────────────────
+    40→export type FinderStyle =
+    41→  | 'square' | 'rounded' | 'circle' | 'leaf' | 'dot'
+    42→  | 'diamond' | 'star' | 'cross' | 'heart' | 'hexagon'
+    43→  | 'frame-only' | 'bullseye' | 'eye' | 'shield'
+    44→  | 'corner-cut' | 'inverted' | 'dots-ring' | 'square-ring'
+    45→  | 'octagon' | 'pentagon'
+    46→  // New finder styles (20 more)
+    47→  | 'square-circle' | 'circle-square' | 'rounded-circle' | 'rounded-square'
+    48→  | 'star-star' | 'dots-square' | 'line-frame' | 'bold-frame'
+    49→  | 'double-ring' | 'crosshair' | 'target' | 'petal'
+    50→  | 'blob' | 'pixel-frame' | 'neon-frame' | 'dashed-frame'
+    51→  | 'arrow-finder' | 'minimal-dots' | 'diamond-ring' | 'hexagon-ring';
+    52→
+    53→// ─── Finder Inner Eye Styles (20 options) ────────────────────────────────────
+    54→export type FinderInnerStyle =
+    55→  | 'square' | 'circle' | 'diamond' | 'rounded' | 'dot'
+    56→  | 'cross' | 'star' | 'heart' | 'hexagon' | 'triangle'
+    57→  | 'leaf'
+    58→  // New inner eye styles (9 more)
+    59→  | 'star-4' | 'star-6' | 'squircle' | 'capsule'
+    60→  | 'arrow' | 'shield' | 'octagon' | 'pentagon' | 'crescent';
+    61→
+    62→// ─── Gradient Types (5 options) ───────────────────────────────────────────────
+    63→export type GradientType = 'linear' | 'radial' | 'conic' | 'diamond' | 'spiral';
+    64→
+    65→// ─── Premium SVG Frame Styles (21 options) ───────────────────────────────────
+    66→export type FrameStyle =
+    67→  // Modern Frames (7)
+    68→  | 'rounded-pill-frame' | 'top-banner-frame' | 'pointed-tooltip-frame'
+    69→  | 'badge-circle-frame' | 'neon-glow-frame' | 'smartphone-frame'
+    70→  | 'ticket-stub-frame'
+    71→  // Themed Frames (8)
+    72→  | 'gift-tag-frame' | 'price-tag-frame' | 'certificate-frame'
+    73→  | 'eco-leaf-frame' | 'medical-cross-frame' | 'shield-trust-frame'
+    74→  | 'wave-liquid-frame' | 'minimal-dashed-frame'
+    75→  // Professional Frames (6)
+    76→  | 'bottom-frame' | 'bubble-frame' | 'bottom-tooltip-frame'
+    77→  | 'video-frame' | 'letter-frame' | 'takeaway-frame';
+    78→
+    79→// ─── Style Template Presets (30 options) ──────────────────────────────────────
+    80→export type StyleTemplate =
+    81→  | 'classic' | 'modern' | 'elegant' | 'playful' | 'corporate'
+    82→  | 'neon' | 'retro' | 'minimal' | 'luxury-gold' | 'dark-mode'
+    83→  | 'pastel-dream' | 'sunset' | 'ocean-deep' | 'forest' | 'candy'
+    84→  | 'cyberpunk' | 'art-deco' | 'vintage' | 'tech-blue' | 'rose-gold'
+    85→  | 'matte' | 'glassmorphism' | 'gradient-pop' | 'monochrome' | 'earth-tone'
+    86→  | 'rainbow' | 'galaxy' | 'marble' | 'wood' | 'watercolor';
+    87→
+    88→// ─── Logo Background Shapes ───────────────────────────────────────────────────
+    89→export type LogoBgShape = 'square' | 'circle' | 'rounded' | 'hexagon' | 'diamond' | 'shield';
+    90→
+    91→// ─── Background Pattern Types ─────────────────────────────────────────────────
+    92→export type BackgroundPattern =
+    93→  | 'none' | 'dots' | 'lines' | 'grid' | 'diagonal'
+    94→  | 'crosshatch' | 'noise' | 'geometric' | 'wave' | 'radial-burst';
+    95→
+    96→// ─── Effect Types ─────────────────────────────────────────────────────────────
+    97→export type EffectType =
+    98→  | 'shadow' | 'glow' | 'blur' | 'reflection' | 'emboss'
+    99→  | 'noise' | 'vintage' | 'pixelate' | 'wave-distort' | 'glitch';
+   100→
+   101→// ─── Environment Simulation Modes ─────────────────────────────────────────────
+   102→export type EnvironmentMode = 'normal' | 'sunlight' | 'dark-room';
+   103→
+   104→// ─── Color Profile Modes ──────────────────────────────────────────────────────
+   105→export type ColorProfile = 'rgb' | 'cmyk';
+   106→
+   107→// ─── Customization Tabs (expanded to 15 tabs) ────────────────────────────────
+   108→export type CustomizeTab =
+   109→  | 'dots' | 'finder' | 'colors' | 'gradient' | 'bg-pattern'
+   110→  | 'logo' | 'frame' | 'shadow-fx' | 'glow-fx' | 'templates'
+   111→  | 'scan-assure' | 'animate' | 'print-pro' | 'export-pro' | 'shortcuts';
+   112→
+   113→// ─── Color Palette Presets ────────────────────────────────────────────────────
+   114→export interface ColorPalette {
+   115→  id: string;
+   116→  name: string;
+   117→  fg: string;
+   118→  bg: string;
+   119→  accent: string;
+   120→}
+   121→
+   122→// ─── History Entry for Undo/Redo ──────────────────────────────────────────────
+   123→export interface HistoryEntry {
+   124→  timestamp: number;
+   125→  snapshot: Record<string, unknown>;
+   126→}
+   127→
+   128→// ─── Scannability Result ──────────────────────────────────────────────────────
+   129→export interface ScannabilityResult {
+   130→  score: number;        // 0-100
+   131→  scannable: boolean;   // Whether jsQR can decode it
+   132→  warnings: string[];   // Specific warning messages
+   133→  decodedContent: string | null;  // What jsQR decoded (null if failed)
+   134→}
+   135→
+   136→interface CustomizeState {
+   137→  // Current step in the flow
+   138→  step: AppStep;
+   139→  setStep: (step: AppStep) => void;
+   140→
+   141→  // Selected category
+   142→  selectedCategoryId: number | null;
+   143→  setSelectedCategory: (id: number | null) => void;
+   144→
+   145→  // Selected QR type
+   146→  selectedTypeId: number | null;
+   147→  setSelectedType: (id: number | null) => void;
+   148→
+   149→  // Form data
+   150→  formData: Record<string, string>;
+   151→  setFormData: (data: Record<string, string>) => void;
+   152→  resetFormData: () => void;
+   153→  updateFormField: (name: string, value: string) => void;
+   154→
+   155→  // QR generation result
+   156→  qrDataUrl: string | null;
+   157→  qrSvgString: string | null;
+   158→  qrGenerated: boolean;
+   159→  qrGenerating: boolean;
+   160→  qrGenerationTime: number | null;
+   161→  qrVersion: number | null;
+   162→  qrModuleCount: number | null;
+   163→  qrDataLength: number | null;
+   164→  setQRGenerating: (generating: boolean) => void;
+   165→  setQRResult: (result: {
+   166→    dataUrl: string;
+   167→    svgString: string;
+   168→    generated: boolean;
+   169→    generationTime: number;
+   170→    version: number;
+   171→    moduleCount: number;
+   172→    dataLength: number;
+   173→  }) => void;
+   174→  clearQRResult: () => void;
+   175→
+   176→  // Download settings
+   177→  downloadFormat: 'png' | 'svg' | 'pdf' | 'eps' | 'jpg' | 'webp' | 'png-transparent';
+   178→  setDownloadFormat: (format: 'png' | 'svg' | 'pdf' | 'eps' | 'jpg' | 'webp' | 'png-transparent') => void;
+   179→  downloadSize: number;
+   180→  setDownloadSize: (size: number) => void;
+   181→  errorCorrectionLevel: 'L' | 'M' | 'Q' | 'H';
+   182→  setErrorCorrectionLevel: (level: 'L' | 'M' | 'Q' | 'H') => void;
+   183→  filename: string;
+   184→  setFilename: (name: string) => void;
+   185→  includeDate: boolean;
+   186→  setIncludeDate: (include: boolean) => void;
+   187→
+   188→  // Search
+   189→  searchQuery: string;
+   190→  setSearchQuery: (query: string) => void;
+   191→
+   192→  // Encoded QR content string
+   193→  encodedContent: string;
+   194→  setEncodedContent: (content: string) => void;
+   195→
+   196→  // Basic Colors
+   197→  foregroundColor: string;
+   198→  setForegroundColor: (color: string) => void;
+   199→  backgroundColor: string;
+   200→  setBackgroundColor: (color: string) => void;
+   201→
+   202→  // ─── Premium Customization Fields ───
+   203→
+   204→  // Dot/Module Style (42 options)
+   205→  dotStyle: DotStyle;
+   206→  setDotStyle: (style: DotStyle) => void;
+   207→
+   208→  // Dot Size Ratio (0.3 - 1.0)
+   209→  dotSizeRatio: number;
+   210→  setDotSizeRatio: (ratio: number) => void;
+   211→
+   212→  // Dot Gap Size (0 - 0.3)
+   213→  dotGapSize: number;
+   214→  setDotGapSize: (gap: number) => void;
+   215→
+   216→  // Dot Corner Radius (0 - 0.5, for rounded styles)
+   217→  dotCornerRadius: number;
+   218→  setDotCornerRadius: (radius: number) => void;
+   219→
+   220→  // Finder/Eye Pattern Style (40 options)
+   221→  finderStyle: FinderStyle;
+   222→  setFinderStyle: (style: FinderStyle) => void;
+   223→
+   224→  // Finder Inner Eye Style (20 options)
+   225→  finderInnerStyle: FinderInnerStyle;
+   226→  setFinderInnerStyle: (style: FinderInnerStyle) => void;
+   227→
+   228→  // Finder Scale (0.8 - 1.3)
+   229→  finderScale: number;
+   230→  setFinderScale: (scale: number) => void;
+   231→
+   232→  // Foreground Gradient
+   233→  fgGradientEnabled: boolean;
+   234→  setFgGradientEnabled: (enabled: boolean) => void;
+   235→  fgGradientType: GradientType;
+   236→  setFgGradientType: (type: GradientType) => void;
+   237→  fgGradientStartColor: string;
+   238→  setFgGradientStartColor: (color: string) => void;
+   239→  fgGradientEndColor: string;
+   240→  setFgGradientEndColor: (color: string) => void;
+   241→  fgGradientAngle: number;
+   242→  setFgGradientAngle: (angle: number) => void;
+   243→  fgGradientMidColor: string | null;
+   244→  setFgGradientMidColor: (color: string | null) => void;
+   245→
+   246→  // Background Gradient
+   247→  bgGradientEnabled: boolean;
+   248→  setBgGradientEnabled: (enabled: boolean) => void;
+   249→  bgGradientType: GradientType;
+   250→  setBgGradientType: (type: GradientType) => void;
+   251→  bgGradientStartColor: string;
+   252→  setBgGradientStartColor: (color: string) => void;
+   253→  bgGradientEndColor: string;
+   254→  setBgGradientEndColor: (color: string) => void;
+   255→
+   256→  // Background Pattern
+   257→  bgPattern: BackgroundPattern;
+   258→  setBgPattern: (pattern: BackgroundPattern) => void;
+   259→  bgPatternColor: string;
+   260→  setBgPatternColor: (color: string) => void;
+   261→  bgPatternOpacity: number;
+   262→  setBgPatternOpacity: (opacity: number) => void;
+   263→  bgPatternScale: number;
+   264→  setBgPatternScale: (scale: number) => void;
+   265→
+   266→  // Logo Overlay (Enhanced)
+   267→  logoEnabled: boolean;
+   268→  setLogoEnabled: (enabled: boolean) => void;
+   269→  logoDataUrl: string | null;
+   270→  setLogoDataUrl: (url: string | null) => void;
+   271→  logoSize: number;
+   272→  setLogoSize: (size: number) => void;
+   273→  logoPadding: number;
+   274→  setLogoPadding: (padding: number) => void;
+   275→  logoBgColor: string;
+   276→  setLogoBgColor: (color: string) => void;
+   277→  logoRounded: boolean;
+   278→  setLogoRounded: (rounded: boolean) => void;
+   279→  logoBgShape: LogoBgShape;
+   280→  setLogoBgShape: (shape: LogoBgShape) => void;
+   281→  logoBorderEnabled: boolean;
+   282→  setLogoBorderEnabled: (enabled: boolean) => void;
+   283→  logoBorderColor: string;
+   284→  setLogoBorderColor: (color: string) => void;
+   285→  logoBorderWidth: number;
+   286→  setLogoBorderWidth: (width: number) => void;
+   287→  logoOpacity: number;
+   288→  setLogoOpacity: (opacity: number) => void;
+   289→  logoShadowEnabled: boolean;
+   290→  setLogoShadowEnabled: (enabled: boolean) => void;
+   291→
+   292→  // Frame/Border (40 styles)
+   293→  frameEnabled: boolean;
+   294→  setFrameEnabled: (enabled: boolean) => void;
+   295→  frameStyle: FrameStyle;
+   296→  setFrameStyle: (style: FrameStyle) => void;
+   297→  frameColor: string;
+   298→  setFrameColor: (color: string) => void;
+   299→  frameTextColor: string;
+   300→  setFrameTextColor: (color: string) => void;
+   301→  frameText: string;
+   302→  setFrameText: (text: string) => void;
+   303→  framePadding: number;
+   304→  setFramePadding: (padding: number) => void;
+   305→  frameBorderWidth: number;
+   306→  setFrameBorderWidth: (width: number) => void;
+   307→  frameCornerRadius: number;
+   308→  setFrameCornerRadius: (radius: number) => void;
+   309→
+   310→  // Effects
+   311→  shadowEnabled: boolean;
+   312→  setShadowEnabled: (enabled: boolean) => void;
+   313→  shadowColor: string;
+   314→  setShadowColor: (color: string) => void;
+   315→  shadowBlur: number;
+   316→  setShadowBlur: (blur: number) => void;
+   317→  shadowOffsetX: number;
+   318→  setShadowOffsetX: (offset: number) => void;
+   319→  shadowOffsetY: number;
+   320→  setShadowOffsetY: (offset: number) => void;
+   321→
+   322→  // Glow Effect
+   323→  glowEnabled: boolean;
+   324→  setGlowEnabled: (enabled: boolean) => void;
+   325→  glowColor: string;
+   326→  setGlowColor: (color: string) => void;
+   327→  glowIntensity: number;
+   328→  setGlowIntensity: (intensity: number) => void;
+   329→  glowSpread: number;
+   330→  setGlowSpread: (spread: number) => void;
+   331→
+   332→  // Emboss Effect
+   333→  embossEnabled: boolean;
+   334→  setEmbossEnabled: (enabled: boolean) => void;
+   335→  embossDepth: number;
+   336→  setEmbossDepth: (depth: number) => void;
+   337→
+   338→  // Noise Effect
+   339→  noiseEnabled: boolean;
+   340→  setNoiseEnabled: (enabled: boolean) => void;
+   341→  noiseIntensity: number;
+   342→  setNoiseIntensity: (intensity: number) => void;
+   343→
+   344→  // Style Template
+   345→  activeTemplate: StyleTemplate | null;
+   346→  setActiveTemplate: (template: StyleTemplate | null) => void;
+   347→
+   348→  // Size editor mode
+   349→  showSizeEditor: boolean;
+   350→  setShowSizeEditor: (show: boolean) => void;
+   351→
+   352→  // Active customization tab
+   353→  customizeTab: CustomizeTab;
+   354→  setCustomizeTab: (tab: CustomizeTab) => void;
+   355→
+   356→  // ─── WORLD CLASS FEATURES ───
+   357→
+   358→  // Real-time Scannability
+   359→  scannabilityScore: number;
+   360→  setScannabilityScore: (score: number) => void;
+   361→  scannabilityResult: ScannabilityResult | null;
+   362→  setScannabilityResult: (result: ScannabilityResult | null) => void;
+   363→
+   364→  // Environment Simulator
+   365→  environmentMode: EnvironmentMode;
+   366→  setEnvironmentMode: (mode: EnvironmentMode) => void;
+   367→
+   368→  // Advanced Export Settings
+   369→  exportScale: number;  // 1x-10x
+   370→  setExportScale: (scale: number) => void;
+   371→  exportDPI: number;    // 72, 150, 300, 600
+   372→  setExportDPI: (dpi: number) => void;
+   373→  exportTransparentBg: boolean;
+   374→  setExportTransparentBg: (transparent: boolean) => void;
+   375→  exportAntiAlias: boolean;
+   376→  setExportAntiAlias: (antiAlias: boolean) => void;
+   377→
+   378→  // Print Specifications
+   379→  printBleedEnabled: boolean;
+   380→  setPrintBleedEnabled: (enabled: boolean) => void;
+   381→  printBleedSize: number;  // mm, typically 3mm
+   382→  setPrintBleedSize: (size: number) => void;
+   383→  printCropMarks: boolean;
+   384→  setPrintCropMarks: (marks: boolean) => void;
+   385→  printSafeZone: boolean;
+   386→  setPrintSafeZone: (zone: boolean) => void;
+   387→  printColorProfile: ColorProfile;
+   388→  setPrintColorProfile: (profile: ColorProfile) => void;
+   389→  printCmykWarning: boolean;  // computed/displayed when neon colors selected
+   390→  setPrintCmykWarning: (warning: boolean) => void;
+   391→  printWhiteInkOpacity: number;  // 0-1, for transparent stickers
+   392→  setPrintWhiteInkOpacity: (opacity: number) => void;
+   393→  printEmbossPreview: boolean;
+   394→  setPrintEmbossPreview: (preview: boolean) => void;
+   395→
+   396→  // Animated GIF Export
+   397→  animateEnabled: boolean;
+   398→  setAnimateEnabled: (enabled: boolean) => void;
+   399→  animateGradientRotation: boolean;
+   400→  setAnimateGradientRotation: (enabled: boolean) => void;
+   401→  animateGlowPulse: boolean;
+   402→  setAnimateGlowPulse: (enabled: boolean) => void;
+   403→  animateLogoBounce: boolean;
+   404→  setAnimateLogoBounce: (enabled: boolean) => void;
+   405→  animateSpeed: number;  // 1-5 (slow to fast)
+   406→  setAnimateSpeed: (speed: number) => void;
+   407→  animateFrames: number;  // 10-60
+   408→  setAnimateFrames: (frames: number) => void;
+   409→  animateGenerating: boolean;
+   410→  setAnimateGenerating: (generating: boolean) => void;
+   411→
+   412→  // Undo/Redo System
+   413→  undoStack: HistoryEntry[];
+   414→  redoStack: HistoryEntry[];
+   415→  pushUndo: () => void;
+   416→  undo: () => void;
+   417→  redo: () => void;
+   418→  canUndo: () => boolean;
+   419→  canRedo: () => boolean;
+   420→
+   421→  // Smart Palette from Logo
+   422→  extractedColors: string[];
+   423→  setExtractedColors: (colors: string[]) => void;
+   424→  applySmartPalette: (colors: string[]) => void;
+   425→
+   426→  // Copy/Paste Style
+   427→  copiedStyle: Record<string, unknown> | null;
+   428→  copyStyle: () => void;
+   429→  pasteStyle: () => void;
+   430→
+   431→  // Keyboard shortcuts enabled
+   432→  shortcutsEnabled: boolean;
+   433→  setShortcutsEnabled: (enabled: boolean) => void;
+   434→
+   435→  // Zoom level for preview
+   436→  previewZoom: number;
+   437→  setPreviewZoom: (zoom: number) => void;
+   438→
+   439→  // Reset
+   440→  resetAll: () => void;
+   441→  goBack: () => void;
+   442→}
+   443→
+   444→// ─── Fields to track for undo/redo (visual customization only) ────────────────
+   445→const UNDO_TRACKED_KEYS = [
+   446→  'dotStyle', 'dotSizeRatio', 'dotGapSize', 'dotCornerRadius',
+   447→  'finderStyle', 'finderInnerStyle', 'finderScale',
+   448→  'foregroundColor', 'backgroundColor',
+   449→  'fgGradientEnabled', 'fgGradientType', 'fgGradientStartColor', 'fgGradientEndColor',
+   450→  'fgGradientAngle', 'fgGradientMidColor',
+   451→  'bgGradientEnabled', 'bgGradientType', 'bgGradientStartColor', 'bgGradientEndColor',
+   452→  'bgPattern', 'bgPatternColor', 'bgPatternOpacity', 'bgPatternScale',
+   453→  'logoEnabled', 'logoSize', 'logoPadding', 'logoBgColor', 'logoRounded',
+   454→  'logoBgShape', 'logoBorderEnabled', 'logoBorderColor', 'logoBorderWidth',
+   455→  'logoOpacity', 'logoShadowEnabled',
+   456→  'frameEnabled', 'frameStyle', 'frameColor', 'frameTextColor', 'frameText',
+   457→  'framePadding', 'frameBorderWidth', 'frameCornerRadius',
+   458→  'shadowEnabled', 'shadowColor', 'shadowBlur', 'shadowOffsetX', 'shadowOffsetY',
+   459→  'glowEnabled', 'glowColor', 'glowIntensity', 'glowSpread',
+   460→  'embossEnabled', 'embossDepth', 'noiseEnabled', 'noiseIntensity',
+   461→] as const;
+   462→
+   463→const MAX_UNDO_HISTORY = 30;
+   464→
+   465→const initialCustomizeState = {
+   466→  step: 'choose-type' as AppStep,
+   467→  selectedCategoryId: null as number | null,
+   468→  selectedTypeId: null as number | null,
+   469→  formData: {} as Record<string, string>,
+   470→  qrDataUrl: null as string | null,
+   471→  qrSvgString: null as string | null,
+   472→  qrGenerated: false,
+   473→  qrGenerating: false,
+   474→  qrGenerationTime: null as number | null,
+   475→  qrVersion: null as number | null,
+   476→  qrModuleCount: null as number | null,
+   477→  qrDataLength: null as number | null,
+   478→  downloadFormat: 'png' as const,
+   479→  downloadSize: 512,
+   480→  errorCorrectionLevel: 'H' as const,
+   481→  filename: 'qrforge-custom-qr',
+   482→  includeDate: false,
+   483→  searchQuery: '',
+   484→  encodedContent: '',
+   485→  foregroundColor: '#000000',
+   486→  backgroundColor: '#ffffff',
+   487→
+   488→  // Premium defaults
+   489→  dotStyle: 'square' as DotStyle,
+   490→  dotSizeRatio: 1.0,
+   491→  dotGapSize: 0.08,
+   492→  dotCornerRadius: 0.3,
+   493→
+   494→  finderStyle: 'square' as FinderStyle,
+   495→  finderInnerStyle: 'square' as FinderInnerStyle,
+   496→  finderScale: 1.0,
+   497→
+   498→  fgGradientEnabled: false,
+   499→  fgGradientType: 'linear' as GradientType,
+   500→  fgGradientStartColor: '#4f46e5',
+   501→  fgGradientEndColor: '#7c3aed',
+   502→  fgGradientAngle: 135,
+   503→  fgGradientMidColor: null as string | null,
+   504→
+   505→  bgGradientEnabled: false,
+   506→  bgGradientType: 'linear' as GradientType,
+   507→  bgGradientStartColor: '#fef3c7',
+   508→  bgGradientEndColor: '#ffffff',
+   509→
+   510→  bgPattern: 'none' as BackgroundPattern,
+   511→  bgPatternColor: '#e5e7eb',
+   512→  bgPatternOpacity: 0.15,
+   513→  bgPatternScale: 1.0,
+   514→
+   515→  logoEnabled: false,
+   516→  logoDataUrl: null as string | null,
+   517→  logoSize: 20,
+   518→  logoPadding: 6,
+   519→  logoBgColor: '#ffffff',
+   520→  logoRounded: true,
+   521→  logoBgShape: 'rounded' as LogoBgShape,
+   522→  logoBorderEnabled: false,
+   523→  logoBorderColor: '#e5e7eb',
+   524→  logoBorderWidth: 2,
+   525→  logoOpacity: 1.0,
+   526→  logoShadowEnabled: false,
+   527→
+   528→  frameEnabled: false,
+   529→  frameStyle: 'rounded-pill-frame' as FrameStyle,
+   530→  frameColor: '#1f2937',
+   531→  frameTextColor: '#ffffff',
+   532→  frameText: 'SCAN ME',
+   533→  framePadding: 16,
+   534→  frameBorderWidth: 3,
+   535→  frameCornerRadius: 12,
+   536→
+   537→  shadowEnabled: false,
+   538→  shadowColor: 'rgba(0,0,0,0.25)',
+   539→  shadowBlur: 10,
+   540→  shadowOffsetX: 4,
+   541→  shadowOffsetY: 4,
+   542→
+   543→  glowEnabled: false,
+   544→  glowColor: '#10b981',
+   545→  glowIntensity: 15,
+   546→  glowSpread: 4,
+   547→
+   548→  embossEnabled: false,
+   549→  embossDepth: 2,
+   550→
+   551→  noiseEnabled: false,
+   552→  noiseIntensity: 0.05,
+   553→
+   554→  activeTemplate: null as StyleTemplate | null,
+   555→  showSizeEditor: false,
+   556→  customizeTab: 'dots' as CustomizeTab,
+   557→
+   558→  // World Class defaults
+   559→  scannabilityScore: 100,
+   560→  scannabilityResult: null as ScannabilityResult | null,
+   561→  environmentMode: 'normal' as EnvironmentMode,
+   562→
+   563→  exportScale: 4,
+   564→  exportDPI: 300,
+   565→  exportTransparentBg: false,
+   566→  exportAntiAlias: true,
+   567→
+   568→  printBleedEnabled: false,
+   569→  printBleedSize: 3,
+   570→  printCropMarks: false,
+   571→  printSafeZone: false,
+   572→  printColorProfile: 'rgb' as ColorProfile,
+   573→  printCmykWarning: false,
+   574→  printWhiteInkOpacity: 0,
+   575→  printEmbossPreview: false,
+   576→
+   577→  animateEnabled: false,
+   578→  animateGradientRotation: false,
+   579→  animateGlowPulse: false,
+   580→  animateLogoBounce: false,
+   581→  animateSpeed: 3,
+   582→  animateFrames: 30,
+   583→  animateGenerating: false,
+   584→
+   585→  undoStack: [] as HistoryEntry[],
+   586→  redoStack: [] as HistoryEntry[],
+   587→
+   588→  extractedColors: [] as string[],
+   589→  copiedStyle: null as Record<string, unknown> | null,
+   590→  shortcutsEnabled: true,
+   591→  previewZoom: 1.0,
+   592→};
+   593→
+   594→export const useCustomizeStore = create<CustomizeState>((set, get) => ({
+   595→  ...initialCustomizeState,
+   596→
+   597→  setStep: (step) => set({ step }),
+   598→
+   599→  setSelectedCategory: (id) => set({
+   600→    selectedCategoryId: id,
+   601→    selectedTypeId: null,
+   602→  }),
+   603→
+   604→  setSelectedType: (id) => {
+   605→    const typeData = id ? getTypeById(id) : null;
+   606→    set({
+   607→      selectedTypeId: id,
+   608→      selectedCategoryId: typeData ? typeData.categoryId : null,
+   609→      formData: {},
+   610→      qrGenerated: false,
+   611→      qrDataUrl: null,
+   612→      qrSvgString: null,
+   613→      encodedContent: '',
+   614→    });
+   615→  },
+   616→
+   617→  setFormData: (data) => set((state) => ({ formData: { ...state.formData, ...data } })),
+   618→  resetFormData: () => set({ formData: {} }),
+   619→  updateFormField: (name, value) => set((state) => ({
+   620→    formData: { ...state.formData, [name]: value },
+   621→  })),
+   622→
+   623→  setQRGenerating: (generating) => set({ qrGenerating: generating }),
+   624→
+   625→  setQRResult: (result) => set({
+   626→    qrDataUrl: result.dataUrl,
+   627→    qrSvgString: result.svgString,
+   628→    qrGenerated: result.generated,
+   629→    qrGenerating: false,
+   630→    qrGenerationTime: result.generationTime,
+   631→    qrVersion: result.version,
+   632→    qrModuleCount: result.moduleCount,
+   633→    qrDataLength: result.dataLength,
+   634→  }),
+   635→
+   636→  clearQRResult: () => set({
+   637→    qrDataUrl: null,
+   638→    qrSvgString: null,
+   639→    qrGenerated: false,
+   640→    qrGenerating: false,
+   641→    qrGenerationTime: null,
+   642→    qrVersion: null,
+   643→    qrModuleCount: null,
+   644→    qrDataLength: null,
+   645→    encodedContent: '',
+   646→  }),
+   647→
+   648→  setDownloadFormat: (format) => set({ downloadFormat: format }),
+   649→  setDownloadSize: (size) => set({ downloadSize: size }),
+   650→  setErrorCorrectionLevel: (level) => set({ errorCorrectionLevel: level }),
+   651→  setFilename: (name) => set({ filename: name }),
+   652→  setIncludeDate: (include) => set({ includeDate: include }),
+   653→  setSearchQuery: (query) => set({ searchQuery: query }),
+   654→  setEncodedContent: (content) => set({ encodedContent: content }),
+   655→  setForegroundColor: (color) => set({ foregroundColor: color }),
+   656→  setBackgroundColor: (color) => set({ backgroundColor: color }),
+   657→
+   658→  // Premium setters
+   659→  setDotStyle: (dotStyle) => set({ dotStyle }),
+   660→  setDotSizeRatio: (dotSizeRatio) => set({ dotSizeRatio }),
+   661→  setDotGapSize: (dotGapSize) => set({ dotGapSize }),
+   662→  setDotCornerRadius: (dotCornerRadius) => set({ dotCornerRadius }),
+   663→
+   664→  setFinderStyle: (finderStyle) => set({ finderStyle }),
+   665→  setFinderInnerStyle: (finderInnerStyle) => set({ finderInnerStyle }),
+   666→  setFinderScale: (finderScale) => set({ finderScale }),
+   667→
+   668→  setFgGradientEnabled: (fgGradientEnabled) => set({ fgGradientEnabled }),
+   669→  setFgGradientType: (fgGradientType) => set({ fgGradientType }),
+   670→  setFgGradientStartColor: (fgGradientStartColor) => set({ fgGradientStartColor }),
+   671→  setFgGradientEndColor: (fgGradientEndColor) => set({ fgGradientEndColor }),
+   672→  setFgGradientAngle: (fgGradientAngle) => set({ fgGradientAngle }),
+   673→  setFgGradientMidColor: (fgGradientMidColor) => set({ fgGradientMidColor }),
+   674→
+   675→  setBgGradientEnabled: (bgGradientEnabled) => set({ bgGradientEnabled }),
+   676→  setBgGradientType: (bgGradientType) => set({ bgGradientType }),
+   677→  setBgGradientStartColor: (bgGradientStartColor) => set({ bgGradientStartColor }),
+   678→  setBgGradientEndColor: (bgGradientEndColor) => set({ bgGradientEndColor }),
+   679→
+   680→  setBgPattern: (bgPattern) => set({ bgPattern }),
+   681→  setBgPatternColor: (bgPatternColor) => set({ bgPatternColor }),
+   682→  setBgPatternOpacity: (bgPatternOpacity) => set({ bgPatternOpacity }),
+   683→  setBgPatternScale: (bgPatternScale) => set({ bgPatternScale }),
+   684→
+   685→  setLogoEnabled: (logoEnabled) => set({ logoEnabled }),
+   686→  setLogoDataUrl: (logoDataUrl) => set({ logoDataUrl }),
+   687→  setLogoSize: (logoSize) => set({ logoSize }),
+   688→  setLogoPadding: (logoPadding) => set({ logoPadding }),
+   689→  setLogoBgColor: (logoBgColor) => set({ logoBgColor }),
+   690→  setLogoRounded: (logoRounded) => set({ logoRounded }),
+   691→  setLogoBgShape: (logoBgShape) => set({ logoBgShape }),
+   692→  setLogoBorderEnabled: (logoBorderEnabled) => set({ logoBorderEnabled }),
+   693→  setLogoBorderColor: (logoBorderColor) => set({ logoBorderColor }),
+   694→  setLogoBorderWidth: (logoBorderWidth) => set({ logoBorderWidth }),
+   695→  setLogoOpacity: (logoOpacity) => set({ logoOpacity }),
+   696→  setLogoShadowEnabled: (logoShadowEnabled) => set({ logoShadowEnabled }),
+   697→
+   698→  setFrameEnabled: (frameEnabled) => set({ frameEnabled }),
+   699→  setFrameStyle: (frameStyle) => set({ frameStyle }),
+   700→  setFrameColor: (frameColor) => set({ frameColor }),
+   701→  setFrameTextColor: (frameTextColor) => set({ frameTextColor }),
+   702→  setFrameText: (frameText) => set({ frameText }),
+   703→  setFramePadding: (framePadding) => set({ framePadding }),
+   704→  setFrameBorderWidth: (frameBorderWidth) => set({ frameBorderWidth }),
+   705→  setFrameCornerRadius: (frameCornerRadius) => set({ frameCornerRadius }),
+   706→
+   707→  setShadowEnabled: (shadowEnabled) => set({ shadowEnabled }),
+   708→  setShadowColor: (shadowColor) => set({ shadowColor }),
+   709→  setShadowBlur: (shadowBlur) => set({ shadowBlur }),
+   710→  setShadowOffsetX: (shadowOffsetX) => set({ shadowOffsetX }),
+   711→  setShadowOffsetY: (shadowOffsetY) => set({ shadowOffsetY }),
+   712→
+   713→  setGlowEnabled: (glowEnabled) => set({ glowEnabled }),
+   714→  setGlowColor: (glowColor) => set({ glowColor }),
+   715→  setGlowIntensity: (glowIntensity) => set({ glowIntensity }),
+   716→  setGlowSpread: (glowSpread) => set({ glowSpread }),
+   717→
+   718→  setEmbossEnabled: (embossEnabled) => set({ embossEnabled }),
+   719→  setEmbossDepth: (embossDepth) => set({ embossDepth }),
+   720→
+   721→  setNoiseEnabled: (noiseEnabled) => set({ noiseEnabled }),
+   722→  setNoiseIntensity: (noiseIntensity) => set({ noiseIntensity }),
+   723→
+   724→  setActiveTemplate: (activeTemplate) => set({ activeTemplate }),
+   725→  setShowSizeEditor: (showSizeEditor) => set({ showSizeEditor }),
+   726→  setCustomizeTab: (customizeTab) => set({ customizeTab }),
+   727→
+   728→  // ─── World Class Setters ───
+   729→
+   730→  setScannabilityScore: (scannabilityScore) => set({ scannabilityScore }),
+   731→  setScannabilityResult: (scannabilityResult) => set({ scannabilityResult }),
+   732→  setEnvironmentMode: (environmentMode) => set({ environmentMode }),
+   733→
+   734→  setExportScale: (exportScale) => set({ exportScale }),
+   735→  setExportDPI: (exportDPI) => set({ exportDPI }),
+   736→  setExportTransparentBg: (exportTransparentBg) => set({ exportTransparentBg }),
+   737→  setExportAntiAlias: (exportAntiAlias) => set({ exportAntiAlias }),
+   738→
+   739→  setPrintBleedEnabled: (printBleedEnabled) => set({ printBleedEnabled }),
+   740→  setPrintBleedSize: (printBleedSize) => set({ printBleedSize }),
+   741→  setPrintCropMarks: (printCropMarks) => set({ printCropMarks }),
+   742→  setPrintSafeZone: (printSafeZone) => set({ printSafeZone }),
+   743→  setPrintColorProfile: (printColorProfile) => set({ printColorProfile }),
+   744→  setPrintCmykWarning: (printCmykWarning) => set({ printCmykWarning }),
+   745→  setPrintWhiteInkOpacity: (printWhiteInkOpacity) => set({ printWhiteInkOpacity }),
+   746→  setPrintEmbossPreview: (printEmbossPreview) => set({ printEmbossPreview }),
+   747→
+   748→  setAnimateEnabled: (animateEnabled) => set({ animateEnabled }),
+   749→  setAnimateGradientRotation: (animateGradientRotation) => set({ animateGradientRotation }),
+   750→  setAnimateGlowPulse: (animateGlowPulse) => set({ animateGlowPulse }),
+   751→  setAnimateLogoBounce: (animateLogoBounce) => set({ animateLogoBounce }),
+   752→  setAnimateSpeed: (animateSpeed) => set({ animateSpeed }),
+   753→  setAnimateFrames: (animateFrames) => set({ animateFrames }),
+   754→  setAnimateGenerating: (animateGenerating) => set({ animateGenerating }),
+   755→
+   756→  setExtractedColors: (extractedColors) => set({ extractedColors }),
+   757→
+   758→  setShortcutsEnabled: (shortcutsEnabled) => set({ shortcutsEnabled }),
+   759→  setPreviewZoom: (previewZoom) => set({ previewZoom }),
+   760→
+   761→  // ─── Undo/Redo System ───
+   762→
+   763→  pushUndo: () => {
+   764→    const state = get();
+   765→    const snapshot: Record<string, unknown> = {};
+   766→    for (const key of UNDO_TRACKED_KEYS) {
+   767→      (snapshot as any)[key] = (state as any)[key];
+   768→    }
+   769→    const entry: HistoryEntry = { timestamp: Date.now(), snapshot };
+   770→    const undoStack = [...state.undoStack, entry];
+   771→    if (undoStack.length > MAX_UNDO_HISTORY) undoStack.shift();
+   772→    set({ undoStack, redoStack: [] });
+   773→  },
+   774→
+   775→  undo: () => {
+   776→    const state = get();
+   777→    if (state.undoStack.length === 0) return;
+   778→
+   779→    // Save current state to redo stack
+   780→    const currentSnapshot: Record<string, unknown> = {};
+   781→    for (const key of UNDO_TRACKED_KEYS) {
+   782→      (currentSnapshot as any)[key] = (state as any)[key];
+   783→    }
+   784→    const redoEntry: HistoryEntry = { timestamp: Date.now(), snapshot: currentSnapshot };
+   785→
+   786→    // Pop from undo stack and apply
+   787→    const undoStack = [...state.undoStack];
+   788→    const entry = undoStack.pop()!;
+   789→    const updates: Record<string, unknown> = {};
+   790→    for (const key of UNDO_TRACKED_KEYS) {
+   791→      if ((entry.snapshot as any)[key] !== undefined) {
+   792→        updates[key] = (entry.snapshot as any)[key];
+   793→      }
+   794→    }
+   795→
+   796→    set({ ...updates, undoStack, redoStack: [...state.redoStack, redoEntry] });
+   797→  },
+   798→
+   799→  redo: () => {
+   800→    const state = get();
+   801→    if (state.redoStack.length === 0) return;
+   802→
+   803→    // Save current state to undo stack
+   804→    const currentSnapshot: Record<string, unknown> = {};
+   805→    for (const key of UNDO_TRACKED_KEYS) {
+   806→      (currentSnapshot as any)[key] = (state as any)[key];
+   807→    }
+   808→    const undoEntry: HistoryEntry = { timestamp: Date.now(), snapshot: currentSnapshot };
+   809→
+   810→    // Pop from redo stack and apply
+   811→    const redoStack = [...state.redoStack];
+   812→    const entry = redoStack.pop()!;
+   813→    const updates: Record<string, unknown> = {};
+   814→    for (const key of UNDO_TRACKED_KEYS) {
+   815→      if ((entry.snapshot as any)[key] !== undefined) {
+   816→        updates[key] = (entry.snapshot as any)[key];
+   817→      }
+   818→    }
+   819→
+   820→    set({ ...updates, undoStack: [...state.undoStack, undoEntry], redoStack });
+   821→  },
+   822→
+   823→  canUndo: () => get().undoStack.length > 0,
+   824→  canRedo: () => get().redoStack.length > 0,
+   825→
+   826→  // ─── Smart Palette ───
+   827→
+   828→  applySmartPalette: (colors: string[]) => {
+   829→    if (colors.length >= 2) {
+   830→      set({
+   831→        foregroundColor: colors[0],
+   832→        backgroundColor: colors[1],
+   833→        fgGradientStartColor: colors[0],
+   834→        fgGradientEndColor: colors[colors.length > 2 ? 2 : 0],
+   835→        fgGradientEnabled: true,
+   836→        extractedColors: colors,
+   837→      });
+   838→    } else if (colors.length === 1) {
+   839→      set({
+   840→        foregroundColor: colors[0],
+   841→        extractedColors: colors,
+   842→      });
+   843→    }
+   844→  },
+   845→
+   846→  // ─── Copy/Paste Style ───
+   847→
+   848→  copyStyle: () => {
+   849→    const state = get();
+   850→    const style: Record<string, unknown> = {};
+   851→    for (const key of UNDO_TRACKED_KEYS) {
+   852→      (style as any)[key] = (state as any)[key];
+   853→    }
+   854→    set({ copiedStyle: style });
+   855→  },
+   856→
+   857→  pasteStyle: () => {
+   858→    const state = get();
+   859→    if (!state.copiedStyle) return;
+   860→
+   861→    // Push current state to undo before pasting
+   862→    const currentSnapshot: Record<string, unknown> = {};
+   863→    for (const key of UNDO_TRACKED_KEYS) {
+   864→      (currentSnapshot as any)[key] = (state as any)[key];
+   865→    }
+   866→    const undoEntry: HistoryEntry = { timestamp: Date.now(), snapshot: currentSnapshot };
+   867→
+   868→    const updates: Record<string, unknown> = {};
+   869→    for (const key of UNDO_TRACKED_KEYS) {
+   870→      if ((state.copiedStyle as any)[key] !== undefined) {
+   871→        updates[key] = (state.copiedStyle as any)[key];
+   872→      }
+   873→    }
+   874→
+   875→    set({
+   876→      ...updates,
+   877→      undoStack: [...state.undoStack, undoEntry].slice(-MAX_UNDO_HISTORY),
+   878→      redoStack: [],
+   879→    });
+   880→  },
+   881→
+   882→  resetAll: () => set(initialCustomizeState),
+   883→
+   884→  goBack: () => {
+   885→    const { step, selectedTypeId, selectedCategoryId } = get();
+   886→    if (step === 'download') {
+   887→      set({ step: 'enter-data' });
+   888→    } else if (step === 'enter-data') {
+   889→      set({ step: 'choose-type', selectedTypeId: null, formData: {}, qrGenerated: false, qrDataUrl: null, qrSvgString: null, encodedContent: '', searchQuery: '' });
+   890→    } else if (step === 'choose-type' && selectedCategoryId) {
+   891→      set({ selectedCategoryId: null });
+   892→    }
+   893→  },
+   894→}));
+   895→
