@@ -5,7 +5,7 @@
  *
  * Features:
  * - 42 Dot Styles, 40 Finder Styles, 25 Premium SVG Frame Styles
- * - 30+ Style Templates, Advanced Logo, Effects, Patterns
+ * - Brand-inspired Style Templates (Follow Grad, Linkus Blue), Advanced Logo, Effects, Patterns
  * - Undo/Redo History System
  * - Real-time Scannability Score
  * - Environment Simulator (Normal/Sunlight/Dark Room)
@@ -27,21 +27,55 @@ export type AppStep = 'choose-type' | 'enter-data' | 'download';
 // panel (15 tabs) or a dedicated, bulk-style Download page.
 export type DownloadView = 'customize' | 'download';
 
-// ─── Premium Dot Styles (42 options) ─────────────────────────────────────────
+// ─── Premium Dot Styles (61 curated options: 37 originals + 24 new) ───────────
+// Curated for premium scannability. Sharp/angled shapes that break mobile
+// scanning (zigzags, snowflakes, spirals, etc.) and cheap/childish shapes
+// (clover, bean, orbit, checkerboard) have been removed.
+// Selecting any non-square style auto-boosts error correction to H (30%).
 export type DotStyle =
-  | 'square' | 'rounded' | 'circle' | 'diamond' | 'dot'
-  | 'star' | 'cross' | 'heart' | 'hexagon' | 'triangle'
-  | 'leaf' | 'arrow' | 'drop' | 'clover' | 'kite'
-  | 'octagon' | 'pentagon' | 'flower' | 'gear' | 'crystal'
-  | 'wave' | 'pixel'
-  // New dot styles (20 more)
-  | 'rounded-extra' | 'square-outline' | 'circle-outline' | 'diamond-outline'
-  | 'star-outline' | 'heart-outline' | 'hexagon-outline' | 'star-4'
-  | 'star-6' | 'star-8' | 'asterisk' | 'spiral'
-  | 'pin' | 'crescent' | 'capsule' | 'squircle'
-  | 'teardrop' | 'parallelogram' | 'zigzag' | 'dots-grid';
+  // Category 1: The Classics (scan-perfect)
+  | 'square' | 'rounded' | 'circle' | 'dot'
+  // Category 2: Outlines (modern & elegant)
+  | 'square-outline' | 'circle-outline' | 'diamond-outline'
+  // Category 3: Soft & Fluid (high-end feel)
+  | 'drop' | 'capsule' | 'rounded-extra' | 'bubble' | 'squircle' | 'wave' | 'leaf'
+  // Category 4: Geometric & Tech
+  | 'diamond' | 'hexagon' | 'hexagon-outline' | 'hex-dot' | 'pentagon' | 'octagon'
+  | 'parallelogram' | 'pixel' | 'pill-h'
+  // Category 5: Marketing & Niche
+  | 'heart' | 'heart-outline' | 'flower' | 'pin' | 'crescent' | 'gear' | 'crystal'
+  | 'shield-mini' | 'dot-tail' | 'ring-dot' | 'dots-grid' | 'semicircle' | 'arc' | 'mixed-dot'
+  // ── NEW: 24 Premium Patterns (Priority 1-4) ──
+  // Priority 1 — Must Have
+  | 'star' | 'cross' | 'plus' | 'x' | 'blob' | 'lego' | 'ribbon' | 'sparkle'
+  | 'triangle' | 'honeycomb'
+  // Priority 2 — Premium Demand
+  | 'star-outline' | 'triangle-outline' | 'rhombus' | 'rhombus-outline'
+  | 'arrow' | 'arrow-outline'
+  // Priority 3 — Modern SaaS / Tech
+  | 'circuit' | 'network' | 'node' | 'cube' | 'cube-outline'
+  // Priority 4 — Luxury / Premium Brand
+  | 'lotus' | 'gem' | 'petal'
+  // ── NEW: 3 Latest Pattern dot styles (from user SVG references) ──
+  // gapped-square: small centered square (~60% cell) with visible gap (No1-5 SVGs)
+  // maze: connected/merging squares — adjacent modules join into maze paths (No6a SVG)
+  // rounded-block: rounded corner square block with ~20% radius (No6b SVG)
+  | 'gapped-square' | 'maze' | 'rounded-block'
+  // checkerboard: alternating big/small squares by (row+col) parity — checkerboard
+  // texture from the user's "no2" SVG (full squares at alternating diagonal positions).
+  // Big dots fill the cell (echoing the SVG's "on" cells); small dots (~50%) keep
+  // all data modules visible so the QR stays scannable.
+  | 'checkerboard'
+  // soft-square: pillow-soft rounded square at ~96% cell with ~38% corner radius —
+  // a premium soft rounded look (SVG Repo CC0 QR illustration). Softer than
+  // rounded-block (20%) and 'rounded' (30% baseline), more squared than 'squircle'.
+  | 'soft-square'
+  // l-corner: L-shaped/corner-bracket module — each dot is an L (right-angle bracket)
+  // rotated by (row+col) parity into 4 orientations, creating a connected mechanical
+  // look. From the user's "no1" SVG (L-shaped polygons + bars + connected shapes).
+  | 'l-corner';
 
-// ─── Premium Finder/Eye Styles (40 options) ─────────────────────────────────
+// ─── Premium Finder/Eye Styles (46 options) ─────────────────────────────────
 export type FinderStyle =
   | 'square' | 'rounded' | 'circle' | 'leaf' | 'dot'
   | 'diamond' | 'star' | 'cross' | 'heart' | 'hexagon'
@@ -53,19 +87,48 @@ export type FinderStyle =
   | 'star-star' | 'dots-square' | 'line-frame' | 'bold-frame'
   | 'double-ring' | 'crosshair' | 'target' | 'petal'
   | 'blob' | 'pixel-frame' | 'neon-frame' | 'dashed-frame'
-  | 'arrow-finder' | 'minimal-dots' | 'diamond-ring' | 'hexagon-ring';
+  | 'arrow-finder' | 'minimal-dots' | 'diamond-ring' | 'hexagon-ring'
+  // ── NEW: 6 premium eye-frame styles (Task 4-5)
+  | 'gem-eye' | 'crystal-eye' | 'orbit-eye'
+  | 'ribbon-eye' | 'pill-eye' | 'beveled-eye'
+  // ── NEW: 4 screenshot-derived finder styles (Task 6)
+  | 'trapezoid-finder' | 'bars-vertical' | 'bars-horizontal' | 'dotted-square-finder'
+  // ── NEW: clover finder style (Task 7)
+  | 'clover';
 
-// ─── Finder Inner Eye Styles (20 options) ────────────────────────────────────
+// ─── Finder Inner Eye Styles (24 options) ────────────────────────────────────
 export type FinderInnerStyle =
   | 'square' | 'circle' | 'diamond' | 'rounded' | 'dot'
   | 'cross' | 'star' | 'heart' | 'hexagon' | 'triangle'
   | 'leaf'
   // New inner eye styles (9 more)
   | 'star-4' | 'star-6' | 'squircle' | 'capsule'
-  | 'arrow' | 'shield' | 'octagon' | 'pentagon' | 'crescent';
+  | 'arrow' | 'shield' | 'octagon' | 'pentagon' | 'crescent'
+  // ── NEW: screenshot-derived inner eye styles (4 more)
+  | 'trapezoid' | 'hollow-square' | 'hollow-circle' | 'starburst'
+  // ── NEW: 4 premium inner-eye styles (Task 4-5)
+  | 'gem' | 'orbit' | 'flower-4' | 'ring-solid'
+  // ── NEW: 2 screenshot-derived inner-eye styles (Task 6)
+  | 'hollow-rounded' | 'dotted-border'
+  // ── NEW: clover inner-eye style (Task 7)
+  | 'clover';
 
 // ─── Gradient Types (5 options) ───────────────────────────────────────────────
 export type GradientType = 'linear' | 'radial' | 'conic' | 'diamond' | 'spiral';
+
+// ─── Dot Pattern Arrangement (7 options) ───────────────────────────────────────
+// Two-dot-style arrangement patterns mapped per-module across the QR data dots.
+// Each data module is rendered with one of two user-selected dot STYLES based on
+// its (row, col) position and the chosen pattern — this changes the dot SHAPE
+// pattern, NOT the colour.
+export type DotArrangement =
+  | 'horizontal'   // left→right split
+  | 'vertical'     // top→bottom split
+  | 'interlock'    // checkerboard
+  | 'radial'       // center→edge rings
+  | 'tl-br'        // top-left → bottom-right diagonal
+  | 'tr-bl'        // top-right → bottom-left diagonal
+  | 'cross';       // center cross/plus
 
 // ─── Frame Text Position ─────────────────────────────────────────────────────
 export type FrameTextPosition = 'bottom' | 'top' | 'left' | 'right' | 'center';
@@ -98,16 +161,71 @@ export type FrameStyle =
   | 'retro-wave-frame' | 'cosmic-frame' | 'neon-sign-frame'
   // Themed & Specialty (6)
   | 'vintage-stamp-frame' | 'polaroid-frame' | 'stamp-circle-frame'
-  | 'wave-ocean-frame' | 'chevron-frame' | 'brutalist-frame';
+  | 'wave-ocean-frame' | 'chevron-frame' | 'brutalist-frame'
+  // ── NEW: 12 "SCAN ME" Minimal Frames (clean modern designs) ──
+  | 'scan-me-corners' | 'scan-me-top-pill' | 'scan-me-bottom-bar'
+  | 'scan-me-dashed-pill' | 'scan-me-speech-bottom' | 'scan-me-black-tag'
+  | 'scan-me-corner-dashed' | 'scan-me-scallop' | 'scan-me-double-line'
+  | 'scan-me-black-circle' | 'scan-me-tab-dashed' | 'scan-me-label-brackets'
+  // ── NEW: 16 Premium Script Frames (elegant calligraphy designs) ──
+  | 'calligraphy-frame' | 'arrow-curve-frame' | 'postal-letter-frame'
+  | 'scratch-doodle-frame' | 'shopping-bag-frame' | 'bold-scan-frame'
+  | 'bottom-script-frame' | 'bubble-script-frame' | 'bottom-tooltip-script-frame'
+  | 'video-script-frame' | 'gift-script-frame' | 'coffee-script-frame'
+  | 'takeaway-delivery-frame' | 'chef-script-frame' | 'bottom-header-script-frame'
+  | 'takeaway-cup-script-frame'
+  // ── NEW: Simple canvas-drawn border shapes (8 more, screenshot-derived)
+  // These are NOT SVG template frames — they render as a shaped border outline
+  // drawn directly on the canvas around the QR area.
+  | 'border-circle' | 'border-wavy'
+  | 'border-flat-top' | 'border-flat-bottom'
+  | 'border-flat-left' | 'border-flat-right'
+  | 'border-flat-tb' | 'border-flat-lr'
+  // ── NEW: 18 Showcase Frames (designer SVG frames with baked-in CTA text) ──
+  | 'showcase-clipboard-frame' | 'showcase-phone-frame' | 'showcase-tablet-frame'
+  | 'showcase-corner-brackets-frame' | 'showcase-bracket-pill-frame'
+  | 'showcase-tech-badge-frame' | 'showcase-gradient-bubble-frame'
+  | 'showcase-pay-here-frame' | 'showcase-dark-scan-frame'
+  | 'showcase-ribbon-banner-frame' | 'showcase-nested-square-frame'
+  | 'showcase-swallowtail-frame' | 'showcase-capsule-frame'
+  | 'showcase-arrow-curve-frame' | 'showcase-deep-rounded-frame'
+  | 'showcase-chevron-pocket-frame' | 'showcase-dark-plaque-frame'
+  | 'showcase-hand-gesture-frame'
+  // ── NEW: 21 Showcase V2 Frames (designer SVG frames with baked-in CTA text) ──
+  | 'showcase2-chat-bubble-frame' | 'showcase2-phone-chassis-frame'
+  | 'showcase2-stadium-split-frame' | 'showcase2-phone-fingers-frame'
+  | 'showcase2-pointer-bracket-frame' | 'showcase2-shield-card-frame'
+  | 'showcase2-smartphone-pro-frame' | 'showcase2-crosshair-card-frame'
+  | 'showcase2-angled-plate-frame' | 'showcase2-hangtag-pull-frame'
+  | 'showcase2-arch-boutique-frame' | 'showcase2-blue-wave-frame'
+  | 'showcase2-neon-slate-frame' | 'showcase2-insta-gradient-frame'
+  | 'showcase2-tap-scan-frame' | 'showcase2-organic-fluid-frame'
+  | 'showcase2-cyber-hex-frame' | 'showcase2-verified-slate-frame'
+  | 'showcase2-arch-ribbon-frame' | 'showcase2-ticket-play-frame'
+  | 'showcase2-dashboard-online-frame'
+  // Showcase V3 (4 frames)
+  | 'showcase3-check-in-frame' | 'showcase3-qr-column-frame'
+  | 'showcase3-scan-blue-frame' | 'showcase3-attention-frame'
+  // WiFi Special (7 frames)
+  | 'wifi-instant-frame' | 'wifi-guest-frame'
+  | 'wifi-connect-frame' | 'wifi-key-frame'
+  | 'wifi-login-frame' | 'wifi-access-frame'
+  | 'wifi-house-frame'
+  // Social Media (10 brand frames)
+  | 'social-facebook-frame' | 'social-instagram-frame'
+  | 'social-x-frame' | 'social-linkedin-frame'
+  | 'social-tiktok-frame' | 'social-pinterest-frame'
+  | 'social-spotify-frame' | 'social-medium-frame'
+  | 'social-youtube-frame' | 'social-reddit-frame'
+  // Payment (3 brand frames)
+  | 'payment-paypal-frame' | 'payment-bank-transfer-frame'
+  | 'payment-apple-frame';
 
-// ─── Style Template Presets (30 options) ──────────────────────────────────────
-export type StyleTemplate =
-  | 'classic' | 'modern' | 'elegant' | 'playful' | 'corporate'
-  | 'neon' | 'retro' | 'minimal' | 'luxury-gold' | 'dark-mode'
-  | 'pastel-dream' | 'sunset' | 'ocean-deep' | 'forest' | 'candy'
-  | 'cyberpunk' | 'art-deco' | 'vintage' | 'tech-blue' | 'rose-gold'
-  | 'matte' | 'glassmorphism' | 'gradient-pop' | 'monochrome' | 'earth-tone'
-  | 'rainbow' | 'galaxy' | 'marble' | 'wood' | 'watercolor';
+// ─── Style Template Presets (brand-inspired QR designs) ───────────────────────
+// Each template captures the visual DNA of a reference design: dot shape,
+// finder (eye) shape, finder-inner shape, colors, gradient, and logo.
+// Old templates (pay-blue, vem-noir) removed and replaced with new designs.
+export type StyleTemplate = 'follow-grad' | 'linkus-blue';
 
 // ─── Logo Background Shapes ───────────────────────────────────────────────────
 export type LogoBgShape = 'square' | 'circle' | 'rounded' | 'hexagon' | 'diamond' | 'shield';
@@ -128,11 +246,11 @@ export type EnvironmentMode = 'normal' | 'sunlight' | 'dark-room';
 // ─── Color Profile Modes ──────────────────────────────────────────────────────
 export type ColorProfile = 'rgb' | 'cmyk';
 
-// ─── Customization Tabs (expanded to 15 tabs) ────────────────────────────────
+// ─── Customization Tabs (12 tabs — Gradient merged into Colors, Animate & Templates removed) ───
 export type CustomizeTab =
-  | 'dots' | 'finder' | 'colors' | 'gradient'
-  | 'logo' | 'frame' | 'shadow-fx' | 'glow-fx' | 'templates'
-  | 'scan-assure' | 'animate' | 'print-pro' | 'export-pro' | 'shortcuts';
+  | 'dots' | 'finder' | 'colors'
+  | 'logo' | 'frame' | 'shadow-fx' | 'glow-fx'
+  | 'scan-assure' | 'print-pro' | 'export-pro' | 'shortcuts';
 
 // ─── Color Palette Presets ────────────────────────────────────────────────────
 export interface ColorPalette {
@@ -274,6 +392,26 @@ interface CustomizeState {
   setDotColorEnabled: (enabled: boolean) => void;
   dotColor: string;
   setDotColor: (color: string) => void;
+
+  // Dot Pattern Arrangement — two-dot-style pattern mapped per-module across data dots
+  dotArrangementEnabled: boolean;
+  setDotArrangementEnabled: (enabled: boolean) => void;
+  dotArrangement: DotArrangement;
+  setDotArrangement: (arrangement: DotArrangement) => void;
+  dotArrangementStyle1: DotStyle;
+  setDotArrangementStyle1: (style: DotStyle) => void;
+  dotArrangementStyle2: DotStyle;
+  setDotArrangementStyle2: (style: DotStyle) => void;
+
+  // Single Dot Pattern — SEPARATE feature. Uses the main selected dotStyle; the
+  // 7 patterns modulate dot SIZE per position (full vs reduced) so ONE dot shape
+  // creates a size pattern. Mutually exclusive with the 2-style arrangement.
+  singleDotPatternEnabled: boolean;
+  setSingleDotPatternEnabled: (enabled: boolean) => void;
+  singleDotPattern: DotArrangement;
+  setSingleDotPattern: (pattern: DotArrangement) => void;
+  singleDotPatternRatio: number;
+  setSingleDotPatternRatio: (ratio: number) => void;
 
   // Finder (Eye) Gradient — separate from foreground dots gradient
   finderGradientEnabled: boolean;
@@ -583,7 +721,10 @@ const initialCustomizeState = {
   dotStyle: 'square' as DotStyle,
   dotSizeRatio: 1.0,
   dotGapSize: 0.08,
-  dotCornerRadius: 0.3,
+  // Default 0 keeps the "square" dot style sharp by default. The "rounded"
+  // style has its own baseline rounding (see drawModule/svgDot) so it stays
+  // rounded even when this slider is 0. Moving the slider up rounds BOTH.
+  dotCornerRadius: 0,
 
   finderStyle: 'square' as FinderStyle,
   finderInnerStyle: 'square' as FinderInnerStyle,
@@ -595,6 +736,16 @@ const initialCustomizeState = {
   // Dot separate color — disabled by default (uses foreground color)
   dotColorEnabled: false,
   dotColor: '#1f2937',
+  // Dot pattern arrangement — disabled by default (uses the single selected dot style)
+  dotArrangementEnabled: false,
+  dotArrangement: 'horizontal' as DotArrangement,
+  dotArrangementStyle1: 'rounded' as DotStyle,
+  dotArrangementStyle2: 'circle' as DotStyle,
+  // Single dot pattern — SEPARATE feature, disabled by default. Modulates the
+  // main dotStyle size per position using the 7 patterns.
+  singleDotPatternEnabled: false,
+  singleDotPattern: 'horizontal' as DotArrangement,
+  singleDotPatternRatio: 0.55,
   // Finder (Eye) separate color — disabled by default (uses foreground color)
   finderColorEnabled: false,
   finderColor: '#1e293b',
@@ -638,10 +789,11 @@ const initialCustomizeState = {
   logoShadowEnabled: false,
 
   frameEnabled: false,
-  frameStyle: 'rounded-pill-frame' as FrameStyle,
+  // Default to a Premium Script frame (the only category exposed in the UI now).
+  frameStyle: 'calligraphy-frame' as FrameStyle,
   frameColor: '#1f2937',
   frameTextColor: '#ffffff',
-  frameText: 'SCAN ME',
+  frameText: '',
   framePadding: 16,
   frameBorderWidth: 3,
   frameCornerRadius: 12,
@@ -797,6 +949,13 @@ export const useCustomizeStore = create<CustomizeState>((set, get) => ({
   setInnerEyeColor: (innerEyeColor) => set({ innerEyeColor }),
   setDotColorEnabled: (dotColorEnabled) => set({ dotColorEnabled }),
   setDotColor: (dotColor) => set({ dotColor }),
+  setDotArrangementEnabled: (dotArrangementEnabled) => set({ dotArrangementEnabled }),
+  setDotArrangement: (dotArrangement) => set({ dotArrangement }),
+  setDotArrangementStyle1: (dotArrangementStyle1) => set({ dotArrangementStyle1 }),
+  setDotArrangementStyle2: (dotArrangementStyle2) => set({ dotArrangementStyle2 }),
+  setSingleDotPatternEnabled: (singleDotPatternEnabled) => set({ singleDotPatternEnabled }),
+  setSingleDotPattern: (singleDotPattern) => set({ singleDotPattern }),
+  setSingleDotPatternRatio: (singleDotPatternRatio) => set({ singleDotPatternRatio }),
   setFinderGradientEnabled: (finderGradientEnabled) => set({ finderGradientEnabled }),
   setFinderGradientType: (finderGradientType) => set({ finderGradientType }),
   setFinderGradientStartColor: (finderGradientStartColor) => set({ finderGradientStartColor }),

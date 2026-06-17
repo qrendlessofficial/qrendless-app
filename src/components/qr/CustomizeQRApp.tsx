@@ -12,6 +12,7 @@ import {
   RotateCcw,
   Palette,
   Sparkles,
+  ArrowLeft,
 } from 'lucide-react';
 import { useCustomizeStore } from '@/lib/customize-store';
 import { QR_TYPES, CATEGORIES, getTypeById } from '@/lib/qr-types';
@@ -126,40 +127,54 @@ function HeroHeader() {
 // ─── Content Area ────────────────────────────────────────────────────────────
 
 // Download-step view toggle: switches the right panel between the full
-// 15-tab customization panel and the dedicated bulk-style Download page.
-// Lives in the same place as the customize section (top of the right panel).
+// 12-tab customization panel and the dedicated bulk-style Download page.
+// Single-line bar: [Customize] [Download]    [Back] [Reset All]
 function DownloadViewToggle() {
   const downloadView = useCustomizeStore((s) => s.downloadView);
   const setDownloadView = useCustomizeStore((s) => s.setDownloadView);
+  const goBack = useCustomizeStore((s) => s.goBack);
+  const resetAll = useCustomizeStore((s) => s.resetAll);
 
   return (
-    <div className="flex p-1 rounded-xl bg-muted/60 border border-border/60 gap-1 sticky top-0 z-20 backdrop-blur-sm bg-background/80">
-      <button
-        type="button"
-        onClick={() => setDownloadView('customize')}
-        aria-pressed={downloadView === 'customize'}
-        className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition-all active:scale-95 ${
-          downloadView === 'customize'
-            ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-sm'
-            : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
-        }`}
-      >
-        <Palette className="h-3.5 w-3.5" />
-        Customize
-      </button>
-      <button
-        type="button"
-        onClick={() => setDownloadView('download')}
-        aria-pressed={downloadView === 'download'}
-        className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition-all active:scale-95 ${
-          downloadView === 'download'
-            ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-sm'
-            : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
-        }`}
-      >
-        <Download className="h-3.5 w-3.5" />
-        Download
-      </button>
+    <div className="flex items-center gap-2">
+      {/* Customize / Download toggle (compact, same styling as before) */}
+      <div className="flex p-0.5 rounded-lg bg-muted/60 border border-border/60 gap-0.5 shrink-0">
+        <button
+          type="button"
+          onClick={() => setDownloadView('customize')}
+          aria-pressed={downloadView === 'customize'}
+          className={`flex items-center justify-center gap-1 py-1.5 px-2.5 rounded-md text-[11px] font-semibold transition-all active:scale-95 ${
+            downloadView === 'customize'
+              ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-sm'
+              : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
+          }`}
+        >
+          <Palette className="h-3.5 w-3.5" />
+          Customize
+        </button>
+        <button
+          type="button"
+          onClick={() => setDownloadView('download')}
+          aria-pressed={downloadView === 'download'}
+          className={`flex items-center justify-center gap-1 py-1.5 px-2.5 rounded-md text-[11px] font-semibold transition-all active:scale-95 ${
+            downloadView === 'download'
+              ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-sm'
+              : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
+          }`}
+        >
+          <Download className="h-3.5 w-3.5" />
+          Download
+        </button>
+      </div>
+      <div className="flex-1" />
+      <Button variant="ghost" size="sm" onClick={goBack} className="h-8 gap-1.5 text-[11px] px-2.5 text-muted-foreground hover:text-foreground shrink-0">
+        <ArrowLeft className="h-3.5 w-3.5" />
+        Back
+      </Button>
+      <Button variant="ghost" size="sm" onClick={resetAll} className="h-8 gap-1.5 text-[11px] px-2.5 text-muted-foreground hover:text-destructive shrink-0">
+        <RotateCcw className="h-3.5 w-3.5" />
+        Reset All
+      </Button>
     </div>
   );
 }
@@ -230,9 +245,9 @@ function StepContent() {
             </div>
             {/* Desktop: Right — Download Controls */}
             <div className="hidden lg:flex flex-1 flex-col overflow-y-auto scroll-smooth bg-gradient-to-bl from-slate-50 via-white to-indigo-50/30 dark:from-slate-950 dark:via-background dark:to-indigo-950/10 relative">
-              <div className="flex-1 flex flex-col justify-center px-8 xl:px-12 py-6">
+              <div className="flex-1 flex flex-col justify-start px-8 xl:px-12 pt-0 pb-6">
                 <DownloadViewToggle />
-                <div className="mt-3">
+                <div className="mt-2">
                   {downloadView === 'customize' ? <CustomizeDownloadPanel /> : <CustomizeDownloadPage />}
                 </div>
               </div>
@@ -245,9 +260,9 @@ function StepContent() {
               </div>
               {/* Controls area — scrolls within remaining space */}
               <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain bg-background rounded-t-[28px] sm:rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]">
-                <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-[max(7rem,env(safe-area-inset-bottom)+6rem)]">
+                <div className="px-4 sm:px-5 pt-0 pb-[max(7rem,env(safe-area-inset-bottom)+6rem)]">
                   <DownloadViewToggle />
-                  <div className="mt-3">
+                  <div className="mt-2">
                     {downloadView === 'customize' ? <CustomizeDownloadPanel /> : <CustomizeDownloadPage />}
                   </div>
                 </div>
@@ -687,6 +702,15 @@ function useLiveQRRegeneration() {
   const innerEyeColor = useCustomizeStore((s) => s.innerEyeColor);
   const dotColorEnabled = useCustomizeStore((s) => s.dotColorEnabled);
   const dotColor = useCustomizeStore((s) => s.dotColor);
+  // Dot pattern arrangement (2 dot-STYLE pattern across data dots)
+  const dotArrangementEnabled = useCustomizeStore((s) => s.dotArrangementEnabled);
+  const dotArrangement = useCustomizeStore((s) => s.dotArrangement);
+  const dotArrangementStyle1 = useCustomizeStore((s) => s.dotArrangementStyle1);
+  const dotArrangementStyle2 = useCustomizeStore((s) => s.dotArrangementStyle2);
+  // Single dot pattern (1 dot shape, size-modulation pattern across data dots)
+  const singleDotPatternEnabled = useCustomizeStore((s) => s.singleDotPatternEnabled);
+  const singleDotPattern = useCustomizeStore((s) => s.singleDotPattern);
+  const singleDotPatternRatio = useCustomizeStore((s) => s.singleDotPatternRatio);
   // New: frame text advanced styling
   const frameTextFont = useCustomizeStore((s) => s.frameTextFont);
   const frameTextSize = useCustomizeStore((s) => s.frameTextSize);
@@ -728,6 +752,8 @@ function useLiveQRRegeneration() {
             foregroundColor, backgroundColor,
             dotStyle, dotSizeRatio, dotGapSize, dotCornerRadius,
             dotColorEnabled, dotColor,
+            dotArrangementEnabled, dotArrangement, dotArrangementStyle1, dotArrangementStyle2,
+            singleDotPatternEnabled, singleDotPattern, singleDotPatternRatio,
             finderStyle, finderInnerStyle, finderScale,
             finderColorEnabled, finderColor,
             innerEyeColorEnabled, innerEyeColor,
@@ -780,8 +806,13 @@ function useLiveQRRegeneration() {
                   }
 
                   // Inject QR into SVG template with full text styling
+                  // Pass frameText as-is (including empty string). The renderer handles:
+                  //   • baked-text frame + empty text  → keep baked CTA as default
+                  //   • baked-text frame + custom text → replace baked CTA with user text
+                  //   • non-baked frame + empty text   → no text
+                  //   • non-baked frame + custom text  → show user text
                   const framedSvg = await generateFramedQR(
-                    qrCanvas, template, frameColor, backgroundColor, frameTextColor, frameText || 'SCAN ME',
+                    qrCanvas, template, frameColor, backgroundColor, frameTextColor, frameText,
                     {
                       font: frameTextFont,
                       sizeMultiplier: frameTextSize,
@@ -846,6 +877,8 @@ function useLiveQRRegeneration() {
     foregroundColor, backgroundColor, errorCorrectionLevel, downloadSize,
     dotStyle, dotSizeRatio, dotGapSize, dotCornerRadius,
     dotColorEnabled, dotColor,
+    dotArrangementEnabled, dotArrangement, dotArrangementStyle1, dotArrangementStyle2,
+    singleDotPatternEnabled, singleDotPattern, singleDotPatternRatio,
     finderStyle, finderInnerStyle, finderScale,
     finderColorEnabled, finderColor,
     innerEyeColorEnabled, innerEyeColor,

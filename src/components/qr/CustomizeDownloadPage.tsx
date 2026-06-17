@@ -52,7 +52,6 @@ import {
   Globe,
   Eye,
   Info,
-  RotateCcw,
   ArrowLeft,
   AlertTriangle,
 } from 'lucide-react';
@@ -146,7 +145,6 @@ export default function CustomizeDownloadPage() {
     shadowEnabled, shadowColor, shadowBlur, shadowOffsetX, shadowOffsetY,
     glowEnabled, glowColor, glowIntensity, glowSpread,
     embossEnabled, embossDepth, noiseEnabled, noiseIntensity,
-    resetAll,
   } = useCustomizeStore();
 
   const [downloading, setDownloading] = useState(false);
@@ -378,36 +376,6 @@ export default function CustomizeDownloadPage() {
   // ─── Main Render (mirrors BulkDownloadPanel layout) ────────────────────────
   return (
     <div className="flex flex-col gap-2.5 sm:gap-4 max-w-2xl mx-auto w-full">
-      {/* ── Premium Header ── */}
-      <motion.div
-        initial={{ opacity: 0, y: -8 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="flex items-center justify-between gap-3"
-      >
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl bg-indigo-100 dark:bg-indigo-900/30">
-            <CheckCircle2 className="h-4 w-4 sm:h-4.5 sm:w-4.5 text-indigo-600 dark:text-indigo-400" />
-          </div>
-          <div className="min-w-0">
-            <h2 className="text-[13px] sm:text-sm font-bold text-foreground leading-tight">
-              ✅ Ready to Download
-            </h2>
-            <p className="text-[10px] text-muted-foreground truncate">
-              {selectedType?.icon} {selectedType?.name} · ECC {errorCorrectionLevel} · {downloadSize}px
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-1 shrink-0">
-          <Button variant="ghost" size="sm" onClick={goBack} className="h-8 gap-1.5 text-[11px] px-2.5 text-muted-foreground hover:text-foreground">
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Back
-          </Button>
-          <Button variant="ghost" size="sm" onClick={resetAll} className="h-8 gap-1.5 text-[11px] px-2.5 text-muted-foreground hover:text-destructive">
-            <RotateCcw className="h-3.5 w-3.5" />
-          </Button>
-        </div>
-      </motion.div>
-
       {/* ── 1. Size ── */}
       <AnimatePresence mode="wait">
         {!showSizeEditor ? (

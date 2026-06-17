@@ -709,8 +709,10 @@ export default function CustomizeDynamicForm() {
               }
 
               // Inject QR into SVG template
+              // Pass frameText as-is (including empty string) so the renderer can
+              // keep baked CTA text as default when no custom text is provided.
               const framedSvg = await generateFramedQR(
-                qrCanvas, template, store.frameColor, store.backgroundColor, store.frameTextColor, store.frameText || 'SCAN ME'
+                qrCanvas, template, store.frameColor, store.backgroundColor, store.frameTextColor, store.frameText
               );
 
               // Rasterize the framed SVG back to a canvas
