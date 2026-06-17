@@ -67,7 +67,10 @@ export type FinderInnerStyle =
 // ─── Gradient Types (5 options) ───────────────────────────────────────────────
 export type GradientType = 'linear' | 'radial' | 'conic' | 'diamond' | 'spiral';
 
-// ─── Premium SVG Frame Styles (21 options) ───────────────────────────────────
+// ─── Frame Text Position ─────────────────────────────────────────────────────
+export type FrameTextPosition = 'bottom' | 'top' | 'left' | 'right' | 'center';
+
+// ─── Premium SVG Frame Styles (51 options: 21 original + 30 new) ──────────────
 export type FrameStyle =
   // Modern Frames (7)
   | 'rounded-pill-frame' | 'top-banner-frame' | 'pointed-tooltip-frame'
@@ -79,7 +82,23 @@ export type FrameStyle =
   | 'wave-liquid-frame' | 'minimal-dashed-frame'
   // Professional Frames (6)
   | 'bottom-frame' | 'bubble-frame' | 'bottom-tooltip-frame'
-  | 'video-frame' | 'letter-frame' | 'takeaway-frame';
+  | 'video-frame' | 'letter-frame' | 'takeaway-frame'
+  // ── NEW: 30 Premium Frames (different design styles) ──
+  // Luxury & Ornate (6)
+  | 'luxury-gold-frame' | 'art-deco-frame' | 'elegant-serif-frame'
+  | 'crystal-faceted-frame' | 'floral-wreath-frame' | 'ribbon-banner-frame'
+  // Modern & Minimal (6)
+  | 'minimal-line-frame' | 'bold-block-frame' | 'gradient-mesh-frame'
+  | 'glassmorphism-frame' | 'soft-bubble-frame' | 'geo-triangle-frame'
+  // Tech & Industrial (6)
+  | 'hex-tech-frame' | 'circuit-board-frame' | 'tech-corner-frame'
+  | 'industrial-frame' | 'diamond-plate-frame' | 'dot-matrix-frame'
+  // Creative & Artistic (6)
+  | 'watercolor-frame' | 'brush-stroke-frame' | 'origami-frame'
+  | 'retro-wave-frame' | 'cosmic-frame' | 'neon-sign-frame'
+  // Themed & Specialty (6)
+  | 'vintage-stamp-frame' | 'polaroid-frame' | 'stamp-circle-frame'
+  | 'wave-ocean-frame' | 'chevron-frame' | 'brutalist-frame';
 
 // ─── Style Template Presets (30 options) ──────────────────────────────────────
 export type StyleTemplate =
@@ -238,11 +257,23 @@ interface CustomizeState {
   finderScale: number;
   setFinderScale: (scale: number) => void;
 
-  // Finder (Eye) Color — separate from foreground dots color
+  // Finder (Eye) Color — separate from foreground dots color (OUTER eye)
   finderColorEnabled: boolean;
   setFinderColorEnabled: (enabled: boolean) => void;
   finderColor: string;
   setFinderColor: (color: string) => void;
+
+  // Inner Eye Color — separate from outer eye color (INNER eye dot)
+  innerEyeColorEnabled: boolean;
+  setInnerEyeColorEnabled: (enabled: boolean) => void;
+  innerEyeColor: string;
+  setInnerEyeColor: (color: string) => void;
+
+  // Dot Color — separate from foreground (data dots only)
+  dotColorEnabled: boolean;
+  setDotColorEnabled: (enabled: boolean) => void;
+  dotColor: string;
+  setDotColor: (color: string) => void;
 
   // Finder (Eye) Gradient — separate from foreground dots gradient
   finderGradientEnabled: boolean;
@@ -335,6 +366,26 @@ interface CustomizeState {
   setFrameBorderWidth: (width: number) => void;
   frameCornerRadius: number;
   setFrameCornerRadius: (radius: number) => void;
+
+  // ── Frame Text Advanced Styling (fully editable) ──
+  frameTextFont: string;           // font family key (from FRAME_FONTS list)
+  setFrameTextFont: (font: string) => void;
+  frameTextSize: number;           // 0.3 - 1.5 multiplier of base font size
+  setFrameTextSize: (size: number) => void;
+  frameTextBold: boolean;          // bold weight toggle
+  setFrameTextBold: (bold: boolean) => void;
+  frameTextItalic: boolean;        // italic style toggle
+  setFrameTextItalic: (italic: boolean) => void;
+  frameTextUppercase: boolean;     // transform to UPPERCASE
+  setFrameTextUppercase: (upper: boolean) => void;
+  frameTextCurve: boolean;         // curve text along an arc path
+  setFrameTextCurve: (curve: boolean) => void;
+  frameTextArc: number;            // 80 - 360 degrees of arc curvature
+  setFrameTextArc: (arc: number) => void;
+  frameTextPosition: FrameTextPosition;  // bottom/top/left/right/center
+  setFrameTextPosition: (pos: FrameTextPosition) => void;
+  frameTextLetterSpacing: number;  // -2 to 10 px
+  setFrameTextLetterSpacing: (spacing: number) => void;
 
   // Effects
   shadowEnabled: boolean;
@@ -477,8 +528,10 @@ interface CustomizeState {
 // ─── Fields to track for undo/redo (visual customization only) ────────────────
 const UNDO_TRACKED_KEYS = [
   'dotStyle', 'dotSizeRatio', 'dotGapSize', 'dotCornerRadius',
+  'dotColorEnabled', 'dotColor',
   'finderStyle', 'finderInnerStyle', 'finderScale',
   'finderColorEnabled', 'finderColor',
+  'innerEyeColorEnabled', 'innerEyeColor',
   'finderGradientEnabled', 'finderGradientType', 'finderGradientStartColor', 'finderGradientEndColor',
   'finderGradientAngle', 'finderGradientMidColor',
   'foregroundColor', 'backgroundColor',
@@ -491,6 +544,9 @@ const UNDO_TRACKED_KEYS = [
   'logoOpacity', 'logoShadowEnabled',
   'frameEnabled', 'frameStyle', 'frameColor', 'frameTextColor', 'frameText',
   'framePadding', 'frameBorderWidth', 'frameCornerRadius',
+  'frameTextFont', 'frameTextSize', 'frameTextBold', 'frameTextItalic',
+  'frameTextUppercase', 'frameTextCurve', 'frameTextArc',
+  'frameTextPosition', 'frameTextLetterSpacing',
   'shadowEnabled', 'shadowColor', 'shadowBlur', 'shadowOffsetX', 'shadowOffsetY',
   'glowEnabled', 'glowColor', 'glowIntensity', 'glowSpread',
   'embossEnabled', 'embossDepth', 'noiseEnabled', 'noiseIntensity',
@@ -533,6 +589,12 @@ const initialCustomizeState = {
   finderInnerStyle: 'square' as FinderInnerStyle,
   finderScale: 1.0,
 
+  // Inner Eye separate color — disabled by default (uses finder/foreground color)
+  innerEyeColorEnabled: false,
+  innerEyeColor: '#4f46e5',
+  // Dot separate color — disabled by default (uses foreground color)
+  dotColorEnabled: false,
+  dotColor: '#1f2937',
   // Finder (Eye) separate color — disabled by default (uses foreground color)
   finderColorEnabled: false,
   finderColor: '#1e293b',
@@ -583,6 +645,16 @@ const initialCustomizeState = {
   framePadding: 16,
   frameBorderWidth: 3,
   frameCornerRadius: 12,
+  // Frame text advanced styling defaults
+  frameTextFont: 'Inter',
+  frameTextSize: 1.0,
+  frameTextBold: true,
+  frameTextItalic: false,
+  frameTextUppercase: false,
+  frameTextCurve: false,
+  frameTextArc: 180,
+  frameTextPosition: 'bottom' as FrameTextPosition,
+  frameTextLetterSpacing: 0.5,
 
   shadowEnabled: false,
   shadowColor: 'rgba(0,0,0,0.25)',
@@ -721,6 +793,10 @@ export const useCustomizeStore = create<CustomizeState>((set, get) => ({
 
   setFinderColorEnabled: (finderColorEnabled) => set({ finderColorEnabled }),
   setFinderColor: (finderColor) => set({ finderColor }),
+  setInnerEyeColorEnabled: (innerEyeColorEnabled) => set({ innerEyeColorEnabled }),
+  setInnerEyeColor: (innerEyeColor) => set({ innerEyeColor }),
+  setDotColorEnabled: (dotColorEnabled) => set({ dotColorEnabled }),
+  setDotColor: (dotColor) => set({ dotColor }),
   setFinderGradientEnabled: (finderGradientEnabled) => set({ finderGradientEnabled }),
   setFinderGradientType: (finderGradientType) => set({ finderGradientType }),
   setFinderGradientStartColor: (finderGradientStartColor) => set({ finderGradientStartColor }),
@@ -766,6 +842,15 @@ export const useCustomizeStore = create<CustomizeState>((set, get) => ({
   setFramePadding: (framePadding) => set({ framePadding }),
   setFrameBorderWidth: (frameBorderWidth) => set({ frameBorderWidth }),
   setFrameCornerRadius: (frameCornerRadius) => set({ frameCornerRadius }),
+  setFrameTextFont: (frameTextFont) => set({ frameTextFont }),
+  setFrameTextSize: (frameTextSize) => set({ frameTextSize: Math.max(0.3, Math.min(1.5, frameTextSize)) }),
+  setFrameTextBold: (frameTextBold) => set({ frameTextBold }),
+  setFrameTextItalic: (frameTextItalic) => set({ frameTextItalic }),
+  setFrameTextUppercase: (frameTextUppercase) => set({ frameTextUppercase }),
+  setFrameTextCurve: (frameTextCurve) => set({ frameTextCurve }),
+  setFrameTextArc: (frameTextArc) => set({ frameTextArc: Math.max(80, Math.min(360, frameTextArc)) }),
+  setFrameTextPosition: (frameTextPosition) => set({ frameTextPosition }),
+  setFrameTextLetterSpacing: (frameTextLetterSpacing) => set({ frameTextLetterSpacing: Math.max(-2, Math.min(10, frameTextLetterSpacing)) }),
 
   setShadowEnabled: (shadowEnabled) => set({ shadowEnabled }),
   setShadowColor: (shadowColor) => set({ shadowColor }),

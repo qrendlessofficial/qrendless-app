@@ -11,7 +11,7 @@ import QRCode from 'qrcode';
 import LZString from 'lz-string';
 import type { DotStyle, FinderStyle, FinderInnerStyle, GradientType, FrameStyle, StyleTemplate, LogoBgShape, BackgroundPattern } from './customize-store';
 import type { QRFrameTemplate } from './qr-frame-templates';
-import { getFrameTemplateById, QR_FRAME_TEMPLATES } from './qr-frame-templates';
+import { getFrameTemplateById, QR_FRAME_TEMPLATES, resolveFontFamily } from './qr-frame-templates';
 
 // ─── SVG Template Frame Detection ─────────────────────────────────────────────
 // SVG template frames (like 'rounded-pill-frame', 'badge-circle-frame') are
@@ -45,16 +45,28 @@ export interface CustomQROptions {
   dotGapSize: number;
   dotCornerRadius: number;
 
+  // Dot separate color — when dotColorEnabled, data dots use dotColor
+  // instead of the foreground color/gradient. Lets dots differ from eyes.
+  dotColorEnabled?: boolean;
+  dotColor?: string;
+
   // Finder style
   finderStyle: FinderStyle;
   finderInnerStyle: FinderInnerStyle;
   finderScale: number;
 
   // Finder (Eye) separate color — when finderColorEnabled, finder patterns
-  // use finderColor instead of the foreground color. Takes priority over
-  // the foreground gradient so eyes and dots can be visually separated.
+  // (OUTER ring) use finderColor instead of the foreground color. Takes
+  // priority over the foreground gradient so eyes and dots can be visually
+  // separated.
   finderColorEnabled?: boolean;
   finderColor?: string;
+
+  // Inner Eye separate color — when innerEyeColorEnabled, the INNER 3×3
+  // module of each finder uses innerEyeColor instead of the finder color.
+  // Lets the eye center differ from the eye ring.
+  innerEyeColorEnabled?: boolean;
+  innerEyeColor?: string;
 
   // Finder (Eye) separate gradient — when finderGradientEnabled, finder
   // patterns use a dedicated gradient independent of the dots gradient.
@@ -108,6 +120,17 @@ export interface CustomQROptions {
   framePadding: number;
   frameBorderWidth: number;
   frameCornerRadius: number;
+
+  // ── Frame Text Advanced Styling (fully editable) ──
+  frameTextFont?: string;           // font family name
+  frameTextSize?: number;           // 0.3 - 1.5 multiplier
+  frameTextBold?: boolean;
+  frameTextItalic?: boolean;
+  frameTextUppercase?: boolean;
+  frameTextCurve?: boolean;         // curve along arc path
+  frameTextArc?: number;            // 80 - 360 degrees
+  frameTextPosition?: 'bottom' | 'top' | 'left' | 'right' | 'center';
+  frameTextLetterSpacing?: number;  // -2 to 10 px
 
   // Shadow
   shadowEnabled: boolean;
@@ -252,21 +275,36 @@ function createCanvasGradient(
       break;
     }
     case 'conic': {
-      // Canvas doesn't support conic gradient natively, simulate with radial + rotation
-      const radius = Math.max(width, height) / 2;
-      gradient = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+      // Native conic gradient (supported in all modern browsers since 2018-2019)
+      const startAngle = ((angle ?? 0) * Math.PI) / 180;
+      if (typeof ctx.createConicGradient === 'function') {
+        gradient = ctx.createConicGradient(startAngle, cx, cy);
+      } else {
+        // Fallback: radial for very old browsers
+        const radius = Math.max(width, height) / 2;
+        gradient = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+      }
       break;
     }
     case 'diamond': {
-      // Simulate diamond with radial
+      // Diamond: two perpendicular linear gradients blended via a radial sweep.
+      // We approximate with a radial gradient whose center is offset to create
+      // a four-point diamond sweep feel (brightest at center, fading to corners).
       const radius = Math.max(width, height) / 2;
-      gradient = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+      const offX = (angle ?? 0) % 90 === 0 ? 0 : Math.cos(((angle ?? 0) * Math.PI) / 180) * width * 0.15;
+      const offY = (angle ?? 0) % 90 === 0 ? 0 : Math.sin(((angle ?? 0) * Math.PI) / 180) * height * 0.15;
+      gradient = ctx.createRadialGradient(cx + offX, cy + offY, 0, cx, cy, radius);
       break;
     }
     case 'spiral': {
-      // Simulate spiral with radial
-      const radius = Math.max(width, height) / 2;
-      gradient = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+      // Spiral: conic gradient with rotation gives a swirling sweep.
+      const startAngle = ((angle ?? 0) * Math.PI) / 180;
+      if (typeof ctx.createConicGradient === 'function') {
+        gradient = ctx.createConicGradient(startAngle, cx, cy);
+      } else {
+        const radius = Math.max(width, height) / 2;
+        gradient = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+      }
       break;
     }
     case 'linear':
@@ -1235,9 +1273,12 @@ function drawFinderPattern(
   px: number, py: number,
   moduleSize: number,
   fgStyle: string | CanvasGradient | CanvasPattern,
-  bgColor: string
+  bgColor: string,
+  innerFgStyle?: string | CanvasGradient | CanvasPattern
 ): void {
   const fullSize = FINDER_SIZE * moduleSize;
+  // Inner eye fill: defaults to the outer eye fill when not separately set
+  const innerFill = innerFgStyle ?? fgStyle;
 
   switch (style) {
     case 'square': {
@@ -1250,7 +1291,7 @@ function drawFinderPattern(
       ctx.fillStyle = bgColor;
       ctx.fillRect(px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize);
       ctx.fillStyle = fgStyle;
-      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, fgStyle, bgColor);
+      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
       break;
     }
 
@@ -1266,7 +1307,7 @@ function drawFinderPattern(
       roundedRectPath(ctx, px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize, innerR);
       ctx.fill();
       ctx.fillStyle = fgStyle;
-      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, fgStyle, bgColor);
+      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
       break;
     }
 
@@ -1285,7 +1326,7 @@ function drawFinderPattern(
       ctx.arc(cx, cy, gapR, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = fgStyle;
-      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, fgStyle, bgColor);
+      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
       break;
     }
 
@@ -1303,7 +1344,7 @@ function drawFinderPattern(
       leafPath(ctx, cx, cy, gapR);
       ctx.fill();
       ctx.fillStyle = fgStyle;
-      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, fgStyle, bgColor);
+      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
       break;
     }
 
@@ -1347,7 +1388,7 @@ function drawFinderPattern(
       ctx.closePath();
       ctx.fill();
       ctx.fillStyle = fgStyle;
-      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, fgStyle, bgColor);
+      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
       break;
     }
 
@@ -1363,7 +1404,7 @@ function drawFinderPattern(
       starPath(ctx, cx, cy, (fullSize - 2 * moduleSize) / 2, (3 * moduleSize) / 2, 6);
       ctx.fill();
       ctx.fillStyle = fgStyle;
-      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, fgStyle, bgColor);
+      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
       break;
     }
 
@@ -1380,7 +1421,7 @@ function drawFinderPattern(
       crossPath(ctx, px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, t);
       ctx.fill();
       ctx.fillStyle = fgStyle;
-      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, fgStyle, bgColor);
+      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
       break;
     }
 
@@ -1399,7 +1440,7 @@ function drawFinderPattern(
       heartPath(ctx, cx, cy, innerSize);
       ctx.fill();
       ctx.fillStyle = fgStyle;
-      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, fgStyle, bgColor);
+      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
       break;
     }
 
@@ -1415,7 +1456,7 @@ function drawFinderPattern(
       hexagonPath(ctx, cx, cy, (fullSize - 2 * moduleSize) / 2);
       ctx.fill();
       ctx.fillStyle = fgStyle;
-      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, fgStyle, bgColor);
+      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
       break;
     }
 
@@ -1495,7 +1536,7 @@ function drawFinderPattern(
       addShieldInnerSubpath(ctx, px, py, fullSize, moduleSize);
       ctx.fill();
       ctx.fillStyle = fgStyle;
-      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, fgStyle, bgColor);
+      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
       break;
     }
 
@@ -1512,7 +1553,7 @@ function drawFinderPattern(
       addCornerCutInnerSubpath(ctx, px, py, fullSize, moduleSize, cut2);
       ctx.fill();
       ctx.fillStyle = fgStyle;
-      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, fgStyle, bgColor);
+      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
       break;
     }
 
@@ -1523,7 +1564,7 @@ function drawFinderPattern(
       ctx.fillStyle = fgStyle;
       ctx.fillRect(px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize);
       ctx.fillStyle = bgColor;
-      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, bgColor, fgStyle);
+      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, bgColor, innerFill);
       break;
     }
 
@@ -1588,7 +1629,7 @@ function drawFinderPattern(
       octagonPath(ctx, cx, cy, (fullSize - 2 * moduleSize) / 2);
       ctx.fill();
       ctx.fillStyle = fgStyle;
-      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, fgStyle, bgColor);
+      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
       break;
     }
 
@@ -1604,7 +1645,7 @@ function drawFinderPattern(
       pentagonPath(ctx, cx, cy, (fullSize - 2 * moduleSize) / 2);
       ctx.fill();
       ctx.fillStyle = fgStyle;
-      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, fgStyle, bgColor);
+      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
       break;
     }
 
@@ -1755,7 +1796,7 @@ function drawFinderPattern(
       ctx.strokeRect(px + moduleSize * 0.3, py + moduleSize * 0.3, fullSize - moduleSize * 0.6, fullSize - moduleSize * 0.6);
       // Center
       ctx.fillStyle = fgStyle;
-      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, fgStyle, bgColor);
+      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
       break;
     }
 
@@ -1785,7 +1826,7 @@ function drawFinderPattern(
       ctx.fill();
       // Center
       ctx.fillStyle = fgStyle;
-      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, fgStyle, bgColor);
+      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
       break;
     }
 
@@ -1862,7 +1903,7 @@ function drawFinderPattern(
       ctx.fill();
       // Inner eye
       ctx.fillStyle = fgStyle;
-      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, fgStyle, bgColor);
+      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
       break;
     }
 
@@ -1918,7 +1959,7 @@ function drawFinderPattern(
       ctx.fill();
       // Center
       ctx.fillStyle = fgStyle;
-      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, fgStyle, bgColor);
+      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
       break;
     }
 
@@ -1966,7 +2007,7 @@ function drawFinderPattern(
       ctx.fillRect(px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize);
       // Center
       ctx.fillStyle = fgStyle;
-      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, fgStyle, bgColor);
+      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
       break;
     }
 
@@ -1983,7 +2024,7 @@ function drawFinderPattern(
       ctx.setLineDash([]);
       // Center
       ctx.fillStyle = fgStyle;
-      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, fgStyle, bgColor);
+      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
       break;
     }
 
@@ -2029,7 +2070,7 @@ function drawFinderPattern(
       ctx.fillRect(px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize);
       // Center
       ctx.fillStyle = fgStyle;
-      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, fgStyle, bgColor);
+      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
       break;
     }
 
@@ -3624,6 +3665,22 @@ export async function generateCustomQR(
       finderFillStyle = options.finderColor ?? options.foregroundColor;
     }
 
+    // Inner eye fill style — separate from the outer eye ring so the eye
+    // center can differ from the eye border. Defaults to the finder fill.
+    let innerEyeFillStyle: string | CanvasGradient = finderFillStyle;
+    if (options.innerEyeColorEnabled) {
+      innerEyeFillStyle = options.innerEyeColor ?? (typeof finderFillStyle === 'string' ? finderFillStyle : options.foregroundColor);
+    }
+
+    // Dot (data module) fill style — separate from foreground so dots can
+    // have their own solid color independent of eyes. When a foreground
+    // gradient is enabled it takes priority (gradients need a fill object).
+    // Priority: fg gradient > dot color (if enabled) > foreground color.
+    let dotFillStyle: string | CanvasGradient = fgFillStyle;
+    if (!options.fgGradientEnabled && options.dotColorEnabled) {
+      dotFillStyle = options.dotColor ?? options.foregroundColor;
+    }
+
     const bgColor = options.backgroundColor;
 
     // ── 8. Draw data modules ──
@@ -3637,14 +3694,14 @@ export async function generateCustomQR(
 
         const x = qrOffsetX + col * moduleSize;
         const y = qrOffsetY + row * moduleSize;
-        drawModule(ctx, options.dotStyle, x, y, moduleSize, fgFillStyle, options.dotSizeRatio, options.dotGapSize, options.dotCornerRadius);
+        drawModule(ctx, options.dotStyle, x, y, moduleSize, dotFillStyle, options.dotSizeRatio, options.dotGapSize, options.dotCornerRadius);
       }
     }
 
     // ── 9. Draw finder patterns ──
-    drawFinderPattern(ctx, options.finderStyle, options.finderInnerStyle, qrOffsetX, qrOffsetY, moduleSize, finderFillStyle, bgColor);
-    drawFinderPattern(ctx, options.finderStyle, options.finderInnerStyle, qrOffsetX + (moduleCount - FINDER_SIZE) * moduleSize, qrOffsetY, moduleSize, finderFillStyle, bgColor);
-    drawFinderPattern(ctx, options.finderStyle, options.finderInnerStyle, qrOffsetX, qrOffsetY + (moduleCount - FINDER_SIZE) * moduleSize, moduleSize, finderFillStyle, bgColor);
+    drawFinderPattern(ctx, options.finderStyle, options.finderInnerStyle, qrOffsetX, qrOffsetY, moduleSize, finderFillStyle, bgColor, innerEyeFillStyle);
+    drawFinderPattern(ctx, options.finderStyle, options.finderInnerStyle, qrOffsetX + (moduleCount - FINDER_SIZE) * moduleSize, qrOffsetY, moduleSize, finderFillStyle, bgColor, innerEyeFillStyle);
+    drawFinderPattern(ctx, options.finderStyle, options.finderInnerStyle, qrOffsetX, qrOffsetY + (moduleCount - FINDER_SIZE) * moduleSize, moduleSize, finderFillStyle, bgColor, innerEyeFillStyle);
 
     // ── 10. Emboss effect ──
     if (options.embossEnabled) {
@@ -4380,6 +4437,18 @@ export function generateCustomSVG(options: CustomQROptions): string {
     ? 'url(#finderGrad)'
     : (options.finderColorEnabled ? (options.finderColor ?? options.foregroundColor) : fgFill);
 
+  // Inner eye fill — separate from the outer eye ring. Defaults to finderFill.
+  const innerEyeFill = options.innerEyeColorEnabled
+    ? (options.innerEyeColor ?? (typeof finderFill === 'string' ? finderFill : options.foregroundColor))
+    : finderFill;
+
+  // Dot fill — separate solid color for data dots. When a foreground gradient
+  // is active it takes priority (gradients need a url() ref). Otherwise the
+  // dot color overrides the foreground solid color.
+  const dotFill = (!options.fgGradientEnabled && options.dotColorEnabled)
+    ? (options.dotColor ?? options.foregroundColor)
+    : fgFill;
+
   const qrOffsetX = layout.qrX + quietZone * moduleSize;
   const qrOffsetY = layout.qrY + quietZone * moduleSize;
 
@@ -4398,7 +4467,7 @@ export function generateCustomSVG(options: CustomQROptions): string {
       const x = qrOffsetX + col * moduleSize;
       const y = qrOffsetY + row * moduleSize;
 
-      parts.push(svgDot(options.dotStyle, x, y, moduleSize, s, o, fgFill, options.dotCornerRadius));
+      parts.push(svgDot(options.dotStyle, x, y, moduleSize, s, o, dotFill, options.dotCornerRadius));
     }
   }
 
@@ -4414,7 +4483,7 @@ export function generateCustomSVG(options: CustomQROptions): string {
   ];
 
   for (const pos of finderPositions) {
-    parts.push(svgFinderPattern(options.finderStyle, options.finderInnerStyle, pos.x, pos.y, moduleSize, finderFill, options.backgroundColor));
+    parts.push(svgFinderPattern(options.finderStyle, options.finderInnerStyle, pos.x, pos.y, moduleSize, finderFill, options.backgroundColor, innerEyeFill));
   }
 
   parts.push('</g>');
@@ -4536,9 +4605,12 @@ function svgFinderPattern(
   px: number, py: number,
   moduleSize: number,
   fgFill: string,
-  bgColor: string
+  bgColor: string,
+  innerFill?: string
 ): string {
   const fullSize = FINDER_SIZE * moduleSize;
+  // Inner eye fill: defaults to the outer eye fill when not separately set
+  const innerFg = innerFill ?? fgFill;
   const parts: string[] = [];
 
   parts.push(`<g>`); // Finder group
@@ -4551,7 +4623,7 @@ function svgFinderPattern(
       const gapR = (fullSize - 2 * moduleSize) / 2;
       parts.push(`<circle cx="${cx}" cy="${cy}" r="${outerR}" fill="${fgFill}"/>`);
       parts.push(`<circle cx="${cx}" cy="${cy}" r="${gapR}" fill="${bgColor}"/>`);
-      parts.push(svgFinderInner(innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, fgFill));
+      parts.push(svgFinderInner(innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFg));
       break;
     }
     case 'rounded': {
@@ -4559,7 +4631,7 @@ function svgFinderPattern(
       const gapR = moduleSize * 0.8;
       parts.push(`<rect x="${px}" y="${py}" width="${fullSize}" height="${fullSize}" rx="${outerR}" fill="${fgFill}"/>`);
       parts.push(`<rect x="${px + moduleSize}" y="${py + moduleSize}" width="${fullSize - 2 * moduleSize}" height="${fullSize - 2 * moduleSize}" rx="${gapR}" fill="${bgColor}"/>`);
-      parts.push(svgFinderInner(innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, fgFill));
+      parts.push(svgFinderInner(innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFg));
       break;
     }
     case 'diamond': {
@@ -4569,13 +4641,13 @@ function svgFinderPattern(
       const gapR = (fullSize - 2 * moduleSize) / 2;
       parts.push(`<polygon points="${cx},${cy - outerR} ${cx + outerR},${cy} ${cx},${cy + outerR} ${cx - outerR},${cy}" fill="${fgFill}"/>`);
       parts.push(`<polygon points="${cx},${cy - gapR} ${cx + gapR},${cy} ${cx},${cy + gapR} ${cx - gapR},${cy}" fill="${bgColor}"/>`);
-      parts.push(svgFinderInner(innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, fgFill));
+      parts.push(svgFinderInner(innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFg));
       break;
     }
     case 'square': {
       parts.push(`<rect x="${px}" y="${py}" width="${fullSize}" height="${fullSize}" fill="${fgFill}"/>`);
       parts.push(`<rect x="${px + moduleSize}" y="${py + moduleSize}" width="${fullSize - 2 * moduleSize}" height="${fullSize - 2 * moduleSize}" fill="${bgColor}"/>`);
-      parts.push(svgFinderInner(innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, fgFill));
+      parts.push(svgFinderInner(innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFg));
       break;
     }
     case 'leaf': {
@@ -4586,7 +4658,7 @@ function svgFinderPattern(
       // Leaf shape approximation using ellipse
       parts.push(`<ellipse cx="${cx}" cy="${cy}" rx="${outerR}" ry="${outerR}" fill="${fgFill}"/>`);
       parts.push(`<ellipse cx="${cx}" cy="${cy}" rx="${gapR}" ry="${gapR}" fill="${bgColor}"/>`);
-      parts.push(svgFinderInner(innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, fgFill));
+      parts.push(svgFinderInner(innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFg));
       break;
     }
     case 'hexagon': {
@@ -4596,14 +4668,14 @@ function svgFinderPattern(
       const gapR = (fullSize - 2 * moduleSize) / 2;
       parts.push(`<polygon points="${svgHexPoints(cx, cy, outerR)}" fill="${fgFill}"/>`);
       parts.push(`<polygon points="${svgHexPoints(cx, cy, gapR)}" fill="${bgColor}"/>`);
-      parts.push(svgFinderInner(innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, fgFill));
+      parts.push(svgFinderInner(innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFg));
       break;
     }
     case 'star': {
       const cx = px + fullSize / 2;
       const cy = py + fullSize / 2;
       parts.push(`<polygon points="${svgStarPoints(cx, cy, fullSize / 2 * 1.03, (fullSize - 2 * moduleSize) / 2, 6)}" fill="${fgFill}"/>`);
-      parts.push(svgFinderInner(innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, fgFill));
+      parts.push(svgFinderInner(innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFg));
       break;
     }
     case 'heart': {
@@ -4613,7 +4685,7 @@ function svgFinderPattern(
       const innerSize = (fullSize - 2 * moduleSize) * 0.42;
       parts.push(`<path d="${svgHeartPath(cx, cy, outerSize)}" fill="${fgFill}"/>`);
       parts.push(`<path d="${svgHeartPath(cx, cy, innerSize)}" fill="${bgColor}"/>`);
-      parts.push(svgFinderInner(innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, fgFill));
+      parts.push(svgFinderInner(innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFg));
       break;
     }
     case 'bullseye': {
@@ -4634,7 +4706,7 @@ function svgFinderPattern(
       const gapR = (fullSize - 2 * moduleSize) / 2;
       parts.push(`<polygon points="${svgOctPoints(cx, cy, outerR)}" fill="${fgFill}"/>`);
       parts.push(`<polygon points="${svgOctPoints(cx, cy, gapR)}" fill="${bgColor}"/>`);
-      parts.push(svgFinderInner(innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, fgFill));
+      parts.push(svgFinderInner(innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFg));
       break;
     }
     case 'pentagon': {
@@ -4644,7 +4716,7 @@ function svgFinderPattern(
       const gapR = (fullSize - 2 * moduleSize) / 2;
       parts.push(`<polygon points="${svgPentPoints(cx, cy, outerR)}" fill="${fgFill}"/>`);
       parts.push(`<polygon points="${svgPentPoints(cx, cy, gapR)}" fill="${bgColor}"/>`);
-      parts.push(svgFinderInner(innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, fgFill));
+      parts.push(svgFinderInner(innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFg));
       break;
     }
     case 'petal': {
@@ -4654,7 +4726,7 @@ function svgFinderPattern(
       const innerR = (fullSize - 2 * moduleSize) / 2 * 0.98;
       parts.push(`<path d="${svgFlowerPath(cx, cy, outerR, 6)}" fill="${fgFill}"/>`);
       parts.push(`<path d="${svgFlowerPath(cx, cy, innerR, 6)}" fill="${bgColor}"/>`);
-      parts.push(svgFinderInner(innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, fgFill));
+      parts.push(svgFinderInner(innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFg));
       break;
     }
     case 'square-circle': {
@@ -4741,7 +4813,7 @@ function svgFinderPattern(
     default: {
       parts.push(`<rect x="${px}" y="${py}" width="${fullSize}" height="${fullSize}" fill="${fgFill}"/>`);
       parts.push(`<rect x="${px + moduleSize}" y="${py + moduleSize}" width="${fullSize - 2 * moduleSize}" height="${fullSize - 2 * moduleSize}" fill="${bgColor}"/>`);
-      parts.push(svgFinderInner(innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, fgFill));
+      parts.push(svgFinderInner(innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFg));
       break;
     }
   }
@@ -5478,13 +5550,147 @@ export async function generateCustomQROnCanvas(
  * Generate a framed QR code SVG string by injecting a QR canvas into a frame template.
  * Returns the complete SVG as a string.
  */
+// ─── Frame Text Styling Options ──────────────────────────────────────────────
+// Passed to generateFramedQR to control every aspect of the CTA text.
+export interface FrameTextOptions {
+  font?: string;            // font family key (resolved via resolveFontFamily)
+  sizeMultiplier?: number;  // 0.3 - 1.5 (multiplier on the auto-computed base size)
+  bold?: boolean;
+  italic?: boolean;
+  uppercase?: boolean;
+  curve?: boolean;          // render text along an arc path (textPath)
+  arc?: number;             // 80 - 360 degrees of arc curvature
+  position?: 'bottom' | 'top' | 'left' | 'right' | 'center';
+  letterSpacing?: number;   // -2 to 10 px
+}
+
+// Parse the viewBox dimensions from an SVG template string
+function parseSvgViewBox(svgStr: string): { width: number; height: number } {
+  const m = svgStr.match(/viewBox=["']0\s+0\s+([\d.]+)\s+([\d.]+)["']/i);
+  if (m) return { width: parseFloat(m[1]), height: parseFloat(m[2]) };
+  return { width: 279, height: 360 }; // sensible fallback
+}
+
+// Compute the text anchor point + font size for a given position within the SVG viewBox
+function computeTextPlacement(
+  position: 'bottom' | 'top' | 'left' | 'right' | 'center',
+  vb: { width: number; height: number },
+  tvb: { x: number; y: number; width: number; height: number },
+  textLength: number,
+  baseFontSize: number,
+  sizeMultiplier: number
+): { x: number; y: number; fontSize: number; anchor: string; rotation: number } {
+  // Scale font by user multiplier, then auto-shrink if text would overflow
+  let fontSize = baseFontSize * sizeMultiplier;
+  const estimatedWidth = textLength * fontSize * 0.6;
+  let anchor = 'middle';
+  let rotation = 0;
+  let x: number, y: number;
+
+  switch (position) {
+    case 'top':
+      // Place near the top of the viewBox, centered horizontally
+      x = vb.width / 2;
+      y = Math.max(tvb.height * 0.5, vb.height * 0.08);
+      break;
+    case 'left':
+      // Vertical text on the left side
+      x = Math.max(tvb.height * 0.35, vb.width * 0.08);
+      y = vb.height / 2;
+      rotation = -90;
+      anchor = 'middle';
+      // Shrink to fit height
+      {
+        const maxH = vb.height * 0.7;
+        if (estimatedWidth > maxH) fontSize *= maxH / estimatedWidth;
+      }
+      break;
+    case 'right':
+      x = Math.min(vb.width - tvb.height * 0.35, vb.width * 0.92);
+      y = vb.height / 2;
+      rotation = 90;
+      anchor = 'middle';
+      {
+        const maxH2 = vb.height * 0.7;
+        if (estimatedWidth > maxH2) fontSize *= maxH2 / estimatedWidth;
+      }
+      break;
+    case 'center':
+      x = vb.width / 2;
+      y = vb.height / 2;
+      break;
+    case 'bottom':
+    default:
+      // Use the template's textViewBox center — this is the frame's designated
+      // CTA area (e.g. the bottom banner). Respecting it keeps text inside the
+      // frame's colored strip instead of spilling into the margin.
+      x = tvb.x + tvb.width / 2;
+      y = tvb.y + tvb.height / 2;
+      break;
+  }
+
+  // Auto-shrink if text would overflow horizontally (for top/bottom/center)
+  if (rotation === 0) {
+    const maxWidth = vb.width * 0.85;
+    if (estimatedWidth > maxWidth) {
+      fontSize *= maxWidth / estimatedWidth;
+    }
+  }
+
+  return { x, y, fontSize: Math.round(fontSize * 10) / 10, anchor, rotation };
+}
+
+// Build a circular arc path for curved text (used when curve=true and no template textPath)
+function buildArcPath(
+  vb: { width: number; height: number },
+  arcDegrees: number,
+  position: 'bottom' | 'top' | 'left' | 'right' | 'center'
+): { pathId: string; pathD: string; startOffset: string } {
+  const cx = vb.width / 2;
+  const cy = vb.height / 2;
+  const radius = Math.min(vb.width, vb.height) * 0.42;
+  const pathId = 'frameTextArc';
+
+  // Default: top arc (text reads left-to-right along the top)
+  let startAngle: number, endAngle: number;
+  const arc = Math.max(80, Math.min(360, arcDegrees));
+  const halfArc = (arc / 2) * (Math.PI / 180);
+
+  switch (position) {
+    case 'bottom':
+      // Bottom arc — text along the bottom, curving downward
+      startAngle = Math.PI / 2 - halfArc;  // start at bottom-left of arc
+      endAngle = Math.PI / 2 + halfArc;
+      break;
+    case 'top':
+    default:
+      // Top arc — text along the top, curving upward
+      startAngle = -Math.PI / 2 - halfArc;
+      endAngle = -Math.PI / 2 + halfArc;
+      break;
+  }
+
+  const sx = cx + radius * Math.cos(startAngle);
+  const sy = cy + radius * Math.sin(startAngle);
+  const ex = cx + radius * Math.cos(endAngle);
+  const ey = cy + radius * Math.sin(endAngle);
+  const largeArc = arc > 180 ? 1 : 0;
+
+  // Sweep flag: 1 for top (clockwise), 0 for bottom (counter-clockwise) so text stays upright
+  const sweep = position === 'bottom' ? 0 : 1;
+
+  const pathD = `M ${sx.toFixed(2)} ${sy.toFixed(2)} A ${radius} ${radius} 0 ${largeArc} ${sweep} ${ex.toFixed(2)} ${ey.toFixed(2)}`;
+  return { pathId, pathD, startOffset: '50%' };
+}
+
 export async function generateFramedQR(
   qrCanvas: HTMLCanvasElement,
   template: QRFrameTemplate,
   frameColor: string,
   backgroundColor: string,
   frameTextColor: string,
-  frameText: string
+  frameText: string,
+  textOptions?: FrameTextOptions
 ): Promise<string> {
   // Convert the QR canvas to a base64 PNG data URL
   const qrDataUrl = qrCanvas.toDataURL('image/png');
@@ -5499,29 +5705,124 @@ export async function generateFramedQR(
   const qrImageElement = `<image href="${qrDataUrl}" x="${template.qrViewBox.x}" y="${template.qrViewBox.y}" width="${template.qrViewBox.width}" height="${template.qrViewBox.height}" preserveAspectRatio="xMidYMid meet"/>`;
   svgStr = svgStr.replace('<!-- QR_PLACEHOLDER -->', qrImageElement);
 
-  // Replace text placeholder with the CTA text
-  // Font-size is calculated proportional to the textViewBox dimensions,
-  // ensuring text fills the available area without overflowing.
-  const escapedText = frameText ? escapeXml(frameText) : '';
-  if (escapedText) {
-    // Calculate font-size based on textViewBox dimensions
-    // Use 55% of textViewBox height as base, with a proportional cap
-    // based on the text width relative to available space
-    const baseFontSize = template.textViewBox.height * 0.55;
-    // Estimate character width at ~0.6× font-size for bold sans-serif
-    const estimatedTextWidth = escapedText.length * baseFontSize * 0.6;
-    // If estimated text is wider than available space, scale down
-    const widthScaleFactor = estimatedTextWidth > template.textViewBox.width * 0.9
-      ? (template.textViewBox.width * 0.9) / estimatedTextWidth
-      : 1;
-    const fontSize = Math.round(baseFontSize * widthScaleFactor * 10) / 10;
-    const textCenterX = template.textViewBox.x + template.textViewBox.width / 2;
-    const textCenterY = template.textViewBox.y + template.textViewBox.height / 2;
+  // ── Replace text placeholder with the fully-styled CTA text ──
+  const rawText = frameText ? frameText.trim() : '';
+  if (!rawText) {
+    svgStr = svgStr.replace('<!-- TEXT_PLACEHOLDER -->', '');
+    return svgStr;
+  }
 
-    const textElement = `<text x="${textCenterX}" y="${textCenterY}" text-anchor="middle" dominant-baseline="central" class="text-color" font-family="Arial, Helvetica, sans-serif" font-size="${fontSize}" font-weight="bold" letter-spacing="0.5">${escapedText}</text>`;
+  // Apply uppercase transform
+  const displayText = textOptions?.uppercase ? rawText.toUpperCase() : rawText;
+  const escapedText = escapeXml(displayText);
+
+  // Resolve font family
+  const fontFamily = resolveFontFamily(textOptions?.font);
+  const bold = textOptions?.bold ?? true;
+  const italic = textOptions?.italic ?? false;
+  const letterSpacing = textOptions?.letterSpacing ?? 0.5;
+  const sizeMultiplier = textOptions?.sizeMultiplier ?? 1.0;
+  const position = textOptions?.position ?? 'bottom';
+  const curve = textOptions?.curve ?? false;
+  const arc = textOptions?.arc ?? 180;
+
+  // Font weight string
+  const fontWeight = bold ? 'bold' : 'normal';
+  const fontStyle = italic ? 'italic' : 'normal';
+
+  // SVG viewBox dimensions
+  const vb = parseSvgViewBox(template.svgTemplate);
+  const tvb = template.textViewBox;
+
+  // Base font size from textViewBox height, scaled by user multiplier
+  const baseFontSize = tvb.height * 0.55;
+
+  // Check if the template provides a textPath (curved text baked into the template)
+  const templateHasPath = !!template.textPath;
+
+  // Decide whether to use curved text
+  const useCurve = curve || templateHasPath;
+
+  if (useCurve) {
+    // ── Curved text via individual rotated characters ──
+    // We render each character as its own <text> element positioned and
+    // rotated along a circular arc. This works in ALL render contexts
+    // (inline SVG, Image-loaded SVG, canvas rasterization) unlike
+    // <textPath> which fails when SVG is loaded as an Image (Blob URL).
+
+    // Arc geometry
+    const cx = vb.width / 2;
+    const cy = vb.height / 2;
+    const arcRadius = Math.min(vb.width, vb.height) * 0.42;
+    const arcCircumference = 2 * Math.PI * arcRadius;
+    const arcLength = (arc / 360) * arcCircumference;
+
+    // Font size: scale by multiplier, shrink if text overflows the arc
+    const estimatedTextWidth = escapedText.length * baseFontSize * sizeMultiplier * 0.6;
+    let curveFontSize = baseFontSize * sizeMultiplier;
+    if (estimatedTextWidth > arcLength * 0.9) {
+      curveFontSize *= (arcLength * 0.9) / estimatedTextWidth;
+    }
+    curveFontSize = Math.round(curveFontSize * 10) / 10;
+
+    // Compute the angular span the text occupies on the arc
+    const charWidthApprox = curveFontSize * 0.6 + Math.abs(letterSpacing);
+    const totalTextAngle = (escapedText.length * charWidthApprox) / arcRadius;
+    // Clamp to the user's arc degrees (in radians)
+    const maxArcRad = (arc * Math.PI) / 180;
+    const textSpan = Math.min(totalTextAngle, maxArcRad);
+
+    // Determine the center angle of the arc based on position
+    let centerAngle: number;
+    if (position === 'top') {
+      centerAngle = -Math.PI / 2; // top (12 o'clock)
+    } else {
+      centerAngle = Math.PI / 2;  // bottom (6 o'clock)
+    }
+
+    // For 'bottom' position, text reads left-to-right along the bottom curve.
+    // Characters are placed from left to right, each rotated to follow the arc.
+    // For 'top' position, text reads left-to-right along the top curve.
+    const isBottom = position !== 'top';
+    // Sweep direction: for bottom, characters go clockwise (left to right at the bottom)
+    // For top, characters go counter-clockwise (left to right at the top)
+    const startAngle = isBottom
+      ? centerAngle - textSpan / 2  // start at bottom-left
+      : centerAngle + textSpan / 2; // start at top-right (going left)
+
+    // Build each character element
+    const charElements: string[] = [];
+    for (let i = 0; i < escapedText.length; i++) {
+      const ch = escapedText[i];
+      // Angular position of this character's center
+      const charAngle = isBottom
+        ? startAngle + (textSpan / Math.max(1, escapedText.length - 1)) * i
+        : startAngle - (textSpan / Math.max(1, escapedText.length - 1)) * i;
+
+      const px = cx + arcRadius * Math.cos(charAngle);
+      const py = cy + arcRadius * Math.sin(charAngle);
+
+      // Rotation: for bottom arc, text is upright (rotation = charAngle + 90°)
+      // For top arc, text is upright (rotation = charAngle - 90°)
+      const rotationDeg = isBottom
+        ? (charAngle * 180 / Math.PI) + 90
+        : (charAngle * 180 / Math.PI) - 90;
+
+      charElements.push(`<text x="${px.toFixed(2)}" y="${py.toFixed(2)}" text-anchor="middle" dominant-baseline="central" class="text-color" font-family="${fontFamily}" font-size="${curveFontSize}" font-weight="${fontWeight}" font-style="${fontStyle}" letter-spacing="0" transform="rotate(${rotationDeg.toFixed(2)} ${px.toFixed(2)} ${py.toFixed(2)})">${ch === ' ' ? '&#160;' : ch}</text>`);
+    }
+
+    const textElement = charElements.join('');
     svgStr = svgStr.replace('<!-- TEXT_PLACEHOLDER -->', textElement);
   } else {
-    svgStr = svgStr.replace('<!-- TEXT_PLACEHOLDER -->', '');
+    // ── Straight text (horizontal or rotated) ──
+    const placement = computeTextPlacement(position, vb, tvb, escapedText.length, baseFontSize, sizeMultiplier);
+    const rotationAttr = placement.rotation !== 0
+      ? ` transform="rotate(${placement.rotation} ${placement.x} ${placement.y})"`
+      : '';
+
+    const textElement = `<text x="${placement.x}" y="${placement.y}" text-anchor="${placement.anchor}" dominant-baseline="central" class="text-color" font-family="${fontFamily}" font-size="${placement.fontSize}" font-weight="${fontWeight}" font-style="${fontStyle}" letter-spacing="${letterSpacing}"${rotationAttr}>${escapedText}</text>`;
+
+    svgStr = svgStr.replace('<!-- TEXT_PLACEHOLDER -->', textElement);
   }
 
   return svgStr;
@@ -5722,6 +6023,7 @@ export async function generateCustomQRCanvas(options: CustomQROptions & {
   frameColor?: string;
   frameTextColor?: string;
   frameText?: string;
+  frameTextOptions?: FrameTextOptions;
 }): Promise<{ canvas: HTMLCanvasElement; svg?: string }> {
   const {
     transparent = false,
@@ -5730,6 +6032,7 @@ export async function generateCustomQRCanvas(options: CustomQROptions & {
     frameColor,
     frameTextColor,
     frameText,
+    frameTextOptions,
     ...qrOptions
   } = options;
 
@@ -5748,7 +6051,8 @@ export async function generateCustomQRCanvas(options: CustomQROptions & {
         frameColor ?? '#000000',
         transparent ? '#FFFFFF00' : (qrOptions.backgroundColor ?? '#FFFFFF'),
         frameTextColor ?? '#FFFFFF',
-        frameText ?? ''
+        frameText ?? '',
+        frameTextOptions
       );
       const finalCanvas = await rasterizeSvgToCanvas(framedSvg, qrOptions.size * 2);
       return { canvas: finalCanvas, svg: framedSvg };
@@ -5793,6 +6097,7 @@ export async function downloadCustomFormat(options: CustomQROptions & {
   frameColor?: string;
   frameTextColor?: string;
   frameText?: string;
+  frameTextOptions?: FrameTextOptions;
 }): Promise<void> {
   const {
     format,
@@ -5803,6 +6108,7 @@ export async function downloadCustomFormat(options: CustomQROptions & {
     frameColor,
     frameTextColor,
     frameText,
+    frameTextOptions,
     ...qrOptions
   } = options;
 
@@ -5818,6 +6124,7 @@ export async function downloadCustomFormat(options: CustomQROptions & {
     frameColor,
     frameTextColor,
     frameText,
+    frameTextOptions,
   };
 
   // SVG & EPS share the SVG generation path
@@ -5832,7 +6139,8 @@ export async function downloadCustomFormat(options: CustomQROptions & {
           frameColor ?? '#000000',
           qrOptions.backgroundColor ?? '#FFFFFF',
           frameTextColor ?? '#FFFFFF',
-          frameText ?? ''
+          frameText ?? '',
+          frameTextOptions
         );
       } else {
         svgStr = generateCustomSVG({ ...qrOptions, size });

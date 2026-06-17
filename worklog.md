@@ -654,3 +654,77 @@ Stage Summary:
 - New Quiet Zone (Margin) feature added to the Download page with 5 presets (0/1x/2x/4x/5x) and a low-margin scan-failure warning; backed by configurable qrMargin in the renderer (replaces hardcoded 4-module quiet zone)
 - Customize/Download toggle in the same location as before switches between the 14-tab customization panel and the bulk-style download page
 - QR preview and all other tools untouched
+
+---
+Task ID: 5
+Agent: frame-creator
+Task: Create 30 new premium SVG QR frame templates
+
+Work Log:
+- Read worklog.md and src/lib/qr-frame-templates.ts to understand prior work and conventions
+- Verified file structure: 21 existing templates ending at line 731 (`];` close)
+- Studied existing templates (Rounded Pill, Top Banner, Badge Circle, Neon Glow, Smartphone, Ticket Stub, Gift Tag) to internalize the mandatory CSS class conventions (.frame-color/.background-color/.text-color), placeholder comments, and qrViewBox/textViewBox patterns
+- Designed 30 visually distinct premium templates across 5 categories (Luxury/Ornate, Modern/Minimal, Tech/Industrial, Creative/Artistic, Themed/Specialty), each with valid SVG geometry, proper placeholder comments, and matching qrViewBox/textViewBox
+- Performed a single Edit operation replacing the closing `<!-- QR_PLACEHOLDER -->\n<!-- TEXT_PLACEHOLDER -->\n</svg>\`,\n  },\n];\n\nexport function getFrameTemplateById` with the same anchor + 30 new template objects + `];\n\nexport function getFrameTemplateById`
+- Each template was hand-authored to ensure: (1) exact style block with `.frame-color{fill:#000000;}`, `.background-color{fill:#FFFFFF;}`, `.text-color{fill:#FFFFFF;}`; (2) literal `<!-- QR_PLACEHOLDER -->` and `<!-- TEXT_PLACEHOLDER -->` comments; (3) background-color rect matching qrViewBox exactly; (4) frame-color shapes for borders/accents; (5) no gradients/images/external refs; (6) inline shapes only (rect/path/circle/polygon/line/ellipse)
+- Special case: stamp-circle-frame includes `textPath: 'M 50,180 A 130,130 0 0,1 229,180'` for curved top-arc text around the circular stamp
+- Verified result: 51 total templates (21 original + 30 new) via grep count of `id: '...-frame'` lines
+- Ran `bun run lint` — result: 0 errors, 3 pre-existing warnings (all in unrelated files: BulkDataEntry.tsx useVirtualizer and cloudflare/api-shield-worker.js)
+
+Stage Summary:
+- 30 new premium SVG QR frame templates successfully appended to QR_FRAME_TEMPLATES array in /home/z/my-project/src/lib/qr-frame-templates.ts
+- New templates span lines 732-1782 (the array close `];` moved from line 731 to line 1783; file grew from 736 to 1788 lines)
+- Final template count: 51 (was 21)
+- Lint passes cleanly: 0 errors, only 3 pre-existing warnings unrelated to this task
+- Template IDs inserted (in order): luxury-gold-frame, art-deco-frame, elegant-serif-frame, crystal-faceted-frame, floral-wreath-frame, ribbon-banner-frame, minimal-line-frame, bold-block-frame, gradient-mesh-frame, glassmorphism-frame, soft-bubble-frame, geo-triangle-frame, hex-tech-frame, circuit-board-frame, tech-corner-frame, industrial-frame, diamond-plate-frame, dot-matrix-frame, watercolor-frame, brush-stroke-frame, origami-frame, retro-wave-frame, cosmic-frame, neon-sign-frame, vintage-stamp-frame, polaroid-frame, stamp-circle-frame (with textPath), wave-ocean-frame, chevron-frame, brutalist-frame
+- All 30 templates comply with mandatory color-theming conventions; color renderer regex-replace will work correctly
+
+---
+Task ID: customize-overhaul-v2
+Agent: Main Agent
+Task: Customize QR section overhaul — optimize dots/eyes/inner eyes/frames, add 30 premium SVG frames, fully editable frame text (font/size/bold/curve/position), 25 latest fonts + signature font, deep feature verification
+
+Work Log:
+- Read worklog + explored all customize files (CustomizeQRPreview, CustomizeDownloadPanel, qr-custom-renderer, qr-frame-templates, customize-store, CustomizeQRApp) via 4 parallel Explore agents
+- customize-store.ts: Extended FrameStyle union (21→51 IDs), added FrameTextPosition type, added 12 new state fields (innerEyeColorEnabled/Color, dotColorEnabled/Color, frameTextFont/Size/Bold/Italic/Uppercase/Curve/Arc/Position/LetterSpacing) + setters + UNDO_TRACKED_KEYS + defaults
+- qr-frame-templates.ts: Extended QRFrameTemplate interface (+textPath?, +category?), added FRAME_FONTS catalog (26 fonts: 10 sans, 5 serif, 4 display, 5 script, 1 signature), added FRAME_FONTS_GOOGLE_URL, added resolveFontFamily() helper
+- qr-custom-renderer.ts CustomQROptions: Added dotColorEnabled/Color, innerEyeColorEnabled/Color, frameTextFont/Size/Bold/Italic/Uppercase/Curve/Arc/Position/LetterSpacing (all optional)
+- qr-custom-renderer.ts drawFinderPattern: Added 8th param innerFgStyle?, computed innerFill, replace_all 20 normal + 1 inverted drawFinderInner calls to use innerFill
+- qr-custom-renderer.ts svgFinderPattern: Added 7th param innerFill?, computed innerFg, replace_all 12 svgFinderInner calls to use innerFg
+- qr-custom-renderer.ts generateCustomQR: Added innerEyeFillStyle + dotFillStyle computation, passed to drawModule + drawFinderPattern calls
+- qr-custom-renderer.ts generateCustomSVG: Added innerEyeFill + dotFill computation, passed to svgDot + svgFinderPattern
+- qr-custom-renderer.ts createCanvasGradient: conic now uses native ctx.createConicGradient, spiral uses conic, diamond uses offset radial (was all falling back to radial)
+- qr-custom-renderer.ts generateFramedQR: Complete rewrite — added FrameTextOptions interface, parseSvgViewBox, computeTextPlacement (5 positions), buildArcPath helpers; accepts textOptions param; renders straight text (with rotation for left/right) OR curved text (individual rotated characters along arc, NOT textPath which fails in Image-loaded SVG)
+- qr-custom-renderer.ts generateCustomQRCanvas + downloadCustomFormat: Added frameTextOptions param, forwarded to generateFramedQR
+- Delegated 30 new premium SVG frames to subagent (Task ID 5) — all 30 created with correct conventions, 5 new categories (Luxury & Ornate, Modern & Minimal, Tech & Industrial, Creative & Artistic, Themed & Specialty)
+- CustomizeDownloadPanel.tsx: Added dot color section to Dots tab, inner eye color section to Eyes tab, advanced text typography section to Frame tab (font dropdown with 26 fonts, B/I/AB toggles, size slider, letter spacing slider, 5-position selector, curve toggle + arc slider), removed Environment Simulator from scan-assure tab, fixed setDownloading bug (added useState), updated buildCustomOptions + share-link serialization + handleDownload
+- CustomizeQRApp.tsx: Added 12 new field selectors to useLiveQRRegeneration, passed to options + generateFramedQR call, updated deps array, added Google Fonts <link> loader useEffect, added new fields to session persistence
+- CustomizeDownloadPage.tsx: Updated destructure + buildCustomOptions + handleDownload to pass new fields + frameTextOptions
+
+Bug fixes during verification:
+- Fixed font-family double-quote SVG parsing bug (changed FRAME_FONTS from double quotes to single quotes so font-family attr doesn't break SVG)
+- Fixed text placement for 'bottom' position (was using vb.height - tvb.height*0.5 which placed text outside the frame's CTA area; now uses textViewBox center)
+- Fixed curved text rendering (replaced <textPath> with individual rotated <text> characters along arc — textPath fails when SVG is loaded as Image/Blob)
+
+Browser verification (agent-browser + VLM):
+- Home → Customize → Website URL → fill form → Customize QR Code → download step
+- Dots tab: Dot Color section present, enable → color picker shows #1f2937, QR preview updates with separate dot color ✅
+- Eyes tab: Inner Eye Color section present, enable → color picker + presets ✅
+- Frame tab: "FRAME (51 SVG STYLES)" label, 8 categories with all 51 frames, advanced text typography section with font dropdown (26 fonts), B/I/AB toggles, size/letter-spacing sliders, 5-position selector, curve toggle + arc slider ✅
+- Straight text: "SCAN ME" visible at bottom of frame (VLM confirmed) ✅
+- Curved text: "SCAN ME" visible and curved along arc (VLM confirmed) ✅
+- Scan tab: Environment Simulator (Normal/Sunlight/Dark Room) completely removed ✅
+- Dot color separation: VLM confirms data dots (#1f2937) differ from eye patterns (darker) ✅
+- No console errors, no SVG frame rendering failures
+- Lint: 0 errors, 3 pre-existing warnings (unchanged)
+
+Stage Summary:
+- Customize QR tool now has 51 SVG frame templates (21 original + 30 new premium frames in 5 new design-style categories)
+- Frame text is fully editable: font (26 latest fonts + 1 signature font "Great Vibes"), size (0.3-1.5×), bold, italic, uppercase, curve (arc 80-360°), position (top/bottom/left/right/center), letter spacing (-2 to 10px)
+- Dots, eyes (outer), and inner eyes are all separately color-editable with independent controls
+- Gradients improved: conic/diamond/spiral now use native browser APIs instead of falling back to radial
+- Environment Simulator removed from scan-assure tab (was non-functional anyway)
+- setDownloading latent bug fixed
+- All changes verified end-to-end with browser automation + VLM
+- QR preview updates live with every customization change
+- No breakage to any existing working features

@@ -125,8 +125,10 @@ export default function CustomizeDownloadPage() {
     qrModuleCount, qrDataLength, qrVersion, qrGenerationTime,
     foregroundColor, backgroundColor,
     dotStyle, dotSizeRatio, dotGapSize, dotCornerRadius,
+    dotColorEnabled, dotColor,
     finderStyle, finderInnerStyle, finderScale,
     finderColorEnabled, finderColor,
+    innerEyeColorEnabled, innerEyeColor,
     finderGradientEnabled, finderGradientType, finderGradientStartColor, finderGradientEndColor,
     finderGradientAngle, finderGradientMidColor,
     fgGradientEnabled, fgGradientType, fgGradientStartColor, fgGradientEndColor,
@@ -138,6 +140,9 @@ export default function CustomizeDownloadPage() {
     logoOpacity, logoShadowEnabled,
     frameEnabled, frameStyle, frameColor, frameTextColor, frameText,
     framePadding, frameBorderWidth, frameCornerRadius,
+    frameTextFont, frameTextSize, frameTextBold, frameTextItalic,
+    frameTextUppercase, frameTextCurve, frameTextArc,
+    frameTextPosition, frameTextLetterSpacing,
     shadowEnabled, shadowColor, shadowBlur, shadowOffsetX, shadowOffsetY,
     glowEnabled, glowColor, glowIntensity, glowSpread,
     embossEnabled, embossDepth, noiseEnabled, noiseIntensity,
@@ -157,8 +162,10 @@ export default function CustomizeDownloadPage() {
     size: downloadSize,
     foregroundColor, backgroundColor,
     dotStyle, dotSizeRatio, dotGapSize, dotCornerRadius,
+    dotColorEnabled, dotColor,
     finderStyle, finderInnerStyle, finderScale,
     finderColorEnabled, finderColor,
+    innerEyeColorEnabled, innerEyeColor,
     finderGradientEnabled, finderGradientType, finderGradientStartColor, finderGradientEndColor,
     finderGradientAngle, finderGradientMidColor,
     fgGradientEnabled, fgGradientType, fgGradientStartColor, fgGradientEndColor,
@@ -170,6 +177,9 @@ export default function CustomizeDownloadPage() {
     logoOpacity, logoShadowEnabled,
     frameEnabled, frameStyle, frameColor, frameTextColor, frameText,
     framePadding, frameBorderWidth, frameCornerRadius,
+    frameTextFont, frameTextSize, frameTextBold, frameTextItalic,
+    frameTextUppercase, frameTextCurve, frameTextArc,
+    frameTextPosition, frameTextLetterSpacing,
     shadowEnabled, shadowColor, shadowBlur, shadowOffsetX, shadowOffsetY,
     glowEnabled, glowColor, glowIntensity, glowSpread,
     embossEnabled, embossDepth, noiseEnabled, noiseIntensity,
@@ -177,8 +187,10 @@ export default function CustomizeDownloadPage() {
   }), [
     encodedContent, errorCorrectionLevel, downloadSize,
     foregroundColor, backgroundColor, dotStyle, dotSizeRatio, dotGapSize, dotCornerRadius,
+    dotColorEnabled, dotColor,
     finderStyle, finderInnerStyle, finderScale,
     finderColorEnabled, finderColor,
+    innerEyeColorEnabled, innerEyeColor,
     finderGradientEnabled, finderGradientType, finderGradientStartColor, finderGradientEndColor,
     finderGradientAngle, finderGradientMidColor,
     fgGradientEnabled, fgGradientType, fgGradientStartColor, fgGradientEndColor,
@@ -190,6 +202,9 @@ export default function CustomizeDownloadPage() {
     logoOpacity, logoShadowEnabled,
     frameEnabled, frameStyle, frameColor, frameTextColor, frameText,
     framePadding, frameBorderWidth, frameCornerRadius,
+    frameTextFont, frameTextSize, frameTextBold, frameTextItalic,
+    frameTextUppercase, frameTextCurve, frameTextArc,
+    frameTextPosition, frameTextLetterSpacing,
     shadowEnabled, shadowColor, shadowBlur, shadowOffsetX, shadowOffsetY,
     glowEnabled, glowColor, glowIntensity, glowSpread,
     embossEnabled, embossDepth, noiseEnabled, noiseIntensity,
@@ -237,6 +252,17 @@ export default function CustomizeDownloadPage() {
         frameColor,
         frameTextColor,
         frameText,
+        frameTextOptions: {
+          font: frameTextFont,
+          sizeMultiplier: frameTextSize,
+          bold: frameTextBold,
+          italic: frameTextItalic,
+          uppercase: frameTextUppercase,
+          curve: frameTextCurve,
+          arc: frameTextArc,
+          position: frameTextPosition,
+          letterSpacing: frameTextLetterSpacing,
+        },
       });
       const ext = (downloadFormat || 'PNG').toLowerCase().replace('png-transparent', 'png');
       toast.success(`Downloaded as ${downloadFormat.toUpperCase()}`, { description: `${getFilename()}.${ext}` });
@@ -245,7 +271,7 @@ export default function CustomizeDownloadPage() {
     } finally {
       setDownloading(false);
     }
-  }, [encodedContent, qrGenerated, getFilename, buildCustomOptions, downloadSize, downloadFormat, frameEnabled, frameStyle, frameColor, frameTextColor, frameText]);
+  }, [encodedContent, qrGenerated, getFilename, buildCustomOptions, downloadSize, downloadFormat, frameEnabled, frameStyle, frameColor, frameTextColor, frameText, frameTextFont, frameTextSize, frameTextBold, frameTextItalic, frameTextUppercase, frameTextCurve, frameTextArc, frameTextPosition, frameTextLetterSpacing]);
 
   // ─── Copy ──────────────────────────────────────────────────────────────────
   const handleCopy = useCallback(async () => {

@@ -17,7 +17,7 @@ import { useCustomizeStore } from '@/lib/customize-store';
 import { QR_TYPES, CATEGORIES, getTypeById } from '@/lib/qr-types';
 import { generateCustomQR, isSvgTemplateFrame } from '@/lib/qr-custom-renderer';
 import type { CustomQROptions } from '@/lib/qr-custom-renderer';
-import { QR_FRAME_TEMPLATES } from '@/lib/qr-frame-templates';
+import { QR_FRAME_TEMPLATES, FRAME_FONTS_GOOGLE_URL } from '@/lib/qr-frame-templates';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
@@ -493,15 +493,32 @@ function useSessionPersistence() {
           foregroundColor: state.foregroundColor,
           backgroundColor: state.backgroundColor,
           dotStyle: state.dotStyle,
+          dotColorEnabled: state.dotColorEnabled,
+          dotColor: state.dotColor,
           finderStyle: state.finderStyle,
           finderColorEnabled: state.finderColorEnabled,
           finderColor: state.finderColor,
+          innerEyeColorEnabled: state.innerEyeColorEnabled,
+          innerEyeColor: state.innerEyeColor,
           finderGradientEnabled: state.finderGradientEnabled,
           finderGradientStartColor: state.finderGradientStartColor,
           finderGradientEndColor: state.finderGradientEndColor,
           fgGradientEnabled: state.fgGradientEnabled,
           logoEnabled: state.logoEnabled,
           frameEnabled: state.frameEnabled,
+          frameStyle: state.frameStyle,
+          frameColor: state.frameColor,
+          frameTextColor: state.frameTextColor,
+          frameText: state.frameText,
+          frameTextFont: state.frameTextFont,
+          frameTextSize: state.frameTextSize,
+          frameTextBold: state.frameTextBold,
+          frameTextItalic: state.frameTextItalic,
+          frameTextUppercase: state.frameTextUppercase,
+          frameTextCurve: state.frameTextCurve,
+          frameTextArc: state.frameTextArc,
+          frameTextPosition: state.frameTextPosition,
+          frameTextLetterSpacing: state.frameTextLetterSpacing,
           shadowEnabled: state.shadowEnabled,
           qrMargin: state.qrMargin,
         };
@@ -665,6 +682,21 @@ function useLiveQRRegeneration() {
   const noiseEnabled = useCustomizeStore((s) => s.noiseEnabled);
   const noiseIntensity = useCustomizeStore((s) => s.noiseIntensity);
   const qrMargin = useCustomizeStore((s) => s.qrMargin);
+  // New: separate inner eye + dot colors
+  const innerEyeColorEnabled = useCustomizeStore((s) => s.innerEyeColorEnabled);
+  const innerEyeColor = useCustomizeStore((s) => s.innerEyeColor);
+  const dotColorEnabled = useCustomizeStore((s) => s.dotColorEnabled);
+  const dotColor = useCustomizeStore((s) => s.dotColor);
+  // New: frame text advanced styling
+  const frameTextFont = useCustomizeStore((s) => s.frameTextFont);
+  const frameTextSize = useCustomizeStore((s) => s.frameTextSize);
+  const frameTextBold = useCustomizeStore((s) => s.frameTextBold);
+  const frameTextItalic = useCustomizeStore((s) => s.frameTextItalic);
+  const frameTextUppercase = useCustomizeStore((s) => s.frameTextUppercase);
+  const frameTextCurve = useCustomizeStore((s) => s.frameTextCurve);
+  const frameTextArc = useCustomizeStore((s) => s.frameTextArc);
+  const frameTextPosition = useCustomizeStore((s) => s.frameTextPosition);
+  const frameTextLetterSpacing = useCustomizeStore((s) => s.frameTextLetterSpacing);
   const setQRResult = useCustomizeStore((s) => s.setQRResult);
 
   const regenerateTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -695,8 +727,10 @@ function useLiveQRRegeneration() {
             size: downloadSize,
             foregroundColor, backgroundColor,
             dotStyle, dotSizeRatio, dotGapSize, dotCornerRadius,
+            dotColorEnabled, dotColor,
             finderStyle, finderInnerStyle, finderScale,
             finderColorEnabled, finderColor,
+            innerEyeColorEnabled, innerEyeColor,
             finderGradientEnabled, finderGradientType, finderGradientStartColor, finderGradientEndColor,
             finderGradientAngle, finderGradientMidColor,
             fgGradientEnabled, fgGradientType, fgGradientStartColor, fgGradientEndColor,
@@ -708,6 +742,9 @@ function useLiveQRRegeneration() {
             logoOpacity, logoShadowEnabled,
             frameEnabled, frameStyle, frameColor, frameTextColor, frameText,
             framePadding, frameBorderWidth, frameCornerRadius,
+            frameTextFont, frameTextSize, frameTextBold, frameTextItalic,
+            frameTextUppercase, frameTextCurve, frameTextArc,
+            frameTextPosition, frameTextLetterSpacing,
             shadowEnabled, shadowColor, shadowBlur, shadowOffsetX, shadowOffsetY,
             glowEnabled, glowColor, glowIntensity, glowSpread,
             embossEnabled, embossDepth, noiseEnabled, noiseIntensity,
@@ -742,9 +779,20 @@ function useLiveQRRegeneration() {
                     qrCtx.drawImage(qrImg, 0, 0);
                   }
 
-                  // Inject QR into SVG template
+                  // Inject QR into SVG template with full text styling
                   const framedSvg = await generateFramedQR(
-                    qrCanvas, template, frameColor, backgroundColor, frameTextColor, frameText || 'SCAN ME'
+                    qrCanvas, template, frameColor, backgroundColor, frameTextColor, frameText || 'SCAN ME',
+                    {
+                      font: frameTextFont,
+                      sizeMultiplier: frameTextSize,
+                      bold: frameTextBold,
+                      italic: frameTextItalic,
+                      uppercase: frameTextUppercase,
+                      curve: frameTextCurve,
+                      arc: frameTextArc,
+                      position: frameTextPosition,
+                      letterSpacing: frameTextLetterSpacing,
+                    }
                   );
 
                   // Rasterize the framed SVG back to a preview canvas
@@ -797,8 +845,10 @@ function useLiveQRRegeneration() {
     step, qrGenerated, encodedContent,
     foregroundColor, backgroundColor, errorCorrectionLevel, downloadSize,
     dotStyle, dotSizeRatio, dotGapSize, dotCornerRadius,
+    dotColorEnabled, dotColor,
     finderStyle, finderInnerStyle, finderScale,
     finderColorEnabled, finderColor,
+    innerEyeColorEnabled, innerEyeColor,
     finderGradientEnabled, finderGradientType, finderGradientStartColor, finderGradientEndColor,
     finderGradientAngle, finderGradientMidColor,
     fgGradientEnabled, fgGradientType, fgGradientStartColor, fgGradientEndColor,
@@ -810,6 +860,9 @@ function useLiveQRRegeneration() {
     logoOpacity, logoShadowEnabled,
     frameEnabled, frameStyle, frameColor, frameTextColor, frameText,
     framePadding, frameBorderWidth, frameCornerRadius,
+    frameTextFont, frameTextSize, frameTextBold, frameTextItalic,
+    frameTextUppercase, frameTextCurve, frameTextArc,
+    frameTextPosition, frameTextLetterSpacing,
     shadowEnabled, shadowColor, shadowBlur, shadowOffsetX, shadowOffsetY,
     glowEnabled, glowColor, glowIntensity, glowSpread,
     embossEnabled, embossDepth, noiseEnabled, noiseIntensity,
@@ -825,6 +878,19 @@ export function CustomizeQRApp() {
   useKeyboardShortcuts();
   useSessionPersistence();
   useLiveQRRegeneration();
+
+  // ── Load Google Fonts for frame text (26 fonts) ──
+  // Injects a <link> tag once on mount so all frame-text fonts are available
+  // for both the live preview and the downloaded SVG/PNG.
+  useEffect(() => {
+    const linkId = 'customize-google-fonts';
+    if (document.getElementById(linkId)) return;
+    const link = document.createElement('link');
+    link.id = linkId;
+    link.rel = 'stylesheet';
+    link.href = FRAME_FONTS_GOOGLE_URL;
+    document.head.appendChild(link);
+  }, []);
 
   return (
     <QRErrorBoundary>

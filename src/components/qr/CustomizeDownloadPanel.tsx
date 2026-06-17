@@ -37,9 +37,10 @@ import {
   HexagonIcon, DiamondIcon, StarIcon, PentagonIcon, ArrowRight,
   Minus, Plus, ToggleLeft, ToggleRight, Check, X,
   Undo2, Redo2, Clipboard, FileOutput, AlertTriangle,
+  Spline,
 } from 'lucide-react';
 import { calculateScanDistance } from '@/lib/qr-visual-utils';
-import { QR_FRAME_TEMPLATES } from '@/lib/qr-frame-templates';
+import { QR_FRAME_TEMPLATES, FRAME_FONTS, resolveFontFamily } from '@/lib/qr-frame-templates';
 import { toast } from 'sonner';
 
 // ─── 42 Dot Styles ─────────────────────────────────────────────────────────────
@@ -171,6 +172,12 @@ const FRAME_CATEGORIES: { label: string; templateIds: string[] }[] = [
   { label: 'Modern', templateIds: ['rounded-pill-frame', 'top-banner-frame', 'pointed-tooltip-frame', 'badge-circle-frame', 'neon-glow-frame', 'smartphone-frame', 'ticket-stub-frame'] },
   { label: 'Themed', templateIds: ['gift-tag-frame', 'price-tag-frame', 'certificate-frame', 'eco-leaf-frame', 'medical-cross-frame', 'shield-trust-frame', 'wave-liquid-frame', 'minimal-dashed-frame'] },
   { label: 'Professional', templateIds: ['bottom-frame', 'bubble-frame', 'bottom-tooltip-frame', 'video-frame', 'letter-frame', 'takeaway-frame'] },
+  // ── NEW: 30 Premium Frames ──
+  { label: 'Luxury & Ornate', templateIds: ['luxury-gold-frame', 'art-deco-frame', 'elegant-serif-frame', 'crystal-faceted-frame', 'floral-wreath-frame', 'ribbon-banner-frame'] },
+  { label: 'Modern & Minimal', templateIds: ['minimal-line-frame', 'bold-block-frame', 'gradient-mesh-frame', 'glassmorphism-frame', 'soft-bubble-frame', 'geo-triangle-frame'] },
+  { label: 'Tech & Industrial', templateIds: ['hex-tech-frame', 'circuit-board-frame', 'tech-corner-frame', 'industrial-frame', 'diamond-plate-frame', 'dot-matrix-frame'] },
+  { label: 'Creative & Artistic', templateIds: ['watercolor-frame', 'brush-stroke-frame', 'origami-frame', 'retro-wave-frame', 'cosmic-frame', 'neon-sign-frame'] },
+  { label: 'Themed & Specialty', templateIds: ['vintage-stamp-frame', 'polaroid-frame', 'stamp-circle-frame', 'wave-ocean-frame', 'chevron-frame', 'brutalist-frame'] },
 ];
 
 const FRAME_STYLES = FRAME_CATEGORIES.flatMap(cat => 
@@ -353,6 +360,8 @@ export default function CustomizeDownloadPanel() {
     finderStyle, setFinderStyle, finderInnerStyle, setFinderInnerStyle,
     finderScale, setFinderScale,
     finderColorEnabled, setFinderColorEnabled, finderColor, setFinderColor,
+    innerEyeColorEnabled, setInnerEyeColorEnabled, innerEyeColor, setInnerEyeColor,
+    dotColorEnabled, setDotColorEnabled, dotColor, setDotColor,
     finderGradientEnabled, setFinderGradientEnabled, finderGradientType, setFinderGradientType,
     finderGradientStartColor, setFinderGradientStartColor, finderGradientEndColor, setFinderGradientEndColor,
     finderGradientAngle, setFinderGradientAngle, finderGradientMidColor, setFinderGradientMidColor,
@@ -374,6 +383,11 @@ export default function CustomizeDownloadPanel() {
     frameColor, setFrameColor, frameTextColor, setFrameTextColor,
     frameText, setFrameText, framePadding, setFramePadding,
     frameBorderWidth, setFrameBorderWidth, frameCornerRadius, setFrameCornerRadius,
+    frameTextFont, setFrameTextFont, frameTextSize, setFrameTextSize,
+    frameTextBold, setFrameTextBold, frameTextItalic, setFrameTextItalic,
+    frameTextUppercase, setFrameTextUppercase, frameTextCurve, setFrameTextCurve,
+    frameTextArc, setFrameTextArc, frameTextPosition, setFrameTextPosition,
+    frameTextLetterSpacing, setFrameTextLetterSpacing,
     shadowEnabled, setShadowEnabled, shadowColor, setShadowColor,
     shadowBlur, setShadowBlur, shadowOffsetX, setShadowOffsetX,
     shadowOffsetY, setShadowOffsetY,
@@ -382,7 +396,6 @@ export default function CustomizeDownloadPanel() {
     embossEnabled, setEmbossEnabled, embossDepth, setEmbossDepth,
     noiseEnabled, setNoiseEnabled, noiseIntensity, setNoiseIntensity,
     scannabilityScore, scannabilityResult,
-    environmentMode, setEnvironmentMode,
     exportScale, setExportScale, exportDPI, setExportDPI,
     exportTransparentBg, setExportTransparentBg, exportAntiAlias, setExportAntiAlias,
     printBleedEnabled, setPrintBleedEnabled, printBleedSize, setPrintBleedSize,
@@ -401,6 +414,7 @@ export default function CustomizeDownloadPanel() {
   } = store;
 
   const [shareLink, setShareLink] = useState('');
+  const [downloading, setDownloading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const selectedType = selectedTypeId ? getTypeById(selectedTypeId) : null;
 
@@ -412,8 +426,10 @@ export default function CustomizeDownloadPanel() {
     size: downloadSize,
     foregroundColor, backgroundColor,
     dotStyle, dotSizeRatio, dotGapSize, dotCornerRadius,
+    dotColorEnabled, dotColor,
     finderStyle, finderInnerStyle, finderScale,
     finderColorEnabled, finderColor,
+    innerEyeColorEnabled, innerEyeColor,
     finderGradientEnabled, finderGradientType, finderGradientStartColor, finderGradientEndColor,
     finderGradientAngle, finderGradientMidColor,
     fgGradientEnabled, fgGradientType, fgGradientStartColor, fgGradientEndColor,
@@ -425,6 +441,9 @@ export default function CustomizeDownloadPanel() {
     logoOpacity, logoShadowEnabled,
     frameEnabled, frameStyle, frameColor, frameTextColor, frameText,
     framePadding, frameBorderWidth, frameCornerRadius,
+    frameTextFont, frameTextSize, frameTextBold, frameTextItalic,
+    frameTextUppercase, frameTextCurve, frameTextArc,
+    frameTextPosition, frameTextLetterSpacing,
     shadowEnabled, shadowColor, shadowBlur, shadowOffsetX, shadowOffsetY,
     glowEnabled, glowColor, glowIntensity, glowSpread,
     embossEnabled, embossDepth,
@@ -433,8 +452,10 @@ export default function CustomizeDownloadPanel() {
   }), [
     encodedContent, errorCorrectionLevel, downloadSize,
     foregroundColor, backgroundColor, dotStyle, dotSizeRatio, dotGapSize, dotCornerRadius,
+    dotColorEnabled, dotColor,
     finderStyle, finderInnerStyle, finderScale,
     finderColorEnabled, finderColor,
+    innerEyeColorEnabled, innerEyeColor,
     finderGradientEnabled, finderGradientType, finderGradientStartColor, finderGradientEndColor,
     finderGradientAngle, finderGradientMidColor,
     fgGradientEnabled, fgGradientType, fgGradientStartColor, fgGradientEndColor,
@@ -446,6 +467,9 @@ export default function CustomizeDownloadPanel() {
     logoOpacity, logoShadowEnabled,
     frameEnabled, frameStyle, frameColor, frameTextColor, frameText,
     framePadding, frameBorderWidth, frameCornerRadius,
+    frameTextFont, frameTextSize, frameTextBold, frameTextItalic,
+    frameTextUppercase, frameTextCurve, frameTextArc,
+    frameTextPosition, frameTextLetterSpacing,
     shadowEnabled, shadowColor, shadowBlur, shadowOffsetX, shadowOffsetY,
     glowEnabled, glowColor, glowIntensity, glowSpread,
     embossEnabled, embossDepth, noiseEnabled, noiseIntensity,
@@ -476,13 +500,24 @@ export default function CustomizeDownloadPanel() {
         frameColor,
         frameTextColor,
         frameText,
+        frameTextOptions: {
+          font: frameTextFont,
+          sizeMultiplier: frameTextSize,
+          bold: frameTextBold,
+          italic: frameTextItalic,
+          uppercase: frameTextUppercase,
+          curve: frameTextCurve,
+          arc: frameTextArc,
+          position: frameTextPosition,
+          letterSpacing: frameTextLetterSpacing,
+        },
       });
       const ext = (downloadFormat || 'PNG').toLowerCase().replace('png-transparent', 'png');
       toast.success(`Downloaded as ${downloadFormat.toUpperCase()}`, { description: `${getFilename()}.${ext}` });
     } catch (err) {
       toast.error('Download failed', { description: err instanceof Error ? err.message : 'Please try again' });
     }
-  }, [encodedContent, qrGenerated, getFilename, buildCustomOptions, downloadSize, downloadFormat, frameEnabled, frameStyle, frameColor, frameTextColor, frameText]);
+  }, [encodedContent, qrGenerated, getFilename, buildCustomOptions, downloadSize, downloadFormat, frameEnabled, frameStyle, frameColor, frameTextColor, frameText, frameTextFont, frameTextSize, frameTextBold, frameTextItalic, frameTextUppercase, frameTextCurve, frameTextArc, frameTextPosition, frameTextLetterSpacing]);
 
   // ─── Save to History ────────────────────────────────────────────────────────
 
@@ -718,7 +753,10 @@ export default function CustomizeDownloadPanel() {
         const state: Record<string, unknown> = {};
         const keys = [
           'dotStyle', 'dotSizeRatio', 'dotGapSize', 'dotCornerRadius',
+          'dotColorEnabled', 'dotColor',
           'finderStyle', 'finderInnerStyle', 'finderScale',
+          'finderColorEnabled', 'finderColor',
+          'innerEyeColorEnabled', 'innerEyeColor',
           'foregroundColor', 'backgroundColor',
           'fgGradientEnabled', 'fgGradientType', 'fgGradientStartColor', 'fgGradientEndColor',
           'fgGradientAngle', 'fgGradientMidColor',
@@ -729,6 +767,9 @@ export default function CustomizeDownloadPanel() {
           'logoOpacity', 'logoShadowEnabled',
           'frameEnabled', 'frameStyle', 'frameColor', 'frameTextColor', 'frameText',
           'framePadding', 'frameBorderWidth', 'frameCornerRadius',
+          'frameTextFont', 'frameTextSize', 'frameTextBold', 'frameTextItalic',
+          'frameTextUppercase', 'frameTextCurve', 'frameTextArc',
+          'frameTextPosition', 'frameTextLetterSpacing',
           'shadowEnabled', 'shadowColor', 'shadowBlur', 'shadowOffsetX', 'shadowOffsetY',
           'glowEnabled', 'glowColor', 'glowIntensity', 'glowSpread',
           'embossEnabled', 'embossDepth', 'noiseEnabled', 'noiseIntensity',
@@ -813,6 +854,53 @@ export default function CustomizeDownloadPanel() {
         <SectionLabel icon={<Grid3X3 className="h-3 w-3 text-indigo-500" />}>Dot Style (42 options)</SectionLabel>
         <StyleButtonGrid items={DOT_STYLES} selected={dotStyle} onSelect={setDotStyle} columns={8} />
       </div>
+      {/* Dot Color — separate from foreground/eyes */}
+      <div className="rounded-lg border border-border p-3">
+        <div className="flex items-center justify-between mb-2">
+          <SectionLabel icon={<Palette className="h-3 w-3 text-indigo-500" />}>Dot Color (data modules)</SectionLabel>
+          <Switch checked={dotColorEnabled} onCheckedChange={setDotColorEnabled} />
+        </div>
+        <p className="text-[9px] text-muted-foreground mb-2 leading-relaxed">
+          {dotColorEnabled
+            ? 'Dots use a separate solid color. Disable to match the FG color / gradient.'
+            : 'Dots currently match the FG color. Enable for a separate dot color (eyes stay separate too).'}
+        </p>
+        {dotColorEnabled && (
+          <div className="flex flex-col gap-2.5">
+            <div className="flex items-center gap-2 min-h-[44px]">
+              <input type="color" value={dotColor} onChange={(e) => setDotColor(e.target.value)}
+                className="h-10 w-12 rounded-lg border-2 border-border cursor-pointer" aria-label="Dot color" />
+              <div className="flex flex-col">
+                <span className="text-[10px] text-muted-foreground">DOT</span>
+                <input
+                  type="text"
+                  value={dotColor}
+                  onChange={(e) => { const v = e.target.value; if (/^#[0-9a-fA-F]{0,6}$/.test(v)) setDotColor(v); }}
+                  className="text-[10px] font-mono text-foreground bg-transparent border-b border-border/60 focus:border-indigo-400 outline-none w-20"
+                  aria-label="Dot hex"
+                />
+              </div>
+              <button type="button" onClick={() => setDotColor(foregroundColor)}
+                className="ml-auto text-[9px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline min-h-[32px]">
+                Match FG
+              </button>
+            </div>
+            <div className="grid grid-cols-8 gap-1">
+              {FINDER_EYE_PRESETS.map((c) => {
+                const isActive = dotColor.toLowerCase() === c.toLowerCase();
+                return (
+                  <button key={c} type="button" onClick={() => setDotColor(c)}
+                    className={`h-6 rounded-md border-2 transition-all ${isActive ? AC.border : 'border-border hover:scale-110'}`}
+                    style={{ backgroundColor: c }}
+                    title={c}
+                    aria-label={`Dot color ${c}`}
+                  />
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
       <div>
         <SectionLabel>Dot Size Ratio</SectionLabel>
         <div className="flex items-center gap-3">
@@ -853,6 +941,53 @@ export default function CustomizeDownloadPanel() {
           <Slider value={[finderScale]} min={0.8} max={1.3} step={0.05} onValueChange={([v]) => setFinderScale(v)} className="flex-1" />
           <span className="text-[10px] font-mono text-foreground w-8 text-right">{finderScale.toFixed(2)}</span>
         </div>
+      </div>
+      {/* Inner Eye Color — separate from outer eye ring */}
+      <div className="rounded-lg border border-border p-3">
+        <div className="flex items-center justify-between mb-2">
+          <SectionLabel icon={<ScanLine className="h-3 w-3 text-indigo-500" />}>Inner Eye Color (center dot)</SectionLabel>
+          <Switch checked={innerEyeColorEnabled} onCheckedChange={setInnerEyeColorEnabled} />
+        </div>
+        <p className="text-[9px] text-muted-foreground mb-2 leading-relaxed">
+          {innerEyeColorEnabled
+            ? 'Inner eye uses a separate color from the outer ring. Great for highlighting the eye center.'
+            : 'Inner eye matches the outer eye color. Enable to set a separate inner-eye color.'}
+        </p>
+        {innerEyeColorEnabled && (
+          <div className="flex flex-col gap-2.5">
+            <div className="flex items-center gap-2 min-h-[44px]">
+              <input type="color" value={innerEyeColor} onChange={(e) => setInnerEyeColor(e.target.value)}
+                className="h-10 w-12 rounded-lg border-2 border-border cursor-pointer" aria-label="Inner eye color" />
+              <div className="flex flex-col">
+                <span className="text-[10px] text-muted-foreground">INNER</span>
+                <input
+                  type="text"
+                  value={innerEyeColor}
+                  onChange={(e) => { const v = e.target.value; if (/^#[0-9a-fA-F]{0,6}$/.test(v)) setInnerEyeColor(v); }}
+                  className="text-[10px] font-mono text-foreground bg-transparent border-b border-border/60 focus:border-indigo-400 outline-none w-20"
+                  aria-label="Inner eye hex"
+                />
+              </div>
+              <button type="button" onClick={() => setInnerEyeColor(finderColorEnabled ? finderColor : foregroundColor)}
+                className="ml-auto text-[9px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline min-h-[32px]">
+                Match Eye
+              </button>
+            </div>
+            <div className="grid grid-cols-8 gap-1">
+              {FINDER_EYE_PRESETS.map((c) => {
+                const isActive = innerEyeColor.toLowerCase() === c.toLowerCase();
+                return (
+                  <button key={c} type="button" onClick={() => setInnerEyeColor(c)}
+                    className={`h-6 rounded-md border-2 transition-all ${isActive ? AC.border : 'border-border hover:scale-110'}`}
+                    style={{ backgroundColor: c }}
+                    title={c}
+                    aria-label={`Inner eye color ${c}`}
+                  />
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
     </motion.div>
   );
@@ -1258,13 +1393,13 @@ export default function CustomizeDownloadPanel() {
   const renderFrameTab = () => (
     <motion.div key="frame" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
       <div className="flex items-center justify-between">
-        <SectionLabel icon={<Frame className="h-3 w-3 text-indigo-500" />}>Frame (25 SVG styles)</SectionLabel>
+        <SectionLabel icon={<Frame className="h-3 w-3 text-indigo-500" />}>Frame (51 SVG styles)</SectionLabel>
         <Switch checked={frameEnabled} onCheckedChange={setFrameEnabled} />
       </div>
       {frameEnabled && (
         <>
           {/* Frame selector with SVG previews */}
-          <div className="space-y-3">
+          <div className="space-y-3 max-h-80 overflow-y-auto pr-1 custom-scroll">
             {FRAME_CATEGORIES.map((cat) => (
               <div key={cat.label}>
                 <SectionLabel icon={<Frame className="h-3 w-3" />}>{cat.label}</SectionLabel>
@@ -1327,6 +1462,90 @@ export default function CustomizeDownloadPanel() {
             <Input value={frameText} onChange={(e) => setFrameText(e.target.value)}
               placeholder="SCAN ME" className="h-9 text-sm" maxLength={30} />
           </div>
+
+          {/* ── Advanced Text Styling ── */}
+          <div className="rounded-lg border border-indigo-200 dark:border-indigo-900/50 p-3 space-y-3 bg-indigo-50/30 dark:bg-indigo-950/10">
+            <SectionLabel icon={<Type className="h-3 w-3 text-indigo-500" />}>Text Typography (advanced)</SectionLabel>
+
+            {/* Font selector */}
+            <div>
+              <SectionLabel>Font Family (26 fonts)</SectionLabel>
+              <select
+                value={frameTextFont}
+                onChange={(e) => setFrameTextFont(e.target.value)}
+                className="w-full h-9 rounded-lg border border-border bg-background px-2 text-xs"
+                style={{ fontFamily: resolveFontFamily(frameTextFont) }}
+              >
+                {FRAME_FONTS.map((f) => (
+                  <option key={f.key} value={f.key} style={{ fontFamily: f.family }}>
+                    {f.key}{f.category === 'signature' ? ' ✦' : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Style toggles: Bold / Italic / Uppercase */}
+            <div className="grid grid-cols-3 gap-2">
+              <button type="button" onClick={() => setFrameTextBold(!frameTextBold)}
+                className={`h-9 rounded-lg border-2 text-xs font-bold transition-all ${frameTextBold ? AC.border + ' ' + AC.bg : 'border-border hover:bg-muted/50'}`}>
+                B
+              </button>
+              <button type="button" onClick={() => setFrameTextItalic(!frameTextItalic)}
+                className={`h-9 rounded-lg border-2 text-xs italic transition-all ${frameTextItalic ? AC.border + ' ' + AC.bg : 'border-border hover:bg-muted/50'}`}
+                style={{ fontStyle: 'italic' }}>
+                I
+              </button>
+              <button type="button" onClick={() => setFrameTextUppercase(!frameTextUppercase)}
+                className={`h-9 rounded-lg border-2 text-xs transition-all ${frameTextUppercase ? AC.border + ' ' + AC.bg : 'border-border hover:bg-muted/50'}`}>
+                AB
+              </button>
+            </div>
+
+            {/* Size multiplier */}
+            <div>
+              <SectionLabel>Text Size ({frameTextSize.toFixed(2)}×)</SectionLabel>
+              <Slider value={[frameTextSize]} min={0.3} max={1.5} step={0.05} onValueChange={([v]) => setFrameTextSize(v)} />
+            </div>
+
+            {/* Letter spacing */}
+            <div>
+              <SectionLabel>Letter Spacing ({frameTextLetterSpacing.toFixed(1)}px)</SectionLabel>
+              <Slider value={[frameTextLetterSpacing]} min={-2} max={10} step={0.5} onValueChange={([v]) => setFrameTextLetterSpacing(v)} />
+            </div>
+
+            {/* Position selector */}
+            <div>
+              <SectionLabel>Text Position</SectionLabel>
+              <div className="grid grid-cols-5 gap-1">
+                {(['top', 'bottom', 'left', 'right', 'center'] as const).map((pos) => (
+                  <button key={pos} type="button" onClick={() => setFrameTextPosition(pos)}
+                    className={`h-8 rounded-md border-2 text-[9px] font-medium capitalize transition-all ${frameTextPosition === pos ? AC.border + ' ' + AC.bg : 'border-border hover:bg-muted/50'}`}>
+                    {pos}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Curve toggle + arc */}
+            <div className="rounded-md border border-border/60 p-2 space-y-2">
+              <div className="flex items-center justify-between">
+                <SectionLabel icon={<Spline className="h-3 w-3 text-indigo-500" />}>Curved Text (arc)</SectionLabel>
+                <Switch checked={frameTextCurve} onCheckedChange={setFrameTextCurve} />
+              </div>
+              <p className="text-[9px] text-muted-foreground leading-relaxed">
+                {frameTextCurve
+                  ? 'Text follows a circular arc. Adjust the arc degrees below.'
+                  : 'Text is straight. Enable to curve along an arc (great for circular/badge frames).'}
+              </p>
+              {frameTextCurve && (
+                <div>
+                  <SectionLabel>Arc Degrees ({frameTextArc}°)</SectionLabel>
+                  <Slider value={[frameTextArc]} min={80} max={360} step={10} onValueChange={([v]) => setFrameTextArc(v)} />
+                </div>
+              )}
+            </div>
+          </div>
+
           <div>
             <SectionLabel>Padding ({framePadding}px)</SectionLabel>
             <Slider value={[framePadding]} min={4} max={32} step={2} onValueChange={([v]) => setFramePadding(v)} />
@@ -1494,24 +1713,6 @@ export default function CustomizeDownloadPanel() {
         </div>
       )}
 
-      {/* Environment Simulator */}
-      <div>
-        <SectionLabel icon={<Sun className="h-3 w-3 text-indigo-500" />}>Environment Simulator</SectionLabel>
-        <div className="flex gap-2">
-          {(['normal', 'sunlight', 'dark-room'] as const).map(mode => (
-            <button key={mode} onClick={() => setEnvironmentMode(mode)}
-              className={`flex-1 py-2 px-1 rounded-lg border-2 text-xs font-medium transition-all ${
-                environmentMode === mode ? AC.active : 'border-border hover:bg-muted/50'
-              }`}>
-              {mode === 'normal' ? '☀️ Normal' : mode === 'sunlight' ? '🔆 Sunlight' : '🌙 Dark'}
-            </button>
-          ))}
-        </div>
-        <p className="text-[9px] text-muted-foreground mt-1">
-          Preview how your QR looks in different lighting conditions
-        </p>
-      </div>
-
       {/* Tips for better scannability */}
       <div className="rounded-lg border border-border p-3">
         <SectionLabel>Tips</SectionLabel>
@@ -1520,7 +1721,7 @@ export default function CustomizeDownloadPanel() {
           <li>• Keep logo under 20% of QR area</li>
           <li>• Ensure high contrast between dots and background</li>
           <li>• Avoid overly complex dot patterns for small prints</li>
-          <li>• Test in sunlight mode before printing</li>
+          <li>• Test on multiple devices before bulk printing</li>
         </ul>
       </div>
     </motion.div>
