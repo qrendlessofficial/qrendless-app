@@ -25,7 +25,7 @@ ts() { date '+%Y-%m-%d %H:%M:%S'; }
 log() { echo "[$(ts)] $*" | tee -a "$LOG"; }
 
 SYNC_PATHS=(
-  "src" "prisma" "public" "mini-services" "persistence"
+  "src" "prisma" "public" "mini-services" "persistence" ".zscripts/dev.sh"
   "package.json" "package-lock.json" "bun.lockb"
   "tsconfig.json" "next.config.ts" "next.config.mjs" "next.config.js"
   "Caddyfile" "components.json"
