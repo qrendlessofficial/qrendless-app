@@ -410,3 +410,32 @@ Verification Results (Agent Browser):
 - Dev server: GET / 200, no runtime errors
 
 All 47/47 audit items resolved and browser-verified.
+
+---
+Task ID: 11
+Agent: Main Agent
+Task: Fix 2 documentation contradictions found in BULK_QR_ARCHITECTURE.md (session save code snippet + Grid PDF label support clarity)
+
+Work Log:
+- Read actual session save logic in BulkQRForgeApp.tsx:430-500 (confirmed MAX_SAVED_ROWS=2000, slice(0, MAX_SAVED_ROWS), explicit truncation toast)
+- Located broken code snippet in BULK_QR_ARCHITECTURE.md lines 1036-1038 (showed OLD `> 1000 ? slice(500) : slice(5000)` branch)
+- Contradiction 1 FIX: Replaced entire "Save Logic" section with:
+  * Blockquote explaining the L1 fix + file:line verification
+  * Full actual code from BulkQRForgeApp.tsx:434-471 (with try/catch, L3 recovery toast, rowTypes/mixedMode/filenameTemplate persistence)
+  * Explicit "Before (broken — DO NOT USE)" block showing old bug
+  * Explicit "After (fixed)" block showing the one-line slice + toast
+- Contradiction 2 FIX: Expanded PDF Export section (Section 10) to add:
+  * Explicit "✅ Supports Label Mode (FIX D5 — verified working at BulkDownloadPanel.tsx:~583)" on Grid layout
+  * MAX_PDF_SINGLE_ROWS=500 cap note on Single layout (C4)
+  * Full Label Mode Support Matrix table (PNG/JPG/WebP/SVG/PDF-single/PDF-grid/EPS)
+  * "Why EPS labels are disabled but Grid PDF labels work" explanation
+  * Label Mode configuration details (includeLabel, labelSource, labelSpaceMM)
+- Verified no other stale `slice(0, 500)` references in actual code (only in the "DO NOT USE" warning block — intentional)
+- Lint: 0 errors, 3 pre-existing warnings (TanStack Virtual, unrelated)
+- Doc grew from 1,625 → 1,719 lines
+
+Stage Summary:
+- Contradiction 1 (CRASH-LEVEL): RESOLVED — doc now matches actual fixed code in BulkQRForgeApp.tsx:440-471
+- Contradiction 2 (DOC CLARITY): RESOLVED — Section 10 now explicitly documents Grid PDF label support with matrix table
+- BULK_QR_ARCHITECTURE.md is now internally consistent — no contradictions between Appendix D fix claims and code snippets
+- Both fixes verified against actual source code (BulkQRForgeApp.tsx:430-500 and BulkDownloadPanel.tsx:~583)

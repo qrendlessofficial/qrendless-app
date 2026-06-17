@@ -965,12 +965,35 @@ for (let i = 0; i < doneRows.length; i += SCAN_BATCH) {
   - Ignores user's pixel size preset — always renders at 300 DPI to fill A4/Letter/Legal page
   - A4: ~2126px render width → ~180mm on page (vs. 22mm at 256px without auto-scale)
   - Shows info badge: "ℹ️ QR auto-scaled to fill A4 page for printing"
+  - Hard-capped at **`MAX_PDF_SINGLE_ROWS = 500`** rows (FIX C4) — above this, a toast
+    suggests switching to Grid layout to avoid an unmanageably large single PDF
 - **Grid layout** (`pdfLayout === 'grid'`): 2×2, 3×3, 4×4, or 6×6 QR codes per page
+  - No row cap (scales across pages automatically)
+  - **✅ Supports Label Mode** (FIX D5 — verified working at `BulkDownloadPanel.tsx:~583`)
 - **Paper sizes**: A4 (210×297mm), Letter (215.9×279.4mm), Legal (215.9×355.6mm)
-- **Label Mode**: Optional text labels under each QR (filename, URL, or first data field)
-  - `includeLabel: boolean` + `labelSource: 'filename' | 'url' | 'data'`
-  - Labels rendered as canvas text below QR (baked into image) or as PDF text elements
-  - `labelSpaceMM = 5` reserved at bottom of each QR cell in grid layout
+
+#### ✅ Label Mode Support Matrix (FIX D4 / D5 / U5)
+| Format / Layout | Label Mode | Notes |
+|-----------------|------------|-------|
+| PNG / JPG / WebP / PNG-Transparent | ✅ Supported | Text baked below QR via canvas `fillText` |
+| SVG | ✅ Supported | Text rendered as `<text>` element |
+| PDF — Single layout | ✅ Supported | Auto-scaled QR + label below |
+| **PDF — Grid layout** | ✅ **Supported** | `labelSpaceMM = 5` reserved at bottom of each QR cell; labels render inside each grid cell (`BulkDownloadPanel.tsx:~583`) |
+| EPS | ❌ **Disabled** (FIX D4) | Label Mode checkbox `disabled={downloadFormat === 'eps'}` + inline "Labels not supported for EPS format." note |
+
+> **Why EPS labels are disabled but Grid PDF labels work:**
+> - EPS is a single-vector PostScript stream — there is no canvas to bake text into, and
+>   embedding a font subset in EPSF-3.0 is non-trivial. Labels would be silently dropped.
+> - Grid PDF uses `jspdf`'s `text()` API to draw labels per cell, which is fully supported.
+
+**Label Mode configuration:**
+- `includeLabel: boolean` — master toggle
+- `labelSource: 'filename' | 'url' | 'data'` — what text to show
+  - `filename` → the smart-template output per row
+  - `url` → the encoded URL (truncated if long)
+  - `data` → the first data field value
+- For **Grid PDF**: `labelSpaceMM = 5` reserved at the bottom of each QR cell, label
+  font auto-scaled to fit cell width (`BulkDownloadPanel.tsx:~583`)
 
 ### ZIP Contents
 ```
@@ -1028,27 +1051,98 @@ toast.warning('Session could not be saved — storage quota exceeded', {
 ```
 
 ### Save Logic (in `useSessionPersistence` hook)
+
+> **🔴 FIX L1 (verified in `BulkQRForgeApp.tsx:440-471`):** The old branch
+> `state.rows.length > 1000 ? slice(0, 500) : slice(0, 5000)` has been **removed**.
+> It silently capped at 500 rows for any batch over 1,000, so a user with 3,000 rows
+> would refresh and recover only 500 — losing 2,500 with no warning.
+>
+> The new logic always saves up to `MAX_SAVED_ROWS = 2000` and emits an explicit
+> truncation toast whenever rows are dropped.
+
 ```typescript
+// BulkQRForgeApp.tsx — useSessionPersistence hook (lines 434-471)
+const MAX_SAVED_ROWS = 2000;
+let hasWarnedLargeBatch = false;
+
 useBulkStore.subscribe((state) => {
-  if (state.isGenerating) return;  // Don't save during generation
+  if (state.isGenerating) return;  // Don't save during generation (rows mutating)
   if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
   saveTimerRef.current = setTimeout(async () => {
-    const rowsToSave = state.rows.length > 1000
-      ? state.rows.slice(0, 500)   // Smart limit for IDB quota
-      : state.rows.slice(0, 5000);
-    const toSave = {
-      selectedTypeId, selectedCategoryId, step, rows: rowsToSave,
-      totalRows: state.rows.length, downloadFormat, downloadSize,
-      errorCorrectionLevel, filename, includeDate, foregroundColor,
-      backgroundColor, pdfLayout, pdfGridSize, qrMargin,
-      rowTypes, mixedMode, filenameTemplate,  // 🆕 Persisted enterprise settings
-    };
-    const json = JSON.stringify(toSave);
-    if (json === lastSavedRef.current) return; // Skip if unchanged
-    lastSavedRef.current = json;
-    await set(IDB_KEY, toSave);
-  }, 2000);
+    try {
+      // 🔴 FIX L1: Always save up to MAX_SAVED_ROWS (2000) regardless of total count.
+      // Removed the old `> 1000 ? slice(500) : slice(5000)` branch that silently capped at 500.
+      const rowsToSave = state.rows.slice(0, MAX_SAVED_ROWS).map((r) => ({
+        id: r.id,
+        data: r.data,
+        encodedContent: r.encodedContent,
+        // ✅ Keep 'done' status if encodedContent exists — prevents re-encoding on restore
+        status: (r.status === 'done' && r.encodedContent) ? 'done' : 'pending',
+        _filename: r._filename,
+      }));
+
+      // 🔴 FIX L1: Always warn when truncating — explicit toast naming the exact numbers.
+      if (state.rows.length > MAX_SAVED_ROWS && !hasWarnedLargeBatch) {
+        hasWarnedLargeBatch = true;
+        toast.warning('Session save truncated', {
+          description: `Saved first ${MAX_SAVED_ROWS.toLocaleString()} of ${state.rows.length.toLocaleString()} rows — download your work before closing.`,
+          duration: 6000,
+        });
+      }
+
+      const toSave = {
+        selectedTypeId: state.selectedTypeId,
+        selectedCategoryId: state.selectedCategoryId,
+        step: state.step,
+        rows: rowsToSave,
+        totalRows: state.rows.length,  // ← original count preserved for restore UI
+        downloadFormat: state.downloadFormat,
+        downloadSize: state.downloadSize,
+        errorCorrectionLevel: state.errorCorrectionLevel,
+        filename: state.filename,
+        includeDate: state.includeDate,
+        foregroundColor: state.foregroundColor,
+        backgroundColor: state.backgroundColor,
+        pdfLayout: state.pdfLayout,
+        pdfGridSize: state.pdfGridSize,
+        qrMargin: state.qrMargin,
+        rowTypes: state.rowTypes,            // 🆕 Mixed Mode per-row type overrides
+        mixedMode: state.mixedMode,
+        filenameTemplate: state.filenameTemplate,  // 🆕 Smart Template
+      };
+      const json = JSON.stringify(toSave);
+      if (json === lastSavedRef.current) return; // Skip if unchanged
+      lastSavedRef.current = json;
+      await set(IDB_KEY, toSave);
+    } catch (err) {
+      // 🔴 FIX L3: Quota-exceeded toast includes a recovery action button
+      toast.warning('Session could not be saved — storage quota exceeded', {
+        action: {
+          label: 'Clear saved session',
+          onClick: () => del(IDB_KEY).then(() => toast.success('Saved session cleared')),
+        },
+      });
+    }
+  }, 2000);  // Debounced 2 seconds
 });
+```
+
+**Before (broken — DO NOT USE):**
+```typescript
+// ❌ OLD BUG: silently dropped 2,500 of 3,000 rows with no toast
+const rowsToSave = state.rows.length > 1000
+  ? state.rows.slice(0, 500)
+  : state.rows.slice(0, 5000);
+```
+
+**After (fixed):**
+```typescript
+// ✅ NEW: always saves first 2,000 rows + explicit truncation toast
+const MAX_SAVED_ROWS = 2000;
+const rowsToSave = state.rows.slice(0, MAX_SAVED_ROWS);
+if (state.rows.length > MAX_SAVED_ROWS) {
+  toast.warning(`Saved first 2,000 of ${state.rows.length.toLocaleString()} rows`);
+}
 ```
 
 ### Restore Logic (on mount)
