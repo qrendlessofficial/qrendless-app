@@ -109,21 +109,22 @@ User selects category → selects type → enters data in table
 
 | File | Size | Purpose | SSR | Lazy |
 |------|------|---------|-----|------|
-| `BulkQRForgeApp.tsx` | ~635 lines | Root orchestrator: ErrorBoundary + StepContent + Footer + BottomActionBar + SessionPersistence + KeyboardShortcuts | Yes | No |
+| `BulkQRForgeApp.tsx` | ~669 lines | Root orchestrator: ErrorBoundary + StepContent + Footer + BottomActionBar + SessionPersistence + KeyboardShortcuts | Yes | No |
 | `BulkCategoryGrid.tsx` | ~390 lines | Step 1a: Category grid + search + popular type pills | Yes | No |
 | `BulkTypeList.tsx` | ~325 lines | Step 1b: Type list for selected category + subcategory grouping | No | Yes (`next/dynamic`, `ssr: false`) |
-| `BulkDataEntry.tsx` | ~2837 lines | Step 2: Data table + CSV import + Power Paste + all enterprise features | Yes | No |
-| `BulkQRPreview.tsx` | ~991 lines | Live QR preview (carousel + grid + showcase) + `usePreviewImages` hook | Yes | No |
-| `BulkDownloadPanel.tsx` | ~105KB | Step 3: Download settings + ZIP/PDF generation + 4K auto-cap + all export options | Yes | No |
+| `BulkDataEntry.tsx` | ~2,870 lines | Step 2: Data table + CSV import + Power Paste + all enterprise features | Yes | No |
+| `BulkQRPreview.tsx` | ~1,050 lines | Live QR preview (carousel + grid + showcase) + `usePreviewImages` hook | Yes | No |
+| `BulkDownloadPanel.tsx` | ~2,807 lines | Step 3: Download settings + ZIP/PDF generation + 4K auto-cap + all export options | Yes | No |
 
 ### State & Data (`src/lib/`)
 
 | File | Size | Purpose |
 |------|------|---------|
-| `bulk-store.ts` | ~983 lines | Zustand store: all state, actions, CSV parsing, live encoding |
+| `bulk-store.ts` | ~1,152 lines | Zustand store: state, actions, CSV parsing, undo/redo, tier logic, audit safety caps |
 | `qr-categories.ts` | ~127 lines | CATEGORIES array (5KB), types (FormField, QRType, QRCategory), helpers |
 | `qr-types.ts` | ~14,000+ lines | QR_TYPES array (800KB, lazy via `getQRTypes()`), `getTypeById()` |
 | `qr-generator.ts` | ~800+ lines | `generateQR()`, `copyToClipboard()`, `sanitizeFilename()`, PDF helpers |
+| `qr-custom-renderer.ts` | ~5,834 lines | Canvas QR renderer + EPS/PDF/SVG/PNG/JPG/WebP exporters + `downloadCustomFormat()` |
 | `qr-visual-utils.ts` | ~240 lines | Size scaling: `downloadSizeToVisualFraction()`, print size helpers |
 | `mode-store.ts` | — | App-level mode router (home/single/bulk/customize/scanner/etc.) |
 
@@ -677,7 +678,7 @@ const BulkTypeList = dynamic(() => import('@/components/qr/BulkTypeList'), {
 ```
 This prevents the 800KB `QR_TYPES` array from loading until the user clicks a category.
 
-### BulkDataEntry.tsx — Step 2 (Largest Component: 2837 lines)
+### BulkDataEntry.tsx — Step 2 (Largest Component: ~2,870 lines)
 
 **Features:**
 - Virtual scrolling table (`@tanstack/react-virtual`)
