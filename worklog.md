@@ -579,3 +579,35 @@ Stage Summary:
 - Both light mode and dark mode verified visually via VLM
 - Lint: 0 errors, 3 pre-existing warnings (unchanged)
 - Dev server running clean, no runtime errors
+
+---
+Task ID: 2
+Agent: Main Agent
+Task: Add a new bulk-style Download page to the Customize QR tool with a Customize/Download toggle (don't touch QR preview or anything else)
+
+Work Log:
+- Read CustomizeQRApp.tsx, customize-store.ts, CustomizeDownloadPanel.tsx, BulkDownloadPanel.tsx to understand the existing download-step layout, store shape, and the bulk download page design to mirror
+- Added `downloadView: 'customize' | 'download'` + `setDownloadView` state to src/lib/customize-store.ts (type `DownloadView`, default 'customize')
+- Created src/components/qr/CustomizeDownloadPage.tsx (~470 lines): a dedicated single-QR download page that mirrors BulkDownloadPanel's layout (premium header → size presets → ECC quality → 7-format grid → PDF paper sizes → filename+date → big gradient download button → quick actions). Uses emerald accent (matches Customize theme). Downloads via `downloadCustomFormat` from qr-custom-renderer so ALL customizations (dots, finder, gradients, logo, frame, shadow, glow) are preserved. Includes Copy/Share/Print/Save quick actions + empty-state fallback.
+- Modified src/components/qr/CustomizeQRApp.tsx:
+  - Imported CustomizeDownloadPage
+  - Added `DownloadViewToggle` segmented control component (Customize | Download pills, emerald gradient active state, sticky top)
+  - Wired `downloadView` from store in StepContent
+  - In the `download` step, both desktop right-panel and mobile controls now render `<DownloadViewToggle />` + conditional `<CustomizeDownloadPanel />` (customize view) or `<CustomizeDownloadPage />` (download view). The QR preview (left/top) and all other steps are untouched.
+- Ran ESLint: 0 errors, 3 pre-existing warnings (none related to changes)
+- Browser-verified end-to-end with agent-browser:
+  1. Navigated Home → Customize tool → Website URL type → filled form → clicked "Customize QR Code"
+  2. Confirmed Customize/Download toggle appears at top of right panel; default = Customize (15-tab panel intact)
+  3. Clicked Download → new download page renders (✅ Ready to Download header, size/quality/format selectors, filename, gradient Download button, Copy/Share/Print/Save)
+  4. Clicked back to Customize → 15-tab panel restored
+  5. Tested PDF format → paper size selector (A4/Letter/Legal) appears, download button shows "Download PDF (43mm)"
+  6. No console errors; QR preview remained visible on left throughout
+- VLM-verified screenshot: confirmed emerald accent, QR preview visible left, all sections present in correct order
+
+Stage Summary:
+- New file: src/components/qr/CustomizeDownloadPage.tsx (bulk-style single-QR download page, emerald accent, preserves all customizations via downloadCustomFormat)
+- Modified: src/lib/customize-store.ts (+DownloadView type, +downloadView/setDownloadView state+setter)
+- Modified: src/components/qr/CustomizeQRApp.tsx (+DownloadViewToggle component, wired toggle into download step for both desktop & mobile; QR preview & all other steps untouched)
+- CustomizeDownloadPanel.tsx NOT modified (existing 15-tab customize panel fully preserved)
+- CustomizeQRPreview.tsx NOT modified (QR preview fully preserved)
+- Toggle UX: segmented [Customize | Download] control at top of right panel; click Customize → see 15-tab panel; click Download → see bulk-style download page

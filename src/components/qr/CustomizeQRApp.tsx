@@ -26,6 +26,7 @@ import CustomizeTypeList from '@/components/qr/CustomizeTypeList';
 import CustomizeDynamicForm from '@/components/qr/CustomizeDynamicForm';
 import CustomizeQRPreview from '@/components/qr/CustomizeQRPreview';
 import CustomizeDownloadPanel from '@/components/qr/CustomizeDownloadPanel';
+import CustomizeDownloadPage from '@/components/qr/CustomizeDownloadPage';
 
 // ─── Error Boundary ──────────────────────────────────────────────────────────
 
@@ -124,8 +125,48 @@ function HeroHeader() {
 
 // ─── Content Area ────────────────────────────────────────────────────────────
 
+// Download-step view toggle: switches the right panel between the full
+// 15-tab customization panel and the dedicated bulk-style Download page.
+// Lives in the same place as the customize section (top of the right panel).
+function DownloadViewToggle() {
+  const downloadView = useCustomizeStore((s) => s.downloadView);
+  const setDownloadView = useCustomizeStore((s) => s.setDownloadView);
+
+  return (
+    <div className="flex p-1 rounded-xl bg-muted/60 border border-border/60 gap-1 sticky top-0 z-20 backdrop-blur-sm bg-background/80">
+      <button
+        type="button"
+        onClick={() => setDownloadView('customize')}
+        aria-pressed={downloadView === 'customize'}
+        className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition-all active:scale-95 ${
+          downloadView === 'customize'
+            ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-sm'
+            : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
+        }`}
+      >
+        <Palette className="h-3.5 w-3.5" />
+        Customize
+      </button>
+      <button
+        type="button"
+        onClick={() => setDownloadView('download')}
+        aria-pressed={downloadView === 'download'}
+        className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition-all active:scale-95 ${
+          downloadView === 'download'
+            ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-sm'
+            : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
+        }`}
+      >
+        <Download className="h-3.5 w-3.5" />
+        Download
+      </button>
+    </div>
+  );
+}
+
 function StepContent() {
   const { step, selectedCategoryId } = useCustomizeStore();
+  const downloadView = useCustomizeStore((s) => s.downloadView);
 
   return (
     <AnimatePresence mode="wait">
@@ -190,7 +231,10 @@ function StepContent() {
             {/* Desktop: Right — Download Controls */}
             <div className="hidden lg:flex flex-1 flex-col overflow-y-auto scroll-smooth bg-gradient-to-bl from-slate-50 via-white to-emerald-50/30 dark:from-slate-950 dark:via-background dark:to-emerald-950/10 relative">
               <div className="flex-1 flex flex-col justify-center px-8 xl:px-12 py-6">
-                <CustomizeDownloadPanel />
+                <DownloadViewToggle />
+                <div className="mt-3">
+                  {downloadView === 'customize' ? <CustomizeDownloadPanel /> : <CustomizeDownloadPage />}
+                </div>
               </div>
             </div>
             {/* Mobile: QR stays visible at top, controls scroll below */}
@@ -202,7 +246,10 @@ function StepContent() {
               {/* Controls area — scrolls within remaining space */}
               <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain bg-background rounded-t-[28px] sm:rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]">
                 <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-[max(7rem,env(safe-area-inset-bottom)+6rem)]">
-                  <CustomizeDownloadPanel />
+                  <DownloadViewToggle />
+                  <div className="mt-3">
+                    {downloadView === 'customize' ? <CustomizeDownloadPanel /> : <CustomizeDownloadPage />}
+                  </div>
                 </div>
               </div>
             </div>

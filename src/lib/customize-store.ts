@@ -22,6 +22,11 @@ import { getTypeById } from '@/lib/qr-types';
 
 export type AppStep = 'choose-type' | 'enter-data' | 'download';
 
+// ─── Download Step View Toggle ───────────────────────────────────────────────
+// On the `download` step, the right panel can show either the full customization
+// panel (15 tabs) or a dedicated, bulk-style Download page.
+export type DownloadView = 'customize' | 'download';
+
 // ─── Premium Dot Styles (42 options) ─────────────────────────────────────────
 export type DotStyle =
   | 'square' | 'rounded' | 'circle' | 'diamond' | 'dot'
@@ -353,6 +358,10 @@ interface CustomizeState {
   customizeTab: CustomizeTab;
   setCustomizeTab: (tab: CustomizeTab) => void;
 
+  // Download step view toggle: 'customize' (15-tab panel) | 'download' (bulk-style page)
+  downloadView: DownloadView;
+  setDownloadView: (view: DownloadView) => void;
+
   // ─── WORLD CLASS FEATURES ───
 
   // Real-time Scannability
@@ -554,6 +563,7 @@ const initialCustomizeState = {
   activeTemplate: null as StyleTemplate | null,
   showSizeEditor: false,
   customizeTab: 'dots' as CustomizeTab,
+  downloadView: 'customize' as DownloadView,
 
   // World Class defaults
   scannabilityScore: 100,
@@ -644,6 +654,8 @@ export const useCustomizeStore = create<CustomizeState>((set, get) => ({
     qrDataLength: null,
     encodedContent: '',
   }),
+
+  setDownloadView: (view) => set({ downloadView: view }),
 
   setDownloadFormat: (format) => set({ downloadFormat: format }),
   setDownloadSize: (size) => set({ downloadSize: size }),
