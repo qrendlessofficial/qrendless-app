@@ -496,3 +496,86 @@ Stage Summary:
 - Filename template validation verified (D6 typo warning)
 - EPS label disabled verified (D4)
 - Special characters verified (emoji, diacritics, query params)
+
+---
+Task ID: 12
+Agent: main (color-theme-alignment)
+Task: Align Bulk QR tool's primary brand color with the main website theme color (indigo = `--primary: oklch(0.55 0.22 265)`). The Bulk QR tool was previously using emerald/teal/sky as its brand color — different from the main website's indigo theme. User requested: "fix colour code used different i need used main website theme colour in bulk qr".
+
+Work Log:
+- Audited color usage across all 7 Bulk QR files + page.tsx + PremiumHomePage.tsx
+- Found Bulk QR used emerald/teal (in-app) and sky/cyan (landing page) as primary brand — main site uses indigo/violet
+- BulkQRForgeApp.tsx (7 edits via MultiEdit):
+  * Spinner border-t-emerald-500 → border-t-indigo-600
+  * Header tag text-sky-* → text-indigo-*
+  * Security badge in category view border-sky-*/bg-sky-*/text-sky-* → indigo
+  * Hero gradient from-emerald-600/via-emerald-700/to-teal-800 → from-indigo-600/via-indigo-700/to-violet-800 (matches QRForgeApp single QR pattern)
+  * Subtle background to-emerald-50/30 → to-indigo-50/30
+  * Mobile hero gradient (same as above)
+  * Generate button gradient from-emerald-600 to-emerald-700 → from-indigo-600 to-indigo-700
+  * Preserved emerald for "Privacy First" footer badge + Shield icon (semantic security, matches single QR pattern)
+- BulkQRLandingPage.tsx (27 edits via 2 MultiEdits):
+  * Default SectionHeader badgeColor sky → indigo
+  * How It Works connector + number circle + icon bg sky/cyan → indigo
+  * How It Works detail checkmarks sky → indigo
+  * CSV Import feature color from-sky-500 to-cyan-600 → from-indigo-500 to-indigo-600
+  * Manual Entry feature color (same conversion)
+  * Data Import SectionHeader badgeColor sky → indigo
+  * Feature icon text-sky-* → text-indigo-*
+  * Feature detail checkmarks text-sky-500 → text-indigo-500
+  * "100% Free" badge sky → indigo
+  * Performance Tier 1 color sky/cyan → indigo
+  * Performance SectionHeader badgeColor sky → indigo
+  * Performance tier checkmarks sky → indigo
+  * Use Cases section bg-gradient from-sky-900/via-cyan-900/to-sky-950 → from-indigo-900/via-indigo-950/to-violet-950
+  * Use Cases badge/border/card-bg/icon/text sky → indigo
+  * Problems Solved arrow + Solution heading sky → indigo
+  * Free Features SectionHeader + items + CTA card sky/cyan → indigo
+  * Final CTA section bg-gradient from-sky-600/via-cyan-600/to-sky-700 → from-indigo-600/via-indigo-700/to-violet-700
+  * Final CTA text/badge colors sky → indigo
+  * Preserved violet "Productivity" section + emerald "Grid PDF & Export" section as deliberate accent variety
+- BulkDownloadPanel.tsx (12 edits via 2 MultiEdits):
+  * Active generating progress bar gradient emerald → indigo
+  * All selected state borders (border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30) → indigo (replace_all)
+  * All hover borders (hover:border-emerald-300) → indigo (replace_all, 2 variants)
+  * Download format button hover states → indigo (replace_all)
+  * Selected label texts (text-emerald-700 dark:text-emerald-300 / text-emerald-600 dark:text-emerald-400 with isActive) → indigo (replace_all, 3 variants)
+  * ZIP Download Progress container gradient + shadow → indigo
+  * Progress overlay bg-emerald-500/30 → bg-indigo-500/30
+  * Progress track bg-emerald-900/30 → bg-indigo-900/30
+  * Download ZIP button gradient + shadow → indigo
+  * Download All Formats button border + text → indigo
+  * PrintSizeSelector accentColor prop "emerald" → "indigo"
+  * Label-source toggle selected state → indigo
+  * Format icon active state → indigo
+  * Preserved semantic emerald: WebP format icon, ✓ All Formats selected badge, "Done" progress gradient, ✓ scannable checkmarks, ✓ Total/Done counts, Apply/Edit/Resume buttons, All Formats recommended badge, filename preview box
+- BulkDataEntry.tsx (Python bulk replace, preserve 8 semantic lines):
+  * All emerald → indigo (CTAs, Power Tools containers, Power Tools icons, selected row highlights, focus rings, checkbox accents, button gradients, Add Rows button, etc.)
+  * Preserved emerald on lines: 72 (✓ Valid status), 582/585/660 (CheckSquare checkbox checked state), 1519/1522/1523 (Drop CSV success state), 2611 (✓ check icon)
+- BulkQRPreview.tsx (Python bulk replace, preserve 1 line):
+  * All emerald → indigo, teal → violet (hero accent blurs, active dot, spinners, progress bar, thumbnail borders, placeholder icon, link text, "None" text, Maximize2 icon, hover states)
+  * Preserved emerald on line 665 (Shield privacy icon — matches single QR pattern)
+- BulkTypeList.tsx (Python bulk replace): All emerald → indigo (hover states, badges, chevron icons)
+- BulkCategoryGrid.tsx (Python bulk replace): All emerald → indigo (hover states, active dot)
+- page.tsx: TOOL_META.bulk color/gradient sky/cyan → indigo
+- PremiumHomePage.tsx: Bulk Generation hero card color sky/cyan → indigo; Bulk QR tool listing bg-sky-500 → bg-indigo-500
+- Verified with ESLint: 0 errors, 3 pre-existing warnings (TanStack Virtual — unrelated)
+- Verified with Agent Browser + VLM (glm-4.6v):
+  * Bulk QR category view: 32 indigo, 12 emerald (semantic), 0 sky/teal/cyan
+  * Bulk QR data entry view: 32 indigo, 12 emerald, 0 sky
+  * Bulk QR download view: 95 indigo, 39 emerald (semantic), 0 sky
+  * Bulk QR landing page (full): 310 indigo, 15 emerald, 0 sky, 0 cyan
+  * Download ZIP button confirmed: `bg-gradient-to-r from-indigo-600 to-indigo-700 ... shadow-indigo-500/25`
+  * VLM confirms: "primary/brand color is indigo/violet", "no leftover sky/cyan as brand color", "theme consistent with indigo primary brand"
+  * Use Cases dark section: indigo/violet gradient confirmed
+  * Final CTA section: indigo/violet gradient confirmed
+  * Dark mode verified: indigo/violet gradient holds in dark mode
+
+Stage Summary:
+- 7 Bulk QR files + 2 shared files updated to use indigo (main website theme color) as primary brand
+- All semantic-success emerald preserved: ✓ Valid/Scannable checkmarks, "All Formats" recommended badge, Drop CSV success state, Shield privacy icon, "Done" progress bar gradient
+- Brand color usages converted: hero gradients, CTA buttons (Generate, Download ZIP, Power Tools Apply, Add Rows), header tags, active/selected state borders, hover states, spinners, progress bars, format selector, navbar badge
+- Color counts after conversion (landing page): 310 indigo / 15 emerald / 0 sky / 0 cyan — fully aligned with main website theme
+- Both light mode and dark mode verified visually via VLM
+- Lint: 0 errors, 3 pre-existing warnings (unchanged)
+- Dev server running clean, no runtime errors

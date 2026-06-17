@@ -74,7 +74,7 @@ function PopularTypePill({
     <button
       type="button"
       onClick={() => onClick(type)}
-      className="flex items-center gap-1.5 whitespace-nowrap rounded-full border bg-background px-3 py-2 text-sm font-medium shadow-xs transition-all hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-700 active:scale-95 dark:hover:bg-emerald-950 dark:hover:text-emerald-300"
+      className="flex items-center gap-1.5 whitespace-nowrap rounded-full border bg-background px-3 py-2 text-sm font-medium shadow-xs transition-all hover:border-indigo-400 hover:bg-indigo-50 hover:text-indigo-700 active:scale-95 dark:hover:bg-indigo-950 dark:hover:text-indigo-300"
     >
       <span className="text-base leading-none">{type.icon}</span>
       <span className="text-xs sm:text-sm">{type.name}</span>
@@ -107,7 +107,7 @@ function CategoryCard({
           className={
             'flex items-center gap-2.5 sm:gap-3 rounded-xl border bg-[#F8FAFC] p-2.5 sm:p-3 text-left shadow-xs transition-all min-h-[44px] ' +
             (isActive
-              ? 'hover:border-emerald-400 hover:bg-emerald-50 active:scale-[0.97] dark:bg-slate-800/40 dark:hover:bg-emerald-950/40'
+              ? 'hover:border-indigo-400 hover:bg-indigo-50 active:scale-[0.97] dark:bg-slate-800/40 dark:hover:bg-indigo-950/40'
               : 'dark:bg-slate-800/20')
           }
         >
@@ -120,7 +120,7 @@ function CategoryCard({
                 {category.name}
               </span>
               {isActive ? (
-                <span className="inline-flex size-1.5 sm:size-2 shrink-0 rounded-full bg-emerald-500" title="Active" />
+                <span className="inline-flex size-1.5 sm:size-2 shrink-0 rounded-full bg-indigo-500" title="Active" />
               ) : null}
             </div>
             <div className="mt-0.5 flex items-center gap-1">
@@ -164,7 +164,7 @@ function SearchResultItem({
       custom={index}
       variants={searchResultVariants}
       onClick={() => onClick(type)}
-      className="group flex w-full items-center gap-2.5 sm:gap-3 rounded-lg border bg-background p-2.5 sm:p-3 text-left shadow-xs transition-all hover:border-emerald-400 hover:bg-emerald-50 active:scale-[0.98] dark:hover:bg-emerald-950/40"
+      className="group flex w-full items-center gap-2.5 sm:gap-3 rounded-lg border bg-background p-2.5 sm:p-3 text-left shadow-xs transition-all hover:border-indigo-400 hover:bg-indigo-50 active:scale-[0.98] dark:hover:bg-indigo-950/40"
     >
       <span className="text-xl sm:text-2xl leading-none shrink-0">{type.icon}</span>
       <div className="min-w-0 flex-1 overflow-hidden">

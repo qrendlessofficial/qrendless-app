@@ -55,8 +55,8 @@ const FEATURE_CARDS = [
     icon: Layers,
     title: 'Bulk Generation',
     description: 'Free bulk QR code generator — create thousands of QR codes at once with CSV import, print Grid PDFs, and auto-sequence URLs.',
-    color: 'from-sky-500 to-cyan-600',
-    shadowColor: 'shadow-sky-500/20',
+    color: 'from-indigo-500 to-indigo-600',
+    shadowColor: 'shadow-indigo-500/20',
   },
   {
     icon: ScanLine,
@@ -113,7 +113,7 @@ const STATS = [
 const TOOLS = [
   { mode: 'single' as const, icon: QrCode, label: 'QR Generator', desc: 'Create any QR code', color: 'bg-indigo-500' },
   { mode: 'customize' as const, icon: Palette, label: 'Customize', desc: 'Design with style', color: 'bg-emerald-500' },
-  { mode: 'bulk' as const, icon: Layers, label: 'Bulk QR', desc: 'Batch generation', color: 'bg-sky-500' },
+  { mode: 'bulk' as const, icon: Layers, label: 'Bulk QR', desc: 'Batch generation', color: 'bg-indigo-500' },
   { mode: 'scanner' as const, icon: ScanLine, label: 'Scanner', desc: 'Scan & decode', color: 'bg-emerald-500' },
   { mode: 'converter' as const, icon: Sparkles, label: 'Enhancer', desc: 'Upgrade quality', color: 'bg-amber-500' },
   { mode: 'decoder' as const, icon: Code2, label: 'Decoder', desc: 'Decode to code', color: 'bg-violet-500' },

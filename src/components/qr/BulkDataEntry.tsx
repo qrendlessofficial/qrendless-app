@@ -128,7 +128,7 @@ function CompactFieldInput({
   const isAtCap = typeof value === 'string' && value.length >= MAX_FIELD_LENGTH;
 
   const inputClasses =
-    'h-8 text-xs rounded-md transition-colors duration-150 focus-visible:border-emerald-500 focus-visible:ring-emerald-500/20';
+    'h-8 text-xs rounded-md transition-colors duration-150 focus-visible:border-indigo-500 focus-visible:ring-indigo-500/20';
   const errorClasses = error ? 'border-red-400 focus-visible:border-red-500 focus-visible:ring-red-500/20' : '';
   // 🛡️ Red border + red ring when at field cap (truncation imminent/occurred)
   const capClasses = isAtCap ? 'border-red-500 bg-red-50 dark:bg-red-950/20 focus-visible:border-red-500 focus-visible:ring-red-500/20' : '';
@@ -179,7 +179,7 @@ function CompactFieldInput({
           type="checkbox"
           checked={value === 'true'}
           onChange={(e) => onChange(e.target.checked ? 'true' : 'false')}
-          className="h-3.5 w-3.5 rounded border-muted-foreground/40 accent-emerald-500"
+          className="h-3.5 w-3.5 rounded border-muted-foreground/40 accent-indigo-500"
           aria-label={field.label}
           aria-invalid={!!error}
           aria-errormessage={error ? errorId : undefined}
@@ -357,10 +357,10 @@ function CSVImportSection({
       transition={{ duration: 0.2 }}
       className="overflow-hidden"
     >
-      <div className="rounded-lg border border-emerald-200/50 dark:border-emerald-800/40 bg-emerald-50/30 dark:bg-emerald-950/10 p-3 sm:p-4 space-y-3">
+      <div className="rounded-lg border border-indigo-200/50 dark:border-indigo-800/40 bg-indigo-50/30 dark:bg-indigo-950/10 p-3 sm:p-4 space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <FileSpreadsheet className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+            <FileSpreadsheet className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
             <span className="text-xs sm:text-sm font-medium">Import CSV Data</span>
             {showColumnMapper && (
               <Badge variant="outline" className="text-[9px] px-1 py-0 border-amber-400 text-amber-600 dark:border-amber-600 dark:text-amber-400">
@@ -390,7 +390,7 @@ function CSVImportSection({
           value={csvText}
           onChange={(e) => handleTextChange(e.target.value)}
           placeholder={`e.g.\n${fieldNames.join(',')}\nvalue1,value2,value3`}
-          className="w-full min-h-[100px] sm:min-h-[120px] text-xs rounded-md border border-border bg-background px-3 py-2 resize-y font-mono placeholder:text-muted-foreground/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/20 focus-visible:border-emerald-500"
+          className="w-full min-h-[100px] sm:min-h-[120px] text-xs rounded-md border border-border bg-background px-3 py-2 resize-y font-mono placeholder:text-muted-foreground/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/20 focus-visible:border-indigo-500"
           aria-label="CSV data input"
         />
 
@@ -480,7 +480,7 @@ function CSVImportSection({
           <Button
             onClick={handleImport}
             size="sm"
-            className="h-8 text-xs gap-1.5 bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white"
+            className="h-8 text-xs gap-1.5 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white"
           >
             <Upload className="h-3 w-3" />
             Import CSV
@@ -581,7 +581,7 @@ function DesktopVirtualizedTable({
                   {isAllSelected ? (
                     <CheckSquare className="h-3.5 w-3.5 text-emerald-500" />
                   ) : isSomeSelected ? (
-                    <div className="h-3.5 w-3.5 rounded border-2 border-emerald-500 bg-emerald-500/20 flex items-center justify-center">
+                    <div className="h-3.5 w-3.5 rounded border-2 border-indigo-500 bg-indigo-500/20 flex items-center justify-center">
                       <div className="h-1.5 w-2.5 bg-emerald-500 rounded-sm" />
                     </div>
                   ) : (
@@ -647,7 +647,7 @@ function DesktopVirtualizedTable({
                   height: `${virtualRow.size}px`,
                   transform: `translateY(${virtualRow.start}px)`,
                 }}
-                className={`flex items-center border-b border-border/20 px-2 ${selectedRowIds.has(row.id) ? 'bg-emerald-50/50 dark:bg-emerald-950/20' : 'hover:bg-muted/20'}`}
+                className={`flex items-center border-b border-border/20 px-2 ${selectedRowIds.has(row.id) ? 'bg-indigo-50/50 dark:bg-indigo-950/20' : 'hover:bg-muted/20'}`}
               >
                 {/* Checkbox */}
                 <div className="w-8 shrink-0 flex items-center justify-center">
@@ -1563,7 +1563,7 @@ export default function BulkDataEntry() {
               onClick={() => setMixedMode(!mixedMode)}
               className={`shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[9px] sm:text-[10px] font-medium border transition-colors ${
                 mixedMode
-                  ? 'border-emerald-400 bg-emerald-50 text-emerald-700 dark:border-emerald-600 dark:bg-emerald-950/30 dark:text-emerald-300'
+                  ? 'border-indigo-400 bg-indigo-50 text-indigo-700 dark:border-indigo-600 dark:bg-indigo-950/30 dark:text-indigo-300'
                   : 'border-border text-muted-foreground hover:text-foreground hover:border-foreground/30'
               }`}
               title="Mixed Mode: Different QR types per row"
@@ -1682,7 +1682,7 @@ export default function BulkDataEntry() {
                 <Button
                   size="sm"
                   onClick={handleRepeatN}
-                  className="h-7 text-xs bg-emerald-600 hover:bg-emerald-700 text-white"
+                  className="h-7 text-xs bg-indigo-600 hover:bg-indigo-700 text-white"
                 >
                   Go
                 </Button>
@@ -1704,7 +1704,7 @@ export default function BulkDataEntry() {
           onClick={() => setShowPasteURLs(!showPasteURLs)}
           className={`h-8 sm:h-9 text-xs sm:text-sm gap-1 sm:gap-1.5 transition-colors ${
             showPasteURLs
-              ? 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300'
+              ? 'border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-700 dark:bg-indigo-950/30 dark:text-indigo-300'
               : ''
           }`}
         >
@@ -1721,7 +1721,7 @@ export default function BulkDataEntry() {
           onClick={() => setShowCSVImport(!showCSVImport)}
           className={`h-8 sm:h-9 text-xs sm:text-sm gap-1 sm:gap-1.5 transition-colors ${
             showCSVImport
-              ? 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300'
+              ? 'border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-700 dark:bg-indigo-950/30 dark:text-indigo-300'
               : ''
           }`}
         >
@@ -1767,7 +1767,7 @@ export default function BulkDataEntry() {
           onClick={() => setShowGoogleSheets(!showGoogleSheets)}
           className={`h-8 sm:h-9 text-xs sm:text-sm gap-1 sm:gap-1.5 transition-colors ${
             showGoogleSheets
-              ? 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300'
+              ? 'border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-700 dark:bg-indigo-950/30 dark:text-indigo-300'
               : ''
           }`}
         >
@@ -1856,7 +1856,7 @@ export default function BulkDataEntry() {
           disabled={rows.length >= MAX_BULK_ROWS}
           className={`h-8 sm:h-9 text-xs sm:text-sm gap-1 sm:gap-1.5 transition-colors ${
             showURLSequencer
-              ? 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300'
+              ? 'border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-700 dark:bg-indigo-950/30 dark:text-indigo-300'
               : ''
           }`}
         >
@@ -1998,13 +1998,13 @@ export default function BulkDataEntry() {
                 >
                   <button
                     onClick={() => { setSortField('#'); setShowSortDropdown(false); }}
-                    className={`w-full text-left text-[10px] px-3 py-1.5 hover:bg-muted/80 ${sortField === '#' ? 'text-emerald-600 font-medium' : ''}`}
+                    className={`w-full text-left text-[10px] px-3 py-1.5 hover:bg-muted/80 ${sortField === '#' ? 'text-indigo-600 font-medium' : ''}`}
                   >
                     # Row Order
                   </button>
                   <button
                     onClick={() => { setSortField('status'); setShowSortDropdown(false); }}
-                    className={`w-full text-left text-[10px] px-3 py-1.5 hover:bg-muted/80 ${sortField === 'status' ? 'text-emerald-600 font-medium' : ''}`}
+                    className={`w-full text-left text-[10px] px-3 py-1.5 hover:bg-muted/80 ${sortField === 'status' ? 'text-indigo-600 font-medium' : ''}`}
                   >
                     Status
                   </button>
@@ -2012,7 +2012,7 @@ export default function BulkDataEntry() {
                     <button
                       key={f.name}
                       onClick={() => { setSortField(f.name); setShowSortDropdown(false); }}
-                      className={`w-full text-left text-[10px] px-3 py-1.5 hover:bg-muted/80 ${sortField === f.name ? 'text-emerald-600 font-medium' : ''}`}
+                      className={`w-full text-left text-[10px] px-3 py-1.5 hover:bg-muted/80 ${sortField === f.name ? 'text-indigo-600 font-medium' : ''}`}
                     >
                       {f.label}
                     </button>
@@ -2034,9 +2034,9 @@ export default function BulkDataEntry() {
             transition={{ duration: 0.2 }}
             className="overflow-hidden mb-3"
           >
-            <div className="border border-emerald-500/30 rounded-lg p-3 bg-emerald-50/50 dark:bg-emerald-950/20 space-y-2">
+            <div className="border border-indigo-500/30 rounded-lg p-3 bg-indigo-50/50 dark:bg-indigo-950/20 space-y-2">
               <div className="flex items-center justify-between">
-                <h4 className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
+                <h4 className="text-xs font-semibold text-indigo-700 dark:text-indigo-400 uppercase tracking-wider flex items-center gap-1.5">
                   <Zap className="h-3.5 w-3.5" />
                   Power Paste (One item per line)
                 </h4>
@@ -2046,7 +2046,7 @@ export default function BulkDataEntry() {
                 value={pasteURLsText}
                 onChange={(e) => setPasteURLsText(e.target.value)}
                 placeholder={`https://example1.com\nhttps://example2.com\nhttps://example3.com`}
-                className="w-full h-28 p-2 text-sm border border-border/50 rounded-md bg-background focus:ring-2 focus:ring-emerald-500/20 resize-none font-mono placeholder:text-muted-foreground/50 focus-visible:outline-none focus-visible:border-emerald-500"
+                className="w-full h-28 p-2 text-sm border border-border/50 rounded-md bg-background focus:ring-2 focus:ring-indigo-500/20 resize-none font-mono placeholder:text-muted-foreground/50 focus-visible:outline-none focus-visible:border-indigo-500"
                 aria-label="Power Paste URLs or data"
                 autoFocus
               />
@@ -2055,7 +2055,7 @@ export default function BulkDataEntry() {
                   size="sm"
                   onClick={handlePasteURLs}
                   disabled={!pasteURLsText.trim()}
-                  className="flex-1 h-8 text-xs gap-1.5 bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white"
+                  className="flex-1 h-8 text-xs gap-1.5 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Add {pasteURLsText.split('\n').filter(l => l.trim()).length || 0} Rows
@@ -2076,10 +2076,10 @@ export default function BulkDataEntry() {
             transition={{ duration: 0.2 }}
             className="overflow-hidden"
           >
-            <div className="rounded-lg border border-emerald-200/50 dark:border-emerald-800/40 bg-emerald-50/30 dark:bg-emerald-950/10 p-3 space-y-2">
+            <div className="rounded-lg border border-indigo-200/50 dark:border-indigo-800/40 bg-indigo-50/30 dark:bg-indigo-950/10 p-3 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-medium flex items-center gap-1.5">
-                  <Pencil className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                  <Pencil className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
                   Batch Rename
                 </span>
                 <button
@@ -2106,7 +2106,7 @@ export default function BulkDataEntry() {
                 <Button
                   size="sm"
                   onClick={handleBatchRename}
-                  className="h-7 text-[11px] gap-1 bg-gradient-to-r from-emerald-600 to-emerald-700 text-white"
+                  className="h-7 text-[11px] gap-1 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white"
                 >
                   Apply
                 </Button>
@@ -2134,10 +2134,10 @@ export default function BulkDataEntry() {
             transition={{ duration: 0.2 }}
             className="overflow-hidden"
           >
-            <div className="rounded-lg border border-emerald-200/50 dark:border-emerald-800/40 bg-emerald-50/30 dark:bg-emerald-950/10 p-3 space-y-2">
+            <div className="rounded-lg border border-indigo-200/50 dark:border-indigo-800/40 bg-indigo-50/30 dark:bg-indigo-950/10 p-3 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-medium flex items-center gap-1.5">
-                  <ListOrdered className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                  <ListOrdered className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
                   Sequential Numbering
                 </span>
                 <button
@@ -2203,7 +2203,7 @@ export default function BulkDataEntry() {
                   size="sm"
                   onClick={handleApplySequential}
                   disabled={!sequentialConfig.field}
-                  className="h-7 text-[11px] gap-1 bg-gradient-to-r from-emerald-600 to-emerald-700 text-white"
+                  className="h-7 text-[11px] gap-1 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white"
                 >
                   Apply Numbering
                 </Button>
@@ -2231,10 +2231,10 @@ export default function BulkDataEntry() {
             transition={{ duration: 0.2 }}
             className="overflow-hidden"
           >
-            <div className="rounded-lg border border-emerald-200/50 dark:border-emerald-800/40 bg-emerald-50/30 dark:bg-emerald-950/10 p-3 space-y-2">
+            <div className="rounded-lg border border-indigo-200/50 dark:border-indigo-800/40 bg-indigo-50/30 dark:bg-indigo-950/10 p-3 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-medium flex items-center gap-1.5">
-                  <Merge className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                  <Merge className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
                   Merge Columns
                 </span>
                 <button
@@ -2265,7 +2265,7 @@ export default function BulkDataEntry() {
                           }}
                           className={`text-[10px] px-2 py-0.5 rounded-md border transition-colors ${
                             isSelected
-                              ? 'border-emerald-400 bg-emerald-50 text-emerald-700 dark:border-emerald-600 dark:bg-emerald-950/30 dark:text-emerald-300'
+                              ? 'border-indigo-400 bg-indigo-50 text-indigo-700 dark:border-indigo-600 dark:bg-indigo-950/30 dark:text-indigo-300'
                               : 'border-border text-muted-foreground hover:text-foreground'
                           }`}
                         >
@@ -2311,7 +2311,7 @@ export default function BulkDataEntry() {
                   size="sm"
                   onClick={handleApplyColumnMerge}
                   disabled={columnMerge.fields.length < 2 || !columnMerge.targetField}
-                  className="h-7 text-[11px] gap-1 bg-gradient-to-r from-emerald-600 to-emerald-700 text-white"
+                  className="h-7 text-[11px] gap-1 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white"
                 >
                   Merge Fields
                 </Button>
@@ -2339,10 +2339,10 @@ export default function BulkDataEntry() {
             transition={{ duration: 0.2 }}
             className="overflow-hidden"
           >
-            <div className="rounded-lg border border-emerald-200/50 dark:border-emerald-800/40 bg-emerald-50/30 dark:bg-emerald-950/10 p-3 space-y-2">
+            <div className="rounded-lg border border-indigo-200/50 dark:border-indigo-800/40 bg-indigo-50/30 dark:bg-indigo-950/10 p-3 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-medium flex items-center gap-1.5">
-                  <Link2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                  <Link2 className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
                   URL Sequencer (UTM Builder)
                 </span>
                 <button
@@ -2451,7 +2451,7 @@ export default function BulkDataEntry() {
                   size="sm"
                   onClick={handleURLSequence}
                   disabled={!sequencerBaseURL.trim() || sequencerEnd < sequencerStart}
-                  className="h-7 text-[11px] gap-1 bg-gradient-to-r from-emerald-600 to-emerald-700 text-white"
+                  className="h-7 text-[11px] gap-1 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white"
                 >
                   <Link2 className="h-3 w-3" />
                   Generate URLs
@@ -2480,10 +2480,10 @@ export default function BulkDataEntry() {
             transition={{ duration: 0.2 }}
             className="overflow-hidden"
           >
-            <div className="rounded-lg border border-emerald-200/50 dark:border-emerald-800/40 bg-emerald-50/30 dark:bg-emerald-950/10 p-3 space-y-2">
+            <div className="rounded-lg border border-indigo-200/50 dark:border-indigo-800/40 bg-indigo-50/30 dark:bg-indigo-950/10 p-3 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-medium flex items-center gap-1.5">
-                  <Globe className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                  <Globe className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
                   Google Sheets Import
                 </span>
                 <button
@@ -2514,7 +2514,7 @@ export default function BulkDataEntry() {
                   size="sm"
                   onClick={handleGoogleSheetsImport}
                   disabled={googleSheetsLoading || !googleSheetsUrl.trim()}
-                  className="h-8 text-xs gap-1 bg-gradient-to-r from-emerald-600 to-emerald-700 text-white"
+                  className="h-8 text-xs gap-1 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white"
                 >
                   {googleSheetsLoading ? (
                     <Clock className="h-3 w-3 animate-spin" />
@@ -2668,7 +2668,7 @@ export default function BulkDataEntry() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, x: -40, transition: { duration: 0.15 } }}
               transition={{ duration: 0.2 }}
-              className={`rounded-lg border border-border/60 bg-background p-2.5 space-y-2 ${selectedRowIds.has(row.id) ? 'ring-1 ring-emerald-500/40 border-emerald-300 dark:border-emerald-700' : ''}`}
+              className={`rounded-lg border border-border/60 bg-background p-2.5 space-y-2 ${selectedRowIds.has(row.id) ? 'ring-1 ring-indigo-500/40 border-indigo-300 dark:border-indigo-700' : ''}`}
             >
               {/* Card Header */}
               <div className="flex items-center justify-between">
@@ -2679,7 +2679,7 @@ export default function BulkDataEntry() {
                     aria-label={`Select row ${idx + 1}`}
                   >
                     {selectedRowIds.has(row.id) ? (
-                      <CheckSquare className="h-3.5 w-3.5 text-emerald-500" />
+                      <CheckSquare className="h-3.5 w-3.5 text-indigo-500" />
                     ) : (
                       <Square className="h-3.5 w-3.5" />
                     )}
@@ -2846,7 +2846,7 @@ export default function BulkDataEntry() {
           onClick={handleGenerateAll}
           disabled={!hasAnyData}
           data-generate-btn
-          className="w-full h-[44px] rounded-lg text-base font-semibold bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white shadow-lg shadow-emerald-500/25 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none"
+          className="w-full h-[44px] rounded-lg text-base font-semibold bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white shadow-lg shadow-indigo-500/25 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none"
           size="lg"
         >
           Generate {rows.length > 0 ? `${validRowCount} ` : ''}QR Code

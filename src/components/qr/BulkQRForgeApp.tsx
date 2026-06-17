@@ -25,7 +25,7 @@ const BulkTypeList = dynamic(() => import('@/components/qr/BulkTypeList'), {
   ssr: false,
   loading: () => (
     <div className="flex flex-col items-center justify-center py-12 gap-3">
-      <div className="h-8 w-8 animate-spin rounded-full border-4 border-muted-foreground/20 border-t-emerald-500" />
+      <div className="h-8 w-8 animate-spin rounded-full border-4 border-muted-foreground/20 border-t-indigo-600" />
       <p className="text-xs text-muted-foreground">Loading types…</p>
     </div>
   ),
@@ -118,8 +118,8 @@ function BulkHeroHeader() {
         className="text-center"
       >
         <div className="flex items-center justify-center gap-1.5 sm:gap-2 mb-1 sm:mb-1.5">
-          <Layers className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-sky-500" />
-          <span className="text-[11px] sm:text-xs font-medium text-sky-600 dark:text-sky-400 uppercase tracking-wider">
+          <Layers className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-indigo-500" />
+          <span className="text-[11px] sm:text-xs font-medium text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">
             Bulk · Fast · Secure
           </span>
         </div>
@@ -162,8 +162,8 @@ function BulkStepContent() {
                 transition={{ duration: 0.4, delay: 0.2 }}
                 className="mb-2 sm:mb-4 flex justify-center"
               >
-                <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-sky-200/50 dark:border-sky-800/30 bg-sky-50/50 dark:bg-sky-950/20 px-3 sm:px-4 py-1.5 sm:py-1.5 text-[10px] sm:text-xs text-sky-700 dark:text-sky-400">
-                  <Shield className="h-3.5 w-3.5 sm:h-3.5 sm:w-3.5 text-sky-500" />
+                <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-indigo-200/50 dark:border-indigo-800/30 bg-indigo-50/50 dark:bg-indigo-950/20 px-3 sm:px-4 py-1.5 sm:py-1.5 text-[10px] sm:text-xs text-indigo-700 dark:text-indigo-400">
+                  <Shield className="h-3.5 w-3.5 sm:h-3.5 sm:w-3.5 text-indigo-500" />
                   <span>CSV Import · Grid PDFs · ZIP Export · All Free</span>
                 </div>
               </motion.div>
@@ -200,10 +200,10 @@ function BulkStepContent() {
 
         {step === 'download' && (
           <div className="h-full flex flex-col lg:flex-row">
-            <div className="hidden lg:flex lg:w-[45%] xl:w-[43%] flex-col relative overflow-hidden bg-gradient-to-br from-emerald-600 via-emerald-700 to-teal-800 dark:from-emerald-900 dark:via-emerald-950 dark:to-teal-950">
+            <div className="hidden lg:flex lg:w-[45%] xl:w-[43%] flex-col relative overflow-hidden bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-800 dark:from-indigo-900 dark:via-indigo-950 dark:to-violet-950">
               <BulkQRPreview showcase />
             </div>
-            <div className="hidden lg:flex flex-1 flex-col overflow-y-auto scroll-smooth bg-gradient-to-bl from-slate-50 via-white to-emerald-50/30 dark:from-slate-950 dark:via-background dark:to-emerald-950/10 relative">
+            <div className="hidden lg:flex flex-1 flex-col overflow-y-auto scroll-smooth bg-gradient-to-bl from-slate-50 via-white to-indigo-50/30 dark:from-slate-950 dark:via-background dark:to-indigo-950/10 relative">
               <div className="flex-1 flex flex-col justify-center px-8 xl:px-12 py-6">
                 <BulkDownloadPanel />
               </div>
@@ -211,7 +211,7 @@ function BulkStepContent() {
             {/* Mobile: QR stays visible at top, controls scroll below */}
             <div className="flex-1 min-h-0 flex flex-col lg:hidden">
               {/* QR area — 40% of viewport (consistent with Single QR) */}
-              <div className="shrink-0 bg-gradient-to-br from-emerald-600 via-emerald-700 to-teal-800 dark:from-emerald-900 dark:via-emerald-950 dark:to-teal-950 relative overflow-hidden" style={{ height: '40vh' }}>
+              <div className="shrink-0 bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-800 dark:from-indigo-900 dark:via-indigo-950 dark:to-violet-950 relative overflow-hidden" style={{ height: '40vh' }}>
                 <BulkQRPreview showcase />
               </div>
               {/* Controls area — scrolls within remaining space */}
@@ -358,7 +358,7 @@ function BulkBottomActionBar() {
         </Button>
         <Button
           onClick={handleQuickDownload}
-          className="flex-1 h-13 sm:h-12 gap-1.5 sm:gap-2 text-[15px] sm:text-sm font-semibold bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white rounded-xl"
+          className="flex-1 h-13 sm:h-12 gap-1.5 sm:gap-2 text-[15px] sm:text-sm font-semibold bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white rounded-xl"
         >
           <Download className="h-5 w-5 sm:h-4 sm:w-4" />
           {downloadFormat.toUpperCase()}

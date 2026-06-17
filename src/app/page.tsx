@@ -60,7 +60,7 @@ import { useQRStore } from '@/lib/qr-store';
 const TOOL_META: Record<AppMode, { label: string; icon: React.ElementType; color: string; gradient: string }> = {
   home: { label: 'Home', icon: HomeIcon, color: 'text-foreground', gradient: '' },
   single: { label: 'QR Generator', icon: QrCode, color: 'text-rose-500', gradient: 'from-rose-500 to-pink-600' },
-  bulk: { label: 'Bulk QR', icon: Layers, color: 'text-sky-500', gradient: 'from-sky-500 to-cyan-600' },
+  bulk: { label: 'Bulk QR', icon: Layers, color: 'text-indigo-500', gradient: 'from-indigo-500 to-indigo-600' },
   customize: { label: 'Customize', icon: Palette, color: 'text-emerald-500', gradient: 'from-emerald-500 to-teal-600' },
   scanner: { label: 'Scanner', icon: ScanLine, color: 'text-emerald-500', gradient: 'from-emerald-500 to-green-600' },
   converter: { label: 'Enhancer', icon: Sparkles, color: 'text-amber-500', gradient: 'from-amber-500 to-orange-600' },
