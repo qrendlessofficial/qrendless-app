@@ -799,6 +799,11 @@ export default function BulkDataEntry() {
   const [showColumnMergePanel, setShowColumnMergePanel] = useState(false);
 
   // Feature: URL Sequencer (UTM Builder)
+  // 🔴 FIX U2: These sequencer fields are intentionally COMPONENT-LOCAL state (not in
+  // the Zustand store / IndexedDB session). They are transient tool configuration —
+  // the user sets them, generates rows once, and the config is no longer needed.
+  // Persisting them would clutter the session save and add restore complexity for no
+  // benefit. If a user refreshes mid-config, they re-enter the 5 values (<10 seconds).
   const [showURLSequencer, setShowURLSequencer] = useState(false);
   const [sequencerBaseURL, setSequencerBaseURL] = useState('');
   const [sequencerParam, setSequencerParam] = useState('?id=');
@@ -1421,6 +1426,15 @@ export default function BulkDataEntry() {
       return;
     }
     const count = Math.floor((sequencerEnd - sequencerStart) / sequencerStep) + 1;
+    // 🔴 FIX U4: Guard against 0-row generation (e.g. step larger than range, or step ≤ 0).
+    // Previously the loop would silently produce 0 rows with no error message.
+    if (count <= 0 || sequencerStep <= 0) {
+      toast.error('No rows generated', {
+        description: 'Check start/end/step values — step must be ≥ 1 and end must be ≥ start.',
+        duration: 5000,
+      });
+      return;
+    }
     if (count > MAX_BULK_ROWS - rows.length) {
       toast.error(`Not enough room. Only ${MAX_BULK_ROWS - rows.length} rows available.`);
       return;
@@ -1428,9 +1442,14 @@ export default function BulkDataEntry() {
 
     _pushUndoSnapshot();
 
-    // Determine the first form field (primary URL field)
-    const firstField = selectedType?.formFields[0]?.name;
-    if (!firstField) {
+    // 🔴 FIX U3: Resolve the primary field dynamically instead of hardcoding formFields[0].
+    // Prefer a URL/website/link field; fallback to first field. Previously the sequencer
+    // always mapped to formFields[0], which is wrong for non-URL QR types or types where
+    // the URL field isn't first (e.g. vCard where 'website' is the 5th field).
+    const urlField = selectedType?.formFields.find(f =>
+      f.name === 'url' || f.name === 'website' || f.name === 'link'
+    )?.name || selectedType?.formFields[0]?.name;
+    if (!urlField) {
       toast.error('No fields available for this QR type');
       return;
     }
@@ -1438,7 +1457,7 @@ export default function BulkDataEntry() {
     for (let i = sequencerStart; i <= sequencerEnd; i += sequencerStep) {
       const numStr = String(i).padStart(sequencerPad, '0');
       const url = `${sequencerBaseURL}${sequencerParam}${numStr}`;
-      addRowWithDefaults({ [firstField]: url });
+      addRowWithDefaults({ [urlField]: url });
     }
 
     toast.success(`Generated ${count} sequential URLs`);

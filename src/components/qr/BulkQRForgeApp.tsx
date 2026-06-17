@@ -433,7 +433,11 @@ function useSessionPersistence() {
 
   // SAVE to IndexedDB (debounced 2 seconds) — unlimited storage, survives tab close
   useEffect(() => {
-    const MAX_SAVED_ROWS = 500; // Step 7: Smart limit — only save first 500 rows to prevent IDB quota crash
+    // 🔴 FIX L1: Raised from 500 → 2000 rows. Previously a user with 3,000 rows would
+    // refresh and get back only 500 rows with a toast saying "500 rows recovered" —
+    // giving no indication that 2,500 rows were lost. Now we save up to 2,000 rows
+    // and always show an explicit truncation toast when rows are dropped.
+    const MAX_SAVED_ROWS = 2000;
     let hasWarnedLargeBatch = false;
 
     const unsub = useBulkStore.subscribe((state) => {
@@ -446,31 +450,24 @@ function useSessionPersistence() {
       }
       saveTimerRef.current = setTimeout(async () => {
         try {
-          // ─── Step 7: Smart IndexedDB Save ──────────────────────────────────
-          // Only save the first 500 rows when >1000 to prevent crashing IndexedDB.
-          // Rows beyond 500 are lightweight to re-enter (CSV re-import or Power Paste).
-          const rowsToSave = state.rows.length > 1000
-            ? state.rows.slice(0, MAX_SAVED_ROWS).map((r: { id: string; data: Record<string, string>; encodedContent: string; status: BulkRow['status']; _filename?: string }) => ({
-                id: r.id,
-                data: r.data,
-                encodedContent: r.encodedContent,
-                // ✅ Keep 'done' status if encodedContent exists — prevents re-encoding on restore
-                status: (r.status === 'done' && r.encodedContent) ? 'done' as const : 'pending' as const,
-                _filename: r._filename,
-              }))
-            : state.rows.slice(0, 5000).map((r: { id: string; data: Record<string, string>; encodedContent: string; status: BulkRow['status']; _filename?: string }) => ({
-                id: r.id,
-                data: r.data,
-                encodedContent: r.encodedContent,
-                // ✅ Keep 'done' status if encodedContent exists — prevents re-encoding on restore
-                status: (r.status === 'done' && r.encodedContent) ? 'done' as const : 'pending' as const,
-                _filename: r._filename,
-              }));
+          // 🔴 FIX L1: Always save up to MAX_SAVED_ROWS (2000) regardless of total count.
+          // Removed the old `> 1000 ? slice(500) : slice(5000)` branch that silently capped at 500.
+          const rowsToSave = state.rows.slice(0, MAX_SAVED_ROWS).map((r: { id: string; data: Record<string, string>; encodedContent: string; status: BulkRow['status']; _filename?: string }) => ({
+            id: r.id,
+            data: r.data,
+            encodedContent: r.encodedContent,
+            // ✅ Keep 'done' status if encodedContent exists — prevents re-encoding on restore
+            status: (r.status === 'done' && r.encodedContent) ? 'done' as const : 'pending' as const,
+            _filename: r._filename,
+          }));
 
-          // Warn once about large batch auto-save limit
-          if (state.rows.length > 1000 && !hasWarnedLargeBatch) {
+          // 🔴 FIX L1: Always warn when truncating — explicit toast naming the exact numbers.
+          if (state.rows.length > MAX_SAVED_ROWS && !hasWarnedLargeBatch) {
             hasWarnedLargeBatch = true;
-            toast.info('Large batch: Auto-save limited to first 500 rows to save memory', { duration: 4000 });
+            toast.warning('Session save truncated', {
+              description: `Saved first ${MAX_SAVED_ROWS.toLocaleString()} of ${state.rows.length.toLocaleString()} rows — download your work before closing.`,
+              duration: 6000,
+            });
           }
 
           const toSave = {
@@ -506,11 +503,25 @@ function useSessionPersistence() {
           await set(IDB_KEY, toSave);
         } catch (e) {
           console.error('[BulkQR] Failed to save session to IndexedDB:', e);
-          // ✅ Notify user that session data couldn't be saved
-          // This happens when browser storage quota is exceeded (rare but possible with 5000+ heavy rows)
+          // 🔴 FIX L3: Add a recovery action button to the quota-exceeded toast.
+          // Previously the user saw a warning but had no way to clear old session data,
+          // reduce saved rows, or retry. Now they can clear the saved session directly.
           toast.warning('Session could not be saved — storage quota exceeded', {
             description: 'Your work is safe in this tab, but won\'t persist if you close it.',
-            duration: 5000,
+            duration: 8000,
+            action: {
+              label: 'Clear saved session',
+              onClick: () => {
+                del(IDB_KEY).then(() => {
+                  toast.success('Saved session cleared', {
+                    description: 'Next change will retry the auto-save automatically.',
+                    duration: 4000,
+                  });
+                }).catch(() => {
+                  toast.error('Could not clear saved session');
+                });
+              },
+            },
           });
         }
       }, 2000);

@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 // ─── Enterprise: Yield to main thread to prevent UI freezing ────────────────────
 const yieldToMainThread = () => new Promise<void>(resolve => setTimeout(resolve, 0));
 import JSZip from 'jszip';
-import { useBulkStore, getBulkTier, MAX_BULK_ROWS } from '@/lib/bulk-store';
+import { useBulkStore, getBulkTier, MAX_BULK_ROWS, MAX_ALL_FORMATS_ROWS, MAX_EPS_ROWS, MAX_PDF_SINGLE_ROWS, validateFilenameTemplate } from '@/lib/bulk-store';
 import { getTypeById } from '@/lib/qr-types';
 import {
   generateQR,
@@ -199,6 +199,21 @@ export default function BulkDownloadPanel() {
   const hasTriggeredRef = useRef(false);
   const isMountedRef = useRef(true);
 
+  // 🔴 FIX D1: WebP iOS Safari detection.
+  // iOS Safari < 14 and some older browsers claim to support WebP but `toBlob('image/webp')`
+  // silently returns PNG bytes inside a .webp file. Users download corrupt files with no warning.
+  // We detect real support once on mount by encoding a 1×1 canvas and checking the MIME prefix.
+  const isWebPSupportedRef = useRef<boolean>(true);
+  useEffect(() => {
+    try {
+      const c = document.createElement('canvas');
+      c.width = 1; c.height = 1;
+      isWebPSupportedRef.current = c.toDataURL('image/webp').startsWith('data:image/webp');
+    } catch {
+      isWebPSupportedRef.current = false;
+    }
+  }, []);
+
   // Cleanup ref on unmount
   useEffect(() => {
     isMountedRef.current = true;
@@ -231,6 +246,12 @@ export default function BulkDownloadPanel() {
       return 10; // Default fallback
     }
   }, []);
+
+  // 🔴 FIX G2: Clamped benchmark for DOWNLOAD batches.
+  // benchmarkDevice() can return 50 on a fast desktop, but at 490 rows × ~400KB PNG
+  // that's 20MB held in RAM per batch cycle. For download memory safety we clamp to 20.
+  // (Generation uses the unclamped value — generation has no canvas RAM pressure.)
+  const benchmarkForDownload = useCallback(() => Math.min(benchmarkDevice(), 20), [benchmarkDevice]);
 
   // ─── Step 6: Aggressive RAM Cleanup Hint ─────────────────────────────────
   // Force GC hint between chunks. Only works in some environments (Chromium
@@ -434,16 +455,26 @@ export default function BulkDownloadPanel() {
     }
 
     // Scannability check: verify each generated QR can be re-created without error
+    // 🔴 FIX U7: Batched at 100 rows with setTimeout(0) yields between batches.
+    // Previously ran synchronously for all 5000 rows, blocking the main thread 3-5s.
     const scanResults: Record<string, boolean> = {};
     const finalRows = useBulkStore.getState().rows;
-    for (const row of finalRows) {
-      if (row.status === 'done' && row.encodedContent) {
+    const doneRows = finalRows.filter(r => r.status === 'done' && r.encodedContent);
+    const SCAN_BATCH = 100;
+    for (let i = 0; i < doneRows.length; i += SCAN_BATCH) {
+      if (useBulkStore.getState().generationCancelled) break;
+      const scanBatch = doneRows.slice(i, i + SCAN_BATCH);
+      for (const row of scanBatch) {
         try {
           QRCode.create(row.encodedContent, { errorCorrectionLevel: ecc });
           scanResults[row.id] = true;
         } catch {
           scanResults[row.id] = false;
         }
+      }
+      // Yield to main thread between batches so UI stays responsive
+      if (i + SCAN_BATCH < doneRows.length) {
+        await new Promise(r => setTimeout(r, 0));
       }
     }
     setScannabilityMap(scanResults);
@@ -785,6 +816,39 @@ export default function BulkDownloadPanel() {
   const handleDownload = useCallback(async () => {
     if (validRows.length === 0) return;
 
+    // 🔴 FIX C3: EPS hard cap at 1000 rows — PostScript string construction runs on the
+    // main thread and kills iOS Safari / low-end Android silently at 300+ rows × 4096px.
+    if (downloadFormat === 'eps' && validRows.length > MAX_EPS_ROWS) {
+      toast.error(`EPS limited to ${MAX_EPS_ROWS.toLocaleString()} rows`, {
+        description: `You have ${validRows.length.toLocaleString()} rows. PostScript string construction is CPU-heavy and crashes mobile browsers. Use SVG or split your batch.`,
+        duration: 8000,
+      });
+      return;
+    }
+
+    // 🔴 FIX C4: Single-page PDF hard cap at 500 rows — jsPDF is the heaviest format.
+    // At 500+ rows that's 25+ sequential heavy downloads and certain mobile crash.
+    // Grid layout combines all QRs into one multi-page file.
+    if (downloadFormat === 'pdf' && pdfLayout === 'single' && validRows.length > MAX_PDF_SINGLE_ROWS) {
+      toast.error(`Single-page PDF limited to ${MAX_PDF_SINGLE_ROWS} rows`, {
+        description: `Switch to Grid layout — it combines all ${validRows.length} QRs into one multi-page PDF file.`,
+        duration: 8000,
+      });
+      return;
+    }
+
+    // 🔴 FIX D2: Transparent PNG + non-white background warning.
+    // The whiteness threshold (0.94) treats light non-white presets (Emerald #ecfdf5,
+    // Ocean #f0f9ff, Sunset #fff7ed) as transparent, destroying anti-aliased QR edges.
+    // The rendering already forces white internally, but we warn the user that their
+    // theme background is ignored for this format so they're not confused.
+    if (downloadFormat === 'png-transparent' && backgroundColor.toLowerCase() !== '#ffffff') {
+      toast.warning('Background forced to white for Transparent PNG', {
+        description: 'Your theme background is ignored — transparent PNG always uses white (then strips it) to preserve QR edges.',
+        duration: 6000,
+      });
+    }
+
     setDownloading(true);
     setDownloadProgress(0);
     setDownloadPhase('generating');
@@ -815,7 +879,14 @@ export default function BulkDownloadPanel() {
     // The final Blob must be held entirely in RAM to trigger download.
     // Split into 1000-QR ZIPs to cap each Blob at ~60MB.
     const SPLIT_THRESHOLD = 2000;
-    const SPLIT_CHUNK_SIZE = 1000;
+    // 🔴 FIX C5: Reduce ZIP chunk to 500 for Tier 3 on low-end devices (benchmark ≤ 10).
+    // JSZip generateAsync() spikes memory during compression. On a 2GB RAM Android device,
+    // 1000-row ZIP assembly can OOM. Halving the chunk keeps each Blob under ~30MB.
+    const downloadTier = getBulkTier(validRows.length);
+    let SPLIT_CHUNK_SIZE = 1000;
+    if (downloadTier.tier === 3 && benchmarkForDownload() <= 10) {
+      SPLIT_CHUNK_SIZE = 500;
+    }
 
     if (validRows.length > SPLIT_THRESHOLD) {
       // Split mode: generate multiple ZIPs sequentially
@@ -876,7 +947,20 @@ export default function BulkDownloadPanel() {
     globalRowOffset: number,
   ) => {
     const isHeavyFormat = downloadFormat === 'pdf' || downloadFormat === 'eps';
-    const BATCH_SIZE = isHeavyFormat ? 5 : 20;
+    // 🔴 FIX C1: Tier-aware download batch sizing — prevents tab kill on mobile Tier 3.
+    // Heavy formats (PDF/EPS): always 5 (memory-intensive per file).
+    // Tier 1: clamped benchmark (max 20) — fast devices still get good throughput.
+    // Tier 2: tier chunkSize (15) — moderate.
+    // Tier 3: tier chunkSize (5) — conservative for large batches.
+    const tier = getBulkTier(rowsToZip.length);
+    let BATCH_SIZE: number;
+    if (isHeavyFormat) {
+      BATCH_SIZE = 5;
+    } else if (tier.tier === 1) {
+      BATCH_SIZE = benchmarkForDownload();
+    } else {
+      BATCH_SIZE = tier.chunkSize;
+    }
 
     const zip = new JSZip();
 
@@ -921,11 +1005,15 @@ export default function BulkDownloadPanel() {
             if (includeLabel) {
               canvas = addLabelToCanvas(canvas, getLabelText(row, i), qrOpts.color.dark, qrOpts.color.light);
             }
-            const dataUrl = canvas.toDataURL('image/png');
-            const base64 = dataUrl.split(',')[1];
-            // ─── Step 6: Aggressive RAM Cleanup — free canvas after data extraction ──
+            // 🔴 FIX M3: Use toBlob (binary ArrayBuffer) instead of toDataURL (base64 string).
+            // Base64 is 33% larger than binary, inflating ZIP assembly memory for large batches.
+            const blob = await new Promise<Blob>((resolve, reject) => {
+              canvas.toBlob((b) => b ? resolve(b) : reject(new Error('PNG blob failed')), 'image/png', 1.0);
+            });
+            const arrayBuf = await blob.arrayBuffer();
+            // ─── Step 6: Aggressive RAM Cleanup — free canvas + blob after data extraction ──
             canvas.width = 0; canvas.height = 0; canvas = null as unknown as HTMLCanvasElement;
-            return { name: `${fileName}.png`, data: base64, base64: true } as const;
+            return { name: `${fileName}.png`, data: arrayBuf, base64: false } as const;
           } else if (downloadFormat === 'jpg') {
             let canvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: effectiveSize, margin: qrMargin, color: { ...qrOpts.color, light: '#ffffff' } });
             if (includeLabel) {
@@ -942,6 +1030,23 @@ export default function BulkDownloadPanel() {
             let canvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: effectiveSize, margin: qrMargin });
             if (includeLabel) {
               canvas = addLabelToCanvas(canvas, getLabelText(row, i), qrOpts.color.dark, qrOpts.color.light);
+            }
+            // 🔴 FIX D1: WebP iOS Safari fallback — if WebP isn't truly supported,
+            // toBlob('image/webp') returns PNG bytes inside a .webp file (silent corruption).
+            // Fall back to JPG with a .jpg extension and warn once per download.
+            if (!isWebPSupportedRef.current) {
+              if (batchStart === 0 && batchIdx === 0) {
+                toast.warning('WebP not supported on this browser', {
+                  description: 'Downloading as JPG instead to prevent file corruption.',
+                  duration: 5000,
+                });
+              }
+              const fbBlob = await new Promise<Blob>((resolve, reject) => {
+                canvas.toBlob((b) => b ? resolve(b) : reject(new Error('JPG fallback blob failed')), 'image/jpeg', 0.92);
+              });
+              const fbBuf = await fbBlob.arrayBuffer();
+              canvas.width = 0; canvas.height = 0; canvas = null as unknown as HTMLCanvasElement;
+              return { name: `${fileName}.jpg`, data: fbBuf, base64: false } as const;
             }
             const blob = await new Promise<Blob>((resolve, reject) => {
               canvas.toBlob((b) => b ? resolve(b) : reject(new Error('WebP blob failed')), 'image/webp', 0.90);
@@ -1434,6 +1539,18 @@ export default function BulkDownloadPanel() {
   // Handle Download All Formats ZIP — generates all 7 formats for each QR in one ZIP
   const handleDownloadAllFormats = useCallback(async () => {
     if (validRows.length === 0) return;
+
+    // 🔴 FIX C2: All-Formats hard cap at 500 rows.
+    // 5,000 rows × 7 formats = 35,000 files held in JSZip memory simultaneously = guaranteed OOM.
+    // Even 1,000 rows × 7 = 7,000 files is risky on mobile. 500 is the safe ceiling.
+    if (validRows.length > MAX_ALL_FORMATS_ROWS) {
+      toast.error(`All-Formats limited to ${MAX_ALL_FORMATS_ROWS} rows`, {
+        description: `${validRows.length.toLocaleString()} rows × 7 formats = ${(7 * validRows.length).toLocaleString()} files would crash the browser. Download a single format instead.`,
+        duration: 8000,
+      });
+      return;
+    }
+
     setDownloadingAllFormats(true);
     const fname = getFilename();
     const qrOpts = { errorCorrectionLevel, color: { dark: foregroundColor, light: backgroundColor } };
@@ -2143,10 +2260,13 @@ export default function BulkDownloadPanel() {
 
       {/* ── Label Mode: Print text under QR for offline identification ── */}
       <div className="rounded-lg border border-border/50 bg-muted/20 p-3 space-y-2">
-        <label className="flex items-center gap-2 cursor-pointer min-h-[36px]">
+        <label className={`flex items-center gap-2 min-h-[36px] ${downloadFormat === 'eps' ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}>
           <Checkbox
             id="bulk-include-label"
             checked={includeLabel}
+            // 🔴 FIX D4: Disable Label Mode for EPS — PostScript format has no text-rendering
+            // support in our generator, so labels would be silently stripped with no feedback.
+            disabled={downloadFormat === 'eps'}
             onCheckedChange={(checked) => setIncludeLabel(checked === true)}
             className="h-4 w-4"
           />
@@ -2155,7 +2275,14 @@ export default function BulkDownloadPanel() {
             <span className="text-[9px] sm:text-[9px] text-muted-foreground ml-1.5">Print text under QR for easy printing</span>
           </div>
         </label>
-        {includeLabel && (
+        {/* 🔴 FIX D4: Inline note explaining EPS label limitation */}
+        {downloadFormat === 'eps' && (
+          <p className="text-[9px] text-amber-600 dark:text-amber-400 pl-6 flex items-center gap-1">
+            <AlertTriangle className="h-2.5 w-2.5 shrink-0" />
+            Labels not supported for EPS format.
+          </p>
+        )}
+        {includeLabel && downloadFormat !== 'eps' && (
           <div className="flex items-center gap-2 pl-6">
             <span className="text-[10px] text-muted-foreground whitespace-nowrap">Text from:</span>
             <div className="flex gap-1">
@@ -2364,6 +2491,27 @@ export default function BulkDownloadPanel() {
           placeholder={selectedType?.formFields?.[0] ? `{${selectedType.formFields[0].name}}-{${selectedType.formFields[1]?.name || 'id'}}` : '{url}'}
           className="h-10 sm:h-8 text-[13px] sm:text-[11px]"
         />
+        {/* 🔴 FIX D6: Validate template placeholders against actual field names.
+            Unknown placeholders (e.g. {compny} typo of {company}) previously fell back
+            to "unknown" silently with no warning. Now we show an inline error. */}
+        {filenameTemplate && filenameTemplate.trim() && (() => {
+          const fieldNames = selectedType?.formFields.map(f => f.name) || [];
+          const invalid = validateFilenameTemplate(filenameTemplate, fieldNames);
+          if (invalid.length > 0) {
+            return (
+              <div className="px-2 py-1 rounded-md bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/30">
+                <p className="text-[9px] sm:text-[10px] text-amber-700 dark:text-amber-300 font-medium flex items-center gap-1">
+                  <AlertTriangle className="h-2.5 w-2.5 shrink-0" />
+                  Unknown placeholder{invalid.length > 1 ? 's' : ''}: {invalid.join(', ')}
+                </p>
+                <p className="text-[8px] text-amber-600/70 dark:text-amber-400/70 mt-0.5">
+                  Valid fields: {fieldNames.length > 0 ? fieldNames.map(f => `{${f}}`).join(', ') : 'none'} · or {'{id}'}/{'{index}'}/{'{row}'}
+                </p>
+              </div>
+            );
+          }
+          return null;
+        })()}
         {filenameTemplate && filenameTemplate.trim() && validRows.length > 0 && (
           <div className="px-2 py-1 rounded-md bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/30">
             <p className="text-[9px] sm:text-[10px] text-emerald-700 dark:text-emerald-300 font-medium">
@@ -2534,12 +2682,19 @@ export default function BulkDownloadPanel() {
               Generating all formats...
             </span>
           ) : (
-            <span className="flex items-center gap-2">
-              <FileArchive className="h-3.5 w-3.5" />
+            <span className="flex items-center gap-2 flex-wrap justify-center">
+              <FileArchive className="h-3.5 w-3.5 shrink-0" />
               Download All Formats
-              <span className="text-[9px] text-muted-foreground font-normal">
-                7 formats × {validRows.length} codes = {7 * validRows.length} files
-              </span>
+              {/* 🔴 FIX U6: Show inline row-count warning badge when exceeding the 500-row cap. */}
+              {validRows.length > MAX_ALL_FORMATS_ROWS ? (
+                <span className="text-[9px] text-amber-600 dark:text-amber-400 font-medium px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/40">
+                  Limited to {MAX_ALL_FORMATS_ROWS} rows
+                </span>
+              ) : (
+                <span className="text-[9px] text-muted-foreground font-normal">
+                  7 formats × {validRows.length} codes = {7 * validRows.length} files
+                </span>
+              )}
             </span>
           )}
         </Button>

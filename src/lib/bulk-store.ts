@@ -14,21 +14,56 @@ export type BulkStep = 'choose-type' | 'bulk-data' | 'download';
 
 export const MAX_BULK_ROWS = 5000;
 
+// ─── Download Safety Caps (C2/C3/C4) ───────────────────────────────────────
+// All-Formats ZIP multiplies row count by 7 — 500 rows × 7 = 3,500 files is the
+// safe ceiling before JSZip's generateAsync() OOMs on low-end devices.
+export const MAX_ALL_FORMATS_ROWS = 500;
+// EPS PostScript string construction is CPU-heavy and runs on the main thread.
+// At 1,000+ rows on iOS Safari / low-end Android the tab dies silently.
+export const MAX_EPS_ROWS = 1000;
+// Single-page PDF = 1 jsPDF instance per row. At 500+ rows that is 25+ sequential
+// heavy downloads and certain mobile crash. Grid layout combines all into one file.
+export const MAX_PDF_SINGLE_ROWS = 500;
+
 /**
  * Tier Detection — determines performance strategy based on row count.
  * Tier 1 (1–500): Zero changes, full speed, no warnings
  * Tier 2 (501–2000): Adaptive chunking, pause/resume available, yellow warning
  * Tier 3 (2001–5000): Conservative chunking, pause required, orange warning
+ *
+ * 🔴 FIX G1: Tier 2 chunkSize reduced from 20 → 15.
+ * Previously Tier 2 (chunk 20) was LARGER than Tier 1's minimum (10), meaning
+ * adding more rows INCREASED download batch size — the opposite of conservative
+ * scaling. Tier 2 is now 15 (mid-point), Tier 3 stays at 5.
  */
 export function getBulkTier(rowCount: number) {
   if (rowCount <= 500) return { tier: 1 as const, color: 'none' as const, chunkSize: 10, showPause: false };
-  if (rowCount <= 2000) return { tier: 2 as const, color: 'yellow' as const, chunkSize: 20, showPause: true };
+  if (rowCount <= 2000) return { tier: 2 as const, color: 'yellow' as const, chunkSize: 15, showPause: true };
   return { tier: 3 as const, color: 'orange' as const, chunkSize: 5, showPause: true };
 }
 export const MAX_CSV_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 export const MAX_FIELD_LENGTH = 4000; // Per field value
 export const MAX_CSV_ROWS = 10000; // Max rows in a CSV before truncation
 export const MAX_UNDO_HISTORY = 30; // Max undo/redo snapshots
+
+// ─── D6: Smart Filename Template placeholder validator ───────────────────────
+/**
+ * Validates a filename template's {placeholders} against actual field names.
+ * Returns an array of unrecognized placeholders (e.g. ["{compny}"] for a typo).
+ * Recognized special tokens: {id}, {index}, {row} (always valid).
+ */
+export function validateFilenameTemplate(template: string, fieldNames: string[]): string[] {
+  const matches = template.match(/\{(\w+)\}/g) || [];
+  const valid = new Set([...fieldNames, 'id', 'index', 'row']);
+  const invalid: string[] = [];
+  for (const m of matches) {
+    const name = m.slice(1, -1);
+    if (!valid.has(name) && !invalid.includes(m)) {
+      invalid.push(m);
+    }
+  }
+  return invalid;
+}
 
 export interface BulkRow {
   id: string;
@@ -381,6 +416,21 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
       rows: state.rows.map(r => ({ ...r, data: { ...r.data } })),
       selectedRowIds: [...state.selectedRowIds],
     };
+
+    // 🔴 FIX L2: Flush undo/redo history when row count crosses the 100-row boundary.
+    // When rows go from 95 → 105, the maxSnaps regime changes from 30 → 5.
+    // Without flushing, the stack still contains 30-entry-regime snapshots, and
+    // undoing back below 100 produces mixed-regime snapshots (30-cap snapshots
+    // used while the current cap is 5). Flushing on regime change keeps history
+    // consistent. We push ONE fresh snapshot so the current state is recoverable.
+    const lastSnap = state.undoStack[state.undoStack.length - 1];
+    const lastRegime = lastSnap && lastSnap.rows.length > 100 ? 'large' : 'small';
+    const currentRegime = state.rows.length > 100 ? 'large' : 'small';
+    if (lastSnap && lastRegime !== currentRegime) {
+      set({ undoStack: [snapshot], redoStack: [] });
+      return;
+    }
+
     const newStack = [...state.undoStack, snapshot];
     if (newStack.length > maxSnaps) {
       newStack.shift();
@@ -441,10 +491,18 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
     };
   }),
 
-  addMultipleRows: (defaultData, count) => set((state) => {
+  addMultipleRows: (defaultData, count) => {
+    const state = get();
     const remaining = MAX_BULK_ROWS - state.rows.length;
     const actualCount = Math.min(count, remaining);
-    if (actualCount <= 0) return state;
+    if (actualCount <= 0) {
+      // 🔴 FIX G6: Inform user when nothing could be added (limit already reached)
+      toast.error('Row limit reached', {
+        description: `Maximum ${MAX_BULK_ROWS.toLocaleString()} rows. Delete some rows first.`,
+        duration: 4000,
+      });
+      return;
+    }
     const data: Record<string, string> = {};
     for (const [key, val] of Object.entries(defaultData)) {
       data[key] = truncateField(val);
@@ -456,8 +514,15 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
       dataUrl: null,
       status: 'pending' as const,
     }));
-    return { rows: [...state.rows, ...newRows] };
-  }),
+    // 🔴 FIX G6: Warn user when fewer rows were added than requested (partial add)
+    if (actualCount < count) {
+      toast.warning(`Added ${actualCount} of ${count} rows`, {
+        description: `${MAX_BULK_ROWS.toLocaleString()}-row limit reached. ${count - actualCount} rows could not be added.`,
+        duration: 4000,
+      });
+    }
+    set({ rows: [...state.rows, ...newRows] });
+  },
 
   // ✅ Batch add with DIFFERENT data per row — O(N) single set() call
   // Used by Power Paste and session restore to avoid O(N²) individual addRowWithDefaults calls
@@ -679,6 +744,24 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
     }
 
     set((state) => ({ rows: [...state.rows, ...newRows] }));
+
+    // 🔴 FIX G7: Always inform user how many rows were skipped (capacity OR csv limit).
+    // Previously the toast only fired when hasTruncation was true. If a user imported
+    // 200 rows into a 4,900-row store, they got 100 rows silently with no feedback.
+    if (skipped > 0) {
+      toast.info(`Imported ${newRows.length} rows`, {
+        description: `${skipped} row${skipped > 1 ? 's' : ''} skipped (capacity or CSV row limit reached).`,
+        duration: 4000,
+      });
+    }
+    // 🔴 FIX D3: Warn when importing CSV into Mixed Mode — imported rows have no
+    // _typeId so they fall back to selectedTypeId, overriding per-row type intent.
+    if (get().mixedMode) {
+      toast.info('Mixed Mode: imported rows use the global type', {
+        description: 'Assign per-row types in Mixed Mode after import.',
+        duration: 5000,
+      });
+    }
     return { imported: newRows.length, skipped };
   },
 
@@ -764,15 +847,35 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
     }
 
     set((state) => ({ rows: [...state.rows, ...newRows] }));
+
+    // 🔴 FIX G7: Always inform user how many rows were skipped (capacity OR csv limit).
+    if (skipped > 0) {
+      toast.info(`Imported ${newRows.length} rows`, {
+        description: `${skipped} row${skipped > 1 ? 's' : ''} skipped (capacity or CSV row limit reached).`,
+        duration: 4000,
+      });
+    }
+    // 🔴 FIX D3: Warn when importing CSV into Mixed Mode
+    if (get().mixedMode) {
+      toast.info('Mixed Mode: imported rows use the global type', {
+        description: 'Assign per-row types in Mixed Mode after import.',
+        duration: 5000,
+      });
+    }
     return { imported: newRows.length, skipped };
   },
 
-  reorderRows: (fromIndex, toIndex) => set((state) => {
-    const newRows = [...state.rows];
-    const [moved] = newRows.splice(fromIndex, 1);
-    newRows.splice(toIndex, 0, moved);
-    return { rows: newRows };
-  }),
+  reorderRows: (fromIndex, toIndex) => {
+    // 🔴 FIX G4: Push undo snapshot BEFORE mutating so reordering is undoable.
+    // All other row mutations call _pushUndoSnapshot() first; reorder was missing it.
+    get()._pushUndoSnapshot();
+    set((state) => {
+      const newRows = [...state.rows];
+      const [moved] = newRows.splice(fromIndex, 1);
+      newRows.splice(toIndex, 0, moved);
+      return { rows: newRows };
+    });
+  },
 
   retryFailedRows: () => {
     const state = get();
@@ -788,6 +891,10 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
       rows: state.rows.map((r) =>
         r.status === 'error' ? { ...r, status: 'pending' as const, error: undefined, dataUrl: null, encodedContent: '' } : r
       ),
+      // 🔴 FIX G3: Reset the cancel flag so retry actually runs.
+      // If the user cancelled generation then clicked Retry, the retry loop
+      // would immediately hit the cancel check and stop with no rows processed.
+      generationCancelled: false,
     }));
     return true as const;
   },
@@ -844,7 +951,24 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
   setGeneratedCount: (count) => set({ generatedCount: count }),
   setGenerationProgress: (progress) => set({ generationProgress: Math.min(100, Math.max(0, progress)) }),
   setGenerationCancelled: (cancelled) => set({ generationCancelled: cancelled }),
-  cancelGeneration: () => set({ generationCancelled: true, isGenerating: false, isPaused: false }),
+  cancelGeneration: () => {
+    // 🔴 FIX U9: Reset document.title on cancel so the tab doesn't stay as
+    // "(45%) QR Generation..." if the user cancels mid-generation and navigates away.
+    if (typeof document !== 'undefined') {
+      document.title = 'QRForge PRO';
+    }
+    set((state) => ({
+      generationCancelled: true,
+      isGenerating: false,
+      isPaused: false,
+      // 🔴 FIX L4: Reset any rows stuck in 'generating' status back to 'pending'.
+      // If cancel fires between batchUpdateRowStatus() calls, some rows stay
+      // status='generating' forever, blocking retry and confusing the UI.
+      rows: state.rows.map(r =>
+        r.status === 'generating' ? { ...r, status: 'pending' as const } : r
+      ),
+    }));
+  },
 
   togglePause: () => set((state) => ({ isPaused: !state.isPaused })),
 
@@ -866,6 +990,8 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
     const state = get();
     const { prefix, start, step, field } = state.sequentialConfig;
     if (!field) return;
+    // 🔴 FIX G5: Push undo snapshot before mutating row data.
+    get()._pushUndoSnapshot();
 
     const padLength = Math.max(3, String(start + state.rows.length * step).length);
 
@@ -893,6 +1019,8 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
     const state = get();
     const { fields, separator, targetField } = state.columnMerge;
     if (fields.length < 2 || !targetField) return;
+    // 🔴 FIX G5: Push undo snapshot before mutating row data.
+    get()._pushUndoSnapshot();
 
     set((state) => ({
       rows: state.rows.map((row) => {

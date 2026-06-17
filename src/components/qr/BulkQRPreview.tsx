@@ -142,9 +142,14 @@ function usePreviewImages(rows: Array<{ id: string; encodedContent: string; stat
         }
         return next;
       });
-      // Clean up content version tracking for removed rows
+      // 🔴 FIX M1/M2: Clean up ALL tracking refs for deleted rows — imageMap entries,
+      // contentVersionRef, AND generatingRef. Previously generatingRef retained deleted
+      // row IDs forever within a session, and on many add/delete cycles imageMap could
+      // grow unbounded if this effect didn't fire (e.g. when the deleted row was beyond
+      // the 50-row preview cap). Now all three structures are cleaned together.
       for (const key of staleKeys) {
         delete contentVersionRef.current[key];
+        generatingRef.current.delete(key);
       }
     }
   }, [contentKey]);
