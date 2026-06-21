@@ -329,7 +329,7 @@ const initialBulkState = {
   rows: [] as BulkRow[],
   searchQuery: '',
   downloadFormat: 'png' as const,
-  downloadSize: 512,
+  downloadSize: 1536, // XL default — helps users see QR clearly when inputting data
   errorCorrectionLevel: 'M' as const,
   filename: 'qrforge-bulk',
   includeDate: false,

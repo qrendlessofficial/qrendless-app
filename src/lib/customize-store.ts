@@ -246,11 +246,11 @@ export type EnvironmentMode = 'normal' | 'sunlight' | 'dark-room';
 // ─── Color Profile Modes ──────────────────────────────────────────────────────
 export type ColorProfile = 'rgb' | 'cmyk';
 
-// ─── Customization Tabs (12 tabs — Gradient merged into Colors, Animate & Templates removed) ───
+// ─── Customization Tabs (9 tabs — Print & Export moved to Download page) ───
 export type CustomizeTab =
   | 'dots' | 'finder' | 'colors'
   | 'logo' | 'frame' | 'shadow-fx' | 'glow-fx'
-  | 'scan-assure' | 'print-pro' | 'export-pro' | 'shortcuts';
+  | 'scan-assure' | 'shortcuts';
 
 // ─── Color Palette Presets ────────────────────────────────────────────────────
 export interface ColorPalette {
@@ -664,6 +664,8 @@ interface CustomizeState {
 }
 
 // ─── Fields to track for undo/redo (visual customization only) ────────────────
+// Excludes navigation, I/O, and heavy binary strings (logoDataUrl, qrDataUrl,
+// qrSvgString) to prevent RAM bloat — 30 snapshots × 5MB base64 logo = 150MB.
 const UNDO_TRACKED_KEYS = [
   'dotStyle', 'dotSizeRatio', 'dotGapSize', 'dotCornerRadius',
   'dotColorEnabled', 'dotColor',
@@ -691,6 +693,18 @@ const UNDO_TRACKED_KEYS = [
   'qrMargin',
 ] as const;
 
+/**
+ * Binary/large string fields that must NEVER be copied into undo snapshots.
+ * Defense-in-depth: even if a future dev accidentally adds one of these to
+ * UNDO_TRACKED_KEYS, the snapshot loop will still skip it.
+ */
+const BINARY_EXCLUSIONS = new Set<string>([
+  'logoDataUrl',  // base64 image, up to ~5MB
+  'qrDataUrl',    // base64 PNG, up to ~2MB
+  'qrSvgString',  // SVG markup, up to ~1MB
+  'copiedStyle',  // may transitively contain a snapshot including the above
+]);
+
 const MAX_UNDO_HISTORY = 30;
 
 const initialCustomizeState = {
@@ -707,7 +721,7 @@ const initialCustomizeState = {
   qrModuleCount: null as number | null,
   qrDataLength: null as number | null,
   downloadFormat: 'png' as const,
-  downloadSize: 512,
+  downloadSize: 1536, // XL default — larger preview for easier customization
   errorCorrectionLevel: 'H' as const,
   filename: 'qrforge-custom-qr',
   includeDate: false,
@@ -1071,6 +1085,7 @@ export const useCustomizeStore = create<CustomizeState>((set, get) => ({
     const state = get();
     const snapshot: Record<string, unknown> = {};
     for (const key of UNDO_TRACKED_KEYS) {
+      if (BINARY_EXCLUSIONS.has(key)) continue;  // never snapshot heavy blobs
       (snapshot as any)[key] = (state as any)[key];
     }
     const entry: HistoryEntry = { timestamp: Date.now(), snapshot };
@@ -1086,6 +1101,7 @@ export const useCustomizeStore = create<CustomizeState>((set, get) => ({
     // Save current state to redo stack
     const currentSnapshot: Record<string, unknown> = {};
     for (const key of UNDO_TRACKED_KEYS) {
+      if (BINARY_EXCLUSIONS.has(key)) continue;
       (currentSnapshot as any)[key] = (state as any)[key];
     }
     const redoEntry: HistoryEntry = { timestamp: Date.now(), snapshot: currentSnapshot };
@@ -1095,6 +1111,7 @@ export const useCustomizeStore = create<CustomizeState>((set, get) => ({
     const entry = undoStack.pop()!;
     const updates: Record<string, unknown> = {};
     for (const key of UNDO_TRACKED_KEYS) {
+      if (BINARY_EXCLUSIONS.has(key)) continue;
       if ((entry.snapshot as any)[key] !== undefined) {
         updates[key] = (entry.snapshot as any)[key];
       }
@@ -1110,6 +1127,7 @@ export const useCustomizeStore = create<CustomizeState>((set, get) => ({
     // Save current state to undo stack
     const currentSnapshot: Record<string, unknown> = {};
     for (const key of UNDO_TRACKED_KEYS) {
+      if (BINARY_EXCLUSIONS.has(key)) continue;
       (currentSnapshot as any)[key] = (state as any)[key];
     }
     const undoEntry: HistoryEntry = { timestamp: Date.now(), snapshot: currentSnapshot };
@@ -1119,6 +1137,7 @@ export const useCustomizeStore = create<CustomizeState>((set, get) => ({
     const entry = redoStack.pop()!;
     const updates: Record<string, unknown> = {};
     for (const key of UNDO_TRACKED_KEYS) {
+      if (BINARY_EXCLUSIONS.has(key)) continue;
       if ((entry.snapshot as any)[key] !== undefined) {
         updates[key] = (entry.snapshot as any)[key];
       }
@@ -1156,6 +1175,7 @@ export const useCustomizeStore = create<CustomizeState>((set, get) => ({
     const state = get();
     const style: Record<string, unknown> = {};
     for (const key of UNDO_TRACKED_KEYS) {
+      if (BINARY_EXCLUSIONS.has(key)) continue;
       (style as any)[key] = (state as any)[key];
     }
     set({ copiedStyle: style });
@@ -1168,12 +1188,14 @@ export const useCustomizeStore = create<CustomizeState>((set, get) => ({
     // Push current state to undo before pasting
     const currentSnapshot: Record<string, unknown> = {};
     for (const key of UNDO_TRACKED_KEYS) {
+      if (BINARY_EXCLUSIONS.has(key)) continue;
       (currentSnapshot as any)[key] = (state as any)[key];
     }
     const undoEntry: HistoryEntry = { timestamp: Date.now(), snapshot: currentSnapshot };
 
     const updates: Record<string, unknown> = {};
     for (const key of UNDO_TRACKED_KEYS) {
+      if (BINARY_EXCLUSIONS.has(key)) continue;
       if ((state.copiedStyle as any)[key] !== undefined) {
         updates[key] = (state.copiedStyle as any)[key];
       }

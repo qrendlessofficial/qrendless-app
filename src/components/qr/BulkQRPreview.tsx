@@ -454,7 +454,8 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
     if (downloadSize <= 256) return 'S';
     if (downloadSize <= 512) return 'M';
     if (downloadSize <= 1024) return 'L';
-    if (downloadSize <= 2048) return 'XL';
+    if (downloadSize <= 1536) return 'XL';
+    if (downloadSize <= 2048) return '2K';
     return '4K';
   }, [downloadSize]);
 
@@ -462,7 +463,8 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
     if (downloadSize <= 256) return 'Small';
     if (downloadSize <= 512) return 'Medium';
     if (downloadSize <= 1024) return 'Large';
-    if (downloadSize <= 2048) return 'Extra Large';
+    if (downloadSize <= 1536) return 'Extra Large';
+    if (downloadSize <= 2048) return 'Full HD';
     return 'Ultra HD';
   }, [downloadSize]);
 
@@ -556,7 +558,7 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
 
         {/* Status badges — top */}
         <div className="relative z-10 flex items-center gap-1.5 sm:gap-2.5 mb-1.5 sm:mb-4 shrink-0">
-          <Badge className="bg-white/15 text-white border-white/20 gap-0.5 sm:gap-1 text-[9px] sm:text-[11px] backdrop-blur-sm animate-pulse shadow-sm px-1.5 sm:px-2.5 py-0 sm:py-1 font-semibold tracking-wide">
+          <Badge className="bg-white/15 text-white border-white/20 gap-0.5 sm:gap-1 text-[9px] sm:text-[11px] backdrop-blur-sm shadow-sm px-1.5 sm:px-2.5 py-0 sm:py-1 font-semibold tracking-wide">
             <Zap className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
             LIVE
           </Badge>
@@ -577,7 +579,7 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
         >
           <div
             ref={pulseRef}
-            className="relative w-full rounded-lg sm:rounded-2xl bg-white/[0.97] dark:bg-slate-900/[0.97] shadow-2xl shadow-black/25 overflow-hidden border border-white/20 p-2.5 sm:p-6 transition-all duration-700"
+            className="relative w-full rounded-lg sm:rounded-2xl bg-white/[0.97] dark:bg-slate-900/[0.97] shadow-2xl shadow-black/25 overflow-hidden border border-white/20 p-2.5 sm:p-6 transition-all duration-200"
             style={{
               maxWidth: showcaseEffectiveMaxWidth,
               maxHeight: isMobile ? `${showcaseHeightMax}px` : undefined,

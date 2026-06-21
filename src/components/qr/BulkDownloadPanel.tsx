@@ -36,7 +36,6 @@ import {
   Palette,
   Loader2,
   Bookmark,
-  Code,
   Trash2,
   RefreshCw,
   LayoutGrid,
@@ -110,8 +109,9 @@ const PIXEL_PRESETS = [
   { value: 256, label: 'S', desc: 'Small' },
   { value: 512, label: 'M', desc: 'Medium ★' },
   { value: 1024, label: 'L', desc: 'Large' },
-  { value: 2048, label: 'XL', desc: 'Extra Large' },
-  { value: 4096, label: '4K', desc: 'Ultra HD' },
+  { value: 1536, label: 'XL', desc: 'Extra Large' },
+  { value: 2048, label: '2K', desc: 'Full HD' },
+  { value: 3840, label: '4K', desc: 'Ultra HD' },
 ];
 
 // ─── Main Component ──────────────────────────────────────────────────────────
@@ -2026,7 +2026,7 @@ export default function BulkDownloadPanel() {
             transition={{ duration: 0.1 }}
           >
             <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📐 Size</Label>
-            <div className="grid grid-cols-5 gap-1.5">
+            <div className="grid grid-cols-6 gap-1 sm:gap-1.5">
               {PIXEL_PRESETS.map((preset) => {
                 const isActive = downloadSize === preset.value;
                 return (
@@ -2035,14 +2035,14 @@ export default function BulkDownloadPanel() {
                     type="button"
                     aria-pressed={isActive}
                     onClick={() => setDownloadSize(preset.value)}
-                    className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
+                    className={`flex flex-col items-center justify-center py-2 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
                       isActive
                         ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30 shadow-sm scale-[1.03]'
                         : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95'
                     }`}
                   >
-                    <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>{preset.label}</span>
-                    <span className={`text-[9px] sm:text-[8px] leading-tight ${isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-muted-foreground'}`}>{preset.value}px</span>
+                    <span className={`text-[12px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>{preset.label}</span>
+                    <span className={`text-[8px] sm:text-[8px] leading-tight tabular-nums ${isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-muted-foreground'}`}>{preset.value}px</span>
                   </button>
                 );
               })}
@@ -2703,72 +2703,52 @@ export default function BulkDownloadPanel() {
       )}
 
       {/* ── Quick Actions ── */}
-      <div className="grid grid-cols-3 sm:flex sm:items-center gap-1 sm:gap-1.5">
+      <div className="grid grid-cols-5 gap-1 sm:gap-1.5">
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="outline" size="sm" onClick={handleCopy} data-copy-btn disabled={validRows.length === 0} className="h-11 sm:h-9 gap-1.5 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
+              <Button variant="outline" size="sm" onClick={handleCopy} data-copy-btn disabled={validRows.length === 0} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
                 <Copy className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-                Copy
+                <span className="hidden xs:inline sm:inline">Copy</span>
               </Button>
             </TooltipTrigger>
             <TooltipContent><p className="text-xs">Copy as {copyMode === 'image' ? 'PNG' : copyMode === 'raw' ? 'data' : copyMode.toUpperCase()}</p></TooltipContent>
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="outline" size="sm" onClick={handleShare} disabled={validRows.length === 0} className="h-11 sm:h-9 gap-1.5 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
+              <Button variant="outline" size="sm" onClick={handleShare} disabled={validRows.length === 0} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
                 <Share2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-                Share
+                <span className="hidden xs:inline sm:inline">Share</span>
               </Button>
             </TooltipTrigger>
             <TooltipContent><p className="text-xs">Share via system</p></TooltipContent>
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="outline" size="sm" onClick={handleWhatsAppShare} disabled={validRows.length === 0} className="h-11 sm:h-9 gap-1.5 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
+              <Button variant="outline" size="sm" onClick={handleWhatsAppShare} disabled={validRows.length === 0} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30">
                 <MessageCircle className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-                <span className="sm:hidden">WA</span>
-                <span className="hidden sm:inline">WhatsApp</span>
+                <span className="sm:hidden">WA</span><span className="hidden sm:inline">WhatsApp</span>
               </Button>
             </TooltipTrigger>
             <TooltipContent><p className="text-xs">Share via WhatsApp</p></TooltipContent>
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="outline" size="sm" onClick={handlePrint} disabled={validRows.length === 0} className="h-11 sm:h-9 gap-1.5 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
+              <Button variant="outline" size="sm" onClick={handlePrint} disabled={validRows.length === 0} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
                 <Printer className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-                Print
+                <span className="hidden xs:inline sm:inline">Print</span>
               </Button>
             </TooltipTrigger>
             <TooltipContent><p className="text-xs">Print QR codes</p></TooltipContent>
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="outline" size="sm" onClick={handleSaveToHistory} disabled={validRows.length === 0} className="h-11 sm:h-9 gap-1.5 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
+              <Button variant="outline" size="sm" onClick={handleSaveToHistory} disabled={validRows.length === 0} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
                 <Bookmark className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-                Save
+                <span className="hidden xs:inline sm:inline">Save</span>
               </Button>
             </TooltipTrigger>
             <TooltipContent><p className="text-xs">Save to history</p></TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  const modes: typeof copyMode[] = ['image', 'raw', 'svg', 'base64', 'embed'];
-                  const nextIdx = (modes.indexOf(copyMode) + 1) % modes.length;
-                  setCopyMode(modes[nextIdx]);
-                  toast.info(`Copy: ${modes[nextIdx]}`, { duration: 1500 });
-                }}
-                className="h-11 sm:h-9 px-3 sm:px-3 text-[12px] sm:text-[11px] font-medium gap-1.5"
-              >
-                {copyMode === 'embed' ? <Code className="h-4 w-4 sm:h-3.5 sm:w-3.5" /> : <FileCode2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />}
-                <span className="sm:hidden">{copyMode === 'image' ? 'IMG' : copyMode === 'raw' ? 'Raw' : copyMode.toUpperCase()}</span>
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent><p className="text-xs">Copy mode: {copyMode}</p></TooltipContent>
           </Tooltip>
         </TooltipProvider>
       </div>

@@ -548,7 +548,6 @@ export default function CustomizeDynamicForm() {
     setQRResult,
     setStep,
     setEncodedContent,
-    clearQRResult,
     goBack,
   } = useCustomizeStore();
 
@@ -557,9 +556,6 @@ export default function CustomizeDynamicForm() {
 
   const [errors, setErrors] = useState<FieldError>({});
   const [previewOpen, setPreviewOpen] = useState(false);
-
-  // Auto-generate QR preview when encoded content changes (debounced)
-  const generateTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Get the selected QR type
   const selectedType = useMemo(
@@ -763,92 +759,11 @@ export default function CustomizeDynamicForm() {
     }
   }, [selectedType, formData, errorCorrectionLevel, foregroundColor, backgroundColor, downloadSize, validateAll, setQRGenerating, setQRResult, setStep, setEncodedContent, qrGenerated, encodedContent]);
 
-  // Auto-generate QR preview with debounce
-  const qrGeneratedRef = useRef(qrGenerated);
-  qrGeneratedRef.current = qrGenerated;
-  const isCancelledRef = useRef(false);
-
-  useEffect(() => {
-    isCancelledRef.current = false;
-
-    if (!encodedContent || !allRequiredFilled) {
-      // Clear preview if no valid content or required fields not filled
-      if (qrGeneratedRef.current) {
-        clearQRResult();
-      }
-      return;
-    }
-
-    // Debounce: wait 150ms after last change before generating (faster response)
-    if (generateTimeoutRef.current) {
-      clearTimeout(generateTimeoutRef.current);
-    }
-
-    generateTimeoutRef.current = setTimeout(() => {
-      // Use requestAnimationFrame for smooth frame-aligned rendering
-      requestAnimationFrame(async () => {
-      if (isCancelledRef.current) return;
-      try {
-        const store = useCustomizeStore.getState();
-        const options: CustomQROptions = {
-          data: encodedContent,
-          errorCorrectionLevel,
-          size: downloadSize,
-          foregroundColor, backgroundColor,
-          dotStyle: store.dotStyle, dotSizeRatio: store.dotSizeRatio, dotGapSize: store.dotGapSize, dotCornerRadius: store.dotCornerRadius,
-          finderStyle: store.finderStyle, finderInnerStyle: store.finderInnerStyle, finderScale: store.finderScale,
-          fgGradientEnabled: store.fgGradientEnabled, fgGradientType: store.fgGradientType,
-          fgGradientStartColor: store.fgGradientStartColor, fgGradientEndColor: store.fgGradientEndColor,
-          fgGradientAngle: store.fgGradientAngle, fgGradientMidColor: store.fgGradientMidColor,
-          bgGradientEnabled: store.bgGradientEnabled, bgGradientType: store.bgGradientType,
-          bgGradientStartColor: store.bgGradientStartColor, bgGradientEndColor: store.bgGradientEndColor,
-          bgPattern: store.bgPattern, bgPatternColor: store.bgPatternColor,
-          bgPatternOpacity: store.bgPatternOpacity, bgPatternScale: store.bgPatternScale,
-          logoEnabled: store.logoEnabled, logoDataUrl: store.logoDataUrl,
-          logoSize: store.logoSize, logoPadding: store.logoPadding,
-          logoBgColor: store.logoBgColor, logoRounded: store.logoRounded,
-          logoBgShape: store.logoBgShape, logoBorderEnabled: store.logoBorderEnabled,
-          logoBorderColor: store.logoBorderColor, logoBorderWidth: store.logoBorderWidth,
-          logoOpacity: store.logoOpacity, logoShadowEnabled: store.logoShadowEnabled,
-          frameEnabled: store.frameEnabled, frameStyle: store.frameStyle,
-          frameColor: store.frameColor, frameTextColor: store.frameTextColor,
-          frameText: store.frameText, framePadding: store.framePadding,
-          frameBorderWidth: store.frameBorderWidth, frameCornerRadius: store.frameCornerRadius,
-          shadowEnabled: store.shadowEnabled, shadowColor: store.shadowColor,
-          shadowBlur: store.shadowBlur, shadowOffsetX: store.shadowOffsetX, shadowOffsetY: store.shadowOffsetY,
-          glowEnabled: store.glowEnabled, glowColor: store.glowColor,
-          glowIntensity: store.glowIntensity, glowSpread: store.glowSpread,
-          embossEnabled: store.embossEnabled, embossDepth: store.embossDepth,
-          noiseEnabled: store.noiseEnabled, noiseIntensity: store.noiseIntensity,
-          previewMode: true,  // Use 2x render + skip noise for live preview performance
-        };
-        const result = await generateCustomQR(options);
-        if (isCancelledRef.current) return;
-        if (result.success && result.dataUrl) {
-          setQRResult({
-            dataUrl: result.dataUrl,
-            svgString: '',
-            generated: true,
-            generationTime: 0,
-            version: 0,
-            moduleCount: 0,
-            dataLength: 0,
-          });
-          setEncodedContent(encodedContent);
-        }
-      } catch {
-        // Silently fail for preview - don't show errors
-      }
-      });
-    }, 150);
-
-    return () => {
-      isCancelledRef.current = true;
-      if (generateTimeoutRef.current) {
-        clearTimeout(generateTimeoutRef.current);
-      }
-    };
-  }, [encodedContent, errorCorrectionLevel, foregroundColor, backgroundColor, downloadSize, allRequiredFilled, setQRResult, setEncodedContent, clearQRResult]);
+  // NOTE: Live preview rendering is handled centrally by `useLiveQRRegeneration`
+  // in CustomizeQRApp.tsx, which fires during both the `enter-data` and
+  // `download` steps with a single 150ms-debounced render loop. This form
+  // previously had its own duplicate render loop — removed to avoid double
+  // canvas draws on every keystroke. See §10 of CUSTOMIZE-QR-ARCHITECTURE.md.
 
   // Initialize default values from type definition on mount
   const defaultsInitialized = useRef<number | null>(null);

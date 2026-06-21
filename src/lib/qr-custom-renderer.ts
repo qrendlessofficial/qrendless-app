@@ -210,8 +210,26 @@ const QUIET_ZONE_MODULES = 4;
 const FINDER_SIZE = 7;
 
 /** Quality multiplier for sharp rendering at any display size */
-const RENDER_SCALE_EXPORT = 4;  // For export/download
 const RENDER_SCALE_PREVIEW = 2; // For live preview (faster)
+
+/**
+ * Dynamically cap render scale based on target size to prevent browser OOM.
+ * Browsers cap canvas memory at ~256–512MB; a 4096px × 4x scale = 16384px
+ * canvas (~1GB RGBA) freezes/crashes mobile Safari.
+ *
+ *  - size ≤ 1024  → 4x  (max 4096px,  ~67MB)
+ *  - size ≤ 2048  → 3x  (max 6144px, ~150MB)
+ *  - size  > 2048 → 2x  (max 8192px, ~268MB, safe under ~300MB threshold)
+ */
+const getSafeRenderScale = (size: number, previewMode: boolean): number => {
+  if (previewMode) return RENDER_SCALE_PREVIEW;
+  if (size > 2048) return 2;
+  if (size > 1024) return 3;
+  return 4;
+};
+
+/** Legacy alias for code paths that still reference the constant directly (print-ready pipeline). */
+const RENDER_SCALE_EXPORT = 4;
 
 // ─── Helper: Rounded Rectangle Path ───────────────────────────────────────────
 
@@ -5239,7 +5257,8 @@ export async function generateCustomQR(
       };
     }
 
-    const renderScale = options.previewMode ? RENDER_SCALE_PREVIEW : RENDER_SCALE_EXPORT;
+    // Dynamic render scale: prevents browser OOM on large exports (4096×4=1GB crash)
+    const renderScale = getSafeRenderScale(options.size || 512, !!options.previewMode);
 
     const canvas = document.createElement('canvas');
     canvas.width = Math.ceil(layout.canvasWidth * renderScale);

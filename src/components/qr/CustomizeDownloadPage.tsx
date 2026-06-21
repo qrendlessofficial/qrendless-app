@@ -21,19 +21,24 @@
  * controls that appear in the right panel of the `download` step.
  */
 
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useCustomizeStore } from '@/lib/customize-store';
 import { getTypeById } from '@/lib/qr-types';
 import {
   generateCustomQR,
+  generateCustomSVG,
   copyCustomToClipboard,
 } from '@/lib/qr-custom-renderer';
 import type { CustomQROptions } from '@/lib/qr-custom-renderer';
+import { copyRawData } from '@/lib/qr-generator';
+import { QR_FRAME_TEMPLATES } from '@/lib/qr-frame-templates';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Slider } from '@/components/ui/slider';
+import { Switch } from '@/components/ui/switch';
 import {
   Download,
   Copy,
@@ -54,6 +59,8 @@ import {
   Info,
   ArrowLeft,
   AlertTriangle,
+  MessageCircle,
+  Code,
 } from 'lucide-react';
 import {
   Tooltip,
@@ -99,8 +106,9 @@ const PIXEL_PRESETS = [
   { value: 256, label: 'S', desc: 'Small' },
   { value: 512, label: 'M', desc: 'Medium ★' },
   { value: 1024, label: 'L', desc: 'Large' },
-  { value: 2048, label: 'XL', desc: 'Extra Large' },
-  { value: 4096, label: '4K', desc: 'Ultra HD' },
+  { value: 1536, label: 'XL', desc: 'Extra Large' },
+  { value: 2048, label: '2K', desc: 'Full HD' },
+  { value: 3840, label: '4K', desc: 'Ultra HD' },
 ];
 
 // ─── Indigo accent (matches main website theme) ─────────────────────────────
@@ -145,11 +153,20 @@ export default function CustomizeDownloadPage() {
     shadowEnabled, shadowColor, shadowBlur, shadowOffsetX, shadowOffsetY,
     glowEnabled, glowColor, glowIntensity, glowSpread,
     embossEnabled, embossDepth, noiseEnabled, noiseIntensity,
+    // Print settings (moved from Customize panel Print tab)
+    printBleedEnabled, setPrintBleedEnabled, printBleedSize, setPrintBleedSize,
+    printCropMarks, setPrintCropMarks, printSafeZone, setPrintSafeZone,
+    printColorProfile, setPrintColorProfile, printCmykWarning, setPrintCmykWarning,
+    printWhiteInkOpacity, setPrintWhiteInkOpacity, printEmbossPreview, setPrintEmbossPreview,
+    // Export settings (moved from Customize panel Export tab)
+    exportScale, setExportScale, exportDPI, setExportDPI,
+    exportTransparentBg, setExportTransparentBg, exportAntiAlias, setExportAntiAlias,
   } = useCustomizeStore();
 
   const [downloading, setDownloading] = useState(false);
   const [showSizeEditor, setShowSizeEditor] = useState(false);
   const [pdfPaperSize, setPdfPaperSize] = useState<'a4' | 'letter' | 'legal'>('a4');
+  const [shareLink, setShareLink] = useState('');
 
   const selectedType = selectedTypeId ? getTypeById(selectedTypeId) : null;
 
@@ -238,8 +255,16 @@ export default function CustomizeDownloadPage() {
   const handleDownload = useCallback(async () => {
     if (!encodedContent || !qrGenerated) return;
     setDownloading(true);
+    let downloadCustomFormat;
     try {
-      const { downloadCustomFormat } = await import('@/lib/qr-custom-renderer');
+      ({ downloadCustomFormat } = await import('@/lib/qr-custom-renderer'));
+    } catch (e) {
+      console.error('[CustomizeQR] Failed to load qr-custom-renderer module:', e);
+      toast.error('Download failed', { description: 'Could not load export module. Check your connection, ad-blocker, or browser extensions.' });
+      setDownloading(false);
+      return;
+    }
+    try {
       await downloadCustomFormat({
         ...buildCustomOptions(),
         size: downloadSize,
@@ -271,34 +296,130 @@ export default function CustomizeDownloadPage() {
     }
   }, [encodedContent, qrGenerated, getFilename, buildCustomOptions, downloadSize, downloadFormat, frameEnabled, frameStyle, frameColor, frameTextColor, frameText, frameTextFont, frameTextSize, frameTextBold, frameTextItalic, frameTextUppercase, frameTextCurve, frameTextArc, frameTextPosition, frameTextLetterSpacing]);
 
-  // ─── Copy ──────────────────────────────────────────────────────────────────
+  // ─── Copy Mode (cycles: image → raw → svg → base64 → embed) ───────────────
+  const [copyMode, setCopyMode] = useState<'image' | 'raw' | 'svg' | 'base64' | 'embed'>('image');
+
+  // ─── Copy (supports 5 modes via copyMode toggle) ───────────────────────────
   const handleCopy = useCallback(async () => {
     if (!encodedContent) return;
     try {
-      const success = await copyCustomToClipboard(buildCustomOptions());
-      if (success) toast.success('Copied to clipboard!');
-      else toast.error('Copy failed', { description: 'Check clipboard permissions' });
+      let success = false;
+      switch (copyMode) {
+        case 'image': {
+          success = await copyCustomToClipboard(buildCustomOptions());
+          break;
+        }
+        case 'raw': {
+          success = await copyRawData(encodedContent);
+          break;
+        }
+        case 'svg': {
+          const svgStr = generateCustomSVG(buildCustomOptions());
+          success = await copyRawData(svgStr);
+          break;
+        }
+        case 'base64': {
+          const result = await generateCustomQR(buildCustomOptions());
+          if (result.success && result.dataUrl) {
+            success = await copyRawData(result.dataUrl);
+          }
+          break;
+        }
+        case 'embed': {
+          const svgStr = generateCustomSVG(buildCustomOptions());
+          const embed = `<img src="data:image/svg+xml;base64,${typeof window !== 'undefined' ? window.btoa(unescape(encodeURIComponent(svgStr))) : ''}" alt="QR Code" />`;
+          success = await copyRawData(embed);
+          break;
+        }
+      }
+      if (success) {
+        const modeLabels: Record<typeof copyMode, string> = {
+          image: 'QR image',
+          raw: 'Raw data',
+          svg: 'SVG code',
+          base64: 'Base64 data',
+          embed: 'Embed HTML',
+        };
+        toast.success('Copied to clipboard!', {
+          description: `${modeLabels[copyMode]} copied`,
+        });
+      } else {
+        toast.error('Copy failed', { description: 'Please check clipboard permissions' });
+      }
     } catch { toast.error('Copy failed'); }
-  }, [encodedContent, buildCustomOptions]);
+  }, [encodedContent, copyMode, buildCustomOptions]);
 
   // ─── Share ─────────────────────────────────────────────────────────────────
+  // Three-tier fallback: Web Share Level 2 (mobile) → Clipboard API image/png
+  // (desktop Chrome/Edge) → copyCustomToClipboard (last resort) → toast error.
   const handleShare = useCallback(async () => {
     if (!encodedContent) return;
     try {
       const result = await generateCustomQR(buildCustomOptions());
       if (!result.success || !result.dataUrl) { toast.error('Share failed'); return; }
-      if (navigator.share) {
-        const response = await fetch(result.dataUrl);
-        const blob = await response.blob();
-        const file = new File([blob], `${getFilename()}.png`, { type: 'image/png' });
-        await navigator.share({ title: `${selectedType?.name || 'QR'} Code`, files: [file] });
-      } else {
-        const success = await copyCustomToClipboard(buildCustomOptions());
-        if (success) toast.success('QR copied to clipboard!');
-        else toast.info('Share not available');
+
+      const response = await fetch(result.dataUrl);
+      const blob = await response.blob();
+      const file = new File([blob], `${getFilename()}.png`, { type: 'image/png' });
+
+      // Tier 1: Web Share API Level 2 (mobile Safari/Chrome, some desktop Edge).
+      // Must feature-detect BOTH navigator.share AND navigator.canShare({files}).
+      if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            title: `${selectedType?.name || 'QR'} Code`,
+            files: [file],
+          });
+          return; // shared (or user cancelled — share() rejects on cancel)
+        } catch (shareErr) {
+          // AbortError = user cancelled the share sheet — silent.
+          if ((shareErr as DOMException)?.name === 'AbortError') return;
+          // Other errors fall through to the clipboard fallback.
+        }
       }
-    } catch { /* cancelled */ }
+
+      // Tier 2: Clipboard API with ClipboardItem (desktop Chrome/Edge, Safari 13.1+).
+      if (typeof window.ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
+        try {
+          await navigator.clipboard.write([
+            new ClipboardItem({ 'image/png': blob }),
+          ]);
+          toast.success('Copied to clipboard', { description: 'Share not supported on this browser' });
+          return;
+        } catch {
+          // Permission denied or clipboard write failed — fall through.
+        }
+      }
+
+      // Tier 3: Last resort — use the existing custom clipboard helper
+      // (which itself tries multiple formats: image/raw/SVG/base64/embed).
+      const ok = await copyCustomToClipboard(buildCustomOptions());
+      if (ok) toast.success('QR copied to clipboard!');
+      else toast.error('Share failed', { description: 'Please use the Download button instead' });
+    } catch (e) {
+      // Unexpected error in the generate/fetch pipeline.
+      const errName = (e as Error)?.name || '';
+      if (errName !== 'AbortError') {
+        toast.error('Share failed', { description: 'Please use the Download button' });
+      }
+    }
   }, [encodedContent, buildCustomOptions, getFilename, selectedType]);
+
+  // ─── WhatsApp Share ────────────────────────────────────────────────────────
+  // One-click direct share to WhatsApp. Uses the design restoration link (shareLink)
+  // so the recipient can see the full customized QR code. Falls back to encodedContent
+  // if the share link hasn't been computed yet.
+  const handleWhatsAppShare = useCallback(() => {
+    if (!qrGenerated) return;
+    const link = shareLink || '';
+    const message = link
+      ? `Check out my QR Code design — open to view & download:\n${link}`
+      : (encodedContent || '');
+    if (!message) { toast.error('Nothing to share yet'); return; }
+    const text = encodeURIComponent(message);
+    window.open(`https://wa.me/?text=${text}`, '_blank', 'noopener,noreferrer');
+    toast.success('Opening WhatsApp…', { description: 'Paste into any chat to share' });
+  }, [qrGenerated, shareLink, encodedContent]);
 
   // ─── Print ─────────────────────────────────────────────────────────────────
   const handlePrint = useCallback(async () => {
@@ -314,6 +435,172 @@ export default function CustomizeDownloadPage() {
       printWindow.print();
     } catch { toast.error('Print failed'); }
   }, [encodedContent, buildCustomOptions]);
+
+  // ─── Print-Ready PNG (specialized: bleed + crop marks + safe zone + DPI) ────
+  // This is DIFFERENT from the regular PNG download — it applies the print
+  // configuration from the Print tab (bleed, crop marks, safe zone overlay,
+  // DPI) via generatePrintReadyPNG. Used by print houses for billboards,
+  // packaging, glass etching, etc.
+  const handleDownloadPrintReady = useCallback(async () => {
+    if (!encodedContent || !qrGenerated) return;
+    setDownloading(true);
+    let generatePrintReadyPNG;
+    try {
+      ({ generatePrintReadyPNG } = await import('@/lib/qr-custom-renderer'));
+    } catch (e) {
+      console.error('[CustomizeQR] Failed to load print-ready module:', e);
+      toast.error('Print export failed', { description: 'Could not load export module.' });
+      setDownloading(false);
+      return;
+    }
+    try {
+      const blob = await generatePrintReadyPNG({
+        ...buildCustomOptions(),
+        bleedSize: printBleedEnabled ? printBleedSize : 0,
+        cropMarks: printCropMarks,
+        safeZone: printSafeZone,
+        dpi: exportDPI,
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${getFilename()}-print.png`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast.success('Print-ready PNG downloaded!', {
+        description: `${exportDPI} DPI${printBleedEnabled ? ` · ${printBleedSize}mm bleed` : ''}${printCropMarks ? ' · crop marks' : ''}`,
+      });
+    } catch (err) {
+      console.error('[CustomizeQR] Print export failed:', err);
+      toast.error('Print export failed');
+    } finally {
+      setDownloading(false);
+    }
+  }, [encodedContent, qrGenerated, buildCustomOptions, getFilename, printBleedEnabled, printBleedSize, printCropMarks, printSafeZone, exportDPI]);
+
+  // ─── SVG Vector Export (infinite quality for Illustrator/Figma) ────────────
+  // Generates a custom SVG with ALL customizations + frame template injection.
+  // Opens in Illustrator/Figma at any size with zero quality loss.
+  const handleDownloadSVG = useCallback(async () => {
+    if (!encodedContent || !qrGenerated) return;
+    setDownloading(true);
+    let generateCustomSVG: typeof import('@/lib/qr-custom-renderer')['generateCustomSVG'];
+    try {
+      ({ generateCustomSVG } = await import('@/lib/qr-custom-renderer'));
+    } catch (e) {
+      console.error('[CustomizeQR] Failed to load SVG module:', e);
+      toast.error('SVG export failed', { description: 'Could not load export module.' });
+      setDownloading(false);
+      return;
+    }
+    try {
+      let svgString = generateCustomSVG(buildCustomOptions());
+
+      // If frame enabled, wrap QR in the frame template
+      if (frameEnabled && frameStyle) {
+        const { generateFramedQR, generateCustomQROnCanvas } = await import('@/lib/qr-custom-renderer');
+        const template = QR_FRAME_TEMPLATES.find(t => t.id === frameStyle);
+        if (template) {
+          const qrCanvas = await generateCustomQROnCanvas(buildCustomOptions());
+          svgString = await generateFramedQR(
+            qrCanvas, template, frameColor, backgroundColor, frameTextColor, frameText,
+            {
+              font: frameTextFont,
+              sizeMultiplier: frameTextSize,
+              bold: frameTextBold,
+              italic: frameTextItalic,
+              uppercase: frameTextUppercase,
+              curve: frameTextCurve,
+              arc: frameTextArc,
+              position: frameTextPosition,
+              letterSpacing: frameTextLetterSpacing,
+            }
+          );
+        }
+      }
+
+      const blob = new Blob([svgString], { type: 'image/svg+xml' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${getFilename()}.svg`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast.success('SVG downloaded!', { description: 'Opens in Illustrator/Figma at any size' });
+    } catch (err) {
+      console.error('[CustomizeQR] SVG export failed:', err);
+      toast.error('SVG export failed');
+    } finally {
+      setDownloading(false);
+    }
+  }, [encodedContent, qrGenerated, buildCustomOptions, getFilename, frameEnabled, frameStyle, frameColor, backgroundColor, frameTextColor, frameText, frameTextFont, frameTextSize, frameTextBold, frameTextItalic, frameTextUppercase, frameTextCurve, frameTextArc, frameTextPosition, frameTextLetterSpacing]);
+
+  // ─── Share Link Computation (moved from Customize panel Export tab) ─────────
+  // Compresses the current design state into a URL hash so it can be shared
+  // and restored exactly. Recomputes whenever any visual setting changes.
+  useEffect(() => {
+    if (!qrGenerated) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const { compressStateToURL } = await import('@/lib/qr-custom-renderer');
+        if (cancelled) return;
+        const store = useCustomizeStore.getState();
+        const state: Record<string, unknown> = {};
+        const keys = [
+          'dotStyle', 'dotSizeRatio', 'dotGapSize', 'dotCornerRadius',
+          'dotColorEnabled', 'dotColor',
+          'finderStyle', 'finderInnerStyle', 'finderScale',
+          'finderColorEnabled', 'finderColor',
+          'innerEyeColorEnabled', 'innerEyeColor',
+          'foregroundColor', 'backgroundColor',
+          'fgGradientEnabled', 'fgGradientType', 'fgGradientStartColor', 'fgGradientEndColor',
+          'fgGradientAngle', 'fgGradientMidColor',
+          'bgGradientEnabled', 'bgGradientType', 'bgGradientStartColor', 'bgGradientEndColor',
+          'bgPattern', 'bgPatternColor', 'bgPatternOpacity', 'bgPatternScale',
+          'logoEnabled', 'logoSize', 'logoPadding', 'logoBgColor', 'logoRounded',
+          'logoBgShape', 'logoBorderEnabled', 'logoBorderColor', 'logoBorderWidth',
+          'logoOpacity', 'logoShadowEnabled',
+          'frameEnabled', 'frameStyle', 'frameColor', 'frameTextColor', 'frameText',
+          'framePadding', 'frameBorderWidth', 'frameCornerRadius',
+          'frameTextFont', 'frameTextSize', 'frameTextBold', 'frameTextItalic',
+          'frameTextUppercase', 'frameTextCurve', 'frameTextArc',
+          'frameTextPosition', 'frameTextLetterSpacing',
+          'shadowEnabled', 'shadowColor', 'shadowBlur', 'shadowOffsetX', 'shadowOffsetY',
+          'glowEnabled', 'glowColor', 'glowIntensity', 'glowSpread',
+          'embossEnabled', 'embossDepth', 'noiseEnabled', 'noiseIntensity',
+        ];
+        for (const key of keys) { (state as Record<string, unknown>)[key] = (store as Record<string, unknown>)[key]; }
+        const compressed = compressStateToURL(state);
+        setShareLink(`${window.location.origin}${window.location.pathname}#design=${compressed}`);
+      } catch {
+        setShareLink('');
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [qrGenerated, foregroundColor, backgroundColor, dotStyle, finderStyle, frameEnabled, shadowEnabled, glowEnabled]);
+
+  // ─── Copy Share Link ────────────────────────────────────────────────────────
+  const handleCopyShareLink = useCallback(() => {
+    navigator.clipboard.writeText(shareLink).then(() => toast.success('Share link copied!')).catch(() => toast.error('Failed to copy'));
+  }, [shareLink]);
+
+  // ─── CMYK Warning (moved from Customize panel Print tab) ────────────────────
+  // Detects neon/saturated colors that won't print accurately in CMYK and shows
+  // a warning so the user knows to switch to RGB for screen or accept the shift.
+  useEffect(() => {
+    if (printColorProfile !== 'cmyk') { setPrintCmykWarning(false); return; }
+    const isNeon = (hex: string) => {
+      if (!hex || !hex.startsWith('#')) return false;
+      const r = parseInt(hex.slice(1, 3), 16);
+      const g = parseInt(hex.slice(3, 5), 16);
+      const b = parseInt(hex.slice(5, 7), 16);
+      const max = Math.max(r, g, b);
+      const min = Math.min(r, g, b);
+      return max > 230 && (max - min) > 80;
+    };
+    setPrintCmykWarning(isNeon(foregroundColor) || isNeon(fgGradientStartColor) || isNeon(fgGradientEndColor));
+  }, [printColorProfile, foregroundColor, fgGradientStartColor, fgGradientEndColor, setPrintCmykWarning]);
 
   // ─── Save to History ───────────────────────────────────────────────────────
   const createThumbnail = useCallback((dataUrl: string, maxSize = 128): Promise<string> => {
@@ -387,7 +674,7 @@ export default function CustomizeDownloadPage() {
             transition={{ duration: 0.1 }}
           >
             <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📐 Size</Label>
-            <div className="grid grid-cols-5 gap-1.5">
+            <div className="grid grid-cols-6 gap-1 sm:gap-1.5">
               {PIXEL_PRESETS.map((preset) => {
                 const isActive = downloadSize === preset.value;
                 return (
@@ -396,14 +683,14 @@ export default function CustomizeDownloadPage() {
                     type="button"
                     aria-pressed={isActive}
                     onClick={() => setDownloadSize(preset.value)}
-                    className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
+                    className={`flex flex-col items-center justify-center py-2 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
                       isActive
                         ? `${AC.border} ${AC.bg} shadow-sm scale-[1.03]`
                         : `border-border ${AC.hover} hover:bg-muted/50 active:scale-95`
                     }`}
                   >
-                    <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? AC.text : 'text-foreground'}`}>{preset.label}</span>
-                    <span className={`text-[9px] sm:text-[8px] leading-tight ${isActive ? AC.textSub : 'text-muted-foreground'}`}>{preset.value}px</span>
+                    <span className={`text-[12px] sm:text-[13px] font-bold leading-tight ${isActive ? AC.text : 'text-foreground'}`}>{preset.label}</span>
+                    <span className={`text-[8px] sm:text-[8px] leading-tight tabular-nums ${isActive ? AC.textSub : 'text-muted-foreground'}`}>{preset.value}px</span>
                   </button>
                 );
               })}
@@ -669,20 +956,20 @@ export default function CustomizeDownloadPage() {
       </motion.div>
 
       {/* ── Quick Actions ── */}
-      <div className="grid grid-cols-4 gap-1.5">
+      <div className="grid grid-cols-6 gap-1 sm:gap-1.5">
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="outline" size="sm" onClick={handleCopy} data-copy-btn disabled={!qrGenerated} className="h-11 sm:h-9 gap-1.5 text-[12px] sm:text-[11px] font-medium">
+              <Button variant="outline" size="sm" onClick={handleCopy} data-copy-btn disabled={!qrGenerated} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
                 <Copy className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                 <span className="hidden xs:inline sm:inline">Copy</span>
               </Button>
             </TooltipTrigger>
-            <TooltipContent><p className="text-xs">Copy QR to clipboard</p></TooltipContent>
+            <TooltipContent><p className="text-xs">Copy as {copyMode === 'image' ? 'PNG' : copyMode === 'raw' ? 'data' : copyMode.toUpperCase()}</p></TooltipContent>
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="outline" size="sm" onClick={handleShare} disabled={!qrGenerated} className="h-11 sm:h-9 gap-1.5 text-[12px] sm:text-[11px] font-medium">
+              <Button variant="outline" size="sm" onClick={handleShare} disabled={!qrGenerated} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
                 <Share2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                 <span className="hidden xs:inline sm:inline">Share</span>
               </Button>
@@ -691,7 +978,16 @@ export default function CustomizeDownloadPage() {
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="outline" size="sm" onClick={handlePrint} disabled={!qrGenerated} className="h-11 sm:h-9 gap-1.5 text-[12px] sm:text-[11px] font-medium">
+              <Button variant="outline" size="sm" onClick={handleWhatsAppShare} disabled={!qrGenerated} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30">
+                <MessageCircle className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                <span className="sm:hidden">WA</span><span className="hidden sm:inline">WhatsApp</span>
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent><p className="text-xs">Share via WhatsApp</p></TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="outline" size="sm" onClick={handlePrint} disabled={!qrGenerated} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
                 <Printer className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                 <span className="hidden xs:inline sm:inline">Print</span>
               </Button>
@@ -700,14 +996,212 @@ export default function CustomizeDownloadPage() {
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="outline" size="sm" onClick={handleSaveToHistory} disabled={!qrGenerated} className="h-11 sm:h-9 gap-1.5 text-[12px] sm:text-[11px] font-medium">
+              <Button variant="outline" size="sm" onClick={handleSaveToHistory} disabled={!qrGenerated} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
                 <Bookmark className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                 <span className="hidden xs:inline sm:inline">Save</span>
               </Button>
             </TooltipTrigger>
             <TooltipContent><p className="text-xs">Save to history</p></TooltipContent>
           </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={!qrGenerated}
+                onClick={() => {
+                  const modes: typeof copyMode[] = ['image', 'raw', 'svg', 'base64', 'embed'];
+                  const nextIdx = (modes.indexOf(copyMode) + 1) % modes.length;
+                  setCopyMode(modes[nextIdx]);
+                  toast.info(`Copy: ${modes[nextIdx]}`, { duration: 1500 });
+                }}
+                className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium"
+              >
+                {copyMode === 'embed' ? <Code className="h-4 w-4 sm:h-3.5 sm:w-3.5" /> : <FileCode2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />}
+                <span className="sm:hidden">{copyMode === 'image' ? 'IMG' : copyMode === 'raw' ? 'Raw' : copyMode.toUpperCase()}</span>
+                <span className="hidden sm:inline">{copyMode === 'image' ? 'Image' : copyMode === 'raw' ? 'Raw' : copyMode.toUpperCase()}</span>
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent><p className="text-xs">Copy mode: {copyMode}</p></TooltipContent>
+          </Tooltip>
         </TooltipProvider>
+      </div>
+
+      {/* ── Print Section (moved from Customize panel Print tab) ── */}
+      <div className="rounded-xl border border-indigo-200 dark:border-indigo-900/50 bg-indigo-50/30 dark:bg-indigo-950/10 p-3 space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-1.5">
+            <Printer className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
+            <span className="text-[11px] font-bold uppercase tracking-wide text-indigo-700 dark:text-indigo-300">Print Settings</span>
+          </div>
+          <span className="text-[9px] text-muted-foreground">For print houses</span>
+        </div>
+        <p className="text-[9px] text-muted-foreground -mt-1">
+          For billboards, packaging, glass etching, and professional printing
+        </p>
+
+        {/* Bleed & Crop Marks */}
+        <div className="space-y-2">
+          <Label className="text-[10px] font-semibold uppercase tracking-wide">Bleed & Trim</Label>
+          <div className="flex items-center justify-between">
+            <div><span className="text-xs font-medium">3mm Bleed</span><span className="text-[9px] text-muted-foreground ml-1">(for print houses)</span></div>
+            <Switch checked={printBleedEnabled} onCheckedChange={setPrintBleedEnabled} />
+          </div>
+          {printBleedEnabled && (
+            <div className="flex items-center gap-3">
+              <Slider value={[printBleedSize]} min={1} max={10} step={1} onValueChange={([v]) => setPrintBleedSize(v)} className="flex-1" />
+              <span className="text-[10px] font-mono">{printBleedSize}mm</span>
+            </div>
+          )}
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium">Crop Marks</span>
+            <Switch checked={printCropMarks} onCheckedChange={setPrintCropMarks} />
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium">Safe Zone Overlay</span>
+            <Switch checked={printSafeZone} onCheckedChange={setPrintSafeZone} />
+          </div>
+        </div>
+
+        {/* Color Profile */}
+        <div>
+          <Label className="text-[10px] font-semibold uppercase tracking-wide">Color Profile</Label>
+          <div className="flex gap-2 mt-1">
+            {(['rgb', 'cmyk'] as const).map(profile => (
+              <button key={profile} type="button" onClick={() => setPrintColorProfile(profile)}
+                className={`flex-1 py-2 rounded-lg border-2 text-xs font-medium transition-all ${
+                  printColorProfile === profile ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30 text-indigo-700 dark:text-indigo-300' : 'border-border hover:bg-muted/50'
+                }`}>
+                {profile === 'rgb' ? '🖥 RGB (Screen)' : '🖨 CMYK (Print)'}
+              </button>
+            ))}
+          </div>
+          {printCmykWarning && (
+            <div className="flex items-center gap-2 mt-1.5 text-[10px] text-amber-600 dark:text-amber-400">
+              <AlertTriangle className="h-3 w-3 shrink-0" /> Neon colors won&apos;t print accurately in CMYK
+            </div>
+          )}
+        </div>
+
+        {/* White Ink Control */}
+        <div>
+          <Label className="text-[10px] font-semibold uppercase tracking-wide">White Ink Underlay</Label>
+          <div className="flex items-center gap-3 mt-1">
+            <Slider value={[printWhiteInkOpacity]} min={0} max={1} step={0.05} onValueChange={([v]) => setPrintWhiteInkOpacity(v)} className="flex-1" />
+            <span className="text-[10px] font-mono">{Math.round(printWhiteInkOpacity * 100)}%</span>
+          </div>
+          <p className="text-[9px] text-muted-foreground mt-0.5">For transparent stickers on glass/windows</p>
+        </div>
+
+        {/* Emboss Preview */}
+        <div className="flex items-center justify-between">
+          <div>
+            <span className="text-xs font-medium">Emboss/Deboss Preview</span>
+            <p className="text-[9px] text-muted-foreground">Simulates engraving on wood/metal</p>
+          </div>
+          <Switch checked={printEmbossPreview} onCheckedChange={setPrintEmbossPreview} />
+        </div>
+
+        {/* Print-Ready Download Button */}
+        <Button
+          onClick={handleDownloadPrintReady}
+          disabled={downloading || !qrGenerated}
+          className="w-full gap-2 rounded-lg border-2 border-indigo-300 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/40 h-10"
+        >
+          <Printer className="h-4 w-4" />
+          <span className="text-[12px] font-bold">Print-Ready PNG</span>
+          <span className="text-[9px] font-normal opacity-70">
+            ({exportDPI} DPI{printBleedEnabled ? ` · ${printBleedSize}mm bleed` : ''}{printCropMarks ? ' · crop marks' : ''})
+          </span>
+        </Button>
+      </div>
+
+      {/* ── Export Section (moved from Customize panel Export tab) ── */}
+      <div className="rounded-xl border border-orange-200 dark:border-orange-900/50 bg-orange-50/30 dark:bg-orange-950/10 p-3 space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-1.5">
+            <FileCode2 className="h-3.5 w-3.5 text-orange-600 dark:text-orange-400" />
+            <span className="text-[11px] font-bold uppercase tracking-wide text-orange-700 dark:text-orange-300">Export Settings</span>
+          </div>
+          <span className="text-[9px] text-muted-foreground">Advanced</span>
+        </div>
+
+        {/* Resolution Scale */}
+        <div>
+          <Label className="text-[10px] font-semibold uppercase tracking-wide">Resolution Scale</Label>
+          <div className="grid grid-cols-6 gap-1 mt-1">
+            {[1, 2, 4, 6, 8, 10].map(s => (
+              <button key={s} type="button" onClick={() => setExportScale(s)}
+                className={`py-1.5 rounded-lg border-2 text-xs font-medium transition-all ${
+                  exportScale === s ? 'border-orange-500 bg-orange-50 dark:bg-orange-950/30 text-orange-700 dark:text-orange-300' : 'border-border hover:bg-muted/50'
+                }`}>
+                {s}x
+              </button>
+            ))}
+          </div>
+          <p className="text-[9px] text-muted-foreground mt-1">
+            Output: {(downloadSize * exportScale).toLocaleString()}×{(downloadSize * exportScale).toLocaleString()}px
+          </p>
+        </div>
+
+        {/* DPI Presets */}
+        <div>
+          <Label className="text-[10px] font-semibold uppercase tracking-wide">DPI (Print Density)</Label>
+          <div className="flex gap-2 mt-1">
+            {[
+              { value: 72, label: '72', desc: 'Web' },
+              { value: 150, label: '150', desc: 'Draft' },
+              { value: 300, label: '300', desc: 'Print ★' },
+              { value: 600, label: '600', desc: 'Pro' },
+            ].map(preset => (
+              <button key={preset.value} type="button" onClick={() => setExportDPI(preset.value)}
+                className={`flex-1 py-2 rounded-lg border-2 text-xs font-medium transition-all ${
+                  exportDPI === preset.value ? 'border-orange-500 bg-orange-50 dark:bg-orange-950/30 text-orange-700 dark:text-orange-300' : 'border-border hover:bg-muted/50'
+                }`}>
+                <div>{preset.label}</div>
+                <div className="text-[8px] text-muted-foreground">{preset.desc}</div>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Transparent BG */}
+        <div className="flex items-center justify-between">
+          <div><span className="text-xs font-medium">Transparent Background</span><p className="text-[9px] text-muted-foreground">For stickers/overlays</p></div>
+          <Switch checked={exportTransparentBg} onCheckedChange={setExportTransparentBg} />
+        </div>
+
+        {/* Anti-aliasing */}
+        <div className="flex items-center justify-between">
+          <div><span className="text-xs font-medium">Anti-Aliasing</span><p className="text-[9px] text-muted-foreground">Smooth (on) vs Crisp pixels (off)</p></div>
+          <Switch checked={exportAntiAlias} onCheckedChange={setExportAntiAlias} />
+        </div>
+
+        {/* SVG Download Button */}
+        <Button
+          onClick={handleDownloadSVG}
+          disabled={downloading || !qrGenerated}
+          className="w-full gap-2 rounded-lg border-2 border-orange-300 dark:border-orange-800 bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 hover:bg-orange-100 dark:hover:bg-orange-900/40 h-10"
+        >
+          <FileCode2 className="h-4 w-4" />
+          <span className="text-[12px] font-bold">SVG Vector</span>
+          <span className="text-[9px] font-normal opacity-70">(Infinite quality · Illustrator/Figma)</span>
+        </Button>
+        <p className="text-[9px] text-muted-foreground text-center -mt-1">
+          Opens in Illustrator/Figma at any size with zero quality loss
+        </p>
+
+        {/* Share Link */}
+        <div>
+          <Label className="text-[10px] font-semibold uppercase tracking-wide">Share Design Link</Label>
+          <div className="flex gap-2 mt-1">
+            <Input value={shareLink} readOnly placeholder="Share link generates after QR is created…" className="text-[10px] font-mono flex-1 h-9" />
+            <Button onClick={handleCopyShareLink} size="sm" variant="outline" className="h-9"><Copy className="h-3 w-3" /></Button>
+          </div>
+          <p className="text-[9px] text-muted-foreground mt-0.5">
+            Compressed URL that restores your exact design
+          </p>
+        </div>
       </div>
     </div>
   );

@@ -89,13 +89,6 @@ const ECC_LEVELS = [
   { value: 'H' as const, label: 'H', percent: '~30%', desc: 'High' },
 ];
 
-const QUALITY_PRESETS = [
-  { ecc: 'L' as const, label: 'Low', desc: '~7%' },
-  { ecc: 'M' as const, label: 'Med', desc: '~15%' },
-  { ecc: 'Q' as const, label: 'High', desc: '~25%' },
-  { ecc: 'H' as const, label: 'Max', desc: '~30%' },
-];
-
 const SIZE_PRESETS = [
   { value: 256, label: 'S', desc: 'Small' },
   { value: 512, label: 'M', desc: 'Medium ★' },
@@ -1096,27 +1089,24 @@ export default function DownloadPanel() {
       {/* ── 1. Size — All connected: presets ↔ custom input ↔ print sizes ── */}
       <div>
         <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📐 Size</Label>
-        {/* Size preset buttons — highlights exact or closest match */}
-        <div className="flex flex-nowrap gap-1">
+        {/* Size preset buttons — grid-cols-6 matching Customize design */}
+        <div className="grid grid-cols-6 gap-1 sm:gap-1.5">
           {SIZE_PRESETS.map((preset) => {
-            const isExact = downloadSize === preset.value;
-            // Closest SIZE_PRESET: only if no exact match exists
-            const isClosest = !isExact && !SIZE_PRESETS.some(p => Math.abs(downloadSize - p.value) < Math.abs(downloadSize - preset.value));
-            const isActive = isExact || isClosest;
+            const isActive = downloadSize === preset.value;
             return (
               <button
                 key={preset.value}
                 type="button"
-                aria-pressed={isExact}
+                aria-pressed={isActive}
                 onClick={() => setDownloadSize(preset.value)}
-                className={`flex flex-col items-center justify-center py-1.5 sm:py-1 rounded-md border transition-all duration-100 min-h-[36px] sm:min-h-0 flex-1 ${
+                className={`flex flex-col items-center justify-center py-2 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
                   isActive
-                    ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30'
+                    ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30 shadow-sm scale-[1.03]'
                     : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95'
                 }`}
               >
-                <span className={`text-[12px] sm:text-[12px] font-bold leading-tight ${isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>{preset.label}</span>
-                <span className={`text-[8px] sm:text-[7px] leading-tight ${isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-muted-foreground'}`}>{preset.value}px</span>
+                <span className={`text-[12px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>{preset.label}</span>
+                <span className={`text-[8px] sm:text-[8px] leading-tight tabular-nums ${isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-muted-foreground'}`}>{preset.value}px</span>
               </button>
             );
           })}
@@ -1190,26 +1180,26 @@ export default function DownloadPanel() {
         </div>
       </div>
 
-      {/* ── 2. Quality — ECC Low → Max ── */}
+      {/* ── 2. Quality — ECC Low → Max (grid-cols-4 matching Customize design) ── */}
       <div>
         <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">🛡️ Quality</Label>
-        <div className="flex flex-nowrap gap-1">
-          {QUALITY_PRESETS.map((preset) => {
-            const isActive = errorCorrectionLevel === preset.ecc;
+        <div className="grid grid-cols-4 gap-1.5">
+          {ECC_LEVELS.map((level) => {
+            const isActive = errorCorrectionLevel === level.value;
             return (
               <button
-                key={preset.ecc}
+                key={level.value}
                 type="button"
                 aria-pressed={isActive}
-                onClick={() => setErrorCorrectionLevel(preset.ecc)}
-                className={`flex flex-col items-center justify-center py-1.5 sm:py-1 rounded-md border transition-all duration-100 min-h-[36px] sm:min-h-0 flex-1 ${
+                onClick={() => setErrorCorrectionLevel(level.value)}
+                className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
                   isActive
-                    ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30'
+                    ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30 shadow-sm scale-[1.03]'
                     : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95'
                 }`}
               >
-                <span className={`text-[12px] sm:text-[12px] font-bold leading-tight ${isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>{preset.label}</span>
-                <span className={`text-[8px] sm:text-[7px] leading-tight ${isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-muted-foreground'}`}>{preset.desc}</span>
+                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>{level.label}</span>
+                <span className={`text-[9px] sm:text-[8px] leading-tight ${isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-muted-foreground'}`}>{level.percent}</span>
               </button>
             );
           })}
@@ -1607,49 +1597,49 @@ export default function DownloadPanel() {
       </motion.div>
 
       {/* ── Quick Actions ── */}
-      <div className="grid grid-cols-3 sm:flex sm:items-center gap-1 sm:gap-1">
+      <div className="grid grid-cols-6 gap-1 sm:gap-1.5">
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="outline" size="sm" onClick={handleCopy} data-copy-btn className="h-10 sm:h-8 gap-1 sm:gap-1 text-[11px] sm:text-[10px] font-medium">
-                <Copy className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
-                Copy
+              <Button variant="outline" size="sm" onClick={handleCopy} data-copy-btn className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
+                <Copy className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                <span className="hidden xs:inline sm:inline">Copy</span>
               </Button>
             </TooltipTrigger>
             <TooltipContent><p className="text-xs">Copy as {copyMode === 'image' ? 'PNG' : copyMode === 'raw' ? 'data' : copyMode.toUpperCase()}</p></TooltipContent>
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="outline" size="sm" onClick={handleShare} className="h-10 sm:h-8 gap-1 sm:gap-1 text-[11px] sm:text-[10px] font-medium">
-                <Share2 className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
-                Share
+              <Button variant="outline" size="sm" onClick={handleShare} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
+                <Share2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                <span className="hidden xs:inline sm:inline">Share</span>
               </Button>
             </TooltipTrigger>
             <TooltipContent><p className="text-xs">Share via system</p></TooltipContent>
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="outline" size="sm" onClick={handleWhatsAppShare} className="h-10 sm:h-8 gap-1 sm:gap-1 text-[11px] sm:text-[10px] font-medium">
-                <MessageCircle className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
-                <span className="sm:hidden">WhatsApp</span>
+              <Button variant="outline" size="sm" onClick={handleWhatsAppShare} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30">
+                <MessageCircle className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                <span className="sm:hidden">WA</span><span className="hidden sm:inline">WhatsApp</span>
               </Button>
             </TooltipTrigger>
             <TooltipContent><p className="text-xs">Share via WhatsApp</p></TooltipContent>
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="outline" size="sm" onClick={handlePrint} className="h-10 sm:h-8 gap-1 sm:gap-1 text-[11px] sm:text-[10px] font-medium">
-                <Printer className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
-                Print
+              <Button variant="outline" size="sm" onClick={handlePrint} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
+                <Printer className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                <span className="hidden xs:inline sm:inline">Print</span>
               </Button>
             </TooltipTrigger>
             <TooltipContent><p className="text-xs">Print QR code</p></TooltipContent>
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="outline" size="sm" onClick={handleSaveToHistory} className="h-10 sm:h-8 gap-1 sm:gap-1 text-[11px] sm:text-[10px] font-medium">
-                <Bookmark className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
-                Save
+              <Button variant="outline" size="sm" onClick={handleSaveToHistory} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
+                <Bookmark className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                <span className="hidden xs:inline sm:inline">Save</span>
               </Button>
             </TooltipTrigger>
             <TooltipContent><p className="text-xs">Save to history</p></TooltipContent>
@@ -1665,10 +1655,11 @@ export default function DownloadPanel() {
                   setCopyMode(modes[nextIdx]);
                   toast.info(`Copy: ${modes[nextIdx]}`, { duration: 1500 });
                 }}
-                className="h-10 sm:h-8 px-2.5 sm:px-2.5 text-[11px] sm:text-[10px] font-medium gap-1 sm:gap-1"
+                className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium"
               >
                 {copyMode === 'embed' ? <Code className="h-4 w-4 sm:h-3.5 sm:w-3.5" /> : <FileCode2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />}
                 <span className="sm:hidden">{copyMode === 'image' ? 'IMG' : copyMode === 'raw' ? 'Raw' : copyMode.toUpperCase()}</span>
+                <span className="hidden sm:inline">{copyMode === 'image' ? 'Image' : copyMode === 'raw' ? 'Raw' : copyMode.toUpperCase()}</span>
               </Button>
             </TooltipTrigger>
             <TooltipContent><p className="text-xs">Copy mode: {copyMode}</p></TooltipContent>

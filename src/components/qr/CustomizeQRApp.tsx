@@ -21,6 +21,7 @@ import type { CustomQROptions } from '@/lib/qr-custom-renderer';
 import { QR_FRAME_TEMPLATES, FRAME_FONTS_GOOGLE_URL } from '@/lib/qr-frame-templates';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { toast } from 'sonner';
 
 import CustomizeCategoryGrid from '@/components/qr/CustomizeCategoryGrid';
 import CustomizeTypeList from '@/components/qr/CustomizeTypeList';
@@ -371,31 +372,55 @@ function BottomActionBar() {
 
   const handleQuickDownload = useCallback(async () => {
     if (!encodedContent) return;
-    const qrGenerator = await import('@/lib/qr-generator');
+    let qrGenerator;
+    try {
+      qrGenerator = await import('@/lib/qr-generator');
+    } catch (e) {
+      console.error('[CustomizeQR] Failed to load qr-generator module:', e);
+      toast.error('Download failed', { description: 'Could not load export module. Check your connection or browser extensions.' });
+      return;
+    }
     const fname = `qrforge-custom-${downloadFormat}`;
-    switch (downloadFormat) {
-      case 'png':
-        await qrGenerator.downloadPNG(encodedContent, { errorCorrectionLevel, size: downloadSize, filename: fname });
-        break;
-      case 'svg':
-        await qrGenerator.downloadSVG(encodedContent, { errorCorrectionLevel, filename: fname });
-        break;
-      case 'pdf':
-        await qrGenerator.downloadPDF(encodedContent, { errorCorrectionLevel, filename: fname });
-        break;
-      case 'eps': {
-        // Proper DPI-based conversion: px → mm at 300 DPI
-        const epsSizeMM = Math.round((downloadSize / 300) * 25.4);
-        await qrGenerator.downloadEPS(encodedContent, { errorCorrectionLevel, filename: fname, sizeMM: Math.max(10, epsSizeMM) });
-        break;
+    try {
+      switch (downloadFormat) {
+        case 'png':
+          await qrGenerator.downloadPNG(encodedContent, { errorCorrectionLevel, size: downloadSize, filename: fname });
+          break;
+        case 'svg':
+          await qrGenerator.downloadSVG(encodedContent, { errorCorrectionLevel, filename: fname });
+          break;
+        case 'pdf':
+          await qrGenerator.downloadPDF(encodedContent, { errorCorrectionLevel, filename: fname });
+          break;
+        case 'eps': {
+          // Proper DPI-based conversion: px → mm at 300 DPI
+          const epsSizeMM = Math.round((downloadSize / 300) * 25.4);
+          await qrGenerator.downloadEPS(encodedContent, { errorCorrectionLevel, filename: fname, sizeMM: Math.max(10, epsSizeMM) });
+          break;
+        }
       }
+    } catch (e) {
+      console.error('[CustomizeQR] Download failed:', e);
+      toast.error('Download failed', { description: 'Please try a different format or refresh the page.' });
     }
   }, [encodedContent, downloadFormat, downloadSize, errorCorrectionLevel]);
 
   const handleQuickCopy = useCallback(async () => {
     if (!encodedContent) return;
-    const { copyToClipboard } = await import('@/lib/qr-generator');
-    await copyToClipboard(encodedContent, { errorCorrectionLevel });
+    let copyToClipboard;
+    try {
+      ({ copyToClipboard } = await import('@/lib/qr-generator'));
+    } catch (e) {
+      console.error('[CustomizeQR] Failed to load qr-generator module:', e);
+      toast.error('Copy failed', { description: 'Could not load clipboard module.' });
+      return;
+    }
+    try {
+      await copyToClipboard(encodedContent, { errorCorrectionLevel });
+    } catch (e) {
+      console.error('[CustomizeQR] Copy failed:', e);
+      toast.error('Copy failed', { description: 'Clipboard permission denied or unavailable.' });
+    }
   }, [encodedContent, errorCorrectionLevel]);
 
   if (!visible) return null;
@@ -489,10 +514,14 @@ function useSessionPersistence() {
   const hasRestored = useRef(false);
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const lastSavedRef = useRef<string>('');
+  // Once quota is exceeded, stop attempting future writes for the rest of the
+  // tab session — repeatedly catching the same error on every store change is wasteful.
+  const persistenceDisabledRef = useRef(false);
 
   // Save state on changes — debounced to avoid jank during rapid interactions
   useEffect(() => {
     const unsub = useCustomizeStore.subscribe((state) => {
+      if (persistenceDisabledRef.current) return;
       try {
         const toSave = {
           step: state.step,
@@ -547,12 +576,23 @@ function useSessionPersistence() {
         saveTimeoutRef.current = setTimeout(() => {
           try {
             sessionStorage.setItem('qrforge-customize-session', serialized);
-          } catch {
-            // Storage full or unavailable
+          } catch (e: unknown) {
+            // QuotaExceededError — typically caused by a large base64 logo
+            // accumulating across changes. Purge the bad key and disable
+            // future writes for this tab session so the UI stays responsive.
+            const errName = (e as { name?: string })?.name || '';
+            if (errName === 'QuotaExceededError' || errName === 'NS_ERROR_DOM_QUOTA_REACHED' || errName === 'QuotaExceeded') {
+              console.warn('[CustomizeQR] sessionStorage quota exceeded — disabling session persistence for this tab.');
+              try { sessionStorage.removeItem('qrforge-customize-session'); } catch { /* ignore */ }
+              persistenceDisabledRef.current = true;
+            } else {
+              // SecurityError (private mode) or other — silently disable.
+              persistenceDisabledRef.current = true;
+            }
           }
         }, 300);
       } catch {
-        // Serialization failed
+        // Serialization failed (shouldn't happen for plain objects) — ignore.
       }
     });
 
@@ -572,7 +612,11 @@ function useSessionPersistence() {
       if (!saved) return;
 
       const data = JSON.parse(saved);
-      if (!data) return;
+      if (!data || typeof data !== 'object') {
+        // Stored value isn't a valid object — purge it.
+        sessionStorage.removeItem('qrforge-customize-session');
+        return;
+      }
 
       const store = useCustomizeStore.getState();
       // Only restore if we're still at initial state
@@ -614,8 +658,11 @@ function useSessionPersistence() {
         if (data.shadowEnabled !== undefined) store.setShadowEnabled(data.shadowEnabled);
         if (data.qrMargin !== undefined) store.setQrMargin(data.qrMargin);
       }
-    } catch {
-      // Invalid JSON
+    } catch (e) {
+      // Corrupted JSON (e.g., browser crashed mid-write, or partial string).
+      // Purge the poison so the next reload starts clean instead of crashing again.
+      console.warn('[CustomizeQR] Corrupted session data detected, clearing.', e);
+      try { sessionStorage.removeItem('qrforge-customize-session'); } catch { /* ignore */ }
     }
   }, []);
 }
@@ -726,13 +773,71 @@ function useLiveQRRegeneration() {
   const regenerateTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const isCancelledRef = useRef(false);
 
+  // ── Raw-QR canvas cache (FRAME LAG FIX) ──────────────────────────────────────
+  // The QR code itself only depends on QR-affecting options (data, dots, finder,
+  // colors, logo, etc.). Frame text / font / size / position / curve / arc / padding
+  // do NOT change the underlying QR canvas — yet the old code regenerated the whole
+  // QR + loaded it as an Image + drew it to a fresh canvas on EVERY frame setting
+  // change. That's ~80-120ms of wasted work per keystroke.
+  //
+  // We now cache the last-rendered QR canvas + its dataURL keyed by a hash of
+  // ONLY the QR-affecting options. When the user changes a frame-only setting,
+  // the cache hits and we skip generateCustomQR + Image load entirely, going
+  // straight to the SVG frame injection + rasterize step (~30-40ms).
+  const cachedQrCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const cachedQrDataUrlRef = useRef<string>('');
+  const cachedQrOptionsKeyRef = useRef<string>('');
+
   useEffect(() => {
     isCancelledRef.current = false;
 
-    // Only regenerate in the download step, when QR is already generated
-    if (step !== 'download' || !qrGenerated || !encodedContent) return;
+    // Centralized live regeneration: fires during BOTH the enter-data step
+    // (when the user types in form fields) AND the download step (when the
+    // user adjusts visual customization). This eliminates the duplicate
+    // 150ms-debounced render loop that previously lived in CustomizeDynamicForm.
+    // The hook always uses previewMode:true (2x render + skip noise) so it's
+    // cheap enough to run continuously.
+    if (!encodedContent) return;
+    // During choose-type step there's nothing to preview — skip.
+    if (step === 'choose-type') return;
 
-    // Debounce to avoid rapid regeneration while dragging sliders
+    // ── Compute QR-affecting options key (excludes ALL frame text/style) ──
+    // Frame-only changes (text, font, size, position, curve, arc, padding,
+    // border, radius, colors) do NOT alter the underlying QR canvas, so they
+    // should never trigger a full generateCustomQR call. We hash only the
+    // options that actually affect the QR pixels.
+    const qrOptionsKey = JSON.stringify([
+      encodedContent, errorCorrectionLevel, downloadSize,
+      foregroundColor, backgroundColor,
+      dotStyle, dotSizeRatio, dotGapSize, dotCornerRadius,
+      dotColorEnabled, dotColor,
+      dotArrangementEnabled, dotArrangement, dotArrangementStyle1, dotArrangementStyle2,
+      singleDotPatternEnabled, singleDotPattern, singleDotPatternRatio,
+      finderStyle, finderInnerStyle, finderScale,
+      finderColorEnabled, finderColor,
+      innerEyeColorEnabled, innerEyeColor,
+      finderGradientEnabled, finderGradientType, finderGradientStartColor, finderGradientEndColor,
+      finderGradientAngle, finderGradientMidColor,
+      fgGradientEnabled, fgGradientType, fgGradientStartColor, fgGradientEndColor,
+      fgGradientAngle, fgGradientMidColor,
+      bgGradientEnabled, bgGradientType, bgGradientStartColor, bgGradientEndColor,
+      bgPattern, bgPatternColor, bgPatternOpacity, bgPatternScale,
+      logoEnabled, logoDataUrl, logoSize, logoPadding, logoBgColor, logoRounded,
+      logoBgShape, logoBorderEnabled, logoBorderColor, logoBorderWidth,
+      logoOpacity, logoShadowEnabled,
+      shadowEnabled, shadowColor, shadowBlur, shadowOffsetX, shadowOffsetY,
+      glowEnabled, glowColor, glowIntensity, glowSpread,
+      embossEnabled, embossDepth, noiseEnabled, noiseIntensity,
+      qrMargin,
+    ]);
+
+    // Frame-only change → cache hit possible → use a much shorter debounce
+    // (60ms ≈ 1 frame at 60fps feels instant for typing) so text changes feel
+    // snappy. QR-affecting change → cache miss → keep 150ms to coalesce slider
+    // drags.
+    const isQrCached = cachedQrOptionsKeyRef.current === qrOptionsKey && cachedQrCanvasRef.current;
+    const debounceMs = isQrCached ? 60 : 150;
+
     if (regenerateTimeoutRef.current) {
       clearTimeout(regenerateTimeoutRef.current);
     }
@@ -745,126 +850,148 @@ function useLiveQRRegeneration() {
         // The existing QR stays visible until the new one silently replaces it.
         // Showing a spinner causes a visible blink/flash on every settings change.
         try {
-          const options: CustomQROptions = {
-            data: encodedContent,
-            errorCorrectionLevel,
-            size: downloadSize,
-            foregroundColor, backgroundColor,
-            dotStyle, dotSizeRatio, dotGapSize, dotCornerRadius,
-            dotColorEnabled, dotColor,
-            dotArrangementEnabled, dotArrangement, dotArrangementStyle1, dotArrangementStyle2,
-            singleDotPatternEnabled, singleDotPattern, singleDotPatternRatio,
-            finderStyle, finderInnerStyle, finderScale,
-            finderColorEnabled, finderColor,
-            innerEyeColorEnabled, innerEyeColor,
-            finderGradientEnabled, finderGradientType, finderGradientStartColor, finderGradientEndColor,
-            finderGradientAngle, finderGradientMidColor,
-            fgGradientEnabled, fgGradientType, fgGradientStartColor, fgGradientEndColor,
-            fgGradientAngle, fgGradientMidColor,
-            bgGradientEnabled, bgGradientType, bgGradientStartColor, bgGradientEndColor,
-            bgPattern, bgPatternColor, bgPatternOpacity, bgPatternScale,
-            logoEnabled, logoDataUrl, logoSize, logoPadding, logoBgColor, logoRounded,
-            logoBgShape, logoBorderEnabled, logoBorderColor, logoBorderWidth,
-            logoOpacity, logoShadowEnabled,
-            frameEnabled, frameStyle, frameColor, frameTextColor, frameText,
-            framePadding, frameBorderWidth, frameCornerRadius,
-            frameTextFont, frameTextSize, frameTextBold, frameTextItalic,
-            frameTextUppercase, frameTextCurve, frameTextArc,
-            frameTextPosition, frameTextLetterSpacing,
-            shadowEnabled, shadowColor, shadowBlur, shadowOffsetX, shadowOffsetY,
-            glowEnabled, glowColor, glowIntensity, glowSpread,
-            embossEnabled, embossDepth, noiseEnabled, noiseIntensity,
-            qrMargin,
-            previewMode: true,  // Use 2x render + skip noise for live preview performance
-          };
+          // ── Resolve the raw QR canvas (cached or freshly generated) ──
+          let qrCanvas: HTMLCanvasElement;
+          let qrDataUrl: string;
 
-          const result = await generateCustomQR(options);
+          if (isQrCached) {
+            // ✅ Frame-only change — reuse cached QR canvas + dataURL, skip
+            //    generateCustomQR (saves ~50-100ms) + skip Image load (saves
+            //    ~10-20ms). This is the key optimization that makes frame
+            //    text / font / slider changes feel instant.
+            qrCanvas = cachedQrCanvasRef.current!;
+            qrDataUrl = cachedQrDataUrlRef.current;
+          } else {
+            // ❌ QR-affecting change — full regeneration required.
+            const options: CustomQROptions = {
+              data: encodedContent,
+              errorCorrectionLevel,
+              size: downloadSize,
+              foregroundColor, backgroundColor,
+              dotStyle, dotSizeRatio, dotGapSize, dotCornerRadius,
+              dotColorEnabled, dotColor,
+              dotArrangementEnabled, dotArrangement, dotArrangementStyle1, dotArrangementStyle2,
+              singleDotPatternEnabled, singleDotPattern, singleDotPatternRatio,
+              finderStyle, finderInnerStyle, finderScale,
+              finderColorEnabled, finderColor,
+              innerEyeColorEnabled, innerEyeColor,
+              finderGradientEnabled, finderGradientType, finderGradientStartColor, finderGradientEndColor,
+              finderGradientAngle, finderGradientMidColor,
+              fgGradientEnabled, fgGradientType, fgGradientStartColor, fgGradientEndColor,
+              fgGradientAngle, fgGradientMidColor,
+              bgGradientEnabled, bgGradientType, bgGradientStartColor, bgGradientEndColor,
+              bgPattern, bgPatternColor, bgPatternOpacity, bgPatternScale,
+              logoEnabled, logoDataUrl, logoSize, logoPadding, logoBgColor, logoRounded,
+              logoBgShape, logoBorderEnabled, logoBorderColor, logoBorderWidth,
+              logoOpacity, logoShadowEnabled,
+              frameEnabled, frameStyle, frameColor, frameTextColor, frameText,
+              framePadding, frameBorderWidth, frameCornerRadius,
+              frameTextFont, frameTextSize, frameTextBold, frameTextItalic,
+              frameTextUppercase, frameTextCurve, frameTextArc,
+              frameTextPosition, frameTextLetterSpacing,
+              shadowEnabled, shadowColor, shadowBlur, shadowOffsetX, shadowOffsetY,
+              glowEnabled, glowColor, glowIntensity, glowSpread,
+              embossEnabled, embossDepth, noiseEnabled, noiseIntensity,
+              qrMargin,
+              previewMode: true,  // Use 2x render + skip noise for live preview performance
+            };
+
+            const result = await generateCustomQR(options);
+            if (isCancelledRef.current) return;
+            if (!result.success || !result.dataUrl) return;
+            qrDataUrl = result.dataUrl;
+
+            // Load the freshly rendered QR dataURL into a canvas so we can pass
+            // it to generateFramedQR later (if framing is active).
+            const qrImg = new Image();
+            qrImg.crossOrigin = 'anonymous';
+            qrImg.src = qrDataUrl;
+            await new Promise<void>((resolve, reject) => {
+              qrImg.onload = () => resolve();
+              qrImg.onerror = () => reject(new Error('Failed to load QR image'));
+            });
+            if (isCancelledRef.current) return;
+
+            qrCanvas = document.createElement('canvas');
+            qrCanvas.width = qrImg.naturalWidth;
+            qrCanvas.height = qrImg.naturalHeight;
+            const qrCtx = qrCanvas.getContext('2d');
+            if (qrCtx) qrCtx.drawImage(qrImg, 0, 0);
+
+            // Cache for subsequent frame-only changes
+            cachedQrCanvasRef.current = qrCanvas;
+            cachedQrDataUrlRef.current = qrDataUrl;
+            cachedQrOptionsKeyRef.current = qrOptionsKey;
+          }
 
           if (isCancelledRef.current) return;
 
-          if (result.success && result.dataUrl) {
-            // If an SVG template frame is enabled, wrap the raw QR in the frame
-            if (frameEnabled && frameStyle && isSvgTemplateFrame(frameStyle)) {
-              try {
-                const { generateFramedQR, rasterizeSvgToCanvas } = await import('@/lib/qr-custom-renderer');
-                const template = QR_FRAME_TEMPLATES.find(t => t.id === frameStyle);
-                if (template) {
-                  // Convert the raw QR data URL to a canvas
-                  const qrImg = new Image();
-                  qrImg.crossOrigin = 'anonymous';
-                  qrImg.src = result.dataUrl;
-                  await new Promise<void>((resolve, reject) => {
-                    qrImg.onload = () => resolve();
-                    qrImg.onerror = () => reject(new Error('Failed to load QR image'));
+          // ── Frame injection (if active) ──
+          if (frameEnabled && frameStyle && isSvgTemplateFrame(frameStyle)) {
+            try {
+              const { generateFramedQR, rasterizeSvgToCanvas } = await import('@/lib/qr-custom-renderer');
+              const template = QR_FRAME_TEMPLATES.find(t => t.id === frameStyle);
+              if (template) {
+                // Inject QR into SVG template with full text styling.
+                // Pass frameText as-is (including empty string). The renderer handles:
+                //   • baked-text frame + empty text  → keep baked CTA as default
+                //   • baked-text frame + custom text → replace baked CTA with user text
+                //   • non-baked frame + empty text   → no text
+                //   • non-baked frame + custom text  → show user text
+                const framedSvg = await generateFramedQR(
+                  qrCanvas, template, frameColor, backgroundColor, frameTextColor, frameText,
+                  {
+                    font: frameTextFont,
+                    sizeMultiplier: frameTextSize,
+                    bold: frameTextBold,
+                    italic: frameTextItalic,
+                    uppercase: frameTextUppercase,
+                    curve: frameTextCurve,
+                    arc: frameTextArc,
+                    position: frameTextPosition,
+                    letterSpacing: frameTextLetterSpacing,
+                  }
+                );
+
+                // Rasterize the framed SVG back to a preview canvas
+                const previewSize = 400; // preview size
+                const finalCanvas = await rasterizeSvgToCanvas(framedSvg, previewSize);
+                const framedDataUrl = finalCanvas.toDataURL('image/png');
+
+                if (!isCancelledRef.current) {
+                  setQRResult({
+                    dataUrl: framedDataUrl,
+                    svgString: framedSvg,
+                    generated: true,
+                    generationTime: 0,
+                    version: 0,
+                    moduleCount: 0,
+                    dataLength: 0,
                   });
-                  const qrCanvas = document.createElement('canvas');
-                  qrCanvas.width = qrImg.naturalWidth;
-                  qrCanvas.height = qrImg.naturalHeight;
-                  const qrCtx = qrCanvas.getContext('2d');
-                  if (qrCtx) {
-                    qrCtx.drawImage(qrImg, 0, 0);
-                  }
-
-                  // Inject QR into SVG template with full text styling
-                  // Pass frameText as-is (including empty string). The renderer handles:
-                  //   • baked-text frame + empty text  → keep baked CTA as default
-                  //   • baked-text frame + custom text → replace baked CTA with user text
-                  //   • non-baked frame + empty text   → no text
-                  //   • non-baked frame + custom text  → show user text
-                  const framedSvg = await generateFramedQR(
-                    qrCanvas, template, frameColor, backgroundColor, frameTextColor, frameText,
-                    {
-                      font: frameTextFont,
-                      sizeMultiplier: frameTextSize,
-                      bold: frameTextBold,
-                      italic: frameTextItalic,
-                      uppercase: frameTextUppercase,
-                      curve: frameTextCurve,
-                      arc: frameTextArc,
-                      position: frameTextPosition,
-                      letterSpacing: frameTextLetterSpacing,
-                    }
-                  );
-
-                  // Rasterize the framed SVG back to a preview canvas
-                  const previewSize = 400; // preview size
-                  const finalCanvas = await rasterizeSvgToCanvas(framedSvg, previewSize);
-                  const framedDataUrl = finalCanvas.toDataURL('image/png');
-
-                  if (!isCancelledRef.current) {
-                    setQRResult({
-                      dataUrl: framedDataUrl,
-                      svgString: framedSvg,
-                      generated: true,
-                      generationTime: 0,
-                      version: 0,
-                      moduleCount: 0,
-                      dataLength: 0,
-                    });
-                  }
-                  return; // Skip the non-framed setQRResult below
                 }
-              } catch (frameErr) {
-                // If frame rendering fails, fall through to raw QR display
-                console.warn('SVG frame rendering failed, showing raw QR:', frameErr);
+                return; // Skip the non-framed setQRResult below
               }
+            } catch (frameErr) {
+              // If frame rendering fails, fall through to raw QR display
+              console.warn('SVG frame rendering failed, showing raw QR:', frameErr);
             }
-
-            setQRResult({
-              dataUrl: result.dataUrl,
-              svgString: '', // Custom renderer doesn't produce SVG
-              generated: true,
-              generationTime: 0,
-              version: 0,
-              moduleCount: 0,
-              dataLength: 0,
-            });
           }
+
+          // ── Non-framed path — use the (cached or fresh) dataURL directly ──
+          setQRResult({
+            dataUrl: qrDataUrl,
+            svgString: '', // Custom renderer doesn't produce SVG
+            generated: true,
+            generationTime: 0,
+            version: 0,
+            moduleCount: 0,
+            dataLength: 0,
+          });
         } catch {
           // Silently fail — keep existing QR visible
         }
       });
-    }, 150);
+    }, debounceMs);
 
     return () => {
       isCancelledRef.current = true;
