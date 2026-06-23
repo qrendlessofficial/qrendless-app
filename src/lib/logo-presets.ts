@@ -643,36 +643,94 @@ export function preloadLogoFont(fontKey: string, bold: boolean, italic: boolean)
  *  render. Keyed by `src` (URL or data: string). */
 const customFontRegistry = new Map<string, { family: string; promise: Promise<void> }>();
 
+/** Tracks injected <link> elements to avoid duplicate DOM nodes. */
+const injectedCssLinks = new Set<string>();
+
+/** Detect what kind of source a font src is.
+ *  - 'url':      a direct font file URL (.woff2/.woff/.ttf/.otf) — loaded via FontFace API
+ *  - 'data':     a data: URL (base64 from file upload) — loaded via FontFace API
+ *  - 'css-link': a CSS stylesheet URL (Google Fonts, Fontshare, Bunny, etc.)
+ *               — loaded via <link rel="stylesheet"> injection
+ *
+ *  This distinction is critical: the FontFace API expects a font BINARY, not a
+ *  CSS file. Passing a Google Fonts CSS URL to `new FontFace()` silently fails
+ *  because the browser cannot decode CSS text as a font. CSS links must instead
+ *  be injected as <link> elements so the browser can parse the @font-face rules
+ *  and fetch the referenced font binaries itself. */
+function detectFontKind(src: string): 'url' | 'data' | 'css-link' {
+  const raw = (src || '').trim();
+  if (!raw) return 'url';
+  if (/^data:/i.test(raw)) return 'data';
+  if (/^https?:/i.test(raw)) {
+    const pathPart = raw.split('?')[0].split('#')[0];
+    // Direct font file URL — has a font file extension.
+    if (/\.(woff2?|ttf|otf)$/i.test(pathPart)) return 'url';
+    // No font extension → treat as a CSS stylesheet link.
+    return 'css-link';
+  }
+  return 'url'; // fallback: try FontFace API
+}
+
 /**
  * Register a custom font in the document's font registry.
  * @param family  The CSS font-family name to use (e.g. "MyBrandFont"). Must be
  *                a valid CSS identifier — we sanitize it.
- * @param src     A URL (https://…font.woff2) OR a data: URL (base64 font from
- *                file upload).
+ * @param src     One of:
+ *                  - A direct font file URL (https://…font.woff2) — loaded via FontFace API
+ *                  - A data: URL (base64 font from file upload) — loaded via FontFace API
+ *                  - A CSS stylesheet URL (Google Fonts link, Fontshare, etc.)
+ *                    — loaded via <link rel="stylesheet"> injection
  * @returns Promise that resolves when the font is loaded (or rejects on failure).
  */
 export function loadCustomFont(family: string, src: string): Promise<void> {
   const cleanFamily = sanitizeFontFamilyName(family);
+  const kind = detectFontKind(src);
+
   const cached = customFontRegistry.get(src);
-  if (cached) {
-    // If the cached entry was registered under a different name, re-add under
-    // the new name too (cheap — the binary is already downloaded).
-    if (cached.family !== cleanFamily) {
-      // Fall through to register the new alias.
-    } else {
-      return cached.promise;
-    }
+  if (cached && cached.family === cleanFamily) {
+    return cached.promise;
   }
 
   const promise = (async () => {
-    if (typeof document === 'undefined' || !('FontFace' in window)) {
-      throw new Error('FontFace API not supported in this browser');
+    if (typeof document === 'undefined') {
+      throw new Error('Font loading requires a browser environment');
     }
-    const ff = new FontFace(cleanFamily, `url(${JSON.stringify(src)})`);
-    await ff.load();
-    (document as any).fonts.add(ff);
-    // Trigger a style recalc so any DOM elements using this font update.
-    try { await (document as any).fonts.ready; } catch { /* ignore */ }
+
+    if (kind === 'css-link') {
+      // ── CSS Stylesheet Link (Google Fonts, Fontshare, Bunny, etc.) ──
+      // Inject a <link rel="stylesheet"> so the browser fetches the CSS,
+      // parses the @font-face rules, and registers the fonts in document.fonts.
+      // Then explicitly load the family to trigger the font binary download.
+      if (!injectedCssLinks.has(src)) {
+        await new Promise<void>((resolve, reject) => {
+          const link = document.createElement('link');
+          link.rel = 'stylesheet';
+          link.href = src;
+          link.setAttribute('data-custom-font', src);
+          link.onload = () => resolve();
+          link.onerror = () => reject(new Error('Failed to load font CSS stylesheet'));
+          document.head.appendChild(link);
+        });
+        injectedCssLinks.add(src);
+      }
+      // Trigger the actual font file download + wait for readiness.
+      // document.fonts.load() resolves once the font binary is available.
+      try {
+        await (document as any).fonts.load(`400 48px ${cleanFamily}`);
+        await (document as any).fonts.load(`700 48px ${cleanFamily}`);
+      } catch { /* font may still be loading; canvas will use fallback */ }
+      try { await (document as any).fonts.ready; } catch { /* ignore */ }
+    } else {
+      // ── Direct Font File URL or data: URL — use FontFace API ──
+      if (!('FontFace' in window)) {
+        throw new Error('FontFace API not supported in this browser');
+      }
+      const ff = new FontFace(cleanFamily, `url(${JSON.stringify(src)})`);
+      await ff.load();
+      (document as any).fonts.add(ff);
+      // Trigger a style recalc so any DOM elements using this font update.
+      try { await (document as any).fonts.ready; } catch { /* ignore */ }
+    }
   })();
 
   customFontRegistry.set(src, { family: cleanFamily, promise });
@@ -693,41 +751,69 @@ export function sanitizeFontFamilyName(name: string): string {
 }
 
 /**
- * Parse a pasted @font-face CSS block and extract {family, src}.
- * Accepts either:
- *   - A raw URL (https://…/font.woff2) → family derived from URL filename
- *   - A full @font-face { font-family: X; src: url(...); } block
- *   - A CSS link href (https://fonts.googleapis.com/…?family=Foo) → family from query
+ * Parse pasted user input and extract {family, src} for custom font loading.
+ * Accepts:
+ *   - A full @font-face { font-family: X; src: url(...); } block (any prop order)
+ *   - A direct font file URL (https://…/font.woff2) → family from filename
+ *   - A data: URL (base64 font from upload) → family 'UploadedFont'
+ *   - A CSS stylesheet link (Google Fonts, Fontshare, Bunny, etc.) → family from ?family= query
  * Returns null if nothing parseable is found.
+ *
+ * IMPORTANT: For CSS stylesheet links, the `src` returned is the CSS URL itself
+ * (NOT a font binary). loadCustomFont() detects this via detectFontKind() and
+ * injects a <link> element instead of passing it to the FontFace API (which
+ * would fail because the FontFace API expects a font binary, not CSS text).
  */
 export function parseCustomFontInput(input: string): { family: string; src: string } | null {
   const raw = (input || '').trim();
   if (!raw) return null;
 
-  // Case 1: Full @font-face block.
-  const ffMatch = raw.match(/@font-face\s*\{[^}]*font-family\s*:\s*['"]?([^;'"}]+)['"]?\s*;[^}]*src\s*:\s*url\(\s*['"]?([^'")]+)['"]?\s*\)/i);
-  if (ffMatch) {
-    return { family: ffMatch[1].trim(), src: ffMatch[2].trim() };
+  // Case 1: Full @font-face block — extract font-family and src independently
+  // (handles any property order: family-then-src or src-then-family).
+  if (/@font-face\s*\{/i.test(raw)) {
+    const famMatch = raw.match(/font-family\s*:\s*['"]?([^;'"}]+)['"]?\s*;?/i);
+    const srcMatch = raw.match(/src\s*:\s*url\(\s*['"]?([^'")]+)['"]?\s*\)/i);
+    if (famMatch && srcMatch) {
+      return { family: famMatch[1].trim(), src: srcMatch[1].trim() };
+    }
+    // Malformed @font-face block — can't extract both fields.
+    return null;
   }
 
-  // Case 2: Raw URL (http/https or data:).
-  if (/^(https?:|data:)/i.test(raw)) {
+  // Case 2: data: URL (from file upload or pasted base64 font).
+  if (/^data:/i.test(raw)) {
+    return { family: 'UploadedFont', src: raw };
+  }
+
+  // Case 3: http/https URL — could be a direct font file OR a CSS stylesheet.
+  if (/^https?:/i.test(raw)) {
+    const pathPart = raw.split('?')[0].split('#')[0];
+    // Direct font file URL — has a font file extension.
+    if (/\.(woff2?|ttf|otf)$/i.test(pathPart)) {
+      const fn = pathPart.split('/').pop()?.replace(/\.(woff2?|ttf|otf)$/i, '') || 'CustomFont';
+      const family = fn.replace(/[^a-zA-Z0-9 _-]/g, '').trim() || 'CustomFont';
+      return { family, src: raw };
+    }
+    // CSS stylesheet link (Google Fonts, Fontshare, Bunny, etc.).
+    // Extract family name from ?family= query param if present.
     let family = 'CustomFont';
-    if (raw.startsWith('data:')) {
-      // data:font/woff2;base64,… — can't derive a name, use generic.
-      family = 'UploadedFont';
+    const gMatch = raw.match(/[?&]family=([^&:#]+)/i);
+    if (gMatch) {
+      family = decodeURIComponent(gMatch[1]).replace(/\+/g, ' ').trim() || 'CustomFont';
     } else {
-      // Try to derive a name from the filename.
-      const fn = raw.split('/').pop()?.split('?')[0]?.replace(/\.(woff2?|ttf|otf)$/i, '') || 'CustomFont';
-      family = fn.replace(/[^a-zA-Z0-9 _-]/g, '').trim() || 'CustomFont';
+      // Derive from pathname (e.g. /css/poppins.css → "poppins").
+      try {
+        const pn = new URL(raw).pathname.split('/').pop()?.replace(/\.css$/i, '') || 'CustomFont';
+        family = pn.replace(/[^a-zA-Z0-9 _-]/g, '').trim() || 'CustomFont';
+      } catch { /* invalid URL — use 'CustomFont' */ }
     }
     return { family, src: raw };
   }
 
-  // Case 3: Google Fonts CSS link — extract family from ?family=Foo:wght@…
-  const gMatch = raw.match(/[?&]family=([^&:]+)/i);
-  if (gMatch) {
-    const fam = decodeURIComponent(gMatch[1]).replace(/\+/g, ' ').trim();
+  // Case 4: Bare ?family=... without protocol (rare).
+  const gMatch2 = raw.match(/[?&]family=([^&:]+)/i);
+  if (gMatch2) {
+    const fam = decodeURIComponent(gMatch2[1]).replace(/\+/g, ' ').trim();
     return { family: fam, src: raw };
   }
 
@@ -760,8 +846,14 @@ export function validateCssColor(input: string): string | null {
   colorProbeEl.style.color = '';
   colorProbeEl.style.color = trimmed;
   if (colorProbeEl.style.color) {
-    // For hex inputs, prefer returning the hex (cleaner for display).
-    if (/^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(trimmed)) {
+    // Normalize hex inputs to canonical 6-digit lowercase form so the value
+    // is always usable by <input type="color"> (which requires #RRGGBB).
+    if (/^#([0-9a-f]{3})$/i.test(trimmed)) {
+      // Expand 3-digit hex (#f00 → #ff0000).
+      const hex = trimmed.slice(1);
+      return '#' + hex.split('').map((c) => c + c).join('').toLowerCase();
+    }
+    if (/^#([0-9a-f]{6}|[0-9a-f]{8})$/i.test(trimmed)) {
       return trimmed.toLowerCase();
     }
     return colorProbeEl.style.color;
@@ -772,6 +864,63 @@ export function validateCssColor(input: string): string | null {
 /** Quick boolean check — is this string a valid CSS color? */
 export function isValidCssColor(input: string): boolean {
   return validateCssColor(input) !== null;
+}
+
+/**
+ * Convert any valid CSS color string to a 6-digit hex (#RRGGBB) form suitable
+ * for use as the `value` of an <input type="color"> element (which only accepts
+ * that exact format). Returns null if the input is not a valid color.
+ *
+ * Handles: #RGB → #RRGGBB, #RRGGBB → as-is, rgb()/rgba()/hsl()/named → #RRGGBB.
+ * Alpha is dropped (color picker doesn't support alpha).
+ */
+export function colorToHex(input: string): string | null {
+  const validated = validateCssColor(input);
+  if (!validated) return null;
+  // Already 6-digit hex.
+  if (/^#[0-9a-f]{6}$/i.test(validated)) return validated.toLowerCase();
+  // 3-digit hex was already expanded by validateCssColor, but guard anyway.
+  if (/^#[0-9a-f]{3}$/i.test(validated)) {
+    const hex = validated.slice(1);
+    return ('#' + hex.split('').map((c) => c + c).join('')).toLowerCase();
+  }
+  // 8-digit hex (#RRGGBBAA) — drop alpha.
+  if (/^#[0-9a-f]{8}$/i.test(validated)) {
+    return validated.slice(0, 7).toLowerCase();
+  }
+  // rgb()/rgba() — parse the numeric components and convert.
+  const m = validated.match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)/i);
+  if (m) {
+    const r = Math.round(parseFloat(m[1]));
+    const g = Math.round(parseFloat(m[2]));
+    const b = Math.round(parseFloat(m[3]));
+    return '#' + [r, g, b]
+      .map((v) => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0'))
+      .join('').toLowerCase();
+  }
+  // Fallback: use a canvas to read the pixel color (handles hsl(), named, etc.).
+  try {
+    if (typeof document === 'undefined') return null;
+    const c = document.createElement('canvas');
+    c.width = 1; c.height = 1;
+    const ctx = c.getContext('2d');
+    if (!ctx) return null;
+    ctx.fillStyle = '#000';
+    ctx.fillStyle = validated;
+    // fillStyle normalizes to #RRGGBB or rgba() on read-back.
+    const fs = ctx.fillStyle;
+    if (/^#[0-9a-f]{6}$/i.test(fs)) return fs.toLowerCase();
+    const m2 = fs.match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)/i);
+    if (m2) {
+      const r = Math.round(parseFloat(m2[1]));
+      const g = Math.round(parseFloat(m2[2]));
+      const b = Math.round(parseFloat(m2[3]));
+      return '#' + [r, g, b]
+        .map((v) => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0'))
+        .join('').toLowerCase();
+    }
+  } catch { /* ignore */ }
+  return null;
 }
 
 /**

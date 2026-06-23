@@ -40,7 +40,7 @@ import {
 } from 'lucide-react';
 import { calculateScanDistance } from '@/lib/qr-visual-utils';
 import { QR_FRAME_TEMPLATES, FRAME_FONTS, resolveFontFamily, framePreviewHtml } from '@/lib/qr-frame-templates';
-import { LOGO_PRESETS, LOGO_PRESET_CATEGORIES, svgToDataUrl, textToLogoDataUrl, LOGO_TEXT_FONTS, LOGO_TEXT_FONT_CATEGORIES, getLogoTextFont, preloadLogoFont, GRADIENT_PRESETS, loadCustomFont, parseCustomFontInput, sanitizeFontFamilyName, validateCssColor, isValidCssColor } from '@/lib/logo-presets';
+import { LOGO_PRESETS, LOGO_PRESET_CATEGORIES, svgToDataUrl, textToLogoDataUrl, LOGO_TEXT_FONTS, LOGO_TEXT_FONT_CATEGORIES, getLogoTextFont, preloadLogoFont, GRADIENT_PRESETS, loadCustomFont, parseCustomFontInput, sanitizeFontFamilyName, validateCssColor, isValidCssColor, colorToHex } from '@/lib/logo-presets';
 import type { LogoPresetCategory, LogoTextFontCategory, TextGradientType, TextGradientStop } from '@/lib/logo-presets';
 import { toast } from 'sonner';
 import { dotPreviewSvg, finderPreviewSvg, finderInnerPreviewSvg } from '@/lib/qr-preview-svg';
@@ -859,7 +859,7 @@ export default function CustomizeDownloadPanel() {
     const parsed = parseCustomFontInput(raw);
     if (!parsed) {
       toast.error('Could not parse font', {
-        description: 'Paste a font URL (https://…font.woff2), an @font-face {…} block, or a Google Fonts link.',
+        description: 'Paste a Google Fonts link, a direct .woff2/.ttf URL, an @font-face {…} block, or upload a file.',
       });
       return;
     }
@@ -1838,7 +1838,7 @@ export default function CustomizeDownloadPanel() {
                   <textarea
                     ref={customFontInputRef}
                     rows={2}
-                    placeholder="Paste a font URL (https://…font.woff2), an @font-face {…} block, or a Google Fonts link"
+                    placeholder="Paste a Google Fonts link, a .woff2/.ttf URL, or an @font-face {…} block"
                     className="w-full resize-none rounded-md border border-border bg-background px-2 py-1.5 text-[10px] font-mono text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-indigo-400"
                   />
                   <div className="mt-1 flex gap-1">
@@ -1850,7 +1850,7 @@ export default function CustomizeDownloadPanel() {
                     </Button>
                     <input ref={customFontFileRef} type="file" accept=".woff,.woff2,.ttf,.otf" onChange={handleCustomFontFile} className="hidden" />
                   </div>
-                  <p className="mt-1 text-[9px] text-muted-foreground">Use any brand font (.woff2/.woff/.ttf/.otf) or paste a CDN link. Stays in your browser.</p>
+                  <p className="mt-1 text-[9px] text-muted-foreground">Google Fonts links, .woff2/.ttf/.otf URLs, @font-face CSS, or upload a file. Stays in your browser.</p>
                 </>
               )}
             </div>
@@ -1959,11 +1959,12 @@ export default function CustomizeDownloadPanel() {
               </div>
               {!logoTextGradientEnabled ? (
                 <div className="flex items-center gap-2">
-                  <input type="color" value={/^#[0-9a-f]{6}$/i.test(logoTextColor) ? logoTextColor : '#111827'} onChange={(e) => setLogoTextColor(e.target.value)}
+                  <input type="color" value={colorToHex(logoTextColor) || '#111827'} onChange={(e) => setLogoTextColor(e.target.value)}
                     className="h-8 w-10 rounded border border-border cursor-pointer" />
                   <input
                     type="text"
-                    defaultValue={logoTextColor}
+                    value={logoTextColor}
+                    onChange={(e) => setLogoTextColor(e.target.value)}
                     onBlur={(e) => handleColorPaste(e.target.value, setLogoTextColor, 'text')}
                     placeholder="#FF5733 or rgb(…)"
                     className="flex-1 rounded-md border border-border bg-background px-2 py-1 text-[10px] font-mono text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-indigo-400"
@@ -2010,11 +2011,15 @@ export default function CustomizeDownloadPanel() {
                   <div className="space-y-1">
                     {logoTextGradientStops.map((stop, i) => (
                       <div key={i} className="flex items-center gap-1.5">
-                        <input type="color" value={/^#[0-9a-f]{6}$/i.test(stop.color) ? stop.color : '#8E2DE2'} onChange={(e) => handleGradientStopColor(i, e.target.value)}
+                        <input type="color" value={colorToHex(stop.color) || '#8E2DE2'} onChange={(e) => handleGradientStopColor(i, e.target.value)}
                           className="h-6 w-8 rounded border border-border cursor-pointer shrink-0" />
                         <input
                           type="text"
-                          defaultValue={stop.color}
+                          value={stop.color}
+                          onChange={(e) => {
+                            const v = e.target.value;
+                            setLogoTextGradientStops(logoTextGradientStops.map((s, idx) => idx === i ? { ...s, color: v } : s));
+                          }}
                           onBlur={(e) => handleGradientStopColor(i, e.target.value)}
                           className="flex-1 rounded border border-border bg-background px-1.5 py-0.5 text-[9px] font-mono text-foreground focus:outline-none focus:ring-1 focus:ring-indigo-400"
                         />
@@ -2099,11 +2104,12 @@ export default function CustomizeDownloadPanel() {
                 </div>
                 {logoTextOutlineEnabled && (
                   <div className="mt-1 flex items-center gap-2">
-                    <input type="color" value={logoTextOutlineColor} onChange={(e) => setLogoTextOutlineColor(e.target.value)}
+                    <input type="color" value={colorToHex(logoTextOutlineColor) || '#FFFFFF'} onChange={(e) => setLogoTextOutlineColor(e.target.value)}
                       className="h-7 w-9 rounded border border-border cursor-pointer" />
                     <input
                       type="text"
-                      defaultValue={logoTextOutlineColor}
+                      value={logoTextOutlineColor}
+                      onChange={(e) => setLogoTextOutlineColor(e.target.value)}
                       onBlur={(e) => handleColorPaste(e.target.value, setLogoTextOutlineColor, 'outline')}
                       placeholder="#FFF"
                       className="flex-1 rounded border border-border bg-background px-1.5 py-0.5 text-[10px] font-mono text-foreground"
@@ -2126,11 +2132,12 @@ export default function CustomizeDownloadPanel() {
                 {logoTextShadowEnabled && (
                   <div className="mt-1 space-y-1">
                     <div className="flex items-center gap-2">
-                      <input type="color" value={logoTextShadowColor} onChange={(e) => setLogoTextShadowColor(e.target.value)}
+                      <input type="color" value={colorToHex(logoTextShadowColor) || '#000000'} onChange={(e) => setLogoTextShadowColor(e.target.value)}
                         className="h-7 w-9 rounded border border-border cursor-pointer" />
                       <input
                         type="text"
-                        defaultValue={logoTextShadowColor}
+                        value={logoTextShadowColor}
+                        onChange={(e) => setLogoTextShadowColor(e.target.value)}
                         onBlur={(e) => handleColorPaste(e.target.value, setLogoTextShadowColor, 'shadow')}
                         placeholder="#000"
                         className="flex-1 rounded border border-border bg-background px-1.5 py-0.5 text-[10px] font-mono text-foreground"
@@ -2162,11 +2169,12 @@ export default function CustomizeDownloadPanel() {
                 </div>
                 {logoTextGlowEnabled && (
                   <div className="mt-1 flex items-center gap-2">
-                    <input type="color" value={logoTextGlowColor} onChange={(e) => setLogoTextGlowColor(e.target.value)}
+                    <input type="color" value={colorToHex(logoTextGlowColor) || '#a855f7'} onChange={(e) => setLogoTextGlowColor(e.target.value)}
                       className="h-7 w-9 rounded border border-border cursor-pointer" />
                     <input
                       type="text"
-                      defaultValue={logoTextGlowColor}
+                      value={logoTextGlowColor}
+                      onChange={(e) => setLogoTextGlowColor(e.target.value)}
                       onBlur={(e) => handleColorPaste(e.target.value, setLogoTextGlowColor, 'glow')}
                       placeholder="#a855f7"
                       className="flex-1 rounded border border-border bg-background px-1.5 py-0.5 text-[10px] font-mono text-foreground"
@@ -2194,7 +2202,7 @@ export default function CustomizeDownloadPanel() {
           <div>
             <SectionLabel>Background Color</SectionLabel>
             <div className="flex items-center gap-2">
-              <input type="color" value={logoBgColor} onChange={(e) => setLogoBgColor(e.target.value)}
+              <input type="color" value={colorToHex(logoBgColor) || '#FFFFFF'} onChange={(e) => setLogoBgColor(e.target.value)}
                 className="h-8 w-10 rounded border border-border cursor-pointer" />
               <span className="text-[10px] font-mono text-foreground">{logoBgColor}</span>
             </div>
@@ -2205,7 +2213,7 @@ export default function CustomizeDownloadPanel() {
           </div>
           {logoBorderEnabled && (
             <div className="flex items-center gap-4">
-              <input type="color" value={logoBorderColor} onChange={(e) => setLogoBorderColor(e.target.value)}
+              <input type="color" value={colorToHex(logoBorderColor) || '#FFFFFF'} onChange={(e) => setLogoBorderColor(e.target.value)}
                 className="h-8 w-10 rounded border border-border cursor-pointer" />
               <div className="flex-1">
                 <Slider value={[logoBorderWidth]} min={1} max={6} step={1} onValueChange={([v]) => setLogoBorderWidth(v)} />
