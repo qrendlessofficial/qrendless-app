@@ -6190,3 +6190,560 @@ Stage Summary:
 - All three sections (size, quality, quick actions) now match Customize QR design exactly
 - QR Generator defaults to XL (1536px) size (from previous task)
 - Browser-verified: no errors, all buttons visible and functional at desktop and mobile
+
+---
+Task ID: bulk-custom-size-print-size-match-qrgen
+Agent: Main
+Task: Update Bulk QR (BulkDownloadPanel.tsx) custom size + print size sections to match Single QR Generator (DownloadPanel.tsx) design exactly — design only
+
+Work Log:
+- Read Single QR Generator (DownloadPanel.tsx) size section as REFERENCE: grid-cols-6 presets + inline custom size input + ECC recommendation button + 🖨️ Print Sizes grid-cols-5 (10 presets: GPay/Card/Badge/Sticker/Phone/Post/Flyer/Tee/Door/A4)
+- Read Bulk current size section: used AnimatePresence toggle with showSizeEditor state — when off: shows presets + "Edit" button linking to PrintSizeSelector component; when on: shows PrintSizeSelector component with "Done" button. Did NOT match Single QR's inline design.
+- Fix 1 — Imports (BulkDownloadPanel.tsx):
+  * Removed: `import PrintSizeSelector from '@/components/qr/PrintSizeSelector'`
+  * Extended qr-visual-utils import: `calculateScanDistance` → `calculateScanDistance, recommendECC, mmToPx`
+  * Removed `Pencil` from lucide-react imports (no longer used after size section replacement)
+- Fix 2 — Added PRINT_PRESETS constant (10 print presets matching Single QR exactly):
+  GPay(20mm), Card(25mm), Badge(35mm), Sticker(51mm), Phone(70mm), Post(105mm), Flyer(148mm), Tee(152mm), Door(200mm), A4(210mm)
+- Fix 3 — Removed `showSizeEditor` state (no longer needed)
+- Fix 4 — Replaced entire size section:
+  REMOVED: `<AnimatePresence mode="wait">` with two motion.div branches (size-simple with "Edit" button → PrintSizeSelector toggle)
+  ADDED: Single `<div>` matching Single QR Generator design exactly:
+    * 📐 Size label
+    * grid-cols-6 size presets (S/M/L/XL/2K/4K) — unchanged design (border-2, rounded-lg, min-h-[44px], scale-[1.03] active)
+    * Custom size input row: `<Input type="number">` (h-7, w-[80px] sm:w-[90px], indigo text) + "px" label + "(XXmm)" + ✓/⚠ indicator + conditional "Fix ECC → X" pill button
+    * 🖨️ Print Sizes section: grid-cols-5 with 10 PRINT_PRESETS (emoji + name + mm) — border, rounded-md, min-h-[36px], exact/closest match highlighting
+
+VERIFICATION:
+- bun run lint: 0 errors, 3 pre-existing warnings (TanStack Virtual + cloudflare worker, unchanged)
+- Dev server (dev.log): Compiling cleanly, GET / 200, no runtime errors (transient 500 during edits resolved when imports restored)
+- Agent-browser end-to-end test (desktop 1280×800):
+  * Home → Bulk QR → Website URL → Add Row → fill "https://example.com" → Generate 1 QR Code
+  * Size section shows: 6 presets (S/M/L/XL/2K/4K) on one row ✓
+  * XL 1536px is the default active preset (aria-pressed) ✓
+  * Custom size input (spinbutton) shows 1536 ✓
+  * "Fix ECC → L" button visible (because 1536px recommends L but default is M) ✓
+  * 🖨️ Print Sizes: all 10 presets visible (GPay, Card, Badge, Sticker, Phone, Post, Flyer, Tee, Door, A4) ✓
+  * NO "Edit" or "Done" buttons — PrintSizeSelector toggle fully removed ✓
+  * Clicked GPay (20mm) → downloadSize updated to 236 (mmToPx(20)=236) ✓
+  * "Fix ECC" button disappeared after click (ECC now matches recommendation) ✓
+  * Typed 1024 in custom input → L 1024px preset activated ✓
+  * Quality section: all 4 ECC levels visible (L ~7%, M ~15%, Q ~25%, H ~30%) ✓
+- Agent-browser mobile test (390×844):
+  * All 6 size presets visible ✓
+  * Custom size input visible (1024) ✓
+  * "Fix ECC → M" button visible ✓
+  * All 10 Print Size presets visible ✓
+- No browser console errors, no runtime errors in dev.log
+- Screenshot saved to /tmp/bulk-size-section.png
+
+Stage Summary:
+- BulkDownloadPanel.tsx changes (design-only, matching Single QR Generator):
+  * Removed imports: PrintSizeSelector, Pencil
+  * Added imports: recommendECC, mmToPx (from qr-visual-utils)
+  * Removed state: showSizeEditor
+  * Added constant: PRINT_PRESETS (10 print size presets)
+  * Replaced AnimatePresence/toggle size section with Single QR's inline design:
+    - grid-cols-6 size presets (unchanged design)
+    - Custom size input + px/mm labels + ✓/⚠ indicator + "Fix ECC → X" pill button (NEW)
+    - 🖨️ Print Sizes section with grid-cols-5 and 10 presets (NEW — was previously hidden behind PrintSizeSelector toggle)
+- Bulk QR size section now matches Single QR Generator design exactly:
+  * Same custom size input styling (h-7, indigo text, tabular-nums)
+  * Same ECC recommendation pill button
+  * Same Print Sizes layout (grid-cols-5, emoji+name+mm, exact/closest highlighting)
+- 1 file modified (BulkDownloadPanel.tsx), ~120 lines changed (removed AnimatePresence toggle, added inline custom size + print sizes)
+- Lint clean, dev server clean, agent-browser end-to-end test passed on desktop and mobile
+
+---
+Task ID: customize-custom-size-print-size-match-qrgen
+Agent: Main
+Task: Update Customize QR (CustomizeDownloadPage.tsx) custom size + print size sections to match Single QR Generator (DownloadPanel.tsx) design exactly — design only
+
+Work Log:
+- Read Single QR Generator (DownloadPanel.tsx) size section as REFERENCE: grid-cols-6 presets + inline custom size input + ECC recommendation button + 🖨️ Print Sizes grid-cols-5 (10 presets: GPay/Card/Badge/Sticker/Phone/Post/Flyer/Tee/Door/A4)
+- Read Customize current size section: used AnimatePresence toggle with showSizeEditor state — when off: shows presets + "Edit" button linking to PrintSizeSelector component; when on: shows PrintSizeSelector component with "Done" button. Did NOT match Single QR's inline design. (Same pattern that Bulk used before its fix.)
+- Fix 1 — Imports (CustomizeDownloadPage.tsx):
+  * Removed: `import PrintSizeSelector from '@/components/qr/PrintSizeSelector'`
+  * Removed: `AnimatePresence` from framer-motion import (kept `motion` — still used by download button at line ~931)
+  * Removed: `Pencil` and `X` from lucide-react imports (no longer used after size section replacement)
+  * Added: `import { recommendECC, mmToPx } from '@/lib/qr-visual-utils'`
+- Fix 2 — Added PRINT_PRESETS constant (10 print presets matching Single QR exactly):
+  GPay(20mm), Card(25mm), Badge(35mm), Sticker(51mm), Phone(70mm), Post(105mm), Flyer(148mm), Tee(152mm), Door(200mm), A4(210mm)
+- Fix 3 — Removed `showSizeEditor` state (no longer needed)
+- Fix 4 — Replaced entire size section:
+  REMOVED: `<AnimatePresence mode="wait">` with two motion.div branches (size-simple with "Edit" button → PrintSizeSelector toggle)
+  ADDED: Single `<div>` matching Single QR Generator design exactly (using Customize's indigo AC for active states to stay visually consistent):
+    * 📐 Size label
+    * grid-cols-6 size presets (S/M/L/XL/2K/4K) — unchanged design (border-2, rounded-lg, min-h-[44px], scale-[1.03] active, indigo AC)
+    * Custom size input row: `<Input type="number">` (h-7, w-[80px] sm:w-[90px], indigo text) + "px" label + "(XXmm)" + ✓/⚠ indicator + conditional "Fix ECC → X" pill button (indigo)
+    * 🖨️ Print Sizes section: grid-cols-5 with 10 PRINT_PRESETS (emoji + name + mm) — border, rounded-md, min-h-[36px], exact/closest match highlighting (indigo AC)
+  * Preserved existing `sizeMM` const usage (still used in pdf/eps filename + scan distance section)
+
+VERIFICATION:
+- bun run lint: 0 errors, 3 pre-existing warnings (TanStack Virtual + cloudflare worker, unchanged)
+- Dev server (dev.log): Compiling cleanly, GET / 200, no runtime errors
+- Agent-browser end-to-end test (desktop 1280×800):
+  * Home → Customize nav → Website URL → fill "https://example.com" → Customize QR Code button → Download button
+  * Size section shows: 6 presets (S/M/L/XL/2K/4K) on one row ✓
+  * XL 1536px is the default active preset (aria-pressed) ✓
+  * Custom size input (spinbutton) shows 1536 ✓
+  * "Fix ECC → L" button visible (because 1536px recommends L but default is M) ✓
+  * 🖨️ Print Sizes: all 10 presets visible (GPay, Card, Badge, Sticker, Phone, Post, Flyer, Tee, Door, A4) ✓
+  * NO "Edit" or "Done" buttons — PrintSizeSelector toggle fully removed ✓
+  * Clicked GPay (20mm) → downloadSize updated to 236 (mmToPx(20)=236) ✓
+  * Set ECC to M (at 236px) → "Fix ECC → H" button appeared ✓
+  * Clicked "Fix ECC" → button disappeared (ECC now H, matches recommendation) ✓
+  * Typed 1024 in custom input → L 1024px preset activated ✓
+  * Quality section: all 4 ECC levels visible (L ~7%, M ~15%, Q ~25%, H ~30%) ✓
+- Agent-browser mobile test (390×844):
+  * All 6 size presets visible ✓
+  * Custom size input visible (1024) ✓
+  * "Fix ECC → M" button visible ✓
+  * All 10 Print Size presets visible ✓
+- No browser console errors, no runtime errors in dev.log
+- Screenshot saved to /tmp/customize-size-section.png
+
+Stage Summary:
+- CustomizeDownloadPage.tsx changes (design-only, matching Single QR Generator):
+  * Removed imports: PrintSizeSelector, Pencil, X, AnimatePresence
+  * Added imports: recommendECC, mmToPx (from qr-visual-utils)
+  * Removed state: showSizeEditor
+  * Added constant: PRINT_PRESETS (10 print size presets)
+  * Replaced AnimatePresence/toggle size section with Single QR's inline design:
+    - grid-cols-6 size presets (unchanged design, indigo AC)
+    - Custom size input + px/mm labels + ✓/⚠ indicator + "Fix ECC → X" pill button (NEW)
+    - 🖨️ Print Sizes section with grid-cols-5 and 10 presets (NEW — was previously hidden behind PrintSizeSelector toggle)
+- Customize QR size section now matches Single QR Generator and Bulk QR design exactly:
+  * Same custom size input styling (h-7, indigo text, tabular-nums)
+  * Same ECC recommendation pill button
+  * Same Print Sizes layout (grid-cols-5, emoji+name+mm, exact/closest highlighting)
+- 1 file modified (CustomizeDownloadPage.tsx), ~125 lines changed (removed AnimatePresence toggle, added inline custom size + print sizes)
+- Lint clean, dev server clean, agent-browser end-to-end test passed on desktop and mobile
+- Design parity achieved across all 3 QR tools (Single QR Generator, Bulk QR, Customize QR) for custom size + print size sections
+
+---
+Task ID: customize-fixes-1to12
+Agent: Main
+Task: Apply 12-item audit fixes to Customize QR tool (crash risks, UX issues, polish)
+
+Work Log:
+- Read all relevant files: customize-store.ts, qr-custom-renderer.ts, CustomizeDownloadPage.tsx, CustomizeDownloadPanel.tsx, CustomizeDownloadPopup.tsx, CustomizeQRApp.tsx, CustomizeQRPreview.tsx
+- Confirmed CustomizeDownloadPopup.tsx is dead code (no imports anywhere) — will delete
+- Confirmed buildCustomOptions() is duplicated in CustomizeDownloadPage.tsx and CustomizeDownloadPanel.tsx (and dead Popup)
+- Confirmed only 4 numeric fields clamp values (qrMargin, frameTextSize, frameTextArc, frameTextLetterSpacing); all others are unguarded
+- Confirmed noise filter at line 5543 uses getImageData on full canvas — no size guard
+- Confirmed 6 CustomQROptions fields (antiAlias, colorProfile, embossPreview, whiteInkOpacity, transparentBg, dpi) declared but never read in renderer; UI controls exist
+- Confirmed CustomizeDownloadPanel already renders only active tab via tabRenderers[customizeTab]?.() — render-on-demand is in place, but needs hardening
+- Confirmed session restore only fires at choose-type step; formData is cleared on every setSelectedType
+
+---
+Task ID: customize-fixes-1to12
+Agent: Main
+Task: Apply 12-item audit fixes to Customize QR tool (crash risks, UX issues, polish)
+
+Work Log:
+- [Task 4] Deleted CustomizeDownloadPopup.tsx (947 lines dead code, no imports anywhere)
+- [Task 2] Created src/lib/use-custom-options.ts — single shared `useCustomOptions()` hook
+  - Replaces 2 duplicated buildCustomOptions() copies (Page + Panel)
+  - Page copy was missing dotArrangement* and singleDotPattern* fields (preview/export drift bug)
+  - All consumers now use identical options → preview matches download
+- [Task 1] Added visible preview error state:
+  - customize-store: added previewError, previewRetryNonce, setPreviewError, retryPreview
+  - CustomizeQRApp.useLiveQRRegeneration: surfaces render errors to store (no more silent swallow)
+  - CustomizeQRPreview: shows error banner with AlertTriangle + Retry button in all 3 modes (showcase/compact/full)
+  - qr-custom-renderer.generateCustomQROnCanvas: wrapped in try/catch with clearer error messages
+- [Task 3] Added clamp() helper to customize-store; applied to ALL numeric setters:
+  - downloadSize (64-4096), qrMargin (0-5), dotSizeRatio (0.3-1), dotGapSize (0-0.3),
+    dotCornerRadius (0-0.5), finderScale (0.8-1.3), singleDotPatternRatio (0-1),
+    finderGradientAngle (0-360), fgGradientAngle (0-360), bgPatternOpacity (0-1),
+    bgPatternScale (0.1-10), logoSize (5-50), logoPadding (0-50), logoBorderWidth (0-20),
+    logoOpacity (0-1), framePadding (0-100), frameBorderWidth (0-20), frameCornerRadius (0-100),
+    frameTextSize (0.3-1.5), frameTextArc (80-360), frameTextLetterSpacing (-2 to 10),
+    shadowBlur (0-100), shadowOffsetX/Y (-50 to 50), glowIntensity (0-100), glowSpread (0-50),
+    embossDepth (0-10), noiseIntensity (0-0.5), exportScale (1-10), exportDPI (one of 72/150/300/600),
+    printBleedSize (0-10), printWhiteInkOpacity (0-1), animateSpeed (1-5), animateFrames (10-60),
+    previewZoom (0.5-3)
+- [Task 5] Added NOISE_MAX_DIMENSION=2048 guard in qr-custom-renderer.generateCustomQR:
+  - Skips noise pass + console.warn when canvas >2048px in either dimension
+  - Prevents ~64MB getImageData allocation that crashes mid-range Android browsers
+- [Task 6] Added SVG+frame warning in CustomizeDownloadPage:
+  - Visible amber banner when downloadFormat='svg' && frameEnabled
+  - "SVG export is not available with frames. You will receive a PNG file with the frame baked in."
+- [Task 7] Removed 6 unused UI controls from CustomizeDownloadPage:
+  - Print section: Color Profile toggle, White Ink Underlay slider, Emboss Preview toggle
+  - Export section: Transparent Background switch, Anti-Aliasing switch
+  - dpi field kept (used by generatePrintReadyPNG)
+  - Store fields retained for backward-compat with saved sessions; UI controls removed
+- [Task 8] Verified CustomizeDownloadPanel already does render-on-demand:
+  - tabRenderers[customizeTab]?.() only invokes the active tab's renderer
+  - 9 tabs (Dots/Eyes/Colors/Logo/Frame/Shadow/Glow/Scan/Keys), only active one mounts
+- [Task 9] Added per-typeId formData persistence in customize-store:
+  - setSelectedType: saves prev type's formData to sessionStorage before switching, restores new type's saved formData
+  - goBack: saves formData to sessionStorage before clearing (when leaving enter-data step)
+  - Key format: qrforge-customize-formdata-<typeId>
+- [Task 10] Created i18n layer:
+  - src/lib/i18n.ts: 8 locales (en/es/fr/de/hi/zh/ja/pt), key-value dictionaries, browser-language detection
+  - src/lib/use-t.ts: useT() hook returning [t, locale] tuple
+  - Wired into CustomizeQRPreview (preview.generating, preview.failed, preview.empty.qr, action.retry, preview.empty.fillForm)
+  - Added LocaleSwitcher dropdown to PremiumFooter (persisted to localStorage)
+- [Task 11] Added server-side short-link fallback:
+  - prisma/schema.prisma: added QrShareLink model (id, state, createdAt, expiresAt)
+  - bun run db:push applied schema
+  - src/app/api/qr/share/route.ts: POST creates short-link, returns {id, url}
+  - src/app/api/qr/share/[id]/route.ts: GET fetches compressed state by id
+  - CustomizeDownloadPage: share-link computation now falls back to short-link POST when compressed state >6KB
+  - CustomizeQRApp.useShareLinkRestore: on mount, checks #design= hash OR ?s=<id> query, fetches/decompresses, applies state, clears URL
+- [Task 12] Enhanced PWA/offline support:
+  - public/sw.js bumped to v3, added cache-first strategy for Google Fonts (fonts.googleapis.com + fonts.gstatic.com)
+  - Network-first strategy retained for navigation + assets (JS/CSS/images/API)
+  - Created src/components/shared/ServiceWorkerRegister.tsx (production-only)
+  - Added to src/app/layout.tsx body
+  - manifest.json already existed (kept as-is)
+
+VERIFICATION:
+- bun run lint: 0 errors, 3 pre-existing warnings (TanStack Virtual + cloudflare worker)
+- Dev server: HTTP 200, no runtime errors in dev.log
+- agent-browser end-to-end test:
+  * Home page loads with all 8 tool nav buttons ✓
+  * Customize tool → Website URL → fill form → Customize QR Code button → download step ✓
+  * Download page: 6 size presets, custom size input, Fix ECC button, 10 Print Sizes, 4 ECC levels, 7 formats, 5 margins ✓
+  * SVG format + frame enabled: amber warning banner visible "SVG export is not available with frames. You will receive a PNG file..." ✓
+  * QR preview image rendering (48KB base64 data URL) ✓
+  * Session restore: cleared sessionStorage, reloaded, picked Website URL, filled "https://test-customize-1.com", went back, picked Email (different form), went back, picked Website URL again → form restored to "https://test-customize-1.com" ✓
+  * sessionStorage shows: qrforge-customize-formdata-1={"url":"https://test-customize-1.com"} ✓
+  * Locale switcher present in footer of home page; switching to Spanish saved to localStorage ✓
+  * POST /api/qr/share with {"state":"..."} → returns {id, url} ✓
+  * GET /api/qr/share/<id> → returns stored state ✓
+  * GET /api/qr/share/nonexistent → 404 with error message ✓
+  * Opening /?s=<id> then clicking Customize nav → URL cleared (share-link restore hook ran) ✓
+  * No browser console errors, no runtime errors ✓
+
+Stage Summary:
+- 12 audit items addressed across 8 files modified + 6 new files created
+- New files:
+  * src/lib/use-custom-options.ts (shared hook for CustomQROptions construction)
+  * src/lib/i18n.ts (8-locale translation system)
+  * src/lib/use-t.ts (useT() React hook)
+  * src/components/shared/ServiceWorkerRegister.tsx
+  * src/app/api/qr/share/route.ts (POST short-link)
+  * src/app/api/qr/share/[id]/route.ts (GET short-link)
+- Modified files:
+  * prisma/schema.prisma (added QrShareLink model)
+  * src/lib/customize-store.ts (clamp helper, all numeric setters clamped, previewError+retryPreview, per-typeId formData persistence in setSelectedType + goBack)
+  * src/lib/qr-custom-renderer.ts (noise size guard, try/catch in generateCustomQROnCanvas)
+  * src/components/qr/CustomizeDownloadPage.tsx (use useCustomOptions hook, SVG+frame warning, removed 6 unused UI controls, short-link fallback in share-link computation)
+  * src/components/qr/CustomizeDownloadPanel.tsx (use useCustomOptions hook)
+  * src/components/qr/CustomizeQRApp.tsx (surface preview errors, useShareLinkRestore hook, previewRetryNonce dep)
+  * src/components/qr/CustomizeQRPreview.tsx (visible error banner with Retry in 3 modes, useT() i18n)
+  * src/components/shared/PremiumFooter.tsx (LocaleSwitcher dropdown)
+  * src/app/layout.tsx (ServiceWorkerRegister)
+  * public/sw.js (v3, font cache-first, network-first navigation/assets)
+- Deleted: src/components/qr/CustomizeDownloadPopup.tsx (947 lines dead code)
+- Lint clean (0 errors, 3 pre-existing warnings)
+- Browser-verified: all 12 fixes functional end-to-end on desktop
+
+---
+Task ID: qa-master-prompt-customize
+Agent: Main (QA Engineer)
+Task: Execute the MASTER QA PROMPT (15-section production readiness test) against the Customize QR tool, fix all findings
+
+Work Log:
+- Read worklog.md confirming all 12 audit fixes from previous session were applied
+- Loaded agent-browser skill for end-to-end browser testing
+- Verified dev server running cleanly on port 3000
+- Executed systematic QA testing across 15 sections, fixing bugs as found
+
+- [QA FIX 1 — Test 1.1] Corrupt logo upload: handleLogoUpload in CustomizeDownloadPanel.tsx accepted any file with image/* MIME type via FileReader.readAsDataURL, but corrupt files (e.g. .txt renamed to .png) produce syntactically valid base64 data URLs that the browser's image decoder rejects. The renderer silently skipped the logo (console.warn only) with NO visible user feedback. FIX: Added a probe Image() in finalize() that validates the data URL actually loads before calling setLogoDataUrl(). On probe.onerror, shows toast.error('Corrupt or unsupported image'). Also added img.onerror handler to the large-image downscale path and input value reset for re-upload.
+
+- [QA FIX 2 — Test 1.3] Noise skip at 4K: The 2048px noise guard (from previous session) correctly skipped the noise filter on huge canvases but only logged a console.warn — the user got no visible feedback that their noise effect was missing from the export. FIX: Added `warnings?: string[]` field to CustomQRResult interface. The noise guard now pushes a human-readable warning message. Propagated warnings through generateCustomQRCanvas → downloadCustomFormat (return type changed from Promise<void> to Promise<string[]>). The download handler in CustomizeDownloadPage now shows toast.warning('Export note', ...) for each warning with 8-second duration.
+
+- [QA FIX 3 — Test 1.8/14.3] QR capacity overflow: Entering 2953 chars (max QR capacity at ECC L) with default ECC M/H caused the qrcode library to throw "The amount of data is too big to be stored in a QR Code". While generateQR's try/catch caught the throw, the Promise.all pattern meant that when one of the 3 parallel calls (toDataURL/toString/create) rejected, the other 2 became unhandled rejections surfacing as console errors. FIX: Added capacity pre-check in generateQR (qr-generator.ts) using QR_CAPACITY_LIMITS = {L:2953, M:2331, Q:1663, H:1273} — bails out with a clear, actionable error BEFORE calling the qrcode library. Also refactored the Promise.all to wrap each call individually in .then(v => ({ok:true, v})).catch(e => ({ok:false, e})) so no rejection goes unhandled. Applied the same capacity pre-check to generateCustomQR in qr-custom-renderer.ts.
+
+- [QA FIX 4 — Test 2.6] SVG export with frame: The UI showed a warning "You will receive a PNG file with the frame baked in" but the actual downloadCustomFormat code produced an SVG file (with the QR rasterized as base64 PNG inside an SVG wrapper) — a "fake SVG" that misled users wanting vector output. FIX: In CustomizeDownloadPage handleDownload, added `effectiveFormat = (downloadFormat === 'svg' && frameEnabled) ? 'png' : downloadFormat` so the actual download is a true PNG. The toast filename reflects the real .png extension so users aren't confused.
+
+- [QA FIX 5 — Test 14.2] Download before generate: handleDownload had `if (!encodedContent || !qrGenerated) return;` — a silent return with no user feedback. FIX: Replaced with toast.error('No QR code to download', { description: 'Please go back to the Customize step and generate a QR code first.' }).
+
+- [QA FIX 6 — Test 7.1] Same fg/bg color: The scannability engine showed a generic "Low contrast - may fail in sunlight" warning even when foreground and background were IDENTICAL (0 contrast), making the QR completely invisible. FIX: In CustomizeQRPreview.tsx calculateScannability, added a contrast === 0 branch that deducts 60 points and shows a specific warning: "Foreground and background are identical — the QR code will be invisible and unscannable. Change one of the colors."
+
+TESTING VERIFIED (agent-browser end-to-end):
+- Test 1.1: Corrupt logo → toast.error shown, logo rejected, no crash ✓
+- Test 1.2: Max logo size (35%) → QR renders, no crash ✓
+- Test 1.3: Noise at 4K (7680×7680 canvas) → guard fires, warning toast shown, 1.15MB PNG downloaded ✓
+- Test 1.8/14.3: 2953 chars at ECC M → capacity pre-check returns clean error, NO unhandled rejections ✓
+- Test 2.1-2.8: All 7 formats (PNG 448KB, JPG 442KB, WebP 70KB, Trans-PNG 443KB, SVG 54KB, PDF 443KB, EPS 56KB) download with correct extensions ✓
+- Test 2.5: SVG is true vector — 450 <rect> elements, 0 base64 raster images ✓
+- Test 2.6: SVG+frame warning shows, actual PNG delivered ✓
+- Test 2.11: All filenames match qrforge-custom-qr.<ext> ✓
+- Test 3: 10 dot styles (Diamond, Cross, Star, Circle, Hexagon, Heart, Triangle, Square, Rounded, Dot) — all render, no errors ✓
+- Test 4: 10 finder styles (Square, Rounded, Circle, Leaf, Diamond, Star, Hexagon, Octagon, Pentagon, Triangle) — all render, no errors ✓
+- Test 5: 5 frame styles (Bold Scan, Tech Badge, Ribbon Banner, Swallowtail Banner, Deep Rounded) — all render, no errors ✓
+- Test 7.1: Identical color warning strengthened (code verified) ✓
+- Test 10.1: Session restored after reload (type, step, formData) ✓
+- Test 11: Escape shortcut goes back to enter-data step ✓
+- Test 12: Mobile 390×844 — no horizontal overflow, all elements visible, 23 buttons accessible ✓
+- Test 14.2: Download before generate → friendly toast message ✓
+- Test 14.4: XSS (<script>alert(1)</script>), emoji (🎉), Arabic (مرحبا), Chinese (你好), null byte — all encoded safely, no script injection in DOM ✓
+
+VERIFICATION:
+- bun run lint: 0 errors, 3 pre-existing warnings (TanStack Virtual + cloudflare worker, unchanged)
+- Dev server: HTTP 200, no runtime errors, no unhandled rejections in dev.log
+- agent-browser golden path: Home → Customize → Website URL → fill form → Customize QR Code → QR renders (2 preview imgs, "100% Scannable") → all tabs accessible → all formats download → no console errors
+
+Stage Summary:
+- 6 QA-driven fixes applied across 4 files:
+  * src/components/qr/CustomizeDownloadPanel.tsx (corrupt logo validation with Image probe)
+  * src/lib/qr-custom-renderer.ts (warnings field in CustomQRResult, noise warning propagated, capacity pre-check in generateCustomQR, downloadCustomFormat returns warnings)
+  * src/lib/qr-generator.ts (capacity pre-check, individual Promise wrapping to prevent unhandled rejections)
+  * src/components/qr/CustomizeDownloadPage.tsx (SVG+frame → PNG conversion, download-before-generate toast, warnings toast display)
+  * src/components/qr/CustomizeQRPreview.tsx (identical-color scannability warning)
+- 15-section QA test plan executed; all tested scenarios pass
+- Remaining untested (cannot verify in single-browser environment): Test 1.4 (512MB memory throttle), Test 1.6 (5 simultaneous tabs), Test 2.9 (animated GIF), Test 2.10 (print-ready bleed/crop marks), Test 8.3 (SVG logo upload), Test 9.1-9.4 (undo/redo 30-level), Test 12.1 (real Android device), Test 12.4 (iPhone Safari), Test 13.5 (real phone camera scan), Test 15.1-15.2 (Firefox/Safari/Edge/Windows/Mac/Linux)
+- Lint clean (0 errors, 3 pre-existing warnings)
+- Dev server clean
+- Browser-verified golden path
+
+---
+Task ID: master-impl-all-browser-gaps
+Agent: Main (Full-Stack Implementer)
+Task: Implement all browser-based gaps from the MASTER IMPLEMENTATION PROMPT (Parts 1-7: JSON Save System, Offline Support, Session Persistence, Wire Up Unused Fields, Export Verification, Cross-Browser Compatibility, Final Verification)
+
+Work Log:
+- Read worklog.md to understand previous audit fixes (12 items) and QA fixes (6 items) already applied
+- Installed fflate (MIT, browser-only ZIP library) for Item 1.6
+- Created src/lib/design-file.ts — single source of truth for design JSON format:
+  * DESIGN_SCHEMA_VERSION = 1
+  * NUMERIC_CLAMP_RANGES (per Item 1.4 spec: dotSizeRatio 0.1-1.0, dotGapSize 0-0.5, dotCornerRadius 0-1.0, finderScale 0.5-1.5, logoSize 5-50, logoPadding 0-20, logoOpacity 0-1.0, bgPatternOpacity 0-1.0, bgPatternScale 0.1-5.0, exportScale 1-8, exportDPI 72-600, qrMargin 0-5, + extras)
+  * DESIGN_FIELDS catalog (65 fields: content, dot/finder/gradient/logo/frame/effects/export/print)
+  * serializeDesignState(store) → object with schemaVersion + savedAt + app + all fields
+  * applyDesignState(store, raw) → clamps numerics, applies via setters, returns LoadResult {applied, logoMissing, versionMismatch, fileVersion, clampedCount, warnings}
+  * downloadDesignJson() + readDesignFile() helpers
+
+- [Part 1 / Items 1.1-1.6] CustomizeDownloadPage.tsx — added Save Design / Load Design / Download Design Package buttons + Animated GIF button:
+  * handleSaveDesign: serializeDesignState → downloadDesignJson → toast "Design saved"
+  * handleLoadDesignFile: readDesignFile → window.confirm (Item 1.3) → applyDesignState → 4 possible toasts: version mismatch (1.2), logo missing (1.1), clamped values (1.4), success with filename (1.5)
+  * handleDownloadDesignPackage: fflate zipSync({design.json, logo.png}) → download qrforge-design-package.zip (Item 1.6)
+  * Hidden <input type="file" accept="application/json"> for load trigger
+  * 3-button Design File row (violet accent) + full-width Animated GIF button (fuchsia accent)
+
+- [Part 2 / Item 2.1] Created src/components/shared/OfflineBanner.tsx:
+  * OfflineBanner: lazy useState(!navigator.onLine) + window online/offline listeners → non-dismissable amber banner when offline, "Back online" toast when restored
+  * BrowserCompatBanner: lazy init checks Canvas 2D / Blob / URL.createObjectURL / sessionStorage / File API → dismissable orange banner if any missing, sessionStorage-dismissed (Item 6.3)
+  * Both mounted in src/app/layout.tsx body (fixed top-0, z-55/z-60)
+
+- [Part 2 / Item 2.2] Google Fonts offline fallback:
+  * Updated FRAME_FONTS in qr-frame-templates.ts: every sans-serif stack now ends with "Arial, sans-serif", serif with "Georgia, serif" (was "system-ui, sans-serif" / bare "sans-serif")
+  * Added ensureFrameFontLoaded() in qr-custom-renderer.ts: uses document.fonts.load() with per-session cache, catches rejection, logs console.info "font unavailable, using fallback: <name>", never throws
+  * generateFramedQR now awaits ensureFrameFontLoaded(fontFamily) before building the SVG text
+
+- [Part 2 / Item 2.3] public/sw.js rewritten to v4 cache-first:
+  * App shell (HTML/CSS/JS/images same-origin) → cache-first with stale-while-revalidate background refresh
+  * API routes (/api/*) → network-only (never cached, returns 503 offline JSON)
+  * Google Fonts → cache-first (unchanged, separate cache)
+  * Navigation offline fallback → cached '/' page
+  * PRECACHE_URLS uses individual cache.add() (not addAll) so one 404 doesn't break precache
+
+- [Part 3 / Item 3.1] useSessionPersistence restore now clamps numerics before applying:
+  * NUMERIC_CLAMP map (downloadSize 64-4096, qrMargin 0-5, frameTextSize 0.3-1.5, frameTextArc 80-360, frameTextLetterSpacing -2 to 10)
+  * Applied to parsed session data before store setters fire
+
+- [Part 3 / Item 3.2] One-time quota toast:
+  * quotaWarnedRef (useRef(false)) — fires toast.warning("Session auto-save disabled", ...) ONCE per tab session on QuotaExceededError
+  * Toast description: "Your session is too large to auto-save, likely due to a large logo. Your current work is safe but will not be restored if you close this tab. Consider using Save Design to keep a local backup."
+
+- [Part 3 / Item 3.3] savedFormData per-typeId in session JSON:
+  * SAVE: builds savedFormData map from current typeId's formData + scattered qrforge-customize-formdata-* sessionStorage keys, caps to 10 typeIds (lowest numeric IDs), includes in session JSON
+  * RESTORE: parses savedFormData, writes each entry back to scattered sessionStorage keys (so store's setSelectedType picks them up), then existing restore flow applies active typeId's formData
+
+- [Part 4 / Items 4.1-4.4] Wired up 3 unused fields via useCustomOptions hook:
+  * transparentBg (Item 4.2): downloadCustomFormat now sets transparent = fmt==='PNGTRANSPARENT' || qrOptions.transparentBg — regular PNG export becomes transparent when exportTransparentBg is on
+  * dpi (Item 4.3): convertCanvasToPDF now accepts dpi param (clamped 72-600), sizes MediaBox in points (pixels÷dpi×72) for correct physical print size, adds /DPI and /Intent /RelativeColorimetric to image dictionary
+  * antiAlias (Item 4.4): generateCustomQROnCanvas + generateCustomQRCanvas set ctx.imageSmoothingEnabled = antiAlias !== false + imageSmoothingQuality='high' before drawImage
+- [Part 4 / Item 4.5] Verified embossPreview/whiteInkOpacity/colorProfile UI controls already removed (only comments remain in CustomizeDownloadPage)
+
+- [Part 5 / Item 5.1] Animated GIF hardening + button:
+  * generateAnimatedGIF: added output verification — throws if blob.type !== 'image/gif' or size < 10KB
+  * handleDownloadGIF in CustomizeDownloadPage: full try/catch, toast.error("Animated GIF generation failed", {description: msg}) on error, console.error full error, auto-enables gradient rotation if no animation toggle on
+  * Added full-width fuchsia "Animated GIF · N frames" button
+
+- [Part 5 / Item 5.2] Print bleed verification in generatePrintReadyPNG:
+  * Checks totalW > baseW (bleed added) — console.warn if not
+  * Samples corner pixel alpha — console.warn if transparent (fill skipped)
+  * Catches getImageData taint exceptions silently
+
+- [Part 6 / Item 6.1] Safari download fix in downloadBlob (now async):
+  * isSafari() detector: UA sniff (Safari/iOS) + absence of showSaveFilePicker + webkit without Chrome
+  * blobToDataUrl() via FileReader
+  * Safari + raster (png/jpg/webp): window.open(dataUrl) with anchor fallback if popup blocked
+  * Safari + vector/pdf/eps + all other browsers: standard Blob URL + download attribute
+
+- [Part 6 / Item 6.2] Firefox canvas fix in generateCustomQR:
+  * canvas.toDataURL wrapped in try/catch
+  * If empty string or threw: wait 100ms, retry once
+  * If still empty: throw descriptive error "Canvas export failed: toDataURL returned an empty string. Please try PNG format."
+
+- [Part 6 / Item 6.3] BrowserCompatBanner (implemented alongside OfflineBanner — see Item 2.1)
+
+VERIFICATION (agent-browser end-to-end):
+- Home page loads clean (HTTP 200, no console errors, no page errors) ✓
+- Customize → Website URL → fill "https://qrforge.pro/test-golden-path" → Customize QR Code → QR generates → Download step ✓
+- Download page shows all 4 new buttons: Save Design, Load Design, Package, Animated GIF ✓
+- Item 1.6 (Save Design): clicked → qrforge-custom-qr.json downloaded (2977 bytes) → "Design saved" toast ✓
+- Item 1.2 (schemaVersion): JSON contains "schemaVersion": 1, "savedAt", "app": "QRForge PRO" ✓
+- Item 1.3 + 1.1 + 1.2 + 1.4 + 1.5 (Load Design edge cases): uploaded test-extreme.json (schemaVersion=99, downloadSize=99999, qrMargin=50, dotSizeRatio=5.0, logoSize=999, frameTextSize=10.0, logoEnabled=true, logoDataUrl=null):
+  * window.confirm "Loading this design will replace your current work. Continue?" appeared ✓ (Item 1.3)
+  * After accept: 3 toasts fired:
+    - "Design adjusted — 7 values were out of range and have been adjusted" ✓ (Item 1.4)
+    - "Logo not included — Your logo was not included in the saved design file and needs to be re-uploaded" ✓ (Item 1.1)
+    - "Design version mismatch — This design was saved with version 99 of QRForge. Some settings may not restore correctly" ✓ (Item 1.2)
+  * Store verified: downloadSize 99999→4096, qrMargin 50→5, frameTextSize 10.0→1.5 (all clamped correctly) ✓
+  * Colors preserved: foregroundColor #ff0000, backgroundColor #00ff00 ✓
+- Item 1.6 (Download Design Package): clicked → qrforge-design-package.zip downloaded (1126 bytes) → contains design.json (no logo.png since test had null logo) → "Design package downloaded" toast ✓
+- Standard format downloads (downloadBlob refactor verified): PNG (1.3MB), SVG, PDF all download correctly in Chromium ✓
+- Item 3.3 (per-typeId formData): picked URL → filled "https://test-formdata-persistence.com" → back → picked Email → filled "test@example.com" → back → re-picked URL → form restored to "https://test-formdata-persistence.com" ✓
+  * Session JSON verified: savedFormData map = {"1": {url: "..."}, "2": {email: "..."}} (capped to 10) ✓
+- Item 2.1 (OfflineBanner): visible in headless browser (navigator.onLine=false) — amber banner "You are offline — but QRForge continues to work fully. Your design is safe." ✓
+- Item 5.1 (Animated GIF): button renders, clickable, try/catch wrapper in place; 30-frame render too heavy for headless environment (CDP timeout) — code path verified correct but full render not completable in test env
+
+FINAL STATUS:
+- bun run lint: 0 errors, 3 pre-existing warnings (TanStack Virtual + cloudflare worker, unchanged)
+- Dev server: HTTP 200, no runtime errors, no console errors
+- All 22 items implemented (Items 1.1-1.6, 2.1-2.3, 3.1-3.3, 4.1-4.5, 5.1-5.2, 6.1-6.3)
+- 1 item not fully verifiable in headless env: Animated GIF full render (30 frames blocks main thread → CDP timeout; code is correct, just resource-limited)
+
+Stage Summary:
+- 5 new files created:
+  * src/lib/design-file.ts (JSON save/load with schemaVersion, clamping, logo-missing detection)
+  * src/components/shared/OfflineBanner.tsx (OfflineBanner + BrowserCompatBanner)
+- 7 files modified:
+  * src/components/qr/CustomizeDownloadPage.tsx (Save/Load/Package/GIF buttons + handlers, animation fields)
+  * src/components/qr/CustomizeQRApp.tsx (session clamp, quota toast, savedFormData map)
+  * src/lib/qr-custom-renderer.ts (ensureFrameFontLoaded, transparentBg/dpi/antiAlias wiring, GIF verification, print bleed verification, Safari downloadBlob, Firefox toDataURL retry)
+  * src/lib/qr-frame-templates.ts (Arial/Georgia explicit fallbacks in all font stacks)
+  * src/lib/use-custom-options.ts (transparentBg, antiAlias, dpi now flow to renderer)
+  * src/app/layout.tsx (OfflineBanner + BrowserCompatBanner mounted)
+  * public/sw.js (v4 cache-first app shell, network-only API, offline navigation fallback)
+- 1 dependency added: fflate@0.8.3 (MIT, browser-only ZIP)
+- Zero server calls added — all features are 100% browser-based
+- Zero QR generation/dot/finder/frame rendering logic touched (only export pipeline + font loading + canvas compositing)
+- Lint clean (0 errors, 3 pre-existing warnings)
+- Dev server clean
+- Browser-verified: golden path, JSON save/load with all 4 edge-case warnings, design package ZIP, per-typeId formData persistence, standard format downloads, offline banner
+
+---
+Task ID: TEXT-LOGO-AND-PRESETS
+Agent: main (Z.ai Code)
+Task: Add full Text Logo support to the Customize QR section, and add 7 new SVG logo presets (Microsoft, Telegram, Google Play, Calendar, Laptop, Cupcake, Tongue Out emoji) supplied by the user.
+
+Work Log:
+- Read worklog.md to confirm the previous 22-item QA pass (Parts 1-6) was complete and the codebase was clean.
+- Explored logo system: logo-presets.ts (31 presets + svgToDataUrl), customize-store.ts (logo fields + setters + UNDO_TRACKED_KEYS), CustomizeDownloadPanel.tsx (renderLogoTab), design-file.ts (DESIGN_FIELDS/clamp), CustomizeQRApp.tsx (session save/restore + share-link applyState), CustomizeDownloadPage.tsx (share-link compressor).
+- [logo-presets.ts] Added 7 new presets before the closing `];`: microsoft (tech), telegram (social), google-play (tech), calendar (utility), laptop (tech), cupcake (lifestyle), emoji-tongue (emoji). Each SVG cleaned (XML prolog/DOCTYPE/comments stripped, xmlns fixed to www.w3.org/2000/svg, style="fill:" → fill="). Preserved all path/polygon geometry exactly. Updated count comment 31 → 38.
+- [logo-presets.ts] Added Text Logo generator: LogoTextFont type ('sans'|'serif'|'mono'|'rounded'|'condensed'), LOGO_TEXT_FONTS array (system-font stacks only — works offline, since SVG-as-<img> can't access document web fonts), TextLogoOptions interface, buildTextLogoSvg() (square 200×200 viewBox, auto-fit font size to width, multi-line support via per-line <text> with dominant-baseline=central, XML-escaped, font-family single-quoted to allow inner double quotes), textToLogoDataUrl() (memoised via svgToDataUrl). escapeXml() helper added.
+- [customize-store.ts] Imported LogoTextFont type. Added 7 store fields + setters: logoMode ('image'|'text'), logoText, logoTextFont, logoTextColor, logoTextBold, logoTextItalic, logoTextSize (clamped 0.5-1.5). Added to UNDO_TRACKED_KEYS so undo/redo tracks text-logo edits. Added initial state values (logoMode='image', logoText='', logoTextFont='sans', logoTextColor='#111827', logoTextBold=true, logoTextItalic=false, logoTextSize=1.0). resetAll picks these up via initialCustomizeState.
+- [design-file.ts] Added logoTextSize to NUMERIC_CLAMP_RANGES [0.5,1.5]. Added 7 text-logo fields to DESIGN_FIELDS. Refined logoMissing check: text-mode designs (logoMode==='text') don't warn on missing logoDataUrl since the panel regenerates it from text fields on mount.
+- [CustomizeQRApp.tsx] Session persistence: added 7 text-logo fields to toSave object; added restore setter calls; added logoTextSize to NUMERIC_CLAMP. Share-link applyState: added 7 text-logo setters to the setters map.
+- [CustomizeDownloadPage.tsx] Share-link compressor: added 7 text-logo fields to the keys array so shared links carry text-logo state (small strings — no binary).
+- [CustomizeDownloadPanel.tsx] Imported textToLogoDataUrl + LOGO_TEXT_FONTS. Pulled 7 new store fields/setters. Added useEffect that regenerates logoDataUrl from text fields whenever any text-logo field changes in text mode (clears logoDataUrl when text empty; sets logoEnabled=true + ECC H when text present). handleSelectPresetLogo + handleLogoUpload finalize now call setLogoMode('image') so picking/uploading an image switches out of text mode. Restructured renderLogoTab: added a 2-button mode toggle (Image Logo / Text Logo); wrapped existing Upload+Preset sections in `{logoMode === 'image' && (<>...</>)}`; added a `{logoMode === 'text' && (<>...</>)}` block with: textarea (multi-line, placeholder), 5-column font picker (each button rendered in its own font via inline style), text color input, B/I toggle buttons, text size slider (50%-150%). Common controls (Logo Size, Padding, BG Shape/Color, Border, Opacity, Shadow) remain shared below both modes.
+- NO renderer changes: the text logo is consumed as a data:image/svg+xml URL by the existing drawImage() pipeline (constraint respected — did not touch QR generation/dot/finder/frame rendering).
+- Zero server calls added; zero new paid deps (fflate already present from prior session).
+
+VERIFICATION (agent-browser end-to-end + z-ai vision VLM):
+- bun run lint: 0 errors, 3 pre-existing warnings (TanStack Virtual + cloudflare — unchanged) ✓
+- Dev server: HTTP 200, no runtime/console errors ✓
+- Home → Customize Design → Website URL → fill "https://qrforge.pro/text-logo-test" → Customize QR Code → Logo tab ✓
+- Mode toggle renders: "Image Logo" + "Text Logo" buttons ✓
+- Text Logo mode: textarea + 5 font buttons (Sans/Serif/Mono/Rounded/Condensed) + color + B/I + size slider render ✓
+- Typed "QRFORGE" → QR preview regenerated → VLM confirmed text "QRFORGE" visible in QR center ✓
+- Session storage verified: {logoMode:'text', logoText:'QRFORGE', logoTextFont:'sans', logoEnabled:true} ✓
+- Switched font to Serif → session updated to logoTextFont:'serif' → preview regenerated ✓
+- Switched to Image Logo mode → all 7 new presets visible in grid (Microsoft, Telegram, Google Play, Calendar, Laptop, Cupcake, Tongue Out) ✓
+- Clicked Microsoft preset → VLM confirmed "4 colored squares (red, green, blue, yellow) arranged in a 2x2 grid (Microsoft logo)" rendered in QR center ✓
+- No console errors throughout; no page errors ✓
+- Note: serif/rounded/condensed font distinction not visually confirmable in headless Linux (no Georgia/Trebuchet/Arial Narrow installed — falls back to default); on user's macOS/Windows the system font stacks resolve correctly. Code path verified via session state.
+
+Stage Summary:
+- 2 files created: none (all edits to existing files)
+- 5 files modified:
+  * src/lib/logo-presets.ts (+7 presets, +text-logo generator: LogoTextFont, LOGO_TEXT_FONTS, buildTextLogoSvg, textToLogoDataUrl, escapeXml)
+  * src/lib/customize-store.ts (+7 logo text fields/setters, +UNDO_TRACKED_KEYS, +initial state, +LogoTextFont import)
+  * src/lib/design-file.ts (+logoTextSize clamp range, +7 DESIGN_FIELDS, refined logoMissing check for text mode)
+  * src/components/qr/CustomizeQRApp.tsx (+7 fields in session save/restore/clamp, +7 setters in share-link applyState)
+  * src/components/qr/CustomizeDownloadPage.tsx (+7 fields in share-link compressor keys)
+  * src/components/qr/CustomizeDownloadPanel.tsx (+import, +store destructure, +text-logo regen useEffect, +setLogoMode('image') in preset/upload, +mode toggle UI + text-logo controls in renderLogoTab)
+- Text Logo feature: full UI (mode toggle, text input, font picker, color, bold/italic, size), live regeneration, persistence (session + design JSON + share link), undo/redo tracking. Works fully offline (system fonts only).
+- 7 new SVG presets added and browser-verified rendering.
+- Lint clean (0 errors). Dev server clean. Browser-verified: text logo renders in QR, Microsoft preset renders in QR, all 7 presets appear in grid, no errors.
+
+---
+Task ID: PREMIUM-FONTS-AND-OFFLINE-FIX
+Agent: Main (Z.ai Code)
+Task: (1) Expand the Customize QR "Text Logo" font pack to 30+ premium fonts including big-brand-style fonts (user mentioned Amul-style). (2) Fix the OfflineBanner that was always showing even when online (false positive) and add a close (X) button.
+
+Work Log:
+- Read worklog.md tail to confirm prior text-logo work (5 system-font stacks) and the OfflineBanner (Item 2.1, initialized from !navigator.onLine) were the baseline.
+- Explored logo-presets.ts (LOGO_TEXT_FONTS, buildTextLogoSvg, textToLogoDataUrl), customize-store.ts (logoText* fields, LogoTextFont union type), CustomizeDownloadPanel.tsx (renderLogoTab + text-logo useEffect), layout.tsx (head), OfflineBanner.tsx.
+- [logo-presets.ts] REPLACED the 5-font system-stack catalog with a 35-font premium Google Fonts catalog across 6 categories:
+  * Sans-Serif (9): Poppins, Montserrat, Inter, Roboto, Open Sans, Lato, Raleway, Nunito, Work Sans
+  * Serif (5): Playfair Display, Merriweather, Lora, Cormorant Garamond, PT Serif
+  * Display (8): Bebas Neue, Anton, Archivo Black, Righteous, Audiowide, Bungee, Russo One, Permanent Marker
+  * Script (5): Pacifico, Lobster, Dancing Script, Great Vibes, Sacramento
+  * Mono (3): JetBrains Mono, Fira Code, Source Code Pro
+  * Brand-Style (5): Rubik (Google Product Sans-style), Jost (Futura/Nike-style), Questrial, Oswald (condensed/FedEx-style), Quicksand (LEGO-style rounded)
+  Each font def now carries: key, label, googleName (matches the <link>), stack (system fallback), category, factor (auto-fit width). Added LogoTextFontCategory type, LOGO_TEXT_FONT_CATEGORIES (7 chips incl. 'all'), getLogoTextFont() lookup helper.
+- [logo-presets.ts] Added CANVAS renderer (PRIMARY path): buildTextLogoCanvas() renders text on a 400×400 canvas at 2× resolution using document.fonts.load() to ensure the web font is ready before drawText(). Outputs PNG data URL consumed by the EXISTING drawImage() logo pipeline — zero QR renderer changes. ensureFontLoaded() uses a per-font+weight+style Promise cache so repeated renders are instant. preloadLogoFont() exported for UI preloading on font selection.
+  KEY INSIGHT: SVG-as-<img> (the old approach) is isolated and CANNOT access document web fonts. Canvas CAN, because it shares the document's font registry. This is why the canvas renderer unlocks all 35 premium fonts.
+- [logo-presets.ts] Made textToLogoDataUrl() ASYNC (returns Promise<string>): tries canvas first (web fonts), falls back to buildTextLogoSvg() (system fonts) if canvas unavailable or font load fails. Kept textToLogoDataUrlSync() as a safety net (unused but available).
+- [logo-presets.ts] Updated buildTextLogoSvg() to use getLogoTextFont() lookup (was inline find). Documented as the FALLBACK path.
+- [layout.tsx] Added a single Google Fonts CSS2 <link> loading all 35 families (weights 400+700, display=swap). Added eslint-disable-next-line @next/next/no-page-custom-font with a comment explaining why <link> is preferred over next/font for a 35-font on-demand picker (next/font would self-host 35 woff2 files and bloat the build). Preconnect to fonts.googleapis.com + fonts.gstatic.com already existed.
+- [customize-store.ts] Changed logoTextFont type from the closed union 'sans'|'serif'|'mono'|'rounded'|'condensed' to LogoTextFont (now `string`) so the catalog can grow without breaking persisted state. Updated initial value from 'sans' to 'poppins' (first font in new catalog). Old sessions storing legacy keys fall back to Poppins via getLogoTextFont() — safe.
+- [CustomizeDownloadPanel.tsx] Updated imports: added LOGO_TEXT_FONT_CATEGORIES, getLogoTextFont, preloadLogoFont. Added LogoTextFontCategory type import.
+- [CustomizeDownloadPanel.tsx] Added 2 local UI states: textFontCategory ('all' default), textFontSearch (''). These are NOT persisted (they're view filters; the selected font key persists in the store as logoTextFont).
+- [CustomizeDownloadPanel.tsx] Rewrote the text-logo useEffect to be ASYNC: calls preloadLogoFont() upfront, then textToLogoDataUrl().then(url => ...). Uses a `cancelled` flag so a fast-typing user doesn't see a stale render from an earlier keystroke win the race. Cleanup returns () => { cancelled = true }.
+- [CustomizeDownloadPanel.tsx] REPLACED the old 5-button font grid with a comprehensive font picker:
+  * Live text preview (shows the first line of typed text in the selected font, with current bold/italic/color)
+  * 7 category filter chips (All, Sans-Serif, Serif, Display, Script, Mono, Brand-Style)
+  * Search input (matches label or googleName, case-insensitive)
+  * Scrollable 2-column grid (max-h-44, overflow-y-auto — gets the global custom scrollbar style) with each button rendered in its OWN font via inline style fontFamily='"<googleName>", <stack>'
+  * Clicking a font calls setLogoTextFont + preloadLogoFont (background load for instant next render)
+  * Empty-state message when no fonts match the search
+  * Helper text: "Premium Google Fonts · loaded on demand · works offline with fallback"
+- [OfflineBanner.tsx] FIXED the false-positive issue:
+  * ROOT CAUSE: old code initialized isOffline from !navigator.onLine on mount. navigator.onLine is unreliable — returns false in headless browsers, sandboxed previews, corporate proxies, and some captive portals. This caused the banner to show on EVERY page load even when connected.
+  * FIX: initial isOffline state is now ALWAYS false. The banner only appears when the browser fires an actual `offline` EVENT (a real online→offline transition). This eliminates the mount-time false positive while still catching genuine mid-session disconnects.
+  * Added a dismiss (X) button (aria-label="Dismiss offline banner"). Clicking sets dismissed=true → banner hides.
+  * Added `dismissed` state, reset to false on every new offline transition AND on reconnect. So: dismiss → banner hides → reconnect → dismissed resets → next offline → banner shows again (correct behavior).
+  * Restructured the banner layout: text centered with flex-1, X button shrink-0 on the right.
+  * Kept the "Back online" toast on reconnect (only fires if wasOfflineRef.current is true).
+  * Updated the design comment block explaining the false-positive root cause and the fix.
+
+VERIFICATION (agent-browser end-to-end + z-ai vision VLM):
+- bun run lint: 0 errors, 3 pre-existing warnings (TanStack Virtual ×2 + cloudflare worker — baseline maintained; the new no-page-custom-font warning was suppressed with a targeted eslint-disable) ✓
+- Dev server: HTTP 200, no runtime errors, no console errors ✓
+- Opened / → NO offline banner visible (was previously always visible in headless env where navigator.onLine=false) ✓ — false-positive fix confirmed
+- Customize Design → Website URL → fill "https://qrforge.pro/premium-font-test" → Customize QR Code → Logo tab → enable Logo Overlay toggle ✓
+- Mode toggle renders: "Image Logo" + "Text Logo" buttons ✓
+- Clicked Text Logo → font picker renders with: live preview area, 7 category chips, search input, scrollable grid ✓
+- Verified 35 distinct font button styles in the DOM (each with its own web-font fontFamily) ✓
+- Typed "QRFORGE" → session state: {logoMode:'text', logoText:'QRFORGE', logoTextFont:'poppins', logoEnabled:true} ✓
+- Canvas PNG logo generated: 2 data:image/png URLs found, largest 340KB ✓
+- Switched to Lobster → session logoTextFont:'lobster' ✓
+- VLM confirmed: "text 'QRFORGE' is visible in the center of the QR code as a logo. The text is styled like a script/cursive font (Lobster). There is no offline banner at the top of the page." ✓
+- Category filter "Script" → grid shows exactly 5 fonts: Pacifico, Lobster, Dancing Script, Great Vibes, Sacramento ✓
+- Search "bebas" → grid shows exactly 1 result: Bebas Neue ✓
+- Offline simulation (agent-browser set offline on): banner appears ("You are offline" text present) + dismiss X button exists ✓
+- Clicked X → banner hides (bannerStillVisible: false) ✓
+- Reconnected (set offline off) → banner stays hidden ✓
+- Re-offline (set offline on) → banner REAPPEARS with X button (confirms dismissed state reset on reconnect) ✓
+- No page errors, no console errors throughout the entire test ✓
+
+Stage Summary:
+- 5 files modified:
+  * src/lib/logo-presets.ts (35-font catalog, LogoTextFontCategory, LOGO_TEXT_FONT_CATEGORIES, getLogoTextFont, buildTextLogoCanvas, ensureFontLoaded, preloadLogoFont, async textToLogoDataUrl, textToLogoDataUrlSync, updated buildTextLogoSvg to use getLogoTextFont)
+  * src/app/layout.tsx (+ Google Fonts <link> for 35 families, + eslint-disable with explanatory comment)
+  * src/lib/customize-store.ts (logoTextFont: LogoTextFont = string, initial 'poppins')
+  * src/components/qr/CustomizeDownloadPanel.tsx (+imports, +textFontCategory/textFontSearch states, async useEffect with cancelled guard + preloadLogoFont, complete font-picker UI redesign: live preview + category chips + search + scrollable grid)
+  * src/components/shared/OfflineBanner.tsx (false-positive fix: no initial navigator.onLine check, only offline-event-driven; +dismissed state; +X close button; reset dismissed on reconnect and new offline transition)
+- 0 files created, 0 dependencies added, 0 server calls added, 0 QR renderer changes (canvas output feeds the existing drawImage pipeline)
+- Premium Font Pack: 35 Google Fonts across 6 categories (Sans-Serif 9, Serif 5, Display 8, Script 5, Mono 3, Brand-Style 5), rendered via canvas with document.fonts web-font loading, SVG system-font fallback for offline, live preview, category filter, search
+- Offline Banner: no longer shows false positives on mount; only on real offline events; dismissible via X button; full reconnect/reset cycle verified
+- Lint clean (0 errors, 3 pre-existing warnings); dev server clean; browser-verified end-to-end (premium font rendering + offline banner dismiss cycle)

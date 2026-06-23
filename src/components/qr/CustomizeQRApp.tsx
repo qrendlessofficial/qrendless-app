@@ -517,6 +517,9 @@ function useSessionPersistence() {
   // Once quota is exceeded, stop attempting future writes for the rest of the
   // tab session — repeatedly catching the same error on every store change is wasteful.
   const persistenceDisabledRef = useRef(false);
+  // Item 3.2 — one-time toast flag. When sessionStorage quota is exceeded,
+  // we warn the user ONCE per tab session (not on every store change).
+  const quotaWarnedRef = useRef(false);
 
   // Save state on changes — debounced to avoid jank during rapid interactions
   useEffect(() => {
@@ -549,6 +552,33 @@ function useSessionPersistence() {
           finderGradientEndColor: state.finderGradientEndColor,
           fgGradientEnabled: state.fgGradientEnabled,
           logoEnabled: state.logoEnabled,
+          logoMode: state.logoMode,
+          logoText: state.logoText,
+          logoTextFont: state.logoTextFont,
+          logoTextColor: state.logoTextColor,
+          logoTextBold: state.logoTextBold,
+          logoTextItalic: state.logoTextItalic,
+          logoTextSize: state.logoTextSize,
+          // Premium text-logo fields
+          logoCustomFontFamily: state.logoCustomFontFamily,
+          logoCustomFontSrc: state.logoCustomFontSrc,
+          logoCustomFontLabel: state.logoCustomFontLabel,
+          logoTextGradientEnabled: state.logoTextGradientEnabled,
+          logoTextGradientType: state.logoTextGradientType,
+          logoTextGradientStops: state.logoTextGradientStops,
+          logoTextGradientAngle: state.logoTextGradientAngle,
+          logoTextOutlineEnabled: state.logoTextOutlineEnabled,
+          logoTextOutlineColor: state.logoTextOutlineColor,
+          logoTextOutlineWidth: state.logoTextOutlineWidth,
+          logoTextShadowEnabled: state.logoTextShadowEnabled,
+          logoTextShadowColor: state.logoTextShadowColor,
+          logoTextShadowBlur: state.logoTextShadowBlur,
+          logoTextShadowOffsetX: state.logoTextShadowOffsetX,
+          logoTextShadowOffsetY: state.logoTextShadowOffsetY,
+          logoTextGlowEnabled: state.logoTextGlowEnabled,
+          logoTextGlowColor: state.logoTextGlowColor,
+          logoTextGlowSize: state.logoTextGlowSize,
+          logoTextLetterSpacing: state.logoTextLetterSpacing,
           frameEnabled: state.frameEnabled,
           frameStyle: state.frameStyle,
           frameColor: state.frameColor,
@@ -566,6 +596,47 @@ function useSessionPersistence() {
           shadowEnabled: state.shadowEnabled,
           qrMargin: state.qrMargin,
         };
+
+        // ── Item 3.3 — savedFormData: per-typeId form data, capped to 10 ──
+        // We snapshot formData for EVERY type the user has touched into a
+        // single map so that, after a reload, switching types still restores
+        // each type's previously-typed form values. The store's real-time
+        // setSelectedType writes to scattered `qrforge-customize-formdata-*`
+        // keys; here we consolidate them into the session JSON and cap to the
+        // last 10 typeIds to prevent unbounded growth.
+        try {
+          const savedFormData: Record<string, Record<string, string>> = {};
+          // Include the CURRENT type's formData (most up-to-date).
+          if (state.selectedTypeId !== null && state.formData && Object.keys(state.formData).length > 0) {
+            savedFormData[String(state.selectedTypeId)] = state.formData;
+          }
+          // Pull in other types' saved formData from the scattered keys.
+          for (let i = 0; i < sessionStorage.length; i++) {
+            const k = sessionStorage.key(i);
+            if (!k || !k.startsWith('qrforge-customize-formdata-')) continue;
+            const typeId = k.slice('qrforge-customize-formdata-'.length);
+            if (typeId === String(state.selectedTypeId)) continue; // already included
+            try {
+              const v = sessionStorage.getItem(k);
+              if (v) {
+                const parsed = JSON.parse(v);
+                if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+                  savedFormData[typeId] = parsed as Record<string, string>;
+                }
+              }
+            } catch { /* skip corrupt entry */ }
+          }
+          // Cap to 10 typeIds (keep the lowest numeric IDs for determinism —
+          // we don't have timestamps, and numeric order is stable across saves).
+          const ids = Object.keys(savedFormData).sort((a, b) => Number(a) - Number(b));
+          if (ids.length > 10) {
+            for (const id of ids.slice(10)) delete savedFormData[id];
+          }
+          (toSave as Record<string, unknown>).savedFormData = savedFormData;
+        } catch {
+          // sessionStorage access can throw in private mode — skip the map.
+        }
+
         const serialized = JSON.stringify(toSave);
         // Skip if nothing changed
         if (serialized === lastSavedRef.current) return;
@@ -585,6 +656,15 @@ function useSessionPersistence() {
               console.warn('[CustomizeQR] sessionStorage quota exceeded — disabling session persistence for this tab.');
               try { sessionStorage.removeItem('qrforge-customize-session'); } catch { /* ignore */ }
               persistenceDisabledRef.current = true;
+              // Item 3.2 — one-time toast warning so the user knows their
+              // work won't be auto-restored and they should Save Design.
+              if (!quotaWarnedRef.current) {
+                quotaWarnedRef.current = true;
+                toast.warning('Session auto-save disabled', {
+                  description: 'Your session is too large to auto-save, likely due to a large logo. Your current work is safe but will not be restored if you close this tab. Consider using Save Design to keep a local backup.',
+                  duration: 10000,
+                });
+              }
             } else {
               // SecurityError (private mode) or other — silently disable.
               persistenceDisabledRef.current = true;
@@ -618,6 +698,33 @@ function useSessionPersistence() {
         return;
       }
 
+      // ── Item 3.1 — clamp every numeric value before it reaches the store ──
+      // An old session (or a manually-edited one) may contain out-of-range
+      // values that the store setters would reject or that would break the
+      // renderer. We run the same clamp ranges used for JSON design files.
+      const NUMERIC_CLAMP: Record<string, [number, number]> = {
+        downloadSize: [64, 4096],
+        qrMargin: [0, 5],
+        frameTextSize: [0.3, 1.5],
+        frameTextArc: [80, 360],
+        frameTextLetterSpacing: [-2, 10],
+        logoTextSize: [0.5, 1.5],
+        logoTextGradientAngle: [0, 360],
+        logoTextOutlineWidth: [0, 8],
+        logoTextShadowBlur: [0, 20],
+        logoTextShadowOffsetX: [-10, 10],
+        logoTextShadowOffsetY: [-10, 10],
+        logoTextGlowSize: [0, 30],
+        logoTextLetterSpacing: [-3, 12],
+      };
+      for (const [key, [min, max]] of Object.entries(NUMERIC_CLAMP)) {
+        if (key in data && typeof data[key] === 'number') {
+          const v = data[key] as number;
+          if (!Number.isFinite(v)) data[key] = min;
+          else data[key] = Math.min(Math.max(v, min), max);
+        }
+      }
+
       const store = useCustomizeStore.getState();
       // Only restore if we're still at initial state
       if (store.step === 'choose-type' && store.selectedTypeId === null && (data.selectedTypeId || data.selectedCategoryId)) {
@@ -633,6 +740,26 @@ function useSessionPersistence() {
             data.encodedContent = '';
           }
         }
+
+        // ── Item 3.3 — restore savedFormData (per-typeId form data map) ──
+        // Write each typeId's formData back to the scattered sessionStorage
+        // keys so the store's setSelectedType picks them up when the user
+        // switches types. Then the active typeId's formData is restored
+        // explicitly below (data.formData takes precedence).
+        if (data.savedFormData && typeof data.savedFormData === 'object' && !Array.isArray(data.savedFormData)) {
+          const map = data.savedFormData as Record<string, Record<string, string>>;
+          for (const [typeId, formData] of Object.entries(map)) {
+            if (formData && typeof formData === 'object' && !Array.isArray(formData)) {
+              try {
+                sessionStorage.setItem(
+                  `qrforge-customize-formdata-${typeId}`,
+                  JSON.stringify(formData)
+                );
+              } catch { /* sessionStorage full — skip */ }
+            }
+          }
+        }
+
         if (data.selectedCategoryId) store.setSelectedCategory(data.selectedCategoryId);
         if (data.selectedTypeId) store.setSelectedType(data.selectedTypeId);
         if (data.step) store.setStep(data.step);
@@ -654,6 +781,41 @@ function useSessionPersistence() {
         if (data.finderGradientEndColor) store.setFinderGradientEndColor(data.finderGradientEndColor);
         if (data.fgGradientEnabled !== undefined) store.setFgGradientEnabled(data.fgGradientEnabled);
         if (data.logoEnabled !== undefined) store.setLogoEnabled(data.logoEnabled);
+        if (data.logoMode) store.setLogoMode(data.logoMode);
+        if (data.logoText !== undefined) store.setLogoText(data.logoText);
+        if (data.logoTextFont) store.setLogoTextFont(data.logoTextFont);
+        if (data.logoTextColor) store.setLogoTextColor(data.logoTextColor);
+        if (data.logoTextBold !== undefined) store.setLogoTextBold(data.logoTextBold);
+        if (data.logoTextItalic !== undefined) store.setLogoTextItalic(data.logoTextItalic);
+        if (data.logoTextSize !== undefined) store.setLogoTextSize(data.logoTextSize);
+        // Premium text-logo fields
+        if (data.logoCustomFontFamily !== undefined) store.setLogoCustomFontFamily(data.logoCustomFontFamily);
+        if (data.logoCustomFontSrc !== undefined) store.setLogoCustomFontSrc(data.logoCustomFontSrc);
+        if (data.logoCustomFontLabel !== undefined) store.setLogoCustomFontLabel(data.logoCustomFontLabel);
+        if (data.logoTextGradientEnabled !== undefined) store.setLogoTextGradientEnabled(data.logoTextGradientEnabled);
+        if (data.logoTextGradientType) store.setLogoTextGradientType(data.logoTextGradientType);
+        if (data.logoTextGradientStops) store.setLogoTextGradientStops(data.logoTextGradientStops);
+        if (data.logoTextGradientAngle !== undefined) store.setLogoTextGradientAngle(data.logoTextGradientAngle);
+        if (data.logoTextOutlineEnabled !== undefined) store.setLogoTextOutlineEnabled(data.logoTextOutlineEnabled);
+        if (data.logoTextOutlineColor) store.setLogoTextOutlineColor(data.logoTextOutlineColor);
+        if (data.logoTextOutlineWidth !== undefined) store.setLogoTextOutlineWidth(data.logoTextOutlineWidth);
+        if (data.logoTextShadowEnabled !== undefined) store.setLogoTextShadowEnabled(data.logoTextShadowEnabled);
+        if (data.logoTextShadowColor) store.setLogoTextShadowColor(data.logoTextShadowColor);
+        if (data.logoTextShadowBlur !== undefined) store.setLogoTextShadowBlur(data.logoTextShadowBlur);
+        if (data.logoTextShadowOffsetX !== undefined) store.setLogoTextShadowOffsetX(data.logoTextShadowOffsetX);
+        if (data.logoTextShadowOffsetY !== undefined) store.setLogoTextShadowOffsetY(data.logoTextShadowOffsetY);
+        if (data.logoTextGlowEnabled !== undefined) store.setLogoTextGlowEnabled(data.logoTextGlowEnabled);
+        if (data.logoTextGlowColor) store.setLogoTextGlowColor(data.logoTextGlowColor);
+        if (data.logoTextGlowSize !== undefined) store.setLogoTextGlowSize(data.logoTextGlowSize);
+        if (data.logoTextLetterSpacing !== undefined) store.setLogoTextLetterSpacing(data.logoTextLetterSpacing);
+        // If a custom font was restored, re-register it via FontFace API so the
+        // next canvas render can use it. (Silent — if it fails, canvas falls
+        // back to the system font stack.)
+        if (data.logoCustomFontFamily && data.logoCustomFontSrc) {
+          import('@/lib/logo-presets').then(({ loadCustomFont }) => {
+            loadCustomFont(data.logoCustomFontFamily!, data.logoCustomFontSrc!).catch(() => { /* silent */ });
+          }).catch(() => { /* silent */ });
+        }
         if (data.frameEnabled !== undefined) store.setFrameEnabled(data.frameEnabled);
         if (data.shadowEnabled !== undefined) store.setShadowEnabled(data.shadowEnabled);
         if (data.qrMargin !== undefined) store.setQrMargin(data.qrMargin);
@@ -664,6 +826,176 @@ function useSessionPersistence() {
       console.warn('[CustomizeQR] Corrupted session data detected, clearing.', e);
       try { sessionStorage.removeItem('qrforge-customize-session'); } catch { /* ignore */ }
     }
+  }, []);
+}
+
+// ─── Share Link Restore Hook ──────────────────────────────────────────────────
+// On mount, checks the URL for either:
+//   (a) `#design=<compressed>` — inline LZ-String-compressed design state
+//   (b) `?s=<id>`              — server-side short-link ID (audit edge case 11)
+//
+// If found, decompresses/fetches the design state and applies it to the
+// customize store so the receiver sees the exact design the sender shared.
+// Then clears the URL so the user doesn't re-apply the same state on refresh.
+function useShareLinkRestore() {
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    let cancelled = false;
+
+    async function applyState(state: Record<string, unknown>) {
+      const store = useCustomizeStore.getState();
+      // Apply each known field if present. We use the same key list as the
+      // share-link compressor in CustomizeDownloadPage.
+      const setters: Record<string, (v: unknown) => void> = {
+        dotStyle: store.setDotStyle,
+        dotSizeRatio: store.setDotSizeRatio,
+        dotGapSize: store.setDotGapSize,
+        dotCornerRadius: store.setDotCornerRadius,
+        dotColorEnabled: store.setDotColorEnabled,
+        dotColor: store.setDotColor,
+        finderStyle: store.setFinderStyle,
+        finderInnerStyle: store.setFinderInnerStyle,
+        finderScale: store.setFinderScale,
+        finderColorEnabled: store.setFinderColorEnabled,
+        finderColor: store.setFinderColor,
+        innerEyeColorEnabled: store.setInnerEyeColorEnabled,
+        innerEyeColor: store.setInnerEyeColor,
+        foregroundColor: store.setForegroundColor,
+        backgroundColor: store.setBackgroundColor,
+        fgGradientEnabled: store.setFgGradientEnabled,
+        fgGradientType: store.setFgGradientType,
+        fgGradientStartColor: store.setFgGradientStartColor,
+        fgGradientEndColor: store.setFgGradientEndColor,
+        fgGradientAngle: store.setFgGradientAngle,
+        bgGradientEnabled: store.setBgGradientEnabled,
+        bgGradientType: store.setBgGradientType,
+        bgGradientStartColor: store.setBgGradientStartColor,
+        bgGradientEndColor: store.setBgGradientEndColor,
+        bgPattern: store.setBgPattern,
+        bgPatternColor: store.setBgPatternColor,
+        bgPatternOpacity: store.setBgPatternOpacity,
+        bgPatternScale: store.setBgPatternScale,
+        logoEnabled: store.setLogoEnabled,
+        logoSize: store.setLogoSize,
+        logoPadding: store.setLogoPadding,
+        logoBgColor: store.setLogoBgColor,
+        logoRounded: store.setLogoRounded,
+        logoBgShape: store.setLogoBgShape,
+        logoBorderEnabled: store.setLogoBorderEnabled,
+        logoBorderColor: store.setLogoBorderColor,
+        logoBorderWidth: store.setLogoBorderWidth,
+        logoOpacity: store.setLogoOpacity,
+        logoShadowEnabled: store.setLogoShadowEnabled,
+        logoMode: store.setLogoMode,
+        logoText: store.setLogoText,
+        logoTextFont: store.setLogoTextFont,
+        logoTextColor: store.setLogoTextColor,
+        logoTextBold: store.setLogoTextBold,
+        logoTextItalic: store.setLogoTextItalic,
+        logoTextSize: store.setLogoTextSize,
+        logoCustomFontFamily: store.setLogoCustomFontFamily,
+        logoCustomFontSrc: store.setLogoCustomFontSrc,
+        logoCustomFontLabel: store.setLogoCustomFontLabel,
+        logoTextGradientEnabled: store.setLogoTextGradientEnabled,
+        logoTextGradientType: store.setLogoTextGradientType,
+        logoTextGradientStops: store.setLogoTextGradientStops,
+        logoTextGradientAngle: store.setLogoTextGradientAngle,
+        logoTextOutlineEnabled: store.setLogoTextOutlineEnabled,
+        logoTextOutlineColor: store.setLogoTextOutlineColor,
+        logoTextOutlineWidth: store.setLogoTextOutlineWidth,
+        logoTextShadowEnabled: store.setLogoTextShadowEnabled,
+        logoTextShadowColor: store.setLogoTextShadowColor,
+        logoTextShadowBlur: store.setLogoTextShadowBlur,
+        logoTextShadowOffsetX: store.setLogoTextShadowOffsetX,
+        logoTextShadowOffsetY: store.setLogoTextShadowOffsetY,
+        logoTextGlowEnabled: store.setLogoTextGlowEnabled,
+        logoTextGlowColor: store.setLogoTextGlowColor,
+        logoTextGlowSize: store.setLogoTextGlowSize,
+        logoTextLetterSpacing: store.setLogoTextLetterSpacing,
+        frameEnabled: store.setFrameEnabled,
+        frameStyle: store.setFrameStyle,
+        frameColor: store.setFrameColor,
+        frameTextColor: store.setFrameTextColor,
+        frameText: store.setFrameText,
+        framePadding: store.setFramePadding,
+        frameBorderWidth: store.setFrameBorderWidth,
+        frameCornerRadius: store.setFrameCornerRadius,
+        frameTextFont: store.setFrameTextFont,
+        frameTextSize: store.setFrameTextSize,
+        frameTextBold: store.setFrameTextBold,
+        frameTextItalic: store.setFrameTextItalic,
+        frameTextUppercase: store.setFrameTextUppercase,
+        frameTextCurve: store.setFrameTextCurve,
+        frameTextArc: store.setFrameTextArc,
+        frameTextPosition: store.setFrameTextPosition,
+        frameTextLetterSpacing: store.setFrameTextLetterSpacing,
+        shadowEnabled: store.setShadowEnabled,
+        shadowColor: store.setShadowColor,
+        shadowBlur: store.setShadowBlur,
+        shadowOffsetX: store.setShadowOffsetX,
+        shadowOffsetY: store.setShadowOffsetY,
+        glowEnabled: store.setGlowEnabled,
+        glowColor: store.setGlowColor,
+        glowIntensity: store.setGlowIntensity,
+        glowSpread: store.setGlowSpread,
+        embossEnabled: store.setEmbossEnabled,
+        embossDepth: store.setEmbossDepth,
+        noiseEnabled: store.setNoiseEnabled,
+        noiseIntensity: store.setNoiseIntensity,
+      };
+      for (const [key, setter] of Object.entries(setters)) {
+        if (key in state && state[key] !== undefined) {
+          try { setter(state[key]); } catch { /* skip invalid values */ }
+        }
+      }
+    }
+
+    (async () => {
+      try {
+        // (a) Inline design hash
+        const hash = window.location.hash || '';
+        const designMatch = hash.match(/[#&]design=([^&]+)/);
+        if (designMatch) {
+          const { decompressStateFromURL } = await import('@/lib/qr-custom-renderer');
+          if (cancelled) return;
+          const compressed = decodeURIComponent(designMatch[1]);
+          const state = decompressStateFromURL(compressed);
+          if (Object.keys(state).length > 0) {
+            await applyState(state);
+          }
+          // Clear the hash so reload doesn't re-apply.
+          if (!cancelled) window.history.replaceState(null, '', window.location.pathname + window.location.search);
+          return;
+        }
+
+        // (b) Server-side short link (?s=<id>)
+        const params = new URLSearchParams(window.location.search);
+        const shareId = params.get('s');
+        if (shareId) {
+          const res = await fetch(`/api/qr/share/${encodeURIComponent(shareId)}`);
+          if (cancelled) return;
+          if (res.ok) {
+            const data = await res.json() as { state: string };
+            const { decompressStateFromURL } = await import('@/lib/qr-custom-renderer');
+            if (cancelled) return;
+            const state = decompressStateFromURL(data.state);
+            if (Object.keys(state).length > 0) {
+              await applyState(state);
+            }
+          }
+          // Clear ?s= from URL.
+          if (!cancelled) {
+            params.delete('s');
+            const qs = params.toString();
+            window.history.replaceState(null, '', window.location.pathname + (qs ? `?${qs}` : '') + window.location.hash);
+          }
+        }
+      } catch (err) {
+        console.warn('[CustomizeQR] Share-link restore failed:', err);
+      }
+    })();
+
+    return () => { cancelled = true; };
   }, []);
 }
 
@@ -769,6 +1101,8 @@ function useLiveQRRegeneration() {
   const frameTextPosition = useCustomizeStore((s) => s.frameTextPosition);
   const frameTextLetterSpacing = useCustomizeStore((s) => s.frameTextLetterSpacing);
   const setQRResult = useCustomizeStore((s) => s.setQRResult);
+  const setPreviewError = useCustomizeStore((s) => s.setPreviewError);
+  const previewRetryNonce = useCustomizeStore((s) => s.previewRetryNonce);
 
   const regenerateTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const isCancelledRef = useRef(false);
@@ -987,8 +1321,20 @@ function useLiveQRRegeneration() {
             moduleCount: 0,
             dataLength: 0,
           });
-        } catch {
-          // Silently fail — keep existing QR visible
+          // Successful render — clear any previous preview error.
+          if (!isCancelledRef.current) setPreviewError(null);
+        } catch (err) {
+          // Surface the failure to the user instead of silently keeping the
+          // last QR visible. The preview UI shows a retry banner.
+          if (!isCancelledRef.current) {
+            const msg = err instanceof Error ? err.message : 'Unknown render error';
+            console.warn('[CustomizeQR] Preview render failed:', msg);
+            setPreviewError(
+              msg.includes('logo')
+                ? 'Logo image failed to load. Try removing and re-uploading the logo.'
+                : `Preview failed: ${msg}`
+            );
+          }
         }
       });
     }, debounceMs);
@@ -1027,7 +1373,7 @@ function useLiveQRRegeneration() {
     glowEnabled, glowColor, glowIntensity, glowSpread,
     embossEnabled, embossDepth, noiseEnabled, noiseIntensity,
     qrMargin,
-    setQRResult,
+    setQRResult, setPreviewError, previewRetryNonce,
   ]);
 }
 
@@ -1038,6 +1384,7 @@ export function CustomizeQRApp() {
   useKeyboardShortcuts();
   useSessionPersistence();
   useLiveQRRegeneration();
+  useShareLinkRestore();
 
   // ── Load Google Fonts for frame text (26 fonts) ──
   // Injects a <link> tag once on mount so all frame-text fonts are available

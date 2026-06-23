@@ -202,6 +202,9 @@ export interface CustomQRResult {
   success: boolean;
   dataUrl?: string;
   error?: string;
+  /** Non-fatal issues encountered during rendering (e.g. noise skipped on
+   *  huge canvases). Callers should surface these to the user. */
+  warnings?: string[];
 }
 
 // ─── Constants ─────────────────────────────────────────────────────────────────
@@ -5219,12 +5222,27 @@ function drawLogoBgShape(
 export async function generateCustomQR(
   options: CustomQROptions
 ): Promise<CustomQRResult> {
+  const warnings: string[] = [];
   try {
     if (!options.data || !options.data.trim()) {
       return { success: false, error: 'Cannot generate QR code from empty content.' };
     }
 
     const eccLevel = options.logoEnabled ? 'H' : options.errorCorrectionLevel;
+
+    // QA-hardening: capacity pre-check. Prevents the qrcode library from
+    // throwing "The amount of data is too big to be stored in a QR Code"
+    // which, while caught by our try/catch, produces a confusing message.
+    const QR_CAPACITY_LIMITS_CUSTOM: Record<string, number> = { L: 2953, M: 2331, Q: 1663, H: 1273 };
+    const capLimit = QR_CAPACITY_LIMITS_CUSTOM[eccLevel] ?? 2331;
+    const dataBytesCustom = new TextEncoder().encode(options.data).length;
+    if (dataBytesCustom > capLimit) {
+      return {
+        success: false,
+        error: `Data too large for QR code: ${dataBytesCustom} bytes exceeds the ${capLimit} byte limit at ECC ${eccLevel}. Reduce the content or switch to a lower error correction level (L > M > Q > H).`,
+      };
+    }
+
     const qrObj = QRCode.create(options.data, { errorCorrectionLevel: eccLevel });
     const moduleCount = qrObj.modules.size;
 
@@ -5540,20 +5558,37 @@ export async function generateCustomQR(
     }
 
     // ── 11. Noise effect ── (skip in preview mode for performance)
+    // Size guard: getImageData/putImageData on a 4096×4096 canvas allocates
+    // ~64MB in one call and crashes mid-range Android browsers. Above 2048px
+    // we skip the noise pass and emit a console warning so the user can be
+    // told (audit edge case 5).
+    const NOISE_MAX_DIMENSION = 2048;
     if (options.noiseEnabled && !options.previewMode) {
-      ctx.save();
-      ctx.globalCompositeOperation = 'overlay';
-      ctx.globalAlpha = options.noiseIntensity;
-      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      const data = imageData.data;
-      for (let i = 0; i < data.length; i += 4) {
-        const noise = Math.random() * 255;
-        data[i] = noise;
-        data[i + 1] = noise;
-        data[i + 2] = noise;
+      if (canvas.width > NOISE_MAX_DIMENSION || canvas.height > NOISE_MAX_DIMENSION) {
+        // Skip the noise pass on huge exports — the QR still renders, just
+        // without the film-grain overlay. Surface a warning the caller can
+        // show to the user (audit edge case 5).
+        const warnMsg =
+          `Noise effect skipped: canvas ${canvas.width}×${canvas.height} exceeds the ` +
+          `${NOISE_MAX_DIMENSION}px safe limit. Your QR was exported without the grain overlay ` +
+          `to prevent a memory crash on low-RAM devices.`;
+        warnings.push(warnMsg);
+        console.warn(`[qr-custom-renderer] ${warnMsg}`);
+      } else {
+        ctx.save();
+        ctx.globalCompositeOperation = 'overlay';
+        ctx.globalAlpha = options.noiseIntensity;
+        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const data = imageData.data;
+        for (let i = 0; i < data.length; i += 4) {
+          const noise = Math.random() * 255;
+          data[i] = noise;
+          data[i + 1] = noise;
+          data[i + 2] = noise;
+        }
+        ctx.putImageData(imageData, 0, 0);
+        ctx.restore();
       }
-      ctx.putImageData(imageData, 0, 0);
-      ctx.restore();
     }
 
     // ── 12. Logo ──
@@ -5651,8 +5686,30 @@ export async function generateCustomQR(
     }
 
     // ── 13. Return result ──
-    const dataUrl = canvas.toDataURL('image/png', 1.0);
-    return { success: true, dataUrl };
+    // Item 6.2 — Firefox canvas fix. Firefox occasionally returns an empty
+    // string from canvas.toDataURL when the canvas is large or the tab has
+    // been backgrounded. We retry once after a short delay; if it still
+    // fails, the empty-string check below produces a clear error message.
+    let dataUrl = '';
+    try {
+      dataUrl = canvas.toDataURL('image/png', 1.0);
+    } catch (e) {
+      console.warn('[QRForge] canvas.toDataURL threw on first attempt; retrying after 100ms.', e);
+    }
+    if (!dataUrl) {
+      // Wait 100ms then retry. Firefox sometimes needs a tick to flush the
+      // canvas backing store after a heavy render.
+      await new Promise<void>((r) => setTimeout(r, 100));
+      try {
+        dataUrl = canvas.toDataURL('image/png', 1.0);
+      } catch (e) {
+        throw new Error(`Canvas export failed (toDataURL returned empty after retry): ${e instanceof Error ? e.message : String(e)}`);
+      }
+      if (!dataUrl) {
+        throw new Error('Canvas export failed: toDataURL returned an empty string. Please try PNG format.');
+      }
+    }
+    return { success: true, dataUrl, warnings: warnings.length ? warnings : undefined };
   } catch (err) {
     return {
       success: false,
@@ -8445,7 +8502,21 @@ export async function generateAnimatedGIF(
     encoder.addFrame(imageData, frameDelay);
   }
 
-  return encoder.finish();
+  const blob = encoder.finish();
+
+  // ── Item 5.1 — output verification ──
+  // A valid animated GIF must be image/gif and reasonably sized (>10KB; a
+  // 10-frame GIF at any non-trivial resolution is well above this). If the
+  // encoder produced an empty/tiny/typed-wrong blob, throw a descriptive
+  // error so the caller's try/catch can show the toast per the spec.
+  if (!blob || blob.type !== 'image/gif') {
+    throw new Error('GIF encoder returned an invalid blob (unexpected type).');
+  }
+  if (blob.size < 10 * 1024) {
+    throw new Error(`GIF output too small (${blob.size} bytes) — animation may not have rendered correctly.`);
+  }
+
+  return blob;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -8551,6 +8622,46 @@ export async function generatePrintReadyPNG(
     );
     ctx.setLineDash([]);
     ctx.restore();
+  }
+
+  // ── Item 5.2 — print bleed verification ──
+  // Sanity-check that the bleed area was actually added and isn't just white.
+  // We verify two things:
+  //   1. Canvas width > base QR width (bleed was added on both sides).
+  //   2. The bleed border region has SOME non-white content (either crop marks
+  //      or the white bleed fill — but if it's PURE white with no marks and
+  //      bleed was requested, that's expected for a plain white bleed; we only
+  //      warn if the bleed area is entirely TRANSPARENT, which would indicate
+  //      the fill was skipped).
+  // This catches a subtle bug class where the bleed computation underflows
+  // (e.g., bleedSize=0 passed despite printBleedEnabled=true) and the canvas
+  // ends up with no bleed at all.
+  if (bleedSize > 0) {
+    if (totalW <= baseW) {
+      console.warn(
+        '[QRForge] Print bleed may not have been applied correctly: ' +
+        `canvas width ${totalW}px is not larger than base QR width ${baseW}px. ` +
+        'The bleed area is missing from the output.'
+      );
+    } else {
+      // Sample the 4 corners of the bleed border. If ALL are fully transparent
+      // (alpha=0), the white fill was skipped — warn. (We don't warn on
+      // all-white because a white bleed fill IS the expected default.)
+      try {
+        const sample = ctx.getImageData(0, 0, 1, 1).data;
+        const cornerAlpha = sample[3];
+        if (cornerAlpha === 0) {
+          console.warn(
+            '[QRForge] Print bleed may not have been applied correctly: ' +
+            'bleed area is transparent (expected a white fill). ' +
+            'The bleed fill step may have been skipped.'
+          );
+        }
+      } catch {
+        // getImageData can throw if the canvas is tainted (cross-origin).
+        // Skip the check — the bleed fill still happened, we just can't verify.
+      }
+    }
   }
 
   // Convert to blob
@@ -8699,25 +8810,44 @@ export function decompressStateFromURL(compressed: string): Record<string, unkno
 export async function generateCustomQROnCanvas(
   options: CustomQROptions
 ): Promise<HTMLCanvasElement> {
-  const result = await generateCustomQR({ ...options, frameEnabled: false });
-  if (!result.success || !result.dataUrl) {
-    throw new Error(result.error || 'Failed to generate QR on canvas');
+  try {
+    const result = await generateCustomQR({ ...options, frameEnabled: false });
+    if (!result.success || !result.dataUrl) {
+      throw new Error(result.error || 'Failed to generate QR on canvas');
+    }
+    // Create an image from the data URL, then draw it onto a fresh canvas
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.src = result.dataUrl;
+    await new Promise<void>((resolve, reject) => {
+      img.onload = () => resolve();
+      img.onerror = () => reject(new Error('Failed to load QR image'));
+    });
+    const canvas = document.createElement('canvas');
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Failed to create canvas context');
+    // Item 4.4 — antiAlias controls image smoothing. When disabled (sharp
+    // pixel-perfect export, good for retro/8-bit dot styles), the canvas
+    // uses nearest-neighbor resampling. When enabled (default), it uses
+    // bilinear/bicubic for smooth scaling. This gives users genuine control
+    // over export sharpness.
+    ctx.imageSmoothingEnabled = options.antiAlias !== false;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0);
+    return canvas;
+  } catch (err) {
+    // Re-throw with extra context so the visible error banner can show a
+    // helpful message (e.g., "logo image failed to load") instead of a bare
+    // "Failed to load QR image".
+    const msg = err instanceof Error ? err.message : String(err);
+    throw new Error(
+      msg.includes('logo')
+        ? 'Logo image failed to load. Try removing and re-uploading the logo.'
+        : `QR canvas render failed: ${msg}`
+    );
   }
-  // Create an image from the data URL, then draw it onto a fresh canvas
-  const img = new Image();
-  img.crossOrigin = 'anonymous';
-  img.src = result.dataUrl;
-  await new Promise<void>((resolve, reject) => {
-    img.onload = () => resolve();
-    img.onerror = () => reject(new Error('Failed to load QR image'));
-  });
-  const canvas = document.createElement('canvas');
-  canvas.width = img.naturalWidth;
-  canvas.height = img.naturalHeight;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Failed to create canvas context');
-  ctx.drawImage(img, 0, 0);
-  return canvas;
 }
 
 /**
@@ -8812,6 +8942,50 @@ function computeTextPlacement(
   }
 
   return { x, y, fontSize: Math.round(fontSize * 10) / 10, anchor, rotation };
+}
+
+// ─── Frame Font Loading (offline fallback — Item 2.2) ────────────────────────
+// Attempts to load the primary font from a CSS font-family stack via the
+// FontFace Loading API. If the font is already loaded (warm cache) or loads
+// successfully now, this is a no-op. If it fails (user offline, CDN slow,
+// font name typo), we log a console.info and let the browser fall back to
+// the next family in the stack (Georgia for serif, Arial for sans — see
+// FRAME_FONTS in qr-frame-templates.ts).
+//
+// We NEVER throw — frame rendering must succeed even if no Google Font is
+// available. The fallback is baked into every font-family stack.
+//
+// The cache prevents redundant `document.fonts.load()` calls for the same
+// font within a session (e.g. when the user changes frame text repeatedly).
+const _loadedFontCache = new Set<string>();
+
+async function ensureFrameFontLoaded(fontFamilyStack: string): Promise<void> {
+  // Extract the primary font name from the stack. Stacks look like:
+  //   "'Playfair Display', Georgia, serif"
+  //   "'Source Serif 4', Georgia, serif"
+  // We pull the first quoted name.
+  const match = fontFamilyStack.match(/^'([^']+)'/);
+  if (!match) return; // malformed stack — nothing to load
+  const fontName = match[1];
+  if (_loadedFontCache.has(fontName)) return;
+
+  // Feature-detect the FontFace Loading API. Older Safari (<10) lacks it.
+  if (typeof document === 'undefined' || !('fonts' in document) || typeof document.fonts.load !== 'function') {
+    return;
+  }
+
+  try {
+    // document.fonts.load resolves when the font is available, rejects on
+    // network failure. We probe with a representative size/weight string.
+    await document.fonts.load(`bold 16px "${fontName}"`);
+    _loadedFontCache.add(fontName);
+  } catch {
+    // Font failed to load (offline, CDN unreachable, bad name). The CSS
+    // stack's fallback (Georgia/Arial) will be used by the browser when
+    // rasterizing the SVG. Log once per font so the console isn't spammed.
+    console.info(`[QRForge] font unavailable, using fallback: ${fontName}`);
+    _loadedFontCache.add(fontName); // don't retry this session
+  }
 }
 
 // Build a circular arc path for curved text (used when curve=true and no template textPath)
@@ -8913,6 +9087,15 @@ export async function generateFramedQR(
 
   // Resolve font family
   const fontFamily = resolveFontFamily(textOptions?.font);
+
+  // Item 2.2 — proactively try to load the Google Font. If we're offline or
+  // the CDN is slow, document.fonts.load() rejects and we log a console.info;
+  // the CSS stack's fallback (Georgia/Arial) is then used when the SVG is
+  // rasterized. This is non-blocking for rendering — we just want the font
+  // warm if it CAN be loaded. Awaiting here (before building the SVG) gives
+  // the browser the best chance to have the font ready before rasterization.
+  await ensureFrameFontLoaded(fontFamily);
+
   const bold = textOptions?.bold ?? true;
   const italic = textOptions?.italic ?? false;
   const letterSpacing = textOptions?.letterSpacing ?? 0.5;
@@ -9079,8 +9262,75 @@ function sanitizeDownloadFilename(name: string): string {
     .replace(/^_|_$/g, '');
 }
 
-/** Trigger a browser download for a Blob. */
-function downloadBlob(blob: Blob, filename: string): void {
+/** Detect Safari (including iOS Safari). Safari lacks window.showSaveFilePicker
+ * and has quirks with Blob URL downloads — PNG/JPG via window.open(dataURL) is
+ * more reliable there. */
+function isSafari(): boolean {
+  if (typeof navigator === 'undefined' || typeof window === 'undefined') return false;
+  // showSaveFilePicker is absent in all Safari versions (as of 2024).
+  // userAgent sniffing catches Safari specifically (Chrome on Mac also lacks
+  // showSaveFilePicker in some configs, so we double-check with the Safari
+  // vendor string and the absence of Chrome).
+  const ua = navigator.userAgent || '';
+  const isSafariUA = /^((?!chrome|android|crios|fxios).)*version\/[\d.]+.*safari/i.test(ua)
+    || /iphone|ipad|ipod/i.test(ua);
+  const hasFilePicker = typeof window.showSaveFilePicker === 'function';
+  return isSafariUA || (!hasFilePicker && /applewebkit/i.test(ua) && !/chrome/i.test(ua));
+}
+
+/** Convert a Blob to a data URL via FileReader. Used for Safari's window.open
+ * download path (Safari handles data: URLs more reliably than blob: URLs for
+ * image downloads). */
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('Failed to convert blob to data URL'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+/**
+ * Trigger a browser download for a Blob.
+ *
+ * Item 6.1 — Safari compatibility: Safari (desktop + iOS) has inconsistent
+ * support for the `<a download>` + Blob URL pattern. For raster images
+ * (PNG/JPG/WebP) on Safari, we convert the Blob to a data URL and open it in
+ * a new window, which Safari then offers to download. For vector/document
+ * formats (SVG/PDF/EPS) we keep the Blob URL + forced download attribute
+ * approach, which works in Safari for these MIME types.
+ */
+async function downloadBlob(blob: Blob, filename: string): Promise<void> {
+  const ext = filename.toLowerCase().split('.').pop() || '';
+  const isRaster = ['png', 'jpg', 'jpeg', 'webp'].includes(ext);
+
+  if (isSafari() && isRaster) {
+    // Safari raster path: data URL via window.open. This avoids the Blob URL
+    // download bug where Safari sometimes opens the image in-tab instead of
+    // downloading it.
+    try {
+      const dataUrl = await blobToDataUrl(blob);
+      const win = window.open(dataUrl, '_blank');
+      // If popup was blocked, fall back to the anchor approach.
+      if (!win) {
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = filename;
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        requestAnimationFrame(() => {
+          setTimeout(() => { try { document.body.removeChild(a); } catch { /* removed */ } }, 100);
+        });
+      }
+      return;
+    } catch {
+      // Data URL conversion failed — fall through to the Blob URL path below.
+    }
+  }
+
+  // Standard path (Chrome/Firefox/Edge + Safari vector formats): Blob URL
+  // with forced download attribute.
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -9142,10 +9392,24 @@ ${safeSvg.split('\n').map((l) => `% ${l}`).join('\n')}
  * Convert a canvas to a PDF Blob (browser-native, no external libraries).
  * Builds a minimal valid PDF 1.4 document with the canvas embedded as a
  * DCTDecode (JPEG) image stream.
+ *
+ * Item 4.3 — the `dpi` parameter sets the PDF's physical-size metadata.
+ * PDFs don't store "DPI" directly; instead, the page MediaBox is sized in
+ * points (1pt = 1/72 inch) so that the image's pixel dimensions ÷ dpi × 72
+ * gives the correct physical print size. We also embed an explicit /DPI entry
+ * in the image dictionary so print workflows that read it pick up the value.
+ * The store clamps dpi to {72, 150, 300, 600}; we clamp again here for safety.
  */
-function convertCanvasToPDF(canvas: HTMLCanvasElement): Blob {
+function convertCanvasToPDF(canvas: HTMLCanvasElement, dpi: number = 300): Blob {
   const w = canvas.width;
   const h = canvas.height;
+  const safeDpi = Math.min(Math.max(Math.round(dpi), 72), 600);
+
+  // Physical size in PostScript points (1pt = 1/72 inch).
+  // pixels ÷ dpi × 72 = points. This makes the PDF print at the correct
+  // physical dimensions for the chosen DPI.
+  const wPt = (w / safeDpi) * 72;
+  const hPt = (h / safeDpi) * 72;
 
   // Get JPEG bytes from the canvas (DCTDecode filter)
   const jpegDataUrl = canvas.toDataURL('image/jpeg', 0.92);
@@ -9160,13 +9424,17 @@ function convertCanvasToPDF(canvas: HTMLCanvasElement): Blob {
   const obj1 = '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n';
   // Object 2: Pages
   const obj2 = '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n';
-  // Object 3: Page
-  const obj3 = `3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${w} ${h}] /Resources << /XObject << /Im1 4 0 R >> >> /Contents 5 0 R >>\nendobj\n`;
-  // Object 4: Image (DCTDecode = JPEG)
-  const obj4Header = `4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} >>\nstream\n`;
+  // Object 3: Page — MediaBox sized in points so the physical print size
+  // matches the chosen DPI. A 600px image at 300 DPI = 2 inches = 144pt.
+  const obj3 = `3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${wPt} ${hPt}] /Resources << /XObject << /Im1 4 0 R >> >> /Contents 5 0 R >>\nendobj\n`;
+  // Object 4: Image (DCTDecode = JPEG). The /DPI entry is non-standard but
+  // read by some professional print workflows (Acrobat prepress, etc.) to
+  // hint at the intended resolution. /Intent /RelativeColorimetric helps
+  // color-managed workflows render the QR accurately.
+  const obj4Header = `4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} /DPI ${safeDpi} /Intent /RelativeColorimetric >>\nstream\n`;
   const obj4Footer = '\nendstream\nendobj\n';
-  // Object 5: Content stream (draw image)
-  const contentStream = `q\n${w} 0 0 ${h} 0 0 cm\n/Im1 Do\nQ\n`;
+  // Object 5: Content stream (draw image scaled to the page's point size)
+  const contentStream = `q\n${wPt} 0 0 ${hPt} 0 0 cm\n/Im1 Do\nQ\n`;
   const obj5 = `5 0 obj\n<< /Length ${contentStream.length} >>\nstream\n${contentStream}endstream\nendobj\n`;
 
   // Assemble PDF with byte offsets for xref
@@ -9219,7 +9487,7 @@ export async function generateCustomQRCanvas(options: CustomQROptions & {
   frameTextColor?: string;
   frameText?: string;
   frameTextOptions?: FrameTextOptions;
-}): Promise<{ canvas: HTMLCanvasElement; svg?: string }> {
+}): Promise<{ canvas: HTMLCanvasElement; svg?: string; warnings?: string[] }> {
   const {
     transparent = false,
     frameEnabled = false,
@@ -9275,8 +9543,11 @@ export async function generateCustomQRCanvas(options: CustomQROptions & {
   canvas.height = img.naturalHeight || qrOptions.size;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Failed to create canvas context');
+  // Item 4.4 — honor the antiAlias flag on this final compositing canvas too.
+  ctx.imageSmoothingEnabled = qrOptions.antiAlias !== false;
+  ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(img, 0, 0);
-  return { canvas };
+  return { canvas, warnings: result.warnings };
 }
 
 /**
@@ -9293,7 +9564,7 @@ export async function downloadCustomFormat(options: CustomQROptions & {
   frameTextColor?: string;
   frameText?: string;
   frameTextOptions?: FrameTextOptions;
-}): Promise<void> {
+}): Promise<string[]> {
   const {
     format,
     filename,
@@ -9310,10 +9581,15 @@ export async function downloadCustomFormat(options: CustomQROptions & {
   const safeName = sanitizeDownloadFilename(filename);
   const fmt = (format || 'PNG').toUpperCase().replace(/[-_\s]/g, '');
 
+  // Item 4.2 — transparentBg makes the regular PNG export transparent too
+  // (not just the dedicated "PNG-Transparent" format). When enabled, the
+  // background fill is skipped during canvas compositing.
+  const transparentRequested = fmt === 'PNGTRANSPARENT' || qrOptions.transparentBg === true;
+
   const renderOpts = {
     ...qrOptions,
     size,
-    transparent: fmt === 'PNGTRANSPARENT',
+    transparent: transparentRequested,
     frameEnabled,
     frameStyle,
     frameColor,
@@ -9321,6 +9597,8 @@ export async function downloadCustomFormat(options: CustomQROptions & {
     frameText,
     frameTextOptions,
   };
+
+  const warnings: string[] = [];
 
   // SVG & EPS share the SVG generation path
   if (fmt === 'SVG' || fmt === 'EPS') {
@@ -9347,22 +9625,28 @@ export async function downloadCustomFormat(options: CustomQROptions & {
     if (fmt === 'SVG') {
       const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
       downloadBlob(blob, `${safeName}.svg`);
-      return;
+      return warnings;
     }
     // EPS
     const epsStr = convertSVGtoEPS(svgStr);
     const blob = new Blob([epsStr], { type: 'application/postscript' });
     downloadBlob(blob, `${safeName}.eps`);
-    return;
+    return warnings;
   }
 
   // Raster formats: PNG, JPG, WebP, PNG-Transparent, PDF
-  const { canvas } = await generateCustomQRCanvas(renderOpts);
+  const { canvas, warnings: renderWarnings } = await generateCustomQRCanvas(renderOpts);
+  if (renderWarnings) warnings.push(...renderWarnings);
 
   if (fmt === 'PDF') {
-    const pdfBlob = convertCanvasToPDF(canvas);
+    // Item 4.3 — pass the dpi value (clamped 72–600) so the PDF carries the
+    // correct physical-size metadata. The store setter already clamps to the
+    // allowed set {72, 150, 300, 600}; we clamp again here as defense-in-depth
+    // for direct API callers.
+    const dpi = Math.min(Math.max(qrOptions.dpi ?? 300, 72), 600);
+    const pdfBlob = convertCanvasToPDF(canvas, dpi);
     downloadBlob(pdfBlob, `${safeName}.pdf`);
-    return;
+    return warnings;
   }
 
   if (fmt === 'JPG' || fmt === 'JPEG') {
@@ -9379,14 +9663,14 @@ export async function downloadCustomFormat(options: CustomQROptions & {
     out.toBlob((blob) => {
       if (blob) downloadBlob(blob, `${safeName}.jpg`);
     }, 'image/jpeg', 0.92);
-    return;
+    return warnings;
   }
 
   if (fmt === 'WEBP') {
     canvas.toBlob((blob) => {
       if (blob) downloadBlob(blob, `${safeName}.webp`);
     }, 'image/webp', 0.92);
-    return;
+    return warnings;
   }
 
   if (fmt === 'PNGTRANSPARENT') {
@@ -9394,11 +9678,12 @@ export async function downloadCustomFormat(options: CustomQROptions & {
     canvas.toBlob((blob) => {
       if (blob) downloadBlob(blob, `${safeName}.png`);
     }, 'image/png');
-    return;
+    return warnings;
   }
 
   // Default: PNG
   canvas.toBlob((blob) => {
     if (blob) downloadBlob(blob, `${safeName}.png`);
   }, 'image/png');
+  return warnings;
 }

@@ -22,7 +22,7 @@ export interface LogoPreset {
   svg: string;
 }
 
-// ─── Preset collection (31 brand & icon logos) ────────────────────────────────
+// ─── Preset collection (38 brand & icon logos) ────────────────────────────────
 
 export const LOGO_PRESETS: LogoPreset[] = [
   // ── Social (7) ──────────────────────────────────────────────────────────────
@@ -229,6 +229,50 @@ export const LOGO_PRESETS: LogoPreset[] = [
     category: 'lifestyle',
     svg: `<svg viewBox="0 0 14 14" xmlns="http://www.w3.org/2000/svg" fill="#0f172a"><path d="M6.55466,11.542C6.10897,11.0187,5.36501,10.459,4.6445,10.1049,3.91698,9.7473,3.22595,9.5487,2.44138,9.4719,2.28669,9.4569,2.15844,9.4429,2.15639,9.4409c-0.002,0,0.002,-1.6151,0.01,-3.5846l0.0132,-3.5808,0.14284,0.014c0.87708,0.087,1.85601,0.4184,2.59669,0.8803,0.63833,0.398,1.29749,1.0126,1.71774,1.6015l0.10576,0.1482,0,3.4014c0,1.8707-0.008,3.401-0.0176,3.4007-0.01,-3e-4-0.0861,-0.081-0.16992,-0.1794z m0.72656,-3.2297,0,-3.4156,0.20424,-0.2729C7.74623,4.2754,8.27075,3.7505,8.61758,3.491,9.54472,2.7971,10.55044,2.405,11.70505,2.287l0.14648,-0.015,0,3.5858,0,3.5859-0.16992,0.016C10.0739,9.6093,8.6801,10.2726,7.5899,11.4068l-0.30868,0.3212,0,-3.4156z m0.9961,3.1835c0.63101,-0.592,1.46635,-1.0624,2.30546,-1.2985,0.4391,-0.1235,1.01012,-0.2097,1.38918,-0.2097,0.19874,0,0.30898,-0.043,0.37116,-0.1451,0.0468,-0.077,0.0473,-0.1101,0.0474,-3.0157l8e-5,-2.9382,0.0879,0.016c0.0483,0.01,0.18544,0.048,0.30468,0.086l0.2168,0.069,0,3.6669c0,2.0168-0.008,3.6669-0.0179,3.6669-0.01,0-0.15489,-0.031-0.32227,-0.069-0.66143,-0.149-1.20614,-0.2002-1.92152,-0.1809-0.86772,0.024-1.54209,0.145-2.34375,0.422l-0.30469,0.1053,0.1875,-0.1759z m-2.67188,0.057C5.27252,11.4336,4.7227,11.2931,4.35153,11.2325c-0.50468,-0.082-0.85286,-0.1038-1.4714,-0.09-0.61458,0.013-0.98632,0.056-1.49344,0.1711-0.1418,0.032-0.28682,0.065-0.32227,0.072l-0.0644,0.014,1.1e-4,-3.6767,1.2e-4,-3.6768,0.27529,-0.08c0.1514,-0.044,0.28847,-0.085,0.30458,-0.09,0.0233,-0.01,0.0293,0.589,0.0293,2.9349,0,3.2057-0.007,3.027,0.12978,3.1169,0.0476,0.031,0.1465,0.045,0.42893,0.062,1.12246,0.064,2.18752,0.4409,3.05702,1.0822,0.1875,0.1383,0.63749,0.5181,0.66328,0.5598,0.018,0.029,0.006,0.026-0.28292,-0.078z"/></svg>`,
   },
+
+  // ── New batch (7) — Microsoft, Telegram, Google Play, Calendar, Laptop, Cupcake, Emoji ──
+  {
+    key: 'microsoft',
+    label: 'Microsoft',
+    category: 'tech',
+    svg: `<svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" fill="none"><path fill="#F35325" d="M1 1h6.5v6.5H1V1z"/><path fill="#81BC06" d="M8.5 1H15v6.5H8.5V1z"/><path fill="#05A6F0" d="M1 8.5h6.5V15H1V8.5z"/><path fill="#FFBA08" d="M8.5 8.5H15V15H8.5V8.5z"/></svg>`,
+  },
+  {
+    key: 'telegram',
+    label: 'Telegram',
+    category: 'social',
+    svg: `<svg viewBox="0 0 500 500" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="telegramGrad" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#2AABEE"/><stop offset="100%" stop-color="#229ED9"/></linearGradient></defs><g><circle cx="250" cy="250" r="230" fill="url(#telegramGrad)"/><path fill="#FFFFFF" d="M374.8,141.4 L114.7,241.7 C97,248.8 97.2,258.7 111.5,263.1 L178.3,284 L332.9,186.4 C340.2,182 346.9,184.4 341.4,189.3 L216.2,302.3 L211.3,354.1 C216.4,354.1 218.6,351.8 221.5,348.9 L246,325.1 L297,362.8 C306.4,368 313.2,365.3 315.5,354.1 L349.3,194.8 L374.8,141.4 Z"/></g></svg>`,
+  },
+  {
+    key: 'google-play',
+    label: 'Google Play',
+    category: 'tech',
+    svg: `<svg viewBox="0 -22.5 256 256" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid"><g><polygon fill="#00832D" points="144.822496 105.321856 169.778926 133.848796 203.341343 155.294133 209.178931 105.50196 203.341343 56.8331137 169.136495 75.6715889"/><path d="M0.000557021739,150.659712 L0.000557021739,193.089915 C0.000557021739,202.77838 7.86384724,210.643527 17.5541688,210.643527 L59.9843714,210.643527 L68.7704609,178.585069 L59.9843714,150.659712 L30.8744153,141.873623 L0.000557021739,150.659712 Z" fill="#0066DA"/><polygon fill="#E94235" points="59.9838143 9.9475983e-14 0 59.9838143 30.875715 68.7494798 59.9838143 59.9838143 68.6102243 32.4390893"/><polygon fill="#2684FC" points="0.000557021739 150.679394 59.9843714 150.679394 59.9843714 59.9832573 0.000557021739 59.9832573"/><path d="M241.658683,25.3977775 L203.341157,56.8342278 L203.341157,155.29339 L241.818362,186.852385 C247.577967,191.364261 256.003849,187.251584 256.003849,179.930462 L256.003849,32.1785888 C256.003849,24.7757699 247.377439,20.6835169 241.658683,25.3977775" fill="#00AC47"/><path d="M144.822496,105.321856 L144.822496,150.659712 L59.9843714,150.659712 L59.9843714,210.643527 L185.787731,210.643527 C195.478053,210.643527 203.341343,202.77838 203.341343,193.089915 L203.341343,155.294133 L144.822496,105.321856 Z" fill="#00AC47"/><path d="M185.787731,0 L59.9843714,0 L59.9843714,59.9838143 L144.822496,59.9838143 L144.822496,105.32167 L203.341343,56.832928 L203.341343,17.5536117 C203.341343,7.86329022 195.478053,0 185.787731,0" fill="#FFBA00"/></g></svg>`,
+  },
+  {
+    key: 'calendar',
+    label: 'Calendar',
+    category: 'utility',
+    svg: `<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg"><rect x="64" y="80" width="384" height="384" rx="48" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="16"/><path d="M 64 176 L 448 176 L 448 128 A 48 48 0 0 0 400 80 L 112 80 A 48 48 0 0 0 64 128 Z" fill="#FF3344" stroke="#1A1A1A" stroke-width="16" stroke-linejoin="round"/><rect x="160" y="48" width="32" height="64" rx="16" fill="#E5E7EB" stroke="#1A1A1A" stroke-width="12"/><rect x="320" y="48" width="32" height="64" rx="16" fill="#E5E7EB" stroke="#1A1A1A" stroke-width="12"/><text x="256" y="325" font-family="system-ui, -apple-system, sans-serif" font-weight="800" font-size="140" fill="#1A1A1A" text-anchor="middle">23</text><circle cx="160" cy="410" r="12" fill="#FF3344"/><circle cx="200" cy="410" r="12" fill="#FF3344"/><circle cx="240" cy="410" r="12" fill="#FF3344"/></svg>`,
+  },
+  {
+    key: 'laptop',
+    label: 'Laptop',
+    category: 'tech',
+    svg: `<svg viewBox="0 0 485 485" xmlns="http://www.w3.org/2000/svg"><g><path fill="#D2D6D8" d="M477.5,367.5v50c0,5.5-4.5,10-10,10h-450c-5.5,0-10-4.5-10-10v-50h35h400H477.5z"/><rect x="42.5" y="57.5" fill="#E7ECED" width="400" height="310"/><rect x="72.5" y="87.5" fill="#31C0D8" width="340" height="240"/><path fill="#231F20" d="M450,360V50H35v310H0v57.5c0,9.649,7.851,17.5,17.5,17.5h450c9.649,0,17.5-7.851,17.5-17.5V360H450z M50,65h385v295H50V65z M470,417.5c0,1.355-1.145,2.5-2.5,2.5h-450c-1.355,0-2.5-1.145-2.5-2.5V375h455V417.5z"/><path fill="#231F20" d="M65,335h355V80H65V335z M80,95h325v225H80V95z"/><rect x="197.5" y="390" fill="#231F20" width="90" height="15"/></g></svg>`,
+  },
+  {
+    key: 'cupcake',
+    label: 'Cupcake',
+    category: 'lifestyle',
+    svg: `<svg viewBox="0 0 440.585 440.585" xmlns="http://www.w3.org/2000/svg"><g><circle cx="220.292" cy="92.752" r="19.363" fill="#E63946"/><path d="M165.132,125h110.621c14.649,0,26.568,11.919,26.568,26.568c0,5.356-1.587,10.519-4.59,14.929c-2.086,3.063-2.307,7.027-0.574,10.303c1.732,3.276,5.134,5.325,8.84,5.325h12.466c14.649,0,26.568,11.919,26.568,26.568c0,11.583-7.447,21.434-17.755,25.04H116.347c-10.308-3.606-17.755-13.457-17.755-25.04c0-14.649,11.918-26.568,26.568-26.568h23.144c3.706,0,7.107-2.049,8.84-5.325c1.732-3.275,1.511-7.241-0.575-10.304c-3.002-4.409-4.589-9.571-4.589-14.929C138.564,136.918,150.483,125,165.132,125z" fill="#FFF0F5"/><path d="M77.773,246.366h285.039c14.65,0,26.568,11.918,26.568,26.567c0,22.868-16.574,41.925-38.338,45.824l-24.617,113.938c-0.995,4.603-5.065,7.888-9.774,7.888H123.934c-4.709,0-8.78-3.285-9.774-7.888L89.543,318.757C67.779,314.858,51.205,295.802,51.205,272.933C51.205,258.284,63.123,246.366,77.773,246.366z" fill="#FFB5A7"/><polygon points="90.164,319.501 140.054,319.501 150.974,420.584 111.244,420.584" fill="#D4A373"/><polygon points="140.054,319.501 190.175,319.501 179.255,420.584 150.974,420.584" fill="#E9D8A6"/><polygon points="190.175,319.501 240.296,319.501 240.296,420.584 179.255,420.584" fill="#D4A373"/><polygon points="240.296,319.501 290.417,319.501 279.497,420.584 240.296,420.584" fill="#E9D8A6"/><polygon points="290.417,319.501 350.648,319.501 328.581,420.584 279.497,420.584" fill="#D4A373"/><path fill="#2B1E1C" d="M409.38,272.934c0-24.792-19.475-45.122-43.93-46.494c0.808-3.457,1.22-7.02,1.22-10.631c0-25.678-20.891-46.568-46.568-46.568h-8.022c0.797-3.435,1.203-6.972,1.203-10.558c0-25.678-20.891-46.567-46.568-46.567h-12.171c3.248-5.722,5.112-12.327,5.112-19.363c0-17.947-12.077-33.115-28.527-37.834C235.08,35.035,252.655,20,273.68,20c5.522,0,10-4.477,10-10s-4.478-10-10-10c-31.943,0-58.428,23.755-62.755,54.524c-17.196,4.215-29.996,19.751-29.996,38.228c0,7.036,1.865,13.641,5.112,19.363h-12.17c-25.678,0-46.568,20.89-46.568,46.567c0,3.586,0.407,7.124,1.203,10.558h-8.022c-25.678,0-46.568,20.891-46.568,46.568c0,3.611,0.413,7.174,1.22,10.631c-24.455,1.372-43.93,21.702-43.93,46.494c0,22.868,16.574,41.925,38.338,45.824l24.617,113.938c0.995,4.603,5.065,7.888,9.774,7.888h58.146c0.007,0,0.014,0.001,0.021,0.001c0.006,0,0.012-0.001,0.018-0.001h116.348c0.006,0,0.012,0.001,0.018,0.001c0.007,0,0.014-0.001,0.021-0.001h58.145c4.709,0,8.78-3.285,9.774-7.888l24.617-113.938C392.806,314.858,409.38,295.802,409.38,272.934z M200.929,92.752c0-10.677,8.687-19.363,19.363-19.363c10.677,0,19.363,8.687,19.363,19.363c0,10.677-8.687,19.363-19.363,19.363C209.616,112.115,200.929,103.429,200.929,92.752z M90.164,319.501h49.89l10.92,101.083h-38.97L90.164,319.501z M280.414,319.501l-10.92,101.083h-39.202V319.501H280.414z M210.293,420.584h-39.202l-10.92-101.083h50.121V420.584z M328.581,420.584h-38.97l10.919-101.083h49.89L328.581,420.584z M362.812,299.501H77.773c-14.65,0-26.568-11.918-26.568-26.567c0-14.649,11.918-26.568,26.568-26.568h229.862c5.522,0,10-4.478,10-10c0-5.522-4.478-10-10-10H96.115c-1.437-3.31-2.2-6.884-2.2-10.557c0-14.649,11.918-26.568,26.568-26.568h23.144c3.706,0,7.107-2.049,8.84-5.325c1.732-3.275,1.511-7.241-0.575-10.304c-3.002-4.409-4.589-9.571-4.589-14.929c0-14.649,11.918-26.567,26.568-26.567h92.843c14.649,0,26.568,11.918,26.568,26.567c0,3.673-0.763,7.248-2.2,10.558H186.337c-5.523,0-10,4.478-10,10c0,5.522,4.477,10,10,10h110.621h23.144c14.649,0,26.568,11.919,26.568,26.568c0,5.356-1.587,10.519-4.59,14.929c-2.086,3.063-2.307,7.027-0.574,10.303c1.732,3.276,5.134,5.325,8.84,5.325h12.466c14.649,0,26.568,11.919,26.568,26.568C389.38,287.583,377.461,299.501,362.812,299.501z"/></g></svg>`,
+  },
+  {
+    key: 'emoji-tongue',
+    label: 'Tongue Out',
+    category: 'emoji',
+    svg: `<svg viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg"><radialGradient id="notoTongueGrad" cx="63.6" cy="512.9" r="56.96" gradientTransform="translate(0 -450)" gradientUnits="userSpaceOnUse"><stop offset=".5" stop-color="#fde030"/><stop offset=".92" stop-color="#f7c02b"/><stop offset="1" stop-color="#f4a223"/></radialGradient><path d="M63.6 118.8c-27.9 0-58-17.5-58-55.9S35.7 7 63.6 7c15.5 0 29.8 5.1 40.4 14.4c11.5 10.2 17.6 24.6 17.6 41.5s-6.1 31.2-17.6 41.4c-10.6 9.3-25 14.5-40.4 14.5z" fill="url(#notoTongueGrad)"/><path d="M111.49 29.67c5.33 8.6 8.11 18.84 8.11 30.23c0 16.9-6.1 31.2-17.6 41.4c-10.6 9.3-25 14.5-40.4 14.5c-18.06 0-37-7.35-48.18-22.94c10.76 17.66 31 25.94 50.18 25.94c15.4 0 29.8-5.2 40.4-14.5c11.5-10.2 17.6-24.5 17.6-41.4c0-12.74-3.47-24.06-10.11-33.23z" fill="#eb8f00"/><path d="M120.39 82.08c-1.11-5.52-6.49-9.1-12.02-7.98c-.82.17-1.62.43-2.37.79c.35-5.61-3.91-10.45-9.52-10.8c-3.57-.22-6.99 1.44-9.02 4.38c-3.65 5.46-2.68 13.24-1 19.36c1 3.61-.23 7.48-3.13 9.85c20.28 3.89 30.23.1 35.55-8a10.06 10.06 0 0 0 1.51-7.6z" fill="#e53935"/><path d="M98.09 100.78c-1.14 0-10.91-.91-14.84-3.11c.15-.23 6-.06 14.61.08c2.93.06 5.85-.25 8.69-.94c4-1 7.76-3 10-6.53c1.3-2 2.65-4.74 2.4-7.15c-.46-3.11-1.91-5.99-4.13-8.21a10.2 10.2 0 0 1 4.47 2.78c3.28 3.94 2.8 9.58-.23 14.22c-3.81 5.92-10.74 8.86-20.97 8.86z" fill="#c62828"/><path d="M90.56 67.63a7.613 7.613 0 0 1 4.24-1.89c1.62-.12 3.5.69 3.84 2.28c.13 1.1-.23 2.2-1 3c-.73.85-1.63 1.52-2.32 2.39c-1.87 2.34-1.94 5.63-3.35 8.27c-.5.93-1.51 1.87-2.47 1.44c-.3-.15-.55-.37-.74-.64c-3.38-4.12-2.16-11.48 1.8-14.85z" fill="#ef5350"/><path d="M104.73 79.1c-.37.26-.82.37-1.27.31c-.46-.1-.84-.43-1-.87c-.17-.48-.04-1.01.33-1.35c.36-.45.61-.97.75-1.52c.3-1.15.38-2.34.25-3.52c-.15-1.89-1.52-4.65-2.3-6.38c1.76 1.09 3.17 2.67 4.06 4.54c.62 1.56.91 3.22.87 4.9c.08 1.43-.48 2.82-1.53 3.8l-.16.09z" fill="#c62828"/><path d="M97.43 55.43l-.19-.27c-.18-.26-.38-.51-.59-.75c-.71-.82-1.53-1.55-2.42-2.17c-1.2-.84-2.5-1.53-3.87-2.05c-.75-.29-1.52-.54-2.3-.73c-.39-.1-.82-.2-1.25-.28l-.6-.11c.19-.11.38-.22.58-.32l1.75-.92c1.14-.58 2.2-1.08 3.1-1.49s1.64-.69 2.14-.88l.76-.28l.22-.08a2.753 2.753 0 0 0 1.64-3.54a2.768 2.768 0 0 0-2.49-1.81c-.42-.02-.83-.02-1.25 0c-1.01.09-2.02.26-3 .51c-1.34.33-2.65.77-3.93 1.3c-.68.29-1.4.58-2.09.93s-1.44.74-2.06 1.08s-1.37.81-2 1.24s-1.28.88-1.88 1.32c-1.11.82-2.15 1.73-3.13 2.7c-.73.72-1.4 1.5-2 2.34c-.21.26-.41.54-.57.83l-.14.23c-.37.65-.46 1.42-.25 2.14c.03.24.09.47.17.69c.57 1.41 2.18 2.1 3.6 1.53l.25-.1l.29-.12l.24-.05l.8-.2c.32-.08.71-.14 1.13-.21c.99-.14 2-.22 3-.22c1.19 0 2.37.09 3.55.25c.2 0 .73.1.94.15l.84.17c.59.13 1.16.25 1.69.42c.96.26 1.91.6 2.82 1c.61.27 1.19.59 1.76.94c.4.24.6.38.6.38l.28.21a2.731 2.731 0 0 0 3.84-3.79l.02.01z" fill="#422b0d"/><path d="M72.86 84.93a8.974 8.974 0 0 0 3-5.87c.19-3.6-.73-4.84-1.91-6.41c-2.71-3.65-10.4-2.78-10.4-2.78c-2 .08-4.44 1.06-4.15 3.44A3.861 3.861 0 0 0 62.27 76c3 .73 7.37 0 7.49 3.09c.14 3.46-5.18 2-5.6 5.7s5.6 3.19 5.6 5.71c0 1.93-2 2.26-4.07 2.7c-1.79.37-5.23.93-5.51 3s.91 4.57 5.75 3.84c7.61-1.15 10.17-5.32 10.17-7.88a9.328 9.328 0 0 0-3.24-7.23z" fill="#422b0d"/><path d="M43.4 31.06c2.21-.67 1.89-3.89-.6-3.64c-1.94.23-3.83.76-5.6 1.58c-4.84 2.16-8.66 6.1-10.68 11c-.9 2.3 2.14 3.45 3.33 1.57c3.21-4.92 7.98-8.63 13.55-10.51z" fill="#422b0d"/><path d="M43.67 40.94c-4.19 0-8 3.54-8 9.42s3.81 9.41 8 9.41c4.19 0 8-3.54 8-9.41s-3.81-9.42-8-9.42z" fill="#422b0d"/><path d="M43.28 44.87a2.874 2.874 0 0 0-3.82 1.34c-.53 1.11-.29 2.44.6 3.3c1.42.68 3.13.08 3.82-1.34c.53-1.11.29-2.44-.6-3.3z" fill="#896024"/></svg>`,
+  },
 ];
 
 // ─── Category metadata for filter chips ───────────────────────────────────────
@@ -276,4 +320,708 @@ export function svgToDataUrl(svg: string): string {
 export function getPresetDataUrl(key: string): string | null {
   const preset = LOGO_PRESETS.find((p) => p.key === key);
   return preset ? svgToDataUrl(preset.svg) : null;
+}
+
+// ─── Text Logo Generator (Premium Font Pack) ─────────────────────────────────
+// Builds a square image rendering user-supplied text centered and auto-fitted
+// to the box. The image is transparent except for the text, so the existing
+// logo background shape / color / border controls (logoBgShape, logoBgColor,
+// logoBorder*) still render behind it exactly as they do for an uploaded image.
+//
+// RENDERING STRATEGY (two-tier):
+//   1. PRIMARY — Canvas renderer (buildTextLogoCanvas): renders text on a
+//      <canvas> using `document.fonts` web fonts loaded via Google Fonts in
+//      layout.tsx. This gives access to all 35 premium fonts (Poppins,
+//      Montserrat, Playfair Display, Bebas Neue, Lobster, etc.) at full
+//      quality. Canvas can use document web fonts because it shares the
+//      document's font registry (unlike SVG-as-<img> which is isolated).
+//      Output is a PNG data URL consumed by the existing drawImage() pipeline.
+//
+//   2. FALLBACK — SVG renderer (buildTextLogoSvg): if canvas is unavailable
+//      or document.fonts hasn't loaded yet, falls back to an SVG with system
+//      font stacks. This keeps text logos working fully offline and in
+//      legacy browsers.
+//
+// IMPORTANT: both outputs are consumed as data: URLs by the existing drawImage()
+// logo pipeline, so NO QR renderer changes are required.
+
+/** Font key — a string (not a closed union) so the catalog can grow without
+ *  breaking persisted state. Invalid keys fall back to the first font. */
+export type LogoTextFont = string;
+
+export type LogoTextFontCategory =
+  | 'sans'
+  | 'serif'
+  | 'display'
+  | 'script'
+  | 'mono'
+  | 'brand';
+
+export interface LogoTextFontCategoryDef {
+  key: LogoTextFontCategory | 'all';
+  label: string;
+}
+
+export const LOGO_TEXT_FONT_CATEGORIES: LogoTextFontCategoryDef[] = [
+  { key: 'all',     label: 'All' },
+  { key: 'sans',    label: 'Sans-Serif' },
+  { key: 'serif',   label: 'Serif' },
+  { key: 'display', label: 'Display' },
+  { key: 'script',  label: 'Script' },
+  { key: 'mono',    label: 'Mono' },
+  { key: 'brand',   label: 'Brand-Style' },
+];
+
+export interface LogoTextFontDef {
+  key: LogoTextFont;
+  label: string;
+  /** Google Fonts family name (must match the <link> in layout.tsx). */
+  googleName: string;
+  /** CSS font-family fallback stack (used if web font isn't loaded). */
+  stack: string;
+  /** Category bucket. */
+  category: LogoTextFontCategory;
+  /** Approximate average glyph-width factor used for auto-fitting. */
+  factor: number;
+}
+
+// 35 premium fonts across 6 categories. Weights 400 + 700 are loaded via the
+// Google Fonts <link> in src/app/layout.tsx. Each font's `googleName` MUST
+// exactly match the family segment in that URL so document.fonts.load() can
+// resolve it.
+export const LOGO_TEXT_FONTS: LogoTextFontDef[] = [
+  // ── Sans-Serif (9) ─────────────────────────────────────────────────────────
+  { key: 'poppins',     label: 'Poppins',       googleName: 'Poppins',          stack: 'Poppins, Helvetica Neue, Arial, sans-serif',         category: 'sans',    factor: 0.54 },
+  { key: 'montserrat',  label: 'Montserrat',    googleName: 'Montserrat',       stack: 'Montserrat, Helvetica Neue, Arial, sans-serif',      category: 'sans',    factor: 0.55 },
+  { key: 'inter',       label: 'Inter',         googleName: 'Inter',            stack: 'Inter, Helvetica Neue, Arial, sans-serif',           category: 'sans',    factor: 0.55 },
+  { key: 'roboto',      label: 'Roboto',        googleName: 'Roboto',           stack: 'Roboto, Helvetica Neue, Arial, sans-serif',          category: 'sans',    factor: 0.55 },
+  { key: 'open-sans',   label: 'Open Sans',     googleName: 'Open Sans',        stack: '"Open Sans", Helvetica Neue, Arial, sans-serif',     category: 'sans',    factor: 0.55 },
+  { key: 'lato',        label: 'Lato',          googleName: 'Lato',             stack: 'Lato, Helvetica Neue, Arial, sans-serif',            category: 'sans',    factor: 0.52 },
+  { key: 'raleway',     label: 'Raleway',       googleName: 'Raleway',          stack: 'Raleway, Helvetica Neue, Arial, sans-serif',         category: 'sans',    factor: 0.56 },
+  { key: 'nunito',      label: 'Nunito',        googleName: 'Nunito',           stack: 'Nunito, Helvetica Neue, Arial, sans-serif',          category: 'sans',    factor: 0.55 },
+  { key: 'work-sans',   label: 'Work Sans',     googleName: 'Work Sans',        stack: '"Work Sans", Helvetica Neue, Arial, sans-serif',     category: 'sans',    factor: 0.55 },
+
+  // ── Serif (5) ──────────────────────────────────────────────────────────────
+  { key: 'playfair',    label: 'Playfair',      googleName: 'Playfair Display', stack: '"Playfair Display", Georgia, serif',               category: 'serif',   factor: 0.55 },
+  { key: 'merriweather',label: 'Merriweather',  googleName: 'Merriweather',     stack: 'Merriweather, Georgia, serif',                       category: 'serif',   factor: 0.58 },
+  { key: 'lora',        label: 'Lora',          googleName: 'Lora',             stack: 'Lora, Georgia, serif',                               category: 'serif',   factor: 0.54 },
+  { key: 'cormorant',   label: 'Cormorant',     googleName: 'Cormorant Garamond', stack: '"Cormorant Garamond", Georgia, serif',           category: 'serif',   factor: 0.50 },
+  { key: 'pt-serif',    label: 'PT Serif',      googleName: 'PT Serif',         stack: '"PT Serif", Georgia, serif',                         category: 'serif',   factor: 0.55 },
+
+  // ── Display / Poster (8) ───────────────────────────────────────────────────
+  { key: 'bebas',       label: 'Bebas Neue',    googleName: 'Bebas Neue',       stack: '"Bebas Neue", Impact, sans-serif',                category: 'display', factor: 0.40 },
+  { key: 'anton',       label: 'Anton',         googleName: 'Anton',            stack: 'Anton, Impact, sans-serif',                          category: 'display', factor: 0.42 },
+  { key: 'archivo-black', label: 'Archivo Black', googleName: 'Archivo Black',  stack: '"Archivo Black", Impact, sans-serif',              category: 'display', factor: 0.55 },
+  { key: 'righteous',   label: 'Righteous',     googleName: 'Righteous',        stack: 'Righteous, Arial, sans-serif',                       category: 'display', factor: 0.55 },
+  { key: 'audiowide',   label: 'Audiowide',     googleName: 'Audiowide',        stack: 'Audiowide, Arial, sans-serif',                       category: 'display', factor: 0.60 },
+  { key: 'bungee',      label: 'Bungee',        googleName: 'Bungee',           stack: 'Bungee, Arial, sans-serif',                          category: 'display', factor: 0.62 },
+  { key: 'russo',       label: 'Russo One',     googleName: 'Russo One',        stack: '"Russo One", Arial, sans-serif',                     category: 'display', factor: 0.58 },
+  { key: 'marker',      label: 'Marker',        googleName: 'Permanent Marker', stack: '"Permanent Marker", "Comic Sans MS", cursive',       category: 'display', factor: 0.52 },
+
+  // ── Script / Handwriting (5) ───────────────────────────────────────────────
+  { key: 'pacifico',    label: 'Pacifico',      googleName: 'Pacifico',         stack: 'Pacifico, cursive',                                  category: 'script',  factor: 0.55 },
+  { key: 'lobster',     label: 'Lobster',       googleName: 'Lobster',          stack: 'Lobster, cursive',                                   category: 'script',  factor: 0.52 },
+  { key: 'dancing',     label: 'Dancing Script',googleName: 'Dancing Script',   stack: '"Dancing Script", cursive',                          category: 'script',  factor: 0.52 },
+  { key: 'great-vibes', label: 'Great Vibes',   googleName: 'Great Vibes',      stack: '"Great Vibes", cursive',                              category: 'script',  factor: 0.48 },
+  { key: 'sacramento',  label: 'Sacramento',    googleName: 'Sacramento',       stack: 'Sacramento, cursive',                                category: 'script',  factor: 0.42 },
+
+  // ── Monospace (3) ──────────────────────────────────────────────────────────
+  { key: 'jetbrains',   label: 'JetBrains Mono',googleName: 'JetBrains Mono',   stack: '"JetBrains Mono", "Courier New", monospace',         category: 'mono',    factor: 0.60 },
+  { key: 'fira-code',   label: 'Fira Code',     googleName: 'Fira Code',        stack: '"Fira Code", "Courier New", monospace',              category: 'mono',    factor: 0.58 },
+  { key: 'source-code', label: 'Source Code',   googleName: 'Source Code Pro',  stack: '"Source Code Pro", "Courier New", monospace',        category: 'mono',    factor: 0.58 },
+
+  // ── Brand-Style (5) — geometric/condensed fonts evocative of famous brands ─
+  // These are FREE Google Fonts chosen for their visual similarity to well-known
+  // brand typefaces. They are NOT the proprietary brand fonts themselves.
+  { key: 'rubik',       label: 'Rubik',         googleName: 'Rubik',            stack: 'Rubik, Helvetica Neue, Arial, sans-serif',           category: 'brand',   factor: 0.55 },
+  { key: 'jost',        label: 'Jost',          googleName: 'Jost',             stack: 'Jost, Futura, Arial, sans-serif',                    category: 'brand',   factor: 0.55 },
+  { key: 'questrial',   label: 'Questrial',     googleName: 'Questrial',        stack: 'Questrial, Arial, sans-serif',                       category: 'brand',   factor: 0.58 },
+  { key: 'oswald',      label: 'Oswald',        googleName: 'Oswald',           stack: 'Oswald, "Arial Narrow", sans-serif',                 category: 'brand',   factor: 0.45 },
+  { key: 'quicksand',   label: 'Quicksand',     googleName: 'Quicksand',        stack: 'Quicksand, "Trebuchet MS", sans-serif',              category: 'brand',   factor: 0.58 },
+];
+
+/** Look up a font def by key, falling back to the first font (Poppins). */
+export function getLogoTextFont(key: string): LogoTextFontDef {
+  return LOGO_TEXT_FONTS.find((f) => f.key === key) ?? LOGO_TEXT_FONTS[0];
+}
+
+export type TextGradientType = 'linear' | 'radial' | 'conic';
+
+export interface TextGradientStop {
+  color: string;
+  /** Position 0–1. */
+  offset: number;
+}
+
+export interface TextLogoOptions {
+  font: LogoTextFont;
+  color: string;
+  bold: boolean;
+  italic: boolean;
+  /** Size multiplier, clamped to 0.5–1.5 (applied after auto-fit). */
+  size: number;
+  // ─── Premium: Custom font (user-supplied via paste/upload) ────────────────
+  /** If set, the canvas uses this font-family name (loaded via FontFace API).
+   *  Takes precedence over the selected built-in font. */
+  customFontFamily?: string | null;
+  // ─── Premium: Gradient fill ───────────────────────────────────────────────
+  gradientEnabled?: boolean;
+  gradientType?: TextGradientType;
+  gradientStops?: TextGradientStop[];
+  /** Angle in degrees (0–360) for linear gradients. */
+  gradientAngle?: number;
+  // ─── Premium: Outline / Stroke ────────────────────────────────────────────
+  outlineEnabled?: boolean;
+  outlineColor?: string;
+  outlineWidth?: number;   // 0–8
+  // ─── Premium: Shadow ──────────────────────────────────────────────────────
+  shadowEnabled?: boolean;
+  shadowColor?: string;
+  shadowBlur?: number;     // 0–20
+  shadowOffsetX?: number;  // -10 to 10
+  shadowOffsetY?: number;  // -10 to 10
+  // ─── Premium: Glow (outer halo) ───────────────────────────────────────────
+  glowEnabled?: boolean;
+  glowColor?: string;
+  glowSize?: number;       // 0–30
+  // ─── Premium: Letter spacing ──────────────────────────────────────────────
+  letterSpacing?: number;  // -3 to 12
+}
+
+// ─── Gradient Presets (10 premium palettes) ─────────────────────────────────
+// Each preset is 2-3 color stops at 0%, 50%, 100%. Hand-picked for visual
+// impact across brand categories (luxury, tech, food, playful, etc.).
+export interface GradientPreset {
+  key: string;
+  label: string;
+  type: TextGradientType;
+  angle: number;
+  stops: TextGradientStop[];
+  /** Small CSS preview string for the swatch in the UI. */
+  previewCss: string;
+}
+
+export const GRADIENT_PRESETS: GradientPreset[] = [
+  { key: 'sunset',   label: 'Sunset',   type: 'linear', angle: 135, stops: [{color:'#ff512f',offset:0},{color:'#f09819',offset:0.5},{color:'#ffd200',offset:1}], previewCss: 'linear-gradient(135deg,#ff512f,#f09819,#ffd200)' },
+  { key: 'ocean',    label: 'Ocean',    type: 'linear', angle: 135, stops: [{color:'#2193b0',offset:0},{color:'#6dd5ed',offset:1}], previewCss: 'linear-gradient(135deg,#2193b0,#6dd5ed)' },
+  { key: 'gold',     label: 'Royal Gold', type: 'linear', angle: 135, stops: [{color:'#bf953f',offset:0},{color:'#fcf6ba',offset:0.5},{color:'#aa771c',offset:1}], previewCss: 'linear-gradient(135deg,#bf953f,#fcf6ba,#aa771c)' },
+  { key: 'neon',     label: 'Neon',     type: 'linear', angle: 90,  stops: [{color:'#00f2fe',offset:0},{color:'#4facfe',offset:1}], previewCss: 'linear-gradient(90deg,#00f2fe,#4facfe)' },
+  { key: 'purple',   label: 'Purple Haze', type: 'linear', angle: 135, stops: [{color:'#8E2DE2',offset:0},{color:'#4A00E0',offset:1}], previewCss: 'linear-gradient(135deg,#8E2DE2,#4A00E0)' },
+  { key: 'fire',     label: 'Fire',     type: 'linear', angle: 0,   stops: [{color:'#f12711',offset:0},{color:'#f5af19',offset:1}], previewCss: 'linear-gradient(0deg,#f12711,#f5af19)' },
+  { key: 'mint',     label: 'Mint',     type: 'linear', angle: 135, stops: [{color:'#11998e',offset:0},{color:'#38ef7d',offset:1}], previewCss: 'linear-gradient(135deg,#11998e,#38ef7d)' },
+  { key: 'rose',     label: 'Rose Gold', type: 'linear', angle: 135, stops: [{color:'#fb6f92',offset:0},{color:'#ffc2d1',offset:0.5},{color:'#fb6f92',offset:1}], previewCss: 'linear-gradient(135deg,#fb6f92,#ffc2d1,#fb6f92)' },
+  { key: 'rainbow',  label: 'Rainbow',  type: 'conic',  angle: 0,   stops: [{color:'#ff0000',offset:0},{color:'#ffff00',offset:0.2},{color:'#00ff00',offset:0.4},{color:'#00ffff',offset:0.6},{color:'#0000ff',offset:0.8},{color:'#ff0000',offset:1}], previewCss: 'conic-gradient(#ff0000,#ffff00,#00ff00,#00ffff,#0000ff,#ff0000)' },
+  { key: 'radial-gold', label: 'Radial Gold', type: 'radial', angle: 0, stops: [{color:'#fff8a3',offset:0},{color:'#d4a017',offset:0.6},{color:'#8b6914',offset:1}], previewCss: 'radial-gradient(#fff8a3,#d4a017,#8b6914)' },
+];
+
+const TEXT_VB = 200;   // square viewBox dimension
+const TEXT_PAD = 14;   // inner padding so glyphs never touch the edge
+
+function escapeXml(s: string): string {
+  return s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+/**
+ * Build a square SVG that renders the supplied text, centered and auto-fitted,
+ * using SYSTEM font stacks only (the SVG fallback path). Returns an empty
+ * string for blank/whitespace-only input.
+ *
+ * Multi-line input is supported: split on `\n`. Each line is centered and the
+ * block is vertically centered as a whole.
+ *
+ * NOTE: This is the FALLBACK renderer. The primary renderer is
+ * `buildTextLogoCanvas()` which can use web fonts. SVG loaded as an <img>
+ * cannot access the document's web fonts, so this path only produces reliable
+ * output with the fallback system stacks in each font def.
+ */
+export function buildTextLogoSvg(text: string, opts: TextLogoOptions): string {
+  const raw = (text || '').trim();
+  if (!raw) return '';
+  const fontDef = getLogoTextFont(opts.font);
+  const lines = raw.split('\n').map((l) => l.trim()).filter(Boolean);
+  if (lines.length === 0) return '';
+
+  const maxW = TEXT_VB - 2 * TEXT_PAD;
+  const maxH = TEXT_VB - 2 * TEXT_PAD;
+  const factor = fontDef.factor;
+  const longest = Math.max(1, ...lines.map((l) => l.length));
+
+  // Auto-fit: pick a font size whose longest line fits within maxW.
+  let fontSize = Math.min(56, maxW / (longest * factor));
+  // Apply the user's size multiplier (clamped 0.5–1.5).
+  const sizeMult = Math.min(1.5, Math.max(0.5, Number.isFinite(opts.size) ? opts.size : 1));
+  fontSize *= sizeMult;
+  // Cap by total block height so multi-line text never overflows vertically.
+  const lineHeight = fontSize * 1.18;
+  const totalH = lines.length * lineHeight;
+  if (totalH > maxH) {
+    fontSize *= maxH / totalH;
+  }
+  fontSize = Math.max(8, fontSize);
+
+  const lh = fontSize * 1.18;
+  const totalHh = lines.length * lh;
+  const startY = (TEXT_VB - totalHh) / 2 + lh / 2;
+
+  const weight = opts.bold ? 700 : 400;
+  const style = opts.italic ? 'italic' : 'normal';
+  // NOTE: font-family uses single-quoted attribute because the stack contains
+  // double-quoted font names (e.g. "Courier New"); single-quoting the attribute
+  // keeps the inner double quotes valid as XML.
+  const textEls = lines.map((line, i) => {
+    const y = (startY + i * lh).toFixed(2);
+    return `<text x="100" y="${y}" font-family='${fontDef.stack}' font-size="${fontSize.toFixed(2)}" font-weight="${weight}" font-style="${style}" fill="${opts.color}" text-anchor="middle" dominant-baseline="central">${escapeXml(line)}</text>`;
+  }).join('');
+
+  return `<svg viewBox="0 0 ${TEXT_VB} ${TEXT_VB}" xmlns="http://www.w3.org/2000/svg">${textEls}</svg>`;
+}
+
+// ─── Canvas Renderer (PRIMARY — supports web fonts) ──────────────────────────
+//
+// Renders text on a <canvas> using the document's font registry, which DOES
+// include web fonts loaded via the Google Fonts <link> in layout.tsx (unlike
+// SVG-as-<img> which is isolated). The output is a PNG data URL consumed by
+// the existing drawImage() logo pipeline — no renderer changes required.
+//
+// Rendered at 2× resolution (400×400) for crisp downscaling in the final QR.
+
+const CANVAS_SIZE = 400;   // 2× the SVG viewBox for crispness
+const CANVAS_PAD = 28;
+
+/** Per-font promise cache so we only call document.fonts.load() once per
+ *  font+weight+style. Resolves even if the font fails (the browser falls back
+ *  to the stack's system font). */
+const fontLoadCache = new Map<string, Promise<void>>();
+
+function ensureFontLoaded(googleName: string, weight: number, italic: boolean): Promise<void> {
+  const cacheKey = `${googleName}|${weight}|${italic}`;
+  const cached = fontLoadCache.get(cacheKey);
+  if (cached) return cached;
+  const p = (async () => {
+    // document.fonts may be undefined in very old browsers / SSR guards.
+    if (typeof document === 'undefined' || !('fonts' in document) || !document.fonts?.load) return;
+    const style = italic ? 'italic' : 'normal';
+    try {
+      // Load both the regular and bold cuts if applicable so toggling bold
+      // doesn't re-trigger a load mid-render.
+      await document.fonts.load(`${style} ${weight} 48px "${googleName}"`);
+      // Also load the opposite weight so it's ready when the user toggles B/I.
+      const otherWeight = weight === 700 ? 400 : 700;
+      await document.fonts.load(`${style} ${otherWeight} 48px "${googleName}"`);
+    } catch {
+      // Font unavailable — canvas will fall back to the CSS stack automatically.
+    }
+  })();
+  fontLoadCache.set(cacheKey, p);
+  return p;
+}
+
+/**
+ * Preload a font so the next render is synchronous-quality. Call this when the
+ * user selects a font (before typing) so the first text render is instant.
+ */
+export function preloadLogoFont(fontKey: string, bold: boolean, italic: boolean): Promise<void> {
+  const fontDef = getLogoTextFont(fontKey);
+  return ensureFontLoaded(fontDef.googleName, bold ? 700 : 400, italic);
+}
+
+// ─── Custom Font Loading (FontFace API) ──────────────────────────────────────
+//
+// Lets the user paste a font URL (https://…/brand.woff2) or upload a .woff/.woff2
+// .ttf/.otf file. We use the FontFace API to register it in document.fonts so
+// the canvas renderer can use it just like a Google Font.
+//
+// The custom font's family name + src is persisted in the store (session +
+// design JSON + share link) so it survives reloads — the user only pastes once.
+
+/** Cache of already-registered custom fonts so we don't re-add them on every
+ *  render. Keyed by `src` (URL or data: string). */
+const customFontRegistry = new Map<string, { family: string; promise: Promise<void> }>();
+
+/**
+ * Register a custom font in the document's font registry.
+ * @param family  The CSS font-family name to use (e.g. "MyBrandFont"). Must be
+ *                a valid CSS identifier — we sanitize it.
+ * @param src     A URL (https://…font.woff2) OR a data: URL (base64 font from
+ *                file upload).
+ * @returns Promise that resolves when the font is loaded (or rejects on failure).
+ */
+export function loadCustomFont(family: string, src: string): Promise<void> {
+  const cleanFamily = sanitizeFontFamilyName(family);
+  const cached = customFontRegistry.get(src);
+  if (cached) {
+    // If the cached entry was registered under a different name, re-add under
+    // the new name too (cheap — the binary is already downloaded).
+    if (cached.family !== cleanFamily) {
+      // Fall through to register the new alias.
+    } else {
+      return cached.promise;
+    }
+  }
+
+  const promise = (async () => {
+    if (typeof document === 'undefined' || !('FontFace' in window)) {
+      throw new Error('FontFace API not supported in this browser');
+    }
+    const ff = new FontFace(cleanFamily, `url(${JSON.stringify(src)})`);
+    await ff.load();
+    (document as any).fonts.add(ff);
+    // Trigger a style recalc so any DOM elements using this font update.
+    try { await (document as any).fonts.ready; } catch { /* ignore */ }
+  })();
+
+  customFontRegistry.set(src, { family: cleanFamily, promise });
+  return promise;
+}
+
+/** Sanitize a user-supplied font-family name into a valid CSS identifier.
+ *  Allows letters, digits, spaces, hyphens, underscores. Wraps in quotes if
+ *  it contains spaces. Rejects empty input (falls back to "CustomFont"). */
+export function sanitizeFontFamilyName(name: string): string {
+  const trimmed = (name || '').trim();
+  if (!trimmed) return 'CustomFont';
+  // Allow only safe identifier chars + spaces.
+  const safe = trimmed.replace(/[^a-zA-Z0-9 _-]/g, '').trim();
+  if (!safe) return 'CustomFont';
+  // If it contains spaces, wrap in quotes for the CSS font-family value.
+  return safe.includes(' ') ? `"${safe}"` : safe;
+}
+
+/**
+ * Parse a pasted @font-face CSS block and extract {family, src}.
+ * Accepts either:
+ *   - A raw URL (https://…/font.woff2) → family derived from URL filename
+ *   - A full @font-face { font-family: X; src: url(...); } block
+ *   - A CSS link href (https://fonts.googleapis.com/…?family=Foo) → family from query
+ * Returns null if nothing parseable is found.
+ */
+export function parseCustomFontInput(input: string): { family: string; src: string } | null {
+  const raw = (input || '').trim();
+  if (!raw) return null;
+
+  // Case 1: Full @font-face block.
+  const ffMatch = raw.match(/@font-face\s*\{[^}]*font-family\s*:\s*['"]?([^;'"}]+)['"]?\s*;[^}]*src\s*:\s*url\(\s*['"]?([^'")]+)['"]?\s*\)/i);
+  if (ffMatch) {
+    return { family: ffMatch[1].trim(), src: ffMatch[2].trim() };
+  }
+
+  // Case 2: Raw URL (http/https or data:).
+  if (/^(https?:|data:)/i.test(raw)) {
+    let family = 'CustomFont';
+    if (raw.startsWith('data:')) {
+      // data:font/woff2;base64,… — can't derive a name, use generic.
+      family = 'UploadedFont';
+    } else {
+      // Try to derive a name from the filename.
+      const fn = raw.split('/').pop()?.split('?')[0]?.replace(/\.(woff2?|ttf|otf)$/i, '') || 'CustomFont';
+      family = fn.replace(/[^a-zA-Z0-9 _-]/g, '').trim() || 'CustomFont';
+    }
+    return { family, src: raw };
+  }
+
+  // Case 3: Google Fonts CSS link — extract family from ?family=Foo:wght@…
+  const gMatch = raw.match(/[?&]family=([^&:]+)/i);
+  if (gMatch) {
+    const fam = decodeURIComponent(gMatch[1]).replace(/\+/g, ' ').trim();
+    return { family: fam, src: raw };
+  }
+
+  return null;
+}
+
+// ─── Color Code Parsing & Validation ─────────────────────────────────────────
+//
+// Accepts any CSS color string: hex (#RGB/#RRGGBB/#RRGGBBAA), rgb()/rgba(),
+// hsl()/hsla(), named colors (red, transparent, etc.). Uses the browser's own
+// CSS parser as the source of truth — if the browser accepts it, we accept it.
+
+const colorProbeEl: HTMLElement | null = typeof document !== 'undefined' ? document.createElement('div') : null;
+
+/**
+ * Validate and normalize a CSS color string. Returns the canonical form (whatever
+ * the browser computes) if valid, or null if invalid.
+ *
+ * For hex inputs we pass them through unchanged (they're already canonical).
+ * For rgb/hsl/named we return the computed rgb() form so the color swatch
+ * always shows the right color.
+ */
+export function validateCssColor(input: string): string | null {
+  if (!input) return null;
+  const trimmed = input.trim();
+  if (!trimmed) return null;
+  if (!colorProbeEl) return null; // SSR guard
+  // Use the browser's CSS parser: assign to style.color, read back. If the
+  // browser accepted it, style.color will be non-empty.
+  colorProbeEl.style.color = '';
+  colorProbeEl.style.color = trimmed;
+  if (colorProbeEl.style.color) {
+    // For hex inputs, prefer returning the hex (cleaner for display).
+    if (/^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(trimmed)) {
+      return trimmed.toLowerCase();
+    }
+    return colorProbeEl.style.color;
+  }
+  return null;
+}
+
+/** Quick boolean check — is this string a valid CSS color? */
+export function isValidCssColor(input: string): boolean {
+  return validateCssColor(input) !== null;
+}
+
+/**
+ * Build a square PNG data URL rendering the supplied text on a canvas with the
+ * selected web font, supporting ALL premium features: custom fonts, gradient
+ * fill, outline, shadow, glow, and letter spacing.
+ *
+ * Returns an empty string for blank input or if canvas is unavailable (caller
+ * should fall back to SVG).
+ *
+ * RENDERING ORDER (critical for correct compositing):
+ *   1. If glow enabled → draw text multiple times with decreasing blur + the
+ *      glow color, building up an outer halo. (Drawn FIRST so the actual text
+ *      sits on top of the glow.)
+ *   2. If shadow enabled → set ctx.shadow* and it applies to the next fillText.
+ *   3. Fill the text (solid color OR gradient).
+ *   4. If outline enabled → strokeText on top of the fill.
+ *
+ * LETTER SPACING: uses ctx.letterSpacing (Chrome 99+, Safari 16.4+, FF 112+).
+ * For older browsers we fall back to per-character drawing. The auto-fit
+ * calculation accounts for letter spacing so text never overflows.
+ */
+export async function buildTextLogoCanvas(text: string, opts: TextLogoOptions): Promise<string> {
+  const raw = (text || '').trim();
+  if (!raw) return '';
+  if (typeof document === 'undefined') return ''; // SSR guard
+  const fontDef = getLogoTextFont(opts.font);
+  const lines = raw.split('\n').map((l) => l.trim()).filter(Boolean);
+  if (lines.length === 0) return '';
+
+  const weight = opts.bold ? 700 : 400;
+  const style = opts.italic ? 'italic' : 'normal';
+
+  // ── Font loading ──────────────────────────────────────────────────────────
+  // Custom font takes precedence over the built-in catalog font.
+  const useCustomFont = !!opts.customFontFamily && opts.customFontFamily.length > 0;
+  if (useCustomFont) {
+    // The custom font src is NOT in opts (it's in the store); the caller must
+    // have already called loadCustomFont() before this render. We just ensure
+    // the family is registered+loaded here via document.fonts.load().
+    const cleanFam = sanitizeFontFamilyName(opts.customFontFamily!);
+    try {
+      await (document as any).fonts.load(`${style} ${weight} 48px ${cleanFam}`);
+      await (document as any).fonts.load(`${style} ${weight === 700 ? 400 : 700} 48px ${cleanFam}`);
+    } catch { /* fall back to system font */ }
+  } else {
+    await ensureFontLoaded(fontDef.googleName, weight, opts.italic);
+  }
+
+  const canvas = document.createElement('canvas');
+  canvas.width = CANVAS_SIZE;
+  canvas.height = CANVAS_SIZE;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return '';
+
+  // ── Auto-fit (accounts for letter spacing) ────────────────────────────────
+  const letterSpacing = clampNum(opts.letterSpacing ?? 0, -3, 12);
+  const maxW = CANVAS_SIZE - 2 * CANVAS_PAD;
+  const maxH = CANVAS_SIZE - 2 * CANVAS_PAD;
+  const factor = fontDef.factor;
+  // Effective width factor increases with letter spacing (each glyph gets wider).
+  const effFactor = factor + Math.max(0, letterSpacing) / 100;
+  const longest = Math.max(1, ...lines.map((l) => l.length));
+
+  let fontSize = Math.min(120, maxW / (longest * effFactor));
+  const sizeMult = clampNum(opts.size, 0.5, 1.5);
+  fontSize *= sizeMult;
+  const lineHeight = fontSize * 1.18;
+  const totalH = lines.length * lineHeight;
+  if (totalH > maxH) {
+    fontSize *= maxH / totalH;
+  }
+  fontSize = Math.max(16, fontSize);
+
+  const lh = fontSize * 1.18;
+  const totalHh = lines.length * lh;
+  const startY = (CANVAS_SIZE - totalHh) / 2 + lh / 2;
+
+  // ── Font string ───────────────────────────────────────────────────────────
+  const fontFamilyStr = useCustomFont
+    ? sanitizeFontFamilyName(opts.customFontFamily!)
+    : `"${fontDef.googleName}", ${fontDef.stack}`;
+  ctx.font = `${style} ${weight} ${fontSize}px ${fontFamilyStr}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  // Letter spacing (modern browsers). The per-char fallback below handles
+  // browsers without this property.
+  try { (ctx as any).letterSpacing = `${letterSpacing}px`; } catch { /* ignore */ }
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+
+  // ── Build the fill style (solid OR gradient) ──────────────────────────────
+  let fillStyle: string | CanvasGradient = opts.color;
+  if (opts.gradientEnabled && opts.gradientStops && opts.gradientStops.length >= 2) {
+    fillStyle = buildCanvasGradient(ctx, opts, CANVAS_SIZE);
+  }
+
+  // ── Helper: draw one line of text, honoring letter spacing on old browsers ─
+  const supportsLetterSpacing = typeof (ctx as any).letterSpacing === 'string';
+  const drawLine = (line: string, x: number, y: number, mode: 'fill' | 'stroke') => {
+    if (supportsLetterSpacing || letterSpacing === 0) {
+      // Modern path: single call, ctx.letterSpacing handles spacing.
+      if (mode === 'fill') ctx.fillText(line, x, y);
+      else ctx.strokeText(line, x, y);
+      return;
+    }
+    // Legacy path: draw each char manually with spacing.
+    const chars = Array.from(line);
+    const widths = chars.map((c) => ctx.measureText(c).width);
+    const totalW = widths.reduce((a, b) => a + b, 0) + letterSpacing * (chars.length - 1);
+    let cx = x - totalW / 2;
+    ctx.textAlign = 'left';
+    for (let i = 0; i < chars.length; i++) {
+      if (mode === 'fill') ctx.fillText(chars[i], cx, y);
+      else ctx.strokeText(chars[i], cx, y);
+      cx += widths[i] + letterSpacing;
+    }
+    ctx.textAlign = 'center';
+  };
+
+  // ── GLOW (drawn first, behind the text) ───────────────────────────────────
+  // We draw the text multiple times with increasing shadowBlur to build a soft
+  // halo. This is more reliable than a single huge blur (which can look flat).
+  if (opts.glowEnabled && opts.glowColor && (opts.glowSize ?? 0) > 0) {
+    const glowSize = clampNum(opts.glowSize ?? 0, 0, 30);
+    // 3 passes: large+faint, medium, small+bright. This stacks into a smooth glow.
+    const passes = [
+      { blur: glowSize * 1.5, alpha: 0.35 },
+      { blur: glowSize * 0.9, alpha: 0.5 },
+      { blur: glowSize * 0.4, alpha: 0.8 },
+    ];
+    ctx.save();
+    ctx.fillStyle = opts.glowColor;
+    ctx.strokeStyle = opts.glowColor;
+    ctx.shadowColor = opts.glowColor;
+    lines.forEach((line, i) => {
+      const y = startY + i * lh;
+      passes.forEach((p) => {
+        ctx.globalAlpha = p.alpha;
+        ctx.shadowBlur = p.blur;
+        drawLine(line, CANVAS_SIZE / 2, y, 'fill');
+      });
+    });
+    ctx.restore();
+    // Reset shadow so it doesn't bleed into the main fill.
+    ctx.shadowColor = 'transparent';
+    ctx.shadowBlur = 0;
+    ctx.globalAlpha = 1;
+  }
+
+  // ── SHADOW (applies to the main fill) ─────────────────────────────────────
+  if (opts.shadowEnabled && opts.shadowColor) {
+    ctx.shadowColor = opts.shadowColor;
+    ctx.shadowBlur = clampNum(opts.shadowBlur ?? 0, 0, 20);
+    ctx.shadowOffsetX = clampNum(opts.shadowOffsetX ?? 0, -10, 10);
+    ctx.shadowOffsetY = clampNum(opts.shadowOffsetY ?? 0, -10, 10);
+  }
+
+  // ── MAIN FILL ─────────────────────────────────────────────────────────────
+  ctx.fillStyle = fillStyle;
+  ctx.strokeStyle = 'transparent';
+  ctx.lineWidth = 0;
+  lines.forEach((line, i) => {
+    drawLine(line, CANVAS_SIZE / 2, startY + i * lh, 'fill');
+  });
+
+  // Clear shadow before outline (outline shouldn't have the shadow).
+  ctx.shadowColor = 'transparent';
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = 0;
+
+  // ── OUTLINE (drawn on top of the fill) ────────────────────────────────────
+  if (opts.outlineEnabled && opts.outlineColor && (opts.outlineWidth ?? 0) > 0) {
+    ctx.strokeStyle = opts.outlineColor;
+    ctx.lineWidth = clampNum(opts.outlineWidth ?? 0, 0, 8);
+    // miter join looks best for most display fonts; round is safer for script.
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    lines.forEach((line, i) => {
+      drawLine(line, CANVAS_SIZE / 2, startY + i * lh, 'stroke');
+    });
+  }
+
+  try {
+    return canvas.toDataURL('image/png');
+  } catch {
+    // Canvas could be tainted (shouldn't happen for text, but be safe).
+    return '';
+  }
+}
+
+/** Build a CanvasGradient from the TextLogoOptions gradient settings. */
+function buildCanvasGradient(ctx: CanvasRenderingContext2D, opts: TextLogoOptions, size: number): CanvasGradient {
+  const stops = (opts.gradientStops ?? []).filter((s) => s.color);
+  const type = opts.gradientType ?? 'linear';
+  const angle = clampNum(opts.gradientAngle ?? 0, 0, 360);
+  let grad: CanvasGradient;
+  if (type === 'radial') {
+    grad = ctx.createRadialGradient(size / 2, size / 2, Math.max(4, size * 0.1), size / 2, size / 2, size / 2);
+  } else if (type === 'conic' && typeof (ctx as any).createConicGradient === 'function') {
+    // Conic gradient support (Chrome 69+, Safari 12.1+, FF 83+). Angle in radians.
+    grad = (ctx as any).createConicGradient((angle * Math.PI) / 180, size / 2, size / 2);
+  } else {
+    // Linear (fallback for conic if unsupported).
+    const rad = (angle - 90) * Math.PI / 180; // 0° = top→bottom
+    const cx = size / 2, cy = size / 2;
+    const len = size / 2;
+    const x0 = cx - Math.cos(rad) * len, y0 = cy - Math.sin(rad) * len;
+    const x1 = cx + Math.cos(rad) * len, y1 = cy + Math.sin(rad) * len;
+    grad = ctx.createLinearGradient(x0, y0, x1, y1);
+  }
+  // Add stops sorted by offset.
+  const sorted = [...stops].sort((a, b) => a.offset - b.offset);
+  sorted.forEach((s) => {
+    grad.addColorStop(clampNum(s.offset, 0, 1), s.color);
+  });
+  return grad;
+}
+
+/** Clamp a number to a range (NaN/Infinity → min). */
+function clampNum(v: number | undefined, min: number, max: number): number {
+  const n = Number.isFinite(v as number) ? (v as number) : min;
+  return Math.min(max, Math.max(min, n));
+}
+
+/**
+ * Build a text logo and return its data URL. PRIMARY path is canvas (web fonts);
+ * falls back to SVG (system fonts) if canvas is unavailable or fails.
+ *
+ * ASYNC because document.fonts.load() is async. Callers should use `.then()`.
+ */
+export async function textToLogoDataUrl(text: string, opts: TextLogoOptions): Promise<string> {
+  // Primary: canvas with web fonts.
+  try {
+    const canvasUrl = await buildTextLogoCanvas(text, opts);
+    if (canvasUrl) return canvasUrl;
+  } catch (e) {
+    console.warn('[TextLogo] Canvas render failed, falling back to SVG:', e);
+  }
+  // Fallback: SVG with system font stacks.
+  const svg = buildTextLogoSvg(text, opts);
+  return svg ? svgToDataUrl(svg) : '';
+}
+
+/**
+ * Synchronous SVG-only variant. Kept for any code path that can't await (none
+ * currently, but available as a safety net). Uses system font stacks.
+ */
+export function textToLogoDataUrlSync(text: string, opts: TextLogoOptions): string {
+  const svg = buildTextLogoSvg(text, opts);
+  return svg ? svgToDataUrl(svg) : '';
 }

@@ -198,6 +198,25 @@ export async function generateQR(
     };
   }
 
+  // QA-hardening: capacity pre-check. The qrcode library throws an uncaught
+  // "The amount of data is too big to be stored in a QR Code" error when data
+  // exceeds the ECC level's byte capacity. Worse, because generateQR fires 3
+  // parallel calls (toDataURL / toString / create) via Promise.all, when one
+  // rejects the other two become unhandled rejections that surface in the
+  // browser console as errors. Pre-check the capacity against the known QR
+  // spec limits and bail out with a clear, actionable message instead.
+  const QR_CAPACITY_LIMITS: Record<string, number> = { L: 2953, M: 2331, Q: 1663, H: 1273 };
+  const eccLevel = (options?.errorCorrectionLevel ?? 'M').toUpperCase();
+  const capacityLimit = QR_CAPACITY_LIMITS[eccLevel] ?? 2331;
+  const dataBytes = new TextEncoder().encode(data).length;
+  if (dataBytes > capacityLimit) {
+    return {
+      success: false,
+      generationTime: 0,
+      error: `Data too large for QR code: ${dataBytes} bytes exceeds the ${capacityLimit} byte limit at ECC ${eccLevel}. Reduce the content or switch to a lower error correction level (L > M > Q > H).`,
+    };
+  }
+
   // NOTE: We intentionally do NOT sanitize the raw QR data before encoding.
   // A QR matrix is binary bytes, not HTML DOM — XSS is impossible upon scanning.
   // Stripping on*= or <script> from raw data silently corrupts legitimate content
@@ -209,12 +228,31 @@ export async function generateQR(
     const rendererOpts = toRendererOptions(options ?? {});
     const createOpts = toCreateOptions(options ?? {});
 
-    // Generate all three representations in parallel using raw data
-    const [dataUrl, svgString, qrObj] = await Promise.all([
-      QRCode.toDataURL(data, rendererOpts),
-      QRCode.toString(data, { ...rendererOpts, type: 'svg' }),
-      Promise.resolve(QRCode.create(data, createOpts)),
+    // Generate all three representations in parallel using raw data.
+    // Each call is individually wrapped in a try/catch-resolve so that if one
+    // rejects, the others don't become unhandled rejections (which would
+    // surface as console errors even when Promise.all is caught).
+    const [dataUrlRes, svgRes, qrObjRes] = await Promise.all([
+      QRCode.toDataURL(data, rendererOpts)
+        .then(v => ({ ok: true as const, v }))
+        .catch(e => ({ ok: false as const, e })),
+      QRCode.toString(data, { ...rendererOpts, type: 'svg' })
+        .then(v => ({ ok: true as const, v }))
+        .catch(e => ({ ok: false as const, e })),
+      Promise.resolve()
+        .then(() => QRCode.create(data, createOpts))
+        .then(v => ({ ok: true as const, v }))
+        .catch(e => ({ ok: false as const, e })),
     ]);
+
+    // Surface the first failure as a clean error.
+    if (!dataUrlRes.ok) throw dataUrlRes.e;
+    if (!svgRes.ok) throw svgRes.e;
+    if (!qrObjRes.ok) throw qrObjRes.e;
+
+    const dataUrl = dataUrlRes.v;
+    const svgString = svgRes.v;
+    const qrObj = qrObjRes.v;
 
     const endTime = performance.now();
     const matrix = extractMatrix(qrObj);

@@ -18,6 +18,7 @@
 import { useState, useCallback } from 'react';
 import { useModeStore, type AppMode } from '@/lib/mode-store';
 import { useQRStore } from '@/lib/qr-store';
+import { useI18n, LOCALES, type LocaleCode } from '@/lib/i18n';
 import {
   QrCode,
   Shield,
@@ -297,6 +298,28 @@ function LegalDialog({
 
 // ─── Main PremiumFooter Component ──────────────────────────────────────────
 
+// ─── Locale Switcher ─────────────────────────────────────────────────────────
+// Small inline dropdown so users can pick a UI language. The choice is
+// persisted to localStorage and shared across tabs by the i18n store.
+function LocaleSwitcher() {
+  const locale = useI18n((s) => s.locale);
+  const setLocale = useI18n((s) => s.setLocale);
+  return (
+    <select
+      aria-label="Language"
+      value={locale}
+      onChange={(e) => setLocale(e.target.value as LocaleCode)}
+      className="bg-transparent text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground border border-border/40 rounded px-1 py-0.5 cursor-pointer focus:outline-none focus:ring-1 focus:ring-ring"
+    >
+      {(Object.keys(LOCALES) as LocaleCode[]).map((code) => (
+        <option key={code} value={code} className="bg-background text-foreground">
+          {LOCALES[code].name}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 export default function PremiumFooter() {
   const [legalPage, setLegalPage] = useState<LegalPage | null>(null);
   const [legalOpen, setLegalOpen] = useState(false);
@@ -506,6 +529,10 @@ export default function PremiumFooter() {
               >
                 Disclaimer
               </button>
+              <span className="text-muted-foreground/30">|</span>
+              {/* Locale switcher — i18n layer (audit edge case 10). Saves to
+                  localStorage so the choice persists across sessions. */}
+              <LocaleSwitcher />
             </div>
           </div>
         </div>

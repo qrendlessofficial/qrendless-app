@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
+import { ServiceWorkerRegister } from "@/components/shared/ServiceWorkerRegister";
+import { OfflineBanner, BrowserCompatBanner } from "@/components/shared/OfflineBanner";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -108,6 +110,23 @@ export default function RootLayout({
           href="https://fonts.gstatic.com"
           crossOrigin="anonymous"
         />
+        {/* Premium font pack for the Customize QR "Text Logo" feature (35 families).
+            Weights 400 + 700 loaded for each. document.fonts.load() in
+            buildTextLogoCanvas() resolves these by family name. Browser only
+            fetches the woff2 files for glyphs actually used (unicode-range
+            subsetting), so the total payload stays small. Display=swap means
+            text renders immediately with a fallback and re-renders crisp once
+            the web font arrives.
+            NOTE: we intentionally use a <link> instead of next/font here.
+            next/font self-hosts every family at build time, which would
+            generate 35 woff2 files and massively slow the build for an
+            on-demand font picker. The Google Fonts CDN with unicode-range
+            subsetting is the right delivery model for this use case. */}
+        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;700&family=Montserrat:wght@400;700&family=Inter:wght@400;700&family=Roboto:wght@400;700&family=Open+Sans:wght@400;700&family=Lato:wght@400;700&family=Raleway:wght@400;700&family=Nunito:wght@400;700&family=Work+Sans:wght@400;700&family=Playfair+Display:wght@400;700&family=Merriweather:wght@400;700&family=Lora:wght@400;700&family=Cormorant+Garamond:wght@400;700&family=PT+Serif:wght@400;700&family=Bebas+Neue&family=Anton&family=Archivo+Black&family=Righteous&family=Audiowide&family=Bungee&family=Russo+One&family=Permanent+Marker&family=Pacifico&family=Lobster&family=Dancing+Script:wght@400;700&family=Great+Vibes&family=Sacramento&family=JetBrains+Mono:wght@400;700&family=Fira+Code:wght@400;700&family=Source+Code+Pro:wght@400;700&family=Rubik:wght@400;700&family=Jost:wght@400;700&family=Questrial&family=Oswald:wght@400;700&family=Quicksand:wght@400;700&display=swap"
+        />
         <link rel="manifest" href="/manifest.json" />
         <script
           type="application/ld+json"
@@ -207,8 +226,11 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased bg-background text-foreground`}
       >
+        <OfflineBanner />
+        <BrowserCompatBanner />
         {children}
         <Toaster richColors position="bottom-right" />
+        <ServiceWorkerRegister />
       </body>
     </html>
   );

@@ -30,3 +30,16 @@ model Post {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
+
+// ─── Customize QR Share-Design Links (audit edge case 11) ───────────────────
+// Stores the LZ-String-compressed design state when the resulting share URL
+// would exceed browser/server URL length limits (~8KB). The browser requests
+// a short ID and the design is fetched separately.
+model QrShareLink {
+  id        String   @id @default(cuid())
+  state     String   // LZ-String-compressed JSON of design state
+  createdAt DateTime @default(now())
+  expiresAt DateTime? // optional expiry; null = never expires
+
+  @@index([createdAt])
+}

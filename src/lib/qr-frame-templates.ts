@@ -35,18 +35,27 @@ export interface QRFrameTemplate {
 // ─── Frame Font Catalog (25 latest fonts + 1 signature font) ──────────────────
 // Each entry: key (display name) → CSS font-family stack.
 // Google Fonts are loaded dynamically by CustomizeQRApp via a <link> tag.
+//
+// Offline fallback (Item 2.2): every stack ends in an explicit system font so
+// that if the Google Font can't be fetched (user offline, CDN slow), the
+// browser falls back gracefully:
+//   - serif fonts  → Georgia, serif
+//   - sans fonts   → Arial, sans-serif
+//   - script fonts → cursive (browser's default script face)
+// The renderer also calls document.fonts.load() and logs a console.info when
+// a font is unavailable — see ensureFrameFontLoaded in qr-custom-renderer.ts.
 export const FRAME_FONTS: { key: string; family: string; category: 'sans' | 'serif' | 'display' | 'script' | 'signature' }[] = [
   // ── Modern Sans-Serif (10) ──
-  { key: 'Inter', family: "'Inter', system-ui, sans-serif", category: 'sans' },
-  { key: 'Poppins', family: "'Poppins', sans-serif", category: 'sans' },
-  { key: 'Montserrat', family: "'Montserrat', sans-serif", category: 'sans' },
-  { key: 'Roboto', family: "'Roboto', system-ui, sans-serif", category: 'sans' },
-  { key: 'Open Sans', family: "'Open Sans', sans-serif", category: 'sans' },
-  { key: 'Lato', family: "'Lato', sans-serif", category: 'sans' },
-  { key: 'Raleway', family: "'Raleway', sans-serif", category: 'sans' },
-  { key: 'Nunito', family: "'Nunito', sans-serif", category: 'sans' },
-  { key: 'Quicksand', family: "'Quicksand', sans-serif", category: 'sans' },
-  { key: 'Archivo', family: "'Archivo', sans-serif", category: 'sans' },
+  { key: 'Inter', family: "'Inter', Arial, sans-serif", category: 'sans' },
+  { key: 'Poppins', family: "'Poppins', Arial, sans-serif", category: 'sans' },
+  { key: 'Montserrat', family: "'Montserrat', Arial, sans-serif", category: 'sans' },
+  { key: 'Roboto', family: "'Roboto', Arial, sans-serif", category: 'sans' },
+  { key: 'Open Sans', family: "'Open Sans', Arial, sans-serif", category: 'sans' },
+  { key: 'Lato', family: "'Lato', Arial, sans-serif", category: 'sans' },
+  { key: 'Raleway', family: "'Raleway', Arial, sans-serif", category: 'sans' },
+  { key: 'Nunito', family: "'Nunito', Arial, sans-serif", category: 'sans' },
+  { key: 'Quicksand', family: "'Quicksand', Arial, sans-serif", category: 'sans' },
+  { key: 'Archivo', family: "'Archivo', Arial, sans-serif", category: 'sans' },
   // ── Elegant Serif (5) ──
   { key: 'Playfair Display', family: "'Playfair Display', Georgia, serif", category: 'serif' },
   { key: 'Merriweather', family: "'Merriweather', Georgia, serif", category: 'serif' },
@@ -54,10 +63,10 @@ export const FRAME_FONTS: { key: string; family: string; category: 'sans' | 'ser
   { key: 'Cormorant', family: "'Cormorant', Georgia, serif", category: 'serif' },
   { key: 'Source Serif', family: "'Source Serif 4', Georgia, serif", category: 'serif' },
   // ── Condensed / Display (4) ──
-  { key: 'Oswald', family: "'Oswald', sans-serif", category: 'display' },
-  { key: 'Bebas Neue', family: "'Bebas Neue', sans-serif", category: 'display' },
-  { key: 'Barlow Condensed', family: "'Barlow Condensed', sans-serif", category: 'display' },
-  { key: 'Righteous', family: "'Righteous', sans-serif", category: 'display' },
+  { key: 'Oswald', family: "'Oswald', Arial, sans-serif", category: 'display' },
+  { key: 'Bebas Neue', family: "'Bebas Neue', Arial, sans-serif", category: 'display' },
+  { key: 'Barlow Condensed', family: "'Barlow Condensed', Arial, sans-serif", category: 'display' },
+  { key: 'Righteous', family: "'Righteous', Arial, sans-serif", category: 'display' },
   // ── Script / Handwriting (5) ──
   { key: 'Lobster', family: "'Lobster', cursive", category: 'script' },
   { key: 'Pacifico', family: "'Pacifico', cursive", category: 'script' },

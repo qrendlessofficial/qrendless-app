@@ -4,12 +4,14 @@ import { useRef, useCallback, useMemo, useEffect, useState } from 'react';
 import jsQR from 'jsqr';
 import { useCustomizeStore } from '@/lib/customize-store';
 import { useShallow } from 'zustand/react/shallow';
+import { useT } from '@/lib/use-t';
 import { getTypeById } from '@/lib/qr-types';
 import { validateQRContent } from '@/lib/qr-validation';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { QrCode, CheckCircle2, Info, Zap, Shield, Ruler, Grip, ScanLine, FileOutput, AlertTriangle, ZoomIn } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { QrCode, CheckCircle2, Info, Zap, Shield, Ruler, Grip, ScanLine, FileOutput, AlertTriangle, ZoomIn, RotateCcw } from 'lucide-react';
 import {
   Tooltip,
   TooltipContent,
@@ -102,7 +104,11 @@ function estimateScannability(params: {
     const fgBright = brightness(...fgRgb);
     const bgBright = brightness(...bgRgb);
     const contrast = Math.abs(fgBright - bgBright) / 255;
-    if (contrast < 0.3) {
+    if (contrast === 0) {
+      // Exact same color — QR is completely invisible.
+      score -= 60;
+      warnings.push('Foreground and background are identical — the QR code will be invisible and unscannable. Change one of the colors.');
+    } else if (contrast < 0.3) {
       score -= 30;
       warnings.push('Low contrast - may fail in sunlight');
     } else if (contrast < 0.5) {
@@ -204,6 +210,8 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
     dotStyle,
     fgGradientEnabled,
     step,
+    previewError,
+    retryPreview,
   } = useCustomizeStore(
     useShallow((s) => ({
       qrDataUrl: s.qrDataUrl,
@@ -236,11 +244,14 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
       dotStyle: s.dotStyle,
       fgGradientEnabled: s.fgGradientEnabled,
       step: s.step,
+      previewError: s.previewError,
+      retryPreview: s.retryPreview,
     }))
   );
 
   const isMobile = useIsMobile();
   const selectedType = selectedTypeId ? getTypeById(selectedTypeId) : null;
+  const [t] = useT();
 
   const pulseRef = useRef<HTMLDivElement>(null);
 
@@ -758,7 +769,19 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
                 {qrGenerating ? (
                   <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground h-full">
                     <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-emerald-500 border-t-transparent" />
-                    <span className="text-[10px] font-medium">Generating...</span>
+                    <span className="text-[10px] font-medium">{t('preview.generating')}</span>
+                  </div>
+                ) : previewError ? (
+                  <div className="flex flex-col items-center justify-center gap-3 h-full p-4 text-center">
+                    <AlertTriangle className="h-7 w-7 text-amber-500" />
+                    <div className="space-y-1">
+                      <p className="text-[11px] font-semibold text-foreground">{t('preview.failed')}</p>
+                      <p className="text-[10px] text-muted-foreground max-w-[220px] leading-snug">{previewError}</p>
+                    </div>
+                    <Button size="sm" variant="outline" onClick={retryPreview} className="h-7 text-[10px] gap-1.5">
+                      <RotateCcw className="h-3 w-3" />
+                      {t('action.retry')}
+                    </Button>
                   </div>
                 ) : qrGenerated && qrDataUrl ? (
                   <img
@@ -771,7 +794,7 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
                 ) : (
                   <div className="flex flex-col items-center justify-center gap-1.5 text-white/30 h-full p-2">
                     <QrCode className="h-8 w-8" />
-                    <span className="text-[9px] text-center">Your QR code</span>
+                    <span className="text-[9px] text-center">{t('preview.empty.qr')}</span>
                   </div>
                 )}
               </div>
@@ -897,6 +920,14 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
         >
           {qrGenerating ? (
             <div className="h-5 w-5 sm:h-5 sm:w-5 animate-spin rounded-full border-2 border-emerald-500 border-t-transparent" />
+          ) : previewError ? (
+            <div className="flex flex-col items-center justify-center gap-1 p-1 text-center">
+              <AlertTriangle className="h-4 w-4 text-amber-500" />
+              <Button size="sm" variant="ghost" onClick={retryPreview} className="h-5 px-1.5 text-[8px] gap-1">
+                <RotateCcw className="h-2.5 w-2.5" />
+                Retry
+              </Button>
+            </div>
           ) : qrGenerated && qrDataUrl ? (
             <img src={qrDataUrl} alt="QR Code" className="w-full h-full object-contain p-1.5" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
           ) : (
@@ -1023,7 +1054,19 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
             {qrGenerating ? (
               <div className="flex flex-col items-center gap-3 text-muted-foreground">
                 <div className="h-10 w-10 animate-spin rounded-full border-3 border-emerald-500 border-t-transparent" />
-                <span className="text-xs font-medium">Generating...</span>
+                <span className="text-xs font-medium">{t('preview.generating')}</span>
+              </div>
+            ) : previewError ? (
+              <div className="flex flex-col items-center gap-3 text-center p-4">
+                <AlertTriangle className="h-8 w-8 text-amber-500" />
+                <div className="space-y-1">
+                  <p className="text-xs font-semibold">{t('preview.failed')}</p>
+                  <p className="text-[10px] text-muted-foreground max-w-[200px] leading-snug">{previewError}</p>
+                </div>
+                <Button size="sm" variant="outline" onClick={retryPreview} className="h-7 text-[10px] gap-1.5">
+                  <RotateCcw className="h-3 w-3" />
+                  {t('action.retry')}
+                </Button>
               </div>
             ) : qrGenerated && qrDataUrl ? (
               <img src={qrDataUrl} alt="Generated QR Code" className="w-full h-full object-contain p-3" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
@@ -1031,7 +1074,7 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
               <div className="flex flex-col items-center gap-2 text-muted-foreground/50 p-4">
                 <QrCode className="h-12 w-12" />
                 <span className="text-xs text-center leading-relaxed">
-                  {selectedType ? `Fill in the form to generate your ${selectedType.name} QR code` : 'Your QR code will appear here'}
+                  {selectedType ? `${t('preview.empty.fillForm')} ${selectedType.name} QR code` : t('preview.empty.qr')}
                 </span>
               </div>
             )}

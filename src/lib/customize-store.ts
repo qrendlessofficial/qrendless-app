@@ -19,6 +19,22 @@
 
 import { create } from 'zustand';
 import { getTypeById } from '@/lib/qr-types';
+import type { LogoTextFont, TextGradientType, TextGradientStop } from '@/lib/logo-presets';
+
+// ─── Numeric value clamping helper ───────────────────────────────────────────
+// Every numeric store field is clamped to a sane range at the setter level.
+// This prevents session restore bugs, direct store calls, or buggy UI sliders
+// from feeding extreme/negative values to the renderer (which could allocate
+// gigabytes of canvas memory or draw NaN-sized shapes).
+//
+// Why a helper? Before this, only 4 fields were clamped (qrMargin, frameTextSize,
+// frameTextArc, frameTextLetterSpacing). Every other numeric field — logoSize,
+// dotSizeRatio, finderScale, dotGapSize, dotCornerRadius, etc. — accepted any
+// value, including NaN and negatives. Audit edge case 3.
+function clamp(value: number, min: number, max: number): number {
+  if (typeof value !== 'number' || Number.isNaN(value)) return min;
+  return Math.min(Math.max(value, min), max);
+}
 
 export type AppStep = 'choose-type' | 'enter-data' | 'download';
 
@@ -487,6 +503,79 @@ interface CustomizeState {
   logoShadowEnabled: boolean;
   setLogoShadowEnabled: (enabled: boolean) => void;
 
+  // Logo Overlay — Text Logo mode
+  // When logoMode === 'text', the panel regenerates logoDataUrl from the
+  // text fields below (see buildTextLogoSvg in logo-presets.ts). When
+  // 'image', logoDataUrl comes from an upload or a preset pick.
+  logoMode: 'image' | 'text';
+  setLogoMode: (mode: 'image' | 'text') => void;
+  logoText: string;
+  setLogoText: (text: string) => void;
+  logoTextFont: LogoTextFont;
+  setLogoTextFont: (font: LogoTextFont) => void;
+  logoTextColor: string;
+  setLogoTextColor: (color: string) => void;
+  logoTextBold: boolean;
+  setLogoTextBold: (bold: boolean) => void;
+  logoTextItalic: boolean;
+  setLogoTextItalic: (italic: boolean) => void;
+  logoTextSize: number;
+  setLogoTextSize: (size: number) => void;
+
+  // ─── Premium Text Logo: Custom Font (paste/upload) ─────────────────────────
+  // When set, the canvas renderer uses this font instead of the built-in catalog.
+  // customFontSrc is a URL (https://…font.woff2) OR a data: URL (base64 from upload).
+  // Both are persisted in session + design JSON + share link so the user only
+  // pastes/uploads once.
+  logoCustomFontFamily: string | null;
+  setLogoCustomFontFamily: (family: string | null) => void;
+  logoCustomFontSrc: string | null;
+  setLogoCustomFontSrc: (src: string | null) => void;
+  logoCustomFontLabel: string | null;
+  setLogoCustomFontLabel: (label: string | null) => void;
+
+  // ─── Premium Text Logo: Gradient Fill ──────────────────────────────────────
+  logoTextGradientEnabled: boolean;
+  setLogoTextGradientEnabled: (enabled: boolean) => void;
+  logoTextGradientType: TextGradientType;
+  setLogoTextGradientType: (type: TextGradientType) => void;
+  logoTextGradientStops: TextGradientStop[];
+  setLogoTextGradientStops: (stops: TextGradientStop[]) => void;
+  logoTextGradientAngle: number;
+  setLogoTextGradientAngle: (angle: number) => void;
+
+  // ─── Premium Text Logo: Outline ────────────────────────────────────────────
+  logoTextOutlineEnabled: boolean;
+  setLogoTextOutlineEnabled: (enabled: boolean) => void;
+  logoTextOutlineColor: string;
+  setLogoTextOutlineColor: (color: string) => void;
+  logoTextOutlineWidth: number;
+  setLogoTextOutlineWidth: (width: number) => void;
+
+  // ─── Premium Text Logo: Shadow ─────────────────────────────────────────────
+  logoTextShadowEnabled: boolean;
+  setLogoTextShadowEnabled: (enabled: boolean) => void;
+  logoTextShadowColor: string;
+  setLogoTextShadowColor: (color: string) => void;
+  logoTextShadowBlur: number;
+  setLogoTextShadowBlur: (blur: number) => void;
+  logoTextShadowOffsetX: number;
+  setLogoTextShadowOffsetX: (offset: number) => void;
+  logoTextShadowOffsetY: number;
+  setLogoTextShadowOffsetY: (offset: number) => void;
+
+  // ─── Premium Text Logo: Glow (outer halo) ──────────────────────────────────
+  logoTextGlowEnabled: boolean;
+  setLogoTextGlowEnabled: (enabled: boolean) => void;
+  logoTextGlowColor: string;
+  setLogoTextGlowColor: (color: string) => void;
+  logoTextGlowSize: number;
+  setLogoTextGlowSize: (size: number) => void;
+
+  // ─── Premium Text Logo: Letter Spacing ─────────────────────────────────────
+  logoTextLetterSpacing: number;
+  setLogoTextLetterSpacing: (spacing: number) => void;
+
   // Frame/Border (40 styles)
   frameEnabled: boolean;
   setFrameEnabled: (enabled: boolean) => void;
@@ -658,6 +747,19 @@ interface CustomizeState {
   previewZoom: number;
   setPreviewZoom: (zoom: number) => void;
 
+  // ─── Preview Error State ────────────────────────────────────────────────────
+  // When the live preview renderer fails (logo load error, canvas OOM, etc.),
+  // we surface a user-visible error banner here. `null` = no error.
+  // The preview hook sets this; CustomizeQRPreview displays it with a Retry
+  // button. Prevents the "silent freeze" where the QR appears stuck on the
+  // last successful render with no indication that something went wrong.
+  previewError: string | null;
+  setPreviewError: (err: string | null) => void;
+  // Bumped each time the user clicks Retry — the preview hook subscribes to
+  // this and re-runs regeneration when it changes.
+  previewRetryNonce: number;
+  retryPreview: () => void;
+
   // Reset
   resetAll: () => void;
   goBack: () => void;
@@ -682,6 +784,16 @@ const UNDO_TRACKED_KEYS = [
   'logoEnabled', 'logoSize', 'logoPadding', 'logoBgColor', 'logoRounded',
   'logoBgShape', 'logoBorderEnabled', 'logoBorderColor', 'logoBorderWidth',
   'logoOpacity', 'logoShadowEnabled',
+  'logoMode', 'logoText', 'logoTextFont', 'logoTextColor',
+  'logoTextBold', 'logoTextItalic', 'logoTextSize',
+  'logoCustomFontFamily', 'logoCustomFontSrc', 'logoCustomFontLabel',
+  'logoTextGradientEnabled', 'logoTextGradientType', 'logoTextGradientStops',
+  'logoTextGradientAngle',
+  'logoTextOutlineEnabled', 'logoTextOutlineColor', 'logoTextOutlineWidth',
+  'logoTextShadowEnabled', 'logoTextShadowColor', 'logoTextShadowBlur',
+  'logoTextShadowOffsetX', 'logoTextShadowOffsetY',
+  'logoTextGlowEnabled', 'logoTextGlowColor', 'logoTextGlowSize',
+  'logoTextLetterSpacing',
   'frameEnabled', 'frameStyle', 'frameColor', 'frameTextColor', 'frameText',
   'framePadding', 'frameBorderWidth', 'frameCornerRadius',
   'frameTextFont', 'frameTextSize', 'frameTextBold', 'frameTextItalic',
@@ -801,6 +913,50 @@ const initialCustomizeState = {
   logoBorderWidth: 2,
   logoOpacity: 1.0,
   logoShadowEnabled: false,
+  logoMode: 'image' as 'image' | 'text',
+  logoText: '',
+  // Default to 'poppins' (first font in LOGO_TEXT_FONTS). Old sessions that
+  // stored 'sans'/'serif'/'mono'/'rounded'/'condensed' from the legacy 5-font
+  // catalog will fall back to Poppins via getLogoTextFont() — safe.
+  logoTextFont: 'poppins' as LogoTextFont,
+  logoTextColor: '#111827',
+  logoTextBold: true,
+  logoTextItalic: false,
+  logoTextSize: 1.0,
+
+  // Premium Text Logo: Custom Font (null = use built-in catalog font)
+  logoCustomFontFamily: null,
+  logoCustomFontSrc: null,
+  logoCustomFontLabel: null,
+
+  // Premium Text Logo: Gradient (disabled by default; solid color is the default)
+  logoTextGradientEnabled: false,
+  logoTextGradientType: 'linear' as TextGradientType,
+  logoTextGradientStops: [
+    { color: '#8E2DE2', offset: 0 },
+    { color: '#4A00E0', offset: 1 },
+  ] as TextGradientStop[],
+  logoTextGradientAngle: 135,
+
+  // Premium Text Logo: Outline
+  logoTextOutlineEnabled: false,
+  logoTextOutlineColor: '#ffffff',
+  logoTextOutlineWidth: 2,
+
+  // Premium Text Logo: Shadow
+  logoTextShadowEnabled: false,
+  logoTextShadowColor: '#000000',
+  logoTextShadowBlur: 6,
+  logoTextShadowOffsetX: 2,
+  logoTextShadowOffsetY: 2,
+
+  // Premium Text Logo: Glow
+  logoTextGlowEnabled: false,
+  logoTextGlowColor: '#a855f7',
+  logoTextGlowSize: 12,
+
+  // Premium Text Logo: Letter Spacing (0 = normal)
+  logoTextLetterSpacing: 0,
 
   frameEnabled: false,
   // Default to a Premium Script frame (the only category exposed in the UI now).
@@ -878,6 +1034,8 @@ const initialCustomizeState = {
   copiedStyle: null as Record<string, unknown> | null,
   shortcutsEnabled: true,
   previewZoom: 1.0,
+  previewError: null as string | null,
+  previewRetryNonce: 0,
 };
 
 export const useCustomizeStore = create<CustomizeState>((set, get) => ({
@@ -891,11 +1049,49 @@ export const useCustomizeStore = create<CustomizeState>((set, get) => ({
   }),
 
   setSelectedType: (id) => {
+    const state = get();
     const typeData = id ? getTypeById(id) : null;
+
+    // ── Per-typeId formData persistence (audit edge case 9) ──────────────────
+    // Before switching away from the current type, snapshot its formData to
+    // sessionStorage so the user can switch back without losing their typed
+    // input. Then load any previously-saved formData for the NEW type.
+    const prevTypeId = state.selectedTypeId;
+    if (prevTypeId !== null && prevTypeId !== id) {
+      const prevFormData = state.formData;
+      if (prevFormData && Object.keys(prevFormData).length > 0) {
+        try {
+          sessionStorage.setItem(
+            `qrforge-customize-formdata-${prevTypeId}`,
+            JSON.stringify(prevFormData)
+          );
+        } catch {
+          // sessionStorage may be full (large base64 logo, private mode, etc.)
+          // — fail silently. The form just won't be restored.
+        }
+      }
+    }
+
+    let restoredFormData: Record<string, string> = {};
+    if (id !== null) {
+      try {
+        const saved = sessionStorage.getItem(`qrforge-customize-formdata-${id}`);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            restoredFormData = parsed as Record<string, string>;
+          }
+        }
+      } catch {
+        // Corrupted JSON — purge and start fresh.
+        try { sessionStorage.removeItem(`qrforge-customize-formdata-${id}`); } catch { /* ignore */ }
+      }
+    }
+
     set({
       selectedTypeId: id,
       selectedCategoryId: typeData ? typeData.categoryId : null,
-      formData: {},
+      formData: restoredFormData,
       qrGenerated: false,
       qrDataUrl: null,
       qrSvgString: null,
@@ -937,11 +1133,11 @@ export const useCustomizeStore = create<CustomizeState>((set, get) => ({
   setDownloadView: (view) => set({ downloadView: view }),
 
   setDownloadFormat: (format) => set({ downloadFormat: format }),
-  setDownloadSize: (size) => set({ downloadSize: size }),
+  setDownloadSize: (size) => set({ downloadSize: clamp(size, 64, 4096) }),
   setErrorCorrectionLevel: (level) => set({ errorCorrectionLevel: level }),
   setFilename: (name) => set({ filename: name }),
   setIncludeDate: (include) => set({ includeDate: include }),
-  setQrMargin: (margin) => set({ qrMargin: Math.max(0, Math.min(5, margin)) }),
+  setQrMargin: (margin) => set({ qrMargin: clamp(margin, 0, 5) }),
   setSearchQuery: (query) => set({ searchQuery: query }),
   setEncodedContent: (content) => set({ encodedContent: content }),
   setForegroundColor: (color) => set({ foregroundColor: color }),
@@ -949,13 +1145,13 @@ export const useCustomizeStore = create<CustomizeState>((set, get) => ({
 
   // Premium setters
   setDotStyle: (dotStyle) => set({ dotStyle }),
-  setDotSizeRatio: (dotSizeRatio) => set({ dotSizeRatio }),
-  setDotGapSize: (dotGapSize) => set({ dotGapSize }),
-  setDotCornerRadius: (dotCornerRadius) => set({ dotCornerRadius }),
+  setDotSizeRatio: (dotSizeRatio) => set({ dotSizeRatio: clamp(dotSizeRatio, 0.3, 1.0) }),
+  setDotGapSize: (dotGapSize) => set({ dotGapSize: clamp(dotGapSize, 0, 0.3) }),
+  setDotCornerRadius: (dotCornerRadius) => set({ dotCornerRadius: clamp(dotCornerRadius, 0, 0.5) }),
 
   setFinderStyle: (finderStyle) => set({ finderStyle }),
   setFinderInnerStyle: (finderInnerStyle) => set({ finderInnerStyle }),
-  setFinderScale: (finderScale) => set({ finderScale }),
+  setFinderScale: (finderScale) => set({ finderScale: clamp(finderScale, 0.8, 1.3) }),
 
   setFinderColorEnabled: (finderColorEnabled) => set({ finderColorEnabled }),
   setFinderColor: (finderColor) => set({ finderColor }),
@@ -969,19 +1165,19 @@ export const useCustomizeStore = create<CustomizeState>((set, get) => ({
   setDotArrangementStyle2: (dotArrangementStyle2) => set({ dotArrangementStyle2 }),
   setSingleDotPatternEnabled: (singleDotPatternEnabled) => set({ singleDotPatternEnabled }),
   setSingleDotPattern: (singleDotPattern) => set({ singleDotPattern }),
-  setSingleDotPatternRatio: (singleDotPatternRatio) => set({ singleDotPatternRatio }),
+  setSingleDotPatternRatio: (singleDotPatternRatio) => set({ singleDotPatternRatio: clamp(singleDotPatternRatio, 0, 1) }),
   setFinderGradientEnabled: (finderGradientEnabled) => set({ finderGradientEnabled }),
   setFinderGradientType: (finderGradientType) => set({ finderGradientType }),
   setFinderGradientStartColor: (finderGradientStartColor) => set({ finderGradientStartColor }),
   setFinderGradientEndColor: (finderGradientEndColor) => set({ finderGradientEndColor }),
-  setFinderGradientAngle: (finderGradientAngle) => set({ finderGradientAngle }),
+  setFinderGradientAngle: (finderGradientAngle) => set({ finderGradientAngle: clamp(finderGradientAngle, 0, 360) }),
   setFinderGradientMidColor: (finderGradientMidColor) => set({ finderGradientMidColor }),
 
   setFgGradientEnabled: (fgGradientEnabled) => set({ fgGradientEnabled }),
   setFgGradientType: (fgGradientType) => set({ fgGradientType }),
   setFgGradientStartColor: (fgGradientStartColor) => set({ fgGradientStartColor }),
   setFgGradientEndColor: (fgGradientEndColor) => set({ fgGradientEndColor }),
-  setFgGradientAngle: (fgGradientAngle) => set({ fgGradientAngle }),
+  setFgGradientAngle: (fgGradientAngle) => set({ fgGradientAngle: clamp(fgGradientAngle, 0, 360) }),
   setFgGradientMidColor: (fgGradientMidColor) => set({ fgGradientMidColor }),
 
   setBgGradientEnabled: (bgGradientEnabled) => set({ bgGradientEnabled }),
@@ -991,56 +1187,89 @@ export const useCustomizeStore = create<CustomizeState>((set, get) => ({
 
   setBgPattern: (bgPattern) => set({ bgPattern }),
   setBgPatternColor: (bgPatternColor) => set({ bgPatternColor }),
-  setBgPatternOpacity: (bgPatternOpacity) => set({ bgPatternOpacity }),
-  setBgPatternScale: (bgPatternScale) => set({ bgPatternScale }),
+  setBgPatternOpacity: (bgPatternOpacity) => set({ bgPatternOpacity: clamp(bgPatternOpacity, 0, 1) }),
+  setBgPatternScale: (bgPatternScale) => set({ bgPatternScale: clamp(bgPatternScale, 0.1, 10) }),
 
   setLogoEnabled: (logoEnabled) => set({ logoEnabled }),
   setLogoDataUrl: (logoDataUrl) => set({ logoDataUrl }),
-  setLogoSize: (logoSize) => set({ logoSize }),
-  setLogoPadding: (logoPadding) => set({ logoPadding }),
+  setLogoSize: (logoSize) => set({ logoSize: clamp(logoSize, 5, 50) }),
+  setLogoPadding: (logoPadding) => set({ logoPadding: clamp(logoPadding, 0, 50) }),
   setLogoBgColor: (logoBgColor) => set({ logoBgColor }),
   setLogoRounded: (logoRounded) => set({ logoRounded }),
   setLogoBgShape: (logoBgShape) => set({ logoBgShape }),
   setLogoBorderEnabled: (logoBorderEnabled) => set({ logoBorderEnabled }),
   setLogoBorderColor: (logoBorderColor) => set({ logoBorderColor }),
-  setLogoBorderWidth: (logoBorderWidth) => set({ logoBorderWidth }),
-  setLogoOpacity: (logoOpacity) => set({ logoOpacity }),
+  setLogoBorderWidth: (logoBorderWidth) => set({ logoBorderWidth: clamp(logoBorderWidth, 0, 20) }),
+  setLogoOpacity: (logoOpacity) => set({ logoOpacity: clamp(logoOpacity, 0, 1) }),
   setLogoShadowEnabled: (logoShadowEnabled) => set({ logoShadowEnabled }),
+  setLogoMode: (logoMode) => set({ logoMode }),
+  setLogoText: (logoText) => set({ logoText }),
+  setLogoTextFont: (logoTextFont) => set({ logoTextFont }),
+  setLogoTextColor: (logoTextColor) => set({ logoTextColor }),
+  setLogoTextBold: (logoTextBold) => set({ logoTextBold }),
+  setLogoTextItalic: (logoTextItalic) => set({ logoTextItalic }),
+  setLogoTextSize: (logoTextSize) => set({ logoTextSize: clamp(logoTextSize, 0.5, 1.5) }),
+
+  // ─── Premium Text Logo setters ─────────────────────────────────────────────
+  setLogoCustomFontFamily: (logoCustomFontFamily) => set({ logoCustomFontFamily }),
+  setLogoCustomFontSrc: (logoCustomFontSrc) => set({ logoCustomFontSrc }),
+  setLogoCustomFontLabel: (logoCustomFontLabel) => set({ logoCustomFontLabel }),
+
+  setLogoTextGradientEnabled: (logoTextGradientEnabled) => set({ logoTextGradientEnabled }),
+  setLogoTextGradientType: (logoTextGradientType) => set({ logoTextGradientType }),
+  setLogoTextGradientStops: (logoTextGradientStops) => set({ logoTextGradientStops }),
+  setLogoTextGradientAngle: (logoTextGradientAngle) => set({ logoTextGradientAngle: clamp(logoTextGradientAngle, 0, 360) }),
+
+  setLogoTextOutlineEnabled: (logoTextOutlineEnabled) => set({ logoTextOutlineEnabled }),
+  setLogoTextOutlineColor: (logoTextOutlineColor) => set({ logoTextOutlineColor }),
+  setLogoTextOutlineWidth: (logoTextOutlineWidth) => set({ logoTextOutlineWidth: clamp(logoTextOutlineWidth, 0, 8) }),
+
+  setLogoTextShadowEnabled: (logoTextShadowEnabled) => set({ logoTextShadowEnabled }),
+  setLogoTextShadowColor: (logoTextShadowColor) => set({ logoTextShadowColor }),
+  setLogoTextShadowBlur: (logoTextShadowBlur) => set({ logoTextShadowBlur: clamp(logoTextShadowBlur, 0, 20) }),
+  setLogoTextShadowOffsetX: (logoTextShadowOffsetX) => set({ logoTextShadowOffsetX: clamp(logoTextShadowOffsetX, -10, 10) }),
+  setLogoTextShadowOffsetY: (logoTextShadowOffsetY) => set({ logoTextShadowOffsetY: clamp(logoTextShadowOffsetY, -10, 10) }),
+
+  setLogoTextGlowEnabled: (logoTextGlowEnabled) => set({ logoTextGlowEnabled }),
+  setLogoTextGlowColor: (logoTextGlowColor) => set({ logoTextGlowColor }),
+  setLogoTextGlowSize: (logoTextGlowSize) => set({ logoTextGlowSize: clamp(logoTextGlowSize, 0, 30) }),
+
+  setLogoTextLetterSpacing: (logoTextLetterSpacing) => set({ logoTextLetterSpacing: clamp(logoTextLetterSpacing, -3, 12) }),
 
   setFrameEnabled: (frameEnabled) => set({ frameEnabled }),
   setFrameStyle: (frameStyle) => set({ frameStyle }),
   setFrameColor: (frameColor) => set({ frameColor }),
   setFrameTextColor: (frameTextColor) => set({ frameTextColor }),
   setFrameText: (frameText) => set({ frameText }),
-  setFramePadding: (framePadding) => set({ framePadding }),
-  setFrameBorderWidth: (frameBorderWidth) => set({ frameBorderWidth }),
-  setFrameCornerRadius: (frameCornerRadius) => set({ frameCornerRadius }),
+  setFramePadding: (framePadding) => set({ framePadding: clamp(framePadding, 0, 100) }),
+  setFrameBorderWidth: (frameBorderWidth) => set({ frameBorderWidth: clamp(frameBorderWidth, 0, 20) }),
+  setFrameCornerRadius: (frameCornerRadius) => set({ frameCornerRadius: clamp(frameCornerRadius, 0, 100) }),
   setFrameTextFont: (frameTextFont) => set({ frameTextFont }),
-  setFrameTextSize: (frameTextSize) => set({ frameTextSize: Math.max(0.3, Math.min(1.5, frameTextSize)) }),
+  setFrameTextSize: (frameTextSize) => set({ frameTextSize: clamp(frameTextSize, 0.3, 1.5) }),
   setFrameTextBold: (frameTextBold) => set({ frameTextBold }),
   setFrameTextItalic: (frameTextItalic) => set({ frameTextItalic }),
   setFrameTextUppercase: (frameTextUppercase) => set({ frameTextUppercase }),
   setFrameTextCurve: (frameTextCurve) => set({ frameTextCurve }),
-  setFrameTextArc: (frameTextArc) => set({ frameTextArc: Math.max(80, Math.min(360, frameTextArc)) }),
+  setFrameTextArc: (frameTextArc) => set({ frameTextArc: clamp(frameTextArc, 80, 360) }),
   setFrameTextPosition: (frameTextPosition) => set({ frameTextPosition }),
-  setFrameTextLetterSpacing: (frameTextLetterSpacing) => set({ frameTextLetterSpacing: Math.max(-2, Math.min(10, frameTextLetterSpacing)) }),
+  setFrameTextLetterSpacing: (frameTextLetterSpacing) => set({ frameTextLetterSpacing: clamp(frameTextLetterSpacing, -2, 10) }),
 
   setShadowEnabled: (shadowEnabled) => set({ shadowEnabled }),
   setShadowColor: (shadowColor) => set({ shadowColor }),
-  setShadowBlur: (shadowBlur) => set({ shadowBlur }),
-  setShadowOffsetX: (shadowOffsetX) => set({ shadowOffsetX }),
-  setShadowOffsetY: (shadowOffsetY) => set({ shadowOffsetY }),
+  setShadowBlur: (shadowBlur) => set({ shadowBlur: clamp(shadowBlur, 0, 100) }),
+  setShadowOffsetX: (shadowOffsetX) => set({ shadowOffsetX: clamp(shadowOffsetX, -50, 50) }),
+  setShadowOffsetY: (shadowOffsetY) => set({ shadowOffsetY: clamp(shadowOffsetY, -50, 50) }),
 
   setGlowEnabled: (glowEnabled) => set({ glowEnabled }),
   setGlowColor: (glowColor) => set({ glowColor }),
-  setGlowIntensity: (glowIntensity) => set({ glowIntensity }),
-  setGlowSpread: (glowSpread) => set({ glowSpread }),
+  setGlowIntensity: (glowIntensity) => set({ glowIntensity: clamp(glowIntensity, 0, 100) }),
+  setGlowSpread: (glowSpread) => set({ glowSpread: clamp(glowSpread, 0, 50) }),
 
   setEmbossEnabled: (embossEnabled) => set({ embossEnabled }),
-  setEmbossDepth: (embossDepth) => set({ embossDepth }),
+  setEmbossDepth: (embossDepth) => set({ embossDepth: clamp(embossDepth, 0, 10) }),
 
   setNoiseEnabled: (noiseEnabled) => set({ noiseEnabled }),
-  setNoiseIntensity: (noiseIntensity) => set({ noiseIntensity }),
+  setNoiseIntensity: (noiseIntensity) => set({ noiseIntensity: clamp(noiseIntensity, 0, 0.5) }),
 
   setActiveTemplate: (activeTemplate) => set({ activeTemplate }),
   setShowSizeEditor: (showSizeEditor) => set({ showSizeEditor }),
@@ -1052,32 +1281,34 @@ export const useCustomizeStore = create<CustomizeState>((set, get) => ({
   setScannabilityResult: (scannabilityResult) => set({ scannabilityResult }),
   setEnvironmentMode: (environmentMode) => set({ environmentMode }),
 
-  setExportScale: (exportScale) => set({ exportScale }),
-  setExportDPI: (exportDPI) => set({ exportDPI }),
+  setExportScale: (exportScale) => set({ exportScale: clamp(exportScale, 1, 10) }),
+  setExportDPI: (exportDPI) => set({ exportDPI: [72, 150, 300, 600].includes(exportDPI) ? exportDPI : 300 }),
   setExportTransparentBg: (exportTransparentBg) => set({ exportTransparentBg }),
   setExportAntiAlias: (exportAntiAlias) => set({ exportAntiAlias }),
 
   setPrintBleedEnabled: (printBleedEnabled) => set({ printBleedEnabled }),
-  setPrintBleedSize: (printBleedSize) => set({ printBleedSize }),
+  setPrintBleedSize: (printBleedSize) => set({ printBleedSize: clamp(printBleedSize, 0, 10) }),
   setPrintCropMarks: (printCropMarks) => set({ printCropMarks }),
   setPrintSafeZone: (printSafeZone) => set({ printSafeZone }),
   setPrintColorProfile: (printColorProfile) => set({ printColorProfile }),
   setPrintCmykWarning: (printCmykWarning) => set({ printCmykWarning }),
-  setPrintWhiteInkOpacity: (printWhiteInkOpacity) => set({ printWhiteInkOpacity }),
+  setPrintWhiteInkOpacity: (printWhiteInkOpacity) => set({ printWhiteInkOpacity: clamp(printWhiteInkOpacity, 0, 1) }),
   setPrintEmbossPreview: (printEmbossPreview) => set({ printEmbossPreview }),
 
   setAnimateEnabled: (animateEnabled) => set({ animateEnabled }),
   setAnimateGradientRotation: (animateGradientRotation) => set({ animateGradientRotation }),
   setAnimateGlowPulse: (animateGlowPulse) => set({ animateGlowPulse }),
   setAnimateLogoBounce: (animateLogoBounce) => set({ animateLogoBounce }),
-  setAnimateSpeed: (animateSpeed) => set({ animateSpeed }),
-  setAnimateFrames: (animateFrames) => set({ animateFrames }),
+  setAnimateSpeed: (animateSpeed) => set({ animateSpeed: clamp(animateSpeed, 1, 5) }),
+  setAnimateFrames: (animateFrames) => set({ animateFrames: clamp(animateFrames, 10, 60) }),
   setAnimateGenerating: (animateGenerating) => set({ animateGenerating }),
 
   setExtractedColors: (extractedColors) => set({ extractedColors }),
 
   setShortcutsEnabled: (shortcutsEnabled) => set({ shortcutsEnabled }),
-  setPreviewZoom: (previewZoom) => set({ previewZoom }),
+  setPreviewZoom: (previewZoom) => set({ previewZoom: clamp(previewZoom, 0.5, 3) }),
+  setPreviewError: (previewError) => set({ previewError }),
+  retryPreview: () => set((state) => ({ previewRetryNonce: state.previewRetryNonce + 1, previewError: null })),
 
   // ─── Undo/Redo System ───
 
@@ -1211,10 +1442,23 @@ export const useCustomizeStore = create<CustomizeState>((set, get) => ({
   resetAll: () => set(initialCustomizeState),
 
   goBack: () => {
-    const { step, selectedTypeId, selectedCategoryId } = get();
+    const state = get();
+    const { step, selectedTypeId, selectedCategoryId, formData } = state;
     if (step === 'download') {
       set({ step: 'enter-data' });
     } else if (step === 'enter-data') {
+      // Before clearing, snapshot this type's formData so the user can come
+      // back to it (audit edge case 9 — partial form recovery).
+      if (selectedTypeId !== null && formData && Object.keys(formData).length > 0) {
+        try {
+          sessionStorage.setItem(
+            `qrforge-customize-formdata-${selectedTypeId}`,
+            JSON.stringify(formData)
+          );
+        } catch {
+          // sessionStorage full / private mode — fail silently.
+        }
+      }
       set({ step: 'choose-type', selectedTypeId: null, formData: {}, qrGenerated: false, qrDataUrl: null, qrSvgString: null, encodedContent: '', searchQuery: '' });
     } else if (step === 'choose-type' && selectedCategoryId) {
       set({ selectedCategoryId: null });

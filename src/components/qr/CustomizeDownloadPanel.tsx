@@ -4,11 +4,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useCustomizeStore } from '@/lib/customize-store';
 import type { CustomizeTab, DotStyle, DotArrangement, FinderStyle, FinderInnerStyle, FrameStyle, LogoBgShape } from '@/lib/customize-store';
+import { useCustomOptions } from '@/lib/use-custom-options';
 import { getTypeById } from '@/lib/qr-types';
 import {
   generateCustomQR,
 } from '@/lib/qr-custom-renderer';
-import type { CustomQROptions } from '@/lib/qr-custom-renderer';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -40,8 +40,8 @@ import {
 } from 'lucide-react';
 import { calculateScanDistance } from '@/lib/qr-visual-utils';
 import { QR_FRAME_TEMPLATES, FRAME_FONTS, resolveFontFamily, framePreviewHtml } from '@/lib/qr-frame-templates';
-import { LOGO_PRESETS, LOGO_PRESET_CATEGORIES, svgToDataUrl } from '@/lib/logo-presets';
-import type { LogoPresetCategory } from '@/lib/logo-presets';
+import { LOGO_PRESETS, LOGO_PRESET_CATEGORIES, svgToDataUrl, textToLogoDataUrl, LOGO_TEXT_FONTS, LOGO_TEXT_FONT_CATEGORIES, getLogoTextFont, preloadLogoFont, GRADIENT_PRESETS, loadCustomFont, parseCustomFontInput, sanitizeFontFamilyName, validateCssColor, isValidCssColor } from '@/lib/logo-presets';
+import type { LogoPresetCategory, LogoTextFontCategory, TextGradientType, TextGradientStop } from '@/lib/logo-presets';
 import { toast } from 'sonner';
 import { dotPreviewSvg, finderPreviewSvg, finderInnerPreviewSvg } from '@/lib/qr-preview-svg';
 
@@ -590,6 +590,28 @@ export default function CustomizeDownloadPanel() {
     logoBgShape, setLogoBgShape, logoBorderEnabled, setLogoBorderEnabled,
     logoBorderColor, setLogoBorderColor, logoBorderWidth, setLogoBorderWidth,
     logoOpacity, setLogoOpacity, logoShadowEnabled, setLogoShadowEnabled,
+    logoMode, setLogoMode, logoText, setLogoText, logoTextFont, setLogoTextFont,
+    logoTextColor, setLogoTextColor, logoTextBold, setLogoTextBold,
+    logoTextItalic, setLogoTextItalic, logoTextSize, setLogoTextSize,
+    // Premium text-logo: custom font + gradient + effects
+    logoCustomFontFamily, setLogoCustomFontFamily, logoCustomFontSrc, setLogoCustomFontSrc,
+    logoCustomFontLabel, setLogoCustomFontLabel,
+    logoTextGradientEnabled, setLogoTextGradientEnabled,
+    logoTextGradientType, setLogoTextGradientType,
+    logoTextGradientStops, setLogoTextGradientStops,
+    logoTextGradientAngle, setLogoTextGradientAngle,
+    logoTextOutlineEnabled, setLogoTextOutlineEnabled,
+    logoTextOutlineColor, setLogoTextOutlineColor,
+    logoTextOutlineWidth, setLogoTextOutlineWidth,
+    logoTextShadowEnabled, setLogoTextShadowEnabled,
+    logoTextShadowColor, setLogoTextShadowColor,
+    logoTextShadowBlur, setLogoTextShadowBlur,
+    logoTextShadowOffsetX, setLogoTextShadowOffsetX,
+    logoTextShadowOffsetY, setLogoTextShadowOffsetY,
+    logoTextGlowEnabled, setLogoTextGlowEnabled,
+    logoTextGlowColor, setLogoTextGlowColor,
+    logoTextGlowSize, setLogoTextGlowSize,
+    logoTextLetterSpacing, setLogoTextLetterSpacing,
     frameEnabled, setFrameEnabled, frameStyle, setFrameStyle,
     frameColor, setFrameColor, frameTextColor, setFrameTextColor,
     frameText, setFrameText, framePadding, setFramePadding,
@@ -616,70 +638,18 @@ export default function CustomizeDownloadPanel() {
   // Preset logo selector state (local — not persisted, matches logoDataUrl behavior)
   const [logoPresetKey, setLogoPresetKey] = useState<string | null>(null);
   const [logoPresetCategory, setLogoPresetCategory] = useState<LogoPresetCategory | 'all'>('all');
+  // Text-logo font picker state (local UI — the selected font key itself is
+  // persisted in the store as logoTextFont; this filter only affects the grid).
+  const [textFontCategory, setTextFontCategory] = useState<LogoTextFontCategory | 'all'>('all');
+  const [textFontSearch, setTextFontSearch] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const selectedType = selectedTypeId ? getTypeById(selectedTypeId) : null;
 
-  // ─── Build CustomQROptions ──────────────────────────────────────────────────
-
-  const buildCustomOptions = useCallback((): CustomQROptions => ({
-    data: encodedContent,
-    errorCorrectionLevel,
-    size: downloadSize,
-    foregroundColor, backgroundColor,
-    dotStyle, dotSizeRatio, dotGapSize, dotCornerRadius,
-    dotColorEnabled, dotColor,
-    dotArrangementEnabled, dotArrangement, dotArrangementStyle1, dotArrangementStyle2,
-    singleDotPatternEnabled, singleDotPattern, singleDotPatternRatio,
-    finderStyle, finderInnerStyle, finderScale,
-    finderColorEnabled, finderColor,
-    innerEyeColorEnabled, innerEyeColor,
-    finderGradientEnabled, finderGradientType, finderGradientStartColor, finderGradientEndColor,
-    finderGradientAngle, finderGradientMidColor,
-    fgGradientEnabled, fgGradientType, fgGradientStartColor, fgGradientEndColor,
-    fgGradientAngle, fgGradientMidColor,
-    bgGradientEnabled, bgGradientType, bgGradientStartColor, bgGradientEndColor,
-    bgPattern, bgPatternColor, bgPatternOpacity, bgPatternScale,
-    logoEnabled, logoDataUrl, logoSize, logoPadding, logoBgColor, logoRounded,
-    logoBgShape, logoBorderEnabled, logoBorderColor, logoBorderWidth,
-    logoOpacity, logoShadowEnabled,
-    frameEnabled, frameStyle, frameColor, frameTextColor, frameText,
-    framePadding, frameBorderWidth, frameCornerRadius,
-    frameTextFont, frameTextSize, frameTextBold, frameTextItalic,
-    frameTextUppercase, frameTextCurve, frameTextArc,
-    frameTextPosition, frameTextLetterSpacing,
-    shadowEnabled, shadowColor, shadowBlur, shadowOffsetX, shadowOffsetY,
-    glowEnabled, glowColor, glowIntensity, glowSpread,
-    embossEnabled, embossDepth,
-    noiseEnabled, noiseIntensity,
-    qrMargin,
-  }), [
-    encodedContent, errorCorrectionLevel, downloadSize,
-    foregroundColor, backgroundColor, dotStyle, dotSizeRatio, dotGapSize, dotCornerRadius,
-    dotColorEnabled, dotColor,
-    dotArrangementEnabled, dotArrangement, dotArrangementStyle1, dotArrangementStyle2,
-    singleDotPatternEnabled, singleDotPattern, singleDotPatternRatio,
-    finderStyle, finderInnerStyle, finderScale,
-    finderColorEnabled, finderColor,
-    innerEyeColorEnabled, innerEyeColor,
-    finderGradientEnabled, finderGradientType, finderGradientStartColor, finderGradientEndColor,
-    finderGradientAngle, finderGradientMidColor,
-    fgGradientEnabled, fgGradientType, fgGradientStartColor, fgGradientEndColor,
-    fgGradientAngle, fgGradientMidColor,
-    bgGradientEnabled, bgGradientType, bgGradientStartColor, bgGradientEndColor,
-    bgPattern, bgPatternColor, bgPatternOpacity, bgPatternScale,
-    logoEnabled, logoDataUrl, logoSize, logoPadding, logoBgColor, logoRounded,
-    logoBgShape, logoBorderEnabled, logoBorderColor, logoBorderWidth,
-    logoOpacity, logoShadowEnabled,
-    frameEnabled, frameStyle, frameColor, frameTextColor, frameText,
-    framePadding, frameBorderWidth, frameCornerRadius,
-    frameTextFont, frameTextSize, frameTextBold, frameTextItalic,
-    frameTextUppercase, frameTextCurve, frameTextArc,
-    frameTextPosition, frameTextLetterSpacing,
-    shadowEnabled, shadowColor, shadowBlur, shadowOffsetX, shadowOffsetY,
-    glowEnabled, glowColor, glowIntensity, glowSpread,
-    embossEnabled, embossDepth, noiseEnabled, noiseIntensity,
-    qrMargin,
-  ]);
+  // ─── Build CustomQROptions (single source of truth) ────────────────────────
+  // Lives in src/lib/use-custom-options.ts so preview, download, copy, share,
+  // and print all use IDENTICAL options. Drift here = silent preview/export
+  // mismatch (audit edge case).
+  const buildCustomOptions = useCustomOptions();
 
   // ─── Filename ───────────────────────────────────────────────────────────────
 
@@ -779,7 +749,7 @@ export default function CustomizeDownloadPanel() {
   const handleLogoUpload = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith('image/')) { toast.error('Invalid file', { description: 'Please upload an image' }); return; }
+    if (!file.type.startsWith('image/')) { toast.error('Invalid file', { description: 'Please upload an image (PNG, JPG, WebP, or SVG)' }); return; }
     if (file.size > 5 * 1024 * 1024) { toast.error('File too large', { description: 'Logo must be under 5MB' }); return; }
 
     // Client-side compression gate: large images (e.g., 5MB photos) become
@@ -792,14 +762,30 @@ export default function CustomizeDownloadPanel() {
     const isVectorOrSmall = file.type === 'image/svg+xml' || file.size <= MAX_LOGO_BYTES;
 
     const finalize = (dataUrl: string) => {
-      setLogoDataUrl(dataUrl);
-      setLogoPresetKey(null);
-      toast.success('Logo uploaded');
+      // QA-hardening: verify the data URL is actually a loadable image before
+      // accepting it. A corrupt file (e.g. .txt renamed to .png) produces a
+      // syntactically valid base64 data URL that FileReader happily emits, but
+      // the browser's image decoder will reject it. We must catch that here so
+      // the user gets visible feedback instead of a silent render-skip later.
+      const probe = new Image();
+      probe.onload = () => {
+        setLogoDataUrl(dataUrl);
+        setLogoPresetKey(null);
+        setLogoMode('image');
+        toast.success('Logo uploaded');
+      };
+      probe.onerror = () => {
+        toast.error('Corrupt or unsupported image', {
+          description: 'The file could not be decoded as an image. Please try a different file.',
+        });
+      };
+      probe.src = dataUrl;
     };
 
     if (isVectorOrSmall) {
       const reader = new FileReader();
       reader.onload = (ev) => finalize(ev.target?.result as string);
+      reader.onerror = () => toast.error('Upload failed', { description: 'Could not read file' });
       reader.readAsDataURL(file);
       return;
     }
@@ -827,15 +813,23 @@ export default function CustomizeDownloadPanel() {
             : canvas.toDataURL('image/jpeg', 0.85);
           finalize(compressed);
         } catch {
-          // Canvas tainted / OOM — fall back to original.
+          // Canvas tainted / OOM — fall back to original (which will itself be
+          // validated by the probe in finalize()).
           finalize(ev.target?.result as string);
         }
       };
-      img.onerror = () => finalize(ev.target?.result as string);
+      img.onerror = () => {
+        // Original image bytes failed to decode — corrupt file.
+        toast.error('Corrupt or unsupported image', {
+          description: 'The file could not be decoded as an image. Please try a different file.',
+        });
+      };
       img.src = ev.target?.result as string;
     };
     reader.onerror = () => toast.error('Upload failed', { description: 'Could not read file' });
     reader.readAsDataURL(file);
+    // Reset input so the same file can be re-selected after an error
+    e.target.value = '';
   }, [setLogoDataUrl]);
 
   // ─── Preset Logo Selection ──────────────────────────────────────────────────
@@ -845,12 +839,131 @@ export default function CustomizeDownloadPanel() {
     setLogoDataUrl(dataUrl);
     setLogoPresetKey(preset.key);
     setLogoEnabled(true);
+    setLogoMode('image');
     if (errorCorrectionLevel !== 'H') {
       toast.info('ECC set to H', { description: 'Recommended with logo overlay', duration: 2500 });
       setErrorCorrectionLevel('H');
     }
     toast.success(`Applied "${preset.label}" logo`);
-  }, [setLogoDataUrl, setLogoEnabled, errorCorrectionLevel, setErrorCorrectionLevel]);
+  }, [setLogoDataUrl, setLogoEnabled, setLogoMode, errorCorrectionLevel, setErrorCorrectionLevel]);
+
+  // ─── Custom Font: paste CSS / URL, or upload a font file ──────────────────
+  // Lets the user bring their own brand font. We parse the pasted input (URL,
+  // @font-face block, or Google Fonts link), register via FontFace API, and
+  // store family+src+label in the store so it persists across reloads.
+  const customFontInputRef = useRef<HTMLTextAreaElement | null>(null);
+  const customFontFileRef = useRef<HTMLInputElement | null>(null);
+
+  const handleApplyCustomFont = useCallback(async () => {
+    const raw = customFontInputRef.current?.value ?? '';
+    const parsed = parseCustomFontInput(raw);
+    if (!parsed) {
+      toast.error('Could not parse font', {
+        description: 'Paste a font URL (https://…font.woff2), an @font-face {…} block, or a Google Fonts link.',
+      });
+      return;
+    }
+    try {
+      await loadCustomFont(parsed.family, parsed.src);
+      pushUndo();
+      setLogoCustomFontFamily(parsed.family);
+      setLogoCustomFontSrc(parsed.src);
+      setLogoCustomFontLabel(parsed.family.replace(/['"]/g, ''));
+      toast.success('Custom font loaded', { description: parsed.family });
+    } catch {
+      toast.error('Font failed to load', {
+        description: 'The URL may be invalid, cross-origin blocked, or the file is corrupted. For uploaded files, try a different format (.woff2 recommended).',
+      });
+    }
+  }, [pushUndo, setLogoCustomFontFamily, setLogoCustomFontSrc, setLogoCustomFontLabel]);
+
+  const handleCustomFontFile = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    // Read the file as a data URL and register via FontFace API.
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const dataUrl = reader.result as string;
+      if (!dataUrl) {
+        toast.error('Could not read font file');
+        return;
+      }
+      // Derive a family name from the filename (without extension).
+      const baseName = file.name.replace(/\.(woff2?|ttf|otf)$/i, '').replace(/[^a-zA-Z0-9 _-]/g, '').trim() || 'UploadedFont';
+      try {
+        await loadCustomFont(baseName, dataUrl);
+        pushUndo();
+        setLogoCustomFontFamily(baseName);
+        setLogoCustomFontSrc(dataUrl);
+        setLogoCustomFontLabel(baseName);
+        toast.success('Font uploaded', { description: baseName });
+      } catch {
+        toast.error('Font upload failed', { description: 'Try a .woff2, .woff, .ttf, or .otf file.' });
+      }
+    };
+    reader.onerror = () => toast.error('Could not read font file');
+    reader.readAsDataURL(file);
+    // Reset so the same file can be re-selected.
+    e.target.value = '';
+  }, [pushUndo, setLogoCustomFontFamily, setLogoCustomFontSrc, setLogoCustomFontLabel]);
+
+  const handleRemoveCustomFont = useCallback(() => {
+    pushUndo();
+    setLogoCustomFontFamily(null);
+    setLogoCustomFontSrc(null);
+    setLogoCustomFontLabel(null);
+    toast.success('Custom font removed — using built-in font');
+  }, [pushUndo, setLogoCustomFontFamily, setLogoCustomFontSrc, setLogoCustomFontLabel]);
+
+  // ─── Color Paste: validate any CSS color string and apply ─────────────────
+  // Accepts hex (#RGB, #RRGGBB, #RRGGBBAA), rgb(), hsl(), named colors.
+  const handleColorPaste = useCallback((raw: string, setter: (v: string) => void, fieldName: string) => {
+    const validated = validateCssColor(raw);
+    if (validated) {
+      pushUndo();
+      setter(validated);
+    } else if (raw.trim()) {
+      toast.error(`Invalid ${fieldName} color`, {
+        description: 'Use hex (#FF5733), rgb(255,87,51), hsl(11,100%,60%), or a named color.',
+      });
+    }
+  }, [pushUndo]);
+
+  // ─── Gradient: apply a preset ─────────────────────────────────────────────
+  const handleApplyGradientPreset = useCallback((presetKey: string) => {
+    const preset = GRADIENT_PRESETS.find((p) => p.key === presetKey);
+    if (!preset) return;
+    pushUndo();
+    setLogoTextGradientType(preset.type);
+    setLogoTextGradientAngle(preset.angle);
+    setLogoTextGradientStops(preset.stops.map((s) => ({ ...s })));
+    setLogoTextGradientEnabled(true);
+    toast.success(`Gradient: ${preset.label}`);
+  }, [pushUndo, setLogoTextGradientType, setLogoTextGradientAngle, setLogoTextGradientStops, setLogoTextGradientEnabled]);
+
+  // ─── Gradient: update a single stop's color ───────────────────────────────
+  const handleGradientStopColor = useCallback((index: number, color: string) => {
+    const validated = validateCssColor(color);
+    if (!validated) return;
+    const next = logoTextGradientStops.map((s, i) => i === index ? { ...s, color: validated } : s);
+    pushUndo();
+    setLogoTextGradientStops(next);
+  }, [logoTextGradientStops, pushUndo, setLogoTextGradientStops]);
+
+  // ─── Gradient: add/remove stops (2–4 stops allowed) ───────────────────────
+  const handleAddGradientStop = useCallback(() => {
+    if (logoTextGradientStops.length >= 4) return;
+    const lastOffset = logoTextGradientStops[logoTextGradientStops.length - 1]?.offset ?? 1;
+    const newOffset = Math.min(1, lastOffset + 0.25);
+    pushUndo();
+    setLogoTextGradientStops([...logoTextGradientStops, { color: '#ffffff', offset: newOffset }]);
+  }, [logoTextGradientStops, pushUndo, setLogoTextGradientStops]);
+
+  const handleRemoveGradientStop = useCallback((index: number) => {
+    if (logoTextGradientStops.length <= 2) return; // min 2 stops
+    pushUndo();
+    setLogoTextGradientStops(logoTextGradientStops.filter((_, i) => i !== index));
+  }, [logoTextGradientStops, pushUndo, setLogoTextGradientStops]);
 
 
   // ─── Logo Toggle ────────────────────────────────────────────────────────────
@@ -862,6 +975,80 @@ export default function CustomizeDownloadPanel() {
       setErrorCorrectionLevel('H');
     }
   }, [setLogoEnabled, errorCorrectionLevel, setErrorCorrectionLevel]);
+
+
+  // ─── Text Logo: regenerate data URL when text-mode fields change ──────────
+  // In text mode the logo is derived from logoText + font/color/style/size +
+  // all premium fields (custom font, gradient, outline, shadow, glow, spacing).
+  // We rebuild the PNG data URL (canvas renderer with web fonts, SVG fallback)
+  // and enable the logo overlay + ECC H whenever any of those fields change, so
+  // the live preview stays in sync. In image mode this effect is a no-op and
+  // the upload/preset pipeline owns logoDataUrl.
+  //
+  // ASYNC: textToLogoDataUrl awaits document.fonts.load() so the web font is
+  // ready before we draw on canvas. We guard with `cancelled` so a fast-typing
+  // user doesn't see a stale render from an earlier keystroke win the race.
+  useEffect(() => {
+    if (logoMode !== 'text') return;
+    // Preload the selected built-in font so the first render after a font
+    // switch is instant (no-op on 2nd switch thanks to the per-font cache).
+    if (!logoCustomFontFamily) {
+      preloadLogoFont(logoTextFont, logoTextBold, logoTextItalic);
+    }
+    const trimmed = logoText.trim();
+    if (!trimmed) {
+      // No text yet — clear any previously generated text logo so the preview
+      // doesn't show a stale one while the user is typing.
+      setLogoDataUrl(null);
+      setLogoPresetKey(null);
+      return;
+    }
+    let cancelled = false;
+    textToLogoDataUrl(trimmed, {
+      font: logoTextFont,
+      color: logoTextColor,
+      bold: logoTextBold,
+      italic: logoTextItalic,
+      size: logoTextSize,
+      customFontFamily: logoCustomFontFamily,
+      gradientEnabled: logoTextGradientEnabled,
+      gradientType: logoTextGradientType,
+      gradientStops: logoTextGradientStops,
+      gradientAngle: logoTextGradientAngle,
+      outlineEnabled: logoTextOutlineEnabled,
+      outlineColor: logoTextOutlineColor,
+      outlineWidth: logoTextOutlineWidth,
+      shadowEnabled: logoTextShadowEnabled,
+      shadowColor: logoTextShadowColor,
+      shadowBlur: logoTextShadowBlur,
+      shadowOffsetX: logoTextShadowOffsetX,
+      shadowOffsetY: logoTextShadowOffsetY,
+      glowEnabled: logoTextGlowEnabled,
+      glowColor: logoTextGlowColor,
+      glowSize: logoTextGlowSize,
+      letterSpacing: logoTextLetterSpacing,
+    }).then((url) => {
+      if (cancelled || !url) return;
+      setLogoDataUrl(url);
+      setLogoPresetKey(null);
+      setLogoEnabled(true);
+      if (errorCorrectionLevel !== 'H') {
+        setErrorCorrectionLevel('H');
+      }
+    }).catch((err) => {
+      console.error('[TextLogo] regeneration failed:', err);
+    });
+    return () => { cancelled = true; };
+  }, [
+    logoMode, logoText, logoTextFont, logoTextColor, logoTextBold, logoTextItalic, logoTextSize,
+    logoCustomFontFamily, logoCustomFontSrc,
+    logoTextGradientEnabled, logoTextGradientType, logoTextGradientStops, logoTextGradientAngle,
+    logoTextOutlineEnabled, logoTextOutlineColor, logoTextOutlineWidth,
+    logoTextShadowEnabled, logoTextShadowColor, logoTextShadowBlur, logoTextShadowOffsetX, logoTextShadowOffsetY,
+    logoTextGlowEnabled, logoTextGlowColor, logoTextGlowSize,
+    logoTextLetterSpacing,
+    setLogoDataUrl, setLogoEnabled, errorCorrectionLevel, setErrorCorrectionLevel,
+  ]);
 
 
 // ─── Extract Colors from Logo ───────────────────────────────────────────────
@@ -1522,6 +1709,19 @@ export default function CustomizeDownloadPanel() {
       </div>
       {logoEnabled && (
         <>
+          {/* Mode switch: Image Logo vs Text Logo */}
+          <div className="grid grid-cols-2 gap-1 rounded-lg border border-border p-1 bg-muted/30">
+            <button type="button" onClick={() => setLogoMode('image')}
+              className={`flex items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-[11px] font-medium transition-colors ${logoMode === 'image' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
+              <ImagePlus className="h-3 w-3" /> Image Logo
+            </button>
+            <button type="button" onClick={() => setLogoMode('text')}
+              className={`flex items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-[11px] font-medium transition-colors ${logoMode === 'text' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
+              <Type className="h-3 w-3" /> Text Logo
+            </button>
+          </div>
+          {logoMode === 'image' && (
+          <>
           <div>
             <SectionLabel>Upload Logo</SectionLabel>
             <div className="flex items-center gap-2">
@@ -1597,6 +1797,388 @@ export default function CustomizeDownloadPanel() {
               </div>
             </div>
           </div>
+          </>
+          )}
+          {logoMode === 'text' && (
+          <>
+            {/* ─── Text Content ─── */}
+            <div>
+              <SectionLabel icon={<Type className="h-3 w-3 text-indigo-500" />}>Logo Text</SectionLabel>
+              <textarea
+                value={logoText}
+                onChange={(e) => setLogoText(e.target.value)}
+                placeholder="e.g. BRAND, Café, www.mysite.com"
+                rows={2}
+                className="w-full resize-none rounded-md border border-border bg-background px-2.5 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-indigo-400"
+              />
+              <p className="mt-1 text-[10px] text-muted-foreground">Multi-line: press Enter. Text auto-fits the logo box.</p>
+            </div>
+
+            {/* ─── Custom Brand Font (paste URL/CSS or upload file) ─── */}
+            <div className="rounded-md border border-dashed border-indigo-300 dark:border-indigo-700 p-2">
+              <SectionLabel icon={<Upload className="h-3 w-3 text-indigo-500" />}>Custom Brand Font</SectionLabel>
+              {logoCustomFontFamily ? (
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex-1 min-w-0">
+                    <p className="text-[11px] font-medium text-foreground truncate" style={{ fontFamily: sanitizeFontFamilyName(logoCustomFontFamily) }}>
+                      {logoCustomFontLabel || logoCustomFontFamily}
+                    </p>
+                    <p className="text-[9px] text-muted-foreground">Active — overrides built-in font</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleRemoveCustomFont}
+                    className="shrink-0 rounded border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground hover:text-destructive hover:border-destructive transition-colors"
+                  >
+                    Remove
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <textarea
+                    ref={customFontInputRef}
+                    rows={2}
+                    placeholder="Paste a font URL (https://…font.woff2), an @font-face {…} block, or a Google Fonts link"
+                    className="w-full resize-none rounded-md border border-border bg-background px-2 py-1.5 text-[10px] font-mono text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-indigo-400"
+                  />
+                  <div className="mt-1 flex gap-1">
+                    <Button variant="outline" size="sm" onClick={handleApplyCustomFont} className="flex-1 h-7 text-[10px] gap-1">
+                      <Check className="h-3 w-3" /> Apply Font
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => customFontFileRef.current?.click()} className="flex-1 h-7 text-[10px] gap-1">
+                      <Upload className="h-3 w-3" /> Upload File
+                    </Button>
+                    <input ref={customFontFileRef} type="file" accept=".woff,.woff2,.ttf,.otf" onChange={handleCustomFontFile} className="hidden" />
+                  </div>
+                  <p className="mt-1 text-[9px] text-muted-foreground">Use any brand font (.woff2/.woff/.ttf/.otf) or paste a CDN link. Stays in your browser.</p>
+                </>
+              )}
+            </div>
+
+            {/* ─── Font Picker (35 built-in premium fonts) ─── */}
+            <div>
+              <SectionLabel>Font ({LOGO_TEXT_FONTS.length} premium{logoCustomFontFamily ? ' · custom active' : ''})</SectionLabel>
+              {/* Live preview of the typed text in the selected font */}
+              {logoText.trim() && (() => {
+                const fd = getLogoTextFont(logoTextFont);
+                const firstLine = logoText.split('\n').map((l) => l.trim()).filter(Boolean)[0] ?? 'Aa';
+                const famStr = logoCustomFontFamily ? sanitizeFontFamilyName(logoCustomFontFamily) : `"${fd.googleName}", ${fd.stack}`;
+                return (
+                  <div className="mb-1.5 rounded-md border border-border bg-muted/40 dark:bg-muted/20 px-2 py-2 text-center overflow-hidden">
+                    <span
+                      style={{
+                        fontFamily: famStr,
+                        fontWeight: logoTextBold ? 700 : 400,
+                        fontStyle: logoTextItalic ? 'italic' : 'normal',
+                        color: logoTextColor,
+                        letterSpacing: `${logoTextLetterSpacing}px`,
+                      }}
+                      className="block text-lg leading-tight truncate"
+                    >
+                      {firstLine}
+                    </span>
+                  </div>
+                );
+              })()}
+              {/* Category filter chips */}
+              <div className="flex flex-wrap gap-1 mb-1.5">
+                {LOGO_TEXT_FONT_CATEGORIES.map((cat) => (
+                  <button
+                    key={cat.key}
+                    type="button"
+                    onClick={() => setTextFontCategory(cat.key)}
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-medium transition-colors ${
+                      textFontCategory === cat.key
+                        ? `${AC.bg} ${AC.text}`
+                        : 'bg-muted text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    {cat.label}
+                  </button>
+                ))}
+              </div>
+              {/* Search input */}
+              <input
+                type="text"
+                value={textFontSearch}
+                onChange={(e) => setTextFontSearch(e.target.value)}
+                placeholder="Search fonts…"
+                className="w-full mb-1.5 rounded-md border border-border bg-background px-2 py-1 text-[11px] text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-indigo-400"
+              />
+              {/* Scrollable font grid — each button rendered in its own font */}
+              <div className="grid grid-cols-2 gap-1 max-h-44 overflow-y-auto pr-1 qrforge-scroll">
+                {LOGO_TEXT_FONTS
+                  .filter((f) => textFontCategory === 'all' || f.category === textFontCategory)
+                  .filter((f) => !textFontSearch.trim() || f.label.toLowerCase().includes(textFontSearch.trim().toLowerCase()) || f.googleName.toLowerCase().includes(textFontSearch.trim().toLowerCase()))
+                  .map((f) => {
+                    const isSel = logoTextFont === f.key;
+                    return (
+                      <button
+                        key={f.key}
+                        type="button"
+                        onClick={() => {
+                          setLogoTextFont(f.key);
+                          // Kick off a background load so the next render is instant.
+                          preloadLogoFont(f.key, logoTextBold, logoTextItalic);
+                        }}
+                        title={`${f.label} — ${f.googleName}`}
+                        style={{ fontFamily: `"${f.googleName}", ${f.stack}` }}
+                        className={`rounded-md border px-2 py-2 text-sm font-semibold transition-all truncate ${
+                          isSel
+                            ? `${AC.border} ${AC.bg} ${AC.text}`
+                            : 'border-border text-muted-foreground hover:border-indigo-300 hover:text-foreground'
+                        }`}
+                      >
+                        {f.label}
+                      </button>
+                    );
+                  })}
+                {LOGO_TEXT_FONTS
+                  .filter((f) => textFontCategory === 'all' || f.category === textFontCategory)
+                  .filter((f) => !textFontSearch.trim() || f.label.toLowerCase().includes(textFontSearch.trim().toLowerCase()) || f.googleName.toLowerCase().includes(textFontSearch.trim().toLowerCase()))
+                  .length === 0 && (
+                  <p className="col-span-2 text-center text-[10px] text-muted-foreground py-3">No fonts match your search.</p>
+                )}
+              </div>
+              <p className="mt-1 text-[10px] text-muted-foreground">Premium Google Fonts · loaded on demand · works offline with fallback</p>
+            </div>
+
+            {/* ─── Color (solid + paste + gradient toggle) ─── */}
+            <div>
+              <div className="flex items-center justify-between">
+                <SectionLabel>Text Color</SectionLabel>
+                <button
+                  type="button"
+                  onClick={() => setLogoTextGradientEnabled(!logoTextGradientEnabled)}
+                  className={`rounded-full px-2 py-0.5 text-[9px] font-medium transition-colors ${
+                    logoTextGradientEnabled ? `${AC.bg} ${AC.text}` : 'bg-muted text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  {logoTextGradientEnabled ? 'Gradient ON' : 'Gradient OFF'}
+                </button>
+              </div>
+              {!logoTextGradientEnabled ? (
+                <div className="flex items-center gap-2">
+                  <input type="color" value={/^#[0-9a-f]{6}$/i.test(logoTextColor) ? logoTextColor : '#111827'} onChange={(e) => setLogoTextColor(e.target.value)}
+                    className="h-8 w-10 rounded border border-border cursor-pointer" />
+                  <input
+                    type="text"
+                    defaultValue={logoTextColor}
+                    onBlur={(e) => handleColorPaste(e.target.value, setLogoTextColor, 'text')}
+                    placeholder="#FF5733 or rgb(…)"
+                    className="flex-1 rounded-md border border-border bg-background px-2 py-1 text-[10px] font-mono text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-indigo-400"
+                  />
+                </div>
+              ) : (
+                <div className="space-y-1.5">
+                  {/* Gradient preset swatches */}
+                  <div className="grid grid-cols-5 gap-1">
+                    {GRADIENT_PRESETS.map((gp) => (
+                      <button
+                        key={gp.key}
+                        type="button"
+                        onClick={() => handleApplyGradientPreset(gp.key)}
+                        title={gp.label}
+                        className="h-7 rounded border border-border transition-transform hover:scale-105"
+                        style={{ background: gp.previewCss }}
+                      />
+                    ))}
+                  </div>
+                  {/* Gradient type */}
+                  <div className="flex gap-1">
+                    {(['linear', 'radial', 'conic'] as TextGradientType[]).map((gt) => (
+                      <button
+                        key={gt}
+                        type="button"
+                        onClick={() => setLogoTextGradientType(gt)}
+                        className={`flex-1 rounded-md border px-1 py-1 text-[10px] font-medium capitalize transition-colors ${
+                          logoTextGradientType === gt ? `${AC.border} ${AC.bg} ${AC.text}` : 'border-border text-muted-foreground hover:text-foreground'
+                        }`}
+                      >
+                        {gt}
+                      </button>
+                    ))}
+                  </div>
+                  {/* Angle (for linear/conic) */}
+                  {logoTextGradientType !== 'radial' && (
+                    <div>
+                      <SectionLabel>Angle ({logoTextGradientAngle}°)</SectionLabel>
+                      <Slider value={[logoTextGradientAngle]} min={0} max={360} step={15} onValueChange={([v]) => setLogoTextGradientAngle(v)} />
+                    </div>
+                  )}
+                  {/* Color stops */}
+                  <div className="space-y-1">
+                    {logoTextGradientStops.map((stop, i) => (
+                      <div key={i} className="flex items-center gap-1.5">
+                        <input type="color" value={/^#[0-9a-f]{6}$/i.test(stop.color) ? stop.color : '#8E2DE2'} onChange={(e) => handleGradientStopColor(i, e.target.value)}
+                          className="h-6 w-8 rounded border border-border cursor-pointer shrink-0" />
+                        <input
+                          type="text"
+                          defaultValue={stop.color}
+                          onBlur={(e) => handleGradientStopColor(i, e.target.value)}
+                          className="flex-1 rounded border border-border bg-background px-1.5 py-0.5 text-[9px] font-mono text-foreground focus:outline-none focus:ring-1 focus:ring-indigo-400"
+                        />
+                        <input
+                          type="number"
+                          min={0}
+                          max={1}
+                          step={0.1}
+                          value={stop.offset}
+                          onChange={(e) => {
+                            const v = Math.min(1, Math.max(0, parseFloat(e.target.value) || 0));
+                            const next = logoTextGradientStops.map((s, idx) => idx === i ? { ...s, offset: v } : s);
+                            setLogoTextGradientStops(next);
+                          }}
+                          className="w-12 rounded border border-border bg-background px-1 py-0.5 text-[9px] font-mono text-foreground"
+                          title="Stop position (0–1)"
+                        />
+                        {logoTextGradientStops.length > 2 && (
+                          <button type="button" onClick={() => handleRemoveGradientStop(i)} className="shrink-0 text-muted-foreground hover:text-destructive" title="Remove stop">
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                    {logoTextGradientStops.length < 4 && (
+                      <button type="button" onClick={handleAddGradientStop} className="text-[10px] text-indigo-600 dark:text-indigo-400 hover:underline">
+                        + Add color stop
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* ─── Style (Bold/Italic + Letter Spacing + Size) ─── */}
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setLogoTextBold(!logoTextBold)}
+                aria-pressed={logoTextBold}
+                className={`flex h-8 w-9 items-center justify-center rounded-md border text-sm font-bold transition-colors ${
+                  logoTextBold ? `${AC.border} ${AC.bg} ${AC.text}` : 'border-border text-muted-foreground hover:text-foreground'
+                }`}
+                title="Bold"
+              >
+                B
+              </button>
+              <button
+                type="button"
+                onClick={() => setLogoTextItalic(!logoTextItalic)}
+                aria-pressed={logoTextItalic}
+                className={`flex h-8 w-9 items-center justify-center rounded-md border text-sm italic transition-colors ${
+                  logoTextItalic ? `${AC.border} ${AC.bg} ${AC.text}` : 'border-border text-muted-foreground hover:text-foreground'
+                }`}
+                title="Italic"
+              >
+                I
+              </button>
+              <span className="ml-1 text-[10px] text-muted-foreground">Style</span>
+            </div>
+            <div>
+              <SectionLabel>Text Size ({Math.round(logoTextSize * 100)}%)</SectionLabel>
+              <Slider value={[logoTextSize]} min={0.5} max={1.5} step={0.05} onValueChange={([v]) => setLogoTextSize(v)} />
+            </div>
+            <div>
+              <SectionLabel>Letter Spacing ({logoTextLetterSpacing}px)</SectionLabel>
+              <Slider value={[logoTextLetterSpacing]} min={-3} max={12} step={0.5} onValueChange={([v]) => setLogoTextLetterSpacing(v)} />
+            </div>
+
+            {/* ─── Premium Effects (Outline / Shadow / Glow) ─── */}
+            <div className="rounded-md border border-border p-2 space-y-2">
+              <SectionLabel icon={<Sparkles className="h-3 w-3 text-indigo-500" />}>Premium Effects</SectionLabel>
+
+              {/* Outline */}
+              <div>
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-medium text-foreground">Outline</span>
+                  <button type="button" onClick={() => setLogoTextOutlineEnabled(!logoTextOutlineEnabled)}
+                    className={`rounded-full px-2 py-0.5 text-[9px] ${logoTextOutlineEnabled ? `${AC.bg} ${AC.text}` : 'bg-muted text-muted-foreground'}`}>
+                    {logoTextOutlineEnabled ? 'ON' : 'OFF'}
+                  </button>
+                </div>
+                {logoTextOutlineEnabled && (
+                  <div className="mt-1 flex items-center gap-2">
+                    <input type="color" value={logoTextOutlineColor} onChange={(e) => setLogoTextOutlineColor(e.target.value)}
+                      className="h-7 w-9 rounded border border-border cursor-pointer" />
+                    <input
+                      type="text"
+                      defaultValue={logoTextOutlineColor}
+                      onBlur={(e) => handleColorPaste(e.target.value, setLogoTextOutlineColor, 'outline')}
+                      placeholder="#FFF"
+                      className="flex-1 rounded border border-border bg-background px-1.5 py-0.5 text-[10px] font-mono text-foreground"
+                    />
+                    <span className="text-[9px] text-muted-foreground">W:{logoTextOutlineWidth}</span>
+                    <input type="range" min={0} max={8} step={0.5} value={logoTextOutlineWidth} onChange={(e) => setLogoTextOutlineWidth(parseFloat(e.target.value))} className="w-12" />
+                  </div>
+                )}
+              </div>
+
+              {/* Shadow */}
+              <div>
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-medium text-foreground">Shadow</span>
+                  <button type="button" onClick={() => setLogoTextShadowEnabled(!logoTextShadowEnabled)}
+                    className={`rounded-full px-2 py-0.5 text-[9px] ${logoTextShadowEnabled ? `${AC.bg} ${AC.text}` : 'bg-muted text-muted-foreground'}`}>
+                    {logoTextShadowEnabled ? 'ON' : 'OFF'}
+                  </button>
+                </div>
+                {logoTextShadowEnabled && (
+                  <div className="mt-1 space-y-1">
+                    <div className="flex items-center gap-2">
+                      <input type="color" value={logoTextShadowColor} onChange={(e) => setLogoTextShadowColor(e.target.value)}
+                        className="h-7 w-9 rounded border border-border cursor-pointer" />
+                      <input
+                        type="text"
+                        defaultValue={logoTextShadowColor}
+                        onBlur={(e) => handleColorPaste(e.target.value, setLogoTextShadowColor, 'shadow')}
+                        placeholder="#000"
+                        className="flex-1 rounded border border-border bg-background px-1.5 py-0.5 text-[10px] font-mono text-foreground"
+                      />
+                    </div>
+                    <div className="grid grid-cols-3 gap-1 text-[9px] text-muted-foreground">
+                      <label className="flex flex-col gap-0.5">Blur:{logoTextShadowBlur}
+                        <input type="range" min={0} max={20} step={1} value={logoTextShadowBlur} onChange={(e) => setLogoTextShadowBlur(parseFloat(e.target.value))} />
+                      </label>
+                      <label className="flex flex-col gap-0.5">X:{logoTextShadowOffsetX}
+                        <input type="range" min={-10} max={10} step={1} value={logoTextShadowOffsetX} onChange={(e) => setLogoTextShadowOffsetX(parseFloat(e.target.value))} />
+                      </label>
+                      <label className="flex flex-col gap-0.5">Y:{logoTextShadowOffsetY}
+                        <input type="range" min={-10} max={10} step={1} value={logoTextShadowOffsetY} onChange={(e) => setLogoTextShadowOffsetY(parseFloat(e.target.value))} />
+                      </label>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Glow */}
+              <div>
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-medium text-foreground">Glow (Halo)</span>
+                  <button type="button" onClick={() => setLogoTextGlowEnabled(!logoTextGlowEnabled)}
+                    className={`rounded-full px-2 py-0.5 text-[9px] ${logoTextGlowEnabled ? `${AC.bg} ${AC.text}` : 'bg-muted text-muted-foreground'}`}>
+                    {logoTextGlowEnabled ? 'ON' : 'OFF'}
+                  </button>
+                </div>
+                {logoTextGlowEnabled && (
+                  <div className="mt-1 flex items-center gap-2">
+                    <input type="color" value={logoTextGlowColor} onChange={(e) => setLogoTextGlowColor(e.target.value)}
+                      className="h-7 w-9 rounded border border-border cursor-pointer" />
+                    <input
+                      type="text"
+                      defaultValue={logoTextGlowColor}
+                      onBlur={(e) => handleColorPaste(e.target.value, setLogoTextGlowColor, 'glow')}
+                      placeholder="#a855f7"
+                      className="flex-1 rounded border border-border bg-background px-1.5 py-0.5 text-[10px] font-mono text-foreground"
+                    />
+                    <span className="text-[9px] text-muted-foreground">Size:{logoTextGlowSize}</span>
+                    <input type="range" min={0} max={30} step={1} value={logoTextGlowSize} onChange={(e) => setLogoTextGlowSize(parseFloat(e.target.value))} className="w-12" />
+                  </div>
+                )}
+              </div>
+            </div>
+          </>
+          )}
           <div>
             <SectionLabel>Logo Size ({logoSize}%)</SectionLabel>
             <Slider value={[logoSize]} min={5} max={35} step={1} onValueChange={([v]) => setLogoSize(v)} />
