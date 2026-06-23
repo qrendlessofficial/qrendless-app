@@ -21,14 +21,16 @@ import { create } from 'zustand';
 
 // ─── Quality Presets ──────────────────────────────────────────────────────────
 
-export type QualityLevel = 's' | 'm' | 'l' | 'xl' | '4k';
+// 6-level size system matching Bulk QR (S/M/L/XL/2K/4K) for design consistency.
+export type QualityLevel = 's' | 'm' | 'l' | 'xl' | '2k' | '4k';
 
 export const QUALITY_PRESETS: Record<QualityLevel, { label: string; shortLabel: string; width: number; description: string; color: string; mmAt300dpi: string }> = {
   s: { label: 'Small', shortLabel: 'S', width: 256, description: '256px', color: 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300', mmAt300dpi: '22mm' },
   m: { label: 'Medium', shortLabel: 'M', width: 512, description: '512px', color: 'bg-blue-100 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300', mmAt300dpi: '43mm' },
   l: { label: 'Large', shortLabel: 'L', width: 1024, description: '1024px', color: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300', mmAt300dpi: '87mm' },
-  xl: { label: 'Extra Large', shortLabel: 'XL', width: 2048, description: '2048px', color: 'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300', mmAt300dpi: '173mm' },
-  '4k': { label: '4K Ultra', shortLabel: '4K', width: 4096, description: '4096px', color: 'bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300', mmAt300dpi: '347mm' },
+  xl: { label: 'Extra Large', shortLabel: 'XL', width: 1536, description: '1536px', color: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-950/40 dark:text-cyan-300', mmAt300dpi: '130mm' },
+  '2k': { label: '2K Full HD', shortLabel: '2K', width: 2048, description: '2048px', color: 'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300', mmAt300dpi: '173mm' },
+  '4k': { label: '4K Ultra', shortLabel: '4K', width: 3840, description: '3840px', color: 'bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300', mmAt300dpi: '325mm' },
 };
 
 export type OutputFormat = 'png' | 'jpg' | 'webp' | 'png-transparent' | 'svg' | 'pdf' | 'eps';
@@ -235,7 +237,7 @@ export interface ConverterState {
 
 const initialState = {
   items: [] as ConverterItem[],
-  qualityLevel: 'xl' as QualityLevel,
+  qualityLevel: '2k' as QualityLevel,
   customSize: 2048,
   useCustomSize: false,
   outputFormat: 'png' as OutputFormat,
@@ -299,7 +301,7 @@ export const useConverterStore = create<ConverterState>((set, get) => ({
 
   clearItems: () => set({ items: [], selectedItemId: null }),
 
-  qualityLevel: 'xl',
+  qualityLevel: '2k',
   setQualityLevel: (level) => set({ qualityLevel: level, useCustomSize: false }),
   customSize: 2048,
   setCustomSize: (size) => set({ customSize: size }),

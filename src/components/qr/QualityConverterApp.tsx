@@ -125,6 +125,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 import {
   calculateScanDistance,
+  downloadSizeToVisualFraction,
 } from '@/lib/qr-visual-utils';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { forceBWContrast, injectQuietZone } from '@/lib/enhance-utils';
@@ -148,12 +149,14 @@ const ECC_LEVELS = [
   { value: 'H' as const, label: 'H', percent: '~30%', desc: 'High' },
 ];
 
+// 6-level size system matching Bulk QR design (S/M/L/XL/2K/4K).
 const PIXEL_PRESETS = [
   { value: 256, label: 'S', desc: 'Small' },
   { value: 512, label: 'M', desc: 'Medium ★' },
   { value: 1024, label: 'L', desc: 'Large' },
-  { value: 2048, label: 'XL', desc: 'Extra Large' },
-  { value: 4096, label: '4K', desc: 'Ultra HD' },
+  { value: 1536, label: 'XL', desc: 'Extra Large' },
+  { value: 2048, label: '2K', desc: 'Full HD' },
+  { value: 3840, label: '4K', desc: 'Ultra HD' },
 ];
 
 const ENHANCEMENT_LEVELS: { value: EnhancementLevel; label: string; desc: string }[] = [
@@ -252,10 +255,11 @@ function calculateScannabilityScore(
   hasQuietZone = true,
   isPureBW = true
 ): number {
-  // Resolution score (0-35)
+  // Resolution score (0-35) — thresholds aligned to 6-level preset values
   let resScore = 0;
-  if (size >= 4096) resScore = 35;
+  if (size >= 3840) resScore = 35;
   else if (size >= 2048) resScore = 28;
+  else if (size >= 1536) resScore = 25;
   else if (size >= 1024) resScore = 21;
   else if (size >= 512) resScore = 14;
   else resScore = 7;
@@ -1306,29 +1310,46 @@ function QRShowcase({ item }: { item: ConverterItem }) {
       }
     };
 
+    // Store the ResizeObserver so the effect cleanup can disconnect it.
+    // Previously the cleanup return was inside the rAF callback (wrong scope),
+    // so the observer was never disconnected — causing stale measurements and
+    // the preview to not resize correctly after component updates.
+    let ro: ResizeObserver | null = null;
+    let timer2 = 0;
     const timer1 = requestAnimationFrame(() => {
-      const timer2 = requestAnimationFrame(() => {
+      timer2 = requestAnimationFrame(() => {
         measure();
         const el = containerRef.current;
         if (el) {
-          const ro = new ResizeObserver(measure);
+          ro = new ResizeObserver(measure);
           ro.observe(el);
-          return () => ro.disconnect();
         }
       });
     });
 
-    return () => cancelAnimationFrame(timer1);
+    return () => {
+      cancelAnimationFrame(timer1);
+      cancelAnimationFrame(timer2);
+      if (ro) ro.disconnect();
+    };
   }, []);
 
-  // Compute the QR box size that fits BOTH width and height without overflow
+  // Compute the QR box size that fits BOTH width and height without overflow.
+  // Uses the SAME proportional scaling as Bulk QR (downloadSizeToVisualFraction)
+  // so the preview visually grows from S (small) → 4K (large), giving the user
+  // an immediate sense of the selected output size.
   const boxStyle = useMemo(() => {
     const { width, height } = containerSize;
+    // Visual fraction (0.18–0.92) from the selected download size — mirrors
+    // BulkQRPreview so S/M look small and 2K/4K nearly fill the container.
+    const fraction = downloadSizeToVisualFraction(activeSize);
+
     if (width === 0 || height === 0) {
-      // Fallback before measurement
+      // Fallback before measurement — use vw/vh so it still scales with size.
+      const fbPct = Math.round(fraction * 85);
       return {
-        width: isMobile ? '85vw' : '420px',
-        maxWidth: isMobile ? '85vw' : '420px',
+        width: isMobile ? `${fbPct}vw` : `${Math.round(160 + fraction * 260)}px`,
+        maxWidth: isMobile ? `${fbPct}vw` : '420px',
         aspectRatio: '1' as const,
       };
     }
@@ -1341,8 +1362,10 @@ function QRShowcase({ item }: { item: ConverterItem }) {
 
     // Square box — constrained by the smaller dimension
     const boxSize = Math.min(availW, availH);
-    // Also cap at a max size
-    const maxSize = isMobile ? Math.min(340, width * 0.85) : 420;
+    // Cap at a max size that scales with the selected preset (like bulk showcase)
+    const maxSize = isMobile
+      ? Math.min(340, width * 0.85)
+      : Math.round(160 + fraction * 260); // 160px (S) → 420px (4K)
     const finalSize = Math.min(boxSize, maxSize);
 
     return {
@@ -1351,7 +1374,7 @@ function QRShowcase({ item }: { item: ConverterItem }) {
       maxWidth: `${maxSize}px`,
       aspectRatio: '1' as const,
     };
-  }, [containerSize, isMobile]);
+  }, [containerSize, isMobile, activeSize]);
 
   // Determine what image to show in the main preview
   const displayImageUrl = item.status === 'done' && item.previewDataUrl
@@ -1826,16 +1849,16 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
       {/* ── Size ── */}
       <div>
         <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📐 Size</Label>
-        <div className="grid grid-cols-5 gap-1.5">
+        <div className="grid grid-cols-6 gap-1 sm:gap-1.5">
           {PIXEL_PRESETS.map((preset) => {
-            const isActive = !useCustomSize && qualityLevel === (['s', 'm', 'l', 'xl', '4k'] as QualityLevel[])[PIXEL_PRESETS.indexOf(preset)];
+            const isActive = !useCustomSize && qualityLevel === (['s', 'm', 'l', 'xl', '2k', '4k'] as QualityLevel[])[PIXEL_PRESETS.indexOf(preset)];
             return (
               <button
                 key={preset.value}
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => {
-                  const levels: QualityLevel[] = ['s', 'm', 'l', 'xl', '4k'];
+                  const levels: QualityLevel[] = ['s', 'm', 'l', 'xl', '2k', '4k'];
                   setQualityLevel(levels[PIXEL_PRESETS.indexOf(preset)]);
                   setUseCustomSize(false);
                 }}
@@ -1845,8 +1868,8 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
                     : 'border-border hover:border-amber-300 hover:bg-muted/50 active:scale-95'
                 }`}
               >
-                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-amber-700 dark:text-amber-300' : 'text-foreground'}`}>{preset.label}</span>
-                <span className={`text-[9px] sm:text-[8px] leading-tight ${isActive ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground'}`}>{preset.value}px</span>
+                <span className={`text-[12px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-amber-700 dark:text-amber-300' : 'text-foreground'}`}>{preset.label}</span>
+                <span className={`text-[8px] sm:text-[8px] leading-tight tabular-nums ${isActive ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground'}`}>{preset.value}px</span>
               </button>
             );
           })}
@@ -2540,7 +2563,6 @@ export function QualityConverterApp() {
             <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-amber-500 to-amber-600 flex items-center justify-center shadow-sm">
               <Sparkles className="h-3.5 w-3.5 text-white" />
             </div>
-            <span className="text-[11px] font-bold text-foreground">QR Code Enhancer</span>
             {items.length > 1 && (
               <Badge variant="outline" className="text-[9px] gap-0.5 px-1.5 py-0">
                 <Layers className="h-2.5 w-2.5" />
