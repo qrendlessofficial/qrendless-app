@@ -11,6 +11,7 @@
  */
 
 import { create } from 'zustand';
+import { createAutoSave } from './auto-save';
 import type { DecodedResult } from '@/lib/worker-pool';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
@@ -554,3 +555,10 @@ export const useScannerStore = create<ScannerState>((set, get) => ({
       liveDetections: [],
     }),
 }));
+
+// ─── Auto-Save (draft persistence) ──────────────────────────────────────────
+// One-line auto-save. Restore on app load happens in ScannerApp via
+// restoreAutoSave(). Camera runtime flags are excluded (never restored).
+createAutoSave(useScannerStore, 'qrforge-autosave-scanner', {
+  exclude: ['cameraActive', 'flashActive', 'torchActive', 'liveDetections', 'isBulkProcessing'],
+});

@@ -59,6 +59,7 @@ import {
   type DeviceSpeed,
   type ConverterState,
 } from '@/lib/converter-store';
+import { DesignJsonButtons } from '@/components/shared/DesignJsonButtons';
 import {
   generateQR,
   sanitizeFilename,
@@ -70,6 +71,7 @@ import {
   downloadPDF,
   downloadEPS,
   printQR as printQRUtil,
+  copyToClipboard as copyQRImageToClipboard,
 } from '@/lib/qr-generator';
 import {
   ALLOWED_IMAGE_TYPES,
@@ -121,6 +123,12 @@ import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 import {
@@ -1021,8 +1029,8 @@ function UploadZone() {
         w-full max-w-md mx-auto flex flex-col items-center justify-center gap-3
         rounded-2xl border-2 border-dashed cursor-pointer transition-all duration-200 p-8
         ${dragActive
-          ? 'border-amber-400 bg-amber-50/80 dark:bg-amber-950/20'
-          : 'border-border/50 hover:border-amber-400/40 bg-muted/5 hover:bg-muted/10'
+          ? 'border-indigo-400 bg-indigo-50/80 dark:bg-indigo-950/20'
+          : 'border-border/50 hover:border-indigo-400/40 bg-muted/5 hover:bg-muted/10'
         }
       `}
       role="button"
@@ -1032,8 +1040,8 @@ function UploadZone() {
         if (e.key === 'Enter' || e.key === ' ') fileInputRef.current?.click();
       }}
     >
-      <div className={`h-12 w-12 rounded-xl flex items-center justify-center transition-all ${dragActive ? 'bg-amber-100 dark:bg-amber-950/40' : 'bg-muted/40'}`}>
-        <Upload className={`h-6 w-6 ${dragActive ? 'text-amber-500' : 'text-muted-foreground'}`} />
+      <div className={`h-12 w-12 rounded-xl flex items-center justify-center transition-all ${dragActive ? 'bg-indigo-100 dark:bg-indigo-950/40' : 'bg-muted/40'}`}>
+        <Upload className={`h-6 w-6 ${dragActive ? 'text-indigo-500' : 'text-muted-foreground'}`} />
       </div>
       <div className="text-center">
         <p className="text-sm font-bold text-foreground">
@@ -1262,7 +1270,7 @@ function ComparisonSlider({ originalUrl, enhancedUrl }: { originalUrl: string; e
 
       {/* Labels */}
       <div className="absolute top-2 left-2 bg-black/50 text-white/80 text-[8px] font-bold px-1.5 py-0.5 rounded z-10 pointer-events-none">BEFORE</div>
-      <div className="absolute top-2 right-2 bg-amber-500/70 text-white text-[8px] font-bold px-1.5 py-0.5 rounded z-10 pointer-events-none">AFTER</div>
+      <div className="absolute top-2 right-2 bg-indigo-500/70 text-white text-[8px] font-bold px-1.5 py-0.5 rounded z-10 pointer-events-none">AFTER</div>
     </div>
   );
 }
@@ -1335,9 +1343,10 @@ function QRShowcase({ item }: { item: ConverterItem }) {
   }, []);
 
   // Compute the QR box size that fits BOTH width and height without overflow.
-  // Uses the SAME proportional scaling as Bulk QR (downloadSizeToVisualFraction)
+  // Uses the EXACT SAME proportional scaling as BulkQRPreview's showcase
+  // (downloadSizeToVisualFraction → 160-360px desktop / 42-95% mobile)
   // so the preview visually grows from S (small) → 4K (large), giving the user
-  // an immediate sense of the selected output size.
+  // an immediate sense of the selected output size — identical to bulk.
   const boxStyle = useMemo(() => {
     const { width, height } = containerSize;
     // Visual fraction (0.18–0.92) from the selected download size — mirrors
@@ -1345,11 +1354,10 @@ function QRShowcase({ item }: { item: ConverterItem }) {
     const fraction = downloadSizeToVisualFraction(activeSize);
 
     if (width === 0 || height === 0) {
-      // Fallback before measurement — use vw/vh so it still scales with size.
-      const fbPct = Math.round(fraction * 85);
+      // Fallback before measurement — use the same 160-360px range as bulk.
       return {
-        width: isMobile ? `${fbPct}vw` : `${Math.round(160 + fraction * 260)}px`,
-        maxWidth: isMobile ? `${fbPct}vw` : '420px',
+        width: isMobile ? `${Math.round(42 + (fraction - 0.18) / (0.92 - 0.18) * (95 - 42))}vw` : `${Math.round(160 + fraction * 200)}px`,
+        maxWidth: isMobile ? '95vw' : '360px',
         aspectRatio: '1' as const,
       };
     }
@@ -1360,12 +1368,28 @@ function QRShowcase({ item }: { item: ConverterItem }) {
     const availW = width - paddingH;
     const availH = height - paddingV;
 
-    // Square box — constrained by the smaller dimension
+    if (isMobile) {
+      // Mobile — PROPORTIONAL scaling matching BulkQRPreview exactly:
+      // map fraction (0.18-0.92) to 42%-95% of available space so all sizes
+      // S→4K show clear visual progression (previously fixed at 340px which
+      // made S/M look the same as 2K/4K on mobile).
+      const availablePx = Math.min(availW, availH);
+      const normalizedFraction = (fraction - 0.18) / (0.92 - 0.18);
+      const ratio = 0.42 + normalizedFraction * (0.95 - 0.42);
+      const finalSize = Math.max(60, Math.round(availablePx * ratio));
+
+      return {
+        width: `${finalSize}px`,
+        height: `${finalSize}px`,
+        maxWidth: `${finalSize}px`,
+        aspectRatio: '1' as const,
+      };
+    }
+
+    // Desktop — same range as BulkQRPreview showcase (160-360px).
+    // Cap at a max size that scales with the selected preset.
+    const maxSize = Math.round(160 + fraction * 200); // 160px (S) → 360px (4K)
     const boxSize = Math.min(availW, availH);
-    // Cap at a max size that scales with the selected preset (like bulk showcase)
-    const maxSize = isMobile
-      ? Math.min(340, width * 0.85)
-      : Math.round(160 + fraction * 260); // 160px (S) → 420px (4K)
     const finalSize = Math.min(boxSize, maxSize);
 
     return {
@@ -1387,8 +1411,8 @@ function QRShowcase({ item }: { item: ConverterItem }) {
       {!isMobile && (
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
           <div className="absolute -top-24 -left-24 w-72 h-72 rounded-full bg-white/8 blur-3xl" />
-          <div className="absolute -bottom-20 -right-20 w-64 h-64 rounded-full bg-amber-400/10 blur-3xl" />
-          <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] rounded-full bg-amber-300/6 blur-3xl" />
+          <div className="absolute -bottom-20 -right-20 w-64 h-64 rounded-full bg-indigo-400/10 blur-3xl" />
+          <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] rounded-full bg-indigo-300/6 blur-3xl" />
         </div>
       )}
 
@@ -1402,8 +1426,8 @@ function QRShowcase({ item }: { item: ConverterItem }) {
               aria-label={`Select ${i.fileName}`}
               className={`shrink-0 h-8 w-8 rounded-lg border-2 overflow-hidden transition-all ${
                 selectedItemId === i.id
-                  ? 'border-amber-400 shadow-md shadow-amber-500/20'
-                  : 'border-white/20 hover:border-amber-300/40'
+                  ? 'border-indigo-400 shadow-md shadow-indigo-500/20'
+                  : 'border-white/20 hover:border-indigo-300/40'
               }`}
             >
               {i.previewDataUrl && (
@@ -1485,7 +1509,7 @@ function QRShowcase({ item }: { item: ConverterItem }) {
                 {(item.status === 'decoding' || item.status === 'converting') && displayImageUrl && (
                   <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none">
                     <div className="flex items-center gap-1.5 bg-black/50 backdrop-blur-sm rounded-full px-3 py-1.5">
-                      <Loader2 className="h-3.5 w-3.5 text-amber-300 animate-spin" />
+                      <Loader2 className="h-3.5 w-3.5 text-indigo-300 animate-spin" />
                       <span className="text-[10px] font-medium text-white/90">
                         {item.status === 'decoding' ? 'Decoding' : 'Enhancing'}
                       </span>
@@ -1684,11 +1708,34 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
     setDownloading(false);
   };
 
-  // Copy handler
+  // Copy handler — image-only mode (matches Bulk QR's image copy behavior)
+  // Copies the enhanced QR code as a PNG image to the system clipboard.
+  // Falls back to copying raw decoded content if the ClipboardItem API is
+  // unavailable (older browsers / insecure contexts).
   const handleCopy = async () => {
     if (!item.decodedContent) return;
-    const ok = await safeCopyToClipboard(item.decodedContent);
-    if (ok) toast.success('QR content copied!');
+    try {
+      const success = await copyQRImageToClipboard(item.decodedContent, {
+        errorCorrectionLevel: errorCorrection,
+        color: { dark: foregroundColor, light: backgroundColor },
+        margin,
+      });
+      if (success) {
+        toast.success('Copied to clipboard!', {
+          description: 'QR image copied',
+        });
+      } else {
+        // Fallback: copy raw decoded content as text
+        const ok = await safeCopyToClipboard(item.decodedContent);
+        if (ok) {
+          toast.success('Copied!', { description: 'QR content copied (text mode)' });
+        } else {
+          toast.error('Copy failed', { description: 'Please check clipboard permissions' });
+        }
+      }
+    } catch {
+      toast.error('Copy failed');
+    }
   };
 
   // Share handler
@@ -1795,12 +1842,12 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
       {totalItemsCount > 1 && (
         <div className="space-y-1">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-semibold text-amber-600 dark:text-amber-400">Batch Mode</span>
+            <span className="text-[10px] font-semibold text-indigo-600 dark:text-indigo-400">Batch Mode</span>
             <span className="text-[10px] text-muted-foreground tabular-nums">{doneItemsCount}/{totalItemsCount} Enhanced</span>
           </div>
           <div className="h-1.5 rounded-full bg-muted overflow-hidden">
             <motion.div
-              className="h-full rounded-full bg-gradient-to-r from-amber-400 to-amber-500"
+              className="h-full rounded-full bg-gradient-to-r from-indigo-400 to-indigo-500"
               initial={{ width: 0 }}
               animate={{ width: `${(doneItemsCount / totalItemsCount) * 100}%` }}
               transition={{ duration: 0.3 }}
@@ -1836,7 +1883,7 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
                   decodedType: detectType(newContent),
                 });
               }}
-              className="w-full h-20 rounded-lg border border-border/50 bg-background px-3 py-2 text-[12px] font-mono text-foreground focus:outline-none focus:ring-1 focus:ring-amber-500 resize-y"
+              className="w-full h-20 rounded-lg border border-border/50 bg-background px-3 py-2 text-[12px] font-mono text-foreground focus:outline-none focus:ring-1 focus:ring-indigo-500 resize-y"
               placeholder="QR code content..."
             />
             <p className="text-[9px] text-muted-foreground">
@@ -1864,12 +1911,12 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
                 }}
                 className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
                   isActive
-                    ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/30 shadow-sm scale-[1.03]'
-                    : 'border-border hover:border-amber-300 hover:bg-muted/50 active:scale-95'
+                    ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30 shadow-sm scale-[1.03]'
+                    : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95'
                 }`}
               >
-                <span className={`text-[12px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-amber-700 dark:text-amber-300' : 'text-foreground'}`}>{preset.label}</span>
-                <span className={`text-[8px] sm:text-[8px] leading-tight tabular-nums ${isActive ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground'}`}>{preset.value}px</span>
+                <span className={`text-[12px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>{preset.label}</span>
+                <span className={`text-[8px] sm:text-[8px] leading-tight tabular-nums ${isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-muted-foreground'}`}>{preset.value}px</span>
               </button>
             );
           })}
@@ -1889,13 +1936,13 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
               min={64}
               max={8192}
               step={64}
-              className="flex-1 h-1.5 rounded-full appearance-none bg-muted cursor-pointer accent-amber-500 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-amber-500 [&::-webkit-slider-thumb]:shadow-md [&::-webkit-slider-thumb]:cursor-pointer [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-amber-500 [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:cursor-pointer"
+              className="flex-1 h-1.5 rounded-full appearance-none bg-muted cursor-pointer accent-indigo-500 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-indigo-500 [&::-webkit-slider-thumb]:shadow-md [&::-webkit-slider-thumb]:cursor-pointer [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-indigo-500 [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:cursor-pointer"
             />
             <span className="text-[9px] text-muted-foreground tabular-nums w-6 text-right">8K</span>
           </div>
           <div className="flex items-center justify-between gap-2 px-0.5">
             <div className="flex items-center gap-1.5 min-w-0">
-              <span className="text-[12px] sm:text-[11px] font-bold tabular-nums text-amber-600 dark:text-amber-400">
+              <span className="text-[12px] sm:text-[11px] font-bold tabular-nums text-indigo-600 dark:text-indigo-400">
                 {activeSize}px
               </span>
               <span className="text-[10px] sm:text-[9px] text-muted-foreground tabular-nums">
@@ -1916,7 +1963,7 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
                   setCustomSize(val);
                   setUseCustomSize(true);
                 }}
-                className="h-7 w-20 rounded-md border border-border/50 bg-background px-2 text-[11px] font-mono text-foreground focus:outline-none focus:ring-1 focus:ring-amber-500"
+                className="h-7 w-20 rounded-md border border-border/50 bg-background px-2 text-[11px] font-mono text-foreground focus:outline-none focus:ring-1 focus:ring-indigo-500"
                 min={64}
                 max={8192}
               />
@@ -1940,11 +1987,11 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
                 onClick={() => setErrorCorrection(level.value)}
                 className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
                   isActive
-                    ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/30 shadow-sm scale-[1.03]'
-                    : 'border-border hover:border-amber-300 hover:bg-muted/50 active:scale-95'
+                    ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30 shadow-sm scale-[1.03]'
+                    : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95'
                 }`}
               >
-                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-amber-700 dark:text-amber-300' : 'text-foreground'}`}>{level.label}</span>
+                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>{level.label}</span>
                 <span className="text-[9px] sm:text-[8px] text-muted-foreground leading-tight">{level.percent}</span>
               </button>
             );
@@ -1966,11 +2013,11 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
                 onClick={() => setEnhancementLevel(level.value)}
                 className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
                   isActive
-                    ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/30 shadow-sm scale-[1.03]'
-                    : 'border-border hover:border-amber-300 hover:bg-muted/50 active:scale-95'
+                    ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30 shadow-sm scale-[1.03]'
+                    : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95'
                 }`}
               >
-                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-amber-700 dark:text-amber-300' : 'text-foreground'}`}>{level.label}</span>
+                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>{level.label}</span>
                 <span className="text-[9px] sm:text-[8px] text-muted-foreground leading-tight">{level.desc}</span>
               </button>
             );
@@ -1993,13 +2040,13 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
                 onClick={() => setEnhancementType(type.value)}
                 className={`flex flex-col items-center justify-center gap-0.5 py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
                   isActive
-                    ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/30 shadow-sm scale-[1.03]'
-                    : 'border-border hover:border-amber-300 hover:bg-muted/50 active:scale-95'
+                    ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30 shadow-sm scale-[1.03]'
+                    : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95'
                 }`}
               >
-                <Icon className={`h-3.5 w-3.5 shrink-0 ${isActive ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground'}`} />
-                <span className={`text-[10px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-amber-700 dark:text-amber-300' : 'text-foreground'}`}>{type.label}</span>
-                <span className={`text-[8px] leading-tight hidden sm:block ${isActive ? 'text-amber-500 dark:text-amber-400' : 'text-muted-foreground'}`}>{type.desc}</span>
+                <Icon className={`h-3.5 w-3.5 shrink-0 ${isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-muted-foreground'}`} />
+                <span className={`text-[10px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>{type.label}</span>
+                <span className={`text-[8px] leading-tight hidden sm:block ${isActive ? 'text-indigo-500 dark:text-indigo-400' : 'text-muted-foreground'}`}>{type.desc}</span>
               </button>
             );
           })}
@@ -2021,15 +2068,15 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
                 onClick={() => setOutputFormat(fmt.key)}
                 className={`flex flex-col items-center justify-center gap-0.5 py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
                   isActive
-                    ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/30 shadow-sm scale-[1.03]'
-                    : 'border-border hover:border-amber-300 hover:bg-muted/50 active:scale-95'
+                    ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30 shadow-sm scale-[1.03]'
+                    : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95'
                 }`}
               >
-                <Icon className={`h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 ${isActive ? 'text-amber-600 dark:text-amber-400' : fmt.color}`} />
-                <span className={`text-[10px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-amber-700 dark:text-amber-300' : 'text-foreground'}`}>
+                <Icon className={`h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 ${isActive ? 'text-indigo-600 dark:text-indigo-400' : fmt.color}`} />
+                <span className={`text-[10px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>
                   {fmt.label}
                 </span>
-                <span className={`text-[8px] leading-tight hidden sm:block ${isActive ? 'text-amber-500 dark:text-amber-400' : 'text-muted-foreground'}`}>
+                <span className={`text-[8px] leading-tight hidden sm:block ${isActive ? 'text-indigo-500 dark:text-indigo-400' : 'text-muted-foreground'}`}>
                   {fmt.desc}
                 </span>
               </button>
@@ -2068,7 +2115,7 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
             <button
               type="button"
               onClick={() => { setForegroundColor('#000000'); setBackgroundColor('#ffffff'); }}
-              className="flex items-center gap-1 text-[10px] sm:text-[9px] font-medium text-amber-600 dark:text-amber-400 hover:underline underline-offset-2 transition-colors min-h-[36px] min-w-[36px]"
+              className="flex items-center gap-1 text-[10px] sm:text-[9px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline underline-offset-2 transition-colors min-h-[36px] min-w-[36px]"
             >
               <Trash2 className="h-2.5 w-2.5" />
               Reset
@@ -2124,13 +2171,24 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
         </label>
       </div>
 
+      {/* ── Design File (Save / Load JSON) ──
+          Universal shared component — saves enhance settings (format, colors,
+          filename, include-date) as a re-loadable .json file. 100%
+          browser-based, zero server calls. Same format as every other tool,
+          so designs are portable. */}
+      <DesignJsonButtons
+        store={useConverterStore}
+        saveDisabled={item.status !== 'done'}
+        label="Enhance"
+      />
+
       {/* ── Download Button ── */}
       <motion.div whileTap={{ scale: 0.98 }} data-download-section>
         <Button
           onClick={handleDownload}
           disabled={downloading || item.status !== 'done'}
           data-download-btn
-          className="w-full h-11 sm:h-12 rounded-xl text-[14px] sm:text-[14px] font-bold bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white shadow-lg shadow-amber-500/25 transition-all duration-200 disabled:opacity-50"
+          className="w-full h-11 sm:h-12 rounded-xl text-[14px] sm:text-[14px] font-bold bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white shadow-lg shadow-indigo-500/25 transition-all duration-200 disabled:opacity-50"
         >
           {downloading ? (
             <span className="flex items-center gap-2">
@@ -2176,26 +2234,55 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
         )}
       </div>
 
-      {/* ── Quick Actions ── */}
-      <div className="grid grid-cols-5 gap-1.5">
-        {[
-          { icon: Copy, label: 'Copy', onClick: handleCopy },
-          { icon: Share2, label: 'Share', onClick: handleShare },
-          { icon: MessageCircle, label: 'WhatsApp', onClick: handleWhatsAppShare },
-          { icon: Printer, label: 'Print', onClick: handlePrint },
-          { icon: Bookmark, label: 'Save', onClick: handleSaveToHistory },
-        ].map((action) => (
-          <Button
-            key={action.label}
-            variant="outline"
-            size="sm"
-            onClick={action.onClick}
-            className="h-11 sm:h-9 gap-1 text-[11px] sm:text-[10px] font-medium px-1"
-          >
-            <action.icon className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
-            <span className="truncate">{action.label}</span>
-          </Button>
-        ))}
+      {/* ── Quick Actions ── Same design as Bulk QR (tooltips + WhatsApp green border) ── */}
+      <div className="grid grid-cols-5 gap-1 sm:gap-1.5">
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="outline" size="sm" onClick={handleCopy} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
+                <Copy className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                <span className="hidden xs:inline sm:inline">Copy</span>
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent><p className="text-xs">Copy as PNG image</p></TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="outline" size="sm" onClick={handleShare} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
+                <Share2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                <span className="hidden xs:inline sm:inline">Share</span>
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent><p className="text-xs">Share via system</p></TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="outline" size="sm" onClick={handleWhatsAppShare} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30">
+                <MessageCircle className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                <span className="sm:hidden">WA</span><span className="hidden sm:inline">WhatsApp</span>
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent><p className="text-xs">Share via WhatsApp</p></TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="outline" size="sm" onClick={handlePrint} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
+                <Printer className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                <span className="hidden xs:inline sm:inline">Print</span>
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent><p className="text-xs">Print QR code</p></TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="outline" size="sm" onClick={handleSaveToHistory} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
+                <Bookmark className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                <span className="hidden xs:inline sm:inline">Save</span>
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent><p className="text-xs">Save to history</p></TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
       </div>
 
       {/* ── Enhancement History (#18) ── */}
@@ -2281,6 +2368,19 @@ function ErrorItem({ item }: { item: ConverterItem }) {
 function AddMoreBar() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const clearItems = useConverterStore((s) => s.clearItems);
+  const items = useConverterStore((s) => s.items);
+  const selectedItemId = useConverterStore((s) => s.selectedItemId);
+  const compareMode = useConverterStore((s) => s.compareMode);
+  const setCompareMode = useConverterStore((s) => s.setCompareMode);
+
+  const selectedItem = items.find((i) => i.id === selectedItemId)
+    || items.find((i) => i.status === 'done')
+    || items[0];
+  const doneItemsCount = items.filter(i => i.status === 'done').length;
+  const showCompare = !!selectedItem
+    && selectedItem.status === 'done'
+    && !!selectedItem.previewDataUrl
+    && !!selectedItem.originalDataUrl;
 
   // ── Instant Upload: fire-and-forget, don't block the "Add more" button ──
   const handleAdd = useCallback((files: File[]) => {
@@ -2289,8 +2389,15 @@ function AddMoreBar() {
 
   return (
     <div className="shrink-0 flex items-center gap-2">
+      {/* Batch count badge (only when multiple items) */}
+      {items.length > 1 && (
+        <Badge variant="outline" className="text-[9px] gap-0.5 px-1.5 py-0 shrink-0 h-9">
+          <Layers className="h-2.5 w-2.5" />
+          {doneItemsCount}/{items.length}
+        </Badge>
+      )}
       <div
-        className="flex-1 h-9 rounded-lg border border-dashed border-border/30 bg-muted/5 flex items-center justify-center cursor-pointer hover:border-amber-400/40 hover:bg-muted/10 transition-all gap-1.5"
+        className="flex-1 h-9 rounded-lg border border-dashed border-border/30 bg-muted/5 flex items-center justify-center cursor-pointer hover:border-indigo-400/40 hover:bg-muted/10 transition-all gap-1.5"
         onClick={() => fileInputRef.current?.click()}
       >
         <Plus className="h-3 w-3 text-muted-foreground" />
@@ -2310,11 +2417,22 @@ function AddMoreBar() {
           }}
         />
       </div>
+      {/* Compare Mode Toggle — only when a done item has both preview & original */}
+      {showCompare && (
+        <label className="flex items-center gap-1 cursor-pointer shrink-0 h-9 px-1.5 rounded-lg hover:bg-muted/40 transition-colors">
+          <Switch
+            checked={compareMode}
+            onCheckedChange={setCompareMode}
+            className="scale-[0.7]"
+          />
+          <span className="text-[10px] font-medium text-muted-foreground">Compare</span>
+        </label>
+      )}
       <Button
         variant="ghost"
         size="sm"
         onClick={clearItems}
-        className="h-9 gap-1 text-[10px] text-muted-foreground hover:text-destructive"
+        className="h-9 gap-1 text-[10px] text-muted-foreground hover:text-destructive shrink-0"
       >
         <Trash2 className="h-3 w-3" />
         Clear
@@ -2464,7 +2582,7 @@ function BulkProgressOverlay() {
     >
       <div className="bg-background/95 backdrop-blur-md border border-border shadow-2xl rounded-xl p-4">
         <div className="flex items-center gap-3 mb-3">
-          <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-amber-500 to-amber-600 flex items-center justify-center shadow-md">
+          <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-indigo-500 to-indigo-600 flex items-center justify-center shadow-md">
             <Loader2 className="h-4 w-4 text-white animate-spin" />
           </div>
           <div className="flex-1 min-w-0">
@@ -2473,7 +2591,7 @@ function BulkProgressOverlay() {
               Enhancing image {bulkCurrentFile}/{bulkTotalFiles}...
             </p>
           </div>
-          <span className="text-xs font-bold text-amber-600 dark:text-amber-400 tabular-nums">
+          <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">
             {bulkProgress}%
           </span>
         </div>
@@ -2481,7 +2599,7 @@ function BulkProgressOverlay() {
         {/* Progress bar */}
         <div className="h-2 rounded-full bg-muted overflow-hidden">
           <motion.div
-            className="h-full rounded-full bg-gradient-to-r from-amber-400 to-amber-500"
+            className="h-full rounded-full bg-gradient-to-r from-indigo-400 to-indigo-500"
             initial={{ width: 0 }}
             animate={{ width: `${bulkProgress}%` }}
             transition={{ duration: 0.3 }}
@@ -2507,7 +2625,7 @@ function BulkProgressOverlay() {
                 i < currentChunk - 1
                   ? 'bg-emerald-400'
                   : i === currentChunk - 1
-                    ? 'bg-amber-400 animate-pulse'
+                    ? 'bg-indigo-400 animate-pulse'
                     : 'bg-muted'
               }`}
             />
@@ -2523,9 +2641,6 @@ function BulkProgressOverlay() {
 export function QualityConverterApp() {
   const items = useConverterStore((s) => s.items);
   const selectedItemId = useConverterStore((s) => s.selectedItemId);
-  const setCompareMode = useConverterStore((s) => s.setCompareMode);
-  const compareMode = useConverterStore((s) => s.compareMode);
-  const addMoreInputRef = useRef<HTMLInputElement>(null);
 
   // Device benchmark on mount (#27)
   const benchmarkRef = useRef(false);
@@ -2547,7 +2662,6 @@ export function QualityConverterApp() {
   // Has errors
   const hasErrors = items.some((i) => i.status === 'error');
   const errorItems = items.filter((i) => i.status === 'error');
-  const doneItemsCount = items.filter(i => i.status === 'done').length;
 
   return (
     <div className="flex-1 min-h-0 flex flex-col relative overflow-hidden">
@@ -2556,67 +2670,14 @@ export function QualityConverterApp() {
         <BulkProgressOverlay />
       </AnimatePresence>
 
-      {/* Header bar with Download All & Compare Mode toggle */}
-      {items.length > 0 && (
-        <div className="shrink-0 flex items-center justify-between px-3 py-2 border-b border-border/30 bg-background/80 backdrop-blur-sm z-20">
-          <div className="flex items-center gap-2">
-            <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-amber-500 to-amber-600 flex items-center justify-center shadow-sm">
-              <Sparkles className="h-3.5 w-3.5 text-white" />
-            </div>
-            {items.length > 1 && (
-              <Badge variant="outline" className="text-[9px] gap-0.5 px-1.5 py-0">
-                <Layers className="h-2.5 w-2.5" />
-                {doneItemsCount}/{items.length}
-              </Badge>
-            )}
-          </div>
-          <div className="flex items-center gap-2">
-            {/* Add More QR button */}
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => addMoreInputRef.current?.click()}
-              className="h-8 gap-1.5 text-[10px] font-medium text-amber-600 dark:text-amber-400 hover:text-amber-700 dark:hover:text-amber-300"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Add QR
-            </Button>
-            <input
-              ref={addMoreInputRef}
-              type="file"
-              accept=".png,.jpg,.jpeg,.webp,.gif,.bmp"
-              multiple
-              className="hidden"
-              onChange={(e) => {
-                const files = Array.from(e.target.files ?? []);
-                if (files.length > 0) processFilesForConversion(files);
-                e.target.value = '';
-              }}
-            />
-            {/* Compare Mode Toggle (#11) */}
-            {selectedItem?.status === 'done' && selectedItem.previewDataUrl && selectedItem.originalDataUrl && (
-              <label className="flex items-center gap-1.5 cursor-pointer min-h-[36px]">
-                <Switch
-                  checked={compareMode}
-                  onCheckedChange={setCompareMode}
-                  className="scale-75"
-                />
-                <span className="text-[10px] font-medium text-muted-foreground">Compare</span>
-              </label>
-            )}
-          </div>
-        </div>
-      )}
-
       {items.length === 0 ? (
         /* ─── Empty State: Upload only ─── */
-        <div className="flex-1 flex flex-col items-center justify-center gap-4 px-4">
-          <div className="flex flex-col items-center gap-2 mb-1">
+        <div className="flex-1 flex flex-col items-center justify-start gap-3 px-4 pt-6 sm:pt-8">
+          <div className="flex flex-col items-center gap-2">
             <div className="flex items-center gap-2">
-              <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-amber-500 to-amber-600 flex items-center justify-center shadow-lg shadow-amber-500/20">
+              <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
                 <Sparkles className="h-4.5 w-4.5 text-white" />
               </div>
-              <h1 className="text-sm font-bold text-foreground">QR Code Enhancer</h1>
             </div>
             <h2 className="text-[11px] sm:text-xs text-muted-foreground text-center max-w-xs">Fix blurry QR codes, upscale to 4K resolution, and ensure super fast scans.</h2>
             <p className="text-[9px] sm:text-[10px] text-muted-foreground/60 text-center max-w-sm leading-relaxed">Improve QR quality instantly. Repair damaged QR codes, increase error correction for low-light scanning, and export print-ready high resolution QR codes for free. 100% browser-based.</p>
@@ -2628,7 +2689,7 @@ export function QualityConverterApp() {
               <span className="text-[9px]">Secure</span>
             </div>
             <div className="flex items-center gap-1">
-              <Zap className="h-3 w-3 text-amber-500/60" />
+              <Zap className="h-3 w-3 text-indigo-500/60" />
               <span className="text-[9px]">Instant</span>
             </div>
             <div className="flex items-center gap-1">
@@ -2641,18 +2702,18 @@ export function QualityConverterApp() {
         /* ─── Loaded State: Match Generate Tab Download Layout ─── */
         <div className="flex-1 min-h-0 flex flex-col lg:flex-row">
           {/* Desktop: Left — QR Showcase (gradient background) */}
-          <div className="hidden lg:flex lg:w-[45%] xl:w-[43%] flex-col relative overflow-hidden bg-gradient-to-br from-amber-600 via-amber-700 to-orange-800 dark:from-amber-900 dark:via-amber-950 dark:to-orange-950">
+          <div className="hidden lg:flex lg:w-[45%] xl:w-[43%] flex-col relative overflow-hidden bg-gradient-to-br from-indigo-600 via-violet-600 to-indigo-800 dark:from-indigo-900 dark:via-violet-950 dark:to-indigo-950">
             {selectedItem && selectedItem.status !== 'error' && (
               <QRShowcase item={selectedItem} />
             )}
           </div>
           {/* Desktop: Right — Settings Controls */}
-          <div className="hidden lg:flex flex-1 flex-col overflow-y-auto scroll-smooth bg-gradient-to-bl from-slate-50 via-white to-amber-50/30 dark:from-slate-950 dark:via-background dark:to-amber-950/10 relative">
+          <div className="hidden lg:flex flex-1 flex-col overflow-y-auto scroll-smooth bg-gradient-to-bl from-slate-50 via-white to-indigo-50/30 dark:from-slate-950 dark:via-background dark:to-indigo-950/10 relative">
             {/* Upload more bar for desktop */}
-            <div className="shrink-0 px-8 xl:px-12 pt-4">
+            <div className="shrink-0 px-8 xl:px-12 pt-3">
               <AddMoreBar />
             </div>
-            <div className="flex-1 flex flex-col justify-center px-8 xl:px-12 py-6">
+            <div className="flex-1 flex flex-col justify-start px-8 xl:px-12 pt-3 pb-6">
               {selectedItem && selectedItem.status !== 'error' && (
                 <SettingsPanel item={selectedItem} />
               )}
@@ -2671,7 +2732,7 @@ export function QualityConverterApp() {
           {/* Cloned from Single QR Generator — EXACT same mobile layout pattern */}
           <div className="flex-1 min-h-0 flex flex-col lg:hidden">
             {/* QR area — 40vh (matches Single QR Generator exactly) */}
-            <div className="shrink-0 bg-gradient-to-br from-amber-600 via-amber-700 to-orange-800 dark:from-amber-900 dark:via-amber-950 dark:to-orange-950 relative overflow-hidden" style={{ height: '40vh' }}>
+            <div className="shrink-0 bg-gradient-to-br from-indigo-600 via-violet-600 to-indigo-800 dark:from-indigo-900 dark:via-violet-950 dark:to-indigo-950 relative overflow-hidden" style={{ height: '40vh' }}>
               {selectedItem && selectedItem.status !== 'error' && (
                 <QRShowcase item={selectedItem} />
               )}

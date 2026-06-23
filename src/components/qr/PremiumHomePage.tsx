@@ -69,8 +69,8 @@ const FEATURE_CARDS = [
     icon: Sparkles,
     title: 'Quality Enhancer',
     description: 'Upgrade QR resolution, convert formats, and optimize for print.',
-    color: 'from-amber-500 to-orange-600',
-    shadowColor: 'shadow-amber-500/20',
+    color: 'from-indigo-500 to-violet-600',
+    shadowColor: 'shadow-indigo-500/20',
   },
   {
     icon: Code2,
@@ -115,7 +115,7 @@ const TOOLS = [
   { mode: 'customize' as const, icon: Palette, label: 'Customize', desc: 'Design with style', color: 'bg-emerald-500' },
   { mode: 'bulk' as const, icon: Layers, label: 'Bulk QR', desc: 'Batch generation', color: 'bg-indigo-500' },
   { mode: 'scanner' as const, icon: ScanLine, label: 'Scanner', desc: 'Scan & decode', color: 'bg-emerald-500' },
-  { mode: 'converter' as const, icon: Sparkles, label: 'Enhancer', desc: 'Upgrade quality', color: 'bg-amber-500' },
+  { mode: 'converter' as const, icon: Sparkles, label: 'Enhancer', desc: 'Upgrade quality', color: 'bg-indigo-500' },
   { mode: 'decoder' as const, icon: Code2, label: 'Decoder', desc: 'Decode to code', color: 'bg-violet-500' },
   { mode: 'protect' as const, icon: Lock, label: 'Password Protect', desc: 'Encrypt & secure', color: 'bg-rose-500' },
 ] as const;

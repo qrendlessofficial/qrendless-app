@@ -4,6 +4,7 @@
  */
 
 import { create } from 'zustand';
+import { createAutoSave } from './auto-save';
 import { getTypeById } from '@/lib/qr-types';
 
 export type AppStep = 'choose-type' | 'enter-data' | 'download';
@@ -221,3 +222,12 @@ export const useQRStore = create<QRState>((set, get) => ({
     }
   },
 }));
+
+// ─── Auto-Save (draft persistence) ──────────────────────────────────────────
+// One-line auto-save: subscribes to the store, debounces 500ms, saves the
+// serializable state to localStorage. Silent fail on quota/size. Restore on
+// app load happens in QRForgeApp via restoreAutoSave(). Future tools get the
+// same by adding this ONE line after their store definition.
+createAutoSave(useQRStore, 'qrforge-autosave-qr', {
+  exclude: ['qrGenerating'],
+});

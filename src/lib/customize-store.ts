@@ -18,6 +18,7 @@
  */
 
 import { create } from 'zustand';
+import { createAutoSave } from './auto-save';
 import { getTypeById } from '@/lib/qr-types';
 import type { LogoTextFont, TextGradientType, TextGradientStop } from '@/lib/logo-presets';
 
@@ -1465,3 +1466,11 @@ export const useCustomizeStore = create<CustomizeState>((set, get) => ({
     }
   },
 }));
+
+// ─── Auto-Save (draft persistence) ──────────────────────────────────────────
+// One-line auto-save. Restore on app load happens in CustomizeQRApp via
+// restoreAutoSave(). Coexists with the per-typeId sessionStorage formData
+// cache above — this saves the full design state (colors, logo, frame, etc.).
+createAutoSave(useCustomizeStore, 'qrforge-autosave-customize', {
+  exclude: ['qrGenerating', 'animateGenerating'],
+});

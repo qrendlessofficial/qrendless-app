@@ -10,6 +10,7 @@
  */
 
 import { create } from 'zustand';
+import { createAutoSave } from './auto-save';
 
 export type QRContentType = 'url' | 'email' | 'phone' | 'wifi' | 'vcard' | 'text' | 'sms' | 'geo' | 'other';
 export type CodeFormat = 'raw' | 'json' | 'svg' | 'html' | 'base64' | 'css' | 'markdown' | 'python' | 'javascript';
@@ -573,3 +574,8 @@ export const useDecoderStore = create<DecoderState>((set, get) => ({
 
   resetAll: () => set(initialState),
 }));
+
+// ─── Auto-Save (draft persistence) ──────────────────────────────────────────
+// One-line auto-save. Restore on app load happens in DecoderApp via
+// restoreAutoSave().
+createAutoSave(useDecoderStore, 'qrforge-autosave-decoder');

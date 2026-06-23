@@ -19,6 +19,7 @@ import { QR_TYPES, CATEGORIES, getTypeById } from '@/lib/qr-types';
 import { generateCustomQR, isSvgTemplateFrame } from '@/lib/qr-custom-renderer';
 import type { CustomQROptions } from '@/lib/qr-custom-renderer';
 import { QR_FRAME_TEMPLATES, FRAME_FONTS_GOOGLE_URL } from '@/lib/qr-frame-templates';
+import { DesignJsonButtons } from '@/components/shared/DesignJsonButtons';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
@@ -129,12 +130,17 @@ function HeroHeader() {
 
 // Download-step view toggle: switches the right panel between the full
 // 12-tab customization panel and the dedicated bulk-style Download page.
-// Single-line bar: [Customize] [Download]    [Back] [Reset All]
+// Single-line bar: [Customize] [Download]    [Save Design] [Load Design] [Back] [Reset All]
+//
+// Save Design / Load Design use the shared design-file.ts functions, so the
+// customize tool's design JSON is the SAME format as the QR Generator's —
+// designs are portable between tools. 100% browser-based, zero server calls.
 function DownloadViewToggle() {
   const downloadView = useCustomizeStore((s) => s.downloadView);
   const setDownloadView = useCustomizeStore((s) => s.setDownloadView);
   const goBack = useCustomizeStore((s) => s.goBack);
   const resetAll = useCustomizeStore((s) => s.resetAll);
+  const qrGenerated = useCustomizeStore((s) => s.qrGenerated);
 
   return (
     <div className="flex items-center gap-2">
@@ -168,6 +174,16 @@ function DownloadViewToggle() {
         </button>
       </div>
       <div className="flex-1" />
+
+      {/* ── Design File (Save / Load JSON) ──
+          Universal shared component — 100% browser-based, zero server calls.
+          Same JSON format as every other tool, so designs are portable. */}
+      <DesignJsonButtons
+        store={useCustomizeStore}
+        saveDisabled={!qrGenerated}
+        className="flex items-center gap-1.5 shrink-0"
+      />
+
       <Button variant="ghost" size="sm" onClick={goBack} className="h-8 gap-1.5 text-[11px] px-2.5 text-muted-foreground hover:text-foreground shrink-0">
         <ArrowLeft className="h-3.5 w-3.5" />
         Back

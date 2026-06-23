@@ -8,6 +8,7 @@ const yieldToMainThread = () => new Promise<void>(resolve => setTimeout(resolve,
 import JSZip from 'jszip';
 import { useBulkStore, getBulkTier, MAX_BULK_ROWS, MAX_ALL_FORMATS_ROWS, MAX_EPS_ROWS, MAX_PDF_SINGLE_ROWS, validateFilenameTemplate } from '@/lib/bulk-store';
 import { getTypeById } from '@/lib/qr-types';
+import { DesignJsonButtons } from '@/components/shared/DesignJsonButtons';
 import {
   generateQR,
   copyToClipboard,
@@ -1949,6 +1950,17 @@ export default function BulkDownloadPanel() {
           </Button>
         </div>
       </motion.div>
+
+      {/* ── Design File (Save / Load JSON) ──
+          Universal shared component — saves bulk QR settings (size, ECC,
+          colors, filename, selected type) as a re-loadable .json file.
+          100% browser-based, zero server calls. Same format as every other
+          tool, so designs are portable. */}
+      <DesignJsonButtons
+        store={useBulkStore}
+        saveDisabled={!generationDone}
+        label="Bulk QR"
+      />
 
       {/* ── Generation Progress Bar ── */}
       {(isGenerating || generationDone || (generationCancelled && generatedCount > 0)) && (

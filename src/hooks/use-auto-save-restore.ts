@@ -1,0 +1,179 @@
+'use client';
+
+/**
+ * useAutoSaveRestore — Universal Persistence Hook
+ * ─────────────────────────────────────────────────────────────────────────────
+ * Upgraded from a void toast-firing hook to a rich API that the
+ * `ToolPersistenceUI` wrapper consumes. On mount it PEEKS at the saved draft
+ * (doesn't auto-apply) so the user can choose Restore / Dismiss / Start Fresh.
+ * Also checks for a shared design in the URL (`?d=...`) and applies it if
+ * present (takes precedence over the draft).
+ *
+ * Usage (inside the `PersistentTool` wrapper in the router):
+ *
+ *   const persistence = useAutoSaveRestore(useMyStore, 'qrforge-autosave-mytool', {
+ *     toolKey: 'single',
+ *   });
+ *   // persistence.draftAge           → "2 hours ago" | null
+ *   // persistence.restoreDraft()     → boolean (applies state + arms)
+ *   // persistence.dismissDraft()     → void  (arms, hides banner)
+ *   // persistence.clearDraft()       → void  (deletes localStorage + arms)
+ *   // persistence.sharedDesignLoaded → boolean
+ *   // persistence.dismissSharedDesign() → void
+ *   // persistence.triggerReset()     → void  (dispatches TOOL_RESET_TRIGGER)
+ *
+ * Combined with `createAutoSave(useMyStore, key)` in the store file, this gives
+ * any tool — existing or future — full persistence + 5 UI features in ONE line.
+ * Works offline, zero server calls, silent fail on quota/private mode.
+ */
+
+import { useEffect, useRef, useState, useCallback } from 'react';
+import {
+  restoreAutoSave,
+  peekAutoSave,
+  armAutoSave,
+  clearAutoSave,
+  type AutoSaveStoreApi,
+  type AutoSaveOptions,
+} from '@/lib/auto-save';
+import { parseShareLink, addHistory, generatePreview } from '@/lib/tool-collections';
+
+export interface PersistenceApi {
+  /** Human-readable age of the saved draft, or null if no draft. */
+  draftAge: string | null;
+  /** Apply the saved draft to the store + arm future saves. Returns true if applied. */
+  restoreDraft: () => boolean;
+  /** Arm future saves + hide the draft banner (state NOT applied). */
+  dismissDraft: () => void;
+  /** Delete the saved draft from localStorage + arm + hide banner. */
+  clearDraft: () => void;
+  /** True if a shared design was loaded from the URL on mount. */
+  sharedDesignLoaded: boolean;
+  /** Hide the "shared design loaded" banner. */
+  dismissSharedDesign: () => void;
+  /** Dispatch a window event that ToolPersistenceUI listens for to show the reset modal. */
+  triggerReset: () => void;
+}
+
+// ─── Relative time helper ───────────────────────────────────────────────────
+function getRelativeTime(ts: number): string {
+  const diff = Date.now() - ts;
+  const sec = Math.floor(diff / 1000);
+  if (sec < 60) return 'just now';
+  const min = Math.floor(sec / 60);
+  if (min < 60) return `${min} minute${min === 1 ? '' : 's'} ago`;
+  const hr = Math.floor(min / 60);
+  if (hr < 24) return `${hr} hour${hr === 1 ? '' : 's'} ago`;
+  const day = Math.floor(hr / 24);
+  if (day < 7) return `${day} day${day === 1 ? '' : 's'} ago`;
+  const wk = Math.floor(day / 7);
+  if (wk < 5) return `${wk} week${wk === 1 ? '' : 's'} ago`;
+  const mo = Math.floor(day / 30);
+  return `${mo} month${mo === 1 ? '' : 's'} ago`;
+}
+
+export function useAutoSaveRestore<T extends Record<string, unknown>>(
+  store: AutoSaveStoreApi<T>,
+  key: string,
+  options?: AutoSaveOptions
+): PersistenceApi {
+  // StrictMode double-invoke guard — restore/peek runs only once.
+  const didInit = useRef(false);
+  const [draftAge, setDraftAge] = useState<string | null>(null);
+  const [sharedDesignLoaded, setSharedDesignLoaded] = useState(false);
+
+  useEffect(() => {
+    if (didInit.current) return;
+    didInit.current = true;
+
+    // ── 1. Check for a shared design in the URL (?d=...) ──
+    // Share links take precedence over saved drafts — the user explicitly
+    // opened a shared design, so we apply it and skip draft restore.
+    try {
+      const sharedState = parseShareLink();
+      if (sharedState && typeof sharedState === 'object') {
+        store.setState(sharedState as Partial<T>, false); // merge into store
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- legitimate one-time sync with URL params on mount (share-link load)
+        setSharedDesignLoaded(true);
+        armAutoSave(key); // arm so future changes save over the shared state
+        // Record in history for future reference.
+        if (options?.toolKey) {
+          try {
+            addHistory(options.toolKey, sharedState, generatePreview(sharedState));
+          } catch {
+            /* history is best-effort */
+          }
+        }
+        return; // skip draft peek — share link wins
+      }
+    } catch {
+      /* share-link parse failure — fall through to draft peek */
+    }
+
+    // ── 2. Peek at saved draft (read metadata, DON'T apply, DON'T arm) ──
+    // The user must click "Restore" to apply. We don't arm yet so the initial
+    // empty state can't overwrite the draft before the user decides.
+    try {
+      const peek = peekAutoSave(key);
+      if (peek.hasData && peek.timestamp) {
+        setDraftAge(getRelativeTime(peek.timestamp));
+        // Intentionally NOT arming — restoreDraft/dismissDraft/clearDraft arm.
+      } else {
+        // No draft — arm immediately so new work saves.
+        armAutoSave(key);
+      }
+    } catch {
+      armAutoSave(key); // arm on error to be safe
+    }
+  }, []);
+
+  // ── restoreDraft: apply state + arm ──
+  const restoreDraft = useCallback((): boolean => {
+    try {
+      const result = restoreAutoSave(store, key, options);
+      setDraftAge(null); // banner dismissed — draft is now applied
+      return result.restored;
+    } catch {
+      armAutoSave(key);
+      setDraftAge(null);
+      return false;
+    }
+  }, [store, key, options]);
+
+  // ── dismissDraft: arm (no apply) + hide banner ──
+  const dismissDraft = useCallback(() => {
+    armAutoSave(key);
+    setDraftAge(null);
+  }, [key]);
+
+  // ── clearDraft: delete localStorage + arm + hide banner ──
+  const clearDraft = useCallback(() => {
+    clearAutoSave(key);
+    armAutoSave(key); // arm so future changes save as a NEW draft
+    setDraftAge(null);
+  }, [key]);
+
+  // ── dismissSharedDesign: hide the blue banner ──
+  const dismissSharedDesign = useCallback(() => {
+    setSharedDesignLoaded(false);
+  }, []);
+
+  // ── triggerReset: dispatch event for ToolPersistenceUI ──
+  const triggerReset = useCallback(() => {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('TOOL_RESET_TRIGGER'));
+    }
+  }, []);
+
+  return {
+    draftAge,
+    restoreDraft,
+    dismissDraft,
+    clearDraft,
+    sharedDesignLoaded,
+    dismissSharedDesign,
+    triggerReset,
+  };
+}
+
+export default useAutoSaveRestore;

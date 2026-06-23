@@ -1,9 +1,9 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
-import { ServiceWorkerRegister } from "@/components/shared/ServiceWorkerRegister";
 import { OfflineBanner, BrowserCompatBanner } from "@/components/shared/OfflineBanner";
+import { PWAInstallBanner } from "@/components/shared/PWAInstallBanner";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -45,12 +45,18 @@ export const metadata: Metadata = {
     "QRForge PRO",
   ],
   authors: [{ name: "QRForge PRO" }],
+  manifest: "/manifest.json",
   icons: {
     icon: [
       { url: "/favicon.ico", sizes: "16x16" },
       { url: "/favicon.svg", type: "image/svg+xml" },
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
     ],
-    apple: "/favicon.svg",
+    apple: [
+      { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+      { url: "/favicon.svg" },
+    ],
   },
   alternates: {
     canonical: "https://qrforge.pro",
@@ -91,6 +97,16 @@ export const metadata: Metadata = {
   },
 };
 
+// PWA theme color — Next.js 16 requires this in the viewport export (not metadata).
+// Matches the manifest theme_color so the browser address bar / splash screen
+// stays consistent across install + standalone display modes.
+export const viewport: Viewport = {
+  themeColor: "#4f46e5",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -99,11 +115,17 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        {/* Explicit favicon link tags for maximum browser compatibility */}
+        {/* Explicit favicon + PWA icon link tags for maximum browser compatibility */}
         <link rel="icon" type="image/x-icon" href="/favicon.ico" />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-        <link rel="apple-touch-icon" href="/favicon.svg" />
-        <meta name="theme-color" content="#0f172a" />
+        <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+        <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <meta name="application-name" content="QRForge PRO" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+        <meta name="apple-mobile-web-app-title" content="QRForge" />
+        <meta name="mobile-web-app-capable" content="yes" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
           rel="preconnect"
@@ -230,7 +252,7 @@ export default function RootLayout({
         <BrowserCompatBanner />
         {children}
         <Toaster richColors position="bottom-right" />
-        <ServiceWorkerRegister />
+        <PWAInstallBanner />
       </body>
     </html>
   );

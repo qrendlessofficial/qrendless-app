@@ -7,6 +7,7 @@
  */
 
 import { create } from 'zustand';
+import { createAutoSave } from './auto-save';
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
@@ -263,3 +264,10 @@ export const useProtectStore = create<ProtectState>((set) => ({
       isDownloading: false,
     }),
 }));
+
+// ─── Auto-Save (draft persistence) ──────────────────────────────────────────
+// One-line auto-save. Restore on app load happens in QRProtectApp via
+// restoreAutoSave(). Transient operation flags are excluded.
+createAutoSave(useProtectStore, 'qrforge-autosave-protect', {
+  exclude: ['isEncrypting', 'isDecrypting', 'isDownloading', 'isGeneratingPreview', 'isBulkProcessing'],
+});

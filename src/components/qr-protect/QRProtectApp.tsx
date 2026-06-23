@@ -20,6 +20,7 @@ import {
 } from 'react';
 import { useProtectStore, type ProtectTab, type ExportFormat, type BulkItem, type QRCustomization } from '@/lib/qr-protect-store';
 import { encrypt, decrypt, isEncryptedPayload, getMaxPlaintextLength } from '@/lib/qr-crypto';
+import { DesignJsonButtons } from '@/components/shared/DesignJsonButtons';
 import {
   generatePassword,
   calculateStrength,
@@ -1609,6 +1610,18 @@ function QRPreviewPanel() {
           ))}
         </div>
       </div>
+
+      {/* ── Design File (Save / Load JSON) ──
+          Universal shared component — saves protect settings (QR
+          customization, format, password) as a re-loadable .json file.
+          100% browser-based, zero server calls. Same format as every other
+          tool, so designs are portable. */}
+      <DesignJsonButtons
+        store={useProtectStore}
+        saveDisabled={!encryptedPayload}
+        filename="qrforge-protect"
+        label="Protect"
+      />
 
       {/* Download Button */}
       <Button

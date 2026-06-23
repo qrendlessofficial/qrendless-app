@@ -16,7 +16,16 @@
  * logo.png) use it.
  */
 
-import type { useCustomizeStore } from '@/lib/customize-store';
+// ─── Store Type ────────────────────────────────────────────────────────────
+// A minimal structural type representing any Zustand store that holds design
+// fields + `setXxx` setters + a `set()` merge method. Both `useQRStore` (QR
+// Generator) and `useCustomizeStore` (Customize tool) satisfy this, so the same
+// serialize/apply functions work for every tool — and any future tool that
+// stores its settings in a Zustand store with matching field names gets JSON
+// save/load automatically with zero extra configuration.
+export interface DesignStoreLike {
+  [key: string]: unknown;
+}
 
 // ─── Schema Versioning ──────────────────────────────────────────────────────
 // Bump when the serialized shape changes in a backwards-incompatible way.
@@ -170,7 +179,7 @@ export const DESIGN_FIELDS = [
 // ─── Serialize ──────────────────────────────────────────────────────────────
 /** Build the JSON-serializable design object from the current store state. */
 export function serializeDesignState(
-  store: ReturnType<typeof useCustomizeStore.getState>
+  store: DesignStoreLike
 ): Record<string, unknown> {
   const out: Record<string, unknown> = {
     schemaVersion: DESIGN_SCHEMA_VERSION,
@@ -220,7 +229,7 @@ export interface LoadResult {
  * numbers. The caller's try/catch is for JSON.parse failures only.
  */
 export function applyDesignState(
-  store: ReturnType<typeof useCustomizeStore.getState>,
+  store: DesignStoreLike,
   raw: unknown,
   filename?: string
 ): LoadResult {

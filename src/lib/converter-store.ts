@@ -18,6 +18,7 @@
  */
 
 import { create } from 'zustand';
+import { createAutoSave } from './auto-save';
 
 // ─── Quality Presets ──────────────────────────────────────────────────────────
 
@@ -358,3 +359,11 @@ export const useConverterStore = create<ConverterState>((set, get) => ({
 
   resetAll: () => set(initialState),
 }));
+
+// ─── Auto-Save (draft persistence) ──────────────────────────────────────────
+// One-line auto-save. Restore on app load happens in QualityConverterApp via
+// restoreAutoSave(). The 4 MB size guard skips if items[] (with preview
+// dataUrls) is too large.
+createAutoSave(useConverterStore, 'qrforge-autosave-enhance', {
+  exclude: ['isBulkProcessing'],
+});

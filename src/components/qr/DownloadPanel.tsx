@@ -24,6 +24,7 @@ import {
   sanitizeFilename,
   makeBackgroundTransparent,
 } from '@/lib/qr-generator';
+import { DesignJsonButtons } from '@/components/shared/DesignJsonButtons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -975,6 +976,28 @@ export default function DownloadPanel() {
     }
   }, [encodedContent, qrDataUrl, selectedType, formData, downloadSize, foregroundColor, backgroundColor, errorCorrectionLevel, downloadFormat, createThumbnail]);
 
+  // ─── Design JSON Save/Load hooks ──────────────────────────────────────────
+  // QR Generator-specific callbacks for the shared <DesignJsonButtons> component.
+  //   onBeforeApply — qr-store's setFormData MERGES, so we clear formData first
+  //                   to guarantee a clean replace (no leftover fields from the
+  //                   previously-selected QR type).
+  //   onAfterApply  — applyDesignState sets selectedTypeId via set() merge
+  //                   (bypassing setSelectedType, which would clear formData),
+  //                   so we derive + sync selectedCategoryId afterwards.
+  // The useLiveQRRegeneration hook (in QRForgeApp) watches encodedContent,
+  // colors, ECC & size, so the QR auto-regenerates with the loaded settings.
+  const handleDesignBeforeApply = useCallback((storeState: { resetFormData?: () => void }) => {
+    storeState.resetFormData?.();
+  }, []);
+
+  const handleDesignAfterApply = useCallback((_storeState: unknown, parsed: unknown) => {
+    const restoredTypeId = (parsed as Record<string, unknown>)?.selectedTypeId;
+    if (typeof restoredTypeId === 'number' && restoredTypeId > 0) {
+      const typeData = getTypeById(restoredTypeId);
+      useQRStore.setState({ selectedCategoryId: typeData?.categoryId ?? null });
+    }
+  }, []);
+
   // Handle logo file upload
   const handleLogoUpload = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -1666,6 +1689,21 @@ export default function DownloadPanel() {
           </Tooltip>
         </TooltipProvider>
       </div>
+
+      {/* ── Design File (Save / Load JSON) ──
+          Universal shared component — serializes/applies the QR design (form
+          data, colors, logo, size, ECC, QR type) as a re-loadable .json file.
+          100% browser-based, zero server calls. Same format as every other
+          tool, so designs are portable. Tool-specific sync (resetFormData +
+          selectedCategoryId) is wired via the onBeforeApply/onAfterApply
+          callbacks. */}
+      <DesignJsonButtons
+        store={useQRStore}
+        saveDisabled={!qrGenerated}
+        onBeforeApply={handleDesignBeforeApply}
+        onAfterApply={handleDesignAfterApply}
+        className="grid grid-cols-2 gap-1 sm:gap-1.5"
+      />
 
       {/* ── QR Metadata ── */}
       <details className="group">

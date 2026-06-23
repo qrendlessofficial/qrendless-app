@@ -53,6 +53,7 @@ import {
   type BarcodeFormat,
 } from '@/lib/scanner-store';
 import { getScannerPool } from '@/lib/worker-pool';
+import { DesignJsonButtons } from '@/components/shared/DesignJsonButtons';
 import BulkScanner from '@/components/qr/BulkScanner';
 import {
   Camera, Upload, X, Copy, ExternalLink, Check, SwitchCamera,
@@ -1443,6 +1444,15 @@ function ScanHistoryPanel() {
           )}
         </div>
       </div>
+
+      {/* ── Design File (Save / Load JSON) ──
+          Universal shared component — saves scanner session settings as a
+          re-loadable .json file. 100% browser-based, zero server calls. */}
+      <DesignJsonButtons
+        store={useScannerStore}
+        filename="qrforge-scanner"
+        label="Scanner"
+      />
 
       <AnimatePresence>
         {historyOpen && (

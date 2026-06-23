@@ -26,6 +26,7 @@ import {
 } from '@/lib/decoder-store';
 import { generateQR, sanitizeFilename } from '@/lib/qr-generator';
 import { getScannerPool } from '@/lib/worker-pool';
+import { DesignJsonButtons } from '@/components/shared/DesignJsonButtons';
 import {
   ALLOWED_IMAGE_TYPES,
   MAX_FILE_SIZE,
@@ -540,6 +541,18 @@ function CodeOutputPanel() {
           </pre>
         </div>
       </div>
+
+      {/* ── Design File (Save / Load JSON) ──
+          Universal shared component — saves decoder settings (format,
+          content) as a re-loadable .json file. 100% browser-based, zero
+          server calls. Same format as every other tool, so designs are
+          portable. */}
+      <DesignJsonButtons
+        store={useDecoderStore}
+        saveDisabled={!content}
+        filename="qrforge-decoder"
+        label="Decoder"
+      />
 
       {/* Action buttons */}
       <div className="shrink-0 flex items-center gap-2">

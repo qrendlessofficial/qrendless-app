@@ -54,6 +54,15 @@ import { QualityConverterApp } from '@/components/qr/QualityConverterApp';
 import { DecoderApp } from '@/components/qr/DecoderApp';
 import QRProtectApp from '@/components/qr-protect/QRProtectApp';
 import { useQRStore } from '@/lib/qr-store';
+import { useBulkStore } from '@/lib/bulk-store';
+import { useCustomizeStore } from '@/lib/customize-store';
+import { useConverterStore } from '@/lib/converter-store';
+import { useScannerStore } from '@/lib/scanner-store';
+import { useDecoderStore } from '@/lib/decoder-store';
+import { useProtectStore } from '@/lib/qr-protect-store';
+import { useAutoSaveRestore } from '@/hooks/use-auto-save-restore';
+import { ToolPersistenceUI } from '@/components/shared/ToolPersistenceUI';
+import type { AutoSaveStoreApi } from '@/lib/auto-save';
 
 // ─── Tool Meta ────────────────────────────────────────────────────────────────
 
@@ -63,7 +72,7 @@ const TOOL_META: Record<AppMode, { label: string; icon: React.ElementType; color
   bulk: { label: 'Bulk QR', icon: Layers, color: 'text-indigo-500', gradient: 'from-indigo-500 to-indigo-600' },
   customize: { label: 'Customize', icon: Palette, color: 'text-emerald-500', gradient: 'from-emerald-500 to-teal-600' },
   scanner: { label: 'Scanner', icon: ScanLine, color: 'text-emerald-500', gradient: 'from-emerald-500 to-green-600' },
-  converter: { label: 'Enhancer', icon: Sparkles, color: 'text-amber-500', gradient: 'from-amber-500 to-orange-600' },
+  converter: { label: 'Enhancer', icon: Sparkles, color: 'text-indigo-500', gradient: 'from-indigo-500 to-violet-600' },
   decoder: { label: 'Decoder', icon: Code2, color: 'text-violet-500', gradient: 'from-violet-500 to-purple-600' },
   protect: { label: 'Password Protect', icon: Lock, color: 'text-rose-500', gradient: 'from-rose-500 to-pink-600' },
   renamer: { label: 'Renamer', icon: QrCode, color: 'text-muted-foreground', gradient: '' },
@@ -283,15 +292,44 @@ function AppHeader() {
   );
 }
 
+// ─── Persistent Tool Wrapper ─────────────────────────────────────────────────
+// Connects a tool's store to the 5 persistence UI features (draft age banner,
+// reset confirm, My Designs, History, Share Link) via one hook + wrapper.
+// Each tool mode renders this with its store + autoSaveKey. Auto-save itself
+// is wired in each store file via `createAutoSave` (unchanged) — this wrapper
+// only adds the UI layer on top.
+function PersistentTool({
+  store,
+  autoSaveKey,
+  toolKey,
+  scrollable = false,
+  children,
+}: {
+  store: AutoSaveStoreApi<Record<string, unknown>>;
+  autoSaveKey: string;
+  toolKey: string;
+  scrollable?: boolean;
+  children: React.ReactNode;
+}) {
+  const persistence = useAutoSaveRestore(store, autoSaveKey, { toolKey });
+  return (
+    <ToolPersistenceUI
+      store={store}
+      persistence={persistence}
+      toolKey={toolKey}
+      scrollable={scrollable}
+    >
+      {children}
+    </ToolPersistenceUI>
+  );
+}
+
 // ─── Tool Content Router ──────────────────────────────────────────────────────
 
 function ToolContentRouter() {
   const mode = useModeStore((s) => s.mode);
-  const setMode = useModeStore((s) => s.setMode);
 
-  const goHome = useCallback(() => setMode('home'), [setMode]);
-
-  // Home page is scrollable, tools are fixed-height
+  // Home page is scrollable, no persistence UI
   if (mode === 'home') {
     return (
       <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth">
@@ -300,41 +338,88 @@ function ToolContentRouter() {
     );
   }
 
-  // Scanner: direct tool view with scrollable content
+  // Scanner: scrollable content
   if (mode === 'scanner') {
     return (
-      <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth">
+      <PersistentTool
+        store={useScannerStore}
+        autoSaveKey="qrforge-autosave-scanner"
+        toolKey="scanner"
+        scrollable
+      >
         <ScannerApp />
-      </div>
+      </PersistentTool>
     );
   }
 
   // QR Generator: scrollable landing page with embedded generator + SEO content
   if (mode === 'single') {
     return (
-      <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth">
+      <PersistentTool
+        store={useQRStore}
+        autoSaveKey="qrforge-autosave-qr"
+        toolKey="single"
+        scrollable
+      >
         <QRGeneratorLandingPage />
-      </div>
+      </PersistentTool>
     );
   }
 
   // Bulk QR: scrollable landing page with embedded generator + SEO content
   if (mode === 'bulk') {
     return (
-      <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth">
+      <PersistentTool
+        store={useBulkStore}
+        autoSaveKey="qrforge-autosave-bulk"
+        toolKey="bulk"
+        scrollable
+      >
         <BulkQRLandingPage />
-      </div>
+      </PersistentTool>
     );
   }
 
   // Other tool views: fixed height, tool handles its own layout
   return (
-    <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-      {mode === 'customize' && <CustomizeQRApp />}
-      {mode === 'converter' && <QualityConverterApp />}
-      {mode === 'decoder' && <DecoderApp />}
-      {mode === 'protect' && <QRProtectApp />}
-    </div>
+    <>
+      {mode === 'customize' && (
+        <PersistentTool
+          store={useCustomizeStore}
+          autoSaveKey="qrforge-autosave-customize"
+          toolKey="customize"
+        >
+          <CustomizeQRApp />
+        </PersistentTool>
+      )}
+      {mode === 'converter' && (
+        <PersistentTool
+          store={useConverterStore}
+          autoSaveKey="qrforge-autosave-enhance"
+          toolKey="converter"
+        >
+          <QualityConverterApp />
+        </PersistentTool>
+      )}
+      {mode === 'decoder' && (
+        <PersistentTool
+          store={useDecoderStore}
+          autoSaveKey="qrforge-autosave-decoder"
+          toolKey="decoder"
+        >
+          <DecoderApp />
+        </PersistentTool>
+      )}
+      {mode === 'protect' && (
+        <PersistentTool
+          store={useProtectStore}
+          autoSaveKey="qrforge-autosave-protect"
+          toolKey="protect"
+        >
+          <QRProtectApp />
+        </PersistentTool>
+      )}
+    </>
   );
 }
 

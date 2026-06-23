@@ -7,6 +7,7 @@
  */
 
 import { create } from 'zustand';
+import { createAutoSave } from './auto-save';
 import { toast } from 'sonner';
 import { getTypeById } from '@/lib/qr-types';
 
@@ -1150,3 +1151,11 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
 if (typeof window !== 'undefined' && process.env.NODE_ENV === 'development') {
   (window as any).__BULK_STORE__ = useBulkStore;
 }
+
+// ─── Auto-Save (draft persistence) ──────────────────────────────────────────
+// One-line auto-save. Restore on app load happens in BulkQRForgeApp via
+// restoreAutoSave(). The 4 MB size guard silently skips if `rows` (with per-
+// row base64 dataUrls) is too large — acceptable, the user can re-generate.
+createAutoSave(useBulkStore, 'qrforge-autosave-bulk', {
+  exclude: ['isGenerating', 'isPaused'],
+});
