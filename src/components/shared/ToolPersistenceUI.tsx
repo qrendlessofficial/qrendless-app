@@ -63,6 +63,14 @@ import {
 import { ScrollArea } from '@/components/ui/scroll-area';
 import type { PersistenceApi } from '@/hooks/use-auto-save-restore';
 import type { AutoSaveStoreApi } from '@/lib/auto-save';
+import { useModeStore, type AppMode } from '@/lib/mode-store';
+import { useQRStore } from '@/lib/qr-store';
+import { useBulkStore } from '@/lib/bulk-store';
+import { useCustomizeStore } from '@/lib/customize-store';
+import { useConverterStore } from '@/lib/converter-store';
+import { useScannerStore } from '@/lib/scanner-store';
+import { useDecoderStore } from '@/lib/decoder-store';
+import { useProtectStore } from '@/lib/qr-protect-store';
 import {
   getDesigns,
   deleteDesign,
@@ -70,9 +78,38 @@ import {
   getHistory,
   clearHistory as clearHistoryStore,
   generateShareLink,
-  generatePreview,
+  generateToolPreview,
+  getToolBadge,
   type StoredItem,
 } from '@/lib/tool-collections';
+
+// ─── Tool → Store + Mode mapping (for smart-open) ───────────────────────────
+// When the user clicks "Load" on a design saved from a DIFFERENT tool, we
+// apply the state to the correct store here, then switch the active mode so
+// the target tool mounts with the loaded state already in place.
+type StoreApi = AutoSaveStoreApi<Record<string, unknown>>;
+
+const TOOL_STORE_MAP: Record<string, StoreApi> = {
+  single: useQRStore as unknown as StoreApi,
+  bulk: useBulkStore as unknown as StoreApi,
+  customize: useCustomizeStore as unknown as StoreApi,
+  scanner: useScannerStore as unknown as StoreApi,
+  decoder: useDecoderStore as unknown as StoreApi,
+  converter: useConverterStore as unknown as StoreApi,
+  enhance: useConverterStore as unknown as StoreApi,
+  protect: useProtectStore as unknown as StoreApi,
+};
+
+const TOOL_MODE_MAP: Record<string, AppMode> = {
+  single: 'single',
+  bulk: 'bulk',
+  customize: 'customize',
+  scanner: 'scanner',
+  decoder: 'decoder',
+  converter: 'converter',
+  enhance: 'converter',
+  protect: 'protect',
+};
 
 // ─── Props ──────────────────────────────────────────────────────────────────
 export interface ToolPersistenceUIProps {
@@ -182,7 +219,7 @@ export function ToolPersistenceUI({
   const handleSaveToDesigns = useCallback(() => {
     try {
       const clean = getCleanState();
-      const preview = generatePreview(clean);
+      const preview = generateToolPreview(toolKey, clean);
       addDesign(toolKey, clean, preview);
       setDesigns(getDesigns());
       toast.success('Saved to My Designs', {
@@ -194,21 +231,46 @@ export function ToolPersistenceUI({
     }
   }, [getCleanState, toolKey]);
 
-  // ── Load a design from My Designs ──
+  // ── Load a design from My Designs (smart-open) ──
+  // Reads the item's toolKey: if it belongs to a different tool, applies the
+  // state to THAT tool's store, then switches the active mode so the target
+  // tool mounts with the loaded state. Shows a toast "Opening in <Tool>..."
+  // before switching. Same-tool loads just apply to the current store.
   const handleLoadDesign = useCallback(
     (item: StoredItem) => {
       try {
-        store.setState(item.state, false); // merge
-        toast.success('Design loaded', {
-          description: item.preview,
-          duration: 3000,
-        });
+        const targetToolKey = item.toolKey;
+        const targetStore = TOOL_STORE_MAP[targetToolKey];
+        const targetMode = TOOL_MODE_MAP[targetToolKey];
+        const targetLabel = getToolBadge(targetToolKey).label;
+        const isCrossTool = targetMode && targetToolKey !== toolKey;
+
+        // 1. Apply state to the correct store (target store for cross-tool,
+        //    current store for same-tool). Merge (false) to preserve setters.
+        const storeToApply = targetStore ?? store;
+        storeToApply.setState(item.state, false);
+
+        // 2. Close the drawer BEFORE switching mode (avoids unmount warnings).
         setShowDesignsDrawer(false);
+
+        // 3. Switch mode + toast (cross-tool), or success toast (same-tool).
+        if (isCrossTool) {
+          toast.info(`Opening in ${targetLabel}…`, {
+            description: item.preview,
+            duration: 2500,
+          });
+          useModeStore.getState().setMode(targetMode);
+        } else {
+          toast.success('Design loaded', {
+            description: item.preview,
+            duration: 3000,
+          });
+        }
       } catch {
         toast.error('Could not load design');
       }
     },
-    [store]
+    [store, toolKey]
   );
 
   // ── Delete a design ──
@@ -218,21 +280,40 @@ export function ToolPersistenceUI({
     toast.info('Design deleted', { duration: 2000 });
   }, []);
 
-  // ── Restore from history ──
+  // ── Restore from history (smart-open) ──
+  // Same cross-tool logic as handleLoadDesign: applies state to the correct
+  // store and switches mode if the history item belongs to a different tool.
   const handleRestoreHistory = useCallback(
     (item: StoredItem) => {
       try {
-        store.setState(item.state, false); // merge
-        toast.success('Restored from history', {
-          description: item.preview,
-          duration: 3000,
-        });
+        const targetToolKey = item.toolKey;
+        const targetStore = TOOL_STORE_MAP[targetToolKey];
+        const targetMode = TOOL_MODE_MAP[targetToolKey];
+        const targetLabel = getToolBadge(targetToolKey).label;
+        const isCrossTool = targetMode && targetToolKey !== toolKey;
+
+        const storeToApply = targetStore ?? store;
+        storeToApply.setState(item.state, false);
+
         setShowHistoryDrawer(false);
+
+        if (isCrossTool) {
+          toast.info(`Opening in ${targetLabel}…`, {
+            description: item.preview,
+            duration: 2500,
+          });
+          useModeStore.getState().setMode(targetMode);
+        } else {
+          toast.success('Restored from history', {
+            description: item.preview,
+            duration: 3000,
+          });
+        }
       } catch {
         toast.error('Could not restore');
       }
     },
-    [store]
+    [store, toolKey]
   );
 
   // ── Clear all history ──
@@ -554,10 +635,19 @@ function CollectionItem({
   onLoad: () => void;
   onDelete?: () => void;
 }) {
+  const badge = getToolBadge(item.toolKey);
   return (
     <div className="rounded-lg border border-border/60 bg-card p-3 flex flex-col gap-1.5 hover:border-border transition-colors">
+      {/* Tool tag badge — colored per tool so users can tell designs apart */}
+      <div className="flex items-center gap-1.5">
+        <span
+          className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border ${badge.badgeClass}`}
+        >
+          {badge.label}
+        </span>
+      </div>
       <p className="text-sm font-medium text-foreground truncate">
-        {item.preview}
+        {item.preview || 'Design'}
       </p>
       <div className="flex items-center justify-between gap-2">
         <span className="text-[11px] text-muted-foreground">

@@ -36,7 +36,7 @@ import {
   type AutoSaveStoreApi,
   type AutoSaveOptions,
 } from '@/lib/auto-save';
-import { parseShareLink, addHistory, generatePreview } from '@/lib/tool-collections';
+import { parseShareLink, addHistory, generateToolPreview } from '@/lib/tool-collections';
 
 export interface PersistenceApi {
   /** Human-readable age of the saved draft, or null if no draft. */
@@ -99,7 +99,11 @@ export function useAutoSaveRestore<T extends Record<string, unknown>>(
         // Record in history for future reference.
         if (options?.toolKey) {
           try {
-            addHistory(options.toolKey, sharedState, generatePreview(sharedState));
+            addHistory(
+              options.toolKey,
+              sharedState,
+              generateToolPreview(options.toolKey, sharedState)
+            );
           } catch {
             /* history is best-effort */
           }

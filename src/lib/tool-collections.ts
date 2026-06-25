@@ -16,6 +16,7 @@
  */
 
 import LZString from 'lz-string';
+import { getTypeById } from '@/lib/qr-types';
 
 // ─── Constants ──────────────────────────────────────────────────────────────
 const DESIGNS_KEY = 'qrforge-my-designs';
@@ -59,7 +60,144 @@ function makeId(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 }
 
-// ─── Preview generator ──────────────────────────────────────────────────────
+// ─── Tool display metadata (for badges) ─────────────────────────────────────
+/**
+ * Maps a toolKey to its display label + Tailwind badge classes. Used by the
+ * My Designs / History drawers to show a colored tag on every saved item so
+ * the user can instantly tell which tool a design belongs to.
+ *
+ * `converter` and `enhance` both map to "Enhance" (the tool was renamed but
+ * old saved items may carry either key).
+ */
+export interface ToolBadgeMeta {
+  label: string;
+  badgeClass: string;
+}
+
+export const TOOL_DISPLAY_MAP: Record<string, ToolBadgeMeta> = {
+  single: {
+    label: 'Single QR',
+    badgeClass:
+      'bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 border-rose-200 dark:border-rose-900',
+  },
+  bulk: {
+    label: 'Bulk QR',
+    badgeClass:
+      'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300 border-indigo-200 dark:border-indigo-900',
+  },
+  customize: {
+    label: 'Customize',
+    badgeClass:
+      'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border-emerald-200 dark:border-emerald-900',
+  },
+  scanner: {
+    label: 'Scanner',
+    badgeClass:
+      'bg-teal-100 text-teal-700 dark:bg-teal-950/40 dark:text-teal-300 border-teal-200 dark:border-teal-900',
+  },
+  decoder: {
+    label: 'Decoder',
+    badgeClass:
+      'bg-orange-100 text-orange-700 dark:bg-orange-950/40 dark:text-orange-300 border-orange-200 dark:border-orange-900',
+  },
+  converter: {
+    label: 'Enhance',
+    badgeClass:
+      'bg-violet-100 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300 border-violet-200 dark:border-violet-900',
+  },
+  // alias — older saved items may use 'enhance' as the toolKey
+  enhance: {
+    label: 'Enhance',
+    badgeClass:
+      'bg-violet-100 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300 border-violet-200 dark:border-violet-900',
+  },
+  protect: {
+    label: 'Protect',
+    badgeClass:
+      'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border-amber-200 dark:border-amber-900',
+  },
+};
+
+const DEFAULT_BADGE: ToolBadgeMeta = {
+  label: 'Design',
+  badgeClass: 'bg-muted text-muted-foreground border-border',
+};
+
+/** Return the display label + badge classes for a toolKey. Falls back to a neutral badge. */
+export function getToolBadge(toolKey: string | undefined | null): ToolBadgeMeta {
+  if (!toolKey) return DEFAULT_BADGE;
+  return TOOL_DISPLAY_MAP[toolKey] ?? DEFAULT_BADGE;
+}
+
+// ─── Tool-aware preview generator ───────────────────────────────────────────
+/**
+ * Build a richer, toolKey-aware preview string from a store state object.
+ *
+ * - `bulk`      → "25 codes" (+ first content hint if available)
+ * - `customize` → dot style · + Logo · + Frame (+ content hint)
+ * - `single`    → QR type name · encoded content preview
+ * - others      → falls back to generatePreview()
+ *
+ * Existing saved designs (which only have a `preview` string, not the state
+ * needed to regenerate) are NOT affected — this only runs when saving NEW
+ * designs or when the drawer re-renders an item that has `state`.
+ */
+export function generateToolPreview(toolKey: string, state: unknown): string {
+  if (!state || typeof state !== 'object') return 'Design';
+  const s = state as Record<string, unknown>;
+
+  // ── Bulk QR: count rows + summarize ──
+  if (toolKey === 'bulk') {
+    const rows = Array.isArray(s.rows) ? s.rows : [];
+    const count = rows.length;
+    const parts: string[] = [`${count} code${count !== 1 ? 's' : ''}`];
+    // Try to grab a content hint from the first valid row
+    const firstRow = rows.find(
+      (r) => r && typeof r === 'object' && (r as Record<string, unknown>).encodedContent
+    ) as Record<string, unknown> | undefined;
+    if (firstRow && typeof firstRow.encodedContent === 'string') {
+      parts.push(firstRow.encodedContent.slice(0, 30));
+    }
+    return parts.join(' · ');
+  }
+
+  // ── Customize: dot style + logo + frame + content ──
+  if (toolKey === 'customize') {
+    const parts: string[] = [];
+    if (typeof s.dotStyle === 'string' && s.dotStyle && s.dotStyle !== 'square') {
+      parts.push(s.dotStyle);
+    }
+    if (s.logoEnabled === true) parts.push('+ Logo');
+    if (s.frameEnabled === true) parts.push('+ Frame');
+    if (typeof s.encodedContent === 'string' && s.encodedContent) {
+      parts.push(s.encodedContent.slice(0, 35));
+    }
+    if (parts.length === 0 && typeof s.selectedTypeId === 'number') {
+      const t = getTypeById(s.selectedTypeId);
+      if (t) parts.push(t.name);
+    }
+    return parts.length > 0 ? parts.slice(0, 4).join(' · ') : 'Custom design';
+  }
+
+  // ── Single QR: type name + encoded content ──
+  if (toolKey === 'single') {
+    const parts: string[] = [];
+    if (typeof s.selectedTypeId === 'number') {
+      const t = getTypeById(s.selectedTypeId);
+      if (t) parts.push(t.name);
+    }
+    if (typeof s.encodedContent === 'string' && s.encodedContent) {
+      parts.push(s.encodedContent.slice(0, 40));
+    }
+    if (parts.length === 0) return generatePreview(s);
+    return parts.join(' · ');
+  }
+
+  // ── All other tools: use the generic preview ──
+  return generatePreview(s);
+}
+
+// ─── Generic preview generator (kept for backward compat) ───────────────────
 /**
  * Build a short human-readable preview string from a store state object.
  * Extracts the most meaningful field (encoded content, URL, WiFi SSID, etc.)
