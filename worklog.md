@@ -7404,3 +7404,24 @@ Stage Summary:
 - ToolPersistenceUI simplified to banners + reset modal only
 - Storage format unchanged; existing saved designs still load correctly
 - Smart-open (cross-tool Load) still works via TOOL_STORE_MAP in GlobalPersistenceUI
+
+---
+Task ID: 11-header-tools-dropdown
+Agent: Main Agent
+Task: Show 3 quick-access tools in header + "Tools" dropdown with all 7 tools
+
+Work Log:
+- Added QUICK_TOOLS = ['single', 'customize', 'bulk'] and MORE_TOOLS (the other 4) constants
+- Added ChevronDown + LayoutGrid icon imports
+- Replaced desktop nav: now shows 3 quick-access tool buttons (QR Generator, Customize, Bulk QR) + a "Tools" dropdown button
+- Tools dropdown uses DropdownMenu with all 7 tools listed (icon + label + check mark on active)
+- Tools button highlights (bg-primary) when active mode is one of the "more" tools (scanner/converter/decoder/protect)
+- Removed unused `meta` variable from AppHeader
+- Mobile Sheet menu unchanged — still lists all 7 tools in the hamburger menu
+- Lint: 0 errors, 3 pre-existing warnings (unrelated)
+- Server render verified: HTTP 200, 166KB, all tool labels present in HTML, no errors
+
+Stage Summary:
+- Header now shows 3 quick tools + a "Tools" dropdown containing all 7 tools
+- Cleaner header with easy access to every tool via the dropdown
+- Mobile experience unchanged (full tool list in hamburger menu)

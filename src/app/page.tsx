@@ -22,6 +22,8 @@ import {
   Bookmark,
   History as HistoryIcon,
   Share2,
+  ChevronDown,
+  LayoutGrid,
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -128,6 +130,11 @@ function ThemeToggle() {
 
 const TOOL_NAV_ITEMS: AppMode[] = ['single', 'bulk', 'customize', 'scanner', 'converter', 'decoder', 'protect'];
 
+// 3 most-used tools shown directly in the header for quick access.
+// All 7 tools live in the "Tools" dropdown next to them.
+const QUICK_TOOLS: AppMode[] = ['single', 'customize', 'bulk'];
+const MORE_TOOLS: AppMode[] = TOOL_NAV_ITEMS.filter((t) => !QUICK_TOOLS.includes(t));
+
 // ─── App Header (always visible) ──────────────────────────────────────────────
 
 function AppHeader() {
@@ -136,7 +143,6 @@ function AppHeader() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const isHome = mode === 'home';
-  const meta = TOOL_META[mode];
 
   // ── Global persistence buttons (My Designs / History / Share) ──
   // These dispatch window CustomEvents that <GlobalPersistenceUI> (mounted
@@ -194,9 +200,10 @@ function AppHeader() {
           </div>
         </button>
 
-        {/* ── Desktop navigation: all tools always visible ── */}
+        {/* ── Desktop navigation: 3 quick tools + Tools dropdown ── */}
         <nav className="hidden lg:flex items-center gap-1 ml-4" role="navigation" aria-label="Tool navigation">
-          {TOOL_NAV_ITEMS.map((toolMode) => {
+          {/* Quick-access tools (top 3) */}
+          {QUICK_TOOLS.map((toolMode) => {
             const toolMeta = TOOL_META[toolMode];
             const ToolIcon = toolMeta.icon;
             const isActive = mode === toolMode;
@@ -216,6 +223,41 @@ function AppHeader() {
               </button>
             );
           })}
+
+          {/* Tools dropdown — contains ALL 7 tools for easy access */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                className={`flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-all active:scale-95 ${
+                  MORE_TOOLS.includes(mode)
+                    ? 'bg-primary text-primary-foreground shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+                }`}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" />
+                <span className="whitespace-nowrap">Tools</span>
+                <ChevronDown className="h-3 w-3" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-52">
+              {TOOL_NAV_ITEMS.map((toolMode) => {
+                const toolMeta = TOOL_META[toolMode];
+                const ToolIcon = toolMeta.icon;
+                const isActive = mode === toolMode;
+                return (
+                  <DropdownMenuItem
+                    key={toolMode}
+                    onClick={() => handleNavClick(toolMode)}
+                    className="gap-2 cursor-pointer"
+                  >
+                    <ToolIcon className="h-4 w-4 shrink-0" />
+                    <span className="flex-1">{toolMeta.label}</span>
+                    {isActive && <Check className="h-3.5 w-3.5 text-primary" />}
+                  </DropdownMenuItem>
+                );
+              })}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </nav>
 
         <div className="flex-1" />
