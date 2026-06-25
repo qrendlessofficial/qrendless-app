@@ -37,6 +37,7 @@ import {
   Minus, Plus, ToggleLeft, ToggleRight, Check, X,
   Undo2, Redo2, Clipboard, FileOutput, AlertTriangle,
   Spline, Download,
+  History as HistoryIcon,
 } from 'lucide-react';
 import { calculateScanDistance } from '@/lib/qr-visual-utils';
 import { QR_FRAME_TEMPLATES, FRAME_FONTS, resolveFontFamily, framePreviewHtml } from '@/lib/qr-frame-templates';
@@ -701,48 +702,18 @@ export default function CustomizeDownloadPanel() {
     }
   }, [encodedContent, qrGenerated, getFilename, buildCustomOptions, downloadSize, downloadFormat, frameEnabled, frameStyle, frameColor, frameTextColor, frameText, frameTextFont, frameTextSize, frameTextBold, frameTextItalic, frameTextUppercase, frameTextCurve, frameTextArc, frameTextPosition, frameTextLetterSpacing]);
 
-  // ─── Save to History ────────────────────────────────────────────────────────
-
-  const createThumbnail = useCallback((dataUrl: string, maxSize = 128): Promise<string> => {
-    return new Promise((resolve) => {
-      try {
-        const img = document.createElement('img');
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          canvas.width = maxSize; canvas.height = maxSize;
-          const ctx = canvas.getContext('2d');
-          if (!ctx) { resolve(dataUrl); return; }
-          ctx.drawImage(img, 0, 0, maxSize, maxSize);
-          resolve(canvas.toDataURL('image/png', 0.7));
-        };
-        img.onerror = () => resolve(dataUrl);
-        img.src = dataUrl;
-      } catch { resolve(dataUrl); }
-    });
+  // ─── My Designs / History drawer openers ──────────────────────────────────
+  // Dispatch window CustomEvents that ToolPersistenceUI (rendered by
+  // <PersistentTool> in page.tsx) listens for. Same pattern as the QR
+  // Generator and Bulk download pages. Removes the legacy handleSaveToHistory
+  // that wrote a conflicting format to the shared 'qrforge-history' key.
+  const handleOpenMyDesigns = useCallback(() => {
+    window.dispatchEvent(new CustomEvent('OPEN_MY_DESIGNS'));
   }, []);
 
-  const handleSaveToHistory = useCallback(async () => {
-    if (!encodedContent || !selectedType) return;
-    try {
-      const result = await generateCustomQR(buildCustomOptions());
-      if (!result.success || !result.dataUrl) { toast.error('Save failed'); return; }
-      const thumbnail = await createThumbnail(result.dataUrl, 128);
-      const historyItem = {
-        id: Date.now().toString(), typeId: selectedType.id, typeName: selectedType.name,
-        typeIcon: selectedType.icon, encodedContent, dataUrl: thumbnail,
-        createdAt: new Date().toISOString(), formData,
-        selectedTypeId: selectedType.id, downloadSize, foregroundColor, backgroundColor,
-        errorCorrectionLevel, downloadFormat, isCustomized: true, dotStyle, finderStyle,
-      };
-      const existing = JSON.parse(localStorage.getItem('qrforge-history') || '[]');
-      existing.unshift(historyItem);
-      if (existing.length > 50) existing.splice(50);
-      localStorage.setItem('qrforge-history', JSON.stringify(existing));
-      toast.success('Saved to history!');
-    } catch {
-      toast.error('Save failed');
-    }
-  }, [encodedContent, selectedType, buildCustomOptions, createThumbnail, formData, downloadSize, foregroundColor, backgroundColor, errorCorrectionLevel, downloadFormat, dotStyle, finderStyle]);
+  const handleOpenHistory = useCallback(() => {
+    window.dispatchEvent(new CustomEvent('OPEN_HISTORY'));
+  }, []);
 
   // ─── Logo Upload ────────────────────────────────────────────────────────────
 
@@ -1103,7 +1074,7 @@ export default function CustomizeDownloadPanel() {
       if (!e.ctrlKey && !e.metaKey) {
         if (tabMap[e.key]) { e.preventDefault(); setCustomizeTab(tabMap[e.key]); return; }
         if (e.key === 'e' || e.key === 'E') { e.preventDefault(); handleDownload(); return; }
-        if (e.key === 's' || e.key === 'S') { e.preventDefault(); handleSaveToHistory(); return; }
+        if (e.key === 's' || e.key === 'S') { e.preventDefault(); handleOpenMyDesigns(); return; }
       }
 
       if (e.ctrlKey || e.metaKey) {
@@ -1114,7 +1085,7 @@ export default function CustomizeDownloadPanel() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [shortcutsEnabled, setCustomizeTab, handleDownload, handleSaveToHistory, copyStyle, pasteStyle]);
+  }, [shortcutsEnabled, setCustomizeTab, handleDownload, handleOpenMyDesigns, copyStyle, pasteStyle]);
 
   // ─── Empty State ────────────────────────────────────────────────────────────
 
