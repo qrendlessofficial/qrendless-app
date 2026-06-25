@@ -37,7 +37,6 @@ import {
   Minus, Plus, ToggleLeft, ToggleRight, Check, X,
   Undo2, Redo2, Clipboard, FileOutput, AlertTriangle,
   Spline, Download,
-  History as HistoryIcon,
 } from 'lucide-react';
 import { calculateScanDistance } from '@/lib/qr-visual-utils';
 import { QR_FRAME_TEMPLATES, FRAME_FONTS, resolveFontFamily, framePreviewHtml } from '@/lib/qr-frame-templates';
@@ -702,19 +701,6 @@ export default function CustomizeDownloadPanel() {
     }
   }, [encodedContent, qrGenerated, getFilename, buildCustomOptions, downloadSize, downloadFormat, frameEnabled, frameStyle, frameColor, frameTextColor, frameText, frameTextFont, frameTextSize, frameTextBold, frameTextItalic, frameTextUppercase, frameTextCurve, frameTextArc, frameTextPosition, frameTextLetterSpacing]);
 
-  // ─── My Designs / History drawer openers ──────────────────────────────────
-  // Dispatch window CustomEvents that ToolPersistenceUI (rendered by
-  // <PersistentTool> in page.tsx) listens for. Same pattern as the QR
-  // Generator and Bulk download pages. Removes the legacy handleSaveToHistory
-  // that wrote a conflicting format to the shared 'qrforge-history' key.
-  const handleOpenMyDesigns = useCallback(() => {
-    window.dispatchEvent(new CustomEvent('OPEN_MY_DESIGNS'));
-  }, []);
-
-  const handleOpenHistory = useCallback(() => {
-    window.dispatchEvent(new CustomEvent('OPEN_HISTORY'));
-  }, []);
-
   // ─── Logo Upload ────────────────────────────────────────────────────────────
 
   const handleLogoUpload = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1074,7 +1060,6 @@ export default function CustomizeDownloadPanel() {
       if (!e.ctrlKey && !e.metaKey) {
         if (tabMap[e.key]) { e.preventDefault(); setCustomizeTab(tabMap[e.key]); return; }
         if (e.key === 'e' || e.key === 'E') { e.preventDefault(); handleDownload(); return; }
-        if (e.key === 's' || e.key === 'S') { e.preventDefault(); handleOpenMyDesigns(); return; }
       }
 
       if (e.ctrlKey || e.metaKey) {
@@ -1085,7 +1070,7 @@ export default function CustomizeDownloadPanel() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [shortcutsEnabled, setCustomizeTab, handleDownload, handleOpenMyDesigns, copyStyle, pasteStyle]);
+  }, [shortcutsEnabled, setCustomizeTab, handleDownload, copyStyle, pasteStyle]);
 
   // ─── Empty State ────────────────────────────────────────────────────────────
 
@@ -2585,7 +2570,6 @@ export default function CustomizeDownloadPanel() {
           { keys: '8', action: 'Scan tab' },
           { keys: '9', action: 'Keys tab' },
           { keys: 'E', action: 'Download/Export' },
-          { keys: 'S', action: 'Save to History' },
           { keys: 'Ctrl+C', action: 'Copy Style' },
           { keys: 'Ctrl+V', action: 'Paste Style' },
         ].map(shortcut => (

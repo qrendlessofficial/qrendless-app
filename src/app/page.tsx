@@ -19,6 +19,9 @@ import {
   Zap,
   Shield,
   Menu,
+  Bookmark,
+  History as HistoryIcon,
+  Share2,
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -62,6 +65,7 @@ import { useDecoderStore } from '@/lib/decoder-store';
 import { useProtectStore } from '@/lib/qr-protect-store';
 import { useAutoSaveRestore } from '@/hooks/use-auto-save-restore';
 import { ToolPersistenceUI } from '@/components/shared/ToolPersistenceUI';
+import { GlobalPersistenceUI } from '@/components/shared/GlobalPersistenceUI';
 import type { AutoSaveStoreApi } from '@/lib/auto-save';
 
 // ─── Tool Meta ────────────────────────────────────────────────────────────────
@@ -134,6 +138,20 @@ function AppHeader() {
   const isHome = mode === 'home';
   const meta = TOOL_META[mode];
 
+  // ── Global persistence buttons (My Designs / History / Share) ──
+  // These dispatch window CustomEvents that <GlobalPersistenceUI> (mounted
+  // once at the page root) listens for. This is the ONLY place these labels
+  // appear — all tool download pages have been cleaned of them.
+  const handleOpenMyDesigns = useCallback(() => {
+    window.dispatchEvent(new CustomEvent('OPEN_MY_DESIGNS'));
+  }, []);
+  const handleOpenHistory = useCallback(() => {
+    window.dispatchEvent(new CustomEvent('OPEN_HISTORY'));
+  }, []);
+  const handleOpenShare = useCallback(() => {
+    window.dispatchEvent(new CustomEvent('OPEN_SHARE'));
+  }, []);
+
   const handleNavClick = useCallback((toolMode: AppMode) => {
     setMode(toolMode);
     setMobileMenuOpen(false);
@@ -202,8 +220,54 @@ function AppHeader() {
 
         <div className="flex-1" />
 
-        {/* Right side: Theme toggle + Mobile hamburger */}
-        <div className="flex items-center gap-1 shrink-0">
+        {/* Right side: Persistence buttons + Theme toggle + Mobile hamburger */}
+        <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
+          {/* My Designs / History / Share — globally accessible from header */}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent active:scale-95 transition-all"
+                onClick={handleOpenMyDesigns}
+                aria-label="My Designs"
+              >
+                <Bookmark className="h-4 w-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent><p className="text-xs">My Designs</p></TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent active:scale-95 transition-all"
+                onClick={handleOpenHistory}
+                aria-label="History"
+              >
+                <HistoryIcon className="h-4 w-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent><p className="text-xs">History</p></TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent active:scale-95 transition-all"
+                onClick={handleOpenShare}
+                aria-label="Share"
+              >
+                <Share2 className="h-4 w-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent><p className="text-xs">Share</p></TooltipContent>
+          </Tooltip>
+
+          <div className="w-px h-5 bg-border/50 mx-0.5 hidden sm:block" />
+
           <ThemeToggle />
           {/* Mobile hamburger menu */}
           <Button
@@ -428,10 +492,15 @@ function ToolContentRouter() {
 export default function AppPage() {
   return (
     <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-      <div className="h-screen overflow-hidden flex flex-col bg-background text-foreground">
-        <AppHeader />
-        <ToolContentRouter />
-      </div>
+      <TooltipProvider delayDuration={300}>
+        <div className="h-screen overflow-hidden flex flex-col bg-background text-foreground">
+          <AppHeader />
+          <ToolContentRouter />
+          {/* Global persistence drawers (My Designs / History) — always mounted
+              so any page can open them via window CustomEvents. */}
+          <GlobalPersistenceUI />
+        </div>
+      </TooltipProvider>
     </ThemeProvider>
   );
 }

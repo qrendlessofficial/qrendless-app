@@ -99,7 +99,6 @@ import {
   FileText,
   PenTool,
   Copy,
-  Share2,
   Printer,
   Plus,
   CheckCircle2,
@@ -1737,18 +1736,6 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
     }
   };
 
-  // Share handler
-  const handleShare = async () => {
-    if (!item.decodedContent) return;
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: 'QR Code Content', text: item.decodedContent });
-      } catch { /* user cancelled */ }
-    } else {
-      await handleCopy();
-    }
-  };
-
   // WhatsApp share (#23)
   const handleWhatsAppShare = () => {
     if (!item.decodedContent) return;
@@ -1761,20 +1748,6 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
     if (!item.hqDataUrl || !item.decodedContent) return;
     printQRUtil(item.hqDataUrl, item.hqSvgString ?? undefined, pxToMmNum(activeSize));
   };
-
-  // ─── My Designs / History drawer openers ──────────────────────────────────
-  // Dispatch window CustomEvents that ToolPersistenceUI (rendered by
-  // <PersistentTool> in page.tsx) listens for. Same pattern as the QR
-  // Generator, Bulk, and Customize download pages — surfaces the same My
-  // Designs + History drawers without duplicating drawer logic or writing a
-  // conflicting legacy format to the shared 'qrforge-history' localStorage key.
-  const handleOpenMyDesigns = useCallback(() => {
-    window.dispatchEvent(new CustomEvent('OPEN_MY_DESIGNS'));
-  }, []);
-
-  const handleOpenHistory = useCallback(() => {
-    window.dispatchEvent(new CustomEvent('OPEN_HISTORY'));
-  }, []);
 
   const doneItemsCount = items.filter(i => i.status === 'done').length;
   const totalItemsCount = items.length;
@@ -2152,8 +2125,8 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
 
       {/* ── Design File (Load JSON only) ──
           Save Design button hidden (hideSave) — My Designs + History drawers
-          in the Quick Actions row below now handle persistence. Load Design
-          remains for importing .json files. */}
+          are surfaced via the global AppHeader in page.tsx (mounted through
+          <GlobalPersistenceUI>). Load Design remains for importing .json files. */}
       <DesignJsonButtons
         store={useConverterStore}
         saveDisabled={item.status !== 'done'}
@@ -2214,7 +2187,7 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
       </div>
 
       {/* ── Quick Actions ── Same design as Bulk QR (tooltips + WhatsApp green border) ── */}
-      <div className="grid grid-cols-4 sm:grid-cols-6 gap-1 sm:gap-1.5">
+      <div className="grid grid-cols-3 gap-1 sm:gap-1.5">
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
@@ -2224,15 +2197,6 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
               </Button>
             </TooltipTrigger>
             <TooltipContent><p className="text-xs">Copy as PNG image</p></TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button variant="outline" size="sm" onClick={handleShare} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
-                <Share2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-                <span className="hidden xs:inline sm:inline">Share</span>
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent><p className="text-xs">Share via system</p></TooltipContent>
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
@@ -2251,25 +2215,6 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
               </Button>
             </TooltipTrigger>
             <TooltipContent><p className="text-xs">Print QR code</p></TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button variant="outline" size="sm" onClick={handleOpenMyDesigns} disabled={item.status !== 'done'} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium border-violet-300 dark:border-violet-800 text-violet-700 dark:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-950/30">
-                <Layers className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-                <span className="sm:hidden">Designs</span>
-                <span className="hidden sm:inline">My Designs</span>
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent><p className="text-xs">Open My Designs panel</p></TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button variant="outline" size="sm" onClick={handleOpenHistory} disabled={item.status !== 'done'} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium border-violet-300 dark:border-violet-800 text-violet-700 dark:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-950/30">
-                <HistoryIcon className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-                <span className="hidden xs:inline sm:inline">History</span>
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent><p className="text-xs">Open History panel</p></TooltipContent>
           </Tooltip>
         </TooltipProvider>
       </div>

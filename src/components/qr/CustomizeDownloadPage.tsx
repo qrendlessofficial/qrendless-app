@@ -47,9 +47,7 @@ import { Switch } from '@/components/ui/switch';
 import {
   Download,
   Copy,
-  Share2,
   Printer,
-  Bookmark,
   CheckCircle2,
   QrCode,
   Image,
@@ -67,7 +65,6 @@ import {
   FolderOpen,
   Package,
   Film,
-  History as HistoryIcon,
 } from 'lucide-react';
 import {
   Tooltip,
@@ -341,62 +338,6 @@ export default function CustomizeDownloadPage() {
     } catch { toast.error('Copy failed'); }
   }, [encodedContent, copyMode, buildCustomOptions]);
 
-  // ─── Share ─────────────────────────────────────────────────────────────────
-  // Three-tier fallback: Web Share Level 2 (mobile) → Clipboard API image/png
-  // (desktop Chrome/Edge) → copyCustomToClipboard (last resort) → toast error.
-  const handleShare = useCallback(async () => {
-    if (!encodedContent) return;
-    try {
-      const result = await generateCustomQR(buildCustomOptions());
-      if (!result.success || !result.dataUrl) { toast.error('Share failed'); return; }
-
-      const response = await fetch(result.dataUrl);
-      const blob = await response.blob();
-      const file = new File([blob], `${getFilename()}.png`, { type: 'image/png' });
-
-      // Tier 1: Web Share API Level 2 (mobile Safari/Chrome, some desktop Edge).
-      // Must feature-detect BOTH navigator.share AND navigator.canShare({files}).
-      if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
-        try {
-          await navigator.share({
-            title: `${selectedType?.name || 'QR'} Code`,
-            files: [file],
-          });
-          return; // shared (or user cancelled — share() rejects on cancel)
-        } catch (shareErr) {
-          // AbortError = user cancelled the share sheet — silent.
-          if ((shareErr as DOMException)?.name === 'AbortError') return;
-          // Other errors fall through to the clipboard fallback.
-        }
-      }
-
-      // Tier 2: Clipboard API with ClipboardItem (desktop Chrome/Edge, Safari 13.1+).
-      if (typeof window.ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
-        try {
-          await navigator.clipboard.write([
-            new ClipboardItem({ 'image/png': blob }),
-          ]);
-          toast.success('Copied to clipboard', { description: 'Share not supported on this browser' });
-          return;
-        } catch {
-          // Permission denied or clipboard write failed — fall through.
-        }
-      }
-
-      // Tier 3: Last resort — use the existing custom clipboard helper
-      // (which itself tries multiple formats: image/raw/SVG/base64/embed).
-      const ok = await copyCustomToClipboard(buildCustomOptions());
-      if (ok) toast.success('QR copied to clipboard!');
-      else toast.error('Share failed', { description: 'Please use the Download button instead' });
-    } catch (e) {
-      // Unexpected error in the generate/fetch pipeline.
-      const errName = (e as Error)?.name || '';
-      if (errName !== 'AbortError') {
-        toast.error('Share failed', { description: 'Please use the Download button' });
-      }
-    }
-  }, [encodedContent, buildCustomOptions, getFilename, selectedType]);
-
   // ─── WhatsApp Share ────────────────────────────────────────────────────────
   // One-click direct share to WhatsApp. Uses the design restoration link (shareLink)
   // so the recipient can see the full customized QR code. Falls back to encodedContent
@@ -623,21 +564,6 @@ export default function CustomizeDownloadPage() {
   // `printColorProfile`. The neon-color detection logic only mattered when the
   // user could pick CMYK mode, which they no longer can. The store fields
   // remain for backward compatibility with saved sessions but are no-ops.
-
-  // ─── My Designs / History drawer openers ──────────────────────────────────
-  // Dispatch window CustomEvents that ToolPersistenceUI (rendered by
-  // <PersistentTool> in page.tsx) listens for. Same pattern as the QR
-  // Generator and Bulk download pages. Lets the customize download page's
-  // Quick Actions row surface the same My Designs + History drawers as the
-  // bottom action bar — without duplicating drawer logic or writing a
-  // conflicting legacy format to the shared 'qrforge-history' localStorage key.
-  const handleOpenMyDesigns = useCallback(() => {
-    window.dispatchEvent(new CustomEvent('OPEN_MY_DESIGNS'));
-  }, []);
-
-  const handleOpenHistory = useCallback(() => {
-    window.dispatchEvent(new CustomEvent('OPEN_HISTORY'));
-  }, []);
 
   // ─── Load Design (JSON) ────────────────────────────────────────────────────
   // Hidden <input type="file"> is clicked programmatically so we can style the
@@ -1193,7 +1119,7 @@ export default function CustomizeDownloadPage() {
       </motion.div>
 
       {/* ── Quick Actions ── */}
-      <div className="grid grid-cols-4 sm:grid-cols-7 gap-1 sm:gap-1.5">
+      <div className="grid grid-cols-4 gap-1 sm:gap-1.5">
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
@@ -1203,15 +1129,6 @@ export default function CustomizeDownloadPage() {
               </Button>
             </TooltipTrigger>
             <TooltipContent><p className="text-xs">Copy as {copyMode === 'image' ? 'PNG' : copyMode === 'raw' ? 'data' : copyMode.toUpperCase()}</p></TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button variant="outline" size="sm" onClick={handleShare} disabled={!qrGenerated} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
-                <Share2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-                <span className="hidden xs:inline sm:inline">Share</span>
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent><p className="text-xs">Share via system</p></TooltipContent>
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
@@ -1230,25 +1147,6 @@ export default function CustomizeDownloadPage() {
               </Button>
             </TooltipTrigger>
             <TooltipContent><p className="text-xs">Print QR code</p></TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button variant="outline" size="sm" onClick={handleOpenMyDesigns} disabled={!qrGenerated} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium border-violet-300 dark:border-violet-800 text-violet-700 dark:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-950/30">
-                <Bookmark className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-                <span className="sm:hidden">Designs</span>
-                <span className="hidden sm:inline">My Designs</span>
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent><p className="text-xs">Open My Designs panel</p></TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button variant="outline" size="sm" onClick={handleOpenHistory} disabled={!qrGenerated} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium border-violet-300 dark:border-violet-800 text-violet-700 dark:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-950/30">
-                <HistoryIcon className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-                <span className="hidden xs:inline sm:inline">History</span>
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent><p className="text-xs">Open History panel</p></TooltipContent>
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>

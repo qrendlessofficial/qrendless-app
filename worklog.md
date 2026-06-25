@@ -7255,3 +7255,152 @@ Stage Summary:
 - Lint: 0 errors, 3 pre-existing warnings (2× TanStack Virtual + 1× cloudflare worker)
 - Dev server: healthy, HTTP 200, no compile errors
 - Critical rules respected: DesignJsonButtons.tsx and design-file.ts NOT touched, createAutoSave calls in 7 store files NOT changed, lz-string was already installed
+
+---
+Task ID: 8-remove-customizedownloadpanel-buttons
+Agent: general-purpose
+Task: Remove in-tool My Designs / History / Share buttons from CustomizeDownloadPanel.tsx
+
+Work Log:
+- Read worklog.md and CustomizeDownloadPanel.tsx (2668 lines)
+- Grepped for handleOpenMyDesigns, handleOpenHistory, handleShare, Bookmark, HistoryIcon, Share2 to scope all references
+- Found that the actual "My Designs" / "History" / "Share" buttons had ALREADY been removed from the JSX in a prior pass, but the supporting dead code remained (handler callbacks, import, keyboard shortcut, shortcut legend entry). No `handleShare`, `Share2`, or `Bookmark` symbols existed in the file.
+- Removed unused import `History as HistoryIcon` (line 40)
+- Removed the `// ─── My Designs / History drawer openers ──` comment block plus the `handleOpenMyDesigns` and `handleOpenHistory` useCallback definitions (lines 705-716)
+- Removed the keyboard shortcut binding `if (e.key === 's' || e.key === 'S') { e.preventDefault(); handleOpenMyDesigns(); return; }` (line 1077)
+- Removed `handleOpenMyDesigns` from the keyboard-shortcut useEffect dependency array (line 1088)
+- Removed the `{ keys: 'S', action: 'Save to History' }` entry from the shortcuts legend (line 2588)
+- Did NOT touch Copy, WhatsApp, Print, Download, or CopyMode toggle buttons (none were affected)
+- Verified with Grep: zero remaining references to handleOpenMyDesigns, handleOpenHistory, handleShare, HistoryIcon, Share2, Bookmark, or OPEN_MY_DESIGNS/OPEN_HISTORY/OPEN_SHARE events in the file
+- Ran `bun run lint`: 0 errors, 4 pre-existing warnings (none in CustomizeDownloadPanel.tsx) — clean result
+
+Stage Summary:
+- CustomizeDownloadPanel.tsx cleaned of all in-tool My Designs / History / Share plumbing; the global header + <GlobalPersistenceUI> (mounted in page.tsx) now exclusively owns those flows
+- Removed: 1 import (HistoryIcon), 2 useCallback handlers (handleOpenMyDesigns, handleOpenHistory), 1 keyboard shortcut (S), 1 dep-array entry, 1 shortcuts-legend entry
+- Lint clean (0 errors); no grid-cols change was needed because no Quick-Actions buttons remained to remove (the JSX buttons were already gone before this task)
+
+---
+Task ID: 9-remove-qualityconverter-buttons
+Agent: general-purpose
+Task: Remove in-tool My Designs / History / Share buttons from QualityConverterApp.tsx
+
+Work Log:
+- Read worklog.md to understand prior context and read the targeted QualityConverterApp.tsx around the Quick Actions row + helper definitions.
+- Grep-located all usages of handleOpenMyDesigns, handleOpenHistory, handleShare, Bookmark, HistoryIcon, Share2, and CustomEvent names ('OPEN_MY_DESIGNS' / 'OPEN_HISTORY') in the file.
+- Verified: handleShare is ONLY used by the removed Share button → safe to remove. Share2 import is ONLY used by the removed Share button → safe to remove. Bookmark is not imported/used at all. HistoryIcon is still used by the "Recent Enhancements" section → KEEP import.
+- Verified useCallback is used extensively elsewhere → KEEP import.
+- Removed handleShare async function (Web Share API handler) ~lines 1740-1750.
+- Removed handleOpenMyDesigns + handleOpenHistory useCallback hooks + their explanatory comment block (old ~lines 1765-1777).
+- Removed the Share button (Tooltip + TooltipTrigger + Button with Share2 + "Share via system" tooltip) from the Quick Actions row.
+- Removed the My Designs button (Layers icon, violet-styled) from the Quick Actions row.
+- Removed the History button (HistoryIcon, violet-styled) from the Quick Actions row.
+- Updated Quick Actions grid from `grid-cols-4 sm:grid-cols-6` to `grid-cols-3` since only 3 buttons remain (Copy, WhatsApp, Print).
+- Updated the DesignJsonButtons comment block to reflect that My Designs + History drawers are now surfaced via the global AppHeader / GlobalPersistenceUI in page.tsx (instead of "in the Quick Actions row below").
+- Removed now-unused `Share2` import from the lucide-react import block.
+- Ran `bun run lint`: 0 errors, 4 warnings — all pre-existing and unrelated to QualityConverterApp.tsx (BulkDataEntry virtualizer, cloudflare worker, GlobalPersistenceUI unused eslint-disable). No new lint issues introduced.
+
+Stage Summary:
+- QualityConverterApp.tsx Quick Actions row now contains only: Copy, WhatsApp, Print (3 buttons, grid-cols-3).
+- Removed: Share button + handleShare + Share2 import; My Designs button + handleOpenMyDesigns; History button + handleOpenHistory (along with the explanatory comment block).
+- Kept: HistoryIcon import (still used in "Recent Enhancements" section), useCallback import (still used widely), all Copy/WhatsApp/Print/Download/CopyMode functionality untouched.
+- Lint: 0 errors, no new warnings.
+
+---
+Task ID: 5-remove-downloadpanel-buttons
+Agent: general-purpose
+Task: Remove in-tool My Designs / History / Share buttons from DownloadPanel.tsx
+
+Work Log:
+- Read /home/z/my-project/worklog.md to understand prior agent context.
+- Read /home/z/my-project/src/components/qr/DownloadPanel.tsx (1724 lines) to locate target sections.
+- Used Grep to enumerate every usage of: handleOpenMyDesigns, handleOpenHistory, handleShare, Bookmark, HistoryIcon, Share2, shareQR. Confirmed each is referenced ONLY in the soon-to-be-removed handlers/buttons (no other consumers).
+- Removed lucide-react imports: Share2, Bookmark, History as HistoryIcon.
+- Removed qr-generator import: shareQR (only consumer was handleShare, which was removed).
+- Removed `handleShare` useCallback (Web Share API handler) — only caller was the removed Share button.
+- Removed `handleOpenMyDesigns` and `handleOpenHistory` useCallbacks (and the explanatory comment block) — only callers were the removed My Designs / History buttons.
+- Removed three Tooltip blocks from the Quick Actions grid: Share (Share2/handleShare), My Designs (Bookmark/handleOpenMyDesigns), History (HistoryIcon/handleOpenHistory).
+- Updated Quick Actions grid className from `grid-cols-4 sm:grid-cols-7` → `grid-cols-4` (exactly 4 buttons remain: Copy, WhatsApp, Print, CopyMode toggle).
+- Preserved handleCopy, handleWhatsAppShare, handlePrint, and the inline CopyMode toggle button — these are unrelated features and explicitly out-of-scope.
+- Re-verified with Grep that no dangling references to removed symbols remain in the file (0 matches).
+- Ran `bun run lint`: 0 errors, 4 warnings — all pre-existing and in unrelated files (QRFORGE_PRO_BACKUP/components/qr/BulkDataEntry.tsx, cloudflare/api-shield-worker.js, src/components/qr/BulkDataEntry.tsx, src/components/shared/GlobalPersistenceUI.tsx). None in DownloadPanel.tsx.
+
+Stage Summary:
+- DownloadPanel.tsx Quick Actions row now exposes only 4 in-tool buttons: Copy, WhatsApp, Print, CopyMode toggle.
+- The My Designs / History / Share features continue to be globally available via the AppHeader + <GlobalPersistenceUI> mounted in page.tsx (unchanged).
+- Net file size reduction: ~64 lines removed (1724 → 1660). No lint errors introduced; no dead imports or undefined references remain.
+- Lint final result: ✅ 0 errors, 4 warnings (all pre-existing, unrelated to this task).
+
+---
+Task ID: 7-remove-customizedownloadpage-buttons
+Agent: general-purpose
+Task: Remove in-tool My Designs / History / Share buttons from CustomizeDownloadPage.tsx
+
+Work Log:
+- Read worklog.md to understand prior work (GlobalPersistenceUI mounted globally in page.tsx; OPEN_MY_DESIGNS / OPEN_HISTORY / OPEN_SHARE events dispatched from global header).
+- Read CustomizeDownloadPage.tsx (1484 lines) — examined imports (lines 47-71), handler functions (lines 344-398, 627-640), and the Quick Actions grid (lines 1195-1275).
+- Grep-verified that `Share2`, `Bookmark`, `History as HistoryIcon`, `handleShare`, `handleOpenMyDesigns`, `handleOpenHistory` are ONLY used by the to-be-removed button blocks. Confirmed `copyCustomToClipboard` is still used elsewhere (in handleCopy at line 298), so its import stays.
+- Removed `handleShare` callback (Web Share API handler, ~55 lines, lines 344-398) — only caller was the removed Share button.
+- Removed `handleOpenMyDesigns` and `handleOpenHistory` callbacks + their explanatory comment block (lines 627-640) — only callers were the removed My Designs / History buttons.
+- Removed the three Quick Actions button blocks: Share (Share2 icon), My Designs (Bookmark icon), History (HistoryIcon icon).
+- Updated Quick Actions grid from `grid-cols-4 sm:grid-cols-7` to `grid-cols-4` since exactly 4 buttons now remain (Copy, WhatsApp, Print, CopyMode toggle).
+- Removed now-unused lucide-react imports: `Share2`, `Bookmark`, `History as HistoryIcon`.
+- Verified via Grep that no dangling references to removed symbols remain; `copyCustomToClipboard` still used in handleCopy so its import is preserved.
+- Ran `bun run lint` → 0 errors, 4 pre-existing warnings (all unrelated: BulkDataEntry useVirtualizer, cloudflare worker default export, GlobalPersistenceUI unused eslint-disable). CustomizeDownloadPage.tsx produced no warnings.
+
+Stage Summary:
+- CustomizeDownloadPage.tsx Quick Actions row now contains exactly 4 buttons: Copy, WhatsApp, Print, CopyMode toggle.
+- Removed: `handleShare`, `handleOpenMyDesigns`, `handleOpenHistory` callbacks; the Share / My Designs / History button blocks; the `Share2`, `Bookmark`, `HistoryIcon` imports.
+- Grid columns reduced from `grid-cols-4 sm:grid-cols-7` to `grid-cols-4`.
+- Lint clean for this file (0 errors, 0 new warnings).
+
+---
+Task ID: 6-remove-bulkdownloadpanel-buttons
+Agent: general-purpose
+Task: Remove in-tool My Designs / History / Share buttons from BulkDownloadPanel.tsx
+
+Work Log:
+- Read worklog.md to review prior agent work; loaded BulkDownloadPanel.tsx (2817 lines).
+- Used Grep to locate all references: handleShare (def @1488, used @2736), handleOpenMyDesigns (def @1871, used @2763), handleOpenHistory (def @1875, used @2773), shareQR (import @18, used @1490), Share2 (import @30, used @2737), HistoryIcon (import @57, used @2774), Bookmark (import @39, used @2503 AND @2764 — KEEP because still used at @2503 for Filename Template label).
+- Confirmed handleShare, handleOpenMyDesigns, and handleOpenHistory were each used by exactly ONE button — safe to fully remove.
+- Removed imports: `shareQR` from '@/lib/qr-generator', `Share2` and `History as HistoryIcon` from 'lucide-react'. KEPT `Bookmark` import (still used at line 2503).
+- Removed `handleShare` callback (Web Share API handler with clipboard fallback) at lines ~1487-1504.
+- Removed `handleOpenMyDesigns` and `handleOpenHistory` callbacks plus their explanatory comment block (~lines 1864-1877) that dispatched OPEN_MY_DESIGNS / OPEN_HISTORY CustomEvents.
+- In the Quick Actions grid, removed three Tooltip blocks: Share button (Share2 icon), My Designs button (Bookmark icon, violet border), History button (HistoryIcon, violet border).
+- Kept Copy, WhatsApp, Print buttons intact. Updated grid columns from `grid-cols-4 sm:grid-cols-6` to `grid-cols-3` (now exactly 3 remaining buttons).
+- Verified no dangling references via Grep: zero matches for handleShare | handleOpenMyDesigns | handleOpenHistory | shareQR | Share2 | HistoryIcon | OPEN_MY_DESIGNS | OPEN_HISTORY.
+- Ran `bun run lint`: 0 errors, 4 pre-existing warnings (none in BulkDownloadPanel.tsx — warnings are in BulkDataEntry.tsx useVirtualizer, GlobalPersistenceUI.tsx unused eslint-disable, cloudflare worker, and QRFORGE_PRO_BACKUP copy).
+
+Stage Summary:
+- BulkDownloadPanel Quick Actions now has 3 buttons: Copy, WhatsApp, Print (down from 6).
+- Removed dead code: handleShare, handleOpenMyDesigns, handleOpenHistory callbacks + 3 icon imports (shareQR, Share2, HistoryIcon).
+- Bookmark import retained (still used by Filename Template label at line ~2503).
+- My Designs / History / Share features are now exclusively surfaced through the global <GlobalPersistenceUI> mounted in page.tsx AppHeader; no duplicated in-tool triggers remain in BulkDownloadPanel.tsx.
+- Lint clean (0 errors). No functionality changes outside the removed buttons.
+
+---
+Task ID: 10-header-persistence-final
+Agent: Main Agent
+Task: Move My Designs / History / Share to global top header; remove from all tool download pages
+
+Work Log:
+- Created GlobalPersistenceUI.tsx — global component housing My Designs + History drawers + Share link logic, listens for OPEN_MY_DESIGNS / OPEN_HISTORY / OPEN_SHARE window CustomEvents
+- Rewrote ToolPersistenceUI.tsx — removed bottom action bar + both drawers + all save/load/share code; kept only Draft Age banner, Shared Design banner, and Reset Modal
+- Modified page.tsx — mounted GlobalPersistenceUI globally; added Bookmark/History/Share2 icon buttons to AppHeader right side (before ThemeToggle) with TooltipProvider wrapper
+- Reverted PremiumHomePage.tsx hero buttons (initially added Quick Access section, then removed per user clarification that buttons belong in header)
+- Launched 5 parallel subagents to remove in-tool My Designs/History/Share buttons from:
+  - DownloadPanel.tsx (Single QR) — removed 3 buttons + handlers + unused imports, grid 4x7→4x4
+  - BulkDownloadPanel.tsx (Bulk QR) — removed 3 buttons + handlers, grid 4x6→3
+  - CustomizeDownloadPage.tsx (Customize) — removed 3 buttons + handleShare + handlers, grid 4x7→4x4
+  - CustomizeDownloadPanel.tsx — removed dead handler code + keyboard shortcut 'S' + shortcuts legend entry
+  - QualityConverterApp.tsx (Enhancer) — removed 3 buttons + handlers, grid 4x6→3
+- Fixed GlobalPersistenceUI eslint-disable warning by restructuring: moved handleShareLink definition before the event-listener effect, removed eslint-disable comment
+- Final lint: 0 errors, 3 pre-existing warnings (all unrelated: BulkDataEntry virtualizer x2, cloudflare worker)
+- Server-side render verified: GET / 200, 168KB HTML, correct title, no runtime errors
+
+Stage Summary:
+- My Designs / History / Share buttons now appear ONLY in the global top header (AppHeader), accessible from every page
+- All 5 tool download pages cleaned of duplicate My Designs/History/Share buttons
+- Drawers managed by single GlobalPersistenceUI instance (mounted once in page.tsx)
+- ToolPersistenceUI simplified to banners + reset modal only
+- Storage format unchanged; existing saved designs still load correctly
+- Smart-open (cross-tool Load) still works via TOOL_STORE_MAP in GlobalPersistenceUI

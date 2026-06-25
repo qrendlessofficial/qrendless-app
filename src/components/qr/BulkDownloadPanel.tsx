@@ -15,7 +15,6 @@ import {
   copySVGCode,
   copyBase64,
   copyEmbedCode,
-  shareQR,
   printQR,
   sanitizeFilename,
 } from '@/lib/qr-generator';
@@ -27,7 +26,6 @@ import { Checkbox } from '@/components/ui/checkbox';
 import {
   Download,
   Copy,
-  Share2,
   Printer,
   CheckCircle2,
   QrCode,
@@ -54,7 +52,6 @@ import {
   Pause,
   Play,
   Info,
-  History as HistoryIcon,
 } from 'lucide-react';
 import { calculateScanDistance, recommendECC, mmToPx } from '@/lib/qr-visual-utils';
 import {
@@ -1484,25 +1481,6 @@ export default function BulkDownloadPanel() {
     }
   }, [validRows, copyMode, errorCorrectionLevel, foregroundColor, backgroundColor]);
 
-  // Handle share
-  const handleShare = useCallback(async () => {
-    if (validRows.length === 0) return;
-    const success = await shareQR(validRows[0].encodedContent, {
-      errorCorrectionLevel,
-      color: { dark: foregroundColor, light: backgroundColor },
-      title: `${selectedType?.name || 'QR'} Code (1 of ${validRows.length})`,
-    });
-    if (!success) {
-      // Desktop fallback: copy QR image to clipboard
-      const copied = await copyToClipboard(validRows[0].encodedContent, { errorCorrectionLevel, color: { dark: foregroundColor, light: backgroundColor } });
-      if (copied) {
-        toast.success('QR copied to clipboard!', { description: 'Paste it in any app to share' });
-      } else {
-        toast.info('Share not available', { description: 'Try copying the QR code instead' });
-      }
-    }
-  }, [validRows, errorCorrectionLevel, foregroundColor, backgroundColor, selectedType]);
-
   // Handle print — generate just-in-time
   const handlePrint = useCallback(async () => {
     if (validRows.length > 0 && validRows[0].encodedContent) {
@@ -1860,21 +1838,6 @@ export default function BulkDownloadPanel() {
     if (remaining < 60) return `~${Math.round(remaining)}s`;
     return `~${Math.round(remaining / 60)}m ${Math.round(remaining % 60)}s`;
   }, [isGenerating, generationStartTime, generationProgress]);
-
-  // ─── My Designs / History drawer openers ──────────────────────────────────
-  // Dispatch window CustomEvents that ToolPersistenceUI (rendered by
-  // <PersistentTool> in page.tsx) listens for. Same pattern as the QR
-  // Generator download page. Lets the bulk download page's Quick Actions
-  // row surface the same My Designs + History drawers as the bottom action
-  // bar — without duplicating drawer logic or writing a conflicting legacy
-  // format to the shared 'qrforge-history' localStorage key.
-  const handleOpenMyDesigns = useCallback(() => {
-    window.dispatchEvent(new CustomEvent('OPEN_MY_DESIGNS'));
-  }, []);
-
-  const handleOpenHistory = useCallback(() => {
-    window.dispatchEvent(new CustomEvent('OPEN_HISTORY'));
-  }, []);
 
   if (!selectedType) return null;
 
@@ -2720,7 +2683,7 @@ export default function BulkDownloadPanel() {
       )}
 
       {/* ── Quick Actions ── */}
-      <div className="grid grid-cols-4 sm:grid-cols-6 gap-1 sm:gap-1.5">
+      <div className="grid grid-cols-3 gap-1 sm:gap-1.5">
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
@@ -2730,15 +2693,6 @@ export default function BulkDownloadPanel() {
               </Button>
             </TooltipTrigger>
             <TooltipContent><p className="text-xs">Copy as {copyMode === 'image' ? 'PNG' : copyMode === 'raw' ? 'data' : copyMode.toUpperCase()}</p></TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button variant="outline" size="sm" onClick={handleShare} disabled={validRows.length === 0} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
-                <Share2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-                <span className="hidden xs:inline sm:inline">Share</span>
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent><p className="text-xs">Share via system</p></TooltipContent>
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
@@ -2757,25 +2711,6 @@ export default function BulkDownloadPanel() {
               </Button>
             </TooltipTrigger>
             <TooltipContent><p className="text-xs">Print QR codes</p></TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button variant="outline" size="sm" onClick={handleOpenMyDesigns} disabled={validRows.length === 0} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium border-violet-300 dark:border-violet-800 text-violet-700 dark:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-950/30">
-                <Bookmark className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-                <span className="sm:hidden">Designs</span>
-                <span className="hidden sm:inline">My Designs</span>
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent><p className="text-xs">Open My Designs panel</p></TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button variant="outline" size="sm" onClick={handleOpenHistory} disabled={validRows.length === 0} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium border-violet-300 dark:border-violet-800 text-violet-700 dark:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-950/30">
-                <HistoryIcon className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-                <span className="hidden xs:inline sm:inline">History</span>
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent><p className="text-xs">Open History panel</p></TooltipContent>
           </Tooltip>
         </TooltipProvider>
       </div>
