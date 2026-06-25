@@ -54,6 +54,7 @@ import {
   Pause,
   Play,
   Info,
+  History as HistoryIcon,
 } from 'lucide-react';
 import { calculateScanDistance, recommendECC, mmToPx } from '@/lib/qr-visual-utils';
 import {
@@ -1860,30 +1861,20 @@ export default function BulkDownloadPanel() {
     return `~${Math.round(remaining / 60)}m ${Math.round(remaining % 60)}s`;
   }, [isGenerating, generationStartTime, generationProgress]);
 
-  // Handle save to history
-  const handleSaveToHistory = useCallback(() => {
-    if (validRows.length === 0 || !selectedType) return;
+  // ─── My Designs / History drawer openers ──────────────────────────────────
+  // Dispatch window CustomEvents that ToolPersistenceUI (rendered by
+  // <PersistentTool> in page.tsx) listens for. Same pattern as the QR
+  // Generator download page. Lets the bulk download page's Quick Actions
+  // row surface the same My Designs + History drawers as the bottom action
+  // bar — without duplicating drawer logic or writing a conflicting legacy
+  // format to the shared 'qrforge-history' localStorage key.
+  const handleOpenMyDesigns = useCallback(() => {
+    window.dispatchEvent(new CustomEvent('OPEN_MY_DESIGNS'));
+  }, []);
 
-    try {
-      const existing = JSON.parse(localStorage.getItem('qrforge-history') || '[]');
-      for (const row of validRows) {
-        existing.unshift({
-          id: Date.now().toString() + Math.random().toString(36).slice(2, 6),
-          typeId: selectedType.id,
-          typeName: `${selectedType.name} (Bulk)`,
-          typeIcon: selectedType.icon,
-          encodedContent: row.encodedContent,
-          dataUrl: null, // Enterprise: dataUrl not stored in bulk state
-          createdAt: new Date().toISOString(),
-        });
-      }
-      if (existing.length > 50) existing.splice(50);
-      localStorage.setItem('qrforge-history', JSON.stringify(existing));
-      toast.success('Saved to history!', { description: 'Find it in your QR History' });
-    } catch {
-      toast.error('Save failed', { description: 'Could not save to local storage' });
-    }
-  }, [validRows, selectedType]);
+  const handleOpenHistory = useCallback(() => {
+    window.dispatchEvent(new CustomEvent('OPEN_HISTORY'));
+  }, []);
 
   if (!selectedType) return null;
 
@@ -2729,7 +2720,7 @@ export default function BulkDownloadPanel() {
       )}
 
       {/* ── Quick Actions ── */}
-      <div className="grid grid-cols-5 gap-1 sm:gap-1.5">
+      <div className="grid grid-cols-4 sm:grid-cols-6 gap-1 sm:gap-1.5">
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
@@ -2769,12 +2760,22 @@ export default function BulkDownloadPanel() {
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="outline" size="sm" onClick={handleSaveToHistory} disabled={validRows.length === 0} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
+              <Button variant="outline" size="sm" onClick={handleOpenMyDesigns} disabled={validRows.length === 0} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium border-violet-300 dark:border-violet-800 text-violet-700 dark:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-950/30">
                 <Bookmark className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-                <span className="hidden xs:inline sm:inline">Save</span>
+                <span className="sm:hidden">Designs</span>
+                <span className="hidden sm:inline">My Designs</span>
               </Button>
             </TooltipTrigger>
-            <TooltipContent><p className="text-xs">Save to history</p></TooltipContent>
+            <TooltipContent><p className="text-xs">Open My Designs panel</p></TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="outline" size="sm" onClick={handleOpenHistory} disabled={validRows.length === 0} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium border-violet-300 dark:border-violet-800 text-violet-700 dark:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-950/30">
+                <HistoryIcon className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                <span className="hidden xs:inline sm:inline">History</span>
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent><p className="text-xs">Open History panel</p></TooltipContent>
           </Tooltip>
         </TooltipProvider>
       </div>
