@@ -101,7 +101,6 @@ import {
   Copy,
   Share2,
   Printer,
-  Bookmark,
   Plus,
   CheckCircle2,
   ChevronDown,
@@ -114,7 +113,7 @@ import {
   Wrench,
   ArrowUpRight,
   Layers,
-  History,
+  History as HistoryIcon,
 
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -1763,39 +1762,19 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
     printQRUtil(item.hqDataUrl, item.hqSvgString ?? undefined, pxToMmNum(activeSize));
   };
 
-  // Save handler — saves to QRForge history
-  const handleSave = async () => {
-    if (!item.hqDataUrl || !item.decodedContent) return;
-    try {
-      const historyItem = {
-        id: Date.now().toString(),
-        typeId: 'enhanced',
-        typeName: 'Enhanced QR',
-        typeIcon: '✨',
-        encodedContent: item.decodedContent,
-        dataUrl: item.hqDataUrl,
-        createdAt: new Date().toISOString(),
-        formData: {},
-        selectedTypeId: 'enhanced',
-        downloadSize: activeSize,
-        foregroundColor,
-        backgroundColor,
-        errorCorrectionLevel: errorCorrection,
-        downloadFormat: outputFormat,
-        isCustomized: true,
-      };
-      const existing = JSON.parse(localStorage.getItem('qrforge-history') || '[]');
-      existing.unshift(historyItem);
-      if (existing.length > 50) existing.splice(50);
-      localStorage.setItem('qrforge-history', JSON.stringify(existing));
-      toast.success('Saved to history!');
-    } catch {
-      toast.error('Save failed');
-    }
-  };
+  // ─── My Designs / History drawer openers ──────────────────────────────────
+  // Dispatch window CustomEvents that ToolPersistenceUI (rendered by
+  // <PersistentTool> in page.tsx) listens for. Same pattern as the QR
+  // Generator, Bulk, and Customize download pages — surfaces the same My
+  // Designs + History drawers without duplicating drawer logic or writing a
+  // conflicting legacy format to the shared 'qrforge-history' localStorage key.
+  const handleOpenMyDesigns = useCallback(() => {
+    window.dispatchEvent(new CustomEvent('OPEN_MY_DESIGNS'));
+  }, []);
 
-  // Save to history (dedicated function for "Bookmark" button)
-  const handleSaveToHistory = handleSave;
+  const handleOpenHistory = useCallback(() => {
+    window.dispatchEvent(new CustomEvent('OPEN_HISTORY'));
+  }, []);
 
   const doneItemsCount = items.filter(i => i.status === 'done').length;
   const totalItemsCount = items.length;
@@ -2171,14 +2150,14 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
         </label>
       </div>
 
-      {/* ── Design File (Save / Load JSON) ──
-          Universal shared component — saves enhance settings (format, colors,
-          filename, include-date) as a re-loadable .json file. 100%
-          browser-based, zero server calls. Same format as every other tool,
-          so designs are portable. */}
+      {/* ── Design File (Load JSON only) ──
+          Save Design button hidden (hideSave) — My Designs + History drawers
+          in the Quick Actions row below now handle persistence. Load Design
+          remains for importing .json files. */}
       <DesignJsonButtons
         store={useConverterStore}
         saveDisabled={item.status !== 'done'}
+        hideSave
         label="Enhance"
       />
 
@@ -2235,7 +2214,7 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
       </div>
 
       {/* ── Quick Actions ── Same design as Bulk QR (tooltips + WhatsApp green border) ── */}
-      <div className="grid grid-cols-5 gap-1 sm:gap-1.5">
+      <div className="grid grid-cols-4 sm:grid-cols-6 gap-1 sm:gap-1.5">
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
@@ -2275,12 +2254,22 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="outline" size="sm" onClick={handleSaveToHistory} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
-                <Bookmark className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-                <span className="hidden xs:inline sm:inline">Save</span>
+              <Button variant="outline" size="sm" onClick={handleOpenMyDesigns} disabled={item.status !== 'done'} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium border-violet-300 dark:border-violet-800 text-violet-700 dark:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-950/30">
+                <Layers className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                <span className="sm:hidden">Designs</span>
+                <span className="hidden sm:inline">My Designs</span>
               </Button>
             </TooltipTrigger>
-            <TooltipContent><p className="text-xs">Save to history</p></TooltipContent>
+            <TooltipContent><p className="text-xs">Open My Designs panel</p></TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="outline" size="sm" onClick={handleOpenHistory} disabled={item.status !== 'done'} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium border-violet-300 dark:border-violet-800 text-violet-700 dark:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-950/30">
+                <HistoryIcon className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                <span className="hidden xs:inline sm:inline">History</span>
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent><p className="text-xs">Open History panel</p></TooltipContent>
           </Tooltip>
         </TooltipProvider>
       </div>
@@ -2292,7 +2281,7 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
             className="text-[11px] sm:text-[10px] font-semibold text-muted-foreground/60 uppercase tracking-wider cursor-pointer hover:text-muted-foreground transition-colors flex items-center gap-1 min-h-[44px] py-2 select-none"
             onClick={() => setHistoryOpen(!historyOpen)}
           >
-            <History className="h-3.5 w-3.5" />
+            <HistoryIcon className="h-3.5 w-3.5" />
             Recent Enhancements
             <Badge variant="outline" className="text-[8px] ml-1 px-1 py-0">{enhanceHistory.length}</Badge>
             <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180 ml-auto" />
