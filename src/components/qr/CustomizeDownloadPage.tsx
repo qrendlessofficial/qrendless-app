@@ -29,7 +29,6 @@ import { getTypeById } from '@/lib/qr-types';
 import {
   serializeDesignState,
   applyDesignState,
-  downloadDesignJson,
   readDesignFile,
 } from '@/lib/design-file';
 import {
@@ -65,7 +64,6 @@ import {
   AlertTriangle,
   MessageCircle,
   Code,
-  Save,
   FolderOpen,
   Package,
   Film,
@@ -641,26 +639,6 @@ export default function CustomizeDownloadPage() {
     window.dispatchEvent(new CustomEvent('OPEN_HISTORY'));
   }, []);
 
-  // ─── Save Design (JSON) ────────────────────────────────────────────────────
-  // Serializes the full visual + content state (including logo) into a single
-  // `.json` file the user can re-load later or share with a colleague. The file
-  // is tagged with `schemaVersion: 1` so future versions can detect & migrate.
-  const handleSaveDesign = useCallback(() => {
-    try {
-      const store = useCustomizeStore.getState();
-      const design = serializeDesignState(store);
-      const name = (filename || 'qrforge-design').trim() || 'qrforge-design';
-      downloadDesignJson(design, name);
-      toast.success('Design saved', {
-        description: `${name}.json — includes all customization settings${store.logoEnabled ? ' + logo' : ''}.`,
-        duration: 4000,
-      });
-    } catch (e) {
-      console.error('[CustomizeQR] Save design failed:', e);
-      toast.error('Could not save design', { description: 'Please try again.' });
-    }
-  }, [filename]);
-
   // ─── Load Design (JSON) ────────────────────────────────────────────────────
   // Hidden <input type="file"> is clicked programmatically so we can style the
   // trigger button however we like. On file pick:
@@ -802,7 +780,7 @@ export default function CustomizeDownloadPage() {
     } catch (e) {
       console.error('[CustomizeQR] Design package download failed:', e);
       toast.error('Could not create design package', {
-        description: 'Please try the regular Save Design button instead.',
+        description: 'Please try downloading individual formats instead.',
       });
     }
   }, []);
@@ -1296,10 +1274,11 @@ export default function CustomizeDownloadPage() {
         </TooltipProvider>
       </div>
 
-      {/* ── Design File (Save / Load / Package) ──
-          Three buttons for the JSON design-file workflow (Part 1 of the master
-          implementation prompt). Hidden file input is the load trigger. */}
-      <div className="grid grid-cols-3 gap-1 sm:gap-1.5">
+      {/* ── Design File (Load / Package) ──
+          Two buttons for the JSON design-file workflow. The Save Design button
+          was removed per request — My Designs + History in the Quick Actions
+          row above now handle persistence. Hidden file input is the load trigger. */}
+      <div className="grid grid-cols-2 gap-1 sm:gap-1.5">
         <input
           ref={loadDesignInputRef}
           type="file"
@@ -1309,22 +1288,6 @@ export default function CustomizeDownloadPage() {
           aria-hidden="true"
         />
         <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleSaveDesign}
-                disabled={!qrGenerated}
-                className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium border-violet-300 dark:border-violet-800 text-violet-700 dark:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-950/30"
-              >
-                <Save className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-                <span className="sm:hidden">Save</span>
-                <span className="hidden sm:inline">Save Design</span>
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent><p className="text-xs">Download design as .json (re-loadable backup)</p></TooltipContent>
-          </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
               <Button

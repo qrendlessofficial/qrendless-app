@@ -130,11 +130,11 @@ function HeroHeader() {
 
 // Download-step view toggle: switches the right panel between the full
 // 12-tab customization panel and the dedicated bulk-style Download page.
-// Single-line bar: [Customize] [Download]    [Save Design] [Load Design] [Back] [Reset All]
+// Single-line bar: [Customize] [Download]    [Load Design] [Back] [Reset All]
 //
-// Save Design / Load Design use the shared design-file.ts functions, so the
-// customize tool's design JSON is the SAME format as the QR Generator's —
-// designs are portable between tools. 100% browser-based, zero server calls.
+// Save Design was removed per request — My Designs + History drawers (in the
+// bottom action bar and the download page Quick Actions) now handle
+// persistence. Load Design remains so users can still import .json files.
 function DownloadViewToggle() {
   const downloadView = useCustomizeStore((s) => s.downloadView);
   const setDownloadView = useCustomizeStore((s) => s.setDownloadView);
@@ -175,12 +175,13 @@ function DownloadViewToggle() {
       </div>
       <div className="flex-1" />
 
-      {/* ── Design File (Save / Load JSON) ──
-          Universal shared component — 100% browser-based, zero server calls.
-          Same JSON format as every other tool, so designs are portable. */}
+      {/* ── Design File (Load JSON only) ──
+          Save Design button hidden (hideSave) — My Designs + History drawers
+          now handle persistence. Load Design remains for importing .json files. */}
       <DesignJsonButtons
         store={useCustomizeStore}
         saveDisabled={!qrGenerated}
+        hideSave
         className="flex items-center gap-1.5 shrink-0"
       />
 

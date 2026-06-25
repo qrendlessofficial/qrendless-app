@@ -75,6 +75,9 @@ export interface DesignJsonButtonsProps {
   filename?: string;
   /** Disable the Save button (e.g. when nothing has been generated yet). */
   saveDisabled?: boolean;
+  /** Hide the Save Design button entirely (e.g. when a tool uses My Designs +
+   *  History drawers instead). Load Design remains visible. */
+  hideSave?: boolean;
   /** Called after the user confirms, BEFORE applyDesignState. Use to clear merge-based fields. */
   onBeforeApply?: (storeState: DesignStoreLike) => void;
   /** Called after a successful apply. Use to sync derived fields (e.g. selectedCategoryId). */
@@ -91,6 +94,7 @@ export function DesignJsonButtons({
   store,
   filename,
   saveDisabled = false,
+  hideSave = false,
   onBeforeApply,
   onAfterApply,
   className,
@@ -227,24 +231,26 @@ export function DesignJsonButtons({
       />
       <div className={className ?? 'flex items-center gap-1.5'}>
         <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="outline"
-                size={size}
-                onClick={handleSaveDesign}
-                disabled={saveDisabled}
-                className="gap-1.5 text-[11px] font-medium border-violet-300 dark:border-violet-800 text-violet-700 dark:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-950/30"
-              >
-                <Save className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Save Design</span>
-                <span className="sm:hidden">Save</span>
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>
-              <p className="text-xs">Download {labelText} as .json (re-loadable backup)</p>
-            </TooltipContent>
-          </Tooltip>
+          {!hideSave && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="outline"
+                  size={size}
+                  onClick={handleSaveDesign}
+                  disabled={saveDisabled}
+                  className="gap-1.5 text-[11px] font-medium border-violet-300 dark:border-violet-800 text-violet-700 dark:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-950/30"
+                >
+                  <Save className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Save Design</span>
+                  <span className="sm:hidden">Save</span>
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p className="text-xs">Download {labelText} as .json (re-loadable backup)</p>
+              </TooltipContent>
+            </Tooltip>
+          )}
           <Tooltip>
             <TooltipTrigger asChild>
               <Button
