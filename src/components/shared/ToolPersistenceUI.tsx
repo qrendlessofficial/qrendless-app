@@ -113,6 +113,27 @@ export function ToolPersistenceUI({
     return () => window.removeEventListener('TOOL_RESET_TRIGGER', handler);
   }, []);
 
+  // ── Listen for OPEN_MY_DESIGNS / OPEN_HISTORY window events ──
+  // These let tool-internal buttons (e.g. the QR Generator download page's
+  // Quick Actions row) surface the same drawers that the bottom action bar
+  // provides — without duplicating drawer state or passing callbacks down.
+  useEffect(() => {
+    const openDesigns = () => {
+      setDesigns(getDesigns());
+      setShowDesignsDrawer(true);
+    };
+    const openHistory = () => {
+      setHistory(getHistory());
+      setShowHistoryDrawer(true);
+    };
+    window.addEventListener('OPEN_MY_DESIGNS', openDesigns);
+    window.addEventListener('OPEN_HISTORY', openHistory);
+    return () => {
+      window.removeEventListener('OPEN_MY_DESIGNS', openDesigns);
+      window.removeEventListener('OPEN_HISTORY', openHistory);
+    };
+  }, []);
+
   // ── Open drawers (read localStorage in the handler, not in an effect) ──
   const openDesignsDrawer = useCallback(() => {
     setDesigns(getDesigns());

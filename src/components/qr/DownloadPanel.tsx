@@ -57,6 +57,7 @@ import {
   Sparkles,
   AlertTriangle,
   Layers,
+  History as HistoryIcon,
 } from 'lucide-react';
 import { calculateScanDistance, recommendECC, mmToPx } from '@/lib/qr-visual-utils';
 import {
@@ -906,75 +907,19 @@ export default function DownloadPanel() {
     toast.success('Transferred to Bulk', { description: 'Switch to Bulk mode to generate multiple QR codes' });
   }, [encodedContent]);
 
-  // Create a thumbnail dataUrl by resizing to 128x128 to save localStorage space
-  const createThumbnail = useCallback((dataUrl: string, maxSize = 128): Promise<string> => {
-    return new Promise((resolve) => {
-      try {
-        const img = document.createElement('img');
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          canvas.width = maxSize;
-          canvas.height = maxSize;
-          const ctx = canvas.getContext('2d');
-          if (!ctx) { resolve(dataUrl); return; }
-          ctx.drawImage(img, 0, 0, maxSize, maxSize);
-          resolve(canvas.toDataURL('image/png', 0.7));
-        };
-        img.onerror = () => resolve(dataUrl);
-        img.src = dataUrl;
-      } catch {
-        resolve(dataUrl);
-      }
-    });
+  // ─── My Designs / History drawer openers ──────────────────────────────────
+  // These dispatch window CustomEvents that ToolPersistenceUI (the universal
+  // persistence wrapper rendered by <PersistentTool> in page.tsx) listens for.
+  // Same pattern as TOOL_RESET_TRIGGER. This lets the download page's Quick
+  // Actions row surface the same My Designs + History drawers that are also
+  // available in the bottom action bar — without duplicating drawer logic.
+  const handleOpenMyDesigns = useCallback(() => {
+    window.dispatchEvent(new CustomEvent('OPEN_MY_DESIGNS'));
   }, []);
 
-  // Handle save to history
-  const handleSaveToHistory = useCallback(async () => {
-    if (!encodedContent || !qrDataUrl || !selectedType) return;
-
-    const thumbnail = await createThumbnail(qrDataUrl, 128);
-
-    const historyItem = {
-      id: Date.now().toString(),
-      typeId: selectedType.id,
-      typeName: selectedType.name,
-      typeIcon: selectedType.icon,
-      encodedContent,
-      dataUrl: thumbnail,
-      createdAt: new Date().toISOString(),
-      formData: formData,
-      selectedTypeId: selectedType.id,
-      downloadSize,
-      foregroundColor,
-      backgroundColor,
-      errorCorrectionLevel,
-      downloadFormat,
-    };
-
-    try {
-      const existing = JSON.parse(localStorage.getItem('qrforge-history') || '[]');
-      existing.unshift(historyItem);
-      if (existing.length > 50) existing.splice(50);
-      localStorage.setItem('qrforge-history', JSON.stringify(existing));
-      toast.success('Saved to history!', { description: 'Find it in your QR History' });
-    } catch (err) {
-      if (err instanceof DOMException && (err.name === 'QuotaExceededError' || err.name === 'NS_ERROR_DOM_QUOTA_REACHED')) {
-        try {
-          const existing = JSON.parse(localStorage.getItem('qrforge-history') || '[]');
-          while (existing.length > 20) {
-            existing.pop();
-          }
-          existing.unshift(historyItem);
-          localStorage.setItem('qrforge-history', JSON.stringify(existing));
-          toast.success('Saved to history!', { description: 'Older entries removed to free space' });
-        } catch {
-          toast.error('Storage full', { description: 'Browser storage is full. Try clearing some history items.' });
-        }
-      } else {
-        toast.error('Save failed', { description: 'Could not save to local storage' });
-      }
-    }
-  }, [encodedContent, qrDataUrl, selectedType, formData, downloadSize, foregroundColor, backgroundColor, errorCorrectionLevel, downloadFormat, createThumbnail]);
+  const handleOpenHistory = useCallback(() => {
+    window.dispatchEvent(new CustomEvent('OPEN_HISTORY'));
+  }, []);
 
   // ─── Design JSON Save/Load hooks ──────────────────────────────────────────
   // QR Generator-specific callbacks for the shared <DesignJsonButtons> component.
@@ -1620,7 +1565,7 @@ export default function DownloadPanel() {
       </motion.div>
 
       {/* ── Quick Actions ── */}
-      <div className="grid grid-cols-6 gap-1 sm:gap-1.5">
+      <div className="grid grid-cols-4 sm:grid-cols-7 gap-1 sm:gap-1.5">
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
@@ -1660,12 +1605,22 @@ export default function DownloadPanel() {
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="outline" size="sm" onClick={handleSaveToHistory} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
+              <Button variant="outline" size="sm" onClick={handleOpenMyDesigns} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium border-violet-300 dark:border-violet-800 text-violet-700 dark:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-950/30">
                 <Bookmark className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-                <span className="hidden xs:inline sm:inline">Save</span>
+                <span className="sm:hidden">Designs</span>
+                <span className="hidden sm:inline">My Designs</span>
               </Button>
             </TooltipTrigger>
-            <TooltipContent><p className="text-xs">Save to history</p></TooltipContent>
+            <TooltipContent><p className="text-xs">Open My Designs panel</p></TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="outline" size="sm" onClick={handleOpenHistory} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium border-violet-300 dark:border-violet-800 text-violet-700 dark:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-950/30">
+                <HistoryIcon className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                <span className="hidden xs:inline sm:inline">History</span>
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent><p className="text-xs">Open History panel</p></TooltipContent>
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
