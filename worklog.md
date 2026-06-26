@@ -8000,3 +8000,52 @@ Stage Summary:
 - Customize tool bottom download section was already correct (Task 25) — verified intact: Quick Actions (5-col) → DesignJsonButtons (2-col) → Package (ZIP) → Animated GIF → Print Settings → Export Settings.
 - QR Generator was NOT touched (per user constraint). Only BulkDownloadPanel.tsx was edited in this task.
 - Both tools verified end-to-end via Agent Browser + VLM. Lint clean. Dev server healthy.
+
+---
+Task ID: 27-enhancer-savejson-uploadjson-alignment
+Agent: Main Agent
+Task: Deep analyze other tools and the Enhancer tool; fix the Enhancer tool's Save JSON / Upload JSON mismatch to match the QR Generator's design. Fix ONLY the Enhancer tool.
+
+Work Log:
+- Deep-analyzed the QR Generator's bottom download section (reference design) — already documented in Task 26:
+  * Quick Actions: `grid grid-cols-5` with 5 buttons — Copy, Share, WhatsApp, Print, Image (copy-mode toggle)
+  * DesignJsonButtons: `grid grid-cols-2` — Save JSON + Load JSON, placed RIGHT AFTER Quick Actions, BEFORE Technical Details
+
+- Analyzed all tools' UploadJsonButton usage on landing pages — ALL consistent (size="sm", className="text-[11px] sm:text-xs"). No mismatch there.
+
+- Analyzed the Enhancer tool (QualityConverterApp.tsx) bottom download section — found TWO mismatches:
+  1. Quick Actions was `grid grid-cols-4` with only 4 buttons (Copy, Share, WhatsApp, Print) — missing the 5th Image/copy-mode toggle that QR Generator, Customize, and Bulk all have.
+  2. DesignJsonButtons was placed BEFORE the Download button (wrong area/place) — in the QR Generator (and Customize, Bulk after Task 26), it's placed AFTER Quick Actions, BEFORE Technical Details.
+
+- Fixed QualityConverterApp.tsx (Enhancer tool ONLY):
+  * Added `FileCode2, Code` to lucide-react imports (for copy-mode button icons, matching other tools).
+  * Added `copyRawData, copySVGCode, copyBase64, copyEmbedCode` to qr-generator imports (for multi-mode copy).
+  * Added `copyMode` state: `useState<'image' | 'raw' | 'svg' | 'base64' | 'embed'>('image')` in SettingsPanel.
+  * Rewrote `handleCopy` from image-only to multi-mode (switch on copyMode: image→copyQRImageToClipboard, raw→copyRawData, svg→copySVGCode, base64→copyBase64, embed→copyEmbedCode), with appropriate toast descriptions for each mode. Preserved the safeCopyToClipboard fallback.
+  * Removed the DesignJsonButtons block from BEFORE the Download button.
+  * Changed Quick Actions container from `grid grid-cols-4` → `grid grid-cols-5`.
+  * Added `disabled={item.status !== 'done'}` to Copy, WhatsApp, and Print buttons (was missing — now matches QR Generator/Customize/Bulk pattern where buttons are disabled when no QR is ready).
+  * Updated Copy button tooltip from "Copy as PNG image" to "Copy as {copyMode === 'image' ? 'PNG' : copyMode === 'raw' ? 'data' : copyMode.toUpperCase()}" — dynamically reflects current mode.
+  * Added the 5th Image/copy-mode toggle button (identical to QR Generator's): cycles image→raw→svg→base64→embed, shows FileCode2 icon normally / Code icon for embed mode, shows IMG/Image/Raw/SVG/BASE64/Embed label, fires toast.info on mode change. Disabled when item.status !== 'done'.
+  * Added DesignJsonButtons block RIGHT AFTER Quick Actions, BEFORE Enhancement History / Technical Details — now matches QR Generator's exact area/place.
+
+- Verified ONLY the Enhancer tool was modified: `git status --short` shows only `src/components/qr/QualityConverterApp.tsx`. QR Generator (DownloadPanel.tsx), Customize (CustomizeDownloadPage.tsx, CustomizeQRApp.tsx), and Bulk (BulkDownloadPanel.tsx, BulkQRPreview.tsx) were NOT touched.
+
+- Lint: `bun run lint` → 0 errors, 3 pre-existing warnings (unchanged).
+
+- Dev server: compiles cleanly, GET / 200, no runtime errors.
+
+- Agent Browser end-to-end verification (MANDATORY):
+  * Navigated to Enhancer tool (Tools dropdown → Enhancer).
+  * Uploaded a test QR code PNG (generated via node qrcode) programmatically via DataTransfer API.
+  * Waited for decode + enhancement — "QR Code Ready" appeared.
+  * DOM eval confirmed: Quick Actions is `grid grid-cols-5` with 5 buttons (Copy, Share, WhatsApp, Print, Image). Section order: Download → Download Both → Quick Actions (5-col) → DesignJsonButtons (2-col: Save JSON + Load JSON) → Recent Enhancements → Technical Details. Matches QR Generator's layout exactly.
+  * VLM visual confirmation: "Quick Actions row has exactly 5 buttons (Copy, Share, WhatsApp, Print, Image). Below Quick Actions, there are two buttons side-by-side: Save JSON and Load JSON. The layout is clean with no broken structure, overlapping elements, or layout issues."
+  * Copy-mode toggle tested: clicked the 5th button — mode cycled from "Image" → "Raw" → "SVG" correctly, confirming the multi-mode copy toggle works identically to the QR Generator.
+
+Stage Summary:
+- Enhancer tool bottom download section now EXACTLY matches QR Generator's design: Quick Actions (5-col: Copy/Share/WhatsApp/Print/Image) → DesignJsonButtons (2-col: Save JSON + Load JSON) → Recent Enhancements → Technical Details.
+- The missing 5th Image/copy-mode button was added with full multi-mode copy support (image/raw/svg/base64/embed), matching the QR Generator, Customize, and Bulk tools exactly.
+- The DesignJsonButtons was moved from before the Download button to the correct area/place (right after Quick Actions, before collapsible sections).
+- ONLY the Enhancer tool (QualityConverterApp.tsx) was modified — no other tools were touched, per user instruction.
+- Verified end-to-end via Agent Browser + VLM + interactive copy-mode toggle test. Lint clean. Dev server healthy.

@@ -74,6 +74,10 @@ import {
   downloadEPS,
   printQR as printQRUtil,
   copyToClipboard as copyQRImageToClipboard,
+  copyRawData,
+  copySVGCode,
+  copyBase64,
+  copyEmbedCode,
 } from '@/lib/qr-generator';
 import {
   ALLOWED_IMAGE_TYPES,
@@ -94,6 +98,8 @@ import {
   Loader2,
   FileImage,
   FileCode,
+  FileCode2,
+  Code,
   AlertCircle,
   Image as ImageIcon,
   Globe,
@@ -1573,6 +1579,7 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
   const [downloading, setDownloading] = useState(false);
   const [logoDetected, setLogoDetected] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [copyMode, setCopyMode] = useState<'image' | 'raw' | 'svg' | 'base64' | 'embed'>('image');
 
   // useMemo for calculated values — matches Single QR Generator pattern exactly
   const activeSize = useCustomSize ? customSize : QUALITY_PRESETS[qualityLevel].width;
@@ -1708,22 +1715,42 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
     setDownloading(false);
   };
 
-  // Copy handler — image-only mode (matches Bulk QR's image copy behavior)
-  // Copies the enhanced QR code as a PNG image to the system clipboard.
-  // Falls back to copying raw decoded content if the ClipboardItem API is
-  // unavailable (older browsers / insecure contexts).
+  // Copy handler — multi-mode (matches QR Generator / Customize / Bulk)
+  // Cycles through: image (PNG) → raw (data) → svg → base64 → embed
   const handleCopy = async () => {
     if (!item.decodedContent) return;
     try {
-      const success = await copyQRImageToClipboard(item.decodedContent, {
+      const opts = {
         errorCorrectionLevel: errorCorrection,
         color: { dark: foregroundColor, light: backgroundColor },
         margin,
-      });
+      };
+      let success = false;
+      let description = '';
+      switch (copyMode) {
+        case 'image':
+          success = await copyQRImageToClipboard(item.decodedContent, opts);
+          description = 'QR image copied';
+          break;
+        case 'raw':
+          success = await copyRawData(item.decodedContent);
+          description = 'QR data copied';
+          break;
+        case 'svg':
+          success = await copySVGCode(item.decodedContent, opts);
+          description = 'SVG code copied';
+          break;
+        case 'base64':
+          success = await copyBase64(item.decodedContent, opts);
+          description = 'Base64 string copied';
+          break;
+        case 'embed':
+          success = await copyEmbedCode(item.decodedContent, opts);
+          description = 'HTML embed code copied';
+          break;
+      }
       if (success) {
-        toast.success('Copied to clipboard!', {
-          description: 'QR image copied',
-        });
+        toast.success('Copied to clipboard!', { description });
       } else {
         // Fallback: copy raw decoded content as text
         const ok = await safeCopyToClipboard(item.decodedContent);
@@ -2125,16 +2152,6 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
         </label>
       </div>
 
-      {/* ── Design File (Save / Load JSON) ──
-          Both Save JSON and Load JSON buttons visible, matching the QR
-          Generator download page layout. 2-column full-width grid. */}
-      <DesignJsonButtons
-        store={useConverterStore}
-        saveDisabled={item.status !== 'done'}
-        label="Enhance"
-        className="grid grid-cols-2 gap-1 sm:gap-1.5"
-      />
-
       {/* ── Download Button ── */}
       <motion.div whileTap={{ scale: 0.98 }} data-download-section>
         <Button
@@ -2187,17 +2204,17 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
         )}
       </div>
 
-      {/* ── Quick Actions ── Same design as Bulk QR (tooltips + WhatsApp green border) ── */}
-      <div className="grid grid-cols-4 gap-1 sm:gap-1.5">
+      {/* ── Quick Actions ── Same design as QR Generator (5-col: Copy/Share/WhatsApp/Print/Image) ── */}
+      <div className="grid grid-cols-5 gap-1 sm:gap-1.5">
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="outline" size="sm" onClick={handleCopy} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
+              <Button variant="outline" size="sm" onClick={handleCopy} disabled={item.status !== 'done'} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
                 <Copy className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                 <span className="hidden xs:inline sm:inline">Copy</span>
               </Button>
             </TooltipTrigger>
-            <TooltipContent><p className="text-xs">Copy as PNG image</p></TooltipContent>
+            <TooltipContent><p className="text-xs">Copy as {copyMode === 'image' ? 'PNG' : copyMode === 'raw' ? 'data' : copyMode.toUpperCase()}</p></TooltipContent>
           </Tooltip>
           <ShareButton
             data={item.decodedContent}
@@ -2210,7 +2227,7 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
           />
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="outline" size="sm" onClick={handleWhatsAppShare} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30">
+              <Button variant="outline" size="sm" onClick={handleWhatsAppShare} disabled={item.status !== 'done'} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30">
                 <MessageCircle className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                 <span className="sm:hidden">WA</span><span className="hidden sm:inline">WhatsApp</span>
               </Button>
@@ -2219,15 +2236,47 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="outline" size="sm" onClick={handlePrint} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
+              <Button variant="outline" size="sm" onClick={handlePrint} disabled={item.status !== 'done'} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
                 <Printer className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                 <span className="hidden xs:inline sm:inline">Print</span>
               </Button>
             </TooltipTrigger>
             <TooltipContent><p className="text-xs">Print QR code</p></TooltipContent>
           </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={item.status !== 'done'}
+                onClick={() => {
+                  const modes: typeof copyMode[] = ['image', 'raw', 'svg', 'base64', 'embed'];
+                  const nextIdx = (modes.indexOf(copyMode) + 1) % modes.length;
+                  setCopyMode(modes[nextIdx]);
+                  toast.info(`Copy: ${modes[nextIdx]}`, { duration: 1500 });
+                }}
+                className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium"
+              >
+                {copyMode === 'embed' ? <Code className="h-4 w-4 sm:h-3.5 sm:w-3.5" /> : <FileCode2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />}
+                <span className="sm:hidden">{copyMode === 'image' ? 'IMG' : copyMode === 'raw' ? 'Raw' : copyMode.toUpperCase()}</span>
+                <span className="hidden sm:inline">{copyMode === 'image' ? 'Image' : copyMode === 'raw' ? 'Raw' : copyMode.toUpperCase()}</span>
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent><p className="text-xs">Copy mode: {copyMode}</p></TooltipContent>
+          </Tooltip>
         </TooltipProvider>
       </div>
+
+      {/* ── Design File (Save / Load JSON) ──
+          Both Save JSON and Load JSON buttons visible, matching the QR
+          Generator download page layout. Placed right after Quick Actions,
+          BEFORE Technical Details — same area/place as the QR Generator. */}
+      <DesignJsonButtons
+        store={useConverterStore}
+        saveDisabled={item.status !== 'done'}
+        label="Enhance"
+        className="grid grid-cols-2 gap-1 sm:gap-1.5"
+      />
 
       {/* ── Enhancement History (#18) ── */}
       {enhanceHistory.length > 0 && (
