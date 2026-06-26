@@ -33,6 +33,7 @@ import {
   Image,
   FileText,
   FileCode2,
+  Code,
   Palette,
   Loader2,
   Bookmark,
@@ -1906,17 +1907,12 @@ export default function BulkDownloadPanel() {
         </div>
       </motion.div>
 
-      {/* ── Design File (Save / Load JSON) ──
-          Universal shared component — saves bulk QR settings (size, ECC,
-          colors, filename, selected type) as a re-loadable .json file.
-          100% browser-based, zero server calls. Same format as every other
-          tool, so designs are portable. */}
-      <DesignJsonButtons
-        store={useBulkStore}
-        saveDisabled={!generationDone}
-        label="Bulk QR"
-        className="grid grid-cols-2 gap-1 sm:gap-1.5"
-      />
+      {/* ── Design File (Save / Load JSON) — MOVED to bottom of panel ──
+          Previously this sat near the top, cluttering the upper area and
+          duplicating the position seen in the QR Generator. It now lives
+          as the LAST section of the download panel — mirroring the QR
+          Generator's download page layout where Save/Load JSON sits at
+          the very bottom. 100% browser-based, zero server calls. */}
 
       {/* ── Generation Progress Bar ── */}
       {(isGenerating || generationDone || (generationCancelled && generatedCount > 0)) && (
@@ -2685,7 +2681,7 @@ export default function BulkDownloadPanel() {
       )}
 
       {/* ── Quick Actions ── */}
-      <div className="grid grid-cols-4 gap-1 sm:gap-1.5">
+      <div className="grid grid-cols-5 gap-1 sm:gap-1.5">
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
@@ -2723,8 +2719,43 @@ export default function BulkDownloadPanel() {
             </TooltipTrigger>
             <TooltipContent><p className="text-xs">Print QR codes</p></TooltipContent>
           </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={validRows.length === 0}
+                onClick={() => {
+                  const modes: typeof copyMode[] = ['image', 'raw', 'svg', 'base64', 'embed'];
+                  const nextIdx = (modes.indexOf(copyMode) + 1) % modes.length;
+                  setCopyMode(modes[nextIdx]);
+                  toast.info(`Copy: ${modes[nextIdx]}`, { duration: 1500 });
+                }}
+                className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium"
+              >
+                {copyMode === 'embed' ? <Code className="h-4 w-4 sm:h-3.5 sm:w-3.5" /> : <FileCode2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />}
+                <span className="sm:hidden">{copyMode === 'image' ? 'IMG' : copyMode === 'raw' ? 'Raw' : copyMode.toUpperCase()}</span>
+                <span className="hidden sm:inline">{copyMode === 'image' ? 'Image' : copyMode === 'raw' ? 'Raw' : copyMode.toUpperCase()}</span>
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent><p className="text-xs">Copy mode: {copyMode}</p></TooltipContent>
+          </Tooltip>
         </TooltipProvider>
       </div>
+
+      {/* ── Design File (Save / Load JSON) ──
+          Universal shared component — saves bulk QR settings (size, ECC,
+          colors, filename, selected type) as a re-loadable .json file.
+          100% browser-based, zero server calls. Same format as every other
+          tool, so designs are portable. Mirrors the QR Generator's download
+          page layout where Save/Load JSON sits right after Quick Actions
+          (BEFORE Technical Details) — same area/place as the QR Generator. */}
+      <DesignJsonButtons
+        store={useBulkStore}
+        saveDisabled={!generationDone}
+        label="Bulk QR"
+        className="grid grid-cols-2 gap-1 sm:gap-1.5"
+      />
 
       {/* ── QR Metadata ── */}
       <details className="group">

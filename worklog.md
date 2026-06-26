@@ -7960,3 +7960,43 @@ Stage Summary:
 - Issue 1 (QR preview size breaks structure): FIXED. CustomizeQRPreview.tsx now uses the EXACT same box-constraint strategy as QRPreview.tsx (QR Generator) — `maxWidth: min(92vw, heightMaxPx)` + `maxHeight: heightMaxPx` on mobile, `maxWidth: 380px` on desktop. The structural break (vertical overflow on mobile when large size selected) is eliminated. previewZoom is preserved as a transform: scale() on the inner QR image (no longer multiplies box width).
 - Issue 2 (Save JSON / Load JSON bottom design): FIXED. CustomizeDownloadPage.tsx bottom section now uses the shared `<DesignJsonButtons>` component — identical 2-button design (Save JSON + Load JSON) as QR Generator's DownloadPanel. The Package (ZIP) feature is preserved as a separate full-width button below (fuchsia-styled) so Customize's unique feature isn't lost.
 - Both fixes verified end-to-end via Agent Browser on desktop + mobile, at default and 4K sizes, with VLM visual confirmation. Lint clean. Dev server healthy.
+
+---
+Task ID: 26-align-bottom-download-layout
+Agent: Main Agent
+Task: Deep analyze QR Generator's bottom download section (reference) and align Customize + Bulk tools to the exact same design/area/place. Save JSON / Upload JSON and the Quick Actions row (Copy/Share/WhatsApp/Print/Image) must match the QR Generator. DO NOT touch the QR Generator.
+
+Work Log:
+- Deep-analyzed QR Generator's DownloadPanel.tsx bottom section (reference design):
+  * Quick Actions: `grid grid-cols-5` with 5 buttons — Copy, Share (ShareButton), WhatsApp, Print, Image (copy-mode toggle: image/raw/svg/base64/embed)
+  * DesignJsonButtons: `grid grid-cols-2` — Save JSON + Load JSON, placed RIGHT AFTER Quick Actions, BEFORE Technical Details
+  * Order: Download button → Quick Actions (5-col) → DesignJsonButtons (2-col) → Technical Details (collapsible)
+
+- Analyzed CustomizeDownloadPage.tsx: ALREADY MATCHES (fixed in Task 25). Quick Actions is 5-col/5-buttons, DesignJsonButtons is 2-col right after Quick Actions. Preserved Customize-specific Package (ZIP), Animated GIF, Print Settings, Export Settings below.
+
+- Analyzed BulkDownloadPanel.tsx — found TWO mismatches:
+  1. Quick Actions was `grid grid-cols-4` with only 4 buttons (missing the 5th Image/copy-mode toggle that QR Generator has)
+  2. DesignJsonButtons was placed AFTER Technical Details (wrong area/place) instead of BEFORE (right after Quick Actions)
+
+- Fixed BulkDownloadPanel.tsx:
+  * Added `Code` to lucide-react imports (needed for copy-mode=embed icon, matching QR Generator)
+  * Changed Quick Actions container from `grid grid-cols-4` → `grid grid-cols-5`
+  * Added the 5th Image/copy-mode toggle button (identical to QR Generator's): cycles image→raw→svg→base64→embed, shows FileCode2 icon normally / Code icon for embed mode, shows IMG/Image/Raw/SVG/BASE64/Embed label, fires toast.info on mode change. Disabled when validRows.length === 0.
+  * Moved the `<DesignJsonButtons>` block from AFTER Technical Details to RIGHT AFTER Quick Actions (BEFORE Technical Details) — now matches QR Generator's exact area/place.
+  * Updated the comment block to reflect the new placement ("right after Quick Actions, BEFORE Technical Details — same area/place as the QR Generator").
+
+- Verified QR Generator was NOT touched: `git status --short` shows only BulkDownloadPanel.tsx, BulkQRPreview.tsx (prior task), and CustomizeQRApp.tsx (prior task) modified. DownloadPanel.tsx and QRPreview.tsx are untouched.
+
+- Lint: `bun run lint` → 0 errors, 3 pre-existing warnings (unchanged: TanStack Virtual incompatible-library in BulkDataEntry.tsx, anonymous default export in cloudflare worker).
+
+- Dev server: compiles cleanly, GET / 200, no runtime errors or hydration mismatches in dev.log.
+
+- Agent Browser end-to-end verification (MANDATORY):
+  * Bulk tool: DOM eval confirmed Quick Actions is now `grid grid-cols-5` with 5 buttons (Copy, Share, WhatsApp, Print, Image). Section order confirmed via DOM walk: Download button → Quick Actions (5-col) → DesignJsonButtons (2-col: Save JSON + Load JSON) → Technical Details (details element). VLM visual confirmation: "Quick Actions row has exactly 5 buttons (Copy, Share, WhatsApp, Print, Image) – confirmed. Below Quick Actions are two buttons side-by-side: Save JSON and Load JSON – confirmed. Below that is a collapsible Technical Details section. The layout is clean with no overlapping elements, broken structure, or layout issues."
+  * Customize tool: DOM eval confirmed Quick Actions is `grid grid-cols-5` with 5 buttons, DesignJsonButtons is `grid grid-cols-2` right after Quick Actions, followed by Package (ZIP), Animated GIF, Print Settings, Export Settings. VLM visual confirmation: "Quick Actions row has exactly 5 buttons (Copy, Share, WhatsApp, Print, Image) – confirmed. Below Quick Actions are two buttons side-by-side: Save JSON and Load JSON – confirmed. Below that is a Package (ZIP) button – confirmed. The layout is clean with no broken structure or overlapping elements."
+
+Stage Summary:
+- Bulk tool bottom download section now EXACTLY matches QR Generator's design: Quick Actions (5-col: Copy/Share/WhatsApp/Print/Image) → DesignJsonButtons (2-col: Save JSON + Load JSON) → Technical Details. The missing 5th Image/copy-mode button was added, and the DesignJsonButtons was moved to the correct area/place (right after Quick Actions, before Technical Details).
+- Customize tool bottom download section was already correct (Task 25) — verified intact: Quick Actions (5-col) → DesignJsonButtons (2-col) → Package (ZIP) → Animated GIF → Print Settings → Export Settings.
+- QR Generator was NOT touched (per user constraint). Only BulkDownloadPanel.tsx was edited in this task.
+- Both tools verified end-to-end via Agent Browser + VLM. Lint clean. Dev server healthy.

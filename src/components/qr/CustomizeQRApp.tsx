@@ -19,7 +19,6 @@ import { QR_TYPES, CATEGORIES, getTypeById } from '@/lib/qr-types';
 import { generateCustomQR, isSvgTemplateFrame } from '@/lib/qr-custom-renderer';
 import type { CustomQROptions } from '@/lib/qr-custom-renderer';
 import { QR_FRAME_TEMPLATES, FRAME_FONTS_GOOGLE_URL } from '@/lib/qr-frame-templates';
-import { DesignJsonButtons } from '@/components/shared/DesignJsonButtons';
 import { UploadJsonButton } from '@/components/shared/UploadJsonButton';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -150,7 +149,6 @@ function DownloadViewToggle() {
   const setDownloadView = useCustomizeStore((s) => s.setDownloadView);
   const goBack = useCustomizeStore((s) => s.goBack);
   const resetAll = useCustomizeStore((s) => s.resetAll);
-  const qrGenerated = useCustomizeStore((s) => s.qrGenerated);
 
   return (
     <div className="flex items-center gap-2">
@@ -185,14 +183,11 @@ function DownloadViewToggle() {
       </div>
       <div className="flex-1" />
 
-      {/* ── Design File (Save / Load JSON) ──
-          Both Save JSON and Load JSON buttons visible, matching the QR
-          Generator download page layout. 2-column full-width grid. */}
-      <DesignJsonButtons
-        store={useCustomizeStore}
-        saveDisabled={!qrGenerated}
-        className="grid grid-cols-2 gap-1 sm:gap-1.5"
-      />
+      {/* ── Save JSON / Load JSON REMOVED from upper bar ──
+          These now live ONLY at the bottom of the Download page
+          (CustomizeDownloadPage.tsx → <DesignJsonButtons>), matching the
+          QR Generator layout. Removed here to avoid duplicate controls
+          cluttering the upper dual-show toggle. */}
 
       <Button variant="ghost" size="sm" onClick={goBack} className="h-8 gap-1.5 text-[11px] px-2.5 text-muted-foreground hover:text-foreground shrink-0">
         <ArrowLeft className="h-3.5 w-3.5" />

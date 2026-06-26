@@ -248,6 +248,24 @@ function SingleQRCarousel({
   // ── Dynamic QR visual size based on downloadSize ──
   // Maps downloadSize (64-4096) to a visual max-width for the QR card.
   // S (256) → small, M (512) → medium, L (1024) → large, XL (2048) → extra large, 4K (4096) → max
+  //
+  // ── STRUCTURAL FIX (mirrors QRPreview.tsx / CustomizeQRPreview.tsx) ──
+  // Previously the white card had `maxWidth: qrMaxWidthPx` but NO aspect-ratio,
+  // so the inner `aspect-square` QuietZoneWrapper could grow taller than the
+  // parent's available height — breaking the page structure on mobile showcase
+  // (40vh area is shorter than it is wide, so a 320px-wide square overflowed
+  // vertically).
+  //
+  // Fix: cap maxWidth with `min(92vw, heightMaxPx)` on mobile AND apply
+  // `aspectRatio: '1'` + `maxHeight` to the white card itself. This keeps the
+  // box a true square that never exceeds either viewport width or available
+  // height, exactly like the single QR Generator.
+  const heightMaxPx = useMemo(() => {
+    if (!maxHeight || maxHeight === 'auto') return 9999;
+    const parsed = parseInt(maxHeight, 10);
+    return isNaN(parsed) || parsed <= 0 ? 9999 : parsed;
+  }, [maxHeight]);
+
   const qrMaxWidthPx = useMemo(() => {
     const fraction = downloadSizeToVisualFraction(downloadSize);
 
@@ -350,7 +368,21 @@ function SingleQRCarousel({
                 >
                   <div
                     className="w-full rounded-md sm:rounded-lg border border-slate-200/60 dark:border-slate-700/40 bg-white dark:bg-slate-900 overflow-hidden cursor-pointer hover:border-indigo-400 hover:shadow-md hover:shadow-indigo-500/10 transition-all"
-                    style={{ maxWidth: `${qrMaxWidthPx}px`, maxHeight: '100%', transition: 'max-width 200ms ease-out' }}
+                    style={{
+                      // ── Structural fix (mirrors QRPreview.tsx) ──
+                      // aspectRatio: 1 keeps the card a true square. Combined
+                      // with maxWidth capped by both viewport width AND available
+                      // height (via min(92vw, heightMaxPx) on mobile), the card
+                      // can NEVER overflow vertically and break the layout —
+                      // even when the QR size is set to XL/2K/4K and the
+                      // showcase area is shorter than wide (mobile 40vh).
+                      aspectRatio: '1',
+                      maxWidth: maxHeight && maxHeight !== 'auto'
+                        ? `min(92vw, ${heightMaxPx}px)`
+                        : `${qrMaxWidthPx}px`,
+                      maxHeight: maxHeight && maxHeight !== 'auto' ? `${heightMaxPx}px` : undefined,
+                      transition: 'max-width 200ms ease-out, max-height 200ms ease-out',
+                    }}
                     onClick={() => onExpand(idx)}
                     role="button"
                     tabIndex={0}

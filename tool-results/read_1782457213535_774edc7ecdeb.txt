@@ -1,0 +1,679 @@
+     1→'use client';
+     2→
+     3→import { useCallback, useEffect, useRef, useState, Component, type ReactNode, type ErrorInfo } from 'react';
+     4→import dynamic from 'next/dynamic';
+     5→import { motion, AnimatePresence } from 'framer-motion';
+     6→import {
+     7→  Shield,
+     8→  Download,
+     9→  Copy,
+    10→  AlertTriangle,
+    11→  RotateCcw,
+    12→  Layers,
+    13→} from 'lucide-react';
+    14→import { useBulkStore, type BulkRow } from '@/lib/bulk-store';
+    15→import { Button } from '@/components/ui/button';
+    16→import { Badge } from '@/components/ui/badge';
+    17→import { UploadJsonButton } from '@/components/shared/UploadJsonButton';
+    18→import { get, set, del } from 'idb-keyval';
+    19→import { toast } from 'sonner';
+    20→
+    21→import BulkCategoryGrid from '@/components/qr/BulkCategoryGrid';
+    22→// ✅ Performance: Lazy-load BulkTypeList — it depends on the 800KB QR_TYPES dictionary.
+    23→// Using next/dynamic prevents the heavy array from loading until the user
+    24→// actually clicks a category (Step 1 → Step 2 transition).
+    25→const BulkTypeList = dynamic(() => import('@/components/qr/BulkTypeList'), {
+    26→  ssr: false,
+    27→  loading: () => (
+    28→    <div className="flex flex-col items-center justify-center py-12 gap-3">
+    29→      <div className="h-8 w-8 animate-spin rounded-full border-4 border-muted-foreground/20 border-t-indigo-600" />
+    30→      <p className="text-xs text-muted-foreground">Loading types…</p>
+    31→    </div>
+    32→  ),
+    33→});
+    34→import BulkDataEntry from '@/components/qr/BulkDataEntry';
+    35→import BulkQRPreview from '@/components/qr/BulkQRPreview';
+    36→import BulkDownloadPanel from '@/components/qr/BulkDownloadPanel';
+    37→
+    38→// ─── Error Boundary ──────────────────────────────────────────────────────────
+    39→
+    40→interface ErrorBoundaryProps {
+    41→  children: ReactNode;
+    42→  fallback?: ReactNode;
+    43→}
+    44→
+    45→interface ErrorBoundaryState {
+    46→  hasError: boolean;
+    47→  error: Error | null;
+    48→}
+    49→
+    50→class BulkErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
+    51→  constructor(props: ErrorBoundaryProps) {
+    52→    super(props);
+    53→    this.state = { hasError: false, error: null };
+    54→  }
+    55→
+    56→  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
+    57→    return { hasError: true, error };
+    58→  }
+    59→
+    60→  componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+    61→    console.error('[BulkQR ErrorBoundary]', error, errorInfo);
+    62→  }
+    63→
+    64→  render() {
+    65→    if (this.state.hasError) {
+    66→      if (this.props.fallback) return this.props.fallback;
+    67→      return (
+    68→        <div className="flex flex-col items-center justify-center py-20 text-center gap-4 px-4">
+    69→          <div className="h-16 w-16 rounded-full bg-red-100 dark:bg-red-950/30 flex items-center justify-center">
+    70→            <AlertTriangle className="h-8 w-8 text-red-500" />
+    71→          </div>
+    72→          <h2 className="text-lg font-bold text-foreground">Something went wrong</h2>
+    73→          <p className="text-sm text-muted-foreground max-w-md">
+    74→            The bulk QR generator encountered an error. Your data may not be lost — try refreshing or going back.
+    75→          </p>
+    76→          <div className="flex gap-2">
+    77→            <Button
+    78→              variant="outline"
+    79→              onClick={() => this.setState({ hasError: false, error: null })}
+    80→              className="gap-2"
+    81→            >
+    82→              <RotateCcw className="h-4 w-4" />
+    83→              Try Again
+    84→            </Button>
+    85→            <Button
+    86→              onClick={() => useBulkStore.getState().resetAll()}
+    87→              className="gap-2"
+    88→            >
+    89→              Start Over
+    90→            </Button>
+    91→          </div>
+    92→          {process.env.NODE_ENV === 'development' && this.state.error && (
+    93→            <pre className="mt-4 max-w-lg overflow-auto rounded-lg bg-muted p-3 text-xs text-left text-red-600 dark:text-red-400">
+    94→              {this.state.error.message}
+    95→              {this.state.error.stack}
+    96→            </pre>
+    97→          )}
+    98→        </div>
+    99→      );
+   100→    }
+   101→    return this.props.children;
+   102→  }
+   103→}
+   104→
+   105→// ─── Hero Header (matches QR Generator style) ────────────────────────────
+   106→
+   107→function BulkHeroHeader() {
+   108→  const { step, selectedCategoryId } = useBulkStore();
+   109→
+   110→  if (step !== 'choose-type') return null;
+   111→  if (selectedCategoryId !== null) return null;
+   112→
+   113→  return (
+   114→    <div className="mx-auto max-w-7xl px-3 sm:px-6 pt-3 sm:pt-5 pb-1.5 sm:pb-1.5 shrink-0">
+   115→      <motion.div
+   116→        initial={{ opacity: 0, y: -8 }}
+   117→        animate={{ opacity: 1, y: 0 }}
+   118→        transition={{ duration: 0.4 }}
+   119→        className="text-center"
+   120→      >
+   121→        <div className="flex items-center justify-center gap-1.5 sm:gap-2 mb-1 sm:mb-1.5">
+   122→          <Layers className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-indigo-500" />
+   123→          <span className="text-[11px] sm:text-xs font-medium text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">
+   124→            Bulk · Fast · Secure
+   125→          </span>
+   126→        </div>
+   127→        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground mb-0.5 sm:mb-1">
+   128→          Bulk QR Code Generator
+   129→        </h1>
+   130→        <p className="text-[13px] sm:text-sm text-muted-foreground max-w-md mx-auto">
+   131→          Create thousands of QR codes at once. CSV import, print Grid PDFs, and ZIP download.
+   132→        </p>
+   133→        <div className="flex justify-center mt-2.5 sm:mt-3">
+   134→          <UploadJsonButton
+   135→            store={useBulkStore}
+   136→            label="Bulk QR"
+   137→            size="sm"
+   138→            className="text-[11px] sm:text-xs"
+   139→          />
+   140→        </div>
+   141→      </motion.div>
+   142→    </div>
+   143→  );
+   144→}
+   145→
+   146→// ─── Step Indicator removed — cleaner UI without numbered steps ──────────────
+   147→
+   148→// ─── SEO Content Block removed — now handled by BulkQRLandingPage.tsx ───────
+   149→
+   150→// ─── Content Area ────────────────────────────────────────────────────────────
+   151→
+   152→function BulkStepContent() {
+   153→  const { step, selectedCategoryId } = useBulkStore();
+   154→
+   155→  return (
+   156→    <AnimatePresence mode="wait">
+   157→      <motion.div
+   158→        key={step}
+   159→        initial={{ opacity: 0, y: 12 }}
+   160→        animate={{ opacity: 1, y: 0 }}
+   161→        exit={{ opacity: 0, y: -12 }}
+   162→        transition={{ duration: 0.3, ease: 'easeOut' }}
+   163→        className={step === 'choose-type' ? '' : 'flex-1 min-h-0 overflow-hidden'}
+   164→      >
+   165→        {step === 'choose-type' && (
+   166→          <div className="mx-auto max-w-7xl px-3 sm:px-6 py-2 sm:py-5">
+   167→            {selectedCategoryId === null && (
+   168→              <motion.div
+   169→                initial={{ opacity: 0, y: -4 }}
+   170→                animate={{ opacity: 1, y: 0 }}
+   171→                transition={{ duration: 0.4, delay: 0.2 }}
+   172→                className="mb-2 sm:mb-4 flex justify-center"
+   173→              >
+   174→                <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-indigo-200/50 dark:border-indigo-800/30 bg-indigo-50/50 dark:bg-indigo-950/20 px-3 sm:px-4 py-1.5 sm:py-1.5 text-[10px] sm:text-xs text-indigo-700 dark:text-indigo-400">
+   175→                  <Shield className="h-3.5 w-3.5 sm:h-3.5 sm:w-3.5 text-indigo-500" />
+   176→                  <span>CSV Import · Grid PDFs · ZIP Export · All Free</span>
+   177→                </div>
+   178→              </motion.div>
+   179→            )}
+   180→            {selectedCategoryId === null ? (
+   181→              <div>
+   182→                <BulkCategoryGrid />
+   183→              </div>
+   184→            ) : (
+   185→              <BulkTypeList />
+   186→            )}
+   187→          </div>
+   188→        )}
+   189→
+   190→        {step === 'bulk-data' && (
+   191→          <div className="h-full flex flex-col lg:flex-row gap-0 lg:gap-0">
+   192→            <div className="flex-1 min-h-0 lg:max-w-[60%] overflow-y-auto scroll-smooth overscroll-contain"
+   193→              style={{ WebkitOverflowScrolling: 'touch' }}
+   194→            >
+   195→              <div className="mx-auto max-w-4xl px-3 sm:px-6 py-3 sm:py-5">
+   196→                <BulkDataEntry />
+   197→              </div>
+   198→            </div>
+   199→            <div className="hidden lg:flex lg:w-[40%] border-l border-border/40 bg-muted/20 flex-col">
+   200→              <div className="flex-1 overflow-y-auto p-5 sm:p-6">
+   201→                <BulkQRPreview />
+   202→              </div>
+   203→            </div>
+   204→            <div className="lg:hidden shrink-0 border-t border-border/40 bg-background/95 backdrop-blur-md px-3 sm:px-4 py-2.5 sm:py-3 max-h-[180px] sm:max-h-[160px] overflow-y-auto">
+   205→              <BulkQRPreview compact />
+   206→            </div>
+   207→          </div>
+   208→        )}
+   209→
+   210→        {step === 'download' && (
+   211→          <div className="h-full flex flex-col lg:flex-row">
+   212→            <div className="hidden lg:flex lg:w-[45%] xl:w-[43%] flex-col relative overflow-hidden bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-800 dark:from-indigo-900 dark:via-indigo-950 dark:to-violet-950">
+   213→              <BulkQRPreview showcase />
+   214→            </div>
+   215→            <div className="hidden lg:flex flex-1 flex-col overflow-y-auto scroll-smooth bg-gradient-to-bl from-slate-50 via-white to-indigo-50/30 dark:from-slate-950 dark:via-background dark:to-indigo-950/10 relative">
+   216→              <div className="flex-1 flex flex-col justify-center px-8 xl:px-12 py-6">
+   217→                <BulkDownloadPanel />
+   218→              </div>
+   219→            </div>
+   220→            {/* Mobile: QR stays visible at top, controls scroll below */}
+   221→            <div className="flex-1 min-h-0 flex flex-col lg:hidden">
+   222→              {/* QR area — 40% of viewport (consistent with Single QR) */}
+   223→              <div className="shrink-0 bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-800 dark:from-indigo-900 dark:via-indigo-950 dark:to-violet-950 relative overflow-hidden" style={{ height: '40vh' }}>
+   224→                <BulkQRPreview showcase />
+   225→              </div>
+   226→              {/* Controls area — scrolls within remaining space */}
+   227→              <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain bg-background rounded-t-[28px] sm:rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]"
+   228→                style={{ WebkitOverflowScrolling: 'touch' }}
+   229→              >
+   230→                <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-[max(7rem,env(safe-area-inset-bottom)+6rem)]">
+   231→                  <BulkDownloadPanel />
+   232→                </div>
+   233→              </div>
+   234→            </div>
+   235→          </div>
+   236→        )}
+   237→      </motion.div>
+   238→    </AnimatePresence>
+   239→  );
+   240→}
+   241→
+   242→// ─── Footer ──────────────────────────────────────────────────────────────────
+   243→
+   244→function BulkFooter() {
+   245→  const { step } = useBulkStore();
+   246→
+   247→  // No footer on download step — full-screen premium layout
+   248→  if (step === 'download') return null;
+   249→
+   250→  if (step === 'bulk-data') {
+   251→    return (
+   252→      <footer className="border-t border-border/40 bg-background/80 backdrop-blur-sm">
+   253→        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-1.5 sm:py-2">
+   254→          <div className="flex items-center justify-center gap-1.5 sm:gap-2">
+   255→            <Shield className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-emerald-500/70" />
+   256→            <p className="text-[8px] sm:text-[10px] text-muted-foreground/50">
+   257→              🔒 Your data never leaves your device
+   258→            </p>
+   259→          </div>
+   260→        </div>
+   261→      </footer>
+   262→    );
+   263→  }
+   264→
+   265→  return (
+   266→    <footer className="border-t border-border/40 bg-background/50 backdrop-blur-sm">
+   267→      <div className="mx-auto max-w-7xl px-4 sm:px-6 py-2 sm:py-4">
+   268→        <div className="flex flex-col items-center gap-1.5 sm:gap-2.5 text-center">
+   269→          <Badge
+   270→            variant="outline"
+   271→            className="h-4 sm:h-5 gap-1 px-2 sm:px-2.5 text-[8px] sm:text-[10px] font-medium text-emerald-600 dark:text-emerald-400 border-emerald-200/50 dark:border-emerald-800/30 bg-emerald-50/50 dark:bg-emerald-950/20"
+   272→          >
+   273→            <Shield className="h-2 w-2 sm:h-2.5 sm:w-2.5" />
+   274→            Privacy First
+   275→          </Badge>
+   276→          <p className="text-[9px] sm:text-[11px] text-muted-foreground/60 leading-relaxed">
+   277→            🔒 Zero-knowledge · No server processing · Your data never leaves your device
+   278→          </p>
+   279→          <p className="text-[8px] sm:text-[10px] text-muted-foreground/40">
+   280→            QRForge BULK &middot; Free Bulk QR Code Generator &middot; No Watermarks &middot; 100% Browser-Based
+   281→          </p>
+   282→        </div>
+   283→      </div>
+   284→    </footer>
+   285→  );
+   286→}
+   287→
+   288→// ─── Sticky Bottom Action Bar (Mobile Only) ─────────────────────────────────
+   289→
+   290→function BulkBottomActionBar() {
+   291→  const { step, rows, downloadFormat } = useBulkStore();
+   292→  // ✅ FIX: Use encodedContent instead of status === 'done' — option changes
+   293→  // no longer reset row status, but for robustness, check encodedContent directly.
+   294→  const shouldShow = step === 'download' && rows.some((r) => r.encodedContent);
+   295→  const [visible, setVisible] = useState(false);
+   296→  const observerRef = useRef<IntersectionObserver | null>(null);
+   297→
+   298→  const handleQuickDownload = useCallback(() => {
+   299→    const downloadBtn = document.querySelector('[data-download-btn]') as HTMLButtonElement;
+   300→    downloadBtn?.click();
+   301→  }, []);
+   302→
+   303→  const handleQuickCopy = useCallback(() => {
+   304→    const copyBtn = document.querySelector('[data-copy-btn]') as HTMLButtonElement;
+   305→    copyBtn?.click();
+   306→  }, []);
+   307→
+   308→  useEffect(() => {
+   309→    if (!shouldShow) {
+   310→      requestAnimationFrame(() => setVisible(false));
+   311→      if (observerRef.current) {
+   312→        observerRef.current.disconnect();
+   313→        observerRef.current = null;
+   314→      }
+   315→      return;
+   316→    }
+   317→
+   318→    const timer = setTimeout(() => {
+   319→      const downloadBtn = document.querySelector('[data-download-section]');
+   320→      if (!downloadBtn) {
+   321→        requestAnimationFrame(() => setVisible(true));
+   322→        return;
+   323→      }
+   324→
+   325→      if (observerRef.current) {
+   326→        observerRef.current.disconnect();
+   327→      }
+   328→
+   329→      const observer = new IntersectionObserver(
+   330→        ([entry]) => {
+   331→          requestAnimationFrame(() => setVisible(!entry.isIntersecting));
+   332→        },
+   333→        { threshold: 0.1 }
+   334→      );
+   335→
+   336→      observer.observe(downloadBtn);
+   337→      observerRef.current = observer;
+   338→    }, 200);
+   339→
+   340→    return () => {
+   341→      clearTimeout(timer);
+   342→      if (observerRef.current) {
+   343→        observerRef.current.disconnect();
+   344→        observerRef.current = null;
+   345→      }
+   346→    };
+   347→  }, [shouldShow]);
+   348→
+   349→  if (!shouldShow || !visible) return null;
+   350→
+   351→  return (
+   352→    <motion.div
+   353→      initial={{ y: '100%', opacity: 0 }}
+   354→      animate={{ y: 0, opacity: 1 }}
+   355→      exit={{ y: '100%', opacity: 0 }}
+   356→      transition={{ duration: 0.25, ease: 'easeOut' }}
+   357→      className="fixed bottom-0 left-0 right-0 z-40 border-t border-border/40 bg-background/95 backdrop-blur-lg pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden"
+   358→    >
+   359→      <div className="mx-auto max-w-lg flex gap-2.5 sm:gap-2 px-4 sm:px-3 py-2.5 sm:py-3">
+   360→        <Button
+   361→          variant="outline"
+   362→          onClick={handleQuickCopy}
+   363→          className="flex-1 h-13 sm:h-12 gap-1.5 sm:gap-2 text-[15px] sm:text-sm font-medium rounded-xl"
+   364→        >
+   365→          <Copy className="h-5 w-5 sm:h-4 sm:w-4" />
+   366→          Copy
+   367→        </Button>
+   368→        <Button
+   369→          onClick={handleQuickDownload}
+   370→          className="flex-1 h-13 sm:h-12 gap-1.5 sm:gap-2 text-[15px] sm:text-sm font-semibold bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white rounded-xl"
+   371→        >
+   372→          <Download className="h-5 w-5 sm:h-4 sm:w-4" />
+   373→          {downloadFormat.toUpperCase()}
+   374→        </Button>
+   375→      </div>
+   376→    </motion.div>
+   377→  );
+   378→}
+   379→
+   380→// ─── Keyboard Shortcuts ────────────────────────────────────────────────────────
+   381→
+   382→function useBulkKeyboardShortcuts() {
+   383→  const { step, goBack } = useBulkStore();
+   384→
+   385→  useEffect(() => {
+   386→    function handleKeyDown(e: KeyboardEvent) {
+   387→      const target = e.target as HTMLElement;
+   388→      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT') {
+   389→        if (e.ctrlKey && e.key === 'Enter') {
+   390→          e.preventDefault();
+   391→          const generateBtn = document.querySelector('[data-generate-btn]') as HTMLButtonElement;
+   392→          generateBtn?.click();
+   393→        }
+   394→        return;
+   395→      }
+   396→
+   397→      if (e.ctrlKey && e.key === 'Enter') {
+   398→        e.preventDefault();
+   399→        const generateBtn = document.querySelector('[data-generate-btn]') as HTMLButtonElement;
+   400→        generateBtn?.click();
+   401→      }
+   402→
+   403→      if (e.ctrlKey && e.key === 's' && step === 'download') {
+   404→        e.preventDefault();
+   405→        const downloadBtn = document.querySelector('[data-download-btn]') as HTMLButtonElement;
+   406→        downloadBtn?.click();
+   407→      }
+   408→
+   409→      if (e.ctrlKey && e.key === 'c' && step === 'download') {
+   410→        const selection = window.getSelection();
+   411→        if (!selection || selection.toString().length === 0) {
+   412→          e.preventDefault();
+   413→          const copyBtn = document.querySelector('[data-copy-btn]') as HTMLButtonElement;
+   414→          copyBtn?.click();
+   415→        }
+   416→      }
+   417→
+   418→      if (e.key === 'Escape') {
+   419→        goBack();
+   420→      }
+   421→
+   422→      if (e.key === '/' && step === 'choose-type') {
+   423→        e.preventDefault();
+   424→        const searchInput = document.querySelector('[data-search-input]') as HTMLInputElement;
+   425→        searchInput?.focus();
+   426→      }
+   427→    }
+   428→
+   429→    window.addEventListener('keydown', handleKeyDown);
+   430→    return () => window.removeEventListener('keydown', handleKeyDown);
+   431→  }, [step, goBack]);
+   432→}
+   433→
+   434→// ─── Session Persistence (Auto-save to IndexedDB — Enterprise Grade) ──────────
+   435→
+   436→const IDB_KEY = 'qrforge-bulk-session';
+   437→
+   438→function useSessionPersistence() {
+   439→  const hasRestored = useRef(false);
+   440→  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+   441→  const lastSavedRef = useRef<string>('');
+   442→
+   443→  // SAVE to IndexedDB (debounced 2 seconds) — unlimited storage, survives tab close
+   444→  useEffect(() => {
+   445→    // 🔴 FIX L1: Raised from 500 → 2000 rows. Previously a user with 3,000 rows would
+   446→    // refresh and get back only 500 rows with a toast saying "500 rows recovered" —
+   447→    // giving no indication that 2,500 rows were lost. Now we save up to 2,000 rows
+   448→    // and always show an explicit truncation toast when rows are dropped.
+   449→    const MAX_SAVED_ROWS = 2000;
+   450→    let hasWarnedLargeBatch = false;
+   451→
+   452→    const unsub = useBulkStore.subscribe((state) => {
+   453→      // Skip saving during generation (rows are rapidly changing)
+   454→      if (state.isGenerating) return;
+   455→
+   456→      // Debounce: clear any pending save and schedule a new one
+   457→      if (saveTimerRef.current) {
+   458→        clearTimeout(saveTimerRef.current);
+   459→      }
+   460→      saveTimerRef.current = setTimeout(async () => {
+   461→        try {
+   462→          // 🔴 FIX L1: Always save up to MAX_SAVED_ROWS (2000) regardless of total count.
+   463→          // Removed the old `> 1000 ? slice(500) : slice(5000)` branch that silently capped at 500.
+   464→          const rowsToSave = state.rows.slice(0, MAX_SAVED_ROWS).map((r: { id: string; data: Record<string, string>; encodedContent: string; status: BulkRow['status']; _filename?: string }) => ({
+   465→            id: r.id,
+   466→            data: r.data,
+   467→            encodedContent: r.encodedContent,
+   468→            // ✅ Keep 'done' status if encodedContent exists — prevents re-encoding on restore
+   469→            status: (r.status === 'done' && r.encodedContent) ? 'done' as const : 'pending' as const,
+   470→            _filename: r._filename,
+   471→          }));
+   472→
+   473→          // 🔴 FIX L1: Always warn when truncating — explicit toast naming the exact numbers.
+   474→          if (state.rows.length > MAX_SAVED_ROWS && !hasWarnedLargeBatch) {
+   475→            hasWarnedLargeBatch = true;
+   476→            toast.warning('Session save truncated', {
+   477→              description: `Saved first ${MAX_SAVED_ROWS.toLocaleString()} of ${state.rows.length.toLocaleString()} rows — download your work before closing.`,
+   478→              duration: 6000,
+   479→            });
+   480→          }
+   481→
+   482→          const toSave = {
+   483→            selectedTypeId: state.selectedTypeId,
+   484→            selectedCategoryId: state.selectedCategoryId,
+   485→            step: state.step,
+   486→            rows: rowsToSave,
+   487→            totalRows: state.rows.length,
+   488→            downloadFormat: state.downloadFormat,
+   489→            downloadSize: state.downloadSize,
+   490→            errorCorrectionLevel: state.errorCorrectionLevel,
+   491→            filename: state.filename,
+   492→            includeDate: state.includeDate,
+   493→            foregroundColor: state.foregroundColor,
+   494→            backgroundColor: state.backgroundColor,
+   495→            pdfLayout: state.pdfLayout,
+   496→            pdfGridSize: state.pdfGridSize,
+   497→            qrMargin: state.qrMargin,
+   498→            // 🔴 FIX: Save rowTypes to IDB so Mixed Mode type overrides survive restore.
+   499→            // Without this, rowTypes was never persisted, so after a page refresh,
+   500→            // all rows reverted to the global type regardless of per-row overrides.
+   501→            rowTypes: state.rowTypes,
+   502→            mixedMode: state.mixedMode,
+   503→            // 🟢 NEW: Save filenameTemplate so Smart Filename Templates survive restore
+   504→            filenameTemplate: state.filenameTemplate,
+   505→          };
+   506→
+   507→          const json = JSON.stringify(toSave);
+   508→          // Skip if nothing changed since last save
+   509→          if (json === lastSavedRef.current) return;
+   510→          lastSavedRef.current = json;
+   511→
+   512→          await set(IDB_KEY, toSave);
+   513→        } catch (e) {
+   514→          console.error('[BulkQR] Failed to save session to IndexedDB:', e);
+   515→          // 🔴 FIX L3: Add a recovery action button to the quota-exceeded toast.
+   516→          // Previously the user saw a warning but had no way to clear old session data,
+   517→          // reduce saved rows, or retry. Now they can clear the saved session directly.
+   518→          toast.warning('Session could not be saved — storage quota exceeded', {
+   519→            description: 'Your work is safe in this tab, but won\'t persist if you close it.',
+   520→            duration: 8000,
+   521→            action: {
+   522→              label: 'Clear saved session',
+   523→              onClick: () => {
+   524→                del(IDB_KEY).then(() => {
+   525→                  toast.success('Saved session cleared', {
+   526→                    description: 'Next change will retry the auto-save automatically.',
+   527→                    duration: 4000,
+   528→                  });
+   529→                }).catch(() => {
+   530→                  toast.error('Could not clear saved session');
+   531→                });
+   532→              },
+   533→            },
+   534→          });
+   535→        }
+   536→      }, 2000);
+   537→    });
+   538→
+   539→    return () => {
+   540→      unsub();
+   541→      if (saveTimerRef.current) {
+   542→        clearTimeout(saveTimerRef.current);
+   543→      }
+   544→    };
+   545→  }, []);
+   546→
+   547→  // RESTORE from IndexedDB on mount
+   548→  useEffect(() => {
+   549→    if (hasRestored.current) return;
+   550→    hasRestored.current = true;
+   551→
+   552→    (async () => {
+   553→      try {
+   554→        const data: any = await get(IDB_KEY);
+   555→        if (!data || !data.selectedTypeId) return;
+   556→
+   557→        const store = useBulkStore.getState();
+   558→        // Only restore if we're still at initial state
+   559→        if (store.step === 'choose-type' && store.selectedTypeId === null) {
+   560→          store.setSelectedCategory(data.selectedCategoryId);
+   561→          store.setSelectedType(data.selectedTypeId);
+   562→          store.setStep(data.step || 'bulk-data');
+   563→          store.setDownloadFormat(data.downloadFormat || 'png');
+   564→          store.setDownloadSize(data.downloadSize || 512);
+   565→          store.setErrorCorrectionLevel(data.errorCorrectionLevel || 'M');
+   566→          store.setFilename(data.filename || 'qrforge-bulk');
+   567→          store.setIncludeDate(data.includeDate || false);
+   568→          store.setForegroundColor(data.foregroundColor || '#000000');
+   569→          store.setBackgroundColor(data.backgroundColor || '#ffffff');
+   570→          store.setPdfLayout(data.pdfLayout || 'single');
+   571→          store.setPdfGridSize(data.pdfGridSize || 3);
+   572→          store.setQrMargin(data.qrMargin ?? 4);
+   573→          // 🔴 FIX: Restore mixedMode so Mixed QR type toggles survive page refresh
+   574→          if (data.mixedMode) store.setMixedMode(data.mixedMode);
+   575→          // 🟢 NEW: Restore filenameTemplate so Smart Filename Templates survive page refresh
+   576→          if (data.filenameTemplate) store.setFilenameTemplate(data.filenameTemplate);
+   577→
+   578→          // Restore rows with preserved 'done' status and encodedContent
+   579→          // ✅ SESSION RESTORE FIX: Previously, addMultipleRowsWithDifferentData() stripped both
+   580→          // status and encodedContent, forcing all rows to re-encode even if already done.
+   581→          // Now we directly create rows with the correct status so 'done' rows survive page refresh.
+   582→          //
+   583→          // 🔴 FIX: IDB Row ID Trap — Previously generated BRAND NEW IDs on restore, which broke
+   584→          // rowTypes (Mixed Mode). If row "row-abc-123" had type "WiFi" (rowTypes: {"row-abc-123": 16}),
+   585→          // after restore with a new ID "row-xyz-789", the rowTypes mapping still pointed to the old ID,
+   586→          // silently losing the custom type override.
+   587→          // FIX: Keep original IDs but add a tab-session prefix to prevent collisions across tabs.
+   588→          if (data.rows && Array.isArray(data.rows)) {
+   589→            const tabPrefix = `t${Date.now().toString(36)}-`;
+   590→            const restoredRows: BulkRow[] = data.rows.map((r: any) => ({
+   591→              ...r,
+   592→              id: tabPrefix + r.id, // Prefix original ID with tab session to prevent multi-tab collisions
+   593→              data: r.data || {},
+   594→              encodedContent: r.encodedContent || '',
+   595→              dataUrl: null, // Never persist dataUrl — too large for IndexedDB
+   596→              // ✅ Keep 'done' status if encodedContent exists — prevents unnecessary re-encoding
+   597→              status: (r.status === 'done' && r.encodedContent)
+   598→                ? 'done' as const
+   599→                : 'pending' as const,
+   600→              _filename: r._filename,
+   601→              _typeId: r._typeId,
+   602→            }));
+   603→
+   604→            // Also update rowTypes keys to match the new prefixed IDs
+   605→            const updatedRowTypes: Record<string, number> = {};
+   606→            if (data.rowTypes && typeof data.rowTypes === 'object') {
+   607→              for (const [oldId, typeId] of Object.entries(data.rowTypes as Record<string, number>)) {
+   608→                updatedRowTypes[tabPrefix + oldId] = typeId;
+   609→              }
+   610→            }
+   611→
+   612→            useBulkStore.setState({
+   613→              rows: restoredRows,
+   614→              ...(Object.keys(updatedRowTypes).length > 0 ? { rowTypes: updatedRowTypes } : {}),
+   615→            });
+   616→          }
+   617→
+   618→          toast.success('Previous session restored!', {
+   619→            description: `${data.rows?.length ?? 0} rows recovered`,
+   620→            duration: 3000,
+   621→          });
+   622→        }
+   623→      } catch {
+   624→        // Invalid data — ignore silently
+   625→      }
+   626→    })();
+   627→  }, []);
+   628→}
+   629→
+   630→// ─── Main Bulk App ────────────────────────────────────────────────────────
+   631→
+   632→export function BulkQRForgeApp() {
+   633→  const step = useBulkStore((s) => s.step);
+   634→  const selectedCategoryId = useBulkStore((s) => s.selectedCategoryId);
+   635→  useBulkKeyboardShortcuts();
+   636→  useSessionPersistence();
+   637→
+   638→  // When on the landing page (choose-type with no category selected),
+   639→  // render without overflow constraints so the parent scroll container
+   640→  // can scroll through the category grid AND the SEO content below.
+   641→  // When in data/download steps, use fixed-height layout with own scroll.
+   642→  const isLanding = step === 'choose-type' && selectedCategoryId === null;
+   643→
+   644→  return (
+   645→    <BulkErrorBoundary>
+   646→      <div className={isLanding ? 'flex flex-col' : 'flex-1 min-h-0 overflow-hidden flex flex-col'}>
+   647→        <BulkHeroHeader />
+   648→
+   649→        {step === 'choose-type' && (
+   650→          isLanding ? (
+   651→            <>
+   652→              <BulkStepContent />
+   653→              {/* Footer removed on landing — BulkQRLandingPage has SEO content + CTA footer */}
+   654→            </>
+   655→          ) : (
+   656→            <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain"
+   657→              style={{ WebkitOverflowScrolling: 'touch' }}
+   658→            >
+   659→              <BulkStepContent />
+   660→              <BulkFooter />
+   661→            </div>
+   662→          )
+   663→        )}
+   664→        {step !== 'choose-type' && (
+   665→          <>
+   666→            <BulkStepContent />
+   667→            <BulkFooter />
+   668→          </>
+   669→        )}
+   670→        <AnimatePresence>
+   671→          <BulkBottomActionBar />
+   672→        </AnimatePresence>
+   673→      </div>
+   674→    </BulkErrorBoundary>
+   675→  );
+   676→}
+   677→
+   678→export default BulkQRForgeApp;
+   679→
