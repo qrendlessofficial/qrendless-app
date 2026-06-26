@@ -1313,8 +1313,10 @@ function useLiveQRRegeneration() {
                   }
                 );
 
-                // Rasterize the framed SVG back to a preview canvas
-                const previewSize = 400; // preview size
+                // Rasterize the framed SVG back to a preview canvas.
+                // Scale with downloadSize (min 400, max 1024) so framed previews
+                // also reflect size changes — matching the QR Generator behavior.
+                const previewSize = Math.min(1024, Math.max(400, Math.round(downloadSize / 4)));
                 const finalCanvas = await rasterizeSvgToCanvas(framedSvg, previewSize);
                 const framedDataUrl = finalCanvas.toDataURL('image/png');
 

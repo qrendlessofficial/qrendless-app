@@ -39,11 +39,15 @@ function usePreviewImages(rows: Array<{ id: string; encodedContent: string; stat
   // so users can clearly see how much area the quiet zone occupies.
   const settingsKey = `${ecc}|${fg}|${bg}|${downloadSize}|0`;
 
+  // Preview raster width — scales with downloadSize so the generated preview
+  // image reflects the user's selected size. Previously capped at 128–512px,
+  // which made L/2K/4K selections look identical. Now scales 256–1024px so
+  // larger sizes produce visibly sharper preview rasters.
   const previewWidth = useMemo(() => {
     const min = 256, max = 4096;
     const normalized = Math.max(0, Math.min(1, (downloadSize - min) / (max - min)));
     const curved = Math.pow(normalized, 0.6);
-    return Math.round(128 + curved * (512 - 128));
+    return Math.round(256 + curved * (1024 - 256));
   }, [downloadSize]);
 
   // Content key includes encodedContent so the effect re-fires when data changes.
@@ -82,20 +86,15 @@ function usePreviewImages(rows: Array<{ id: string; encodedContent: string; stat
         for (const id of staleIds) {
           delete next[id];
         }
-        // Remove ALL images if settings changed (colors, size, ECC)
-        if (settingsChanged) {
-          for (const key of Object.keys(next)) {
-            delete next[key];
-          }
-        }
+        // NOTE: When settings changed (colors, size, ECC), we do NOT wipe all
+        // cached images. Instead, generateMissing() below regenerates every
+        // row and overwrites each old image one at a time. This keeps old
+        // images visible during regeneration — no "flash to placeholder".
         return next;
       });
       // Clean up content version tracking for stale rows
       for (const id of staleIds) {
         delete contentVersionRef.current[id];
-      }
-      if (settingsChanged) {
-        contentVersionRef.current = {};
       }
     }
 

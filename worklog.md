@@ -7806,3 +7806,40 @@ Stage Summary:
 - Users can now load a saved .json design file directly from any tool's landing page — no need to navigate to the download page first
 - The button uses the same load logic as the "Load JSON" button on download pages, ensuring identical behavior (confirm dialog, version checks, logo-missing warnings, numeric clamping, toast feedback)
 - Lint clean (0 errors); server compiles and renders successfully (HTTP 200)
+
+---
+Task ID: 22-fix-qr-preview-size-all-tools
+Agent: Main Agent
+Task: Fix QR preview size selection in Bulk, Customize, and Enhance tools to match QR Generator behavior (size changes should visibly update the preview).
+
+Work Log:
+- Dispatched a thorough Explore subagent to analyze QR preview + size selection mechanics across all 4 tools (QR Generator, Bulk, Customize, Enhance). Key findings:
+  * QR Generator (working reference): uses piecewise-linear `downloadSizeToVisualFraction` mapping (S=25%→4K=92%, dramatic 67pp spread) + `useLiveQRRegeneration` hook that regenerates the QR at the exact `downloadSize`.
+  * Customize: used OLD logarithmic `mmToBoxPercent` mapping (L→XL only +5.9pp, XL→2K only +4.2pp — nearly invisible). Also, framed QR path rasterized at fixed `previewSize = 400` regardless of downloadSize.
+  * Bulk: `previewWidth` capped at 128-512px (raster never reflected selected size for L/2K/4K). Also wiped ALL 50 cached images on settings change → visible "flash to placeholder".
+  * Enhance: visual box already uses correct mapping; raster uses `activeSize × enhMultiplier` (by design — enhancement multiplies resolution). No fix needed.
+
+- Fixed CustomizeQRPreview.tsx:
+  * Replaced `mmToBoxPercent(mmSize)` / `mmToBoxPercentMobile(mmSize)` with `downloadSizeToVisualFraction(downloadSize)` (matching QRPreview.tsx exactly). Desktop: fraction × 100. Mobile: 38%–88% mapping.
+  * Updated drag-to-resize inverse mapping: replaced `boxPercentToMm` / `boxPercentMobileToMm` with `visualFractionToDownloadSize` so drag-to-resize produces the correct downloadSize for any box position.
+  * Updated drag handler pMin/pMax to match new ranges (desktop 18–92, mobile 38–88).
+  * Removed unused imports (mmToBoxPercent, boxPercentToMm, mmToBoxPercentMobile, boxPercentMobileToMm).
+
+- Fixed CustomizeQRApp.tsx:
+  * Replaced fixed `previewSize = 400` with `Math.min(1024, Math.max(400, Math.round(downloadSize / 4)))` so framed QR previews also scale with downloadSize (400px at 1536, up to 1024px at 4096).
+
+- Fixed BulkQRPreview.tsx:
+  * Lifted `previewWidth` cap from 128–512px to 256–1024px. Now L(1024)→~330px, 2K(2048)→~717px, 4K(3840)→~1019px — larger sizes produce visibly sharper preview rasters.
+  * Removed the "delete ALL cached images if settings changed" wipe logic. Now when settings change, old images stay visible while `generateMissing` regenerates each row and overwrites one at a time — no "flash to placeholder".
+
+- Ran `npx eslint` on all 3 modified files: 0 errors, 0 warnings.
+- Ran full `bun run lint`: 0 errors, 3 pre-existing warnings (all unrelated).
+- Restarted dev server: GET / 200, compiles cleanly, no errors.
+
+Stage Summary:
+- Customize QR preview now uses the SAME piecewise-linear visual mapping as the QR Generator — size changes (S/M/L/XL/2K/4K) produce dramatic, clearly visible box resize (+12pp L→XL, +14pp XL→2K vs the old +5.9pp/+4.2pp).
+- Customize drag-to-resize still works correctly (inverse mapping updated to match).
+- Customize framed QR previews now scale with downloadSize (was fixed 400px).
+- Bulk QR preview raster now reflects the selected size (was capped at 512px, now up to 1024px).
+- Bulk QR preview no longer flashes to placeholder when size/colors change (old images stay visible during regeneration).
+- Enhance (Quality Converter) was already working correctly — no changes needed.

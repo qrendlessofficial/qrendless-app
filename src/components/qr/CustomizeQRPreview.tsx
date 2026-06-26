@@ -20,13 +20,11 @@ import {
 } from '@/components/ui/tooltip';
 import {
   downloadSizeToVisualPercent,
+  downloadSizeToVisualFraction,
+  visualFractionToDownloadSize,
   getSizeLabel,
   pxToMm,
   mmToPx,
-  mmToBoxPercent,
-  boxPercentToMm,
-  mmToBoxPercentMobile,
-  boxPercentMobileToMm,
   getPrintSizeCategory,
   calculateScanDistance,
   SIZE_MIN,
@@ -261,10 +259,22 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
   const sizeInfo = useMemo(() => getSizeLabel(downloadSize), [downloadSize]);
   const visualPercent = useMemo(() => downloadSizeToVisualPercent(downloadSize), [downloadSize]);
 
-  // Responsive box scaling — larger range on mobile
+  // Responsive box scaling — uses the SAME piecewise-linear mapping as the
+  // QR Generator (downloadSizeToVisualFraction) for dramatic visual differences
+  // between S/M/L/XL/2K/4K presets. The old logarithmic mmToBoxPercent compressed
+  // middle/large sizes (L→XL was only +5.9pp, XL→2K only +4.2pp — nearly invisible).
+  // Now L→XL is +12pp, XL→2K is +14pp — matching the QR Generator exactly.
   const boxPercent = useMemo(() => {
-    return isMobile ? mmToBoxPercentMobile(mmSize) : mmToBoxPercent(mmSize);
-  }, [mmSize, isMobile]);
+    const fraction = downloadSizeToVisualFraction(downloadSize);
+    if (isMobile) {
+      // Mobile: map the 0.18–0.92 fraction range to 38%–88% for better visibility
+      const mobileMin = 38;
+      const mobileMax = 88;
+      const t = (fraction - 0.18) / (0.92 - 0.18);
+      return mobileMin + t * (mobileMax - mobileMin);
+    }
+    return fraction * 100;
+  }, [downloadSize, isMobile]);
 
   // ── Height-based constraint for mobile showcase ──
   const [heightMaxPercent, setHeightMaxPercent] = useState(() => {
@@ -372,9 +382,20 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
   }, [effectiveBoxPercent]);
 
   useEffect(() => {
-    const pMin = isMobile ? 40 : 25;
-    const pMax = isMobile ? 85 : 92;
-    const toMm = isMobile ? boxPercentMobileToMm : boxPercentToMm;
+    const pMin = isMobile ? 38 : 18;
+    const pMax = isMobile ? 88 : 92;
+    // Convert box percent → download size (px) using the SAME piecewise-linear
+    // mapping as the QR Generator (inverse of downloadSizeToVisualFraction).
+    // This ensures drag-to-resize produces the correct downloadSize for any
+    // box position, matching the visual scale exactly.
+    const toDownloadSize = (percent: number) => {
+      if (isMobile) {
+        const t = (percent - 38) / (88 - 38);
+        const fraction = 0.18 + t * (0.92 - 0.18);
+        return visualFractionToDownloadSize(fraction);
+      }
+      return visualFractionToDownloadSize(percent / 100);
+    };
 
     function onMove(e: MouseEvent | TouchEvent) {
       const ds = dragStateRef.current;
@@ -422,8 +443,8 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
         box.style.width = `${newWidthPx}px`;
         box.style.transition = 'none';
 
-        const newMm = toMm(newPercent);
-        const newPx = Math.max(SIZE_MIN, Math.min(SIZE_MAX, Math.round(mmToPx(newMm) / 8) * 8));
+        const newPx = Math.max(SIZE_MIN, Math.min(SIZE_MAX, Math.round(toDownloadSize(newPercent) / 8) * 8));
+        const newMm = pxToMm(newPx);
         const newMmRounded = Math.round(newMm);
 
         if (readoutRef.current) {
@@ -444,8 +465,8 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
 
       cancelAnimationFrame(rafRef.current);
 
-      const newMm = toMm(ds.lastPercent);
-      const newPx = Math.max(SIZE_MIN, Math.min(SIZE_MAX, Math.round(mmToPx(newMm) / 8) * 8));
+      const newPx = Math.max(SIZE_MIN, Math.min(SIZE_MAX, Math.round(toDownloadSize(ds.lastPercent) / 8) * 8));
+      const newMm = pxToMm(newPx);
       setDownloadSize(newPx);
 
       ds.active = false;
