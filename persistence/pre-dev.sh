@@ -22,10 +22,15 @@ DAEMON="$DIR/watch-daemon.sh"
 PIDFILE="$DIR/daemon.pid"
 LOG="$DIR/pre-dev.log"
 
+# Dev server watchdog — auto-restarts `bun run dev` if it crashes / gets
+# OOM-killed. This is the permanent fix for {"error":"sandbox is inactive"}.
+WATCHDOG="$DIR/dev-watchdog.sh"
+WATCHDOG_PIDFILE="$DIR/dev-watchdog.pid"
+
 ts() { date '+%Y-%m-%d %H:%M:%S'; }
 echo "[$(ts)] === pre-dev hook start ===" >> "$LOG"
 
-# Step 0: launch continuous sync daemon (if not already running)
+# Step 0a: launch continuous sync daemon (if not already running)
 if [ -f "$DAEMON" ]; then
   already=0
   if [ -f "$PIDFILE" ]; then
@@ -41,6 +46,32 @@ if [ -f "$DAEMON" ]; then
   else
     echo "[$(ts)] sync daemon already running (PID $old_pid)" >> "$LOG"
   fi
+fi
+
+# Step 0b: launch dev-server watchdog (if not already running)
+# The watchdog is a detached supervisor that monitors port 3000 and restarts
+# `bun run dev` whenever the server dies (OOM, crash, etc.). Loop-safe: when
+# the watchdog restarts `bun run dev`, this pre-dev hook runs again, sees the
+# watchdog PID file is alive, and skips relaunching it.
+if [ -f "$WATCHDOG" ]; then
+  wd_already=0
+  if [ -f "$WATCHDOG_PIDFILE" ]; then
+    wd_pid=$(cat "$WATCHDOG_PIDFILE" 2>/dev/null)
+    if [ -n "$wd_pid" ] && kill -0 "$wd_pid" 2>/dev/null; then
+      wd_already=1
+    fi
+  fi
+  if [ "$wd_already" -eq 0 ]; then
+    echo "[$(ts)] launching dev-server watchdog..." >> "$LOG"
+    # Plain nohup (NOT setsid) — this sandbox reaps setsid sessions after ~30s.
+    # The sync daemon uses this same pattern and survives for hours.
+    nohup bash "$WATCHDOG" >> "$DIR/dev-watchdog.log" 2>&1 < /dev/null &
+    disown 2>/dev/null || true
+  else
+    echo "[$(ts)] dev-server watchdog already running (PID $wd_pid)" >> "$LOG"
+  fi
+else
+  echo "[$(ts)] dev-watchdog.sh missing — will be copied by next bootstrap" >> "$LOG"
 fi
 
 # Step 1: auto-restore (recovers latest after a sandbox reset)

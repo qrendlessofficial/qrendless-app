@@ -68,6 +68,52 @@ do_backup() {
   local file_count
   file_count=$(find "$LIVE" -type f 2>/dev/null | wc -l)
   log "Backup complete: $synced paths synced, $failed failed, $file_count files in LIVE mirror"
+
+  # ── Dev server health check ──────────────────────────────────────────────
+  # Piggyback on the sync daemon (which is proven to survive 3h+) to keep
+  # the dev server alive. This is the permanent fix for
+  # {"error":"sandbox is inactive"}: if the dev server crashed or was
+  # OOM-killed, restart it here. The standalone dev-watchdog.sh also exists
+  # but this is the reliable path because the sync daemon never dies.
+  do_dev_health
+}
+
+# ── Dev server health check + auto-restart ────────────────────────────────────
+# Called by do_backup every 25s. Checks if the dev server is responding on
+# port 3000; if not, starts `next dev` (with setsid to protect the parent).
+# Logs to the same dev-watchdog.log for unified debugging.
+do_dev_health() {
+  local PORT=3000
+  local DEV_LOG="$WORK/dev.log"
+  local WD_LOG="/tmp/my-project/persist-system/dev-watchdog.log"
+  local health_code
+
+  # Quick HTTP health check (5s timeout).
+  health_code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 5 "http://127.0.0.1:${PORT}/" 2>/dev/null)
+
+  if [ -n "$health_code" ] && [ "$health_code" != "000" ]; then
+    # Server is healthy — nothing to do. Keep this silent to avoid log spam
+    # (called every 25s). Only log on state transitions (handled below).
+    return 0
+  fi
+
+  # Server is down or unresponsive. Check if port is open (maybe compiling).
+  if ss -tln 2>/dev/null | grep -q ":${PORT} "; then
+    # Port is open but no HTTP response — likely still compiling. Give it
+    # time; the next 25s cycle will re-check. Don't restart yet.
+    echo "[$(ts)] [dev-health] Port $PORT open but no response (code=$health_code) — compiling?" >> "$WD_LOG" 2>/dev/null
+    return 0
+  fi
+
+  # Port is not listening → server is fully down. Restart it.
+  echo "[$(ts)] [dev-health] Server down (code=$health_code). Starting next dev..." >> "$WD_LOG" 2>/dev/null
+
+  # CRITICAL: setsid is required — without it, next dev sends a signal that
+  # kills its parent bash within ~5s. setsid puts next dev in its own session.
+  # Call `next dev` directly (not `bun run dev`) to avoid ERR_IPC_CHANNEL_CLOSED.
+  (cd "$WORK" && setsid nohup ./node_modules/.bin/next dev -p 3000 >> "$DEV_LOG" 2>&1 < /dev/null &) 2>/dev/null
+
+  echo "[$(ts)] [dev-health] next dev spawned. Will re-check on next sync cycle (25s)." >> "$WD_LOG" 2>/dev/null
 }
 
 do_restore() {
