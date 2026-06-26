@@ -345,9 +345,6 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
   const rafRef = useRef<number>(0);
   const roCleanupRef = useRef<(() => void) | null>(null);
 
-  const percentMin = isMobile ? 40 : 25;
-  const percentMax = isMobile ? 85 : 92;
-
   const dragStateRef = useRef<{
     active: boolean;
     handle: HandlePosition;

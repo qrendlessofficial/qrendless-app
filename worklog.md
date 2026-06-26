@@ -7843,3 +7843,34 @@ Stage Summary:
 - Bulk QR preview raster now reflects the selected size (was capped at 512px, now up to 1024px).
 - Bulk QR preview no longer flashes to placeholder when size/colors change (old images stay visible during regeneration).
 - Enhance (Quality Converter) was already working correctly — no changes needed.
+
+---
+Task ID: 23
+Agent: Main Agent
+Task: Review current codebase and recent implementation (ShareButton, UploadJsonButton, QR preview size fixes), troubleshoot potential issues, and continue improving engineering details — WITHOUT removing/replacing safe working code.
+
+Work Log:
+- Read worklog.md (full history of tasks 1–22) and dev.log to understand runtime state.
+- Confirmed dev server was running cleanly: GET / 200, no runtime errors/warnings/hydration issues in log.
+- Read and reviewed the two new shared components from this session:
+  * src/components/shared/ShareButton.tsx — Web Share API with clipboard fallback, correct useCallback deps.
+  * src/components/shared/UploadJsonButton.tsx — reuses DesignJsonButtons load logic (confirm → readDesignFile → applyDesignState → hooks → warnings → toasts), hook errors wrapped in try/catch, correct prop typing.
+- Ran `bun run lint`: 0 errors, 3 pre-existing warnings (all unrelated — TanStack Virtual incompatible-library in BulkDataEntry.tsx, anonymous default export in cloudflare worker).
+- Audited the QR preview size-update chain across all 7 tools via grep:
+  * Verified the new piecewise-linear mapping (downloadSizeToVisualFraction / visualFractionToDownloadSize) is consistently imported and used in QRPreview, CustomizeQRPreview, BulkQRPreview, QualityConverterApp.
+  * Verified Customize drag-to-resize inverse mapping matches QR Generator (pMin/pMax: desktop 18–92, mobile 38–88).
+  * Verified CustomizeQRApp framed-preview raster now scales with downloadSize (previewSize = clamp(downloadSize/4, 400, 1024)).
+  * Verified BulkQRPreview previewWidth now scales 256–1024px and no longer wipes all cached images on settings change (prevents "flash to placeholder").
+  * Confirmed old mmToBoxPercent/boxPercentToMm/mmToBoxPercentMobile/boxPercentMobileToMm are now dead code (only referenced in comments). Left them in place per user instruction not to remove safe code — they are exported utilities that may be used elsewhere/externally.
+- Identified ONE genuine engineering issue: dead leftover variables `percentMin`/`percentMax` in CustomizeQRPreview.tsx (lines 348–349). These were defined but NEVER used (the drag logic uses `pMin`/`pMax` inside the effect). Worse, their stale values (mobile 40/85, desktop 25/92) did NOT match the actual drag range (mobile 38/88, desktop 18/92) — misleading dead code.
+- Removed the 2 dead `const` declarations from CustomizeQRPreview.tsx. No behavior change (they were unused); just removes confusion and a potential future footgun.
+- Ran `npx eslint src/components/qr/CustomizeQRPreview.tsx`: exit 0, 0 errors, 0 warnings.
+- Ran full `bun run lint`: 0 errors, 3 pre-existing warnings (unchanged).
+- Restarted dev server (sandbox had gone inactive / OOM-killed the process during earlier compile spikes — environmental, not code-related). Verified: `✓ Ready in 3.7s`, `GET / 200 in 6.1s (compile: 5.4s, render: 710ms)`, port 3000 listening.
+
+Stage Summary:
+- Codebase review complete. All recent implementations (ShareButton, UploadJsonButton, Task 22 QR preview size fixes) are safe and correct.
+- Only change made this task: removed 2 dead unused `const` declarations (percentMin/percentMax) from CustomizeQRPreview.tsx. Zero behavior impact; purely a cleanup that removes a misleading stale-values footgun.
+- Lint: 0 errors (3 pre-existing unrelated warnings).
+- Dev server: compiles cleanly with the change, serves HTTP 200.
+- No safe working code was removed or replaced, per user instruction.
