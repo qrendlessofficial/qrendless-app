@@ -123,9 +123,24 @@ function HeroHeader() {
 
   const handleDesignAfterApply = useCallback((_storeState: unknown, parsed: unknown) => {
     const restoredTypeId = (parsed as Record<string, unknown>)?.selectedTypeId;
+    const restoredContent = (parsed as Record<string, unknown>)?.encodedContent;
     if (typeof restoredTypeId === 'number' && restoredTypeId > 0) {
       const typeData = getTypeById(restoredTypeId);
-      useQRStore.setState({ selectedCategoryId: typeData?.categoryId ?? null });
+      // Set BOTH selectedTypeId and selectedCategoryId — applyDesignState's
+      // fallback now uses setState() so selectedTypeId IS applied, but we set
+      // it again here to be certain (belt + suspenders). We use setState()
+      // directly instead of setSelectedType() because setSelectedType() clears
+      // formData + encodedContent (side effects we DON'T want during restore).
+      useQRStore.setState({
+        selectedTypeId: restoredTypeId,
+        selectedCategoryId: typeData?.categoryId ?? null,
+      });
+      // If the design has encoded content, jump straight to the data-entry
+      // view so the user immediately sees their restored QR code (instead of
+      // staying on the category grid / type list).
+      if (typeof restoredContent === 'string' && restoredContent.length > 0) {
+        useQRStore.setState({ step: 'enter-data' });
+      }
     }
   }, []);
 

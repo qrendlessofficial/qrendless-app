@@ -65,7 +65,7 @@ import {
 // loose so any Zustand store (or any object with these methods) works.
 export interface DesignStoreApi {
   getState: () => DesignStoreLike;
-  setState?: (partial: Record<string, unknown>) => void;
+  setState: (partial: Record<string, unknown>) => void;
 }
 
 export interface DesignJsonButtonsProps {
@@ -155,7 +155,7 @@ export function DesignJsonButtons({
           }
         }
 
-        const result = applyDesignState(storeState, parsed, file.name);
+        const result = applyDesignState(store, parsed, file.name);
 
         if (!result.applied) {
           toast.error('Could not load design', {

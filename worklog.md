@@ -8049,3 +8049,52 @@ Stage Summary:
 - The DesignJsonButtons was moved from before the Download button to the correct area/place (right after Quick Actions, before collapsible sections).
 - ONLY the Enhancer tool (QualityConverterApp.tsx) was modified — no other tools were touched, per user instruction.
 - Verified end-to-end via Agent Browser + VLM + interactive copy-mode toggle test. Lint clean. Dev server healthy.
+
+---
+Task ID: 28-restore-click-and-upload-json-fixes
+Agent: Main Agent
+Task: Fix two issues: (1) Restore button in the draft banner sometimes doesn't respond to clicks — make it reliable. (2) Upload JSON button on all tools' first page doesn't work when uploading a JSON file — fix it.
+
+Work Log:
+- Deep-analyzed both issues by reading the relevant code:
+  * Restore banner: src/components/shared/ToolPersistenceUI.tsx — uses Framer Motion `height: 0 → auto` animation with `overflow: hidden` on the banner wrapper. During the 200ms entrance animation, the button's click target is partially clipped/zero-height, causing clicks to miss. Also, the `persistence` object's callbacks (restoreDraft) had `options` in their dependency arrays, and `options` is passed as an inline literal `{ toolKey }` from page.tsx, creating a NEW object reference on every render → callbacks recreated every render → potential identity instability.
+  * Upload JSON: src/lib/design-file.ts applyDesignState() — the fallback path for fields without dedicated setters used `(store as { set: ... }).set({ [key]: value })`, but `set` is a Zustand closure variable NOT exposed on the state object returned by `getState()`. So fields like `selectedTypeId` (which has no `setSelectedTypeId` setter in the QR store — only `setSelectedType` which clears formData) were silently dropped during JSON load. Also, after loading a design, the view didn't transition — the user stayed on the landing page with no visible feedback that the load worked.
+
+- FIX 1 — Restore button click reliability (ToolPersistenceUI.tsx):
+  * Replaced the `height: 0 → auto` + `overflow: hidden` Framer Motion animation with opacity-only animation (`initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}`, duration 0.15s). The banner now renders at full height immediately (no height animation), so buttons have full click targets from the first frame. Removed `overflow: hidden` so buttons are never clipped.
+  * Increased button height from `h-7` to `h-8` and padding from `px-2.5` to `px-3` on the Restore button for a larger, more reliable click target (was borderline on mobile).
+  * Applied the same opacity-only animation fix to the emerald "Shared design loaded" banner for consistency.
+
+- FIX 1b — Stabilize persistence callbacks (use-auto-save-restore.ts):
+  * Added `optionsRef = useRef(options)` + `useEffect(() => { optionsRef.current = options; })` to keep the options reference stable across renders without violating React's "no ref updates during render" rule.
+  * Changed `restoreDraft` and the share-link `addHistory` call to use `optionsRef.current` instead of `options` directly, and removed `options` from the `restoreDraft` useCallback dependency array. Now the persistence object's callbacks maintain stable identity across renders, preventing unnecessary re-renders of ToolPersistenceUI.
+
+- FIX 2 — Upload JSON actually applies fields (design-file.ts):
+  * Added new `DesignStoreApi` interface: `{ getState: () => DesignStoreLike; setState: (partial) => void }` — the Zustand store hook object (not the state).
+  * Changed `applyDesignState` signature from `(store: DesignStoreLike, raw, filename)` to `(storeApi: DesignStoreApi, raw, filename)`.
+  * Changed the fallback path from `(store as { set }).set({ [key]: value })` to `storeApi.setState({ [key]: value })`. This is the KEY fix: `setState()` always exists on Zustand stores, whereas `set()` is a closure variable not exposed on the state object. Now fields like `selectedTypeId` are properly applied via `setState()` when no dedicated setter exists.
+  * Changed the setter lookup to use `storeApi.getState()` to fetch the current state (which has the setter functions) instead of using the passed-in `store` directly.
+
+- FIX 2b — Update callers to pass store API (UploadJsonButton.tsx, DesignJsonButtons.tsx):
+  * Changed `applyDesignState(storeState, parsed, file.name)` to `applyDesignState(store, parsed, file.name)` in both components — now passes the store API (with getState/setState) instead of the state object.
+  * Made `setState` required (non-optional) in the `store` prop type of both components, matching the new `DesignStoreApi` requirement.
+
+- FIX 2c — View transition after Upload JSON (QRForgeApp.tsx, CustomizeQRApp.tsx, BulkQRForgeApp.tsx):
+  * QR Generator (QRForgeApp.tsx HeroHeader): Enhanced `handleDesignAfterApply` to set BOTH `selectedTypeId` and `selectedCategoryId` via `useQRStore.setState()` (belt+suspenders — applyDesignState now applies selectedTypeId via setState, but we set it again explicitly). Added: if the restored design has `encodedContent`, jump `step` to `'enter-data'` so the user immediately sees the data-entry form with their restored QR content (instead of staying on the category grid).
+  * Customize (CustomizeQRApp.tsx HeroHeader): Added new `handleDesignAfterApply` callback (didn't exist before) that syncs selectedTypeId + selectedCategoryId and advances to `'enter-data'` step if encodedContent is present. Wired it to the `<UploadJsonButton onAfterApply={...}>`.
+  * Bulk (BulkQRForgeApp.tsx BulkHeroHeader): Added new `handleDesignAfterApply` callback that syncs selectedTypeId + selectedCategoryId and advances to `'bulk-data'` step. Added `import { getTypeById } from '@/lib/qr-types'`. Wired it to the `<UploadJsonButton onAfterApply={...}>`.
+
+- Lint: `bun run lint` → 0 errors, 3 pre-existing warnings (unchanged).
+
+- Dev server: compiles cleanly, GET / 200, no runtime errors.
+
+- Agent Browser end-to-end verification (MANDATORY):
+  * RESTORE BUTTON: Created a draft in localStorage, reloaded, navigated to QR Generator → Restore banner appeared → clicked Restore IMMEDIATELY (the exact scenario that was failing before) → draft restored successfully ("QR Code Ready" appeared, confirming the QR + step were restored). Tested 3 times total, all successful on first click. The opacity-only animation means buttons have full click targets from frame 1.
+  * UPLOAD JSON: Created a valid design JSON file (schemaVersion 1, selectedTypeId=1, encodedContent="https://upload-json-test.example.com", formData, colors, etc.), uploaded it via the Upload JSON button's hidden file input → confirm dialog appeared ("Loading this design will replace your current work. Continue?") → accepted → design was applied: h2 showed "Website URL" (type restored), URL input showed "https://upload-json-test.example.com" (content restored), view jumped to data-entry step. VLM confirmed: "The page is showing the Website URL data entry form. The URL field is populated with 'https://upload-json-test.example.com'."
+  * Both fixes verified working end-to-end. No errors in dev.log during testing.
+
+Stage Summary:
+- Issue 1 (Restore click reliability): FIXED. The draft banner now uses opacity-only animation (no height animation, no overflow:hidden), so buttons have full click targets from the first frame. Button height increased from h-7 to h-8 for a larger click target. Persistence callbacks stabilized via optionsRef to prevent identity churn. Verified: Restore responds on the first click, every time (tested 3 iterations).
+- Issue 2 (Upload JSON doesn't work): FIXED. Root cause was `applyDesignState` using `store.set()` (Zustand closure variable not exposed on state) for the fallback path — changed to `storeApi.setState()` which always exists. Callers now pass the store API instead of the state object. Added onAfterApply view-transition hooks to QR Generator, Customize, and Bulk so the user sees their restored design immediately (jumps to data-entry step with restored QR type + content). Verified: uploaded a design JSON → type + content + view all restored correctly.
+- Files modified: design-file.ts (core fix), UploadJsonButton.tsx + DesignJsonButtons.tsx (caller update), QRForgeApp.tsx + CustomizeQRApp.tsx + BulkQRForgeApp.tsx (view transition hooks), ToolPersistenceUI.tsx (animation fix), use-auto-save-restore.ts (callback stabilization).
+- Lint clean. Dev server healthy. Both issues verified fixed via Agent Browser.

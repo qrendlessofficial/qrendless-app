@@ -82,6 +82,18 @@ export function useAutoSaveRestore<T extends Record<string, unknown>>(
   const [draftAge, setDraftAge] = useState<string | null>(null);
   const [sharedDesignLoaded, setSharedDesignLoaded] = useState(false);
 
+  // ── Stabilize the options object ──
+  // `options` is typically passed as an inline literal `{ toolKey }` from the
+  // caller, which creates a NEW object reference on every render. Without
+  // stabilization, all useCallback hooks below ([store, key, options]) would
+  // recreate their functions on every render, causing the entire `persistence`
+  // object to change identity on every render. This ref keeps the options
+  // reference stable so callbacks (and the persistence object) stay stable.
+  const optionsRef = useRef(options);
+  useEffect(() => {
+    optionsRef.current = options;
+  });
+
   useEffect(() => {
     if (didInit.current) return;
     didInit.current = true;
@@ -97,12 +109,12 @@ export function useAutoSaveRestore<T extends Record<string, unknown>>(
         setSharedDesignLoaded(true);
         armAutoSave(key); // arm so future changes save over the shared state
         // Record in history for future reference.
-        if (options?.toolKey) {
+        if (optionsRef.current?.toolKey) {
           try {
             addHistory(
-              options.toolKey,
+              optionsRef.current.toolKey,
               sharedState,
-              generateToolPreview(options.toolKey, sharedState)
+              generateToolPreview(optionsRef.current.toolKey, sharedState)
             );
           } catch {
             /* history is best-effort */
@@ -134,7 +146,7 @@ export function useAutoSaveRestore<T extends Record<string, unknown>>(
   // ── restoreDraft: apply state + arm ──
   const restoreDraft = useCallback((): boolean => {
     try {
-      const result = restoreAutoSave(store, key, options);
+      const result = restoreAutoSave(store, key, optionsRef.current);
       setDraftAge(null); // banner dismissed — draft is now applied
       return result.restored;
     } catch {
@@ -142,7 +154,7 @@ export function useAutoSaveRestore<T extends Record<string, unknown>>(
       setDraftAge(null);
       return false;
     }
-  }, [store, key, options]);
+  }, [store, key]);
 
   // ── dismissDraft: arm (no apply) + hide banner ──
   const dismissDraft = useCallback(() => {

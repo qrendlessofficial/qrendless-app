@@ -51,7 +51,7 @@ export interface UploadJsonButtonProps {
   /** The Zustand store API (e.g. `useQRStore`). Used for getState/setState. */
   store: {
     getState: () => DesignStoreLike;
-    setState?: (partial: Record<string, unknown>) => void;
+    setState: (partial: Record<string, unknown>) => void;
   };
   /** Called after the user confirms, BEFORE applyDesignState. Use to clear merge-based fields. */
   onBeforeApply?: (storeState: DesignStoreLike) => void;
@@ -114,7 +114,7 @@ export function UploadJsonButton({
           }
         }
 
-        const result = applyDesignState(storeState, parsed, file.name);
+        const result = applyDesignState(store, parsed, file.name);
 
         if (!result.applied) {
           toast.error('Could not load design', {

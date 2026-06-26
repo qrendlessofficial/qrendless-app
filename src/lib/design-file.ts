@@ -27,6 +27,17 @@ export interface DesignStoreLike {
   [key: string]: unknown;
 }
 
+// ─── Store API Type ──────────────────────────────────────────────────────────
+// The Zustand store hook object (e.g. `useQRStore`). Has `getState()` to read
+// the current state (which includes setter functions) and `setState()` to merge
+// partial state updates. Used by `applyDesignState` so the fallback path can
+// use `setState()` (which always exists on Zustand stores) instead of `set()`
+// (which is a closure variable NOT exposed on the state object).
+export interface DesignStoreApi {
+  getState: () => DesignStoreLike;
+  setState: (partial: Record<string, unknown>) => void;
+}
+
 // ─── Schema Versioning ──────────────────────────────────────────────────────
 // Bump when the serialized shape changes in a backwards-incompatible way.
 // On load, a mismatch shows a toast warning but still attempts the restore.
@@ -216,12 +227,14 @@ export interface LoadResult {
 }
 
 /**
- * Apply a parsed JSON object to the customize store.
+ * Apply a parsed JSON object to a tool's store.
  *
  * - Clamps every numeric value through NUMERIC_CLAMP_RANGES first.
  * - Uses individual setters where they exist (so the store's own clamping +
- *   undo tracking still fire). Falls back to `set()` for fields without a
- *   dedicated setter.
+ *   undo tracking still fire). Falls back to `storeApi.setState()` for fields
+ *   without a dedicated setter — this is the key fix: the old fallback used
+ *   `store.set()` which is a Zustand closure variable NOT exposed on the state
+ *   object, causing fields like `selectedTypeId` to be silently dropped.
  * - Detects the logo-missing case (Item 1.1) and version mismatch (Item 1.2)
  *   and reports them back so the caller can show toasts.
  *
@@ -229,7 +242,7 @@ export interface LoadResult {
  * numbers. The caller's try/catch is for JSON.parse failures only.
  */
 export function applyDesignState(
-  store: DesignStoreLike,
+  storeApi: DesignStoreApi,
   raw: unknown,
   filename?: string
 ): LoadResult {
@@ -285,12 +298,13 @@ export function applyDesignState(
       value = clamped;
     }
 
-    // Try a dedicated setter first: setXxx → store.setXxx(value)
+    // Try a dedicated setter first: setXxx → storeState.setXxx(value)
     // The store exposes setters for almost every field; using them keeps the
     // store's own clamping + any side effects (e.g. undo snapshot capture)
     // active. We build the setter name camelCase: "dotStyle" → "setDotStyle".
     const setterName = `set${key.charAt(0).toUpperCase()}${key.slice(1)}`;
-    const setter = (store as unknown as Record<string, unknown>)[setterName];
+    const storeState = storeApi.getState();
+    const setter = (storeState as unknown as Record<string, unknown>)[setterName];
     if (typeof setter === 'function') {
       try {
         (setter as (v: unknown) => void)(value);
@@ -298,13 +312,16 @@ export function applyDesignState(
         continue;
       } catch {
         // Setter rejected the value (e.g. a malformed enum). Fall through to
-        // direct set() as a last resort.
+        // direct setState() as a last resort.
       }
     }
 
-    // Fallback: direct set() merge. Used for fields without a dedicated setter.
+    // Fallback: direct setState() merge. Used for fields without a dedicated
+    // setter (e.g. `selectedTypeId` in the QR store). Uses the store API's
+    // `setState()` which always exists on Zustand stores — NOT the state's
+    // `set()` which is a closure variable and is NOT exposed on the state.
     try {
-      (store as unknown as { set: (partial: Record<string, unknown>) => void }).set({ [key]: value });
+      storeApi.setState({ [key]: value });
       appliedCount++;
     } catch {
       // Skip silently — a single bad field shouldn't abort the whole load.

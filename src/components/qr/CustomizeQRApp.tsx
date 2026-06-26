@@ -97,6 +97,26 @@ class QRErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> 
 function HeroHeader() {
   const { step, selectedCategoryId } = useCustomizeStore();
 
+  // ── Design JSON load hook ──
+  // After applyDesignState restores the design fields, sync selectedTypeId +
+  // selectedCategoryId (which aren't applied via setters) and advance to the
+  // data-entry view if the design has encoded content — so the user immediately
+  // sees their restored QR code instead of staying on the category grid.
+  const handleDesignAfterApply = useCallback((_storeState: unknown, parsed: unknown) => {
+    const restoredTypeId = (parsed as Record<string, unknown>)?.selectedTypeId;
+    const restoredContent = (parsed as Record<string, unknown>)?.encodedContent;
+    if (typeof restoredTypeId === 'number' && restoredTypeId > 0) {
+      const typeData = getTypeById(restoredTypeId);
+      useCustomizeStore.setState({
+        selectedTypeId: restoredTypeId,
+        selectedCategoryId: typeData?.categoryId ?? null,
+      });
+      if (typeof restoredContent === 'string' && restoredContent.length > 0) {
+        useCustomizeStore.setState({ step: 'enter-data' });
+      }
+    }
+  }, []);
+
   if (step !== 'choose-type') return null;
   if (selectedCategoryId !== null) return null;
 
@@ -124,6 +144,7 @@ function HeroHeader() {
         <div className="flex justify-center mt-2.5 sm:mt-3">
           <UploadJsonButton
             store={useCustomizeStore}
+            onAfterApply={handleDesignAfterApply}
             label="Customize QR"
             size="sm"
             className="text-[11px] sm:text-xs"

@@ -136,11 +136,11 @@ export function ToolPersistenceUI({
           {persistence.draftAge && (
             <motion.div
               key="draft-banner"
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="shrink-0 overflow-hidden"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.15 }}
+              className="shrink-0"
             >
               <div className="bg-amber-400 text-amber-950 px-3 sm:px-4 py-2 flex items-center gap-2 sm:gap-3 text-xs sm:text-sm">
                 <Clock className="h-4 w-4 shrink-0" />
@@ -151,7 +151,7 @@ export function ToolPersistenceUI({
                 <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
                   <Button
                     size="sm"
-                    className="h-7 text-xs px-2.5 bg-amber-900 hover:bg-amber-800 text-white"
+                    className="h-8 text-xs px-3 bg-amber-900 hover:bg-amber-800 text-white"
                     onClick={handleRestoreDraft}
                   >
                     Restore
@@ -159,7 +159,7 @@ export function ToolPersistenceUI({
                   <Button
                     size="sm"
                     variant="ghost"
-                    className="h-7 text-xs px-2.5 text-amber-950 hover:bg-amber-500/40"
+                    className="h-8 text-xs px-2.5 text-amber-950 hover:bg-amber-500/40"
                     onClick={persistence.dismissDraft}
                   >
                     <span className="hidden sm:inline">Dismiss</span>
@@ -168,7 +168,7 @@ export function ToolPersistenceUI({
                   <Button
                     size="sm"
                     variant="ghost"
-                    className="h-7 text-xs px-2.5 text-amber-950 hover:bg-amber-500/40"
+                    className="h-8 text-xs px-2.5 text-amber-950 hover:bg-amber-500/40"
                     onClick={handleStartFresh}
                   >
                     <span className="hidden sm:inline">Start Fresh</span>
@@ -185,11 +185,11 @@ export function ToolPersistenceUI({
           {persistence.sharedDesignLoaded && (
             <motion.div
               key="shared-banner"
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="shrink-0 overflow-hidden"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.15 }}
+              className="shrink-0"
             >
               <div className="bg-emerald-500 text-white px-3 sm:px-4 py-2 flex items-center gap-2 sm:gap-3 text-xs sm:text-sm">
                 <CheckCircle2 className="h-4 w-4 shrink-0" />

@@ -12,6 +12,7 @@ import {
   Layers,
 } from 'lucide-react';
 import { useBulkStore, type BulkRow } from '@/lib/bulk-store';
+import { getTypeById } from '@/lib/qr-types';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { UploadJsonButton } from '@/components/shared/UploadJsonButton';
@@ -107,6 +108,23 @@ class BulkErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState
 function BulkHeroHeader() {
   const { step, selectedCategoryId } = useBulkStore();
 
+  // ── Design JSON load hook ──
+  // After applyDesignState restores the design fields, sync selectedTypeId +
+  // selectedCategoryId and advance to the bulk-data step so the user sees the
+  // data entry view with the restored QR type (instead of staying on the
+  // category grid).
+  const handleDesignAfterApply = useCallback((_storeState: unknown, parsed: unknown) => {
+    const restoredTypeId = (parsed as Record<string, unknown>)?.selectedTypeId;
+    if (typeof restoredTypeId === 'number' && restoredTypeId > 0) {
+      const typeData = getTypeById(restoredTypeId);
+      useBulkStore.setState({
+        selectedTypeId: restoredTypeId,
+        selectedCategoryId: typeData?.categoryId ?? null,
+        step: 'bulk-data',
+      });
+    }
+  }, []);
+
   if (step !== 'choose-type') return null;
   if (selectedCategoryId !== null) return null;
 
@@ -133,6 +151,7 @@ function BulkHeroHeader() {
         <div className="flex justify-center mt-2.5 sm:mt-3">
           <UploadJsonButton
             store={useBulkStore}
+            onAfterApply={handleDesignAfterApply}
             label="Bulk QR"
             size="sm"
             className="text-[11px] sm:text-xs"
