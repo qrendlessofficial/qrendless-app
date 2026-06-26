@@ -7919,3 +7919,44 @@ Stage Summary:
 - Crash recovery verified: kill next-server → sync daemon restarts it in 11s → server serves 200.
 - Lint: 0 errors (3 pre-existing warnings, unchanged).
 - No application code was modified — only persistence infrastructure scripts (sync.sh, pre-dev.sh, bootstrap.sh, new dev-watchdog.sh).
+
+---
+Task ID: 25-customize-preview-and-json-buttons
+Agent: Main Agent
+Task: Fix two issues in Customize QR tool: (1) QR preview size breaks structure — follow QR Generator's size approach that works without breaking; (2) Replace custom Load JSON + Package buttons at bottom of Customize download page with the same DesignJsonButtons design as QR Generator (only features can differ).
+
+Work Log:
+- Deep-analyzed QRPreview.tsx (QR Generator, working reference) vs CustomizeQRPreview.tsx (broken). Root causes of structural break identified:
+  * Customize used `width: ${effectiveBoxPercent * previewZoom}%` — previewZoom multiplication could push width beyond 100% (dead code: previewZoom is only ever reset to 1.0 via "Zoom to Fit" button, never set to other values from any UI).
+  * Customize had NO `maxHeight` on mobile — square box (aspect-ratio: 1) at 88% width overflowed vertically on short mobile containers (e.g. 343px tall box in 322px parent = 21px overflow → pushed content down, broke structure).
+  * Customize mobile `maxWidth: '85vw'` didn't cap by available height (QR Generator uses `min(92vw, ${heightMaxPx}px)`).
+  * Customize used `heightMaxPercent` (percent) approach; QR Generator uses `heightMaxPx` (pixels) with both maxWidth AND maxHeight constraints.
+  * Transition was `width 120ms` only; QR Generator has `width, max-width, max-height 120ms`.
+
+- Fixed CustomizeQRPreview.tsx:
+  * Replaced `heightMaxPercent` state with `heightMaxPx` state (mirrors QR Generator exactly — initial estimate `window.innerHeight * 0.4 - 60`, updated via ResizeObserver at 95% of measured container height).
+  * Removed `effectiveBoxPercent = Math.min(boxPercent, heightMaxPercent)` clamping — now `effectiveBoxPercent = boxPercent` (height constraint applied via maxHeight/maxWidth in box style, NOT at the percent level — keeps visual size mapping intact).
+  * Updated drag handler to read `heightMaxPxRef.current` and constrain `newWidthPx = Math.min((newPercent/100) * rect.width, hMaxPx)` + set `box.style.maxHeight = hMaxPx` (matches QR Generator's drag handler).
+  * Box style: `width: ${effectiveBoxPercent}%` (removed `* previewZoom`), `maxWidth: isMobile ? min(92vw, ${heightMaxPx}px) : '380px'` (was `85vw` / `420px`), `maxHeight: isMobile ? ${heightMaxPx}px : undefined` (NEW — was missing entirely), transition now includes `max-width` + `max-height`.
+  * Moved previewZoom to inner QR image via `transform: scale(previewZoom)` with `transformOrigin: center` — preserves the zoom feature (for detail inspection) without breaking box structure. Box has `overflow: hidden` so zoomed image is cleanly clipped.
+
+- Fixed CustomizeDownloadPage.tsx (Issue 2 — bottom Save/Load JSON design):
+  * Added import: `import { DesignJsonButtons } from '@/components/shared/DesignJsonButtons';`
+  * Replaced the custom 2-button section (Load JSON + Package, h-11 sm:h-9, custom tooltips) with `<DesignJsonButtons store={useCustomizeStore} saveDisabled={!qrGenerated} className="grid grid-cols-2 gap-1 sm:gap-1.5" />` — EXACTLY matches QR Generator's DownloadPanel.tsx design (Save JSON + Load JSON, size="sm", violet outline, h-3.5 icons).
+  * Preserved the Package (ZIP) feature by adding a separate full-width "Package (ZIP)" button immediately below — fuchsia outline to distinguish from Save/Load JSON, includes "design.json + logo.png" descriptor on desktop.
+  * Removed now-dead local load-design handlers (loadDesignInputRef, handleLoadDesignClick, handleLoadDesignFile) — DesignJsonButtons handles its own hidden file input, confirm dialog, applyDesignState call, and warning toasts internally.
+  * Removed unused imports: `applyDesignState`, `readDesignFile` from '@/lib/design-file'; `FolderOpen` from lucide-react.
+
+- Lint: 0 errors on both modified files. Full `bun run lint`: 0 errors, 3 pre-existing unrelated warnings (TanStack Virtual incompatible-library in BulkDataEntry.tsx, anonymous default export in cloudflare worker).
+- Dev server: compiles cleanly, GET / 200, no runtime errors.
+
+- Agent Browser end-to-end verification (MANDATORY):
+  * Desktop (1280×800): QR preview box = 301×301, maxWidth: 380px (matches QR Generator), aspectRatio: 1/1, overflow: hidden. VLM confirms: "QR code preview is visible and properly sized... page structure is intact with no broken/overlapping elements or vertical overflow. Save JSON, Load JSON, and Download buttons are visible at the top right."
+  * Mobile (390×844) at default XL size: box = 243×243, maxWidth: 305px, maxHeight: 305px (both constraints active). VLM confirms: "QR code preview is visible and properly sized... page structure is intact with no broken/overlapping elements... QR preview box is contained within its area without overflowing."
+  * Mobile at 4K size (largest): box = 305×305, parent = 390×322 — box fits within parent (305 < 322). BEFORE my fix, box would have been 343px tall (88% of 390) overflowing the 322px parent by 21px. VLM confirms: "QR preview is visible and contained (no vertical overflow)... page structure is intact... bottom buttons are accessible without broken layout."
+  * Download view (Fix #2): VLM confirms "Save JSON and Load JSON buttons are together in a 2-button grid with same design. A separate Package (ZIP) button is below them. Overall page structure is intact with no broken layout."
+
+Stage Summary:
+- Issue 1 (QR preview size breaks structure): FIXED. CustomizeQRPreview.tsx now uses the EXACT same box-constraint strategy as QRPreview.tsx (QR Generator) — `maxWidth: min(92vw, heightMaxPx)` + `maxHeight: heightMaxPx` on mobile, `maxWidth: 380px` on desktop. The structural break (vertical overflow on mobile when large size selected) is eliminated. previewZoom is preserved as a transform: scale() on the inner QR image (no longer multiplies box width).
+- Issue 2 (Save JSON / Load JSON bottom design): FIXED. CustomizeDownloadPage.tsx bottom section now uses the shared `<DesignJsonButtons>` component — identical 2-button design (Save JSON + Load JSON) as QR Generator's DownloadPanel. The Package (ZIP) feature is preserved as a separate full-width button below (fuchsia-styled) so Customize's unique feature isn't lost.
+- Both fixes verified end-to-end via Agent Browser on desktop + mobile, at default and 4K sizes, with VLM visual confirmation. Lint clean. Dev server healthy.

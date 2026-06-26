@@ -28,8 +28,6 @@ import { useCustomOptions } from '@/lib/use-custom-options';
 import { getTypeById } from '@/lib/qr-types';
 import {
   serializeDesignState,
-  applyDesignState,
-  readDesignFile,
 } from '@/lib/design-file';
 import {
   generateCustomQR,
@@ -62,7 +60,6 @@ import {
   AlertTriangle,
   MessageCircle,
   Code,
-  FolderOpen,
   Package,
   Film,
 } from 'lucide-react';
@@ -75,6 +72,7 @@ import {
 import { recommendECC, mmToPx } from '@/lib/qr-visual-utils';
 import { toast } from 'sonner';
 import { ShareButton } from '@/components/shared/ShareButton';
+import { DesignJsonButtons } from '@/components/shared/DesignJsonButtons';
 
 // ─── Format Config (mirrors BulkDownloadPanel) ──────────────────────────────
 
@@ -566,84 +564,13 @@ export default function CustomizeDownloadPage() {
   // user could pick CMYK mode, which they no longer can. The store fields
   // remain for backward compatibility with saved sessions but are no-ops.
 
-  // ─── Load Design (JSON) ────────────────────────────────────────────────────
-  // Hidden <input type="file"> is clicked programmatically so we can style the
-  // trigger button however we like. On file pick:
-  //   1. Confirm dialog (Item 1.3) — loading replaces current work.
-  //   2. Parse JSON.
-  //   3. applyDesignState clamps every numeric (Item 1.4) and applies via setters.
-  //   4. Surface 3 possible warnings: logo missing (1.1), version mismatch (1.2),
-  //      values clamped (1.4).
-  //   5. Success toast with filename (Item 1.5).
-  const loadDesignInputRef = useRef<HTMLInputElement>(null);
-
-  const handleLoadDesignClick = useCallback(() => {
-    loadDesignInputRef.current?.click();
-  }, []);
-
-  const handleLoadDesignFile = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    // Reset the input so the same file can be re-picked later (onChange won't
-    // fire otherwise).
-    e.target.value = '';
-    if (!file) return;
-
-    // Item 1.3 — confirm before replacing current work.
-    // We use window.confirm (not a custom dialog) per the spec: it's blocking,
-    // unambiguous, and works in every browser including Safari iOS.
-    const ok = window.confirm(
-      'Loading this design will replace your current work. Continue?'
-    );
-    if (!ok) return;
-
-    try {
-      const parsed = await readDesignFile(file);
-      const store = useCustomizeStore.getState();
-      const result = applyDesignState(store, parsed, file.name);
-
-      if (!result.applied) {
-        toast.error('Could not load design', {
-          description: result.warnings[0] || 'The file does not contain any recognizable settings.',
-        });
-        return;
-      }
-
-      // Item 1.2 — version mismatch warning (non-blocking).
-      if (result.versionMismatch) {
-        const vInfo = result.fileVersion === null
-          ? 'an unknown version'
-          : `version ${result.fileVersion}`;
-        toast.warning('Design version mismatch', {
-          description: `This design was saved with ${vInfo} of QRForge. Some settings may not restore correctly.`,
-          duration: 6000,
-        });
-      }
-
-      // Item 1.1 — logo missing warning (non-blocking, shown after restore).
-      if (result.logoMissing) {
-        toast.warning('Logo not included', {
-          description: 'Your logo was not included in the saved design file and needs to be re-uploaded.',
-          duration: 7000,
-        });
-      }
-
-      // Any clamping warnings (Item 1.4).
-      for (const w of result.warnings) {
-        toast.info('Design adjusted', { description: w, duration: 5000 });
-      }
-
-      // Item 1.5 — success toast with filename.
-      toast.success('Design loaded successfully', {
-        description: file.name,
-        duration: 4000,
-      });
-    } catch (err) {
-      console.error('[CustomizeQR] Load design failed:', err);
-      toast.error('Could not load design', {
-        description: err instanceof Error ? err.message : 'Invalid design file.',
-      });
-    }
-  }, []);
+  // NOTE: Load Design (JSON) handling is now provided by the shared
+  // <DesignJsonButtons> component (imported above), which has its own hidden
+  // file input, confirm dialog, applyDesignState call, and warning toasts.
+  // The previous local implementation (loadDesignInputRef /
+  // handleLoadDesignClick / handleLoadDesignFile) was removed to avoid
+  // duplicating logic that DesignJsonButtons already handles consistently
+  // across every tool.
 
   // ─── Download Design Package (ZIP) ─────────────────────────────────────────
   // Item 1.6 — bundles the design JSON + the logo image (as logo.png) into a
@@ -1182,53 +1109,43 @@ export default function CustomizeDownloadPage() {
         </TooltipProvider>
       </div>
 
-      {/* ── Design File (Load / Package) ──
-          Two buttons for the JSON design-file workflow. The Save Design button
-          was removed per request — My Designs + History in the Quick Actions
-          row above now handle persistence. Hidden file input is the load trigger. */}
-      <div className="grid grid-cols-2 gap-1 sm:gap-1.5">
-        <input
-          ref={loadDesignInputRef}
-          type="file"
-          accept="application/json,.json"
-          onChange={handleLoadDesignFile}
-          className="hidden"
-          aria-hidden="true"
-        />
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleLoadDesignClick}
-                className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium border-violet-300 dark:border-violet-800 text-violet-700 dark:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-950/30"
-              >
-                <FolderOpen className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-                <span className="sm:hidden">Load</span>
-                <span className="hidden sm:inline">Load JSON</span>
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent><p className="text-xs">Load a .json design file (replaces current work)</p></TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleDownloadDesignPackage}
-                disabled={!qrGenerated}
-                className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium border-violet-300 dark:border-violet-800 text-violet-700 dark:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-950/30"
-              >
-                <Package className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-                <span className="sm:hidden">ZIP</span>
-                <span className="hidden sm:inline">Package</span>
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent><p className="text-xs">Download .zip (design.json + logo.png)</p></TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
-      </div>
+      {/* ── Design File (Save / Load JSON) ──
+          Uses the SAME shared <DesignJsonButtons> component as the QR Generator's
+          DownloadPanel — identical 2-button design (Save JSON + Load JSON) at the
+          bottom of the download page section. 100% browser-based, zero server
+          calls. The Package (ZIP) feature is preserved as a separate full-width
+          button below, since Customize uniquely supports bundling design.json +
+          logo.png into a single archive. */}
+      <DesignJsonButtons
+        store={useCustomizeStore}
+        saveDisabled={!qrGenerated}
+        className="grid grid-cols-2 gap-1 sm:gap-1.5"
+      />
+
+      {/* ── Package (ZIP) — Customize-only feature ──
+          Bundles design.json + logo.png into a single .zip using fflate
+          (browser-only). Kept as a separate full-width button so the 2-button
+          Save/Load JSON design above matches the QR Generator exactly, while
+          preserving Customize's unique Package feature. */}
+      <TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleDownloadDesignPackage}
+              disabled={!qrGenerated}
+              className="w-full h-11 sm:h-9 gap-1.5 text-[12px] sm:text-[11px] font-medium border-fuchsia-300 dark:border-fuchsia-800 text-fuchsia-700 dark:text-fuchsia-400 hover:bg-fuchsia-50 dark:hover:bg-fuchsia-950/30"
+            >
+              <Package className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+              <span className="sm:hidden">ZIP</span>
+              <span className="hidden sm:inline">Package (ZIP)</span>
+              <span className="hidden md:inline text-[9px] font-normal opacity-70">design.json + logo.png</span>
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent><p className="text-xs">Download .zip (design.json + logo.png)</p></TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
 
       {/* ── Animated GIF Export (Item 5.1) ──
           Separate from the 7 static formats because GIF needs multiple

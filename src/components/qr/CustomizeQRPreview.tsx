@@ -277,18 +277,20 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
   }, [downloadSize, isMobile]);
 
   // ── Height-based constraint for mobile showcase ──
-  const [heightMaxPercent, setHeightMaxPercent] = useState(() => {
-    if (typeof window !== 'undefined' && showcase && isMobile) {
-      const estContainerH = window.innerHeight * 0.4 - 48;
-      const estContainerW = window.innerWidth - 20;
-      return estContainerW > 0 ? Math.min(100, (estContainerH / estContainerW) * 100) : 75;
-    }
-    return 100;
+  // On mobile, the QR preview container is shorter than it is wide (e.g. 40vh).
+  // When a large size is selected, the square box (aspect-ratio: 1) can overflow
+  // vertically and break the page structure. We track the available height in
+  // PIXELS and use maxWidth + maxHeight to constrain the box — this mirrors the
+  // QR Generator (QRPreview.tsx) exactly, which works without breaking structure.
+  const [heightMaxPx, setHeightMaxPx] = useState(() => {
+    if (typeof window === 'undefined') return 9999;
+    // Rough initial estimate: 40vh minus badges/spacing (~60px)
+    return Math.max(100, window.innerHeight * 0.4 - 60);
   });
-  const heightMaxPercentRef = useRef(heightMaxPercent);
+  const heightMaxPxRef = useRef(heightMaxPx);
   useEffect(() => {
-    heightMaxPercentRef.current = heightMaxPercent;
-  }, [heightMaxPercent]);
+    heightMaxPxRef.current = heightMaxPx;
+  }, [heightMaxPx]);
 
   useEffect(() => {
     if (!showcase || !isMobile) {
@@ -300,9 +302,10 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
       if (!el) return;
       const { width, height } = el.getBoundingClientRect();
       if (width > 0 && height > 0) {
-        setHeightMaxPercent((prev) => {
-          const newMax = (height / width) * 100;
-          return Math.abs(newMax - prev) > 0.5 ? newMax : prev;
+        setHeightMaxPx((prev) => {
+          // Use 95% of available height to leave a small margin
+          const newMax = Math.floor(height * 0.95);
+          return Math.abs(newMax - prev) > 2 ? newMax : prev;
         });
       }
     };
@@ -329,10 +332,12 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
     };
   }, [showcase, isMobile]);
 
-  const effectiveBoxPercent = useMemo(() => {
-    if (!showcase || !isMobile) return boxPercent;
-    return Math.min(boxPercent, heightMaxPercent);
-  }, [boxPercent, heightMaxPercent, showcase, isMobile]);
+  // Effective box percent — kept UNMODIFIED (no height clamping at the percent
+  // level). The height constraint is applied via maxHeight/maxWidth in the box
+  // style below, exactly like the QR Generator. This keeps the visual size
+  // mapping (downloadSizeToVisualFraction) intact while preventing vertical
+  // overflow on short mobile containers.
+  const effectiveBoxPercent = boxPercent;
 
   const printCategory = useMemo(() => getPrintSizeCategory(mmSize), [mmSize]);
 
@@ -432,12 +437,19 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
           deltaPercent = 0;
         }
 
-        const pHMax = heightMaxPercentRef.current;
-        const newPercent = Math.max(pMin, Math.min(pMax, Math.min(pHMax, ds.startPercent + deltaPercent)));
+        // Read heightMaxPx from ref to constrain drag on mobile — prevents
+        // the box from being dragged taller than the available container height.
+        const hMaxPx = heightMaxPxRef.current;
+        const newPercent = Math.max(pMin, Math.min(pMax, ds.startPercent + deltaPercent));
         ds.lastPercent = newPercent;
 
-        const newWidthPx = (newPercent / 100) * rect.width;
+        // ── Direct DOM mutation — ZERO React re-render during drag ──
+        // Constrain width by both the percent-derived width AND the available
+        // height (since aspect-ratio: 1, width === height). This matches the
+        // QR Generator's drag handler exactly.
+        const newWidthPx = Math.min((newPercent / 100) * rect.width, hMaxPx);
         box.style.width = `${newWidthPx}px`;
+        box.style.maxHeight = `${hMaxPx}px`;
         box.style.transition = 'none';
 
         const newPx = Math.max(SIZE_MIN, Math.min(SIZE_MAX, Math.round(toDownloadSize(newPercent) / 8) * 8));
@@ -690,10 +702,20 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
             ref={boxRef}
             className="relative flex items-center justify-center overflow-hidden"
             style={{
-              width: `${effectiveBoxPercent * previewZoom}%`,
-              maxWidth: isMobile ? '85vw' : '420px',
+              // Width follows the SAME piecewise-linear mapping as the QR
+              // Generator (no previewZoom multiplication — that could push
+              // width beyond 100% and break the page structure). previewZoom
+              // is applied to the inner QR image via transform: scale() below.
+              width: `${effectiveBoxPercent}%`,
+              // Mobile: cap by BOTH viewport width AND available height —
+              // this is the key fix that prevents the square box (aspect-ratio: 1)
+              // from overflowing vertically on short containers. Mirrors QRPreview.tsx.
+              maxWidth: isMobile ? `min(92vw, ${heightMaxPx}px)` : '380px',
+              maxHeight: isMobile ? `${heightMaxPx}px` : undefined,
               aspectRatio: '1',
-              transition: isEditMode ? 'none' : 'width 120ms ease-out',
+              transition: isEditMode
+                ? 'none'
+                : 'width 120ms ease-out, max-width 120ms ease-out, max-height 120ms ease-out',
             }}
           >
             {/* Print medium background box */}
@@ -772,7 +794,16 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
               style={{
                 width: '88%',
                 height: '88%',
-                transition: isEditMode ? 'none' : 'width 120ms ease-out, height 120ms ease-out',
+                // previewZoom is applied here via transform: scale() instead of
+                // multiplying the box width. This keeps the outer box constrained
+                // to the container (no structural break) while still allowing the
+                // QR image to be zoomed in for detail inspection. The box has
+                // overflow: hidden so the zoomed image is cleanly clipped.
+                transform: previewZoom !== 1 ? `scale(${previewZoom})` : undefined,
+                transformOrigin: 'center center',
+                transition: isEditMode
+                  ? 'none'
+                  : 'width 120ms ease-out, height 120ms ease-out, transform 120ms ease-out',
               }}
             >
               {qrGenerated && qrDataUrl && !isMobile && (
