@@ -24,6 +24,7 @@ import {
   makeBackgroundTransparent,
 } from '@/lib/qr-generator';
 import { DesignJsonButtons } from '@/components/shared/DesignJsonButtons';
+import { ShareButton } from '@/components/shared/ShareButton';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -1529,7 +1530,7 @@ export default function DownloadPanel() {
       </motion.div>
 
       {/* ── Quick Actions ── */}
-      <div className="grid grid-cols-4 gap-1 sm:gap-1.5">
+      <div className="grid grid-cols-5 gap-1 sm:gap-1.5">
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
@@ -1540,6 +1541,15 @@ export default function DownloadPanel() {
             </TooltipTrigger>
             <TooltipContent><p className="text-xs">Copy as {copyMode === 'image' ? 'PNG' : copyMode === 'raw' ? 'data' : copyMode.toUpperCase()}</p></TooltipContent>
           </Tooltip>
+          <ShareButton
+            data={encodedContent}
+            disabled={!qrGenerated}
+            errorCorrectionLevel={errorCorrectionLevel}
+            foregroundColor={foregroundColor}
+            backgroundColor={backgroundColor}
+            title={`${selectedType?.name || 'QR'} Code`}
+            className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium"
+          />
           <Tooltip>
             <TooltipTrigger asChild>
               <Button variant="outline" size="sm" onClick={handleWhatsAppShare} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30">

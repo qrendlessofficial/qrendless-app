@@ -7601,3 +7601,31 @@ Stage Summary:
 - Layout matches QR Generator download page exactly across all 7 tools
 - Both buttons visible everywhere (hideSave removed from Customize + Enhancer)
 - CustomizeDownloadPage custom button label also renamed to "Load JSON"
+
+---
+Task ID: 20-add-share-button-to-download-pages
+Agent: Main Agent
+Task: Add the missing "Share" button (system Web Share API) back to the Quick Actions / share section of all QR-generating download pages, at a consistent position (after Copy, before WhatsApp).
+
+Work Log:
+- Investigated the old backup (QRFORGE_PRO_BACKUP/components/qr/DownloadPanel.tsx) to understand the original "Share" button: it used `shareQR()` (Web Share API with PNG file attachment) with a Share2 icon, positioned between Copy and WhatsApp in the Quick Actions row. This button was mistakenly removed in an earlier cleanup that also removed the global My Designs/History/Share-link buttons.
+- Reviewed the `shareQR` and `copyToClipboard` utilities in src/lib/qr-generator.ts (QROptions interface at line 12, shareQR at line 949, copyToClipboard at line 805).
+- Created a new shared component `src/components/shared/ShareButton.tsx`:
+  * Props: data, errorCorrectionLevel, foregroundColor, backgroundColor, title, disabled, className
+  * Uses shareQR() first (native Web Share API with QR PNG file); falls back to copyToClipboard() (clipboard image) if share unavailable; shows toast feedback for each path.
+  * Renders Button (variant=outline) with Share2 icon + "Share" label, wrapped in a Tooltip ("Share via system").
+- Added the ShareButton to all 4 QR-generating download pages at the SAME position (position #2, between Copy and WhatsApp):
+  1. DownloadPanel.tsx (QR Generator): grid-cols-4 → grid-cols-5; ShareButton uses encodedContent + selectedType name; disabled when !qrGenerated.
+  2. BulkDownloadPanel.tsx: grid-cols-3 → grid-cols-4; ShareButton uses validRows[0]?.encodedContent; disabled when validRows.length === 0.
+  3. CustomizeDownloadPage.tsx: grid-cols-4 → grid-cols-5; ShareButton uses encodedContent + selectedType name; disabled when !qrGenerated.
+  4. QualityConverterApp.tsx: grid-cols-3 → grid-cols-4; ShareButton uses item.decodedContent + errorCorrection; disabled when !item.decodedContent.
+- ScannerApp.tsx already has its own Share button (line 1377, shares decoded text) — left unchanged.
+- DecoderApp.tsx and QRProtectApp.tsx do not have a Copy/WhatsApp/Print Quick Actions section (they are decode/encrypt tools) — out of scope, no changes.
+- Ran `bun run lint`: 0 errors, 3 pre-existing warnings (all unrelated: BulkDataEntry.tsx x2, cloudflare/api-shield-worker.js x1).
+- Restarted dev server (was stopped); confirmed port 3000 listening, GET / 200 with no compilation errors.
+
+Stage Summary:
+- New shared component: src/components/shared/ShareButton.tsx (reusable, consistent Web Share API behavior with clipboard fallback).
+- All 4 QR-generating download pages now show the Share button at the same position (after Copy, before WhatsApp) in their Quick Actions row.
+- Grid layout: tools with a Copy-mode toggle = grid-cols-5 (Copy, Share, WhatsApp, Print, Copy mode); tools without = grid-cols-4 (Copy, Share, WhatsApp, Print).
+- Lint clean (0 errors); server compiles and renders successfully (HTTP 200).

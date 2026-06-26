@@ -60,6 +60,7 @@ import {
   type ConverterState,
 } from '@/lib/converter-store';
 import { DesignJsonButtons } from '@/components/shared/DesignJsonButtons';
+import { ShareButton } from '@/components/shared/ShareButton';
 import {
   generateQR,
   sanitizeFilename,
@@ -2186,7 +2187,7 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
       </div>
 
       {/* ── Quick Actions ── Same design as Bulk QR (tooltips + WhatsApp green border) ── */}
-      <div className="grid grid-cols-3 gap-1 sm:gap-1.5">
+      <div className="grid grid-cols-4 gap-1 sm:gap-1.5">
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
@@ -2197,6 +2198,15 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
             </TooltipTrigger>
             <TooltipContent><p className="text-xs">Copy as PNG image</p></TooltipContent>
           </Tooltip>
+          <ShareButton
+            data={item.decodedContent}
+            disabled={!item.decodedContent}
+            errorCorrectionLevel={errorCorrection}
+            foregroundColor={foregroundColor}
+            backgroundColor={backgroundColor}
+            title="Enhanced QR Code"
+            className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium"
+          />
           <Tooltip>
             <TooltipTrigger asChild>
               <Button variant="outline" size="sm" onClick={handleWhatsAppShare} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30">

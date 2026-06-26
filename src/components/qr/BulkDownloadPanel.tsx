@@ -9,6 +9,7 @@ import JSZip from 'jszip';
 import { useBulkStore, getBulkTier, MAX_BULK_ROWS, MAX_ALL_FORMATS_ROWS, MAX_EPS_ROWS, MAX_PDF_SINGLE_ROWS, validateFilenameTemplate } from '@/lib/bulk-store';
 import { getTypeById } from '@/lib/qr-types';
 import { DesignJsonButtons } from '@/components/shared/DesignJsonButtons';
+import { ShareButton } from '@/components/shared/ShareButton';
 import {
   generateQR,
   copyToClipboard,
@@ -2684,7 +2685,7 @@ export default function BulkDownloadPanel() {
       )}
 
       {/* ── Quick Actions ── */}
-      <div className="grid grid-cols-3 gap-1 sm:gap-1.5">
+      <div className="grid grid-cols-4 gap-1 sm:gap-1.5">
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
@@ -2695,6 +2696,15 @@ export default function BulkDownloadPanel() {
             </TooltipTrigger>
             <TooltipContent><p className="text-xs">Copy as {copyMode === 'image' ? 'PNG' : copyMode === 'raw' ? 'data' : copyMode.toUpperCase()}</p></TooltipContent>
           </Tooltip>
+          <ShareButton
+            data={validRows[0]?.encodedContent || ''}
+            disabled={validRows.length === 0}
+            errorCorrectionLevel={errorCorrectionLevel}
+            foregroundColor={foregroundColor}
+            backgroundColor={backgroundColor}
+            title="Bulk QR Code"
+            className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium"
+          />
           <Tooltip>
             <TooltipTrigger asChild>
               <Button variant="outline" size="sm" onClick={handleWhatsAppShare} disabled={validRows.length === 0} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30">

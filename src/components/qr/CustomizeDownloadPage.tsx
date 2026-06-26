@@ -74,6 +74,7 @@ import {
 } from '@/components/ui/tooltip';
 import { recommendECC, mmToPx } from '@/lib/qr-visual-utils';
 import { toast } from 'sonner';
+import { ShareButton } from '@/components/shared/ShareButton';
 
 // ─── Format Config (mirrors BulkDownloadPanel) ──────────────────────────────
 
@@ -1119,7 +1120,7 @@ export default function CustomizeDownloadPage() {
       </motion.div>
 
       {/* ── Quick Actions ── */}
-      <div className="grid grid-cols-4 gap-1 sm:gap-1.5">
+      <div className="grid grid-cols-5 gap-1 sm:gap-1.5">
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
@@ -1130,6 +1131,15 @@ export default function CustomizeDownloadPage() {
             </TooltipTrigger>
             <TooltipContent><p className="text-xs">Copy as {copyMode === 'image' ? 'PNG' : copyMode === 'raw' ? 'data' : copyMode.toUpperCase()}</p></TooltipContent>
           </Tooltip>
+          <ShareButton
+            data={encodedContent}
+            disabled={!qrGenerated}
+            errorCorrectionLevel={errorCorrectionLevel}
+            foregroundColor={foregroundColor}
+            backgroundColor={backgroundColor}
+            title={`${selectedType?.name || 'QR'} Code`}
+            className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium"
+          />
           <Tooltip>
             <TooltipTrigger asChild>
               <Button variant="outline" size="sm" onClick={handleWhatsAppShare} disabled={!qrGenerated} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30">
