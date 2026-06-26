@@ -552,6 +552,7 @@ function CodeOutputPanel() {
         saveDisabled={!content}
         filename="qrforge-decoder"
         label="Decoder"
+        className="grid grid-cols-2 gap-1 sm:gap-1.5"
       />
 
       {/* Action buttons */}

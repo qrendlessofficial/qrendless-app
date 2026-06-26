@@ -1196,7 +1196,7 @@ export default function CustomizeDownloadPage() {
               >
                 <FolderOpen className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                 <span className="sm:hidden">Load</span>
-                <span className="hidden sm:inline">Load Design</span>
+                <span className="hidden sm:inline">Load JSON</span>
               </Button>
             </TooltipTrigger>
             <TooltipContent><p className="text-xs">Load a .json design file (replaces current work)</p></TooltipContent>

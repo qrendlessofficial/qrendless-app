@@ -1621,6 +1621,7 @@ function QRPreviewPanel() {
         saveDisabled={!encryptedPayload}
         filename="qrforge-protect"
         label="Protect"
+        className="grid grid-cols-2 gap-1 sm:gap-1.5"
       />
 
       {/* Download Button */}

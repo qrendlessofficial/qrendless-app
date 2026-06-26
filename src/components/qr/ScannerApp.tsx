@@ -1452,6 +1452,7 @@ function ScanHistoryPanel() {
         store={useScannerStore}
         filename="qrforge-scanner"
         label="Scanner"
+        className="grid grid-cols-2 gap-1 sm:gap-1.5"
       />
 
       <AnimatePresence>

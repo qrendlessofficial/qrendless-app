@@ -130,11 +130,12 @@ function HeroHeader() {
 
 // Download-step view toggle: switches the right panel between the full
 // 12-tab customization panel and the dedicated bulk-style Download page.
-// Single-line bar: [Customize] [Download]    [Load Design] [Back] [Reset All]
+// Single-line bar: [Customize] [Download]    [Save JSON] [Load JSON] [Back] [Reset All]
 //
-// Save Design was removed per request — My Designs + History drawers (in the
-// bottom action bar and the download page Quick Actions) now handle
-// persistence. Load Design remains so users can still import .json files.
+// Both Save JSON and Load JSON buttons are visible, matching the QR
+// Generator download page layout. My Designs + History drawers (in the
+// bottom action bar and the download page Quick Actions) also handle
+// persistence. Load JSON remains for importing .json files.
 function DownloadViewToggle() {
   const downloadView = useCustomizeStore((s) => s.downloadView);
   const setDownloadView = useCustomizeStore((s) => s.setDownloadView);
@@ -175,14 +176,13 @@ function DownloadViewToggle() {
       </div>
       <div className="flex-1" />
 
-      {/* ── Design File (Load JSON only) ──
-          Save Design button hidden (hideSave) — My Designs + History drawers
-          now handle persistence. Load Design remains for importing .json files. */}
+      {/* ── Design File (Save / Load JSON) ──
+          Both Save JSON and Load JSON buttons visible, matching the QR
+          Generator download page layout. 2-column full-width grid. */}
       <DesignJsonButtons
         store={useCustomizeStore}
         saveDisabled={!qrGenerated}
-        hideSave
-        className="flex items-center gap-1.5 shrink-0"
+        className="grid grid-cols-2 gap-1 sm:gap-1.5"
       />
 
       <Button variant="ghost" size="sm" onClick={goBack} className="h-8 gap-1.5 text-[11px] px-2.5 text-muted-foreground hover:text-foreground shrink-0">
@@ -674,11 +674,11 @@ function useSessionPersistence() {
               try { sessionStorage.removeItem('qrforge-customize-session'); } catch { /* ignore */ }
               persistenceDisabledRef.current = true;
               // Item 3.2 — one-time toast warning so the user knows their
-              // work won't be auto-restored and they should Save Design.
+              // work won't be auto-restored and they should Save JSON.
               if (!quotaWarnedRef.current) {
                 quotaWarnedRef.current = true;
                 toast.warning('Session auto-save disabled', {
-                  description: 'Your session is too large to auto-save, likely due to a large logo. Your current work is safe but will not be restored if you close this tab. Consider using Save Design to keep a local backup.',
+                  description: 'Your session is too large to auto-save, likely due to a large logo. Your current work is safe but will not be restored if you close this tab. Consider using Save JSON to keep a local backup.',
                   duration: 10000,
                 });
               }

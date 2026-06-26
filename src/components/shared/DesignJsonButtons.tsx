@@ -3,8 +3,8 @@
 /**
  * DesignJsonButtons — Universal Save/Load Design JSON Component
  * ─────────────────────────────────────────────────────────────────────────────
- * A single self-contained component that gives ANY tool "Save Design" and
- * "Load Design" buttons in one line:
+ * A single self-contained component that gives ANY tool "Save JSON" and
+ * "Load JSON" buttons in one line:
  *
  *   <DesignJsonButtons store={useMyToolStore} />
  *
@@ -23,7 +23,7 @@
  *
  * Future tools
  * ────────────
- * Any new tool added under `ToolContentRouter` gets Save/Load automatically by
+ * Any new tool added under `ToolContentRouter` gets Save/Load JSON automatically by
  * dropping in `<DesignJsonButtons store={useNewToolStore} />`. No other config.
  *
  * Tool-specific hooks (optional)
@@ -75,8 +75,8 @@ export interface DesignJsonButtonsProps {
   filename?: string;
   /** Disable the Save button (e.g. when nothing has been generated yet). */
   saveDisabled?: boolean;
-  /** Hide the Save Design button entirely (e.g. when a tool uses My Designs +
-   *  History drawers instead). Load Design remains visible. */
+  /** Hide the Save JSON button entirely (e.g. when a tool uses My Designs +
+   *  History drawers instead). Load JSON remains visible. */
   hideSave?: boolean;
   /** Called after the user confirms, BEFORE applyDesignState. Use to clear merge-based fields. */
   onBeforeApply?: (storeState: DesignStoreLike) => void;
@@ -103,7 +103,7 @@ export function DesignJsonButtons({
 }: DesignJsonButtonsProps) {
   const loadDesignInputRef = useRef<HTMLInputElement>(null);
 
-  // ── Save Design (JSON) ────────────────────────────────────────────────────
+  // ── Save JSON ────────────────────────────────────────────────────────────
   const handleSaveDesign = useCallback(() => {
     try {
       const storeState = store.getState();
@@ -125,7 +125,7 @@ export function DesignJsonButtons({
     }
   }, [store, filename]);
 
-  // ── Load Design (JSON) ────────────────────────────────────────────────────
+  // ── Load JSON ────────────────────────────────────────────────────────────
   const handleLoadDesignClick = useCallback(() => {
     loadDesignInputRef.current?.click();
   }, []);
@@ -242,7 +242,7 @@ export function DesignJsonButtons({
                   className="gap-1.5 text-[11px] font-medium border-violet-300 dark:border-violet-800 text-violet-700 dark:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-950/30"
                 >
                   <Save className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">Save Design</span>
+                  <span className="hidden sm:inline">Save JSON</span>
                   <span className="sm:hidden">Save</span>
                 </Button>
               </TooltipTrigger>
@@ -260,7 +260,7 @@ export function DesignJsonButtons({
                 className="gap-1.5 text-[11px] font-medium border-violet-300 dark:border-violet-800 text-violet-700 dark:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-950/30"
               >
                 <FolderOpen className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Load Design</span>
+                <span className="hidden sm:inline">Load JSON</span>
                 <span className="sm:hidden">Load</span>
               </Button>
             </TooltipTrigger>

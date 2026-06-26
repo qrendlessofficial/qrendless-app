@@ -1914,6 +1914,7 @@ export default function BulkDownloadPanel() {
         store={useBulkStore}
         saveDisabled={!generationDone}
         label="Bulk QR"
+        className="grid grid-cols-2 gap-1 sm:gap-1.5"
       />
 
       {/* ── Generation Progress Bar ── */}

@@ -2123,15 +2123,14 @@ function SettingsPanel({ item }: { item: ConverterItem }) {
         </label>
       </div>
 
-      {/* ── Design File (Load JSON only) ──
-          Save Design button hidden (hideSave) — My Designs + History drawers
-          are surfaced via the global AppHeader in page.tsx (mounted through
-          <GlobalPersistenceUI>). Load Design remains for importing .json files. */}
+      {/* ── Design File (Save / Load JSON) ──
+          Both Save JSON and Load JSON buttons visible, matching the QR
+          Generator download page layout. 2-column full-width grid. */}
       <DesignJsonButtons
         store={useConverterStore}
         saveDisabled={item.status !== 'done'}
-        hideSave
         label="Enhance"
+        className="grid grid-cols-2 gap-1 sm:gap-1.5"
       />
 
       {/* ── Download Button ── */}

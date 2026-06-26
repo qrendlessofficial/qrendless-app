@@ -7425,3 +7425,179 @@ Stage Summary:
 - Header now shows 3 quick tools + a "Tools" dropdown containing all 7 tools
 - Cleaner header with easy access to every tool via the dropdown
 - Mobile experience unchanged (full tool list in hamburger menu)
+
+---
+Task ID: 17-fix-protect-jsonbuttons
+Agent: general-purpose
+Task: Add grid-cols-2 className to QRProtectApp DesignJsonButtons to match QR Generator
+
+Work Log:
+- Read /home/z/my-project/worklog.md to understand prior agent context
+- Read /home/z/my-project/src/components/qr-protect/QRProtectApp.tsx lines 1600-1639 to locate the <DesignJsonButtons> usage (around line 1619)
+- Verified current usage has store, saveDisabled, filename, label props and NO className
+- Verified the comment above already says "Save / Load JSON" (no "Save Design" text to fix)
+- Added className="grid grid-cols-2 gap-1 sm:gap-1.5" prop to the DesignJsonButtons usage, matching the QR Generator reference pattern; kept all other props (store, saveDisabled, filename, label) untouched
+- Verified edit result via Read of updated lines 1619-1625
+- Ran `bun run lint`: 0 errors, 3 pre-existing warnings (all unrelated to this change — TanStack Virtual memoization notes in BulkDataEntry.tsx and a cloudflare worker default-export note)
+
+Stage Summary:
+- <DesignJsonButtons> in QRProtectApp.tsx now uses className="grid grid-cols-2 gap-1 sm:gap-1.5" matching the QR Generator reference standard (2-column full-width grid: Save JSON | Load JSON side by side)
+- No hideSave prop added — both buttons remain visible (consistent with reference)
+- Existing store/saveDisabled/filename/label props preserved
+- Lint clean: 0 errors
+
+---
+Task ID: 16-fix-scanner-jsonbuttons
+Agent: general-purpose
+Task: Add grid-cols-2 className to ScannerApp DesignJsonButtons to match QR Generator
+
+Work Log:
+- Read worklog.md to understand prior agent context
+- Read /home/z/my-project/src/components/qr/ScannerApp.tsx lines 1430-1469 to locate the <DesignJsonButtons> usage at line 1451
+- Confirmed current usage had store/filename/label props but NO className prop
+- Confirmed the comment above ("Design File (Save / Load JSON)") already uses "Save JSON" terminology — no "Save Design" text present, so no comment edit required
+- Used Edit tool to add className="grid grid-cols-2 gap-1 sm:gap-1.5" prop while preserving store, filename, and label props
+- Ran `bun run lint` to verify
+
+Stage Summary:
+- ScannerApp.tsx <DesignJsonButtons> now matches the QR Generator reference pattern with className="grid grid-cols-2 gap-1 sm:gap-1.5"
+- Both Save JSON and Load JSON buttons render side-by-side in a 2-column grid (no hideSave prop, matching reference)
+- Lint result: 0 errors, 3 pre-existing warnings (all unrelated: 2 in BulkDataEntry.tsx for TanStack Virtual useVirtualizer, 1 in cloudflare/api-shield-worker.js for anonymous default export)
+- No other functionality touched in the file
+
+---
+Task ID: 12-fix-bulk-jsonbuttons
+Agent: general-purpose
+Task: Make BulkDownloadPanel DesignJsonButtons match QR Generator's position and styling
+
+Work Log:
+- Read worklog.md to understand prior agent context
+- Read BulkDownloadPanel.tsx lines 1880-1939 to find <DesignJsonButtons> usage at line 1913
+- Verified current usage had only store, saveDisabled, and label props (no className, no hideSave)
+- Verified the comment above ("Design File (Save / Load JSON)") already uses correct Save/Load JSON terminology — no "Save Design" references to rename
+- Added className="grid grid-cols-2 gap-1 sm:gap-1.5" prop to make buttons render as a 2-column full-width grid (Save JSON | Load JSON side by side), matching QR Generator's DownloadPanel.tsx reference pattern
+- Verified no hideSave prop was added (both buttons remain visible)
+- Ran `bun run lint`: 0 errors, 3 pre-existing warnings (all unrelated — TanStack Virtual in BulkDataEntry.tsx and a Cloudflare worker anonymous default export)
+
+Stage Summary:
+- <DesignJsonButtons> in BulkDownloadPanel.tsx now matches QR Generator reference: className="grid grid-cols-2 gap-1 sm:gap-1.5" added, no hideSave, store/saveDisabled/label props preserved
+- Comment block above already uses correct "Save / Load JSON" wording — no rename needed
+- Lint clean (0 errors); the 3 warnings are pre-existing and not in scope
+
+---
+Task ID: 18-fix-customizedownloadpage-labels
+Agent: general-purpose
+Task: Rename 'Load Design' label to 'Load JSON' in CustomizeDownloadPage.tsx
+
+Work Log:
+- Read previous worklog to gather context.
+- Used Grep on /home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx for "Load Design|Save Design" → 3 matches:
+    * line 568: comment header `// ─── Load Design (JSON) ───` (code comment, left unchanged per task scope)
+    * line 1176: comment "Two buttons for the JSON design-file workflow. The Save Design button ..." (code comment, left unchanged per task scope)
+    * line 1199: user-visible span text `<span className="hidden sm:inline">Load Design</span>` (the target)
+- Read lines 1170-1209 and 560-574 to verify context (the span is the only user-visible label occurrence; "Save Design" only appears as comment text on line 1176 — there is no Save Design button rendered in this file).
+- Edited line 1199: changed "Load Design" → "Load JSON".
+- Re-ran Grep to confirm only the two comment occurrences remain, plus the new "Load JSON" label on line 1199.
+- Ran `bun run lint`: 0 errors, 3 pre-existing warnings (all in unrelated files: BulkDataEntry.tsx ×2 from TanStack Virtual, cloudflare/api-shield-worker.js ×1).
+
+Stage Summary:
+- Updated the only user-visible "Load Design" label in CustomizeDownloadPage.tsx (line 1199) to "Load JSON", matching the app-wide convention and the shared <DesignJsonButtons> component.
+- Left code comments mentioning "Load Design" / "Save Design" (lines 568 and 1176) untouched per task instructions.
+- No other functionality in the file was modified.
+- Lint clean (0 errors).
+
+---
+Task ID: 13-fix-customize-jsonbuttons
+Agent: general-purpose
+Task: Make CustomizeQRApp DesignJsonButtons match QR Generator's pattern (remove hideSave, add grid-cols-2)
+
+Work Log:
+- Read /home/z/my-project/worklog.md to understand prior agent work
+- Read CustomizeQRApp.tsx (full file) and inspected target sections around lines 131-138, 178-186, 672-684
+- Updated DesignJsonButtons usage at lines 181-186:
+  * Removed `hideSave` prop (both Save JSON + Load JSON buttons now visible)
+  * Changed `className` from "flex items-center gap-1.5 shrink-0" to "grid grid-cols-2 gap-1 sm:gap-1.5" (matches QR Generator download page reference pattern)
+  * Updated the comment block above to reflect that both buttons are visible
+- Updated the DownloadViewToggle function header comment (lines 131-138):
+  * Single-line bar legend now reads "[Customize] [Download]    [Save JSON] [Load JSON] [Back] [Reset All]"
+  * Replaced "Save Design was removed" narrative with note that both buttons are visible, matching QR Generator
+- Updated comment at line 677: "should Save Design" -> "should Save JSON"
+- Updated toast.description string at line 681: "Consider using Save Design to keep a local backup." -> "Consider using Save JSON to keep a local backup."
+- Verified no remaining "Save Design" / "Load Design" / "hideSave" references in the file (grep returned 0 matches)
+- Ran `bun run lint`: 0 errors, 3 pre-existing warnings (all in unrelated files: BulkDataEntry.tsx x2, cloudflare/api-shield-worker.js x1) — no new warnings introduced
+
+Stage Summary:
+- DesignJsonButtons in CustomizeQRApp now mirrors the QR Generator download page reference: no hideSave, 2-column full-width grid layout
+- All comment references to "Save Design"/"Load Design" normalized to "Save JSON"/"Load JSON"
+- No code logic changed — only DesignJsonButtons props and comment text
+- Lint clean (0 errors); no behavioral regressions expected
+
+---
+Task ID: 14-fix-enhancer-jsonbuttons
+Agent: general-purpose
+Task: Make QualityConverterApp DesignJsonButtons match QR Generator's pattern (remove hideSave, add grid-cols-2)
+
+Work Log:
+- Read /home/z/my-project/worklog.md to review prior agent context
+- Read QualityConverterApp.tsx around line 2100-2160 to locate the <DesignJsonButtons> usage
+- Verified <DesignJsonButtons> component (src/components/shared/DesignJsonButtons.tsx) supports both `hideSave` and `className` props
+- Confirmed reference pattern in DownloadPanel.tsx (line 1591-1597): `className="grid grid-cols-2 gap-1 sm:gap-1.5"`, no `hideSave`
+- Grepped QualityConverterApp.tsx for `hideSave|Save Design|Load Design` — only one match (the target block)
+- Edited the block (around line 2126-2134):
+    * Removed `hideSave` prop (both Save JSON and Load JSON now visible)
+    * Added `className="grid grid-cols-2 gap-1 sm:gap-1.5"` (2-column full-width grid)
+    * Updated the preceding comment from "Design File (Load JSON only) ... Save Design button hidden (hideSave) ... Load Design remains for importing .json files." to "Design File (Save / Load JSON) ... Both Save JSON and Load JSON buttons visible, matching the QR Generator download page layout. 2-column full-width grid."
+- Re-grepped to confirm zero remaining references to `hideSave|Save Design|Load Design` in the file
+- Ran `bun run lint`: 0 errors, 3 pre-existing warnings (all in BulkDataEntry.tsx / cloudflare/api-shield-worker.js — unrelated to this change)
+
+Stage Summary:
+- QualityConverterApp.tsx <DesignJsonButtons> now matches the QR Generator reference pattern: both Save JSON and Load JSON buttons visible, laid out in a 2-column full-width grid (`grid grid-cols-2 gap-1 sm:gap-1.5`).
+- The `hideSave` prop is fully removed from this file; the comment accurately reflects the new "both buttons visible" behavior.
+- Lint clean (no new errors or warnings introduced).
+
+---
+Task ID: 15-fix-decoder-jsonbuttons
+Agent: general-purpose
+Task: Add grid-cols-2 className to DecoderApp DesignJsonButtons to match QR Generator
+
+Work Log:
+- Read worklog.md to understand prior agent context
+- Read /home/z/my-project/src/components/qr/DecoderApp.tsx lines 530-569 to locate the <DesignJsonButtons> usage at line 550
+- Confirmed existing props: store={useDecoderStore}, saveDisabled={!content}, filename="qrforge-decoder", label="Decoder" — no className present
+- Confirmed the comment above ("Design File (Save / Load JSON)") does NOT mention "Save Design", so no comment change needed per task instructions
+- Added className="grid grid-cols-2 gap-1 sm:gap-1.5" prop to <DesignJsonButtons> (matching the QR Generator reference pattern)
+- Verified the edit by reading the file post-change (lines 550-556 now show the new className)
+- Ran `bun run lint` but it was killed by SIGKILL (OOM) due to large backup file QRFORGE_PRO_BACKUP/lib/qr-types.ts; ran `npx eslint src/components/qr/DecoderApp.tsx` directly — exit code 0, no errors
+
+Stage Summary:
+- DecoderApp.tsx <DesignJsonButtons> now uses className="grid grid-cols-2 gap-1 sm:gap-1.5" matching the QR Generator reference standard
+- Existing store/saveDisabled/filename/label props preserved unchanged
+- No other functionality in the file was modified
+- Lint passes clean (exit code 0) for the modified file
+
+---
+Task ID: 19-rename-json-buttons-final
+Agent: Main Agent
+Task: Rename Save/Load Design → Save/Load JSON everywhere + standardize position across all tools
+
+Work Log:
+- Renamed button labels in DesignJsonButtons.tsx: "Save Design" → "Save JSON", "Load Design" → "Load JSON"
+- Launched 7 parallel subagents to standardize DesignJsonButtons usage across all tools:
+  - BulkDownloadPanel.tsx: added className="grid grid-cols-2 gap-1 sm:gap-1.5"
+  - CustomizeQRApp.tsx: removed hideSave, changed className to grid-cols-2
+  - QualityConverterApp.tsx: removed hideSave, added className grid-cols-2
+  - DecoderApp.tsx: added className grid-cols-2
+  - ScannerApp.tsx: added className grid-cols-2
+  - QRProtectApp.tsx: added className grid-cols-2
+  - CustomizeDownloadPage.tsx: renamed "Load Design" → "Load JSON" label
+- Verified all 7 tools now have grid-cols-2 className matching QR Generator reference
+- Verified no hideSave props remain in any tool component
+- Verified no "Save Design"/"Load Design" user-visible labels remain
+- Lint: 0 errors, 3 pre-existing warnings (unrelated)
+- Server render: HTTP 200, 166KB, no errors in dev log
+
+Stage Summary:
+- All tools now show "Save JSON" + "Load JSON" buttons side-by-side in a 2-column grid
+- Layout matches QR Generator download page exactly across all 7 tools
+- Both buttons visible everywhere (hideSave removed from Customize + Enhancer)
+- CustomizeDownloadPage custom button label also renamed to "Load JSON"
