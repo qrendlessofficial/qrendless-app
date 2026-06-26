@@ -33,6 +33,7 @@ import DynamicForm from '@/components/qr/DynamicForm';
 import QRPreview from '@/components/qr/QRPreview';
 import DownloadPanel from '@/components/qr/DownloadPanel';
 import SingleCategoryGrid from '@/components/qr/SingleCategoryGrid';
+import { UploadJsonButton } from '@/components/shared/UploadJsonButton';
 
 // ─── Haptic Feedback ────────────────────────────────────────────────────────
 
@@ -110,6 +111,24 @@ class QRErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> 
 function HeroHeader() {
   const { step, selectedCategoryId, showCategoryGrid } = useQRStore();
 
+  // ── Design JSON load hooks ──
+  // onBeforeApply: QR Generator's setFormData merges instead of replacing, so
+  // we clear it first to ensure the loaded design's formData is applied cleanly.
+  // onAfterApply:  selectedTypeId is restored via direct set() (bypassing
+  // setSelectedType, which would clear formData), so we derive + sync
+  // selectedCategoryId afterwards.
+  const handleDesignBeforeApply = useCallback((storeState: { resetFormData?: () => void }) => {
+    storeState.resetFormData?.();
+  }, []);
+
+  const handleDesignAfterApply = useCallback((_storeState: unknown, parsed: unknown) => {
+    const restoredTypeId = (parsed as Record<string, unknown>)?.selectedTypeId;
+    if (typeof restoredTypeId === 'number' && restoredTypeId > 0) {
+      const typeData = getTypeById(restoredTypeId);
+      useQRStore.setState({ selectedCategoryId: typeData?.categoryId ?? null });
+    }
+  }, []);
+
   if (step !== 'choose-type') return null;
   if (selectedCategoryId !== null) return null;
   // Auto-show header when in choose-type with no category (same logic as StepContent)
@@ -136,6 +155,16 @@ function HeroHeader() {
         <p className="text-[13px] sm:text-sm text-muted-foreground max-w-md mx-auto">
           Choose from 1,469+ QR types across 38 categories. Generate, customize, and download.
         </p>
+        <div className="flex justify-center mt-2.5 sm:mt-3">
+          <UploadJsonButton
+            store={useQRStore}
+            onBeforeApply={handleDesignBeforeApply}
+            onAfterApply={handleDesignAfterApply}
+            label="QR Generator"
+            size="sm"
+            className="text-[11px] sm:text-xs"
+          />
+        </div>
       </motion.div>
     </div>
   );

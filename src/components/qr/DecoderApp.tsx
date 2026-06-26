@@ -27,6 +27,7 @@ import {
 import { generateQR, sanitizeFilename } from '@/lib/qr-generator';
 import { getScannerPool } from '@/lib/worker-pool';
 import { DesignJsonButtons } from '@/components/shared/DesignJsonButtons';
+import { UploadJsonButton } from '@/components/shared/UploadJsonButton';
 import {
   ALLOWED_IMAGE_TYPES,
   MAX_FILE_SIZE,
@@ -600,6 +601,12 @@ export function DecoderApp() {
             </p>
           </div>
           <div className="flex-1" />
+          <UploadJsonButton
+            store={useDecoderStore}
+            label="Decoder"
+            size="sm"
+            className="text-[11px] sm:text-xs shrink-0"
+          />
           <div className="hidden sm:flex items-center gap-1.5">
             <Badge variant="secondary" className="text-[9px] gap-0.5 px-1.5">
               <Zap className="h-2.5 w-2.5 text-amber-500" /> WASM

@@ -7629,3 +7629,180 @@ Stage Summary:
 - All 4 QR-generating download pages now show the Share button at the same position (after Copy, before WhatsApp) in their Quick Actions row.
 - Grid layout: tools with a Copy-mode toggle = grid-cols-5 (Copy, Share, WhatsApp, Print, Copy mode); tools without = grid-cols-4 (Copy, Share, WhatsApp, Print).
 - Lint clean (0 errors); server compiles and renders successfully (HTTP 200).
+
+---
+Task ID: 21-bulk-upload-json
+Agent: general-purpose
+Task: Add UploadJsonButton to Bulk QR Generator hero header
+
+Work Log:
+- Read /home/z/my-project/worklog.md to understand prior work context
+- Read /home/z/my-project/src/components/qr/BulkQRForgeApp.tsx (focused on BulkHeroHeader function, lines ~106-135)
+- Verified UploadJsonButton exists at /home/z/my-project/src/components/shared/UploadJsonButton.tsx and confirmed prop signature (store, label, size, className, optional onBeforeApply/onAfterApply)
+- Confirmed useBulkStore is already imported (line 14: `import { useBulkStore, type BulkRow } from '@/lib/bulk-store';`)
+- Added import: `import { UploadJsonButton } from '@/components/shared/UploadJsonButton';` after the Badge import (line 17)
+- Inserted UploadJsonButton JSX inside BulkHeroHeader, after the description <p> and before </motion.div>, wrapped in `<div className="flex justify-center mt-2.5 sm:mt-3">` with props: store={useBulkStore}, label="Bulk QR", size="sm", className="text-[11px] sm:text-xs"
+- Did NOT add onBeforeApply/onAfterApply hooks (Bulk store doesn't need them, per instructions)
+- Ran `cd /home/z/my-project && npx eslint src/components/qr/BulkQRForgeApp.tsx` — 0 errors, 0 warnings (clean exit, no output)
+
+Stage Summary:
+- Successfully added UploadJsonButton to Bulk QR Generator hero header
+- ESLint: PASS (0 errors, 0 warnings)
+- No issues encountered
+- Bulk QR Generator is now the latest tool to get the Upload JSON button as part of the broader 7-tool rollout
+
+---
+Task ID: 21-customize-upload-json
+Agent: general-purpose
+Task: Add UploadJsonButton to Customize QR hero header
+
+Work Log:
+- Read /home/z/my-project/worklog.md and src/components/qr/CustomizeQRApp.tsx to understand prior work and current structure
+- Verified UploadJsonButton component exists at src/components/shared/UploadJsonButton.tsx and confirmed its prop signature (store, label, size, className, optional onBeforeApply/onAfterApply)
+- Added import: `import { UploadJsonButton } from '@/components/shared/UploadJsonButton';` directly after the DesignJsonButtons import (line 23)
+- In HeroHeader() function (lines 97-136), inserted an UploadJsonButton block after the description `<p>` and before `</motion.div>`:
+    <div className="flex justify-center mt-2.5 sm:mt-3">
+      <UploadJsonButton
+        store={useCustomizeStore}
+        label="Customize QR"
+        size="sm"
+        className="text-[11px] sm:text-xs"
+      />
+    </div>
+- Confirmed useCustomizeStore is already imported (line 17) from '@/lib/customize-store'
+- Did NOT add onBeforeApply/onAfterApply hooks per instructions (not needed for Customize)
+- Ran `npx eslint src/components/qr/CustomizeQRApp.tsx` — passed with 0 errors and 0 warnings (no output)
+
+Stage Summary:
+- Customize QR tool's HeroHeader now displays a prominent "Upload JSON" button centered under the description paragraph on the first page (choose-type step, no selected category)
+- Button reuses the shared UploadJsonButton component (same load logic as DesignJsonButtons on the download page), so behavior is identical — only the visual presentation differs
+- Button uses size="sm" with responsive text classes to match the header's compact aesthetic
+- Lint clean: 0 errors, 0 warnings on CustomizeQRApp.tsx
+- This is the Customize QR tool of the 7-tool series; remaining tools still need the same treatment
+
+---
+Task ID: 21-converter-upload-json
+Agent: general-purpose
+Task: Add UploadJsonButton to Quality Converter empty-state hero
+
+Work Log:
+- Read worklog.md to understand prior work; verified UploadJsonButton component exists at src/components/shared/UploadJsonButton.tsx
+- Read QualityConverterApp.tsx imports section (lines 55-69) and empty-state hero section (lines 2610-2643)
+- Added import: `import { UploadJsonButton } from '@/components/shared/UploadJsonButton';` right after the ShareButton import (now line 64)
+- Inserted `<UploadJsonButton store={useConverterStore} label="Enhancer" size="sm" className="text-[11px] sm:text-xs" />` between the closing `</div>` of the hero text block and `<UploadZone />` in the empty-state hero (now lines 2629-2634)
+- Confirmed `useConverterStore` is already imported (line 45) from `@/lib/converter-store` — no additional import needed
+- Did NOT add onBeforeApply/onAfterApply hooks per task spec
+- Ran `npx eslint src/components/qr/QualityConverterApp.tsx` — exit code 0, 0 errors
+
+Stage Summary:
+- Quality Converter (Enhancer) empty-state hero now has an UploadJsonButton placed between the marketing copy and the UploadZone
+- ESLint passed cleanly with 0 errors on the modified file
+- Pattern matches the spec: store={useConverterStore}, label="Enhancer", size="sm", className="text-[11px] sm:text-xs"
+- One of 7 tools in the larger UploadJson button rollout; this completes the Enhancer tool
+
+---
+Task ID: 21-decoder-upload-json
+Agent: general-purpose
+Task: Add UploadJsonButton to Decoder top header bar
+
+Work Log:
+- Read /home/z/my-project/worklog.md to understand prior work context
+- Read /home/z/my-project/src/components/qr/DecoderApp.tsx to locate import section (line 29) and Top bar header (lines 588-614)
+- Verified UploadJsonButton component API at /home/z/my-project/src/components/shared/UploadJsonButton.tsx
+- Added import { UploadJsonButton } from '@/components/shared/UploadJsonButton'; immediately after the DesignJsonButtons import (now line 30)
+- Inserted <UploadJsonButton store={useDecoderStore} label="Decoder" size="sm" className="text-[11px] sm:text-xs shrink-0" /> into the Top bar header, positioned right after the <div className="flex-1" /> spacer and before the WASM/Secure/14 Formats badge block
+- Confirmed useDecoderStore is already imported from '@/lib/decoder-store' (line 18) so no extra import needed
+- Did NOT add onBeforeApply/onAfterApply hooks per task instructions (not needed for Decoder)
+- Ran: npx eslint src/components/qr/DecoderApp.tsx → completed successfully with no output (0 errors, 0 warnings)
+
+Stage Summary:
+- DecoderApp.tsx now imports and renders UploadJsonButton in the top header bar
+- Button sits between the title/spacer and the WASM/Secure/Formats badges, consistent with placement in other tools
+- ESLint passes cleanly (0 errors)
+- No onBeforeApply/onAfterApply hooks added (Decoder has no merge-based or derived fields that need syncing)
+- Decoder is ready alongside the other tools using UploadJsonButton
+
+---
+Task ID: 21-scanner-upload-json
+Agent: general-purpose
+Task: Add UploadJsonButton to Scanner title hero
+
+Work Log:
+- Read prior worklog and ScannerApp.tsx around imports (lines 40-69) and title hero (lines 1590-1610)
+- Confirmed UploadJsonButton component exists at /home/z/my-project/src/components/shared/UploadJsonButton.tsx
+- Added import `import { UploadJsonButton } from '@/components/shared/UploadJsonButton';` immediately after the DesignJsonButtons import (line 57)
+- Inserted an UploadJsonButton block (store={useScannerStore}, label="Scanner", size="sm", className="text-[11px] sm:text-xs") inside a `flex justify-center mt-2.5` wrapper, right after the description `<p>` and before the closing `</div>` of the Scanner Title block (now lines 1606-1613)
+- No onBeforeApply/onAfterApply hooks added (not needed for Scanner)
+- Ran `npx eslint src/components/qr/ScannerApp.tsx` — completed with no output (0 errors, 0 warnings)
+
+Stage Summary:
+- ScannerApp.tsx now shows an "Upload JSON" button in the title hero of the Scanner tool's first page
+- Lint passes cleanly
+- Pattern matches the upload-json-button rollout to other tools (uses useScannerStore already imported from @/lib/scanner-store)
+
+---
+Task ID: 21-protect-upload-json
+Agent: general-purpose
+Task: Add UploadJsonButton to QR Protect title bar
+
+Work Log:
+- Read /home/z/my-project/worklog.md to understand prior work (Bulk, Customize, Converter already done in the 7-tool series)
+- Read /home/z/my-project/src/components/qr-protect/QRProtectApp.tsx imports section (lines 1-40) and the Tool Title Bar block (lines 1937-2018)
+- Verified UploadJsonButton exists at src/components/shared/UploadJsonButton.tsx and confirmed prop signature (store, label, size, className, optional onBeforeApply/onAfterApply)
+- Confirmed useProtectStore is already imported (line 21: `import { useProtectStore, ... } from '@/lib/qr-protect-store';`)
+- Added import: `import { UploadJsonButton } from '@/components/shared/UploadJsonButton';` directly after the DesignJsonButtons import (now line 24)
+- Inserted an UploadJsonButton JSX block inside the Tool Title Bar, after the badges `</div>` (Zero Server badge) and before the `{/* Reset button */}` comment:
+    <UploadJsonButton
+      store={useProtectStore}
+      label="Protect"
+      size="sm"
+      className="text-[11px] sm:text-xs shrink-0"
+    />
+- Did NOT add onBeforeApply/onAfterApply hooks per task instructions (not needed for QR Protect)
+- Ran `cd /home/z/my-project && npx eslint src/components/qr-protect/QRProtectApp.tsx` — exit code 0, no output (clean: 0 errors, 0 warnings)
+
+Stage Summary:
+- QR Protect tool's title bar now displays an UploadJsonButton between the AES-256/Zero Server badges block and the Reset button
+- Button reuses the shared UploadJsonButton component (same load logic as DesignJsonButtons on the download page), so behavior is identical — only the visual presentation differs
+- Button uses size="sm" with responsive text classes + shrink-0 to fit cleanly in the compact title bar
+- Lint clean: 0 errors, 0 warnings on QRProtectApp.tsx
+- This is the QR Protect tool of the 7-tool UploadJson button rollout; remaining tools still need the same treatment
+
+---
+Task ID: 21-add-upload-json-to-landing-pages
+Agent: Main Agent
+Task: Add a prominent "Upload JSON" button to the first/landing page of all 7 tools so users can directly load saved JSON design files without navigating to the download page.
+
+Work Log:
+- Created new shared component `src/components/shared/UploadJsonButton.tsx`:
+  * Renders a single prominent "Upload JSON" button (Upload icon + label) with violet outline styling
+  * Reuses the EXACT same load logic as DesignJsonButtons (confirm → readDesignFile → applyDesignState → onBeforeApply/onAfterApply hooks → version/logo/clamp warnings → toasts)
+  * Props: store, onBeforeApply, onAfterApply, label, variant, size, className, buttonText
+  * Designed for landing pages where users need an obvious way to restore a saved design
+- Dispatched an Explore subagent to analyze all 7 tool landing pages and find the best insertion points (hero headers, empty-state CTAs, title bars)
+- Added UploadJsonButton to QR Generator (QRForgeApp.tsx HeroHeader) myself — includes onBeforeApply (resetFormData) + onAfterApply (sync selectedCategoryId) hooks matching the DownloadPanel pattern
+- Dispatched 6 parallel subagents to add UploadJsonButton to the remaining 6 tools:
+  * Bulk QR (BulkQRForgeApp.tsx BulkHeroHeader) — centered below hero description
+  * Customize QR (CustomizeQRApp.tsx HeroHeader) — centered below hero description
+  * Quality Converter (QualityConverterApp.tsx empty-state hero) — between hero text and UploadZone
+  * Decoder (DecoderApp.tsx top bar) — after spacer, before badges
+  * QR Protect (QRProtectApp.tsx title bar) — after badges, before reset button
+  * Scanner (ScannerApp.tsx title hero) — centered below description
+- All 6 subagents reported lint clean (0 errors) on their respective files
+- Verified all 7 files import and use UploadJsonButton via grep (7 imports + 7 JSX usages confirmed)
+- Ran full `bun run lint`: 0 errors, 3 pre-existing warnings (all unrelated)
+- Restarted dev server: GET / 200, compiles cleanly, no errors
+
+Stage Summary:
+- New component: src/components/shared/UploadJsonButton.tsx (prominent single-button version of DesignJsonButtons' Load functionality)
+- All 7 tools now show an "Upload JSON" button on their FIRST page:
+  1. QR Generator → hero header (with design hooks for formData reset + categoryId sync)
+  2. Bulk QR → hero header
+  3. Customize QR → hero header
+  4. Quality Converter → empty-state hero (above UploadZone)
+  5. Decoder → top title bar
+  6. QR Protect → title bar (between badges and reset button)
+  7. Scanner → title hero
+- Users can now load a saved .json design file directly from any tool's landing page — no need to navigate to the download page first
+- The button uses the same load logic as the "Load JSON" button on download pages, ensuring identical behavior (confirm dialog, version checks, logo-missing warnings, numeric clamping, toast feedback)
+- Lint clean (0 errors); server compiles and renders successfully (HTTP 200)

@@ -20,6 +20,7 @@ import { generateCustomQR, isSvgTemplateFrame } from '@/lib/qr-custom-renderer';
 import type { CustomQROptions } from '@/lib/qr-custom-renderer';
 import { QR_FRAME_TEMPLATES, FRAME_FONTS_GOOGLE_URL } from '@/lib/qr-frame-templates';
 import { DesignJsonButtons } from '@/components/shared/DesignJsonButtons';
+import { UploadJsonButton } from '@/components/shared/UploadJsonButton';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
@@ -121,6 +122,14 @@ function HeroHeader() {
         <p className="text-[13px] sm:text-sm text-muted-foreground max-w-md mx-auto">
           Choose from {QR_TYPES.length} types, then style with premium colors, logos, frames & effects.
         </p>
+        <div className="flex justify-center mt-2.5 sm:mt-3">
+          <UploadJsonButton
+            store={useCustomizeStore}
+            label="Customize QR"
+            size="sm"
+            className="text-[11px] sm:text-xs"
+          />
+        </div>
       </motion.div>
     </div>
   );

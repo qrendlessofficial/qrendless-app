@@ -61,6 +61,7 @@ import {
 } from '@/lib/converter-store';
 import { DesignJsonButtons } from '@/components/shared/DesignJsonButtons';
 import { ShareButton } from '@/components/shared/ShareButton';
+import { UploadJsonButton } from '@/components/shared/UploadJsonButton';
 import {
   generateQR,
   sanitizeFilename,
@@ -2625,6 +2626,12 @@ export function QualityConverterApp() {
             <h2 className="text-[11px] sm:text-xs text-muted-foreground text-center max-w-xs">Fix blurry QR codes, upscale to 4K resolution, and ensure super fast scans.</h2>
             <p className="text-[9px] sm:text-[10px] text-muted-foreground/60 text-center max-w-sm leading-relaxed">Improve QR quality instantly. Repair damaged QR codes, increase error correction for low-light scanning, and export print-ready high resolution QR codes for free. 100% browser-based.</p>
           </div>
+          <UploadJsonButton
+            store={useConverterStore}
+            label="Enhancer"
+            size="sm"
+            className="text-[11px] sm:text-xs"
+          />
           <UploadZone />
           <div className="flex items-center gap-3 text-muted-foreground/50">
             <div className="flex items-center gap-1">

@@ -54,6 +54,7 @@ import {
 } from '@/lib/scanner-store';
 import { getScannerPool } from '@/lib/worker-pool';
 import { DesignJsonButtons } from '@/components/shared/DesignJsonButtons';
+import { UploadJsonButton } from '@/components/shared/UploadJsonButton';
 import BulkScanner from '@/components/qr/BulkScanner';
 import {
   Camera, Upload, X, Copy, ExternalLink, Check, SwitchCamera,
@@ -1602,6 +1603,14 @@ export function ScannerApp() {
             <p className="text-[10px] sm:text-[11px] text-muted-foreground max-w-sm mx-auto">
               Scan any QR code or barcode — upload, camera, or batch-process.
             </p>
+            <div className="flex justify-center mt-2.5">
+              <UploadJsonButton
+                store={useScannerStore}
+                label="Scanner"
+                size="sm"
+                className="text-[11px] sm:text-xs"
+              />
+            </div>
           </div>
 
           {/* Scan result overlay — appears over scanner area */}

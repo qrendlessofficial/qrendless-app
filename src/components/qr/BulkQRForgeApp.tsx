@@ -14,6 +14,7 @@ import {
 import { useBulkStore, type BulkRow } from '@/lib/bulk-store';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { UploadJsonButton } from '@/components/shared/UploadJsonButton';
 import { get, set, del } from 'idb-keyval';
 import { toast } from 'sonner';
 
@@ -129,6 +130,14 @@ function BulkHeroHeader() {
         <p className="text-[13px] sm:text-sm text-muted-foreground max-w-md mx-auto">
           Create thousands of QR codes at once. CSV import, print Grid PDFs, and ZIP download.
         </p>
+        <div className="flex justify-center mt-2.5 sm:mt-3">
+          <UploadJsonButton
+            store={useBulkStore}
+            label="Bulk QR"
+            size="sm"
+            className="text-[11px] sm:text-xs"
+          />
+        </div>
       </motion.div>
     </div>
   );

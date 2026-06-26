@@ -1,0 +1,2002 @@
+     1→'use client';
+     2→
+     3→/**
+     4→ * QRForge PRO — QR Password Protect Tool
+     5→ *
+     6→ * Complete, self-contained password protection tool for QR codes.
+     7→ * AES-256-GCM encryption, PBKDF2 key derivation, 100% client-side.
+     8→ *
+     9→ * All 4 tabs (Encrypt, Decrypt, PassGen, Bulk) and all sub-panels
+    10→ * are defined in this single file as per project requirements.
+    11→ */
+    12→
+    13→import {
+    14→  useState,
+    15→  useCallback,
+    16→  useEffect,
+    17→  useRef,
+    18→  Component,
+    19→  type ReactNode,
+    20→} from 'react';
+    21→import { useProtectStore, type ProtectTab, type ExportFormat, type BulkItem, type QRCustomization } from '@/lib/qr-protect-store';
+    22→import { encrypt, decrypt, isEncryptedPayload, getMaxPlaintextLength } from '@/lib/qr-crypto';
+    23→import { DesignJsonButtons } from '@/components/shared/DesignJsonButtons';
+    24→import {
+    25→  generatePassword,
+    26→  calculateStrength,
+    27→  PASSWORD_PRESETS,
+    28→  type CharsetKey,
+    29→  type PasswordStrength,
+    30→} from '@/lib/password-utils';
+    31→import { Button } from '@/components/ui/button';
+    32→import { Input } from '@/components/ui/input';
+    33→import { Textarea } from '@/components/ui/textarea';
+    34→import { Label } from '@/components/ui/label';
+    35→import { Badge } from '@/components/ui/badge';
+    36→import { Slider } from '@/components/ui/slider';
+    37→import { Switch } from '@/components/ui/switch';
+    38→import { Progress } from '@/components/ui/progress';
+    39→import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+    40→import {
+    41→  Tooltip,
+    42→  TooltipContent,
+    43→  TooltipProvider,
+    44→  TooltipTrigger,
+    45→} from '@/components/ui/tooltip';
+    46→import {
+    47→  Shield,
+    48→  Lock,
+    49→  Unlock,
+    50→  KeyRound,
+    51→  Layers,
+    52→  AlertTriangle,
+    53→  RotateCcw,
+    54→  Zap,
+    55→  Eye,
+    56→  EyeOff,
+    57→  Copy,
+    58→  RefreshCw,
+    59→  Check,
+    60→  Upload,
+    61→  ImagePlus,
+    62→  X,
+    63→  ScanLine,
+    64→  Download,
+    65→  Loader2,
+    66→  Image as ImageIcon,
+    67→  FileText,
+    68→  FileCode,
+    69→  FileImage,
+    70→  Monitor,
+    71→  PenTool,
+    72→  Palette,
+    73→  Plus,
+    74→  Trash2,
+    75→  ShieldCheck,
+    76→  ShieldAlert,
+    77→  ShieldX,
+    78→  FileImage as FileImageLucide,
+    79→} from 'lucide-react';
+    80→import { motion, AnimatePresence } from 'framer-motion';
+    81→import { toast } from 'sonner';
+    82→import QRCode from 'qrcode';
+    83→import jsQR from 'jsqr';
+    84→
+    85→// ─── Constants ─────────────────────────────────────────────────────────────────
+    86→
+    87→const ACCEPTED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/gif', 'image/bmp'];
+    88→const ACCEPTED_EXTENSIONS = '.png,.jpg,.jpeg,.webp,.gif,.bmp';
+    89→
+    90→const CHARSET_LABELS: Record<CharsetKey, string> = {
+    91→  lowercase: 'abc',
+    92→  uppercase: 'ABC',
+    93→  numbers: '123',
+    94→  symbols: '!@#',
+    95→};
+    96→
+    97→// ─── Tab Configuration ─────────────────────────────────────────────────────────
+    98→
+    99→interface TabConfig {
+   100→  id: ProtectTab;
+   101→  label: string;
+   102→  icon: React.ElementType;
+   103→  gradient: string;
+   104→}
+   105→
+   106→const TABS: TabConfig[] = [
+   107→  { id: 'encrypt', label: 'Encrypt', icon: Lock, gradient: 'from-emerald-500 to-teal-600' },
+   108→  { id: 'decrypt', label: 'Decrypt', icon: Unlock, gradient: 'from-sky-500 to-blue-600' },
+   109→  { id: 'password', label: 'PassGen', icon: KeyRound, gradient: 'from-violet-500 to-purple-600' },
+   110→  { id: 'bulk', label: 'Bulk', icon: Layers, gradient: 'from-amber-500 to-orange-600' },
+   111→];
+   112→
+   113→// ─── Format Options ────────────────────────────────────────────────────────────
+   114→
+   115→const FORMAT_OPTIONS: { id: ExportFormat; label: string; icon: React.ElementType }[] = [
+   116→  { id: 'png', label: 'PNG', icon: ImageIcon },
+   117→  { id: 'svg', label: 'SVG', icon: FileCode },
+   118→  { id: 'pdf', label: 'PDF', icon: FileText },
+   119→  { id: 'jpg', label: 'JPG', icon: FileImage },
+   120→  { id: 'webp', label: 'WebP', icon: Monitor },
+   121→  { id: 'eps', label: 'EPS', icon: PenTool },
+   122→];
+   123→
+   124→// ─── Size & ECC Presets ────────────────────────────────────────────────────────
+   125→
+   126→const SIZE_PRESETS = [
+   127→  { label: '512px', value: 512 },
+   128→  { label: '1K', value: 1024 },
+   129→  { label: '2K', value: 2048 },
+   130→  { label: '4K', value: 4096 },
+   131→];
+   132→
+   133→const ECC_OPTIONS: { level: 'L' | 'M' | 'Q' | 'H'; label: string; percent: string; desc: string }[] = [
+   134→  { level: 'L', label: 'Low', percent: '7%', desc: 'More data capacity' },
+   135→  { level: 'M', label: 'Medium', percent: '15%', desc: 'Balanced' },
+   136→  { level: 'Q', label: 'Quartile', percent: '25%', desc: 'Better recovery' },
+   137→  { level: 'H', label: 'High', percent: '30%', desc: 'Max protection' },
+   138→];
+   139→
+   140→// ─── Download Helpers ──────────────────────────────────────────────────────────
+   141→
+   142→function downloadDataUrl(dataUrl: string, filename: string) {
+   143→  const link = document.createElement('a');
+   144→  link.href = dataUrl;
+   145→  link.download = filename;
+   146→  document.body.appendChild(link);
+   147→  link.click();
+   148→  requestAnimationFrame(() => {
+   149→    setTimeout(() => {
+   150→      try { document.body.removeChild(link); } catch {}
+   151→    }, 100);
+   152→  });
+   153→}
+   154→
+   155→function downloadBlob(blob: Blob, filename: string) {
+   156→  const url = URL.createObjectURL(blob);
+   157→  const link = document.createElement('a');
+   158→  link.href = url;
+   159→  link.download = filename;
+   160→  document.body.appendChild(link);
+   161→  link.click();
+   162→  requestAnimationFrame(() => {
+   163→    setTimeout(() => {
+   164→      URL.revokeObjectURL(url);
+   165→      try { document.body.removeChild(link); } catch {}
+   166→    }, 100);
+   167→  });
+   168→}
+   169→
+   170→// ─── QR Decode Helper ──────────────────────────────────────────────────────────
+   171→
+   172→function decodeQRFromFile(file: File): Promise<string | null> {
+   173→  return new Promise((resolve, reject) => {
+   174→    const img = new Image();
+   175→    const url = URL.createObjectURL(file);
+   176→    img.onload = () => {
+   177→      const canvas = document.createElement('canvas');
+   178→      canvas.width = img.width;
+   179→      canvas.height = img.height;
+   180→      const ctx = canvas.getContext('2d');
+   181→      if (!ctx) {
+   182→        URL.revokeObjectURL(url);
+   183→        reject(new Error('Canvas not available'));
+   184→        return;
+   185→      }
+   186→      ctx.drawImage(img, 0, 0);
+   187→      URL.revokeObjectURL(url);
+   188→      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+   189→      const code = jsQR(imageData.data, imageData.width, imageData.height);
+   190→      resolve(code ? code.data : null);
+   191→    };
+   192→    img.onerror = () => {
+   193→      URL.revokeObjectURL(url);
+   194→      reject(new Error('Failed to load image'));
+   195→    };
+   196→    img.src = url;
+   197→  });
+   198→}
+   199→
+   200→function detectContentType(data: string): { label: string; icon: string } {
+   201→  if (/^https?:\/\//i.test(data)) return { label: 'URL', icon: '🔗' };
+   202→  if (/^WIFI:/i.test(data)) return { label: 'WiFi', icon: '📶' };
+   203→  if (/^BEGIN:VCARD/i.test(data)) return { label: 'vCard', icon: '👤' };
+   204→  if (/^mailto:/i.test(data)) return { label: 'Email', icon: '📧' };
+   205→  if (/^tel:/i.test(data)) return { label: 'Phone', icon: '📞' };
+   206→  if (/^sms:/i.test(data)) return { label: 'SMS', icon: '💬' };
+   207→  if (/^BEGIN:VEVENT/i.test(data)) return { label: 'Event', icon: '📅' };
+   208→  if (/^geo:/i.test(data)) return { label: 'Location', icon: '📍' };
+   209→  return { label: 'Text', icon: '📝' };
+   210→}
+   211→
+   212→// ─── SVG to EPS Helper ─────────────────────────────────────────────────────────
+   213→
+   214→function svgToEpsFragment(svgString: string, size: number): string {
+   215→  const pathMatch = svgString.match(/d="([^"]+)"/g);
+   216→  if (!pathMatch) return `% SVG content: ${svgString.length} bytes`;
+   217→  let eps = 'gsave\n';
+   218→  eps += `${size} ${size} scale\n`;
+   219→  eps += '0 0 1 1 rectclip\n';
+   220→  const fillMatch = svgString.match(/fill="([^"]+)"/);
+   221→  if (fillMatch) {
+   222→    const color = fillMatch[1];
+   223→    if (color === '#000000' || color === 'black') {
+   224→      eps += '0 0 0 setrgbcolor\n';
+   225→    } else if (color.startsWith('#')) {
+   226→      const r = parseInt(color.slice(1, 3), 16) / 255;
+   227→      const g = parseInt(color.slice(3, 5), 16) / 255;
+   228→      const b = parseInt(color.slice(5, 7), 16) / 255;
+   229→      eps += `${r} ${g} ${b} setrgbcolor\n`;
+   230→    }
+   231→  }
+   232→  eps += 'grestore\n';
+   233→  return eps;
+   234→}
+   235→
+   236→// ─── Error Boundary ────────────────────────────────────────────────────────────
+   237→
+   238→interface ErrorBoundaryState { hasError: boolean; }
+   239→
+   240→class PageErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundaryState> {
+   241→  constructor(props: { children: ReactNode }) {
+   242→    super(props);
+   243→    this.state = { hasError: false };
+   244→  }
+   245→  static getDerivedStateFromError(): ErrorBoundaryState { return { hasError: true }; }
+   246→  render() {
+   247→    if (this.state.hasError) {
+   248→      return (
+   249→        <div className="flex flex-col items-center justify-center min-h-screen bg-background text-foreground gap-4 p-6">
+   250→          <div className="h-16 w-16 rounded-full bg-red-100 dark:bg-red-950/30 flex items-center justify-center">
+   251→            <AlertTriangle className="h-8 w-8 text-red-500" />
+   252→          </div>
+   253→          <h2 className="text-lg font-bold">Something went wrong</h2>
+   254→          <p className="text-sm text-muted-foreground max-w-md text-center">
+   255→            The application encountered an unexpected error. Try refreshing the page.
+   256→          </p>
+   257→          <Button onClick={() => { this.setState({ hasError: false }); useProtectStore.getState().resetAll(); }} className="gap-2">
+   258→            <RotateCcw className="h-4 w-4" /> Start Over
+   259→          </Button>
+   260→        </div>
+   261→      );
+   262→    }
+   263→    return this.props.children;
+   264→  }
+   265→}
+   266→
+   267→// ═══════════════════════════════════════════════════════════════════════════════
+   268→// ENCRYPT TAB — Left Panel
+   269→// ═══════════════════════════════════════════════════════════════════════════════
+   270→
+   271→function EncryptPanel() {
+   272→  const plaintext = useProtectStore((s) => s.plaintext);
+   273→  const setPlaintext = useProtectStore((s) => s.setPlaintext);
+   274→  const encryptPassword = useProtectStore((s) => s.encryptPassword);
+   275→  const setEncryptPassword = useProtectStore((s) => s.setEncryptPassword);
+   276→  const encryptedPayload = useProtectStore((s) => s.encryptedPayload);
+   277→  const setEncryptedPayload = useProtectStore((s) => s.setEncryptedPayload);
+   278→  const isEncrypting = useProtectStore((s) => s.isEncrypting);
+   279→  const setIsEncrypting = useProtectStore((s) => s.setIsEncrypting);
+   280→  const encryptError = useProtectStore((s) => s.encryptError);
+   281→  const setEncryptError = useProtectStore((s) => s.setEncryptError);
+   282→  const qrCustomization = useProtectStore((s) => s.qrCustomization);
+   283→
+   284→  const [showPassword, setShowPassword] = useState(false);
+   285→  const [pwStrength, setPwStrength] = useState<PasswordStrength | null>(() =>
+   286→    encryptPassword ? calculateStrength(encryptPassword) : null
+   287→  );
+   288→  const [inputMode, setInputMode] = useState<'upload' | 'type'>('type');
+   289→  const [uploadedPreview, setUploadedPreview] = useState<string | null>(null);
+   290→  const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
+   291→  const [isDecodingQR, setIsDecodingQR] = useState(false);
+   292→  const [isDragOver, setIsDragOver] = useState(false);
+   293→  const fileInputRef = useRef<HTMLInputElement>(null);
+   294→
+   295→  const maxLength = getMaxPlaintextLength(qrCustomization.errorCorrection);
+   296→  const isOverLimit = plaintext.length > maxLength;
+   297→
+   298→  const handlePasswordChange = useCallback(
+   299→    (pw: string) => {
+   300→      setEncryptPassword(pw);
+   301→      setPwStrength(pw ? calculateStrength(pw) : null);
+   302→    },
+   303→    [setEncryptPassword]
+   304→  );
+   305→
+   306→  const handleGeneratePassword = useCallback(() => {
+   307→    const result = generatePassword({
+   308→      length: 16,
+   309→      charsets: { lowercase: true, uppercase: true, numbers: true, symbols: true },
+   310→    });
+   311→    handlePasswordChange(result.password);
+   312→    toast.success('Strong password generated');
+   313→  }, [handlePasswordChange]);
+   314→
+   315→  const handleCopyPassword = useCallback(async () => {
+   316→    if (!encryptPassword) return;
+   317→    try {
+   318→      await navigator.clipboard.writeText(encryptPassword);
+   319→      toast.success('Password copied to clipboard');
+   320→    } catch {
+   321→      toast.error('Failed to copy');
+   322→    }
+   323→  }, [encryptPassword]);
+   324→
+   325→  const processQRFile = useCallback(
+   326→    async (file: File) => {
+   327→      if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
+   328→        toast.error('Unsupported file type. Please upload a PNG, JPG, WebP, GIF, or BMP image.');
+   329→        return;
+   330→      }
+   331→      setIsDecodingQR(true);
+   332→      try {
+   333→        const previewUrl = URL.createObjectURL(file);
+   334→        setUploadedPreview(previewUrl);
+   335→        setUploadedFileName(file.name);
+   336→        const decoded = await decodeQRFromFile(file);
+   337→        if (decoded) {
+   338→          const { label, icon } = detectContentType(decoded);
+   339→          setPlaintext(decoded);
+   340→          setInputMode('type');
+   341→          toast.success(`${icon} QR decoded — ${label} content detected (${decoded.length} chars)`);
+   342→        } else {
+   343→          toast.error('No QR code found in the uploaded image. Make sure the image contains a clear QR code.');
+   344→          setUploadedPreview(null);
+   345→          setUploadedFileName(null);
+   346→        }
+   347→      } catch (err) {
+   348→        toast.error(err instanceof Error ? err.message : 'Failed to decode QR image');
+   349→        setUploadedPreview(null);
+   350→        setUploadedFileName(null);
+   351→      } finally {
+   352→        setIsDecodingQR(false);
+   353→      }
+   354→    },
+   355→    [setPlaintext]
+   356→  );
+   357→
+   358→  const handleFileInputChange = useCallback(
+   359→    async (e: React.ChangeEvent<HTMLInputElement>) => {
+   360→      const file = e.target.files?.[0];
+   361→      if (file) await processQRFile(file);
+   362→      if (fileInputRef.current) fileInputRef.current.value = '';
+   363→    },
+   364→    [processQRFile]
+   365→  );
+   366→
+   367→  const handleDragOver = useCallback((e: React.DragEvent) => {
+   368→    e.preventDefault();
+   369→    e.stopPropagation();
+   370→    setIsDragOver(true);
+   371→  }, []);
+   372→
+   373→  const handleDragLeave = useCallback((e: React.DragEvent) => {
+   374→    e.preventDefault();
+   375→    e.stopPropagation();
+   376→    setIsDragOver(false);
+   377→  }, []);
+   378→
+   379→  const handleDrop = useCallback(
+   380→    async (e: React.DragEvent) => {
+   381→      e.preventDefault();
+   382→      e.stopPropagation();
+   383→      setIsDragOver(false);
+   384→      const file = e.dataTransfer.files?.[0];
+   385→      if (file) await processQRFile(file);
+   386→    },
+   387→    [processQRFile]
+   388→  );
+   389→
+   390→  const clearUpload = useCallback(() => {
+   391→    if (uploadedPreview) URL.revokeObjectURL(uploadedPreview);
+   392→    setUploadedPreview(null);
+   393→    setUploadedFileName(null);
+   394→    setPlaintext('');
+   395→  }, [uploadedPreview, setPlaintext]);
+   396→
+   397→  const handleEncrypt = useCallback(async () => {
+   398→    if (!plaintext.trim()) { setEncryptError('Please enter content to encrypt'); return; }
+   399→    if (!encryptPassword) { setEncryptError('Please set a password'); return; }
+   400→    if (isOverLimit) {
+   401→      setEncryptError(`Content too long for QR code (max ${maxLength} chars at ${qrCustomization.errorCorrection} error correction)`);
+   402→      return;
+   403→    }
+   404→    setIsEncrypting(true);
+   405→    setEncryptError(null);
+   406→    try {
+   407→      const result = await encrypt(plaintext, encryptPassword);
+   408→      if (result.success && result.payload) {
+   409→        setEncryptedPayload(result.payload);
+   410→        toast.success(`Encrypted in ${result.timeMs}ms — AES-256-GCM`);
+   411→      } else {
+   412→        setEncryptError(result.error ?? 'Encryption failed');
+   413→      }
+   414→    } catch (err) {
+   415→      setEncryptError(err instanceof Error ? err.message : 'Encryption failed');
+   416→    } finally {
+   417→      setIsEncrypting(false);
+   418→    }
+   419→  }, [plaintext, encryptPassword, isOverLimit, maxLength, qrCustomization.errorCorrection, setIsEncrypting, setEncryptError, setEncryptedPayload]);
+   420→
+   421→  return (
+   422→    <div className="flex flex-col gap-4">
+   423→      {/* Content to Protect */}
+   424→      <div className="rounded-xl border border-border/40 bg-muted/10 overflow-hidden">
+   425→        <div className="flex items-center gap-2 px-4 py-2.5 border-b border-border/30">
+   426→          <KeyRound className="h-3.5 w-3.5 text-emerald-500" />
+   427→          <span className="text-xs font-semibold">Content to Protect</span>
+   428→        </div>
+   429→        <div className="p-4 space-y-3">
+   430→          <Tabs value={inputMode} onValueChange={(v) => setInputMode(v as 'upload' | 'type')} className="w-full">
+   431→            <TabsList className="w-full">
+   432→              <TabsTrigger value="upload" className="flex-1 gap-1.5 text-xs">
+   433→                <ImagePlus className="h-3.5 w-3.5" />
+   434→                Upload QR Image
+   435→              </TabsTrigger>
+   436→              <TabsTrigger value="type" className="flex-1 gap-1.5 text-xs">
+   437→                <ScanLine className="h-3.5 w-3.5" />
+   438→                Type Content
+   439→              </TabsTrigger>
+   440→            </TabsList>
+   441→
+   442→            <TabsContent value="upload" className="mt-3">
+   443→              <input
+   444→                ref={fileInputRef}
+   445→                type="file"
+   446→                accept={ACCEPTED_EXTENSIONS}
+   447→                className="hidden"
+   448→                onChange={handleFileInputChange}
+   449→              />
+   450→              <motion.div
+   451→                onDragOver={handleDragOver}
+   452→                onDragLeave={handleDragLeave}
+   453→                onDrop={handleDrop}
+   454→                onClick={() => !isDecodingQR && fileInputRef.current?.click()}
+   455→                className={`
+   456→                  relative cursor-pointer rounded-xl border-2 border-dashed p-6
+   457→                  transition-all duration-200 text-center
+   458→                  ${isDragOver
+   459→                    ? 'border-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/20 scale-[1.02]'
+   460→                    : 'border-border/60 hover:border-emerald-400/60 hover:bg-muted/30'
+   461→                  }
+   462→                  ${isDecodingQR ? 'pointer-events-none opacity-60' : ''}
+   463→                `}
+   464→              >
+   465→                {isDecodingQR ? (
+   466→                  <div className="flex flex-col items-center gap-2">
+   467→                    <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1.5, ease: 'linear' }}>
+   468→                      <RefreshCw className="h-8 w-8 text-emerald-500" />
+   469→                    </motion.div>
+   470→                    <p className="text-xs text-muted-foreground">Decoding QR code...</p>
+   471→                  </div>
+   472→                ) : uploadedPreview ? (
+   473→                  <div className="flex flex-col items-center gap-3">
+   474→                    <div className="relative group">
+   475→                      <img src={uploadedPreview} alt="Uploaded QR code" className="h-24 w-24 rounded-lg object-cover border border-border/50 shadow-sm" />
+   476→                      <Button
+   477→                        variant="destructive"
+   478→                        size="icon"
+   479→                        className="absolute -top-2 -right-2 h-5 w-5 opacity-0 group-hover:opacity-100 transition-opacity"
+   480→                        onClick={(e) => { e.stopPropagation(); clearUpload(); }}
+   481→                      >
+   482→                        <X className="h-3 w-3" />
+   483→                      </Button>
+   484→                    </div>
+   485→                    <div className="space-y-0.5">
+   486→                      <p className="text-xs font-medium text-foreground">{uploadedFileName}</p>
+   487→                      <p className="text-[10px] text-muted-foreground">QR decoded ✓ — Content filled in text area</p>
+   488→                    </div>
+   489→                  </div>
+   490→                ) : (
+   491→                  <div className="flex flex-col items-center gap-2">
+   492→                    <div className="h-12 w-12 rounded-full bg-emerald-100 dark:bg-emerald-950/40 flex items-center justify-center">
+   493→                      <Upload className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+   494→                    </div>
+   495→                    <div className="space-y-0.5">
+   496→                      <p className="text-sm font-medium text-foreground">Drop a QR image here or click to browse</p>
+   497→                      <p className="text-[10px] text-muted-foreground">PNG, JPG, WebP, GIF, BMP — QR code will be decoded automatically</p>
+   498→                    </div>
+   499→                  </div>
+   500→                )}
+   501→              </motion.div>
+   502→
+   503→              {/* Show decoded content info */}
+   504→              {uploadedPreview && plaintext && (
+   505→                <motion.div
+   506→                  initial={{ opacity: 0, y: -5 }}
+   507→                  animate={{ opacity: 1, y: 0 }}
+   508→                  className="mt-3 flex items-center gap-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200/50 dark:border-emerald-900/30 p-2.5"
+   509→                >
+   510→                  <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+   511→                  <div className="flex-1 min-w-0">
+   512→                    <p className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+   513→                      {detectContentType(plaintext).icon} {detectContentType(plaintext).label} detected
+   514→                    </p>
+   515→                    <p className="text-[10px] text-emerald-600/70 dark:text-emerald-400/70 truncate">
+   516→                      {plaintext.length > 80 ? plaintext.slice(0, 80) + '...' : plaintext}
+   517→                    </p>
+   518→                  </div>
+   519→                  <Badge variant="secondary" className="text-[9px] shrink-0">{plaintext.length} chars</Badge>
+   520→                </motion.div>
+   521→              )}
+   522→            </TabsContent>
+   523→
+   524→            <TabsContent value="type" className="mt-3">
+   525→              <Textarea
+   526→                placeholder="Enter URL, text, WiFi credentials, vCard data... anything you want to password-protect"
+   527→                value={plaintext}
+   528→                onChange={(e) => setPlaintext(e.target.value)}
+   529→                className="min-h-[100px] resize-y text-sm"
+   530→                maxLength={5000}
+   531→              />
+   532→            </TabsContent>
+   533→          </Tabs>
+   534→
+   535→          <div className="flex items-center justify-between">
+   536→            <span className="text-xs text-muted-foreground">{plaintext.length} / {maxLength} characters</span>
+   537→            {isOverLimit && (
+   538→              <Badge variant="destructive" className="text-[10px] gap-1">
+   539→                <AlertTriangle className="h-3 w-3" /> Too long for QR
+   540→              </Badge>
+   541→            )}
+   542→          </div>
+   543→        </div>
+   544→      </div>
+   545→
+   546→      {/* Password Section */}
+   547→      <div className="rounded-xl border border-border/40 bg-muted/10 overflow-hidden">
+   548→        <div className="flex items-center gap-2 px-4 py-2.5 border-b border-border/30">
+   549→          <Lock className="h-3.5 w-3.5 text-amber-500" />
+   550→          <span className="text-xs font-semibold">Encryption Password</span>
+   551→        </div>
+   552→        <div className="p-4 space-y-3">
+   553→          <div className="relative">
+   554→            <Input
+   555→              type={showPassword ? 'text' : 'password'}
+   556→              placeholder="Enter encryption password"
+   557→              value={encryptPassword}
+   558→              onChange={(e) => handlePasswordChange(e.target.value)}
+   559→              className="pr-20 text-sm"
+   560→            />
+   561→            <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center gap-0.5">
+   562→              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'Hide password' : 'Show password'}>
+   563→                {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+   564→              </Button>
+   565→              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={handleCopyPassword} aria-label="Copy password">
+   566→                <Copy className="h-3.5 w-3.5" />
+   567→              </Button>
+   568→            </div>
+   569→          </div>
+   570→
+   571→          {/* Password Strength Meter */}
+   572→          <AnimatePresence>
+   573→            {pwStrength && (
+   574→              <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="space-y-2">
+   575→                <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
+   576→                  <motion.div initial={{ width: 0 }} animate={{ width: `${pwStrength.percent}%` }} className="h-full rounded-full transition-colors" style={{ backgroundColor: pwStrength.color }} />
+   577→                </div>
+   578→                <div className="flex items-center justify-between">
+   579→                  <span className="text-[11px] font-medium" style={{ color: pwStrength.color }}>{pwStrength.label}</span>
+   580→                  <span className="text-[10px] text-muted-foreground">{pwStrength.entropy} bits entropy · {pwStrength.crackTime} to crack</span>
+   581→                </div>
+   582→                {pwStrength.suggestions.length > 0 && (
+   583→                  <div className="space-y-0.5">
+   584→                    {pwStrength.suggestions.map((s, i) => (
+   585→                      <p key={i} className="text-[10px] text-amber-600 dark:text-amber-400">⚡ {s}</p>
+   586→                    ))}
+   587→                  </div>
+   588→                )}
+   589→              </motion.div>
+   590→            )}
+   591→          </AnimatePresence>
+   592→
+   593→          {/* Quick Generate */}
+   594→          <Button variant="outline" size="sm" onClick={handleGeneratePassword} className="w-full gap-2 text-xs">
+   595→            <Zap className="h-3.5 w-3.5 text-amber-500" />
+   596→            Generate Strong Password
+   597→            <RefreshCw className="h-3 w-3 ml-auto opacity-50" />
+   598→          </Button>
+   599→
+   600→          <p className="text-[10px] text-muted-foreground/70 leading-relaxed">
+   601→            💡 Save your password — it cannot be recovered. AES-256-GCM with 600K PBKDF2 iterations.
+   602→          </p>
+   603→        </div>
+   604→      </div>
+   605→
+   606→      {/* Encrypt Button */}
+   607→      <Button
+   608→        onClick={handleEncrypt}
+   609→        disabled={isEncrypting || !plaintext.trim() || !encryptPassword || isOverLimit}
+   610→        className="w-full h-12 text-sm font-semibold gap-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-lg shadow-emerald-500/20 disabled:opacity-50"
+   611→        size="lg"
+   612→      >
+   613→        {isEncrypting ? (
+   614→          <>
+   615→            <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1, ease: 'linear' }}>
+   616→              <RefreshCw className="h-4 w-4" />
+   617→            </motion.div>
+   618→            Encrypting with AES-256-GCM...
+   619→          </>
+   620→        ) : (
+   621→          <>
+   622→            <Shield className="h-4 w-4" />
+   623→            Encrypt & Generate QR
+   624→          </>
+   625→        )}
+   626→      </Button>
+   627→
+   628→      {/* Error */}
+   629→      <AnimatePresence>
+   630→        {encryptError && (
+   631→          <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}
+   632→            className="rounded-lg border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/30 p-3">
+   633→            <p className="text-xs text-red-700 dark:text-red-400 flex items-center gap-2">
+   634→              <AlertTriangle className="h-3.5 w-3.5 shrink-0" /> {encryptError}
+   635→            </p>
+   636→          </motion.div>
+   637→        )}
+   638→      </AnimatePresence>
+   639→
+   640→      {/* Success */}
+   641→      <AnimatePresence>
+   642→        {encryptedPayload && (
+   643→          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}
+   644→            className="rounded-lg border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50 dark:bg-emerald-950/30 p-4 space-y-2">
+   645→            <div className="flex items-center gap-2">
+   646→              <div className="h-6 w-6 rounded-full bg-emerald-500 flex items-center justify-center">
+   647→                <Check className="h-3.5 w-3.5 text-white" />
+   648→              </div>
+   649→              <span className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">Encrypted Successfully</span>
+   650→            </div>
+   651→            <p className="text-[10px] text-muted-foreground">
+   652→              Your QR code now contains an AES-256-GCM encrypted payload. Anyone scanning it will need the password to decrypt.
+   653→            </p>
+   654→          </motion.div>
+   655→        )}
+   656→      </AnimatePresence>
+   657→    </div>
+   658→  );
+   659→}
+   660→
+   661→// ═══════════════════════════════════════════════════════════════════════════════
+   662→// DECRYPT TAB — Left Panel
+   663→// ═══════════════════════════════════════════════════════════════════════════════
+   664→
+   665→function DecryptPanel() {
+   666→  const decryptInput = useProtectStore((s) => s.decryptInput);
+   667→  const setDecryptInput = useProtectStore((s) => s.setDecryptInput);
+   668→  const decryptPassword = useProtectStore((s) => s.decryptPassword);
+   669→  const setDecryptPassword = useProtectStore((s) => s.setDecryptPassword);
+   670→  const decryptedText = useProtectStore((s) => s.decryptedText);
+   671→  const setDecryptedText = useProtectStore((s) => s.setDecryptedText);
+   672→  const isDecrypting = useProtectStore((s) => s.isDecrypting);
+   673→  const setIsDecrypting = useProtectStore((s) => s.setIsDecrypting);
+   674→  const decryptError = useProtectStore((s) => s.decryptError);
+   675→  const setDecryptError = useProtectStore((s) => s.setDecryptError);
+   676→
+   677→  const [showPassword, setShowPassword] = useState(false);
+   678→  const [isDragOver, setIsDragOver] = useState(false);
+   679→  const [isDecoding, setIsDecoding] = useState(false);
+   680→  const fileInputRef = useRef<HTMLInputElement>(null);
+   681→
+   682→  const isValidPayload = isEncryptedPayload(decryptInput.trim());
+   683→
+   684→  const processDecryptFile = useCallback(
+   685→    async (file: File) => {
+   686→      if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
+   687→        toast.error('Unsupported file type. Please upload a PNG, JPG, WebP, GIF, or BMP image.');
+   688→        return;
+   689→      }
+   690→      setIsDecoding(true);
+   691→      try {
+   692→        const decoded = await decodeQRFromFile(file);
+   693→        if (decoded) {
+   694→          setDecryptInput(decoded);
+   695→          if (isEncryptedPayload(decoded)) {
+   696→            toast.success('Encrypted QR detected — enter password to decrypt');
+   697→          } else {
+   698→            toast.info('QR decoded but it is not a protected QR');
+   699→          }
+   700→        } else {
+   701→          toast.error('No QR code found in the image');
+   702→        }
+   703→      } catch (err) {
+   704→        toast.error(err instanceof Error ? err.message : 'Failed to read image');
+   705→      } finally {
+   706→        setIsDecoding(false);
+   707→      }
+   708→      if (fileInputRef.current) fileInputRef.current.value = '';
+   709→    },
+   710→    [setDecryptInput]
+   711→  );
+   712→
+   713→  const handleFileChange = useCallback(
+   714→    async (e: React.ChangeEvent<HTMLInputElement>) => {
+   715→      const file = e.target.files?.[0];
+   716→      if (file) await processDecryptFile(file);
+   717→    },
+   718→    [processDecryptFile]
+   719→  );
+   720→
+   721→  const handleDragOver = useCallback((e: React.DragEvent) => {
+   722→    e.preventDefault();
+   723→    e.stopPropagation();
+   724→    setIsDragOver(true);
+   725→  }, []);
+   726→
+   727→  const handleDragLeave = useCallback((e: React.DragEvent) => {
+   728→    e.preventDefault();
+   729→    e.stopPropagation();
+   730→    setIsDragOver(false);
+   731→  }, []);
+   732→
+   733→  const handleDrop = useCallback(
+   734→    async (e: React.DragEvent) => {
+   735→      e.preventDefault();
+   736→      e.stopPropagation();
+   737→      setIsDragOver(false);
+   738→      const file = e.dataTransfer.files?.[0];
+   739→      if (file) await processDecryptFile(file);
+   740→    },
+   741→    [processDecryptFile]
+   742→  );
+   743→
+   744→  const handleDecrypt = useCallback(async () => {
+   745→    const input = decryptInput.trim();
+   746→    if (!input) { setDecryptError('Please enter or upload encrypted data'); return; }
+   747→    if (!decryptPassword) { setDecryptError('Please enter the decryption password'); return; }
+   748→    if (!isEncryptedPayload(input)) { setDecryptError('This is not a QRForge encrypted payload. Format: QRP:v1:...'); return; }
+   749→    setIsDecrypting(true);
+   750→    setDecryptError(null);
+   751→    setDecryptedText(null);
+   752→    try {
+   753→      const result = await decrypt(input, decryptPassword);
+   754→      if (result.success && result.plaintext !== undefined) {
+   755→        setDecryptedText(result.plaintext);
+   756→        toast.success(`Decrypted in ${result.timeMs}ms`);
+   757→      } else {
+   758→        setDecryptError(result.error ?? 'Decryption failed');
+   759→      }
+   760→    } catch (err) {
+   761→      setDecryptError(err instanceof Error ? err.message : 'Decryption failed');
+   762→    } finally {
+   763→      setIsDecrypting(false);
+   764→    }
+   765→  }, [decryptInput, decryptPassword, setIsDecrypting, setDecryptError, setDecryptedText]);
+   766→
+   767→  const handleCopyDecrypted = useCallback(async () => {
+   768→    if (!decryptedText) return;
+   769→    try {
+   770→      await navigator.clipboard.writeText(decryptedText);
+   771→      toast.success('Decrypted content copied');
+   772→    } catch {
+   773→      toast.error('Failed to copy');
+   774→    }
+   775→  }, [decryptedText]);
+   776→
+   777→  return (
+   778→    <div className="flex flex-col gap-4">
+   779→      {/* Upload or Paste */}
+   780→      <div className="rounded-xl border border-border/40 bg-muted/10 overflow-hidden">
+   781→        <div className="flex items-center gap-2 px-4 py-2.5 border-b border-border/30">
+   782→          <Upload className="h-3.5 w-3.5 text-sky-500" />
+   783→          <span className="text-xs font-semibold">Encrypted QR Data</span>
+   784→        </div>
+   785→        <div className="p-4 space-y-3">
+   786→          <input ref={fileInputRef} type="file" accept={ACCEPTED_EXTENSIONS} className="hidden" onChange={handleFileChange} />
+   787→
+   788→          {/* Drag & Drop Zone for Decrypt */}
+   789→          <motion.div
+   790→            onDragOver={handleDragOver}
+   791→            onDragLeave={handleDragLeave}
+   792→            onDrop={handleDrop}
+   793→            onClick={() => !isDecoding && fileInputRef.current?.click()}
+   794→            className={`
+   795→              relative cursor-pointer rounded-xl border-2 border-dashed p-4
+   796→              transition-all duration-200 text-center
+   797→              ${isDragOver
+   798→                ? 'border-sky-500 bg-sky-50/50 dark:bg-sky-950/20 scale-[1.02]'
+   799→                : 'border-border/60 hover:border-sky-400/60 hover:bg-muted/30'
+   800→              }
+   801→              ${isDecoding ? 'pointer-events-none opacity-60' : ''}
+   802→            `}
+   803→          >
+   804→            {isDecoding ? (
+   805→              <div className="flex flex-col items-center gap-2">
+   806→                <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1.5, ease: 'linear' }}>
+   807→                  <RefreshCw className="h-6 w-6 text-sky-500" />
+   808→                </motion.div>
+   809→                <p className="text-xs text-muted-foreground">Decoding QR code...</p>
+   810→              </div>
+   811→            ) : (
+   812→              <div className="flex flex-col items-center gap-1.5">
+   813→                <div className="h-9 w-9 rounded-full bg-sky-100 dark:bg-sky-950/40 flex items-center justify-center">
+   814→                  <ImagePlus className="h-4 w-4 text-sky-600 dark:text-sky-400" />
+   815→                </div>
+   816→                <p className="text-xs font-medium text-foreground">Drop encrypted QR image or click to browse</p>
+   817→                <p className="text-[9px] text-muted-foreground">PNG, JPG, WebP, GIF, BMP</p>
+   818→              </div>
+   819→            )}
+   820→          </motion.div>
+   821→
+   822→          <div className="relative">
+   823→            <div className="absolute inset-0 flex items-center justify-center">
+   824→              <span className="text-[10px] text-muted-foreground/50 bg-muted/10 px-2">or paste below</span>
+   825→            </div>
+   826→            <div className="border-t border-border/30" />
+   827→          </div>
+   828→
+   829→          <Textarea
+   830→            placeholder="Paste encrypted payload (QRP:v1:...) or upload a QR image above"
+   831→            value={decryptInput}
+   832→            onChange={(e) => setDecryptInput(e.target.value)}
+   833→            className="min-h-[80px] resize-y text-xs font-mono"
+   834→          />
+   835→
+   836→          {/* Payload validity indicator */}
+   837→          {decryptInput.trim() && !isValidPayload && (
+   838→            <p className="text-[10px] text-amber-600 dark:text-amber-400 flex items-center gap-1">
+   839→              <AlertTriangle className="h-3 w-3" /> Not a valid QRForge encrypted payload
+   840→            </p>
+   841→          )}
+   842→          {isValidPayload && (
+   843→            <p className="text-[10px] text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+   844→              <ShieldCheck className="h-3 w-3" /> Valid encrypted payload detected
+   845→            </p>
+   846→          )}
+   847→        </div>
+   848→      </div>
+   849→
+   850→      {/* Password */}
+   851→      <div className="rounded-xl border border-border/40 bg-muted/10 overflow-hidden">
+   852→        <div className="flex items-center gap-2 px-4 py-2.5 border-b border-border/30">
+   853→          <Unlock className="h-3.5 w-3.5 text-amber-500" />
+   854→          <span className="text-xs font-semibold">Decryption Password</span>
+   855→        </div>
+   856→        <div className="p-4">
+   857→          <div className="relative">
+   858→            <Input
+   859→              type={showPassword ? 'text' : 'password'}
+   860→              placeholder="Enter password to decrypt"
+   861→              value={decryptPassword}
+   862→              onChange={(e) => setDecryptPassword(e.target.value)}
+   863→              className="pr-10 text-sm"
+   864→            />
+   865→            <Button variant="ghost" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7" onClick={() => setShowPassword(!showPassword)}>
+   866→              {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+   867→            </Button>
+   868→          </div>
+   869→        </div>
+   870→      </div>
+   871→
+   872→      {/* Decrypt Button */}
+   873→      <Button
+   874→        onClick={handleDecrypt}
+   875→        disabled={isDecrypting || !decryptInput.trim() || !decryptPassword}
+   876→        className="w-full h-12 text-sm font-semibold gap-2 bg-gradient-to-r from-sky-600 to-blue-600 hover:from-sky-700 hover:to-blue-700 text-white shadow-lg shadow-sky-500/20 disabled:opacity-50"
+   877→        size="lg"
+   878→      >
+   879→        {isDecrypting ? (
+   880→          <>
+   881→            <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1, ease: 'linear' }}>
+   882→              <RefreshCw className="h-4 w-4" />
+   883→            </motion.div>
+   884→            Decrypting...
+   885→          </>
+   886→        ) : (
+   887→          <>
+   888→            <Unlock className="h-4 w-4" />
+   889→            Decrypt QR Code
+   890→          </>
+   891→        )}
+   892→      </Button>
+   893→
+   894→      {/* Error */}
+   895→      <AnimatePresence>
+   896→        {decryptError && (
+   897→          <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}
+   898→            className="rounded-lg border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/30 p-3">
+   899→            <p className="text-xs text-red-700 dark:text-red-400 flex items-center gap-2">
+   900→              <AlertTriangle className="h-3.5 w-3.5 shrink-0" /> {decryptError}
+   901→            </p>
+   902→          </motion.div>
+   903→        )}
+   904→      </AnimatePresence>
+   905→
+   906→      {/* Decrypted Result */}
+   907→      <AnimatePresence>
+   908→        {decryptedText !== null && (
+   909→          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
+   910→            className="rounded-lg border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50 dark:bg-emerald-950/30 p-4 space-y-3">
+   911→            <div className="flex items-center justify-between">
+   912→              <div className="flex items-center gap-2">
+   913→                <div className="h-6 w-6 rounded-full bg-emerald-500 flex items-center justify-center">
+   914→                  <Check className="h-3.5 w-3.5 text-white" />
+   915→                </div>
+   916→                <span className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">Decrypted Content</span>
+   917→              </div>
+   918→              <Button variant="ghost" size="sm" onClick={handleCopyDecrypted} className="gap-1.5 text-xs h-7">
+   919→                <Copy className="h-3 w-3" /> Copy
+   920→              </Button>
+   921→            </div>
+   922→            <div className="rounded-md bg-white dark:bg-black/30 p-3 border border-border/50">
+   923→              <pre className="text-xs whitespace-pre-wrap break-all font-mono text-foreground">{decryptedText}</pre>
+   924→            </div>
+   925→          </motion.div>
+   926→        )}
+   927→      </AnimatePresence>
+   928→    </div>
+   929→  );
+   930→}
+   931→
+   932→// ═══════════════════════════════════════════════════════════════════════════════
+   933→// PASSGEN TAB — Left Panel
+   934→// ═══════════════════════════════════════════════════════════════════════════════
+   935→
+   936→function PassGenPanel() {
+   937→  const generatedPassword = useProtectStore((s) => s.generatedPassword);
+   938→  const setGeneratedPassword = useProtectStore((s) => s.setGeneratedPassword);
+   939→  const pwLength = useProtectStore((s) => s.pwLength);
+   940→  const setPwLength = useProtectStore((s) => s.setPwLength);
+   941→  const pwCharsets = useProtectStore((s) => s.pwCharsets);
+   942→  const setPwCharsets = useProtectStore((s) => s.setPwCharsets);
+   943→
+   944→  const [copied, setCopied] = useState(false);
+   945→  const [strength, setStrength] = useState<PasswordStrength | null>(null);
+   946→
+   947→  const handleGenerate = useCallback(() => {
+   948→    const result = generatePassword({
+   949→      length: pwLength,
+   950→      charsets: pwCharsets as Record<CharsetKey, boolean>,
+   951→    });
+   952→    setGeneratedPassword(result.password);
+   953→    setStrength(result.strength);
+   954→  }, [pwLength, pwCharsets, setGeneratedPassword]);
+   955→
+   956→  const handleCopy = useCallback(async () => {
+   957→    if (!generatedPassword) return;
+   958→    try {
+   959→      await navigator.clipboard.writeText(generatedPassword);
+   960→      setCopied(true);
+   961→      toast.success('Password copied');
+   962→      setTimeout(() => setCopied(false), 2000);
+   963→    } catch {
+   964→      toast.error('Failed to copy');
+   965→    }
+   966→  }, [generatedPassword]);
+   967→
+   968→  const handleCharsetToggle = useCallback(
+   969→    (key: CharsetKey) => {
+   970→      const current = { ...pwCharsets };
+   971→      const activeCount = Object.values(current).filter(Boolean).length;
+   972→      if (current[key] && activeCount <= 1) {
+   973→        toast.error('At least one character type must be selected');
+   974→        return;
+   975→      }
+   976→      current[key] = !current[key];
+   977→      setPwCharsets(current);
+   978→    },
+   979→    [pwCharsets, setPwCharsets]
+   980→  );
+   981→
+   982→  const handleUsePassword = useCallback(() => {
+   983→    if (!generatedPassword) return;
+   984→    useProtectStore.getState().setEncryptPassword(generatedPassword);
+   985→    useProtectStore.getState().setActiveTab('encrypt');
+   986→    toast.success('Password applied to Encrypt tab');
+   987→  }, [generatedPassword]);
+   988→
+   989→  const StrengthIcon = strength
+   990→    ? strength.score >= 4
+   991→      ? ShieldCheck
+   992→      : strength.score >= 3
+   993→        ? Shield
+   994→        : strength.score >= 2
+   995→          ? ShieldAlert
+   996→          : ShieldX
+   997→    : ShieldX;
+   998→
+   999→  return (
+  1000→    <div className="flex flex-col gap-4">
+  1001→      {/* Generated Password Display */}
+  1002→      <div className="rounded-xl border border-border/40 bg-muted/10 overflow-hidden">
+  1003→        <div className="flex items-center gap-2 px-4 py-2.5 border-b border-border/30">
+  1004→          <KeyRound className="h-3.5 w-3.5 text-violet-500" />
+  1005→          <span className="text-xs font-semibold">Generated Password</span>
+  1006→        </div>
+  1007→        <div className="p-4 space-y-3">
+  1008→          <div className="relative">
+  1009→            <div className="rounded-lg border border-border bg-muted/30 p-3 pr-20 min-h-[44px] flex items-center">
+  1010→              <code className="text-sm font-mono break-all select-all leading-relaxed">
+  1011→                {generatedPassword || 'Click Generate to create a password'}
+  1012→              </code>
+  1013→            </div>
+  1014→            <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center gap-0.5">
+  1015→              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={handleCopy} disabled={!generatedPassword}>
+  1016→                {copied ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
+  1017→              </Button>
+  1018→              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={handleGenerate}>
+  1019→                <RefreshCw className="h-3.5 w-3.5" />
+  1020→              </Button>
+  1021→            </div>
+  1022→          </div>
+  1023→
+  1024→          {/* Strength Meter */}
+  1025→          <AnimatePresence>
+  1026→            {strength && (
+  1027→              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-2">
+  1028→                <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
+  1029→                  <motion.div initial={{ width: 0 }} animate={{ width: `${strength.percent}%` }} className="h-full rounded-full transition-colors" style={{ backgroundColor: strength.color }} />
+  1030→                </div>
+  1031→                <div className="flex items-center justify-between">
+  1032→                  <div className="flex items-center gap-1.5">
+  1033→                    <StrengthIcon className="h-3.5 w-3.5" style={{ color: strength.color }} />
+  1034→                    <span className="text-xs font-medium" style={{ color: strength.color }}>{strength.label}</span>
+  1035→                  </div>
+  1036→                  <span className="text-[10px] text-muted-foreground">{strength.entropy} bits · {strength.crackTime} to crack</span>
+  1037→                </div>
+  1038→              </motion.div>
+  1039→            )}
+  1040→          </AnimatePresence>
+  1041→        </div>
+  1042→      </div>
+  1043→
+  1044→      {/* Configuration */}
+  1045→      <div className="rounded-xl border border-border/40 bg-muted/10 overflow-hidden">
+  1046→        <div className="flex items-center px-4 py-2.5 border-b border-border/30">
+  1047→          <span className="text-xs font-semibold">Configuration</span>
+  1048→        </div>
+  1049→        <div className="p-4 space-y-5">
+  1050→          {/* Length Slider */}
+  1051→          <div className="space-y-2">
+  1052→            <div className="flex items-center justify-between">
+  1053→              <Label className="text-xs">Length</Label>
+  1054→              <Badge variant="secondary" className="text-[10px] tabular-nums px-1.5">{pwLength}</Badge>
+  1055→            </div>
+  1056→            <Slider value={[pwLength]} onValueChange={([v]) => setPwLength(v)} min={4} max={64} step={1} className="w-full" />
+  1057→            <div className="flex justify-between text-[9px] text-muted-foreground/50">
+  1058→              <span>4</span><span>16</span><span>32</span><span>64</span>
+  1059→            </div>
+  1060→          </div>
+  1061→
+  1062→          {/* Charset Toggles */}
+  1063→          <div className="space-y-2">
+  1064→            <Label className="text-xs">Character Types</Label>
+  1065→            <div className="grid grid-cols-2 gap-2">
+  1066→              {(Object.keys(CHARSET_LABELS) as CharsetKey[]).map((key) => (
+  1067→                <button
+  1068→                  key={key}
+  1069→                  onClick={() => handleCharsetToggle(key)}
+  1070→                  className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs transition-all active:scale-95 ${
+  1071→                    pwCharsets[key]
+  1072→                      ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300'
+  1073→                      : 'border-border/50 bg-muted/20 text-muted-foreground'
+  1074→                  }`}
+  1075→                >
+  1076→                  <div className={`h-4 w-4 rounded border flex items-center justify-center text-[8px] transition-colors ${
+  1077→                    pwCharsets[key] ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-border'
+  1078→                  }`}>
+  1079→                    {pwCharsets[key] && <Check className="h-2.5 w-2.5" />}
+  1080→                  </div>
+  1081→                  <span className="font-mono text-[10px]">{CHARSET_LABELS[key]}</span>
+  1082→                </button>
+  1083→              ))}
+  1084→            </div>
+  1085→          </div>
+  1086→        </div>
+  1087→      </div>
+  1088→
+  1089→      {/* Presets */}
+  1090→      <div className="rounded-xl border border-border/40 bg-muted/10 overflow-hidden">
+  1091→        <div className="flex items-center px-4 py-2.5 border-b border-border/30">
+  1092→          <span className="text-xs font-semibold">Quick Presets</span>
+  1093→        </div>
+  1094→        <div className="p-3">
+  1095→          <div className="grid grid-cols-1 gap-1.5">
+  1096→            {PASSWORD_PRESETS.map((preset) => (
+  1097→              <button
+  1098→                key={preset.name}
+  1099→                onClick={() => {
+  1100→                  setPwLength(preset.options.length);
+  1101→                  setPwCharsets(preset.options.charsets as Record<string, boolean>);
+  1102→                }}
+  1103→                className="flex items-center justify-between rounded-lg border border-border/50 px-3 py-2 text-left hover:bg-accent/50 transition-all active:scale-[0.98]"
+  1104→              >
+  1105→                <div>
+  1106→                  <span className="text-xs font-medium">{preset.name}</span>
+  1107→                  <span className="text-[10px] text-muted-foreground ml-2">{preset.description}</span>
+  1108→                </div>
+  1109→                <Zap className="h-3 w-3 text-amber-500 shrink-0" />
+  1110→              </button>
+  1111→            ))}
+  1112→          </div>
+  1113→        </div>
+  1114→      </div>
+  1115→
+  1116→      {/* Actions */}
+  1117→      <div className="flex gap-2">
+  1118→        <Button onClick={handleGenerate} className="flex-1 gap-2 bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white">
+  1119→          <RefreshCw className="h-3.5 w-3.5" /> Generate
+  1120→        </Button>
+  1121→        <Button variant="outline" onClick={handleUsePassword} disabled={!generatedPassword} className="flex-1 gap-2">
+  1122→          <Shield className="h-3.5 w-3.5" /> Use for Encrypt
+  1123→        </Button>
+  1124→      </div>
+  1125→    </div>
+  1126→  );
+  1127→}
+  1128→
+  1129→// ═══════════════════════════════════════════════════════════════════════════════
+  1130→// BULK TAB — Left Panel
+  1131→// ═══════════════════════════════════════════════════════════════════════════════
+  1132→
+  1133→function BulkEncryptPanel() {
+  1134→  const bulkItems = useProtectStore((s) => s.bulkItems);
+  1135→  const setBulkItems = useProtectStore((s) => s.setBulkItems);
+  1136→  const addBulkItem = useProtectStore((s) => s.addBulkItem);
+  1137→  const removeBulkItem = useProtectStore((s) => s.removeBulkItem);
+  1138→  const updateBulkItem = useProtectStore((s) => s.updateBulkItem);
+  1139→  const bulkPassword = useProtectStore((s) => s.bulkPassword);
+  1140→  const setBulkPassword = useProtectStore((s) => s.setBulkPassword);
+  1141→  const useSamePassword = useProtectStore((s) => s.useSamePassword);
+  1142→  const setUseSamePassword = useProtectStore((s) => s.setUseSamePassword);
+  1143→  const isBulkProcessing = useProtectStore((s) => s.isBulkProcessing);
+  1144→  const setIsBulkProcessing = useProtectStore((s) => s.setIsBulkProcessing);
+  1145→  const bulkProgress = useProtectStore((s) => s.bulkProgress);
+  1146→  const setBulkProgress = useProtectStore((s) => s.setBulkProgress);
+  1147→
+  1148→  const [csvMode, setCsvMode] = useState(false);
+  1149→  const [csvText, setCsvText] = useState('');
+  1150→  const [isDragOver, setIsDragOver] = useState(false);
+  1151→  const [isDecodingBulk, setIsDecodingBulk] = useState(false);
+  1152→  const [decodeProgress, setDecodeProgress] = useState({ current: 0, total: 0 });
+  1153→  const bulkFileInputRef = useRef<HTMLInputElement>(null);
+  1154→
+  1155→  const addItem = useCallback(() => {
+  1156→    const item: BulkItem = {
+  1157→      id: crypto.randomUUID(),
+  1158→      data: '',
+  1159→      password: '',
+  1160→      label: `Item ${bulkItems.length + 1}`,
+  1161→      status: 'pending',
+  1162→    };
+  1163→    addBulkItem(item);
+  1164→  }, [bulkItems.length, addBulkItem]);
+  1165→
+  1166→  const processBulkFiles = useCallback(
+  1167→    async (files: FileList | File[]) => {
+  1168→      const imageFiles = Array.from(files).filter((f) => ACCEPTED_IMAGE_TYPES.includes(f.type));
+  1169→      if (imageFiles.length === 0) {
+  1170→        toast.error('No supported image files found. Use PNG, JPG, WebP, GIF, or BMP.');
+  1171→        return;
+  1172→      }
+  1173→      setIsDecodingBulk(true);
+  1174→      setDecodeProgress({ current: 0, total: imageFiles.length });
+  1175→      const newItems: BulkItem[] = [];
+  1176→      let successCount = 0;
+  1177→      let failCount = 0;
+  1178→
+  1179→      for (let i = 0; i < imageFiles.length; i++) {
+  1180→        const file = imageFiles[i];
+  1181→        setDecodeProgress({ current: i + 1, total: imageFiles.length });
+  1182→        try {
+  1183→          const decoded = await decodeQRFromFile(file);
+  1184→          if (decoded) {
+  1185→            const { label, icon } = detectContentType(decoded);
+  1186→            const displayData = decoded.length > 50 ? decoded.slice(0, 50) + '...' : decoded;
+  1187→            newItems.push({ id: crypto.randomUUID(), data: decoded, password: '', label: `${icon} ${label}: ${displayData}`, status: 'pending' });
+  1188→            successCount++;
+  1189→          } else {
+  1190→            failCount++;
+  1191→          }
+  1192→        } catch {
+  1193→          failCount++;
+  1194→        }
+  1195→      }
+  1196→
+  1197→      if (newItems.length > 0) setBulkItems([...bulkItems, ...newItems]);
+  1198→      setIsDecodingBulk(false);
+  1199→      setDecodeProgress({ current: 0, total: 0 });
+  1200→
+  1201→      if (successCount > 0 && failCount === 0) toast.success(`${successCount} QR code${successCount > 1 ? 's' : ''} decoded and added`);
+  1202→      else if (successCount > 0 && failCount > 0) toast.warning(`${successCount} decoded, ${failCount} failed — make sure images contain clear QR codes`);
+  1203→      else toast.error('No QR codes could be decoded from the uploaded images');
+  1204→    },
+  1205→    [bulkItems, setBulkItems]
+  1206→  );
+  1207→
+  1208→  const handleBulkFileChange = useCallback(
+  1209→    async (e: React.ChangeEvent<HTMLInputElement>) => {
+  1210→      const files = e.target.files;
+  1211→      if (files && files.length > 0) await processBulkFiles(files);
+  1212→      if (bulkFileInputRef.current) bulkFileInputRef.current.value = '';
+  1213→    },
+  1214→    [processBulkFiles]
+  1215→  );
+  1216→
+  1217→  const handleDragOver = useCallback((e: React.DragEvent) => { e.preventDefault(); e.stopPropagation(); setIsDragOver(true); }, []);
+  1218→  const handleDragLeave = useCallback((e: React.DragEvent) => { e.preventDefault(); e.stopPropagation(); setIsDragOver(false); }, []);
+  1219→
+  1220→  const handleDrop = useCallback(
+  1221→    async (e: React.DragEvent) => {
+  1222→      e.preventDefault(); e.stopPropagation(); setIsDragOver(false);
+  1223→      const files = e.dataTransfer.files;
+  1224→      if (files && files.length > 0) await processBulkFiles(files);
+  1225→    },
+  1226→    [processBulkFiles]
+  1227→  );
+  1228→
+  1229→  const handleProcessAll = useCallback(async () => {
+  1230→    if (bulkItems.length === 0) { toast.error('Add items to process'); return; }
+  1231→    const pendingItems = bulkItems.filter((i) => i.status === 'pending' || i.status === 'error');
+  1232→    if (pendingItems.length === 0) { toast.info('All items already processed'); return; }
+  1233→    setIsBulkProcessing(true);
+  1234→    setBulkProgress(0);
+  1235→    let completed = 0;
+  1236→
+  1237→    for (const item of pendingItems) {
+  1238→      if (!item.data.trim()) {
+  1239→        updateBulkItem(item.id, { status: 'error', error: 'Empty content' });
+  1240→        completed++;
+  1241→        setBulkProgress(Math.round((completed / pendingItems.length) * 100));
+  1242→        continue;
+  1243→      }
+  1244→      const password = useSamePassword ? bulkPassword : item.password;
+  1245→      if (!password) {
+  1246→        updateBulkItem(item.id, { status: 'error', error: 'No password set' });
+  1247→        completed++;
+  1248→        setBulkProgress(Math.round((completed / pendingItems.length) * 100));
+  1249→        continue;
+  1250→      }
+  1251→      updateBulkItem(item.id, { status: 'encrypting' });
+  1252→      try {
+  1253→        const result = await encrypt(item.data, password);
+  1254→        if (result.success && result.payload) {
+  1255→          updateBulkItem(item.id, { status: 'done', encryptedPayload: result.payload });
+  1256→        } else {
+  1257→          updateBulkItem(item.id, { status: 'error', error: result.error ?? 'Failed' });
+  1258→        }
+  1259→      } catch (err) {
+  1260→        updateBulkItem(item.id, { status: 'error', error: err instanceof Error ? err.message : 'Failed' });
+  1261→      }
+  1262→      completed++;
+  1263→      setBulkProgress(Math.round((completed / pendingItems.length) * 100));
+  1264→    }
+  1265→
+  1266→    setIsBulkProcessing(false);
+  1267→    const doneCount = bulkItems.filter((i) => i.status === 'done').length;
+  1268→    toast.success(`Bulk encryption complete: ${doneCount} / ${bulkItems.length} items`);
+  1269→  }, [bulkItems, bulkPassword, useSamePassword, setIsBulkProcessing, setBulkProgress, updateBulkItem]);
+  1270→
+  1271→  const handleParseCSV = useCallback(() => {
+  1272→    if (!csvText.trim()) { toast.error('Paste CSV data first'); return; }
+  1273→    const lines = csvText.trim().split('\n');
+  1274→    const newItems: BulkItem[] = [];
+  1275→    for (const line of lines) {
+  1276→      const trimmed = line.trim();
+  1277→      if (!trimmed) continue;
+  1278→      const parts = trimmed.includes('\t') ? trimmed.split('\t') : trimmed.split(',');
+  1279→      const data = parts.length >= 2 ? parts[1].trim() : parts[0].trim();
+  1280→      const label = parts.length >= 2 ? parts[0].trim() : `Item ${newItems.length + 1}`;
+  1281→      const password = parts.length >= 3 ? parts[2].trim() : '';
+  1282→      if (data) newItems.push({ id: crypto.randomUUID(), data, password, label, status: 'pending' });
+  1283→    }
+  1284→    if (newItems.length > 0) {
+  1285→      setBulkItems([...bulkItems, ...newItems]);
+  1286→      setCsvText('');
+  1287→      setCsvMode(false);
+  1288→      toast.success(`Added ${newItems.length} items from CSV`);
+  1289→    } else {
+  1290→      toast.error('No valid items found');
+  1291→    }
+  1292→  }, [csvText, bulkItems, setBulkItems]);
+  1293→
+  1294→  const doneCount = bulkItems.filter((i) => i.status === 'done').length;
+  1295→  const errorCount = bulkItems.filter((i) => i.status === 'error').length;
+  1296→
+  1297→  return (
+  1298→    <div className="flex flex-col gap-4">
+  1299→      {/* Bulk Settings */}
+  1300→      <div className="rounded-xl border border-border/40 bg-muted/10 overflow-hidden">
+  1301→        <div className="flex items-center gap-2 px-4 py-2.5 border-b border-border/30">
+  1302→          <Layers className="h-3.5 w-3.5 text-amber-500" />
+  1303→          <span className="text-xs font-semibold">Bulk Encryption</span>
+  1304→          <Badge variant="secondary" className="text-[9px] ml-auto">{bulkItems.length} items</Badge>
+  1305→        </div>
+  1306→        <div className="p-4 space-y-3">
+  1307→          <div className="flex items-center justify-between">
+  1308→            <Label className="text-xs">Use same password for all</Label>
+  1309→            <Switch checked={useSamePassword} onCheckedChange={setUseSamePassword} />
+  1310→          </div>
+  1311→          {useSamePassword && (
+  1312→            <Input placeholder="Enter password for all items" value={bulkPassword} onChange={(e) => setBulkPassword(e.target.value)} className="text-sm" type="password" />
+  1313→          )}
+  1314→        </div>
+  1315→      </div>
+  1316→
+  1317→      {/* Upload QR Images */}
+  1318→      <div className="rounded-xl border border-border/40 bg-muted/10 overflow-hidden">
+  1319→        <div className="flex items-center gap-2 px-4 py-2.5 border-b border-border/30">
+  1320→          <ImagePlus className="h-3.5 w-3.5 text-violet-500" />
+  1321→          <span className="text-xs font-semibold">Upload QR Images</span>
+  1322→        </div>
+  1323→        <div className="p-4">
+  1324→          <input ref={bulkFileInputRef} type="file" accept={ACCEPTED_EXTENSIONS} multiple className="hidden" onChange={handleBulkFileChange} />
+  1325→          <motion.div
+  1326→            onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop}
+  1327→            onClick={() => !isDecodingBulk && bulkFileInputRef.current?.click()}
+  1328→            className={`
+  1329→              relative cursor-pointer rounded-xl border-2 border-dashed p-5
+  1330→              transition-all duration-200 text-center
+  1331→              ${isDragOver ? 'border-amber-500 bg-amber-50/50 dark:bg-amber-950/20 scale-[1.02]' : 'border-border/60 hover:border-amber-400/60 hover:bg-muted/30'}
+  1332→              ${isDecodingBulk ? 'pointer-events-none opacity-60' : ''}
+  1333→            `}
+  1334→          >
+  1335→            {isDecodingBulk ? (
+  1336→              <div className="flex flex-col items-center gap-3">
+  1337→                <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1.5, ease: 'linear' }}>
+  1338→                  <RefreshCw className="h-8 w-8 text-amber-500" />
+  1339→                </motion.div>
+  1340→                <div className="space-y-1.5 w-full max-w-[200px]">
+  1341→                  <Progress value={(decodeProgress.current / decodeProgress.total) * 100} className="h-1.5" />
+  1342→                  <p className="text-xs text-muted-foreground">Decoding {decodeProgress.current} / {decodeProgress.total}...</p>
+  1343→                </div>
+  1344→              </div>
+  1345→            ) : (
+  1346→              <div className="flex flex-col items-center gap-2">
+  1347→                <div className="h-12 w-12 rounded-full bg-amber-100 dark:bg-amber-950/40 flex items-center justify-center">
+  1348→                  <FileImageLucide className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+  1349→                </div>
+  1350→                <div className="space-y-0.5">
+  1351→                  <p className="text-sm font-medium text-foreground">Drop multiple QR images or click to browse</p>
+  1352→                  <p className="text-[10px] text-muted-foreground">Each image will be decoded and added as a separate item</p>
+  1353→                </div>
+  1354→              </div>
+  1355→            )}
+  1356→          </motion.div>
+  1357→        </div>
+  1358→      </div>
+  1359→
+  1360→      {/* Items List */}
+  1361→      <div className="rounded-xl border border-border/40 bg-muted/10 overflow-hidden">
+  1362→        <div className="flex items-center justify-between px-4 py-2.5 border-b border-border/30">
+  1363→          <span className="text-xs font-semibold">Items</span>
+  1364→          <div className="flex items-center gap-1">
+  1365→            <Button variant="outline" size="sm" onClick={() => setCsvMode(!csvMode)} className="text-[10px] h-7 gap-1">
+  1366→              <Upload className="h-3 w-3" /> CSV
+  1367→            </Button>
+  1368→            <Button variant="outline" size="sm" onClick={addItem} className="text-[10px] h-7 gap-1">
+  1369→              <Plus className="h-3 w-3" /> Add
+  1370→            </Button>
+  1371→          </div>
+  1372→        </div>
+  1373→        <div className="p-4 space-y-2">
+  1374→          <AnimatePresence>
+  1375→            {csvMode && (
+  1376→              <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="space-y-2">
+  1377→                <Textarea placeholder="Paste CSV data: label,content,password (one per line)" value={csvText} onChange={(e) => setCsvText(e.target.value)} className="min-h-[80px] text-xs font-mono" />
+  1378→                <Button size="sm" onClick={handleParseCSV} className="w-full text-xs gap-1"><Upload className="h-3 w-3" /> Import CSV</Button>
+  1379→              </motion.div>
+  1380→            )}
+  1381→          </AnimatePresence>
+  1382→
+  1383→          {bulkItems.length === 0 ? (
+  1384→            <div className="text-center py-8 text-muted-foreground">
+  1385→              <Layers className="h-8 w-8 mx-auto mb-2 opacity-30" />
+  1386→              <p className="text-xs">No items yet. Upload QR images, add items, or import from CSV.</p>
+  1387→            </div>
+  1388→          ) : (
+  1389→            <div className="space-y-2 max-h-[300px] overflow-y-auto">
+  1390→              {bulkItems.map((item) => (
+  1391→                <div key={item.id} className="rounded-lg border border-border/40 p-2.5 space-y-2">
+  1392→                  <div className="flex items-center gap-2">
+  1393→                    <Input placeholder="Label" value={item.label} onChange={(e) => updateBulkItem(item.id, { label: e.target.value })} className="h-7 text-xs flex-1" />
+  1394→                    <div className="shrink-0">
+  1395→                      {item.status === 'done' && <Badge className="bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border-0 text-[9px] gap-0.5"><Check className="h-2.5 w-2.5" /> Done</Badge>}
+  1396→                      {item.status === 'encrypting' && <Badge className="bg-sky-100 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300 border-0 text-[9px] gap-0.5"><RefreshCw className="h-2.5 w-2.5 animate-spin" /> Working</Badge>}
+  1397→                      {item.status === 'error' && <Badge className="bg-red-100 text-red-700 dark:bg-red-950/40 dark:text-red-300 border-0 text-[9px] gap-0.5"><AlertTriangle className="h-2.5 w-2.5" /> Error</Badge>}
+  1398→                    </div>
+  1399→                    <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={() => removeBulkItem(item.id)}>
+  1400→                      <X className="h-3 w-3" />
+  1401→                    </Button>
+  1402→                  </div>
+  1403→                  <Input placeholder="Content to encrypt" value={item.data} onChange={(e) => updateBulkItem(item.id, { data: e.target.value })} className="h-7 text-xs" />
+  1404→                  {!useSamePassword && (
+  1405→                    <Input placeholder="Password for this item" value={item.password} onChange={(e) => updateBulkItem(item.id, { password: e.target.value })} className="h-7 text-xs" type="password" />
+  1406→                  )}
+  1407→                  {item.error && <p className="text-[10px] text-red-600 dark:text-red-400">{item.error}</p>}
+  1408→                </div>
+  1409→              ))}
+  1410→            </div>
+  1411→          )}
+  1412→        </div>
+  1413→      </div>
+  1414→
+  1415→      {/* Progress */}
+  1416→      <AnimatePresence>
+  1417→        {(isBulkProcessing || bulkProgress > 0) && (
+  1418→          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-1.5">
+  1419→            <Progress value={bulkProgress} className="h-2" />
+  1420→            <p className="text-[10px] text-muted-foreground text-center">
+  1421→              {isBulkProcessing ? `Processing... ${bulkProgress}%` : `Complete: ${doneCount} done, ${errorCount} errors`}
+  1422→            </p>
+  1423→          </motion.div>
+  1424→        )}
+  1425→      </AnimatePresence>
+  1426→
+  1427→      {/* Process Button */}
+  1428→      <Button
+  1429→        onClick={handleProcessAll}
+  1430→        disabled={isBulkProcessing || bulkItems.length === 0}
+  1431→        className="w-full h-12 text-sm font-semibold gap-2 bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white shadow-lg shadow-amber-500/20 disabled:opacity-50"
+  1432→        size="lg"
+  1433→      >
+  1434→        {isBulkProcessing ? (
+  1435→          <>
+  1436→            <RefreshCw className="h-4 w-4 animate-spin" /> Encrypting... {bulkProgress}%
+  1437→          </>
+  1438→        ) : (
+  1439→          <>
+  1440→            <Shield className="h-4 w-4" /> Encrypt All ({bulkItems.length} items)
+  1441→          </>
+  1442→        )}
+  1443→      </Button>
+  1444→    </div>
+  1445→  );
+  1446→}
+  1447→
+  1448→// ═══════════════════════════════════════════════════════════════════════════════
+  1449→// RIGHT PANELS
+  1450→// ═══════════════════════════════════════════════════════════════════════════════
+  1451→
+  1452→// ─── QR Preview Panel (Encrypt tab right) ──────────────────────────────────────
+  1453→
+  1454→function QRPreviewPanel() {
+  1455→  const encryptedPayload = useProtectStore((s) => s.encryptedPayload);
+  1456→  const qrCustomization = useProtectStore((s) => s.qrCustomization);
+  1457→  const previewDataUrl = useProtectStore((s) => s.previewDataUrl);
+  1458→  const setPreviewDataUrl = useProtectStore((s) => s.setPreviewDataUrl);
+  1459→  const isGeneratingPreview = useProtectStore((s) => s.isGeneratingPreview);
+  1460→  const setIsGeneratingPreview = useProtectStore((s) => s.setIsGeneratingPreview);
+  1461→  const downloadFormat = useProtectStore((s) => s.downloadFormat);
+  1462→  const setDownloadFormat = useProtectStore((s) => s.setDownloadFormat);
+  1463→  const isDownloading = useProtectStore((s) => s.isDownloading);
+  1464→  const setIsDownloading = useProtectStore((s) => s.setIsDownloading);
+  1465→
+  1466→  const lastPayloadRef = useRef<string>('');
+  1467→  const debounceRef = useRef<ReturnType<typeof setTimeout>>();
+  1468→
+  1469→  // Live QR preview generation with debounce
+  1470→  useEffect(() => {
+  1471→    if (!encryptedPayload) { setPreviewDataUrl(null); lastPayloadRef.current = ''; return; }
+  1472→    if (encryptedPayload === lastPayloadRef.current) return;
+  1473→    lastPayloadRef.current = encryptedPayload;
+  1474→    clearTimeout(debounceRef.current);
+  1475→    debounceRef.current = setTimeout(async () => {
+  1476→      setIsGeneratingPreview(true);
+  1477→      try {
+  1478→        const url = await QRCode.toDataURL(encryptedPayload, {
+  1479→          width: Math.min(qrCustomization.size, 1024),
+  1480→          margin: qrCustomization.margin,
+  1481→          errorCorrectionLevel: qrCustomization.errorCorrection,
+  1482→          color: {
+  1483→            dark: qrCustomization.fgColor,
+  1484→            light: qrCustomization.bgColor === 'transparent' ? '#ffffff' : qrCustomization.bgColor,
+  1485→          },
+  1486→        });
+  1487→        setPreviewDataUrl(url);
+  1488→      } catch {
+  1489→        // Preview generation failed silently
+  1490→      } finally {
+  1491→        setIsGeneratingPreview(false);
+  1492→      }
+  1493→    }, 150);
+  1494→    return () => clearTimeout(debounceRef.current);
+  1495→  }, [encryptedPayload, qrCustomization, setPreviewDataUrl, setIsGeneratingPreview]);
+  1496→
+  1497→  const handleDownload = useCallback(async () => {
+  1498→    if (!encryptedPayload) return;
+  1499→    setIsDownloading(true);
+  1500→    try {
+  1501→      const filename = `qr-protected-${Date.now()}`;
+  1502→      const opts = {
+  1503→        errorCorrectionLevel: qrCustomization.errorCorrection as 'L' | 'M' | 'Q' | 'H',
+  1504→        margin: qrCustomization.margin,
+  1505→        color: {
+  1506→          dark: qrCustomization.fgColor,
+  1507→          light: qrCustomization.bgColor === 'transparent' ? '#ffffff' : qrCustomization.bgColor,
+  1508→        },
+  1509→      };
+  1510→
+  1511→      switch (downloadFormat) {
+  1512→        case 'png': {
+  1513→          const dataUrl = await QRCode.toDataURL(encryptedPayload, { ...opts, width: qrCustomization.size });
+  1514→          downloadDataUrl(dataUrl, `${filename}.png`);
+  1515→          break;
+  1516→        }
+  1517→        case 'svg': {
+  1518→          const svgString = await QRCode.toString(encryptedPayload, { ...opts, type: 'svg' });
+  1519→          downloadBlob(new Blob([svgString], { type: 'image/svg+xml' }), `${filename}.svg`);
+  1520→          break;
+  1521→        }
+  1522→        case 'pdf': {
+  1523→          const { default: jsPDF } = await import('jspdf');
+  1524→          const dataUrl = await QRCode.toDataURL(encryptedPayload, { ...opts, width: qrCustomization.size });
+  1525→          const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  1526→          const pageW = doc.internal.pageSize.getWidth();
+  1527→          const pageH = doc.internal.pageSize.getHeight();
+  1528→          const qrSizeMM = 80;
+  1529→          const x = (pageW - qrSizeMM) / 2;
+  1530→          const y = (pageH - qrSizeMM) / 2 - 5;
+  1531→          doc.setFillColor(255, 255, 255);
+  1532→          doc.rect(x - 2, y - 2, qrSizeMM + 4, qrSizeMM + 4, 'F');
+  1533→          doc.addImage(dataUrl, 'PNG', x, y, qrSizeMM, qrSizeMM);
+  1534→          doc.setFontSize(8);
+  1535→          doc.setTextColor(150, 150, 150);
+  1536→          doc.text(`Generated by QRForge PRO | ${new Date().toLocaleString()}`, pageW / 2, pageH - 10, { align: 'center' });
+  1537→          doc.save(`${filename}.pdf`);
+  1538→          break;
+  1539→        }
+  1540→        case 'jpg': {
+  1541→          const canvas = await QRCode.toCanvas(encryptedPayload, { ...opts, width: qrCustomization.size, color: { ...opts.color, light: '#ffffff' } });
+  1542→          canvas.toBlob((blob) => { if (blob) downloadBlob(blob, `${filename}.jpg`); }, 'image/jpeg', 0.92);
+  1543→          break;
+  1544→        }
+  1545→        case 'webp': {
+  1546→          const canvas = await QRCode.toCanvas(encryptedPayload, { ...opts, width: qrCustomization.size });
+  1547→          canvas.toBlob((blob) => { if (blob) downloadBlob(blob, `${filename}.webp`); }, 'image/webp', 0.9);
+  1548→          break;
+  1549→        }
+  1550→        case 'eps': {
+  1551→          const svgString = await QRCode.toString(encryptedPayload, { ...opts, type: 'svg' });
+  1552→          const epsContent = `%!PS-Adobe-3.0 EPSF-3.0\n%%Title: ${filename}\n%%Creator: QRForge PRO\n%%BoundingBox: 0 0 ${qrCustomization.size} ${qrCustomization.size}\n%%EndComments\n\n${svgToEpsFragment(svgString, qrCustomization.size)}\n%%EOF`;
+  1553→          downloadBlob(new Blob([epsContent], { type: 'application/postscript' }), `${filename}.eps`);
+  1554→          break;
+  1555→        }
+  1556→      }
+  1557→      toast.success(`Downloaded as ${downloadFormat.toUpperCase()}`);
+  1558→    } catch (err) {
+  1559→      toast.error(err instanceof Error ? err.message : 'Download failed');
+  1560→    } finally {
+  1561→      setIsDownloading(false);
+  1562→    }
+  1563→  }, [encryptedPayload, qrCustomization, downloadFormat, setIsDownloading]);
+  1564→
+  1565→  return (
+  1566→    <div className="flex flex-col gap-3">
+  1567→      {/* QR Preview Card */}
+  1568→      <div className="rounded-xl border border-border/40 bg-muted/10 overflow-hidden">
+  1569→        <div className="flex items-center gap-2 px-4 py-2.5 border-b border-border/30">
+  1570→          <Lock className="h-3.5 w-3.5 text-emerald-500" />
+  1571→          <span className="text-xs font-semibold">Protected QR Preview</span>
+  1572→          {isGeneratingPreview && <Loader2 className="h-3 w-3 animate-spin text-muted-foreground ml-1" />}
+  1573→        </div>
+  1574→        <div className="flex items-center justify-center bg-[length:16px_16px] bg-[linear-gradient(45deg,#80808012_25%,transparent_25%,transparent_75%,#80808012_75%,#80808012),linear-gradient(45deg,#80808012_25%,transparent_25%,transparent_75%,#80808012_75%,#80808012)] bg-[0_0,8px_8px] p-4 min-h-[200px]">
+  1575→          {previewDataUrl ? (
+  1576→            <motion.img key={previewDataUrl} src={previewDataUrl} alt="Encrypted QR Code"
+  1577→              className="max-w-full max-h-[260px] rounded-lg" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.3 }} />
+  1578→          ) : (
+  1579→            <div className="text-center text-muted-foreground">
+  1580→              <Lock className="h-10 w-10 mx-auto mb-2 opacity-20" />
+  1581→              <p className="text-xs">Encrypt content to see QR preview</p>
+  1582→            </div>
+  1583→          )}
+  1584→        </div>
+  1585→        {encryptedPayload && (
+  1586→          <div className="flex items-center justify-center gap-2 py-2 border-t border-border/20">
+  1587→            <span className="text-[9px] text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded">AES-256-GCM</span>
+  1588→            <span className="text-[9px] text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded">{qrCustomization.errorCorrection} ECC</span>
+  1589→            <span className="text-[9px] text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded">{qrCustomization.size}px</span>
+  1590→          </div>
+  1591→        )}
+  1592→      </div>
+  1593→
+  1594→      {/* Format Selection */}
+  1595→      <div className="rounded-xl border border-border/40 bg-muted/10 overflow-hidden">
+  1596→        <div className="flex items-center px-4 py-2 border-b border-border/30">
+  1597→          <span className="text-[11px] font-semibold">Export Format</span>
+  1598→        </div>
+  1599→        <div className="grid grid-cols-3 sm:grid-cols-6 gap-1 p-3">
+  1600→          {FORMAT_OPTIONS.map(({ id, label, icon: Icon }) => (
+  1601→            <button key={id} onClick={() => setDownloadFormat(id)}
+  1602→              className={`flex flex-col items-center gap-1 rounded-lg border px-2 py-2 transition-all active:scale-95 ${
+  1603→                downloadFormat === id
+  1604→                  ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300'
+  1605→                  : 'border-border/50 hover:bg-accent/50 text-muted-foreground'
+  1606→              }`}>
+  1607→              <Icon className="h-3.5 w-3.5" />
+  1608→              <span className="text-[9px] font-medium">{label}</span>
+  1609→            </button>
+  1610→          ))}
+  1611→        </div>
+  1612→      </div>
+  1613→
+  1614→      {/* ── Design File (Save / Load JSON) ──
+  1615→          Universal shared component — saves protect settings (QR
+  1616→          customization, format, password) as a re-loadable .json file.
+  1617→          100% browser-based, zero server calls. Same format as every other
+  1618→          tool, so designs are portable. */}
+  1619→      <DesignJsonButtons
+  1620→        store={useProtectStore}
+  1621→        saveDisabled={!encryptedPayload}
+  1622→        filename="qrforge-protect"
+  1623→        label="Protect"
+  1624→        className="grid grid-cols-2 gap-1 sm:gap-1.5"
+  1625→      />
+  1626→
+  1627→      {/* Download Button */}
+  1628→      <Button
+  1629→        onClick={handleDownload}
+  1630→        disabled={!encryptedPayload || isDownloading}
+  1631→        className="w-full h-11 text-sm font-semibold gap-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-lg shadow-emerald-500/20 disabled:opacity-40"
+  1632→      >
+  1633→        {isDownloading ? (
+  1634→          <><Loader2 className="h-4 w-4 animate-spin" /> Downloading...</>
+  1635→        ) : (
+  1636→          <><Download className="h-4 w-4" /> Download {downloadFormat.toUpperCase()}</>
+  1637→        )}
+  1638→      </Button>
+  1639→    </div>
+  1640→  );
+  1641→}
+  1642→
+  1643→// ─── QR Customization Panel (Encrypt tab right) ────────────────────────────────
+  1644→
+  1645→function QRCustomizationPanel() {
+  1646→  const qrCustomization = useProtectStore((s) => s.qrCustomization);
+  1647→  const setQRCustomization = useProtectStore((s) => s.setQRCustomization);
+  1648→
+  1649→  const handleBgChange = useCallback((value: string) => { setQRCustomization({ bgColor: value }); }, [setQRCustomization]);
+  1650→
+  1651→  return (
+  1652→    <div className="rounded-xl border border-border/40 bg-muted/10 overflow-hidden">
+  1653→      <div className="flex items-center gap-2 px-4 py-2.5 border-b border-border/30">
+  1654→        <Palette className="h-3.5 w-3.5 text-pink-500" />
+  1655→        <span className="text-xs font-semibold">QR Customization</span>
+  1656→      </div>
+  1657→      <div className="p-4 space-y-4">
+  1658→        {/* Resolution */}
+  1659→        <div className="space-y-2">
+  1660→          <div className="flex items-center justify-between">
+  1661→            <Label className="text-xs">Resolution</Label>
+  1662→            <Badge variant="secondary" className="text-[9px] tabular-nums px-1.5">{qrCustomization.size}px</Badge>
+  1663→          </div>
+  1664→          <div className="grid grid-cols-4 gap-1">
+  1665→            {SIZE_PRESETS.map((preset) => (
+  1666→              <button key={preset.value} onClick={() => setQRCustomization({ size: preset.value })}
+  1667→                className={`rounded-md border px-2 py-1.5 text-[10px] font-medium transition-all active:scale-95 ${
+  1668→                  qrCustomization.size === preset.value
+  1669→                    ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300'
+  1670→                    : 'border-border/50 hover:bg-accent/50 text-muted-foreground'
+  1671→                }`}>
+  1672→                {preset.label}
+  1673→              </button>
+  1674→            ))}
+  1675→          </div>
+  1676→        </div>
+  1677→
+  1678→        {/* Error Correction */}
+  1679→        <div className="space-y-2">
+  1680→          <Label className="text-xs">Error Correction</Label>
+  1681→          <div className="grid grid-cols-2 gap-1">
+  1682→            {ECC_OPTIONS.map((opt) => (
+  1683→              <button key={opt.level} onClick={() => setQRCustomization({ errorCorrection: opt.level })}
+  1684→                className={`rounded-md border px-2 py-1.5 text-left transition-all active:scale-95 ${
+  1685→                  qrCustomization.errorCorrection === opt.level
+  1686→                    ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30'
+  1687→                    : 'border-border/50 hover:bg-accent/50'
+  1688→                }`}>
+  1689→                <div className="flex items-center gap-1.5">
+  1690→                  <span className={`text-[10px] font-bold ${qrCustomization.errorCorrection === opt.level ? 'text-emerald-700 dark:text-emerald-300' : 'text-muted-foreground'}`}>{opt.level}</span>
+  1691→                  <span className="text-[9px] text-muted-foreground">{opt.percent}</span>
+  1692→                </div>
+  1693→                <span className="text-[8px] text-muted-foreground/70">{opt.desc}</span>
+  1694→              </button>
+  1695→            ))}
+  1696→          </div>
+  1697→          <p className="text-[9px] text-amber-600 dark:text-amber-400">⚡ Use H (High) for password-protected QRs — better scan reliability after encryption</p>
+  1698→        </div>
+  1699→
+  1700→        {/* Colors */}
+  1701→        <div className="space-y-2">
+  1702→          <Label className="text-xs">Colors</Label>
+  1703→          <div className="grid grid-cols-2 gap-2">
+  1704→            <div className="space-y-1">
+  1705→              <span className="text-[10px] text-muted-foreground">Foreground</span>
+  1706→              <div className="flex items-center gap-1.5">
+  1707→                <input type="color" value={qrCustomization.fgColor} onChange={(e) => setQRCustomization({ fgColor: e.target.value })} className="h-7 w-7 rounded border border-border/50 cursor-pointer" />
+  1708→                <Input value={qrCustomization.fgColor} onChange={(e) => setQRCustomization({ fgColor: e.target.value })} className="h-7 text-[10px] font-mono flex-1" />
+  1709→              </div>
+  1710→            </div>
+  1711→            <div className="space-y-1">
+  1712→              <span className="text-[10px] text-muted-foreground">Background</span>
+  1713→              <div className="flex items-center gap-1.5">
+  1714→                <input type="color" value={qrCustomization.bgColor === 'transparent' ? '#ffffff' : qrCustomization.bgColor} onChange={(e) => handleBgChange(e.target.value)} className="h-7 w-7 rounded border border-border/50 cursor-pointer" />
+  1715→                <Input value={qrCustomization.bgColor} onChange={(e) => handleBgChange(e.target.value)} className="h-7 text-[10px] font-mono flex-1" placeholder="#ffffff or transparent" />
+  1716→              </div>
+  1717→            </div>
+  1718→          </div>
+  1719→        </div>
+  1720→
+  1721→        {/* Margin */}
+  1722→        <div className="space-y-2">
+  1723→          <div className="flex items-center justify-between">
+  1724→            <Label className="text-xs">Margin (quiet zone)</Label>
+  1725→            <Badge variant="secondary" className="text-[9px] tabular-nums px-1.5">{qrCustomization.margin} modules</Badge>
+  1726→          </div>
+  1727→          <Slider value={[qrCustomization.margin]} onValueChange={([v]) => setQRCustomization({ margin: v })} min={0} max={8} step={1} />
+  1728→        </div>
+  1729→      </div>
+  1730→    </div>
+  1731→  );
+  1732→}
+  1733→
+  1734→// ─── Bulk QR Preview Panel (Bulk tab right) ────────────────────────────────────
+  1735→
+  1736→function BulkQRCard({ item, qrCustomization }: { item: { id: string; label: string; encryptedPayload?: string }; qrCustomization: QRCustomization }) {
+  1737→  const [dataUrl, setDataUrl] = useState<string | null>(null);
+  1738→  const [loading, setLoading] = useState(true);
+  1739→
+  1740→  useEffect(() => {
+  1741→    if (!item.encryptedPayload) return;
+  1742→    let cancelled = false;
+  1743→    QRCode.toDataURL(item.encryptedPayload, {
+  1744→      width: 256,
+  1745→      margin: qrCustomization.margin,
+  1746→      errorCorrectionLevel: qrCustomization.errorCorrection,
+  1747→      color: { dark: qrCustomization.fgColor, light: qrCustomization.bgColor === 'transparent' ? '#ffffff' : qrCustomization.bgColor },
+  1748→    }).then((url) => {
+  1749→      if (!cancelled) { setDataUrl(url); setLoading(false); }
+  1750→    }).catch(() => {
+  1751→      if (!cancelled) setLoading(false);
+  1752→    });
+  1753→    return () => { cancelled = true; };
+  1754→  }, [item.encryptedPayload, qrCustomization]);
+  1755→
+  1756→  const handleDownload = useCallback(() => {
+  1757→    if (!dataUrl) return;
+  1758→    downloadDataUrl(dataUrl, `${item.label || 'qr-protected'}.png`);
+  1759→  }, [dataUrl, item.label]);
+  1760→
+  1761→  return (
+  1762→    <div className="rounded-lg border border-border/30 p-2 space-y-1.5 text-center bg-background/60">
+  1763→      {loading ? (
+  1764→        <div className="h-[80px] flex items-center justify-center">
+  1765→          <div className="h-4 w-4 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-emerald-500" />
+  1766→        </div>
+  1767→      ) : dataUrl ? (
+  1768→        <img src={dataUrl} alt={`QR: ${item.label}`} className="w-full aspect-square rounded-md" />
+  1769→      ) : (
+  1770→        <div className="h-[80px] flex items-center justify-center text-xs text-red-500">Failed</div>
+  1771→      )}
+  1772→      <p className="text-[10px] font-medium truncate">{item.label}</p>
+  1773→      <Button variant="outline" size="sm" onClick={handleDownload} className="w-full text-[9px] h-6">PNG</Button>
+  1774→    </div>
+  1775→  );
+  1776→}
+  1777→
+  1778→function BulkQRPreviewPanel() {
+  1779→  const bulkItems = useProtectStore((s) => s.bulkItems);
+  1780→  const qrCustomization = useProtectStore((s) => s.qrCustomization);
+  1781→  const doneItems = bulkItems.filter((i) => i.status === 'done' && i.encryptedPayload);
+  1782→
+  1783→  if (doneItems.length === 0) {
+  1784→    return (
+  1785→      <div className="rounded-xl border border-border/40 bg-muted/10 flex items-center justify-center min-h-[300px]">
+  1786→        <div className="text-center text-muted-foreground">
+  1787→          <Layers className="h-10 w-10 mx-auto mb-2 opacity-20" />
+  1788→          <p className="text-xs">Encrypt items to see QR previews here</p>
+  1789→        </div>
+  1790→      </div>
+  1791→    );
+  1792→  }
+  1793→
+  1794→  return (
+  1795→    <div className="rounded-xl border border-border/40 bg-muted/10 overflow-hidden">
+  1796→      <div className="flex items-center justify-between px-4 py-2.5 border-b border-border/30">
+  1797→        <span className="text-xs font-semibold">Encrypted QR Codes</span>
+  1798→        <Badge variant="secondary" className="text-[9px]">{doneItems.length} ready</Badge>
+  1799→      </div>
+  1800→      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-4 max-h-[400px] overflow-y-auto">
+  1801→        {doneItems.map((item) => (
+  1802→          <BulkQRCard key={item.id} item={item} qrCustomization={qrCustomization} />
+  1803→        ))}
+  1804→      </div>
+  1805→    </div>
+  1806→  );
+  1807→}
+  1808→
+  1809→// ─── Decrypt Info Panel (Decrypt tab right) ────────────────────────────────────
+  1810→
+  1811→function DecryptInfoPanel() {
+  1812→  return (
+  1813→    <div className="rounded-xl border border-border/40 bg-muted/10 p-5 max-w-md mx-auto w-full">
+  1814→      <div className="flex items-center gap-2 mb-3">
+  1815→        <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center">
+  1816→          <Unlock className="h-4 w-4 text-white" />
+  1817→        </div>
+  1818→        <span className="text-sm font-bold">How Decryption Works</span>
+  1819→      </div>
+  1820→      <div className="space-y-2.5">
+  1821→        {[
+  1822→          { step: '1', text: 'Upload or paste an encrypted QR code' },
+  1823→          { step: '2', text: 'Enter the password used during encryption' },
+  1824→          { step: '3', text: 'AES-256-GCM decrypts & verifies authenticity' },
+  1825→          { step: '4', text: 'Original content is revealed — never sent to any server' },
+  1826→        ].map((item) => (
+  1827→          <div key={item.step} className="flex items-start gap-2">
+  1828→            <div className="h-5 w-5 rounded-full bg-sky-100 dark:bg-sky-950/40 flex items-center justify-center shrink-0">
+  1829→              <span className="text-[9px] font-bold text-sky-600 dark:text-sky-400">{item.step}</span>
+  1830→            </div>
+  1831→            <p className="text-xs text-muted-foreground">{item.text}</p>
+  1832→          </div>
+  1833→        ))}
+  1834→      </div>
+  1835→      <div className="mt-3 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 p-2.5">
+  1836→        <p className="text-[10px] text-amber-700 dark:text-amber-400 flex items-start gap-1.5">
+  1837→          <AlertTriangle className="h-3 w-3 shrink-0 mt-0.5" />
+  1838→          Wrong password? GCM authentication fails instantly — no data is revealed. Tampered payloads are also detected and rejected.
+  1839→        </p>
+  1840→      </div>
+  1841→    </div>
+  1842→  );
+  1843→}
+  1844→
+  1845→// ─── Password Info Panel (PassGen tab right) ───────────────────────────────────
+  1846→
+  1847→function PasswordInfoPanel() {
+  1848→  return (
+  1849→    <div className="rounded-xl border border-border/40 bg-muted/10 p-5 max-w-md mx-auto w-full">
+  1850→      <div className="flex items-center gap-2 mb-3">
+  1851→        <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center">
+  1852→          <KeyRound className="h-4 w-4 text-white" />
+  1853→        </div>
+  1854→        <span className="text-sm font-bold">Cryptographic Security</span>
+  1855→      </div>
+  1856→      <div className="space-y-2">
+  1857→        {[
+  1858→          'All randomness from crypto.getRandomValues() — no Math.random()',
+  1859→          'Rejection sampling for uniform distribution',
+  1860→          'Fisher-Yates shuffle with crypto-grade randomness',
+  1861→          'Entropy calculation: length × log₂(pool size)',
+  1862→          'Crack time estimated at 10B guesses/second (GPU cluster)',
+  1863→        ].map((text, i) => (
+  1864→          <div key={i} className="flex items-start gap-2">
+  1865→            <Shield className="h-3 w-3 text-emerald-500 shrink-0 mt-0.5" />
+  1866→            <p className="text-xs text-muted-foreground">{text}</p>
+  1867→          </div>
+  1868→        ))}
+  1869→      </div>
+  1870→    </div>
+  1871→  );
+  1872→}
+  1873→
+  1874→// ═══════════════════════════════════════════════════════════════════════════════
+  1875→// TAB CONTENT ROUTER
+  1876→// ═══════════════════════════════════════════════════════════════════════════════
+  1877→
+  1878→function TabContent() {
+  1879→  const activeTab = useProtectStore((s) => s.activeTab);
+  1880→
+  1881→  return (
+  1882→    <AnimatePresence mode="wait">
+  1883→      <motion.div
+  1884→        key={activeTab}
+  1885→        initial={{ opacity: 0, y: 6 }}
+  1886→        animate={{ opacity: 1, y: 0 }}
+  1887→        exit={{ opacity: 0, y: -6 }}
+  1888→        transition={{ duration: 0.15 }}
+  1889→        className="flex-1 min-h-0 flex flex-col lg:flex-row gap-0 overflow-hidden"
+  1890→      >
+  1891→        {/* Left Panel: Form */}
+  1892→        <div className="w-full lg:w-[420px] xl:w-[460px] shrink-0 overflow-y-auto scrollbar-none p-3 sm:p-4 lg:p-5 space-y-3 lg:space-y-4">
+  1893→          {activeTab === 'encrypt' && <EncryptPanel />}
+  1894→          {activeTab === 'decrypt' && <DecryptPanel />}
+  1895→          {activeTab === 'password' && <PassGenPanel />}
+  1896→          {activeTab === 'bulk' && <BulkEncryptPanel />}
+  1897→        </div>
+  1898→
+  1899→        {/* Divider */}
+  1900→        <div className="hidden lg:block w-px bg-border/20 shrink-0" />
+  1901→
+  1902→        {/* Right Panel: Preview + Customization / Info */}
+  1903→        <div className="flex-1 min-w-0 overflow-y-auto scrollbar-none p-3 sm:p-4 lg:p-5 space-y-3 lg:space-y-4">
+  1904→          {activeTab === 'encrypt' && (
+  1905→            <>
+  1906→              <QRPreviewPanel />
+  1907→              <QRCustomizationPanel />
+  1908→            </>
+  1909→          )}
+  1910→          {activeTab === 'bulk' && <BulkQRPreviewPanel />}
+  1911→          {activeTab === 'decrypt' && <DecryptInfoPanel />}
+  1912→          {activeTab === 'password' && <PasswordInfoPanel />}
+  1913→        </div>
+  1914→      </motion.div>
+  1915→    </AnimatePresence>
+  1916→  );
+  1917→}
+  1918→
+  1919→// ═══════════════════════════════════════════════════════════════════════════════
+  1920→// MAIN APP COMPONENT
+  1921→// ═══════════════════════════════════════════════════════════════════════════════
+  1922→
+  1923→export default function QRProtectApp() {
+  1924→  const activeTab = useProtectStore((s) => s.activeTab);
+  1925→  const setActiveTab = useProtectStore((s) => s.setActiveTab);
+  1926→  const resetAll = useProtectStore((s) => s.resetAll);
+  1927→  const [showReset, setShowReset] = useState(false);
+  1928→
+  1929→  const currentTab = TABS.find((t) => t.id === activeTab) ?? TABS[0];
+  1930→  const CurrentIcon = currentTab.icon;
+  1931→
+  1932→  const handleReset = useCallback(() => {
+  1933→    resetAll();
+  1934→    setShowReset(false);
+  1935→  }, [resetAll]);
+  1936→
+  1937→  return (
+  1938→    <PageErrorBoundary>
+  1939→      <div className="flex-1 min-h-0 flex flex-col bg-background text-foreground overflow-hidden">
+  1940→        {/* ─── Tool Title Bar ─── */}
+  1941→        <div className="shrink-0 px-3 sm:px-4 lg:px-5 pt-2 sm:pt-3 pb-1">
+  1942→          <div className="flex items-center gap-2 sm:gap-3">
+  1943→            <div className={`h-8 w-8 sm:h-9 sm:w-9 rounded-xl bg-gradient-to-br ${currentTab.gradient} flex items-center justify-center shadow-lg transition-all duration-300`}>
+  1944→              <CurrentIcon className="h-4 w-4 text-white" />
+  1945→            </div>
+  1946→            <div className="min-w-0">
+  1947→              <h1 className="text-xs sm:text-sm font-bold text-foreground">QR Password Protect</h1>
+  1948→              <p className="text-[9px] sm:text-[10px] text-muted-foreground truncate">Encrypt, decrypt & secure QR codes</p>
+  1949→            </div>
+  1950→            <div className="flex-1" />
+  1951→            <div className="hidden sm:flex items-center gap-1.5">
+  1952→              <Badge variant="secondary" className="text-[9px] gap-0.5 px-1.5">
+  1953→                <Shield className="h-2.5 w-2.5 text-emerald-500" /> AES-256
+  1954→              </Badge>
+  1955→              <Badge variant="secondary" className="text-[9px] gap-0.5 px-1.5">
+  1956→                <Zap className="h-2.5 w-2.5 text-amber-500" /> Zero Server
+  1957→              </Badge>
+  1958→            </div>
+  1959→            {/* Reset button */}
+  1960→            {!showReset ? (
+  1961→              <TooltipProvider>
+  1962→                <Tooltip>
+  1963→                  <TooltipTrigger asChild>
+  1964→                    <Button variant="ghost" size="icon" onClick={() => setShowReset(true)}
+  1965→                      className="h-7 w-7 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10">
+  1966→                      <RotateCcw className="h-3.5 w-3.5" />
+  1967→                    </Button>
+  1968→                  </TooltipTrigger>
+  1969→                  <TooltipContent side="bottom" className="text-xs">Reset all</TooltipContent>
+  1970→                </Tooltip>
+  1971→              </TooltipProvider>
+  1972→            ) : (
+  1973→              <div className="flex items-center gap-1">
+  1974→                <Button variant="destructive" size="sm" onClick={handleReset} className="h-6 text-[10px] px-2">Yes</Button>
+  1975→                <Button variant="ghost" size="sm" onClick={() => setShowReset(false)} className="h-6 text-[10px] px-2">No</Button>
+  1976→              </div>
+  1977→            )}
+  1978→          </div>
+  1979→
+  1980→          {/* ─── Tab Navigation ─── */}
+  1981→          <div className="flex items-center gap-1 mt-2 overflow-x-auto scrollbar-none pb-1">
+  1982→            {TABS.map((tab) => {
+  1983→              const isActive = activeTab === tab.id;
+  1984→              const Icon = tab.icon;
+  1985→              return (
+  1986→                <button
+  1987→                  key={tab.id}
+  1988→                  onClick={() => setActiveTab(tab.id)}
+  1989→                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition-all whitespace-nowrap shrink-0 active:scale-95 ${
+  1990→                    isActive
+  1991→                      ? `bg-gradient-to-r ${tab.gradient} text-white shadow-md`
+  1992→                      : 'bg-muted/40 text-muted-foreground hover:text-foreground hover:bg-muted/60'
+  1993→                  }`}
+  1994→                >
+  1995→                  <Icon className="h-3 w-3" />
+  1996→                  {tab.label}
+  1997→                </button>
+  1998→              );
+  1999→            })}
+  2000→          </div>
+
+[showing lines 1-2000 of 2019; use offset=2001 with limit to continue reading]

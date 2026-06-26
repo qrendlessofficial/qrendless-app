@@ -21,6 +21,7 @@ import {
 import { useProtectStore, type ProtectTab, type ExportFormat, type BulkItem, type QRCustomization } from '@/lib/qr-protect-store';
 import { encrypt, decrypt, isEncryptedPayload, getMaxPlaintextLength } from '@/lib/qr-crypto';
 import { DesignJsonButtons } from '@/components/shared/DesignJsonButtons';
+import { UploadJsonButton } from '@/components/shared/UploadJsonButton';
 import {
   generatePassword,
   calculateStrength,
@@ -1956,6 +1957,12 @@ export default function QRProtectApp() {
                 <Zap className="h-2.5 w-2.5 text-amber-500" /> Zero Server
               </Badge>
             </div>
+            <UploadJsonButton
+              store={useProtectStore}
+              label="Protect"
+              size="sm"
+              className="text-[11px] sm:text-xs shrink-0"
+            />
             {/* Reset button */}
             {!showReset ? (
               <TooltipProvider>
