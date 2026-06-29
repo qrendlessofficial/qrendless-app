@@ -52,8 +52,8 @@ import PremiumHomePage from '@/components/qr/PremiumHomePage';
 import { QRForgeApp } from '@/components/qr/QRForgeApp';
 import { BulkQRForgeApp } from '@/components/qr/BulkQRForgeApp';
 import BulkQRLandingPage from '@/components/qr/BulkQRLandingPage';
-import { CustomizeQRApp } from '@/components/qr/CustomizeQRApp';
-import { ScannerApp } from '@/components/qr/ScannerApp';
+import CustomizeLandingPage from '@/components/qr/CustomizeLandingPage';
+import ScannerLandingPage from '@/components/qr/ScannerLandingPage';
 import QRGeneratorLandingPage from '@/components/qr/QRGeneratorLandingPage';
 import { QualityConverterApp } from '@/components/qr/QualityConverterApp';
 import { DecoderApp } from '@/components/qr/DecoderApp';
@@ -77,7 +77,7 @@ const TOOL_META: Record<AppMode, { label: string; icon: React.ElementType; color
   single: { label: 'QR Generator', icon: QrCode, color: 'text-rose-500', gradient: 'from-rose-500 to-pink-600' },
   bulk: { label: 'Bulk QR', icon: Layers, color: 'text-indigo-500', gradient: 'from-indigo-500 to-indigo-600' },
   customize: { label: 'Customize', icon: Palette, color: 'text-emerald-500', gradient: 'from-emerald-500 to-teal-600' },
-  scanner: { label: 'Scanner', icon: ScanLine, color: 'text-emerald-500', gradient: 'from-emerald-500 to-green-600' },
+  scanner: { label: 'Scanner', icon: ScanLine, color: 'text-primary', gradient: 'from-primary to-primary/80' },
   converter: { label: 'Enhancer', icon: Sparkles, color: 'text-indigo-500', gradient: 'from-indigo-500 to-violet-600' },
   decoder: { label: 'Decoder', icon: Code2, color: 'text-violet-500', gradient: 'from-violet-500 to-purple-600' },
   protect: { label: 'Password Protect', icon: Lock, color: 'text-rose-500', gradient: 'from-rose-500 to-pink-600' },
@@ -444,7 +444,7 @@ function ToolContentRouter() {
     );
   }
 
-  // Scanner: scrollable content
+  // Scanner: scrollable landing page with embedded scanner + SEO content
   if (mode === 'scanner') {
     return (
       <PersistentTool
@@ -453,7 +453,7 @@ function ToolContentRouter() {
         toolKey="scanner"
         scrollable
       >
-        <ScannerApp />
+        <ScannerLandingPage />
       </PersistentTool>
     );
   }
@@ -486,18 +486,23 @@ function ToolContentRouter() {
     );
   }
 
+  // Customize QR: scrollable landing page with embedded customizer + SEO content
+  if (mode === 'customize') {
+    return (
+      <PersistentTool
+        store={useCustomizeStore}
+        autoSaveKey="qrforge-autosave-customize"
+        toolKey="customize"
+        scrollable
+      >
+        <CustomizeLandingPage />
+      </PersistentTool>
+    );
+  }
+
   // Other tool views: fixed height, tool handles its own layout
   return (
     <>
-      {mode === 'customize' && (
-        <PersistentTool
-          store={useCustomizeStore}
-          autoSaveKey="qrforge-autosave-customize"
-          toolKey="customize"
-        >
-          <CustomizeQRApp />
-        </PersistentTool>
-      )}
       {mode === 'converter' && (
         <PersistentTool
           store={useConverterStore}

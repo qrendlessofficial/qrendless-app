@@ -1443,23 +1443,27 @@ export function CustomizeQRApp() {
     document.head.appendChild(link);
   }, []);
 
+  // When in choose-type step, render content at natural height so the
+  // outer page scroll handles everything. This ensures all categories
+  // and type tags are visible without nested scroll containers.
+  // For enter-data/download steps, use fixed height with internal scroll.
+  const isChoosingType = step === 'choose-type';
+
   return (
     <QRErrorBoundary>
-      <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
+      <div className={isChoosingType ? 'flex flex-col' : 'flex-1 min-h-0 overflow-hidden flex flex-col'}>
         {step === 'choose-type' && (
-          <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain"
-            style={{ WebkitOverflowScrolling: 'touch' }}
-          >
+          <div>
             <HeroHeader />
             <StepContent />
             <Footer />
           </div>
         )}
         {step !== 'choose-type' && (
-          <>
+          <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
             <StepContent />
             <Footer />
-          </>
+          </div>
         )}
         <AnimatePresence>
           <BottomActionBar />

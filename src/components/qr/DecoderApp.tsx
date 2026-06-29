@@ -13,7 +13,7 @@
  *   - No server fallback needed — WASM ZXing is superior
  */
 
-import { useRef, useState, useCallback } from 'react';
+import { useRef, useState, useCallback, useEffect } from 'react';
 import {
   useDecoderStore,
   getCodeFormatLabel,
@@ -32,6 +32,8 @@ import {
   ALLOWED_IMAGE_TYPES,
   MAX_FILE_SIZE,
   MAX_IMAGE_DIMENSION,
+  ABSOLUTE_MAX_DIM,
+  MAX_CANVAS_BYTES,
 } from '@/lib/scanner-store';
 import {
   Upload,
@@ -137,9 +139,76 @@ function getBarcodeFormatColor(format: BarcodeFormat) {
 
 // ─── Image downscale with white background ──────────────────────────────────
 
+function progressiveDownscale(
+  img: HTMLImageElement | HTMLCanvasElement,
+  targetMaxDim: number,
+  sourceWidth: number,
+  sourceHeight: number
+): { canvas: HTMLCanvasElement; width: number; height: number } {
+  let w = sourceWidth;
+  let h = sourceHeight;
+  if (w > targetMaxDim || h > targetMaxDim) {
+    const ratio = Math.min(targetMaxDim / w, targetMaxDim / h);
+    w = Math.max(1, Math.round(w * ratio));
+    h = Math.max(1, Math.round(h * ratio));
+  }
+
+  if (sourceWidth <= targetMaxDim && sourceHeight <= targetMaxDim) {
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return { canvas, width: w, height: h };
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    return { canvas, width: w, height: h };
+  }
+
+  let current: HTMLImageElement | HTMLCanvasElement = img;
+  let currentW = sourceWidth;
+  let currentH = sourceHeight;
+
+  while (currentW > targetMaxDim * 2 || currentH > targetMaxDim * 2) {
+    const halfW = Math.max(1, Math.round(currentW / 2));
+    const halfH = Math.max(1, Math.round(currentH / 2));
+    const stepCanvas = document.createElement('canvas');
+    stepCanvas.width = halfW;
+    stepCanvas.height = halfH;
+    const stepCtx = stepCanvas.getContext('2d', { willReadFrequently: true });
+    if (!stepCtx) break;
+    stepCtx.fillStyle = '#FFFFFF';
+    stepCtx.fillRect(0, 0, halfW, halfH);
+    stepCtx.drawImage(current, 0, 0, halfW, halfH);
+    current = stepCanvas;
+    currentW = halfW;
+    currentH = halfH;
+  }
+
+  const finalCanvas = document.createElement('canvas');
+  finalCanvas.width = w;
+  finalCanvas.height = h;
+  const finalCtx = finalCanvas.getContext('2d', { willReadFrequently: true });
+  if (!finalCtx) return { canvas: finalCanvas, width: w, height: h };
+  finalCtx.fillStyle = '#FFFFFF';
+  finalCtx.fillRect(0, 0, w, h);
+  finalCtx.drawImage(current, 0, 0, w, h);
+  return { canvas: finalCanvas, width: w, height: h };
+}
+
 function downscaleImage(img: HTMLImageElement, maxDim: number) {
-  let w = img.naturalWidth;
-  let h = img.naturalHeight;
+  const srcW = img.naturalWidth;
+  const srcH = img.naturalHeight;
+
+  // For very large images (>4096px), use progressive downscaling
+  if (srcW > 4096 || srcH > 4096) {
+    const result = progressiveDownscale(img, maxDim, srcW, srcH);
+    const ctx = result.canvas.getContext('2d', { willReadFrequently: true });
+    return { canvas: result.canvas, width: result.width, height: result.height, ctx };
+  }
+
+  let w = srcW;
+  let h = srcH;
   if (w > maxDim || h > maxDim) {
     const ratio = Math.min(maxDim / w, maxDim / h);
     w = Math.max(1, Math.round(w * ratio));
@@ -253,6 +322,9 @@ function UploadZone() {
   const [processing, setProcessing] = useState(false);
   const [dragActive, setDragActive] = useState(false);
 
+  // INSTANT: Pre-warm worker pool on mount
+  useEffect(() => { getScannerPool().preWarm(); }, []);
+
   const setContent = useDecoderStore((s) => s.setContent);
   const setQROutput = useDecoderStore((s) => s.setQROutput);
   const setError = useDecoderStore((s) => s.setError);
@@ -281,21 +353,83 @@ function UploadZone() {
         img.src = objectUrl;
       });
 
+      // ── Smart Image Validation (canvas memory limit, no false positives) ──
+      const pixelArea = img.naturalWidth * img.naturalHeight;
+      const canvasBytes = pixelArea * 4;
+      if (img.naturalWidth <= 0 || img.naturalHeight <= 0) {
+        throw new Error('Invalid image dimensions.');
+      }
+      if (img.naturalWidth > ABSOLUTE_MAX_DIM || img.naturalHeight > ABSOLUTE_MAX_DIM) {
+        throw new Error(
+          `Image too large (${img.naturalWidth}×${img.naturalHeight}). Maximum dimension is ${ABSOLUTE_MAX_DIM.toLocaleString()}px.`
+        );
+      }
+      if (canvasBytes > MAX_CANVAS_BYTES) {
+        throw new Error(
+          `Image requires too much memory (${(canvasBytes / 1024 / 1024).toFixed(0)}MB). Maximum is ${MAX_CANVAS_BYTES / 1024 / 1024}MB.`
+        );
+      }
+
       // Downscale with white background (prevents transparent PNG gray sludge)
       const { canvas, width, height, ctx } = downscaleImage(img, MAX_IMAGE_DIMENSION);
       if (!ctx) throw new Error('Canvas not available.');
 
-      // Wait for canvas render to complete
-      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      // ── PARALLEL SCAN: Race BarcodeDetector + Worker Pool ──
+      // BarcodeDetector is hardware-accelerated (~5ms), worker pool takes ~50-200ms.
+      // Racing them means most scans resolve in <10ms.
+      const scanImageData = ctx.getImageData(0, 0, width, height);
 
-      const imageData = ctx.getImageData(0, 0, width, height);
+      const bdPromise = (async () => {
+        if (!('BarcodeDetector' in window)) return [] as any[];
+        try {
+          const BDClass = (window as any).BarcodeDetector;
+          const bd = new BDClass({
+            formats: ['qr_code', 'aztec', 'data_matrix', 'pdf417',
+              'code_128', 'code_39', 'code_93',
+              'ean_13', 'ean_8', 'upc_a', 'upc_e', 'itf', 'codabar'],
+          });
+          const detected = await bd.detect(canvas);
+          const formatMap: Record<string, string> = {
+            'qr_code': 'QR_CODE', 'aztec': 'AZTEC', 'data_matrix': 'DATA_MATRIX',
+            'pdf417': 'PDF_417', 'code_128': 'CODE_128', 'code_39': 'CODE_39',
+            'code_93': 'CODE_93', 'ean_13': 'EAN_13', 'ean_8': 'EAN_8',
+            'upc_a': 'UPC_A', 'upc_e': 'UPC_E', 'itf': 'ITF', 'codabar': 'CODABAR',
+          };
+          return detected.filter((b: any) => b.rawValue).map((b: any) => ({
+            content: b.rawValue,
+            format: formatMap[b.format] || b.format.toUpperCase(),
+            bounds: b.cornerPoints?.length >= 4
+              ? b.cornerPoints.map((pt: any) => ({ x: Math.round(pt.x * 100) / 100, y: Math.round(pt.y * 100) / 100 }))
+              : [
+                  { x: b.boundingBox.x, y: b.boundingBox.y },
+                  { x: b.boundingBox.x + b.boundingBox.width, y: b.boundingBox.y },
+                  { x: b.boundingBox.x + b.boundingBox.width, y: b.boundingBox.y + b.boundingBox.height },
+                  { x: b.boundingBox.x, y: b.boundingBox.y + b.boundingBox.height },
+                ],
+          }));
+        } catch { return []; }
+      })();
 
-      // ✅ THE ULTIMATE UPGRADE: Use the WASM Worker Pool
-      // Moves decoding off the main thread AND unlocks all 14 barcode formats
-      const results = await getScannerPool().scan(imageData, width, height, false);
+      const workerPromise = getScannerPool().scan(scanImageData, width, height, false)
+        .then(r => r.map((d: any) => ({ content: d.content, format: d.format, bounds: d.bounds })));
+
+      // Race: first to find codes wins
+      const raceResult = await Promise.race([
+        bdPromise.then(r => ({ source: 'bd' as const, results: r })),
+        workerPromise.then(r => ({ source: 'worker' as const, results: r })),
+      ]);
+
+      let results: any[] = raceResult.results;
+      if (results.length === 0) {
+        // Wait for the other engine briefly
+        const otherResult = raceResult.source === 'bd'
+          ? await workerPromise
+          : await bdPromise;
+        results = otherResult;
+      }
 
       if (results.length > 0) {
-        const decoded = results[0]; // Take the first result
+        const decoded = results[0];
         const barcodeFormat = (decoded.format || 'UNKNOWN') as BarcodeFormat;
         setContent(decoded.content, barcodeFormat);
 

@@ -189,10 +189,21 @@ export function maskSensitiveData(text: string): string {
 
 // ─── Image Size Limits ──────────────────────────────────────────────────────
 
-/** Maximum image dimension for processing (prevents OOM on huge images) */
-export const MAX_IMAGE_DIMENSION = 2048;
-/** Maximum file size: 20MB */
-export const MAX_FILE_SIZE = 20 * 1024 * 1024;
+/** Maximum image dimension for processing (prevents OOM on huge images)
+ *  4096px allows large/complex QR codes (V40 = 177×177 modules) to retain
+ *  enough detail for reliable decoding after downscaling.  2048 was too
+ *  aggressive — it destroyed fine module structure in high-density codes. */
+export const MAX_IMAGE_DIMENSION = 4096;
+/** Maximum file size: 50MB (increased to support high-res QR codes from print) */
+export const MAX_FILE_SIZE = 50 * 1024 * 1024;
+/** Absolute maximum dimension for any image — hard limit to prevent browser OOM.
+ *  65536px is the browser canvas limit. We use 32768 to leave headroom.
+ *  QR codes this large are always safely downscaled to MAX_IMAGE_DIMENSION. */
+export const ABSOLUTE_MAX_DIM = 32768;
+/** Maximum canvas memory in bytes (256MB = 16384×16384×4 RGBA).
+ *  This is the REAL decompression bomb defense — not file-size ratios.
+ *  A 4096×4096 QR code only needs 67MB of canvas, well within limits. */
+export const MAX_CANVAS_BYTES = 256 * 1024 * 1024;
 /** PENTEST FIX 1.3: Maximum bulk files to prevent memory exhaustion (500 images × 16MB canvas = 8GB peak) */
 export const MAX_BULK_FILES = 100;
 /** Allowed image MIME types (NO SVG - security risk: XSS/SSRF/canvas taint) */
