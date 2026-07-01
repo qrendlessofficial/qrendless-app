@@ -90,7 +90,7 @@ const ECC_LEVELS = [
 
 const SIZE_PRESETS = [
   { value: 256, label: 'S', desc: 'Small' },
-  { value: 512, label: 'M', desc: 'Medium ★' },
+  { value: 512, label: 'M', desc: 'Medium \u2605' },
   { value: 1024, label: 'L', desc: 'Large' },
   { value: 1536, label: 'XL', desc: 'Extra Large' },
   { value: 2048, label: '2K', desc: 'Full HD' },
@@ -98,16 +98,16 @@ const SIZE_PRESETS = [
 ];
 
 const PRINT_PRESETS = [
-  { id: 'gpay', name: 'GPay', mm: 20, emoji: '💳' },
-  { id: 'business-card', name: 'Card', mm: 25, emoji: '🪪' },
-  { id: 'badge', name: 'Badge', mm: 35, emoji: '🎖️' },
-  { id: 'sticker', name: 'Sticker', mm: 51, emoji: '🏷️' },
-  { id: 'phone-screen', name: 'Phone', mm: 70, emoji: '📱' },
-  { id: 'a6-postcard', name: 'Post', mm: 105, emoji: '📬' },
-  { id: 'a5-flyer', name: 'Flyer', mm: 148, emoji: '📄' },
-  { id: 'tshirt', name: 'Tee', mm: 152, emoji: '👕' },
-  { id: 'door-sign', name: 'Door', mm: 200, emoji: '🚪' },
-  { id: 'a4-poster', name: 'A4', mm: 210, emoji: '🖼️' },
+  { id: 'gpay', name: 'GPay', mm: 20, emoji: '\uD83D\uDCB3' },
+  { id: 'business-card', name: 'Card', mm: 25, emoji: '\uD83D\uDEAA' },
+  { id: 'badge', name: 'Badge', mm: 35, emoji: '\uD83C\uDF96\uFE0F' },
+  { id: 'sticker', name: 'Sticker', mm: 51, emoji: '\uD83C\uDFF7\uFE0F' },
+  { id: 'phone-screen', name: 'Phone', mm: 70, emoji: '\uD83D\uDCF1' },
+  { id: 'a6-postcard', name: 'Post', mm: 105, emoji: '\uD83D\uDCAC' },
+  { id: 'a5-flyer', name: 'Flyer', mm: 148, emoji: '\uD83D\uDCC4' },
+  { id: 'tshirt', name: 'Tee', mm: 152, emoji: '\uD83D\uDC55' },
+  { id: 'door-sign', name: 'Door', mm: 200, emoji: '\uD83D\uDEAA' },
+  { id: 'a4-poster', name: 'A4', mm: 210, emoji: '\uD83D\uDDBC\uFE0F' },
 ];
 
 // ─── Color Presets ───────────────────────────────────────────────────────────

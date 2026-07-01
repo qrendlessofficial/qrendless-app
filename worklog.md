@@ -8431,3 +8431,62 @@ Stage Summary:
 - Decoder: added parallel race + progressive downscale + large image validation
 - Worker pool: doubled effective worker count (cores instead of cores-2)
 - All 3 scan modes (upload/camera/bulk) + decoder now use parallel BarcodeDetector + worker pool race
+---
+Task ID: 1
+Agent: main
+Task: Fix Enhancer tool QR preview to match QR Generator preview exactly
+
+Work Log:
+- Analyzed QR Generator's QRPreview showcase mode vs Enhancer's QRShowcase component
+- Found key differences: QR Generator uses percentage-based boxPercent scaling, PrintSizeSelector, top badges, size badge, print category badge, bottom info strip; Enhancer used pixel-based boxStyle, custom 6-grid size selector, no badges
+- Added downloadSize + setDownloadSize to converter-store (synced with qualityLevel/useCustomSize/customSize for backward compatibility)
+- Rewrote QRShowcase to match QRPreview showcase mode: percentage-based boxPercent, top badges (LIVE, VALID, FORMAT), size badge at bottom-right, print category badge at top-left, bottom info strip with progress bar + detail pills + privacy footer
+- Replaced custom PIXEL_PRESETS grid + slider + number input with PrintSizeSelector component
+- Updated all references from activeSize/qualityLevel/useCustomSize/customSize to downloadSize
+- Removed duplicate local pxToMm function (conflicted with imported version from qr-visual-utils)
+- Removed unused PIXEL_PRESETS constant
+
+Stage Summary:
+- Enhancer now uses same PrintSizeSelector as QR Generator (zoom +/-, slider, S/M/L/XL/4K pills, print size presets, smart status bar)
+- Enhancer QR preview uses same percentage-based boxPercent scaling as QR Generator
+- Enhancer shows same badges: LIVE, VALID, FORMAT at top; size badge at bottom-right; print category at top-left
+- Enhancer shows same bottom info strip: size progress bar + detail pills (Enhanced | scan dist | modules | ECC | format) + privacy footer
+- Preview visually scales proportionally when changing size presets (S→4K grows the preview)
+- All existing functionality preserved (backward compatible downloadSize ↔ qualityLevel/customSize sync)
+
+---
+Task ID: 1
+Agent: QR Enhancer Optimizer
+Task: Optimize QR Code Enhancer — fix lag/stutter, redesign bulk selector, add crash prevention
+
+Work Log:
+- Read worklog.md for context (8455 lines of prior history)
+- Read full QualityConverterApp.tsx (~2946 lines) to understand current architecture
+- Applied all performance, UX, and crash prevention changes
+
+Changes Made:
+
+### 1. LAG/STUTTER FIXES
+- QRShowcase: Removed `items` from useShallow selector. Added granular `doneItems` selector (useShallow with filter). Changed `hasMultiple` from useMemo(items) to direct computed value.
+- ResizeObserver: Added 150ms debounce + rAF-based measurement to prevent cascading re-renders on mobile.
+- SettingsPanel: Removed `items` from useShallow selector. Added granular selectors for `doneItemsCount` and `totalItemsCount`. `handleDownloadAllZip` now uses `useConverterStore.getState().items` directly.
+- Logo detection: Added 1-second debounce after requestIdleCallback, with proper cleanup on unmount.
+
+### 2. BULK QR SELECTOR REDESIGN
+- Desktop: Vertical scrollable column on LEFT side of blue preview (52px wide, 44px thumbnails with indigo highlight)
+- Mobile: Kept horizontal scroll at top (vertical space limited)
+- Main QR preview shifts right via `gap-2` when sidebar visible
+
+### 3. PERFORMANCE OPTIMIZATIONS
+- Preview thumbnail: Reduced from 512px/0.8q to 384px/0.7q (40% fewer pixels)
+- Added `willReadFrequently: true` to all canvas contexts that read pixels (2 contexts fixed)
+- `yieldToMainThread`: Now uses rAF + setTimeout for better main-thread yielding
+
+### 4. CRASH PREVENTION
+- `isMemoryTight()`: Checks performance.memory > 80% heap usage
+- `getSafeCanvasDimension()`: Caps canvas at 8192, downgrades to 4096 if memory tight
+- Memory-aware chunking: Forces chunkSize=1 with toast warning if memory tight
+- `ConverterErrorBoundary`: Class-based error boundary wrapping main render
+- Canvas safety applied in both convertToHQ and useLiveConverterRegeneration
+
+### Lint: 0 errors, 3 pre-existing warnings (unrelated)

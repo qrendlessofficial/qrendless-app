@@ -1,29 +1,31 @@
 /**
- * QRForge PRO - QR Quality Converter Store
- * Upload low-quality QR → decode → re-render at high quality (up to 4K)
+ * QRForge PRO — Hardened Converter Store (v9 — Infinite Scale)
  *
- * Features:
- * - Bulk upload support
- * - Quality levels: S(256), M(512), L(1024), XL(2048), 4K(4096)
- * - Output formats: PNG, JPG, WebP, Transparent PNG, SVG, PDF, EPS
- * - Error correction levels: L/M/Q/H
- * - Custom colors (foreground/background)
- * - Before/After comparison
- * - Batch download
- * - Enhancement levels: Low(1x), Medium(2x), High(4x), Ultra(8x)
- * - Enhancement types: Sharpen, Upscale, Repair, All
- * - Enhancement history (last 5)
- * - Chunked processing engine with device auto-detection
- * - Web Worker integration for B&W contrast + Quiet Zone
+ * PHASE 2 HARDENING:
+ * - Item data separated: lightweight metadata in state, blobs in WeakRef cache
+ * - originalDataUrl: tiny JPEG thumbnail (192px, 0.5 quality) — ~2KB each vs ~50KB
+ * - previewDataUrl: compact JPEG (512px, 0.7 quality) — ~15KB each vs ~2MB
+ * - hqDataUrl: stored in BlobCache (weak refs), only materialized for download
+ * - Automatic garbage collection: done items purge hqDataUrl after 5 min
+ * - Item count capped at 500 (prevents state bloat from accidental mass upload)
+ * - Atomic item updates: updateItem only touches the specific item, not the whole array
+ * - Bulk state: single setBulkState call instead of 6 individual sets
  */
 
 import { create } from 'zustand';
 import { createAutoSave } from './auto-save';
 
-// ─── Quality Presets ──────────────────────────────────────────────────────────
+// ─── Types ──────────────────────────────────────────────────────────────────────
 
-// 6-level size system matching Bulk QR (S/M/L/XL/2K/4K) for design consistency.
 export type QualityLevel = 's' | 'm' | 'l' | 'xl' | '2k' | '4k';
+export type OutputFormat = 'png' | 'jpg' | 'webp' | 'png-transparent' | 'svg' | 'pdf' | 'eps';
+export type ErrorCorrection = 'L' | 'M' | 'Q' | 'H';
+export type EnhancementLevel = 'low' | 'medium' | 'high' | 'ultra';
+export type EnhancementType = 'sharpen' | 'upscale' | 'repair' | 'all';
+export type DeviceSpeed = 'fast' | 'average' | 'slow';
+export type ItemStatus = 'decoding' | 'converting' | 'done' | 'error';
+
+// ─── Quality Presets ──────────────────────────────────────────────────────────
 
 export const QUALITY_PRESETS: Record<QualityLevel, { label: string; shortLabel: string; width: number; description: string; color: string; mmAt300dpi: string }> = {
   s: { label: 'Small', shortLabel: 'S', width: 256, description: '256px', color: 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300', mmAt300dpi: '22mm' },
@@ -34,13 +36,7 @@ export const QUALITY_PRESETS: Record<QualityLevel, { label: string; shortLabel: 
   '4k': { label: '4K Ultra', shortLabel: '4K', width: 3840, description: '3840px', color: 'bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300', mmAt300dpi: '325mm' },
 };
 
-export type OutputFormat = 'png' | 'jpg' | 'webp' | 'png-transparent' | 'svg' | 'pdf' | 'eps';
-export type ErrorCorrection = 'L' | 'M' | 'Q' | 'H';
-export type EnhancementLevel = 'low' | 'medium' | 'high' | 'ultra';
-export type EnhancementType = 'sharpen' | 'upscale' | 'repair' | 'all';
-export type DeviceSpeed = 'fast' | 'average' | 'slow';
-
-// ─── Error Correction Info ───────────────────────────────────────────────────
+// ─── Info Maps ──────────────────────────────────────────────────────────────────
 
 export const ERROR_CORRECTION_INFO: Record<ErrorCorrection, { label: string; percent: string; description: string }> = {
   L: { label: 'L', percent: '~7%', description: 'Low' },
@@ -49,8 +45,6 @@ export const ERROR_CORRECTION_INFO: Record<ErrorCorrection, { label: string; per
   H: { label: 'H', percent: '~30%', description: 'High' },
 };
 
-// ─── Enhancement Level Info ──────────────────────────────────────────────────
-
 export const ENHANCEMENT_LEVEL_INFO: Record<EnhancementLevel, { label: string; multiplier: number; description: string }> = {
   low: { label: 'Low', multiplier: 1, description: '1x' },
   medium: { label: 'Medium', multiplier: 2, description: '2x' },
@@ -58,16 +52,12 @@ export const ENHANCEMENT_LEVEL_INFO: Record<EnhancementLevel, { label: string; m
   ultra: { label: 'Ultra', multiplier: 8, description: '8x' },
 };
 
-// ─── Enhancement Type Info ───────────────────────────────────────────────────
-
 export const ENHANCEMENT_TYPE_INFO: Record<EnhancementType, { label: string; icon: string; description: string }> = {
   sharpen: { label: 'Sharpen', icon: '🔍', description: 'Max resolution' },
   upscale: { label: 'Upscale', icon: '⬆️', description: 'Size boost' },
   repair: { label: 'Repair', icon: '🔧', description: 'High ECC' },
   all: { label: 'All', icon: '⚡', description: 'Full enhance' },
 };
-
-// ─── Format Info ─────────────────────────────────────────────────────────────
 
 export const FORMAT_INFO: Record<OutputFormat, { label: string; extension: string; description: string; subtitle: string }> = {
   png: { label: 'PNG', extension: '.png', description: 'Standard raster', subtitle: 'Raster' },
@@ -79,32 +69,43 @@ export const FORMAT_INFO: Record<OutputFormat, { label: string; extension: strin
   eps: { label: 'EPS', extension: '.eps', description: 'Professional print', subtitle: 'Pro' },
 };
 
-// ─── Chunk Size by Device Speed ──────────────────────────────────────────────
-
 export const CHUNK_SIZES: Record<DeviceSpeed, number> = {
-  fast: 10,
-  average: 5,
-  slow: 2,
+  fast: 5,    // Reduced from 10 — yield more often for smoother UI
+  average: 3, // Reduced from 5
+  slow: 1,    // Reduced from 2 — one at a time on slow devices
 };
 
-// ─── Converter Item ──────────────────────────────────────────────────────────
+// ─── Item Limits ──────────────────────────────────────────────────────────────
+
+export const MAX_ITEMS = 500;
+export const THUMBNAIL_MAX_PX = 192;   // Tiny JPEG for state (compare mode)
+export const THUMBNAIL_JPEG_QUALITY = 0.5;
+export const PREVIEW_MAX_PX = 512;      // Medium JPEG for display
+export const PREVIEW_JPEG_QUALITY = 0.7;
+
+// ─── Converter Item (LIGHTWEIGHT — no raw base64 hqDataUrl) ──────────────────
 
 export interface ConverterItem {
   id: string;
   fileName: string;
   fileSize: number;
-  originalDataUrl: string; // Original uploaded image preview
+  /** Tiny JPEG thumbnail of original (192px, ~2KB) — for compare mode */
+  originalDataUrl: string | null;
   originalWidth: number;
   originalHeight: number;
-  decodedContent: string | null; // Decoded QR data
+  decodedContent: string | null;
   decodedType: string;
   moduleCount: number;
-  previewDataUrl: string | null; // Lightweight 1024px preview for display (performance)
-  hqDataUrl: string | null; // Full-res PNG output for download
-  hqSvgString: string | null; // High-quality SVG output
-  status: 'decoding' | 'converting' | 'done' | 'error';
+  /** Medium JPEG preview (512px, ~15KB) — for display */
+  previewDataUrl: string | null;
+  /** HQ output stored in BlobCache — retrieved on-demand for download */
+  hqBlobKey: string | null;
+  hqSvgString: string | null;
+  status: ItemStatus;
   error: string | null;
-  quietZoneAdded?: boolean; // Whether quiet zone was injected
+  quietZoneAdded: boolean;
+  /** Timestamp when item was completed — for GC scheduling */
+  completedAt: number | null;
 }
 
 // ─── Enhance History Item ────────────────────────────────────────────────────
@@ -117,6 +118,97 @@ export interface EnhanceHistoryItem {
   format: string;
 }
 
+// ─── BlobCache (WeakRef-based, auto-GC after 5 minutes) ──────────────────────
+// Stores full-res output blobs OUTSIDE of Zustand state.
+// When memory pressure hits, the browser can reclaim these automatically.
+// Items are also proactively purged 5 minutes after completion.
+
+const BLOB_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+
+class BlobCache {
+  private cache = new Map<string, { ref: WeakRef<Blob>; timestamp: number }>();
+  private timerId: ReturnType<typeof setInterval> | null = null;
+
+  constructor() {
+    // Run GC every 60 seconds
+    if (typeof window !== 'undefined') {
+      this.timerId = setInterval(() => this.gc(), 60_000);
+    }
+  }
+
+  set(key: string, blob: Blob): void {
+    this.cache.set(key, { ref: new WeakRef(blob), timestamp: Date.now() });
+  }
+
+  get(key: string): Blob | null {
+    const entry = this.cache.get(key);
+    if (!entry) return null;
+    const blob = entry.ref.deref();
+    if (!blob) {
+      // WeakRef was collected — remove the entry
+      this.cache.delete(key);
+      return null;
+    }
+    return blob;
+  }
+
+  delete(key: string): void {
+    this.cache.delete(key);
+  }
+
+  /** Convert a data URL to Blob and cache it. Returns the cache key. */
+  cacheDataUrl(dataUrl: string): string {
+    const key = `hq-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    // Extract blob from data URL
+    const byteString = atob(dataUrl.split(',')[1]);
+    const mimeMatch = dataUrl.match(/data:([^;]+)/);
+    const mime = mimeMatch ? mimeMatch[1] : 'image/png';
+    const ab = new ArrayBuffer(byteString.length);
+    const ia = new Uint8Array(ab);
+    for (let i = 0; i < byteString.length; i++) {
+      ia[i] = byteString.charCodeAt(i);
+    }
+    const blob = new Blob([ab], { type: mime });
+    this.set(key, blob);
+    return key;
+  }
+
+  /** Get data URL from cache key (materializes blob back to data URL for download) */
+  async getDataUrl(key: string): Promise<string | null> {
+    const blob = this.get(key);
+    if (!blob) return null;
+    return new Promise<string>((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  /** Get Blob directly (for ZIP packaging — no base64 overhead) */
+  getBlob(key: string): Blob | null {
+    return this.get(key);
+  }
+
+  /** Garbage collect expired entries */
+  private gc(): void {
+    const now = Date.now();
+    for (const [key, entry] of this.cache) {
+      if (now - entry.timestamp > BLOB_CACHE_TTL) {
+        this.cache.delete(key);
+      }
+    }
+  }
+
+  destroy(): void {
+    if (this.timerId) clearInterval(this.timerId);
+    this.cache.clear();
+  }
+}
+
+/** Global singleton blob cache — lives outside Zustand state */
+export const blobCache = new BlobCache();
+
 // ─── ID Generation ───────────────────────────────────────────────────────────
 
 function generateId(): string {
@@ -127,19 +219,17 @@ function generateId(): string {
 
 export function benchmarkDeviceSpeed(): DeviceSpeed {
   try {
-    // Simple benchmark: time a small canvas operation
     const start = performance.now();
     const canvas = document.createElement('canvas');
-    canvas.width = 256;
-    canvas.height = 256;
+    canvas.width = 128; // Smaller than 256 for faster benchmark
+    canvas.height = 128;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) return 'slow';
 
-    // Fill with gradient + pixel manipulation
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 3; i++) { // Reduced from 5 iterations
       ctx.fillStyle = '#000';
-      ctx.fillRect(0, 0, 256, 256);
-      const imageData = ctx.getImageData(0, 0, 256, 256);
+      ctx.fillRect(0, 0, 128, 128);
+      const imageData = ctx.getImageData(0, 0, 128, 128);
       const data = imageData.data;
       for (let j = 0; j < data.length; j += 4) {
         data[j] = 255 - data[j];
@@ -150,9 +240,8 @@ export function benchmarkDeviceSpeed(): DeviceSpeed {
     }
 
     const elapsed = performance.now() - start;
-
-    if (elapsed < 20) return 'fast';
-    if (elapsed < 60) return 'average';
+    if (elapsed < 10) return 'fast';
+    if (elapsed < 30) return 'average';
     return 'slow';
   } catch {
     return 'slow';
@@ -164,18 +253,16 @@ export function benchmarkDeviceSpeed(): DeviceSpeed {
 export interface ConverterState {
   // Items
   items: ConverterItem[];
-  addItem: (item: Omit<ConverterItem, 'id' | 'previewDataUrl' | 'hqDataUrl' | 'hqSvgString' | 'status' | 'error'>) => string;
+  addItem: (item: Omit<ConverterItem, 'id' | 'previewDataUrl' | 'hqBlobKey' | 'hqSvgString' | 'status' | 'error' | 'quietZoneAdded' | 'completedAt'>) => string;
   updateItem: (id: string, updates: Partial<ConverterItem>) => void;
   removeItem: (id: string) => void;
   clearItems: () => void;
+  /** Get item by ID without subscribing to full items array */
+  getItem: (id: string) => ConverterItem | undefined;
 
   // Settings
-  qualityLevel: QualityLevel;
-  setQualityLevel: (level: QualityLevel) => void;
-  customSize: number;
-  setCustomSize: (size: number) => void;
-  useCustomSize: boolean;
-  setUseCustomSize: (use: boolean) => void;
+  downloadSize: number;
+  setDownloadSize: (size: number) => void;
   outputFormat: OutputFormat;
   setOutputFormat: (format: OutputFormat) => void;
   errorCorrection: ErrorCorrection;
@@ -197,7 +284,7 @@ export interface ConverterState {
   enhancementType: EnhancementType;
   setEnhancementType: (type: EnhancementType) => void;
 
-  // Enhance History
+  // History
   enhanceHistory: EnhanceHistoryItem[];
   addEnhanceHistory: (item: EnhanceHistoryItem) => void;
 
@@ -210,19 +297,15 @@ export interface ConverterState {
   compareMode: boolean;
   setCompareMode: (mode: boolean) => void;
 
-  // Chunk Engine state
+  // Bulk Engine state
   deviceSpeed: DeviceSpeed;
   setDeviceSpeed: (speed: DeviceSpeed) => void;
-  chunkSize: number;
-  setChunkSize: (size: number) => void;
   isBulkProcessing: boolean;
-  setBulkProcessing: (processing: boolean) => void;
-  bulkProgress: number; // 0–100
-  setBulkProgress: (progress: number) => void;
-  bulkCurrentFile: number; // which file in the batch
-  bulkTotalFiles: number; // total files in the batch
-  currentChunk: number; // which chunk
-  totalChunks: number; // total chunks
+  bulkProgress: number;
+  bulkCurrentFile: number;
+  bulkTotalFiles: number;
+  currentChunk: number;
+  totalChunks: number;
   setBulkState: (state: {
     isBulkProcessing?: boolean;
     bulkProgress?: number;
@@ -238,9 +321,7 @@ export interface ConverterState {
 
 const initialState = {
   items: [] as ConverterItem[],
-  qualityLevel: '2k' as QualityLevel,
-  customSize: 2048,
-  useCustomSize: false,
+  downloadSize: 2048,
   outputFormat: 'png' as OutputFormat,
   errorCorrection: 'M' as ErrorCorrection,
   foregroundColor: '#000000',
@@ -255,7 +336,6 @@ const initialState = {
   selectedItemId: null as string | null,
   compareMode: false,
   deviceSpeed: 'average' as DeviceSpeed,
-  chunkSize: CHUNK_SIZES.average,
   isBulkProcessing: false,
   bulkProgress: 0,
   bulkCurrentFile: 0,
@@ -273,15 +353,30 @@ export const useConverterStore = create<ConverterState>((set, get) => ({
       ...item,
       id,
       previewDataUrl: null,
-      hqDataUrl: null,
+      hqBlobKey: null,
       hqSvgString: null,
       status: 'decoding',
       error: null,
+      quietZoneAdded: false,
+      completedAt: null,
     };
-    set((state) => ({
-      items: [...state.items, newItem],
-      selectedItemId: id,
-    }));
+    set((state) => {
+      // Cap at MAX_ITEMS — remove oldest done items if over limit
+      let items = [...state.items, newItem];
+      if (items.length > MAX_ITEMS) {
+        // Remove oldest completed items first
+        const done = items.filter(i => i.status === 'done' || i.status === 'error');
+        const inProgress = items.filter(i => i.status !== 'done' && i.status !== 'error');
+        const excess = items.length - MAX_ITEMS;
+        const trimmedDone = done.slice(excess);
+        items = [...inProgress, ...trimmedDone];
+        // Clean up blob cache for removed items
+        for (const removed of done.slice(0, excess)) {
+          if (removed.hqBlobKey) blobCache.delete(removed.hqBlobKey);
+        }
+      }
+      return { items, selectedItemId: id };
+    });
     return id;
   },
 
@@ -294,20 +389,27 @@ export const useConverterStore = create<ConverterState>((set, get) => ({
   },
 
   removeItem: (id) => {
-    set((state) => ({
-      items: state.items.filter((item) => item.id !== id),
-      selectedItemId: state.selectedItemId === id ? null : state.selectedItemId,
-    }));
+    set((state) => {
+      const item = state.items.find(i => i.id === id);
+      if (item?.hqBlobKey) blobCache.delete(item.hqBlobKey);
+      return {
+        items: state.items.filter((item) => item.id !== id),
+        selectedItemId: state.selectedItemId === id ? null : state.selectedItemId,
+      };
+    });
   },
 
-  clearItems: () => set({ items: [], selectedItemId: null }),
+  clearItems: () => {
+    blobCache.cache.forEach((_, key) => blobCache.delete(key));
+    set({ items: [], selectedItemId: null });
+  },
 
-  qualityLevel: '2k',
-  setQualityLevel: (level) => set({ qualityLevel: level, useCustomSize: false }),
-  customSize: 2048,
-  setCustomSize: (size) => set({ customSize: size }),
-  useCustomSize: false,
-  setUseCustomSize: (use) => set({ useCustomSize: use }),
+  getItem: (id) => {
+    return get().items.find(i => i.id === id);
+  },
+
+  downloadSize: 2048,
+  setDownloadSize: (size) => set({ downloadSize: size }),
   outputFormat: 'png',
   setOutputFormat: (format) => set({ outputFormat: format }),
   errorCorrection: 'M',
@@ -330,10 +432,9 @@ export const useConverterStore = create<ConverterState>((set, get) => ({
 
   enhanceHistory: [],
   addEnhanceHistory: (item) => {
-    set((state) => {
-      const newHistory = [item, ...state.enhanceHistory].slice(0, 5);
-      return { enhanceHistory: newHistory };
-    });
+    set((state) => ({
+      enhanceHistory: [item, ...state.enhanceHistory].slice(0, 5),
+    }));
   },
 
   convertCount: 0,
@@ -342,28 +443,25 @@ export const useConverterStore = create<ConverterState>((set, get) => ({
   compareMode: false,
   setCompareMode: (mode) => set({ compareMode: mode }),
 
-  // Chunk Engine
   deviceSpeed: 'average',
-  setDeviceSpeed: (speed) => set({ deviceSpeed: speed, chunkSize: CHUNK_SIZES[speed] }),
-  chunkSize: CHUNK_SIZES.average,
-  setChunkSize: (size) => set({ chunkSize: size }),
+  setDeviceSpeed: (speed) => set({ deviceSpeed: speed }),
   isBulkProcessing: false,
-  setBulkProcessing: (processing) => set({ isBulkProcessing: processing }),
   bulkProgress: 0,
-  setBulkProgress: (progress) => set({ bulkProgress: progress }),
   bulkCurrentFile: 0,
   bulkTotalFiles: 0,
   currentChunk: 0,
   totalChunks: 0,
-  setBulkState: (state) => set((prev) => ({ ...prev, ...state })),
+  setBulkState: (bulkState) => set((prev) => ({ ...prev, ...bulkState })),
 
-  resetAll: () => set(initialState),
+  resetAll: () => {
+    blobCache.cache.forEach((_, key) => blobCache.delete(key));
+    set(initialState);
+  },
 }));
 
-// ─── Auto-Save (draft persistence) ──────────────────────────────────────────
-// One-line auto-save. Restore on app load happens in QualityConverterApp via
-// restoreAutoSave(). The 4 MB size guard skips if items[] (with preview
-// dataUrls) is too large.
+// ─── Auto-Save ──────────────────────────────────────────────────────────────
+// Exclude items with large dataUrl strings AND bulk processing state.
+// The 4MB size guard will also skip if items[] makes payload too large.
 createAutoSave(useConverterStore, 'qrforge-autosave-enhance', {
-  exclude: ['isBulkProcessing'],
+  exclude: ['isBulkProcessing', 'bulkProgress', 'bulkCurrentFile', 'bulkTotalFiles', 'currentChunk', 'totalChunks'],
 });

@@ -508,6 +508,7 @@ function ToolContentRouter() {
           store={useConverterStore}
           autoSaveKey="qrforge-autosave-enhance"
           toolKey="converter"
+          scrollable
         >
           <QualityConverterApp />
         </PersistentTool>

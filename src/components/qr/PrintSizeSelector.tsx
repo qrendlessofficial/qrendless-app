@@ -102,20 +102,6 @@ export default function PrintSizeSelector({
   // When focused, use local inputValue so the user can edit freely.
   const displayValue = inputFocused ? inputValue : String(downloadSize);
 
-  // Slider value: map downloadSize (64-4096) to slider (0-100)
-  const sliderValue = useMemo(() => {
-    return Math.round(((downloadSize - SIZE_MIN) / (SIZE_MAX - SIZE_MIN)) * 100);
-  }, [downloadSize]);
-
-  const handleSliderChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = Number(e.target.value);
-    const newSize = Math.round(SIZE_MIN + (val / 100) * (SIZE_MAX - SIZE_MIN));
-    // Snap to reasonable steps
-    const snapped = Math.round(newSize / 16) * 16;
-    setDownloadSize(Math.max(SIZE_MIN, Math.min(SIZE_MAX, snapped)));
-    setActivePreset(null);
-  }, [setDownloadSize]);
-
   const handleInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const raw = e.target.value.replace(/[^0-9]/g, '');
     setInputValue(raw);
@@ -221,24 +207,6 @@ export default function PrintSizeSelector({
         >
           <RotateCcw className="h-3 w-3" />
         </button>
-      </div>
-
-      {/* ── Continuous Slider ── */}
-      <div className="px-0.5">
-        <input
-          type="range"
-          min={0}
-          max={100}
-          value={sliderValue}
-          onChange={handleSliderChange}
-          className="w-full h-2.5 sm:h-1.5 rounded-full appearance-none cursor-pointer bg-gradient-to-r from-indigo-200 via-indigo-300 to-indigo-500 dark:from-indigo-900 dark:via-indigo-800 dark:to-indigo-500 accent-indigo-500"
-          style={{ touchAction: 'none' }}
-          aria-label="Size slider"
-        />
-        <div className="flex items-center justify-between mt-0.5">
-          <span className="text-[9px] sm:text-[7px] text-muted-foreground/50 tabular-nums">{SIZE_MIN}px</span>
-          <span className="text-[9px] sm:text-[7px] text-muted-foreground/50 tabular-nums">{SIZE_MAX}px</span>
-        </div>
       </div>
 
       {/* ── Quick Size Pills ── */}
