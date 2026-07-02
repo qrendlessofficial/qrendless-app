@@ -55,7 +55,7 @@ import BulkQRLandingPage from '@/components/qr/BulkQRLandingPage';
 import CustomizeLandingPage from '@/components/qr/CustomizeLandingPage';
 import ScannerLandingPage from '@/components/qr/ScannerLandingPage';
 import QRGeneratorLandingPage from '@/components/qr/QRGeneratorLandingPage';
-import { QualityConverterApp } from '@/components/qr/QualityConverterApp';
+import EnhancerLandingPage from '@/components/qr/EnhancerLandingPage';
 import { DecoderApp } from '@/components/qr/DecoderApp';
 import QRProtectApp from '@/components/qr-protect/QRProtectApp';
 import { useQRStore } from '@/lib/qr-store';
@@ -510,7 +510,7 @@ function ToolContentRouter() {
           toolKey="converter"
           scrollable
         >
-          <QualityConverterApp />
+          <EnhancerLandingPage />
         </PersistentTool>
       )}
       {mode === 'decoder' && (

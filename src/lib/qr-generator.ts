@@ -677,7 +677,7 @@ export async function downloadPDF(
  * - Each dark module drawn as a filled rectangle
  * - Black modules on white background
  */
-function parseHexColor(hex: string, defaultR: number, defaultG: number, defaultB: number): [number, number, number] {
+export function parseHexColor(hex: string, defaultR: number, defaultG: number, defaultB: number): [number, number, number] {
   try {
     const clean = hex.replace('#', '');
     // Handle both 6-char (#RRGGBB) and 8-char (#RRGGBBAA) hex formats
@@ -792,6 +792,116 @@ export async function downloadEPS(
       err instanceof Error ? err.message : 'Failed to generate EPS download'
     );
   }
+}
+
+// ─── Batch Generation Helpers ────────────────────────────────────────────────
+
+/**
+ * Generate an SVG string for a QR code (without triggering a download).
+ * Used by the batch Download All feature to bundle multiple SVGs into a ZIP.
+ */
+export async function generateSVGString(
+  data: string,
+  options: QROptions
+): Promise<string> {
+  const rendererOpts = toRendererOptions(options);
+
+  let svgString = await QRCode.toString(data, {
+    ...rendererOpts,
+    type: 'svg',
+  });
+
+  // Ensure XML declaration is present
+  if (!svgString.startsWith('<?xml')) {
+    svgString = '<?xml version="1.0" encoding="UTF-8"?>\n' + svgString;
+  }
+
+  // Ensure xmlns attribute is present on the root <svg> element
+  if (!svgString.includes('xmlns=') && svgString.includes('<svg')) {
+    svgString = svgString.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+  }
+
+  return svgString;
+}
+
+/**
+ * Generate an EPS string for a QR code (without triggering a download).
+ * Used by the batch Download All feature to bundle multiple EPS files into a ZIP.
+ */
+export function generateEPSString(
+  data: string,
+  options: QROptions & { sizeMM?: number }
+): string {
+  const { sizeMM = 50, ...qrOpts } = options;
+  const createOpts = toCreateOptions(qrOpts);
+  const marginCount = qrOpts.margin ?? 4;
+
+  // Get raw QR data
+  const qrObj = QRCode.create(data, createOpts);
+  const moduleCount = qrObj.modules.size;
+  const totalModules = moduleCount + marginCount * 2;
+  const moduleSizeMM = sizeMM / totalModules;
+
+  // Convert mm to PostScript points (1 mm = 72/25.4 ≈ 2.834646 pt)
+  const MM_TO_PT = 72 / 25.4;
+  const sizePt = sizeMM * MM_TO_PT;
+  const moduleSizePt = moduleSizeMM * MM_TO_PT;
+
+  // Build EPS content
+  const lines: string[] = [];
+
+  // EPS header
+  lines.push('%!PS-Adobe-3.0 EPSF-3.0');
+  lines.push(`%%BoundingBox: 0 0 ${Math.ceil(sizePt)} ${Math.ceil(sizePt)}`);
+  lines.push(`%%Title: QR Code - QRForge PRO`);
+  lines.push(`%%Creator: QRForge PRO`);
+  lines.push(`%%CreationDate: ${new Date().toISOString()}`);
+  lines.push('%%DocumentData: Clean7Bit');
+  lines.push('%%LanguageLevel: 2');
+  lines.push('%%Pages: 1');
+  lines.push('%%EndComments');
+
+  // Define helper procedures
+  lines.push('');
+  lines.push('% Helper: draw a filled rectangle at (x, y) with width w and height h');
+  lines.push('/rectfill { /h exch def /w exch def /y exch def /x exch def');
+  lines.push('  newpath x y moveto w 0 rlineto 0 h rlineto w neg 0 rlineto closepath fill } def');
+
+  // Draw background
+  lines.push('');
+  lines.push('% Background color');
+  const [bgR, bgG, bgB] = parseHexColor(options.color?.light ?? '#ffffffff', 255, 255, 255);
+  lines.push(`${bgR.toFixed(4)} ${bgG.toFixed(4)} ${bgB.toFixed(4)} setrgbcolor`);
+  lines.push(`0 0 ${sizePt} ${sizePt} rectfill`);
+
+  // Set foreground color
+  lines.push('');
+  lines.push('% Foreground color');
+  const [fgR, fgG, fgB] = parseHexColor(options.color?.dark ?? '#000000ff', 0, 0, 0);
+  lines.push(`${fgR.toFixed(4)} ${fgG.toFixed(4)} ${fgB.toFixed(4)} setrgbcolor`);
+
+  // Draw each dark module
+  lines.push('');
+  lines.push('% Dark modules');
+  for (let row = 0; row < moduleCount; row++) {
+    for (let col = 0; col < moduleCount; col++) {
+      if (qrObj.modules.get(row, col) === 1) {
+        const x = (marginCount + col) * moduleSizePt;
+        const y = sizePt - (marginCount + row + 1) * moduleSizePt;
+        const xStr = x.toFixed(3);
+        const yStr = y.toFixed(3);
+        const wStr = moduleSizePt.toFixed(3);
+        const hStr = moduleSizePt.toFixed(3);
+        lines.push(`${xStr} ${yStr} ${wStr} ${hStr} rectfill`);
+      }
+    }
+  }
+
+  // EPS footer
+  lines.push('');
+  lines.push('%%EOF');
+
+  return lines.join('\n');
 }
 
 // ─── Clipboard Operations ────────────────────────────────────────────────────

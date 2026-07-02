@@ -45,10 +45,8 @@ import {
   nextRegenerationGeneration,
   cancelBulkProcessing,
   isBulkProcessingActive,
-  generateStressTestFiles,
   detectType,
   getTypeEmoji,
-  yieldToMainThread,
 } from '@/lib/qr-processing-engine';
 import { DesignJsonButtons } from '@/components/shared/DesignJsonButtons';
 import { ShareButton } from '@/components/shared/ShareButton';
@@ -63,6 +61,8 @@ import {
   downloadTransparentPNG,
   downloadPDF,
   downloadEPS,
+  generateSVGString,
+  generateEPSString,
   printQR as printQRUtil,
   copyToClipboard as copyQRImageToClipboard,
   copyRawData,
@@ -70,6 +70,7 @@ import {
   copyBase64,
   copyEmbedCode,
 } from '@/lib/qr-generator';
+import QRCode from 'qrcode';
 import {
   ALLOWED_IMAGE_TYPES,
   MAX_FILE_SIZE,
@@ -82,7 +83,7 @@ import {
   Plus, CheckCircle2, ChevronDown, ZoomIn, MessageCircle, Archive,
   ChevronLeft, ChevronRight, X, Wrench, ArrowUpRight, Layers,
   History as HistoryIcon, Ruler, ScanLine, FileOutput, AlertTriangle,
-  Play, Square,
+  Square, Info, ImageOff, ArrowRight,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -476,21 +477,19 @@ const ComparisonSlider = memo(function ComparisonSlider({ originalUrl, enhancedU
 // ─── QR Showcase (Left Panel — gradient background) ──────────────────────────
 
 const QRShowcase = memo(function QRShowcase({ item }: { item: ConverterItem }) {
-  const {
-    outputFormat, backgroundColor, downloadSize, selectedItemId, setSelectedItemId,
-    compareMode, errorCorrection,
-  } = useConverterStore(useShallow((s) => ({
-    outputFormat: s.outputFormat, backgroundColor: s.backgroundColor,
-    downloadSize: s.downloadSize, selectedItemId: s.selectedItemId,
-    setSelectedItemId: s.setSelectedItemId, compareMode: s.compareMode,
-    errorCorrection: s.errorCorrection,
-  })));
+  // Individual primitive selectors — avoids useShallow with object returns
+  // which causes "getSnapshot should be cached" infinite loop error
+  const outputFormat = useConverterStore((s) => s.outputFormat);
+  const backgroundColor = useConverterStore((s) => s.backgroundColor);
+  const downloadSize = useConverterStore((s) => s.downloadSize);
+  const selectedItemId = useConverterStore((s) => s.selectedItemId);
+  const setSelectedItemId = useConverterStore((s) => s.setSelectedItemId);
+  const compareMode = useConverterStore((s) => s.compareMode);
+  const errorCorrection = useConverterStore((s) => s.errorCorrection);
 
-  // Only subscribe to done item IDs for the selector (not full items array)
-  const doneItemIds = useConverterStore(useShallow((s) =>
-    s.items.filter(i => i.status === 'done').map(i => ({ id: i.id, preview: i.previewDataUrl, fileName: i.fileName }))
-  ));
-  const hasMultiple = doneItemIds.length > 1;
+  // Stable selectors — only primitive values
+  const doneItemCount = useConverterStore((s) => s.items.reduce((acc, i) => i.status === 'done' ? acc + 1 : acc, 0));
+  const hasMultiple = doneItemCount > 1;
 
   const isMobile = useIsMobile();
   const [zoomOpen, setZoomOpen] = useState(false);
@@ -591,10 +590,10 @@ const QRShowcase = memo(function QRShowcase({ item }: { item: ConverterItem }) {
       {/* Multi-item selector — horizontal on mobile */}
       {hasMultiple && isMobile && (
         <div className="shrink-0 relative z-10 flex items-center gap-1 w-full max-w-[280px] overflow-x-auto scrollbar-none pb-1 px-4">
-          {doneItemIds.map((i) => (
+          {useConverterStore.getState().items.filter(i => i.status === 'done').map((i) => (
             <button key={i.id} onClick={() => setSelectedItemId(i.id)} aria-label={`Select ${i.fileName}`}
               className={`shrink-0 h-8 w-8 rounded-lg border-2 overflow-hidden transition-all ${selectedItemId === i.id ? 'border-indigo-400 shadow-md shadow-indigo-500/20' : 'border-white/20 hover:border-indigo-300/40'}`}>
-              {i.preview && <img src={i.preview} alt={i.fileName} className="w-full h-full object-contain" />}
+              {i.previewDataUrl && <img src={i.previewDataUrl} alt={i.fileName} className="w-full h-full object-contain" />}
             </button>
           ))}
         </div>
@@ -605,11 +604,11 @@ const QRShowcase = memo(function QRShowcase({ item }: { item: ConverterItem }) {
         {/* Left sidebar — vertical bulk selector (desktop) */}
         {hasMultiple && !isMobile && (
           <div className="shrink-0 flex flex-col gap-1.5 max-h-full overflow-y-auto scrollbar-thin py-1 w-[52px]">
-            {doneItemIds.map((i) => (
+            {useConverterStore.getState().items.filter(i => i.status === 'done').map((i) => (
               <button key={i.id} onClick={() => setSelectedItemId(i.id)} aria-label={`Select ${i.fileName}`}
                 className={`shrink-0 w-11 h-11 rounded-lg border-2 overflow-hidden transition-all hover:scale-105 ${selectedItemId === i.id ? 'border-indigo-400 shadow-md shadow-indigo-500/20 ring-1 ring-indigo-400/50' : 'border-white/15 hover:border-indigo-300/40'}`}
                 title={i.fileName}>
-                {i.preview && <img src={i.preview} alt={i.fileName} className="w-full h-full object-contain p-0.5" />}
+                {i.previewDataUrl && <img src={i.previewDataUrl} alt={i.fileName} className="w-full h-full object-contain p-0.5" />}
               </button>
             ))}
           </div>
@@ -747,18 +746,18 @@ const AddMoreBar = memo(function AddMoreBar() {
   const clearItems = useConverterStore((s) => s.clearItems);
   const isBulkProcessing = useConverterStore((s) => s.isBulkProcessing);
 
-  // Granular selectors for counts
-  const doneCount = useConverterStore(useShallow((s) => s.items.filter(i => i.status === 'done').length));
-  const totalCount = useConverterStore(useShallow((s) => s.items.length));
+  // Stable primitive selectors — avoid creating new arrays/objects
+  const doneCount = useConverterStore((s) => s.items.reduce((acc, i) => i.status === 'done' ? acc + 1 : acc, 0));
+  const totalCount = useConverterStore((s) => s.items.length);
   const selectedItemId = useConverterStore((s) => s.selectedItemId);
   const compareMode = useConverterStore((s) => s.compareMode);
   const setCompareMode = useConverterStore((s) => s.setCompareMode);
 
-  // Check if current selected item can compare
-  const canCompare = useConverterStore(useShallow((s) => {
+  // Check if current selected item can compare (returns boolean primitive — stable)
+  const canCompare = useConverterStore((s) => {
     const item = s.items.find(i => i.id === s.selectedItemId);
     return !!item && item.status === 'done' && !!item.previewDataUrl && !!item.originalDataUrl;
-  }));
+  });
 
   const handleAdd = useCallback((files: File[]) => {
     if (isBulkProcessing) {
@@ -797,12 +796,12 @@ const AddMoreBar = memo(function AddMoreBar() {
 // ─── Bulk Progress Overlay ────────────────────────────────────────────────────
 
 const BulkProgressOverlay = memo(function BulkProgressOverlay() {
-  const { isBulkProcessing, bulkProgress, bulkCurrentFile, bulkTotalFiles, currentChunk, totalChunks } =
-    useConverterStore(useShallow((s) => ({
-      isBulkProcessing: s.isBulkProcessing, bulkProgress: s.bulkProgress,
-      bulkCurrentFile: s.bulkCurrentFile, bulkTotalFiles: s.bulkTotalFiles,
-      currentChunk: s.currentChunk, totalChunks: s.totalChunks,
-    })));
+  const isBulkProcessing = useConverterStore((s) => s.isBulkProcessing);
+  const bulkProgress = useConverterStore((s) => s.bulkProgress);
+  const bulkCurrentFile = useConverterStore((s) => s.bulkCurrentFile);
+  const bulkTotalFiles = useConverterStore((s) => s.bulkTotalFiles);
+  const currentChunk = useConverterStore((s) => s.currentChunk);
+  const totalChunks = useConverterStore((s) => s.totalChunks);
 
   const handleCancel = useCallback(() => {
     cancelBulkProcessing();
@@ -846,33 +845,37 @@ const BulkProgressOverlay = memo(function BulkProgressOverlay() {
 // ─── Settings Panel (Right side — all controls) ──────────────────────────────
 
 const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterItem }) {
-  const {
-    outputFormat, setOutputFormat, errorCorrection, setErrorCorrection,
-    downloadSize, setDownloadSize, foregroundColor, setForegroundColor,
-    backgroundColor, setBackgroundColor, margin, filename, setFilename,
-    includeDate, setIncludeDate, clearItems, enhancementLevel,
-    setEnhancementLevel, enhancementType, setEnhancementType,
-    enhanceHistory, updateItem,
-  } = useConverterStore(useShallow((s) => ({
-    outputFormat: s.outputFormat, setOutputFormat: s.setOutputFormat,
-    errorCorrection: s.errorCorrection, setErrorCorrection: s.setErrorCorrection,
-    downloadSize: s.downloadSize, setDownloadSize: s.setDownloadSize,
-    foregroundColor: s.foregroundColor, setForegroundColor: s.setForegroundColor,
-    backgroundColor: s.backgroundColor, setBackgroundColor: s.setBackgroundColor,
-    margin: s.margin, filename: s.filename, setFilename: s.setFilename,
-    includeDate: s.includeDate, setIncludeDate: s.setIncludeDate,
-    clearItems: s.clearItems, enhancementLevel: s.enhancementLevel,
-    setEnhancementLevel: s.setEnhancementLevel, enhancementType: s.enhancementType,
-    setEnhancementType: s.setEnhancementType,
-    enhanceHistory: s.enhanceHistory, updateItem: s.updateItem,
-  })));
+  // Individual selectors — avoids useShallow object instability
+  const outputFormat = useConverterStore((s) => s.outputFormat);
+  const setOutputFormat = useConverterStore((s) => s.setOutputFormat);
+  const errorCorrection = useConverterStore((s) => s.errorCorrection);
+  const setErrorCorrection = useConverterStore((s) => s.setErrorCorrection);
+  const downloadSize = useConverterStore((s) => s.downloadSize);
+  const setDownloadSize = useConverterStore((s) => s.setDownloadSize);
+  const foregroundColor = useConverterStore((s) => s.foregroundColor);
+  const setForegroundColor = useConverterStore((s) => s.setForegroundColor);
+  const backgroundColor = useConverterStore((s) => s.backgroundColor);
+  const setBackgroundColor = useConverterStore((s) => s.setBackgroundColor);
+  const margin = useConverterStore((s) => s.margin);
+  const filename = useConverterStore((s) => s.filename);
+  const setFilename = useConverterStore((s) => s.setFilename);
+  const includeDate = useConverterStore((s) => s.includeDate);
+  const setIncludeDate = useConverterStore((s) => s.setIncludeDate);
+  const clearItems = useConverterStore((s) => s.clearItems);
+  const enhancementLevel = useConverterStore((s) => s.enhancementLevel);
+  const setEnhancementLevel = useConverterStore((s) => s.setEnhancementLevel);
+  const enhancementType = useConverterStore((s) => s.enhancementType);
+  const setEnhancementType = useConverterStore((s) => s.setEnhancementType);
+  const enhanceHistory = useConverterStore((s) => s.enhanceHistory);
+  const updateItem = useConverterStore((s) => s.updateItem);
 
-  // Granular counts
-  const doneItemsCount = useConverterStore(useShallow((s) => s.items.filter(i => i.status === 'done').length));
+  // Stable primitive selectors — no useShallow needed for primitives
+  const doneItemsCount = useConverterStore((s) => s.items.reduce((acc, i) => i.status === 'done' ? acc + 1 : acc, 0));
   const totalItemsCount = useConverterStore((s) => s.items.length);
   const isBulkProcessing = useConverterStore((s) => s.isBulkProcessing);
 
   const [downloading, setDownloading] = useState(false);
+  const [batchDownloading, setBatchDownloading] = useState(false);
   const [copyMode, setCopyMode] = useState<'image' | 'raw' | 'svg' | 'base64' | 'embed'>('image');
 
   const mmDisplay = useMemo(() => pxToMm(downloadSize), [downloadSize]);
@@ -897,36 +900,163 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
     setDownloading(false);
   }, [item.decodedContent, outputFormat, errorCorrection, margin, foregroundColor, backgroundColor, filename, includeDate, downloadSize, info.label, mmDisplay]);
 
-  // Download All ZIP — streams Blobs from BlobCache (no base64 in memory)
-  const handleDownloadAllZip = useCallback(async () => {
+  // Download All — handles all 7 output formats
+  const handleDownloadAll = useCallback(async () => {
     const allItems = useConverterStore.getState().items;
-    const doneItems = allItems.filter(i => i.status === 'done' && i.hqBlobKey && i.decodedContent);
+    const doneItems = allItems.filter(i => i.status === 'done' && i.decodedContent);
     if (doneItems.length === 0) return;
 
-    setDownloading(true);
+    setBatchDownloading(true);
+    toast.info('Generating batch file...');
+
     try {
-      const zip = new JSZip();
-      for (const di of doneItems) {
-        const blob = di.hqBlobKey ? blobCache.getBlob(di.hqBlobKey) : null;
-        if (blob) {
-          const dateSuffix = includeDate ? `-${new Date().toISOString().slice(0, 10)}` : '';
-          const fname = sanitizeFilename(filename + dateSuffix + '-' + di.fileName.replace(/\.[^.]+$/, ''));
-          zip.file(`${fname}${info.extension}`, blob);
+      const dateSuffix = includeDate ? `-${new Date().toISOString().slice(0, 10)}` : '';
+      const format = outputFormat;
+      const ext = info.extension;
+      let skippedCount = 0;
+
+      if (format === 'pdf') {
+        // ── Multi-page PDF ──
+        const { default: jsPDF } = await import('jspdf');
+        const doc = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
+        doc.setProperties({
+          title: 'QRForge PRO - Batch QR Codes',
+          subject: 'Batch Generated QR Codes',
+          author: 'QRForge PRO',
+          creator: 'QRForge PRO',
+        });
+        const pageWidth = doc.internal.pageSize.getWidth();
+        const pageHeight = doc.internal.pageSize.getHeight();
+        const marginH = 20;
+        const marginTop = 20;
+        const marginBottom = 25;
+        const maxQRSize = Math.min(pageWidth - marginH * 2, pageHeight - marginTop - marginBottom);
+        const qrSizeMM = Math.min(80, maxQRSize);
+        const paddingMM = qrSizeMM < 50 ? 5 : 2;
+        const totalSizeMM = qrSizeMM + paddingMM * 2;
+
+        for (let idx = 0; idx < doneItems.length; idx++) {
+          const di = doneItems[idx];
+          try {
+            if (idx > 0) doc.addPage();
+
+            // Draw white background behind QR with padding
+            const totalX = (pageWidth - totalSizeMM) / 2;
+            const totalY = (pageHeight - totalSizeMM) / 2 - 5;
+            doc.setFillColor(255, 255, 255);
+            doc.rect(totalX, totalY, totalSizeMM, totalSizeMM, 'F');
+
+            // Generate QR data URL for embedding
+            const renderWidth = Math.max(1024, Math.round(qrSizeMM * 300 / 25.4));
+            const dataUrl = await QRCode.toDataURL(di.decodedContent, {
+              errorCorrectionLevel: errorCorrection,
+              margin,
+              width: renderWidth,
+              color: { dark: foregroundColor, light: backgroundColor },
+            });
+            doc.addImage(dataUrl, 'PNG', totalX + paddingMM, totalY + paddingMM, qrSizeMM, qrSizeMM);
+
+            // Footer
+            const footerText = `QR ${idx + 1}/${doneItems.length} — ${di.fileName} | QRForge PRO | ${new Date().toLocaleString()}`;
+            doc.setFontSize(8);
+            doc.setTextColor(150, 150, 150);
+            doc.text(footerText, pageWidth / 2, pageHeight - 10, { align: 'center' });
+          } catch {
+            skippedCount++;
+            // Remove the failed page if it was just added
+            if (idx > 0) {
+              doc.deletePage(doc.getNumberOfPages());
+            } else if (doneItems.length > 1) {
+              // Can't delete first page, but will be overwritten by next addPage
+            }
+          }
         }
+        doc.save('qrforge-enhanced-batch.pdf');
+        toast.success(`Downloaded ${doneItems.length - skippedCount} QR codes as PDF`);
+
+      } else if (format === 'svg') {
+        // ── SVG ZIP ──
+        const zip = new JSZip();
+        for (const di of doneItems) {
+          try {
+            const svgStr = await generateSVGString(di.decodedContent, {
+              errorCorrectionLevel: errorCorrection,
+              margin,
+              color: { dark: foregroundColor, light: backgroundColor },
+            });
+            const fname = sanitizeFilename(filename + dateSuffix + '-' + di.fileName.replace(/\.[^.]+$/, ''));
+            zip.file(`${fname}${ext}`, svgStr);
+          } catch {
+            skippedCount++;
+          }
+        }
+        const content = await zip.generateAsync({ type: 'blob' });
+        const url = URL.createObjectURL(content);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'qrforge-enhanced-batch.zip';
+        a.click();
+        URL.revokeObjectURL(url);
+        toast.success(`Downloaded ${doneItems.length - skippedCount} QR codes as ZIP`);
+
+      } else if (format === 'eps') {
+        // ── EPS ZIP ──
+        const zip = new JSZip();
+        const sizeMM = Math.max(10, Math.round((downloadSize / 300) * 25.4));
+        for (const di of doneItems) {
+          try {
+            const epsStr = generateEPSString(di.decodedContent, {
+              errorCorrectionLevel: errorCorrection,
+              margin,
+              color: { dark: foregroundColor, light: backgroundColor },
+              sizeMM,
+            });
+            const fname = sanitizeFilename(filename + dateSuffix + '-' + di.fileName.replace(/\.[^.]+$/, ''));
+            zip.file(`${fname}${ext}`, epsStr);
+          } catch {
+            skippedCount++;
+          }
+        }
+        const content = await zip.generateAsync({ type: 'blob' });
+        const url = URL.createObjectURL(content);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'qrforge-enhanced-batch.zip';
+        a.click();
+        URL.revokeObjectURL(url);
+        toast.success(`Downloaded ${doneItems.length - skippedCount} QR codes as ZIP`);
+
+      } else {
+        // ── Raster formats (PNG / JPG / WebP / Transparent PNG) — ZIP from BlobCache ──
+        const zip = new JSZip();
+        for (const di of doneItems) {
+          const blob = di.hqBlobKey ? blobCache.getBlob(di.hqBlobKey) : null;
+          if (blob) {
+            const fname = sanitizeFilename(filename + dateSuffix + '-' + di.fileName.replace(/\.[^.]+$/, ''));
+            zip.file(`${fname}${ext}`, blob);
+          } else {
+            skippedCount++;
+          }
+        }
+        const content = await zip.generateAsync({ type: 'blob' });
+        const url = URL.createObjectURL(content);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'qrforge-enhanced-batch.zip';
+        a.click();
+        URL.revokeObjectURL(url);
+        toast.success(`Downloaded ${doneItems.length - skippedCount} QR codes as ZIP`);
       }
-      const content = await zip.generateAsync({ type: 'blob' });
-      const url = URL.createObjectURL(content);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `qrforge-enhanced-${Date.now()}.zip`;
-      a.click();
-      URL.revokeObjectURL(url);
-      toast.success(`Downloaded ${doneItems.length} QR codes as ZIP`);
+
+      // Show warning if any items were skipped
+      if (skippedCount > 0) {
+        toast.warning(`Skipped ${skippedCount} QR code${skippedCount > 1 ? 's' : ''} (data unavailable)`);
+      }
     } catch (err) {
-      toast.error('ZIP download failed', { description: err instanceof Error ? err.message : 'Unknown error' });
+      toast.error('Batch download failed', { description: err instanceof Error ? err.message : 'Unknown error' });
     }
-    setDownloading(false);
-  }, [filename, includeDate, info.extension]);
+    setBatchDownloading(false);
+  }, [outputFormat, info.extension, filename, includeDate, errorCorrection, margin, foregroundColor, backgroundColor, downloadSize]);
 
   // Download Both
   const handleDownloadBoth = useCallback(async () => {
@@ -1232,9 +1362,14 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
 
       {/* Download Both + Download All */}
       <div className="flex gap-2">
-        <Button variant="outline" size="sm" onClick={handleDownloadBoth} disabled={downloading || item.status !== 'done' || !item.hqBlobKey} className="flex-1 h-10 gap-1.5 text-[11px] font-medium"><Archive className="h-3.5 w-3.5" />Download Both</Button>
+        <Button variant="outline" size="sm" onClick={handleDownloadBoth} disabled={downloading || batchDownloading || item.status !== 'done' || !item.hqBlobKey} className="flex-1 h-10 gap-1.5 text-[11px] font-medium"><Archive className="h-3.5 w-3.5" />Download Both</Button>
         {doneItemsCount >= 2 && (
-          <Button variant="outline" size="sm" onClick={handleDownloadAllZip} disabled={downloading} className="flex-1 h-10 gap-1.5 text-[11px] font-medium"><Download className="h-3.5 w-3.5" />Download All ZIP</Button>
+          <Button size="sm" onClick={handleDownloadAll} disabled={batchDownloading || downloading}
+            className="flex-1 h-10 gap-1.5 text-[11px] font-bold bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white shadow-md shadow-indigo-500/20 transition-all duration-200 disabled:opacity-50">
+            {batchDownloading ? <span className="flex items-center gap-1.5"><Loader2 className="h-3.5 w-3.5 animate-spin" />Generating...</span> : (
+              <span className="flex items-center gap-1.5"><Download className="h-3.5 w-3.5" />Download All {doneItemsCount} QRs</span>
+            )}
+          </Button>
         )}
       </div>
 
@@ -1306,11 +1441,11 @@ function useLiveConverterRegeneration() {
   const enhancementType = useConverterStore((s) => s.enhancementType);
   const outputFormat = useConverterStore((s) => s.outputFormat);
 
-  // Subscribe to selected item's decodedContent only
-  const decodedContent = useConverterStore(useShallow((s) => {
+  // Subscribe to selected item's decodedContent only (returns primitive — no useShallow needed)
+  const decodedContent = useConverterStore((s) => {
     const item = s.items.find(i => i.id === s.selectedItemId);
     return item?.decodedContent ?? null;
-  }));
+  });
 
   const generationRef = useRef(0);
 
@@ -1350,37 +1485,6 @@ class ConverterErrorBoundary extends Component<{ children: React.ReactNode }, Er
   }
 }
 
-// ─── Stress Test Button (Phase 5) ────────────────────────────────────────────
-
-const StressTestButton = memo(function StressTestButton() {
-  const isBulkProcessing = useConverterStore((s) => s.isBulkProcessing);
-  const [running, setRunning] = useState(false);
-
-  const handleStressTest = useCallback(async () => {
-    if (isBulkProcessing || running) return;
-    setRunning(true);
-    toast.info('Starting stress test: 50 QR codes...', { duration: 3000 });
-
-    // Generate 50 dummy files
-    const files = generateStressTestFiles(50);
-    await processFilesForConversion(files);
-
-    setRunning(false);
-    toast.success('Stress test complete!');
-  }, [isBulkProcessing, running]);
-
-  // Only show in development
-  if (process.env.NODE_ENV !== 'development') return null;
-
-  return (
-    <Button variant="outline" size="sm" onClick={handleStressTest} disabled={isBulkProcessing || running}
-      className="h-7 text-[9px] gap-1 border-amber-300 dark:border-amber-800 text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/30">
-      {running ? <Loader2 className="h-2.5 w-2.5 animate-spin" /> : <Play className="h-2.5 w-2.5" />}
-      Stress Test (50)
-    </Button>
-  );
-});
-
 // ─── Main Converter App ──────────────────────────────────────────────────────
 
 export function QualityConverterApp() {
@@ -1389,16 +1493,34 @@ export function QualityConverterApp() {
   const selectedItemId = useConverterStore((s) => s.selectedItemId);
   const isBulkProcessing = useConverterStore((s) => s.isBulkProcessing);
 
-  // Get the selected item (minimal subscription)
-  const selectedItem = useConverterStore(useShallow((s) => {
-    const item = s.items.find(i => i.id === s.selectedItemId)
-      || s.items.find(i => i.status === 'done')
-      || s.items[0];
-    return item ?? null;
-  }));
+  // Get the selected item ID — subscribe to a stable primitive, then look up item outside selector
+  const activeItemId = useConverterStore((s) => {
+    if (s.selectedItemId) {
+      const found = s.items.find(i => i.id === s.selectedItemId);
+      if (found && found.status !== 'error') return s.selectedItemId;
+    }
+    const done = s.items.find(i => i.status === 'done');
+    if (done) return done.id;
+    return s.items.length > 0 && s.items[0].status !== 'error' ? s.items[0].id : null;
+  });
 
-  // Error items
-  const errorItems = useConverterStore(useShallow((s) => s.items.filter(i => i.status === 'error')));
+  // Subscribe to a reactive "fingerprint" of the active item so the component
+  // re-renders when the item's status or preview changes (decoding → converting → done).
+  // Without this, selectedItem would be stale because getState() doesn't subscribe.
+  const activeItemFingerprint = useConverterStore((s) => {
+    if (!activeItemId) return '';
+    const item = s.items.find(i => i.id === activeItemId);
+    if (!item) return '';
+    return `${item.status}:${item.previewDataUrl ? 'y' : 'n'}:${item.hqBlobKey ? 'y' : 'n'}:${item.error ?? ''}`;
+  });
+
+  // Derive item from ID — now reactive because activeItemFingerprint forces re-render on change
+  const selectedItem = activeItemId ? useConverterStore.getState().items.find(i => i.id === activeItemId) ?? null : null;
+
+  // Error item IDs (primitives only — avoids creating new object arrays)
+  const errorItemIds = useConverterStore(useShallow((s) =>
+    s.items.filter(i => i.status === 'error').map(i => i.id)
+  ));
 
   // Device benchmark on mount
   const benchmarkRef = useRef(false);
@@ -1418,29 +1540,59 @@ export function QualityConverterApp() {
         <AnimatePresence><BulkProgressOverlay /></AnimatePresence>
 
         {itemCount === 0 ? (
-          /* ── Empty State ── */
-          <div className="px-4 sm:px-6 pt-3 sm:pt-5 pb-3">
+          /* ── Empty State — Premium Landing ── */
+          <div className="px-4 sm:px-6 pt-4 sm:pt-6 pb-4">
             <div className="max-w-lg mx-auto">
-              <div className="text-center mb-3">
-                <div className="inline-flex items-center gap-1.5 mb-1.5">
-                  <div className="h-6 w-6 rounded-md bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-sm shadow-primary/20"><Sparkles className="h-3 w-3 text-primary-foreground" /></div>
-                  <h2 className="text-sm sm:text-base font-extrabold text-foreground tracking-tight">QR Code Enhancer</h2>
+
+              {/* Header — Trust & Clarity */}
+              <div className="text-center mb-4">
+                <div className="inline-flex items-center gap-1.5 mb-2">
+                  <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-md shadow-indigo-500/20"><Sparkles className="h-3.5 w-3.5 text-white" /></div>
+                  <h2 className="text-base sm:text-lg font-extrabold text-foreground tracking-tight">QR Code Enhancer</h2>
                 </div>
-                <p className="text-[10px] sm:text-[11px] text-muted-foreground max-w-sm mx-auto">Fix blurry QR codes, upscale to 4K, and ensure super fast scans.</p>
-                <div className="flex justify-center mt-2.5 gap-2">
+                <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto leading-relaxed">Transform blurry, low-res, or damaged QR codes into flawless, high-resolution prints.</p>
+                <div className="flex items-center justify-center gap-2 mt-2.5">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/30 text-[10px] font-medium text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-900/50"><Shield className="h-2.5 w-2.5" />100% Secure</span>
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-violet-50 dark:bg-violet-950/30 text-[10px] font-medium text-violet-600 dark:text-violet-400 border border-violet-100 dark:border-violet-900/50"><Zap className="h-2.5 w-2.5" />Instant</span>
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/30 text-[10px] font-medium text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/50"><QrCode className="h-2.5 w-2.5" />Up to 4K</span>
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/30 text-[10px] font-medium text-amber-600 dark:text-amber-400 border border-amber-100 dark:border-amber-900/50"><Layers className="h-2.5 w-2.5" />500 Batch</span>
+                </div>
+                <div className="flex justify-center mt-2">
                   <UploadJsonButton store={useConverterStore} label="Enhancer" size="sm" className="text-[11px] sm:text-xs" />
-                  <StressTestButton />
                 </div>
               </div>
 
+              {/* Upload Zone */}
               <div className="rounded-2xl overflow-hidden relative aspect-[7/4] shadow-lg shadow-black/5 dark:shadow-black/10 bg-card border-0">
                 <UploadZone />
               </div>
 
-              <div className="flex items-center justify-center gap-3 mt-2 text-muted-foreground/50">
-                <div className="flex items-center gap-1"><Shield className="h-3 w-3 text-emerald-500/60" /><span className="text-[9px]">Secure</span></div>
-                <div className="flex items-center gap-1"><Zap className="h-3 w-3 text-primary/60" /><span className="text-[9px]">Instant</span></div>
-                <div className="flex items-center gap-1"><QrCode className="h-3 w-3 text-primary/60" /><span className="text-[9px]">Up to 8K</span></div>
+              {/* Before & After Social Proof */}
+              <div className="grid grid-cols-2 gap-2 mt-3">
+                <div className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-muted/40 border border-muted-foreground/10">
+                  <div className="h-10 w-10 rounded-lg bg-muted-foreground/10 flex items-center justify-center">
+                    <ImageOff className="h-5 w-5 text-muted-foreground/40" />
+                  </div>
+                  <span className="text-[10px] font-bold text-muted-foreground/60 uppercase tracking-wider">Before</span>
+                  <span className="text-[9px] text-muted-foreground/50 text-center leading-tight">Low Resolution</span>
+                </div>
+                <div className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-200/50 dark:border-indigo-800/30">
+                  <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-sm shadow-indigo-500/20">
+                    <Sparkles className="h-5 w-5 text-white" />
+                  </div>
+                  <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">After</span>
+                  <span className="text-[9px] text-indigo-500/70 dark:text-indigo-400/60 text-center leading-tight">4K Enhanced</span>
+                </div>
+              </div>
+
+              {/* Expectation Box — Shown after Before/After for context */}
+              <div className="mt-3 p-2.5 sm:p-3 rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800">
+                <div className="flex items-start gap-2">
+                  <Info className="h-3.5 w-3.5 text-blue-500 dark:text-blue-400 shrink-0 mt-0.5" />
+                  <p className="text-[10px] sm:text-[11px] text-blue-700 dark:text-blue-300 leading-relaxed">
+                    How it works: We extract the hidden data from your QR and regenerate it perfectly. <strong>Logos, colors, and frames are automatically removed</strong> to guarantee 100% instant scanning on all devices.
+                  </p>
+                </div>
               </div>
             </div>
           </div>
@@ -1463,9 +1615,12 @@ export function QualityConverterApp() {
                   {selectedItem && selectedItem.status !== 'error' && (
                     <SettingsPanel item={selectedItem} />
                   )}
-                  {errorItems.length > 0 && (
+                  {errorItemIds.length > 0 && (
                     <div className="mt-4 space-y-2">
-                      {errorItems.map((item) => <ErrorItem key={item.id} item={item} />)}
+                      {errorItemIds.map((id) => {
+                        const item = useConverterStore.getState().items.find(i => i.id === id);
+                        return item ? <ErrorItem key={id} item={item} /> : null;
+                      })}
                     </div>
                   )}
                 </div>
@@ -1485,9 +1640,12 @@ export function QualityConverterApp() {
                     {selectedItem && selectedItem.status !== 'error' && (
                       <SettingsPanel item={selectedItem} />
                     )}
-                    {errorItems.length > 0 && (
+                    {errorItemIds.length > 0 && (
                       <div className="mt-4 space-y-2">
-                        {errorItems.map((item) => <ErrorItem key={item.id} item={item} />)}
+                        {errorItemIds.map((id) => {
+                          const item = useConverterStore.getState().items.find(i => i.id === id);
+                          return item ? <ErrorItem key={id} item={item} /> : null;
+                        })}
                       </div>
                     )}
                   </div>

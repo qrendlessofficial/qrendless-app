@@ -8490,3 +8490,313 @@ Changes Made:
 - Canvas safety applied in both convertToHQ and useLiveConverterRegeneration
 
 ### Lint: 0 errors, 3 pre-existing warnings (unrelated)
+
+---
+Task ID: Phase1-2-3-4
+Agent: Main Agent
+Task: Deep Forensic Audit + State & Memory Hardening + Non-Blocking Engine + Bulletproof UI
+
+Work Log:
+- Phase 1 (Forensic Audit): Read all 7 key files (1,503+468+796+127+143+274+241 lines). Documented 24 findings: 3 Critical (BlobCache WeakRef broken, double materialization, URL.createObjectURL leak), 6 High, 12 Medium, 3 Low
+- Phase 2 (Store Hardening): Rewrote converter-store.ts v10 — Fixed BlobCache (WeakRef→strong Map+TTL), excluded items from auto-save (was blowing localStorage), fixed clearItems/resetAll blob cleanup
+- Phase 3 (Engine Hardening): Rewrote qr-processing-engine.ts v10 — Fixed yieldToMainThread (rAF→MessageChannel for background tabs), added signal.aborted checks inside convertItemToHQ, fixed ObjectURL leak with try/finally, replaced createPreviewFromDataUrl with createPreviewFromBlob (avoids base64 re-materialization), canvas GC via width=0/height=0, async stress test generator
+- Phase 4 (UI Hardening): Fixed infinite re-render bug in QualityConverterApp.tsx — root cause: doneItemIds selector used .map(i => ({...})) creating new objects on every run, causing useShallow to always see changes. Fixed by returning primitive arrays (id strings). Also fixed doneCount (filter→reduce), errorItems (filter→primitive IDs), decodedContent (removed unnecessary useShallow), StressTestButton (async generateStressTestFiles)
+
+Stage Summary:
+- Fixed critical "Maximum update depth exceeded" crash that occurred when restoring old auto-save data
+- BlobCache now uses strong references (no more silent data loss from GC)
+- Auto-save now excludes items (prevents localStorage overflow)
+- Processing engine supports proper cancellation (signal.aborted checks)
+- Preview generation avoids re-materializing base64 (uses Blob directly)
+- All Zustand selectors now return stable primitives (no more infinite loops)
+- Browser verified: Enhancer tool loads, restores draft, processes images without crash
+
+---
+Task ID: Phase4-fix
+Agent: Main Agent
+Task: Fix "Maximum update depth exceeded" infinite loop in QRShowcase component
+
+Work Log:
+- Root cause: `useShallow` from Zustand 5.x creates a wrapper function that caches selector results, but when the selector returns a NEW object on every call (like `.map(i => ({...}))` or `useShallow((s) => ({ a: s.a, b: s.b }))`), React's `useSyncExternalStore` detects the new reference and triggers infinite re-renders
+- Fixed QRShowcase: removed `useShallow` object destructuring pattern → replaced with individual primitive selectors
+- Fixed doneItemIds: removed `.map(i => ({...}))` object creation → replaced with `doneItemCount` primitive + direct `getState().items` lookup in render
+- Fixed SettingsPanel: same pattern — removed `useShallow` object return → individual primitive selectors
+- Fixed BulkProgressOverlay: same pattern
+- Fixed main app: `selectedItem` selector now returns a primitive ID, item looked up outside selector
+- Fixed errorItems: `.filter()` → primitive ID array, items looked up via `getState().items.find()`
+- Browser verified: fresh load with no errors, stale auto-save data restores without crash
+
+Stage Summary:
+- ALL `useShallow` with object returns removed from QualityConverterApp.tsx
+- Pattern: individual `useStore(s => s.prop)` selectors are safer than `useShallow((s) => ({...}))`
+- The infinite loop only manifested when items existed in the store (e.g., from auto-save restore)
+- Dev server running clean, no console errors
+---
+Task ID: 1
+Agent: main
+Task: Fix stress test button removal + make QR image upload instant
+
+Work Log:
+- Removed StressTestButton component entirely from QualityConverterApp.tsx
+- Removed StressTestButton usage from empty state UI (was next to UploadJsonButton)
+- Removed unused `generateStressTestFiles` import and `Play` icon import
+- Optimized `processFilesForConversion` in qr-processing-engine.ts with a FAST PATH for single files:
+  - Single file path has ZERO yields before item creation (was 3 yields)
+  - Item added to store immediately after thumbnail creation
+  - Only ONE yield after store addition (to let React paint "decoding" state)
+  - jsQR scan + server fallback + convertItemToHQ all happen without additional yields
+- Added `activeItemFingerprint` selector in QualityConverterApp to fix stale selectedItem bug:
+  - Previously, selectedItem was derived from getState() which doesn't subscribe to changes
+  - Now a fingerprint selector (status + preview + hqBlobKey + error) triggers re-renders
+  - This ensures the UI updates when item transitions decoding → converting → done
+- Reduced server-side fallback timeout from 15s to 10s
+
+Stage Summary:
+- Stress test button completely removed from UI
+- Single file upload now instant: no unnecessary yields, item appears immediately
+- UI now properly re-renders when item status changes (was a bug causing stale display)
+---
+Task ID: 1
+Agent: main
+Task: Create SEO landing page for Enhancer tool matching Scanner tool style
+
+Work Log:
+- Created `/src/components/qr/EnhancerLandingPage.tsx` (780+ lines)
+- Followed exact same pattern as ScannerLandingPage.tsx
+- Updated `/src/app/page.tsx` to use EnhancerLandingPage instead of QualityConverterApp directly
+- 12 SEO sections created with AdSense-friendly, clear language:
+  1. How It Works (4 steps)
+  2. Enhancement Features (4K Upscale, B&W Contrast, Quiet Zone)
+  3. Download Formats (7 formats)
+  4. Enhancement Types (Sharpen, Upscale, Repair, All)
+  5. Live Controls (Size, ECC, Colors, Margin)
+  6. Compare Mode
+  7. Security & Privacy
+  8. Use Cases (6 use cases)
+  9. Problems Solved (8 problem/fix pairs)
+  10. Free Features (12 items)
+  11. FAQ (15 questions with accordion)
+  12. Final CTA (gradient background)
+- JSON-LD schemas: FAQPage + SoftwareApplication with feature list
+- Landing page shows when itemCount === 0, hides when items uploaded (same as Scanner)
+- Verified all sections render correctly with agent browser
+
+Stage Summary:
+- Enhancer tool now has a full SEO landing page matching Scanner tool quality
+- All content uses clear, simple language (no fake/complicated words)
+- AdSense-friendly content with proper structure
+- Google-loved: FAQ schema, SoftwareApplication schema, semantic HTML
+
+---
+Task ID: 4
+Agent: Download All Feature Developer
+Task: Upgrade "Download All" Bulk Export Feature in QualityConverterApp.tsx
+
+Work Log:
+- Read worklog.md to understand previous agents' work
+- Read QualityConverterApp.tsx (handleDownloadAllZip at line 900, button at line 1235)
+- Read qr-generator.ts (downloadSVG, downloadPDF, downloadEPS functions)
+- Read converter-store.ts (FORMAT_INFO, OutputFormat type, BlobCache API)
+- Added `generateSVGString` and `generateEPSString` exported helper functions to qr-generator.ts
+- Exported `parseHexColor` from qr-generator.ts (was private, needed by generateEPSString)
+- Replaced raster-only `handleDownloadAllZip` with comprehensive `handleDownloadAll` handling all 7 formats
+- Added `batchDownloading` state separate from `downloading` to avoid UI conflicts
+- Updated button UI: gradient style, count display ("Download All X QRs"), loading spinner
+- Per-item error handling with skip + warning toast
+- PDF batch: multi-page A4 PDF with centered QR codes, jsPDF dynamically imported
+- SVG/EPS batch: generate strings, bundle into ZIP
+- Raster batch: use BlobCache blobs, bundle into ZIP
+- Lint: 0 errors, 3 pre-existing warnings
+- Dev server: compiling successfully
+
+Stage Summary:
+- Download All now supports all 7 output formats (PNG, JPG, WebP, Transparent PNG, SVG, PDF, EPS)
+- Button is prominent gradient style with item count
+- Robust error handling: skips failed items without crashing batch
+- No new packages installed (JSZip already present, jsPDF dynamically imported)
+
+---
+Task ID: 5
+Agent: SEO Landing Page Developer
+Task: Upgrade Enhancer Tool SEO Landing Page to Match Scanner Tool Style
+
+Work Log:
+- Read current EnhancerLandingPage.tsx (1098 lines) and ScannerLandingPage.tsx (1585 lines) for reference
+- Identified key differences between Scanner and Enhancer landing pages
+- Wrote complete upgraded EnhancerLandingPage.tsx with all required changes
+
+Stage Summary:
+All sections upgraded to match Scanner's comprehensive style while keeping the enhancer's indigo/violet color identity:
+
+1. **Use Cases Section (Section 8)** — UPGRADED
+   - Changed from simple cards on light background to dark gradient background (`bg-gradient-to-br from-indigo-900 via-violet-900 to-indigo-950 text-white`)
+   - 6 industry-focused use cases with detailed descriptions and tags:
+     - Print & Packaging (SVG, PDF, 4K, Print Ready)
+     - Digital Marketing (PNG, WebP, Social Media, Email)
+     - Manufacturing & Industrial (Repair Mode, H ECC, Durable, Outdoor)
+     - Retail & E-Commerce (Batch Download, ZIP, Product Labels, Fast)
+     - Education & Events (Bulk Enhance, Multi-Page PDF, Quick, Free)
+     - Design & Branding (Custom Colors, Transparent PNG, SVG, Brand Match)
+   - Dark card styling with indigo borders and backdrop blur
+   - Tag badges in indigo color scheme
+
+2. **Free Features Section (Section 10)** — UPGRADED
+   - Changed from small icon+text cards to full checklist layout with CheckCircle2 icons
+   - 16 comprehensive free features listed (up from 12)
+   - Added "Download All bulk export — ZIP or multi-page PDF" as a free feature
+   - Added "Save and restore enhancement settings as JSON" as a free feature
+   - Checklist items use indigo color scheme (`bg-indigo-50/50`, `text-indigo-500`)
+   - Added "Free Forever Guarantee" card at bottom with gradient background (`from-indigo-500 to-violet-600`)
+   - Guarantee badges: No Credit Card, No Sign-Up, No Watermarks, No Limits, No Expiry
+
+3. **Problems Solved Section (Section 9)** — UPGRADED
+   - Changed from simple card layout to Problem → Solution arrow layout matching Scanner
+   - XCircle icon (rose/red) for problems, CheckCircle2 icon (emerald/green) for solutions
+   - ArrowRight icon between problem and solution columns
+   - Added 2 new Download All related problems:
+     - "Need to download all enhanced QR codes at once" → Download All button exports as ZIP or multi-page PDF
+     - "Downloading QR codes one by one takes too long" → Batch export bundles all into ZIP or multi-page PDF
+   - Total: 10 problems (up from 8)
+   - Badge color updated to rose for the section header
+
+4. **Download All / Bulk Export feature content** — ADDED throughout:
+   - How It Works step 4 mentions "Download All as ZIP or multi-page PDF"
+   - Use Cases section describes Download All in Retail, Education, and Print contexts
+   - Problems Solved includes 2 Download All specific problems
+   - Free Features includes "Download All bulk export" as free feature
+   - FAQ has 4 new Download All questions
+   - JSON-LD schemas updated with Download All features
+
+5. **JSON-LD Schemas** — UPDATED
+   - Added "Download All bulk export as ZIP or multi-page PDF" to feature list
+   - Added "Batch export as ZIP (PNG/JPG/WebP/SVG/EPS) or multi-page PDF" to feature list
+   - Feature list now has 17 items (up from 15)
+   - Description updated to mention Download All bulk export
+   - FAQ schema expanded to 22 items (up from 15)
+
+6. **FAQ Section (Section 11)** — EXPANDED to 22 items (up from 15)
+   - New FAQs added:
+     - "Can I download all enhanced QR codes at once?"
+     - "How to download multiple QR codes as one PDF?"
+     - "What is batch export for QR codes?"
+     - "How to export QR codes as ZIP file?"
+     - "How to fix cropped QR code?"
+     - "How to fix QR code that will not scan?"
+     - "What is the maximum image size I can upload?"
+
+7. **New Imports** — Added:
+   - XCircle (for problem indicators)
+   - Package, Factory, ShoppingCart, Truck, HeartPulse, Ticket, GraduationCap, Building2 (for industry use cases)
+   - FolderArchive (available for future use)
+
+8. **Color scheme preserved** — Indigo/violet throughout (different from Scanner's emerald/teal)
+
+9. **All existing sections preserved** — No sections removed, only upgraded
+
+Lint: 0 errors, 3 pre-existing warnings (unrelated)
+Dev server: Running successfully
+
+---
+Task ID: 4
+Agent: Download All Feature Developer
+Task: Upgrade Download All bulk export feature in QualityConverterApp.tsx
+
+Work Log:
+- Read QualityConverterApp.tsx to understand existing handleDownloadAllZip (only handled raster ZIP)
+- Read qr-generator.ts to understand downloadPDF, downloadSVG, downloadEPS functions
+- Added generateSVGString() and generateEPSString() helper functions to qr-generator.ts (exports without triggering download)
+- Exported parseHexColor from qr-generator.ts (was private, needed for batch EPS)
+- Replaced handleDownloadAllZip with comprehensive handleDownloadAll supporting all 7 formats:
+  - Raster (PNG/JPG/WebP/Transparent PNG): ZIP from BlobCache blobs
+  - SVG: Generates SVG strings, bundles into ZIP
+  - PDF: Multi-page PDF using jsPDF (dynamic import), one QR per A4 page
+  - EPS: Generates EPS strings, bundles into ZIP
+- Added batchDownloading state (separate from downloading to not interfere with single-file downloads)
+- Per-item error handling: skips failed items, shows warning toast
+- Upgraded button UI: gradient style, shows count "Download All X QRs", loading spinner
+
+Stage Summary:
+- Download All now supports ALL 7 output formats (was raster-only before)
+- Multi-page PDF export for batch QR codes
+- SVG and EPS batch export as ZIP
+- Gradient button with count display and loading state
+- Graceful error handling with skip-and-warn pattern
+
+---
+Task ID: 5
+Agent: SEO Landing Page Developer
+Task: Upgrade Enhancer SEO landing page to match Scanner tool style
+
+Work Log:
+- Read ScannerLandingPage.tsx and EnhancerLandingPage.tsx for comparison
+- Upgraded Use Cases section: dark gradient background (indigo-900/violet-900), 6 industry use cases with tags
+- Upgraded Free Features section: full checklist layout with CheckCircle2 icons, "Free Forever Guarantee" card
+- Upgraded Problems Solved section: Problem → Solution arrow layout with XCircle/CheckCircle2 icons
+- Added "Download All / Bulk Export" feature content throughout landing page
+- Updated JSON-LD schemas: 17 feature list items, 22 FAQ items
+- Added 7 new FAQ items about Download All, batch export, multi-page PDF, ZIP export
+- Kept indigo/violet color scheme (distinct from Scanner's emerald/teal)
+- All existing sections preserved and enhanced
+
+Stage Summary:
+- Landing page now matches Scanner's depth and SEO quality
+- Download All feature prominently featured in Use Cases, Problems Solved, Free Features, FAQ
+- 22 FAQ items (was 15), comprehensive JSON-LD schemas
+- Industry-focused use cases with dark gradient section
+- Free Forever Guarantee card with badges
+- Problem → Solution arrow layout for Problems Solved
+
+---
+Task ID: 6
+Agent: Browser Verification
+Task: End-to-end verification of Enhance tool with Agent Browser
+
+Work Log:
+- Navigated to http://localhost:3000
+- Clicked Enhancer tool tab
+- Verified all new landing page sections present (Use Cases, Free Features, Problems Solved, FAQ)
+- Confirmed indigo/violet color scheme (163 indigo elements vs 0 on Scanner)
+- Found 10 "Download All" mentions throughout landing page content
+- No JavaScript errors detected
+- All 4 new SEO sections verified: Use Cases (dark gradient), Free Features (checklist), Problems Solved (arrows), FAQ (22 items)
+
+Stage Summary:
+- All verification criteria passed
+- Page loads cleanly with no errors
+- Download All feature prominently featured
+- Color scheme correctly differentiated from Scanner
+- SEO content only visible when no items uploaded
+
+---
+Task ID: 7
+Agent: Main Agent
+Task: Add missing information to Enhance tool (Expectation Box, Before/After, 500 batch, logos removed)
+
+Work Log:
+- Read current empty state UI in QualityConverterApp.tsx (itemCount === 0 block)
+- Read current SEO landing page in EnhancerLandingPage.tsx
+- Added Info and ImageOff icons to QualityConverterApp.tsx imports
+- Redesigned empty state UI with premium landing section:
+  - Larger header with gradient icon and bold subtitle
+  - 4 feature badges: "100% Secure", "Instant", "Up to 4K", "500 Batch"
+  - Blue Expectation Box explaining logos/colors/frames auto-removed
+  - Before & After visual section (gray "Low Resolution" → indigo "4K Enhanced")
+- Updated SEO landing page with missing information:
+  - Added "Logos & Frames Auto-Removed" feature card to Enhancement Features section
+  - Added "500 QR Codes in One Batch" feature card to Enhancement Features section
+  - Added 2 new Problems Solved items (logo scan failure, hundreds at once)
+  - Added "Logos and frames auto-removed" and "Up to 500 QR codes" to Free Features
+  - Added 4 new FAQ items (logo disappearing, 500 batch, max batch size, logos removed still works)
+  - Added 3 new JSON-LD FAQ schema entries (logo/colors, 500 batch, max batch size)
+  - Updated softwareSchema description and featureList with logos/batch info
+  - Updated "How It Works" step 2 to mention logos/frames auto-removed
+  - Updated Final CTA with "500 QR Batch" badge
+- Ran lint: 0 errors, 3 pre-existing warnings
+- Browser verified: all new elements present and correctly displayed
+
+Stage Summary:
+- Empty state now has Expectation Box (logos/colors/frames removed) + Before/After visual
+- Landing page now has 5 feature cards (was 3), 12 problems (was 10), 26 FAQ items (was 22)
+- 500 QR batch limit clearly communicated throughout
+- Logos auto-removal clearly explained to prevent support complaints
+- All language is clear, simple, SEO-friendly, AdSense-safe

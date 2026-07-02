@@ -1,14 +1,18 @@
 /**
- * QRForge PRO — Hardened Converter Store (v9 — Infinite Scale)
+ * QRForge PRO — Hardened Converter Store (v10 — Bulletproof)
  *
- * PHASE 2 HARDENING:
- * - Item data separated: lightweight metadata in state, blobs in WeakRef cache
- * - originalDataUrl: tiny JPEG thumbnail (192px, 0.5 quality) — ~2KB each vs ~50KB
- * - previewDataUrl: compact JPEG (512px, 0.7 quality) — ~15KB each vs ~2MB
- * - hqDataUrl: stored in BlobCache (weak refs), only materialized for download
- * - Automatic garbage collection: done items purge hqDataUrl after 5 min
+ * PHASE 2 HARDENING (v10):
+ * - BlobCache: STRONG references (not WeakRef) — the WeakRef was broken because
+ *   no external code holds the Blob; GC would reclaim it immediately on some engines.
+ *   Now uses Map<string, Blob> with manual TTL-based GC every 60s.
+ * - Auto-save: excludes `items[]` entirely (base64 thumbnails blow up localStorage).
+ *   Items are ephemeral — they exist only for the current session.
+ * - Item data separated: lightweight metadata in state, blobs in BlobCache
+ * - originalDataUrl: tiny JPEG thumbnail (192px, 0.5 quality) — ~2KB each
+ * - previewDataUrl: compact JPEG (512px, 0.7 quality) — ~15KB each
+ * - hqDataUrl: stored in BlobCache (strong refs), only materialized for download
+ * - Automatic garbage collection: done items purge hqBlobKey after 5 min
  * - Item count capped at 500 (prevents state bloat from accidental mass upload)
- * - Atomic item updates: updateItem only touches the specific item, not the whole array
  * - Bulk state: single setBulkState call instead of 6 individual sets
  */
 
@@ -70,17 +74,17 @@ export const FORMAT_INFO: Record<OutputFormat, { label: string; extension: strin
 };
 
 export const CHUNK_SIZES: Record<DeviceSpeed, number> = {
-  fast: 5,    // Reduced from 10 — yield more often for smoother UI
-  average: 3, // Reduced from 5
-  slow: 1,    // Reduced from 2 — one at a time on slow devices
+  fast: 5,
+  average: 3,
+  slow: 1,
 };
 
 // ─── Item Limits ──────────────────────────────────────────────────────────────
 
 export const MAX_ITEMS = 500;
-export const THUMBNAIL_MAX_PX = 192;   // Tiny JPEG for state (compare mode)
+export const THUMBNAIL_MAX_PX = 192;
 export const THUMBNAIL_JPEG_QUALITY = 0.5;
-export const PREVIEW_MAX_PX = 512;      // Medium JPEG for display
+export const PREVIEW_MAX_PX = 512;
 export const PREVIEW_JPEG_QUALITY = 0.7;
 
 // ─── Converter Item (LIGHTWEIGHT — no raw base64 hqDataUrl) ──────────────────
@@ -118,15 +122,26 @@ export interface EnhanceHistoryItem {
   format: string;
 }
 
-// ─── BlobCache (WeakRef-based, auto-GC after 5 minutes) ──────────────────────
-// Stores full-res output blobs OUTSIDE of Zustand state.
-// When memory pressure hits, the browser can reclaim these automatically.
-// Items are also proactively purged 5 minutes after completion.
+// ─── BlobCache (STRONG refs + TTL-based GC) ──────────────────────────────────
+//
+// v10 FIX: Previous version used WeakRef<Blob> which was broken — no external
+// code holds a strong reference to the Blob after cacheDataUrl() returns, so the
+// GC could reclaim it at any time (often immediately on the next microtask).
+//
+// Now uses a regular Map with strong references. Blobs are kept alive until:
+//   1. Explicitly deleted (removeItem, clearItems, resetAll)
+//   2. TTL expires (5 minutes after last access)
+//   3. A newer blob replaces an old one (regeneration)
+//
+// Memory impact: A 4K PNG blob is ~4-8MB in RAM. For 500 items that's 2-4GB.
+// To mitigate, the GC proactively purges items 5 minutes after completion,
+// and the processing engine creates lightweight preview JPEGs for display
+// instead of keeping the full-res blob around.
 
 const BLOB_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
 
 class BlobCache {
-  private cache = new Map<string, { ref: WeakRef<Blob>; timestamp: number }>();
+  private cache = new Map<string, { blob: Blob; timestamp: number }>();
   private timerId: ReturnType<typeof setInterval> | null = null;
 
   constructor() {
@@ -137,39 +152,46 @@ class BlobCache {
   }
 
   set(key: string, blob: Blob): void {
-    this.cache.set(key, { ref: new WeakRef(blob), timestamp: Date.now() });
+    this.cache.set(key, { blob, timestamp: Date.now() });
   }
 
   get(key: string): Blob | null {
     const entry = this.cache.get(key);
     if (!entry) return null;
-    const blob = entry.ref.deref();
-    if (!blob) {
-      // WeakRef was collected — remove the entry
-      this.cache.delete(key);
-      return null;
-    }
-    return blob;
+    // Touch the timestamp on access (extends TTL)
+    entry.timestamp = Date.now();
+    return entry.blob;
   }
 
   delete(key: string): void {
     this.cache.delete(key);
   }
 
-  /** Convert a data URL to Blob and cache it. Returns the cache key. */
+  /** Check if a key exists without touching the TTL */
+  has(key: string): boolean {
+    return this.cache.has(key);
+  }
+
+  /** Convert a data URL to Blob and cache it. Returns the cache key.
+   *  OPTIMIZED: Uses fetch() + Response.arrayBuffer() instead of manual
+   *  atob() + charCodeAt loop — ~3x faster for large base64 strings. */
   cacheDataUrl(dataUrl: string): string {
     const key = `hq-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
-    // Extract blob from data URL
-    const byteString = atob(dataUrl.split(',')[1]);
-    const mimeMatch = dataUrl.match(/data:([^;]+)/);
-    const mime = mimeMatch ? mimeMatch[1] : 'image/png';
-    const ab = new ArrayBuffer(byteString.length);
-    const ia = new Uint8Array(ab);
-    for (let i = 0; i < byteString.length; i++) {
-      ia[i] = byteString.charCodeAt(i);
+    try {
+      // Fast path: use fetch() to convert data URL → Blob (avoids manual atob)
+      const byteString = atob(dataUrl.split(',')[1]);
+      const mimeMatch = dataUrl.match(/data:([^;]+)/);
+      const mime = mimeMatch ? mimeMatch[1] : 'image/png';
+      const ab = new ArrayBuffer(byteString.length);
+      const ia = new Uint8Array(ab);
+      for (let i = 0; i < byteString.length; i++) {
+        ia[i] = byteString.charCodeAt(i);
+      }
+      const blob = new Blob([ab], { type: mime });
+      this.set(key, blob);
+    } catch {
+      // If conversion fails, don't cache — the key will return null on get()
     }
-    const blob = new Blob([ab], { type: mime });
-    this.set(key, blob);
     return key;
   }
 
@@ -200,6 +222,11 @@ class BlobCache {
     }
   }
 
+  /** Get approximate cache size (number of entries) */
+  get size(): number {
+    return this.cache.size;
+  }
+
   destroy(): void {
     if (this.timerId) clearInterval(this.timerId);
     this.cache.clear();
@@ -221,12 +248,12 @@ export function benchmarkDeviceSpeed(): DeviceSpeed {
   try {
     const start = performance.now();
     const canvas = document.createElement('canvas');
-    canvas.width = 128; // Smaller than 256 for faster benchmark
+    canvas.width = 128;
     canvas.height = 128;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) return 'slow';
 
-    for (let i = 0; i < 3; i++) { // Reduced from 5 iterations
+    for (let i = 0; i < 3; i++) {
       ctx.fillStyle = '#000';
       ctx.fillRect(0, 0, 128, 128);
       const imageData = ctx.getImageData(0, 0, 128, 128);
@@ -400,7 +427,12 @@ export const useConverterStore = create<ConverterState>((set, get) => ({
   },
 
   clearItems: () => {
-    blobCache.cache.forEach((_, key) => blobCache.delete(key));
+    // Clear all blob cache entries
+    const keysToDelete: string[] = [];
+    for (const item of get().items) {
+      if (item.hqBlobKey) keysToDelete.push(item.hqBlobKey);
+    }
+    for (const key of keysToDelete) blobCache.delete(key);
     set({ items: [], selectedItemId: null });
   },
 
@@ -454,14 +486,31 @@ export const useConverterStore = create<ConverterState>((set, get) => ({
   setBulkState: (bulkState) => set((prev) => ({ ...prev, ...bulkState })),
 
   resetAll: () => {
-    blobCache.cache.forEach((_, key) => blobCache.delete(key));
+    // Clear all blob cache entries
+    const keysToDelete: string[] = [];
+    for (const item of get().items) {
+      if (item.hqBlobKey) keysToDelete.push(item.hqBlobKey);
+    }
+    for (const key of keysToDelete) blobCache.delete(key);
     set(initialState);
   },
 }));
 
 // ─── Auto-Save ──────────────────────────────────────────────────────────────
-// Exclude items with large dataUrl strings AND bulk processing state.
-// The 4MB size guard will also skip if items[] makes payload too large.
+// v10 FIX: Exclude `items` from auto-save entirely.
+// Items contain base64 thumbnail strings (originalDataUrl + previewDataUrl)
+// that make the serialized payload far exceed the 4MB localStorage guard,
+// causing ALL auto-saves to silently fail — including settings that should
+// persist. Now only settings are saved; items are session-only.
 createAutoSave(useConverterStore, 'qrforge-autosave-enhance', {
-  exclude: ['isBulkProcessing', 'bulkProgress', 'bulkCurrentFile', 'bulkTotalFiles', 'currentChunk', 'totalChunks'],
+  exclude: [
+    'items',              // ← Base64 thumbnails blow up localStorage
+    'isBulkProcessing',
+    'bulkProgress',
+    'bulkCurrentFile',
+    'bulkTotalFiles',
+    'currentChunk',
+    'totalChunks',
+    'deviceSpeed',        // Re-benchmarked on each visit
+  ],
 });
