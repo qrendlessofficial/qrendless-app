@@ -608,8 +608,8 @@ function QRPreviewShowcase() {
   const typeLabel = getTypeLabel(detectedType);
 
   return (
-    <div className="flex flex-col items-center justify-center w-full h-full relative overflow-hidden py-0 sm:py-4" aria-label="Decoded QR code preview">
-      {/* Background glow */}
+    <div className="flex flex-col items-center justify-center w-full h-full relative overflow-hidden" aria-label="Decoded QR code preview">
+      {/* Background glow — uses primary/indigo like Enhancer */}
       {!isMobile && (
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
           <div className="absolute -top-24 -left-24 w-72 h-72 rounded-full bg-white/8 blur-3xl" />
@@ -619,17 +619,17 @@ function QRPreviewShowcase() {
       )}
 
       {/* Top badges */}
-      <div className={`relative z-10 flex items-center ${isMobile ? 'gap-1 mb-0.5' : 'gap-1.5 sm:gap-2 mb-2 sm:mb-3'}`}>
+      <div className={`relative z-10 flex items-center ${isMobile ? 'gap-1 mb-1' : 'gap-1.5 sm:gap-2 mb-3 sm:mb-4'}`}>
         <Badge className={`bg-white/15 text-white border-white/20 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}><Zap className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />LIVE</Badge>
         <Badge className={`bg-emerald-400/20 text-emerald-100 border-emerald-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}><CheckCircle2 className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />DECODED</Badge>
         <Badge className={`bg-primary/20 text-primary-100 border-primary/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}><Code2 className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />{typeLabel.toUpperCase()}</Badge>
       </div>
 
-      {/* QR Preview Image */}
+      {/* QR Preview Image — compact centered, ~2K fitting */}
       <div className={`relative z-10 flex items-center justify-center ${isMobile ? '' : 'flex-1 min-h-0 w-full'}`}>
         {qrDataUrl ? (
-          <div className={`relative group ${isMobile ? '' : ''}`}>
-            <div className={`${isMobile ? 'h-[28vh] w-[28vh] max-h-[200px] max-w-[200px]' : 'h-auto w-auto max-h-[70%] max-w-[80%]'} aspect-square rounded-2xl bg-white shadow-2xl shadow-black/20 p-3 sm:p-4 transition-transform duration-300`}>
+          <div className="relative">
+            <div className={`${isMobile ? 'w-[140px] h-[140px]' : 'w-[180px] sm:w-[200px] h-[180px] sm:h-[200px]'} rounded-xl bg-white shadow-2xl shadow-black/20 p-2.5 sm:p-3 transition-transform duration-300`}>
               <img
                 src={qrDataUrl}
                 alt="Regenerated QR code from decoded data"
@@ -637,25 +637,25 @@ function QRPreviewShowcase() {
               />
             </div>
             {/* Glow ring */}
-            <div className="absolute inset-0 rounded-2xl ring-1 ring-white/10 pointer-events-none" />
+            <div className="absolute inset-0 rounded-xl ring-1 ring-white/10 pointer-events-none" />
           </div>
         ) : (
-          <div className={`${isMobile ? 'h-[28vh] w-[28vh] max-h-[200px] max-w-[200px]' : 'h-48 w-48'} aspect-square rounded-2xl bg-white/10 backdrop-blur-sm border border-white/20 flex flex-col items-center justify-center gap-2`}>
-            <Barcode className="h-8 w-8 text-white/40" />
-            <span className="text-[10px] text-white/50 font-medium">{formatLabel}</span>
+          <div className={`${isMobile ? 'w-[140px] h-[140px]' : 'w-[160px] h-[160px]'} rounded-xl bg-white/10 backdrop-blur-sm border border-white/20 flex flex-col items-center justify-center gap-2`}>
+            <Barcode className="h-6 w-6 text-white/40" />
+            <span className="text-[9px] text-white/50 font-medium">{formatLabel}</span>
           </div>
         )}
       </div>
 
       {/* Bottom info */}
-      <div className={`relative z-10 text-center ${isMobile ? 'mt-1' : 'mt-2 sm:mt-3'}`}>
-        <p className={`text-white/60 font-mono ${isMobile ? 'text-[8px]' : 'text-[10px]'} max-w-[200px] truncate`}>
+      <div className={`relative z-10 text-center ${isMobile ? 'mt-1.5' : 'mt-3 sm:mt-4'}`}>
+        <p className={`text-white/60 font-mono ${isMobile ? 'text-[7px]' : 'text-[9px]'} max-w-[220px] truncate`}>
           {content}
         </p>
-        <div className={`flex items-center justify-center gap-1.5 mt-1 ${isMobile ? '' : 'mt-1.5'}`}>
-          <span className={`text-white/30 ${isMobile ? 'text-[7px]' : 'text-[9px]'}`}>{formatLabel}</span>
+        <div className={`flex items-center justify-center gap-1.5 ${isMobile ? 'mt-0.5' : 'mt-1'}`}>
+          <span className={`text-white/30 ${isMobile ? 'text-[6px]' : 'text-[8px]'}`}>{formatLabel}</span>
           <span className="text-white/20">·</span>
-          <span className={`text-white/30 ${isMobile ? 'text-[7px]' : 'text-[9px]'}`}>{content.length} chars</span>
+          <span className={`text-white/30 ${isMobile ? 'text-[6px]' : 'text-[8px]'}`}>{content.length} chars</span>
         </div>
       </div>
     </div>
@@ -721,7 +721,7 @@ function CodeOutputPanel() {
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      className="w-full h-full flex flex-col gap-2.5"
+      className="w-full h-full flex flex-col gap-2.5 overflow-hidden"
     >
       {/* Header bar */}
       <div className="shrink-0 flex items-center gap-2">
@@ -755,7 +755,7 @@ function CodeOutputPanel() {
         <FormatSelector />
       </div>
 
-      {/* Code output — polished code editor */}
+      {/* Code output — polished code editor, only THIS box scrolls */}
       <div className="flex-1 min-h-0 flex flex-col rounded-xl border border-border/40 bg-[#0d1117] dark:bg-[#161b22] overflow-hidden shadow-sm">
         {/* Code header — macOS-style title bar */}
         <div className="shrink-0 flex items-center justify-between px-3 py-1.5 border-b border-white/5">
@@ -779,7 +779,7 @@ function CodeOutputPanel() {
           </div>
         </div>
 
-        {/* Code content */}
+        {/* Code content — ONLY this scrolls */}
         <div className="flex-1 min-h-0 overflow-auto p-3 custom-scrollbar">
           <pre className="text-[11px] leading-relaxed font-mono whitespace-pre-wrap break-all text-gray-200">
             <code dangerouslySetInnerHTML={{ __html: highlighted }} />
@@ -893,16 +893,16 @@ export function DecoderApp() {
             <div className="hidden lg:flex lg:w-[45%] xl:w-[43%] flex-col relative overflow-hidden bg-gradient-to-br from-primary via-primary/80 to-primary dark:from-primary/90 dark:via-primary/70 dark:to-primary/50">
               <QRPreviewShowcase />
             </div>
-            {/* Desktop: Right — Code Output Panel */}
-            <div className="hidden lg:flex flex-1 flex-col overflow-y-auto scroll-smooth bg-gradient-to-bl from-slate-50 via-white to-primary/5 dark:from-slate-950 dark:via-background dark:to-primary/5 relative">
-              <div className="flex-1 flex flex-col justify-start px-8 xl:px-12 pt-4 pb-6">
+            {/* Desktop: Right — Code Output Panel (NO page scroll, only code box scrolls) */}
+            <div className="hidden lg:flex flex-1 flex-col overflow-hidden bg-gradient-to-bl from-slate-50 via-white to-primary/5 dark:from-slate-950 dark:via-background dark:to-primary/5 relative">
+              <div className="flex-1 min-h-0 flex flex-col px-8 xl:px-12 pt-4 pb-6 overflow-hidden">
                 <CodeOutputPanel />
               </div>
             </div>
 
             {/* Mobile Layout */}
             <div className="flex-1 min-h-0 flex flex-col lg:hidden">
-              <div className="shrink-0 bg-gradient-to-br from-primary via-primary/80 to-primary dark:from-primary/90 dark:via-primary/70 dark:to-primary/50 relative overflow-hidden" style={{ height: '35vh' }}>
+              <div className="shrink-0 bg-gradient-to-br from-primary via-primary/80 to-primary dark:from-primary/90 dark:via-primary/70 dark:to-primary/50 relative overflow-hidden" style={{ height: '30vh' }}>
                 <QRPreviewShowcase />
               </div>
               <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain bg-background rounded-t-[28px] sm:rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]"
