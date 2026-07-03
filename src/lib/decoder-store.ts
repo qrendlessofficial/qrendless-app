@@ -162,6 +162,31 @@ function parseWiFi(content: string): WiFiParsed {
   return result;
 }
 
+// ─── Security Helpers ────────────────────────────────────────────────────────
+
+/** Sanitize URLs to block dangerous protocols (XSS prevention) */
+function sanitizeHref(url: string): string {
+  const trimmed = url.trim().toLowerCase();
+  if (
+    trimmed.startsWith('javascript:') ||
+    trimmed.startsWith('data:') ||
+    trimmed.startsWith('vbscript:')
+  ) {
+    return '#unsafe-url-blocked';
+  }
+  return url;
+}
+
+/** Escape raw content for embedding inside Python/JS string literals */
+function escapeStringForCode(str: string): string {
+  return str
+    .replace(/\\/g, '\\\\')
+    .replace(/"/g, '\\"')
+    .replace(/\n/g, '\\n')
+    .replace(/\r/g, '\\r')
+    .replace(/\t/g, '\\t');
+}
+
 // ─── Code Format Generators ──────────────────────────────────────────────────
 
 function escapeHtml(str: string): string {
@@ -258,11 +283,20 @@ export function generateCodeOutput(
     case 'svg':
       return svgString || `<!-- SVG not available. Upload a barcode image to generate SVG code. -->`;
 
-    case 'html':
+    case 'html': {
+      const safeContent = escapeHtml(content);
+      const safeUrl = type === 'url' ? escapeHtml(sanitizeHref(content)) : '';
       if (dataUrl) {
-        return `<img src="${dataUrl}" alt="${escapeHtml(formatLabel)}" width="256" height="256" />\n<!-- ${escapeHtml(formatLabel)} Content: ${escapeHtml(content.slice(0, 100))}${content.length > 100 ? '...' : ''} -->`;
+        if (type === 'url') {
+          return `<a href="${safeUrl}">${escapeHtml(formatLabel)} Link</a>\n<img src="${dataUrl}" alt="${escapeHtml(formatLabel)}" width="256" height="256" />\n<!-- Content: ${safeContent.slice(0, 100)}${content.length > 100 ? '...' : ''} -->`;
+        }
+        return `<img src="${dataUrl}" alt="${escapeHtml(formatLabel)}" width="256" height="256" />\n<!-- ${escapeHtml(formatLabel)} Content: ${safeContent.slice(0, 100)}${content.length > 100 ? '...' : ''} -->`;
       }
-      return `<!-- ${escapeHtml(formatLabel)} Image -->\n<img src="YOUR_IMAGE_URL" alt="${escapeHtml(formatLabel)}" width="256" height="256" />\n<!-- Content: ${escapeHtml(content)} -->`;
+      if (type === 'url') {
+        return `<!-- ${escapeHtml(formatLabel)} Link -->\n<a href="${safeUrl}">${safeUrl}</a>\n<!-- Content: ${safeContent} -->`;
+      }
+      return `<!-- ${escapeHtml(formatLabel)} Image -->\n<img src="YOUR_IMAGE_URL" alt="${escapeHtml(formatLabel)}" width="256" height="256" />\n<!-- Content: ${safeContent} -->`;
+    }
 
     case 'base64':
       return dataUrl || `<!-- Base64 data URL not available -->`;
@@ -304,7 +338,7 @@ if vcard_data['phones']:
     print(f"Phone: {vcard_data['phones'][0]}")
 
 # Raw content
-qr_content = '''${escapePython(content)}'''
+qr_content = "${escapeStringForCode(content)}"
 barcode_format = '${barcodeFormat}'`;
       }
 
@@ -323,7 +357,7 @@ print(f"WiFi Network: {wifi_config['ssid']}")
 print(f"Encryption: {wifi_config['encryption']}")
 
 # Raw content
-qr_content = '''${escapePython(content)}'''
+qr_content = "${escapeStringForCode(content)}"
 barcode_format = '${barcodeFormat}'`;
       }
 
@@ -332,7 +366,7 @@ barcode_format = '${barcodeFormat}'`;
 # Auto-detected type: URL
 from urllib.parse import urlparse
 
-qr_content = '${escapePython(content)}'
+qr_content = "${escapeStringForCode(content)}"
 barcode_format = '${barcodeFormat}'
 
 parsed = urlparse(qr_content)
@@ -347,7 +381,7 @@ if parsed.query:
       // Generic Python output
       return `# Decoded from: ${formatLabel}
 # Auto-detected type: ${type}
-qr_content = '${escapePython(content)}'
+qr_content = "${escapeStringForCode(content)}"
 qr_type = '${type}'
 barcode_format = '${barcodeFormat}'
 
@@ -386,7 +420,7 @@ if (vcardData.emails.length) console.log(\`Email: \${vcardData.emails[0]}\`);
 if (vcardData.phones.length) console.log(\`Phone: \${vcardData.phones[0]}\`);
 
 // Raw content
-const qrContent = "${escapeJs(content)}";
+const qrContent = "${escapeStringForCode(content)}";
 const barcodeFormat = "${barcodeFormat}";`;
       }
 
@@ -404,17 +438,18 @@ const wifiConfig = {
 console.log(\`WiFi: \${wifiConfig.ssid} (\${wifiConfig.encryption})\`);
 
 // Raw content
-const qrContent = "${escapeJs(content)}";
+const qrContent = "${escapeStringForCode(content)}";
 const barcodeFormat = "${barcodeFormat}";`;
       }
 
       if (type === 'url') {
+        const safeUrl = sanitizeHref(content);
         return `// Decoded from: ${formatLabel}
 // Auto-detected type: URL
-const qrContent = "${escapeJs(content)}";
+const qrContent = "${escapeStringForCode(content)}";
 const barcodeFormat = "${barcodeFormat}";
 
-const parsedUrl = new URL(qrContent);
+const parsedUrl = new URL("${escapeStringForCode(safeUrl)}");
 console.log(\`URL: \${qrContent}\`);
 console.log(\`Protocol: \${parsedUrl.protocol}\`);
 console.log(\`Domain: \${parsedUrl.hostname}\`);
@@ -425,7 +460,7 @@ if (parsedUrl.search) console.log(\`Query: \${parsedUrl.search}\`);`;
       // Generic JavaScript output
       return `// Decoded from: ${formatLabel}
 // Auto-detected type: ${type}
-const qrContent = "${escapeJs(content)}";
+const qrContent = "${escapeStringForCode(content)}";
 const qrType = "${type}";
 const barcodeFormat = "${barcodeFormat}";
 
