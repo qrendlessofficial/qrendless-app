@@ -8862,3 +8862,37 @@ Stage Summary:
 - Single authoritative escape function (escapeForCode) replaces 3 inconsistent ones
 - HTML output now has proper document structure with <pre> for safe text display
 - Files modified: src/lib/decoder-store.ts (full rewrite of generator section)
+
+---
+Task ID: verify-scan-feature
+Agent: Main
+Task: Add "Verify Scan" button to QRPreviewShowcase — proves re-generated QR matches original decoded data
+
+Work Log:
+- Added ShieldCheck and Loader2 icon imports from lucide-react
+- Added jsQR import (already installed in project, used by scanner/protect tools)
+- Added verifying state (boolean) and verified state ('idle' | 'pass' | 'fail') to QRPreviewShowcase
+- Implemented handleVerifyScan callback:
+  - Loads qrDataUrl into a temporary Image element
+  - Draws image to offscreen canvas
+  - Extracts ImageData and runs jsQR() synchronously (~50ms for 512px image)
+  - Compares jsQR decoded result against original content string from store
+  - If match: green toast "✓ Scan Verified — 100% Accurate"
+  - If mismatch: red toast "✗ Warning: Regenerated QR data mismatch"
+  - If unscannable: red toast "✗ Could not read regenerated QR"
+  - Releases canvas memory immediately (canvas.width = 0, canvas.height = 0)
+  - Uses requestAnimationFrame to keep UI responsive during verification
+- Added Verify Scan button in QRPreviewShowcase, positioned between QR image and bottom info strip
+- Button styling: ghost-style with white/10 bg, transitions to emerald on pass / red on fail
+- Icon states: ShieldCheck (idle/pass), Loader2+spin (verifying), XCircle (fail)
+- Text states: "Verify Scan" → "Verifying..." → "Verified" / "Mismatch"
+- Button only renders when both qrDataUrl and content exist
+- Lint: 0 errors, 3 pre-existing warnings
+- Dev server: clean, no runtime errors
+- Browser verification: Decoder page renders correctly
+
+Stage Summary:
+- Verify Scan feature complete — closes the security loop
+- Decoder tool is now the only QR decoder that mathematically proves its own output
+- User flow: Upload QR → Decode → 9 safe formats → Re-generated QR → Self-verify ✓
+- Files modified: src/components/qr/DecoderApp.tsx

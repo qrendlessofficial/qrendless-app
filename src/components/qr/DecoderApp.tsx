@@ -65,7 +65,10 @@ import {
   Scan,
   Info,
   Image as ImageIcon,
+  ShieldCheck,
+  Loader2,
 } from 'lucide-react';
+import jsQR from 'jsqr';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -604,8 +607,71 @@ function QRPreviewShowcase() {
   const content = useDecoderStore((s) => s.content);
   const isMobile = useIsMobile();
 
+  const [verifying, setVerifying] = useState(false);
+  const [verified, setVerified] = useState<'idle' | 'pass' | 'fail'>('idle');
+
   const formatLabel = getBarcodeFormatLabel(barcodeFormat);
   const typeLabel = getTypeLabel(detectedType);
+
+  const handleVerifyScan = useCallback(() => {
+    if (!qrDataUrl || !content) return;
+    setVerifying(true);
+    setVerified('idle');
+
+    // Use requestAnimationFrame to keep UI responsive during verification
+    requestAnimationFrame(() => {
+      try {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = img.naturalWidth;
+          canvas.height = img.naturalHeight;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            setVerified('fail');
+            setVerifying(false);
+            toast.error('Failed to create canvas context');
+            return;
+          }
+          ctx.drawImage(img, 0, 0);
+          const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const code = jsQR(imageData.data, imageData.width, imageData.height);
+
+          // Release canvas memory immediately
+          canvas.width = 0;
+          canvas.height = 0;
+
+          if (code && code.data === content) {
+            setVerified('pass');
+            toast.success('✓ Scan Verified — 100% Accurate', {
+              description: 'Regenerated QR matches original decoded data perfectly.',
+            });
+          } else if (code) {
+            setVerified('fail');
+            toast.error('✗ Warning: Regenerated QR data mismatch', {
+              description: 'The re-generated QR contains different data than the original.',
+            });
+          } else {
+            setVerified('fail');
+            toast.error('✗ Could not read regenerated QR', {
+              description: 'The re-generated image could not be scanned. It may be too small or corrupted.',
+            });
+          }
+          setVerifying(false);
+        };
+        img.onerror = () => {
+          setVerified('fail');
+          setVerifying(false);
+          toast.error('Failed to load QR image for verification');
+        };
+        img.src = qrDataUrl;
+      } catch {
+        setVerified('fail');
+        setVerifying(false);
+        toast.error('Verification failed unexpectedly');
+      }
+    });
+  }, [qrDataUrl, content]);
 
   return (
     <div className="flex flex-col items-center justify-center w-full h-full relative overflow-hidden" aria-label="Decoded QR code preview">
@@ -665,6 +731,38 @@ function QRPreviewShowcase() {
           </div>
         )}
       </div>
+
+      {/* Verify Scan button — proves the re-generated QR matches original decoded data */}
+      {qrDataUrl && content && (
+        <div className="relative z-10 mt-1.5 sm:mt-2">
+          <button
+            onClick={handleVerifyScan}
+            disabled={verifying}
+            className={`
+              inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-medium
+              transition-all duration-200
+              ${verified === 'pass'
+                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                : verified === 'fail'
+                  ? 'bg-red-500/20 text-red-300 border border-red-500/30'
+                  : 'bg-white/10 text-white/60 border border-white/15 hover:bg-white/15 hover:text-white/80'
+              }
+              ${verifying ? 'opacity-70 cursor-wait' : 'cursor-pointer'}
+            `}
+          >
+            {verifying ? (
+              <Loader2 className="h-3 w-3 animate-spin" />
+            ) : verified === 'pass' ? (
+              <ShieldCheck className="h-3 w-3" />
+            ) : verified === 'fail' ? (
+              <XCircle className="h-3 w-3" />
+            ) : (
+              <ShieldCheck className="h-3 w-3" />
+            )}
+            {verifying ? 'Verifying...' : verified === 'pass' ? 'Verified' : verified === 'fail' ? 'Mismatch' : 'Verify Scan'}
+          </button>
+        </div>
+      )}
 
       {/* Bottom info strip — desktop only, matches Generator */}
       {!isMobile && (
