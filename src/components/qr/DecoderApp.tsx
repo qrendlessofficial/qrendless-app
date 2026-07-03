@@ -64,6 +64,7 @@ import {
   Barcode,
   Scan,
   Info,
+  Image as ImageIcon,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -701,9 +702,17 @@ function CodeOutputPanel() {
   const barcodeFormat = useDecoderStore((s) => s.barcodeFormat);
   const format = useDecoderStore((s) => s.format);
   const codeOutput = useDecoderStore((s) => s.codeOutput);
+  const qrDataUrl = useDecoderStore((s) => s.qrDataUrl);
   const resetAll = useDecoderStore((s) => s.resetAll);
 
   const [copied, setCopied] = useState(false);
+  const [imageCopied, setImageCopied] = useState(false);
+
+  // Check if ClipboardItem API is supported (requires HTTPS / secure context)
+  const canCopyImage = typeof navigator !== 'undefined' &&
+    typeof navigator.clipboard !== 'undefined' &&
+    typeof navigator.clipboard.write === 'function' &&
+    typeof ClipboardItem !== 'undefined';
 
   const handleCopy = useCallback(async () => {
     if (!codeOutput) return;
@@ -740,6 +749,23 @@ function CodeOutputPanel() {
     });
     toast.success(`Downloaded as ${filename}`);
   }, [codeOutput, content, format, detectedType, barcodeFormat]);
+
+  const handleCopyImage = useCallback(async () => {
+    if (!qrDataUrl) return;
+    try {
+      // Convert data URL to Blob
+      const res = await fetch(qrDataUrl);
+      const blob = await res.blob();
+      await navigator.clipboard.write([
+        new ClipboardItem({ [blob.type]: blob }),
+      ]);
+      setImageCopied(true);
+      toast.success('Image copied to clipboard!');
+      setTimeout(() => setImageCopied(false), 2000);
+    } catch {
+      toast.error('Failed to copy image. Try downloading instead.');
+    }
+  }, [qrDataUrl]);
 
   if (!content) return null;
 
@@ -836,6 +862,16 @@ function CodeOutputPanel() {
           {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
           {copied ? 'Copied!' : `Copy ${getCodeFormatLabel(format)}`}
         </Button>
+        {qrDataUrl && canCopyImage && (
+          <Button
+            variant="outline"
+            onClick={handleCopyImage}
+            className="gap-1.5 text-xs h-9"
+          >
+            {imageCopied ? <Check className="h-3.5 w-3.5" /> : <ImageIcon className="h-3.5 w-3.5" />}
+            {imageCopied ? 'Copied!' : 'Copy Image'}
+          </Button>
+        )}
         <Button
           variant="outline"
           onClick={handleDownload}

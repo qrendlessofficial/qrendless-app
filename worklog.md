@@ -8800,3 +8800,34 @@ Stage Summary:
 - 500 QR batch limit clearly communicated throughout
 - Logos auto-removal clearly explained to prevent support complaints
 - All language is clear, simple, SEO-friendly, AdSense-safe
+
+---
+Task ID: security-hardening
+Agent: Main
+Task: Harden Decoder tool - Fix XSS vulnerabilities, string escaping crashes, and add Copy Image feature
+
+Work Log:
+- Analyzed decoder-store.ts code generators for XSS and syntax crash vulnerabilities
+- Found `sanitizeHref()` and `escapeStringForCode()` helpers already existed in file (from prior session) but were NOT being used in Python/JS generators
+- Applied `sanitizeHref()` to HTML and JavaScript URL output cases (blocks javascript:, data:, vbscript: protocols → `#unsafe-url-blocked`)
+- Applied `escapeStringForCode()` to all raw content variables in Python generator (4 sub-cases: vCard, WiFi, URL, generic) — replaced `escapePython()` and triple-quote wrapping with properly escaped double-quoted strings
+- Applied `escapeStringForCode()` to all raw content variables in JavaScript generator (4 sub-cases: vCard, WiFi, URL, generic) — replaced `escapeJs()` for raw content injection
+- Added `sanitizeHref()` call in JS URL case to sanitize `new URL()` argument
+- HTML generator now generates `<a href>` links for URL-type decoded content with sanitized hrefs
+- Added "Copy Image to Clipboard" button in CodeOutputPanel (DecoderApp.tsx):
+  - Added `ImageIcon` import from lucide-react (aliased to avoid jsx-a11y/alt-text false positive)
+  - Added `qrDataUrl` store selector and `imageCopied` state
+  - Added `canCopyImage` check for ClipboardItem API support (requires HTTPS / secure context)
+  - Added `handleCopyImage` callback that converts data URL → Blob → ClipboardItem → clipboard.write()
+  - Button is conditionally rendered only when `qrDataUrl` exists AND `canCopyImage` is true
+  - Success toast: "Image copied to clipboard!" / Error toast: "Failed to copy image. Try downloading instead."
+- Renamed `Image` import to `ImageIcon` to fix jsx-a11y/alt-text lint warning
+- Lint: 0 errors, 3 pre-existing warnings (unrelated files)
+- Dev server running clean, no runtime errors
+- Browser verification: Decoder landing page renders correctly with all features intact
+
+Stage Summary:
+- XSS vulnerability CLOSED: javascript:/data:/vbscript: URLs are now sanitized to #unsafe-url-blocked in HTML and JS output
+- Syntax crash FIXED: All Python/JS generators now use escapeStringForCode() for raw content — vCard with semicolons/quotes produces valid syntax
+- UX gap CLOSED: "Copy Image" button added using modern ClipboardItem API (auto-hides on unsupported browsers)
+- Files modified: src/lib/decoder-store.ts, src/components/qr/DecoderApp.tsx
