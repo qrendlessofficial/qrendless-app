@@ -61,7 +61,6 @@ import {
   Terminal,
   ChevronRight,
   ArrowRight,
-  ScanLine,
   Barcode,
   Scan,
   Info,
@@ -915,61 +914,6 @@ export function DecoderApp() {
           </div>
         </div>
       )}
-
-      {/* Bottom section */}
-      <div className="shrink-0 px-3 sm:px-4 pb-2 sm:pb-3 pt-1 sm:pt-2 space-y-1.5 sm:space-y-2">
-        {/* Supported content types */}
-        <div className="flex items-center justify-center gap-2 sm:gap-3 flex-wrap">
-          {[
-            { icon: Link2, label: 'URL', color: 'text-blue-500' },
-            { icon: Wifi, label: 'WiFi', color: 'text-purple-500' },
-            { icon: Mail, label: 'Email', color: 'text-amber-500' },
-            { icon: Phone, label: 'Phone', color: 'text-green-500' },
-            { icon: User, label: 'vCard', color: 'text-rose-500' },
-            { icon: MessageSquare, label: 'SMS', color: 'text-cyan-500' },
-            { icon: MapPin, label: 'Location', color: 'text-emerald-500' },
-            { icon: FileText, label: 'Text', color: 'text-gray-500' },
-          ].map((t) => (
-            <div key={t.label} className="flex items-center gap-0.5">
-              <t.icon className={`h-2.5 w-2.5 sm:h-3 sm:w-3 ${t.color}`} />
-              <span className="text-[8px] sm:text-[9px] text-muted-foreground">{t.label}</span>
-            </div>
-          ))}
-        </div>
-
-        {/* Supported barcode formats */}
-        <div className="flex items-center justify-center gap-2 sm:gap-3 flex-wrap">
-          {[
-            { icon: QrCode, label: 'QR', color: 'text-primary' },
-            { icon: ScanLine, label: 'Data Matrix', color: 'text-teal-500' },
-            { icon: Scan, label: 'Aztec', color: 'text-orange-500' },
-            { icon: FileText, label: 'PDF417', color: 'text-indigo-500' },
-            { icon: Barcode, label: 'Code 128', color: 'text-sky-500' },
-            { icon: Barcode, label: 'EAN-13', color: 'text-sky-500' },
-          ].map((t) => (
-            <div key={t.label} className="flex items-center gap-0.5">
-              <t.icon className={`h-2.5 w-2.5 sm:h-3 sm:w-3 ${t.color}`} />
-              <span className="text-[8px] sm:text-[9px] text-muted-foreground">{t.label}</span>
-            </div>
-          ))}
-        </div>
-
-        {/* Code formats */}
-        <div className="hidden sm:flex items-center justify-center gap-2 flex-wrap">
-          {FORMATS.map((f) => (
-            <div key={f} className="flex items-center gap-0.5">
-              {getFormatIcon(f, 9)}
-              <span className="text-[8px] text-muted-foreground/50">{getCodeFormatLabel(f)}</span>
-            </div>
-          ))}
-        </div>
-
-        {/* Privacy note */}
-        <div className="flex items-center justify-center gap-1 text-muted-foreground/40">
-          <Shield className="h-2.5 w-2.5" />
-          <p className="text-[8px]">100% browser-based · WASM powered · No data sent to servers · Zero tracking</p>
-        </div>
-      </div>
     </div>
   );
 }
