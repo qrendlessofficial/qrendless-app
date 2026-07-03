@@ -79,7 +79,7 @@ const TOOL_META: Record<AppMode, { label: string; icon: React.ElementType; color
   customize: { label: 'Customize', icon: Palette, color: 'text-emerald-500', gradient: 'from-emerald-500 to-teal-600' },
   scanner: { label: 'Scanner', icon: ScanLine, color: 'text-primary', gradient: 'from-primary to-primary/80' },
   converter: { label: 'Enhancer', icon: Sparkles, color: 'text-indigo-500', gradient: 'from-indigo-500 to-violet-600' },
-  decoder: { label: 'Decoder', icon: Code2, color: 'text-violet-500', gradient: 'from-violet-500 to-purple-600' },
+  decoder: { label: 'Decoder', icon: Code2, color: 'text-primary', gradient: 'from-primary to-primary/80' },
   protect: { label: 'Password Protect', icon: Lock, color: 'text-rose-500', gradient: 'from-rose-500 to-pink-600' },
   renamer: { label: 'Renamer', icon: QrCode, color: 'text-muted-foreground', gradient: '' },
 };

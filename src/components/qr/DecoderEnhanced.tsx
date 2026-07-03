@@ -108,7 +108,7 @@ function DecoderAdSection() {
       {/* Section 1: Hero Value Prop */}
       <section className="py-16 px-4 text-center max-w-4xl mx-auto">
         <div className="flex items-center justify-center gap-2 mb-4">
-          <Code2 className="h-8 w-8 text-violet-500" />
+          <Code2 className="h-8 w-8 text-primary" />
           <h2 className="text-3xl sm:text-4xl font-bold text-foreground">
             QR Code to Code Converter
           </h2>
@@ -120,13 +120,13 @@ function DecoderAdSection() {
         </p>
         <div className="flex items-center justify-center gap-4 mt-6 flex-wrap">
           <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-            <Shield className="h-4 w-4 text-emerald-500" /> Zero-Trust Security
+            <Shield className="h-4 w-4 text-primary" /> Zero-Trust Security
           </div>
           <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-            <Zap className="h-4 w-4 text-amber-500" /> Real-time Decoding
+            <Zap className="h-4 w-4 text-primary" /> Real-time Decoding
           </div>
           <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-            <Lock className="h-4 w-4 text-blue-500" /> PII Auto-Masking
+            <Lock className="h-4 w-4 text-primary" /> PII Auto-Masking
           </div>
         </div>
       </section>
@@ -142,7 +142,7 @@ function DecoderAdSection() {
             {/* JSON */}
             <div className="p-6 bg-card rounded-xl border border-border/40 shadow-sm">
               <div className="flex items-center gap-2 mb-3">
-                <Braces className="h-5 w-5 text-violet-500" />
+                <Braces className="h-5 w-5 text-primary" />
                 <h4 className="font-bold text-foreground">JSON &amp; API Ready</h4>
               </div>
               <p className="text-sm text-muted-foreground">
@@ -155,7 +155,7 @@ function DecoderAdSection() {
             {/* SVG & Base64 */}
             <div className="p-6 bg-card rounded-xl border border-border/40 shadow-sm">
               <div className="flex items-center gap-2 mb-3">
-                <Sparkles className="h-5 w-5 text-violet-500" />
+                <Sparkles className="h-5 w-5 text-primary" />
                 <h4 className="font-bold text-foreground">SVG &amp; Base64</h4>
               </div>
               <p className="text-sm text-muted-foreground">
@@ -167,7 +167,7 @@ function DecoderAdSection() {
             {/* Python & JavaScript */}
             <div className="p-6 bg-card rounded-xl border border-border/40 shadow-sm">
               <div className="flex items-center gap-2 mb-3">
-                <Terminal className="h-5 w-5 text-violet-500" />
+                <Terminal className="h-5 w-5 text-primary" />
                 <h4 className="font-bold text-foreground">Python &amp; JavaScript</h4>
               </div>
               <p className="text-sm text-muted-foreground">
@@ -179,7 +179,7 @@ function DecoderAdSection() {
             {/* HTML */}
             <div className="p-6 bg-card rounded-xl border border-border/40 shadow-sm">
               <div className="flex items-center gap-2 mb-3">
-                <FileCode className="h-5 w-5 text-violet-500" />
+                <FileCode className="h-5 w-5 text-primary" />
                 <h4 className="font-bold text-foreground">HTML Embed Code</h4>
               </div>
               <p className="text-sm text-muted-foreground">
@@ -191,7 +191,7 @@ function DecoderAdSection() {
             {/* CSS */}
             <div className="p-6 bg-card rounded-xl border border-border/40 shadow-sm">
               <div className="flex items-center gap-2 mb-3">
-                <Code2 className="h-5 w-5 text-violet-500" />
+                <Code2 className="h-5 w-5 text-primary" />
                 <h4 className="font-bold text-foreground">CSS Background</h4>
               </div>
               <p className="text-sm text-muted-foreground">
@@ -203,7 +203,7 @@ function DecoderAdSection() {
             {/* Markdown */}
             <div className="p-6 bg-card rounded-xl border border-border/40 shadow-sm">
               <div className="flex items-center gap-2 mb-3">
-                <FileText className="h-5 w-5 text-violet-500" />
+                <FileText className="h-5 w-5 text-primary" />
                 <h4 className="font-bold text-foreground">Markdown &amp; Raw</h4>
               </div>
               <p className="text-sm text-muted-foreground">
@@ -224,14 +224,14 @@ function DecoderAdSection() {
         </p>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           {[
-            { icon: Globe, label: 'URL', desc: 'Protocol, hostname, path, query', color: 'text-blue-500' },
-            { icon: Wifi, label: 'WiFi', desc: 'SSID, password, encryption', color: 'text-purple-500' },
-            { icon: Mail, label: 'Email', desc: 'To, subject, body parsing', color: 'text-amber-500' },
-            { icon: Phone, label: 'Phone', desc: 'Number extraction & formatting', color: 'text-green-500' },
-            { icon: User, label: 'vCard', desc: 'Contact info structured data', color: 'text-rose-500' },
-            { icon: Code2, label: 'SMS', desc: 'Number + message body', color: 'text-cyan-500' },
-            { icon: QrCode, label: 'Location', desc: 'Latitude, longitude, query', color: 'text-emerald-500' },
-            { icon: FileText, label: 'Text', desc: 'Raw content with escaping', color: 'text-gray-500' },
+            { icon: Globe, label: 'URL', desc: 'Protocol, hostname, path, query', color: 'text-primary' },
+            { icon: Wifi, label: 'WiFi', desc: 'SSID, password, encryption', color: 'text-primary' },
+            { icon: Mail, label: 'Email', desc: 'To, subject, body parsing', color: 'text-primary' },
+            { icon: Phone, label: 'Phone', desc: 'Number extraction & formatting', color: 'text-primary' },
+            { icon: User, label: 'vCard', desc: 'Contact info structured data', color: 'text-primary' },
+            { icon: Code2, label: 'SMS', desc: 'Number + message body', color: 'text-primary' },
+            { icon: QrCode, label: 'Location', desc: 'Latitude, longitude, query', color: 'text-primary' },
+            { icon: FileText, label: 'Text', desc: 'Raw content with escaping', color: 'text-primary' },
           ].map((t) => (
             <div key={t.label} className="p-4 bg-card rounded-xl border border-border/40 text-center">
               <t.icon className={`h-6 w-6 mx-auto mb-2 ${t.color}`} />
@@ -246,7 +246,7 @@ function DecoderAdSection() {
       <section className="py-12 bg-muted/30">
         <div className="max-w-4xl mx-auto px-4 text-center">
           <div className="flex items-center justify-center gap-2 mb-4">
-            <Shield className="h-7 w-7 text-emerald-500" />
+            <Shield className="h-7 w-7 text-primary" />
             <h3 className="text-2xl font-bold text-foreground">Secure Zero-Trust Decoding</h3>
           </div>
           <p className="text-muted-foreground max-w-2xl mx-auto mb-6">
@@ -256,21 +256,21 @@ function DecoderAdSection() {
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl mx-auto">
             <div className="p-4 bg-card rounded-xl border border-border/40">
-              <Lock className="h-5 w-5 mx-auto mb-2 text-blue-500" />
+              <Lock className="h-5 w-5 mx-auto mb-2 text-primary" />
               <h4 className="font-semibold text-sm text-foreground">XSS Prevention</h4>
               <p className="text-[11px] text-muted-foreground mt-1">
                 javascript: and data: URLs are blocked in HTML output. All hrefs are sanitized before rendering.
               </p>
             </div>
             <div className="p-4 bg-card rounded-xl border border-border/40">
-              <Shield className="h-5 w-5 mx-auto mb-2 text-emerald-500" />
+              <Shield className="h-5 w-5 mx-auto mb-2 text-primary" />
               <h4 className="font-semibold text-sm text-foreground">PII Masking</h4>
               <p className="text-[11px] text-muted-foreground mt-1">
                 Credit cards (Luhn-validated) and SSNs are auto-masked in display. Original data preserved for clipboard copy.
               </p>
             </div>
             <div className="p-4 bg-card rounded-xl border border-border/40">
-              <Zap className="h-5 w-5 mx-auto mb-2 text-amber-500" />
+              <Zap className="h-5 w-5 mx-auto mb-2 text-primary" />
               <h4 className="font-semibold text-sm text-foreground">Canvas Race Fix</h4>
               <p className="text-[11px] text-muted-foreground mt-1">
                 Our requestAnimationFrame pipeline guarantees pixels are fully composited before reading — no blank canvas bugs.
@@ -285,7 +285,7 @@ function DecoderAdSection() {
         <h3 className="text-2xl font-bold mb-8 text-center text-foreground">How QR Code to Code Conversion Works</h3>
         <div className="space-y-6">
           <div className="flex gap-4">
-            <div className="shrink-0 h-8 w-8 rounded-full bg-violet-500 text-white flex items-center justify-center font-bold text-sm">1</div>
+            <div className="shrink-0 h-8 w-8 rounded-full bg-primary text-white flex items-center justify-center font-bold text-sm">1</div>
             <div>
               <h4 className="font-bold text-foreground">Upload Your QR Code Image</h4>
               <p className="text-sm text-muted-foreground mt-1">
@@ -296,7 +296,7 @@ function DecoderAdSection() {
             </div>
           </div>
           <div className="flex gap-4">
-            <div className="shrink-0 h-8 w-8 rounded-full bg-violet-500 text-white flex items-center justify-center font-bold text-sm">2</div>
+            <div className="shrink-0 h-8 w-8 rounded-full bg-primary text-white flex items-center justify-center font-bold text-sm">2</div>
             <div>
               <h4 className="font-bold text-foreground">Client-Side Decoding &amp; Type Detection</h4>
               <p className="text-sm text-muted-foreground mt-1">
@@ -307,7 +307,7 @@ function DecoderAdSection() {
             </div>
           </div>
           <div className="flex gap-4">
-            <div className="shrink-0 h-8 w-8 rounded-full bg-violet-500 text-white flex items-center justify-center font-bold text-sm">3</div>
+            <div className="shrink-0 h-8 w-8 rounded-full bg-primary text-white flex items-center justify-center font-bold text-sm">3</div>
             <div>
               <h4 className="font-bold text-foreground">Choose Your Output Format</h4>
               <p className="text-sm text-muted-foreground mt-1">
@@ -318,7 +318,7 @@ function DecoderAdSection() {
             </div>
           </div>
           <div className="flex gap-4">
-            <div className="shrink-0 h-8 w-8 rounded-full bg-violet-500 text-white flex items-center justify-center font-bold text-sm">4</div>
+            <div className="shrink-0 h-8 w-8 rounded-full bg-primary text-white flex items-center justify-center font-bold text-sm">4</div>
             <div>
               <h4 className="font-bold text-foreground">Copy or Download</h4>
               <p className="text-sm text-muted-foreground mt-1">
