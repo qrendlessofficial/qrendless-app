@@ -67,6 +67,7 @@ import {
   Image as ImageIcon,
   ShieldCheck,
   Loader2,
+  AlertTriangle,
 } from 'lucide-react';
 import jsQR from 'jsqr';
 import { Button } from '@/components/ui/button';
@@ -439,16 +440,54 @@ function UploadZone() {
         const barcodeFormat = (decoded.format || 'UNKNOWN') as BarcodeFormat;
         setContent(decoded.content, barcodeFormat);
 
-        // Re-generate QR from decoded content
+        // Re-generate QR from decoded content — with dynamic sizing for large payloads
+        // Physical QR limit: ~2,953 bytes (ECC L, Version 40). Most data fits at 512px.
+        // For large vCards / payloads, we progressively upscale and lower ECC to fit.
         try {
-          const qrResult = await generateQR(decoded.content, {
-            errorCorrectionLevel: 'M',
-            width: 512,
-          });
-          if (qrResult.success) {
-            setQROutput(qrResult.dataUrl ?? null, qrResult.svgString ?? null);
+          const dataBytes = new TextEncoder().encode(decoded.content).length;
+          let qrResult: import('@/lib/qr-generator').QRGenerationResult | null = null;
+
+          // Strategy: try ECC M at increasing widths first, then fall back to ECC L
+          const strategies: Array<{ ecc: 'L' | 'M'; width: number }> = [
+            { ecc: 'M', width: 512 },
+            { ecc: 'M', width: 1024 },
+            { ecc: 'M', width: 2048 },
+            { ecc: 'L', width: 512 },
+            { ecc: 'L', width: 1024 },
+            { ecc: 'L', width: 2048 },
+            { ecc: 'L', width: 4096 },
+          ];
+
+          // Quick short-circuit: if data is small, just use default 512/M
+          if (dataBytes <= 2300) {
+            qrResult = await generateQR(decoded.content, {
+              errorCorrectionLevel: 'M',
+              width: 512,
+            });
+          } else {
+            // Progressively try larger sizes and lower ECC until one succeeds
+            for (const strategy of strategies) {
+              qrResult = await generateQR(decoded.content, {
+                errorCorrectionLevel: strategy.ecc,
+                width: strategy.width,
+              });
+              if (qrResult.success) break;
+            }
           }
-        } catch { /* QR generation for output failed - non-critical */ }
+
+          if (qrResult?.success) {
+            setQROutput(qrResult.dataUrl ?? null, qrResult.svgString ?? null);
+          } else {
+            // QR physically cannot hold this data — set null + user-facing error
+            setQROutput(null, null);
+            setError(
+              `Text too long for QR standard (max ~2,953 bytes at ECC Low, current: ${dataBytes.toLocaleString()} bytes). Code formats are still available below.`
+            );
+          }
+        } catch {
+          // QR generation threw unexpectedly — non-critical, code output still works
+          setQROutput(null, null);
+        }
         return;
       }
 
@@ -605,7 +644,11 @@ function QRPreviewShowcase() {
   const barcodeFormat = useDecoderStore((s) => s.barcodeFormat);
   const detectedType = useDecoderStore((s) => s.detectedType);
   const content = useDecoderStore((s) => s.content);
+  const error = useDecoderStore((s) => s.error);
   const isMobile = useIsMobile();
+
+  // Whether QR capacity was exceeded (qrDataUrl null + content present + specific error)
+  const qrCapacityExceeded = !qrDataUrl && !!content && !!error && error.includes('too long for QR');
 
   const [verifying, setVerifying] = useState(false);
   const [verified, setVerified] = useState<'idle' | 'pass' | 'fail'>('idle');
@@ -614,7 +657,12 @@ function QRPreviewShowcase() {
   const typeLabel = getTypeLabel(detectedType);
 
   const handleVerifyScan = useCallback(() => {
-    if (!qrDataUrl || !content) return;
+    // Guard: cannot verify if QR was never generated (capacity exceeded)
+    if (!qrDataUrl) {
+      toast.error('Cannot verify: Text exceeds maximum QR capacity.');
+      return;
+    }
+    if (!content) return;
     setVerifying(true);
     setVerified('idle');
 
@@ -724,6 +772,21 @@ function QRPreviewShowcase() {
               </div>
             </div>
           </div>
+        ) : qrCapacityExceeded ? (
+          /* ── Capacity Exceeded Placeholder ── */
+          <div className={`${isMobile ? 'w-[75%] max-w-[260px]' : 'w-[65%] max-w-[380px]'} aspect-square flex flex-col items-center justify-center gap-2.5 rounded-2xl p-4 sm:p-6 text-center`} style={{ border: '2px dashed rgba(255,255,255,0.22)', backgroundColor: 'rgba(255,255,255,0.04)' }}>
+            <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-full bg-white/10 border border-white/20 flex items-center justify-center">
+              <AlertTriangle className="h-5 w-5 sm:h-6 sm:w-6 text-amber-300" />
+            </div>
+            <p className="text-xs sm:text-sm font-bold text-white/90 leading-snug">Text exceeds max QR capacity</p>
+            <p className="text-[9px] sm:text-[10px] text-white/50 leading-relaxed max-w-[200px] sm:max-w-[260px]">
+              QR codes hold max ~2,953 bytes. Raw, JSON, Python, and other text formats are still available below.
+            </p>
+            <div className="flex items-center gap-1 mt-1">
+              <Code2 className="h-2.5 w-2.5 text-white/30" />
+              <span className="text-[8px] sm:text-[9px] text-white/30 font-medium">9 code formats still work</span>
+            </div>
+          </div>
         ) : (
           <div className={`${isMobile ? 'w-[160px] h-[160px]' : 'w-[200px] h-[200px]'} rounded-xl bg-white/10 backdrop-blur-sm border border-white/20 flex flex-col items-center justify-center gap-2`}>
             <Barcode className="h-6 w-6 text-white/40" />
@@ -733,6 +796,7 @@ function QRPreviewShowcase() {
       </div>
 
       {/* Verify Scan button — proves the re-generated QR matches original decoded data */}
+      {/* Hidden when QR capacity was exceeded (nothing to verify) */}
       {qrDataUrl && content && (
         <div className="relative z-10 mt-1.5 sm:mt-2">
           <button
