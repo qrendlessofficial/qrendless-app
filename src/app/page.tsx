@@ -56,7 +56,7 @@ import CustomizeLandingPage from '@/components/qr/CustomizeLandingPage';
 import ScannerLandingPage from '@/components/qr/ScannerLandingPage';
 import QRGeneratorLandingPage from '@/components/qr/QRGeneratorLandingPage';
 import EnhancerLandingPage from '@/components/qr/EnhancerLandingPage';
-import { DecoderApp } from '@/components/qr/DecoderApp';
+import DecoderLandingPage from '@/components/qr/DecoderLandingPage';
 import QRProtectApp from '@/components/qr-protect/QRProtectApp';
 import { useQRStore } from '@/lib/qr-store';
 import { useBulkStore } from '@/lib/bulk-store';
@@ -518,8 +518,9 @@ function ToolContentRouter() {
           store={useDecoderStore}
           autoSaveKey="qrforge-autosave-decoder"
           toolKey="decoder"
+          scrollable
         >
-          <DecoderApp />
+          <DecoderLandingPage />
         </PersistentTool>
       )}
       {mode === 'protect' && (
