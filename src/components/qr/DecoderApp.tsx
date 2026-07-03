@@ -920,8 +920,8 @@ export function DecoderApp() {
         /* ── Loaded State — Split Layout with QR Preview ── */
         <div className="h-full flex flex-col">
           <div className="flex-1 min-h-0 flex flex-col lg:flex-row">
-            {/* Desktop: Left — QR Preview Showcase (gradient background) */}
-            <div className="hidden lg:flex lg:w-[45%] xl:w-[43%] flex-col relative overflow-hidden bg-gradient-to-br from-primary via-primary/80 to-primary dark:from-primary/90 dark:via-primary/70 dark:to-primary/50">
+            {/* Desktop: Left — QR Preview Showcase (rich gradient background matching Generator) */}
+            <div className="hidden lg:flex lg:w-[45%] xl:w-[43%] flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to">
               <QRPreviewShowcase />
             </div>
             {/* Desktop: Right — Code Output Panel (NO page scroll, only code box scrolls) */}
@@ -933,7 +933,7 @@ export function DecoderApp() {
 
             {/* Mobile Layout */}
             <div className="flex-1 min-h-0 flex flex-col lg:hidden">
-              <div className="shrink-0 bg-gradient-to-br from-primary via-primary/80 to-primary dark:from-primary/90 dark:via-primary/70 dark:to-primary/50 relative overflow-hidden" style={{ height: '30vh' }}>
+              <div className="shrink-0 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to relative overflow-hidden" style={{ height: '30vh' }}>
                 <QRPreviewShowcase />
               </div>
               <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain bg-background rounded-t-[28px] sm:rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]"

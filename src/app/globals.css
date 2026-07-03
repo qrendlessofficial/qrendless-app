@@ -37,6 +37,9 @@
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  --color-primary-gradient-from: var(--primary-gradient-from);
+  --color-primary-gradient-via: var(--primary-gradient-via);
+  --color-primary-gradient-to: var(--primary-gradient-to);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
@@ -57,6 +60,9 @@
   --popover-foreground: oklch(0.145 0 0);
   --primary: oklch(0.55 0.22 265);
   --primary-foreground: oklch(0.985 0 0);
+  --primary-gradient-from: oklch(0.55 0.22 265);
+  --primary-gradient-via: oklch(0.45 0.24 265);
+  --primary-gradient-to: oklch(0.35 0.26 270);
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
@@ -91,6 +97,9 @@
   --popover-foreground: oklch(0.985 0 0);
   --primary: oklch(0.65 0.2 265);
   --primary-foreground: oklch(0.985 0 0);
+  --primary-gradient-from: oklch(0.40 0.22 265);
+  --primary-gradient-via: oklch(0.28 0.20 265);
+  --primary-gradient-to: oklch(0.18 0.16 270);
   --secondary: oklch(0.269 0 0);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.269 0 0);
