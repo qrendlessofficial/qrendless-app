@@ -440,40 +440,28 @@ function UploadZone() {
         const barcodeFormat = (decoded.format || 'UNKNOWN') as BarcodeFormat;
         setContent(decoded.content, barcodeFormat);
 
-        // Re-generate QR from decoded content — with dynamic sizing for large payloads
-        // Physical QR limit: ~2,953 bytes (ECC L, Version 40). Most data fits at 512px.
-        // For large vCards / payloads, we progressively upscale and lower ECC to fit.
+        // Re-generate QR from decoded content — with capacity-aware ECC fallback
+        // Physical QR limits (Version 40): ECC M = 2,331 bytes, ECC L = 2,953 bytes.
+        // Width (pixels) is irrelevant to data capacity — only ECC level matters.
+        // Strategy: try ECC M first, fall back to ECC L for larger payloads.
         try {
           const dataBytes = new TextEncoder().encode(decoded.content).length;
           let qrResult: import('@/lib/qr-generator').QRGenerationResult | null = null;
 
-          // Strategy: try ECC M at increasing widths first, then fall back to ECC L
-          const strategies: Array<{ ecc: 'L' | 'M'; width: number }> = [
-            { ecc: 'M', width: 512 },
-            { ecc: 'M', width: 1024 },
-            { ecc: 'M', width: 2048 },
-            { ecc: 'L', width: 512 },
-            { ecc: 'L', width: 1024 },
-            { ecc: 'L', width: 2048 },
-            { ecc: 'L', width: 4096 },
-          ];
-
-          // Quick short-circuit: if data is small, just use default 512/M
-          if (dataBytes <= 2300) {
+          if (dataBytes <= 2331) {
+            // Fits at ECC M (standard quality, good error recovery)
             qrResult = await generateQR(decoded.content, {
               errorCorrectionLevel: 'M',
               width: 512,
             });
-          } else {
-            // Progressively try larger sizes and lower ECC until one succeeds
-            for (const strategy of strategies) {
-              qrResult = await generateQR(decoded.content, {
-                errorCorrectionLevel: strategy.ecc,
-                width: strategy.width,
-              });
-              if (qrResult.success) break;
-            }
+          } else if (dataBytes <= 2953) {
+            // Too big for ECC M, but fits at ECC L (lower error recovery, maximum data)
+            qrResult = await generateQR(decoded.content, {
+              errorCorrectionLevel: 'L',
+              width: 512,
+            });
           }
+          // If dataBytes > 2953, qrResult stays null — QR physically cannot hold it
 
           if (qrResult?.success) {
             setQROutput(qrResult.dataUrl ?? null, qrResult.svgString ?? null);
@@ -481,7 +469,7 @@ function UploadZone() {
             // QR physically cannot hold this data — set null + user-facing error
             setQROutput(null, null);
             setError(
-              `Text too long for QR standard (max ~2,953 bytes at ECC Low, current: ${dataBytes.toLocaleString()} bytes). Code formats are still available below.`
+              `Text too long for QR standard (max ~2,953 bytes, current: ${dataBytes.toLocaleString()} bytes). Code formats are still available below.`
             );
           }
         } catch {
