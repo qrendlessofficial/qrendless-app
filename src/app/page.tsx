@@ -536,6 +536,118 @@ function ToolContentRouter() {
   );
 }
 
+// ─── Dynamic SEO Head ─────────────────────────────────────────────────────────
+// Updates <title>, <meta description>, OG tags, and canonical URL based on the
+// current tool mode. This is necessary because the app is a 'use client' SPA
+// with state-based routing — Next.js Metadata API only works in Server Components.
+
+const TOOL_SEO: Record<AppMode, { title: string; description: string; keywords: string }> = {
+  home: {
+    title: 'Free QR Code Generator, Scanner & Decoder — All-in-One Toolkit | QRForge PRO',
+    description: 'Free QR code toolkit: Generate 1,469+ QR types, scan barcodes, decode QR to 9 code formats, enhance quality, password protect. 100% browser-based, no sign-up.',
+    keywords: 'free QR code generator, QR code scanner, QR code decoder, barcode scanner, QR code maker, QRForge',
+  },
+  single: {
+    title: 'Free QR Code Generator — 1,469+ Types, No Watermarks | QRForge PRO',
+    description: 'Generate QR codes for URLs, WiFi, vCard, UPI, email, phone, SMS, geo, and 1,469+ types. PNG, SVG, PDF export. 100% free, no watermarks, no sign-up.',
+    keywords: 'QR code generator, free QR code maker, URL QR code, WiFi QR code, vCard QR code, UPI QR code',
+  },
+  bulk: {
+    title: 'Free Bulk QR Code Generator — Print-Ready Grids & Labels | QRForge PRO',
+    description: 'Generate 5,000+ QR codes instantly. Print Grid PDFs, custom labels, UTM sequencer, CSV import. 100% free, no watermarks, browser-based.',
+    keywords: 'bulk QR code generator, batch QR maker, QR code grid PDF, print QR codes, QR code labels',
+  },
+  customize: {
+    title: 'Free QR Code Customizer — Colors, Logos, Gradients & Frames | QRForge PRO',
+    description: 'Customize QR codes with brand colors, logo embedding, gradient fills, custom frames, and 35+ fonts. PNG, SVG, PDF export. Free, no sign-up.',
+    keywords: 'QR code customizer, custom QR code design, QR code with logo, colored QR code, branded QR code',
+  },
+  scanner: {
+    title: 'Free QR Code & Barcode Scanner — 13+ Formats, Camera & Bulk | QRForge PRO',
+    description: 'Scan QR codes and barcodes from images or camera. 13+ formats, bulk scanning, CSV export, PII masking. 100% browser-based, free, no sign-up.',
+    keywords: 'QR code scanner, barcode scanner, scan QR code from image, camera QR scanner, bulk barcode scanner',
+  },
+  converter: {
+    title: 'Free QR Code Enhancer — Fix Blurry Codes, Upscale to 8K | QRForge PRO',
+    description: 'Fix blurry QR codes, upscale to 4K/8K, increase error correction, add quiet zones. Print-ready export. 100% browser-based, free, no sign-up.',
+    keywords: 'QR code enhancer, fix blurry QR code, upscale QR code, QR code quality, improve QR code',
+  },
+  decoder: {
+    title: 'Free QR Code Decoder — Convert Barcode to JSON, Python, JS & 9 Formats | QRForge PRO',
+    description: 'Decode any QR code or barcode image and convert to 9 code formats: JSON, Python, JavaScript, SVG, HTML, CSS, Markdown, Base64, Raw. Deep vCard, WiFi, URL parsing. 14 barcode formats. 100% browser-based, free.',
+    keywords: 'QR code decoder, decode QR code to JSON, QR code to Python, barcode to JavaScript, QR code converter, decode QR code online, QR code to code, vCard QR decoder, WiFi QR decoder',
+  },
+  protect: {
+    title: 'Free QR Code Password Protect — AES-256 Encryption | QRForge PRO',
+    description: 'Encrypt QR codes with AES-256 password protection. Only authorized viewers can scan. 100% browser-based, free, no sign-up.',
+    keywords: 'QR code password protect, encrypted QR code, secure QR code, AES-256 QR code, QR code lock',
+  },
+  renamer: {
+    title: 'QRForge PRO',
+    description: 'Free QR code toolkit.',
+    keywords: 'QR code',
+  },
+};
+
+function DynamicSEO() {
+  const mode = useModeStore((s) => s.mode);
+  const seo = TOOL_SEO[mode];
+
+  useEffect(() => {
+    // Update <title>
+    if (document.title !== seo.title) {
+      document.title = seo.title;
+    }
+
+    // Update or create <meta name="description">
+    let metaDesc = document.querySelector('meta[name="description"]');
+    if (!metaDesc) {
+      metaDesc = document.createElement('meta');
+      metaDesc.setAttribute('name', 'description');
+      document.head.appendChild(metaDesc);
+    }
+    metaDesc.setAttribute('content', seo.description);
+
+    // Update or create <meta name="keywords">
+    let metaKeywords = document.querySelector('meta[name="keywords"]');
+    if (!metaKeywords) {
+      metaKeywords = document.createElement('meta');
+      metaKeywords.setAttribute('name', 'keywords');
+      document.head.appendChild(metaKeywords);
+    }
+    metaKeywords.setAttribute('content', seo.keywords);
+
+    // Update OG tags
+    const ogTags: Record<string, string> = {
+      'og:title': seo.title,
+      'og:description': seo.description,
+      'og:url': 'https://qrforge.pro',
+      'twitter:title': seo.title,
+      'twitter:description': seo.description,
+    };
+    for (const [prop, content] of Object.entries(ogTags)) {
+      let el = document.querySelector(`meta[property="${prop}"]`) || document.querySelector(`meta[name="${prop}"]`);
+      if (!el) {
+        el = document.createElement('meta');
+        el.setAttribute(prop.startsWith('twitter:') ? 'name' : 'property', prop);
+        document.head.appendChild(el);
+      }
+      el.setAttribute('content', content);
+    }
+
+    // Update canonical link
+    let canonical = document.querySelector('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.setAttribute('rel', 'canonical');
+      document.head.appendChild(canonical);
+    }
+    canonical.setAttribute('href', 'https://qrforge.pro');
+  }, [mode, seo.title, seo.description, seo.keywords]);
+
+  return null; // No visual output
+}
+
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
 export default function AppPage() {
@@ -543,6 +655,7 @@ export default function AppPage() {
     <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
       <TooltipProvider delayDuration={300}>
         <div className="h-screen overflow-hidden flex flex-col bg-background text-foreground">
+          <DynamicSEO />
           <AppHeader />
           <ToolContentRouter />
           {/* Global persistence drawers (My Designs / History) — always mounted

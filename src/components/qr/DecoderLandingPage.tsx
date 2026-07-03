@@ -3,6 +3,7 @@
 import { motion } from 'framer-motion';
 import { DecoderApp } from '@/components/qr/DecoderApp';
 import { useDecoderStore } from '@/lib/decoder-store';
+import { useModeStore, type AppMode } from '@/lib/mode-store';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import {
@@ -52,6 +53,8 @@ import {
   Smartphone,
   Database,
   Terminal,
+  ChevronRight,
+  ScanLine,
   Palette,
   Webhook,
   Network,
@@ -131,9 +134,11 @@ function SectionHeader({
   );
 }
 
-// ─── JSON-LD Schemas ─────────────────────────────────────────────────────────
+// ─── JSON-LD Schemas (A-to-Z SEO: FAQ + SoftwareApplication + WebApplication +
+//   BreadcrumbList + HowTo + ItemList) ──────────────────────────────────────────
 
 function JsonLdSchemas() {
+  // 1. FAQ Schema — 20 questions for Google rich results
   const faqSchema = {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
@@ -301,12 +306,14 @@ function JsonLdSchemas() {
     ],
   };
 
+  // 2. SoftwareApplication Schema — main tool schema for Google Software Rich Results
   const softwareSchema = {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
     name: 'QRForge PRO QR Code Decoder & Barcode to Code Converter',
     applicationCategory: 'UtilitiesApplication',
     operatingSystem: 'Web',
+    url: 'https://qrforge.pro',
     offers: {
       '@type': 'Offer',
       price: '0',
@@ -338,6 +345,117 @@ function JsonLdSchemas() {
     },
   };
 
+  // 3. WebApplication Schema — Google may display this in search as a web app
+  const webAppSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: 'QR Code Decoder — Barcode to Code Converter',
+    description:
+      'Free online QR code decoder that converts any barcode or QR code image into 9 code formats including JSON, Python, JavaScript, SVG, HTML, CSS, Markdown, Base64, and Raw text. Deep parsing for vCard, WiFi, and URL content. 100% browser-based.',
+    url: 'https://qrforge.pro',
+    applicationCategory: 'UtilitiesApplication',
+    operatingSystem: 'Any',
+    browserRequirements: 'Requires JavaScript. Requires WebAssembly for ZXing decoding.',
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'USD',
+    },
+    featureList: [
+      'Decode QR code from image',
+      'Convert QR code to JSON',
+      'Convert QR code to Python',
+      'Convert QR code to JavaScript',
+      'Convert QR code to SVG',
+      'Convert QR code to HTML',
+      'Convert QR code to CSS',
+      'Convert QR code to Markdown',
+      'Convert QR code to Base64',
+      'Deep vCard QR parsing',
+      'Deep WiFi QR parsing',
+      'Deep URL QR parsing',
+      '14 barcode format support',
+      'WASM-powered decoding',
+      '100% browser-based',
+    ],
+  };
+
+  // 4. BreadcrumbList Schema — helps Google understand site hierarchy
+  const breadcrumbSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: 'Home',
+        item: 'https://qrforge.pro',
+      },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: 'QR Code Decoder',
+        item: 'https://qrforge.pro',
+      },
+    ],
+  };
+
+  // 5. HowTo Schema — 4-step process for Google How-To rich results
+  const howToSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'HowTo',
+    name: 'How to Decode a QR Code and Convert to Code',
+    description:
+      'Upload any barcode or QR code image and convert the decoded content to 9 code formats including JSON, Python, JavaScript, SVG, and HTML. Free and browser-based.',
+    totalTime: 'PT2S',
+    step: [
+      {
+        '@type': 'HowToStep',
+        position: 1,
+        name: 'Upload Barcode Image',
+        text: 'Drag and drop any barcode or QR code image (PNG, JPG, WebP, BMP, GIF) onto the decoder or click to select a file from your device.',
+      },
+      {
+        '@type': 'HowToStep',
+        position: 2,
+        name: 'Instant Decoding',
+        text: 'The WASM-powered ZXing engine decodes your barcode instantly. 14 barcode formats are auto-detected including QR Code, Data Matrix, Aztec, EAN-13, and more.',
+      },
+      {
+        '@type': 'HowToStep',
+        position: 3,
+        name: 'Choose Code Format',
+        text: 'Select from 9 code output formats: Raw, JSON, SVG, HTML, Base64, CSS, Markdown, Python, or JavaScript. Deep parsing automatically extracts structured data from vCard, WiFi, and URL content.',
+      },
+      {
+        '@type': 'HowToStep',
+        position: 4,
+        name: 'Copy or Download Code',
+        text: 'Copy the generated code to your clipboard or download it as a file with the correct extension (.json, .py, .js, .svg, .html, .css, .md, .txt). Ready to paste into your project.',
+      },
+    ],
+  };
+
+  // 6. ItemList Schema — 9 code output formats for Google carousel/snippet
+  const itemListSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: 'QR Code Decoder Output Formats',
+    description: '9 code formats available when decoding QR codes and barcodes with QRForge PRO.',
+    numberOfItems: 9,
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Raw Text', description: 'Decoded barcode content as plain text' },
+      { '@type': 'ListItem', position: 2, name: 'JSON', description: 'Structured JSON with parsed vCard, WiFi, and URL fields' },
+      { '@type': 'ListItem', position: 3, name: 'SVG', description: 'Re-generated QR code as scalable SVG vector' },
+      { '@type': 'ListItem', position: 4, name: 'HTML', description: 'Web-ready HTML with embedded QR image and safe links' },
+      { '@type': 'ListItem', position: 5, name: 'Base64', description: 'Base64 data URL for embedding in any application' },
+      { '@type': 'ListItem', position: 6, name: 'CSS', description: 'CSS background-image with embedded QR code' },
+      { '@type': 'ListItem', position: 7, name: 'Markdown', description: 'Markdown snippet with QR image link and metadata' },
+      { '@type': 'ListItem', position: 8, name: 'Python', description: 'Ready-to-run Python script with proper string escaping' },
+      { '@type': 'ListItem', position: 9, name: 'JavaScript', description: 'Ready-to-run JavaScript code with XSS protection' },
+    ],
+  };
+
   return (
     <>
       <script
@@ -348,7 +466,107 @@ function JsonLdSchemas() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareSchema) }}
       />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(webAppSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(howToSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListSchema) }}
+      />
     </>
+  );
+}
+
+// ─── Breadcrumb Navigation (SEO: visible breadcrumbs matching BreadcrumbList schema) ──
+
+function BreadcrumbNav() {
+  const setMode = useModeStore((s) => s.setMode);
+
+  return (
+    <nav aria-label="Breadcrumb" className="py-3 px-4 sm:px-6 bg-muted/30 border-b border-border/30">
+      <ol className="mx-auto max-w-7xl flex items-center gap-1.5 text-xs sm:text-sm text-muted-foreground">
+        <li>
+          <button
+            onClick={() => setMode('home')}
+            className="hover:text-foreground transition-colors underline-offset-2 hover:underline"
+          >
+            Home
+          </button>
+        </li>
+        <li aria-hidden="true">
+          <ChevronRight className="h-3 w-3" />
+        </li>
+        <li>
+          <span className="text-foreground font-medium" aria-current="page">
+            QR Code Decoder
+          </span>
+        </li>
+      </ol>
+    </nav>
+  );
+}
+
+// ─── Hero Section (SEO: H1 tag with primary keyword + intro paragraph) ──────
+
+function HeroSection() {
+  const setMode = useModeStore((s) => s.setMode);
+
+  return (
+    <section className="py-12 sm:py-16 lg:py-20 px-4 sm:px-6 bg-gradient-to-b from-amber-50/80 to-background dark:from-amber-950/20 dark:to-background">
+      <div className="mx-auto max-w-4xl text-center space-y-6">
+        {/* H1 — Primary keyword for SEO */}
+        <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground leading-tight">
+          Free QR Code Decoder —{' '}
+          <span className="bg-gradient-to-r from-amber-500 to-orange-600 bg-clip-text text-transparent">
+            Convert Any Barcode to Code
+          </span>
+        </h1>
+
+        {/* Keyword-rich intro paragraph — primary SEO content */}
+        <p className="text-muted-foreground text-sm sm:text-base lg:text-lg leading-relaxed max-w-3xl mx-auto">
+          Upload any QR code or barcode image and instantly convert the decoded content into{' '}
+          <strong className="text-foreground">9 production-ready code formats</strong>: JSON, Python, JavaScript,
+          SVG, HTML, CSS, Markdown, Base64, and Raw text. Deep parsing automatically extracts structured data
+          from <strong className="text-foreground">vCard</strong> (name, phone, email),{' '}
+          <strong className="text-foreground">WiFi</strong> (SSID, password), and{' '}
+          <strong className="text-foreground">URL</strong> (protocol, domain, path) QR codes.
+          Supports <strong className="text-foreground">14 barcode formats</strong>. 100% browser-based, free, no sign-up.
+        </p>
+
+        {/* Quick stats — trust signals for users and search engines */}
+        <div className="flex flex-wrap justify-center gap-3 pt-2">
+          <Badge variant="secondary" className="gap-1.5 px-3 py-1.5 text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300 border-0">
+            <Code2 className="h-3.5 w-3.5" /> 9 Code Formats
+          </Badge>
+          <Badge variant="secondary" className="gap-1.5 px-3 py-1.5 text-xs font-medium bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300 border-0">
+            <QrCode className="h-3.5 w-3.5" /> 14 Barcode Formats
+          </Badge>
+          <Badge variant="secondary" className="gap-1.5 px-3 py-1.5 text-xs font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300 border-0">
+            <Shield className="h-3.5 w-3.5" /> XSS Protection
+          </Badge>
+          <Badge variant="secondary" className="gap-1.5 px-3 py-1.5 text-xs font-medium bg-rose-100 text-rose-800 dark:bg-rose-900/30 dark:text-rose-300 border-0">
+            <Lock className="h-3.5 w-3.5" /> Zero Uploads
+          </Badge>
+        </div>
+
+        {/* Internal cross-links — helps Google discover related tools */}
+        <p className="text-xs text-muted-foreground pt-2">
+          Need to <button onClick={() => setMode('scanner')} className="underline underline-offset-2 hover:text-foreground transition-colors">scan a QR code</button> or{' '}
+          <button onClick={() => setMode('converter')} className="underline underline-offset-2 hover:text-foreground transition-colors">enhance QR code quality</button>?
+          Try our free <button onClick={() => setMode('single')} className="underline underline-offset-2 hover:text-foreground transition-colors">QR code generator</button> or{' '}
+          <button onClick={() => setMode('customize')} className="underline underline-offset-2 hover:text-foreground transition-colors">QR code customizer</button>.
+        </p>
+      </div>
+    </section>
   );
 }
 
@@ -1320,24 +1538,117 @@ function FinalCTASection() {
   );
 }
 
+// ─── Section 12: Related Tools (SEO: Internal cross-links for link equity) ───
+
+function RelatedToolsSection() {
+  const setMode = useModeStore((s) => s.setMode);
+
+  const tools = [
+    {
+      icon: ScanLine,
+      name: 'QR Code Scanner',
+      description: 'Scan QR codes from images or camera with 13+ barcode format support, PII masking, and CSV export.',
+      mode: 'scanner' as AppMode,
+    },
+    {
+      icon: Sparkles,
+      name: 'QR Code Enhancer',
+      description: 'Fix blurry QR codes, upscale to 4K/8K resolution, and increase error correction levels.',
+      mode: 'converter' as AppMode,
+    },
+    {
+      icon: QrCode,
+      name: 'QR Code Generator',
+      description: 'Create QR codes for 1,469+ types: URLs, WiFi, vCard, UPI, email, phone, SMS, and more.',
+      mode: 'single' as AppMode,
+    },
+    {
+      icon: Palette,
+      name: 'QR Code Customizer',
+      description: 'Customize QR codes with brand colors, logo embedding, gradients, frames, and 35+ fonts.',
+      mode: 'customize' as AppMode,
+    },
+    {
+      icon: Lock,
+      name: 'QR Code Password Protect',
+      description: 'Encrypt QR codes with AES-256 password protection. Only authorized viewers can scan.',
+      mode: 'protect' as AppMode,
+    },
+    {
+      icon: Layers,
+      name: 'Bulk QR Generator',
+      description: 'Generate up to 5,000 QR codes at once with print-ready grid PDFs, labels, and CSV import.',
+      mode: 'bulk' as AppMode,
+    },
+  ];
+
+  return (
+    <SectionWrapper className="bg-muted/30" id="related-tools">
+      <SectionHeader
+        badge="Related Tools"
+        title="More Free QR Code Tools"
+        description="Every tool is 100% free, browser-based, and requires no sign-up. Your data never leaves your device."
+        badgeColor="bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400"
+      />
+      <motion.div
+        variants={staggerContainer}
+        initial="hidden"
+        whileInView="visible"
+        viewport={{ once: true, margin: '-40px' }}
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
+      >
+        {tools.map((tool) => {
+          const Icon = tool.icon;
+          return (
+            <motion.div key={tool.mode} variants={staggerChild}>
+              <Card
+                className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card cursor-pointer group"
+                onClick={() => setMode(tool.mode)}
+              >
+                <CardContent className="p-6 space-y-3">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-amber-500/10 to-orange-600/10 dark:from-amber-500/20 dark:to-orange-600/20 shrink-0 group-hover:from-amber-500/20 group-hover:to-orange-600/20 transition-colors">
+                      <Icon className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+                    </div>
+                    <h3 className="text-base font-semibold text-foreground group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">
+                      {tool.name}
+                    </h3>
+                  </div>
+                  <p className="text-sm text-muted-foreground leading-relaxed">{tool.description}</p>
+                  <div className="flex items-center gap-1 text-xs font-medium text-amber-600 dark:text-amber-400">
+                    Try it free <ArrowRight className="h-3 w-3 group-hover:translate-x-0.5 transition-transform" />
+                  </div>
+                </CardContent>
+              </Card>
+            </motion.div>
+          );
+        })}
+      </motion.div>
+    </SectionWrapper>
+  );
+}
+
 // ─── Main Component ──────────────────────────────────────────────────────────
 
 export default function DecoderLandingPage() {
   const content = useDecoderStore((s) => s.content);
 
-  // When no content decoded yet, show tool at natural height + SEO content below.
+  // When no content decoded yet, show tool at natural height + full SEO content below.
   // When content exists, give tool full viewport height and hide SEO content
   // so the user can focus on the decoded results and code output.
   const isInitialState = !content;
 
   return (
     <div className="flex flex-col bg-background text-foreground">
-      <div className={isInitialState ? 'shrink-0 flex flex-col' : 'h-[calc(100vh-3rem)] sm:h-[calc(100vh-3.5rem)] shrink-0 flex flex-col'}>
+      {/* Breadcrumb nav — always visible for SEO (even when tool is in use) */}
+      <BreadcrumbNav />
+      <div className={isInitialState ? 'shrink-0 flex flex-col' : 'h-[calc(100vh-5rem)] sm:h-[calc(100vh-5.5rem)] shrink-0 flex flex-col'}>
         <DecoderApp />
       </div>
       {isInitialState && (
         <div className="flex-shrink-0">
           <JsonLdSchemas />
+          <HeroSection />
           <HowItWorksSection />
           <CodeFormatsSection />
           <ContentDetectionSection />
@@ -1348,6 +1659,7 @@ export default function DecoderLandingPage() {
           <ProblemsSolvedSection />
           <FreeFeaturesSection />
           <FAQSection />
+          <RelatedToolsSection />
           <FinalCTASection />
         </div>
       )}
