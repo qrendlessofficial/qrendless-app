@@ -1,0 +1,976 @@
+     1→'use client';
+     2→
+     3→/**
+     4→ * QRForge PRO - Universal Barcode to Code Decoder (v2 - WASM Powered)
+     5→ * Upload ANY barcode/QR code → convert to real code in multiple formats
+     6→ *
+     7→ * v2 upgrades over v1:
+     8→ *   - WASM Worker Pool: Zero main-thread blocking, smooth 60fps UI
+     9→ *   - 14 barcode formats: QR, Data Matrix, Aztec, PDF417, Code 128, EAN-13, etc.
+    10→ *   - Barcode format badge in UI showing detected format
+    11→ *   - White background downscale (shared with Scanner)
+    12→ *   - Deep code generation powered by decoder-store v2
+    13→ *   - No server fallback needed — WASM ZXing is superior
+    14→ */
+    15→
+    16→import { useRef, useState, useCallback, useEffect, useMemo } from 'react';
+    17→import {
+    18→  useDecoderStore,
+    19→  getCodeFormatLabel,
+    20→  getCodeFormatExtension,
+    21→  getBarcodeFormatLabel,
+    22→  is1DBarcode,
+    23→  type CodeFormat,
+    24→  type QRContentType,
+    25→  type BarcodeFormat,
+    26→} from '@/lib/decoder-store';
+    27→import { generateQR, sanitizeFilename } from '@/lib/qr-generator';
+    28→import { getScannerPool } from '@/lib/worker-pool';
+    29→import { DesignJsonButtons } from '@/components/shared/DesignJsonButtons';
+    30→import { UploadJsonButton } from '@/components/shared/UploadJsonButton';
+    31→import {
+    32→  ALLOWED_IMAGE_TYPES,
+    33→  MAX_FILE_SIZE,
+    34→  MAX_IMAGE_DIMENSION,
+    35→  ABSOLUTE_MAX_DIM,
+    36→  MAX_CANVAS_BYTES,
+    37→} from '@/lib/scanner-store';
+    38→import {
+    39→  Upload,
+    40→  Code2,
+    41→  Copy,
+    42→  Check,
+    43→  Download,
+    44→  Zap,
+    45→  Shield,
+    46→  Infinity,
+    47→  QrCode,
+    48→  CheckCircle2,
+    49→  Link2,
+    50→  Wifi,
+    51→  Mail,
+    52→  Phone,
+    53→  MapPin,
+    54→  User,
+    55→  MessageSquare,
+    56→  FileText,
+    57→  XCircle,
+    58→  Braces,
+    59→  FileCode,
+    60→  FileType,
+    61→  Terminal,
+    62→  ChevronRight,
+    63→  ArrowRight,
+    64→  ScanLine,
+    65→  Barcode,
+    66→  Scan,
+    67→  Info,
+    68→} from 'lucide-react';
+    69→import { Button } from '@/components/ui/button';
+    70→import { Badge } from '@/components/ui/badge';
+    71→import { motion, AnimatePresence } from 'framer-motion';
+    72→import { toast } from 'sonner';
+    73→import { useIsMobile } from '@/hooks/use-mobile';
+    74→
+    75→// ─── Type helpers ──────────────────────────────────────────────────────────
+    76→
+    77→function getTypeIcon(type: QRContentType, size = 16) {
+    78→  const s = size;
+    79→  switch (type) {
+    80→    case 'url': return <Link2 style={{ width: s, height: s }} />;
+    81→    case 'email': return <Mail style={{ width: s, height: s }} />;
+    82→    case 'phone': return <Phone style={{ width: s, height: s }} />;
+    83→    case 'wifi': return <Wifi style={{ width: s, height: s }} />;
+    84→    case 'vcard': return <User style={{ width: s, height: s }} />;
+    85→    case 'sms': return <MessageSquare style={{ width: s, height: s }} />;
+    86→    case 'geo': return <MapPin style={{ width: s, height: s }} />;
+    87→    default: return <FileText style={{ width: s, height: s }} />;
+    88→  }
+    89→}
+    90→
+    91→function getTypeLabel(type: QRContentType) {
+    92→  switch (type) {
+    93→    case 'url': return 'URL';
+    94→    case 'email': return 'Email';
+    95→    case 'phone': return 'Phone';
+    96→    case 'wifi': return 'WiFi';
+    97→    case 'vcard': return 'vCard';
+    98→    case 'sms': return 'SMS';
+    99→    case 'geo': return 'Location';
+   100→    case 'other': return 'Calendar';
+   101→    default: return 'Text';
+   102→  }
+   103→}
+   104→
+   105→function getTypeColor(type: QRContentType) {
+   106→  switch (type) {
+   107→    case 'url': return 'bg-blue-100 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300';
+   108→    case 'email': return 'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300';
+   109→    case 'phone': return 'bg-green-100 text-green-700 dark:bg-green-950/40 dark:text-green-300';
+   110→    case 'wifi': return 'bg-purple-100 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300';
+   111→    case 'vcard': return 'bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300';
+   112→    case 'sms': return 'bg-cyan-100 text-cyan-700 dark:bg-cyan-950/40 dark:text-cyan-300';
+   113→    case 'geo': return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300';
+   114→    case 'other': return 'bg-orange-100 text-orange-700 dark:bg-orange-950/40 dark:text-orange-300';
+   115→    default: return 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300';
+   116→  }
+   117→}
+   118→
+   119→function getFormatIcon(format: CodeFormat, size = 13) {
+   120→  const s = size;
+   121→  switch (format) {
+   122→    case 'raw': return <FileText style={{ width: s, height: s }} />;
+   123→    case 'json': return <Braces style={{ width: s, height: s }} />;
+   124→    case 'svg': return <Code2 style={{ width: s, height: s }} />;
+   125→    case 'html': return <FileCode style={{ width: s, height: s }} />;
+   126→    case 'base64': return <FileType style={{ width: s, height: s }} />;
+   127→    case 'css': return <Code2 style={{ width: s, height: s }} />;
+   128→    case 'markdown': return <FileText style={{ width: s, height: s }} />;
+   129→    case 'python': return <Terminal style={{ width: s, height: s }} />;
+   130→    case 'javascript': return <Terminal style={{ width: s, height: s }} />;
+   131→  }
+   132→}
+   133→
+   134→function getBarcodeFormatColor(format: BarcodeFormat) {
+   135→  if (format === 'QR_CODE') return 'bg-primary/10 text-primary dark:bg-primary/20';
+   136→  if (format === 'DATA_MATRIX') return 'bg-teal-100 text-teal-700 dark:bg-teal-950/40 dark:text-teal-300';
+   137→  if (format === 'AZTEC') return 'bg-orange-100 text-orange-700 dark:bg-orange-950/40 dark:text-orange-300';
+   138→  if (format === 'PDF_417') return 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300';
+   139→  if (is1DBarcode(format)) return 'bg-sky-100 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300';
+   140→  return 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300';
+   141→}
+   142→
+   143→// ─── Image downscale with white background ──────────────────────────────────
+   144→
+   145→function progressiveDownscale(
+   146→  img: HTMLImageElement | HTMLCanvasElement,
+   147→  targetMaxDim: number,
+   148→  sourceWidth: number,
+   149→  sourceHeight: number
+   150→): { canvas: HTMLCanvasElement; width: number; height: number } {
+   151→  let w = sourceWidth;
+   152→  let h = sourceHeight;
+   153→  if (w > targetMaxDim || h > targetMaxDim) {
+   154→    const ratio = Math.min(targetMaxDim / w, targetMaxDim / h);
+   155→    w = Math.max(1, Math.round(w * ratio));
+   156→    h = Math.max(1, Math.round(h * ratio));
+   157→  }
+   158→
+   159→  if (sourceWidth <= targetMaxDim && sourceHeight <= targetMaxDim) {
+   160→    const canvas = document.createElement('canvas');
+   161→    canvas.width = w;
+   162→    canvas.height = h;
+   163→    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+   164→    if (!ctx) return { canvas, width: w, height: h };
+   165→    ctx.fillStyle = '#FFFFFF';
+   166→    ctx.fillRect(0, 0, w, h);
+   167→    ctx.drawImage(img, 0, 0, w, h);
+   168→    return { canvas, width: w, height: h };
+   169→  }
+   170→
+   171→  let current: HTMLImageElement | HTMLCanvasElement = img;
+   172→  let currentW = sourceWidth;
+   173→  let currentH = sourceHeight;
+   174→
+   175→  while (currentW > targetMaxDim * 2 || currentH > targetMaxDim * 2) {
+   176→    const halfW = Math.max(1, Math.round(currentW / 2));
+   177→    const halfH = Math.max(1, Math.round(currentH / 2));
+   178→    const stepCanvas = document.createElement('canvas');
+   179→    stepCanvas.width = halfW;
+   180→    stepCanvas.height = halfH;
+   181→    const stepCtx = stepCanvas.getContext('2d', { willReadFrequently: true });
+   182→    if (!stepCtx) break;
+   183→    stepCtx.fillStyle = '#FFFFFF';
+   184→    stepCtx.fillRect(0, 0, halfW, halfH);
+   185→    stepCtx.drawImage(current, 0, 0, halfW, halfH);
+   186→    current = stepCanvas;
+   187→    currentW = halfW;
+   188→    currentH = halfH;
+   189→  }
+   190→
+   191→  const finalCanvas = document.createElement('canvas');
+   192→  finalCanvas.width = w;
+   193→  finalCanvas.height = h;
+   194→  const finalCtx = finalCanvas.getContext('2d', { willReadFrequently: true });
+   195→  if (!finalCtx) return { canvas: finalCanvas, width: w, height: h };
+   196→  finalCtx.fillStyle = '#FFFFFF';
+   197→  finalCtx.fillRect(0, 0, w, h);
+   198→  finalCtx.drawImage(current, 0, 0, w, h);
+   199→  return { canvas: finalCanvas, width: w, height: h };
+   200→}
+   201→
+   202→function downscaleImage(img: HTMLImageElement, maxDim: number) {
+   203→  const srcW = img.naturalWidth;
+   204→  const srcH = img.naturalHeight;
+   205→
+   206→  // For very large images (>4096px), use progressive downscaling
+   207→  if (srcW > 4096 || srcH > 4096) {
+   208→    const result = progressiveDownscale(img, maxDim, srcW, srcH);
+   209→    const ctx = result.canvas.getContext('2d', { willReadFrequently: true });
+   210→    return { canvas: result.canvas, width: result.width, height: result.height, ctx };
+   211→  }
+   212→
+   213→  let w = srcW;
+   214→  let h = srcH;
+   215→  if (w > maxDim || h > maxDim) {
+   216→    const ratio = Math.min(maxDim / w, maxDim / h);
+   217→    w = Math.max(1, Math.round(w * ratio));
+   218→    h = Math.max(1, Math.round(h * ratio));
+   219→  }
+   220→  const canvas = document.createElement('canvas');
+   221→  canvas.width = w;
+   222→  canvas.height = h;
+   223→  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+   224→  if (ctx) {
+   225→    // White background — prevents transparent PNGs from becoming "gray sludge"
+   226→    ctx.fillStyle = '#FFFFFF';
+   227→    ctx.fillRect(0, 0, w, h);
+   228→    ctx.drawImage(img, 0, 0, w, h);
+   229→  }
+   230→  return { canvas, width: w, height: h, ctx };
+   231→}
+   232→
+   233→// ─── Code Syntax Highlighting (simple) ──────────────────────────────────────
+   234→
+   235→function highlightCode(code: string, format: CodeFormat): string {
+   236→  let highlighted = code
+   237→    .replace(/&/g, '&amp;')
+   238→    .replace(/</g, '&lt;')
+   239→    .replace(/>/g, '&gt;');
+   240→
+   241→  if (format === 'json') {
+   242→    highlighted = highlighted
+   243→      .replace(/"([^"]+)":/g, '<span style="color:#a78bfa">"$1"</span>:')
+   244→      .replace(/: "([^"]*)"/g, ': <span style="color:#34d399">"$1"</span>')
+   245→      .replace(/: (\d+)/g, ': <span style="color:#fbbf24">$1</span>')
+   246→      .replace(/: (true|false|null)/g, ': <span style="color:#f472b6">$1</span>');
+   247→  } else if (format === 'html' || format === 'svg') {
+   248→    highlighted = highlighted
+   249→      .replace(/&lt;(\/?[\w-]+)/g, '&lt;<span style="color:#f472b6">$1</span>')
+   250→      .replace(/([\w-]+)=/g, '<span style="color:#a78bfa">$1</span>=')
+   251→      .replace(/"([^"]*)"/g, '<span style="color:#34d399">"$1"</span>');
+   252→  } else if (format === 'css') {
+   253→    highlighted = highlighted
+   254→      .replace(/([\w-]+):/g, '<span style="color:#a78bfa">$1</span>:')
+   255→      .replace(/(\/\*.*?\*\/)/g, '<span style="color:#6b7280">$1</span>');
+   256→  } else if (format === 'python' || format === 'javascript') {
+   257→    highlighted = highlighted
+   258→      .replace(/(\/\/.*$|#.*$)/gm, '<span style="color:#6b7280">$1</span>')
+   259→      .replace(/\b(const|let|var|if|elif|else|switch|case|break|import|from|def|return|print|console|log|match|group|replace|json|urlparse)\b/g, '<span style="color:#f472b6">$1</span>')
+   260→      .replace(/(["'])(?:(?=(\\?))\2.)*?\1/g, '<span style="color:#34d399">$&</span>')
+   261→      .replace(/\b(\d+)\b/g, '<span style="color:#fbbf24">$1</span>');
+   262→  }
+   263→
+   264→  return highlighted;
+   265→}
+   266→
+   267→// ─── Clipboard utility ──────────────────────────────────────────────────────
+   268→
+   269→async function safeCopyToClipboard(text: string): Promise<boolean> {
+   270→  try {
+   271→    if (navigator.clipboard?.writeText) {
+   272→      await navigator.clipboard.writeText(text);
+   273→      return true;
+   274→    }
+   275→    const textarea = document.createElement('textarea');
+   276→    textarea.value = text;
+   277→    textarea.style.position = 'fixed';
+   278→    textarea.style.opacity = '0';
+   279→    document.body.appendChild(textarea);
+   280→    textarea.select();
+   281→    document.execCommand('copy');
+   282→    document.body.removeChild(textarea);
+   283→    return true;
+   284→  } catch {
+   285→    return false;
+   286→  }
+   287→}
+   288→
+   289→// ─── Format Selector ────────────────────────────────────────────────────────
+   290→
+   291→const FORMATS: CodeFormat[] = ['raw', 'json', 'svg', 'html', 'base64', 'css', 'markdown', 'python', 'javascript'];
+   292→
+   293→function FormatSelector() {
+   294→  const format = useDecoderStore((s) => s.format);
+   295→  const setFormat = useDecoderStore((s) => s.setFormat);
+   296→  const content = useDecoderStore((s) => s.content);
+   297→
+   298→  return (
+   299→    <div className="flex items-center gap-1 overflow-x-auto pb-1 scrollbar-none">
+   300→      {FORMATS.map((f) => (
+   301→        <button
+   302→          key={f}
+   303→          onClick={() => setFormat(f)}
+   304→          disabled={!content}
+   305→          className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-semibold transition-all whitespace-nowrap shrink-0 ${
+   306→            format === f && content
+   307→              ? 'bg-primary text-primary-foreground shadow-md shadow-primary/20'
+   308→              : content
+   309→                ? 'bg-muted/40 text-muted-foreground hover:text-foreground hover:bg-muted/60'
+   310→                : 'bg-muted/20 text-muted-foreground/40 cursor-not-allowed'
+   311→          }`}
+   312→        >
+   313→          {getFormatIcon(f, 11)}
+   314→          {getCodeFormatLabel(f)}
+   315→        </button>
+   316→      ))}
+   317→    </div>
+   318→  );
+   319→}
+   320→
+   321→// ─── Upload Zone ────────────────────────────────────────────────────────────
+   322→
+   323→function UploadZone() {
+   324→  const fileInputRef = useRef<HTMLInputElement>(null);
+   325→  const [processing, setProcessing] = useState(false);
+   326→  const [dragActive, setDragActive] = useState(false);
+   327→
+   328→  // INSTANT: Pre-warm worker pool on mount
+   329→  useEffect(() => { getScannerPool().preWarm(); }, []);
+   330→
+   331→  const setContent = useDecoderStore((s) => s.setContent);
+   332→  const setQROutput = useDecoderStore((s) => s.setQROutput);
+   333→  const setError = useDecoderStore((s) => s.setError);
+   334→  const error = useDecoderStore((s) => s.error);
+   335→
+   336→  const processImage = useCallback(async (file: File) => {
+   337→    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+   338→      setError('Unsupported file type. Please upload a PNG, JPG, WebP, GIF, or BMP image.');
+   339→      return;
+   340→    }
+   341→    if (file.size > MAX_FILE_SIZE) {
+   342→      setError(`File too large. Max ${Math.round(MAX_FILE_SIZE / 1024 / 1024)}MB.`);
+   343→      return;
+   344→    }
+   345→
+   346→    setProcessing(true);
+   347→    setError(null);
+   348→    let objectUrl: string | null = null;
+   349→
+   350→    try {
+   351→      const img = new Image();
+   352→      objectUrl = URL.createObjectURL(file);
+   353→      await new Promise<void>((resolve, reject) => {
+   354→        img.onload = () => resolve();
+   355→        img.onerror = () => reject(new Error('Failed to load image.'));
+   356→        img.src = objectUrl;
+   357→      });
+   358→
+   359→      // ── Smart Image Validation (canvas memory limit, no false positives) ──
+   360→      const pixelArea = img.naturalWidth * img.naturalHeight;
+   361→      const canvasBytes = pixelArea * 4;
+   362→      if (img.naturalWidth <= 0 || img.naturalHeight <= 0) {
+   363→        throw new Error('Invalid image dimensions.');
+   364→      }
+   365→      if (img.naturalWidth > ABSOLUTE_MAX_DIM || img.naturalHeight > ABSOLUTE_MAX_DIM) {
+   366→        throw new Error(
+   367→          `Image too large (${img.naturalWidth}×${img.naturalHeight}). Maximum dimension is ${ABSOLUTE_MAX_DIM.toLocaleString()}px.`
+   368→        );
+   369→      }
+   370→      if (canvasBytes > MAX_CANVAS_BYTES) {
+   371→        throw new Error(
+   372→          `Image requires too much memory (${(canvasBytes / 1024 / 1024).toFixed(0)}MB). Maximum is ${MAX_CANVAS_BYTES / 1024 / 1024}MB.`
+   373→        );
+   374→      }
+   375→
+   376→      // Downscale with white background (prevents transparent PNG gray sludge)
+   377→      const { canvas, width, height, ctx } = downscaleImage(img, MAX_IMAGE_DIMENSION);
+   378→      if (!ctx) throw new Error('Canvas not available.');
+   379→
+   380→      // ── PARALLEL SCAN: Race BarcodeDetector + Worker Pool ──
+   381→      // BarcodeDetector is hardware-accelerated (~5ms), worker pool takes ~50-200ms.
+   382→      // Racing them means most scans resolve in <10ms.
+   383→      const scanImageData = ctx.getImageData(0, 0, width, height);
+   384→
+   385→      const bdPromise = (async () => {
+   386→        if (!('BarcodeDetector' in window)) return [] as any[];
+   387→        try {
+   388→          const BDClass = (window as any).BarcodeDetector;
+   389→          const bd = new BDClass({
+   390→            formats: ['qr_code', 'aztec', 'data_matrix', 'pdf417',
+   391→              'code_128', 'code_39', 'code_93',
+   392→              'ean_13', 'ean_8', 'upc_a', 'upc_e', 'itf', 'codabar'],
+   393→          });
+   394→          const detected = await bd.detect(canvas);
+   395→          const formatMap: Record<string, string> = {
+   396→            'qr_code': 'QR_CODE', 'aztec': 'AZTEC', 'data_matrix': 'DATA_MATRIX',
+   397→            'pdf417': 'PDF_417', 'code_128': 'CODE_128', 'code_39': 'CODE_39',
+   398→            'code_93': 'CODE_93', 'ean_13': 'EAN_13', 'ean_8': 'EAN_8',
+   399→            'upc_a': 'UPC_A', 'upc_e': 'UPC_E', 'itf': 'ITF', 'codabar': 'CODABAR',
+   400→          };
+   401→          return detected.filter((b: any) => b.rawValue).map((b: any) => ({
+   402→            content: b.rawValue,
+   403→            format: formatMap[b.format] || b.format.toUpperCase(),
+   404→            bounds: b.cornerPoints?.length >= 4
+   405→              ? b.cornerPoints.map((pt: any) => ({ x: Math.round(pt.x * 100) / 100, y: Math.round(pt.y * 100) / 100 }))
+   406→              : [
+   407→                  { x: b.boundingBox.x, y: b.boundingBox.y },
+   408→                  { x: b.boundingBox.x + b.boundingBox.width, y: b.boundingBox.y },
+   409→                  { x: b.boundingBox.x + b.boundingBox.width, y: b.boundingBox.y + b.boundingBox.height },
+   410→                  { x: b.boundingBox.x, y: b.boundingBox.y + b.boundingBox.height },
+   411→                ],
+   412→          }));
+   413→        } catch { return []; }
+   414→      })();
+   415→
+   416→      const workerPromise = getScannerPool().scan(scanImageData, width, height, false)
+   417→        .then(r => r.map((d: any) => ({ content: d.content, format: d.format, bounds: d.bounds })));
+   418→
+   419→      // Race: first to find codes wins
+   420→      const raceResult = await Promise.race([
+   421→        bdPromise.then(r => ({ source: 'bd' as const, results: r })),
+   422→        workerPromise.then(r => ({ source: 'worker' as const, results: r })),
+   423→      ]);
+   424→
+   425→      let results: any[] = raceResult.results;
+   426→      if (results.length === 0) {
+   427→        // Wait for the other engine briefly
+   428→        const otherResult = raceResult.source === 'bd'
+   429→          ? await workerPromise
+   430→          : await bdPromise;
+   431→        results = otherResult;
+   432→      }
+   433→
+   434→      if (results.length > 0) {
+   435→        const decoded = results[0];
+   436→        const barcodeFormat = (decoded.format || 'UNKNOWN') as BarcodeFormat;
+   437→        setContent(decoded.content, barcodeFormat);
+   438→
+   439→        // Re-generate QR from decoded content
+   440→        try {
+   441→          const qrResult = await generateQR(decoded.content, {
+   442→            errorCorrectionLevel: 'M',
+   443→            width: 512,
+   444→          });
+   445→          if (qrResult.success) {
+   446→            setQROutput(qrResult.dataUrl ?? null, qrResult.svgString ?? null);
+   447→          }
+   448→        } catch { /* QR generation for output failed - non-critical */ }
+   449→        return;
+   450→      }
+   451→
+   452→      // No server fallback needed! WASM ZXing is more powerful than jsQR.
+   453→      setError('No barcode or QR code found. We support QR, Data Matrix, Aztec, PDF417, and 1D barcodes (EAN, UPC, Code 128, etc.).');
+   454→    } catch (err: unknown) {
+   455→      setError(err instanceof Error ? err.message : 'Failed to process image.');
+   456→    } finally {
+   457→      if (objectUrl) URL.revokeObjectURL(objectUrl);
+   458→      setProcessing(false);
+   459→    }
+   460→  }, [setContent, setQROutput, setError]);
+   461→
+   462→  // Paste from clipboard support
+   463→  useEffect(() => {
+   464→    const handlePaste = (e: ClipboardEvent) => {
+   465→      const items = e.clipboardData?.items;
+   466→      if (!items) return;
+   467→      for (const item of Array.from(items)) {
+   468→        if (item.type.startsWith('image/')) {
+   469→          e.preventDefault();
+   470→          const file = item.getAsFile();
+   471→          if (file && !processing) processImage(file);
+   472→          return;
+   473→        }
+   474→      }
+   475→    };
+   476→    document.addEventListener('paste', handlePaste);
+   477→    return () => document.removeEventListener('paste', handlePaste);
+   478→  }, [processImage, processing]);
+   479→
+   480→  return (
+   481→    <div className="w-full h-full flex flex-col items-center justify-center relative">
+   482→      <div
+   483→        onDragOver={(e) => { e.preventDefault(); setDragActive(true); }}
+   484→        onDragLeave={() => setDragActive(false)}
+   485→        onDrop={(e) => {
+   486→          e.preventDefault();
+   487→          setDragActive(false);
+   488→          const file = e.dataTransfer.files?.[0];
+   489→          if (file) processImage(file);
+   490→        }}
+   491→        onClick={() => !processing && fileInputRef.current?.click()}
+   492→        className={`
+   493→          absolute inset-0 flex flex-col items-center justify-center gap-2
+   494→          cursor-pointer transition-all duration-300 p-3 sm:p-5
+   495→          rounded-2xl border-2 border-dashed
+   496→          ${processing ? 'pointer-events-none cursor-wait' : ''}
+   497→          ${dragActive
+   498→            ? 'border-primary bg-primary/5 dark:bg-primary/10 scale-[1.005]'
+   499→            : 'border-muted-foreground/25 bg-muted/20 hover:border-primary/60 hover:bg-primary/5 dark:bg-muted/10 dark:hover:border-primary/40 dark:hover:bg-primary/5'
+   500→          }
+   501→        `}
+   502→        role="button"
+   503→        tabIndex={0}
+   504→        aria-label="Upload barcode or QR code image"
+   505→        onKeyDown={(e) => {
+   506→          if (e.key === 'Enter' || e.key === ' ') {
+   507→            e.preventDefault();
+   508→            fileInputRef.current?.click();
+   509→          }
+   510→        }}
+   511→      >
+   512→        {processing ? (
+   513→          <div className="flex flex-col items-center gap-3 relative z-10">
+   514→            <div className="h-8 w-8 rounded-lg border-[2px] border-muted-foreground/15 border-t-primary animate-spin" />
+   515→            <div className="text-center">
+   516→              <p className="text-[11px] font-bold text-foreground">Decoding...</p>
+   517→              <p className="text-[8px] text-muted-foreground mt-0.5">WASM Worker Pool</p>
+   518→            </div>
+   519→          </div>
+   520→        ) : (
+   521→          <div className="flex flex-col items-center gap-1.5 relative z-10">
+   522→            <motion.div
+   523→              animate={dragActive ? { y: [0, -3, 0], scale: 1.05 } : { y: 0, scale: 1 }}
+   524→              transition={dragActive ? { duration: 0.6, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.2 }}
+   525→              className="relative"
+   526→            >
+   527→              <div className={`h-8 w-10 sm:h-9 sm:w-11 rounded-md flex items-center justify-center transition-all duration-200 ${
+   528→                dragActive
+   529→                  ? 'bg-primary shadow-lg shadow-primary/30'
+   530→                  : 'bg-primary/10 dark:bg-primary/20 border border-primary/20 dark:border-primary/30'
+   531→              }`}>
+   532→                <svg width="18" height="14" viewBox="0 0 28 24" fill="none" className="sm:w-5 sm:h-4">
+   533→                  <path d="M2 4C2 2.89543 2.89543 2 4 2H10L12 5H24C25.1046 5 26 5.89543 26 7V20C26 21.1046 25.1046 22 24 22H4C2.89543 22 2 21.1046 2 20V4Z" className={dragActive ? 'fill-primary' : 'fill-primary/60 dark:fill-primary/70'} />
+   534→                  <path d="M2 8H26V20C26 21.1046 25.1046 22 24 22H4C2.89543 22 2 21.1046 2 20V8Z" className={dragActive ? 'fill-primary/80' : 'fill-primary/30 dark:fill-primary/50'} />
+   535→                </svg>
+   536→              </div>
+   537→              <div className={`absolute -top-1 -right-1 h-4 w-4 sm:h-[18px] sm:w-[18px] rounded-full flex items-center justify-center shadow-sm transition-colors duration-200 ${
+   538→                dragActive ? 'bg-primary shadow-primary/40' : 'bg-primary shadow-primary/20'
+   539→              }`}>
+   540→                <Upload className="h-2 w-2 sm:h-2.5 sm:w-2.5 text-white" />
+   541→              </div>
+   542→            </motion.div>
+   543→
+   544→            <div className="text-center">
+   545→              <p className="text-xs sm:text-sm font-bold text-foreground leading-snug">
+   546→                {dragActive ? 'Drop barcode image here' : 'Drop barcode image here, or browse'}
+   547→              </p>
+   548→              <div className="flex items-center justify-center gap-1 mt-1 text-[10px] sm:text-[11px] text-muted-foreground">
+   549→                <span>or paste</span>
+   550→                <kbd className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">Ctrl</kbd>
+   551→                <span className="text-muted-foreground/60">/</span>
+   552→                <kbd className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">⌘</kbd>
+   553→                <span className="text-muted-foreground/60">+</span>
+   554→                <kbd className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">V</kbd>
+   555→              </div>
+   556→              <p className="text-[8px] sm:text-[9px] text-muted-foreground/70 mt-1">
+   557→                QR codes, barcodes & screenshots
+   558→              </p>
+   559→            </div>
+   560→          </div>
+   561→        )}
+   562→
+   563→        <input
+   564→          ref={fileInputRef}
+   565→          type="file"
+   566→          accept=".png,.jpg,.jpeg,.webp,.gif,.bmp"
+   567→          onChange={(e) => {
+   568→            const file = e.target.files?.[0];
+   569→            if (file) processImage(file);
+   570→            e.target.value = '';
+   571→          }}
+   572→          className="hidden"
+   573→          aria-hidden="true"
+   574→        />
+   575→      </div>
+   576→
+   577→      {/* Error */}
+   578→      <AnimatePresence>
+   579→        {error && (
+   580→          <motion.div
+   581→            initial={{ opacity: 0, y: 8 }}
+   582→            animate={{ opacity: 1, y: 0 }}
+   583→            exit={{ opacity: 0, y: -8 }}
+   584→            className="mt-3"
+   585→            role="alert"
+   586→          >
+   587→            <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800/30 flex items-start gap-2.5">
+   588→              <XCircle className="h-4 w-4 text-red-500 shrink-0 mt-0.5" />
+   589→              <p className="text-xs font-medium text-red-600 dark:text-red-400">{error}</p>
+   590→            </div>
+   591→          </motion.div>
+   592→        )}
+   593→      </AnimatePresence>
+   594→    </div>
+   595→  );
+   596→}
+   597→
+   598→// ─── QR Preview Showcase (Decoder) ────────────────────────────────────────────
+   599→
+   600→function QRPreviewShowcase() {
+   601→  const qrDataUrl = useDecoderStore((s) => s.qrDataUrl);
+   602→  const barcodeFormat = useDecoderStore((s) => s.barcodeFormat);
+   603→  const detectedType = useDecoderStore((s) => s.detectedType);
+   604→  const content = useDecoderStore((s) => s.content);
+   605→  const isMobile = useIsMobile();
+   606→
+   607→  const formatLabel = getBarcodeFormatLabel(barcodeFormat);
+   608→  const typeLabel = getTypeLabel(detectedType);
+   609→
+   610→  return (
+   611→    <div className="flex flex-col items-center justify-center w-full h-full relative overflow-hidden" aria-label="Decoded QR code preview">
+   612→      {/* Background glow — uses primary/indigo like Enhancer */}
+   613→      {!isMobile && (
+   614→        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+   615→          <div className="absolute -top-24 -left-24 w-72 h-72 rounded-full bg-white/8 blur-3xl" />
+   616→          <div className="absolute -bottom-20 -right-20 w-64 h-64 rounded-full bg-primary/10 blur-3xl" />
+   617→          <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] rounded-full bg-primary/6 blur-3xl" />
+   618→        </div>
+   619→      )}
+   620→
+   621→      {/* Top badges */}
+   622→      <div className={`relative z-10 flex items-center ${isMobile ? 'gap-1 mb-1' : 'gap-1.5 sm:gap-2 mb-3 sm:mb-4'}`}>
+   623→        <Badge className={`bg-white/15 text-white border-white/20 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}><Zap className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />LIVE</Badge>
+   624→        <Badge className={`bg-emerald-400/20 text-emerald-100 border-emerald-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}><CheckCircle2 className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />DECODED</Badge>
+   625→        <Badge className={`bg-primary/20 text-primary-100 border-primary/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}><Code2 className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />{typeLabel.toUpperCase()}</Badge>
+   626→      </div>
+   627→
+   628→      {/* QR Preview Image — compact centered, ~2K fitting */}
+   629→      <div className={`relative z-10 flex items-center justify-center ${isMobile ? '' : 'flex-1 min-h-0 w-full'}`}>
+   630→        {qrDataUrl ? (
+   631→          <div className="relative">
+   632→            <div className={`${isMobile ? 'w-[140px] h-[140px]' : 'w-[180px] sm:w-[200px] h-[180px] sm:h-[200px]'} rounded-xl bg-white shadow-2xl shadow-black/20 p-2.5 sm:p-3 transition-transform duration-300`}>
+   633→              <img
+   634→                src={qrDataUrl}
+   635→                alt="Regenerated QR code from decoded data"
+   636→                className="w-full h-full object-contain"
+   637→              />
+   638→            </div>
+   639→            {/* Glow ring */}
+   640→            <div className="absolute inset-0 rounded-xl ring-1 ring-white/10 pointer-events-none" />
+   641→          </div>
+   642→        ) : (
+   643→          <div className={`${isMobile ? 'w-[140px] h-[140px]' : 'w-[160px] h-[160px]'} rounded-xl bg-white/10 backdrop-blur-sm border border-white/20 flex flex-col items-center justify-center gap-2`}>
+   644→            <Barcode className="h-6 w-6 text-white/40" />
+   645→            <span className="text-[9px] text-white/50 font-medium">{formatLabel}</span>
+   646→          </div>
+   647→        )}
+   648→      </div>
+   649→
+   650→      {/* Bottom info */}
+   651→      <div className={`relative z-10 text-center ${isMobile ? 'mt-1.5' : 'mt-3 sm:mt-4'}`}>
+   652→        <p className={`text-white/60 font-mono ${isMobile ? 'text-[7px]' : 'text-[9px]'} max-w-[220px] truncate`}>
+   653→          {content}
+   654→        </p>
+   655→        <div className={`flex items-center justify-center gap-1.5 ${isMobile ? 'mt-0.5' : 'mt-1'}`}>
+   656→          <span className={`text-white/30 ${isMobile ? 'text-[6px]' : 'text-[8px]'}`}>{formatLabel}</span>
+   657→          <span className="text-white/20">·</span>
+   658→          <span className={`text-white/30 ${isMobile ? 'text-[6px]' : 'text-[8px]'}`}>{content.length} chars</span>
+   659→        </div>
+   660→      </div>
+   661→    </div>
+   662→  );
+   663→}
+   664→
+   665→// ─── Code Output Panel ──────────────────────────────────────────────────────
+   666→
+   667→function CodeOutputPanel() {
+   668→  const content = useDecoderStore((s) => s.content);
+   669→  const detectedType = useDecoderStore((s) => s.detectedType);
+   670→  const barcodeFormat = useDecoderStore((s) => s.barcodeFormat);
+   671→  const format = useDecoderStore((s) => s.format);
+   672→  const codeOutput = useDecoderStore((s) => s.codeOutput);
+   673→  const resetAll = useDecoderStore((s) => s.resetAll);
+   674→
+   675→  const [copied, setCopied] = useState(false);
+   676→
+   677→  const handleCopy = useCallback(async () => {
+   678→    if (!codeOutput) return;
+   679→    const ok = await safeCopyToClipboard(codeOutput);
+   680→    if (ok) {
+   681→      setCopied(true);
+   682→      toast.success(`${getCodeFormatLabel(format)} code copied!`);
+   683→      setTimeout(() => setCopied(false), 2000);
+   684→    } else {
+   685→      toast.error('Copy failed.');
+   686→    }
+   687→  }, [codeOutput, format]);
+   688→
+   689→  const handleDownload = useCallback(() => {
+   690→    if (!codeOutput || !content) return;
+   691→    const ext = getCodeFormatExtension(format);
+   692→    const typePart = getTypeLabel(detectedType).toLowerCase();
+   693→    const formatPart = barcodeFormat !== 'UNKNOWN' && barcodeFormat !== 'QR_CODE'
+   694→      ? `-${barcodeFormat.toLowerCase().replace(/_/g, '-')}`
+   695→      : '';
+   696→    const filename = sanitizeFilename(`qr-${typePart}${formatPart}-${Date.now()}`) + ext;
+   697→    const blob = new Blob([codeOutput], { type: 'text/plain;charset=utf-8' });
+   698→    const url = URL.createObjectURL(blob);
+   699→    const link = document.createElement('a');
+   700→    link.href = url;
+   701→    link.download = filename;
+   702→    document.body.appendChild(link);
+   703→    link.click();
+   704→    requestAnimationFrame(() => {
+   705→      setTimeout(() => {
+   706→        URL.revokeObjectURL(url);
+   707→        try { document.body.removeChild(link); } catch { /* */ }
+   708→      }, 100);
+   709→    });
+   710→    toast.success(`Downloaded as ${filename}`);
+   711→  }, [codeOutput, content, format, detectedType, barcodeFormat]);
+   712→
+   713→  if (!content) return null;
+   714→
+   715→  const highlighted = highlightCode(codeOutput, format);
+   716→  const lineCount = codeOutput.split('\n').length;
+   717→  const formatLabel = getBarcodeFormatLabel(barcodeFormat);
+   718→  const showFormatBadge = barcodeFormat !== 'UNKNOWN' && barcodeFormat !== 'QR_CODE';
+   719→
+   720→  return (
+   721→    <motion.div
+   722→      initial={{ opacity: 0, y: 10 }}
+   723→      animate={{ opacity: 1, y: 0 }}
+   724→      className="w-full h-full flex flex-col gap-2.5 overflow-hidden"
+   725→    >
+   726→      {/* Header bar */}
+   727→      <div className="shrink-0 flex items-center gap-2">
+   728→        <div className={`h-6 w-6 rounded-md flex items-center justify-center ${getTypeColor(detectedType)}`}>
+   729→          {getTypeIcon(detectedType, 12)}
+   730→        </div>
+   731→        <Badge variant="secondary" className="text-[9px] h-5">{getTypeLabel(detectedType)}</Badge>
+   732→        {showFormatBadge && (
+   733→          <Badge className={`text-[9px] h-5 border-0 ${getBarcodeFormatColor(barcodeFormat)}`}>
+   734→            {formatLabel}
+   735→          </Badge>
+   736→        )}
+   737→        {barcodeFormat === 'QR_CODE' && (
+   738→          <Badge variant="secondary" className="text-[9px] gap-0.5 h-5">
+   739→            <QrCode className="h-2.5 w-2.5" /> QR
+   740→          </Badge>
+   741→        )}
+   742→        <span className="text-[10px] text-muted-foreground">{content.length} chars</span>
+   743→        <div className="flex-1" />
+   744→        <button
+   745→          onClick={resetAll}
+   746→          className="flex items-center gap-1 text-[10px] text-muted-foreground hover:text-foreground transition-colors px-1.5 py-1 rounded-md hover:bg-muted/50"
+   747→        >
+   748→          <ArrowRight className="h-3 w-3 rotate-180" />
+   749→          New
+   750→        </button>
+   751→      </div>
+   752→
+   753→      {/* Format selector */}
+   754→      <div className="shrink-0">
+   755→        <FormatSelector />
+   756→      </div>
+   757→
+   758→      {/* Code output — polished code editor, only THIS box scrolls */}
+   759→      <div className="flex-1 min-h-0 flex flex-col rounded-xl border border-border/40 bg-[#0d1117] dark:bg-[#161b22] overflow-hidden shadow-sm">
+   760→        {/* Code header — macOS-style title bar */}
+   761→        <div className="shrink-0 flex items-center justify-between px-3 py-1.5 border-b border-white/5">
+   762→          <div className="flex items-center gap-2">
+   763→            <div className="flex items-center gap-1">
+   764→              <div className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
+   765→              <div className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" />
+   766→              <div className="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
+   767→            </div>
+   768→            <span className="text-[10px] text-white/40 font-mono">
+   769→              {getCodeFormatLabel(format).toLowerCase()}{getCodeFormatExtension(format)}
+   770→            </span>
+   771→          </div>
+   772→          <div className="flex items-center gap-1.5">
+   773→            {showFormatBadge && (
+   774→              <Badge className="bg-white/5 text-white/30 border-0 text-[8px] h-4 px-1.5 hover:bg-white/10">
+   775→                {formatLabel}
+   776→              </Badge>
+   777→            )}
+   778→            <span className="text-[9px] text-white/30 font-mono">{lineCount} lines</span>
+   779→          </div>
+   780→        </div>
+   781→
+   782→        {/* Code content — ONLY this scrolls */}
+   783→        <div className="flex-1 min-h-0 overflow-auto p-3 custom-scrollbar">
+   784→          <pre className="text-[11px] leading-relaxed font-mono whitespace-pre-wrap break-all text-gray-200">
+   785→            <code dangerouslySetInnerHTML={{ __html: highlighted }} />
+   786→          </pre>
+   787→        </div>
+   788→      </div>
+   789→
+   790→      {/* Design file buttons */}
+   791→      <DesignJsonButtons
+   792→        store={useDecoderStore}
+   793→        saveDisabled={!content}
+   794→        filename="qrforge-decoder"
+   795→        label="Decoder"
+   796→        className="grid grid-cols-2 gap-1 sm:gap-1.5"
+   797→      />
+   798→
+   799→      {/* Action buttons */}
+   800→      <div className="shrink-0 flex items-center gap-2">
+   801→        <Button
+   802→          onClick={handleCopy}
+   803→          className="gap-1.5 text-xs h-9 flex-1 bg-primary hover:bg-primary/90 text-primary-foreground"
+   804→        >
+   805→          {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+   806→          {copied ? 'Copied!' : `Copy ${getCodeFormatLabel(format)}`}
+   807→        </Button>
+   808→        <Button
+   809→          variant="outline"
+   810→          onClick={handleDownload}
+   811→          className="gap-1.5 text-xs h-9"
+   812→        >
+   813→          <Download className="h-3.5 w-3.5" />
+   814→          Download
+   815→        </Button>
+   816→      </div>
+   817→    </motion.div>
+   818→  );
+   819→}
+   820→
+   821→// ─── Main Decoder App ──────────────────────────────────────────────────────
+   822→
+   823→export function DecoderApp() {
+   824→  const content = useDecoderStore((s) => s.content);
+   825→  const decodeCount = useDecoderStore((s) => s.decodeCount);
+   826→  const detectedType = useDecoderStore((s) => s.detectedType);
+   827→  const barcodeFormat = useDecoderStore((s) => s.barcodeFormat);
+   828→
+   829→  return (
+   830→    <div className="flex-1 flex flex-col min-h-0 relative overflow-hidden">
+   831→      {!content ? (
+   832→        /* ── Empty State — Premium Landing ── */
+   833→        <div className="px-4 sm:px-6 pt-4 sm:pt-6 pb-4">
+   834→          <div className="max-w-lg mx-auto">
+   835→
+   836→            {/* Header — Trust & Clarity */}
+   837→            <div className="text-center mb-4">
+   838→              <div className="inline-flex items-center gap-1.5 mb-2">
+   839→                <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-md shadow-primary/20"><Code2 className="h-3.5 w-3.5 text-white" /></div>
+   840→                <h2 className="text-base sm:text-lg font-extrabold text-foreground tracking-tight">QR Code Decoder</h2>
+   841→              </div>
+   842→              <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto leading-relaxed">Scan any QR code or barcode and convert it to clean, usable code in 9 formats.</p>
+   843→              <div className="flex items-center justify-center gap-2 mt-2.5">
+   844→                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 dark:bg-primary/20 text-[10px] font-medium text-primary border border-primary/20 dark:border-primary/30"><Shield className="h-2.5 w-2.5" />100% Secure</span>
+   845→                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/30 text-[10px] font-medium text-amber-600 dark:text-amber-400 border border-amber-100 dark:border-amber-900/50"><Zap className="h-2.5 w-2.5" />Instant</span>
+   846→                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/30 text-[10px] font-medium text-teal-600 dark:text-teal-400 border border-teal-100 dark:border-teal-900/50"><Scan className="h-2.5 w-2.5" />14 Formats</span>
+   847→                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 dark:bg-primary/20 text-[10px] font-medium text-primary border border-primary/20 dark:border-primary/30"><Code2 className="h-2.5 w-2.5" />9 Outputs</span>
+   848→              </div>
+   849→              <div className="flex justify-center mt-2">
+   850→                <UploadJsonButton store={useDecoderStore} label="Decoder" size="sm" className="text-[11px] sm:text-xs" />
+   851→              </div>
+   852→            </div>
+   853→
+   854→            {/* Upload Zone */}
+   855→            <div className="rounded-2xl overflow-hidden relative aspect-[7/4] shadow-lg shadow-black/5 dark:shadow-black/10 bg-card border-0">
+   856→              <UploadZone />
+   857→            </div>
+   858→
+   859→            {/* Supported Barcode Formats — Social Proof */}
+   860→            <div className="grid grid-cols-2 gap-2 mt-3">
+   861→              <div className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-muted/40 border border-muted-foreground/10">
+   862→                <div className="h-10 w-10 rounded-lg bg-muted-foreground/10 flex items-center justify-center">
+   863→                  <QrCode className="h-5 w-5 text-muted-foreground/40" />
+   864→                </div>
+   865→                <span className="text-[10px] font-bold text-muted-foreground/60 uppercase tracking-wider">2D Codes</span>
+   866→                <span className="text-[9px] text-muted-foreground/50 text-center leading-tight">QR · Aztec · Data Matrix</span>
+   867→              </div>
+   868→              <div className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-primary/5 dark:bg-primary/10 border border-primary/10 dark:border-primary/20">
+   869→                <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-sm shadow-primary/20">
+   870→                  <Barcode className="h-5 w-5 text-white" />
+   871→                </div>
+   872→                <span className="text-[10px] font-bold text-primary dark:text-primary uppercase tracking-wider">1D Barcodes</span>
+   873→                <span className="text-[9px] text-primary/60 dark:text-primary/50 text-center leading-tight">EAN · UPC · Code 128</span>
+   874→              </div>
+   875→            </div>
+   876→
+   877→            {/* Info Box — What gets decoded */}
+   878→            <div className="mt-3 p-2.5 sm:p-3 rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800">
+   879→              <div className="flex items-start gap-2">
+   880→                <Info className="h-3.5 w-3.5 text-blue-500 dark:text-blue-400 shrink-0 mt-0.5" />
+   881→                <p className="text-[10px] sm:text-[11px] text-blue-700 dark:text-blue-300 leading-relaxed">
+   882→                  Upload any QR code or barcode image. We decode it instantly using WASM and convert to <strong>9 code formats</strong> — JSON, SVG, HTML, Base64, CSS, Markdown, Python, JavaScript, and raw text.
+   883→                </p>
+   884→              </div>
+   885→            </div>
+   886→          </div>
+   887→        </div>
+   888→      ) : (
+   889→        /* ── Loaded State — Split Layout with QR Preview ── */
+   890→        <div className="h-full flex flex-col">
+   891→          <div className="flex-1 min-h-0 flex flex-col lg:flex-row">
+   892→            {/* Desktop: Left — QR Preview Showcase (gradient background) */}
+   893→            <div className="hidden lg:flex lg:w-[45%] xl:w-[43%] flex-col relative overflow-hidden bg-gradient-to-br from-primary via-primary/80 to-primary dark:from-primary/90 dark:via-primary/70 dark:to-primary/50">
+   894→              <QRPreviewShowcase />
+   895→            </div>
+   896→            {/* Desktop: Right — Code Output Panel (NO page scroll, only code box scrolls) */}
+   897→            <div className="hidden lg:flex flex-1 flex-col overflow-hidden bg-gradient-to-bl from-slate-50 via-white to-primary/5 dark:from-slate-950 dark:via-background dark:to-primary/5 relative">
+   898→              <div className="flex-1 min-h-0 flex flex-col px-8 xl:px-12 pt-4 pb-6 overflow-hidden">
+   899→                <CodeOutputPanel />
+   900→              </div>
+   901→            </div>
+   902→
+   903→            {/* Mobile Layout */}
+   904→            <div className="flex-1 min-h-0 flex flex-col lg:hidden">
+   905→              <div className="shrink-0 bg-gradient-to-br from-primary via-primary/80 to-primary dark:from-primary/90 dark:via-primary/70 dark:to-primary/50 relative overflow-hidden" style={{ height: '30vh' }}>
+   906→                <QRPreviewShowcase />
+   907→              </div>
+   908→              <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain bg-background rounded-t-[28px] sm:rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]"
+   909→                style={{ WebkitOverflowScrolling: 'touch' }}>
+   910→                <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-[max(7rem,env(safe-area-inset-bottom)+6rem)]">
+   911→                  <CodeOutputPanel />
+   912→                </div>
+   913→              </div>
+   914→            </div>
+   915→          </div>
+   916→        </div>
+   917→      )}
+   918→
+   919→      {/* Bottom section */}
+   920→      <div className="shrink-0 px-3 sm:px-4 pb-2 sm:pb-3 pt-1 sm:pt-2 space-y-1.5 sm:space-y-2">
+   921→        {/* Supported content types */}
+   922→        <div className="flex items-center justify-center gap-2 sm:gap-3 flex-wrap">
+   923→          {[
+   924→            { icon: Link2, label: 'URL', color: 'text-blue-500' },
+   925→            { icon: Wifi, label: 'WiFi', color: 'text-purple-500' },
+   926→            { icon: Mail, label: 'Email', color: 'text-amber-500' },
+   927→            { icon: Phone, label: 'Phone', color: 'text-green-500' },
+   928→            { icon: User, label: 'vCard', color: 'text-rose-500' },
+   929→            { icon: MessageSquare, label: 'SMS', color: 'text-cyan-500' },
+   930→            { icon: MapPin, label: 'Location', color: 'text-emerald-500' },
+   931→            { icon: FileText, label: 'Text', color: 'text-gray-500' },
+   932→          ].map((t) => (
+   933→            <div key={t.label} className="flex items-center gap-0.5">
+   934→              <t.icon className={`h-2.5 w-2.5 sm:h-3 sm:w-3 ${t.color}`} />
+   935→              <span className="text-[8px] sm:text-[9px] text-muted-foreground">{t.label}</span>
+   936→            </div>
+   937→          ))}
+   938→        </div>
+   939→
+   940→        {/* Supported barcode formats */}
+   941→        <div className="flex items-center justify-center gap-2 sm:gap-3 flex-wrap">
+   942→          {[
+   943→            { icon: QrCode, label: 'QR', color: 'text-primary' },
+   944→            { icon: ScanLine, label: 'Data Matrix', color: 'text-teal-500' },
+   945→            { icon: Scan, label: 'Aztec', color: 'text-orange-500' },
+   946→            { icon: FileText, label: 'PDF417', color: 'text-indigo-500' },
+   947→            { icon: Barcode, label: 'Code 128', color: 'text-sky-500' },
+   948→            { icon: Barcode, label: 'EAN-13', color: 'text-sky-500' },
+   949→          ].map((t) => (
+   950→            <div key={t.label} className="flex items-center gap-0.5">
+   951→              <t.icon className={`h-2.5 w-2.5 sm:h-3 sm:w-3 ${t.color}`} />
+   952→              <span className="text-[8px] sm:text-[9px] text-muted-foreground">{t.label}</span>
+   953→            </div>
+   954→          ))}
+   955→        </div>
+   956→
+   957→        {/* Code formats */}
+   958→        <div className="hidden sm:flex items-center justify-center gap-2 flex-wrap">
+   959→          {FORMATS.map((f) => (
+   960→            <div key={f} className="flex items-center gap-0.5">
+   961→              {getFormatIcon(f, 9)}
+   962→              <span className="text-[8px] text-muted-foreground/50">{getCodeFormatLabel(f)}</span>
+   963→            </div>
+   964→          ))}
+   965→        </div>
+   966→
+   967→        {/* Privacy note */}
+   968→        <div className="flex items-center justify-center gap-1 text-muted-foreground/40">
+   969→          <Shield className="h-2.5 w-2.5" />
+   970→          <p className="text-[8px]">100% browser-based · WASM powered · No data sent to servers · Zero tracking</p>
+   971→        </div>
+   972→      </div>
+   973→    </div>
+   974→  );
+   975→}
+   976→
