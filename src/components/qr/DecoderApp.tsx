@@ -103,15 +103,15 @@ function getTypeLabel(type: QRContentType) {
 
 function getTypeColor(type: QRContentType) {
   switch (type) {
-    case 'url': return 'bg-blue-100 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300';
-    case 'email': return 'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300';
-    case 'phone': return 'bg-green-100 text-green-700 dark:bg-green-950/40 dark:text-green-300';
-    case 'wifi': return 'bg-purple-100 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300';
-    case 'vcard': return 'bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300';
-    case 'sms': return 'bg-cyan-100 text-cyan-700 dark:bg-cyan-950/40 dark:text-cyan-300';
-    case 'geo': return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300';
-    case 'other': return 'bg-orange-100 text-orange-700 dark:bg-orange-950/40 dark:text-orange-300';
-    default: return 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300';
+    case 'url': return 'bg-primary/10 text-primary dark:bg-primary/20';
+    case 'email': return 'bg-primary/10 text-primary dark:bg-primary/20';
+    case 'phone': return 'bg-primary/10 text-primary dark:bg-primary/20';
+    case 'wifi': return 'bg-primary/10 text-primary dark:bg-primary/20';
+    case 'vcard': return 'bg-primary/10 text-primary dark:bg-primary/20';
+    case 'sms': return 'bg-primary/10 text-primary dark:bg-primary/20';
+    case 'geo': return 'bg-primary/10 text-primary dark:bg-primary/20';
+    case 'other': return 'bg-primary/10 text-primary dark:bg-primary/20';
+    default: return 'bg-primary/10 text-primary dark:bg-primary/20';
   }
 }
 
@@ -132,11 +132,11 @@ function getFormatIcon(format: CodeFormat, size = 13) {
 
 function getBarcodeFormatColor(format: BarcodeFormat) {
   if (format === 'QR_CODE') return 'bg-primary/10 text-primary dark:bg-primary/20';
-  if (format === 'DATA_MATRIX') return 'bg-teal-100 text-teal-700 dark:bg-teal-950/40 dark:text-teal-300';
-  if (format === 'AZTEC') return 'bg-orange-100 text-orange-700 dark:bg-orange-950/40 dark:text-orange-300';
-  if (format === 'PDF_417') return 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300';
-  if (is1DBarcode(format)) return 'bg-sky-100 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300';
-  return 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300';
+  if (format === 'DATA_MATRIX') return 'bg-primary/10 text-primary dark:bg-primary/20';
+  if (format === 'AZTEC') return 'bg-primary/10 text-primary dark:bg-primary/20';
+  if (format === 'PDF_417') return 'bg-primary/10 text-primary dark:bg-primary/20';
+  if (is1DBarcode(format)) return 'bg-primary/10 text-primary dark:bg-primary/20';
+  return 'bg-primary/10 text-primary dark:bg-primary/20';
 }
 
 // ─── Image downscale with white background ──────────────────────────────────
@@ -239,25 +239,25 @@ function highlightCode(code: string, format: CodeFormat): string {
 
   if (format === 'json') {
     highlighted = highlighted
-      .replace(/"([^"]+)":/g, '<span style="color:#a78bfa">"$1"</span>:')
-      .replace(/: "([^"]*)"/g, ': <span style="color:#34d399">"$1"</span>')
-      .replace(/: (\d+)/g, ': <span style="color:#fbbf24">$1</span>')
-      .replace(/: (true|false|null)/g, ': <span style="color:#f472b6">$1</span>');
+      .replace(/"([^"]+)":/g, '<span style="color:var(--primary)">"$1"</span>:')
+      .replace(/: "([^"]*)"/g, ': <span style="color:var(--primary);opacity:0.7">"$1"</span>')
+      .replace(/: (\d+)/g, ': <span style="color:var(--primary);opacity:0.6">$1</span>')
+      .replace(/: (true|false|null)/g, ': <span style="color:var(--primary);opacity:0.5">$1</span>');
   } else if (format === 'html' || format === 'svg') {
     highlighted = highlighted
-      .replace(/&lt;(\/?[\w-]+)/g, '&lt;<span style="color:#f472b6">$1</span>')
-      .replace(/([\w-]+)=/g, '<span style="color:#a78bfa">$1</span>=')
-      .replace(/"([^"]*)"/g, '<span style="color:#34d399">"$1"</span>');
+      .replace(/&lt;(\/?[\w-]+)/g, '&lt;<span style="color:var(--primary)">$1</span>')
+      .replace(/([\w-]+)=/g, '<span style="color:var(--primary);opacity:0.8">$1</span>=')
+      .replace(/"([^"]*)"/g, '<span style="color:var(--primary);opacity:0.7">"$1"</span>');
   } else if (format === 'css') {
     highlighted = highlighted
-      .replace(/([\w-]+):/g, '<span style="color:#a78bfa">$1</span>:')
-      .replace(/(\/\*.*?\*\/)/g, '<span style="color:#6b7280">$1</span>');
+      .replace(/([\w-]+):/g, '<span style="color:var(--primary)">$1</span>:')
+      .replace(/(\/\*.*?\*\/)/g, '<span style="color:var(--primary);opacity:0.4">$1</span>');
   } else if (format === 'python' || format === 'javascript') {
     highlighted = highlighted
-      .replace(/(\/\/.*$|#.*$)/gm, '<span style="color:#6b7280">$1</span>')
-      .replace(/\b(const|let|var|if|elif|else|switch|case|break|import|from|def|return|print|console|log|match|group|replace|json|urlparse)\b/g, '<span style="color:#f472b6">$1</span>')
-      .replace(/(["'])(?:(?=(\\?))\2.)*?\1/g, '<span style="color:#34d399">$&</span>')
-      .replace(/\b(\d+)\b/g, '<span style="color:#fbbf24">$1</span>');
+      .replace(/(\/\/.*$|#.*$)/gm, '<span style="color:var(--primary);opacity:0.4">$1</span>')
+      .replace(/\b(const|let|var|if|elif|else|switch|case|break|import|from|def|return|print|console|log|match|group|replace|json|urlparse)\b/g, '<span style="color:var(--primary)">$1</span>')
+      .replace(/(["'])(?:(?=(\\?))\2.)*?\1/g, '<span style="color:var(--primary);opacity:0.7">$&</span>')
+      .replace(/\b(\d+)\b/g, '<span style="color:var(--primary);opacity:0.6">$1</span>');
   }
 
   return highlighted;
@@ -608,7 +608,7 @@ function QRPreviewShowcase() {
 
   return (
     <div className="flex flex-col items-center justify-center w-full h-full relative overflow-hidden" aria-label="Decoded QR code preview">
-      {/* Background glow — uses primary/indigo like Enhancer */}
+      {/* Background glow — uses primary theme color */}
       {!isMobile && (
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
           <div className="absolute -top-24 -left-24 w-72 h-72 rounded-full bg-white/8 blur-3xl" />
@@ -620,43 +620,75 @@ function QRPreviewShowcase() {
       {/* Top badges */}
       <div className={`relative z-10 flex items-center ${isMobile ? 'gap-1 mb-1' : 'gap-1.5 sm:gap-2 mb-3 sm:mb-4'}`}>
         <Badge className={`bg-white/15 text-white border-white/20 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}><Zap className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />LIVE</Badge>
-        <Badge className={`bg-emerald-400/20 text-emerald-100 border-emerald-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}><CheckCircle2 className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />DECODED</Badge>
+        <Badge className={`bg-primary/20 text-primary-100 border-primary/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}><CheckCircle2 className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />DECODED</Badge>
         <Badge className={`bg-primary/20 text-primary-100 border-primary/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}><Code2 className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />{typeLabel.toUpperCase()}</Badge>
       </div>
 
-      {/* QR Preview Image — compact centered, ~2K fitting */}
-      <div className={`relative z-10 flex items-center justify-center ${isMobile ? '' : 'flex-1 min-h-0 w-full'}`}>
+      {/* QR Preview Image — larger for clear view */}
+      <div className={`relative z-10 flex items-center justify-center ${isMobile ? '' : 'flex-1 min-h-0 w-full px-3 sm:px-6'}`}>
         {qrDataUrl ? (
-          <div className="relative">
-            <div className={`${isMobile ? 'w-[140px] h-[140px]' : 'w-[180px] sm:w-[200px] h-[180px] sm:h-[200px]'} rounded-xl bg-white shadow-2xl shadow-black/20 p-2.5 sm:p-3 transition-transform duration-300`}>
-              <img
-                src={qrDataUrl}
-                alt="Regenerated QR code from decoded data"
-                className="w-full h-full object-contain"
-              />
+          <div className="relative" style={{ width: isMobile ? '70%' : '55%', maxWidth: isMobile ? '220px' : '320px', aspectRatio: '1' }}>
+            {/* Print medium background box — matches Generator showcase */}
+            <div className="absolute inset-0 rounded-2xl backdrop-blur-sm" style={{ border: '2px dashed rgba(255,255,255,0.22)', backgroundColor: 'rgba(255,255,255,0.04)' }} />
+            {/* QR Code — 88% of box, matches Generator */}
+            <div className="relative flex items-center justify-center w-full h-full">
+              <div className="w-[88%] h-[88%] relative">
+                {qrDataUrl && !isMobile && (
+                  <div className="absolute inset-[-6px] rounded-2xl bg-white/5 blur-lg pointer-events-none" />
+                )}
+                <div className="relative w-full h-full rounded-xl shadow-2xl shadow-black/20 overflow-hidden border border-white/20 bg-white">
+                  <img
+                    src={qrDataUrl}
+                    alt="Regenerated QR code from decoded data"
+                    className="w-full h-full object-contain p-2 sm:p-3"
+                    style={{ imageRendering: 'crisp-edges' }}
+                    draggable={false}
+                  />
+                </div>
+                {/* Size badge — bottom right */}
+                <div className={`absolute -bottom-1 -right-1 flex items-center gap-0.5 bg-white/95 dark:bg-slate-800/95 backdrop-blur-sm border border-white/50 rounded-lg shadow-lg z-10 ${isMobile ? 'px-1 py-0' : 'px-1.5 py-0.5'}`}>
+                  <QrCode className={`text-primary ${isMobile ? 'h-2 w-2' : 'h-2.5 w-2.5'}`} />
+                  <span className={`text-[9px] sm:text-[10px] font-bold text-primary tabular-nums`}>{formatLabel}</span>
+                </div>
+                {/* Format badge — top left */}
+                <div className={`bg-black/25 backdrop-blur-sm border border-white/10 rounded-md z-10 flex items-center gap-0.5 ${isMobile ? 'absolute top-0.5 left-0.5 px-1 py-0' : 'absolute top-1 left-1 px-1.5 py-0.5'}`}>
+                  <span className={`${isMobile ? 'text-[6px]' : 'text-[8px]'} font-semibold text-white/75`}>{typeLabel.toUpperCase()}</span>
+                </div>
+              </div>
             </div>
-            {/* Glow ring */}
-            <div className="absolute inset-0 rounded-xl ring-1 ring-white/10 pointer-events-none" />
           </div>
         ) : (
-          <div className={`${isMobile ? 'w-[140px] h-[140px]' : 'w-[160px] h-[160px]'} rounded-xl bg-white/10 backdrop-blur-sm border border-white/20 flex flex-col items-center justify-center gap-2`}>
+          <div className={`${isMobile ? 'w-[160px] h-[160px]' : 'w-[200px] h-[200px]'} rounded-xl bg-white/10 backdrop-blur-sm border border-white/20 flex flex-col items-center justify-center gap-2`}>
             <Barcode className="h-6 w-6 text-white/40" />
             <span className="text-[9px] text-white/50 font-medium">{formatLabel}</span>
           </div>
         )}
       </div>
 
-      {/* Bottom info */}
-      <div className={`relative z-10 text-center ${isMobile ? 'mt-1.5' : 'mt-3 sm:mt-4'}`}>
-        <p className={`text-white/60 font-mono ${isMobile ? 'text-[7px]' : 'text-[9px]'} max-w-[220px] truncate`}>
-          {content}
-        </p>
-        <div className={`flex items-center justify-center gap-1.5 ${isMobile ? 'mt-0.5' : 'mt-1'}`}>
-          <span className={`text-white/30 ${isMobile ? 'text-[6px]' : 'text-[8px]'}`}>{formatLabel}</span>
-          <span className="text-white/20">·</span>
-          <span className={`text-white/30 ${isMobile ? 'text-[6px]' : 'text-[8px]'}`}>{content.length} chars</span>
+      {/* Bottom info strip — desktop only, matches Generator */}
+      {!isMobile && (
+        <div className="relative z-10 flex flex-col items-center gap-1.5 w-full px-3 sm:px-6 mt-2 sm:mt-3">
+          {/* Detail pills row */}
+          <div className="flex items-center justify-center gap-1.5 sm:gap-2.5 text-[10px] text-white/50 flex-wrap">
+            <span className="flex items-center gap-0.5">
+              <Code2 className="h-2.5 w-2.5 text-white/40" />
+              <span>{typeLabel}</span>
+            </span>
+            <span className="text-white/20">|</span>
+            <span className="flex items-center gap-0.5">
+              <QrCode className="h-2.5 w-2.5 text-white/40" />
+              <span>{formatLabel}</span>
+            </span>
+            <span className="text-white/20">|</span>
+            <span className="uppercase font-medium">{content.length} chars</span>
+          </div>
+          {/* Privacy footer */}
+          <div className="flex items-center gap-0.5 sm:gap-1">
+            <Shield className="h-2.5 w-2.5 text-primary/40" />
+            <span className="text-[9px] text-white/30">100% browser-based · Zero server processing</span>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
@@ -841,8 +873,8 @@ export function DecoderApp() {
               <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto leading-relaxed">Scan any QR code or barcode and convert it to clean, usable code in 9 formats.</p>
               <div className="flex items-center justify-center gap-2 mt-2.5">
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 dark:bg-primary/20 text-[10px] font-medium text-primary border border-primary/20 dark:border-primary/30"><Shield className="h-2.5 w-2.5" />100% Secure</span>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/30 text-[10px] font-medium text-amber-600 dark:text-amber-400 border border-amber-100 dark:border-amber-900/50"><Zap className="h-2.5 w-2.5" />Instant</span>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/30 text-[10px] font-medium text-teal-600 dark:text-teal-400 border border-teal-100 dark:border-teal-900/50"><Scan className="h-2.5 w-2.5" />14 Formats</span>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 dark:bg-primary/20 text-[10px] font-medium text-primary border border-primary/20 dark:border-primary/30"><Zap className="h-2.5 w-2.5" />Instant</span>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 dark:bg-primary/20 text-[10px] font-medium text-primary border border-primary/20 dark:border-primary/30"><Scan className="h-2.5 w-2.5" />14 Formats</span>
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 dark:bg-primary/20 text-[10px] font-medium text-primary border border-primary/20 dark:border-primary/30"><Code2 className="h-2.5 w-2.5" />9 Outputs</span>
               </div>
               <div className="flex justify-center mt-2">
@@ -874,10 +906,10 @@ export function DecoderApp() {
             </div>
 
             {/* Info Box — What gets decoded */}
-            <div className="mt-3 p-2.5 sm:p-3 rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800">
+            <div className="mt-3 p-2.5 sm:p-3 rounded-lg bg-primary/5 dark:bg-primary/10 border border-primary/15 dark:border-primary/20">
               <div className="flex items-start gap-2">
-                <Info className="h-3.5 w-3.5 text-blue-500 dark:text-blue-400 shrink-0 mt-0.5" />
-                <p className="text-[10px] sm:text-[11px] text-blue-700 dark:text-blue-300 leading-relaxed">
+                <Info className="h-3.5 w-3.5 text-primary shrink-0 mt-0.5" />
+                <p className="text-[10px] sm:text-[11px] text-primary/80 dark:text-primary/70 leading-relaxed">
                   Upload any QR code or barcode image. We decode it instantly using WASM and convert to <strong>9 code formats</strong> — JSON, SVG, HTML, Base64, CSS, Markdown, Python, JavaScript, and raw text.
                 </p>
               </div>
