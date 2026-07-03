@@ -1,0 +1,453 @@
+   500→   500→        `}
+   501→   501→        role="button"
+   502→   502→        tabIndex={0}
+   503→   503→        aria-label="Upload barcode or QR code image"
+   504→   504→        onKeyDown={(e) => {
+   505→   505→          if (e.key === 'Enter' || e.key === ' ') {
+   506→   506→            e.preventDefault();
+   507→   507→            fileInputRef.current?.click();
+   508→   508→          }
+   509→   509→        }}
+   510→   510→      >
+   511→   511→        {processing ? (
+   512→   512→          <div className="flex flex-col items-center gap-3 relative z-10">
+   513→   513→            <div className="h-8 w-8 rounded-lg border-[2px] border-muted-foreground/15 border-t-primary animate-spin" />
+   514→   514→            <div className="text-center">
+   515→   515→              <p className="text-[11px] font-bold text-foreground">Decoding...</p>
+   516→   516→              <p className="text-[8px] text-muted-foreground mt-0.5">WASM Worker Pool</p>
+   517→   517→            </div>
+   518→   518→          </div>
+   519→   519→        ) : (
+   520→   520→          <div className="flex flex-col items-center gap-1.5 relative z-10">
+   521→   521→            <motion.div
+   522→   522→              animate={dragActive ? { y: [0, -3, 0], scale: 1.05 } : { y: 0, scale: 1 }}
+   523→   523→              transition={dragActive ? { duration: 0.6, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.2 }}
+   524→   524→              className="relative"
+   525→   525→            >
+   526→   526→              <div className={`h-8 w-10 sm:h-9 sm:w-11 rounded-md flex items-center justify-center transition-all duration-200 ${
+   527→   527→                dragActive
+   528→   528→                  ? 'bg-primary shadow-lg shadow-primary/30'
+   529→   529→                  : 'bg-primary/10 dark:bg-primary/20 border border-primary/20 dark:border-primary/30'
+   530→   530→              }`}>
+   531→   531→                <svg width="18" height="14" viewBox="0 0 28 24" fill="none" className="sm:w-5 sm:h-4">
+   532→   532→                  <path d="M2 4C2 2.89543 2.89543 2 4 2H10L12 5H24C25.1046 5 26 5.89543 26 7V20C26 21.1046 25.1046 22 24 22H4C2.89543 22 2 21.1046 2 20V4Z" className={dragActive ? 'fill-primary' : 'fill-primary/60 dark:fill-primary/70'} />
+   533→   533→                  <path d="M2 8H26V20C26 21.1046 25.1046 22 24 22H4C2.89543 22 2 21.1046 2 20V8Z" className={dragActive ? 'fill-primary/80' : 'fill-primary/30 dark:fill-primary/50'} />
+   534→   534→                </svg>
+   535→   535→              </div>
+   536→   536→              <div className={`absolute -top-1 -right-1 h-4 w-4 sm:h-[18px] sm:w-[18px] rounded-full flex items-center justify-center shadow-sm transition-colors duration-200 ${
+   537→   537→                dragActive ? 'bg-primary shadow-primary/40' : 'bg-primary shadow-primary/20'
+   538→   538→              }`}>
+   539→   539→                <Upload className="h-2 w-2 sm:h-2.5 sm:w-2.5 text-white" />
+   540→   540→              </div>
+   541→   541→            </motion.div>
+   542→   542→
+   543→   543→            <div className="text-center">
+   544→   544→              <p className="text-xs sm:text-sm font-bold text-foreground leading-snug">
+   545→   545→                {dragActive ? 'Drop barcode image here' : 'Drop barcode image here, or browse'}
+   546→   546→              </p>
+   547→   547→              <div className="flex items-center justify-center gap-1 mt-1 text-[10px] sm:text-[11px] text-muted-foreground">
+   548→   548→                <span>or paste</span>
+   549→   549→                <kbd className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">Ctrl</kbd>
+   550→   550→                <span className="text-muted-foreground/60">/</span>
+   551→   551→                <kbd className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">⌘</kbd>
+   552→   552→                <span className="text-muted-foreground/60">+</span>
+   553→   553→                <kbd className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">V</kbd>
+   554→   554→              </div>
+   555→   555→              <p className="text-[8px] sm:text-[9px] text-muted-foreground/70 mt-1">
+   556→   556→                QR codes, barcodes & screenshots
+   557→   557→              </p>
+   558→   558→            </div>
+   559→   559→          </div>
+   560→   560→        )}
+   561→   561→
+   562→   562→        <input
+   563→   563→          ref={fileInputRef}
+   564→   564→          type="file"
+   565→   565→          accept=".png,.jpg,.jpeg,.webp,.gif,.bmp"
+   566→   566→          onChange={(e) => {
+   567→   567→            const file = e.target.files?.[0];
+   568→   568→            if (file) processImage(file);
+   569→   569→            e.target.value = '';
+   570→   570→          }}
+   571→   571→          className="hidden"
+   572→   572→          aria-hidden="true"
+   573→   573→        />
+   574→   574→      </div>
+   575→   575→
+   576→   576→      {/* Error */}
+   577→   577→      <AnimatePresence>
+   578→   578→        {error && (
+   579→   579→          <motion.div
+   580→   580→            initial={{ opacity: 0, y: 8 }}
+   581→   581→            animate={{ opacity: 1, y: 0 }}
+   582→   582→            exit={{ opacity: 0, y: -8 }}
+   583→   583→            className="mt-3"
+   584→   584→            role="alert"
+   585→   585→          >
+   586→   586→            <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800/30 flex items-start gap-2.5">
+   587→   587→              <XCircle className="h-4 w-4 text-red-500 shrink-0 mt-0.5" />
+   588→   588→              <p className="text-xs font-medium text-red-600 dark:text-red-400">{error}</p>
+   589→   589→            </div>
+   590→   590→          </motion.div>
+   591→   591→        )}
+   592→   592→      </AnimatePresence>
+   593→   593→    </div>
+   594→   594→  );
+   595→   595→}
+   596→   596→
+   597→   597→// ─── QR Preview Showcase (Decoder) ────────────────────────────────────────────
+   598→   598→
+   599→   599→function QRPreviewShowcase() {
+   600→   600→  const qrDataUrl = useDecoderStore((s) => s.qrDataUrl);
+   601→   601→  const barcodeFormat = useDecoderStore((s) => s.barcodeFormat);
+   602→   602→  const detectedType = useDecoderStore((s) => s.detectedType);
+   603→   603→  const content = useDecoderStore((s) => s.content);
+   604→   604→  const isMobile = useIsMobile();
+   605→   605→
+   606→   606→  const formatLabel = getBarcodeFormatLabel(barcodeFormat);
+   607→   607→  const typeLabel = getTypeLabel(detectedType);
+   608→   608→
+   609→   609→  return (
+   610→   610→    <div className="flex flex-col items-center justify-center w-full h-full relative overflow-hidden" aria-label="Decoded QR code preview">
+   611→   611→      {/* Background glow — uses primary theme color */}
+   612→   612→      {!isMobile && (
+   613→   613→        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+   614→   614→          <div className="absolute -top-24 -left-24 w-72 h-72 rounded-full bg-white/8 blur-3xl" />
+   615→   615→          <div className="absolute -bottom-20 -right-20 w-64 h-64 rounded-full bg-primary/10 blur-3xl" />
+   616→   616→          <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] rounded-full bg-primary/6 blur-3xl" />
+   617→   617→        </div>
+   618→   618→      )}
+   619→   619→
+   620→   620→      {/* Top badges */}
+   621→   621→      <div className={`relative z-10 flex items-center ${isMobile ? 'gap-1 mb-1' : 'gap-1.5 sm:gap-2 mb-3 sm:mb-4'}`}>
+   622→   622→        <Badge className={`bg-white/15 text-white border-white/20 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}><Zap className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />LIVE</Badge>
+   623→   623→        <Badge className={`bg-primary/20 text-primary-100 border-primary/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}><CheckCircle2 className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />DECODED</Badge>
+   624→   624→        <Badge className={`bg-primary/20 text-primary-100 border-primary/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}><Code2 className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />{typeLabel.toUpperCase()}</Badge>
+   625→   625→      </div>
+   626→   626→
+   627→   627→      {/* QR Preview Image — larger for clear view */}
+   628→   628→      <div className={`relative z-10 flex items-center justify-center ${isMobile ? '' : 'flex-1 min-h-0 w-full px-3 sm:px-6'}`}>
+   629→   629→        {qrDataUrl ? (
+   630→   630→          <div className="relative" style={{ width: isMobile ? '70%' : '55%', maxWidth: isMobile ? '220px' : '320px', aspectRatio: '1' }}>
+   631→   631→            {/* Print medium background box — matches Generator showcase */}
+   632→   632→            <div className="absolute inset-0 rounded-2xl backdrop-blur-sm" style={{ border: '2px dashed rgba(255,255,255,0.22)', backgroundColor: 'rgba(255,255,255,0.04)' }} />
+   633→   633→            {/* QR Code — 88% of box, matches Generator */}
+   634→   634→            <div className="relative flex items-center justify-center w-full h-full">
+   635→   635→              <div className="w-[88%] h-[88%] relative">
+   636→   636→                {qrDataUrl && !isMobile && (
+   637→   637→                  <div className="absolute inset-[-6px] rounded-2xl bg-white/5 blur-lg pointer-events-none" />
+   638→   638→                )}
+   639→   639→                <div className="relative w-full h-full rounded-xl shadow-2xl shadow-black/20 overflow-hidden border border-white/20 bg-white">
+   640→   640→                  <img
+   641→   641→                    src={qrDataUrl}
+   642→   642→                    alt="Regenerated QR code from decoded data"
+   643→   643→                    className="w-full h-full object-contain p-2 sm:p-3"
+   644→   644→                    style={{ imageRendering: 'crisp-edges' }}
+   645→   645→                    draggable={false}
+   646→   646→                  />
+   647→   647→                </div>
+   648→   648→                {/* Size badge — bottom right */}
+   649→   649→                <div className={`absolute -bottom-1 -right-1 flex items-center gap-0.5 bg-white/95 dark:bg-slate-800/95 backdrop-blur-sm border border-white/50 rounded-lg shadow-lg z-10 ${isMobile ? 'px-1 py-0' : 'px-1.5 py-0.5'}`}>
+   650→   650→                  <QrCode className={`text-primary ${isMobile ? 'h-2 w-2' : 'h-2.5 w-2.5'}`} />
+   651→   651→                  <span className={`text-[9px] sm:text-[10px] font-bold text-primary tabular-nums`}>{formatLabel}</span>
+   652→   652→                </div>
+   653→   653→                {/* Format badge — top left */}
+   654→   654→                <div className={`bg-black/25 backdrop-blur-sm border border-white/10 rounded-md z-10 flex items-center gap-0.5 ${isMobile ? 'absolute top-0.5 left-0.5 px-1 py-0' : 'absolute top-1 left-1 px-1.5 py-0.5'}`}>
+   655→   655→                  <span className={`${isMobile ? 'text-[6px]' : 'text-[8px]'} font-semibold text-white/75`}>{typeLabel.toUpperCase()}</span>
+   656→   656→                </div>
+   657→   657→              </div>
+   658→   658→            </div>
+   659→   659→          </div>
+   660→   660→        ) : (
+   661→   661→          <div className={`${isMobile ? 'w-[160px] h-[160px]' : 'w-[200px] h-[200px]'} rounded-xl bg-white/10 backdrop-blur-sm border border-white/20 flex flex-col items-center justify-center gap-2`}>
+   662→   662→            <Barcode className="h-6 w-6 text-white/40" />
+   663→   663→            <span className="text-[9px] text-white/50 font-medium">{formatLabel}</span>
+   664→   664→          </div>
+   665→   665→        )}
+   666→   666→      </div>
+   667→   667→
+   668→   668→      {/* Bottom info strip — desktop only, matches Generator */}
+   669→   669→      {!isMobile && (
+   670→   670→        <div className="relative z-10 flex flex-col items-center gap-1.5 w-full px-3 sm:px-6 mt-2 sm:mt-3">
+   671→   671→          {/* Detail pills row */}
+   672→   672→          <div className="flex items-center justify-center gap-1.5 sm:gap-2.5 text-[10px] text-white/50 flex-wrap">
+   673→   673→            <span className="flex items-center gap-0.5">
+   674→   674→              <Code2 className="h-2.5 w-2.5 text-white/40" />
+   675→   675→              <span>{typeLabel}</span>
+   676→   676→            </span>
+   677→   677→            <span className="text-white/20">|</span>
+   678→   678→            <span className="flex items-center gap-0.5">
+   679→   679→              <QrCode className="h-2.5 w-2.5 text-white/40" />
+   680→   680→              <span>{formatLabel}</span>
+   681→   681→            </span>
+   682→   682→            <span className="text-white/20">|</span>
+   683→   683→            <span className="uppercase font-medium">{content.length} chars</span>
+   684→   684→          </div>
+   685→   685→          {/* Privacy footer */}
+   686→   686→          <div className="flex items-center gap-0.5 sm:gap-1">
+   687→   687→            <Shield className="h-2.5 w-2.5 text-primary/40" />
+   688→   688→            <span className="text-[9px] text-white/30">100% browser-based · Zero server processing</span>
+   689→   689→          </div>
+   690→   690→        </div>
+   691→   691→      )}
+   692→   692→    </div>
+   693→   693→  );
+   694→   694→}
+   695→   695→
+   696→   696→// ─── Code Output Panel ──────────────────────────────────────────────────────
+   697→   697→
+   698→   698→function CodeOutputPanel() {
+   699→   699→  const content = useDecoderStore((s) => s.content);
+   700→   700→  const detectedType = useDecoderStore((s) => s.detectedType);
+   701→   701→  const barcodeFormat = useDecoderStore((s) => s.barcodeFormat);
+   702→   702→  const format = useDecoderStore((s) => s.format);
+   703→   703→  const codeOutput = useDecoderStore((s) => s.codeOutput);
+   704→   704→  const resetAll = useDecoderStore((s) => s.resetAll);
+   705→   705→
+   706→   706→  const [copied, setCopied] = useState(false);
+   707→   707→
+   708→   708→  const handleCopy = useCallback(async () => {
+   709→   709→    if (!codeOutput) return;
+   710→   710→    const ok = await safeCopyToClipboard(codeOutput);
+   711→   711→    if (ok) {
+   712→   712→      setCopied(true);
+   713→   713→      toast.success(`${getCodeFormatLabel(format)} code copied!`);
+   714→   714→      setTimeout(() => setCopied(false), 2000);
+   715→   715→    } else {
+   716→   716→      toast.error('Copy failed.');
+   717→   717→    }
+   718→   718→  }, [codeOutput, format]);
+   719→   719→
+   720→   720→  const handleDownload = useCallback(() => {
+   721→   721→    if (!codeOutput || !content) return;
+   722→   722→    const ext = getCodeFormatExtension(format);
+   723→   723→    const typePart = getTypeLabel(detectedType).toLowerCase();
+   724→   724→    const formatPart = barcodeFormat !== 'UNKNOWN' && barcodeFormat !== 'QR_CODE'
+   725→   725→      ? `-${barcodeFormat.toLowerCase().replace(/_/g, '-')}`
+   726→   726→      : '';
+   727→   727→    const filename = sanitizeFilename(`qr-${typePart}${formatPart}-${Date.now()}`) + ext;
+   728→   728→    const blob = new Blob([codeOutput], { type: 'text/plain;charset=utf-8' });
+   729→   729→    const url = URL.createObjectURL(blob);
+   730→   730→    const link = document.createElement('a');
+   731→   731→    link.href = url;
+   732→   732→    link.download = filename;
+   733→   733→    document.body.appendChild(link);
+   734→   734→    link.click();
+   735→   735→    requestAnimationFrame(() => {
+   736→   736→      setTimeout(() => {
+   737→   737→        URL.revokeObjectURL(url);
+   738→   738→        try { document.body.removeChild(link); } catch { /* */ }
+   739→   739→      }, 100);
+   740→   740→    });
+   741→   741→    toast.success(`Downloaded as ${filename}`);
+   742→   742→  }, [codeOutput, content, format, detectedType, barcodeFormat]);
+   743→   743→
+   744→   744→  if (!content) return null;
+   745→   745→
+   746→   746→  const highlighted = highlightCode(codeOutput, format);
+   747→   747→  const lineCount = codeOutput.split('\n').length;
+   748→   748→  const formatLabel = getBarcodeFormatLabel(barcodeFormat);
+   749→   749→  const showFormatBadge = barcodeFormat !== 'UNKNOWN' && barcodeFormat !== 'QR_CODE';
+   750→   750→
+   751→   751→  return (
+   752→   752→    <motion.div
+   753→   753→      initial={{ opacity: 0, y: 10 }}
+   754→   754→      animate={{ opacity: 1, y: 0 }}
+   755→   755→      className="w-full h-full flex flex-col gap-2.5 overflow-hidden"
+   756→   756→    >
+   757→   757→      {/* Header bar */}
+   758→   758→      <div className="shrink-0 flex items-center gap-2">
+   759→   759→        <div className={`h-6 w-6 rounded-md flex items-center justify-center ${getTypeColor(detectedType)}`}>
+   760→   760→          {getTypeIcon(detectedType, 12)}
+   761→   761→        </div>
+   762→   762→        <Badge variant="secondary" className="text-[9px] h-5">{getTypeLabel(detectedType)}</Badge>
+   763→   763→        {showFormatBadge && (
+   764→   764→          <Badge className={`text-[9px] h-5 border-0 ${getBarcodeFormatColor(barcodeFormat)}`}>
+   765→   765→            {formatLabel}
+   766→   766→          </Badge>
+   767→   767→        )}
+   768→   768→        {barcodeFormat === 'QR_CODE' && (
+   769→   769→          <Badge variant="secondary" className="text-[9px] gap-0.5 h-5">
+   770→   770→            <QrCode className="h-2.5 w-2.5" /> QR
+   771→   771→          </Badge>
+   772→   772→        )}
+   773→   773→        <span className="text-[10px] text-muted-foreground">{content.length} chars</span>
+   774→   774→        <div className="flex-1" />
+   775→   775→        <button
+   776→   776→          onClick={resetAll}
+   777→   777→          className="flex items-center gap-1 text-[10px] text-muted-foreground hover:text-foreground transition-colors px-1.5 py-1 rounded-md hover:bg-muted/50"
+   778→   778→        >
+   779→   779→          <ArrowRight className="h-3 w-3 rotate-180" />
+   780→   780→          New
+   781→   781→        </button>
+   782→   782→      </div>
+   783→   783→
+   784→   784→      {/* Format selector */}
+   785→   785→      <div className="shrink-0">
+   786→   786→        <FormatSelector />
+   787→   787→      </div>
+   788→   788→
+   789→   789→      {/* Code output — polished code editor, only THIS box scrolls */}
+   790→   790→      <div className="flex-1 min-h-0 flex flex-col rounded-xl border border-border/40 bg-[#0d1117] dark:bg-[#161b22] overflow-hidden shadow-sm">
+   791→   791→        {/* Code header — macOS-style title bar */}
+   792→   792→        <div className="shrink-0 flex items-center justify-between px-3 py-1.5 border-b border-white/5">
+   793→   793→          <div className="flex items-center gap-2">
+   794→   794→            <div className="flex items-center gap-1">
+   795→   795→              <div className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
+   796→   796→              <div className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" />
+   797→   797→              <div className="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
+   798→   798→            </div>
+   799→   799→            <span className="text-[10px] text-white/40 font-mono">
+   800→   800→              {getCodeFormatLabel(format).toLowerCase()}{getCodeFormatExtension(format)}
+   801→   801→            </span>
+   802→   802→          </div>
+   803→   803→          <div className="flex items-center gap-1.5">
+   804→   804→            {showFormatBadge && (
+   805→   805→              <Badge className="bg-white/5 text-white/30 border-0 text-[8px] h-4 px-1.5 hover:bg-white/10">
+   806→   806→                {formatLabel}
+   807→   807→              </Badge>
+   808→   808→            )}
+   809→   809→            <span className="text-[9px] text-white/30 font-mono">{lineCount} lines</span>
+   810→   810→          </div>
+   811→   811→        </div>
+   812→   812→
+   813→   813→        {/* Code content — ONLY this scrolls */}
+   814→   814→        <div className="flex-1 min-h-0 overflow-auto p-3 custom-scrollbar">
+   815→   815→          <pre className="text-[11px] leading-relaxed font-mono whitespace-pre-wrap break-all text-gray-200">
+   816→   816→            <code dangerouslySetInnerHTML={{ __html: highlighted }} />
+   817→   817→          </pre>
+   818→   818→        </div>
+   819→   819→      </div>
+   820→   820→
+   821→   821→      {/* Design file buttons */}
+   822→   822→      <DesignJsonButtons
+   823→   823→        store={useDecoderStore}
+   824→   824→        saveDisabled={!content}
+   825→   825→        filename="qrforge-decoder"
+   826→   826→        label="Decoder"
+   827→   827→        className="grid grid-cols-2 gap-1 sm:gap-1.5"
+   828→   828→      />
+   829→   829→
+   830→   830→      {/* Action buttons */}
+   831→   831→      <div className="shrink-0 flex items-center gap-2">
+   832→   832→        <Button
+   833→   833→          onClick={handleCopy}
+   834→   834→          className="gap-1.5 text-xs h-9 flex-1 bg-primary hover:bg-primary/90 text-primary-foreground"
+   835→   835→        >
+   836→   836→          {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+   837→   837→          {copied ? 'Copied!' : `Copy ${getCodeFormatLabel(format)}`}
+   838→   838→        </Button>
+   839→   839→        <Button
+   840→   840→          variant="outline"
+   841→   841→          onClick={handleDownload}
+   842→   842→          className="gap-1.5 text-xs h-9"
+   843→   843→        >
+   844→   844→          <Download className="h-3.5 w-3.5" />
+   845→   845→          Download
+   846→   846→        </Button>
+   847→   847→      </div>
+   848→   848→    </motion.div>
+   849→   849→  );
+   850→   850→}
+   851→   851→
+   852→   852→// ─── Main Decoder App ──────────────────────────────────────────────────────
+   853→   853→
+   854→   854→export function DecoderApp() {
+   855→   855→  const content = useDecoderStore((s) => s.content);
+   856→   856→  const decodeCount = useDecoderStore((s) => s.decodeCount);
+   857→   857→  const detectedType = useDecoderStore((s) => s.detectedType);
+   858→   858→  const barcodeFormat = useDecoderStore((s) => s.barcodeFormat);
+   859→   859→
+   860→   860→  return (
+   861→   861→    <div className="flex-1 flex flex-col min-h-0 relative overflow-hidden">
+   862→   862→      {!content ? (
+   863→   863→        /* ── Empty State — Premium Landing ── */
+   864→   864→        <div className="px-4 sm:px-6 pt-4 sm:pt-6 pb-4">
+   865→   865→          <div className="max-w-lg mx-auto">
+   866→   866→
+   867→   867→            {/* Header — Trust & Clarity */}
+   868→   868→            <div className="text-center mb-4">
+   869→   869→              <div className="inline-flex items-center gap-1.5 mb-2">
+   870→   870→                <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-md shadow-primary/20"><Code2 className="h-3.5 w-3.5 text-white" /></div>
+   871→   871→                <h2 className="text-base sm:text-lg font-extrabold text-foreground tracking-tight">QR Code Decoder</h2>
+   872→   872→              </div>
+   873→   873→              <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto leading-relaxed">Scan any QR code or barcode and convert it to clean, usable code in 9 formats.</p>
+   874→   874→              <div className="flex items-center justify-center gap-2 mt-2.5">
+   875→   875→                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 dark:bg-primary/20 text-[10px] font-medium text-primary border border-primary/20 dark:border-primary/30"><Shield className="h-2.5 w-2.5" />100% Secure</span>
+   876→   876→                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 dark:bg-primary/20 text-[10px] font-medium text-primary border border-primary/20 dark:border-primary/30"><Zap className="h-2.5 w-2.5" />Instant</span>
+   877→   877→                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 dark:bg-primary/20 text-[10px] font-medium text-primary border border-primary/20 dark:border-primary/30"><Scan className="h-2.5 w-2.5" />14 Formats</span>
+   878→   878→                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 dark:bg-primary/20 text-[10px] font-medium text-primary border border-primary/20 dark:border-primary/30"><Code2 className="h-2.5 w-2.5" />9 Outputs</span>
+   879→   879→              </div>
+   880→   880→              <div className="flex justify-center mt-2">
+   881→   881→                <UploadJsonButton store={useDecoderStore} label="Decoder" size="sm" className="text-[11px] sm:text-xs" />
+   882→   882→              </div>
+   883→   883→            </div>
+   884→   884→
+   885→   885→            {/* Upload Zone */}
+   886→   886→            <div className="rounded-2xl overflow-hidden relative aspect-[7/4] shadow-lg shadow-black/5 dark:shadow-black/10 bg-card border-0">
+   887→   887→              <UploadZone />
+   888→   888→            </div>
+   889→   889→
+   890→   890→            {/* Supported Barcode Formats — Social Proof */}
+   891→   891→            <div className="grid grid-cols-2 gap-2 mt-3">
+   892→   892→              <div className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-muted/40 border border-muted-foreground/10">
+   893→   893→                <div className="h-10 w-10 rounded-lg bg-muted-foreground/10 flex items-center justify-center">
+   894→   894→                  <QrCode className="h-5 w-5 text-muted-foreground/40" />
+   895→   895→                </div>
+   896→   896→                <span className="text-[10px] font-bold text-muted-foreground/60 uppercase tracking-wider">2D Codes</span>
+   897→   897→                <span className="text-[9px] text-muted-foreground/50 text-center leading-tight">QR · Aztec · Data Matrix</span>
+   898→   898→              </div>
+   899→   899→              <div className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-primary/5 dark:bg-primary/10 border border-primary/10 dark:border-primary/20">
+   900→   900→                <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-sm shadow-primary/20">
+   901→   901→                  <Barcode className="h-5 w-5 text-white" />
+   902→   902→                </div>
+   903→   903→                <span className="text-[10px] font-bold text-primary dark:text-primary uppercase tracking-wider">1D Barcodes</span>
+   904→   904→                <span className="text-[9px] text-primary/60 dark:text-primary/50 text-center leading-tight">EAN · UPC · Code 128</span>
+   905→   905→              </div>
+   906→   906→            </div>
+   907→   907→
+   908→   908→            {/* Info Box — What gets decoded */}
+   909→   909→            <div className="mt-3 p-2.5 sm:p-3 rounded-lg bg-primary/5 dark:bg-primary/10 border border-primary/15 dark:border-primary/20">
+   910→   910→              <div className="flex items-start gap-2">
+   911→   911→                <Info className="h-3.5 w-3.5 text-primary shrink-0 mt-0.5" />
+   912→   912→                <p className="text-[10px] sm:text-[11px] text-primary/80 dark:text-primary/70 leading-relaxed">
+   913→   913→                  Upload any QR code or barcode image. We decode it instantly using WASM and convert to <strong>9 code formats</strong> — JSON, SVG, HTML, Base64, CSS, Markdown, Python, JavaScript, and raw text.
+   914→   914→                </p>
+   915→   915→              </div>
+   916→   916→            </div>
+   917→   917→          </div>
+   918→   918→        </div>
+   919→   919→      ) : (
+   920→   920→        /* ── Loaded State — Split Layout with QR Preview ── */
+   921→   921→        <div className="h-full flex flex-col">
+   922→   922→          <div className="flex-1 min-h-0 flex flex-col lg:flex-row">
+   923→   923→            {/* Desktop: Left — QR Preview Showcase (gradient background) */}
+   924→   924→            <div className="hidden lg:flex lg:w-[45%] xl:w-[43%] flex-col relative overflow-hidden bg-gradient-to-br from-primary via-primary/80 to-primary dark:from-primary/90 dark:via-primary/70 dark:to-primary/50">
+   925→   925→              <QRPreviewShowcase />
+   926→   926→            </div>
+   927→   927→            {/* Desktop: Right — Code Output Panel (NO page scroll, only code box scrolls) */}
+   928→   928→            <div className="hidden lg:flex flex-1 flex-col overflow-hidden bg-gradient-to-bl from-slate-50 via-white to-primary/5 dark:from-slate-950 dark:via-background dark:to-primary/5 relative">
+   929→   929→              <div className="flex-1 min-h-0 flex flex-col px-8 xl:px-12 pt-4 pb-6 overflow-hidden">
+   930→   930→                <CodeOutputPanel />
+   931→   931→              </div>
+   932→   932→            </div>
+   933→   933→
+   934→   934→            {/* Mobile Layout */}
+   935→   935→            <div className="flex-1 min-h-0 flex flex-col lg:hidden">
+   936→   936→              <div className="shrink-0 bg-gradient-to-br from-primary via-primary/80 to-primary dark:from-primary/90 dark:via-primary/70 dark:to-primary/50 relative overflow-hidden" style={{ height: '30vh' }}>
+   937→   937→                <QRPreviewShowcase />
+   938→   938→              </div>
+   939→   939→              <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain bg-background rounded-t-[28px] sm:rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]"
+   940→   940→                style={{ WebkitOverflowScrolling: 'touch' }}>
+   941→   941→                <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-[max(7rem,env(safe-area-inset-bottom)+6rem)]">
+   942→   942→                  <CodeOutputPanel />
+   943→   943→                </div>
+   944→   944→              </div>
+   945→   945→            </div>
+   946→   946→          </div>
+   947→   947→        </div>
+   948→   948→      )}
+   949→   949→    </div>
+   950→   950→  );
+   951→   951→}
+   952→   952→
