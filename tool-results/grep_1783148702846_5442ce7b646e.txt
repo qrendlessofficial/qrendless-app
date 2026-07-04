@@ -1,0 +1,195 @@
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:121:  badgeColor = 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400',
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:472:                      <Icon className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:484:                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:628:        badgeColor="bg-violet-50 text-violet-700 dark:bg-violet-950/30 dark:text-violet-400"
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:647:                    <Icon className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:659:                      <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:666:                  className="mt-2 border-emerald-200 dark:border-emerald-800/40 bg-emerald-50/50 dark:bg-emerald-950/20 text-emerald-700 dark:text-emerald-400 text-xs font-medium"
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:748:        badgeColor="bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-400"
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:764:                    <Icon className="h-6 w-6 text-rose-600 dark:text-rose-400" />
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:820:        badgeColor="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400"
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:836:                    <Icon className="h-6 w-6 text-emerald-600 dark:text-emerald-400" />
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:892:        badgeColor="bg-violet-50 text-violet-700 dark:bg-violet-950/30 dark:text-violet-400"
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:908:                    <Icon className="h-6 w-6 text-violet-600 dark:text-violet-400" />
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:982:        badgeColor="bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-400"
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:998:                    <Icon className="h-6 w-6 text-rose-600 dark:text-rose-400" />
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1043:        badgeColor="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400"
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1060:                      <Icon className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1127:          <Badge variant="outline" className="mb-4 px-3 py-1 text-xs font-medium border-0 bg-emerald-800/50 text-emerald-300">
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1133:          <p className="text-emerald-200/80 max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1151:                      <Icon className="h-6 w-6 text-emerald-300" />
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1154:                    <p className="text-sm text-emerald-200/70 leading-relaxed">{useCase.description}</p>
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1157:                        <Badge key={tag} variant="secondary" className="text-xs font-medium bg-emerald-700/40 text-emerald-200 hover:bg-emerald-700/60">
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1217:        badgeColor="bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-400"
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1232:                    <XCircle className="h-4 w-4 text-rose-500 shrink-0" />
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1233:                    <h4 className="text-sm font-semibold text-rose-600 dark:text-rose-400">Problem</h4>
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1238:                  <ArrowRight className="h-5 w-5 text-emerald-500" />
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1242:                    <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1243:                    <h4 className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">Solution</h4>
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1280:        badgeColor="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400"
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1292:              <CheckCircle2 className="h-5 w-5 text-emerald-500 shrink-0" />
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1308:            <p className="text-emerald-100 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1437:        badgeColor="bg-violet-50 text-violet-700 dark:bg-violet-950/30 dark:text-violet-400"
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1489:          <p className="text-emerald-100 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1498:                <Icon className="h-4 w-4 text-emerald-200" />
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1504:        <p className="text-emerald-200/60 text-xs">
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:129:  badgeColor = 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:454:                      <Icon className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:466:                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:601:        badgeColor="bg-violet-50 text-violet-700 dark:bg-violet-950/30 dark:text-violet-400"
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:620:                    <Icon className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:632:                      <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:639:                  className="mt-2 border-emerald-200 dark:border-emerald-800/40 bg-emerald-50/50 dark:bg-emerald-950/20 text-emerald-700 dark:text-emerald-400 text-xs font-medium"
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:721:        badgeColor="bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-400"
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:737:                    <Icon className="h-6 w-6 text-rose-600 dark:text-rose-400" />
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:793:        badgeColor="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400"
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:809:                    <Icon className="h-6 w-6 text-emerald-600 dark:text-emerald-400" />
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:865:        badgeColor="bg-violet-50 text-violet-700 dark:bg-violet-950/30 dark:text-violet-400"
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:881:                    <Icon className="h-6 w-6 text-violet-600 dark:text-violet-400" />
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:937:        badgeColor="bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400"
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:953:                    <Icon className="h-6 w-6 text-amber-600 dark:text-amber-400" />
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1031:        badgeColor="bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-400"
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1050:                    <Icon className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1062:                      <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1069:                  className="mt-2 border-emerald-200 dark:border-emerald-800/40 bg-emerald-50/50 dark:bg-emerald-950/20 text-emerald-700 dark:text-emerald-400 text-xs font-medium"
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1169:        badgeColor="bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-400"
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1185:                    <Icon className="h-6 w-6 text-rose-600 dark:text-rose-400" />
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1238:        badgeColor="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400"
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1250:              <CheckCircle2 className="h-5 w-5 text-emerald-500 shrink-0" />
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1266:            <p className="text-emerald-100 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1383:        badgeColor="bg-violet-50 text-violet-700 dark:bg-violet-950/30 dark:text-violet-400"
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1435:          <p className="text-emerald-100 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1444:                <Icon className="h-4 w-4 text-emerald-200" />
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1450:        <p className="text-emerald-200/60 text-xs">
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:708:          <Badge variant="secondary" role="listitem" className="gap-1.5 px-3 py-1.5 text-xs font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300 border-0">
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:711:          <Badge variant="secondary" role="listitem" className="gap-1.5 px-3 py-1.5 text-xs font-medium bg-rose-100 text-rose-800 dark:bg-rose-900/30 dark:text-rose-300 border-0">
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1153:        badgeColor="bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-400"
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1170:                      <Icon className="h-5 w-5 text-rose-600 dark:text-rose-400" />
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1426:        badgeColor="bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-400"
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1441:                    <XCircle className="h-4 w-4 text-rose-500 shrink-0" />
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1442:                    <h4 className="text-sm font-semibold text-rose-600 dark:text-rose-400">Problem</h4>
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1631:        badgeColor="bg-violet-50 text-violet-700 dark:bg-violet-950/30 dark:text-violet-400"
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:110:  badgeColor = 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400',
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:452:                      <Icon className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:464:                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:545:        badgeColor="bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-400"
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:588:                            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:634:        badgeColor="bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400"
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:639:            <QrCode className="h-5 w-5 text-emerald-500" />
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:658:                    <div className="flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:670:            <BarChart3 className="h-5 w-5 text-rose-500" />
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:689:                    <div className="flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:701:            <ScanLine className="h-5 w-5 text-emerald-500" />
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:757:        badgeColor="bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-400"
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:773:                    <Icon className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:829:        badgeColor="bg-violet-50 text-violet-700 dark:bg-violet-950/30 dark:text-violet-400"
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:845:                    <Icon className="h-5 w-5 text-violet-600 dark:text-violet-400" />
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:913:        badgeColor="bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-400"
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:930:                      <Icon className="h-5 w-5 text-rose-600 dark:text-rose-400" />
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:983:        badgeColor="bg-teal-50 text-teal-700 dark:bg-teal-950/30 dark:text-teal-400"
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:999:                    <Icon className="h-5 w-5 text-teal-600 dark:text-teal-400" />
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1029:                <Icon className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1077:        badgeColor="bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400"
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1093:                    <Icon className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1153:          <Badge variant="outline" className="mb-4 px-3 py-1 text-xs font-medium border-0 bg-emerald-800/50 text-emerald-300">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1159:          <p className="text-emerald-200/80 max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1177:                      <Icon className="h-6 w-6 text-emerald-300" />
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1180:                    <p className="text-sm text-emerald-200/70 leading-relaxed">{useCase.description}</p>
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1183:                        <Badge key={tag} variant="secondary" className="text-xs font-medium bg-emerald-700/40 text-emerald-200 hover:bg-emerald-700/60">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1243:        badgeColor="bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-400"
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1258:                    <XCircle className="h-4 w-4 text-rose-500 shrink-0" />
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1259:                    <h4 className="text-sm font-semibold text-rose-600 dark:text-rose-400">Problem</h4>
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1264:                  <ArrowRight className="h-5 w-5 text-emerald-500" />
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1268:                    <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1269:                    <h4 className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">Solution</h4>
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1312:        badgeColor="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400"
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1324:              <CheckCircle2 className="h-5 w-5 text-emerald-500 shrink-0" />
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1340:            <p className="text-emerald-100 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1465:        badgeColor="bg-violet-50 text-violet-700 dark:bg-violet-950/30 dark:text-violet-400"
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1517:          <p className="text-emerald-100 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1526:                <Icon className="h-4 w-4 text-emerald-200" />
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1532:        <p className="text-emerald-200/60 text-xs">
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:127:  badgeColor = 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/30 dark:text-indigo-400',
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:543:                      <Icon className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:555:                        <CheckCircle2 className="h-3.5 w-3.5 text-indigo-500 shrink-0" />
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:690:        badgeColor="bg-indigo-50 text-indigo-700 dark:bg-indigo-950/30 dark:text-indigo-400"
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:709:                    <Icon className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:721:                      <CheckCircle2 className="h-4 w-4 text-indigo-500 shrink-0 mt-0.5" />
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:728:                  className="mt-2 border-indigo-200 dark:border-indigo-800/40 bg-indigo-50/50 dark:bg-indigo-950/20 text-indigo-700 dark:text-indigo-400 text-xs font-medium"
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:810:        badgeColor="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400"
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:826:                    <Icon className="h-6 w-6 text-emerald-600 dark:text-emerald-400" />
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:882:        badgeColor="bg-violet-50 text-violet-700 dark:bg-violet-950/30 dark:text-violet-400"
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:898:                    <Icon className="h-6 w-6 text-violet-600 dark:text-violet-400" />
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:966:        badgeColor="bg-indigo-50 text-indigo-700 dark:bg-indigo-950/30 dark:text-indigo-400"
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:993:                        <CheckCircle2 className="h-3.5 w-3.5 text-indigo-500 shrink-0" />
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1032:        badgeColor="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400"
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1049:                      <Icon className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1130:        badgeColor="bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400"
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1145:                    <Star key={i} className="h-4 w-4 fill-amber-400 text-amber-400" />
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1148:                <Quote className="h-5 w-5 text-indigo-300 dark:text-indigo-600" />
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1168:          <Users className="h-5 w-5 text-indigo-500" />
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1172:          <Star className="h-5 w-5 fill-amber-400 text-amber-400" />
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1176:          <QrCode className="h-5 w-5 text-emerald-500" />
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1212:        badgeColor="bg-indigo-50 text-indigo-700 dark:bg-indigo-950/30 dark:text-indigo-400"
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1219:              <th className="text-center p-4 font-semibold text-indigo-600 dark:text-indigo-400">
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1239:                      ? 'text-emerald-600 dark:text-emerald-400 font-medium'
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1241:                        ? 'text-indigo-600 dark:text-indigo-400 font-semibold'
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1323:        badgeColor="bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-400"
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1339:                    <Icon className="h-6 w-6 text-rose-600 dark:text-rose-400" />
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1406:          <Badge variant="outline" className="mb-4 px-3 py-1 text-xs font-medium border-0 bg-indigo-800/50 text-indigo-300">
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1412:          <p className="text-indigo-200/80 max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1430:                      <Icon className="h-6 w-6 text-indigo-300" />
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1433:                    <p className="text-sm text-indigo-200/70 leading-relaxed">{useCase.description}</p>
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1436:                        <Badge key={tag} variant="secondary" className="text-xs font-medium bg-indigo-700/40 text-indigo-200 hover:bg-indigo-700/60">
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1496:        badgeColor="bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-400"
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1511:                    <XCircle className="h-4 w-4 text-rose-500 shrink-0" />
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1512:                    <h4 className="text-sm font-semibold text-rose-600 dark:text-rose-400">Problem</h4>
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1517:                  <ArrowRight className="h-5 w-5 text-indigo-500" />
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1521:                    <CheckCircle2 className="h-4 w-4 text-indigo-500 shrink-0" />
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1522:                    <h4 className="text-sm font-semibold text-indigo-600 dark:text-indigo-400">Solution</h4>
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1559:        badgeColor="bg-indigo-50 text-indigo-700 dark:bg-indigo-950/30 dark:text-indigo-400"
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1571:              <CheckCircle2 className="h-5 w-5 text-indigo-500 shrink-0" />
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1587:            <p className="text-indigo-100 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1720:        badgeColor="bg-violet-50 text-violet-700 dark:bg-violet-950/30 dark:text-violet-400"
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1772:          <p className="text-indigo-100 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1781:                <Icon className="h-4 w-4 text-indigo-200" />
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1787:        <p className="text-indigo-200/60 text-xs">
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:107:  badgeColor = 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/30 dark:text-indigo-400',
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:459:                      <Icon className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:471:                        <CheckCircle2 className="h-3.5 w-3.5 text-indigo-500 shrink-0" />
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:613:                            <CheckCircle2 className="h-5 w-5 text-emerald-500 shrink-0 mt-0.5" />
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:634:    { icon: FileImage, name: 'PNG', label: 'Standard Raster', description: 'Universal image format for web, email, and digital use. Lossless quality with every pixel sharp.', color: 'bg-blue-50 text-blue-700 dark:bg-blue-950/30 dark:text-blue-400' },
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:635:    { icon: FileImage, name: 'JPG', label: 'Social & Email', description: 'Compressed format ideal for sharing on social media, email attachments, and messaging apps.', color: 'bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400' },
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:636:    { icon: FileImage, name: 'WebP', label: 'Modern Web', description: 'Next-gen web format with smaller file sizes. Perfect for websites and web applications.', color: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400' },
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:637:    { icon: CircleDot, name: 'Transparent PNG', label: 'No Background', description: 'PNG with transparent background. Place your QR code on any colored surface, poster, or design.', color: 'bg-violet-50 text-violet-700 dark:bg-violet-950/30 dark:text-violet-400' },
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:638:    { icon: FileCode2, name: 'SVG', label: 'Vector', description: 'Scalable vector format that never pixelates. Ideal for large prints, signs, and any size display.', color: 'bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-400' },
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:639:    { icon: FileDown, name: 'PDF', label: 'Print Ready', description: 'Document format ready for professional printing. Embed in reports, flyers, and business cards.', color: 'bg-orange-50 text-orange-700 dark:bg-orange-950/30 dark:text-orange-400' },
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:640:    { icon: FileDown, name: 'EPS', label: 'Pro Print', description: 'Professional print format used by designers and print shops. Maximum quality for commercial printing.', color: 'bg-cyan-50 text-cyan-700 dark:bg-cyan-950/30 dark:text-cyan-400' },
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:745:                    <ArrowRight className="h-4 w-4 text-indigo-500 shrink-0 mt-0.5" />
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:792:                    <Icon className="h-6 w-6 text-indigo-600 dark:text-indigo-400" />
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:814:            <Badge variant="outline" className="px-3 py-1 text-xs font-medium border-0 bg-violet-50 text-violet-700 dark:bg-violet-950/30 dark:text-violet-400">
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:825:                <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:829:                <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:833:                <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:837:                <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:857:                      <QrCode className="h-10 w-10 text-indigo-600" />
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:888:        badgeColor="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400"
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:904:                    <Icon className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:966:          <Badge variant="outline" className="mb-4 px-3 py-1 text-xs font-medium border-0 bg-indigo-800/50 text-indigo-300">
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:972:          <p className="text-indigo-200/80 max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:990:                      <Icon className="h-6 w-6 text-indigo-300" />
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:993:                    <p className="text-sm text-indigo-200/70 leading-relaxed">{useCase.description}</p>
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:996:                        <Badge key={tag} variant="secondary" className="text-xs font-medium bg-indigo-700/40 text-indigo-200 hover:bg-indigo-700/60">
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:1072:        badgeColor="bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-400"
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:1087:                    <XCircle className="h-4 w-4 text-rose-500 shrink-0" />
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:1088:                    <h4 className="text-sm font-semibold text-rose-600 dark:text-rose-400">Problem</h4>
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:1093:                  <ArrowRight className="h-5 w-5 text-indigo-500" />
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:1097:                    <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:1098:                    <h4 className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">Solution</h4>
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:1141:        badgeColor="bg-indigo-50 text-indigo-700 dark:bg-indigo-950/30 dark:text-indigo-400"
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:1153:              <CheckCircle2 className="h-5 w-5 text-indigo-500 shrink-0" />
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:1169:            <p className="text-indigo-100 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:1224:        badgeColor="bg-violet-50 text-violet-700 dark:bg-violet-950/30 dark:text-violet-400"
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:1277:          <p className="text-indigo-100 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:1286:                <Icon className="h-4 w-4 text-indigo-200" />
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:1292:        <p className="text-indigo-200/60 text-xs">

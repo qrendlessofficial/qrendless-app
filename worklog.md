@@ -8961,3 +8961,55 @@ Stage Summary:
 - Accessibility: ARIA labels, aria-hidden on decorative icons, keyboard navigation on cards
 - Keywords: 27+ long-tail ranking keywords added to layout.tsx keywords array
 - Note: Pre-existing client-side error in decoder mode (confirmed via git stash test - error exists in original code too)
+
+---
+Task ID: 2
+Agent: Sub Agent
+Task: Fix QR Generator landing page colors (emerald/teal → indigo/violet)
+
+Work Log:
+- Read QRGeneratorLandingPage.tsx and identified all 27 emerald/teal color references
+- Applied systematic replacements using MultiEdit with replace_all:
+  - Badge defaults: emerald-50/700/950/400 → indigo equivalents
+  - Step number circles: from-emerald-500 to-teal-600 → from-indigo-500 to-violet-600
+  - Step icon backgrounds: emerald-500/10, teal-600/10 → indigo/violet equivalents
+  - Connector lines: from-emerald-300 to-teal-300 → from-indigo-300 to-violet-300
+  - Use-cases section: from-emerald-900 via-teal-900 to-emerald-950 → from-indigo-900 via-violet-900 to-indigo-950
+  - CTA section: from-emerald-600 via-teal-600 to-emerald-700 → from-indigo-600 via-violet-600 to-indigo-700
+  - Trust/security cards: from-emerald-500 to-teal-600 → from-indigo-500 to-violet-600
+  - Dark use-case cards: bg-emerald-800/30 border-emerald-700/30 → bg-indigo-800/30 border-indigo-700/30
+  - Dark badges: bg-emerald-700/40 text-emerald-200 → bg-indigo-700/40 text-indigo-200
+  - Security info badges: bg-emerald-800/50 text-emerald-300 → bg-indigo-800/50 text-indigo-300
+  - ECC/info highlights: border-emerald-200 bg-emerald-50/50 text-emerald-700 → indigo equivalents
+  - Check marks: text-emerald-500/600 → text-indigo-500/600
+  - Feature icon bg in dark sections: bg-emerald-500/20 → bg-indigo-500/20
+  - All remaining emerald-100, emerald-200, emerald-900, etc. → indigo equivalents
+- Verified zero remaining emerald/teal references via grep
+- ESLint passed with no errors on the modified file
+- No structural or functional changes made
+
+Stage Summary:
+- All 27 emerald/teal color class references replaced with indigo/violet equivalents
+- Both light mode and dark mode classes updated consistently
+- Zero emerald/teal references remain in the file
+- Lint clean
+
+---
+Task ID: 3
+Agent: General-purpose
+Task: Fix Customize landing page colors — replace emerald/teal with indigo/violet
+
+Work Log:
+- Read worklog.md and CustomizeLandingPage.tsx
+- Found 20+ emerald-* references and 12 teal-* references across the file
+- Replaced all emerald-* → indigo-* (50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950)
+- Replaced all teal-* → violet-* (300, 500, 600, 700)
+- teal-900 was not present in the file — no action needed
+- Ran ESLint on the file: clean, no errors
+- Verified with grep: zero emerald/teal references remain
+- Existing indigo/violet colors were untouched
+
+Stage Summary:
+- All color replacements completed successfully
+- No component structure, layout, or functionality changes
+- Lint passes clean

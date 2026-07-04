@@ -126,7 +126,7 @@ function SectionHeader({
   badge,
   title,
   description,
-  badgeColor = 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400',
+  badgeColor = 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/30 dark:text-indigo-400',
 }: {
   badge: string;
   title: string;
@@ -442,16 +442,16 @@ function HowItWorksSection() {
           return (
             <motion.div key={step.num} variants={staggerChild} className="relative">
               {idx < steps.length - 1 && (
-                <div className="hidden lg:block absolute top-10 left-[calc(100%)] w-4 h-px bg-gradient-to-r from-emerald-300 to-teal-300 dark:from-emerald-700 dark:to-teal-700" />
+                <div className="hidden lg:block absolute top-10 left-[calc(100%)] w-4 h-px bg-gradient-to-r from-indigo-300 to-violet-300 dark:from-indigo-700 dark:to-violet-700" />
               )}
               <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
                 <CardContent className="p-6 flex flex-col items-start gap-4">
                   <div className="flex items-center gap-3 w-full">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-white font-bold text-sm shrink-0 shadow-md">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-white font-bold text-sm shrink-0 shadow-md">
                       {step.num}
                     </div>
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500/10 to-teal-600/10 dark:from-emerald-500/20 dark:to-teal-600/20 shrink-0">
-                      <Icon className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500/10 to-violet-600/10 dark:from-indigo-500/20 dark:to-violet-600/20 shrink-0">
+                      <Icon className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
                     </div>
                   </div>
                   <h3 className="text-base font-semibold text-foreground leading-snug">
@@ -463,7 +463,7 @@ function HowItWorksSection() {
                   <ul className="space-y-1.5 w-full">
                     {step.details.map((detail) => (
                       <li key={detail} className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+                        <CheckCircle2 className="h-3.5 w-3.5 text-indigo-500 shrink-0" />
                         {detail}
                       </li>
                     ))}
@@ -495,9 +495,9 @@ function StyleCustomizationSection() {
         'Decorative: dot-in-square, rounded-diamond, star-rounded',
         'Real-time preview updates as you pick styles',
       ],
-      color: 'from-emerald-500 to-teal-600',
-      lightBg: 'from-emerald-500/10 to-teal-600/10',
-      darkBg: 'from-emerald-500/20 to-teal-600/20',
+      color: 'from-indigo-500 to-violet-600',
+      lightBg: 'from-indigo-500/10 to-violet-600/10',
+      darkBg: 'from-indigo-500/20 to-violet-600/20',
       badges: ['61 Styles', 'Real-Time', 'Scannable'],
     },
     {
@@ -567,9 +567,9 @@ function StyleCustomizationSection() {
         'Smart Palette extracts colors from uploaded logo',
         'One-click logo removal to restore original',
       ],
-      color: 'from-teal-500 to-emerald-600',
-      lightBg: 'from-teal-500/10 to-emerald-600/10',
-      darkBg: 'from-teal-500/20 to-emerald-600/20',
+      color: 'from-violet-500 to-indigo-600',
+      lightBg: 'from-violet-500/10 to-indigo-600/10',
+      darkBg: 'from-violet-500/20 to-indigo-600/20',
       badges: ['5MB Upload', 'ECC H Auto', 'Smart Palette'],
     },
     {
@@ -617,7 +617,7 @@ function StyleCustomizationSection() {
               <div className="flex-1 space-y-4">
                 <div className="flex items-center gap-3">
                   <div className={`flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br ${feature.lightBg} dark:bg-gradient-to-br ${feature.darkBg} shrink-0`}>
-                    <Icon className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                    <Icon className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
                   </div>
                   <h3 className="text-lg sm:text-xl font-bold text-foreground">
                     {feature.title}
@@ -629,14 +629,14 @@ function StyleCustomizationSection() {
                 <ul className="space-y-2">
                   {feature.details.map((detail) => (
                     <li key={detail} className="flex items-start gap-2 text-sm text-muted-foreground">
-                      <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
+                      <CheckCircle2 className="h-4 w-4 text-indigo-500 shrink-0 mt-0.5" />
                       <span>{detail}</span>
                     </li>
                   ))}
                 </ul>
                 <Badge
                   variant="outline"
-                  className="mt-2 border-emerald-200 dark:border-emerald-800/40 bg-emerald-50/50 dark:bg-emerald-950/20 text-emerald-700 dark:text-emerald-400 text-xs font-medium"
+                  className="mt-2 border-indigo-200 dark:border-indigo-800/40 bg-indigo-50/50 dark:bg-indigo-950/20 text-indigo-700 dark:text-indigo-400 text-xs font-medium"
                 >
                   <CheckCircle2 className="h-3 w-3 mr-1" />
                   100% Free — No Premium Unlock Needed
@@ -790,7 +790,7 @@ function LivePreviewSection() {
         badge="Live Preview"
         title="See Your Customizations Come to Life"
         description="Real-time preview, scannability scoring, and multi-condition validation — everything updates as you customize."
-        badgeColor="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400"
+        badgeColor="bg-indigo-50 text-indigo-700 dark:bg-indigo-950/30 dark:text-indigo-400"
       />
       <motion.div
         variants={staggerContainer}
@@ -805,8 +805,8 @@ function LivePreviewSection() {
             <motion.div key={card.title} variants={staggerChild}>
               <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
                 <CardContent className="p-6 space-y-4">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-500/10 dark:bg-emerald-500/20">
-                    <Icon className="h-6 w-6 text-emerald-600 dark:text-emerald-400" />
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-500/10 dark:bg-indigo-500/20">
+                    <Icon className="h-6 w-6 text-indigo-600 dark:text-indigo-400" />
                   </div>
                   <h3 className="text-base font-semibold text-foreground">{card.title}</h3>
                   <p className="text-sm text-muted-foreground leading-relaxed">{card.description}</p>
@@ -981,9 +981,9 @@ function ExportOptionsSection() {
         'EPS — Professional print and signage',
         'Transparent PNG — No background, overlay-ready',
       ],
-      color: 'from-emerald-500 to-teal-600',
-      lightBg: 'from-emerald-500/10 to-teal-600/10',
-      darkBg: 'from-emerald-500/20 to-teal-600/20',
+      color: 'from-indigo-500 to-violet-600',
+      lightBg: 'from-indigo-500/10 to-violet-600/10',
+      darkBg: 'from-indigo-500/20 to-violet-600/20',
       badges: ['7 Formats', 'ZIP Download', '300DPI+'],
     },
     {
@@ -1047,7 +1047,7 @@ function ExportOptionsSection() {
               <div className="flex-1 space-y-4">
                 <div className="flex items-center gap-3">
                   <div className={`flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br ${feature.lightBg} dark:bg-gradient-to-br ${feature.darkBg} shrink-0`}>
-                    <Icon className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                    <Icon className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
                   </div>
                   <h3 className="text-lg sm:text-xl font-bold text-foreground">
                     {feature.title}
@@ -1059,14 +1059,14 @@ function ExportOptionsSection() {
                 <ul className="space-y-2">
                   {feature.details.map((detail) => (
                     <li key={detail} className="flex items-start gap-2 text-sm text-muted-foreground">
-                      <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
+                      <CheckCircle2 className="h-4 w-4 text-indigo-500 shrink-0 mt-0.5" />
                       <span>{detail}</span>
                     </li>
                   ))}
                 </ul>
                 <Badge
                   variant="outline"
-                  className="mt-2 border-emerald-200 dark:border-emerald-800/40 bg-emerald-50/50 dark:bg-emerald-950/20 text-emerald-700 dark:text-emerald-400 text-xs font-medium"
+                  className="mt-2 border-indigo-200 dark:border-indigo-800/40 bg-indigo-50/50 dark:bg-indigo-950/20 text-indigo-700 dark:text-indigo-400 text-xs font-medium"
                 >
                   <CheckCircle2 className="h-3 w-3 mr-1" />
                   100% Free — No Premium Unlock Needed
@@ -1235,7 +1235,7 @@ function FreeFeaturesSection() {
         badge="100% Free"
         title="Every Customization Feature Is Free — No Exceptions"
         description="No premium tiers, no subscriptions, no credit card, no sign-up, no watermarks, no feature limits, no usage caps."
-        badgeColor="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400"
+        badgeColor="bg-indigo-50 text-indigo-700 dark:bg-indigo-950/30 dark:text-indigo-400"
       />
       <motion.div
         variants={staggerContainer}
@@ -1246,8 +1246,8 @@ function FreeFeaturesSection() {
       >
         {freeItems.map((item) => (
           <motion.div key={item} variants={staggerChild}>
-            <div className="flex items-center gap-3 p-4 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-100 dark:border-emerald-900/30">
-              <CheckCircle2 className="h-5 w-5 text-emerald-500 shrink-0" />
+            <div className="flex items-center gap-3 p-4 rounded-xl bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-100 dark:border-indigo-900/30">
+              <CheckCircle2 className="h-5 w-5 text-indigo-500 shrink-0" />
               <span className="text-sm font-medium text-foreground">{item}</span>
             </div>
           </motion.div>
@@ -1260,10 +1260,10 @@ function FreeFeaturesSection() {
         variants={fadeUp}
         className="mt-10"
       >
-        <Card className="border-0 shadow-lg bg-gradient-to-r from-emerald-500 to-teal-600 text-white">
+        <Card className="border-0 shadow-lg bg-gradient-to-r from-indigo-500 to-violet-600 text-white">
           <CardContent className="p-8 text-center space-y-3">
             <h3 className="text-xl sm:text-2xl font-bold">Free Forever Guarantee</h3>
-            <p className="text-emerald-100 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+            <p className="text-indigo-100 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
               This tool will never charge you. No premium tiers will ever be added. Every customization feature you see today will remain free tomorrow, next month, and forever.
             </p>
             <div className="flex flex-wrap justify-center gap-3 pt-2">
@@ -1423,7 +1423,7 @@ function FinalCTASection() {
   ];
 
   return (
-    <section id="cta" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-emerald-600 via-teal-600 to-emerald-700 text-white">
+    <section id="cta" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-indigo-600 via-violet-600 to-indigo-700 text-white">
       <div className="mx-auto max-w-4xl text-center space-y-8">
         <div className="space-y-4">
           <Badge variant="outline" className="mb-2 px-3 py-1 text-xs font-medium border-0 bg-white/20 text-white">
@@ -1432,7 +1432,7 @@ function FinalCTASection() {
           <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white">
             Ready to Customize Your QR Code?
           </h2>
-          <p className="text-emerald-100 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+          <p className="text-indigo-100 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
             61 dot styles. 46 finder patterns. 25 frame templates. Logo upload. Gradients. All free, forever. No sign-up required.
           </p>
         </div>
@@ -1441,13 +1441,13 @@ function FinalCTASection() {
             const Icon = badge.icon;
             return (
               <div key={badge.text} className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/15 backdrop-blur-sm">
-                <Icon className="h-4 w-4 text-emerald-200" />
+                <Icon className="h-4 w-4 text-indigo-200" />
                 <span className="text-xs sm:text-sm font-medium text-white">{badge.text}</span>
               </div>
             );
           })}
         </div>
-        <p className="text-emerald-200/60 text-xs">
+        <p className="text-indigo-200/60 text-xs">
           QRForge PRO · 100% Browser-Based QR Customization · No Server Processing · Your Data Never Leaves Your Device
         </p>
       </div>
