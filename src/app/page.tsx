@@ -57,6 +57,7 @@ import ScannerLandingPage from '@/components/qr/ScannerLandingPage';
 import QRGeneratorLandingPage from '@/components/qr/QRGeneratorLandingPage';
 import EnhancerLandingPage from '@/components/qr/EnhancerLandingPage';
 import DecoderLandingPage from '@/components/qr/DecoderLandingPage';
+import RestyleLandingPage from '@/components/qr/RestyleLandingPage';
 import QRProtectApp from '@/components/qr-protect/QRProtectApp';
 import { useQRStore } from '@/lib/qr-store';
 import { useBulkStore } from '@/lib/bulk-store';
@@ -64,6 +65,7 @@ import { useCustomizeStore } from '@/lib/customize-store';
 import { useConverterStore } from '@/lib/converter-store';
 import { useScannerStore } from '@/lib/scanner-store';
 import { useDecoderStore } from '@/lib/decoder-store';
+import { useRestyleStore } from '@/lib/restyle-store';
 import { useProtectStore } from '@/lib/qr-protect-store';
 import { useAutoSaveRestore } from '@/hooks/use-auto-save-restore';
 import { ToolPersistenceUI } from '@/components/shared/ToolPersistenceUI';
@@ -80,6 +82,7 @@ const TOOL_META: Record<AppMode, { label: string; icon: React.ElementType; color
   scanner: { label: 'Scanner', icon: ScanLine, color: 'text-primary', gradient: 'from-primary to-primary/80' },
   converter: { label: 'Enhancer', icon: Sparkles, color: 'text-indigo-500', gradient: 'from-indigo-500 to-violet-600' },
   decoder: { label: 'Decoder', icon: Code2, color: 'text-primary', gradient: 'from-primary to-primary/80' },
+  restyle: { label: 'Restyle', icon: Palette, color: 'text-emerald-500', gradient: 'from-emerald-500 to-teal-600' },
   protect: { label: 'Password Protect', icon: Lock, color: 'text-rose-500', gradient: 'from-rose-500 to-pink-600' },
   renamer: { label: 'Renamer', icon: QrCode, color: 'text-muted-foreground', gradient: '' },
 };
@@ -128,7 +131,7 @@ function ThemeToggle() {
 
 // ─── Tool nav items (the 7 actual tools) ──────────────────────────────────────
 
-const TOOL_NAV_ITEMS: AppMode[] = ['single', 'bulk', 'customize', 'scanner', 'converter', 'decoder', 'protect'];
+const TOOL_NAV_ITEMS: AppMode[] = ['single', 'bulk', 'customize', 'scanner', 'converter', 'decoder', 'restyle', 'protect'];
 
 // 3 most-used tools shown directly in the header for quick access.
 // All 7 tools live in the "Tools" dropdown next to them.
@@ -523,6 +526,16 @@ function ToolContentRouter() {
           <DecoderLandingPage />
         </PersistentTool>
       )}
+      {mode === 'restyle' && (
+        <PersistentTool
+          store={useRestyleStore}
+          autoSaveKey="qrforge-autosave-restyle"
+          toolKey="restyle"
+          scrollable
+        >
+          <RestyleLandingPage />
+        </PersistentTool>
+      )}
       {mode === 'protect' && (
         <PersistentTool
           store={useProtectStore}
@@ -576,6 +589,11 @@ const TOOL_SEO: Record<AppMode, { title: string; description: string; keywords: 
     title: 'Free QR Code Decoder — Convert Barcode to JSON, Python, JS & 9 Formats | QRForge PRO',
     description: 'Decode any QR code or barcode image and convert to 9 code formats: JSON, Python, JavaScript, SVG, HTML, CSS, Markdown, Base64, Raw. Deep vCard, WiFi, URL parsing. 14 barcode formats. 100% browser-based, free.',
     keywords: 'QR code decoder, decode QR code to JSON, QR code to Python, barcode to JavaScript, QR code converter, decode QR code online, QR code to code, vCard QR decoder, WiFi QR decoder',
+  },
+  restyle: {
+    title: 'Free QR Restyle Tool — Extract Style, Change Data | QRForge PRO',
+    description: 'Upload any styled QR code, auto-extract colors and data, generate new QR with your content keeping the original style. Quick modes for URLs, vCard, WiFi. Custom schema for any format. 100% browser-based, free.',
+    keywords: 'QR restyle, restyle QR code, QR code color extractor, change QR data, QR code style transfer, branded QR code, QR code rebrand',
   },
   protect: {
     title: 'Free QR Code Password Protect — AES-256 Encryption | QRForge PRO',

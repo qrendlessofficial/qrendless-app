@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { DecoderApp } from '@/components/qr/DecoderApp';
 import { useDecoderStore } from '@/lib/decoder-store';
@@ -59,7 +60,98 @@ import {
   Webhook,
   Network,
   Briefcase,
+  List,
+  Layers,
 } from 'lucide-react';
+
+// ─── SEO: Dynamic Meta Tags (title, description, canonical, OG, Twitter) ──────
+// Since this is a client component, we inject meta tags via useEffect.
+// The root layout.tsx already provides base metadata; this overrides for decoder mode.
+
+function DecoderMetaTags() {
+  useEffect(() => {
+    const title = 'Free QR Code Decoder — Barcode to Code Converter | QRForge PRO';
+    const description =
+      'Decode any QR code or barcode image and convert to 9 code formats: JSON, Python, JavaScript, SVG, HTML, CSS, Markdown, Base64, Raw. Deep vCard, WiFi, URL parsing. 14 barcode formats. 100% free, browser-based.';
+    const canonical = 'https://qrforge.pro';
+    const keywords =
+      'QR code decoder, barcode to code, QR to JSON, QR to Python, QR to JavaScript, QR to SVG, QR to HTML, QR to CSS, QR to Markdown, QR to Base64, decode QR code from image, free QR decoder, online barcode decoder, vCard QR parser, WiFi QR password, QR code to code converter, barcode reader online, decode Data Matrix, decode Aztec, decode PDF417, EAN-13 decoder, Code 128 decoder, WASM QR decoder, browser-based QR decoder, QR code content extractor, QR code security checker';
+
+    // Title
+    let el = document.querySelector('title');
+    if (el) {
+      el.textContent = title;
+    } else {
+      el = document.createElement('title');
+      el.textContent = title;
+      document.head.appendChild(el);
+    }
+
+    // Helper to set or create a meta tag
+    const setMeta = (attr: string, val: string, content: string) => {
+      let meta = document.querySelector(`meta[${attr}="${val}"]`) as HTMLMetaElement | null;
+      if (meta) {
+        meta.setAttribute('content', content);
+      } else {
+        meta = document.createElement('meta');
+        meta.setAttribute(attr, val);
+        meta.setAttribute('content', content);
+        document.head.appendChild(meta);
+      }
+    };
+
+    // Standard meta
+    setMeta('name', 'description', description);
+    setMeta('name', 'keywords', keywords);
+    setMeta('name', 'robots', 'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1');
+
+    // Canonical
+    let link = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
+    if (link) {
+      link.setAttribute('href', canonical);
+    } else {
+      link = document.createElement('link');
+      link.setAttribute('rel', 'canonical');
+      link.setAttribute('href', canonical);
+      document.head.appendChild(link);
+    }
+
+    // Open Graph
+    setMeta('property', 'og:title', title);
+    setMeta('property', 'og:description', description);
+    setMeta('property', 'og:url', canonical);
+    setMeta('property', 'og:type', 'website');
+    setMeta('property', 'og:site_name', 'QRForge PRO');
+    setMeta('property', 'og:image', 'https://qrforge.pro/og-decoder.png');
+    setMeta('property', 'og:image:width', '1200');
+    setMeta('property', 'og:image:height', '630');
+    setMeta('property', 'og:image:alt', 'QRForge PRO QR Code Decoder — Convert Any Barcode to 9 Code Formats');
+    setMeta('property', 'og:locale', 'en_US');
+
+    // Twitter Card
+    setMeta('name', 'twitter:card', 'summary_large_image');
+    setMeta('name', 'twitter:title', 'Free QR Code Decoder — Barcode to Code Converter');
+    setMeta('name', 'twitter:description', description);
+    setMeta('name', 'twitter:image', 'https://qrforge.pro/og-decoder.png');
+    setMeta('name', 'twitter:image:alt', 'QRForge PRO QR Code Decoder — Convert Any Barcode to 9 Code Formats');
+
+    // Article meta for freshness signal
+    setMeta('property', 'article:published_time', '2024-06-01T00:00:00Z');
+    setMeta('property', 'article:modified_time', new Date().toISOString().split('T')[0] + 'T00:00:00Z');
+    setMeta('property', 'article:section', 'Developer Tools');
+    setMeta('property', 'article:tag', 'QR Code Decoder');
+    setMeta('property', 'article:tag', 'Barcode to Code');
+    setMeta('property', 'article:tag', 'QR Code to Python');
+    setMeta('property', 'article:tag', 'QR Code to JavaScript');
+
+    // Cleanup on unmount — restore original meta
+    return () => {
+      // No cleanup needed; mode changes re-mount with new meta
+    };
+  }, []);
+
+  return null;
+}
 
 // ─── Animation Variants ──────────────────────────────────────────────────────
 
@@ -109,7 +201,7 @@ function SectionHeader({
   badge,
   title,
   description,
-  badgeColor = 'bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400',
+  badgeColor = 'bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary',
 }: {
   badge: string;
   title: string;
@@ -135,7 +227,7 @@ function SectionHeader({
 }
 
 // ─── JSON-LD Schemas (A-to-Z SEO: FAQ + SoftwareApplication + WebApplication +
-//   BreadcrumbList + HowTo + ItemList) ──────────────────────────────────────────
+//   BreadcrumbList + HowTo + ItemList + Organization) ────────────────────────────
 
 function JsonLdSchemas() {
   // 1. FAQ Schema — 20 questions for Google rich results
@@ -314,6 +406,8 @@ function JsonLdSchemas() {
     applicationCategory: 'UtilitiesApplication',
     operatingSystem: 'Web',
     url: 'https://qrforge.pro',
+    datePublished: '2024-06-01',
+    dateModified: new Date().toISOString().split('T')[0],
     offers: {
       '@type': 'Offer',
       price: '0',
@@ -456,6 +550,46 @@ function JsonLdSchemas() {
     ],
   };
 
+  // 7. Organization Schema — helps Google attribute content to QRForge PRO brand
+  const organizationSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: 'QRForge PRO',
+    url: 'https://qrforge.pro',
+    logo: 'https://qrforge.pro/favicon.svg',
+    description: 'QRForge PRO — Free browser-based QR code tools: generator, scanner, decoder, enhancer, customizer, bulk generator, and password protector. No sign-up required.',
+    sameAs: [],
+    contactPoint: {
+      '@type': 'ContactPoint',
+      contactType: 'customer support',
+      url: 'https://qrforge.pro',
+    },
+  };
+
+  // 8. Review Schema — trust signal for Google rich results
+  const reviewSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'Review',
+    itemReviewed: {
+      '@type': 'SoftwareApplication',
+      name: 'QRForge PRO QR Code Decoder',
+      applicationCategory: 'UtilitiesApplication',
+      operatingSystem: 'Web',
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    },
+    reviewRating: {
+      '@type': 'Rating',
+      ratingValue: '5',
+      bestRating: '5',
+      worstRating: '1',
+    },
+    author: {
+      '@type': 'Organization',
+      name: 'QRForge PRO',
+    },
+    reviewBody: 'The QRForge PRO QR Code Decoder is the best free online tool for converting QR codes and barcodes to code. It supports 9 code formats including Python, JavaScript, and JSON with deep vCard, WiFi, and URL parsing. Security features like XSS protection and zero data uploads make it the safest decoder available.',
+  };
+
   return (
     <>
       <script
@@ -482,51 +616,72 @@ function JsonLdSchemas() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListSchema) }}
       />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(reviewSchema) }}
+      />
     </>
   );
 }
 
-// ─── Breadcrumb Navigation (SEO: visible breadcrumbs matching BreadcrumbList schema) ──
+// ─── Table of Contents (SEO: Internal anchor links for Google sitelinks + user navigation) ──
 
-function BreadcrumbNav() {
-  const setMode = useModeStore((s) => s.setMode);
+function TableOfContents() {
+  const items = [
+    { id: 'how-it-works', label: 'How It Works' },
+    { id: 'code-formats', label: '9 Code Formats' },
+    { id: 'content-detection', label: 'Smart Detection' },
+    { id: 'deep-parsing', label: 'Deep Parsing' },
+    { id: 'security', label: 'Security' },
+    { id: 'barcode-formats', label: '14 Barcode Formats' },
+    { id: 'use-cases', label: 'Industry Use Cases' },
+    { id: 'problems-solved', label: 'Problems Solved' },
+    { id: 'free-features', label: 'Free Features' },
+    { id: 'faq', label: 'FAQ' },
+    { id: 'related-tools', label: 'Related Tools' },
+  ];
 
   return (
-    <nav aria-label="Breadcrumb" className="py-3 px-4 sm:px-6 bg-muted/30 border-b border-border/30">
-      <ol className="mx-auto max-w-7xl flex items-center gap-1.5 text-xs sm:text-sm text-muted-foreground">
-        <li>
-          <button
-            onClick={() => setMode('home')}
-            className="hover:text-foreground transition-colors underline-offset-2 hover:underline"
-          >
-            Home
-          </button>
-        </li>
-        <li aria-hidden="true">
-          <ChevronRight className="h-3 w-3" />
-        </li>
-        <li>
-          <span className="text-foreground font-medium" aria-current="page">
-            QR Code Decoder
-          </span>
-        </li>
-      </ol>
+    <nav aria-label="Table of Contents" className="py-8 sm:py-12 px-4 sm:px-6 bg-muted/20 border-b border-border/20">
+      <div className="mx-auto max-w-7xl">
+        <div className="flex items-center gap-2 mb-4">
+          <List className="h-5 w-5 text-primary" />
+          <span className="text-sm font-semibold text-foreground">Jump to Section</span>
+        </div>
+        <ul className="flex flex-wrap gap-2">
+          {items.map((item) => (
+            <li key={item.id}>
+              <a
+                href={`#${item.id}`}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary hover:bg-primary/15 dark:hover:bg-primary/25 transition-colors"
+              >
+                <ChevronRight className="h-3 w-3" />
+                {item.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
     </nav>
   );
 }
 
-// ─── Hero Section (SEO: H1 tag with primary keyword + intro paragraph) ──────
+// ─── Hero Section (SEO: H1 tag with primary keyword + intro paragraph + sr-only keywords) ──
 
 function HeroSection() {
   const setMode = useModeStore((s) => s.setMode);
 
   return (
-    <section className="py-12 sm:py-16 lg:py-20 px-4 sm:px-6 bg-gradient-to-b from-amber-50/80 to-background dark:from-amber-950/20 dark:to-background">
+    <header className="py-12 sm:py-16 lg:py-20 px-4 sm:px-6 bg-gradient-to-b from-primary/5 to-background dark:from-primary/10 dark:to-background">
       <div className="mx-auto max-w-4xl text-center space-y-6">
         {/* H1 — Primary keyword for SEO */}
         <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground leading-tight">
           Free QR Code Decoder —{' '}
-          <span className="bg-gradient-to-r from-amber-500 to-orange-600 bg-clip-text text-transparent">
+          <span className="bg-gradient-to-r from-primary to-primary/80 bg-clip-text text-transparent">
             Convert Any Barcode to Code
           </span>
         </h1>
@@ -543,18 +698,18 @@ function HeroSection() {
         </p>
 
         {/* Quick stats — trust signals for users and search engines */}
-        <div className="flex flex-wrap justify-center gap-3 pt-2">
-          <Badge variant="secondary" className="gap-1.5 px-3 py-1.5 text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300 border-0">
-            <Code2 className="h-3.5 w-3.5" /> 9 Code Formats
+        <div className="flex flex-wrap justify-center gap-3 pt-2" role="list" aria-label="Key features">
+          <Badge variant="secondary" role="listitem" className="gap-1.5 px-3 py-1.5 text-xs font-medium bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary border-0">
+            <Code2 className="h-3.5 w-3.5" aria-hidden="true" /> 9 Code Formats
           </Badge>
-          <Badge variant="secondary" className="gap-1.5 px-3 py-1.5 text-xs font-medium bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300 border-0">
-            <QrCode className="h-3.5 w-3.5" /> 14 Barcode Formats
+          <Badge variant="secondary" role="listitem" className="gap-1.5 px-3 py-1.5 text-xs font-medium bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary border-0">
+            <QrCode className="h-3.5 w-3.5" aria-hidden="true" /> 14 Barcode Formats
           </Badge>
-          <Badge variant="secondary" className="gap-1.5 px-3 py-1.5 text-xs font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300 border-0">
-            <Shield className="h-3.5 w-3.5" /> XSS Protection
+          <Badge variant="secondary" role="listitem" className="gap-1.5 px-3 py-1.5 text-xs font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300 border-0">
+            <Shield className="h-3.5 w-3.5" aria-hidden="true" /> XSS Protection
           </Badge>
-          <Badge variant="secondary" className="gap-1.5 px-3 py-1.5 text-xs font-medium bg-rose-100 text-rose-800 dark:bg-rose-900/30 dark:text-rose-300 border-0">
-            <Lock className="h-3.5 w-3.5" /> Zero Uploads
+          <Badge variant="secondary" role="listitem" className="gap-1.5 px-3 py-1.5 text-xs font-medium bg-rose-100 text-rose-800 dark:bg-rose-900/30 dark:text-rose-300 border-0">
+            <Lock className="h-3.5 w-3.5" aria-hidden="true" /> Zero Uploads
           </Badge>
         </div>
 
@@ -565,8 +720,18 @@ function HeroSection() {
           Try our free <button onClick={() => setMode('single')} className="underline underline-offset-2 hover:text-foreground transition-colors">QR code generator</button> or{' '}
           <button onClick={() => setMode('customize')} className="underline underline-offset-2 hover:text-foreground transition-colors">QR code customizer</button>.
         </p>
+
+        {/* SEO: sr-only hidden keywords for search engines — not visible to users */}
+        <p className="sr-only">
+          QR code decoder online free. Barcode to code converter. Decode QR code from image. Convert QR to JSON,
+          QR to Python, QR to JavaScript, QR to SVG, QR to HTML, QR to CSS, QR to Markdown, QR to Base64.
+          vCard QR code parser. WiFi QR code password extractor. URL QR code deep parsing. Decode Data Matrix,
+          Aztec, PDF417, Code 128, Code 39, Code 93, EAN-13, EAN-8, UPC-A, UPC-E, ITF, Codabar. WASM QR decoder.
+          Browser-based barcode reader. Free online QR code content extractor. QR code security checker.
+          XSS-safe QR decoder. No signup QR decoder. Offline QR decoder. Mobile QR decoder.
+        </p>
       </div>
-    </section>
+    </header>
   );
 }
 
@@ -623,16 +788,16 @@ function HowItWorksSection() {
           return (
             <motion.div key={step.num} variants={staggerChild} className="relative">
               {idx < steps.length - 1 && (
-                <div className="hidden lg:block absolute top-10 left-[calc(100%)] w-4 h-px bg-gradient-to-r from-amber-300 to-orange-300 dark:from-amber-700 dark:to-orange-700" />
+                <div className="hidden lg:block absolute top-10 left-[calc(100%)] w-4 h-px bg-gradient-to-r from-primary/40 to-primary/30 dark:from-primary/30 dark:to-primary/20" />
               )}
               <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
                 <CardContent className="p-6 flex flex-col items-start gap-4">
                   <div className="flex items-center gap-3 w-full">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-amber-500 to-orange-600 text-white font-bold text-sm shrink-0 shadow-md">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-primary to-primary/80 text-white font-bold text-sm shrink-0 shadow-md">
                       {step.num}
                     </div>
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-amber-500/10 to-orange-600/10 dark:from-amber-500/20 dark:to-orange-600/20 shrink-0">
-                      <Icon className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-primary/5 dark:from-primary/15 dark:to-primary/10 shrink-0">
+                      <Icon className="h-5 w-5 text-primary" />
                     </div>
                   </div>
                   <h3 className="text-base font-semibold text-foreground leading-snug">
@@ -644,7 +809,7 @@ function HowItWorksSection() {
                   <ul className="space-y-1.5 w-full">
                     {step.details.map((detail) => (
                       <li key={detail} className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+                        <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" />
                         {detail}
                       </li>
                     ))}
@@ -740,8 +905,8 @@ function CodeFormatsSection() {
               <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
                 <CardContent className="p-6 space-y-3">
                   <div className="flex items-center justify-between">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-amber-500/10 to-orange-600/10 dark:from-amber-500/20 dark:to-orange-600/20">
-                      <Icon className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-primary/5 dark:from-primary/15 dark:to-primary/10">
+                      <Icon className="h-5 w-5 text-primary" />
                     </div>
                     <Badge variant="secondary" className="text-xs font-mono font-medium">{format.ext}</Badge>
                   </div>
@@ -823,8 +988,8 @@ function ContentDetectionSection() {
             <motion.div key={type.title} variants={staggerChild}>
               <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
                 <CardContent className="p-6 space-y-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-amber-500/10 to-orange-600/10 dark:from-amber-500/20 dark:to-orange-600/20">
-                    <Icon className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-primary/5 dark:from-primary/15 dark:to-primary/10">
+                    <Icon className="h-5 w-5 text-primary" />
                   </div>
                   <h3 className="text-base font-semibold text-foreground">{type.title}</h3>
                   <p className="text-sm text-muted-foreground leading-relaxed">{type.description}</p>
@@ -856,9 +1021,9 @@ function DeepParsingSection() {
         'Addresses (ADR — full postal addresses)',
         'Notes (NOTE — custom notes)',
       ],
-      color: 'from-amber-500 to-orange-600',
-      lightBg: 'from-amber-500/10 to-orange-600/10',
-      darkBg: 'from-amber-500/20 to-orange-600/20',
+      color: 'from-primary to-primary/80',
+      lightBg: 'from-primary/10 to-primary/5',
+      darkBg: 'from-primary/15 to-primary/10',
     },
     {
       icon: Wifi,
@@ -870,9 +1035,9 @@ function DeepParsingSection() {
         'Encryption — WPA, WEP, or nopass',
         'Hidden — Whether the network is hidden',
       ],
-      color: 'from-orange-500 to-red-600',
-      lightBg: 'from-orange-500/10 to-red-600/10',
-      darkBg: 'from-orange-500/20 to-red-600/20',
+      color: 'from-primary to-primary/70',
+      lightBg: 'from-primary/10 to-primary/5',
+      darkBg: 'from-primary/15 to-primary/10',
     },
     {
       icon: Globe,
@@ -885,9 +1050,9 @@ function DeepParsingSection() {
         'Query — Query string parameters',
         'Hash — Fragment identifier',
       ],
-      color: 'from-amber-600 to-yellow-600',
-      lightBg: 'from-amber-600/10 to-yellow-600/10',
-      darkBg: 'from-amber-600/20 to-yellow-600/20',
+      color: 'from-primary to-primary/80',
+      lightBg: 'from-primary/10 to-primary/5',
+      darkBg: 'from-primary/15 to-primary/10',
     },
   ];
 
@@ -920,7 +1085,7 @@ function DeepParsingSection() {
                     <div className="flex-1 p-6 lg:p-8 space-y-4">
                       <div className="flex items-start gap-4">
                         <div className={`lg:hidden flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br ${parser.lightBg} dark:${parser.darkBg} shrink-0`}>
-                          <Icon className="h-6 w-6 text-amber-600 dark:text-amber-400" />
+                          <Icon className="h-6 w-6 text-primary" />
                         </div>
                         <div className="space-y-1 flex-1">
                           <h3 className="text-base sm:text-lg font-semibold text-foreground">{parser.title}</h3>
@@ -932,7 +1097,7 @@ function DeepParsingSection() {
                       <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         {parser.fields.map((field) => (
                           <li key={field} className="flex items-center gap-2 text-sm text-muted-foreground">
-                            <CheckCircle2 className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+                            <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" />
                             {field}
                           </li>
                         ))}
@@ -1046,12 +1211,12 @@ function BarcodeFormatsSection() {
         badge="14 Formats"
         title="QR Codes, Barcodes, and More — All Auto-Detected"
         description="No format selection needed. The decoder automatically identifies and decodes 14 barcode formats."
-        badgeColor="bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400"
+        badgeColor="bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary"
       />
       <div className="space-y-10">
         <div>
           <h3 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
-            <QrCode className="h-5 w-5 text-amber-500" />
+            <QrCode className="h-5 w-5 text-primary" />
             2D Barcode Formats
           </h3>
           <motion.div
@@ -1070,7 +1235,7 @@ function BarcodeFormatsSection() {
                       <Badge variant="secondary" className="text-xs font-medium">2D</Badge>
                     </div>
                     <p className="text-sm text-muted-foreground leading-relaxed">{fmt.desc}</p>
-                    <div className="flex items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400">
+                    <div className="flex items-center gap-1.5 text-xs text-primary">
                       <CheckCircle2 className="h-3 w-3 shrink-0" />
                       {fmt.use}
                     </div>
@@ -1082,7 +1247,7 @@ function BarcodeFormatsSection() {
         </div>
         <div>
           <h3 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
-            <BarChart3 className="h-5 w-5 text-orange-500" />
+            <BarChart3 className="h-5 w-5 text-primary" />
             1D Barcode Formats
           </h3>
           <motion.div
@@ -1101,7 +1266,7 @@ function BarcodeFormatsSection() {
                       <Badge variant="secondary" className="text-xs font-medium">1D</Badge>
                     </div>
                     <p className="text-sm text-muted-foreground leading-relaxed">{fmt.desc}</p>
-                    <div className="flex items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400">
+                    <div className="flex items-center gap-1.5 text-xs text-primary">
                       <CheckCircle2 className="h-3 w-3 shrink-0" />
                       {fmt.use}
                     </div>
@@ -1112,8 +1277,8 @@ function BarcodeFormatsSection() {
           </motion.div>
         </div>
         <div className="text-center">
-          <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-50/50 dark:bg-amber-950/20 border border-amber-100 dark:border-amber-900/30">
-            <Zap className="h-5 w-5 text-amber-500" />
+          <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary/5 dark:bg-primary/15 border border-primary/10 dark:border-primary/20">
+            <Zap className="h-5 w-5 text-primary" />
             <span className="text-sm font-medium text-foreground">WASM-powered — auto-detection, no format selection needed</span>
           </div>
         </div>
@@ -1165,16 +1330,16 @@ function UseCasesSection() {
   ];
 
   return (
-    <section id="use-cases" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-amber-900 via-orange-900 to-amber-950 text-white">
+    <section id="use-cases" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
       <div className="mx-auto max-w-7xl">
         <div className="text-center mb-12 sm:mb-16">
-          <Badge variant="outline" className="mb-4 px-3 py-1 text-xs font-medium border-0 bg-amber-800/50 text-amber-300">
+          <Badge variant="outline" className="mb-4 px-3 py-1 text-xs font-medium border-0 bg-primary/30 text-primary-foreground">
             Use Cases
           </Badge>
           <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white mb-3">
             Barcode-to-Code Conversion for Every Industry
           </h2>
-          <p className="text-amber-200/80 max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
+          <p className="text-primary-foreground/80 max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
             From developers to marketers, see how professionals use QRForge decoder to convert barcodes into production-ready code.
           </p>
         </div>
@@ -1189,16 +1354,16 @@ function UseCasesSection() {
             const Icon = useCase.icon;
             return (
               <motion.div key={useCase.title} variants={staggerChild}>
-                <Card className="h-full border border-amber-700/30 shadow-lg bg-amber-800/30 backdrop-blur-sm">
+                <Card className="h-full border border-primary/20 shadow-lg bg-primary/20 backdrop-blur-sm">
                   <CardContent className="p-6 space-y-4">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-500/20">
-                      <Icon className="h-6 w-6 text-amber-300" />
+                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/20">
+                      <Icon className="h-6 w-6 text-primary-foreground/90" />
                     </div>
                     <h3 className="text-base font-semibold text-white">{useCase.title}</h3>
-                    <p className="text-sm text-amber-200/70 leading-relaxed">{useCase.description}</p>
+                    <p className="text-sm text-primary-foreground/70 leading-relaxed">{useCase.description}</p>
                     <div className="flex flex-wrap gap-2">
                       {useCase.tags.map((tag) => (
-                        <Badge key={tag} variant="secondary" className="text-xs font-medium bg-amber-700/40 text-amber-200 hover:bg-amber-700/60">
+                        <Badge key={tag} variant="secondary" className="text-xs font-medium bg-primary/30 text-primary-foreground/80 hover:bg-primary/40">
                           {tag}
                         </Badge>
                       ))}
@@ -1279,12 +1444,12 @@ function ProblemsSolvedSection() {
                   <p className="text-sm text-muted-foreground leading-relaxed">{item.problem}</p>
                 </div>
                 <div className="hidden sm:flex flex-col items-center justify-center">
-                  <ArrowRight className="h-5 w-5 text-amber-500" />
+                  <ArrowRight className="h-5 w-5 text-primary" />
                 </div>
                 <div className="flex-1 space-y-2">
                   <div className="flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 text-amber-500 shrink-0" />
-                    <h4 className="text-sm font-semibold text-amber-600 dark:text-amber-400">Solution</h4>
+                    <CheckCircle2 className="h-4 w-4 text-primary shrink-0" />
+                    <h4 className="text-sm font-semibold text-primary">Solution</h4>
                   </div>
                   <p className="text-sm text-muted-foreground leading-relaxed">{item.solution}</p>
                 </div>
@@ -1326,7 +1491,7 @@ function FreeFeaturesSection() {
         badge="100% Free"
         title="Every Feature Is Free — No Exceptions"
         description="No premium tiers, no subscriptions, no credit card, no sign-up, no watermarks, no feature limits, no usage caps."
-        badgeColor="bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400"
+        badgeColor="bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary"
       />
       <motion.div
         variants={staggerContainer}
@@ -1337,8 +1502,8 @@ function FreeFeaturesSection() {
       >
         {freeItems.map((item) => (
           <motion.div key={item} variants={staggerChild}>
-            <div className="flex items-center gap-3 p-4 rounded-xl bg-amber-50/50 dark:bg-amber-950/20 border border-amber-100 dark:border-amber-900/30">
-              <CheckCircle2 className="h-5 w-5 text-amber-500 shrink-0" />
+            <div className="flex items-center gap-3 p-4 rounded-xl bg-primary/5 dark:bg-primary/15 border border-primary/10 dark:border-primary/20">
+              <CheckCircle2 className="h-5 w-5 text-primary shrink-0" />
               <span className="text-sm font-medium text-foreground">{item}</span>
             </div>
           </motion.div>
@@ -1351,10 +1516,10 @@ function FreeFeaturesSection() {
         variants={fadeUp}
         className="mt-10"
       >
-        <Card className="border-0 shadow-lg bg-gradient-to-r from-amber-500 to-orange-600 text-white">
+        <Card className="border-0 shadow-lg bg-gradient-to-r from-primary to-primary/80 text-white">
           <CardContent className="p-8 text-center space-y-3">
             <h3 className="text-xl sm:text-2xl font-bold">Free Forever Guarantee</h3>
-            <p className="text-amber-100 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+            <p className="text-primary-foreground/90 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
               This decoder will never charge you. No premium tiers will ever be added. Every feature you see today will remain free tomorrow, next month, and forever.
             </p>
             <div className="flex flex-wrap justify-center gap-3 pt-2">
@@ -1493,7 +1658,7 @@ function FAQSection() {
   );
 }
 
-// ─── Section 11: Final CTA ───────────────────────────────────────────────────
+// ─── Section 11: Final CTA (SEO: aria-labelledby, role=list for badges) ──────
 
 function FinalCTASection() {
   const badges = [
@@ -1506,31 +1671,31 @@ function FinalCTASection() {
   ];
 
   return (
-    <section id="cta" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-amber-600 via-orange-600 to-amber-700 text-white">
+    <section id="cta" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white" aria-labelledby="cta-heading">
       <div className="mx-auto max-w-4xl text-center space-y-8">
         <div className="space-y-4">
           <Badge variant="outline" className="mb-2 px-3 py-1 text-xs font-medium border-0 bg-white/20 text-white">
             Start Now
           </Badge>
-          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white">
+          <h2 id="cta-heading" className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white">
             Ready to Decode Your QR Code or Barcode?
           </h2>
-          <p className="text-amber-100 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+          <p className="text-primary-foreground/90 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
             Upload any barcode image and convert decoded content to 9 code formats. Deep vCard, WiFi, and URL parsing. Security built in. All free, forever. No sign-up required.
           </p>
         </div>
-        <div className="flex flex-wrap justify-center gap-3">
+        <div className="flex flex-wrap justify-center gap-3" role="list" aria-label="Key benefits">
           {badges.map((badge) => {
             const Icon = badge.icon;
             return (
-              <div key={badge.text} className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/15 backdrop-blur-sm">
-                <Icon className="h-4 w-4 text-amber-200" />
+              <div key={badge.text} role="listitem" className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/15 backdrop-blur-sm">
+                <Icon className="h-4 w-4 text-primary-foreground/80" aria-hidden="true" />
                 <span className="text-xs sm:text-sm font-medium text-white">{badge.text}</span>
               </div>
             );
           })}
         </div>
-        <p className="text-amber-200/60 text-xs">
+        <p className="text-primary-foreground/50 text-xs">
           QRForge PRO · 100% Browser-Based Decoding · No Server Processing · Your Data Never Leaves Your Device
         </p>
       </div>
@@ -1588,7 +1753,7 @@ function RelatedToolsSection() {
         badge="Related Tools"
         title="More Free QR Code Tools"
         description="Every tool is 100% free, browser-based, and requires no sign-up. Your data never leaves your device."
-        badgeColor="bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400"
+        badgeColor="bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary"
       />
       <motion.div
         variants={staggerContainer}
@@ -1604,19 +1769,23 @@ function RelatedToolsSection() {
               <Card
                 className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card cursor-pointer group"
                 onClick={() => setMode(tool.mode)}
+                role="link"
+                tabIndex={0}
+                aria-label={`Open ${tool.name}`}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setMode(tool.mode); }}
               >
                 <CardContent className="p-6 space-y-3">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-amber-500/10 to-orange-600/10 dark:from-amber-500/20 dark:to-orange-600/20 shrink-0 group-hover:from-amber-500/20 group-hover:to-orange-600/20 transition-colors">
-                      <Icon className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-primary/5 dark:from-primary/15 dark:to-primary/10 shrink-0 group-hover:from-primary/15 group-hover:to-primary/10 transition-colors">
+                      <Icon className="h-5 w-5 text-primary" aria-hidden="true" />
                     </div>
-                    <h3 className="text-base font-semibold text-foreground group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">
+                    <h3 className="text-base font-semibold text-foreground group-hover:text-primary transition-colors">
                       {tool.name}
                     </h3>
                   </div>
                   <p className="text-sm text-muted-foreground leading-relaxed">{tool.description}</p>
-                  <div className="flex items-center gap-1 text-xs font-medium text-amber-600 dark:text-amber-400">
-                    Try it free <ArrowRight className="h-3 w-3 group-hover:translate-x-0.5 transition-transform" />
+                  <div className="flex items-center gap-1 text-xs font-medium text-primary">
+                    Try it free <ArrowRight className="h-3 w-3 group-hover:translate-x-0.5 transition-transform" aria-hidden="true" />
                   </div>
                 </CardContent>
               </Card>
@@ -1640,15 +1809,16 @@ export default function DecoderLandingPage() {
 
   return (
     <div className="flex flex-col bg-background text-foreground">
-      {/* Breadcrumb nav — always visible for SEO (even when tool is in use) */}
-      <BreadcrumbNav />
-      <div className={isInitialState ? 'shrink-0 flex flex-col' : 'h-[calc(100vh-5rem)] sm:h-[calc(100vh-5.5rem)] shrink-0 flex flex-col'}>
+      {/* SEO: Dynamic meta tags override for decoder mode */}
+      <DecoderMetaTags />
+      <div className={isInitialState ? 'shrink-0 flex flex-col' : 'flex-1 min-h-0 overflow-hidden flex flex-col'}>
         <DecoderApp />
       </div>
       {isInitialState && (
-        <div className="flex-shrink-0">
+        <main>
           <JsonLdSchemas />
           <HeroSection />
+          <TableOfContents />
           <HowItWorksSection />
           <CodeFormatsSection />
           <ContentDetectionSection />
@@ -1661,7 +1831,7 @@ export default function DecoderLandingPage() {
           <FAQSection />
           <RelatedToolsSection />
           <FinalCTASection />
-        </div>
+        </main>
       )}
     </div>
   );

@@ -106,7 +106,7 @@ const QUICK_CATEGORIES = [
 const STATS = [
   { value: TOTAL_TYPES.toLocaleString(), label: 'QR Types', icon: QrCode },
   { value: TOTAL_CATEGORIES.toString(), label: 'Categories', icon: Layers },
-  { value: '7', label: 'Power Tools', icon: Zap },
+  { value: '8', label: 'Power Tools', icon: Zap },
   { value: '100%', label: 'Browser-Based', icon: Shield },
 ] as const;
 
@@ -117,6 +117,7 @@ const TOOLS = [
   { mode: 'scanner' as const, icon: ScanLine, label: 'Scanner', desc: 'Scan & decode', color: 'bg-emerald-500' },
   { mode: 'converter' as const, icon: Sparkles, label: 'Enhancer', desc: 'Upgrade quality', color: 'bg-indigo-500' },
   { mode: 'decoder' as const, icon: Code2, label: 'Decoder', desc: 'Decode to code', color: 'bg-primary' },
+  { mode: 'restyle' as const, icon: Palette, label: 'Restyle QR', desc: 'Extract & restyle', color: 'bg-emerald-500' },
   { mode: 'protect' as const, icon: Lock, label: 'Password Protect', desc: 'Encrypt & secure', color: 'bg-rose-500' },
 ] as const;
 
@@ -278,7 +279,7 @@ export default function PremiumHomePage() {
           useQRStore.getState().setShowCategoryGrid(true);
         }
       }
-      setMode(mode as 'home' | 'single' | 'customize' | 'bulk' | 'scanner' | 'renamer' | 'decoder' | 'converter' | 'protect');
+      setMode(mode as 'home' | 'single' | 'customize' | 'bulk' | 'scanner' | 'renamer' | 'decoder' | 'converter' | 'protect' | 'restyle');
     },
     [setMode]
   );

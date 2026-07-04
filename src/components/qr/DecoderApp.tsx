@@ -334,6 +334,7 @@ function UploadZone() {
 
   const setContent = useDecoderStore((s) => s.setContent);
   const setQROutput = useDecoderStore((s) => s.setQROutput);
+  const setOriginalImage = useDecoderStore((s) => s.setOriginalImage);
   const setError = useDecoderStore((s) => s.setError);
   const error = useDecoderStore((s) => s.error);
 
@@ -440,40 +441,52 @@ function UploadZone() {
         const barcodeFormat = (decoded.format || 'UNKNOWN') as BarcodeFormat;
         setContent(decoded.content, barcodeFormat);
 
-        // Re-generate QR from decoded content — with capacity-aware ECC fallback
-        // Physical QR limits (Version 40): ECC M = 2,331 bytes, ECC L = 2,953 bytes.
-        // Width (pixels) is irrelevant to data capacity — only ECC level matters.
-        // Strategy: try ECC M first, fall back to ECC L for larger payloads.
+        // Save original uploaded image for preview (especially for barcodes)
         try {
-          const dataBytes = new TextEncoder().encode(decoded.content).length;
-          let qrResult: import('@/lib/qr-generator').QRGenerationResult | null = null;
+          const origDataUrl = canvas.toDataURL('image/png');
+          setOriginalImage(origDataUrl);
+        } catch { /* non-critical */ }
 
-          if (dataBytes <= 2331) {
-            // Fits at ECC M (standard quality, good error recovery)
-            qrResult = await generateQR(decoded.content, {
-              errorCorrectionLevel: 'M',
-              width: 512,
-            });
-          } else if (dataBytes <= 2953) {
-            // Too big for ECC M, but fits at ECC L (lower error recovery, maximum data)
-            qrResult = await generateQR(decoded.content, {
-              errorCorrectionLevel: 'L',
-              width: 512,
-            });
-          }
-          // If dataBytes > 2953, qrResult stays null — QR physically cannot hold it
+        // Re-generate QR from decoded content — ONLY for QR codes.
+        // For non-QR barcodes (EAN-13, Code 128, etc.), skip QR generation:
+        // 1) A regenerated QR from barcode text is misleading (not the original format)
+        // 2) The preview shows the original barcode image instead
+        // 3) Code output formats (SVG, Base64) will show "not available" for barcodes
+        if (barcodeFormat === 'QR_CODE' || barcodeFormat === 'DATA_MATRIX' || barcodeFormat === 'AZTEC' || barcodeFormat === 'PDF_417') {
+          try {
+            const dataBytes = new TextEncoder().encode(decoded.content).length;
+            let qrResult: import('@/lib/qr-generator').QRGenerationResult | null = null;
 
-          if (qrResult?.success) {
-            setQROutput(qrResult.dataUrl ?? null, qrResult.svgString ?? null);
-          } else {
-            // QR physically cannot hold this data — set null + user-facing error
+            if (dataBytes <= 2331) {
+              // Fits at ECC M (standard quality, good error recovery)
+              qrResult = await generateQR(decoded.content, {
+                errorCorrectionLevel: 'M',
+                width: 512,
+              });
+            } else if (dataBytes <= 2953) {
+              // Too big for ECC M, but fits at ECC L (lower error recovery, maximum data)
+              qrResult = await generateQR(decoded.content, {
+                errorCorrectionLevel: 'L',
+                width: 512,
+              });
+            }
+            // If dataBytes > 2953, qrResult stays null — QR physically cannot hold it
+
+            if (qrResult?.success) {
+              setQROutput(qrResult.dataUrl ?? null, qrResult.svgString ?? null);
+            } else {
+              // QR physically cannot hold this data — set null + user-facing error
+              setQROutput(null, null);
+              setError(
+                `Text too long for QR standard (max ~2,953 bytes, current: ${dataBytes.toLocaleString()} bytes). Code formats are still available below.`
+              );
+            }
+          } catch {
+            // QR generation threw unexpectedly — non-critical, code output still works
             setQROutput(null, null);
-            setError(
-              `Text too long for QR standard (max ~2,953 bytes, current: ${dataBytes.toLocaleString()} bytes). Code formats are still available below.`
-            );
           }
-        } catch {
-          // QR generation threw unexpectedly — non-critical, code output still works
+        } else {
+          // 1D barcode — skip QR generation, clear QR output
           setQROutput(null, null);
         }
         return;
@@ -487,7 +500,7 @@ function UploadZone() {
       if (objectUrl) URL.revokeObjectURL(objectUrl);
       setProcessing(false);
     }
-  }, [setContent, setQROutput, setError]);
+  }, [setContent, setQROutput, setOriginalImage, setError]);
 
   // Paste from clipboard support
   useEffect(() => {
@@ -633,16 +646,25 @@ function QRPreviewShowcase() {
   const detectedType = useDecoderStore((s) => s.detectedType);
   const content = useDecoderStore((s) => s.content);
   const error = useDecoderStore((s) => s.error);
+  const originalImage = useDecoderStore((s) => s.originalImage);
   const isMobile = useIsMobile();
+
+  // For non-QR barcodes, show the original uploaded image instead of the regenerated QR
+  const isBarcode = barcodeFormat !== 'QR_CODE' && barcodeFormat !== 'UNKNOWN';
+  const formatLabel = getBarcodeFormatLabel(barcodeFormat);
+  const typeLabel = getTypeLabel(detectedType);
+
+  // Preview: for barcodes always show original image; for QR codes show regenerated QR
+  // If originalImage is null (e.g. after auto-save restore without image data),
+  // barcodes show a format-appropriate placeholder instead of a misleading QR code
+  const previewImage = isBarcode ? (originalImage || null) : qrDataUrl;
+  const previewAlt = isBarcode ? `Decoded ${formatLabel} barcode image` : 'Regenerated QR code from decoded data';
 
   // Whether QR capacity was exceeded (qrDataUrl null + content present + specific error)
   const qrCapacityExceeded = !qrDataUrl && !!content && !!error && error.includes('too long for QR');
 
   const [verifying, setVerifying] = useState(false);
   const [verified, setVerified] = useState<'idle' | 'pass' | 'fail'>('idle');
-
-  const formatLabel = getBarcodeFormatLabel(barcodeFormat);
-  const typeLabel = getTypeLabel(detectedType);
 
   const handleVerifyScan = useCallback(() => {
     // Guard: cannot verify if QR was never generated (capacity exceeded)
@@ -727,35 +749,35 @@ function QRPreviewShowcase() {
         <Badge className={`bg-white/20 text-white border-white/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}><Code2 className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />{typeLabel.toUpperCase()}</Badge>
       </div>
 
-      {/* QR Preview Image — larger for clear view */}
+      {/* Decoded Image Preview — shows original barcode for barcodes, regenerated QR for QR codes */}
       <div className={`relative z-10 flex items-center justify-center ${isMobile ? '' : 'flex-1 min-h-0 w-full px-3 sm:px-6'}`}>
-        {qrDataUrl ? (
-          <div className="relative" style={{ width: isMobile ? '75%' : '65%', maxWidth: isMobile ? '260px' : '380px', aspectRatio: '1' }}>
+        {previewImage ? (
+          <div className="relative" style={{ width: isMobile ? '75%' : '65%', maxWidth: isMobile ? '260px' : '380px', aspectRatio: isBarcode ? 'auto' : '1' }}>
             {/* Print medium background box — matches Generator showcase */}
             <div className="absolute inset-0 rounded-2xl backdrop-blur-sm" style={{ border: '2px dashed rgba(255,255,255,0.22)', backgroundColor: 'rgba(255,255,255,0.04)' }} />
-            {/* QR Code — 88% of box, matches Generator */}
+            {/* Decoded image preview — shows original barcode for barcodes, regenerated QR for QR codes */}
             <div className="relative flex items-center justify-center w-full h-full">
-              <div className="w-[88%] h-[88%] relative">
-                {qrDataUrl && !isMobile && (
+              <div className={`${isBarcode ? 'w-full' : 'w-[88%] h-[88%]'} relative`}>
+                {previewImage && !isMobile && !isBarcode && (
                   <div className="absolute inset-[-6px] rounded-2xl bg-white/5 blur-lg pointer-events-none" />
                 )}
                 <div className="relative w-full h-full rounded-xl shadow-2xl shadow-black/20 overflow-hidden border border-white/20 bg-white">
                   <img
-                    src={qrDataUrl}
-                    alt="Regenerated QR code from decoded data"
-                    className="w-full h-full object-contain p-2 sm:p-3"
-                    style={{ imageRendering: 'crisp-edges' }}
+                    src={previewImage}
+                    alt={previewAlt}
+                    className={`w-full h-full object-contain ${isBarcode ? 'p-1 sm:p-2' : 'p-2 sm:p-3'}`}
+                    style={isBarcode ? {} : { imageRendering: 'crisp-edges' }}
                     draggable={false}
                   />
                 </div>
-                {/* Size badge — bottom right */}
+                {/* Format badge — bottom right */}
                 <div className={`absolute -bottom-1 -right-1 flex items-center gap-0.5 bg-white/95 dark:bg-slate-800/95 backdrop-blur-sm border border-white/50 rounded-lg shadow-lg z-10 ${isMobile ? 'px-1 py-0' : 'px-1.5 py-0.5'}`}>
-                  <QrCode className={`text-primary ${isMobile ? 'h-2 w-2' : 'h-2.5 w-2.5'}`} />
+                  {barcodeFormat === 'QR_CODE' ? <QrCode className={`text-primary ${isMobile ? 'h-2 w-2' : 'h-2.5 w-2.5'}`} /> : <Barcode className={`text-primary ${isMobile ? 'h-2 w-2' : 'h-2.5 w-2.5'}`} />}
                   <span className={`text-[9px] sm:text-[10px] font-bold text-primary tabular-nums`}>{formatLabel}</span>
                 </div>
-                {/* Format badge — top left */}
+                {/* Content type badge — top left */}
                 <div className={`bg-black/25 backdrop-blur-sm border border-white/10 rounded-md z-10 flex items-center gap-0.5 ${isMobile ? 'absolute top-0.5 left-0.5 px-1 py-0' : 'absolute top-1 left-1 px-1.5 py-0.5'}`}>
-                  <span className={`${isMobile ? 'text-[6px]' : 'text-[8px]'} font-semibold text-white/75`}>{typeLabel.toUpperCase()}</span>
+                  <span className={`${isMobile ? 'text-[6px]' : 'text-[8px]'} font-semibold text-white/75`}>{barcodeFormat === 'QR_CODE' ? typeLabel.toUpperCase() : formatLabel.toUpperCase()}</span>
                 </div>
               </div>
             </div>
@@ -784,8 +806,8 @@ function QRPreviewShowcase() {
       </div>
 
       {/* Verify Scan button — proves the re-generated QR matches original decoded data */}
-      {/* Hidden when QR capacity was exceeded (nothing to verify) */}
-      {qrDataUrl && content && (
+      {/* Only shown for QR codes (barcodes show original image, no verification needed) */}
+      {qrDataUrl && content && barcodeFormat === 'QR_CODE' && (
         <div className="relative z-10 mt-1.5 sm:mt-2">
           <button
             onClick={handleVerifyScan}
@@ -1044,7 +1066,7 @@ export function DecoderApp() {
   const barcodeFormat = useDecoderStore((s) => s.barcodeFormat);
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 relative overflow-hidden">
+    <div className="flex-1 flex flex-col min-h-0 relative">
       {!content ? (
         /* ── Empty State — Premium Landing ── */
         <div className="px-4 sm:px-6 pt-4 sm:pt-6 pb-4">
@@ -1110,21 +1132,21 @@ export function DecoderApp() {
             <div className="hidden lg:flex lg:w-[45%] xl:w-[43%] flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to">
               <QRPreviewShowcase />
             </div>
-            {/* Desktop: Right — Code Output Panel (NO page scroll, only code box scrolls) */}
-            <div className="hidden lg:flex flex-1 flex-col overflow-hidden bg-gradient-to-bl from-slate-50 via-white to-primary/5 dark:from-slate-950 dark:via-background dark:to-primary/5 relative">
-              <div className="flex-1 min-h-0 flex flex-col px-8 xl:px-12 pt-4 pb-6 overflow-hidden">
+            {/* Desktop: Right — Code Output Panel (scrollable code box) */}
+            <div className="hidden lg:flex flex-1 flex-col overflow-y-auto scroll-smooth bg-gradient-to-bl from-slate-50 via-white to-primary/5 dark:from-slate-950 dark:via-background dark:to-primary/5 relative">
+              <div className="shrink-0 px-8 xl:px-12 pt-4 pb-6">
                 <CodeOutputPanel />
               </div>
             </div>
 
-            {/* Mobile Layout */}
+            {/* Mobile Layout — inner scroll for code output, outer ToolPersistenceUI handles landing scroll */}
             <div className="flex-1 min-h-0 flex flex-col lg:hidden">
               <div className="shrink-0 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to relative overflow-hidden" style={{ height: '30vh' }}>
                 <QRPreviewShowcase />
               </div>
               <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain bg-background rounded-t-[28px] sm:rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]"
                 style={{ WebkitOverflowScrolling: 'touch' }}>
-                <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-[max(7rem,env(safe-area-inset-bottom)+6rem)]">
+                <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-[max(2rem,env(safe-area-inset-bottom))]">
                   <CodeOutputPanel />
                 </div>
               </div>

@@ -616,6 +616,10 @@ interface DecoderState {
   // Barcode format (QR_CODE, DATA_MATRIX, AZTEC, etc.)
   barcodeFormat: BarcodeFormat;
 
+  // Original uploaded image (data URL) — shown as preview for non-QR barcodes
+  originalImage: string | null;
+  setOriginalImage: (image: string | null) => void;
+
   // QR generation result (for SVG, Base64 outputs)
   qrDataUrl: string | null;
   qrSvgString: string | null;
@@ -644,6 +648,7 @@ const initialState = {
   content: null as string | null,
   detectedType: 'text' as QRContentType,
   barcodeFormat: 'UNKNOWN' as BarcodeFormat,
+  originalImage: null as string | null,
   qrDataUrl: null as string | null,
   qrSvgString: null as string | null,
   format: 'raw' as CodeFormat,
@@ -655,9 +660,11 @@ const initialState = {
 export const useDecoderStore = create<DecoderState>((set, get) => ({
   ...initialState,
 
+  setOriginalImage: (image) => set({ originalImage: image }),
+
   setContent: (content, format = 'UNKNOWN') => {
     if (content === null) {
-      set({ content: null, detectedType: 'text', barcodeFormat: 'UNKNOWN', codeOutput: '', error: null });
+      set({ content: null, detectedType: 'text', barcodeFormat: 'UNKNOWN', codeOutput: '', error: null, originalImage: null });
       return;
     }
     const detectedType = detectQRType(content);

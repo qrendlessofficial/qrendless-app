@@ -5,7 +5,7 @@
 
 import { create } from 'zustand';
 
-export type AppMode = 'home' | 'single' | 'bulk' | 'customize' | 'scanner' | 'renamer' | 'decoder' | 'converter' | 'protect';
+export type AppMode = 'home' | 'single' | 'bulk' | 'customize' | 'scanner' | 'renamer' | 'decoder' | 'converter' | 'protect' | 'restyle';
 
 interface ModeState {
   mode: AppMode;
