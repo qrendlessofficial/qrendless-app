@@ -602,9 +602,9 @@ function DataImportSection() {
         'Works with any size clipboard data',
         'Instant import — no file creation or saving needed',
       ],
-      color: 'from-emerald-500 to-teal-600',
-      lightBg: 'from-emerald-500/10 to-teal-600/10',
-      darkBg: 'from-emerald-500/20 to-teal-600/20',
+      color: 'bg-primary',
+      lightBg: 'from-primary/10',
+      darkBg: 'from-primary/20',
       badges: ['No File Needed', 'Tab Detect', 'Instant'],
     },
     {
@@ -620,9 +620,9 @@ function DataImportSection() {
         'Auto-named files with sequence number',
         'Combine with CSV for mixed campaigns',
       ],
-      color: 'from-amber-500 to-orange-600',
-      lightBg: 'from-amber-500/10 to-orange-600/10',
-      darkBg: 'from-amber-500/20 to-orange-600/20',
+      color: 'bg-primary',
+      lightBg: 'from-primary/10',
+      darkBg: 'from-primary/20',
       badges: ['UTM Tracking', '1K URLs', 'A/B Testing'],
     },
     {
@@ -656,9 +656,9 @@ function DataImportSection() {
         'Preview sequence before generating',
         'Combine with CSV for complex numbering',
       ],
-      color: 'from-rose-500 to-pink-600',
-      lightBg: 'from-rose-500/10 to-pink-600/10',
-      darkBg: 'from-rose-500/20 to-pink-600/20',
+      color: 'bg-primary',
+      lightBg: 'from-primary/10',
+      darkBg: 'from-primary/20',
       badges: ['Auto-Pad', 'Custom Prefix', 'Any Field'],
     },
     {
@@ -807,7 +807,7 @@ function GridPDFSection() {
         badge="Grid PDF & Export"
         title="Professional Output for Every Use Case"
         description='From print-ready Grid PDFs to ZIP archives — every export option is free, high-quality, and production-ready.'
-        badgeColor="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
       />
       <motion.div
         variants={staggerContainer}
@@ -822,8 +822,8 @@ function GridPDFSection() {
             <motion.div key={card.title} variants={staggerChild}>
               <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
                 <CardContent className="p-6 space-y-4">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-500/10 dark:bg-emerald-500/20">
-                    <Icon className="h-6 w-6 text-emerald-600 dark:text-emerald-400" />
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/15">
+                    <Icon className="h-6 w-6 text-primary dark:text-primary" />
                   </div>
                   <h3 className="text-base font-semibold text-foreground">{card.title}</h3>
                   <p className="text-sm text-muted-foreground leading-relaxed">{card.description}</p>
@@ -930,7 +930,7 @@ function PerformanceSection() {
     {
       tier: 'Tier 2',
       range: '501–2,000 rows',
-      color: 'from-amber-500 to-orange-600',
+      color: 'bg-primary',
       icon: Eye,
       features: [
         'Adaptive chunking for stability',
@@ -944,7 +944,7 @@ function PerformanceSection() {
     {
       tier: 'Tier 3',
       range: '2,001–5,000 rows',
-      color: 'from-rose-500 to-pink-600',
+      color: 'bg-primary',
       icon: Shield,
       features: [
         'Conservative chunking for safety',
@@ -1029,7 +1029,7 @@ function IndustryCategoriesSection() {
         badge="38 Categories"
         title="Bulk QR Codes for Every Industry"
         description="1,469+ specialized QR code types organized across 38 industry-specific categories — all available for bulk generation."
-        badgeColor="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
       />
       <motion.div
         variants={staggerContainer}
@@ -1045,8 +1045,8 @@ function IndustryCategoriesSection() {
               <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
                 <CardContent className="p-6 space-y-3">
                   <div className="flex items-center justify-between">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10 dark:bg-emerald-500/20">
-                      <Icon className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/15">
+                      <Icon className="h-5 w-5 text-primary dark:text-primary" />
                     </div>
                     <Badge variant="secondary" className="text-xs font-medium">
                       {cat.count} types
@@ -1127,7 +1127,7 @@ function TestimonialsSection() {
         badge="Trusted by Thousands"
         title="What Our Users Say"
         description="Join 8,700+ professionals who generate bulk QR codes with QRForge PRO every month."
-        badgeColor="bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
       />
       <motion.div
         variants={staggerContainer}
@@ -1142,7 +1142,7 @@ function TestimonialsSection() {
               <CardContent className="p-6 space-y-4">
                 <div className="flex items-center gap-1">
                   {Array.from({ length: t.rating }).map((_, i) => (
-                    <Star key={i} className="h-4 w-4 fill-amber-400 text-amber-400" />
+                    <Star key={i} className="h-4 w-4 fill-primary text-primary" />
                   ))}
                 </div>
                 <Quote className="h-5 w-5 text-primary dark:text-primary" />
@@ -1169,11 +1169,11 @@ function TestimonialsSection() {
           <span className="text-sm font-medium">8,700+ Monthly Users</span>
         </div>
         <div className="flex items-center gap-2">
-          <Star className="h-5 w-5 fill-amber-400 text-amber-400" />
+          <Star className="h-5 w-5 fill-primary text-primary" />
           <span className="text-sm font-medium">4.9/5 Average Rating</span>
         </div>
         <div className="flex items-center gap-2">
-          <QrCode className="h-5 w-5 text-emerald-500" />
+          <QrCode className="h-5 w-5 text-primary" />
           <span className="text-sm font-medium">2M+ QR Codes Generated</span>
         </div>
       </div>
@@ -1236,7 +1236,7 @@ function FeatureComparisonSection() {
                 <td className="p-4 text-center">
                   <span className={
                     row.qrforge.startsWith('✓')
-                      ? 'text-emerald-600 dark:text-emerald-400 font-medium'
+                      ? 'text-primary dark:text-primary font-medium'
                       : row.qrforge === '100% Free Forever' || row.qrforge === 'Never' || row.qrforge === '100% Browser-Based'
                         ? 'text-primary dark:text-primary font-semibold'
                         : 'text-foreground font-medium'
@@ -1320,7 +1320,7 @@ function PopularBulkTypesSection() {
         badge="Popular Types"
         title="Top QR Code Types for Bulk Generation"
         description="The most common QR types used in bulk — from URLs and WiFi to UPI payments and vCards."
-        badgeColor="bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-400"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
       />
       <motion.div
         variants={staggerContainer}
@@ -1335,8 +1335,8 @@ function PopularBulkTypesSection() {
             <motion.div key={type.title} variants={staggerChild}>
               <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
                 <CardContent className="p-6 flex items-start gap-4">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-rose-500/10 dark:bg-rose-500/20 shrink-0">
-                    <Icon className="h-6 w-6 text-rose-600 dark:text-rose-400" />
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/15 shrink-0">
+                    <Icon className="h-6 w-6 text-primary dark:text-primary" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">
@@ -1493,7 +1493,7 @@ function ProblemsSolvedSection() {
         badge="Problems Solved"
         title="Every Bulk QR Challenge Has a Solution"
         description='Real problems, real solutions — built into every feature of this bulk QR code generator.'
-        badgeColor="bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-400"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
       />
       <motion.div
         variants={staggerContainer}
@@ -1508,8 +1508,8 @@ function ProblemsSolvedSection() {
               <CardContent className="p-6 flex flex-col sm:flex-row gap-4 sm:gap-6">
                 <div className="flex-1 space-y-2">
                   <div className="flex items-center gap-2">
-                    <XCircle className="h-4 w-4 text-rose-500 shrink-0" />
-                    <h4 className="text-sm font-semibold text-rose-600 dark:text-rose-400">Problem</h4>
+                    <XCircle className="h-4 w-4 text-destructive shrink-0" />
+                    <h4 className="text-sm font-semibold text-destructive dark:text-destructive">Problem</h4>
                   </div>
                   <p className="text-sm text-muted-foreground leading-relaxed">{item.problem}</p>
                 </div>

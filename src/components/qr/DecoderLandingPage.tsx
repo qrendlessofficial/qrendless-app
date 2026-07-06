@@ -708,7 +708,7 @@ function HeroSection() {
           <Badge variant="secondary" role="listitem" className="gap-1.5 px-3 py-1.5 text-xs font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300 border-0">
             <Shield className="h-3.5 w-3.5" aria-hidden="true" /> XSS Protection
           </Badge>
-          <Badge variant="secondary" role="listitem" className="gap-1.5 px-3 py-1.5 text-xs font-medium bg-rose-100 text-rose-800 dark:bg-rose-900/30 dark:text-rose-300 border-0">
+          <Badge variant="secondary" role="listitem" className="gap-1.5 px-3 py-1.5 text-xs font-medium bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary border-0">
             <Lock className="h-3.5 w-3.5" aria-hidden="true" /> Zero Uploads
           </Badge>
         </div>
@@ -1150,7 +1150,7 @@ function SecuritySection() {
         badge="Security"
         title="Built-In Security That Protects You Automatically"
         description="Three security functions and zero server uploads — your decoded data is safe from malicious QR codes and data leaks."
-        badgeColor="bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-400"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
       />
       <motion.div
         variants={staggerContainer}
@@ -1166,8 +1166,8 @@ function SecuritySection() {
               <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
                 <CardContent className="p-6 space-y-3">
                   <div className="flex items-center justify-between">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-rose-500/10 to-pink-600/10 dark:from-rose-500/20 dark:to-pink-600/20">
-                      <Icon className="h-5 w-5 text-rose-600 dark:text-rose-400" />
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/15">
+                      <Icon className="h-5 w-5 text-primary" />
                     </div>
                     <Badge variant="secondary" className="text-xs font-medium">{item.badge}</Badge>
                   </div>

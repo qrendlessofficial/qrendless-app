@@ -483,7 +483,7 @@ export function BulkEncryptPanel() {
                         </Badge>
                       )}
                       {item.status === 'encrypting' && (
-                        <Badge className="bg-sky-100 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300 border-0 text-[9px] gap-0.5">
+                        <Badge className="bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary border-0 text-[9px] gap-0.5">
                           <RefreshCw className="h-2.5 w-2.5 animate-spin" /> Working
                         </Badge>
                       )}
@@ -552,7 +552,7 @@ export function BulkEncryptPanel() {
       <Button
         onClick={handleProcessAll}
         disabled={isBulkProcessing || bulkItems.length === 0}
-        className="w-full h-12 text-sm font-semibold gap-2 bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white shadow-lg shadow-amber-500/20 disabled:opacity-50"
+        className="w-full h-12 text-sm font-semibold gap-2 bg-primary text-primary-foreground shadow-lg shadow-primary/25 disabled:opacity-50"
         size="lg"
       >
         {isBulkProcessing ? (

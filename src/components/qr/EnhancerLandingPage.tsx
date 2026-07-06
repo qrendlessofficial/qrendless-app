@@ -514,9 +514,9 @@ function EnhancementFeaturesSection() {
         'Pure black/white for maximum contrast',
         'Guaranteed reliable phone scanning',
       ],
-      color: 'from-emerald-500 to-teal-600',
-      lightBg: 'from-emerald-500/10 to-teal-600/10',
-      darkBg: 'from-emerald-500/20 to-teal-600/20',
+      color: 'bg-primary',
+      lightBg: 'from-primary/10',
+      darkBg: 'from-primary/20',
       badges: ['Artifact Removal', 'Pure B&W', 'Scan Fix'],
     },
     {
@@ -530,9 +530,9 @@ function EnhancementFeaturesSection() {
         'Checks all 4 sides of the QR code',
         'Fixes cropped QR codes instantly',
       ],
-      color: 'from-amber-500 to-orange-600',
-      lightBg: 'from-amber-500/10 to-orange-600/10',
-      darkBg: 'from-amber-500/20 to-orange-600/20',
+      color: 'bg-primary',
+      lightBg: 'from-primary/10',
+      darkBg: 'from-primary/20',
       badges: ['Auto Detect', '4-Module Border', 'Spec Compliant'],
     },
     {
@@ -546,9 +546,9 @@ function EnhancementFeaturesSection() {
         'Custom background images are replaced with solid white',
         'Guaranteed 100% scan reliability on all devices',
       ],
-      color: 'from-rose-500 to-pink-600',
-      lightBg: 'from-rose-500/10 to-pink-600/10',
-      darkBg: 'from-rose-500/20 to-pink-600/20',
+      color: 'bg-primary',
+      lightBg: 'from-primary/10',
+      darkBg: 'from-primary/20',
       badges: ['Auto Clean', '100% Scan Rate', 'No Surprises'],
     },
     {
@@ -562,9 +562,9 @@ function EnhancementFeaturesSection() {
         'Progress overlay with file count and percentage',
         'Download All as ZIP or multi-page PDF',
       ],
-      color: 'from-cyan-500 to-blue-600',
-      lightBg: 'from-cyan-500/10 to-blue-600/10',
-      darkBg: 'from-cyan-500/20 to-blue-600/20',
+      color: 'bg-primary',
+      lightBg: 'from-primary/10',
+      darkBg: 'from-primary/20',
       badges: ['500 Max', 'Smooth UI', 'One-Click Export'],
     },
   ];
@@ -631,13 +631,13 @@ function EnhancementFeaturesSection() {
 
 function DownloadFormatsSection() {
   const formats = [
-    { icon: FileImage, name: 'PNG', label: 'Standard Raster', description: 'Universal image format for web, email, and digital use. Lossless quality with every pixel sharp.', color: 'bg-blue-50 text-blue-700 dark:bg-blue-950/30 dark:text-blue-400' },
-    { icon: FileImage, name: 'JPG', label: 'Social & Email', description: 'Compressed format ideal for sharing on social media, email attachments, and messaging apps.', color: 'bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400' },
-    { icon: FileImage, name: 'WebP', label: 'Modern Web', description: 'Next-gen web format with smaller file sizes. Perfect for websites and web applications.', color: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400' },
+    { icon: FileImage, name: 'PNG', label: 'Standard Raster', description: 'Universal image format for web, email, and digital use. Lossless quality with every pixel sharp.', color: 'bg-primary/5 text-primary dark:bg-primary/10' },
+    { icon: FileImage, name: 'JPG', label: 'Social & Email', description: 'Compressed format ideal for sharing on social media, email attachments, and messaging apps.', color: 'bg-primary/5 text-primary dark:bg-primary/10' },
+    { icon: FileImage, name: 'WebP', label: 'Modern Web', description: 'Next-gen web format with smaller file sizes. Perfect for websites and web applications.', color: 'bg-primary/5 text-primary dark:bg-primary/10' },
     { icon: CircleDot, name: 'Transparent PNG', label: 'No Background', description: 'PNG with transparent background. Place your QR code on any colored surface, poster, or design.', color: 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary' },
-    { icon: FileCode2, name: 'SVG', label: 'Vector', description: 'Scalable vector format that never pixelates. Ideal for large prints, signs, and any size display.', color: 'bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-400' },
-    { icon: FileDown, name: 'PDF', label: 'Print Ready', description: 'Document format ready for professional printing. Embed in reports, flyers, and business cards.', color: 'bg-orange-50 text-orange-700 dark:bg-orange-950/30 dark:text-orange-400' },
-    { icon: FileDown, name: 'EPS', label: 'Pro Print', description: 'Professional print format used by designers and print shops. Maximum quality for commercial printing.', color: 'bg-cyan-50 text-cyan-700 dark:bg-cyan-950/30 dark:text-cyan-400' },
+    { icon: FileCode2, name: 'SVG', label: 'Vector', description: 'Scalable vector format that never pixelates. Ideal for large prints, signs, and any size display.', color: 'bg-primary/5 text-primary dark:bg-primary/10' },
+    { icon: FileDown, name: 'PDF', label: 'Print Ready', description: 'Document format ready for professional printing. Embed in reports, flyers, and business cards.', color: 'bg-primary/5 text-primary dark:bg-primary/10' },
+    { icon: FileDown, name: 'EPS', label: 'Pro Print', description: 'Professional print format used by designers and print shops. Maximum quality for commercial printing.', color: 'bg-primary/5 text-primary dark:bg-primary/10' },
   ];
 
   return (
@@ -689,21 +689,21 @@ function EnhancementTypesSection() {
       title: 'Sharpen — Maximum Resolution',
       description: 'Forces pure black and white pixels with a minimum 2048px resolution. Strips all JPEG artifacts, anti-aliasing, and gray sub-pixels. Best for fixing blurry QR codes that fail to scan.',
       when: 'QR code looks blurry, has gray edges, or fails to scan',
-      color: 'from-primary-gradient-from to-blue-600',
+      color: 'bg-primary',
     },
     {
       icon: Maximize2,
       title: 'Upscale — Size Boost',
       description: 'Regenerates the QR code at 2x to 8x the base resolution without changing error correction. Produces a larger, sharper QR code ideal for printing on posters, signs, and packaging.',
       when: 'QR code is too small for printing or looks pixelated when enlarged',
-      color: 'from-emerald-500 to-teal-600',
+      color: 'bg-primary',
     },
     {
       icon: Wrench,
       title: 'Repair — High Error Correction',
       description: 'Forces the highest error correction level (H = 30% recovery) so the QR code can survive damage, dirt, partial covering, or poor print quality. Best for outdoor and industrial use.',
       when: 'QR code will be printed on materials that get damaged or dirty',
-      color: 'from-amber-500 to-orange-600',
+      color: 'bg-primary',
     },
     {
       icon: Sparkles,
@@ -885,7 +885,7 @@ function SecuritySection() {
         badge="Security & Privacy"
         title="Your QR Code Images Never Leave Your Device"
         description="No server uploads. No cloud processing. No data collection. Everything runs locally in your browser."
-        badgeColor="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10"
       />
       <motion.div
         variants={staggerContainer}
@@ -900,8 +900,8 @@ function SecuritySection() {
             <motion.div key={point.title} variants={staggerChild}>
               <Card className="h-full border-0 shadow-sm bg-card">
                 <CardContent className="p-6 flex items-start gap-4">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-500/10 dark:bg-emerald-500/20 shrink-0">
-                    <Icon className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 dark:bg-primary/15 shrink-0">
+                    <Icon className="h-5 w-5 text-primary" />
                   </div>
                   <div>
                     <h3 className="text-sm font-bold text-foreground mb-1">{point.title}</h3>

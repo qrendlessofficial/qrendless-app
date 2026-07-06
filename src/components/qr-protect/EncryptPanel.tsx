@@ -489,7 +489,7 @@ export function EncryptPanel() {
       <Button
         onClick={handleEncrypt}
         disabled={isEncrypting || !plaintext.trim() || !encryptPassword || isOverLimit}
-        className="w-full h-12 text-sm font-semibold gap-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-lg shadow-emerald-500/20 disabled:opacity-50"
+        className="w-full h-12 text-sm font-semibold gap-2 bg-primary text-primary-foreground shadow-lg shadow-primary/25 disabled:opacity-50"
         size="lg"
       >
         {isEncrypting ? (

@@ -149,7 +149,7 @@ export const metadata: Metadata = {
 // Matches the manifest theme_color so the browser address bar / splash screen
 // stays consistent across install + standalone display modes.
 export const viewport: Viewport = {
-  themeColor: "#4f46e5",
+  themeColor: "#2224d4",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",

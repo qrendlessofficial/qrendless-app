@@ -138,7 +138,7 @@ export function DecryptPanel() {
       {/* Upload or Paste */}
       <div className="rounded-xl border border-border/40 bg-muted/10 overflow-hidden">
         <div className="flex items-center gap-2 px-4 py-2.5 border-b border-border/30">
-          <Upload className="h-3.5 w-3.5 text-sky-500" />
+          <Upload className="h-3.5 w-3.5 text-primary" />
           <span className="text-xs font-semibold">Encrypted QR Data</span>
         </div>
         <div className="p-4 space-y-3">
@@ -216,7 +216,7 @@ export function DecryptPanel() {
       <Button
         onClick={handleDecrypt}
         disabled={isDecrypting || !decryptInput.trim() || !decryptPassword}
-        className="w-full h-12 text-sm font-semibold gap-2 bg-gradient-to-r from-sky-600 to-blue-600 hover:from-sky-700 hover:to-blue-700 text-white shadow-lg shadow-sky-500/20 disabled:opacity-50"
+        className="w-full h-12 text-sm font-semibold gap-2 bg-primary text-primary-foreground shadow-lg shadow-primary/25 disabled:opacity-50"
         size="lg"
       >
         {isDecrypting ? (

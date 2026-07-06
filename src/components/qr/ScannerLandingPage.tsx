@@ -107,7 +107,7 @@ function SectionHeader({
   badge,
   title,
   description,
-  badgeColor = 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400',
+  badgeColor = 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary',
 }: {
   badge: string;
   title: string;
@@ -440,16 +440,16 @@ function HowItWorksSection() {
           return (
             <motion.div key={step.num} variants={staggerChild} className="relative">
               {idx < steps.length - 1 && (
-                <div className="hidden lg:block absolute top-10 left-[calc(100%)] w-4 h-px bg-gradient-to-r from-emerald-300 to-teal-300 dark:from-emerald-700 dark:to-teal-700" />
+                <div className="hidden lg:block absolute top-10 left-[calc(100%)] w-4 h-px bg-gradient-to-r from-primary/40 to-primary/40 dark:from-primary/30 dark:to-primary/30" />
               )}
               <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
                 <CardContent className="p-6 flex flex-col items-start gap-4">
                   <div className="flex items-center gap-3 w-full">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-white font-bold text-sm shrink-0 shadow-md">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-white font-bold text-sm shrink-0 shadow-md">
                       {step.num}
                     </div>
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500/10 to-teal-600/10 dark:from-emerald-500/20 dark:to-teal-600/20 shrink-0">
-                      <Icon className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-primary/10 dark:from-primary/20 dark:to-primary/20 shrink-0">
+                      <Icon className="h-5 w-5 text-primary" />
                     </div>
                   </div>
                   <h3 className="text-base font-semibold text-foreground leading-snug">
@@ -461,7 +461,7 @@ function HowItWorksSection() {
                   <ul className="space-y-1.5 w-full">
                     {step.details.map((detail) => (
                       <li key={detail} className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+                        <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" />
                         {detail}
                       </li>
                     ))}
@@ -493,9 +493,9 @@ function ScanningModesSection() {
         'Triple-engine parallel decoding',
         'Distortion tolerance for blurry images',
       ],
-      color: 'from-emerald-500 to-teal-600',
-      lightBg: 'from-emerald-500/10 to-teal-600/10',
-      darkBg: 'from-emerald-500/20 to-teal-600/20',
+      color: 'bg-primary',
+      lightBg: 'from-primary/10',
+      darkBg: 'from-primary/20',
       badges: ['5 Formats', '50MB Limit', 'Drag & Drop'],
     },
     {
@@ -511,9 +511,9 @@ function ScanningModesSection() {
         'Front / rear camera switching',
         'Smart 3-second deduplication cooldown',
       ],
-      color: 'from-rose-500 to-pink-600',
-      lightBg: 'from-rose-500/10 to-pink-600/10',
-      darkBg: 'from-rose-500/20 to-pink-600/20',
+      color: 'bg-primary',
+      lightBg: 'from-primary/10',
+      darkBg: 'from-primary/20',
       badges: ['30fps', 'Live Overlay', 'Torch + Zoom'],
     },
     {
@@ -529,9 +529,9 @@ function ScanningModesSection() {
         'CSV and JSON export with UTF-8 BOM',
         'One-click cancellation with AbortController',
       ],
-      color: 'from-primary-gradient-from to-primary-gradient-to',
-      lightBg: 'from-primary-gradient-from/10 to-primary-gradient-to/10',
-      darkBg: 'from-primary-gradient-from/20 to-primary-gradient-to/20',
+      color: 'bg-primary',
+      lightBg: 'from-primary/10',
+      darkBg: 'from-primary/20',
       badges: ['100 Images', 'Parallel Workers', 'CSV + JSON'],
     },
   ];
@@ -542,7 +542,7 @@ function ScanningModesSection() {
         badge="Three Scanning Modes"
         title="Upload, Camera, or Bulk — Choose Your Mode"
         description="Three powerful scanning modes cover every use case, from a single image to a hundred at once."
-        badgeColor="bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-400"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
       />
       <motion.div
         variants={staggerContainer}
@@ -559,14 +559,14 @@ function ScanningModesSection() {
                 <CardContent className="p-0">
                   <div className="flex flex-col lg:flex-row">
                     <div className={`hidden lg:flex lg:w-2/5 bg-gradient-to-br ${mode.lightBg} dark:${mode.darkBg} items-center justify-center p-8`}>
-                      <div className={`flex h-20 w-20 items-center justify-center rounded-2xl bg-gradient-to-br ${mode.color} shadow-lg`}>
+                      <div className={`flex h-20 w-20 items-center justify-center rounded-2xl ${mode.color} shadow-lg`}>
                         <Icon className="h-10 w-10 text-white" />
                       </div>
                     </div>
                     <div className="flex-1 p-6 lg:p-8 space-y-4">
                       <div className="flex items-start gap-4">
                         <div className={`lg:hidden flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br ${mode.lightBg} dark:${mode.darkBg} shrink-0`}>
-                          <Icon className={`h-6 w-6 bg-gradient-to-br ${mode.color} bg-clip-text`} style={{ color: mode.color.includes('emerald') ? '#10b981' : mode.color.includes('rose') ? '#f43f5e' : '#8b5cf6' }} />
+                          <Icon className="h-6 w-6 text-primary" />
                         </div>
                         <div className="space-y-1 flex-1">
                           <h3 className="text-base sm:text-lg font-semibold text-foreground">{mode.title}</h3>
@@ -585,7 +585,7 @@ function ScanningModesSection() {
                       <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         {mode.details.map((detail) => (
                           <li key={detail} className="flex items-center gap-2 text-sm text-muted-foreground">
-                            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+                            <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" />
                             {detail}
                           </li>
                         ))}
@@ -631,12 +631,12 @@ function BarcodeFormatsSection() {
         badge="13+ Formats"
         title="QR Codes, Barcodes, and More — All Auto-Detected"
         description="No format selection needed. The scanner automatically identifies and decodes 13+ barcode formats simultaneously."
-        badgeColor="bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
       />
       <div className="space-y-10">
         <div>
           <h3 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
-            <QrCode className="h-5 w-5 text-emerald-500" />
+            <QrCode className="h-5 w-5 text-primary" />
             2D Barcode Formats
           </h3>
           <motion.div
@@ -655,7 +655,7 @@ function BarcodeFormatsSection() {
                       <Badge variant="secondary" className="text-xs font-medium">2D</Badge>
                     </div>
                     <p className="text-sm text-muted-foreground leading-relaxed">{fmt.desc}</p>
-                    <div className="flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400">
+                    <div className="flex items-center gap-1.5 text-xs text-primary">
                       <CheckCircle2 className="h-3 w-3 shrink-0" />
                       {fmt.use}
                     </div>
@@ -667,7 +667,7 @@ function BarcodeFormatsSection() {
         </div>
         <div>
           <h3 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
-            <BarChart3 className="h-5 w-5 text-rose-500" />
+            <BarChart3 className="h-5 w-5 text-primary" />
             1D Barcode Formats
           </h3>
           <motion.div
@@ -686,7 +686,7 @@ function BarcodeFormatsSection() {
                       <Badge variant="secondary" className="text-xs font-medium">1D</Badge>
                     </div>
                     <p className="text-sm text-muted-foreground leading-relaxed">{fmt.desc}</p>
-                    <div className="flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400">
+                    <div className="flex items-center gap-1.5 text-xs text-primary">
                       <CheckCircle2 className="h-3 w-3 shrink-0" />
                       {fmt.use}
                     </div>
@@ -697,8 +697,8 @@ function BarcodeFormatsSection() {
           </motion.div>
         </div>
         <div className="text-center">
-          <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-100 dark:border-emerald-900/30">
-            <ScanLine className="h-5 w-5 text-emerald-500" />
+          <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary/5 dark:bg-primary/10 border border-primary/10 dark:border-primary/20">
+            <ScanLine className="h-5 w-5 text-primary" />
             <span className="text-sm font-medium text-foreground">Auto-detection — no format selection needed, just scan</span>
           </div>
         </div>
@@ -754,7 +754,7 @@ function CameraFeaturesSection() {
         badge="Camera Features"
         title="Professional Camera Scanning with Live Overlays"
         description="Live bounding boxes, torch control, hardware zoom, and smart deduplication — everything you need for reliable camera scanning."
-        badgeColor="bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-400"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
       />
       <motion.div
         variants={staggerContainer}
@@ -769,8 +769,8 @@ function CameraFeaturesSection() {
             <motion.div key={feature.title} variants={staggerChild}>
               <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
                 <CardContent className="p-6 space-y-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500/10 to-teal-600/10 dark:from-emerald-500/20 dark:to-teal-600/20">
-                    <Icon className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-primary/10 dark:from-primary/20 dark:to-primary/20">
+                    <Icon className="h-5 w-5 text-primary" />
                   </div>
                   <h3 className="text-base font-semibold text-foreground">{feature.title}</h3>
                   <p className="text-sm text-muted-foreground leading-relaxed">{feature.description}</p>
@@ -910,7 +910,7 @@ function SecuritySection() {
         badge="Security & Privacy"
         title="Your Data Never Leaves Your Device"
         description="Enterprise-grade security built into every scan. Zero uploads, PII masking, and injection prevention — all automatic."
-        badgeColor="bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-400"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
       />
       <motion.div
         variants={staggerContainer}
@@ -926,8 +926,8 @@ function SecuritySection() {
               <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
                 <CardContent className="p-6 space-y-3">
                   <div className="flex items-center justify-between">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-rose-500/10 to-pink-600/10 dark:from-rose-500/20 dark:to-pink-600/20">
-                      <Icon className="h-5 w-5 text-rose-600 dark:text-rose-400" />
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-primary/10 dark:from-primary/20 dark:to-primary/20">
+                      <Icon className="h-5 w-5 text-primary" />
                     </div>
                     <Badge variant="secondary" className="text-xs font-medium">{item.badge}</Badge>
                   </div>
@@ -980,7 +980,7 @@ function SmartResultSection() {
         badge="Smart Results"
         title="Decoded Content Is Parsed, Typed, and Actionable"
         description="Auto type detection, one-click actions, and safe URL validation — your scan results are ready to use instantly."
-        badgeColor="bg-teal-50 text-teal-700 dark:bg-teal-950/30 dark:text-teal-400"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
       />
       <motion.div
         variants={staggerContainer}
@@ -995,8 +995,8 @@ function SmartResultSection() {
             <motion.div key={item.title} variants={staggerChild}>
               <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
                 <CardContent className="p-6 space-y-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-teal-500/10 to-emerald-600/10 dark:from-teal-500/20 dark:to-emerald-600/20">
-                    <Icon className="h-5 w-5 text-teal-600 dark:text-teal-400" />
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-primary/10 dark:from-primary/20 dark:to-primary/20">
+                    <Icon className="h-5 w-5 text-primary" />
                   </div>
                   <h3 className="text-base font-semibold text-foreground">{item.title}</h3>
                   <p className="text-sm text-muted-foreground leading-relaxed">{item.description}</p>
@@ -1026,7 +1026,7 @@ function SmartResultSection() {
             const Icon = type.icon;
             return (
               <div key={type.label} className="flex flex-col items-center gap-2 p-3 rounded-xl bg-muted/50">
-                <Icon className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                <Icon className="h-5 w-5 text-primary" />
                 <span className="text-xs font-medium text-muted-foreground">{type.label}</span>
               </div>
             );
@@ -1074,7 +1074,7 @@ function ExportOptionsSection() {
         badge="Export Options"
         title="Copy, Export, or Share Your Scan Results"
         description="Five ways to get your decoded data where you need it — clipboard, CSV, JSON, native sharing, or direct action."
-        badgeColor="bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
       />
       <motion.div
         variants={staggerContainer}
@@ -1089,8 +1089,8 @@ function ExportOptionsSection() {
             <motion.div key={option.title} variants={staggerChild}>
               <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
                 <CardContent className="p-6 space-y-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-amber-500/10 to-orange-600/10 dark:from-amber-500/20 dark:to-orange-600/20">
-                    <Icon className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-primary/10 dark:from-primary/20 dark:to-primary/20">
+                    <Icon className="h-5 w-5 text-primary" />
                   </div>
                   <h3 className="text-base font-semibold text-foreground">{option.title}</h3>
                   <p className="text-sm text-muted-foreground leading-relaxed">{option.description}</p>
@@ -1147,16 +1147,16 @@ function UseCasesSection() {
   ];
 
   return (
-    <section id="use-cases" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-emerald-900 via-teal-900 to-emerald-950 text-white">
+    <section id="use-cases" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
       <div className="mx-auto max-w-7xl">
         <div className="text-center mb-12 sm:mb-16">
-          <Badge variant="outline" className="mb-4 px-3 py-1 text-xs font-medium border-0 bg-emerald-800/50 text-emerald-300">
+          <Badge variant="outline" className="mb-4 px-3 py-1 text-xs font-medium border-0 bg-primary/30 text-primary-foreground">
             Use Cases
           </Badge>
           <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white mb-3">
             Barcode Scanning for Every Industry
           </h2>
-          <p className="text-emerald-200/80 max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
+          <p className="text-primary-foreground/80 max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
             From warehouses to hospitals, see how professionals use QRForge scanner to decode barcodes faster and safer.
           </p>
         </div>
@@ -1171,16 +1171,16 @@ function UseCasesSection() {
             const Icon = useCase.icon;
             return (
               <motion.div key={useCase.title} variants={staggerChild}>
-                <Card className="h-full border border-emerald-700/30 shadow-lg bg-emerald-800/30 backdrop-blur-sm">
+                <Card className="h-full border border-primary/30 shadow-lg bg-primary/20 backdrop-blur-sm">
                   <CardContent className="p-6 space-y-4">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-500/20">
-                      <Icon className="h-6 w-6 text-emerald-300" />
+                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/20">
+                      <Icon className="h-6 w-6 text-primary-foreground" />
                     </div>
                     <h3 className="text-base font-semibold text-white">{useCase.title}</h3>
-                    <p className="text-sm text-emerald-200/70 leading-relaxed">{useCase.description}</p>
+                    <p className="text-sm text-primary-foreground/70 leading-relaxed">{useCase.description}</p>
                     <div className="flex flex-wrap gap-2">
                       {useCase.tags.map((tag) => (
-                        <Badge key={tag} variant="secondary" className="text-xs font-medium bg-emerald-700/40 text-emerald-200 hover:bg-emerald-700/60">
+                        <Badge key={tag} variant="secondary" className="text-xs font-medium bg-primary/30 text-primary-foreground hover:bg-primary/40">
                           {tag}
                         </Badge>
                       ))}
@@ -1240,7 +1240,7 @@ function ProblemsSolvedSection() {
         badge="Problems Solved"
         title="Every Scanning Challenge Has a Solution"
         description="Real problems, real solutions — built into every feature of this QR code and barcode scanner."
-        badgeColor="bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-400"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
       />
       <motion.div
         variants={staggerContainer}
@@ -1261,7 +1261,7 @@ function ProblemsSolvedSection() {
                   <p className="text-sm text-muted-foreground leading-relaxed">{item.problem}</p>
                 </div>
                 <div className="hidden sm:flex flex-col items-center justify-center">
-                  <ArrowRight className="h-5 w-5 text-emerald-500" />
+                  <ArrowRight className="h-5 w-5 text-primary" />
                 </div>
                 <div className="flex-1 space-y-2">
                   <div className="flex items-center gap-2">
@@ -1309,7 +1309,7 @@ function FreeFeaturesSection() {
         badge="100% Free"
         title="Every Feature Is Free — No Exceptions"
         description="No premium tiers, no subscriptions, no credit card, no sign-up, no watermarks, no feature limits, no usage caps."
-        badgeColor="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
       />
       <motion.div
         variants={staggerContainer}
@@ -1320,8 +1320,8 @@ function FreeFeaturesSection() {
       >
         {freeItems.map((item) => (
           <motion.div key={item} variants={staggerChild}>
-            <div className="flex items-center gap-3 p-4 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-100 dark:border-emerald-900/30">
-              <CheckCircle2 className="h-5 w-5 text-emerald-500 shrink-0" />
+            <div className="flex items-center gap-3 p-4 rounded-xl bg-primary/5 dark:bg-primary/10 border border-primary/10 dark:border-primary/20">
+              <CheckCircle2 className="h-5 w-5 text-primary shrink-0" />
               <span className="text-sm font-medium text-foreground">{item}</span>
             </div>
           </motion.div>
@@ -1334,10 +1334,10 @@ function FreeFeaturesSection() {
         variants={fadeUp}
         className="mt-10"
       >
-        <Card className="border-0 shadow-lg bg-gradient-to-r from-emerald-500 to-teal-600 text-white">
+        <Card className="border-0 shadow-lg bg-primary text-white">
           <CardContent className="p-8 text-center space-y-3">
             <h3 className="text-xl sm:text-2xl font-bold">Free Forever Guarantee</h3>
-            <p className="text-emerald-100 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+            <p className="text-primary-foreground text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
               This scanner will never charge you. No premium tiers will ever be added. Every feature you see today will remain free tomorrow, next month, and forever.
             </p>
             <div className="flex flex-wrap justify-center gap-3 pt-2">
@@ -1505,7 +1505,7 @@ function FinalCTASection() {
   ];
 
   return (
-    <section id="cta" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-emerald-600 via-teal-600 to-emerald-700 text-white">
+    <section id="cta" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
       <div className="mx-auto max-w-4xl text-center space-y-8">
         <div className="space-y-4">
           <Badge variant="outline" className="mb-2 px-3 py-1 text-xs font-medium border-0 bg-white/20 text-white">
@@ -1514,7 +1514,7 @@ function FinalCTASection() {
           <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white">
             Ready to Scan Your QR Code or Barcode?
           </h2>
-          <p className="text-emerald-100 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+          <p className="text-primary-foreground text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
             Upload an image, point your camera, or bulk scan 100 images at once. 13+ barcode formats. PII masking. CSV export. All free, forever. No sign-up required.
           </p>
         </div>
@@ -1523,13 +1523,13 @@ function FinalCTASection() {
             const Icon = badge.icon;
             return (
               <div key={badge.text} className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/15 backdrop-blur-sm">
-                <Icon className="h-4 w-4 text-emerald-200" />
+                <Icon className="h-4 w-4 text-primary-foreground" />
                 <span className="text-xs sm:text-sm font-medium text-white">{badge.text}</span>
               </div>
             );
           })}
         </div>
-        <p className="text-emerald-200/60 text-xs">
+        <p className="text-primary-foreground/60 text-xs">
           QRForge PRO · 100% Browser-Based Scanning · No Server Processing · Your Data Never Leaves Your Device
         </p>
       </div>

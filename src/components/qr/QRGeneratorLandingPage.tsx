@@ -513,9 +513,9 @@ function DownloadPanelSection() {
         'Keyboard arrows: ±16px fine, ±64px coarse adjustments',
         'Status bar with size check and ECC recommendations',
       ],
-      color: 'from-rose-500 to-pink-600',
-      lightBg: 'from-rose-500/10 to-pink-600/10',
-      darkBg: 'from-rose-500/20 to-pink-600/20',
+      color: 'bg-primary',
+      lightBg: 'from-primary/10',
+      darkBg: 'from-primary/20',
       badges: ['64px–3840px', '6 Presets', 'Zoom Slider'],
     },
     {
@@ -555,9 +555,9 @@ function DownloadPanelSection() {
         'Transparent PNG — No background, overlay-ready',
         'Download All as ZIP — All 7 formats in one click',
       ],
-      color: 'from-amber-500 to-orange-600',
-      lightBg: 'from-amber-500/10 to-orange-600/10',
-      darkBg: 'from-amber-500/20 to-orange-600/20',
+      color: 'bg-primary',
+      lightBg: 'from-primary/10',
+      darkBg: 'from-primary/20',
       badges: ['7 Formats', 'ZIP Download', '300DPI PDF'],
     },
     {
@@ -573,9 +573,9 @@ function DownloadPanelSection() {
         'Real-time preview updates as you pick colors',
         'WCAG-compliant contrast validation',
       ],
-      color: 'from-sky-500 to-cyan-600',
-      lightBg: 'from-sky-500/10 to-cyan-600/10',
-      darkBg: 'from-sky-500/20 to-cyan-600/20',
+      color: 'bg-primary',
+      lightBg: 'from-primary/10',
+      darkBg: 'from-primary/20',
       badges: ['12 Presets', 'Custom Hex', 'Contrast Check'],
     },
     {
@@ -612,9 +612,9 @@ function DownloadPanelSection() {
         'WhatsApp sharing with smart message formatting',
         'Direct print from browser',
       ],
-      color: 'from-rose-500 to-pink-600',
-      lightBg: 'from-rose-500/10 to-pink-600/10',
-      darkBg: 'from-rose-500/20 to-pink-600/20',
+      color: 'bg-primary',
+      lightBg: 'from-primary/10',
+      darkBg: 'from-primary/20',
       badges: ['5 Copy Modes', 'Web Share', 'Print'],
     },
   ];
@@ -644,7 +644,7 @@ function DownloadPanelSection() {
               <div className="flex-1 space-y-4">
                 <div className="flex items-center gap-3">
                   <div className={`flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br ${feature.lightBg} dark:bg-gradient-to-br ${feature.darkBg} shrink-0`}>
-                    <Icon className="h-5 w-5 text-primary dark:text-primary" />
+                    <Icon className="h-5 w-5 text-primary" />
                   </div>
                   <h3 className="text-lg sm:text-xl font-bold text-foreground">
                     {feature.title}
@@ -673,7 +673,7 @@ function DownloadPanelSection() {
               <div className="flex-1 w-full max-w-md">
                 <Card className="border-0 shadow-lg bg-gradient-to-br from-card to-muted/30">
                   <CardContent className="p-8 flex flex-col items-center gap-5 text-center">
-                    <div className={`flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br ${feature.color} shadow-lg`}>
+                    <div className={`flex h-16 w-16 items-center justify-center rounded-2xl ${feature.color} shadow-lg`}>
                       <Icon className="h-8 w-8 text-white" />
                     </div>
                     <h4 className="text-lg font-bold text-foreground">{feature.title.split('—')[0].trim()}</h4>
@@ -745,7 +745,7 @@ function LivePreviewSection() {
         badge="Live Preview"
         title="See Your QR Code Come to Life"
         description="Real-time preview, instant validation, and visual controls — everything updates as you work."
-        badgeColor="bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-400"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
       />
       <motion.div
         variants={staggerContainer}
@@ -760,8 +760,8 @@ function LivePreviewSection() {
             <motion.div key={card.title} variants={staggerChild}>
               <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
                 <CardContent className="p-6 space-y-4">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-rose-500/10 dark:bg-rose-500/20">
-                    <Icon className="h-6 w-6 text-rose-600 dark:text-rose-400" />
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/15">
+                    <Icon className="h-6 w-6 text-primary dark:text-primary" />
                   </div>
                   <h3 className="text-base font-semibold text-foreground">{card.title}</h3>
                   <p className="text-sm text-muted-foreground leading-relaxed">{card.description}</p>
@@ -979,7 +979,7 @@ function PopularTypesSection() {
         badge="Popular Types"
         title="The Most Used QR Code Types"
         description="From URLs to UPI payments — these are the QR code types people generate most often."
-        badgeColor="bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-400"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
       />
       <motion.div
         variants={staggerContainer}
@@ -994,8 +994,8 @@ function PopularTypesSection() {
             <motion.div key={type.title} variants={staggerChild}>
               <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
                 <CardContent className="p-6 flex items-start gap-4">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-rose-500/10 dark:bg-rose-500/20 shrink-0">
-                    <Icon className="h-6 w-6 text-rose-600 dark:text-rose-400" />
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/15 shrink-0">
+                    <Icon className="h-6 w-6 text-primary dark:text-primary" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">
@@ -1214,7 +1214,7 @@ function ProblemsSolvedSection() {
         badge="Problems Solved"
         title="Every QR Challenge Has a Solution"
         description="Real problems, real solutions — built into every feature of this QR code generator."
-        badgeColor="bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-400"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
       />
       <motion.div
         variants={staggerContainer}

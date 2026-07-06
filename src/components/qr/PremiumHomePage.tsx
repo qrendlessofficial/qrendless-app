@@ -48,8 +48,8 @@ const FEATURE_CARDS = [
     icon: Palette,
     title: 'Premium Customization',
     description: 'Custom colors, gradients, dot styles, logos, frames, shadows & glow effects.',
-    color: 'from-emerald-500 to-teal-600',
-    shadowColor: 'shadow-emerald-500/20',
+    color: 'bg-primary',
+    shadowColor: 'shadow-primary/20',
   },
   {
     icon: Layers,
@@ -62,8 +62,8 @@ const FEATURE_CARDS = [
     icon: ScanLine,
     title: 'QR Scanner',
     description: 'Scan and decode any QR code using your camera or by uploading an image.',
-    color: 'from-emerald-500 to-green-600',
-    shadowColor: 'shadow-emerald-500/20',
+    color: 'bg-primary',
+    shadowColor: 'shadow-primary/20',
   },
   {
     icon: Sparkles,
@@ -83,8 +83,8 @@ const FEATURE_CARDS = [
     icon: Lock,
     title: 'Password Protect',
     description: 'AES-256-GCM encryption, PBKDF2 key derivation. Bulk protect unlimited QR codes.',
-    color: 'from-rose-500 to-pink-600',
-    shadowColor: 'shadow-rose-500/20',
+    color: 'bg-primary',
+    shadowColor: 'shadow-primary/20',
   },
 ] as const;
 
@@ -112,13 +112,13 @@ const STATS = [
 
 const TOOLS = [
   { mode: 'single' as const, icon: QrCode, label: 'QR Generator', desc: 'Create any QR code', color: 'primary' },
-  { mode: 'customize' as const, icon: Palette, label: 'Customize', desc: 'Design with style', color: 'bg-emerald-500' },
+  { mode: 'customize' as const, icon: Palette, label: 'Customize', desc: 'Design with style', color: 'bg-primary' },
   { mode: 'bulk' as const, icon: Layers, label: 'Bulk QR', desc: 'Batch generation', color: 'primary' },
-  { mode: 'scanner' as const, icon: ScanLine, label: 'Scanner', desc: 'Scan & decode', color: 'bg-emerald-500' },
+  { mode: 'scanner' as const, icon: ScanLine, label: 'Scanner', desc: 'Scan & decode', color: 'bg-primary' },
   { mode: 'converter' as const, icon: Sparkles, label: 'Enhancer', desc: 'Upgrade quality', color: 'primary' },
   { mode: 'decoder' as const, icon: Code2, label: 'Decoder', desc: 'Decode to code', color: 'bg-primary' },
-  { mode: 'restyle' as const, icon: Palette, label: 'Restyle QR', desc: 'Extract & restyle', color: 'bg-emerald-500' },
-  { mode: 'protect' as const, icon: Lock, label: 'Password Protect', desc: 'Encrypt & secure', color: 'bg-rose-500' },
+  { mode: 'restyle' as const, icon: Palette, label: 'Restyle QR', desc: 'Extract & restyle', color: 'bg-primary' },
+  { mode: 'protect' as const, icon: Lock, label: 'Password Protect', desc: 'Encrypt & secure', color: 'bg-primary' },
 ] as const;
 
 const POPULAR_TYPES = getActivePopularTypes();
@@ -319,7 +319,7 @@ export default function PremiumHomePage() {
               className="mb-4 sm:mb-6"
             >
               <Badge className="bg-white/10 text-white/80 border-white/20 gap-1.5 backdrop-blur-sm px-3 py-1 text-[10px] sm:text-[11px] font-medium">
-                <Shield className="h-3 w-3 text-emerald-400" />
+                <Shield className="h-3 w-3 text-primary" />
                 100% Free · Zero Server Data · No Signup
               </Badge>
             </motion.div>
@@ -632,7 +632,7 @@ export default function PremiumHomePage() {
                 icon: Lock,
                 title: 'End-to-End Encryption',
                 desc: 'QR codes are generated entirely in your browser. No data ever leaves your device.',
-                color: 'text-emerald-500',
+                color: 'text-primary',
               },
               {
                 icon: Shield,
@@ -722,15 +722,15 @@ export default function PremiumHomePage() {
               <div className="mt-5 sm:mt-6 flex flex-col items-center gap-2">
                 <div className="flex items-center justify-center gap-3 sm:gap-4 text-[10px] sm:text-[11px] text-white/40">
                   <span className="flex items-center gap-1">
-                    <CheckCircle2 className="h-3 w-3 text-emerald-300/60" />
+                    <CheckCircle2 className="h-3 w-3 text-primary/60" />
                     No signup
                   </span>
                   <span className="flex items-center gap-1">
-                    <CheckCircle2 className="h-3 w-3 text-emerald-300/60" />
+                    <CheckCircle2 className="h-3 w-3 text-primary/60" />
                     No watermarks
                   </span>
                   <span className="flex items-center gap-1">
-                    <CheckCircle2 className="h-3 w-3 text-emerald-300/60" />
+                    <CheckCircle2 className="h-3 w-3 text-primary/60" />
                     No data collection
                   </span>
                 </div>

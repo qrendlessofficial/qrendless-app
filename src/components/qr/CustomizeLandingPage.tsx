@@ -513,9 +513,9 @@ function StyleCustomizationSection() {
         'Finder scale slider to resize patterns proportionally',
         'Automatic scannability check with every style change',
       ],
-      color: 'from-rose-500 to-pink-600',
-      lightBg: 'from-rose-500/10 to-pink-600/10',
-      darkBg: 'from-rose-500/20 to-pink-600/20',
+      color: 'bg-primary',
+      lightBg: 'from-primary/10',
+      darkBg: 'from-primary/20',
       badges: ['46 Styles', 'Mix & Match', 'Auto Check'],
     },
     {
@@ -531,9 +531,9 @@ function StyleCustomizationSection() {
         'Minimal border frames for clean designs',
         'Custom frame text: name, URL, call-to-action',
       ],
-      color: 'from-amber-500 to-orange-600',
-      lightBg: 'from-amber-500/10 to-orange-600/10',
-      darkBg: 'from-amber-500/20 to-orange-600/20',
+      color: 'bg-primary',
+      lightBg: 'from-primary/10',
+      darkBg: 'from-primary/20',
       badges: ['25 Templates', 'SVG Frames', 'Arc Text'],
     },
     {
@@ -585,9 +585,9 @@ function StyleCustomizationSection() {
         'Easy to modify after applying — full control remains',
         'Consistent branding across all your QR codes',
       ],
-      color: 'from-rose-500 to-amber-600',
-      lightBg: 'from-rose-500/10 to-amber-600/10',
-      darkBg: 'from-rose-500/20 to-amber-600/20',
+      color: 'bg-primary',
+      lightBg: 'from-primary/10',
+      darkBg: 'from-primary/20',
       badges: ['One-Click', 'Full Style', 'Consistent'],
     },
   ];
@@ -646,8 +646,8 @@ function StyleCustomizationSection() {
               <div className="flex-1 w-full max-w-md">
                 <Card className="border-0 shadow-lg bg-gradient-to-br from-card to-muted/30">
                   <CardContent className="p-8 flex flex-col items-center gap-5 text-center">
-                    <div className={`flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br ${feature.color} shadow-lg`}>
-                      <Icon className="h-8 w-8 text-white" />
+                    <div className={`flex h-16 w-16 items-center justify-center rounded-2xl ${feature.color} shadow-lg`}>
+                      <Icon className="h-8 w-8 text-primary-foreground" />
                     </div>
                     <h4 className="text-lg font-bold text-foreground">{feature.title.split('—')[0].trim()}</h4>
                     <div className="flex flex-wrap justify-center gap-2">
@@ -718,7 +718,7 @@ function AdvancedEffectsSection() {
         badge="Advanced Effects"
         title="Fine-Tune Every Visual Detail"
         description="Scannability score, environment simulation, gradients, patterns, and precise controls — all updating in real-time."
-        badgeColor="bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-400"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
       />
       <motion.div
         variants={staggerContainer}
@@ -733,8 +733,8 @@ function AdvancedEffectsSection() {
             <motion.div key={card.title} variants={staggerChild}>
               <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
                 <CardContent className="p-6 space-y-4">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-rose-500/10 dark:bg-rose-500/20">
-                    <Icon className="h-6 w-6 text-rose-600 dark:text-rose-400" />
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/20">
+                    <Icon className="h-6 w-6 text-primary" />
                   </div>
                   <h3 className="text-base font-semibold text-foreground">{card.title}</h3>
                   <p className="text-sm text-muted-foreground leading-relaxed">{card.description}</p>
@@ -934,7 +934,7 @@ function FrameSystemSection() {
         badge="Frame System"
         title="Professional Frames for Every Use"
         description="25 SVG templates with custom text, Google Fonts, and arc text — turn your QR code into a complete branded piece."
-        badgeColor="bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
       />
       <motion.div
         variants={staggerContainer}
@@ -949,8 +949,8 @@ function FrameSystemSection() {
             <motion.div key={card.title} variants={staggerChild}>
               <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
                 <CardContent className="p-6 space-y-4">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-500/10 dark:bg-amber-500/20">
-                    <Icon className="h-6 w-6 text-amber-600 dark:text-amber-400" />
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/20">
+                    <Icon className="h-6 w-6 text-primary" />
                   </div>
                   <h3 className="text-base font-semibold text-foreground">{card.title}</h3>
                   <p className="text-sm text-muted-foreground leading-relaxed">{card.description}</p>
@@ -998,9 +998,9 @@ function ExportOptionsSection() {
         'Transparent background option at any DPI/scale',
         'Anti-alias toggle for crisp edges',
       ],
-      color: 'from-rose-500 to-pink-600',
-      lightBg: 'from-rose-500/10 to-pink-600/10',
-      darkBg: 'from-rose-500/20 to-pink-600/20',
+      color: 'bg-primary',
+      lightBg: 'from-primary/10',
+      darkBg: 'from-primary/20',
       badges: ['72-600 DPI', '1x-10x Scale', 'Ultra HD'],
     },
     {
@@ -1015,9 +1015,9 @@ function ExportOptionsSection() {
         'Animated GIF export for digital displays',
         'Custom filename with type prefix and date stamp',
       ],
-      color: 'from-amber-500 to-orange-600',
-      lightBg: 'from-amber-500/10 to-orange-600/10',
-      darkBg: 'from-amber-500/20 to-orange-600/20',
+      color: 'bg-primary',
+      lightBg: 'from-primary/10',
+      darkBg: 'from-primary/20',
       badges: ['ZIP Download', 'Print Specs', 'GIF Export'],
     },
   ];
@@ -1028,7 +1028,7 @@ function ExportOptionsSection() {
         badge="Export Options"
         title="Professional Output for Every Need"
         description="7 formats, DPI control, scale up to 10x, print specifications, and animated GIF — export your customized QR code perfectly."
-        badgeColor="bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-400"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
       />
       <div className="space-y-12 sm:space-y-16">
         {features.map((feature, idx) => {
@@ -1076,8 +1076,8 @@ function ExportOptionsSection() {
               <div className="flex-1 w-full max-w-md">
                 <Card className="border-0 shadow-lg bg-gradient-to-br from-card to-muted/30">
                   <CardContent className="p-8 flex flex-col items-center gap-5 text-center">
-                    <div className={`flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br ${feature.color} shadow-lg`}>
-                      <Icon className="h-8 w-8 text-white" />
+                    <div className={`flex h-16 w-16 items-center justify-center rounded-2xl ${feature.color} shadow-lg`}>
+                      <Icon className="h-8 w-8 text-primary-foreground" />
                     </div>
                     <h4 className="text-lg font-bold text-foreground">{feature.title.split('+')[0].trim()}</h4>
                     <div className="flex flex-wrap justify-center gap-2">
@@ -1166,7 +1166,7 @@ function PopularTypesSection() {
         badge="Popular Types"
         title="Most Customized QR Code Types"
         description="The QR code types people customize most often — each one benefits from branded styling, logos, and frames."
-        badgeColor="bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-400"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
       />
       <motion.div
         variants={staggerContainer}
@@ -1181,8 +1181,8 @@ function PopularTypesSection() {
             <motion.div key={type.title} variants={staggerChild}>
               <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
                 <CardContent className="p-6 flex items-start gap-4">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-rose-500/10 dark:bg-rose-500/20 shrink-0">
-                    <Icon className="h-6 w-6 text-rose-600 dark:text-rose-400" />
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/20 shrink-0">
+                    <Icon className="h-6 w-6 text-primary" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">

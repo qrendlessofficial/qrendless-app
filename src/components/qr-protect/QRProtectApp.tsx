@@ -105,10 +105,10 @@ interface TabConfig {
 }
 
 const TABS: TabConfig[] = [
-  { id: 'encrypt', label: 'Encrypt', icon: Lock, gradient: 'from-emerald-500 to-teal-600' },
-  { id: 'decrypt', label: 'Decrypt', icon: Unlock, gradient: 'from-sky-500 to-blue-600' },
+  { id: 'encrypt', label: 'Encrypt', icon: Lock, gradient: '' },
+  { id: 'decrypt', label: 'Decrypt', icon: Unlock, gradient: '' },
   { id: 'password', label: 'PassGen', icon: KeyRound, gradient: '' },
-  { id: 'bulk', label: 'Bulk', icon: Layers, gradient: 'from-amber-500 to-orange-600' },
+  { id: 'bulk', label: 'Bulk', icon: Layers, gradient: '' },
 ];
 
 // ─── Format Options ────────────────────────────────────────────────────────────
@@ -608,7 +608,7 @@ function EncryptPanel() {
       <Button
         onClick={handleEncrypt}
         disabled={isEncrypting || !plaintext.trim() || !encryptPassword || isOverLimit}
-        className="w-full h-12 text-sm font-semibold gap-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-lg shadow-emerald-500/20 disabled:opacity-50"
+        className="w-full h-12 text-sm font-semibold gap-2 bg-primary text-primary-foreground shadow-lg shadow-primary/25 disabled:opacity-50"
         size="lg"
       >
         {isEncrypting ? (
@@ -780,7 +780,7 @@ function DecryptPanel() {
       {/* Upload or Paste */}
       <div className="rounded-xl border border-border/40 bg-muted/10 overflow-hidden">
         <div className="flex items-center gap-2 px-4 py-2.5 border-b border-border/30">
-          <Upload className="h-3.5 w-3.5 text-sky-500" />
+          <Upload className="h-3.5 w-3.5 text-primary" />
           <span className="text-xs font-semibold">Encrypted QR Data</span>
         </div>
         <div className="p-4 space-y-3">
@@ -796,8 +796,8 @@ function DecryptPanel() {
               relative cursor-pointer rounded-xl border-2 border-dashed p-4
               transition-all duration-200 text-center
               ${isDragOver
-                ? 'border-sky-500 bg-sky-50/50 dark:bg-sky-950/20 scale-[1.02]'
-                : 'border-border/60 hover:border-sky-400/60 hover:bg-muted/30'
+                ? 'border-primary bg-primary/5 dark:bg-primary/10 scale-[1.02]'
+                : 'border-border/60 hover:border-primary/60 hover:bg-muted/30'
               }
               ${isDecoding ? 'pointer-events-none opacity-60' : ''}
             `}
@@ -805,14 +805,14 @@ function DecryptPanel() {
             {isDecoding ? (
               <div className="flex flex-col items-center gap-2">
                 <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1.5, ease: 'linear' }}>
-                  <RefreshCw className="h-6 w-6 text-sky-500" />
+                  <RefreshCw className="h-6 w-6 text-primary" />
                 </motion.div>
                 <p className="text-xs text-muted-foreground">Decoding QR code...</p>
               </div>
             ) : (
               <div className="flex flex-col items-center gap-1.5">
-                <div className="h-9 w-9 rounded-full bg-sky-100 dark:bg-sky-950/40 flex items-center justify-center">
-                  <ImagePlus className="h-4 w-4 text-sky-600 dark:text-sky-400" />
+                <div className="h-9 w-9 rounded-full bg-primary/10 dark:bg-primary/20 flex items-center justify-center">
+                  <ImagePlus className="h-4 w-4 text-primary" />
                 </div>
                 <p className="text-xs font-medium text-foreground">Drop encrypted QR image or click to browse</p>
                 <p className="text-[9px] text-muted-foreground">PNG, JPG, WebP, GIF, BMP</p>
@@ -874,7 +874,7 @@ function DecryptPanel() {
       <Button
         onClick={handleDecrypt}
         disabled={isDecrypting || !decryptInput.trim() || !decryptPassword}
-        className="w-full h-12 text-sm font-semibold gap-2 bg-gradient-to-r from-sky-600 to-blue-600 hover:from-sky-700 hover:to-blue-700 text-white shadow-lg shadow-sky-500/20 disabled:opacity-50"
+        className="w-full h-12 text-sm font-semibold gap-2 bg-primary text-primary-foreground shadow-lg shadow-primary/25 disabled:opacity-50"
         size="lg"
       >
         {isDecrypting ? (
@@ -1394,7 +1394,7 @@ function BulkEncryptPanel() {
                     <Input placeholder="Label" value={item.label} onChange={(e) => updateBulkItem(item.id, { label: e.target.value })} className="h-7 text-xs flex-1" />
                     <div className="shrink-0">
                       {item.status === 'done' && <Badge className="bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border-0 text-[9px] gap-0.5"><Check className="h-2.5 w-2.5" /> Done</Badge>}
-                      {item.status === 'encrypting' && <Badge className="bg-sky-100 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300 border-0 text-[9px] gap-0.5"><RefreshCw className="h-2.5 w-2.5 animate-spin" /> Working</Badge>}
+                      {item.status === 'encrypting' && <Badge className="bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary border-0 text-[9px] gap-0.5"><RefreshCw className="h-2.5 w-2.5 animate-spin" /> Working</Badge>}
                       {item.status === 'error' && <Badge className="bg-red-100 text-red-700 dark:bg-red-950/40 dark:text-red-300 border-0 text-[9px] gap-0.5"><AlertTriangle className="h-2.5 w-2.5" /> Error</Badge>}
                     </div>
                     <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={() => removeBulkItem(item.id)}>
@@ -1429,7 +1429,7 @@ function BulkEncryptPanel() {
       <Button
         onClick={handleProcessAll}
         disabled={isBulkProcessing || bulkItems.length === 0}
-        className="w-full h-12 text-sm font-semibold gap-2 bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white shadow-lg shadow-amber-500/20 disabled:opacity-50"
+        className="w-full h-12 text-sm font-semibold gap-2 bg-primary text-primary-foreground shadow-lg shadow-primary/25 disabled:opacity-50"
         size="lg"
       >
         {isBulkProcessing ? (
@@ -1629,7 +1629,7 @@ function QRPreviewPanel() {
       <Button
         onClick={handleDownload}
         disabled={!encryptedPayload || isDownloading}
-        className="w-full h-11 text-sm font-semibold gap-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-lg shadow-emerald-500/20 disabled:opacity-40"
+        className="w-full h-11 text-sm font-semibold gap-2 bg-primary text-primary-foreground shadow-lg shadow-primary/25 disabled:opacity-40"
       >
         {isDownloading ? (
           <><Loader2 className="h-4 w-4 animate-spin" /> Downloading...</>
@@ -1826,8 +1826,8 @@ function DecryptInfoPanel() {
           { step: '4', text: 'Original content is revealed — never sent to any server' },
         ].map((item) => (
           <div key={item.step} className="flex items-start gap-2">
-            <div className="h-5 w-5 rounded-full bg-sky-100 dark:bg-sky-950/40 flex items-center justify-center shrink-0">
-              <span className="text-[9px] font-bold text-sky-600 dark:text-sky-400">{item.step}</span>
+            <div className="h-5 w-5 rounded-full bg-primary/10 dark:bg-primary/20 flex items-center justify-center shrink-0">
+              <span className="text-[9px] font-bold text-primary">{item.step}</span>
             </div>
             <p className="text-xs text-muted-foreground">{item.text}</p>
           </div>
