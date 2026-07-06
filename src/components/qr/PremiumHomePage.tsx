@@ -111,11 +111,11 @@ const STATS = [
 ] as const;
 
 const TOOLS = [
-  { mode: 'single' as const, icon: QrCode, label: 'QR Generator', desc: 'Create any QR code', color: 'primary' },
+  { mode: 'single' as const, icon: QrCode, label: 'QR Generator', desc: 'Create any QR code', color: 'bg-primary' },
   { mode: 'customize' as const, icon: Palette, label: 'Customize', desc: 'Design with style', color: 'bg-primary' },
-  { mode: 'bulk' as const, icon: Layers, label: 'Bulk QR', desc: 'Batch generation', color: 'primary' },
+  { mode: 'bulk' as const, icon: Layers, label: 'Bulk QR', desc: 'Batch generation', color: 'bg-primary' },
   { mode: 'scanner' as const, icon: ScanLine, label: 'Scanner', desc: 'Scan & decode', color: 'bg-primary' },
-  { mode: 'converter' as const, icon: Sparkles, label: 'Enhancer', desc: 'Upgrade quality', color: 'primary' },
+  { mode: 'converter' as const, icon: Sparkles, label: 'Enhancer', desc: 'Upgrade quality', color: 'bg-primary' },
   { mode: 'decoder' as const, icon: Code2, label: 'Decoder', desc: 'Decode to code', color: 'bg-primary' },
   { mode: 'restyle' as const, icon: Palette, label: 'Restyle QR', desc: 'Extract & restyle', color: 'bg-primary' },
   { mode: 'protect' as const, icon: Lock, label: 'Password Protect', desc: 'Encrypt & secure', color: 'bg-primary' },
@@ -367,9 +367,8 @@ export default function PremiumHomePage() {
               </Button>
               <Button
                 size="lg"
-                variant="outline"
                 onClick={() => setMode('customize')}
-                className="h-12 sm:h-13 px-6 sm:px-8 text-sm sm:text-base font-medium border-white/20 text-white/80 hover:bg-white/10 hover:text-white rounded-xl active:scale-95 transition-transform"
+                className="h-12 sm:h-13 px-6 sm:px-8 text-sm sm:text-base font-medium bg-transparent border-2 border-white/30 text-white hover:bg-white/15 hover:border-white/50 rounded-xl active:scale-95 transition-all"
               >
                 <Palette className="h-4.5 w-4.5 sm:h-5 sm:w-5 mr-2" />
                 Customize Design
@@ -709,9 +708,8 @@ export default function PremiumHomePage() {
                 </Button>
                 <Button
                   size="lg"
-                  variant="outline"
                   onClick={() => setMode('bulk')}
-                  className="h-12 sm:h-13 px-6 text-sm sm:text-base font-medium border-white/25 text-white/90 hover:bg-white/10 rounded-xl active:scale-95 transition-transform"
+                  className="h-12 sm:h-13 px-6 text-sm sm:text-base font-medium bg-transparent border-2 border-white/30 text-white hover:bg-white/15 hover:border-white/50 rounded-xl active:scale-95 transition-all"
                 >
                   <Layers className="h-4.5 w-4.5 mr-2" />
                   Try Bulk Mode
