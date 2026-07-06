@@ -529,9 +529,9 @@ function ScanningModesSection() {
         'CSV and JSON export with UTF-8 BOM',
         'One-click cancellation with AbortController',
       ],
-      color: 'from-violet-500 to-purple-600',
-      lightBg: 'from-violet-500/10 to-purple-600/10',
-      darkBg: 'from-violet-500/20 to-purple-600/20',
+      color: 'from-primary-gradient-from to-primary-gradient-to',
+      lightBg: 'from-primary-gradient-from/10 to-primary-gradient-to/10',
+      darkBg: 'from-primary-gradient-from/20 to-primary-gradient-to/20',
       badges: ['100 Images', 'Parallel Workers', 'CSV + JSON'],
     },
   ];
@@ -826,7 +826,7 @@ function BulkScannerSection() {
         badge="Bulk Scanner"
         title="Scan 100 Images at Once with Parallel Processing"
         description="Batch process up to 100 images simultaneously with visual progress tracking and complete export options."
-        badgeColor="bg-violet-50 text-violet-700 dark:bg-violet-950/30 dark:text-violet-400"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
       />
       <motion.div
         variants={staggerContainer}
@@ -841,8 +841,8 @@ function BulkScannerSection() {
             <motion.div key={feature.title} variants={staggerChild}>
               <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
                 <CardContent className="p-6 space-y-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500/10 to-purple-600/10 dark:from-violet-500/20 dark:to-purple-600/20">
-                    <Icon className="h-5 w-5 text-violet-600 dark:text-violet-400" />
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary-gradient-from/10 to-primary-gradient-to/10 dark:from-primary-gradient-from/20 dark:to-primary-gradient-to/20">
+                    <Icon className="h-5 w-5 text-primary dark:text-primary" />
                   </div>
                   <h3 className="text-base font-semibold text-foreground">{feature.title}</h3>
                   <p className="text-sm text-muted-foreground leading-relaxed">{feature.description}</p>
@@ -1462,7 +1462,7 @@ function FAQSection() {
         badge="FAQ"
         title="Frequently Asked Questions"
         description="Everything you need to know about this free QR code and barcode scanner."
-        badgeColor="bg-violet-50 text-violet-700 dark:bg-violet-950/30 dark:text-violet-400"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
       />
       <motion.div
         initial="hidden"

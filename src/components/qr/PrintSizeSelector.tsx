@@ -25,7 +25,7 @@ interface PrintSizeSelectorProps {
   setDownloadSize: (size: number) => void;
   errorCorrectionLevel: 'L' | 'M' | 'Q' | 'H';
   setErrorCorrectionLevel: (level: 'L' | 'M' | 'Q' | 'H') => void;
-  accentColor?: 'indigo' | 'emerald';
+  accentColor?: 'primary' | 'emerald';
 }
 
 // ─── Quick Presets ─────────────────────────────────────────────────────────────
@@ -55,15 +55,15 @@ const PRINT_PRESETS = [
 
 // ─── Accent color helpers ──────────────────────────────────────────────────────
 
-function ac(accent: 'indigo' | 'emerald') {
+function ac(accent: 'primary' | 'emerald') {
   return {
-    border: accent === 'indigo' ? 'border-indigo-500' : 'border-emerald-500',
-    bg: accent === 'indigo' ? 'bg-indigo-50 dark:bg-indigo-950/30' : 'bg-emerald-50 dark:bg-emerald-950/30',
-    text: accent === 'indigo' ? 'text-indigo-600 dark:text-indigo-400' : 'text-emerald-600 dark:text-emerald-400',
-    textStrong: accent === 'indigo' ? 'text-indigo-700 dark:text-indigo-300' : 'text-emerald-700 dark:text-emerald-300',
-    hoverBorder: accent === 'indigo' ? 'hover:border-indigo-300' : 'hover:border-emerald-300',
-    lightBg: accent === 'indigo' ? 'bg-indigo-50/50 dark:bg-indigo-950/10' : 'bg-emerald-50/50 dark:bg-emerald-950/10',
-    ring: accent === 'indigo' ? 'focus:ring-indigo-500' : 'focus:ring-emerald-500',
+    border: accent === 'primary' ? 'border-primary' : 'border-emerald-500',
+    bg: accent === 'primary' ? 'bg-primary/5 dark:bg-primary/10' : 'bg-emerald-50 dark:bg-emerald-950/30',
+    text: accent === 'primary' ? 'text-primary dark:text-primary' : 'text-emerald-600 dark:text-emerald-400',
+    textStrong: accent === 'primary' ? 'text-primary dark:text-primary' : 'text-emerald-700 dark:text-emerald-300',
+    hoverBorder: accent === 'primary' ? 'hover:border-primary/30' : 'hover:border-emerald-300',
+    lightBg: accent === 'primary' ? 'bg-primary/10 dark:bg-primary/15' : 'bg-emerald-50/50 dark:bg-emerald-950/10',
+    ring: accent === 'primary' ? 'focus:ring-primary' : 'focus:ring-emerald-500',
   };
 }
 
@@ -74,7 +74,7 @@ export default function PrintSizeSelector({
   setDownloadSize,
   errorCorrectionLevel,
   setErrorCorrectionLevel,
-  accentColor = 'indigo',
+  accentColor = 'primary',
 }: PrintSizeSelectorProps) {
   const [activePreset, setActivePreset] = useState<string | null>(null);
   const [inputValue, setInputValue] = useState<string>(String(downloadSize));

@@ -453,8 +453,8 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
         {!isMobile && (
           <div className="absolute inset-0 overflow-hidden pointer-events-none">
             <div className="absolute -top-24 -left-24 w-72 h-72 rounded-full bg-white/8 blur-3xl" />
-            <div className="absolute -bottom-20 -right-20 w-64 h-64 rounded-full bg-violet-400/10 blur-3xl" />
-            <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] rounded-full bg-indigo-300/6 blur-3xl" />
+            <div className="absolute -bottom-20 -right-20 w-64 h-64 rounded-full primary/5 blur-3xl" />
+            <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] rounded-full primary/5 blur-3xl" />
           </div>
         )}
 
@@ -489,7 +489,7 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
                   !!
                 </Badge>
               )}
-            <Badge className={`bg-violet-400/20 text-violet-100 border-violet-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
+            <Badge className={`primary/5 text-primary border-primary/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
               <FileOutput className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />
               {downloadFormat.toUpperCase()}
             </Badge>
@@ -534,7 +534,7 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
                 {CORNER_HANDLES.map((pos) => (
                   <div
                     key={pos}
-                    className={`absolute bg-white border-2 border-indigo-500 rounded-[2px] shadow-md z-20 hover:bg-indigo-100 hover:scale-125 active:bg-indigo-200 active:scale-110 transition-transform duration-100 ${
+                    className={`absolute bg-white border-2 border-primary rounded-[2px] shadow-md z-20 hover:bg-primary/10 hover:scale-125 active:bg-primary active:scale-110 transition-transform duration-100 ${
                       isMobile ? 'w-[14px] h-[14px]' : 'w-[10px] h-[10px]'
                     } ${HANDLE_CSS[pos]}`}
                     style={{ touchAction: 'none' }}
@@ -545,7 +545,7 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
                 {EDGE_HANDLES.map((pos) => (
                   <div
                     key={pos}
-                    className={`absolute bg-white border-2 border-indigo-400 rounded-[2px] shadow-sm z-20 hover:bg-indigo-100 hover:scale-125 active:bg-indigo-200 active:scale-110 transition-transform duration-100 ${
+                    className={`absolute bg-white border-2 border-primary/40 rounded-[2px] shadow-sm z-20 hover:bg-primary/10 hover:scale-125 active:bg-primary active:scale-110 transition-transform duration-100 ${
                       isMobile ? 'w-[12px] h-[12px]' : 'w-[8px] h-[8px]'
                     } ${HANDLE_CSS[pos]}`}
                     style={{ touchAction: 'none' }}
@@ -608,7 +608,7 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
               >
                 {qrGenerating ? (
                   <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground h-full" role="status" aria-live="polite">
-                    <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-indigo-500 border-t-transparent" />
+                    <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-primary border-t-transparent" />
                     <span className="text-[10px] font-medium">Generating...</span>
                   </div>
                 ) : qrGenerated && qrDataUrl ? (
@@ -630,7 +630,7 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
               {/* Size badge — hidden in edit mode */}
               {qrGenerated && qrDataUrl && !isEditMode && (
                 <div className="absolute -bottom-1 -right-1 sm:-bottom-2 sm:-right-2 flex items-center gap-0.5 sm:gap-1 bg-white/95 dark:bg-slate-800/95 backdrop-blur-sm border border-white/50 rounded-lg px-1 sm:px-2 py-0 sm:py-1 shadow-lg z-10">
-                  <span className="text-[9px] sm:text-[10px] font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">{sizeInfo.label}</span>
+                  <span className="text-[9px] sm:text-[10px] font-bold text-primary dark:text-primary tabular-nums">{sizeInfo.label}</span>
                   <span className="text-[7px] sm:text-[8px] text-muted-foreground tabular-nums hidden sm:inline">{downloadSize}px</span>
                 </div>
               )}
@@ -719,7 +719,7 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
           style={{ backgroundColor }}
         >
           {qrGenerating ? (
-            <div className="h-4 w-4 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent" role="status" aria-label="Generating QR code" />
+            <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" role="status" aria-label="Generating QR code" />
           ) : qrGenerated && qrDataUrl ? (
             <img src={displayUrl} alt={selectedType ? `Generated QR code for ${selectedType.name}` : 'Generated QR Code'} className="w-full h-full object-contain p-1" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
           ) : (
@@ -733,7 +733,7 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
             <>
               {/* Status badges — single row */}
               <div className="flex items-center gap-1 flex-wrap">
-                <Badge className="bg-indigo-50 text-indigo-700 dark:bg-indigo-950/30 dark:text-indigo-400 border-indigo-200 dark:border-indigo-800/30 gap-0.5 text-[8px] px-1 py-0">
+                <Badge className="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary border-primary/20 dark:border-primary/30 gap-0.5 text-[8px] px-1 py-0">
                   <Zap className="h-2 w-2" />LIVE
                 </Badge>
                 {validity === 'valid' ? (
@@ -745,7 +745,7 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
                       <AlertTriangle className="h-2 w-2" />⚠
                     </Badge>
                   ) : null}
-                <Badge className="bg-violet-50 text-violet-700 dark:bg-violet-950/30 dark:text-violet-400 border-violet-200 dark:border-violet-800/30 gap-0.5 text-[8px] px-1 py-0">
+                <Badge className="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary border-primary/20 dark:border-primary/30 gap-0.5 text-[8px] px-1 py-0">
                   {downloadFormat.toUpperCase()}
                 </Badge>
                 <Badge className="bg-slate-50 text-slate-600 dark:bg-slate-900/30 dark:text-slate-400 border-slate-200 dark:border-slate-800/30 text-[8px] px-1 py-0 tabular-nums font-bold">
@@ -774,7 +774,7 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
             </>
           ) : qrGenerating ? (
             <div className="flex items-center gap-2">
-              <div className="h-3 w-3 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent" />
+              <div className="h-3 w-3 animate-spin rounded-full border-2 border-primary border-t-transparent" />
               <p className="text-[10px] text-muted-foreground">Generating preview...</p>
             </div>
           ) : (
@@ -799,7 +799,7 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
           >
             {qrGenerating ? (
               <div className="flex flex-col items-center gap-3 text-muted-foreground" role="status" aria-live="polite">
-                <div className="h-10 w-10 animate-spin rounded-full border-3 border-indigo-500 border-t-transparent" />
+                <div className="h-10 w-10 animate-spin rounded-full border-3 border-primary border-t-transparent" />
                 <span className="text-xs font-medium">Generating...</span>
               </div>
             ) : qrGenerated && qrDataUrl ? (
@@ -813,19 +813,19 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
               </div>
             )}
             {qrGenerated && qrDataUrl && (
-              <div className="absolute inset-0 rounded-xl ring-2 ring-indigo-500/20 pointer-events-none" />
+              <div className="absolute inset-0 rounded-xl ring-2 ring-primary/20 pointer-events-none" />
             )}
             {/* Size badge overlay — shows current size on the preview */}
             {qrGenerated && qrDataUrl && (
               <div className="absolute -bottom-1 -right-1 flex items-center gap-0.5 bg-white/95 dark:bg-slate-800/95 backdrop-blur-sm border border-white/50 rounded-lg px-1.5 py-0 shadow-lg z-10">
-                <Ruler className="h-2.5 w-2.5 text-indigo-600 dark:text-indigo-400" />
-                <span className="text-[9px] font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">{sizeInfo.label}</span>
+                <Ruler className="h-2.5 w-2.5 text-primary dark:text-primary" />
+                <span className="text-[9px] font-bold text-primary dark:text-primary tabular-nums">{sizeInfo.label}</span>
               </div>
             )}
           </div>
           {qrGenerated && (
             <div className="flex items-center gap-2 w-full flex-wrap">
-              <Badge className="bg-indigo-50 text-indigo-700 dark:bg-indigo-950/30 dark:text-indigo-400 border-indigo-200 dark:border-indigo-800/30 gap-1 text-[11px] animate-pulse">
+              <Badge className="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary border-primary/20 dark:border-primary/30 gap-1 text-[11px] animate-pulse">
                 <Zap className="h-3 w-3" />LIVE
               </Badge>
               <Badge className="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/30 gap-1 text-[11px]">

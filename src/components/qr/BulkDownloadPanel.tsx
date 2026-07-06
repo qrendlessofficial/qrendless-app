@@ -70,10 +70,10 @@ const FORMATS = [
   { key: 'png' as const, label: 'PNG', icon: Image, desc: 'Raster', color: 'text-blue-500' },
   { key: 'jpg' as const, label: 'JPG', icon: Image, desc: 'Social', color: 'text-amber-600' },
   { key: 'webp' as const, label: 'WebP', icon: Globe, desc: 'Modern', color: 'text-emerald-500' },
-  { key: 'png-transparent' as const, label: 'Trans.', icon: Eye, desc: 'No BG', color: 'text-violet-500' },
+  { key: 'png-transparent' as const, label: 'Trans.', icon: Eye, desc: 'No BG', color: 'text-primary' },
   { key: 'svg' as const, label: 'SVG', icon: FileCode2, desc: 'Vector', color: 'text-orange-500' },
   { key: 'pdf' as const, label: 'PDF', icon: FileText, desc: 'Print', color: 'text-red-500' },
-  { key: 'eps' as const, label: 'EPS', icon: Palette, desc: 'Pro', color: 'text-purple-500' },
+  { key: 'eps' as const, label: 'EPS', icon: Palette, desc: 'Pro', color: 'text-primary' },
 ];
 
 // ─── ECC Levels ──────────────────────────────────────────────────────────────
@@ -1919,7 +1919,7 @@ export default function BulkDownloadPanel() {
         <div className="space-y-1">
           <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
             <motion.div
-              className={`h-full rounded-full ${generationDone ? 'bg-gradient-to-r from-emerald-500 to-emerald-400' : generationCancelled ? 'bg-gradient-to-r from-amber-500 to-amber-400' : isPaused ? 'bg-gradient-to-r from-amber-400 to-amber-300' : 'bg-gradient-to-r from-indigo-500 to-indigo-600'}`}
+              className={`h-full rounded-full ${generationDone ? 'bg-gradient-to-r from-emerald-500 to-emerald-400' : generationCancelled ? 'bg-gradient-to-r from-amber-500 to-amber-400' : isPaused ? 'bg-gradient-to-r from-amber-400 to-amber-300' : 'bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to'}`}
               initial={{ width: 0 }}
               animate={{ width: `${generationDone ? 100 : generationProgress}%` }}
               transition={{ duration: 0.3 }}
@@ -2004,12 +2004,12 @@ export default function BulkDownloadPanel() {
                 onClick={() => setDownloadSize(preset.value)}
                 className={`flex flex-col items-center justify-center py-2 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
                   isActive
-                    ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30 shadow-sm scale-[1.03]'
-                    : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95'
+                    ? 'border-primary bg-primary/5 dark:bg-primary/10 shadow-sm scale-[1.03]'
+                    : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                 }`}
               >
-                <span className={`text-[12px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>{preset.label}</span>
-                <span className={`text-[8px] sm:text-[8px] leading-tight tabular-nums ${isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-muted-foreground'}`}>{preset.value}px</span>
+                <span className={`text-[12px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-primary dark:text-primary' : 'text-foreground'}`}>{preset.label}</span>
+                <span className={`text-[8px] sm:text-[8px] leading-tight tabular-nums ${isActive ? 'text-primary dark:text-primary' : 'text-muted-foreground'}`}>{preset.value}px</span>
               </button>
             );
           })}
@@ -2028,7 +2028,7 @@ export default function BulkDownloadPanel() {
               }}
               min={64}
               max={4096}
-              className="h-7 text-[11px] tabular-nums w-[80px] sm:w-[90px] font-bold text-indigo-600 dark:text-indigo-400"
+              className="h-7 text-[11px] tabular-nums w-[80px] sm:w-[90px] font-bold text-primary dark:text-primary"
               aria-label="Custom size in pixels"
             />
             <span className="text-[10px] text-muted-foreground tabular-nums shrink-0">px</span>
@@ -2043,7 +2043,7 @@ export default function BulkDownloadPanel() {
             <button
               type="button"
               onClick={() => setErrorCorrectionLevel(recommendECC(downloadSize))}
-              className="text-[9px] font-bold px-2 py-0.5 rounded-full border border-indigo-500 text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/30 hover:opacity-80 transition-opacity shrink-0"
+              className="text-[9px] font-bold px-2 py-0.5 rounded-full border border-primary text-primary dark:text-primary bg-primary/5 dark:bg-primary/10 hover:opacity-80 transition-opacity shrink-0"
             >
               Fix ECC → {recommendECC(downloadSize)}
             </button>
@@ -2069,12 +2069,12 @@ export default function BulkDownloadPanel() {
                   onClick={() => setDownloadSize(presetPx)}
                   className={`flex flex-col items-center justify-center py-1.5 sm:py-1 rounded-md border transition-all duration-100 min-h-[36px] sm:min-h-0 ${
                     isActive
-                      ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30'
-                      : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95'
+                      ? 'border-primary bg-primary/5 dark:bg-primary/10'
+                      : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                   }`}
                 >
                   <span className="text-[12px] sm:text-[11px] leading-none">{preset.emoji}</span>
-                  <span className={`text-[8px] sm:text-[7px] font-bold leading-tight mt-0.5 ${isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>{preset.name}</span>
+                  <span className={`text-[8px] sm:text-[7px] font-bold leading-tight mt-0.5 ${isActive ? 'text-primary dark:text-primary' : 'text-foreground'}`}>{preset.name}</span>
                   <span className="text-[7px] sm:text-[6px] text-muted-foreground leading-tight tabular-nums">{preset.mm}mm</span>
                 </button>
               );
@@ -2097,11 +2097,11 @@ export default function BulkDownloadPanel() {
                 onClick={() => setErrorCorrectionLevel(level.value)}
                 className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
                   isActive
-                    ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30 shadow-sm scale-[1.03]'
-                    : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95'
+                    ? 'border-primary bg-primary/5 dark:bg-primary/10 shadow-sm scale-[1.03]'
+                    : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                 }`}
               >
-                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>{level.label}</span>
+                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-primary dark:text-primary' : 'text-foreground'}`}>{level.label}</span>
                 <span className="text-[9px] sm:text-[8px] text-muted-foreground leading-tight">{level.percent}</span>
               </button>
             );
@@ -2131,11 +2131,11 @@ export default function BulkDownloadPanel() {
                 onClick={() => setQrMargin(opt.value)}
                 className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
                   isActive
-                    ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30 shadow-sm scale-[1.03]'
-                    : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95'
+                    ? 'border-primary bg-primary/5 dark:bg-primary/10 shadow-sm scale-[1.03]'
+                    : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                 }`}
               >
-                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>{opt.label}</span>
+                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-primary dark:text-primary' : 'text-foreground'}`}>{opt.label}</span>
                 <span className="text-[9px] sm:text-[8px] text-muted-foreground leading-tight">{opt.desc}</span>
               </button>
             );
@@ -2208,7 +2208,7 @@ export default function BulkDownloadPanel() {
                 }}
                 className={`group flex items-center gap-1.5 px-2 py-1 rounded-md border text-[9px] font-medium transition-all ${
                   isActive
-                    ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30 shadow-sm scale-[1.03]'
+                    ? 'border-primary bg-primary/5 dark:bg-primary/10 shadow-sm scale-[1.03]'
                     : 'border-border/50 bg-muted/30 hover:bg-muted/60 active:scale-95'
                 }`}
                 title={`${preset.name}: ${preset.fg} on ${preset.bg}`}
@@ -2217,7 +2217,7 @@ export default function BulkDownloadPanel() {
                   <span className="h-3 w-3 rounded-l-sm border border-border/40" style={{ backgroundColor: preset.fg }} />
                   <span className="h-3 w-3 rounded-r-sm border border-l-0 border-border/40" style={{ backgroundColor: preset.bg }} />
                 </span>
-                <span className={isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-muted-foreground'}>{preset.name}</span>
+                <span className={isActive ? 'text-primary dark:text-primary' : 'text-muted-foreground'}>{preset.name}</span>
               </button>
             );
           })}
@@ -2278,7 +2278,7 @@ export default function BulkDownloadPanel() {
                   onClick={() => setLabelSource(opt.value)}
                   className={`px-2 py-1 rounded-md text-[9px] font-medium transition-all ${
                     labelSource === opt.value
-                      ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/30 dark:text-indigo-300 border border-indigo-300 dark:border-indigo-700'
+                      ? 'primary/10 text-primary dark:primary/10 dark:text-primary border border-primary/30 dark:border-primary'
                       : 'bg-muted/50 text-muted-foreground border border-border/50 hover:bg-muted'
                   }`}
                 >
@@ -2311,12 +2311,12 @@ export default function BulkDownloadPanel() {
                 onClick={() => setDownloadFormat(fmt.key)}
                 className={`flex flex-col items-center justify-center gap-0.5 py-2 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
                   isActive
-                    ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30 shadow-sm scale-[1.03]'
-                    : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95'
+                    ? 'border-primary bg-primary/5 dark:bg-primary/10 shadow-sm scale-[1.03]'
+                    : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                 }`}
               >
-                <Icon className={`h-3 w-3 sm:h-4 sm:w-4 shrink-0 ${isActive ? 'text-indigo-600 dark:text-indigo-400' : fmt.color}`} />
-                <span className={`text-[10px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>
+                <Icon className={`h-3 w-3 sm:h-4 sm:w-4 shrink-0 ${isActive ? 'text-primary dark:text-primary' : fmt.color}`} />
+                <span className={`text-[10px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-primary dark:text-primary' : 'text-foreground'}`}>
                   {fmt.label}
                 </span>
               </button>
@@ -2336,8 +2336,8 @@ export default function BulkDownloadPanel() {
               onClick={() => setPdfLayout('single')}
               className={`flex items-center gap-1.5 py-2 sm:py-1.5 px-2 rounded-lg border-2 transition-all justify-center min-h-[44px] sm:min-h-0 ${
                 pdfLayout === 'single'
-                  ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30'
-                  : 'border-border hover:border-indigo-300 active:scale-95'
+                  ? 'border-primary bg-primary/5 dark:bg-primary/10'
+                  : 'border-border hover:border-primary/30 active:scale-95'
               }`}
             >
               <Rows3 className="h-3.5 w-3.5" />
@@ -2349,8 +2349,8 @@ export default function BulkDownloadPanel() {
               onClick={() => setPdfLayout('grid')}
               className={`flex items-center gap-1.5 py-2 sm:py-1.5 px-2 rounded-lg border-2 transition-all justify-center min-h-[44px] sm:min-h-0 ${
                 pdfLayout === 'grid'
-                  ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30'
-                  : 'border-border hover:border-indigo-300 active:scale-95'
+                  ? 'border-primary bg-primary/5 dark:bg-primary/10'
+                  : 'border-border hover:border-primary/30 active:scale-95'
               }`}
             >
               <LayoutGrid className="h-3.5 w-3.5" />
@@ -2376,8 +2376,8 @@ export default function BulkDownloadPanel() {
                   onClick={() => setPdfGridSize(opt.value)}
                   className={`flex flex-col items-center py-1.5 rounded-md border transition-all text-center ${
                     pdfGridSize === opt.value
-                      ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30'
-                      : 'border-border hover:border-indigo-300 active:scale-95'
+                      ? 'border-primary bg-primary/5 dark:bg-primary/10'
+                      : 'border-border hover:border-primary/30 active:scale-95'
                   }`}
                 >
                   <span className="text-[10px] font-bold leading-tight">{opt.label}</span>
@@ -2391,8 +2391,8 @@ export default function BulkDownloadPanel() {
 
       {/* EPS info — compact */}
       {downloadFormat === 'eps' && (
-        <div className="rounded-lg bg-purple-50 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-800/30 px-3 py-2">
-          <p className="text-[11px] sm:text-[10px] text-purple-700 dark:text-purple-300 font-medium">🎨 EPS = Professional Print (Illustrator, CorelDRAW)</p>
+        <div className="rounded-lg bg-primary/5 dark:bg-primary/10 border border-primary/20 dark:border-primary/30 px-3 py-2">
+          <p className="text-[11px] sm:text-[10px] text-primary dark:text-primary font-medium">🎨 EPS = Professional Print (Illustrator, CorelDRAW)</p>
         </div>
       )}
 
@@ -2424,11 +2424,11 @@ export default function BulkDownloadPanel() {
                   onClick={() => setPdfPaperSize(size.value)}
                   className={`flex flex-col items-center justify-center py-1.5 rounded-md border-2 transition-all min-h-[36px] ${
                     pdfPaperSize === size.value
-                      ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30'
-                      : 'border-border hover:border-indigo-300 active:scale-95'
+                      ? 'border-primary bg-primary/5 dark:bg-primary/10'
+                      : 'border-border hover:border-primary/30 active:scale-95'
                   }`}
                 >
-                  <span className={`text-[10px] font-bold ${pdfPaperSize === size.value ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>{size.label}</span>
+                  <span className={`text-[10px] font-bold ${pdfPaperSize === size.value ? 'text-primary dark:text-primary' : 'text-foreground'}`}>{size.label}</span>
                   <span className="text-[7px] text-muted-foreground leading-tight">{size.width}×{size.height}mm</span>
                 </button>
               ))}
@@ -2557,7 +2557,7 @@ export default function BulkDownloadPanel() {
                     key={row.id}
                     onClick={() => handleSingleDownload(row, idx)}
                     disabled={downloadingSingle === row.id}
-                    className="flex items-center gap-2 p-2 rounded-md border border-border/40 bg-background hover:border-indigo-300 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/20 transition-all text-left disabled:opacity-50 min-h-[44px]"
+                    className="flex items-center gap-2 p-2 rounded-md border border-border/40 bg-background hover:border-primary/30 hover:bg-primary/5/50 dark:hover:bg-primary/20 transition-all text-left disabled:opacity-50 min-h-[44px]"
                   >
                     {downloadingSingle === row.id ? (
                       <Loader2 className="h-4 w-4 animate-spin text-emerald-500 shrink-0" />
@@ -2587,11 +2587,11 @@ export default function BulkDownloadPanel() {
       <motion.div whileTap={{ scale: downloading ? 1 : 0.98 }} data-download-section>
         {downloading ? (
           /* 🔴 FIX: ZIP Download Progress Bar — replaces static spinner */
-          <div className="w-full rounded-xl overflow-hidden bg-gradient-to-r from-indigo-600 to-indigo-700 shadow-lg shadow-indigo-500/25">
+          <div className="w-full rounded-xl overflow-hidden bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to shadow-lg shadow-primary/25">
             {/* Progress fill */}
             <div className="relative h-11 sm:h-12 flex items-center">
               <motion.div
-                className="absolute inset-0 bg-indigo-500/30"
+                className="absolute inset-0 primary/10"
                 initial={{ width: 0 }}
                 animate={{ width: `${downloadProgress}%` }}
                 transition={{ duration: 0.3 }}
@@ -2612,7 +2612,7 @@ export default function BulkDownloadPanel() {
               </div>
             </div>
             {/* Thin progress bar underneath */}
-            <div className="h-1 bg-indigo-900/30">
+            <div className="h-1 primary/10">
               <motion.div
                 className="h-full bg-white/60"
                 initial={{ width: 0 }}
@@ -2626,7 +2626,7 @@ export default function BulkDownloadPanel() {
             onClick={handleDownload}
             disabled={isGenerating || validRows.length === 0}
             data-download-btn
-            className="w-full h-11 sm:h-12 rounded-xl text-[14px] sm:text-[14px] font-bold bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white shadow-lg shadow-indigo-500/25 transition-all duration-200 disabled:opacity-50"
+            className="w-full h-11 sm:h-12 rounded-xl text-[14px] sm:text-[14px] font-bold bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to hover:from-primary-gradient-from/90 hover:to-primary-gradient-to/90 text-white shadow-lg shadow-primary/25 transition-all duration-200 disabled:opacity-50"
           >
             <span className="flex items-center gap-2">
               <Download className="h-4.5 w-4.5" />
@@ -2654,7 +2654,7 @@ export default function BulkDownloadPanel() {
           variant="outline"
           onClick={handleDownloadAllFormats}
           disabled={downloadingAllFormats}
-          className="w-full h-10 sm:h-9 rounded-lg text-[12px] sm:text-[11px] font-semibold border-indigo-200 dark:border-indigo-800/40 text-indigo-700 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 gap-2"
+          className="w-full h-10 sm:h-9 rounded-lg text-[12px] sm:text-[11px] font-semibold border-primary/20 dark:border-primary/30 text-primary dark:text-primary hover:bg-primary/5 dark:hover:bg-primary/30 gap-2"
         >
           {downloadingAllFormats ? (
             <span className="flex items-center gap-2">

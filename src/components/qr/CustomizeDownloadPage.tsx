@@ -77,13 +77,13 @@ import { DesignJsonButtons } from '@/components/shared/DesignJsonButtons';
 // ─── Format Config (mirrors BulkDownloadPanel) ──────────────────────────────
 
 const FORMATS = [
-  { key: 'png' as const, label: 'PNG', icon: Image, desc: 'Raster', color: 'text-indigo-500' },
+  { key: 'png' as const, label: 'PNG', icon: Image, desc: 'Raster', color: 'text-primary' },
   { key: 'jpg' as const, label: 'JPG', icon: Image, desc: 'Social', color: 'text-amber-600' },
-  { key: 'webp' as const, label: 'WebP', icon: Globe, desc: 'Modern', color: 'text-indigo-500' },
-  { key: 'png-transparent' as const, label: 'Trans.', icon: Eye, desc: 'No BG', color: 'text-violet-500' },
+  { key: 'webp' as const, label: 'WebP', icon: Globe, desc: 'Modern', color: 'text-primary' },
+  { key: 'png-transparent' as const, label: 'Trans.', icon: Eye, desc: 'No BG', color: 'text-primary' },
   { key: 'svg' as const, label: 'SVG', icon: FileCode2, desc: 'Vector', color: 'text-orange-500' },
   { key: 'pdf' as const, label: 'PDF', icon: FileText, desc: 'Print', color: 'text-red-500' },
-  { key: 'eps' as const, label: 'EPS', icon: Palette, desc: 'Pro', color: 'text-purple-500' },
+  { key: 'eps' as const, label: 'EPS', icon: Palette, desc: 'Pro', color: 'text-primary' },
 ];
 
 // ─── ECC Levels ──────────────────────────────────────────────────────────────
@@ -130,11 +130,11 @@ const PRINT_PRESETS = [
 // ─── Indigo accent (matches main website theme) ─────────────────────────────
 
 const AC = {
-  border: 'border-indigo-500',
-  bg: 'bg-indigo-50 dark:bg-indigo-950/30',
-  text: 'text-indigo-700 dark:text-indigo-300',
-  textSub: 'text-indigo-600 dark:text-indigo-400',
-  hover: 'hover:border-indigo-300',
+  border: 'border-primary',
+  bg: 'bg-primary/5 dark:bg-primary/10',
+  text: 'text-primary dark:text-primary',
+  textSub: 'text-primary dark:text-primary',
+  hover: 'hover:border-primary/30',
 };
 
 // ─── Main Component ──────────────────────────────────────────────────────────
@@ -776,7 +776,7 @@ export default function CustomizeDownloadPage() {
               }}
               min={64}
               max={4096}
-              className="h-7 text-[11px] tabular-nums w-[80px] sm:w-[90px] font-bold text-indigo-600 dark:text-indigo-400"
+              className="h-7 text-[11px] tabular-nums w-[80px] sm:w-[90px] font-bold text-primary dark:text-primary"
               aria-label="Custom size in pixels"
             />
             <span className="text-[10px] text-muted-foreground tabular-nums shrink-0">px</span>
@@ -791,7 +791,7 @@ export default function CustomizeDownloadPage() {
             <button
               type="button"
               onClick={() => setErrorCorrectionLevel(recommendECC(downloadSize))}
-              className="text-[9px] font-bold px-2 py-0.5 rounded-full border border-indigo-500 text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/30 hover:opacity-80 transition-opacity shrink-0"
+              className="text-[9px] font-bold px-2 py-0.5 rounded-full border border-primary text-primary dark:text-primary bg-primary/5 dark:bg-primary/10 hover:opacity-80 transition-opacity shrink-0"
             >
               Fix ECC → {recommendECC(downloadSize)}
             </button>
@@ -873,10 +873,10 @@ export default function CustomizeDownloadPage() {
                 className={`flex flex-col items-center justify-center gap-0.5 py-2 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
                   isActive
                     ? `${AC.border} ${AC.bg} shadow-sm scale-[1.03]`
-                    : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95'
+                    : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                 }`}
               >
-                <Icon className={`h-3 w-3 sm:h-4 sm:w-4 shrink-0 ${isActive ? 'text-indigo-600 dark:text-indigo-400' : fmt.color}`} />
+                <Icon className={`h-3 w-3 sm:h-4 sm:w-4 shrink-0 ${isActive ? 'text-primary dark:text-primary' : fmt.color}`} />
                 <span className={`text-[10px] sm:text-[11px] font-bold leading-tight ${isActive ? AC.text : 'text-foreground'}`}>
                   {fmt.label}
                 </span>
@@ -888,8 +888,8 @@ export default function CustomizeDownloadPage() {
 
       {/* ── EPS info — compact ── */}
       {downloadFormat === 'eps' && (
-        <div className="rounded-lg bg-purple-50 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-800/30 px-3 py-2">
-          <p className="text-[11px] sm:text-[10px] text-purple-700 dark:text-purple-300 font-medium">🎨 EPS = Professional Print (Illustrator, CorelDRAW)</p>
+        <div className="rounded-lg bg-primary/5 dark:bg-primary/10 border border-primary/20 dark:border-primary/30 px-3 py-2">
+          <p className="text-[11px] sm:text-[10px] text-primary dark:text-primary font-medium">🎨 EPS = Professional Print (Illustrator, CorelDRAW)</p>
         </div>
       )}
 
@@ -911,7 +911,7 @@ export default function CustomizeDownloadPage() {
         <div className="space-y-1.5">
           <div className="flex items-center gap-2">
             {sizeMM >= 25 && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/30 px-2 py-0.5 rounded-md border border-indigo-200 dark:border-indigo-800/30">
+              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-primary dark:text-primary bg-primary/5 dark:bg-primary/10 px-2 py-0.5 rounded-md border border-primary/20 dark:border-primary/30">
                 <CheckCircle2 className="h-3 w-3" />
                 ✓ Print Ready
               </span>
@@ -929,7 +929,7 @@ export default function CustomizeDownloadPage() {
                   className={`flex flex-col items-center justify-center py-1.5 rounded-md border-2 transition-all min-h-[36px] ${
                     pdfPaperSize === size.value
                       ? `${AC.border} ${AC.bg}`
-                      : 'border-border hover:border-indigo-300 active:scale-95'
+                      : 'border-border hover:border-primary/30 active:scale-95'
                   }`}
                 >
                   <span className={`text-[10px] font-bold ${pdfPaperSize === size.value ? AC.text : 'text-foreground'}`}>{size.label}</span>
@@ -938,8 +938,8 @@ export default function CustomizeDownloadPage() {
               ))}
             </div>
             <div className="flex items-center gap-1.5 mt-1.5 px-1">
-              <Info className="h-3 w-3 text-indigo-600 dark:text-indigo-400 shrink-0" />
-              <span className="text-[9px] sm:text-[10px] text-indigo-700 dark:text-indigo-300 font-medium">
+              <Info className="h-3 w-3 text-primary dark:text-primary shrink-0" />
+              <span className="text-[9px] sm:text-[10px] text-primary dark:text-primary font-medium">
                 ℹ️ QR auto-scaled to fill {pdfPaperSize.toUpperCase()} page for printing
               </span>
             </div>
@@ -1024,7 +1024,7 @@ export default function CustomizeDownloadPage() {
           onClick={handleDownload}
           disabled={downloading || !qrGenerated}
           data-download-btn
-          className="w-full h-11 sm:h-12 rounded-xl text-[14px] sm:text-[14px] font-bold bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white shadow-lg shadow-indigo-500/25 transition-all duration-200 disabled:opacity-50"
+          className="w-full h-11 sm:h-12 rounded-xl text-[14px] sm:text-[14px] font-bold bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to hover:from-primary-gradient-from/90 hover:to-primary-gradient-to/90 text-white shadow-lg shadow-primary/25 transition-all duration-200 disabled:opacity-50"
         >
           <span className="flex items-center gap-2">
             {downloading ? <Loader2 className="h-4.5 w-4.5 animate-spin" /> : <Download className="h-4.5 w-4.5" />}
@@ -1166,11 +1166,11 @@ export default function CustomizeDownloadPage() {
       </Button>
 
       {/* ── Print Section (moved from Customize panel Print tab) ── */}
-      <div className="rounded-xl border border-indigo-200 dark:border-indigo-900/50 bg-indigo-50/30 dark:bg-indigo-950/10 p-3 space-y-3">
+      <div className="rounded-xl border border-primary/20 dark:border-primary/30 bg-primary/10 dark:bg-primary/15 p-3 space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1.5">
-            <Printer className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
-            <span className="text-[11px] font-bold uppercase tracking-wide text-indigo-700 dark:text-indigo-300">Print Settings</span>
+            <Printer className="h-3.5 w-3.5 text-primary dark:text-primary" />
+            <span className="text-[11px] font-bold uppercase tracking-wide text-primary dark:text-primary">Print Settings</span>
           </div>
           <span className="text-[9px] text-muted-foreground">For print houses</span>
         </div>
@@ -1212,7 +1212,7 @@ export default function CustomizeDownloadPage() {
         <Button
           onClick={handleDownloadPrintReady}
           disabled={downloading || !qrGenerated}
-          className="w-full gap-2 rounded-lg border-2 border-indigo-300 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/40 h-10"
+          className="w-full gap-2 rounded-lg border-2 border-primary/30 dark:border-primary bg-primary/5 dark:bg-primary/10 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/40 h-10"
         >
           <Printer className="h-4 w-4" />
           <span className="text-[12px] font-bold">Print-Ready PNG</span>

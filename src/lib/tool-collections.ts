@@ -83,7 +83,7 @@ export const TOOL_DISPLAY_MAP: Record<string, ToolBadgeMeta> = {
   bulk: {
     label: 'Bulk QR',
     badgeClass:
-      'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300 border-indigo-200 dark:border-indigo-900',
+      'bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary border-primary/20 dark:border-primary/30',
   },
   customize: {
     label: 'Customize',
@@ -103,13 +103,13 @@ export const TOOL_DISPLAY_MAP: Record<string, ToolBadgeMeta> = {
   converter: {
     label: 'Enhance',
     badgeClass:
-      'bg-violet-100 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300 border-violet-200 dark:border-violet-900',
+      'bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary border-primary/20 dark:border-primary/30',
   },
   // alias — older saved items may use 'enhance' as the toolKey
   enhance: {
     label: 'Enhance',
     badgeClass:
-      'bg-violet-100 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300 border-violet-200 dark:border-violet-900',
+      'bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary border-primary/20 dark:border-primary/30',
   },
   protect: {
     label: 'Protect',

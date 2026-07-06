@@ -70,10 +70,10 @@ const MODE_CARDS = [
     icon: Code2,
     label: 'Decoder',
     desc: 'Decode QR to raw data',
-    color: 'from-violet-500 to-purple-600',
-    bg: 'bg-violet-500/10 dark:bg-violet-500/15',
-    border: 'border-violet-500/20',
-    textColor: 'text-violet-700 dark:text-violet-300',
+    color: 'from-primary-gradient-from to-primary-gradient-to',
+    bg: 'bg-primary/10 dark:bg-primary/15',
+    border: 'border-primary/30',
+    textColor: 'text-primary dark:text-primary',
   },
   {
     mode: 'renamer' as AppMode,
@@ -200,7 +200,7 @@ export default function CreationHub() {
               value={localSearch}
               onChange={(e) => setLocalSearch(e.target.value)}
               placeholder="Search 1,469+ QR types..."
-              className="w-full h-9 sm:h-10 pl-8 pr-8 rounded-lg border border-border/60 bg-muted/30 text-sm text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500/50 transition-all"
+              className="w-full h-9 sm:h-10 pl-8 pr-8 rounded-lg border border-border/60 bg-muted/30 text-sm text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all"
             />
             {localSearch && (
               <button
@@ -242,7 +242,7 @@ export default function CreationHub() {
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ delay: i * 0.02 }}
                         onClick={() => handleSearchTypeClick(type.id)}
-                        className="group flex items-center gap-2.5 sm:gap-3 rounded-lg border bg-background p-3 text-left shadow-xs transition-all hover:border-indigo-400 hover:bg-indigo-50 active:scale-[0.98] dark:hover:bg-indigo-950/40"
+                        className="group flex items-center gap-2.5 sm:gap-3 rounded-lg border bg-background p-3 text-left shadow-xs transition-all hover:border-primary/40 hover:bg-primary/5 active:scale-[0.98] dark:hover:bg-primary/40"
                         style={{ touchAction: 'manipulation' }}
                       >
                         <span className="text-xl sm:text-2xl shrink-0">{type.icon}</span>
@@ -261,7 +261,7 @@ export default function CreationHub() {
                             {type.description}
                           </p>
                         </div>
-                        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/40 group-hover:text-indigo-500 group-hover:translate-x-0.5 transition-all" />
+                        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/40 group-hover:text-primary group-hover:translate-x-0.5 transition-all" />
                       </motion.button>
                     );
                   })}
@@ -286,7 +286,7 @@ export default function CreationHub() {
               {/* Mode Cards Section */}
               <div className="mb-5 sm:mb-6">
                 <div className="flex items-center gap-2 mb-3">
-                  <div className="flex h-6 w-6 items-center justify-center rounded-md bg-gradient-to-br from-indigo-600 to-indigo-700">
+                  <div className="flex h-6 w-6 items-center justify-center rounded-md bg-gradient-to-br from-primary-gradient-from to-primary-gradient-to">
                     <QrCode className="h-3 w-3 text-white" />
                   </div>
                   <h2 className="text-sm sm:text-base font-bold text-foreground">Quick Tools</h2>
@@ -367,10 +367,10 @@ export default function CreationHub() {
                       <span className="text-lg sm:text-xl shrink-0">{cat.icon}</span>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-1">
-                          <span className="text-[11px] sm:text-xs font-semibold text-foreground truncate group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                          <span className="text-[11px] sm:text-xs font-semibold text-foreground truncate group-hover:text-primary dark:group-hover:text-primary transition-colors">
                             {cat.name}
                           </span>
-                          <ChevronRight className="h-2.5 w-2.5 text-muted-foreground/30 group-hover:text-indigo-500 group-hover:translate-x-0.5 transition-all shrink-0" />
+                          <ChevronRight className="h-2.5 w-2.5 text-muted-foreground/30 group-hover:text-primary group-hover:translate-x-0.5 transition-all shrink-0" />
                         </div>
                         <span className="text-[9px] sm:text-[10px] text-muted-foreground/60 tabular-nums">
                           {cat.typeCount} types

@@ -124,7 +124,7 @@ function SectionHeader({
   badge,
   title,
   description,
-  badgeColor = 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/30 dark:text-indigo-400',
+  badgeColor = 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary',
 }: {
   badge: string;
   title: string;
@@ -531,16 +531,16 @@ function HowItWorksSection() {
           return (
             <motion.div key={step.num} variants={staggerChild} className="relative">
               {idx < steps.length - 1 && (
-                <div className="hidden lg:block absolute top-10 left-[calc(100%)] w-4 h-px bg-gradient-to-r from-indigo-300 to-violet-300 dark:from-indigo-700 dark:to-violet-700" />
+                <div className="hidden lg:block absolute top-10 left-[calc(100%)] w-4 h-px bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to dark:from-primary-gradient-from dark:to-primary-gradient-to" />
               )}
               <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
                 <CardContent className="p-6 flex flex-col items-start gap-4">
                   <div className="flex items-center gap-3 w-full">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-indigo-600 text-white font-bold text-sm shrink-0 shadow-md">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-primary-gradient-from to-primary-gradient-to text-white font-bold text-sm shrink-0 shadow-md">
                       {step.num}
                     </div>
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500/10 to-indigo-600/10 dark:from-indigo-500/20 dark:to-indigo-600/20 shrink-0">
-                      <Icon className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary-gradient-from/10 to-primary-gradient-to/10 dark:from-primary-gradient-from/20 dark:to-primary-gradient-to/20 shrink-0">
+                      <Icon className="h-5 w-5 text-primary dark:text-primary" />
                     </div>
                   </div>
                   <h3 className="text-base font-semibold text-foreground leading-snug">
@@ -552,7 +552,7 @@ function HowItWorksSection() {
                   <ul className="space-y-1.5 w-full">
                     {step.details.map((detail) => (
                       <li key={detail} className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-indigo-500 shrink-0" />
+                        <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" />
                         {detail}
                       </li>
                     ))}
@@ -584,9 +584,9 @@ function DataImportSection() {
         'RFC 4180 compliant parsing (quotes, commas, escapes)',
         'Truncation warnings with toast notifications',
       ],
-      color: 'from-indigo-500 to-indigo-600',
-      lightBg: 'from-indigo-500/10 to-indigo-600/10',
-      darkBg: 'from-indigo-500/20 to-indigo-600/20',
+      color: 'from-primary-gradient-from to-primary-gradient-to',
+      lightBg: 'from-primary-gradient-from/10 to-primary-gradient-to/10',
+      darkBg: 'from-primary-gradient-from/20 to-primary-gradient-to/20',
       badges: ['5MB Limit', 'Auto-Map', '10K Rows'],
     },
     {
@@ -638,9 +638,9 @@ function DataImportSection() {
         'Duplicates inherit all data and settings',
         'Undo support — revert accidental duplicates',
       ],
-      color: 'from-violet-500 to-purple-600',
-      lightBg: 'from-violet-500/10 to-purple-600/10',
-      darkBg: 'from-violet-500/20 to-purple-600/20',
+      color: 'from-primary-gradient-from to-primary-gradient-to',
+      lightBg: 'from-primary-gradient-from/10 to-primary-gradient-to/10',
+      darkBg: 'from-primary-gradient-from/20 to-primary-gradient-to/20',
       badges: ['Up to 500×', 'One Click', 'Undo Safe'],
     },
     {
@@ -674,9 +674,9 @@ function DataImportSection() {
         'Copy/paste individual cells or entire rows',
         'Real-time validation per cell with error highlighting',
       ],
-      color: 'from-indigo-500 to-indigo-600',
-      lightBg: 'from-indigo-500/10 to-indigo-600/10',
-      darkBg: 'from-indigo-500/20 to-indigo-600/20',
+      color: 'from-primary-gradient-from to-primary-gradient-to',
+      lightBg: 'from-primary-gradient-from/10 to-primary-gradient-to/10',
+      darkBg: 'from-primary-gradient-from/20 to-primary-gradient-to/20',
       badges: ['Smart Forms', 'Drag & Drop', 'Validate'],
     },
   ];
@@ -687,7 +687,7 @@ function DataImportSection() {
         badge="Data Import"
         title="Six Ways to Get Your Data In"
         description="CSV import, Power Paste, UTM Sequencer, Repeat ×N, Sequential Numbering, or manual entry — pick the fastest path for your use case."
-        badgeColor="bg-indigo-50 text-indigo-700 dark:bg-indigo-950/30 dark:text-indigo-400"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
       />
       <div className="space-y-12 sm:space-y-16">
         {features.map((feature, idx) => {
@@ -706,7 +706,7 @@ function DataImportSection() {
               <div className="flex-1 space-y-4">
                 <div className="flex items-center gap-3">
                   <div className={`flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br ${feature.lightBg} dark:bg-gradient-to-br ${feature.darkBg} shrink-0`}>
-                    <Icon className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
+                    <Icon className="h-5 w-5 text-primary dark:text-primary" />
                   </div>
                   <h3 className="text-lg sm:text-xl font-bold text-foreground">
                     {feature.title}
@@ -718,14 +718,14 @@ function DataImportSection() {
                 <ul className="space-y-2">
                   {feature.details.map((detail) => (
                     <li key={detail} className="flex items-start gap-2 text-sm text-muted-foreground">
-                      <CheckCircle2 className="h-4 w-4 text-indigo-500 shrink-0 mt-0.5" />
+                      <CheckCircle2 className="h-4 w-4 text-primary shrink-0 mt-0.5" />
                       <span>{detail}</span>
                     </li>
                   ))}
                 </ul>
                 <Badge
                   variant="outline"
-                  className="mt-2 border-indigo-200 dark:border-indigo-800/40 bg-indigo-50/50 dark:bg-indigo-950/20 text-indigo-700 dark:text-indigo-400 text-xs font-medium"
+                  className="mt-2 border-primary/20 dark:border-primary/30 bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary text-xs font-medium"
                 >
                   <CheckCircle2 className="h-3 w-3 mr-1" />
                   100% Free — No Premium Unlock Needed
@@ -879,7 +879,7 @@ function BulkProductivitySection() {
         badge="Productivity"
         title="Built for Power Users and Teams"
         description="Mixed Mode, Smart Filenames, Error Reports, 30-level Undo, and Session Persistence — every feature saves you time."
-        badgeColor="bg-violet-50 text-violet-700 dark:bg-violet-950/30 dark:text-violet-400"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
       />
       <motion.div
         variants={staggerContainer}
@@ -894,8 +894,8 @@ function BulkProductivitySection() {
             <motion.div key={card.title} variants={staggerChild}>
               <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
                 <CardContent className="p-6 space-y-4">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-violet-500/10 dark:bg-violet-500/20">
-                    <Icon className="h-6 w-6 text-violet-600 dark:text-violet-400" />
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/15">
+                    <Icon className="h-6 w-6 text-primary dark:text-primary" />
                   </div>
                   <h3 className="text-base font-semibold text-foreground">{card.title}</h3>
                   <p className="text-sm text-muted-foreground leading-relaxed">{card.description}</p>
@@ -916,7 +916,7 @@ function PerformanceSection() {
     {
       tier: 'Tier 1',
       range: '1–500 rows',
-      color: 'from-indigo-500 to-indigo-600',
+      color: 'from-primary-gradient-from to-primary-gradient-to',
       icon: Zap,
       features: [
         'Full speed — no throttling',
@@ -963,7 +963,7 @@ function PerformanceSection() {
         badge="Performance"
         title="Scales From 1 to 5,000 QR Codes"
         description="Adaptive tiering ensures smooth performance whether you're generating 10 QR codes or 5,000. The tool automatically adjusts its strategy based on batch size."
-        badgeColor="bg-indigo-50 text-indigo-700 dark:bg-indigo-950/30 dark:text-indigo-400"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
       />
       <motion.div
         variants={staggerContainer}
@@ -990,7 +990,7 @@ function PerformanceSection() {
                   <ul className="space-y-2">
                     {tier.features.map((feature) => (
                       <li key={feature} className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-indigo-500 shrink-0" />
+                        <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" />
                         {feature}
                       </li>
                     ))}
@@ -1145,12 +1145,12 @@ function TestimonialsSection() {
                     <Star key={i} className="h-4 w-4 fill-amber-400 text-amber-400" />
                   ))}
                 </div>
-                <Quote className="h-5 w-5 text-indigo-300 dark:text-indigo-600" />
+                <Quote className="h-5 w-5 text-primary dark:text-primary" />
                 <p className="text-sm text-muted-foreground leading-relaxed italic">
                   &ldquo;{t.quote}&rdquo;
                 </p>
                 <div className="flex items-center gap-3 pt-2 border-t border-border/50">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-white text-xs font-bold shrink-0">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-primary-gradient-from to-primary-gradient-to text-white text-xs font-bold shrink-0">
                     {t.avatar}
                   </div>
                   <div>
@@ -1165,7 +1165,7 @@ function TestimonialsSection() {
       </motion.div>
       <div className="mt-10 flex flex-wrap items-center justify-center gap-6 text-muted-foreground">
         <div className="flex items-center gap-2">
-          <Users className="h-5 w-5 text-indigo-500" />
+          <Users className="h-5 w-5 text-primary" />
           <span className="text-sm font-medium">8,700+ Monthly Users</span>
         </div>
         <div className="flex items-center gap-2">
@@ -1209,17 +1209,17 @@ function FeatureComparisonSection() {
         badge="Comparison"
         title="QRForge PRO vs. Manual vs. Competitors"
         description="See why thousands choose QRForge PRO for bulk QR code generation. Every feature is free — no premium tiers, no hidden costs."
-        badgeColor="bg-indigo-50 text-indigo-700 dark:bg-indigo-950/30 dark:text-indigo-400"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
       />
       <div className="overflow-x-auto -mx-4 sm:mx-0">
         <table className="w-full min-w-[640px] border-collapse text-sm">
           <thead>
             <tr className="border-b border-border/60">
               <th className="text-left p-4 font-semibold text-foreground">Feature</th>
-              <th className="text-center p-4 font-semibold text-indigo-600 dark:text-indigo-400">
+              <th className="text-center p-4 font-semibold text-primary dark:text-primary">
                 <div className="flex flex-col items-center gap-1">
                   <span className="text-xs uppercase tracking-wider">QRForge PRO</span>
-                  <Badge className="bg-indigo-500 text-white border-0 text-[10px]">Recommended</Badge>
+                  <Badge className="primary text-white border-0 text-[10px]">Recommended</Badge>
                 </div>
               </th>
               <th className="text-center p-4 font-semibold text-muted-foreground">Manual</th>
@@ -1238,7 +1238,7 @@ function FeatureComparisonSection() {
                     row.qrforge.startsWith('✓')
                       ? 'text-emerald-600 dark:text-emerald-400 font-medium'
                       : row.qrforge === '100% Free Forever' || row.qrforge === 'Never' || row.qrforge === '100% Browser-Based'
-                        ? 'text-indigo-600 dark:text-indigo-400 font-semibold'
+                        ? 'text-primary dark:text-primary font-semibold'
                         : 'text-foreground font-medium'
                   }>
                     {row.qrforge}
@@ -1400,16 +1400,16 @@ function UseCasesSection() {
   ];
 
   return (
-    <section id="use-cases" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-indigo-900 via-indigo-950 to-violet-950 text-white">
+    <section id="use-cases" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
       <div className="mx-auto max-w-7xl">
         <div className="text-center mb-12 sm:mb-16">
-          <Badge variant="outline" className="mb-4 px-3 py-1 text-xs font-medium border-0 bg-indigo-800/50 text-indigo-300">
+          <Badge variant="outline" className="mb-4 px-3 py-1 text-xs font-medium border-0 primary/10 text-primary">
             Use Cases
           </Badge>
           <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white mb-3">
             Bulk QR Codes Powering Every Industry
           </h2>
-          <p className="text-indigo-200/80 max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
+          <p className="text-primary/80 max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
             From restaurants to hospitals, see how businesses use bulk QR codes to save time, track campaigns, and streamline operations.
           </p>
         </div>
@@ -1424,16 +1424,16 @@ function UseCasesSection() {
             const Icon = useCase.icon;
             return (
               <motion.div key={useCase.title} variants={staggerChild}>
-                <Card className="h-full border border-indigo-700/30 shadow-lg bg-indigo-800/30 backdrop-blur-sm">
+                <Card className="h-full border border-primary/30 shadow-lg primary/10 backdrop-blur-sm">
                   <CardContent className="p-6 space-y-4">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-500/20">
-                      <Icon className="h-6 w-6 text-indigo-300" />
+                    <div className="flex h-12 w-12 items-center justify-center rounded-xl primary/10">
+                      <Icon className="h-6 w-6 text-primary" />
                     </div>
                     <h3 className="text-base font-semibold text-white">{useCase.title}</h3>
-                    <p className="text-sm text-indigo-200/70 leading-relaxed">{useCase.description}</p>
+                    <p className="text-sm text-primary/70 leading-relaxed">{useCase.description}</p>
                     <div className="flex flex-wrap gap-2">
                       {useCase.tags.map((tag) => (
-                        <Badge key={tag} variant="secondary" className="text-xs font-medium bg-indigo-700/40 text-indigo-200 hover:bg-indigo-700/60">
+                        <Badge key={tag} variant="secondary" className="text-xs font-medium primary/10 text-primary hover:bg-primary/60">
                           {tag}
                         </Badge>
                       ))}
@@ -1514,12 +1514,12 @@ function ProblemsSolvedSection() {
                   <p className="text-sm text-muted-foreground leading-relaxed">{item.problem}</p>
                 </div>
                 <div className="hidden sm:flex flex-col items-center justify-center">
-                  <ArrowRight className="h-5 w-5 text-indigo-500" />
+                  <ArrowRight className="h-5 w-5 text-primary" />
                 </div>
                 <div className="flex-1 space-y-2">
                   <div className="flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 text-indigo-500 shrink-0" />
-                    <h4 className="text-sm font-semibold text-indigo-600 dark:text-indigo-400">Solution</h4>
+                    <CheckCircle2 className="h-4 w-4 text-primary shrink-0" />
+                    <h4 className="text-sm font-semibold text-primary dark:text-primary">Solution</h4>
                   </div>
                   <p className="text-sm text-muted-foreground leading-relaxed">{item.solution}</p>
                 </div>
@@ -1556,7 +1556,7 @@ function FreeFeaturesSection() {
         badge="100% Free"
         title="Every Feature Is Free — No Exceptions"
         description="No premium tiers, no subscriptions, no credit card, no sign-up, no watermarks, no feature limits, no usage caps."
-        badgeColor="bg-indigo-50 text-indigo-700 dark:bg-indigo-950/30 dark:text-indigo-400"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
       />
       <motion.div
         variants={staggerContainer}
@@ -1567,8 +1567,8 @@ function FreeFeaturesSection() {
       >
         {freeItems.map((item) => (
           <motion.div key={item} variants={staggerChild}>
-            <div className="flex items-center gap-3 p-4 rounded-xl bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-100 dark:border-indigo-900/30">
-              <CheckCircle2 className="h-5 w-5 text-indigo-500 shrink-0" />
+            <div className="flex items-center gap-3 p-4 rounded-xl bg-primary/10 dark:bg-primary/15 border border-primary/20 dark:border-primary/30">
+              <CheckCircle2 className="h-5 w-5 text-primary shrink-0" />
               <span className="text-sm font-medium text-foreground">{item}</span>
             </div>
           </motion.div>
@@ -1581,10 +1581,10 @@ function FreeFeaturesSection() {
         variants={fadeUp}
         className="mt-10"
       >
-        <Card className="border-0 shadow-lg bg-gradient-to-r from-indigo-500 to-indigo-600 text-white">
+        <Card className="border-0 shadow-lg bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to text-white">
           <CardContent className="p-8 text-center space-y-3">
             <h3 className="text-xl sm:text-2xl font-bold">Free Forever Guarantee</h3>
-            <p className="text-indigo-100 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+            <p className="text-primary text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
               This tool will never charge you. No premium tiers will ever be added. Every feature you see today will remain free tomorrow, next month, and forever.
             </p>
             <div className="flex flex-wrap justify-center gap-3 pt-2">
@@ -1717,7 +1717,7 @@ function FAQSection() {
         badge="FAQ"
         title="Frequently Asked Questions"
         description="Everything you need to know about this free bulk QR code generator."
-        badgeColor="bg-violet-50 text-violet-700 dark:bg-violet-950/30 dark:text-violet-400"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
       />
       <motion.div
         initial="hidden"
@@ -1760,7 +1760,7 @@ function FinalCTASection() {
   ];
 
   return (
-    <section id="cta" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-700 text-white">
+    <section id="cta" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
       <div className="mx-auto max-w-4xl text-center space-y-8">
         <div className="space-y-4">
           <Badge variant="outline" className="mb-2 px-3 py-1 text-xs font-medium border-0 bg-white/20 text-white">
@@ -1769,7 +1769,7 @@ function FinalCTASection() {
           <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white">
             Ready to Generate Bulk QR Codes?
           </h2>
-          <p className="text-indigo-100 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+          <p className="text-primary text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
             Up to 5,000 QR codes per batch. CSV import. Grid PDFs. ZIP export. Mixed Mode. All free, forever. No sign-up required.
           </p>
         </div>
@@ -1778,13 +1778,13 @@ function FinalCTASection() {
             const Icon = badge.icon;
             return (
               <div key={badge.text} className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/15 backdrop-blur-sm">
-                <Icon className="h-4 w-4 text-indigo-200" />
+                <Icon className="h-4 w-4 text-primary" />
                 <span className="text-xs sm:text-sm font-medium text-white">{badge.text}</span>
               </div>
             );
           })}
         </div>
-        <p className="text-indigo-200/60 text-xs">
+        <p className="text-primary/60 text-xs">
           QRForge PRO · 100% Browser-Based Bulk QR Generation · No Server Processing · Your Data Never Leaves Your Device
         </p>
       </div>

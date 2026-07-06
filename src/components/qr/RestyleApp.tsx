@@ -1172,7 +1172,7 @@ export function RestyleApp() {
       <div className="flex-1 min-h-0 flex flex-col">
         {/* Mobile QR Area — 40vh (same as QR Generator) */}
         <div
-          className="shrink-0 bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-800 dark:from-indigo-900 dark:via-indigo-950 dark:to-violet-950 relative overflow-hidden"
+          className="shrink-0 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to relative overflow-hidden"
           style={{ height: '40vh' }}
         >
           <QRShowcase />
@@ -1195,11 +1195,11 @@ export function RestyleApp() {
   return (
     <div className="h-full flex">
       {/* Left Panel — QR Showcase (gradient background, no scroll, overflow-hidden) */}
-      <div className="hidden lg:flex lg:w-[45%] xl:w-[43%] flex-col relative overflow-hidden bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-800 dark:from-indigo-900 dark:via-indigo-950 dark:to-violet-950">
+      <div className="hidden lg:flex lg:w-[45%] xl:w-[43%] flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
         <QRShowcase />
       </div>
       {/* Right Panel — Form Controls (subtle gradient, scrollable) */}
-      <div className="hidden lg:flex flex-1 flex-col overflow-y-auto scroll-smooth bg-gradient-to-bl from-slate-50 via-white to-indigo-50/30 dark:from-slate-950 dark:via-background dark:to-indigo-950/10 relative">
+      <div className="hidden lg:flex flex-1 flex-col overflow-y-auto scroll-smooth bg-gradient-to-bl from-slate-50 via-white to-primary-gradient-to/30 dark:from-slate-950 dark:via-background dark:to-primary-gradient-to/10 relative">
         <div className="flex-1 flex flex-col justify-center px-8 xl:px-12 py-6">
           <RightPanel />
         </div>

@@ -367,7 +367,7 @@ function SingleQRCarousel({
                   style={{ width: `${100 / total}%` }}
                 >
                   <div
-                    className="w-full rounded-md sm:rounded-lg border border-slate-200/60 dark:border-slate-700/40 bg-white dark:bg-slate-900 overflow-hidden cursor-pointer hover:border-indigo-400 hover:shadow-md hover:shadow-indigo-500/10 transition-all"
+                    className="w-full rounded-md sm:rounded-lg border border-slate-200/60 dark:border-slate-700/40 bg-white dark:bg-slate-900 overflow-hidden cursor-pointer hover:border-primary/40 hover:shadow-md hover:shadow-primary/10 transition-all"
                     style={{
                       // ── Structural fix (mirrors QRPreview.tsx) ──
                       // aspectRatio: 1 keeps the card a true square. Combined
@@ -427,7 +427,7 @@ function SingleQRCarousel({
                 onClick={() => goTo(idx)}
                 className={`h-1 sm:h-1.5 rounded-full transition-all duration-300 ${
                   idx === activeIdx
-                    ? 'w-4 sm:w-5 bg-indigo-500'
+                    ? 'w-4 sm:w-5 primary'
                     : 'w-1 sm:w-1.5 bg-muted-foreground/20 hover:bg-muted-foreground/40'
                 }`}
                 aria-label={`Go to QR ${idx + 1}`}
@@ -583,8 +583,8 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
         {/* Decorative glow orbs */}
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
           <div className="absolute -top-16 -left-16 w-48 sm:w-72 h-48 sm:h-72 rounded-full bg-white/8 blur-3xl" />
-          <div className="absolute -bottom-12 -right-12 w-40 sm:w-64 h-40 sm:h-64 rounded-full bg-violet-400/10 blur-3xl" />
-          <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[280px] sm:w-[500px] h-[280px] sm:h-[500px] rounded-full bg-indigo-300/6 blur-3xl" />
+          <div className="absolute -bottom-12 -right-12 w-40 sm:w-64 h-40 sm:h-64 rounded-full primary/5 blur-3xl" />
+          <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[280px] sm:w-[500px] h-[280px] sm:h-[500px] rounded-full primary/5 blur-3xl" />
         </div>
 
         {/* Status badges — top */}
@@ -593,7 +593,7 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
             <Zap className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
             LIVE
           </Badge>
-          <Badge className="bg-indigo-400/20 text-indigo-100 border-indigo-400/30 gap-0.5 sm:gap-1 text-[9px] sm:text-[11px] backdrop-blur-sm shadow-sm px-1.5 sm:px-2.5 py-0 sm:py-1 font-semibold">
+          <Badge className="primary/5 text-primary border-primary/30 gap-0.5 sm:gap-1 text-[9px] sm:text-[11px] backdrop-blur-sm shadow-sm px-1.5 sm:px-2.5 py-0 sm:py-1 font-semibold">
             <CheckCircle2 className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
             {validRows.length} OK
           </Badge>
@@ -618,7 +618,7 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
           >
             {isGenerating ? (
               <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground py-6 sm:py-10">
-                <div className="h-8 w-8 sm:h-12 sm:w-12 animate-spin rounded-full border-[3px] border-indigo-500 border-t-transparent" />
+                <div className="h-8 w-8 sm:h-12 sm:w-12 animate-spin rounded-full border-[3px] border-primary border-t-transparent" />
                 <span className="text-[10px] sm:text-sm font-medium">Generating {validRows.length}/{rows.length}...</span>
               </div>
             ) : hasGenerated ? (
@@ -670,7 +670,7 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
               </div>
               <div className="h-1.5 bg-white/10 rounded-full overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-indigo-400/80 to-white/50 transition-all duration-700 ease-out"
+                  className="h-full rounded-full bg-gradient-to-r from-primary-gradient-from/80 to-white/50 transition-all duration-700 ease-out"
                   style={{ width: `${Math.max(5, ((downloadSize - 200) / (4000 - 200)) * 100)}%` }}
                 />
               </div>
@@ -711,14 +711,14 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
       <div className="flex items-center gap-3">
         <div
           ref={pulseRef}
-          className="w-14 h-14 sm:w-[68px] sm:h-[68px] shrink-0 rounded-lg border border-indigo-200 dark:border-indigo-800/40 flex items-center justify-center bg-white dark:bg-slate-900 overflow-hidden shadow-sm"
+          className="w-14 h-14 sm:w-[68px] sm:h-[68px] shrink-0 rounded-lg border border-primary/20 dark:border-primary/30 flex items-center justify-center bg-white dark:bg-slate-900 overflow-hidden shadow-sm"
         >
           {isGenerating ? (
-            <div className="h-4 w-4 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent" />
+            <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
           ) : hasGenerated && firstImage ? (
             <img src={firstImage} alt="QR Code 1" className="w-full h-full object-contain p-0.5" />
           ) : hasGenerated ? (
-            <QrCode className="h-5 w-5 text-indigo-500/60" />
+            <QrCode className="h-5 w-5 text-primary/60" />
           ) : (
             <QrCode className="h-5 w-5 text-muted-foreground/30" />
           )}
@@ -727,11 +727,11 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
           {hasGenerated ? (
             <>
               <div className="flex items-center gap-1.5 mb-1">
-                <Badge className="bg-indigo-50 text-indigo-700 dark:bg-indigo-950/30 dark:text-indigo-400 border-indigo-200 dark:border-indigo-800/30 gap-0.5 text-[8px] sm:text-[9px] px-1.5 py-0 font-semibold">
+                <Badge className="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary border-primary/20 dark:border-primary/30 gap-0.5 text-[8px] sm:text-[9px] px-1.5 py-0 font-semibold">
                   <Zap className="h-2.5 w-2.5" />
                   LIVE
                 </Badge>
-                <Badge className="bg-indigo-50 text-indigo-700 dark:bg-indigo-950/30 dark:text-indigo-400 border-indigo-200 dark:border-indigo-800/30 gap-0.5 text-[8px] sm:text-[9px] px-1.5 py-0 font-semibold">
+                <Badge className="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary border-primary/20 dark:border-primary/30 gap-0.5 text-[8px] sm:text-[9px] px-1.5 py-0 font-semibold">
                   <CheckCircle2 className="h-2.5 w-2.5" />
                   {validRows.length} OK
                 </Badge>
@@ -773,7 +773,7 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
           >
             {isGenerating ? (
               <div className="flex flex-col items-center gap-3 text-muted-foreground p-6">
-                <div className="h-10 w-10 animate-spin rounded-full border-3 border-indigo-500 border-t-transparent" />
+                <div className="h-10 w-10 animate-spin rounded-full border-3 border-primary border-t-transparent" />
                 <span className="text-xs font-medium">Generating {validRows.length}/{rows.length}...</span>
               </div>
             ) : hasGenerated ? (
@@ -792,7 +792,7 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
                   <div className="flex flex-col items-center gap-1 mt-3">
                     <button
                       onClick={() => setShowViewAll(true)}
-                      className="text-[10px] sm:text-[11px] text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 font-semibold hover:underline transition-colors"
+                      className="text-[10px] sm:text-[11px] text-primary dark:text-primary hover:text-primary dark:hover:text-primary font-semibold hover:underline transition-colors"
                     >
                       View All {validRows.length} Codes
                     </button>
@@ -833,11 +833,11 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
           {/* ── Status Bar ── */}
           {hasGenerated && (
             <div className="flex items-center gap-1.5 sm:gap-2 w-full flex-wrap">
-              <Badge className="bg-indigo-50 text-indigo-700 dark:bg-indigo-950/30 dark:text-indigo-400 border-indigo-200 dark:border-indigo-800/30 gap-1 text-[10px] sm:text-[11px] animate-pulse font-semibold px-2 py-0.5">
+              <Badge className="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary border-primary/20 dark:border-primary/30 gap-1 text-[10px] sm:text-[11px] animate-pulse font-semibold px-2 py-0.5">
                 <Zap className="h-3 w-3" />
                 LIVE
               </Badge>
-              <Badge className="bg-indigo-50 text-indigo-700 dark:bg-indigo-950/30 dark:text-indigo-400 border-indigo-200 dark:border-indigo-800/30 gap-1 text-[10px] sm:text-[11px] font-semibold px-2 py-0.5">
+              <Badge className="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary border-primary/20 dark:border-primary/30 gap-1 text-[10px] sm:text-[11px] font-semibold px-2 py-0.5">
                 <CheckCircle2 className="h-3 w-3" />
                 Scan OK
               </Badge>
@@ -880,7 +880,7 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
                 {errorRows.length > 0 ? (
                   <span className="text-red-600 dark:text-red-400">{errorRows.length} failed</span>
                 ) : (
-                  <span className="text-indigo-600 dark:text-indigo-400">None</span>
+                  <span className="text-primary dark:text-primary">None</span>
                 )}
               </span>
               <span className="text-muted-foreground">Error Correction</span>
@@ -956,7 +956,7 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
             >
               <div className="flex items-center justify-between mb-3">
                 <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
-                  <Maximize2 className="h-4 w-4 text-indigo-500" />
+                  <Maximize2 className="h-4 w-4 text-primary" />
                   All QR Codes ({validRows.length})
                 </h3>
                 <button
@@ -972,7 +972,7 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
                   {validRows.map((row, idx) => (
                     <div
                       key={row.id}
-                      className="aspect-square rounded-lg border border-slate-200/60 dark:border-slate-700/40 bg-white dark:bg-slate-900 overflow-hidden cursor-pointer hover:border-indigo-400 hover:shadow-md hover:shadow-indigo-500/10 transition-all"
+                      className="aspect-square rounded-lg border border-slate-200/60 dark:border-slate-700/40 bg-white dark:bg-slate-900 overflow-hidden cursor-pointer hover:border-primary/40 hover:shadow-md hover:shadow-primary/10 transition-all"
                       onClick={() => { setExpandedIdx(idx); setShowViewAll(false); }}
                       role="button"
                       tabIndex={0}

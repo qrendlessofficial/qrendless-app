@@ -107,7 +107,7 @@ interface TabConfig {
 const TABS: TabConfig[] = [
   { id: 'encrypt', label: 'Encrypt', icon: Lock, gradient: 'from-emerald-500 to-teal-600' },
   { id: 'decrypt', label: 'Decrypt', icon: Unlock, gradient: 'from-sky-500 to-blue-600' },
-  { id: 'password', label: 'PassGen', icon: KeyRound, gradient: 'from-violet-500 to-purple-600' },
+  { id: 'password', label: 'PassGen', icon: KeyRound, gradient: 'from-primary-gradient-from to-primary-gradient-to' },
   { id: 'bulk', label: 'Bulk', icon: Layers, gradient: 'from-amber-500 to-orange-600' },
 ];
 
@@ -1002,7 +1002,7 @@ function PassGenPanel() {
       {/* Generated Password Display */}
       <div className="rounded-xl border border-border/40 bg-muted/10 overflow-hidden">
         <div className="flex items-center gap-2 px-4 py-2.5 border-b border-border/30">
-          <KeyRound className="h-3.5 w-3.5 text-violet-500" />
+          <KeyRound className="h-3.5 w-3.5 text-primary" />
           <span className="text-xs font-semibold">Generated Password</span>
         </div>
         <div className="p-4 space-y-3">
@@ -1116,7 +1116,7 @@ function PassGenPanel() {
 
       {/* Actions */}
       <div className="flex gap-2">
-        <Button onClick={handleGenerate} className="flex-1 gap-2 bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white">
+        <Button onClick={handleGenerate} className="flex-1 gap-2 bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to hover:from-primary-gradient-from/90 hover:to-primary-gradient-to/90 text-white">
           <RefreshCw className="h-3.5 w-3.5" /> Generate
         </Button>
         <Button variant="outline" onClick={handleUsePassword} disabled={!generatedPassword} className="flex-1 gap-2">
@@ -1318,7 +1318,7 @@ function BulkEncryptPanel() {
       {/* Upload QR Images */}
       <div className="rounded-xl border border-border/40 bg-muted/10 overflow-hidden">
         <div className="flex items-center gap-2 px-4 py-2.5 border-b border-border/30">
-          <ImagePlus className="h-3.5 w-3.5 text-violet-500" />
+          <ImagePlus className="h-3.5 w-3.5 text-primary" />
           <span className="text-xs font-semibold">Upload QR Images</span>
         </div>
         <div className="p-4">
@@ -1849,7 +1849,7 @@ function PasswordInfoPanel() {
   return (
     <div className="rounded-xl border border-border/40 bg-muted/10 p-5 max-w-md mx-auto w-full">
       <div className="flex items-center gap-2 mb-3">
-        <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center">
+        <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-primary-gradient-from to-primary-gradient-to flex items-center justify-center">
           <KeyRound className="h-4 w-4 text-white" />
         </div>
         <span className="text-sm font-bold">Cryptographic Security</span>

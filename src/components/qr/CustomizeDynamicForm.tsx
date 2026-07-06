@@ -179,7 +179,7 @@ function FormFieldRenderer({
       ? 'border-red-500 focus-visible:border-red-500 focus-visible:ring-red-500/20'
       : isValid
         ? 'border-green-500/50 focus-visible:border-green-500 focus-visible:ring-green-500/20'
-        : 'focus-visible:border-indigo-500 focus-visible:ring-indigo-500/20'
+        : 'focus-visible:border-primary focus-visible:ring-primary/20'
   }`;
 
   const renderInput = () => {
@@ -199,7 +199,7 @@ function FormFieldRenderer({
                   ? 'border-red-500 focus-visible:border-red-500 focus-visible:ring-red-500/20'
                   : isValid
                     ? 'border-green-500/50 focus-visible:border-green-500 focus-visible:ring-green-500/20'
-                    : 'focus-visible:border-indigo-500 focus-visible:ring-indigo-500/20'
+                    : 'focus-visible:border-primary focus-visible:ring-primary/20'
               }`}
               aria-invalid={!!error}
             />
@@ -256,7 +256,7 @@ function FormFieldRenderer({
       case 'file':
         return (
           <div
-            className={`border-2 border-dashed rounded-lg p-6 sm:p-6 min-h-[100px] text-center cursor-pointer transition-colors duration-200 hover:border-indigo-400 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/20 flex flex-col items-center justify-center ${
+            className={`border-2 border-dashed rounded-lg p-6 sm:p-6 min-h-[100px] text-center cursor-pointer transition-colors duration-200 hover:border-primary/40 hover:bg-primary/5/50 dark:hover:bg-primary/20 flex flex-col items-center justify-center ${
               error ? 'border-red-500' : 'border-muted-foreground/25'
             }`}
             onClick={() => {
@@ -351,7 +351,7 @@ function FormFieldRenderer({
               max={field.max}
               value={value || String(field.min || 0)}
               onChange={(e) => onChange(field.name, e.target.value)}
-              className="w-full accent-indigo-500 h-3"
+              className="w-full accent-primary h-3"
               style={{ touchAction: 'none' }}
             />
             <div className="flex justify-between text-xs text-muted-foreground">
@@ -979,7 +979,7 @@ export default function CustomizeDynamicForm() {
           onClick={handleGenerate}
           disabled={!allRequiredFilled || qrGenerating}
           data-generate-btn
-          className="w-full h-[48px] sm:h-[44px] rounded-xl text-base font-semibold bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white shadow-lg shadow-indigo-500/25 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none"
+          className="w-full h-[48px] sm:h-[44px] rounded-xl text-base font-semibold bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to hover:from-primary-gradient-from/90 hover:to-primary-gradient-to/90 text-white shadow-lg shadow-primary/25 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none"
           size="lg"
         >
           {qrGenerating ? (

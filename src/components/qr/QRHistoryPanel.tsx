@@ -118,7 +118,7 @@ export default function QRHistoryPanel() {
         <SheetHeader className="px-4 pt-4 pb-2 border-b border-border/40">
           <div className="flex items-center justify-between">
             <SheetTitle className="text-sm font-bold flex items-center gap-2">
-              <Bookmark className="h-4 w-4 text-indigo-500" />
+              <Bookmark className="h-4 w-4 text-primary" />
               QR History
               {history.length > 0 && (
                 <Badge variant="secondary" className="text-[9px] px-1.5 py-0">

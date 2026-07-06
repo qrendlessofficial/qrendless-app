@@ -57,7 +57,7 @@ function TypeCard({
       type="button"
       variants={listItemVariants}
       onClick={() => onClick(type)}
-      className="group flex w-full items-center gap-2.5 sm:gap-3 rounded-lg border bg-background p-3 sm:p-3 text-left shadow-xs transition-all min-h-[56px] sm:min-h-[48px] hover:border-indigo-400 hover:bg-indigo-50 active:scale-[0.98] dark:hover:bg-indigo-950/40"
+      className="group flex w-full items-center gap-2.5 sm:gap-3 rounded-lg border bg-background p-3 sm:p-3 text-left shadow-xs transition-all min-h-[56px] sm:min-h-[48px] hover:border-primary/40 hover:bg-primary/5 active:scale-[0.98] dark:hover:bg-primary/40"
     >
       <span className="text-[22px] sm:text-2xl leading-none shrink-0 transition-transform group-hover:scale-110">
         {type.icon}
@@ -68,7 +68,7 @@ function TypeCard({
             {type.name}
           </span>
           {type.popular && (
-            <Badge className="shrink-0 bg-indigo-100 text-indigo-700 text-[9px] sm:text-[9px] px-1 sm:px-1.5 py-0 dark:bg-indigo-900 dark:text-indigo-300">
+            <Badge className="shrink-0 primary/10 text-primary text-[9px] sm:text-[9px] px-1 sm:px-1.5 py-0 dark:primary dark:text-primary">
               Popular
             </Badge>
           )}
@@ -77,7 +77,7 @@ function TypeCard({
           {type.description}
         </p>
       </div>
-      <ChevronRight className="size-4 sm:size-4 shrink-0 text-muted-foreground/50 transition-transform group-hover:translate-x-0.5 group-hover:text-indigo-500" />
+      <ChevronRight className="size-4 sm:size-4 shrink-0 text-muted-foreground/50 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
     </motion.button>
   );
 }
@@ -101,7 +101,7 @@ function SearchResultItem({
       custom={index}
       variants={searchResultVariants}
       onClick={() => onClick(type)}
-      className="group flex w-full items-center gap-2.5 sm:gap-3 rounded-lg border bg-background p-3 sm:p-3 text-left shadow-xs transition-all min-h-[52px] hover:border-indigo-400 hover:bg-indigo-50 active:scale-[0.98] dark:hover:bg-indigo-950/40"
+      className="group flex w-full items-center gap-2.5 sm:gap-3 rounded-lg border bg-background p-3 sm:p-3 text-left shadow-xs transition-all min-h-[52px] hover:border-primary/40 hover:bg-primary/5 active:scale-[0.98] dark:hover:bg-primary/40"
     >
       <span className="text-[22px] sm:text-2xl leading-none shrink-0">{type.icon}</span>
       <div className="min-w-0 flex-1 overflow-hidden">
@@ -119,7 +119,7 @@ function SearchResultItem({
           {type.description}
         </p>
       </div>
-      <ChevronRight className="size-4 sm:size-4 shrink-0 text-muted-foreground/50 transition-transform group-hover:translate-x-0.5 group-hover:text-indigo-500" />
+      <ChevronRight className="size-4 sm:size-4 shrink-0 text-muted-foreground/50 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
     </motion.button>
   );
 }

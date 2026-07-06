@@ -239,7 +239,7 @@ export function DesignJsonButtons({
                   size={size}
                   onClick={handleSaveDesign}
                   disabled={saveDisabled}
-                  className="gap-1.5 text-[11px] font-medium border-violet-300 dark:border-violet-800 text-violet-700 dark:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-950/30"
+                  className="gap-1.5 text-[11px] font-medium border-primary/30 dark:border-primary text-primary dark:text-primary hover:bg-primary/5 dark:hover:bg-primary/30"
                 >
                   <Save className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">Save JSON</span>
@@ -257,7 +257,7 @@ export function DesignJsonButtons({
                 variant="outline"
                 size={size}
                 onClick={handleLoadDesignClick}
-                className="gap-1.5 text-[11px] font-medium border-violet-300 dark:border-violet-800 text-violet-700 dark:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-950/30"
+                className="gap-1.5 text-[11px] font-medium border-primary/30 dark:border-primary text-primary dark:text-primary hover:bg-primary/5 dark:hover:bg-primary/30"
               >
                 <FolderOpen className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">Load JSON</span>

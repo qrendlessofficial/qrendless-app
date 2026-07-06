@@ -136,7 +136,7 @@ export function PWAInstallBanner() {
       >
         <div className="w-full max-w-md flex items-center gap-3 rounded-2xl border border-border/60 bg-background/95 backdrop-blur-lg shadow-2xl shadow-black/20 px-3 py-2.5 sm:px-4">
           {/* Brand icon */}
-          <div className="shrink-0 h-10 w-10 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-600 flex items-center justify-center shadow-md shadow-indigo-500/30">
+          <div className="shrink-0 h-10 w-10 rounded-xl bg-gradient-to-br from-primary-gradient-from to-primary-gradient-to flex items-center justify-center shadow-md shadow-primary/30">
             <QrCode className="h-5 w-5 text-white" />
           </div>
 

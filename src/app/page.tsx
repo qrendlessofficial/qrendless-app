@@ -76,14 +76,14 @@ import type { AutoSaveStoreApi } from '@/lib/auto-save';
 
 const TOOL_META: Record<AppMode, { label: string; icon: React.ElementType; color: string; gradient: string }> = {
   home: { label: 'Home', icon: HomeIcon, color: 'text-foreground', gradient: '' },
-  single: { label: 'QR Generator', icon: QrCode, color: 'text-rose-500', gradient: 'from-rose-500 to-pink-600' },
-  bulk: { label: 'Bulk QR', icon: Layers, color: 'text-indigo-500', gradient: 'from-indigo-500 to-indigo-600' },
-  customize: { label: 'Customize', icon: Palette, color: 'text-emerald-500', gradient: 'from-emerald-500 to-teal-600' },
-  scanner: { label: 'Scanner', icon: ScanLine, color: 'text-primary', gradient: 'from-primary to-primary/80' },
-  converter: { label: 'Enhancer', icon: Sparkles, color: 'text-indigo-500', gradient: 'from-indigo-500 to-violet-600' },
-  decoder: { label: 'Decoder', icon: Code2, color: 'text-primary', gradient: 'from-primary to-primary/80' },
-  restyle: { label: 'Restyle', icon: Palette, color: 'text-emerald-500', gradient: 'from-emerald-500 to-teal-600' },
-  protect: { label: 'Password Protect', icon: Lock, color: 'text-rose-500', gradient: 'from-rose-500 to-pink-600' },
+  single: { label: 'QR Generator', icon: QrCode, color: 'text-primary', gradient: 'from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to' },
+  bulk: { label: 'Bulk QR', icon: Layers, color: 'text-primary', gradient: 'from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to' },
+  customize: { label: 'Customize', icon: Palette, color: 'text-primary', gradient: 'from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to' },
+  scanner: { label: 'Scanner', icon: ScanLine, color: 'text-primary', gradient: 'from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to' },
+  converter: { label: 'Enhancer', icon: Sparkles, color: 'text-primary', gradient: 'from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to' },
+  decoder: { label: 'Decoder', icon: Code2, color: 'text-primary', gradient: 'from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to' },
+  restyle: { label: 'Restyle', icon: Palette, color: 'text-primary', gradient: 'from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to' },
+  protect: { label: 'Password Protect', icon: Lock, color: 'text-primary', gradient: 'from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to' },
   renamer: { label: 'Renamer', icon: QrCode, color: 'text-muted-foreground', gradient: '' },
 };
 

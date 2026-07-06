@@ -319,12 +319,12 @@ const TAB_CONFIG: { key: TabKey; label: string; icon: React.ReactNode }[] = [
 // ─── Accent color class helper ──────────────────────────────────────────────────
 
 const AC = {
-  border: 'border-indigo-500',
-  bg: 'bg-indigo-50 dark:bg-indigo-950/30',
-  text: 'text-indigo-700 dark:text-indigo-300',
-  textSub: 'text-indigo-600 dark:text-indigo-400',
-  hover: 'hover:border-indigo-300',
-  active: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300',
+  border: 'border-primary',
+  bg: 'bg-primary/5 dark:bg-primary/10',
+  text: 'text-primary dark:text-primary',
+  textSub: 'text-primary dark:text-primary',
+  hover: 'hover:border-primary/30',
+  active: 'primary/10 text-primary dark:primary/10 dark:text-primary',
 };
 
 // ─── Dot Color Arrangement options (7 patterns) ────────────────────────────────
@@ -1093,8 +1093,8 @@ export default function CustomizeDownloadPanel() {
     <motion.div key="dots" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
       <div>
         <div className="flex items-center justify-between mb-2">
-          <SectionLabel icon={<Grid3X3 className="h-3 w-3 text-indigo-500" />}>Dot Style (67 premium options)</SectionLabel>
-          <span className="text-[9px] font-medium text-indigo-600 dark:text-indigo-400">EC auto-boosted to 30%</span>
+          <SectionLabel icon={<Grid3X3 className="h-3 w-3 text-primary" />}>Dot Style (67 premium options)</SectionLabel>
+          <span className="text-[9px] font-medium text-primary dark:text-primary">EC auto-boosted to 30%</span>
         </div>
         {DOT_STYLE_CATEGORIES.map((cat) => (
           <div key={cat.title} className="mb-3 last:mb-0">
@@ -1111,7 +1111,7 @@ export default function CustomizeDownloadPanel() {
           a size pattern. Mutually exclusive with the 2-style arrangement below. */}
       <div className="rounded-lg border border-border p-3">
         <div className="flex items-center justify-between mb-2">
-          <SectionLabel icon={<LayoutGrid className="h-3 w-3 text-indigo-500" />}>Single Dot Pattern (7 patterns)</SectionLabel>
+          <SectionLabel icon={<LayoutGrid className="h-3 w-3 text-primary" />}>Single Dot Pattern (7 patterns)</SectionLabel>
           <Switch checked={singleDotPatternEnabled} onCheckedChange={(v) => { setSingleDotPatternEnabled(v); if (v) setDotArrangementEnabled(false); }} />
         </div>
         <p className="text-[9px] text-muted-foreground mb-2 leading-relaxed">
@@ -1126,7 +1126,7 @@ export default function CustomizeDownloadPanel() {
                 const isActive = singleDotPattern === opt.key;
                 return (
                   <button key={opt.key} type="button" onClick={() => setSingleDotPattern(opt.key)}
-                    className={`flex flex-col items-center gap-1 rounded-lg border-2 p-1.5 transition-all min-h-[56px] ${isActive ? AC.border : 'border-border hover:border-indigo-300'}`}
+                    className={`flex flex-col items-center gap-1 rounded-lg border-2 p-1.5 transition-all min-h-[56px] ${isActive ? AC.border : 'border-border hover:border-primary/30'}`}
                     aria-label={opt.label}>
                     <div className="w-7 h-7" dangerouslySetInnerHTML={{ __html: arrangementPreviewSvg(opt.grid) }} />
                     <span className="text-[8px] font-medium text-foreground leading-none">{opt.label}</span>
@@ -1153,7 +1153,7 @@ export default function CustomizeDownloadPanel() {
           Mutually exclusive with the Single Dot Pattern above. */}
       <div className="rounded-lg border border-border p-3">
         <div className="flex items-center justify-between mb-2">
-          <SectionLabel icon={<LayoutGrid className="h-3 w-3 text-indigo-500" />}>Dot Pattern Arrangement (7 patterns)</SectionLabel>
+          <SectionLabel icon={<LayoutGrid className="h-3 w-3 text-primary" />}>Dot Pattern Arrangement (7 patterns)</SectionLabel>
           <Switch checked={dotArrangementEnabled} onCheckedChange={(v) => { setDotArrangementEnabled(v); if (v) setSingleDotPatternEnabled(false); }} />
         </div>
         <p className="text-[9px] text-muted-foreground mb-2 leading-relaxed">
@@ -1168,7 +1168,7 @@ export default function CustomizeDownloadPanel() {
                 const isActive = dotArrangement === opt.key;
                 return (
                   <button key={opt.key} type="button" onClick={() => setDotArrangement(opt.key)}
-                    className={`flex flex-col items-center gap-1 rounded-lg border-2 p-1.5 transition-all min-h-[56px] ${isActive ? AC.border : 'border-border hover:border-indigo-300'}`}
+                    className={`flex flex-col items-center gap-1 rounded-lg border-2 p-1.5 transition-all min-h-[56px] ${isActive ? AC.border : 'border-border hover:border-primary/30'}`}
                     aria-label={opt.label}>
                     <div className="w-7 h-7" dangerouslySetInnerHTML={{ __html: arrangementPreviewSvg(opt.grid) }} />
                     <span className="text-[8px] font-medium text-foreground leading-none">{opt.label}</span>
@@ -1190,7 +1190,7 @@ export default function CustomizeDownloadPanel() {
                     const isActive = s.style === o.key;
                     return (
                       <button key={o.key} type="button" onClick={() => s.setStyle(o.key)}
-                        className={`flex items-center justify-center rounded-md border-2 p-0.5 transition-all aspect-square ${isActive ? AC.border : 'border-border hover:border-indigo-300'}`}
+                        className={`flex items-center justify-center rounded-md border-2 p-0.5 transition-all aspect-square ${isActive ? AC.border : 'border-border hover:border-primary/30'}`}
                         aria-label={`${s.label} ${o.label}`} title={o.label}>
                         <div className="w-5 h-5" dangerouslySetInnerHTML={{ __html: singleShapePreviewSvg(o.key) }} />
                       </button>
@@ -1229,14 +1229,14 @@ export default function CustomizeDownloadPanel() {
   const renderFinderTab = () => (
     <motion.div key="finder" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
       <div>
-        <SectionLabel icon={<Eye className="h-3 w-3 text-indigo-500" />}>Outer Eye Ring — 26 styles</SectionLabel>
+        <SectionLabel icon={<Eye className="h-3 w-3 text-primary" />}>Outer Eye Ring — 26 styles</SectionLabel>
         <p className="text-[9px] text-muted-foreground mb-2 leading-relaxed">
           The <strong>outer ring</strong> frames each corner finder pattern. Clean, scan-safe ring shapes only.
         </p>
         <StyleButtonGrid items={FINDER_STYLES} selected={finderStyle} onSelect={setFinderStyle} columns={6} />
       </div>
       <div>
-        <SectionLabel icon={<Eye className="h-3 w-3 text-indigo-500" />}>Inner Eye (Center Dot) — 27 styles</SectionLabel>
+        <SectionLabel icon={<Eye className="h-3 w-3 text-primary" />}>Inner Eye (Center Dot) — 27 styles</SectionLabel>
         <p className="text-[9px] text-muted-foreground mb-2 leading-relaxed">
           The <strong>center dot</strong> sits inside each finder ring. Choose a shape that complements your outer ring.
         </p>
@@ -1256,10 +1256,10 @@ export default function CustomizeDownloadPanel() {
     <motion.div key="colors" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
       <div>
         <div className="flex items-center justify-between mb-1.5">
-          <SectionLabel icon={<Droplets className="h-3 w-3 text-indigo-500" />}>Basic Colors</SectionLabel>
+          <SectionLabel icon={<Droplets className="h-3 w-3 text-primary" />}>Basic Colors</SectionLabel>
           {(foregroundColor !== '#000000' || backgroundColor !== '#ffffff') && (
             <button type="button" onClick={() => { setForegroundColor('#000000'); setBackgroundColor('#ffffff'); }}
-              className="flex items-center gap-1 text-[10px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline min-h-[36px]">
+              className="flex items-center gap-1 text-[10px] font-medium text-primary dark:text-primary hover:underline min-h-[36px]">
               <RotateCcw className="h-2.5 w-2.5" /> Reset
             </button>
           )}
@@ -1286,7 +1286,7 @@ export default function CustomizeDownloadPanel() {
       {/* Background Gradient — at the bottom of the Basic Colors section */}
       <div className="rounded-lg border border-border p-3">
         <div className="flex items-center justify-between mb-2">
-          <SectionLabel icon={<Layers className="h-3 w-3 text-indigo-500" />}>Background Gradient</SectionLabel>
+          <SectionLabel icon={<Layers className="h-3 w-3 text-primary" />}>Background Gradient</SectionLabel>
           <Switch checked={bgGradientEnabled} onCheckedChange={setBgGradientEnabled} />
         </div>
         <AnimatePresence>
@@ -1327,7 +1327,7 @@ export default function CustomizeDownloadPanel() {
       {/* Dot Color — separated from the Dots tab; lives with all other colors here */}
       <div className="rounded-lg border border-border p-3">
         <div className="flex items-center justify-between mb-2">
-          <SectionLabel icon={<Palette className="h-3 w-3 text-indigo-500" />}>Dot Color (data modules)</SectionLabel>
+          <SectionLabel icon={<Palette className="h-3 w-3 text-primary" />}>Dot Color (data modules)</SectionLabel>
           <Switch checked={dotColorEnabled} onCheckedChange={setDotColorEnabled} />
         </div>
         <p className="text-[9px] text-muted-foreground mb-2 leading-relaxed">
@@ -1346,12 +1346,12 @@ export default function CustomizeDownloadPanel() {
                   type="text"
                   value={dotColor}
                   onChange={(e) => { const v = e.target.value; if (/^#[0-9a-fA-F]{0,6}$/.test(v)) setDotColor(v); }}
-                  className="text-[10px] font-mono text-foreground bg-transparent border-b border-border/60 focus:border-indigo-400 outline-none w-20"
+                  className="text-[10px] font-mono text-foreground bg-transparent border-b border-border/60 focus:border-primary outline-none w-20"
                   aria-label="Dot hex"
                 />
               </div>
               <button type="button" onClick={() => setDotColor(foregroundColor)}
-                className="ml-auto text-[9px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline min-h-[32px]">
+                className="ml-auto text-[9px] font-medium text-primary dark:text-primary hover:underline min-h-[32px]">
                 Match FG
               </button>
             </div>
@@ -1373,7 +1373,7 @@ export default function CustomizeDownloadPanel() {
         {/* Dot (FG) Gradient — at the bottom of the Dot Color section */}
         <div className="border-t border-border/50 pt-3 mt-3">
           <div className="flex items-center justify-between mb-2">
-            <SectionLabel icon={<Layers className="h-3 w-3 text-indigo-500" />}>Dot Gradient</SectionLabel>
+            <SectionLabel icon={<Layers className="h-3 w-3 text-primary" />}>Dot Gradient</SectionLabel>
             <Switch checked={fgGradientEnabled} onCheckedChange={setFgGradientEnabled} />
           </div>
           <p className="text-[9px] text-muted-foreground mb-2 leading-relaxed">
@@ -1444,7 +1444,7 @@ export default function CustomizeDownloadPanel() {
       {/* Finder (Eye) Color — separate from dots color */}
       <div className="rounded-lg border border-border p-3">
         <div className="flex items-center justify-between mb-2">
-          <SectionLabel icon={<ScanLine className="h-3 w-3 text-indigo-500" />}>Eye (Finder) Color</SectionLabel>
+          <SectionLabel icon={<ScanLine className="h-3 w-3 text-primary" />}>Eye (Finder) Color</SectionLabel>
           <Switch checked={finderColorEnabled} onCheckedChange={setFinderColorEnabled} />
         </div>
         <p className="text-[9px] text-muted-foreground mb-2 leading-relaxed">
@@ -1463,13 +1463,13 @@ export default function CustomizeDownloadPanel() {
                   type="text"
                   value={finderColor}
                   onChange={(e) => { const v = e.target.value; if (/^#[0-9a-fA-F]{0,6}$/.test(v)) setFinderColor(v); }}
-                  className="text-[10px] font-mono text-foreground bg-transparent border-b border-border/60 focus:border-indigo-400 outline-none w-20"
+                  className="text-[10px] font-mono text-foreground bg-transparent border-b border-border/60 focus:border-primary outline-none w-20"
                   aria-label="Eye hex"
                 />
               </div>
               {/* Quick match-to-FG shortcut */}
               <button type="button" onClick={() => setFinderColor(foregroundColor)}
-                className="ml-auto text-[9px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline min-h-[32px]">
+                className="ml-auto text-[9px] font-medium text-primary dark:text-primary hover:underline min-h-[32px]">
                 Match FG
               </button>
             </div>
@@ -1492,7 +1492,7 @@ export default function CustomizeDownloadPanel() {
         {/* Eye (Finder) Gradient — at the bottom of the Eye Color section */}
         <div className="border-t border-border/50 pt-3 mt-3">
           <div className="flex items-center justify-between mb-2">
-            <SectionLabel icon={<Layers className="h-3 w-3 text-indigo-500" />}>Eye Gradient</SectionLabel>
+            <SectionLabel icon={<Layers className="h-3 w-3 text-primary" />}>Eye Gradient</SectionLabel>
             <Switch checked={finderGradientEnabled} onCheckedChange={setFinderGradientEnabled} />
           </div>
           <p className="text-[9px] text-muted-foreground mb-2 leading-relaxed">
@@ -1563,7 +1563,7 @@ export default function CustomizeDownloadPanel() {
                     setFinderGradientAngle(fgGradientAngle);
                     setFinderGradientMidColor(fgGradientMidColor);
                   }}
-                  className="text-[9px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline self-start min-h-[32px]">
+                  className="text-[9px] font-medium text-primary dark:text-primary hover:underline self-start min-h-[32px]">
                   Copy from Dot Gradient
                 </button>
               </motion.div>
@@ -1574,7 +1574,7 @@ export default function CustomizeDownloadPanel() {
       {/* Inner Eye Color — moved from the Eyes tab so all colors live here */}
       <div className="rounded-lg border border-border p-3">
         <div className="flex items-center justify-between mb-2">
-          <SectionLabel icon={<ScanLine className="h-3 w-3 text-indigo-500" />}>Inner Eye Color (center dot)</SectionLabel>
+          <SectionLabel icon={<ScanLine className="h-3 w-3 text-primary" />}>Inner Eye Color (center dot)</SectionLabel>
           <Switch checked={innerEyeColorEnabled} onCheckedChange={setInnerEyeColorEnabled} />
         </div>
         <p className="text-[9px] text-muted-foreground mb-2 leading-relaxed">
@@ -1593,12 +1593,12 @@ export default function CustomizeDownloadPanel() {
                   type="text"
                   value={innerEyeColor}
                   onChange={(e) => { const v = e.target.value; if (/^#[0-9a-fA-F]{0,6}$/.test(v)) setInnerEyeColor(v); }}
-                  className="text-[10px] font-mono text-foreground bg-transparent border-b border-border/60 focus:border-indigo-400 outline-none w-20"
+                  className="text-[10px] font-mono text-foreground bg-transparent border-b border-border/60 focus:border-primary outline-none w-20"
                   aria-label="Inner eye hex"
                 />
               </div>
               <button type="button" onClick={() => setInnerEyeColor(finderColorEnabled ? finderColor : foregroundColor)}
-                className="ml-auto text-[9px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline min-h-[32px]">
+                className="ml-auto text-[9px] font-medium text-primary dark:text-primary hover:underline min-h-[32px]">
                 Match Eye
               </button>
             </div>
@@ -1641,7 +1641,7 @@ export default function CustomizeDownloadPanel() {
       {/* Smart Palette from Logo */}
       {logoDataUrl && (
         <div>
-          <SectionLabel icon={<Palette className="h-3 w-3 text-indigo-500" />}>Brand Colors from Logo</SectionLabel>
+          <SectionLabel icon={<Palette className="h-3 w-3 text-primary" />}>Brand Colors from Logo</SectionLabel>
           <Button onClick={handleExtractColors} variant="outline" size="sm" className="w-full gap-2">
             <Palette className="h-3.5 w-3.5" /> Extract Brand Colors from Logo
           </Button>
@@ -1660,7 +1660,7 @@ export default function CustomizeDownloadPanel() {
   const renderLogoTab = () => (
     <motion.div key="logo" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
       <div className="flex items-center justify-between">
-        <SectionLabel icon={<ImagePlus className="h-3 w-3 text-indigo-500" />}>Logo Overlay</SectionLabel>
+        <SectionLabel icon={<ImagePlus className="h-3 w-3 text-primary" />}>Logo Overlay</SectionLabel>
         <Switch checked={logoEnabled} onCheckedChange={handleLogoToggle} />
       </div>
       {logoEnabled && (
@@ -1697,7 +1697,7 @@ export default function CustomizeDownloadPanel() {
           </div>
           {/* ─── Preset Logo Library ──────────────────────────────────────────── */}
           <div>
-            <SectionLabel icon={<LayoutGrid className="h-3 w-3 text-indigo-500" />}>
+            <SectionLabel icon={<LayoutGrid className="h-3 w-3 text-primary" />}>
               Preset Logos <span className="text-[10px] font-normal text-muted-foreground">— quick pick</span>
             </SectionLabel>
             {/* Category filter chips */}
@@ -1732,8 +1732,8 @@ export default function CustomizeDownloadPanel() {
                         title={preset.label}
                         className={`group flex flex-col items-center gap-1 rounded-md border p-1.5 transition-all ${
                           isSelected
-                            ? `${AC.border} ${AC.bg} ring-1 ring-indigo-400`
-                            : 'border-border hover:border-indigo-300 hover:bg-accent'
+                            ? `${AC.border} ${AC.bg} ring-1 ring-primary`
+                            : 'border-border hover:border-primary/30 hover:bg-accent'
                         }`}
                       >
                         <div className="flex h-8 w-8 items-center justify-center overflow-hidden rounded bg-white">
@@ -1759,20 +1759,20 @@ export default function CustomizeDownloadPanel() {
           <>
             {/* ─── Text Content ─── */}
             <div>
-              <SectionLabel icon={<Type className="h-3 w-3 text-indigo-500" />}>Logo Text</SectionLabel>
+              <SectionLabel icon={<Type className="h-3 w-3 text-primary" />}>Logo Text</SectionLabel>
               <textarea
                 value={logoText}
                 onChange={(e) => setLogoText(e.target.value)}
                 placeholder="e.g. BRAND, Café, www.mysite.com"
                 rows={2}
-                className="w-full resize-none rounded-md border border-border bg-background px-2.5 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-indigo-400"
+                className="w-full resize-none rounded-md border border-border bg-background px-2.5 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
               />
               <p className="mt-1 text-[10px] text-muted-foreground">Multi-line: press Enter. Text auto-fits the logo box.</p>
             </div>
 
             {/* ─── Custom Brand Font (paste URL/CSS or upload file) ─── */}
-            <div className="rounded-md border border-dashed border-indigo-300 dark:border-indigo-700 p-2">
-              <SectionLabel icon={<Upload className="h-3 w-3 text-indigo-500" />}>Custom Brand Font</SectionLabel>
+            <div className="rounded-md border border-dashed border-primary/30 dark:border-primary p-2">
+              <SectionLabel icon={<Upload className="h-3 w-3 text-primary" />}>Custom Brand Font</SectionLabel>
               {logoCustomFontFamily ? (
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex-1 min-w-0">
@@ -1795,7 +1795,7 @@ export default function CustomizeDownloadPanel() {
                     ref={customFontInputRef}
                     rows={2}
                     placeholder="Paste a Google Fonts link, a .woff2/.ttf URL, or an @font-face {…} block"
-                    className="w-full resize-none rounded-md border border-border bg-background px-2 py-1.5 text-[10px] font-mono text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-indigo-400"
+                    className="w-full resize-none rounded-md border border-border bg-background px-2 py-1.5 text-[10px] font-mono text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                   />
                   <div className="mt-1 flex gap-1">
                     <Button variant="outline" size="sm" onClick={handleApplyCustomFont} className="flex-1 h-7 text-[10px] gap-1">
@@ -1859,7 +1859,7 @@ export default function CustomizeDownloadPanel() {
                 value={textFontSearch}
                 onChange={(e) => setTextFontSearch(e.target.value)}
                 placeholder="Search fonts…"
-                className="w-full mb-1.5 rounded-md border border-border bg-background px-2 py-1 text-[11px] text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-indigo-400"
+                className="w-full mb-1.5 rounded-md border border-border bg-background px-2 py-1 text-[11px] text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
               />
               {/* Scrollable font grid — each button rendered in its own font */}
               <div className="grid grid-cols-2 gap-1 max-h-44 overflow-y-auto pr-1 qrforge-scroll">
@@ -1882,7 +1882,7 @@ export default function CustomizeDownloadPanel() {
                         className={`rounded-md border px-2 py-2 text-sm font-semibold transition-all truncate ${
                           isSel
                             ? `${AC.border} ${AC.bg} ${AC.text}`
-                            : 'border-border text-muted-foreground hover:border-indigo-300 hover:text-foreground'
+                            : 'border-border text-muted-foreground hover:border-primary/30 hover:text-foreground'
                         }`}
                       >
                         {f.label}
@@ -1923,7 +1923,7 @@ export default function CustomizeDownloadPanel() {
                     onChange={(e) => setLogoTextColor(e.target.value)}
                     onBlur={(e) => handleColorPaste(e.target.value, setLogoTextColor, 'text')}
                     placeholder="#FF5733 or rgb(…)"
-                    className="flex-1 rounded-md border border-border bg-background px-2 py-1 text-[10px] font-mono text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-indigo-400"
+                    className="flex-1 rounded-md border border-border bg-background px-2 py-1 text-[10px] font-mono text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                   />
                 </div>
               ) : (
@@ -1977,7 +1977,7 @@ export default function CustomizeDownloadPanel() {
                             setLogoTextGradientStops(logoTextGradientStops.map((s, idx) => idx === i ? { ...s, color: v } : s));
                           }}
                           onBlur={(e) => handleGradientStopColor(i, e.target.value)}
-                          className="flex-1 rounded border border-border bg-background px-1.5 py-0.5 text-[9px] font-mono text-foreground focus:outline-none focus:ring-1 focus:ring-indigo-400"
+                          className="flex-1 rounded border border-border bg-background px-1.5 py-0.5 text-[9px] font-mono text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                         />
                         <input
                           type="number"
@@ -2001,7 +2001,7 @@ export default function CustomizeDownloadPanel() {
                       </div>
                     ))}
                     {logoTextGradientStops.length < 4 && (
-                      <button type="button" onClick={handleAddGradientStop} className="text-[10px] text-indigo-600 dark:text-indigo-400 hover:underline">
+                      <button type="button" onClick={handleAddGradientStop} className="text-[10px] text-primary dark:text-primary hover:underline">
                         + Add color stop
                       </button>
                     )}
@@ -2047,7 +2047,7 @@ export default function CustomizeDownloadPanel() {
 
             {/* ─── Premium Effects (Outline / Shadow / Glow) ─── */}
             <div className="rounded-md border border-border p-2 space-y-2">
-              <SectionLabel icon={<Sparkles className="h-3 w-3 text-indigo-500" />}>Premium Effects</SectionLabel>
+              <SectionLabel icon={<Sparkles className="h-3 w-3 text-primary" />}>Premium Effects</SectionLabel>
 
               {/* Outline */}
               <div>
@@ -2193,7 +2193,7 @@ export default function CustomizeDownloadPanel() {
   const renderFrameTab = () => (
     <motion.div key="frame" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
       <div className="flex items-center justify-between">
-        <SectionLabel icon={<Frame className="h-3 w-3 text-indigo-500" />}>Frames — 79 styles (7 categories)</SectionLabel>
+        <SectionLabel icon={<Frame className="h-3 w-3 text-primary" />}>Frames — 79 styles (7 categories)</SectionLabel>
         <Switch checked={frameEnabled} onCheckedChange={setFrameEnabled} />
       </div>
       {frameEnabled && (
@@ -2271,8 +2271,8 @@ export default function CustomizeDownloadPanel() {
           </div>
 
           {/* ── Advanced Text Styling ── */}
-          <div className="rounded-lg border border-indigo-200 dark:border-indigo-900/50 p-3 space-y-3 bg-indigo-50/30 dark:bg-indigo-950/10">
-            <SectionLabel icon={<Type className="h-3 w-3 text-indigo-500" />}>Text Typography (advanced)</SectionLabel>
+          <div className="rounded-lg border border-primary/20 dark:border-primary/30 p-3 space-y-3 bg-primary/10 dark:bg-primary/15">
+            <SectionLabel icon={<Type className="h-3 w-3 text-primary" />}>Text Typography (advanced)</SectionLabel>
 
             {/* Font selector */}
             <div>
@@ -2336,7 +2336,7 @@ export default function CustomizeDownloadPanel() {
             {/* Curve toggle + arc */}
             <div className="rounded-md border border-border/60 p-2 space-y-2">
               <div className="flex items-center justify-between">
-                <SectionLabel icon={<Spline className="h-3 w-3 text-indigo-500" />}>Curved Text (arc)</SectionLabel>
+                <SectionLabel icon={<Spline className="h-3 w-3 text-primary" />}>Curved Text (arc)</SectionLabel>
                 <Switch checked={frameTextCurve} onCheckedChange={setFrameTextCurve} />
               </div>
               <p className="text-[9px] text-muted-foreground leading-relaxed">
@@ -2373,7 +2373,7 @@ export default function CustomizeDownloadPanel() {
   const renderShadowTab = () => (
     <motion.div key="shadow-fx" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
       <div className="flex items-center justify-between">
-        <SectionLabel icon={<Sun className="h-3 w-3 text-indigo-500" />}>Drop Shadow</SectionLabel>
+        <SectionLabel icon={<Sun className="h-3 w-3 text-primary" />}>Drop Shadow</SectionLabel>
         <Switch checked={shadowEnabled} onCheckedChange={setShadowEnabled} />
       </div>
       {shadowEnabled && (
@@ -2472,7 +2472,7 @@ export default function CustomizeDownloadPanel() {
   const renderGlowTab = () => (
     <motion.div key="glow-fx" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
       <div className="flex items-center justify-between">
-        <SectionLabel icon={<Sparkles className="h-3 w-3 text-indigo-500" />}>Glow Effect</SectionLabel>
+        <SectionLabel icon={<Sparkles className="h-3 w-3 text-primary" />}>Glow Effect</SectionLabel>
         <Switch checked={glowEnabled} onCheckedChange={setGlowEnabled} />
       </div>
       {glowEnabled && (
@@ -2629,7 +2629,7 @@ export default function CustomizeDownloadPanel() {
                 onClick={() => setCustomizeTab(tab.key)}
                 className={`flex items-center gap-1 px-2.5 py-2 text-[10px] font-medium rounded-t-lg transition-all whitespace-nowrap shrink-0 ${
                   isActive
-                    ? 'bg-indigo-50 dark:bg-indigo-950/30 text-indigo-700 dark:text-indigo-300 border-b-2 border-indigo-500'
+                    ? 'bg-primary/5 dark:bg-primary/10 text-primary dark:text-primary border-b-2 border-primary'
                     : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
                 }`}>
                 {tab.icon}

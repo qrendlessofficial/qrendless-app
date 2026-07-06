@@ -194,7 +194,7 @@ export function UploadJsonButton({
             variant={variant}
             size={size}
             onClick={handleLoadDesignClick}
-            className={`gap-2 border-violet-300 dark:border-violet-800 text-violet-700 dark:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-950/30 ${className ?? ''}`}
+            className={`gap-2 border-primary/30 dark:border-primary text-primary dark:text-primary hover:bg-primary/5 dark:hover:bg-primary/30 ${className ?? ''}`}
           >
             <Upload className="h-4 w-4" />
             {buttonText}

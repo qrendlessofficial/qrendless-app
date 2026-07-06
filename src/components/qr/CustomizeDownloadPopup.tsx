@@ -37,12 +37,12 @@ import { toast } from 'sonner';
 
 const FORMATS = [
   { key: 'png' as const, label: 'PNG', icon: Image, desc: 'Raster', color: 'text-blue-500' },
-  { key: 'jpg' as const, label: 'JPG', icon: Image, desc: 'Social', color: 'text-indigo-600' },
-  { key: 'webp' as const, label: 'WebP', icon: Globe, desc: 'Modern', color: 'text-indigo-500' },
-  { key: 'png-transparent' as const, label: 'Trans.', icon: Eye, desc: 'No BG', color: 'text-violet-500' },
+  { key: 'jpg' as const, label: 'JPG', icon: Image, desc: 'Social', color: 'text-primary' },
+  { key: 'webp' as const, label: 'WebP', icon: Globe, desc: 'Modern', color: 'text-primary' },
+  { key: 'png-transparent' as const, label: 'Trans.', icon: Eye, desc: 'No BG', color: 'text-primary' },
   { key: 'svg' as const, label: 'SVG', icon: FileCode2, desc: 'Vector', color: 'text-orange-500' },
   { key: 'pdf' as const, label: 'PDF', icon: FileText, desc: 'Print', color: 'text-red-500' },
-  { key: 'eps' as const, label: 'EPS', icon: Palette, desc: 'Pro', color: 'text-purple-500' },
+  { key: 'eps' as const, label: 'EPS', icon: Palette, desc: 'Pro', color: 'text-primary' },
 ];
 
 // ─── ECC Levels (matching bulk) ───────────────────────────────────────────────
@@ -399,7 +399,7 @@ export default function CustomizeDownloadPage({ onBack }: CustomizeDownloadPageP
     <div className="h-full flex flex-col lg:flex-row">
 
       {/* Desktop: Left — QR Showcase */}
-      <div className="hidden lg:flex lg:w-[45%] xl:w-[43%] flex-col relative overflow-hidden bg-gradient-to-br from-indigo-600 via-violet-600 to-indigo-800 dark:from-indigo-900 dark:via-violet-950 dark:to-indigo-950">
+      <div className="hidden lg:flex lg:w-[45%] xl:w-[43%] flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
         <CustomizeQRPreview showcase />
         {/* Header: Back button overlay */}
         <div className="absolute top-4 left-4 right-4 z-10 flex items-center justify-between">
@@ -422,7 +422,7 @@ export default function CustomizeDownloadPage({ onBack }: CustomizeDownloadPageP
       </div>
 
       {/* Desktop: Right — Mode Toggle + Content */}
-      <div className="hidden lg:flex flex-1 flex-col overflow-hidden bg-gradient-to-bl from-slate-50 via-white to-indigo-50/30 dark:from-slate-950 dark:via-background dark:to-indigo-950/10 relative">
+      <div className="hidden lg:flex flex-1 flex-col overflow-hidden bg-gradient-to-bl from-slate-50 via-white to-primary-gradient-to/30 dark:from-slate-950 dark:via-background dark:to-primary-gradient-to/10 relative">
         {/* Mode Toggle Bar */}
         <div className="flex items-center gap-2 px-6 pt-4 pb-0 shrink-0">
           <button
@@ -430,7 +430,7 @@ export default function CustomizeDownloadPage({ onBack }: CustomizeDownloadPageP
             onClick={() => setPageMode('customize')}
             className={`flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-xl transition-all whitespace-nowrap ${
               pageMode === 'customize'
-                ? 'bg-indigo-100 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 shadow-sm'
+                ? 'bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary shadow-sm'
                 : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
             }`}
           >
@@ -442,7 +442,7 @@ export default function CustomizeDownloadPage({ onBack }: CustomizeDownloadPageP
             onClick={() => setPageMode('download')}
             className={`flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-xl transition-all whitespace-nowrap ${
               pageMode === 'download'
-                ? 'bg-indigo-100 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 shadow-sm'
+                ? 'bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary shadow-sm'
                 : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
             }`}
           >
@@ -509,7 +509,7 @@ export default function CustomizeDownloadPage({ onBack }: CustomizeDownloadPageP
       {/* Mobile: Full scroll layout */}
       <div className="flex-1 min-h-0 flex flex-col lg:hidden">
         {/* QR Showcase — compact at top */}
-        <div className="shrink-0 bg-gradient-to-br from-indigo-600 via-violet-600 to-indigo-800 dark:from-indigo-900 dark:via-violet-950 dark:to-indigo-950 relative overflow-hidden" style={{ height: '35vh' }}>
+        <div className="shrink-0 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to relative overflow-hidden" style={{ height: '35vh' }}>
           <CustomizeQRPreview showcase />
           {/* Header: Back button overlay */}
           <div className="absolute top-3 left-3 right-3 z-10 flex items-center">
@@ -533,7 +533,7 @@ export default function CustomizeDownloadPage({ onBack }: CustomizeDownloadPageP
                 onClick={() => setPageMode('customize')}
                 className={`flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg transition-all whitespace-nowrap ${
                   pageMode === 'customize'
-                    ? 'bg-indigo-100 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 shadow-sm'
+                    ? 'bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary shadow-sm'
                     : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
                 }`}
               >
@@ -545,7 +545,7 @@ export default function CustomizeDownloadPage({ onBack }: CustomizeDownloadPageP
                 onClick={() => setPageMode('download')}
                 className={`flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg transition-all whitespace-nowrap ${
                   pageMode === 'download'
-                    ? 'bg-indigo-100 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 shadow-sm'
+                    ? 'bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary shadow-sm'
                     : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
                 }`}
               >
@@ -663,8 +663,8 @@ function DownloadPageContent({
         className="flex items-center justify-between gap-3"
       >
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl bg-indigo-100 dark:bg-indigo-900/30">
-            <CheckCircle2 className="h-4 w-4 sm:h-4.5 sm:w-4.5 text-indigo-600 dark:text-indigo-400" />
+          <div className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/15">
+            <CheckCircle2 className="h-4 w-4 sm:h-4.5 sm:w-4.5 text-primary dark:text-primary" />
           </div>
           <div className="min-w-0">
             <h2 className="text-[13px] sm:text-sm font-bold text-foreground leading-tight">
@@ -695,26 +695,26 @@ function DownloadPageContent({
                 return (
                   <button key={preset.value} type="button" aria-pressed={isActive} onClick={() => setDownloadSize(preset.value)}
                     className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
-                      isActive ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30 shadow-sm scale-[1.03]' : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95'
+                      isActive ? 'border-primary bg-primary/5 dark:bg-primary/10 shadow-sm scale-[1.03]' : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                     }`}>
-                    <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>{preset.label}</span>
-                    <span className={`text-[9px] sm:text-[8px] leading-tight ${isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-muted-foreground'}`}>{preset.value}px</span>
+                    <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-primary dark:text-primary' : 'text-foreground'}`}>{preset.label}</span>
+                    <span className={`text-[9px] sm:text-[8px] leading-tight ${isActive ? 'text-primary dark:text-primary' : 'text-muted-foreground'}`}>{preset.value}px</span>
                   </button>
                 );
               })}
             </div>
             <div className="flex items-center justify-between gap-2 mt-1.5 px-0.5">
               <div className="flex items-center gap-1.5 min-w-0">
-                <span className="text-[12px] sm:text-[11px] font-bold tabular-nums text-indigo-600 dark:text-indigo-400">{downloadSize}px</span>
+                <span className="text-[12px] sm:text-[11px] font-bold tabular-nums text-primary dark:text-primary">{downloadSize}px</span>
                 <span className="text-[10px] sm:text-[9px] text-muted-foreground tabular-nums">{Math.round((downloadSize / 300) * 25.4)}mm</span>
                 {Math.round((downloadSize / 300) * 25.4) >= 25 ? (
-                  <span className="text-[9px] text-indigo-600 dark:text-indigo-400">✓</span>
+                  <span className="text-[9px] text-primary dark:text-primary">✓</span>
                 ) : (
-                  <span className="text-[9px] text-indigo-500">⚠</span>
+                  <span className="text-[9px] text-primary">⚠</span>
                 )}
               </div>
               <button type="button" onClick={() => setShowSizeEditor(true)}
-                className="flex items-center gap-1 text-[10px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline underline-offset-2 shrink-0 transition-colors min-h-[36px] min-w-[36px]">
+                className="flex items-center gap-1 text-[10px] font-medium text-primary dark:text-primary hover:underline underline-offset-2 shrink-0 transition-colors min-h-[36px] min-w-[36px]">
                 <Pencil className="h-3 w-3" /> Edit
               </button>
             </div>
@@ -723,14 +723,14 @@ function DownloadPageContent({
           <motion.div key="size-editor" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.1 }}>
             <div className="flex items-center justify-between mb-2">
               <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                <Pencil className="h-3 w-3 text-indigo-500" /> Edit Size
+                <Pencil className="h-3 w-3 text-primary" /> Edit Size
               </Label>
               <button type="button" onClick={() => setShowSizeEditor(false)}
-                className="flex items-center gap-1 text-[10px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline underline-offset-2 shrink-0 transition-colors">
+                className="flex items-center gap-1 text-[10px] font-semibold text-primary dark:text-primary hover:underline underline-offset-2 shrink-0 transition-colors">
                 <X className="h-3 w-3" /> Done
               </button>
             </div>
-            <PrintSizeSelector downloadSize={downloadSize} setDownloadSize={setDownloadSize} errorCorrectionLevel={errorCorrectionLevel} setErrorCorrectionLevel={setErrorCorrectionLevel} accentColor="indigo" />
+            <PrintSizeSelector downloadSize={downloadSize} setDownloadSize={setDownloadSize} errorCorrectionLevel={errorCorrectionLevel} setErrorCorrectionLevel={setErrorCorrectionLevel} accentColor="primary" />
           </motion.div>
         )}
       </AnimatePresence>
@@ -744,9 +744,9 @@ function DownloadPageContent({
             return (
               <button key={level.value} type="button" aria-pressed={isActive} onClick={() => setErrorCorrectionLevel(level.value)}
                 className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
-                  isActive ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30 shadow-sm scale-[1.03]' : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95'
+                  isActive ? 'border-primary bg-primary/5 dark:bg-primary/10 shadow-sm scale-[1.03]' : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                 }`}>
-                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>{level.label}</span>
+                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-primary dark:text-primary' : 'text-foreground'}`}>{level.label}</span>
                 <span className="text-[9px] sm:text-[8px] text-muted-foreground leading-tight">{level.percent}</span>
               </button>
             );
@@ -763,16 +763,16 @@ function DownloadPageContent({
             return (
               <button key={opt.value} type="button" aria-pressed={isActive} onClick={() => setQrMargin(opt.value)}
                 className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
-                  isActive ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30 shadow-sm scale-[1.03]' : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95'
+                  isActive ? 'border-primary bg-primary/5 dark:bg-primary/10 shadow-sm scale-[1.03]' : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                 }`}>
-                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>{opt.label}</span>
+                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-primary dark:text-primary' : 'text-foreground'}`}>{opt.label}</span>
                 <span className="text-[9px] sm:text-[8px] text-muted-foreground leading-tight">{opt.desc}</span>
               </button>
             );
           })}
         </div>
         {qrMargin < 2 && (
-          <p className="text-[10px] text-indigo-600 dark:text-indigo-400 mt-1 flex items-center gap-1">
+          <p className="text-[10px] text-primary dark:text-primary mt-1 flex items-center gap-1">
             <AlertTriangle className="h-3 w-3 shrink-0" /> Low margin may cause scan failures on label printers
           </p>
         )}
@@ -788,10 +788,10 @@ function DownloadPageContent({
             return (
               <button key={fmt.key} type="button" aria-pressed={isActive} onClick={() => setDownloadFormat(fmt.key)}
                 className={`flex flex-col items-center justify-center gap-0.5 py-2 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
-                  isActive ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30 shadow-sm scale-[1.03]' : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95'
+                  isActive ? 'border-primary bg-primary/5 dark:bg-primary/10 shadow-sm scale-[1.03]' : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                 }`}>
-                <Icon className={`h-3 w-3 sm:h-4 sm:w-4 shrink-0 ${isActive ? 'text-indigo-600 dark:text-indigo-400' : fmt.color}`} />
-                <span className={`text-[10px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>{fmt.label}</span>
+                <Icon className={`h-3 w-3 sm:h-4 sm:w-4 shrink-0 ${isActive ? 'text-primary dark:text-primary' : fmt.color}`} />
+                <span className={`text-[10px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-primary dark:text-primary' : 'text-foreground'}`}>{fmt.label}</span>
               </button>
             );
           })}
@@ -800,18 +800,18 @@ function DownloadPageContent({
 
       {/* ── EPS info ── */}
       {downloadFormat === 'eps' && (
-        <div className="rounded-lg bg-purple-50 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-800/30 px-3 py-2">
-          <p className="text-[11px] sm:text-[10px] text-purple-700 dark:text-purple-300 font-medium">🎨 EPS = Professional Print (Illustrator, CorelDRAW)</p>
+        <div className="rounded-lg bg-primary/5 dark:bg-primary/10 border border-primary/20 dark:border-primary/30 px-3 py-2">
+          <p className="text-[11px] sm:text-[10px] text-primary dark:text-primary font-medium">🎨 EPS = Professional Print (Illustrator, CorelDRAW)</p>
         </div>
       )}
 
       {/* ── Print Ready badge ── */}
       {(downloadFormat === 'pdf' || downloadFormat === 'png') && Math.round((downloadSize / 300) * 25.4) >= 25 && (
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/30 px-2 py-0.5 rounded-md border border-indigo-200 dark:border-indigo-800/30">
+          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-primary dark:text-primary bg-primary/5 dark:bg-primary/10 px-2 py-0.5 rounded-md border border-primary/20 dark:border-primary/30">
             <CheckCircle2 className="h-3 w-3" /> ✓ Print Ready
           </span>
-          <span className="inline-flex items-center gap-1 text-[10px] font-medium text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/30 px-2 py-0.5 rounded-md border border-indigo-200 dark:border-indigo-800/30">
+          <span className="inline-flex items-center gap-1 text-[10px] font-medium text-primary dark:text-primary bg-primary/5 dark:bg-primary/10 px-2 py-0.5 rounded-md border border-primary/20 dark:border-primary/30">
             <Zap className="h-3 w-3" /> Custom Style
           </span>
         </div>
@@ -832,9 +832,9 @@ function DownloadPageContent({
       {/* ── Download Button ── */}
       <motion.div whileTap={{ scale: downloading ? 1 : 0.98 }} data-download-section>
         {downloading ? (
-          <div className="w-full rounded-xl overflow-hidden bg-gradient-to-r from-indigo-600 to-indigo-700 shadow-lg shadow-indigo-500/25">
+          <div className="w-full rounded-xl overflow-hidden bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to shadow-lg shadow-primary/25">
             <div className="relative h-11 sm:h-12 flex items-center">
-              <motion.div className="absolute inset-0 bg-indigo-500/30" initial={{ width: 0 }} animate={{ width: `${downloadProgress}%` }} transition={{ duration: 0.3 }} />
+              <motion.div className="absolute inset-0 primary/10" initial={{ width: 0 }} animate={{ width: `${downloadProgress}%` }} transition={{ duration: 0.3 }} />
               <div className="relative z-10 w-full px-4 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <span className="text-white text-[13px] sm:text-[14px] font-bold tabular-nums">{Math.round(downloadProgress)}%</span>
@@ -845,13 +845,13 @@ function DownloadPageContent({
                 </button>
               </div>
             </div>
-            <div className="h-1 bg-indigo-900/30">
+            <div className="h-1 primary/10">
               <motion.div className="h-full bg-white/60" initial={{ width: 0 }} animate={{ width: `${downloadProgress}%` }} transition={{ duration: 0.3 }} />
             </div>
           </div>
         ) : (
           <Button onClick={handleDownload} disabled={!qrGenerated} data-download-btn
-            className="w-full h-11 sm:h-12 rounded-xl text-[14px] sm:text-[14px] font-bold bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white shadow-lg shadow-indigo-500/25 transition-all duration-200 disabled:opacity-50">
+            className="w-full h-11 sm:h-12 rounded-xl text-[14px] sm:text-[14px] font-bold bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to hover:from-primary-gradient-from/90 hover:to-primary-gradient-to/90 text-white shadow-lg shadow-primary/25 transition-all duration-200 disabled:opacity-50">
             <span className="flex items-center gap-2">
               <Download className="h-4.5 w-4.5" />
               Download {downloadFormat.toUpperCase()}
@@ -938,7 +938,7 @@ function DownloadPageContent({
 
       {/* ── Privacy Badge (mobile only — desktop shows in showcase) ── */}
       <div className="flex items-center justify-center gap-1.5 py-2 lg:hidden">
-        <Shield className="h-3.5 w-3.5 text-indigo-500/70" />
+        <Shield className="h-3.5 w-3.5 text-primary/70" />
         <p className="text-[10px] text-muted-foreground/50">🛡️ 100% browser-based · Your data never leaves your device</p>
       </div>
     </>

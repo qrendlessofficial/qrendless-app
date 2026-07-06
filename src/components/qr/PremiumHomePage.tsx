@@ -41,8 +41,8 @@ const FEATURE_CARDS = [
     icon: QrCode,
     title: '1,469+ QR Types',
     description: 'The largest QR code type library — URL, WiFi, UPI, vCard, and hundreds more.',
-    color: 'from-indigo-500 to-indigo-600',
-    shadowColor: 'shadow-indigo-500/20',
+    color: 'from-primary-gradient-from to-primary-gradient-to',
+    shadowColor: 'shadow-primary/20',
   },
   {
     icon: Palette,
@@ -55,8 +55,8 @@ const FEATURE_CARDS = [
     icon: Layers,
     title: 'Bulk Generation',
     description: 'Free bulk QR code generator — create thousands of QR codes at once with CSV import, print Grid PDFs, and auto-sequence URLs.',
-    color: 'from-indigo-500 to-indigo-600',
-    shadowColor: 'shadow-indigo-500/20',
+    color: 'from-primary-gradient-from to-primary-gradient-to',
+    shadowColor: 'shadow-primary/20',
   },
   {
     icon: ScanLine,
@@ -69,15 +69,15 @@ const FEATURE_CARDS = [
     icon: Sparkles,
     title: 'Quality Enhancer',
     description: 'Upgrade QR resolution, convert formats, and optimize for print.',
-    color: 'from-indigo-500 to-violet-600',
-    shadowColor: 'shadow-indigo-500/20',
+    color: 'from-primary-gradient-from to-primary-gradient-to',
+    shadowColor: 'shadow-primary/20',
   },
   {
     icon: Code2,
     title: 'QR Decoder',
     description: 'Decode QR codes to raw data, inspect metadata, and export as code.',
-    color: 'from-violet-500 to-purple-600',
-    shadowColor: 'shadow-violet-500/20',
+    color: 'from-primary-gradient-from to-primary-gradient-to',
+    shadowColor: 'shadow-primary/20',
   },
   {
     icon: Lock,
@@ -111,11 +111,11 @@ const STATS = [
 ] as const;
 
 const TOOLS = [
-  { mode: 'single' as const, icon: QrCode, label: 'QR Generator', desc: 'Create any QR code', color: 'bg-indigo-500' },
+  { mode: 'single' as const, icon: QrCode, label: 'QR Generator', desc: 'Create any QR code', color: 'primary' },
   { mode: 'customize' as const, icon: Palette, label: 'Customize', desc: 'Design with style', color: 'bg-emerald-500' },
-  { mode: 'bulk' as const, icon: Layers, label: 'Bulk QR', desc: 'Batch generation', color: 'bg-indigo-500' },
+  { mode: 'bulk' as const, icon: Layers, label: 'Bulk QR', desc: 'Batch generation', color: 'primary' },
   { mode: 'scanner' as const, icon: ScanLine, label: 'Scanner', desc: 'Scan & decode', color: 'bg-emerald-500' },
-  { mode: 'converter' as const, icon: Sparkles, label: 'Enhancer', desc: 'Upgrade quality', color: 'bg-indigo-500' },
+  { mode: 'converter' as const, icon: Sparkles, label: 'Enhancer', desc: 'Upgrade quality', color: 'primary' },
   { mode: 'decoder' as const, icon: Code2, label: 'Decoder', desc: 'Decode to code', color: 'bg-primary' },
   { mode: 'restyle' as const, icon: Palette, label: 'Restyle QR', desc: 'Extract & restyle', color: 'bg-emerald-500' },
   { mode: 'protect' as const, icon: Lock, label: 'Password Protect', desc: 'Encrypt & secure', color: 'bg-rose-500' },
@@ -228,8 +228,8 @@ function FloatingQR() {
         />
       ))}
       {/* Central glow */}
-      <div className="absolute top-1/2 right-[15%] -translate-y-1/2 w-80 h-80 rounded-full bg-indigo-400/10 blur-3xl" />
-      <div className="absolute top-1/3 right-[25%] w-48 h-48 rounded-full bg-violet-400/8 blur-2xl" />
+      <div className="absolute top-1/2 right-[15%] -translate-y-1/2 w-80 h-80 rounded-full primary/5 blur-3xl" />
+      <div className="absolute top-1/3 right-[25%] w-48 h-48 rounded-full primary/5 blur-2xl" />
     </div>
   );
 }
@@ -305,7 +305,7 @@ export default function PremiumHomePage() {
       <motion.section
         ref={heroRef}
         style={{ opacity: heroOpacity, scale: heroScale }}
-        className="relative overflow-hidden bg-gradient-to-br from-slate-900 via-indigo-950 to-violet-950 dark:from-slate-950 dark:via-indigo-950/80 dark:to-violet-950"
+        className="relative overflow-hidden bg-gradient-to-br from-slate-900 via-primary-gradient-via to-primary-gradient-to dark:from-slate-950 dark:via-primary-gradient-via/80 dark:to-primary-gradient-to"
       >
         <FloatingQR />
 
@@ -333,7 +333,7 @@ export default function PremiumHomePage() {
             >
               Free QR Code
               <br />
-              <span className="bg-gradient-to-r from-indigo-300 via-violet-300 to-purple-300 bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to bg-clip-text text-transparent">
                 Generator
               </span>
             </motion.h1>
@@ -359,7 +359,7 @@ export default function PremiumHomePage() {
               <Button
                 size="lg"
                 onClick={handleGetStarted}
-                className="h-12 sm:h-13 px-6 sm:px-8 text-sm sm:text-base font-semibold bg-gradient-to-r from-indigo-500 to-indigo-600 hover:from-indigo-600 hover:to-indigo-700 text-white shadow-lg shadow-indigo-500/25 rounded-xl active:scale-95 transition-transform"
+                className="h-12 sm:h-13 px-6 sm:px-8 text-sm sm:text-base font-semibold bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to hover:from-primary-gradient-from/90 hover:to-primary-gradient-to/90 text-white shadow-lg shadow-primary/25 rounded-xl active:scale-95 transition-transform"
               >
                 <QrCode className="h-4.5 w-4.5 sm:h-5 sm:w-5 mr-2" />
                 Create QR Code
@@ -408,7 +408,7 @@ export default function PremiumHomePage() {
                 const Icon = stat.icon;
                 return (
                   <div key={stat.label} className="flex flex-col items-center gap-0.5 sm:gap-1">
-                    <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-indigo-300/60" />
+                    <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary/60" />
                     <span className="text-base sm:text-xl md:text-2xl font-bold text-white tabular-nums">
                       <AnimatedCounter target={stat.value} />
                     </span>
@@ -533,10 +533,10 @@ export default function PremiumHomePage() {
                 <span className="text-xl sm:text-2xl shrink-0 mt-0.5">{cat.icon}</span>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[11px] sm:text-xs font-semibold text-foreground truncate group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                    <span className="text-[11px] sm:text-xs font-semibold text-foreground truncate group-hover:text-primary dark:group-hover:text-primary transition-colors">
                       {cat.name}
                     </span>
-                    <ChevronRight className="h-3 w-3 text-muted-foreground/40 group-hover:text-indigo-500 group-hover:translate-x-0.5 transition-all shrink-0" />
+                    <ChevronRight className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary group-hover:translate-x-0.5 transition-all shrink-0" />
                   </div>
                   <span className="text-[9px] sm:text-[10px] text-muted-foreground/60 tabular-nums">
                     {cat.types} types
@@ -596,7 +596,7 @@ export default function PremiumHomePage() {
               >
                 <span className="text-lg sm:text-xl shrink-0">{cat.icon}</span>
                 <div className="flex-1 min-w-0">
-                  <span className="text-[10px] sm:text-[11px] font-medium text-foreground truncate block group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                  <span className="text-[10px] sm:text-[11px] font-medium text-foreground truncate block group-hover:text-primary dark:group-hover:text-primary transition-colors">
                     {cat.name}
                   </span>
                   <span className="text-[8px] sm:text-[9px] text-muted-foreground/50 tabular-nums">
@@ -638,13 +638,13 @@ export default function PremiumHomePage() {
                 icon: Shield,
                 title: 'Zero Server Processing',
                 desc: 'We don\'t have servers processing your data. There\'s literally nothing to hack or leak.',
-                color: 'text-indigo-500',
+                color: 'text-primary',
               },
               {
                 icon: Globe,
                 title: 'Works Offline',
                 desc: 'Once loaded, the app works without internet. True progressive web app experience.',
-                color: 'text-violet-500',
+                color: 'text-primary',
               },
             ].map((item, i) => {
               const Icon = item.icon;
@@ -669,12 +669,12 @@ export default function PremiumHomePage() {
       {/* ═══════════════════════════════════════════════════════════════════
           SECTION 7: FINAL CTA
           ═══════════════════════════════════════════════════════════════════ */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-700 dark:from-indigo-800 dark:via-indigo-900 dark:to-violet-900">
+      <section className="relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
         {/* Decorative elements */}
         {!isMobile && (
           <div className="absolute inset-0 pointer-events-none">
             <div className="absolute -top-20 -left-20 w-64 h-64 rounded-full bg-white/5 blur-3xl" />
-            <div className="absolute -bottom-16 -right-16 w-56 h-56 rounded-full bg-violet-400/10 blur-3xl" />
+            <div className="absolute -bottom-16 -right-16 w-56 h-56 rounded-full primary/5 blur-3xl" />
           </div>
         )}
 
@@ -702,7 +702,7 @@ export default function PremiumHomePage() {
                 <Button
                   size="lg"
                   onClick={handleGetStarted}
-                  className="h-12 sm:h-13 px-8 text-sm sm:text-base font-semibold bg-white text-indigo-700 hover:bg-white/90 shadow-lg shadow-black/20 rounded-xl active:scale-95 transition-transform"
+                  className="h-12 sm:h-13 px-8 text-sm sm:text-base font-semibold bg-white text-primary hover:bg-white/90 shadow-lg shadow-black/20 rounded-xl active:scale-95 transition-transform"
                 >
                   <QrCode className="h-5 w-5 mr-2" />
                   Create QR Code Now

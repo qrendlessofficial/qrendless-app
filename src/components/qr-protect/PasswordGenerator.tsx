@@ -105,7 +105,7 @@ export function PasswordGenerator() {
       {/* Generated Password Display */}
       <div className="rounded-xl border border-border/40 bg-muted/10 overflow-hidden">
         <div className="flex items-center gap-2 px-4 py-2.5 border-b border-border/30">
-          <KeyRound className="h-3.5 w-3.5 text-violet-500" />
+          <KeyRound className="h-3.5 w-3.5 text-primary" />
           <span className="text-xs font-semibold">Generated Password</span>
         </div>
         <div className="p-4 space-y-3">
@@ -263,7 +263,7 @@ export function PasswordGenerator() {
       <div className="flex gap-2">
         <Button
           onClick={handleGenerate}
-          className="flex-1 gap-2 bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white"
+          className="flex-1 gap-2 bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to hover:from-primary-gradient-from/90 hover:to-primary-gradient-to/90 text-white"
         >
           <RefreshCw className="h-3.5 w-3.5" />
           Generate

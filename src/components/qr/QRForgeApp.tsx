@@ -24,7 +24,7 @@ import { Badge } from '@/components/ui/badge';
 const TypeList = dynamic(() => import('@/components/qr/TypeList'), {
   loading: () => (
     <div className="flex items-center justify-center py-20">
-      <div className="h-8 w-8 animate-spin rounded-full border-4 border-indigo-200 border-t-indigo-600" />
+      <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary/20 border-t-primary" />
     </div>
   ),
 });
@@ -159,8 +159,8 @@ function HeroHeader() {
         className="text-center"
       >
         <div className="flex items-center justify-center gap-1.5 sm:gap-2 mb-1 sm:mb-1.5">
-          <QrCode className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-indigo-500" />
-          <span className="text-[11px] sm:text-xs font-medium text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">
+          <QrCode className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary" />
+          <span className="text-[11px] sm:text-xs font-medium text-primary dark:text-primary uppercase tracking-wider">
             Single · Fast · Secure
           </span>
         </div>
@@ -212,8 +212,8 @@ function StepContent() {
               transition={{ duration: 0.4, delay: 0.2 }}
               className="mb-2 sm:mb-4 flex justify-center"
             >
-              <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-indigo-200/50 dark:border-indigo-800/30 bg-indigo-50/50 dark:bg-indigo-950/20 px-3 sm:px-4 py-1.5 sm:py-1.5 text-[10px] sm:text-xs text-indigo-700 dark:text-indigo-400">
-                <Shield className="h-3.5 w-3.5 sm:h-3.5 sm:w-3.5 text-indigo-500" />
+              <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-primary/30 dark:border-primary/20 bg-primary/10 dark:bg-primary/15 px-3 sm:px-4 py-1.5 sm:py-1.5 text-[10px] sm:text-xs text-primary dark:text-primary">
+                <Shield className="h-3.5 w-3.5 sm:h-3.5 sm:w-3.5 text-primary" />
                 <span>1,469+ Types · 38 Categories · All Free</span>
               </div>
             </motion.div>
@@ -252,11 +252,11 @@ function StepContent() {
         {step === 'download' && (
           <div className="h-full flex flex-col lg:flex-row">
             {/* Desktop: Left — QR Showcase */}
-            <div className="hidden lg:flex lg:w-[45%] xl:w-[43%] flex-col relative overflow-hidden bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-800 dark:from-indigo-900 dark:via-indigo-950 dark:to-violet-950">
+            <div className="hidden lg:flex lg:w-[45%] xl:w-[43%] flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
               <QRPreview showcase />
             </div>
             {/* Desktop: Right — Download Controls */}
-            <div className="hidden lg:flex flex-1 flex-col overflow-y-auto scroll-smooth bg-gradient-to-bl from-slate-50 via-white to-indigo-50/30 dark:from-slate-950 dark:via-background dark:to-indigo-950/10 relative">
+            <div className="hidden lg:flex flex-1 flex-col overflow-y-auto scroll-smooth bg-gradient-to-bl from-slate-50 via-white to-primary-gradient-to/30 dark:from-slate-950 dark:via-background dark:to-primary-gradient-to/10 relative">
               <div className="flex-1 flex flex-col justify-center px-8 xl:px-12 py-6">
                 <DownloadPanel />
               </div>
@@ -264,7 +264,7 @@ function StepContent() {
             {/* Mobile: QR stays visible at top, controls scroll below */}
             <div className="flex-1 min-h-0 flex flex-col lg:hidden">
               {/* QR area — 40% of viewport (consistent with Bulk/Customize) */}
-              <div className="shrink-0 bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-800 dark:from-indigo-900 dark:via-indigo-950 dark:to-violet-950 relative overflow-hidden" style={{ height: '40vh' }}>
+              <div className="shrink-0 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to relative overflow-hidden" style={{ height: '40vh' }}>
                 <QRPreview showcase />
               </div>
               {/* Controls area — scrolls within remaining space */}
@@ -455,7 +455,7 @@ function BottomActionBar() {
             <Button
               aria-label={`Download QR code as ${downloadFormat.toUpperCase()}`}
               onClick={handleQuickDownload}
-              className={`flex-1 h-12 gap-1.5 sm:gap-2 text-sm font-semibold rounded-xl active:scale-95 transition-transform ${downloadSuccess ? 'bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800' : 'bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800'} text-white`}
+              className={`flex-1 h-12 gap-1.5 sm:gap-2 text-sm font-semibold rounded-xl active:scale-95 transition-transform ${downloadSuccess ? 'bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800' : 'bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to hover:from-primary-gradient-from/90 hover:to-primary-gradient-to/90'} text-white`}
             >
               <Download className="h-5 w-5 sm:h-4 sm:w-4" />
               {downloadSuccess ? 'Saved!' : downloadFormat.toUpperCase()}
