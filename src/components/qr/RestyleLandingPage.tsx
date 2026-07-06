@@ -115,7 +115,7 @@ function HeroSection() {
           <motion.p
             variants={fadeUp}
             custom={2}
-            className="text-sm sm:text-base text-primary-foreground/70 max-w-2xl mx-auto leading-relaxed mb-6"
+            className="text-sm sm:text-base text-primary-foreground/85 max-w-2xl mx-auto leading-relaxed mb-6"
           >
             Upload any styled or branded QR code. We automatically detect its colors and decode its data.
             Then generate a new QR with your own content — keeping the original visual style.
@@ -497,7 +497,7 @@ function FinalCTASection() {
     <section className="py-12 sm:py-16 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to">
       <div className="mx-auto max-w-3xl px-4 sm:px-6 text-center">
         <h2 className="text-2xl sm:text-3xl font-extrabold text-white mb-3">Ready to Restyle Your QR Codes?</h2>
-        <p className="text-sm text-primary-foreground/70 mb-6 leading-relaxed">
+        <p className="text-sm text-primary-foreground/85 mb-6 leading-relaxed">
           Upload any QR, extract its style, and generate a new one with your data. Free, instant, and 100% browser-based.
         </p>
         <button

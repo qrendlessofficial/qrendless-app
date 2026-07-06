@@ -844,7 +844,7 @@ function CompareModeSection() {
               <CardContent className="p-6 flex flex-col items-center gap-4">
                 <div className="flex items-center gap-4 w-full">
                   <div className="flex-1 bg-white/10 rounded-lg p-3 text-center">
-                    <p className="text-[10px] font-medium text-white/60 mb-2">BEFORE</p>
+                    <p className="text-[10px] font-medium text-white/80 mb-2">BEFORE</p>
                     <div className="w-16 h-16 mx-auto rounded bg-white/20 flex items-center justify-center">
                       <QrCode className="h-8 w-8 text-white/40" />
                     </div>
@@ -852,14 +852,14 @@ function CompareModeSection() {
                   </div>
                   <ArrowRight className="h-5 w-5 text-white/40 shrink-0" />
                   <div className="flex-1 bg-white/10 rounded-lg p-3 text-center">
-                    <p className="text-[10px] font-medium text-white/60 mb-2">AFTER</p>
+                    <p className="text-[10px] font-medium text-white/80 mb-2">AFTER</p>
                     <div className="w-16 h-16 mx-auto rounded bg-white flex items-center justify-center p-2">
                       <QrCode className="h-10 w-10 text-primary" />
                     </div>
                     <p className="text-[9px] text-white/50 mt-1">Sharp, 4K, clean</p>
                   </div>
                 </div>
-                <p className="text-xs text-white/70 text-center">Side-by-side comparison</p>
+                <p className="text-xs text-white/85 text-center">Side-by-side comparison</p>
               </CardContent>
             </Card>
           </div>

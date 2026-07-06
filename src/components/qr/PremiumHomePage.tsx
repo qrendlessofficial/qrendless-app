@@ -343,7 +343,7 @@ export default function PremiumHomePage() {
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.2 }}
-              className="mt-3 sm:mt-4 text-sm sm:text-base md:text-lg text-white/60 max-w-xl sm:max-w-2xl leading-relaxed"
+              className="mt-3 sm:mt-4 text-sm sm:text-base md:text-lg text-white/80 max-w-xl sm:max-w-2xl leading-relaxed"
             >
               {TOTAL_TYPES}+ QR code types across {TOTAL_CATEGORIES} categories.
               Create, customize, and download in seconds — all in your browser.
@@ -383,12 +383,12 @@ export default function PremiumHomePage() {
               transition={{ duration: 0.5, delay: 0.5 }}
               className="mt-6 sm:mt-8 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 max-w-lg sm:max-w-2xl"
             >
-              <span className="text-[10px] sm:text-[11px] text-white/40 font-medium mr-1">Quick:</span>
+              <span className="text-[10px] sm:text-[11px] text-white/70 font-medium mr-1">Quick:</span>
               {POPULAR_TYPES.slice(0, isMobile ? 4 : 7).map((type) => (
                 <button
                   key={type.id}
                   onClick={() => handlePopularTypeClick(type.id)}
-                  className="flex items-center gap-1 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-full bg-white/[0.06] border border-white/[0.08] text-[10px] sm:text-[11px] text-white/70 hover:bg-white/[0.12] hover:text-white transition-all active:scale-95"
+                  className="flex items-center gap-1 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-full bg-white/[0.08] border border-white/[0.15] text-[10px] sm:text-[11px] text-white/90 hover:bg-white/[0.15] hover:text-white transition-all active:scale-95"
                   style={{ touchAction: 'manipulation' }}
                 >
                   <span>{type.icon}</span>
@@ -412,7 +412,7 @@ export default function PremiumHomePage() {
                     <span className="text-base sm:text-xl md:text-2xl font-bold text-white tabular-nums">
                       <AnimatedCounter target={stat.value} />
                     </span>
-                    <span className="text-[9px] sm:text-[10px] text-white/40 font-medium">{stat.label}</span>
+                    <span className="text-[9px] sm:text-[10px] text-white/70 font-medium">{stat.label}</span>
                   </div>
                 );
               })}
@@ -694,7 +694,7 @@ export default function PremiumHomePage() {
               <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-white tracking-tight">
                 Ready to Create Your QR Code?
               </h2>
-              <p className="mt-2 sm:mt-3 text-sm sm:text-base text-white/60 max-w-lg mx-auto">
+              <p className="mt-2 sm:mt-3 text-sm sm:text-base text-white/80 max-w-lg mx-auto">
                 No signup. No limits. No cost. Just powerful QR generation in your browser.
               </p>
 
@@ -720,7 +720,7 @@ export default function PremiumHomePage() {
 
               {/* Trust line */}
               <div className="mt-5 sm:mt-6 flex flex-col items-center gap-2">
-                <div className="flex items-center justify-center gap-3 sm:gap-4 text-[10px] sm:text-[11px] text-white/40">
+                <div className="flex items-center justify-center gap-3 sm:gap-4 text-[10px] sm:text-[11px] text-white/70">
                   <span className="flex items-center gap-1">
                     <CheckCircle2 className="h-3 w-3 text-primary/60" />
                     No signup
@@ -734,8 +734,8 @@ export default function PremiumHomePage() {
                     No data collection
                   </span>
                 </div>
-                <p className="text-[10px] sm:text-[11px] text-white/30">
-                  Need multiple codes? Try our <button onClick={() => setMode('bulk')} className="text-white/60 underline underline-offset-2 hover:text-white/80 transition-colors">Free Bulk QR Generator</button>
+                <p className="text-[10px] sm:text-[11px] text-white/60">
+                  Need multiple codes? Try our <button onClick={() => setMode('bulk')} className="text-white/90 underline underline-offset-2 hover:text-white transition-colors">Free Bulk QR Generator</button>
                 </p>
               </div>
             </motion.div>

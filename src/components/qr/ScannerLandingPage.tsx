@@ -1177,7 +1177,7 @@ function UseCasesSection() {
                       <Icon className="h-6 w-6 text-primary-foreground" />
                     </div>
                     <h3 className="text-base font-semibold text-white">{useCase.title}</h3>
-                    <p className="text-sm text-primary-foreground/70 leading-relaxed">{useCase.description}</p>
+                    <p className="text-sm text-primary-foreground/85 leading-relaxed">{useCase.description}</p>
                     <div className="flex flex-wrap gap-2">
                       {useCase.tags.map((tag) => (
                         <Badge key={tag} variant="secondary" className="text-xs font-medium bg-primary/30 text-primary-foreground hover:bg-primary/40">
@@ -1529,7 +1529,7 @@ function FinalCTASection() {
             );
           })}
         </div>
-        <p className="text-primary-foreground/60 text-xs">
+        <p className="text-primary-foreground/80 text-xs">
           QRForge PRO · 100% Browser-Based Scanning · No Server Processing · Your Data Never Leaves Your Device
         </p>
       </div>
