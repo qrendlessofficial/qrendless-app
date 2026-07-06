@@ -74,7 +74,7 @@ function PopularTypePill({
     <button
       type="button"
       onClick={() => onClick(type)}
-      className="flex items-center gap-1.5 whitespace-nowrap rounded-full border bg-background px-3 py-2 text-sm font-medium shadow-xs transition-all hover:border-primary/40 hover:bg-primary/5 hover:text-primary active:scale-95 dark:hover:bg-primary dark:hover:text-primary"
+      className="flex items-center gap-1.5 whitespace-nowrap rounded-full border bg-background px-3 py-2 text-sm font-medium shadow-xs transition-all hover:border-primary/40 hover:bg-primary/5 hover:text-primary active:scale-95 dark:hover:bg-primary dark:hover:text-primary-foreground"
     >
       <span className="text-base leading-none">{type.icon}</span>
       <span className="text-xs sm:text-sm">{type.name}</span>
@@ -105,7 +105,7 @@ function CategoryCard({
       >
         <div
           className={
-            'flex items-center gap-2.5 sm:gap-3 rounded-xl border bg-[#F8FAFC] p-2.5 sm:p-3 text-left shadow-xs transition-all min-h-[44px] ' +
+            'flex items-center gap-2.5 sm:gap-3 rounded-xl border bg-card p-2.5 sm:p-3 text-left shadow-xs transition-all min-h-[44px] ' +
             (isActive
               ? 'hover:border-primary/40 hover:bg-primary/5 active:scale-[0.97] dark:bg-slate-800/40 dark:hover:bg-primary/40'
               : 'dark:bg-slate-800/20')
