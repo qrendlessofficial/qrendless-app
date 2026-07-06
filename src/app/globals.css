@@ -132,40 +132,41 @@
   body {
     @apply bg-background text-foreground;
   }
-  /* Custom scrollbar for QRForge scrollable panels */
-  .overflow-y-auto {
+  /* Scrollbars hidden globally — iOS-style, appear only while actively scrolling via overlay */
+  /* All scrollable containers still scroll, but no persistent scrollbar bar is shown */
+  * {
+    scrollbar-width: none; /* Firefox: hide scrollbar */
+    -ms-overflow-style: none; /* IE/Edge: hide scrollbar */
+  }
+  *::-webkit-scrollbar {
+    display: none; /* Chrome/Safari/Opera: hide scrollbar */
+  }
+  /* Re-enable thin scrollbar ONLY for explicitly tagged elements (code boxes, small panels) */
+  .custom-scrollbar {
     scrollbar-width: thin;
     scrollbar-color: oklch(0.7 0 0 / 30%) transparent;
   }
-  .overflow-y-auto::-webkit-scrollbar {
-    width: 6px;
+  .custom-scrollbar::-webkit-scrollbar {
+    display: block;
+    width: 5px;
   }
-  .overflow-y-auto::-webkit-scrollbar-track {
+  .custom-scrollbar::-webkit-scrollbar-track {
     background: transparent;
   }
-  .overflow-y-auto::-webkit-scrollbar-thumb {
+  .custom-scrollbar::-webkit-scrollbar-thumb {
     background-color: oklch(0.7 0 0 / 30%);
     border-radius: 3px;
   }
-  .overflow-y-auto::-webkit-scrollbar-thumb:hover {
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
     background-color: oklch(0.6 0 0 / 50%);
   }
-
-  /* Hide scrollbar utility for horizontal tab bars */
-  .scrollbar-none {
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-  }
-  .scrollbar-none::-webkit-scrollbar {
-    display: none;
-  }
-  .dark .overflow-y-auto {
+  .dark .custom-scrollbar {
     scrollbar-color: oklch(0.5 0 0 / 30%) transparent;
   }
-  .dark .overflow-y-auto::-webkit-scrollbar-thumb {
+  .dark .custom-scrollbar::-webkit-scrollbar-thumb {
     background-color: oklch(0.5 0 0 / 30%);
   }
-  .dark .overflow-y-auto::-webkit-scrollbar-thumb:hover {
+  .dark .custom-scrollbar::-webkit-scrollbar-thumb:hover {
     background-color: oklch(0.5 0 0 / 50%);
   }
   /* Prevent overscroll bounce on iOS */
@@ -190,8 +191,8 @@
       -webkit-tap-highlight-color: transparent;
     }
     
-    /* Larger touch-friendly scrollbars */
-    .overflow-y-auto::-webkit-scrollbar {
+    /* Custom scrollbar for code panels on mobile */
+    .custom-scrollbar::-webkit-scrollbar {
       width: 3px;
     }
     
