@@ -480,7 +480,7 @@ function CSVImportSection({
           <Button
             onClick={handleImport}
             size="sm"
-            className="h-8 text-xs gap-1.5 bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to hover:from-primary-gradient-from/90 hover:to-primary-gradient-to/90 text-white"
+            className="h-8 text-xs gap-1.5 bg-primary text-primary-foreground"
           >
             <Upload className="h-3 w-3" />
             Import CSV
@@ -2055,7 +2055,7 @@ export default function BulkDataEntry() {
                   size="sm"
                   onClick={handlePasteURLs}
                   disabled={!pasteURLsText.trim()}
-                  className="flex-1 h-8 text-xs gap-1.5 bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to hover:from-primary-gradient-from/90 hover:to-primary-gradient-to/90 text-white"
+                  className="flex-1 h-8 text-xs gap-1.5 bg-primary text-primary-foreground"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Add {pasteURLsText.split('\n').filter(l => l.trim()).length || 0} Rows
@@ -2106,7 +2106,7 @@ export default function BulkDataEntry() {
                 <Button
                   size="sm"
                   onClick={handleBatchRename}
-                  className="h-7 text-[11px] gap-1 bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to text-white"
+                  className="h-7 text-[11px] gap-1 bg-primary text-primary-foreground"
                 >
                   Apply
                 </Button>
@@ -2203,7 +2203,7 @@ export default function BulkDataEntry() {
                   size="sm"
                   onClick={handleApplySequential}
                   disabled={!sequentialConfig.field}
-                  className="h-7 text-[11px] gap-1 bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to text-white"
+                  className="h-7 text-[11px] gap-1 bg-primary text-primary-foreground"
                 >
                   Apply Numbering
                 </Button>
@@ -2311,7 +2311,7 @@ export default function BulkDataEntry() {
                   size="sm"
                   onClick={handleApplyColumnMerge}
                   disabled={columnMerge.fields.length < 2 || !columnMerge.targetField}
-                  className="h-7 text-[11px] gap-1 bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to text-white"
+                  className="h-7 text-[11px] gap-1 bg-primary text-primary-foreground"
                 >
                   Merge Fields
                 </Button>
@@ -2451,7 +2451,7 @@ export default function BulkDataEntry() {
                   size="sm"
                   onClick={handleURLSequence}
                   disabled={!sequencerBaseURL.trim() || sequencerEnd < sequencerStart}
-                  className="h-7 text-[11px] gap-1 bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to text-white"
+                  className="h-7 text-[11px] gap-1 bg-primary text-primary-foreground"
                 >
                   <Link2 className="h-3 w-3" />
                   Generate URLs
@@ -2514,7 +2514,7 @@ export default function BulkDataEntry() {
                   size="sm"
                   onClick={handleGoogleSheetsImport}
                   disabled={googleSheetsLoading || !googleSheetsUrl.trim()}
-                  className="h-8 text-xs gap-1 bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to text-white"
+                  className="h-8 text-xs gap-1 bg-primary text-primary-foreground"
                 >
                   {googleSheetsLoading ? (
                     <Clock className="h-3 w-3 animate-spin" />
@@ -2846,7 +2846,7 @@ export default function BulkDataEntry() {
           onClick={handleGenerateAll}
           disabled={!hasAnyData}
           data-generate-btn
-          className="w-full h-[44px] rounded-lg text-base font-semibold bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to hover:from-primary-gradient-from/90 hover:to-primary-gradient-to/90 text-white shadow-lg shadow-primary/25 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none"
+          className="w-full h-[44px] rounded-lg text-base font-semibold bg-primary text-primary-foreground shadow-lg shadow-primary/25 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none"
           size="lg"
         >
           Generate {rows.length > 0 ? `${validRowCount} ` : ''}QR Code

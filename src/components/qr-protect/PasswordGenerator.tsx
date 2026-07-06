@@ -263,7 +263,7 @@ export function PasswordGenerator() {
       <div className="flex gap-2">
         <Button
           onClick={handleGenerate}
-          className="flex-1 gap-2 bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to hover:from-primary-gradient-from/90 hover:to-primary-gradient-to/90 text-white"
+          className="flex-1 gap-2 bg-primary text-primary-foreground"
         >
           <RefreshCw className="h-3.5 w-3.5" />
           Generate

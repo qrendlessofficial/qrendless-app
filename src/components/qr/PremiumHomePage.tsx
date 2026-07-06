@@ -333,7 +333,7 @@ export default function PremiumHomePage() {
             >
               Free QR Code
               <br />
-              <span className="bg-gradient-to-r from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to bg-clip-text text-transparent">
+              <span className="text-primary-foreground/90">
                 Generator
               </span>
             </motion.h1>
@@ -359,7 +359,7 @@ export default function PremiumHomePage() {
               <Button
                 size="lg"
                 onClick={handleGetStarted}
-                className="h-12 sm:h-13 px-6 sm:px-8 text-sm sm:text-base font-semibold bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to hover:from-primary-gradient-from/90 hover:to-primary-gradient-to/90 text-white shadow-lg shadow-primary/25 rounded-xl active:scale-95 transition-transform"
+                className="h-12 sm:h-13 px-6 sm:px-8 text-sm sm:text-base font-semibold bg-primary text-primary-foreground shadow-lg shadow-primary/25 rounded-xl active:scale-95 transition-transform"
               >
                 <QrCode className="h-4.5 w-4.5 sm:h-5 sm:w-5 mr-2" />
                 Create QR Code

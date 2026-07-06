@@ -1353,7 +1353,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
       {/* Download Button */}
       <motion.div whileTap={{ scale: 0.98 }} data-download-section>
         <Button onClick={handleDownload} disabled={downloading || item.status !== 'done'} data-download-btn
-          className="w-full h-11 sm:h-12 rounded-xl text-[14px] font-bold bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to hover:from-primary-gradient-from/90 hover:to-primary-gradient-to/90 text-white shadow-lg shadow-primary/25 transition-all duration-200 disabled:opacity-50">
+          className="w-full h-11 sm:h-12 rounded-xl text-[14px] font-bold bg-primary text-primary-foreground shadow-lg shadow-primary/25 transition-all duration-200 disabled:opacity-50">
           {downloading ? <span className="flex items-center gap-2"><Loader2 className="h-4.5 w-4.5 animate-spin" />Preparing...</span> : (
             <span className="flex items-center gap-2"><Download className="h-4.5 w-4.5" />Download {info.label}{['png', 'jpg', 'webp', 'png-transparent'].includes(outputFormat) ? ` (${downloadSize}px)` : outputFormat === 'pdf' ? ` (${pxToMmNum(downloadSize)}mm)` : outputFormat === 'eps' ? ` (${pxToMmNum(downloadSize)}mm)` : ' (Vector)'}</span>
           )}
@@ -1365,7 +1365,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
         <Button variant="outline" size="sm" onClick={handleDownloadBoth} disabled={downloading || batchDownloading || item.status !== 'done' || !item.hqBlobKey} className="flex-1 h-10 gap-1.5 text-[11px] font-medium"><Archive className="h-3.5 w-3.5" />Download Both</Button>
         {doneItemsCount >= 2 && (
           <Button size="sm" onClick={handleDownloadAll} disabled={batchDownloading || downloading}
-            className="flex-1 h-10 gap-1.5 text-[11px] font-bold bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to hover:from-primary-gradient-from/90 hover:to-primary-gradient-to/90 text-white shadow-md shadow-primary/20 transition-all duration-200 disabled:opacity-50">
+            className="flex-1 h-10 gap-1.5 text-[11px] font-bold bg-primary text-primary-foreground shadow-md shadow-primary/20 transition-all duration-200 disabled:opacity-50">
             {batchDownloading ? <span className="flex items-center gap-1.5"><Loader2 className="h-3.5 w-3.5 animate-spin" />Generating...</span> : (
               <span className="flex items-center gap-1.5"><Download className="h-3.5 w-3.5" />Download All {doneItemsCount} QRs</span>
             )}

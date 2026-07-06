@@ -979,7 +979,7 @@ export default function CustomizeDynamicForm() {
           onClick={handleGenerate}
           disabled={!allRequiredFilled || qrGenerating}
           data-generate-btn
-          className="w-full h-[48px] sm:h-[44px] rounded-xl text-base font-semibold bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to hover:from-primary-gradient-from/90 hover:to-primary-gradient-to/90 text-white shadow-lg shadow-primary/25 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none"
+          className="w-full h-[48px] sm:h-[44px] rounded-xl text-base font-semibold bg-primary text-primary-foreground shadow-lg shadow-primary/25 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none"
           size="lg"
         >
           {qrGenerating ? (

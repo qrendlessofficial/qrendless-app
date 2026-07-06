@@ -832,7 +832,7 @@ function DownloadPageContent({
       {/* ── Download Button ── */}
       <motion.div whileTap={{ scale: downloading ? 1 : 0.98 }} data-download-section>
         {downloading ? (
-          <div className="w-full rounded-xl overflow-hidden bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to shadow-lg shadow-primary/25">
+          <div className="w-full rounded-xl overflow-hidden bg-primary shadow-lg shadow-primary/25">
             <div className="relative h-11 sm:h-12 flex items-center">
               <motion.div className="absolute inset-0 primary/10" initial={{ width: 0 }} animate={{ width: `${downloadProgress}%` }} transition={{ duration: 0.3 }} />
               <div className="relative z-10 w-full px-4 flex items-center justify-between">
@@ -851,7 +851,7 @@ function DownloadPageContent({
           </div>
         ) : (
           <Button onClick={handleDownload} disabled={!qrGenerated} data-download-btn
-            className="w-full h-11 sm:h-12 rounded-xl text-[14px] sm:text-[14px] font-bold bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to hover:from-primary-gradient-from/90 hover:to-primary-gradient-to/90 text-white shadow-lg shadow-primary/25 transition-all duration-200 disabled:opacity-50">
+            className="w-full h-11 sm:h-12 rounded-xl text-[14px] sm:text-[14px] font-bold bg-primary text-primary-foreground shadow-lg shadow-primary/25 transition-all duration-200 disabled:opacity-50">
             <span className="flex items-center gap-2">
               <Download className="h-4.5 w-4.5" />
               Download {downloadFormat.toUpperCase()}

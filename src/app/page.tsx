@@ -76,14 +76,14 @@ import type { AutoSaveStoreApi } from '@/lib/auto-save';
 
 const TOOL_META: Record<AppMode, { label: string; icon: React.ElementType; color: string; gradient: string }> = {
   home: { label: 'Home', icon: HomeIcon, color: 'text-foreground', gradient: '' },
-  single: { label: 'QR Generator', icon: QrCode, color: 'text-primary', gradient: 'from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to' },
-  bulk: { label: 'Bulk QR', icon: Layers, color: 'text-primary', gradient: 'from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to' },
-  customize: { label: 'Customize', icon: Palette, color: 'text-primary', gradient: 'from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to' },
-  scanner: { label: 'Scanner', icon: ScanLine, color: 'text-primary', gradient: 'from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to' },
-  converter: { label: 'Enhancer', icon: Sparkles, color: 'text-primary', gradient: 'from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to' },
-  decoder: { label: 'Decoder', icon: Code2, color: 'text-primary', gradient: 'from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to' },
-  restyle: { label: 'Restyle', icon: Palette, color: 'text-primary', gradient: 'from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to' },
-  protect: { label: 'Password Protect', icon: Lock, color: 'text-primary', gradient: 'from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to' },
+  single: { label: 'QR Generator', icon: QrCode, color: 'text-primary', gradient: '' },
+  bulk: { label: 'Bulk QR', icon: Layers, color: 'text-primary', gradient: '' },
+  customize: { label: 'Customize', icon: Palette, color: 'text-primary', gradient: '' },
+  scanner: { label: 'Scanner', icon: ScanLine, color: 'text-primary', gradient: '' },
+  converter: { label: 'Enhancer', icon: Sparkles, color: 'text-primary', gradient: '' },
+  decoder: { label: 'Decoder', icon: Code2, color: 'text-primary', gradient: '' },
+  restyle: { label: 'Restyle', icon: Palette, color: 'text-primary', gradient: '' },
+  protect: { label: 'Password Protect', icon: Lock, color: 'text-primary', gradient: '' },
   renamer: { label: 'Renamer', icon: QrCode, color: 'text-muted-foreground', gradient: '' },
 };
 
@@ -217,7 +217,7 @@ function AppHeader() {
                 onClick={() => handleNavClick(toolMode)}
                 className={`flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-all active:scale-95 ${
                   isActive
-                    ? `bg-gradient-to-r ${toolMeta.gradient} text-white shadow-sm`
+                    ? `bg-primary text-primary-foreground shadow-sm`
                     : 'text-muted-foreground hover:text-foreground hover:bg-accent'
                 }`}
               >
@@ -381,7 +381,7 @@ function AppHeader() {
                   onClick={() => handleNavClick(toolMode)}
                   className={`flex items-center gap-3 w-full rounded-xl px-3 py-2.5 text-sm font-medium transition-all active:scale-[0.98] ${
                     isActive
-                      ? `bg-gradient-to-r ${toolMeta.gradient} text-white shadow-sm`
+                      ? `bg-primary text-primary-foreground shadow-sm`
                       : 'text-muted-foreground hover:text-foreground hover:bg-accent'
                   }`}
                 >

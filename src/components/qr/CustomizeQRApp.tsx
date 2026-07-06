@@ -80,7 +80,7 @@ class QRErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> 
             </Button>
             <Button
               onClick={() => useCustomizeStore.getState().resetAll()}
-              className="gap-2 bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to hover:from-primary-gradient-from/90 hover:to-primary-gradient-to/90 text-white"
+              className="gap-2 bg-primary text-primary-foreground"
             >
               Start Over
             </Button>
@@ -181,7 +181,7 @@ function DownloadViewToggle() {
           aria-pressed={downloadView === 'customize'}
           className={`flex items-center justify-center gap-1 py-1.5 px-2.5 rounded-md text-[11px] font-semibold transition-all active:scale-95 ${
             downloadView === 'customize'
-              ? 'bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to text-white shadow-sm'
+              ? 'bg-primary text-primary-foreground shadow-sm'
               : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
           }`}
         >
@@ -194,7 +194,7 @@ function DownloadViewToggle() {
           aria-pressed={downloadView === 'download'}
           className={`flex items-center justify-center gap-1 py-1.5 px-2.5 rounded-md text-[11px] font-semibold transition-all active:scale-95 ${
             downloadView === 'download'
-              ? 'bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to text-white shadow-sm'
+              ? 'bg-primary text-primary-foreground shadow-sm'
               : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
           }`}
         >
@@ -486,7 +486,7 @@ function BottomActionBar() {
         </Button>
         <Button
           onClick={handleQuickDownload}
-          className="flex-1 h-13 sm:h-12 gap-1.5 sm:gap-2 text-[15px] sm:text-sm font-semibold bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to hover:from-primary-gradient-from/90 hover:to-primary-gradient-to/90 text-white rounded-xl"
+          className="flex-1 h-13 sm:h-12 gap-1.5 sm:gap-2 text-[15px] sm:text-sm font-semibold bg-primary text-primary-foreground rounded-xl"
         >
           <Download className="h-5 w-5 sm:h-4 sm:w-4" />
           {downloadFormat.toUpperCase()}

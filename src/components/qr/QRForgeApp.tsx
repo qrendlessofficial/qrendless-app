@@ -455,7 +455,7 @@ function BottomActionBar() {
             <Button
               aria-label={`Download QR code as ${downloadFormat.toUpperCase()}`}
               onClick={handleQuickDownload}
-              className={`flex-1 h-12 gap-1.5 sm:gap-2 text-sm font-semibold rounded-xl active:scale-95 transition-transform ${downloadSuccess ? 'bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800' : 'bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to hover:from-primary-gradient-from/90 hover:to-primary-gradient-to/90'} text-white`}
+              className={`flex-1 h-12 gap-1.5 sm:gap-2 text-sm font-semibold rounded-xl active:scale-95 transition-transform ${downloadSuccess ? 'bg-emerald-600 text-white' : 'bg-primary text-primary-foreground'}`}
             >
               <Download className="h-5 w-5 sm:h-4 sm:w-4" />
               {downloadSuccess ? 'Saved!' : downloadFormat.toUpperCase()}

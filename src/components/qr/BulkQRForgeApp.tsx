@@ -386,7 +386,7 @@ function BulkBottomActionBar() {
         </Button>
         <Button
           onClick={handleQuickDownload}
-          className="flex-1 h-13 sm:h-12 gap-1.5 sm:gap-2 text-[15px] sm:text-sm font-semibold bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to hover:from-primary-gradient-from/90 hover:to-primary-gradient-to/90 text-white rounded-xl"
+          className="flex-1 h-13 sm:h-12 gap-1.5 sm:gap-2 text-[15px] sm:text-sm font-semibold bg-primary text-primary-foreground rounded-xl"
         >
           <Download className="h-5 w-5 sm:h-4 sm:w-4" />
           {downloadFormat.toUpperCase()}

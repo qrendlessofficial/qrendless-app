@@ -744,7 +744,7 @@ function RightPanel() {
       <Button
         onClick={handleGenerate}
         disabled={generating || processing}
-        className="w-full h-11 gap-2 bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 text-primary-foreground shadow-md shadow-primary/20 text-sm font-semibold"
+        className="w-full h-11 gap-2 bg-primary text-primary-foreground shadow-md shadow-primary/20 text-sm font-semibold"
       >
         {generating ? (
           <>
@@ -767,7 +767,7 @@ function RightPanel() {
           <div className="flex gap-2">
             <Button
               onClick={handleDownload}
-              className="flex-1 gap-1.5 h-9 text-xs font-semibold bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 text-primary-foreground"
+              className="flex-1 gap-1.5 h-9 text-xs font-semibold bg-primary text-primary-foreground"
             >
               <Download className="h-4 w-4" />
               PNG

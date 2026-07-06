@@ -1919,7 +1919,7 @@ export default function BulkDownloadPanel() {
         <div className="space-y-1">
           <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
             <motion.div
-              className={`h-full rounded-full ${generationDone ? 'bg-gradient-to-r from-emerald-500 to-emerald-400' : generationCancelled ? 'bg-gradient-to-r from-amber-500 to-amber-400' : isPaused ? 'bg-gradient-to-r from-amber-400 to-amber-300' : 'bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to'}`}
+              className={`h-full rounded-full ${generationDone ? 'bg-gradient-to-r from-emerald-500 to-emerald-400' : generationCancelled ? 'bg-gradient-to-r from-amber-500 to-amber-400' : isPaused ? 'bg-gradient-to-r from-amber-400 to-amber-300' : 'bg-primary'}`}
               initial={{ width: 0 }}
               animate={{ width: `${generationDone ? 100 : generationProgress}%` }}
               transition={{ duration: 0.3 }}
@@ -2587,7 +2587,7 @@ export default function BulkDownloadPanel() {
       <motion.div whileTap={{ scale: downloading ? 1 : 0.98 }} data-download-section>
         {downloading ? (
           /* 🔴 FIX: ZIP Download Progress Bar — replaces static spinner */
-          <div className="w-full rounded-xl overflow-hidden bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to shadow-lg shadow-primary/25">
+          <div className="w-full rounded-xl overflow-hidden bg-primary shadow-lg shadow-primary/25">
             {/* Progress fill */}
             <div className="relative h-11 sm:h-12 flex items-center">
               <motion.div
@@ -2626,7 +2626,7 @@ export default function BulkDownloadPanel() {
             onClick={handleDownload}
             disabled={isGenerating || validRows.length === 0}
             data-download-btn
-            className="w-full h-11 sm:h-12 rounded-xl text-[14px] sm:text-[14px] font-bold bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to hover:from-primary-gradient-from/90 hover:to-primary-gradient-to/90 text-white shadow-lg shadow-primary/25 transition-all duration-200 disabled:opacity-50"
+            className="w-full h-11 sm:h-12 rounded-xl text-[14px] sm:text-[14px] font-bold bg-primary text-primary-foreground shadow-lg shadow-primary/25 transition-all duration-200 disabled:opacity-50"
           >
             <span className="flex items-center gap-2">
               <Download className="h-4.5 w-4.5" />
