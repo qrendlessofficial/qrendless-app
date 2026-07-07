@@ -320,7 +320,7 @@ export default function PremiumHomePage() {
             >
               <div className="flex items-center gap-3 bg-white/[0.06] backdrop-blur-sm rounded-full px-4 py-1.5">
                 <span className="flex items-center gap-1 text-[10px] sm:text-[11px] text-white/70 font-medium">
-                  <Users className="h-3 w-3 text-primary/80" />
+                  <Users className="h-3 w-3 text-indigo-300/80" />
                   Trusted by <AnimatedCounter target="50000" suffix="+" /> users
                 </span>
                 <span className="w-px h-3 bg-white/20" />
@@ -339,7 +339,7 @@ export default function PremiumHomePage() {
               className="mb-5 sm:mb-7"
             >
               <Badge className="bg-white/10 text-white/80 border-white/20 gap-1.5 backdrop-blur-sm px-4 py-1.5 text-[11px] sm:text-xs font-medium">
-                <Shield className="h-3 w-3 text-primary" />
+                <Shield className="h-3 w-3 text-indigo-300" />
                 100% Free · Zero Server Data · No Signup
               </Badge>
             </motion.div>
@@ -353,7 +353,7 @@ export default function PremiumHomePage() {
             >
               Free QR Code
               <br />
-              <span className="bg-gradient-to-r from-primary-foreground/90 to-primary-foreground/60 bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-white/90 to-white/60 bg-clip-text text-transparent">
                 Generator
               </span>
             </motion.h1>
@@ -427,7 +427,7 @@ export default function PremiumHomePage() {
                 const Icon = stat.icon;
                 return (
                   <div key={stat.label} className="flex flex-col items-center gap-0.5 sm:gap-1">
-                    <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary/60" />
+                    <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-indigo-300/70" />
                     <span className="text-base sm:text-xl md:text-2xl font-bold text-white tabular-nums">
                       <AnimatedCounter target={stat.value} />
                     </span>
@@ -765,15 +765,15 @@ export default function PremiumHomePage() {
               <div className="mt-5 sm:mt-6 flex flex-col items-center gap-2">
                 <div className="flex items-center justify-center gap-3 sm:gap-4 text-[10px] sm:text-[11px] text-white/70">
                   <span className="flex items-center gap-1">
-                    <CheckCircle2 className="h-3 w-3 text-primary/60" />
+                    <CheckCircle2 className="h-3 w-3 text-indigo-300/70" />
                     No signup
                   </span>
                   <span className="flex items-center gap-1">
-                    <CheckCircle2 className="h-3 w-3 text-primary/60" />
+                    <CheckCircle2 className="h-3 w-3 text-indigo-300/70" />
                     No watermarks
                   </span>
                   <span className="flex items-center gap-1">
-                    <CheckCircle2 className="h-3 w-3 text-primary/60" />
+                    <CheckCircle2 className="h-3 w-3 text-indigo-300/70" />
                     No data collection
                   </span>
                 </div>

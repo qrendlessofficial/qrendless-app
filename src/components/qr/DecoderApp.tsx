@@ -1108,7 +1108,7 @@ export function DecoderApp() {
                 <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-sm shadow-primary/20">
                   <Barcode className="h-5 w-5 text-white" />
                 </div>
-                <span className="text-[10px] font-bold text-primary dark:text-primary uppercase tracking-wider">1D Barcodes</span>
+                <span className="text-[10px] font-bold text-primary dark:text-foreground uppercase tracking-wider">1D Barcodes</span>
                 <span className="text-[9px] text-primary/60 dark:text-primary/50 text-center leading-tight">EAN · UPC · Code 128</span>
               </div>
             </div>

@@ -593,7 +593,7 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
             <Zap className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
             LIVE
           </Badge>
-          <Badge className="bg-primary/5 text-primary border-primary/30 gap-0.5 sm:gap-1 text-[9px] sm:text-[11px] backdrop-blur-sm shadow-sm px-1.5 sm:px-2.5 py-0 sm:py-1 font-semibold">
+          <Badge className="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground border-primary/30 gap-0.5 sm:gap-1 text-[9px] sm:text-[11px] backdrop-blur-sm shadow-sm px-1.5 sm:px-2.5 py-0 sm:py-1 font-semibold">
             <CheckCircle2 className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
             {validRows.length} OK
           </Badge>
@@ -880,7 +880,7 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
                 {errorRows.length > 0 ? (
                   <span className="text-red-600 dark:text-red-400">{errorRows.length} failed</span>
                 ) : (
-                  <span className="text-primary dark:text-primary">None</span>
+                  <span className="text-primary dark:text-foreground">None</span>
                 )}
               </span>
               <span className="text-muted-foreground">Error Correction</span>

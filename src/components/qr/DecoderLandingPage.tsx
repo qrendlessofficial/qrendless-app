@@ -1333,13 +1333,13 @@ function UseCasesSection() {
     <section id="use-cases" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
       <div className="mx-auto max-w-7xl">
         <div className="text-center mb-12 sm:mb-16">
-          <Badge variant="outline" className="mb-4 px-3 py-1 text-xs font-medium border-0 bg-primary/30 text-primary-foreground">
+          <Badge variant="outline" className="mb-4 px-3 py-1 text-xs font-medium border-0 bg-white/20 text-white">
             Use Cases
           </Badge>
           <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white mb-3">
             Barcode-to-Code Conversion for Every Industry
           </h2>
-          <p className="text-primary-foreground/80 max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
+          <p className="text-white/80 max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
             From developers to marketers, see how professionals use QRForge decoder to convert barcodes into production-ready code.
           </p>
         </div>
@@ -1357,13 +1357,13 @@ function UseCasesSection() {
                 <Card className="h-full border border-primary/20 shadow-lg bg-primary/20 backdrop-blur-sm">
                   <CardContent className="p-6 space-y-4">
                     <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/20">
-                      <Icon className="h-6 w-6 text-primary-foreground/90" />
+                      <Icon className="h-6 w-6 text-indigo-300" />
                     </div>
                     <h3 className="text-base font-semibold text-white">{useCase.title}</h3>
-                    <p className="text-sm text-primary-foreground/85 leading-relaxed">{useCase.description}</p>
+                    <p className="text-sm text-white/85 leading-relaxed">{useCase.description}</p>
                     <div className="flex flex-wrap gap-2">
                       {useCase.tags.map((tag) => (
-                        <Badge key={tag} variant="secondary" className="text-xs font-medium bg-primary/30 text-primary-foreground/80 hover:bg-primary/40">
+                        <Badge key={tag} variant="secondary" className="text-xs font-medium bg-white/20 text-white/80 hover:bg-white/30">
                           {tag}
                         </Badge>
                       ))}
@@ -1519,7 +1519,7 @@ function FreeFeaturesSection() {
         <Card className="border-0 shadow-lg bg-gradient-to-r from-primary to-primary/80 text-white">
           <CardContent className="p-8 text-center space-y-3">
             <h3 className="text-xl sm:text-2xl font-bold">Free Forever Guarantee</h3>
-            <p className="text-primary-foreground/90 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+            <p className="text-white/90 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
               This decoder will never charge you. No premium tiers will ever be added. Every feature you see today will remain free tomorrow, next month, and forever.
             </p>
             <div className="flex flex-wrap justify-center gap-3 pt-2">
@@ -1671,7 +1671,7 @@ function FinalCTASection() {
   ];
 
   return (
-    <section id="cta" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white" aria-labelledby="cta-heading">
+    <section id="cta" className="pt-16 pb-8 sm:pt-20 sm:pb-10 lg:pt-24 lg:pb-12 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white" aria-labelledby="cta-heading">
       <div className="mx-auto max-w-4xl text-center space-y-8">
         <div className="space-y-4">
           <Badge variant="outline" className="mb-2 px-3 py-1 text-xs font-medium border-0 bg-white/20 text-white">
@@ -1680,7 +1680,7 @@ function FinalCTASection() {
           <h2 id="cta-heading" className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white">
             Ready to Decode Your QR Code or Barcode?
           </h2>
-          <p className="text-primary-foreground/90 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+          <p className="text-white/90 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
             Upload any barcode image and convert decoded content to 9 code formats. Deep vCard, WiFi, and URL parsing. Security built in. All free, forever. No sign-up required.
           </p>
         </div>
@@ -1689,13 +1689,13 @@ function FinalCTASection() {
             const Icon = badge.icon;
             return (
               <div key={badge.text} role="listitem" className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/15 backdrop-blur-sm">
-                <Icon className="h-4 w-4 text-primary-foreground/80" aria-hidden="true" />
+                <Icon className="h-4 w-4 text-indigo-300" aria-hidden="true" />
                 <span className="text-xs sm:text-sm font-medium text-white">{badge.text}</span>
               </div>
             );
           })}
         </div>
-        <p className="text-primary-foreground/50 text-xs">
+        <p className="text-white/60 text-xs">
           QRForge PRO · 100% Browser-Based Decoding · No Server Processing · Your Data Never Leaves Your Device
         </p>
       </div>
@@ -1830,7 +1830,6 @@ export default function DecoderLandingPage() {
           <FreeFeaturesSection />
           <FAQSection />
           <RelatedToolsSection />
-          <FinalCTASection />
         </main>
       )}
     </div>

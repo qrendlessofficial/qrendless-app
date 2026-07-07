@@ -30,7 +30,6 @@ import {
   MAX_FILE_SIZE,
   MAX_IMAGE_DIMENSION,
 } from '@/lib/scanner-store';
-import { useIsMobile } from '@/hooks/use-mobile';
 import {
   Upload,
   Palette,
@@ -999,20 +998,37 @@ function QuickTypeFields({ type }: { type: QuickType }) {
 function CustomSchemaForm() {
   const customSchema = useRestyleStore((s) => s.customSchema);
   const customFormData = useRestyleStore((s) => s.customFormData);
-  const addCustomField = useRestyleStore((s) => s.addCustomField);
   const removeCustomField = useRestyleStore((s) => s.removeCustomField);
   const updateCustomFormData = useRestyleStore((s) => s.updateCustomFormData);
 
   const [newLabel, setNewLabel] = useState('');
-  const [newKey, setNewKey] = useState('');
+
+  // Pre-built quick-add templates (5 presets)
+  const PRESET_FIELDS = [
+    { label: 'URL', key: 'url', icon: Link2, placeholder: 'https://example.com' },
+    { label: 'Email', key: 'email', icon: Mail, placeholder: 'user@gmail.com' },
+    { label: 'Phone', key: 'phone', icon: Phone, placeholder: '+1234567890' },
+    { label: 'Name', key: 'name', icon: User, placeholder: 'John Doe' },
+    { label: 'ID', key: 'id', icon: Braces, placeholder: 'Enter ID...' },
+  ] as const;
 
   const handleAddField = useCallback(() => {
-    const label = newLabel.trim() || `Field ${customSchema.length + 1}`;
-    const key = newKey.trim() || label.toLowerCase().replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_');
-    addCustomField(label, key);
+    const label = newLabel.trim();
+    if (!label) return;
+    const key = label.toLowerCase().replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_');
+    // Read latest schema from store to avoid stale closures
+    const currentSchema = useRestyleStore.getState().customSchema;
+    if (currentSchema.some((f) => f.key === key)) return;
+    useRestyleStore.getState().addCustomField(label, key);
     setNewLabel('');
-    setNewKey('');
-  }, [newLabel, newKey, customSchema.length, addCustomField]);
+  }, [newLabel]);
+
+  const handleAddPreset = useCallback((preset: { label: string; key: string }) => {
+    // Read latest schema from store to avoid stale closures
+    const currentSchema = useRestyleStore.getState().customSchema;
+    if (currentSchema.some((f) => f.key === preset.key)) return;
+    useRestyleStore.getState().addCustomField(preset.label, preset.key);
+  }, []);
 
   // Compute preview string
   const previewStr = customSchema
@@ -1024,64 +1040,88 @@ function CustomSchemaForm() {
     <div className="space-y-3">
       <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Custom Schema</p>
 
-      {/* Build Structure */}
-      <div className="space-y-2">
-        <p className="text-[9px] font-medium text-muted-foreground/60 uppercase tracking-wider">Build Structure</p>
+      {/* Quick Add Presets */}
+      <div className="space-y-1.5">
+        <p className="text-[9px] font-medium text-muted-foreground/60 uppercase tracking-wider">Quick Add</p>
+        <div className="flex flex-wrap gap-1.5">
+          {PRESET_FIELDS.map((preset) => {
+            const Icon = preset.icon;
+            const alreadyAdded = customSchema.some((f) => f.key === preset.key);
+            return (
+              <button
+                key={preset.key}
+                type="button"
+                onClick={() => !alreadyAdded && handleAddPreset(preset)}
+                disabled={alreadyAdded}
+                className={`
+                  inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[10px] font-semibold transition-all
+                  ${alreadyAdded
+                    ? 'bg-primary/10 text-primary/40 border border-primary/10 cursor-default'
+                    : 'bg-primary/10 text-primary border border-primary/20 hover:bg-primary hover:text-primary-foreground shadow-sm shadow-primary/10 cursor-pointer active:scale-95'
+                  }
+                `}
+              >
+                <Icon className="h-3 w-3" />
+                {preset.label}
+                {alreadyAdded && <Check className="h-2.5 w-2.5 ml-0.5" />}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Custom Field Input */}
+      <div className="space-y-1.5">
+        <p className="text-[9px] font-medium text-muted-foreground/60 uppercase tracking-wider">Custom Field</p>
         <div className="flex gap-1.5">
           <Input
             value={newLabel}
             onChange={(e) => setNewLabel(e.target.value)}
-            placeholder="Label"
-            className="h-7 text-[10px] flex-1"
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddField(); } }}
+            placeholder="Enter field name (e.g. Company, Address)"
+            className="h-8 text-[11px] flex-1"
           />
-          <Input
-            value={newKey}
-            onChange={(e) => setNewKey(e.target.value)}
-            placeholder="Key"
-            className="h-7 text-[10px] w-20"
-          />
-          <Button
+          <button
+            type="button"
             onClick={handleAddField}
-            size="sm"
-            variant="outline"
-            className="h-7 w-7 p-0 shrink-0"
+            className="h-8 w-8 shrink-0 rounded-md flex items-center justify-center border border-input bg-background hover:bg-accent hover:text-accent-foreground transition-colors"
           >
-            <Plus className="h-3 w-3" />
-          </Button>
+            <Plus className="h-3.5 w-3.5" />
+          </button>
         </div>
+      </div>
 
-        {/* Field List */}
-        <div className="space-y-1">
-          {customSchema.map((field) => (
-            <div key={field.key} className="flex items-center gap-1.5 px-2 py-1.5 rounded-md bg-muted/30 border border-border/20">
-              <span className="text-[10px] font-semibold text-foreground flex-1">{field.label}</span>
-              <span className="text-[9px] font-mono text-muted-foreground/50">{field.key}</span>
+      {/* Field Entries — each with label, input, and remove button */}
+      {customSchema.length > 0 && (
+      <div className="space-y-2">
+        <p className="text-[9px] font-medium text-muted-foreground/60 uppercase tracking-wider">Fields</p>
+        {customSchema.map((field) => {
+          // Find matching preset for smart placeholder
+          const preset = PRESET_FIELDS.find((p) => p.key === field.key);
+          return (
+            <div key={field.key} className="flex items-end gap-1.5">
+              <div className="flex-1 space-y-0.5">
+                <Label className="text-[10px] font-medium text-muted-foreground">{field.label}</Label>
+                <Input
+                  value={customFormData[field.key] || ''}
+                  onChange={(e) => updateCustomFormData(field.key, e.target.value)}
+                  placeholder={preset?.placeholder || `Enter ${field.label.toLowerCase()}...`}
+                  className="h-8 text-[11px]"
+                />
+              </div>
               <button
+                type="button"
                 onClick={() => removeCustomField(field.key)}
-                className="h-5 w-5 rounded flex items-center justify-center hover:bg-destructive/10 hover:text-destructive transition-colors shrink-0"
+                className="h-8 w-8 shrink-0 rounded-md flex items-center justify-center text-muted-foreground/50 hover:bg-destructive/10 hover:text-destructive transition-colors border border-border/30"
+                title={`Remove ${field.label}`}
               >
-                <X className="h-3 w-3" />
+                <X className="h-3.5 w-3.5" />
               </button>
             </div>
-          ))}
-        </div>
+          );
+        })}
       </div>
-
-      {/* Enter Data */}
-      <div className="space-y-2">
-        <p className="text-[9px] font-medium text-muted-foreground/60 uppercase tracking-wider">Enter Data</p>
-        {customSchema.map((field) => (
-          <div key={field.key} className="space-y-0.5">
-            <Label className="text-[10px] font-medium text-muted-foreground">{field.label}</Label>
-            <Input
-              value={customFormData[field.key] || ''}
-              onChange={(e) => updateCustomFormData(field.key, e.target.value)}
-              placeholder={`Enter ${field.label.toLowerCase()}...`}
-              className="h-8 text-[11px]"
-            />
-          </div>
-        ))}
-      </div>
+      )}
 
       {/* Auto-Preview */}
       {previewStr && (
@@ -1099,7 +1139,6 @@ function CustomSchemaForm() {
 // ─── Main App Component ──────────────────────────────────────────────────────
 
 export function RestyleApp() {
-  const isMobile = useIsMobile();
   const originalImageUrl = useRestyleStore((s) => s.originalImageUrl);
 
   // Pre-warm scanner pool on mount
@@ -1107,7 +1146,7 @@ export function RestyleApp() {
     getScannerPool().preWarm();
   }, []);
 
-  // No image uploaded: Full-page upload layout (same as Decoder)
+  // No image uploaded: Full-page upload layout
   if (!originalImageUrl) {
     return (
       <div className="flex-1 flex flex-col min-h-0 relative">
@@ -1139,7 +1178,7 @@ export function RestyleApp() {
                 <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-sm shadow-primary/20">
                   <QrCode className="h-5 w-5 text-white" />
                 </div>
-                <span className="text-[10px] font-bold text-primary dark:text-primary uppercase tracking-wider">Quick Modes</span>
+                <span className="text-[10px] font-bold text-primary dark:text-foreground uppercase tracking-wider">Quick Modes</span>
                 <span className="text-[9px] text-primary/60 dark:text-primary/50 text-center leading-tight">URL · Text · vCard · WiFi</span>
               </div>
               <div className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-muted/40 border border-muted-foreground/10">
@@ -1166,34 +1205,11 @@ export function RestyleApp() {
     );
   }
 
-  // Image uploaded: Split layout (matching QR Generator download page)
-  if (isMobile) {
-    return (
-      <div className="flex-1 min-h-0 flex flex-col">
-        {/* Mobile QR Area — 40vh (same as QR Generator) */}
-        <div
-          className="shrink-0 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to relative overflow-hidden"
-          style={{ height: '40vh' }}
-        >
-          <QRShowcase />
-        </div>
-        {/* Mobile Controls — rounded card overlay */}
-        <div
-          className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain bg-background rounded-t-[28px] sm:rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]"
-          style={{ WebkitOverflowScrolling: 'touch' }}
-        >
-          <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-[max(7rem,env(safe-area-inset-bottom)+6rem)]">
-            <RightPanel />
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // Desktop: Left=QR Showcase with gradient (no scroll), Right=Form controls (scrollable)
-  // Exact same proportions as QR Generator download page: 45%/43% left, flex-1 right
+  // Image uploaded: Split layout (matching QR Generator download page exactly)
+  // Desktop: 45/43% left (QR showcase, gradient, no scroll) + flex-1 right (controls, scrollable)
+  // Mobile: 40vh QR top (no scroll) + rounded card overlay controls (scrollable)
   return (
-    <div className="h-full flex">
+    <div className="h-full flex flex-col lg:flex-row">
       {/* Left Panel — QR Showcase (gradient background, no scroll, overflow-hidden) */}
       <div className="hidden lg:flex lg:w-[45%] xl:w-[43%] flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
         <QRShowcase />
@@ -1202,6 +1218,21 @@ export function RestyleApp() {
       <div className="hidden lg:flex flex-1 flex-col overflow-y-auto scroll-smooth bg-gradient-to-bl from-slate-50 via-white to-primary-gradient-to/30 dark:from-slate-950 dark:via-background dark:to-primary-gradient-to/10 relative">
         <div className="flex-1 flex flex-col justify-center px-8 xl:px-12 py-6">
           <RightPanel />
+        </div>
+      </div>
+      {/* Mobile: QR stays visible at top, controls scroll below */}
+      <div className="flex-1 min-h-0 flex flex-col lg:hidden">
+        {/* QR area — 40% of viewport (consistent with QR Generator) */}
+        <div className="shrink-0 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to relative overflow-hidden" style={{ height: '40vh' }}>
+          <QRShowcase />
+        </div>
+        {/* Controls area — scrolls within remaining space */}
+        <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain bg-background rounded-t-[28px] sm:rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]"
+          style={{ WebkitOverflowScrolling: 'touch' }}
+        >
+          <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-[max(7rem,env(safe-area-inset-bottom)+6rem)]">
+            <RightPanel />
+          </div>
         </div>
       </div>
     </div>

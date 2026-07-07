@@ -2004,12 +2004,12 @@ export default function BulkDownloadPanel() {
                 onClick={() => setDownloadSize(preset.value)}
                 className={`flex flex-col items-center justify-center py-2 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
                   isActive
-                    ? 'border-primary bg-primary/5 dark:bg-primary/10 shadow-sm scale-[1.03]'
+                    ? 'border-primary bg-primary/10 dark:bg-primary/20'
                     : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                 }`}
               >
-                <span className={`text-[12px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>{preset.label}</span>
-                <span className={`text-[8px] sm:text-[8px] leading-tight tabular-nums ${isActive ? 'text-primary dark:text-foreground' : 'text-muted-foreground'}`}>{preset.value}px</span>
+                <span className={`text-[12px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-foreground' : 'text-foreground'}`}>{preset.label}</span>
+                <span className={`text-[8px] sm:text-[8px] leading-tight tabular-nums ${isActive ? 'text-foreground' : 'text-muted-foreground'}`}>{preset.value}px</span>
               </button>
             );
           })}
@@ -2069,12 +2069,12 @@ export default function BulkDownloadPanel() {
                   onClick={() => setDownloadSize(presetPx)}
                   className={`flex flex-col items-center justify-center py-1.5 sm:py-1 rounded-md border transition-all duration-100 min-h-[36px] sm:min-h-0 ${
                     isActive
-                      ? 'border-primary bg-primary/5 dark:bg-primary/10'
+                      ? 'border-primary bg-primary/10 dark:bg-primary/20'
                       : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                   }`}
                 >
                   <span className="text-[12px] sm:text-[11px] leading-none">{preset.emoji}</span>
-                  <span className={`text-[8px] sm:text-[7px] font-bold leading-tight mt-0.5 ${isActive ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>{preset.name}</span>
+                  <span className={`text-[8px] sm:text-[7px] font-bold leading-tight mt-0.5 ${isActive ? 'text-foreground' : 'text-foreground'}`}>{preset.name}</span>
                   <span className="text-[7px] sm:text-[6px] text-muted-foreground leading-tight tabular-nums">{preset.mm}mm</span>
                 </button>
               );
@@ -2097,11 +2097,11 @@ export default function BulkDownloadPanel() {
                 onClick={() => setErrorCorrectionLevel(level.value)}
                 className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
                   isActive
-                    ? 'border-primary bg-primary/5 dark:bg-primary/10 shadow-sm scale-[1.03]'
+                    ? 'border-primary bg-primary/10 dark:bg-primary/20'
                     : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                 }`}
               >
-                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>{level.label}</span>
+                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-foreground' : 'text-foreground'}`}>{level.label}</span>
                 <span className="text-[9px] sm:text-[8px] text-muted-foreground leading-tight">{level.percent}</span>
               </button>
             );
@@ -2131,11 +2131,11 @@ export default function BulkDownloadPanel() {
                 onClick={() => setQrMargin(opt.value)}
                 className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
                   isActive
-                    ? 'border-primary bg-primary/5 dark:bg-primary/10 shadow-sm scale-[1.03]'
+                    ? 'border-primary bg-primary/10 dark:bg-primary/20'
                     : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                 }`}
               >
-                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>{opt.label}</span>
+                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-foreground' : 'text-foreground'}`}>{opt.label}</span>
                 <span className="text-[9px] sm:text-[8px] text-muted-foreground leading-tight">{opt.desc}</span>
               </button>
             );
@@ -2208,7 +2208,7 @@ export default function BulkDownloadPanel() {
                 }}
                 className={`group flex items-center gap-1.5 px-2 py-1 rounded-md border text-[9px] font-medium transition-all ${
                   isActive
-                    ? 'border-primary bg-primary/5 dark:bg-primary/10 shadow-sm scale-[1.03]'
+                    ? 'border-primary bg-primary/10 dark:bg-primary/20'
                     : 'border-border/50 bg-muted/30 hover:bg-muted/60 active:scale-95'
                 }`}
                 title={`${preset.name}: ${preset.fg} on ${preset.bg}`}
@@ -2217,7 +2217,7 @@ export default function BulkDownloadPanel() {
                   <span className="h-3 w-3 rounded-l-sm border border-border/40" style={{ backgroundColor: preset.fg }} />
                   <span className="h-3 w-3 rounded-r-sm border border-l-0 border-border/40" style={{ backgroundColor: preset.bg }} />
                 </span>
-                <span className={isActive ? 'text-primary dark:text-foreground' : 'text-muted-foreground'}>{preset.name}</span>
+                <span className={isActive ? 'text-foreground' : 'text-muted-foreground'}>{preset.name}</span>
               </button>
             );
           })}
@@ -2278,7 +2278,7 @@ export default function BulkDownloadPanel() {
                   onClick={() => setLabelSource(opt.value)}
                   className={`px-2 py-1 rounded-md text-[9px] font-medium transition-all ${
                     labelSource === opt.value
-                      ? 'bg-primary/10 text-primary dark:bg-primary/10 dark:text-foreground border border-primary/30 dark:border-primary'
+                      ? 'bg-primary/10 text-foreground dark:bg-primary/20 dark:text-foreground border border-primary/30 dark:border-primary'
                       : 'bg-muted/50 text-muted-foreground border border-border/50 hover:bg-muted'
                   }`}
                 >
@@ -2311,12 +2311,12 @@ export default function BulkDownloadPanel() {
                 onClick={() => setDownloadFormat(fmt.key)}
                 className={`flex flex-col items-center justify-center gap-0.5 py-2 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
                   isActive
-                    ? 'border-primary bg-primary/5 dark:bg-primary/10 shadow-sm scale-[1.03]'
+                    ? 'border-primary bg-primary/10 dark:bg-primary/20'
                     : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                 }`}
               >
-                <Icon className={`h-3 w-3 sm:h-4 sm:w-4 shrink-0 ${isActive ? 'text-primary dark:text-foreground' : fmt.color}`} />
-                <span className={`text-[10px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>
+                <Icon className={`h-3 w-3 sm:h-4 sm:w-4 shrink-0 ${isActive ? 'text-foreground' : fmt.color}`} />
+                <span className={`text-[10px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-foreground' : 'text-foreground'}`}>
                   {fmt.label}
                 </span>
               </button>
@@ -2336,7 +2336,7 @@ export default function BulkDownloadPanel() {
               onClick={() => setPdfLayout('single')}
               className={`flex items-center gap-1.5 py-2 sm:py-1.5 px-2 rounded-lg border-2 transition-all justify-center min-h-[44px] sm:min-h-0 ${
                 pdfLayout === 'single'
-                  ? 'border-primary bg-primary/5 dark:bg-primary/10'
+                  ? 'border-primary bg-primary/10 dark:bg-primary/20'
                   : 'border-border hover:border-primary/30 active:scale-95'
               }`}
             >
@@ -2349,7 +2349,7 @@ export default function BulkDownloadPanel() {
               onClick={() => setPdfLayout('grid')}
               className={`flex items-center gap-1.5 py-2 sm:py-1.5 px-2 rounded-lg border-2 transition-all justify-center min-h-[44px] sm:min-h-0 ${
                 pdfLayout === 'grid'
-                  ? 'border-primary bg-primary/5 dark:bg-primary/10'
+                  ? 'border-primary bg-primary/10 dark:bg-primary/20'
                   : 'border-border hover:border-primary/30 active:scale-95'
               }`}
             >
@@ -2376,7 +2376,7 @@ export default function BulkDownloadPanel() {
                   onClick={() => setPdfGridSize(opt.value)}
                   className={`flex flex-col items-center py-1.5 rounded-md border transition-all text-center ${
                     pdfGridSize === opt.value
-                      ? 'border-primary bg-primary/5 dark:bg-primary/10'
+                      ? 'border-primary bg-primary/10 dark:bg-primary/20'
                       : 'border-border hover:border-primary/30 active:scale-95'
                   }`}
                 >
@@ -2424,11 +2424,11 @@ export default function BulkDownloadPanel() {
                   onClick={() => setPdfPaperSize(size.value)}
                   className={`flex flex-col items-center justify-center py-1.5 rounded-md border-2 transition-all min-h-[36px] ${
                     pdfPaperSize === size.value
-                      ? 'border-primary bg-primary/5 dark:bg-primary/10'
+                      ? 'border-primary bg-primary/10 dark:bg-primary/20'
                       : 'border-border hover:border-primary/30 active:scale-95'
                   }`}
                 >
-                  <span className={`text-[10px] font-bold ${pdfPaperSize === size.value ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>{size.label}</span>
+                  <span className={`text-[10px] font-bold ${pdfPaperSize === size.value ? 'text-foreground' : 'text-foreground'}`}>{size.label}</span>
                   <span className="text-[7px] text-muted-foreground leading-tight">{size.width}×{size.height}mm</span>
                 </button>
               ))}

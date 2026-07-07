@@ -90,15 +90,16 @@
 }
 
 .dark {
-  /* ─── Dark Mode: SAME Pure Indigo #2224d4 (oklch 0.42 0.251 269) - ONE COLOR THEME ─── */
+  /* ─── Dark Mode: Lighter Indigo for text/icon visibility (oklch 0.65 0.20 269 ≈ #818cf8) ─── */
+  /* Gradient colors stay dark for hero/CTA sections that use text-white */
   --background: oklch(0.13 0.015 269);
   --foreground: oklch(0.96 0.01 269);
   --card: oklch(0.18 0.02 269);
   --card-foreground: oklch(0.96 0.01 269);
   --popover: oklch(0.18 0.02 269);
   --popover-foreground: oklch(0.96 0.01 269);
-  --primary: oklch(0.42 0.251 269);
-  --primary-foreground: oklch(0.99 0 0);
+  --primary: oklch(0.65 0.20 269);
+  --primary-foreground: oklch(0.13 0.015 269);
   --primary-gradient-from: oklch(0.42 0.251 269);
   --primary-gradient-via: oklch(0.42 0.251 269);
   --primary-gradient-to: oklch(0.42 0.251 269);
@@ -111,20 +112,20 @@
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.42 0.251 269);
-  --chart-1: oklch(0.42 0.251 269);
+  --ring: oklch(0.65 0.20 269);
+  --chart-1: oklch(0.65 0.20 269);
   --chart-2: oklch(0.65 0.17 160);
   --chart-3: oklch(0.75 0.18 70);
   --chart-4: oklch(0.60 0.25 305);
   --chart-5: oklch(0.65 0.22 40);
   --sidebar: oklch(0.16 0.02 269);
   --sidebar-foreground: oklch(0.96 0.01 269);
-  --sidebar-primary: oklch(0.42 0.251 269);
-  --sidebar-primary-foreground: oklch(0.99 0 0);
+  --sidebar-primary: oklch(0.65 0.20 269);
+  --sidebar-primary-foreground: oklch(0.13 0.015 269);
   --sidebar-accent: oklch(0.26 0.03 269);
   --sidebar-accent-foreground: oklch(0.96 0.01 269);
   --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.42 0.251 269);
+  --sidebar-ring: oklch(0.65 0.20 269);
 }
 
 @layer base {
@@ -257,9 +258,9 @@
 /* QR pulse animation — moved from inline style for performance */
 .qr-pulse-active { animation: qrPulse 0.6s ease-out; }
 @keyframes qrPulse {
-  0% { box-shadow: 0 0 0 0 oklch(0.42 0.251 269 / 40%); }
-  50% { box-shadow: 0 0 0 8px oklch(0.42 0.251 269 / 0%); }
-  100% { box-shadow: 0 0 0 0 oklch(0.42 0.251 269 / 0%); }
+  0% { box-shadow: 0 0 0 0 oklch(0.65 0.20 269 / 40%); }
+  50% { box-shadow: 0 0 0 8px oklch(0.65 0.20 269 / 0%); }
+  100% { box-shadow: 0 0 0 0 oklch(0.65 0.20 269 / 0%); }
 }
 
 /* Bulk QR pulse animation — replaces styled-jsx */
@@ -287,7 +288,7 @@
 
 /* Focus ring utility — WCAG AA compliant visible focus indicator */
 .focus-ring:focus-visible {
-  outline: 2px solid oklch(0.42 0.251 269);
+  outline: 2px solid oklch(0.65 0.20 269);
   outline-offset: 2px;
 }
 

@@ -107,7 +107,7 @@ function HeroSection() {
             className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight leading-tight mb-4"
           >
             QR Restyle
-            <span className="block text-lg sm:text-xl lg:text-2xl font-semibold text-primary-foreground/80 mt-2">
+            <span className="block text-lg sm:text-xl lg:text-2xl font-semibold text-white/80 mt-2">
               Extract Style · Change Data · Keep the Look
             </span>
           </motion.h1>
@@ -115,7 +115,7 @@ function HeroSection() {
           <motion.p
             variants={fadeUp}
             custom={2}
-            className="text-sm sm:text-base text-primary-foreground/85 max-w-2xl mx-auto leading-relaxed mb-6"
+            className="text-sm sm:text-base text-white/85 max-w-2xl mx-auto leading-relaxed mb-6"
           >
             Upload any styled or branded QR code. We automatically detect its colors and decode its data.
             Then generate a new QR with your own content — keeping the original visual style.
@@ -497,7 +497,7 @@ function FinalCTASection() {
     <section className="py-12 sm:py-16 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to">
       <div className="mx-auto max-w-3xl px-4 sm:px-6 text-center">
         <h2 className="text-2xl sm:text-3xl font-extrabold text-white mb-3">Ready to Restyle Your QR Codes?</h2>
-        <p className="text-sm text-primary-foreground/85 mb-6 leading-relaxed">
+        <p className="text-sm text-white/85 mb-6 leading-relaxed">
           Upload any QR, extract its style, and generate a new one with your data. Free, instant, and 100% browser-based.
         </p>
         <button
@@ -530,7 +530,13 @@ export default function RestyleLandingPage() {
   return (
     <div className="flex flex-col bg-background text-foreground">
       <RestyleMetaTags />
-      <div className={isInitialState ? 'shrink-0 flex flex-col' : 'flex-1 min-h-0 overflow-hidden flex flex-col'}>
+      <div
+        className={
+          isInitialState
+            ? 'shrink-0 flex flex-col'
+            : 'h-[calc(100vh-3rem)] sm:h-[calc(100vh-3.5rem)] shrink-0 flex flex-col'
+        }
+      >
         <RestyleApp />
       </div>
       {isInitialState && (

@@ -430,7 +430,7 @@ export default function CustomizeDownloadPage({ onBack }: CustomizeDownloadPageP
             onClick={() => setPageMode('customize')}
             className={`flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-xl transition-all whitespace-nowrap ${
               pageMode === 'customize'
-                ? 'bg-primary/10 dark:bg-primary/15 text-primary dark:text-foreground shadow-sm'
+                ? 'bg-primary/10 dark:bg-primary/20 text-foreground shadow-sm'
                 : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
             }`}
           >
@@ -442,7 +442,7 @@ export default function CustomizeDownloadPage({ onBack }: CustomizeDownloadPageP
             onClick={() => setPageMode('download')}
             className={`flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-xl transition-all whitespace-nowrap ${
               pageMode === 'download'
-                ? 'bg-primary/10 dark:bg-primary/15 text-primary dark:text-foreground shadow-sm'
+                ? 'bg-primary/10 dark:bg-primary/20 text-foreground shadow-sm'
                 : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
             }`}
           >
@@ -533,7 +533,7 @@ export default function CustomizeDownloadPage({ onBack }: CustomizeDownloadPageP
                 onClick={() => setPageMode('customize')}
                 className={`flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg transition-all whitespace-nowrap ${
                   pageMode === 'customize'
-                    ? 'bg-primary/10 dark:bg-primary/15 text-primary dark:text-foreground shadow-sm'
+                    ? 'bg-primary/10 dark:bg-primary/20 text-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
                 }`}
               >
@@ -545,7 +545,7 @@ export default function CustomizeDownloadPage({ onBack }: CustomizeDownloadPageP
                 onClick={() => setPageMode('download')}
                 className={`flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg transition-all whitespace-nowrap ${
                   pageMode === 'download'
-                    ? 'bg-primary/10 dark:bg-primary/15 text-primary dark:text-foreground shadow-sm'
+                    ? 'bg-primary/10 dark:bg-primary/20 text-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
                 }`}
               >
@@ -695,26 +695,26 @@ function DownloadPageContent({
                 return (
                   <button key={preset.value} type="button" aria-pressed={isActive} onClick={() => setDownloadSize(preset.value)}
                     className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
-                      isActive ? 'border-primary bg-primary/5 dark:bg-primary/10 shadow-sm scale-[1.03]' : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
+                      isActive ? 'border-primary bg-primary/10 dark:bg-primary/20' : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                     }`}>
-                    <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>{preset.label}</span>
-                    <span className={`text-[9px] sm:text-[8px] leading-tight ${isActive ? 'text-primary dark:text-foreground' : 'text-muted-foreground'}`}>{preset.value}px</span>
+                    <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-foreground' : 'text-foreground'}`}>{preset.label}</span>
+                    <span className={`text-[9px] sm:text-[8px] leading-tight ${isActive ? 'text-foreground' : 'text-muted-foreground'}`}>{preset.value}px</span>
                   </button>
                 );
               })}
             </div>
             <div className="flex items-center justify-between gap-2 mt-1.5 px-0.5">
               <div className="flex items-center gap-1.5 min-w-0">
-                <span className="text-[12px] sm:text-[11px] font-bold tabular-nums text-primary dark:text-primary">{downloadSize}px</span>
+                <span className="text-[12px] sm:text-[11px] font-bold tabular-nums text-foreground">{downloadSize}px</span>
                 <span className="text-[10px] sm:text-[9px] text-muted-foreground tabular-nums">{Math.round((downloadSize / 300) * 25.4)}mm</span>
                 {Math.round((downloadSize / 300) * 25.4) >= 25 ? (
-                  <span className="text-[9px] text-primary dark:text-primary">✓</span>
+                  <span className="text-[9px] text-emerald-600 dark:text-emerald-400">✓</span>
                 ) : (
-                  <span className="text-[9px] text-primary">⚠</span>
+                  <span className="text-[9px] text-amber-500 dark:text-amber-400">⚠</span>
                 )}
               </div>
               <button type="button" onClick={() => setShowSizeEditor(true)}
-                className="flex items-center gap-1 text-[10px] font-medium text-primary dark:text-primary hover:underline underline-offset-2 shrink-0 transition-colors min-h-[36px] min-w-[36px]">
+                className="flex items-center gap-1 text-[10px] font-medium text-foreground hover:underline underline-offset-2 shrink-0 transition-colors min-h-[36px] min-w-[36px]">
                 <Pencil className="h-3 w-3" /> Edit
               </button>
             </div>
@@ -723,10 +723,10 @@ function DownloadPageContent({
           <motion.div key="size-editor" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.1 }}>
             <div className="flex items-center justify-between mb-2">
               <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                <Pencil className="h-3 w-3 text-primary" /> Edit Size
+                <Pencil className="h-3 w-3 text-foreground" /> Edit Size
               </Label>
               <button type="button" onClick={() => setShowSizeEditor(false)}
-                className="flex items-center gap-1 text-[10px] font-semibold text-primary dark:text-primary hover:underline underline-offset-2 shrink-0 transition-colors">
+                className="flex items-center gap-1 text-[10px] font-semibold text-foreground hover:underline underline-offset-2 shrink-0 transition-colors">
                 <X className="h-3 w-3" /> Done
               </button>
             </div>
@@ -744,9 +744,9 @@ function DownloadPageContent({
             return (
               <button key={level.value} type="button" aria-pressed={isActive} onClick={() => setErrorCorrectionLevel(level.value)}
                 className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
-                  isActive ? 'border-primary bg-primary/5 dark:bg-primary/10 shadow-sm scale-[1.03]' : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
+                  isActive ? 'border-primary bg-primary/10 dark:bg-primary/20' : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                 }`}>
-                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>{level.label}</span>
+                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-foreground' : 'text-foreground'}`}>{level.label}</span>
                 <span className="text-[9px] sm:text-[8px] text-muted-foreground leading-tight">{level.percent}</span>
               </button>
             );
@@ -763,16 +763,16 @@ function DownloadPageContent({
             return (
               <button key={opt.value} type="button" aria-pressed={isActive} onClick={() => setQrMargin(opt.value)}
                 className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
-                  isActive ? 'border-primary bg-primary/5 dark:bg-primary/10 shadow-sm scale-[1.03]' : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
+                  isActive ? 'border-primary bg-primary/10 dark:bg-primary/20' : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                 }`}>
-                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>{opt.label}</span>
+                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-foreground' : 'text-foreground'}`}>{opt.label}</span>
                 <span className="text-[9px] sm:text-[8px] text-muted-foreground leading-tight">{opt.desc}</span>
               </button>
             );
           })}
         </div>
         {qrMargin < 2 && (
-          <p className="text-[10px] text-primary dark:text-primary mt-1 flex items-center gap-1">
+          <p className="text-[10px] text-amber-600 dark:text-amber-400 mt-1 flex items-center gap-1">
             <AlertTriangle className="h-3 w-3 shrink-0" /> Low margin may cause scan failures on label printers
           </p>
         )}
@@ -788,10 +788,10 @@ function DownloadPageContent({
             return (
               <button key={fmt.key} type="button" aria-pressed={isActive} onClick={() => setDownloadFormat(fmt.key)}
                 className={`flex flex-col items-center justify-center gap-0.5 py-2 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
-                  isActive ? 'border-primary bg-primary/5 dark:bg-primary/10 shadow-sm scale-[1.03]' : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
+                  isActive ? 'border-primary bg-primary/10 dark:bg-primary/20' : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                 }`}>
-                <Icon className={`h-3 w-3 sm:h-4 sm:w-4 shrink-0 ${isActive ? 'text-primary dark:text-foreground' : fmt.color}`} />
-                <span className={`text-[10px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>{fmt.label}</span>
+                <Icon className={`h-3 w-3 sm:h-4 sm:w-4 shrink-0 ${isActive ? 'text-foreground' : fmt.color}`} />
+                <span className={`text-[10px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-foreground' : 'text-foreground'}`}>{fmt.label}</span>
               </button>
             );
           })}

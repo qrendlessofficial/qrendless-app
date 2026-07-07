@@ -105,7 +105,7 @@ export function PasswordGenerator() {
       {/* Generated Password Display */}
       <div className="rounded-xl border border-border/40 bg-muted/10 overflow-hidden">
         <div className="flex items-center gap-2 px-4 py-2.5 border-b border-border/30">
-          <KeyRound className="h-3.5 w-3.5 text-primary" />
+          <KeyRound className="h-3.5 w-3.5 text-primary dark:text-foreground" />
           <span className="text-xs font-semibold">Generated Password</span>
         </div>
         <div className="p-4 space-y-3">

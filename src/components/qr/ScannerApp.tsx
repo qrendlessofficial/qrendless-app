@@ -1207,7 +1207,7 @@ function CameraScanner() {
                   variant="outline"
                   size="sm"
                   onClick={() => useScannerStore.getState().setMethod('upload')}
-                  className="gap-2 text-primary dark:text-primary border-primary/30 hover:bg-primary/10 text-xs"
+                  className="gap-2 text-primary dark:text-foreground border-primary/30 hover:bg-primary/10 text-xs"
                   aria-label="Switch to image upload"
                 >
                   <ImageIcon className="h-3.5 w-3.5" /> Upload Instead

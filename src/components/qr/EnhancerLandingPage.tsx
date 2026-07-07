@@ -468,7 +468,7 @@ function HowItWorksSection() {
                   <ul className="space-y-1.5 w-full">
                     {step.details.map((detail) => (
                       <li key={detail} className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" />
+                        <CheckCircle2 className="h-3.5 w-3.5 text-primary dark:text-foreground shrink-0" />
                         {detail}
                       </li>
                     ))}
@@ -631,13 +631,13 @@ function EnhancementFeaturesSection() {
 
 function DownloadFormatsSection() {
   const formats = [
-    { icon: FileImage, name: 'PNG', label: 'Standard Raster', description: 'Universal image format for web, email, and digital use. Lossless quality with every pixel sharp.', color: 'bg-primary/5 text-primary dark:bg-primary/10' },
-    { icon: FileImage, name: 'JPG', label: 'Social & Email', description: 'Compressed format ideal for sharing on social media, email attachments, and messaging apps.', color: 'bg-primary/5 text-primary dark:bg-primary/10' },
-    { icon: FileImage, name: 'WebP', label: 'Modern Web', description: 'Next-gen web format with smaller file sizes. Perfect for websites and web applications.', color: 'bg-primary/5 text-primary dark:bg-primary/10' },
+    { icon: FileImage, name: 'PNG', label: 'Standard Raster', description: 'Universal image format for web, email, and digital use. Lossless quality with every pixel sharp.', color: 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground' },
+    { icon: FileImage, name: 'JPG', label: 'Social & Email', description: 'Compressed format ideal for sharing on social media, email attachments, and messaging apps.', color: 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground' },
+    { icon: FileImage, name: 'WebP', label: 'Modern Web', description: 'Next-gen web format with smaller file sizes. Perfect for websites and web applications.', color: 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground' },
     { icon: CircleDot, name: 'Transparent PNG', label: 'No Background', description: 'PNG with transparent background. Place your QR code on any colored surface, poster, or design.', color: 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground' },
-    { icon: FileCode2, name: 'SVG', label: 'Vector', description: 'Scalable vector format that never pixelates. Ideal for large prints, signs, and any size display.', color: 'bg-primary/5 text-primary dark:bg-primary/10' },
-    { icon: FileDown, name: 'PDF', label: 'Print Ready', description: 'Document format ready for professional printing. Embed in reports, flyers, and business cards.', color: 'bg-primary/5 text-primary dark:bg-primary/10' },
-    { icon: FileDown, name: 'EPS', label: 'Pro Print', description: 'Professional print format used by designers and print shops. Maximum quality for commercial printing.', color: 'bg-primary/5 text-primary dark:bg-primary/10' },
+    { icon: FileCode2, name: 'SVG', label: 'Vector', description: 'Scalable vector format that never pixelates. Ideal for large prints, signs, and any size display.', color: 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground' },
+    { icon: FileDown, name: 'PDF', label: 'Print Ready', description: 'Document format ready for professional printing. Embed in reports, flyers, and business cards.', color: 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground' },
+    { icon: FileDown, name: 'EPS', label: 'Pro Print', description: 'Professional print format used by designers and print shops. Maximum quality for commercial printing.', color: 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground' },
   ];
 
   return (
@@ -742,7 +742,7 @@ function EnhancementTypesSection() {
                   </div>
                   <p className="text-sm text-muted-foreground leading-relaxed">{type.description}</p>
                   <div className="flex items-start gap-2 p-3 rounded-lg bg-muted/50 border border-border/30">
-                    <ArrowRight className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+                    <ArrowRight className="h-4 w-4 text-primary dark:text-foreground shrink-0 mt-0.5" />
                     <div>
                       <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">When to use</span>
                       <p className="text-xs text-foreground leading-relaxed mt-0.5">{type.when}</p>
@@ -885,7 +885,7 @@ function SecuritySection() {
         badge="Security & Privacy"
         title="Your QR Code Images Never Leave Your Device"
         description="No server uploads. No cloud processing. No data collection. Everything runs locally in your browser."
-        badgeColor="bg-primary/5 text-primary dark:bg-primary/10"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
       <motion.div
         variants={staggerContainer}
@@ -901,7 +901,7 @@ function SecuritySection() {
               <Card className="h-full border-0 shadow-sm bg-card">
                 <CardContent className="p-6 flex items-start gap-4">
                   <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 dark:bg-primary/15 shrink-0">
-                    <Icon className="h-5 w-5 text-primary" />
+                    <Icon className="h-5 w-5 text-primary dark:text-foreground" />
                   </div>
                   <div>
                     <h3 className="text-sm font-bold text-foreground mb-1">{point.title}</h3>
@@ -963,13 +963,13 @@ function UseCasesSection() {
     <section id="use-cases" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
       <div className="mx-auto max-w-7xl">
         <div className="text-center mb-12 sm:mb-16">
-          <Badge variant="outline" className="mb-4 px-3 py-1 text-xs font-medium border-0 bg-primary/10 text-primary">
+          <Badge variant="outline" className="mb-4 px-3 py-1 text-xs font-medium border-0 bg-primary/10 text-indigo-300">
             Use Cases
           </Badge>
           <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white mb-3">
             QR Code Enhancement for Every Industry
           </h2>
-          <p className="text-primary/80 max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
+          <p className="text-indigo-300/80 max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
             From print shops to factories, see how professionals use QRForge enhancer to fix, upscale, and export QR codes faster.
           </p>
         </div>
@@ -987,13 +987,13 @@ function UseCasesSection() {
                 <Card className="h-full border border-primary/30 shadow-lg bg-primary/10 backdrop-blur-sm">
                   <CardContent className="p-6 space-y-4">
                     <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
-                      <Icon className="h-6 w-6 text-primary" />
+                      <Icon className="h-6 w-6 text-indigo-300" />
                     </div>
                     <h3 className="text-base font-semibold text-white">{useCase.title}</h3>
-                    <p className="text-sm text-primary/70 leading-relaxed">{useCase.description}</p>
+                    <p className="text-sm text-indigo-300/70 leading-relaxed">{useCase.description}</p>
                     <div className="flex flex-wrap gap-2">
                       {useCase.tags.map((tag) => (
-                        <Badge key={tag} variant="secondary" className="text-xs font-medium bg-primary/10 text-primary hover:bg-primary/60">
+                        <Badge key={tag} variant="secondary" className="text-xs font-medium bg-primary/10 text-indigo-300 hover:bg-primary/60">
                           {tag}
                         </Badge>
                       ))}
@@ -1090,7 +1090,7 @@ function ProblemsSolvedSection() {
                   <p className="text-sm text-muted-foreground leading-relaxed">{item.problem}</p>
                 </div>
                 <div className="hidden sm:flex flex-col items-center justify-center">
-                  <ArrowRight className="h-5 w-5 text-primary" />
+                  <ArrowRight className="h-5 w-5 text-primary dark:text-foreground" />
                 </div>
                 <div className="flex-1 space-y-2">
                   <div className="flex items-center gap-2">
@@ -1150,7 +1150,7 @@ function FreeFeaturesSection() {
         {freeItems.map((item) => (
           <motion.div key={item} variants={staggerChild}>
             <div className="flex items-center gap-3 p-4 rounded-xl bg-primary/10 dark:bg-primary/15 border border-primary/20 dark:border-primary/30">
-              <CheckCircle2 className="h-5 w-5 text-primary shrink-0" />
+              <CheckCircle2 className="h-5 w-5 text-primary dark:text-foreground shrink-0" />
               <span className="text-sm font-medium text-foreground">{item}</span>
             </div>
           </motion.div>
@@ -1166,7 +1166,7 @@ function FreeFeaturesSection() {
         <Card className="border-0 shadow-lg bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to text-white">
           <CardContent className="p-8 text-center space-y-3">
             <h3 className="text-xl sm:text-2xl font-bold">Free Forever Guarantee</h3>
-            <p className="text-primary text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+            <p className="text-indigo-300 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
               This enhancer will never charge you. No premium tiers will ever be added. Every feature you see today — including Download All bulk export, 4K upscaling, and all 7 formats — will remain free tomorrow, next month, and forever.
             </p>
             <div className="flex flex-wrap justify-center gap-3 pt-2">
@@ -1274,7 +1274,7 @@ function FinalCTASection() {
           <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white">
             Ready to Fix Your Blurry QR Code?
           </h2>
-          <p className="text-primary text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+          <p className="text-indigo-300 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
             Upload any QR code image and get a crisp, high-resolution, scan-ready QR code in seconds. Up to 4K resolution, 7 formats, logos auto-removed, 500 batch, Download All bulk export. All free, forever. No sign-up required.
           </p>
         </div>
@@ -1283,13 +1283,13 @@ function FinalCTASection() {
             const Icon = badge.icon;
             return (
               <div key={badge.text} className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/15 backdrop-blur-sm">
-                <Icon className="h-4 w-4 text-primary" />
+                <Icon className="h-4 w-4 text-indigo-300" />
                 <span className="text-xs sm:text-sm font-medium text-white">{badge.text}</span>
               </div>
             );
           })}
         </div>
-        <p className="text-primary/60 text-xs">
+        <p className="text-indigo-300/60 text-xs">
           QRForge PRO · 100% Browser-Based Enhancement · No Server Processing · Your Data Never Leaves Your Device
         </p>
       </div>

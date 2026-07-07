@@ -1263,7 +1263,7 @@ function FreeFeaturesSection() {
         <Card className="border-0 shadow-lg bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to text-white">
           <CardContent className="p-8 text-center space-y-3">
             <h3 className="text-xl sm:text-2xl font-bold">Free Forever Guarantee</h3>
-            <p className="text-primary text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+            <p className="text-indigo-300 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
               This tool will never charge you. No premium tiers will ever be added. Every customization feature you see today will remain free tomorrow, next month, and forever.
             </p>
             <div className="flex flex-wrap justify-center gap-3 pt-2">
@@ -1432,7 +1432,7 @@ function FinalCTASection() {
           <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white">
             Ready to Customize Your QR Code?
           </h2>
-          <p className="text-primary text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+          <p className="text-indigo-300 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
             61 dot styles. 46 finder patterns. 25 frame templates. Logo upload. Gradients. All free, forever. No sign-up required.
           </p>
         </div>
@@ -1441,13 +1441,13 @@ function FinalCTASection() {
             const Icon = badge.icon;
             return (
               <div key={badge.text} className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/15 backdrop-blur-sm">
-                <Icon className="h-4 w-4 text-primary" />
+                <Icon className="h-4 w-4 text-indigo-300" />
                 <span className="text-xs sm:text-sm font-medium text-white">{badge.text}</span>
               </div>
             );
           })}
         </div>
-        <p className="text-primary/60 text-xs">
+        <p className="text-indigo-300/60 text-xs">
           QRForge PRO · 100% Browser-Based QR Customization · No Server Processing · Your Data Never Leaves Your Device
         </p>
       </div>

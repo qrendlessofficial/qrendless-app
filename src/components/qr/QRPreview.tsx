@@ -489,7 +489,7 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
                   !!
                 </Badge>
               )}
-            <Badge className={`bg-primary/5 text-primary border-primary/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
+            <Badge className={`bg-white/15 text-white dark:bg-primary/10 dark:text-foreground border-white/20 dark:border-primary/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
               <FileOutput className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />
               {downloadFormat.toUpperCase()}
             </Badge>
@@ -630,7 +630,7 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
               {/* Size badge — hidden in edit mode */}
               {qrGenerated && qrDataUrl && !isEditMode && (
                 <div className="absolute -bottom-1 -right-1 sm:-bottom-2 sm:-right-2 flex items-center gap-0.5 sm:gap-1 bg-white/95 dark:bg-slate-800/95 backdrop-blur-sm border border-white/50 rounded-lg px-1 sm:px-2 py-0 sm:py-1 shadow-lg z-10">
-                  <span className="text-[9px] sm:text-[10px] font-bold text-primary dark:text-primary tabular-nums">{sizeInfo.label}</span>
+                  <span className="text-[9px] sm:text-[10px] font-bold text-foreground tabular-nums">{sizeInfo.label}</span>
                   <span className="text-[7px] sm:text-[8px] text-muted-foreground tabular-nums hidden sm:inline">{downloadSize}px</span>
                 </div>
               )}
@@ -733,7 +733,7 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
             <>
               {/* Status badges — single row */}
               <div className="flex items-center gap-1 flex-wrap">
-                <Badge className="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground border-primary/20 dark:border-primary/30 gap-0.5 text-[8px] px-1 py-0">
+                <Badge className="bg-primary/10 text-primary dark:bg-primary/10 dark:text-foreground border-primary/20 dark:border-primary/30 gap-0.5 text-[8px] px-1 py-0">
                   <Zap className="h-2 w-2" />LIVE
                 </Badge>
                 {validity === 'valid' ? (
@@ -745,7 +745,7 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
                       <AlertTriangle className="h-2 w-2" />⚠
                     </Badge>
                   ) : null}
-                <Badge className="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground border-primary/20 dark:border-primary/30 gap-0.5 text-[8px] px-1 py-0">
+                <Badge className="bg-primary/10 text-primary dark:bg-primary/10 dark:text-foreground border-primary/20 dark:border-primary/30 gap-0.5 text-[8px] px-1 py-0">
                   {downloadFormat.toUpperCase()}
                 </Badge>
                 <Badge className="bg-slate-50 text-slate-600 dark:bg-slate-900/30 dark:text-slate-400 border-slate-200 dark:border-slate-800/30 text-[8px] px-1 py-0 tabular-nums font-bold">
@@ -818,14 +818,14 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
             {/* Size badge overlay — shows current size on the preview */}
             {qrGenerated && qrDataUrl && (
               <div className="absolute -bottom-1 -right-1 flex items-center gap-0.5 bg-white/95 dark:bg-slate-800/95 backdrop-blur-sm border border-white/50 rounded-lg px-1.5 py-0 shadow-lg z-10">
-                <Ruler className="h-2.5 w-2.5 text-primary dark:text-primary" />
-                <span className="text-[9px] font-bold text-primary dark:text-primary tabular-nums">{sizeInfo.label}</span>
+                <Ruler className="h-2.5 w-2.5 text-foreground" />
+                <span className="text-[9px] font-bold text-foreground tabular-nums">{sizeInfo.label}</span>
               </div>
             )}
           </div>
           {qrGenerated && (
             <div className="flex items-center gap-2 w-full flex-wrap">
-              <Badge className="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground border-primary/20 dark:border-primary/30 gap-1 text-[11px] animate-pulse">
+              <Badge className="bg-primary/10 text-primary dark:bg-primary/10 dark:text-foreground border-primary/20 dark:border-primary/30 gap-1 text-[11px] animate-pulse">
                 <Zap className="h-3 w-3" />LIVE
               </Badge>
               <Badge className="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/30 gap-1 text-[11px]">

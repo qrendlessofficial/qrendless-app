@@ -780,7 +780,7 @@ function DecryptPanel() {
       {/* Upload or Paste */}
       <div className="rounded-xl border border-border/40 bg-muted/10 overflow-hidden">
         <div className="flex items-center gap-2 px-4 py-2.5 border-b border-border/30">
-          <Upload className="h-3.5 w-3.5 text-primary" />
+          <Upload className="h-3.5 w-3.5 text-primary dark:text-foreground" />
           <span className="text-xs font-semibold">Encrypted QR Data</span>
         </div>
         <div className="p-4 space-y-3">
@@ -805,14 +805,14 @@ function DecryptPanel() {
             {isDecoding ? (
               <div className="flex flex-col items-center gap-2">
                 <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1.5, ease: 'linear' }}>
-                  <RefreshCw className="h-6 w-6 text-primary" />
+                  <RefreshCw className="h-6 w-6 text-primary dark:text-foreground" />
                 </motion.div>
                 <p className="text-xs text-muted-foreground">Decoding QR code...</p>
               </div>
             ) : (
               <div className="flex flex-col items-center gap-1.5">
                 <div className="h-9 w-9 rounded-full bg-primary/10 dark:bg-primary/20 flex items-center justify-center">
-                  <ImagePlus className="h-4 w-4 text-primary" />
+                  <ImagePlus className="h-4 w-4 text-primary dark:text-foreground" />
                 </div>
                 <p className="text-xs font-medium text-foreground">Drop encrypted QR image or click to browse</p>
                 <p className="text-[9px] text-muted-foreground">PNG, JPG, WebP, GIF, BMP</p>
@@ -1002,7 +1002,7 @@ function PassGenPanel() {
       {/* Generated Password Display */}
       <div className="rounded-xl border border-border/40 bg-muted/10 overflow-hidden">
         <div className="flex items-center gap-2 px-4 py-2.5 border-b border-border/30">
-          <KeyRound className="h-3.5 w-3.5 text-primary" />
+          <KeyRound className="h-3.5 w-3.5 text-primary dark:text-foreground" />
           <span className="text-xs font-semibold">Generated Password</span>
         </div>
         <div className="p-4 space-y-3">
@@ -1318,7 +1318,7 @@ function BulkEncryptPanel() {
       {/* Upload QR Images */}
       <div className="rounded-xl border border-border/40 bg-muted/10 overflow-hidden">
         <div className="flex items-center gap-2 px-4 py-2.5 border-b border-border/30">
-          <ImagePlus className="h-3.5 w-3.5 text-primary" />
+          <ImagePlus className="h-3.5 w-3.5 text-primary dark:text-foreground" />
           <span className="text-xs font-semibold">Upload QR Images</span>
         </div>
         <div className="p-4">
@@ -1827,7 +1827,7 @@ function DecryptInfoPanel() {
         ].map((item) => (
           <div key={item.step} className="flex items-start gap-2">
             <div className="h-5 w-5 rounded-full bg-primary/10 dark:bg-primary/20 flex items-center justify-center shrink-0">
-              <span className="text-[9px] font-bold text-primary">{item.step}</span>
+              <span className="text-[9px] font-bold text-primary dark:text-foreground">{item.step}</span>
             </div>
             <p className="text-xs text-muted-foreground">{item.text}</p>
           </div>

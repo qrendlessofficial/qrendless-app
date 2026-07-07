@@ -752,7 +752,7 @@ export default function CustomizeDownloadPage() {
                 onClick={() => setDownloadSize(preset.value)}
                 className={`flex flex-col items-center justify-center py-2 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
                   isActive
-                    ? `${AC.border} ${AC.bg} shadow-sm scale-[1.03]`
+                    ? `${AC.border} ${AC.bg}`
                     : `border-border ${AC.hover} hover:bg-muted/50 active:scale-95`
                 }`}
               >
@@ -776,7 +776,7 @@ export default function CustomizeDownloadPage() {
               }}
               min={64}
               max={4096}
-              className="h-7 text-[11px] tabular-nums w-[80px] sm:w-[90px] font-bold text-primary dark:text-primary"
+              className="h-7 text-[11px] tabular-nums w-[80px] sm:w-[90px] font-bold text-primary dark:text-foreground"
               aria-label="Custom size in pixels"
             />
             <span className="text-[10px] text-muted-foreground tabular-nums shrink-0">px</span>
@@ -845,7 +845,7 @@ export default function CustomizeDownloadPage() {
                 onClick={() => setErrorCorrectionLevel(level.value)}
                 className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
                   isActive
-                    ? `${AC.border} ${AC.bg} shadow-sm scale-[1.03]`
+                    ? `${AC.border} ${AC.bg}`
                     : `border-border ${AC.hover} hover:bg-muted/50 active:scale-95`
                 }`}
               >
@@ -872,7 +872,7 @@ export default function CustomizeDownloadPage() {
                 onClick={() => setDownloadFormat(fmt.key)}
                 className={`flex flex-col items-center justify-center gap-0.5 py-2 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
                   isActive
-                    ? `${AC.border} ${AC.bg} shadow-sm scale-[1.03]`
+                    ? `${AC.border} ${AC.bg}`
                     : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                 }`}
               >
@@ -938,8 +938,8 @@ export default function CustomizeDownloadPage() {
               ))}
             </div>
             <div className="flex items-center gap-1.5 mt-1.5 px-1">
-              <Info className="h-3 w-3 text-primary dark:text-primary shrink-0" />
-              <span className="text-[9px] sm:text-[10px] text-primary dark:text-primary font-medium">
+              <Info className="h-3 w-3 text-primary dark:text-foreground shrink-0" />
+              <span className="text-[9px] sm:text-[10px] text-primary dark:text-foreground font-medium">
                 ℹ️ QR auto-scaled to fill {pdfPaperSize.toUpperCase()} page for printing
               </span>
             </div>
@@ -969,7 +969,7 @@ export default function CustomizeDownloadPage() {
                 onClick={() => setQrMargin(opt.value)}
                 className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
                   isActive
-                    ? `${AC.border} ${AC.bg} shadow-sm scale-[1.03]`
+                    ? `${AC.border} ${AC.bg}`
                     : `border-border ${AC.hover} hover:bg-muted/50 active:scale-95`
                 }`}
               >

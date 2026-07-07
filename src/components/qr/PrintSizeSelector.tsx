@@ -248,7 +248,7 @@ export default function PrintSizeSelector({
                 onClick={() => handlePrintPreset(preset)}
                 className={`flex flex-col items-center py-2 sm:py-2 px-0.5 sm:px-1 rounded-lg border transition-all duration-100 text-center min-h-[44px] sm:min-h-[52px] ${
                   isActive
-                    ? `${s.border} ${s.bg} shadow-sm scale-[1.03]`
+                    ? `${s.border} ${s.bg}`
                     : `border-border/50 ${s.hoverBorder} hover:bg-muted/30 active:scale-95`
                 }`}
               >

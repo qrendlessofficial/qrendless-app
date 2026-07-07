@@ -401,9 +401,20 @@ export function parseToCustomSchema(data: string): {
       schema.push({ key: `${key}_${i}`, label });
       formData[`${key}_${i}`] = kvMatch[2].trim();
     } else {
-      // Just a value, give it a generic key
-      schema.push({ key: `field_${i}`, label: `Field ${i + 1}` });
-      formData[`field_${i}`] = line;
+      // Detect common patterns for better labels
+      let label: string;
+      if (/^https?:\/\//i.test(line)) {
+        label = 'URL';
+      } else if (/^[\w.-]+@[\w.-]+\.\w+$/.test(line)) {
+        label = 'Email';
+      } else if (/^\+?\d[\d\s-]{6,}$/.test(line)) {
+        label = 'Phone';
+      } else {
+        label = `Entry ${i + 1}`;
+      }
+      const key = label.toLowerCase().replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_');
+      schema.push({ key: `${key}_${i}`, label });
+      formData[`${key}_${i}`] = line;
     }
   });
 

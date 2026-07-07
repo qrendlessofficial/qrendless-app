@@ -354,7 +354,7 @@ export default function PremiumFooter() {
                 <div>
                   <span className="text-base font-extrabold tracking-tight text-foreground">
                     QRForge{' '}
-                    <span className="text-[8px] font-bold uppercase tracking-wider text-primary">
+                    <span className="text-[8px] font-bold uppercase tracking-wider text-primary dark:text-foreground">
                       PRO
                     </span>
                   </span>

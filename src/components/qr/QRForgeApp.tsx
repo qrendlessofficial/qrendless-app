@@ -159,8 +159,8 @@ function HeroHeader() {
         className="text-center"
       >
         <div className="flex items-center justify-center gap-1.5 sm:gap-2 mb-1 sm:mb-1.5">
-          <QrCode className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary" />
-          <span className="text-[11px] sm:text-xs font-medium text-primary dark:text-primary uppercase tracking-wider">
+          <QrCode className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary dark:text-foreground" />
+          <span className="text-[11px] sm:text-xs font-medium text-primary dark:text-foreground uppercase tracking-wider">
             Single · Fast · Secure
           </span>
         </div>
@@ -213,7 +213,7 @@ function StepContent() {
               className="mb-2 sm:mb-4 flex justify-center"
             >
               <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-primary/30 dark:border-primary/20 bg-primary/10 dark:bg-primary/15 px-3 sm:px-4 py-1.5 sm:py-1.5 text-[10px] sm:text-xs text-primary dark:text-foreground">
-                <Shield className="h-3.5 w-3.5 sm:h-3.5 sm:w-3.5 text-primary" />
+                <Shield className="h-3.5 w-3.5 sm:h-3.5 sm:w-3.5 text-primary dark:text-foreground" />
                 <span>1,469+ Types · 38 Categories · All Free</span>
               </div>
             </motion.div>

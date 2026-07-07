@@ -1094,7 +1094,7 @@ export default function CustomizeDownloadPanel() {
       <div>
         <div className="flex items-center justify-between mb-2">
           <SectionLabel icon={<Grid3X3 className="h-3 w-3 text-primary" />}>Dot Style (67 premium options)</SectionLabel>
-          <span className="text-[9px] font-medium text-primary dark:text-primary">EC auto-boosted to 30%</span>
+          <span className="text-[9px] font-medium text-primary dark:text-foreground">EC auto-boosted to 30%</span>
         </div>
         {DOT_STYLE_CATEGORIES.map((cat) => (
           <div key={cat.title} className="mb-3 last:mb-0">
@@ -1259,7 +1259,7 @@ export default function CustomizeDownloadPanel() {
           <SectionLabel icon={<Droplets className="h-3 w-3 text-primary" />}>Basic Colors</SectionLabel>
           {(foregroundColor !== '#000000' || backgroundColor !== '#ffffff') && (
             <button type="button" onClick={() => { setForegroundColor('#000000'); setBackgroundColor('#ffffff'); }}
-              className="flex items-center gap-1 text-[10px] font-medium text-primary dark:text-primary hover:underline min-h-[36px]">
+              className="flex items-center gap-1 text-[10px] font-medium text-primary dark:text-foreground hover:underline min-h-[36px]">
               <RotateCcw className="h-2.5 w-2.5" /> Reset
             </button>
           )}
@@ -1351,7 +1351,7 @@ export default function CustomizeDownloadPanel() {
                 />
               </div>
               <button type="button" onClick={() => setDotColor(foregroundColor)}
-                className="ml-auto text-[9px] font-medium text-primary dark:text-primary hover:underline min-h-[32px]">
+                className="ml-auto text-[9px] font-medium text-primary dark:text-foreground hover:underline min-h-[32px]">
                 Match FG
               </button>
             </div>
@@ -1469,7 +1469,7 @@ export default function CustomizeDownloadPanel() {
               </div>
               {/* Quick match-to-FG shortcut */}
               <button type="button" onClick={() => setFinderColor(foregroundColor)}
-                className="ml-auto text-[9px] font-medium text-primary dark:text-primary hover:underline min-h-[32px]">
+                className="ml-auto text-[9px] font-medium text-primary dark:text-foreground hover:underline min-h-[32px]">
                 Match FG
               </button>
             </div>
@@ -1563,7 +1563,7 @@ export default function CustomizeDownloadPanel() {
                     setFinderGradientAngle(fgGradientAngle);
                     setFinderGradientMidColor(fgGradientMidColor);
                   }}
-                  className="text-[9px] font-medium text-primary dark:text-primary hover:underline self-start min-h-[32px]">
+                  className="text-[9px] font-medium text-primary dark:text-foreground hover:underline self-start min-h-[32px]">
                   Copy from Dot Gradient
                 </button>
               </motion.div>
@@ -1598,7 +1598,7 @@ export default function CustomizeDownloadPanel() {
                 />
               </div>
               <button type="button" onClick={() => setInnerEyeColor(finderColorEnabled ? finderColor : foregroundColor)}
-                className="ml-auto text-[9px] font-medium text-primary dark:text-primary hover:underline min-h-[32px]">
+                className="ml-auto text-[9px] font-medium text-primary dark:text-foreground hover:underline min-h-[32px]">
                 Match Eye
               </button>
             </div>
@@ -2001,7 +2001,7 @@ export default function CustomizeDownloadPanel() {
                       </div>
                     ))}
                     {logoTextGradientStops.length < 4 && (
-                      <button type="button" onClick={handleAddGradientStop} className="text-[10px] text-primary dark:text-primary hover:underline">
+                      <button type="button" onClick={handleAddGradientStop} className="text-[10px] text-primary dark:text-foreground hover:underline">
                         + Add color stop
                       </button>
                     )}

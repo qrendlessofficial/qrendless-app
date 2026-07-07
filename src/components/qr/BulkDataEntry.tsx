@@ -360,7 +360,7 @@ function CSVImportSection({
       <div className="rounded-lg border border-primary/30 dark:border-primary/20 bg-primary/10 dark:bg-primary/15 p-3 sm:p-4 space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <FileSpreadsheet className="h-4 w-4 text-primary dark:text-primary" />
+            <FileSpreadsheet className="h-4 w-4 text-primary dark:text-foreground" />
             <span className="text-xs sm:text-sm font-medium">Import CSV Data</span>
             {showColumnMapper && (
               <Badge variant="outline" className="text-[9px] px-1 py-0 border-amber-400 text-amber-600 dark:border-amber-600 dark:text-amber-400">
@@ -1682,7 +1682,7 @@ export default function BulkDataEntry() {
                 <Button
                   size="sm"
                   onClick={handleRepeatN}
-                  className="h-7 text-xs bg-primary hover:bg-primary text-white"
+                  className="h-7 text-xs bg-primary hover:bg-primary text-primary-foreground"
                 >
                   Go
                 </Button>
@@ -2036,7 +2036,7 @@ export default function BulkDataEntry() {
           >
             <div className="border border-primary/30 rounded-lg p-3 bg-primary/10 dark:bg-primary/15 space-y-2">
               <div className="flex items-center justify-between">
-                <h4 className="text-xs font-semibold text-primary dark:text-primary uppercase tracking-wider flex items-center gap-1.5">
+                <h4 className="text-xs font-semibold text-primary dark:text-foreground uppercase tracking-wider flex items-center gap-1.5">
                   <Zap className="h-3.5 w-3.5" />
                   Power Paste (One item per line)
                 </h4>
@@ -2079,7 +2079,7 @@ export default function BulkDataEntry() {
             <div className="rounded-lg border border-primary/30 dark:border-primary/20 bg-primary/10 dark:bg-primary/15 p-3 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-medium flex items-center gap-1.5">
-                  <Pencil className="h-3.5 w-3.5 text-primary dark:text-primary" />
+                  <Pencil className="h-3.5 w-3.5 text-primary dark:text-foreground" />
                   Batch Rename
                 </span>
                 <button
@@ -2137,7 +2137,7 @@ export default function BulkDataEntry() {
             <div className="rounded-lg border border-primary/30 dark:border-primary/20 bg-primary/10 dark:bg-primary/15 p-3 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-medium flex items-center gap-1.5">
-                  <ListOrdered className="h-3.5 w-3.5 text-primary dark:text-primary" />
+                  <ListOrdered className="h-3.5 w-3.5 text-primary dark:text-foreground" />
                   Sequential Numbering
                 </span>
                 <button
@@ -2234,7 +2234,7 @@ export default function BulkDataEntry() {
             <div className="rounded-lg border border-primary/30 dark:border-primary/20 bg-primary/10 dark:bg-primary/15 p-3 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-medium flex items-center gap-1.5">
-                  <Merge className="h-3.5 w-3.5 text-primary dark:text-primary" />
+                  <Merge className="h-3.5 w-3.5 text-primary dark:text-foreground" />
                   Merge Columns
                 </span>
                 <button
@@ -2342,7 +2342,7 @@ export default function BulkDataEntry() {
             <div className="rounded-lg border border-primary/30 dark:border-primary/20 bg-primary/10 dark:bg-primary/15 p-3 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-medium flex items-center gap-1.5">
-                  <Link2 className="h-3.5 w-3.5 text-primary dark:text-primary" />
+                  <Link2 className="h-3.5 w-3.5 text-primary dark:text-foreground" />
                   URL Sequencer (UTM Builder)
                 </span>
                 <button
@@ -2483,7 +2483,7 @@ export default function BulkDataEntry() {
             <div className="rounded-lg border border-primary/30 dark:border-primary/20 bg-primary/10 dark:bg-primary/15 p-3 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-medium flex items-center gap-1.5">
-                  <Globe className="h-3.5 w-3.5 text-primary dark:text-primary" />
+                  <Globe className="h-3.5 w-3.5 text-primary dark:text-foreground" />
                   Google Sheets Import
                 </span>
                 <button

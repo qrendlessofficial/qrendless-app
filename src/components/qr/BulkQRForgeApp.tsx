@@ -137,8 +137,8 @@ function BulkHeroHeader() {
         className="text-center"
       >
         <div className="flex items-center justify-center gap-1.5 sm:gap-2 mb-1 sm:mb-1.5">
-          <Layers className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary" />
-          <span className="text-[11px] sm:text-xs font-medium text-primary dark:text-primary uppercase tracking-wider">
+          <Layers className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary dark:text-foreground" />
+          <span className="text-[11px] sm:text-xs font-medium text-primary dark:text-foreground uppercase tracking-wider">
             Bulk · Fast · Secure
           </span>
         </div>

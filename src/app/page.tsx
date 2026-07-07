@@ -198,7 +198,7 @@ function AppHeader() {
           <div className="flex flex-col">
             <span className="text-xs sm:text-sm font-extrabold tracking-tight text-foreground leading-none">
               QRForge{' '}
-              <span className="text-[7px] sm:text-[8px] font-bold uppercase tracking-wider text-primary">
+              <span className="text-[7px] sm:text-[8px] font-bold uppercase tracking-wider text-primary dark:text-foreground">
                 PRO
               </span>
             </span>
@@ -343,7 +343,7 @@ function AppHeader() {
               <div className="flex flex-col">
                 <span className="text-sm font-extrabold tracking-tight text-foreground leading-none">
                   QRForge{' '}
-                  <span className="text-[8px] font-bold uppercase tracking-wider text-primary">
+                  <span className="text-[8px] font-bold uppercase tracking-wider text-primary dark:text-foreground">
                     PRO
                   </span>
                 </span>

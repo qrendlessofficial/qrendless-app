@@ -88,7 +88,7 @@ const FORMATS = [
 
 const ECC_LEVELS = [
   { value: 'L' as const, label: 'L', percent: '~7%', desc: 'Low' },
-  { value: 'M' as const, label: 'M', percent: '~15%', desc: 'Med ★' },
+  { value: 'M' as const, label: 'M', percent: '~15%', desc: 'Med' },
   { value: 'Q' as const, label: 'Q', percent: '~25%', desc: 'Quartile' },
   { value: 'H' as const, label: 'H', percent: '~30%', desc: 'High' },
 ];
@@ -1039,15 +1039,13 @@ export default function DownloadPanel() {
                 onClick={() => setDownloadSize(preset.value)}
                 className={`flex flex-col items-center justify-center py-2 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
                   isActive
-                    ? 'border-primary bg-primary/5 dark:bg-primary/10 shadow-sm scale-[1.03]'
+                    ? 'border-primary bg-primary/10 dark:bg-primary/20'
                     : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                 }`}
               >
-                <span className={`text-[12px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>{preset.label}</span>
-                <span className={`text-[8px] sm:text-[8px] leading-tight tabular-nums ${isActive ? 'text-primary dark:text-foreground' : 'text-muted-foreground'}`}>{preset.value}px</span>
-                {preset.value === 512 && !isActive && (
-                  <span className="text-[7px] text-primary font-bold">★</span>
-                )}
+                <span className={`text-[12px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-foreground' : 'text-foreground'}`}>{preset.label}</span>
+                <span className={`text-[8px] sm:text-[8px] leading-tight tabular-nums ${isActive ? 'text-foreground' : 'text-muted-foreground'}`}>{preset.value}px</span>
+                
               </button>
             );
           })}
@@ -1111,12 +1109,12 @@ export default function DownloadPanel() {
                     onClick={() => setDownloadSize(presetPx)}
                     className={`flex flex-col items-center justify-center py-1.5 sm:py-1 rounded-md border transition-all duration-100 min-h-[36px] sm:min-h-0 ${
                       isActive
-                        ? 'border-primary bg-primary/5 dark:bg-primary/10'
+                        ? 'border-primary bg-primary/10 dark:bg-primary/20'
                         : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                     }`}
                   >
                     <span className="text-[12px] sm:text-[11px] leading-none">{preset.emoji}</span>
-                    <span className={`text-[8px] sm:text-[7px] font-bold leading-tight mt-0.5 ${isActive ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>{preset.name}</span>
+                    <span className={`text-[8px] sm:text-[7px] font-bold leading-tight mt-0.5 ${isActive ? 'text-foreground' : 'text-foreground'}`}>{preset.name}</span>
                     <span className="text-[7px] sm:text-[6px] text-muted-foreground leading-tight tabular-nums">{preset.mm}mm</span>
                   </button>
                 );
@@ -1140,15 +1138,13 @@ export default function DownloadPanel() {
                 onClick={() => setErrorCorrectionLevel(level.value)}
                 className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
                   isActive
-                    ? 'border-primary bg-primary/5 dark:bg-primary/10 shadow-sm scale-[1.03]'
+                    ? 'border-primary bg-primary/10 dark:bg-primary/20'
                     : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                 }`}
               >
-                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>{level.label}</span>
-                <span className={`text-[9px] sm:text-[8px] leading-tight ${isActive ? 'text-primary dark:text-foreground' : 'text-muted-foreground'}`}>{level.percent}</span>
-                {level.value === 'M' && !isActive && (
-                  <span className="text-[7px] text-primary font-bold">★</span>
-                )}
+                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-foreground' : 'text-foreground'}`}>{level.label}</span>
+                <span className={`text-[9px] sm:text-[8px] leading-tight ${isActive ? 'text-foreground' : 'text-muted-foreground'}`}>{level.percent}</span>
+                
               </button>
             );
           })}
@@ -1205,7 +1201,7 @@ export default function DownloadPanel() {
             />
             <span className="text-[10px] sm:text-[9px] text-muted-foreground">BG</span>
             {downloadFormat === 'png-transparent' && (
-              <span className="text-[9px] text-primary font-medium ml-0.5">None</span>
+              <span className="text-[9px] text-primary dark:text-foreground font-medium ml-0.5">None</span>
             )}
           </div>
         </div>
@@ -1214,7 +1210,7 @@ export default function DownloadPanel() {
         <Collapsible defaultOpen={false} className="mt-1.5">
           <CollapsibleTrigger asChild>
             <button type="button" className="flex items-center gap-1.5 mb-1 hover:text-foreground transition-colors w-full">
-              <Sparkles className="h-3 w-3 text-primary" />
+              <Sparkles className="h-3 w-3 text-primary dark:text-foreground" />
               <span className="text-[10px] sm:text-[9px] font-semibold text-muted-foreground uppercase tracking-wider">Presets</span>
               <ChevronDown className="h-3 w-3 transition-transform duration-200 [[data-state=open]>&]:rotate-180" />
             </button>
@@ -1439,18 +1435,16 @@ export default function DownloadPanel() {
                 onClick={() => setDownloadFormat(fmt.key)}
                 className={`flex flex-col items-center justify-center gap-0.5 py-2 sm:py-1.5 rounded-md border transition-all duration-100 min-h-[40px] sm:min-h-0 ${
                   isActive
-                    ? 'border-primary bg-primary/5 dark:bg-primary/10'
+                    ? 'border-primary bg-primary/10 dark:bg-primary/20'
                     : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                 }`}
               >
-                <Icon className={`h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 ${isActive ? 'text-primary dark:text-foreground' : fmt.color}`} />
-                <span className={`text-[10px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>
+                <Icon className={`h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 ${isActive ? 'text-foreground' : fmt.color}`} />
+                <span className={`text-[10px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-foreground' : 'text-foreground'}`}>
                   {fmt.label}
                 </span>
-                {fmt.key === 'png' && !isActive && (
-                  <span className="text-[7px] text-primary font-bold">★</span>
-                )}
-                <span className={`text-[8px] leading-tight hidden sm:block ${isActive ? 'text-primary dark:text-foreground' : 'text-muted-foreground'}`}>
+                
+                <span className={`text-[8px] leading-tight hidden sm:block ${isActive ? 'text-foreground' : 'text-muted-foreground'}`}>
                   {fmt.desc}
                 </span>
               </button>

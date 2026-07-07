@@ -129,11 +129,11 @@ function HeroHeader() {
         className="text-center"
       >
         <div className="flex items-center justify-center gap-1.5 sm:gap-2 mb-1 sm:mb-1.5">
-          <Palette className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary" />
-          <span className="text-[11px] sm:text-xs font-medium text-primary dark:text-primary uppercase tracking-wider">
+          <Palette className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary dark:text-foreground" />
+          <span className="text-[11px] sm:text-xs font-medium text-primary dark:text-foreground uppercase tracking-wider">
             Premium · Custom · Branded
           </span>
-          <Sparkles className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-primary" />
+          <Sparkles className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-primary dark:text-foreground" />
         </div>
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground mb-0.5 sm:mb-1">
           Customize QR Code
@@ -246,7 +246,7 @@ function StepContent() {
                 className="mb-2 sm:mb-4 flex justify-center"
               >
                 <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-primary/30 dark:border-primary/20 bg-primary/10 dark:bg-primary/15 px-3 sm:px-4 py-1.5 sm:py-1.5 text-[10px] sm:text-xs text-primary dark:text-foreground">
-                  <Sparkles className="h-3.5 w-3.5 sm:h-3.5 sm:w-3.5 text-primary" />
+                  <Sparkles className="h-3.5 w-3.5 sm:h-3.5 sm:w-3.5 text-primary dark:text-foreground" />
                   <span>Logos · Gradients · Frames · Custom Styles · All Free</span>
                 </div>
               </motion.div>

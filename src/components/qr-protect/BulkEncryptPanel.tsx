@@ -349,7 +349,7 @@ export function BulkEncryptPanel() {
       {/* Bulk QR Image Upload */}
       <div className="rounded-xl border border-border/40 bg-muted/10 overflow-hidden">
         <div className="flex items-center gap-2 px-4 py-2.5 border-b border-border/30">
-          <ImagePlus className="h-3.5 w-3.5 text-primary" />
+          <ImagePlus className="h-3.5 w-3.5 text-primary dark:text-foreground" />
           <span className="text-xs font-semibold">Upload QR Images</span>
         </div>
         <div className="p-4">

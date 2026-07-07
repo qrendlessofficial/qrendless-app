@@ -285,7 +285,7 @@ function DecoderAdSection() {
         <h3 className="text-2xl font-bold mb-8 text-center text-foreground">How QR Code to Code Conversion Works</h3>
         <div className="space-y-6">
           <div className="flex gap-4">
-            <div className="shrink-0 h-8 w-8 rounded-full bg-primary text-white flex items-center justify-center font-bold text-sm">1</div>
+            <div className="shrink-0 h-8 w-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold text-sm">1</div>
             <div>
               <h4 className="font-bold text-foreground">Upload Your QR Code Image</h4>
               <p className="text-sm text-muted-foreground mt-1">
@@ -296,7 +296,7 @@ function DecoderAdSection() {
             </div>
           </div>
           <div className="flex gap-4">
-            <div className="shrink-0 h-8 w-8 rounded-full bg-primary text-white flex items-center justify-center font-bold text-sm">2</div>
+            <div className="shrink-0 h-8 w-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold text-sm">2</div>
             <div>
               <h4 className="font-bold text-foreground">Client-Side Decoding &amp; Type Detection</h4>
               <p className="text-sm text-muted-foreground mt-1">
@@ -307,7 +307,7 @@ function DecoderAdSection() {
             </div>
           </div>
           <div className="flex gap-4">
-            <div className="shrink-0 h-8 w-8 rounded-full bg-primary text-white flex items-center justify-center font-bold text-sm">3</div>
+            <div className="shrink-0 h-8 w-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold text-sm">3</div>
             <div>
               <h4 className="font-bold text-foreground">Choose Your Output Format</h4>
               <p className="text-sm text-muted-foreground mt-1">
@@ -318,7 +318,7 @@ function DecoderAdSection() {
             </div>
           </div>
           <div className="flex gap-4">
-            <div className="shrink-0 h-8 w-8 rounded-full bg-primary text-white flex items-center justify-center font-bold text-sm">4</div>
+            <div className="shrink-0 h-8 w-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold text-sm">4</div>
             <div>
               <h4 className="font-bold text-foreground">Copy or Download</h4>
               <p className="text-sm text-muted-foreground mt-1">
