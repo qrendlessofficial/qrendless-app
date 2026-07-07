@@ -91,8 +91,8 @@ function CategoryCard({
           className={
             'flex items-center gap-2.5 sm:gap-3 rounded-xl border bg-card p-3 sm:p-3 text-left shadow-xs transition-all min-h-[52px] sm:min-h-[44px] ' +
             (isActive
-              ? 'hover:border-primary/40 hover:bg-primary/5 active:scale-[0.97] dark:bg-slate-800/40 dark:hover:bg-primary/40'
-              : 'dark:bg-slate-800/20')
+              ? 'hover:border-primary/40 hover:bg-primary/5 active:scale-[0.97] dark:bg-card/80 dark:hover:bg-primary/40'
+              : 'dark:bg-card/40')
           }
         >
           <span className={'text-[24px] sm:text-[28px] leading-none shrink-0 ' + (isActive ? 'transition-transform group-hover:scale-110' : '')}>
@@ -104,7 +104,7 @@ function CategoryCard({
                 {category.name}
               </span>
               {isActive ? (
-                <span className="inline-flex size-2 sm:size-2 shrink-0 rounded-full bg-emerald-500" title="Active" />
+                <span className="inline-flex size-2 sm:size-2 shrink-0 rounded-full bg-primary" title="Active" />
               ) : null}
             </div>
             <div className="mt-0.5 flex items-center gap-1">

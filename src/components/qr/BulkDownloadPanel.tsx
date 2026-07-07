@@ -2278,7 +2278,7 @@ export default function BulkDownloadPanel() {
                   onClick={() => setLabelSource(opt.value)}
                   className={`px-2 py-1 rounded-md text-[9px] font-medium transition-all ${
                     labelSource === opt.value
-                      ? 'primary/10 text-primary dark:primary/10 dark:text-primary border border-primary/30 dark:border-primary'
+                      ? 'bg-primary/10 text-primary dark:bg-primary/10 dark:text-primary border border-primary/30 dark:border-primary'
                       : 'bg-muted/50 text-muted-foreground border border-border/50 hover:bg-muted'
                   }`}
                 >
@@ -2591,7 +2591,7 @@ export default function BulkDownloadPanel() {
             {/* Progress fill */}
             <div className="relative h-11 sm:h-12 flex items-center">
               <motion.div
-                className="absolute inset-0 primary/10"
+                className="absolute inset-0 bg-primary/10"
                 initial={{ width: 0 }}
                 animate={{ width: `${downloadProgress}%` }}
                 transition={{ duration: 0.3 }}
@@ -2612,7 +2612,7 @@ export default function BulkDownloadPanel() {
               </div>
             </div>
             {/* Thin progress bar underneath */}
-            <div className="h-1 primary/10">
+            <div className="h-1 bg-primary/10">
               <motion.div
                 className="h-full bg-white/60"
                 initial={{ width: 0 }}

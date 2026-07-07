@@ -963,7 +963,7 @@ function UseCasesSection() {
     <section id="use-cases" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
       <div className="mx-auto max-w-7xl">
         <div className="text-center mb-12 sm:mb-16">
-          <Badge variant="outline" className="mb-4 px-3 py-1 text-xs font-medium border-0 primary/10 text-primary">
+          <Badge variant="outline" className="mb-4 px-3 py-1 text-xs font-medium border-0 bg-primary/10 text-primary">
             Use Cases
           </Badge>
           <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white mb-3">
@@ -984,16 +984,16 @@ function UseCasesSection() {
             const Icon = useCase.icon;
             return (
               <motion.div key={useCase.title} variants={staggerChild}>
-                <Card className="h-full border border-primary/30 shadow-lg primary/10 backdrop-blur-sm">
+                <Card className="h-full border border-primary/30 shadow-lg bg-primary/10 backdrop-blur-sm">
                   <CardContent className="p-6 space-y-4">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-xl primary/10">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
                       <Icon className="h-6 w-6 text-primary" />
                     </div>
                     <h3 className="text-base font-semibold text-white">{useCase.title}</h3>
                     <p className="text-sm text-primary/70 leading-relaxed">{useCase.description}</p>
                     <div className="flex flex-wrap gap-2">
                       {useCase.tags.map((tag) => (
-                        <Badge key={tag} variant="secondary" className="text-xs font-medium primary/10 text-primary hover:bg-primary/60">
+                        <Badge key={tag} variant="secondary" className="text-xs font-medium bg-primary/10 text-primary hover:bg-primary/60">
                           {tag}
                         </Badge>
                       ))}

@@ -834,7 +834,7 @@ function DownloadPageContent({
         {downloading ? (
           <div className="w-full rounded-xl overflow-hidden bg-primary shadow-lg shadow-primary/25">
             <div className="relative h-11 sm:h-12 flex items-center">
-              <motion.div className="absolute inset-0 primary/10" initial={{ width: 0 }} animate={{ width: `${downloadProgress}%` }} transition={{ duration: 0.3 }} />
+              <motion.div className="absolute inset-0 bg-primary/10" initial={{ width: 0 }} animate={{ width: `${downloadProgress}%` }} transition={{ duration: 0.3 }} />
               <div className="relative z-10 w-full px-4 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <span className="text-white text-[13px] sm:text-[14px] font-bold tabular-nums">{Math.round(downloadProgress)}%</span>
@@ -845,7 +845,7 @@ function DownloadPageContent({
                 </button>
               </div>
             </div>
-            <div className="h-1 primary/10">
+            <div className="h-1 bg-primary/10">
               <motion.div className="h-full bg-white/60" initial={{ width: 0 }} animate={{ width: `${downloadProgress}%` }} transition={{ duration: 0.3 }} />
             </div>
           </div>

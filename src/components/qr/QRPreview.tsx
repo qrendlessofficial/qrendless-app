@@ -453,8 +453,8 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
         {!isMobile && (
           <div className="absolute inset-0 overflow-hidden pointer-events-none">
             <div className="absolute -top-24 -left-24 w-72 h-72 rounded-full bg-white/8 blur-3xl" />
-            <div className="absolute -bottom-20 -right-20 w-64 h-64 rounded-full primary/5 blur-3xl" />
-            <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] rounded-full primary/5 blur-3xl" />
+            <div className="absolute -bottom-20 -right-20 w-64 h-64 rounded-full bg-primary/5 blur-3xl" />
+            <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] rounded-full bg-primary/5 blur-3xl" />
           </div>
         )}
 
@@ -489,7 +489,7 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
                   !!
                 </Badge>
               )}
-            <Badge className={`primary/5 text-primary border-primary/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
+            <Badge className={`bg-primary/5 text-primary border-primary/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
               <FileOutput className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />
               {downloadFormat.toUpperCase()}
             </Badge>

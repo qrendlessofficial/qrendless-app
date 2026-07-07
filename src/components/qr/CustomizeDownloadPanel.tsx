@@ -324,7 +324,7 @@ const AC = {
   text: 'text-primary dark:text-primary',
   textSub: 'text-primary dark:text-primary',
   hover: 'hover:border-primary/30',
-  active: 'primary/10 text-primary dark:primary/10 dark:text-primary',
+  active: 'bg-primary/10 text-primary dark:bg-primary/10 dark:text-primary',
 };
 
 // ─── Dot Color Arrangement options (7 patterns) ────────────────────────────────

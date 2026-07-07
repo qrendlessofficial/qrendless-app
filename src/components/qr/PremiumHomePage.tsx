@@ -228,8 +228,8 @@ function FloatingQR() {
         />
       ))}
       {/* Central glow */}
-      <div className="absolute top-1/2 right-[15%] -translate-y-1/2 w-80 h-80 rounded-full primary/5 blur-3xl" />
-      <div className="absolute top-1/3 right-[25%] w-48 h-48 rounded-full primary/5 blur-2xl" />
+      <div className="absolute top-1/2 right-[15%] -translate-y-1/2 w-80 h-80 rounded-full bg-primary/5 blur-3xl" />
+      <div className="absolute top-1/3 right-[25%] w-48 h-48 rounded-full bg-primary/5 blur-2xl" />
     </div>
   );
 }
@@ -673,7 +673,7 @@ export default function PremiumHomePage() {
         {!isMobile && (
           <div className="absolute inset-0 pointer-events-none">
             <div className="absolute -top-20 -left-20 w-64 h-64 rounded-full bg-white/5 blur-3xl" />
-            <div className="absolute -bottom-16 -right-16 w-56 h-56 rounded-full primary/5 blur-3xl" />
+            <div className="absolute -bottom-16 -right-16 w-56 h-56 rounded-full bg-primary/5 blur-3xl" />
           </div>
         )}
 

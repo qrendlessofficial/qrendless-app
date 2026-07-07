@@ -9065,3 +9065,91 @@ Stage Summary:
 - Bug 5: NOT A BUG - VLM confirms hero button text visible
 - All fixes verified with Playwright screenshots + VLM analysis
 - Screenshots saved to /home/z/my-project/screenshots/
+
+---
+Task ID: 3-b
+Agent: General Purpose
+Task: Fix broken CSS class names - standalone `primary` used as background without `bg-` prefix
+
+Work Log:
+- Searched entire /src/components/qr/ directory for broken patterns: `primary/10`, `primary/5`, `dark:primary`, standalone `primary` used as background
+- Fixed 16 files total (11 from original spec + 5 additional discovered during verification)
+
+Files Fixed:
+1. BulkTypeList.tsx:73 — `primary/10` → `bg-primary/10`, `dark:primary` → `dark:bg-primary`
+2. CustomizeTypeList.tsx:70 — `primary/10` → `bg-primary/10`, `dark:primary` → `dark:bg-primary`
+3. TypeList.tsx:71 — `primary/10` → `bg-primary/10`, `dark:primary` → `dark:bg-primary`
+4. EnhancerLandingPage.tsx:966,987,989,996 — `primary/10` → `bg-primary/10` (4 occurrences)
+5. QRGeneratorLandingPage.tsx:1127,1148,1150,1157 — `primary/10` → `bg-primary/10` (4 occurrences)
+6. BulkQRLandingPage.tsx:1406,1427,1429,1436 — `primary/10` → `bg-primary/10` (4 occurrences)
+7. BulkDownloadPanel.tsx:2594,2615 — `primary/10` → `bg-primary/10` (2 occurrences)
+8. BulkDownloadPanel.tsx:2281 — `primary/10 text-primary dark:primary/10` → `bg-primary/10 text-primary dark:bg-primary/10`
+9. CustomizeDownloadPopup.tsx:837,848 — `primary/10` → `bg-primary/10` (2 occurrences)
+10. BulkDataEntry.tsx:584 — `primary/10` → `bg-primary/10` (checkbox background)
+11. BulkDataEntry.tsx:1566,2268 — `primary/5` → `bg-primary/5`, `dark:primary/10` → `dark:bg-primary/10` (2 occurrences)
+12. BulkDataEntry.tsx:1707,1724,1770,1859 — `primary/5` → `bg-primary/5`, `dark:primary/10` → `dark:bg-primary/10` (4 occurrences)
+13. BulkDataEntry.tsx:1685 — standalone `primary` → `bg-primary` (button background)
+14. QualityConverterApp.tsx:472 — `primary/10` → `bg-primary/10` (AFTER badge)
+15. QualityConverterApp.tsx:587 — `primary/5` → `bg-primary/5` (format badge)
+16. QualityConverterApp.tsx:837 — standalone `primary` → `bg-primary` (progress bar)
+17. RenamerApp.tsx:109 — `primary/10` → `bg-primary/10`, `dark:primary/15` → `dark:bg-primary/15`
+18. QRPreview.tsx:492 — `primary/5` → `bg-primary/5` (format badge)
+19. BulkQRPreview.tsx:596 — `primary/5` → `bg-primary/5` (format badge)
+20. BulkQRPreview.tsx:430 — standalone `primary` → `bg-primary` (carousel dot)
+21. CustomizeDownloadPanel.tsx:327 — `primary/10` → `bg-primary/10`, `dark:primary/10` → `dark:bg-primary/10`
+22. BulkQRLandingPage.tsx:1222 — standalone `primary` → `bg-primary` (Recommended badge)
+
+Rules Applied:
+- `primary/10` (background context) → `bg-primary/10`
+- `primary/5` (background context) → `bg-primary/5`
+- `dark:primary/10` → `dark:bg-primary/10`
+- `dark:primary/15` → `dark:bg-primary/15`
+- Standalone `primary` as background → `bg-primary`
+- Left `text-primary`, `border-primary`, `shadow-primary`, `fill-primary` etc. untouched (correct)
+- Left `border-t-primary` untouched (correct)
+
+Verification:
+- rg search confirms zero remaining broken `primary/` patterns without `bg-`/`text-`/`border-`/etc. prefix
+- rg search confirms zero remaining `dark:primary/` patterns without proper prefix
+- rg search confirms zero remaining standalone `primary` used as background class
+- ESLint passes: 0 errors, 3 warnings (all pre-existing, unrelated)
+
+Stage Summary:
+- All 22 broken CSS class instances across 16 files fixed
+- No valid classes were modified
+- Lint passes with 0 errors
+---
+Task ID: 6
+Agent: Main (Bug Fix Agent)
+Task: Fix all broken CSS class names and visual bugs in QRForge PRO
+
+Work Log:
+- Read worklog, dev log, and all key component files to understand current state
+- Used Agent Browser to navigate the app and identify DOM-level rendering issues
+- Found 3 categories of bugs:
+  1. Broken `primary` class: Used instead of `bg-primary` on Active indicator dots (3 files) and inconsistent `bg-emerald-500` (1 file)
+  2. Broken `primary/5` class: Used instead of `bg-primary/5` on decorative blur elements (4 files: PremiumHomePage, BulkQRPreview, QRPreview, QualityConverterApp)
+  3. Widespread broken `primary/10`, `primary/5`, `dark:primary` classes: Missing `bg-` prefix across 11+ component files
+- Also found hardcoded `dark:bg-slate-800` in category grids that should use theme tokens
+- Verified all bugs via Agent Browser DOM inspection (computed backgroundColor was transparent for broken classes)
+
+Fixes Applied:
+- Bug 1: Changed `rounded-full primary` → `rounded-full bg-primary` in BulkCategoryGrid, CustomizeCategoryGrid, SingleCategoryGrid
+- Bug 1: Changed `rounded-full bg-emerald-500` → `rounded-full bg-primary` in CategoryGrid (brand color consistency)
+- Bug 2: Changed `rounded-full primary/5` → `rounded-full bg-primary/5` in PremiumHomePage (3 instances), BulkQRPreview (2), QRPreview (2), QualityConverterApp (2)
+- Bug 3: Changed `dark:bg-slate-800/40` → `dark:bg-card/80` and `dark:bg-slate-800/20` → `dark:bg-card/40` in all 4 category grids
+- Bug 4 (via subagent): Fixed all `primary/10` → `bg-primary/10`, `primary/5` → `bg-primary/5`, `dark:primary` → `dark:bg-primary` across 11+ files
+
+Verification:
+- Agent Browser DOM check: 0 broken `primary` class instances remain
+- Active dots: 39/39 visible in both light and dark modes with computed bg color
+- Decorative blur elements: 4/4 visible with computed bg color
+- Lint: 0 errors, 3 warnings (pre-existing)
+- No console errors in browser
+
+Stage Summary:
+- Fixed 3 categories of CSS class bugs affecting 15+ component files
+- Root cause: Invalid Tailwind class `primary` used instead of `bg-primary` throughout codebase
+- All Active indicator dots now display brand primary color (#2224d4) instead of being invisible
+- Decorative glow orbs now render with subtle primary color instead of transparent
+- Category cards in dark mode use theme tokens instead of hardcoded slate colors

@@ -70,7 +70,7 @@ function TypeCard({
             {type.name}
           </span>
           {type.popular && (
-            <Badge className="shrink-0 primary/10 text-primary text-[8px] sm:text-[9px] px-1 sm:px-1.5 py-0 dark:primary dark:text-primary">
+            <Badge className="shrink-0 bg-primary/10 text-primary text-[8px] sm:text-[9px] px-1 sm:px-1.5 py-0 dark:bg-primary dark:text-primary">
               Popular
             </Badge>
           )}

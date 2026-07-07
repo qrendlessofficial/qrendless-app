@@ -427,7 +427,7 @@ function SingleQRCarousel({
                 onClick={() => goTo(idx)}
                 className={`h-1 sm:h-1.5 rounded-full transition-all duration-300 ${
                   idx === activeIdx
-                    ? 'w-4 sm:w-5 primary'
+                    ? 'w-4 sm:w-5 bg-primary'
                     : 'w-1 sm:w-1.5 bg-muted-foreground/20 hover:bg-muted-foreground/40'
                 }`}
                 aria-label={`Go to QR ${idx + 1}`}
@@ -583,8 +583,8 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
         {/* Decorative glow orbs */}
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
           <div className="absolute -top-16 -left-16 w-48 sm:w-72 h-48 sm:h-72 rounded-full bg-white/8 blur-3xl" />
-          <div className="absolute -bottom-12 -right-12 w-40 sm:w-64 h-40 sm:h-64 rounded-full primary/5 blur-3xl" />
-          <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[280px] sm:w-[500px] h-[280px] sm:h-[500px] rounded-full primary/5 blur-3xl" />
+          <div className="absolute -bottom-12 -right-12 w-40 sm:w-64 h-40 sm:h-64 rounded-full bg-primary/5 blur-3xl" />
+          <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[280px] sm:w-[500px] h-[280px] sm:h-[500px] rounded-full bg-primary/5 blur-3xl" />
         </div>
 
         {/* Status badges — top */}
@@ -593,7 +593,7 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
             <Zap className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
             LIVE
           </Badge>
-          <Badge className="primary/5 text-primary border-primary/30 gap-0.5 sm:gap-1 text-[9px] sm:text-[11px] backdrop-blur-sm shadow-sm px-1.5 sm:px-2.5 py-0 sm:py-1 font-semibold">
+          <Badge className="bg-primary/5 text-primary border-primary/30 gap-0.5 sm:gap-1 text-[9px] sm:text-[11px] backdrop-blur-sm shadow-sm px-1.5 sm:px-2.5 py-0 sm:py-1 font-semibold">
             <CheckCircle2 className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
             {validRows.length} OK
           </Badge>

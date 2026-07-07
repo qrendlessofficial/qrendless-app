@@ -469,7 +469,7 @@ const ComparisonSlider = memo(function ComparisonSlider({ originalUrl, enhancedU
         </div>
       </div>
       <div className="absolute top-2 left-2 bg-black/50 text-white/80 text-[8px] font-bold px-1.5 py-0.5 rounded z-10 pointer-events-none">BEFORE</div>
-      <div className="absolute top-2 right-2 primary/10 text-white text-[8px] font-bold px-1.5 py-0.5 rounded z-10 pointer-events-none">AFTER</div>
+      <div className="absolute top-2 right-2 bg-primary/10 text-white text-[8px] font-bold px-1.5 py-0.5 rounded z-10 pointer-events-none">AFTER</div>
     </div>
   );
 });
@@ -569,8 +569,8 @@ const QRShowcase = memo(function QRShowcase({ item }: { item: ConverterItem }) {
       {!isMobile && (
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
           <div className="absolute -top-24 -left-24 w-72 h-72 rounded-full bg-white/8 blur-3xl" />
-          <div className="absolute -bottom-20 -right-20 w-64 h-64 rounded-full primary/5 blur-3xl" />
-          <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] rounded-full primary/5 blur-3xl" />
+          <div className="absolute -bottom-20 -right-20 w-64 h-64 rounded-full bg-primary/5 blur-3xl" />
+          <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] rounded-full bg-primary/5 blur-3xl" />
         </div>
       )}
 
@@ -584,7 +584,7 @@ const QRShowcase = memo(function QRShowcase({ item }: { item: ConverterItem }) {
         ) : (
           <Badge className={`bg-amber-400/20 text-amber-100 border-amber-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}><Loader2 className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'} animate-spin`} />{item.status === 'decoding' ? 'DECODING' : 'ENHANCING'}</Badge>
         )}
-        <Badge className={`primary/5 text-primary border-primary/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}><FileOutput className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />{outputFormat.toUpperCase()}</Badge>
+        <Badge className={`bg-primary/5 text-primary border-primary/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}><FileOutput className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />{outputFormat.toUpperCase()}</Badge>
       </div>
 
       {/* Multi-item selector — horizontal on mobile */}
@@ -834,7 +834,7 @@ const BulkProgressOverlay = memo(function BulkProgressOverlay() {
         </div>
         <div className="flex items-center gap-0.5 mt-2">
           {Array.from({ length: Math.min(totalChunks, 20) }, (_, i) => (
-            <div key={i} className={`flex-1 h-1.5 rounded-full transition-colors duration-300 ${i < currentChunk - 1 ? 'bg-emerald-400' : i === currentChunk - 1 ? 'primary animate-pulse' : 'bg-muted'}`} />
+            <div key={i} className={`flex-1 h-1.5 rounded-full transition-colors duration-300 ${i < currentChunk - 1 ? 'bg-emerald-400' : i === currentChunk - 1 ? 'bg-primary animate-pulse' : 'bg-muted'}`} />
           ))}
         </div>
       </div>
