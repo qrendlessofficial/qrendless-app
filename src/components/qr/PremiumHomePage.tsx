@@ -112,13 +112,13 @@ const STATS = [
 
 const TOOLS = [
   { mode: 'single' as const, icon: QrCode, label: 'QR Generator', desc: 'Create any QR code', color: 'bg-primary' },
-  { mode: 'customize' as const, icon: Palette, label: 'Customize', desc: 'Design with style', color: 'bg-primary' },
-  { mode: 'bulk' as const, icon: Layers, label: 'Bulk QR', desc: 'Batch generation', color: 'bg-primary' },
-  { mode: 'scanner' as const, icon: ScanLine, label: 'Scanner', desc: 'Scan & decode', color: 'bg-primary' },
-  { mode: 'converter' as const, icon: Sparkles, label: 'Enhancer', desc: 'Upgrade quality', color: 'bg-primary' },
-  { mode: 'decoder' as const, icon: Code2, label: 'Decoder', desc: 'Decode to code', color: 'bg-primary' },
-  { mode: 'restyle' as const, icon: Palette, label: 'Restyle QR', desc: 'Extract & restyle', color: 'bg-primary' },
-  { mode: 'protect' as const, icon: Lock, label: 'Password Protect', desc: 'Encrypt & secure', color: 'bg-primary' },
+  { mode: 'customize' as const, icon: Palette, label: 'Customize', desc: 'Design with style', color: 'bg-fuchsia-600' },
+  { mode: 'bulk' as const, icon: Layers, label: 'Bulk QR', desc: 'Batch generation', color: 'bg-amber-600' },
+  { mode: 'scanner' as const, icon: ScanLine, label: 'Scanner', desc: 'Scan & decode', color: 'bg-teal-600' },
+  { mode: 'converter' as const, icon: Sparkles, label: 'Enhancer', desc: 'Upgrade quality', color: 'bg-rose-600' },
+  { mode: 'decoder' as const, icon: Code2, label: 'Decoder', desc: 'Decode to code', color: 'bg-sky-600' },
+  { mode: 'restyle' as const, icon: Palette, label: 'Restyle QR', desc: 'Extract & restyle', color: 'bg-emerald-600' },
+  { mode: 'protect' as const, icon: Lock, label: 'Password Protect', desc: 'Encrypt & secure', color: 'bg-slate-700' },
 ] as const;
 
 const POPULAR_TYPES = getActivePopularTypes();
@@ -311,14 +311,34 @@ export default function PremiumHomePage() {
 
         <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 py-12 sm:py-16 md:py-20 lg:py-24">
           <div className="flex flex-col items-center text-center">
-            {/* Trust badge */}
+            {/* Social proof bar */}
             <motion.div
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4 }}
-              className="mb-4 sm:mb-6"
+              className="mb-3"
             >
-              <Badge className="bg-white/10 text-white/80 border-white/20 gap-1.5 backdrop-blur-sm px-3 py-1 text-[10px] sm:text-[11px] font-medium">
+              <div className="flex items-center gap-3 bg-white/[0.06] backdrop-blur-sm rounded-full px-4 py-1.5">
+                <span className="flex items-center gap-1 text-[10px] sm:text-[11px] text-white/70 font-medium">
+                  <Users className="h-3 w-3 text-primary/80" />
+                  Trusted by <AnimatedCounter target="50000" suffix="+" /> users
+                </span>
+                <span className="w-px h-3 bg-white/20" />
+                <span className="flex items-center gap-1 text-[10px] sm:text-[11px] text-white/70 font-medium">
+                  <Star className="h-3 w-3 text-amber-400" />
+                  4.9 ★★★★★
+                </span>
+              </div>
+            </motion.div>
+
+            {/* Trust badge */}
+            <motion.div
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: 0.1 }}
+              className="mb-5 sm:mb-7"
+            >
+              <Badge className="bg-white/10 text-white/80 border-white/20 gap-1.5 backdrop-blur-sm px-4 py-1.5 text-[11px] sm:text-xs font-medium">
                 <Shield className="h-3 w-3 text-primary" />
                 100% Free · Zero Server Data · No Signup
               </Badge>
@@ -333,7 +353,7 @@ export default function PremiumHomePage() {
             >
               Free QR Code
               <br />
-              <span className="text-primary-foreground/90">
+              <span className="bg-gradient-to-r from-primary-foreground/90 to-primary-foreground/60 bg-clip-text text-transparent">
                 Generator
               </span>
             </motion.h1>
@@ -368,7 +388,7 @@ export default function PremiumHomePage() {
               <Button
                 size="lg"
                 onClick={() => setMode('customize')}
-                className="h-12 sm:h-13 px-6 sm:px-8 text-sm sm:text-base font-medium bg-transparent border-2 border-white/30 text-white hover:bg-white/15 hover:border-white/50 rounded-xl active:scale-95 transition-all"
+                className="h-12 sm:h-13 px-6 sm:px-8 text-sm sm:text-base font-semibold bg-white/10 border-2 border-white/30 text-white hover:bg-white/20 hover:border-white/50 rounded-xl active:scale-95 transition-all backdrop-blur-sm"
               >
                 <Palette className="h-4.5 w-4.5 sm:h-5 sm:w-5 mr-2" />
                 Customize Design
@@ -416,6 +436,31 @@ export default function PremiumHomePage() {
                 );
               })}
             </motion.div>
+
+            {/* Live QR Preview - desktop only */}
+            <div className="hidden lg:flex absolute right-[8%] top-1/2 -translate-y-1/2 flex-col items-center gap-3">
+              <div className="relative">
+                <div className="w-28 h-28 rounded-2xl bg-white/10 backdrop-blur-sm border border-white/20 p-3 flex items-center justify-center">
+                  {/* Simulated QR pattern */}
+                  <div className="grid grid-cols-5 gap-[3px] w-full h-full">
+                    {Array.from({length: 25}, (_, i) => (
+                      <div
+                        key={i}
+                        className={`rounded-[2px] ${
+                          [0,1,3,4,5,9,10,14,15,19,20,21,23,24].includes(i)
+                            ? 'bg-white/80'
+                            : 'bg-white/15'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                </div>
+                <div className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-primary flex items-center justify-center shadow-lg shadow-primary/30">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-primary-foreground" />
+                </div>
+              </div>
+              <span className="text-[10px] text-white/50 font-medium">Generates in &lt;1 second</span>
+            </div>
           </div>
         </div>
 

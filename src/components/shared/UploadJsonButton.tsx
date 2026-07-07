@@ -32,7 +32,7 @@
  *   className      — extra classes
  */
 
-import { useCallback, useRef } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -41,6 +41,16 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import {
   applyDesignState,
   readDesignFile,
@@ -84,6 +94,8 @@ export function UploadJsonButton({
   buttonText = 'Upload JSON',
 }: UploadJsonButtonProps) {
   const loadDesignInputRef = useRef<HTMLInputElement>(null);
+  const [showLoadConfirm, setShowLoadConfirm] = useState(false);
+  const [pendingFile, setPendingFile] = useState<File | null>(null);
 
   const handleLoadDesignClick = useCallback(() => {
     loadDesignInputRef.current?.click();
@@ -94,87 +106,91 @@ export function UploadJsonButton({
       const file = e.target.files?.[0];
       e.target.value = '';
       if (!file) return;
+      setPendingFile(file);
+      setShowLoadConfirm(true);
+    },
+    []
+  );
 
-      const ok = window.confirm(
-        'Loading this design will replace your current work. Continue?'
-      );
-      if (!ok) return;
+  const confirmLoadDesign = useCallback(async () => {
+    setShowLoadConfirm(false);
+    if (!pendingFile) return;
+    const file = pendingFile;
+    setPendingFile(null);
 
-      try {
-        const parsed = await readDesignFile(file);
-        const storeState = store.getState();
+    try {
+      const parsed = await readDesignFile(file);
+      const storeState = store.getState();
 
-        // Tool-specific pre-apply hook (e.g. QR Generator clears formData
-        // because its setFormData merges instead of replacing).
-        if (onBeforeApply) {
-          try {
-            onBeforeApply(storeState);
-          } catch (hookErr) {
-            console.warn('[UploadJsonButton] onBeforeApply threw (ignored):', hookErr);
-          }
+      // Tool-specific pre-apply hook (e.g. QR Generator clears formData
+      // because its setFormData merges instead of replacing).
+      if (onBeforeApply) {
+        try {
+          onBeforeApply(storeState);
+        } catch (hookErr) {
+          console.warn('[UploadJsonButton] onBeforeApply threw (ignored):', hookErr);
         }
+      }
 
-        const result = applyDesignState(store, parsed, file.name);
+      const result = applyDesignState(store, parsed, file.name);
 
-        if (!result.applied) {
-          toast.error('Could not load design', {
-            description:
-              result.warnings[0] ||
-              'The file does not contain any recognizable settings.',
-          });
-          return;
-        }
-
-        // Tool-specific post-apply hook (e.g. QR Generator syncs
-        // selectedCategoryId from the restored selectedTypeId).
-        if (onAfterApply) {
-          try {
-            onAfterApply(storeState, parsed, result);
-          } catch (hookErr) {
-            console.warn('[UploadJsonButton] onAfterApply threw (ignored):', hookErr);
-          }
-        }
-
-        // Version mismatch warning (non-blocking).
-        if (result.versionMismatch) {
-          const vInfo =
-            result.fileVersion === null
-              ? 'an unknown version'
-              : `version ${result.fileVersion}`;
-          toast.warning('Design version mismatch', {
-            description: `This design was saved with ${vInfo} of QRForge. Some settings may not restore correctly.`,
-            duration: 6000,
-          });
-        }
-
-        // Logo-missing warning (non-blocking).
-        if (result.logoMissing) {
-          toast.warning('Logo not included', {
-            description:
-              'Your logo was not included in the saved design file and needs to be re-uploaded.',
-            duration: 7000,
-          });
-        }
-
-        // Any clamping warnings.
-        for (const w of result.warnings) {
-          toast.info('Design adjusted', { description: w, duration: 5000 });
-        }
-
-        toast.success('Design loaded successfully', {
-          description: file.name,
-          duration: 4000,
-        });
-      } catch (err) {
-        console.error('[UploadJsonButton] Load design failed:', err);
+      if (!result.applied) {
         toast.error('Could not load design', {
           description:
-            err instanceof Error ? err.message : 'Invalid design file.',
+            result.warnings[0] ||
+            'The file does not contain any recognizable settings.',
+        });
+        return;
+      }
+
+      // Tool-specific post-apply hook (e.g. QR Generator syncs
+      // selectedCategoryId from the restored selectedTypeId).
+      if (onAfterApply) {
+        try {
+          onAfterApply(storeState, parsed, result);
+        } catch (hookErr) {
+          console.warn('[UploadJsonButton] onAfterApply threw (ignored):', hookErr);
+        }
+      }
+
+      // Version mismatch warning (non-blocking).
+      if (result.versionMismatch) {
+        const vInfo =
+          result.fileVersion === null
+            ? 'an unknown version'
+            : `version ${result.fileVersion}`;
+        toast.warning('Design version mismatch', {
+          description: `This design was saved with ${vInfo} of QRForge. Some settings may not restore correctly.`,
+          duration: 6000,
         });
       }
-    },
-    [store, onBeforeApply, onAfterApply]
-  );
+
+      // Logo-missing warning (non-blocking).
+      if (result.logoMissing) {
+        toast.warning('Logo not included', {
+          description:
+            'Your logo was not included in the saved design file and needs to be re-uploaded.',
+          duration: 7000,
+        });
+      }
+
+      // Any clamping warnings.
+      for (const w of result.warnings) {
+        toast.info('Design adjusted', { description: w, duration: 5000 });
+      }
+
+      toast.success('Design loaded successfully', {
+        description: file.name,
+        duration: 4000,
+      });
+    } catch (err) {
+      console.error('[UploadJsonButton] Load design failed:', err);
+      toast.error('Could not load design', {
+        description:
+          err instanceof Error ? err.message : 'Invalid design file.',
+      });
+    }
+  }, [pendingFile, store, onBeforeApply, onAfterApply]);
 
   const labelText = label ? `${label} design` : 'design';
 
@@ -206,6 +222,20 @@ export function UploadJsonButton({
           </p>
         </TooltipContent>
       </Tooltip>
+      <AlertDialog open={showLoadConfirm} onOpenChange={setShowLoadConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Replace current design?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Loading this design will replace your current work. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmLoadDesign}>Load Design</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }

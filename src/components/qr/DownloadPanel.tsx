@@ -64,6 +64,11 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { toast } from 'sonner';
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@/components/ui/collapsible';
 import JSZip from 'jszip';
 import QRCode from 'qrcode';
 
@@ -1040,6 +1045,9 @@ export default function DownloadPanel() {
               >
                 <span className={`text-[12px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-primary dark:text-primary' : 'text-foreground'}`}>{preset.label}</span>
                 <span className={`text-[8px] sm:text-[8px] leading-tight tabular-nums ${isActive ? 'text-primary dark:text-primary' : 'text-muted-foreground'}`}>{preset.value}px</span>
+                {preset.value === 512 && !isActive && (
+                  <span className="text-[7px] text-primary font-bold">★</span>
+                )}
               </button>
             );
           })}
@@ -1080,37 +1088,42 @@ export default function DownloadPanel() {
           )}
         </div>
         {/* Print Size presets — connected to size presets above via shared downloadSize */}
-        <div className="mt-1.5">
-          <p className="text-[10px] sm:text-[9px] font-semibold text-muted-foreground uppercase tracking-wider mb-1 flex items-center gap-1">
-            🖨️ Print Sizes
-          </p>
-          <div className="grid grid-cols-5 gap-1">
-            {PRINT_PRESETS.map((preset) => {
-              const presetPx = mmToPx(preset.mm);
-              // Exact match or closest print preset to current downloadSize
-              const isExact = downloadSize === presetPx;
-              const isClosest = !isExact && !PRINT_PRESETS.some(p => Math.abs(downloadSize - mmToPx(p.mm)) < Math.abs(downloadSize - presetPx));
-              const isActive = isExact || isClosest;
-              return (
-                <button
-                  key={preset.id}
-                  type="button"
-                  aria-pressed={isExact}
-                  onClick={() => setDownloadSize(presetPx)}
-                  className={`flex flex-col items-center justify-center py-1.5 sm:py-1 rounded-md border transition-all duration-100 min-h-[36px] sm:min-h-0 ${
-                    isActive
-                      ? 'border-primary bg-primary/5 dark:bg-primary/10'
-                      : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
-                  }`}
-                >
-                  <span className="text-[12px] sm:text-[11px] leading-none">{preset.emoji}</span>
-                  <span className={`text-[8px] sm:text-[7px] font-bold leading-tight mt-0.5 ${isActive ? 'text-primary dark:text-primary' : 'text-foreground'}`}>{preset.name}</span>
-                  <span className="text-[7px] sm:text-[6px] text-muted-foreground leading-tight tabular-nums">{preset.mm}mm</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        <Collapsible defaultOpen={false} className="mt-1.5">
+          <CollapsibleTrigger asChild>
+            <button type="button" className="text-[10px] sm:text-[9px] font-semibold text-muted-foreground uppercase tracking-wider mb-1 flex items-center gap-1 hover:text-foreground transition-colors w-full">
+              🖨️ Print Sizes
+              <ChevronDown className="h-3 w-3 transition-transform duration-200 [[data-state=open]>&]:rotate-180" />
+            </button>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <div className="grid grid-cols-5 gap-1">
+              {PRINT_PRESETS.map((preset) => {
+                const presetPx = mmToPx(preset.mm);
+                // Exact match or closest print preset to current downloadSize
+                const isExact = downloadSize === presetPx;
+                const isClosest = !isExact && !PRINT_PRESETS.some(p => Math.abs(downloadSize - mmToPx(p.mm)) < Math.abs(downloadSize - presetPx));
+                const isActive = isExact || isClosest;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    aria-pressed={isExact}
+                    onClick={() => setDownloadSize(presetPx)}
+                    className={`flex flex-col items-center justify-center py-1.5 sm:py-1 rounded-md border transition-all duration-100 min-h-[36px] sm:min-h-0 ${
+                      isActive
+                        ? 'border-primary bg-primary/5 dark:bg-primary/10'
+                        : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
+                    }`}
+                  >
+                    <span className="text-[12px] sm:text-[11px] leading-none">{preset.emoji}</span>
+                    <span className={`text-[8px] sm:text-[7px] font-bold leading-tight mt-0.5 ${isActive ? 'text-primary dark:text-primary' : 'text-foreground'}`}>{preset.name}</span>
+                    <span className="text-[7px] sm:text-[6px] text-muted-foreground leading-tight tabular-nums">{preset.mm}mm</span>
+                  </button>
+                );
+              })}
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
       </div>
 
       {/* ── 2. Quality — ECC Low → Max (grid-cols-4 matching Customize design) ── */}
@@ -1133,6 +1146,9 @@ export default function DownloadPanel() {
               >
                 <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-primary dark:text-primary' : 'text-foreground'}`}>{level.label}</span>
                 <span className={`text-[9px] sm:text-[8px] leading-tight ${isActive ? 'text-primary dark:text-primary' : 'text-muted-foreground'}`}>{level.percent}</span>
+                {level.value === 'M' && !isActive && (
+                  <span className="text-[7px] text-primary font-bold">★</span>
+                )}
               </button>
             );
           })}
@@ -1195,58 +1211,63 @@ export default function DownloadPanel() {
         </div>
 
         {/* ── Color Presets ── */}
-        <div className="mt-1.5">
-          <div className="flex items-center gap-1.5 mb-1">
-            <Sparkles className="h-3 w-3 text-primary" />
-            <span className="text-[10px] sm:text-[9px] font-semibold text-muted-foreground uppercase tracking-wider">Presets</span>
-          </div>
-          <div className="flex flex-wrap gap-1">
-            {COLOR_PRESETS.map((preset) => {
-              const isActive = foregroundColor === preset.fg && backgroundColor === preset.bg;
-              const presetRatio = getContrastRatio(preset.fg, preset.bg);
-              const isBorderline = presetRatio >= 3 && presetRatio < 4.5;
-              return (
-                <TooltipProvider key={preset.name}>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <button
-                        type="button"
-                        aria-label={`Color preset: ${preset.name}${isBorderline ? ' — low contrast' : ''}`}
-                        onClick={() => { setForegroundColor(preset.fg); setBackgroundColor(preset.bg); }}
-                        className={`relative h-7 w-7 sm:h-6 sm:w-6 rounded-full border transition-all duration-100 shrink-0 active:scale-90 ${
-                          isActive
-                            ? 'border-primary ring-2 ring-primary dark:ring-primary'
-                            : isBorderline
-                              ? 'border-amber-400 hover:border-amber-500 hover:scale-105'
-                              : 'border-border hover:border-primary/30 hover:scale-105'
-                        }`}
-                        style={{ backgroundColor: preset.bg }}
-                      >
-                        <span
-                          className="absolute inset-0.5 rounded-full"
-                          style={{ backgroundColor: preset.fg }}
-                        />
-                        {isBorderline && (
-                          <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-amber-400 border border-white flex items-center justify-center">
-                            <AlertTriangle className="h-1.5 w-1.5 text-white" />
-                          </span>
-                        )}
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      <p className="text-xs">
-                        {preset.name}
-                        {isBorderline && (
-                          <span className="ml-1 text-amber-500">⚠️ Low contrast ({presetRatio.toFixed(1)}:1)</span>
-                        )}
-                      </p>
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-              );
-            })}
-          </div>
-        </div>
+        <Collapsible defaultOpen={false} className="mt-1.5">
+          <CollapsibleTrigger asChild>
+            <button type="button" className="flex items-center gap-1.5 mb-1 hover:text-foreground transition-colors w-full">
+              <Sparkles className="h-3 w-3 text-primary" />
+              <span className="text-[10px] sm:text-[9px] font-semibold text-muted-foreground uppercase tracking-wider">Presets</span>
+              <ChevronDown className="h-3 w-3 transition-transform duration-200 [[data-state=open]>&]:rotate-180" />
+            </button>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <div className="flex flex-wrap gap-1">
+              {COLOR_PRESETS.map((preset) => {
+                const isActive = foregroundColor === preset.fg && backgroundColor === preset.bg;
+                const presetRatio = getContrastRatio(preset.fg, preset.bg);
+                const isBorderline = presetRatio >= 3 && presetRatio < 4.5;
+                return (
+                  <TooltipProvider key={preset.name}>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button
+                          type="button"
+                          aria-label={`Color preset: ${preset.name}${isBorderline ? ' — low contrast' : ''}`}
+                          onClick={() => { setForegroundColor(preset.fg); setBackgroundColor(preset.bg); }}
+                          className={`relative h-7 w-7 sm:h-6 sm:w-6 rounded-full border transition-all duration-100 shrink-0 active:scale-90 ${
+                            isActive
+                              ? 'border-primary ring-2 ring-primary dark:ring-primary'
+                              : isBorderline
+                                ? 'border-amber-400 hover:border-amber-500 hover:scale-105'
+                                : 'border-border hover:border-primary/30 hover:scale-105'
+                          }`}
+                          style={{ backgroundColor: preset.bg }}
+                        >
+                          <span
+                            className="absolute inset-0.5 rounded-full"
+                            style={{ backgroundColor: preset.fg }}
+                          />
+                          {isBorderline && (
+                            <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-amber-400 border border-white flex items-center justify-center">
+                              <AlertTriangle className="h-1.5 w-1.5 text-white" />
+                            </span>
+                          )}
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p className="text-xs">
+                          {preset.name}
+                          {isBorderline && (
+                            <span className="ml-1 text-amber-500">⚠️ Low contrast ({presetRatio.toFixed(1)}:1)</span>
+                          )}
+                        </p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                );
+              })}
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
 
         {/* ── Low Contrast Warning ── */}
         {(() => {
@@ -1426,6 +1447,9 @@ export default function DownloadPanel() {
                 <span className={`text-[10px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-primary dark:text-primary' : 'text-foreground'}`}>
                   {fmt.label}
                 </span>
+                {fmt.key === 'png' && !isActive && (
+                  <span className="text-[7px] text-primary font-bold">★</span>
+                )}
                 <span className={`text-[8px] leading-tight hidden sm:block ${isActive ? 'text-primary dark:text-primary' : 'text-muted-foreground'}`}>
                   {fmt.desc}
                 </span>

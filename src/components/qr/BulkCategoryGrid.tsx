@@ -74,7 +74,7 @@ function PopularTypePill({
     <button
       type="button"
       onClick={() => onClick(type)}
-      className="flex items-center gap-1.5 whitespace-nowrap rounded-full border bg-background px-3 py-2 text-sm font-medium shadow-xs transition-all hover:border-primary/40 hover:bg-primary/5 hover:text-primary active:scale-95 dark:hover:bg-primary dark:hover:text-primary-foreground"
+      className="flex items-center gap-1.5 whitespace-nowrap rounded-full border bg-background px-3 py-2 text-sm font-medium shadow-xs transition-all hover:border-primary/40 hover:bg-primary/5 hover:text-primary active:scale-95 dark:hover:bg-primary/10 dark:hover:text-primary"
     >
       <span className="text-base leading-none">{type.icon}</span>
       <span className="text-xs sm:text-sm">{type.name}</span>
@@ -107,7 +107,7 @@ function CategoryCard({
           className={
             'flex items-center gap-2.5 sm:gap-3 rounded-xl border bg-card p-2.5 sm:p-3 text-left shadow-xs transition-all min-h-[44px] ' +
             (isActive
-              ? 'hover:border-primary/40 hover:bg-primary/5 active:scale-[0.97] dark:bg-card/80 dark:hover:bg-primary/40'
+              ? 'hover:border-primary/40 hover:bg-primary/5 active:scale-[0.97] dark:bg-card/80 dark:hover:bg-primary/10'
               : 'dark:bg-card/40')
           }
         >
@@ -164,7 +164,7 @@ function SearchResultItem({
       custom={index}
       variants={searchResultVariants}
       onClick={() => onClick(type)}
-      className="group flex w-full items-center gap-2.5 sm:gap-3 rounded-lg border bg-background p-2.5 sm:p-3 text-left shadow-xs transition-all hover:border-primary/40 hover:bg-primary/5 active:scale-[0.98] dark:hover:bg-primary/40"
+      className="group flex w-full items-center gap-2.5 sm:gap-3 rounded-lg border bg-background p-2.5 sm:p-3 text-left shadow-xs transition-all hover:border-primary/40 hover:bg-primary/5 active:scale-[0.98] dark:hover:bg-primary/10"
     >
       <span className="text-xl sm:text-2xl leading-none shrink-0">{type.icon}</span>
       <div className="min-w-0 flex-1 overflow-hidden">

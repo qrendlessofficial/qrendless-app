@@ -89,7 +89,7 @@ export function ShareButton({
           className={className}
         >
           <Share2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-          <span className="hidden xs:inline sm:inline">Share</span>
+          <span className="hidden sm:inline">Share</span>
         </Button>
       </TooltipTrigger>
       <TooltipContent>

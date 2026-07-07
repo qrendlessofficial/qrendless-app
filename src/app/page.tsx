@@ -68,6 +68,7 @@ import { useDecoderStore } from '@/lib/decoder-store';
 import { useRestyleStore } from '@/lib/restyle-store';
 import { useProtectStore } from '@/lib/qr-protect-store';
 import { useAutoSaveRestore } from '@/hooks/use-auto-save-restore';
+import { loadCustomizeFonts } from '@/lib/lazy-fonts';
 import { ToolPersistenceUI } from '@/components/shared/ToolPersistenceUI';
 import { GlobalPersistenceUI } from '@/components/shared/GlobalPersistenceUI';
 import type { AutoSaveStoreApi } from '@/lib/auto-save';
@@ -164,6 +165,10 @@ function AppHeader() {
   const handleNavClick = useCallback((toolMode: AppMode) => {
     setMode(toolMode);
     setMobileMenuOpen(false);
+    // Lazy-load Google Fonts when Customize mode is activated
+    if (toolMode === 'customize') {
+      loadCustomizeFonts();
+    }
     // When navigating to QR Generator, ensure the category grid is shown
     // (not the PremiumHomePage which is the same as home mode)
     if (toolMode === 'single') {
@@ -673,9 +678,17 @@ export default function AppPage() {
     <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
       <TooltipProvider delayDuration={300}>
         <div className="h-screen overflow-hidden flex flex-col bg-background text-foreground">
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground focus:text-sm focus:font-semibold focus:shadow-lg"
+          >
+            Skip to main content
+          </a>
           <DynamicSEO />
           <AppHeader />
-          <ToolContentRouter />
+          <div id="main-content" className="flex-1 min-h-0 flex flex-col">
+            <ToolContentRouter />
+          </div>
           {/* Global persistence drawers (My Designs / History) — always mounted
               so any page can open them via window CustomEvents. */}
           <GlobalPersistenceUI />

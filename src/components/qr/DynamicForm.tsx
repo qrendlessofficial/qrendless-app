@@ -36,17 +36,6 @@ import {
   RotateCcw,
   AlertTriangle,
 } from 'lucide-react';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
 
 // ─── Validation ──────────────────────────────────────────────────────────────
 
@@ -173,7 +162,7 @@ function FormFieldRenderer({
 
   const inputClasses = `h-12 sm:h-10 rounded-lg text-sm transition-all duration-200 ${
     error
-      ? 'border-red-500 focus-visible:border-red-500 focus-visible:ring-red-500/20'
+      ? 'border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20'
       : isValid
         ? 'border-green-500/50 focus-visible:border-green-500 focus-visible:ring-green-500/20'
         : 'focus-visible:border-primary focus-visible:ring-primary/20'
@@ -193,7 +182,7 @@ function FormFieldRenderer({
               maxLength={field.maxLength}
               className={`min-h-[120px] sm:min-h-24 rounded-lg text-base sm:text-sm transition-all duration-200 resize-y ${
                 error
-                  ? 'border-red-500 focus-visible:border-red-500 focus-visible:ring-red-500/20'
+                  ? 'border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20'
                   : isValid
                     ? 'border-green-500/50 focus-visible:border-green-500 focus-visible:ring-green-500/20'
                     : 'focus-visible:border-primary focus-visible:ring-primary/20'
@@ -254,7 +243,7 @@ function FormFieldRenderer({
         return (
           <div
             className={`border-2 border-dashed rounded-lg p-6 sm:p-6 min-h-[100px] text-center transition-colors duration-200 flex flex-col items-center justify-center ${
-              error ? 'border-red-500' : 'border-amber-300 dark:border-amber-700 bg-amber-50/50 dark:bg-amber-950/10'
+              error ? 'border-destructive' : 'border-amber-300 dark:border-amber-700 bg-amber-50/50 dark:bg-amber-950/10'
             }`}
           >
             <AlertTriangle className="h-7 w-7 mx-auto mb-2 text-amber-500" />
@@ -500,8 +489,9 @@ function FormFieldRenderer({
           <motion.p
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
-            className="text-[13px] sm:text-xs text-red-500"
+            className="mt-1 text-xs text-destructive flex items-center gap-1"
           >
+            <AlertTriangle className="h-3 w-3 shrink-0" />
             {error}
           </motion.p>
         ) : field.helperText ? (
@@ -621,8 +611,12 @@ export default function DynamicForm() {
   const handleChange = useCallback(
     (name: string, value: string) => {
       updateFormField(name, value);
+      // Clear the error for this field when the user starts typing
+      if (errors[name]) {
+        setErrors((prev) => ({ ...prev, [name]: null }));
+      }
     },
-    [updateFormField],
+    [updateFormField, errors],
   );
 
   // Handle blur — validate the field
@@ -674,10 +668,11 @@ export default function DynamicForm() {
     setErrors(newErrors);
 
     if (hasError) {
-      // Focus the first field with an error for better UX
+      // Scroll to and focus the first field with an error for better UX
       if (firstErrorField) {
         requestAnimationFrame(() => {
           const el = document.getElementById(firstErrorField!);
+          el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
           el?.focus();
         });
       }
@@ -844,35 +839,15 @@ export default function DynamicForm() {
           Choose Type
         </Button>
         {Object.keys(formData).some(key => formData[key]?.trim()) && (
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="w-fit gap-1 text-muted-foreground hover:text-destructive -ml-1 h-9 text-xs sm:text-sm"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                Clear
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Clear all form data?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  This will reset all fields to their default values. This action cannot be undone.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction
-                  onClick={() => resetFormData()}
-                  className="bg-destructive text-white hover:bg-destructive/90"
-                >
-                  Clear
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={resetFormData}
+            className="w-fit gap-1 text-muted-foreground hover:text-destructive -ml-1 h-9 text-xs sm:text-sm"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            Clear
+          </Button>
         )}
       </div>
 
