@@ -307,7 +307,7 @@ function JobStatusBadge({ status, resultCount }: { status: BulkJob['status']; re
       );
     case 'processing':
       return (
-        <Badge className="bg-primary/10 text-primary border-primary/30 text-[10px] gap-1 dark:bg-primary/20 dark:text-primary dark:border-primary/40">
+        <Badge className="bg-primary/10 text-primary border-primary/30 text-[10px] gap-1 dark:bg-primary/20 dark:text-foreground dark:border-primary/40">
           <Loader2 className="h-3 w-3 animate-spin" /> Scanning
         </Badge>
       );

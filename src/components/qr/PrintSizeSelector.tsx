@@ -59,8 +59,8 @@ function ac(accent: 'primary' | 'emerald') {
   return {
     border: accent === 'primary' ? 'border-primary' : 'border-emerald-500',
     bg: accent === 'primary' ? 'bg-primary/5 dark:bg-primary/10' : 'bg-emerald-50 dark:bg-emerald-950/30',
-    text: accent === 'primary' ? 'text-primary dark:text-primary' : 'text-emerald-600 dark:text-emerald-400',
-    textStrong: accent === 'primary' ? 'text-primary dark:text-primary' : 'text-emerald-700 dark:text-emerald-300',
+    text: accent === 'primary' ? 'text-primary dark:text-foreground' : 'text-emerald-600 dark:text-emerald-400',
+    textStrong: accent === 'primary' ? 'text-primary dark:text-foreground' : 'text-emerald-700 dark:text-emerald-300',
     hoverBorder: accent === 'primary' ? 'hover:border-primary/30' : 'hover:border-emerald-300',
     lightBg: accent === 'primary' ? 'bg-primary/10 dark:bg-primary/15' : 'bg-emerald-50/50 dark:bg-emerald-950/10',
     ring: accent === 'primary' ? 'focus:ring-primary' : 'focus:ring-emerald-500',

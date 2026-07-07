@@ -483,7 +483,7 @@ export function BulkEncryptPanel() {
                         </Badge>
                       )}
                       {item.status === 'encrypting' && (
-                        <Badge className="bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary border-0 text-[9px] gap-0.5">
+                        <Badge className="bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground border-0 text-[9px] gap-0.5">
                           <RefreshCw className="h-2.5 w-2.5 animate-spin" /> Working
                         </Badge>
                       )}

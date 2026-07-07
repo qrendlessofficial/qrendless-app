@@ -733,7 +733,7 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
             <>
               {/* Status badges — single row */}
               <div className="flex items-center gap-1 flex-wrap">
-                <Badge className="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary border-primary/20 dark:border-primary/30 gap-0.5 text-[8px] px-1 py-0">
+                <Badge className="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground border-primary/20 dark:border-primary/30 gap-0.5 text-[8px] px-1 py-0">
                   <Zap className="h-2 w-2" />LIVE
                 </Badge>
                 {validity === 'valid' ? (
@@ -745,7 +745,7 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
                       <AlertTriangle className="h-2 w-2" />⚠
                     </Badge>
                   ) : null}
-                <Badge className="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary border-primary/20 dark:border-primary/30 gap-0.5 text-[8px] px-1 py-0">
+                <Badge className="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground border-primary/20 dark:border-primary/30 gap-0.5 text-[8px] px-1 py-0">
                   {downloadFormat.toUpperCase()}
                 </Badge>
                 <Badge className="bg-slate-50 text-slate-600 dark:bg-slate-900/30 dark:text-slate-400 border-slate-200 dark:border-slate-800/30 text-[8px] px-1 py-0 tabular-nums font-bold">
@@ -825,7 +825,7 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
           </div>
           {qrGenerated && (
             <div className="flex items-center gap-2 w-full flex-wrap">
-              <Badge className="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary border-primary/20 dark:border-primary/30 gap-1 text-[11px] animate-pulse">
+              <Badge className="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground border-primary/20 dark:border-primary/30 gap-1 text-[11px] animate-pulse">
                 <Zap className="h-3 w-3" />LIVE
               </Badge>
               <Badge className="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/30 gap-1 text-[11px]">

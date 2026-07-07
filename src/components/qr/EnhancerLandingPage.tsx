@@ -104,7 +104,7 @@ function SectionHeader({
   badge,
   title,
   description,
-  badgeColor = 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary',
+  badgeColor = 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground',
 }: {
   badge: string;
   title: string;
@@ -456,7 +456,7 @@ function HowItWorksSection() {
                       {step.num}
                     </div>
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary-gradient-from/10 to-primary-gradient-to/10 dark:from-primary-gradient-from/20 dark:to-primary-gradient-to/20 shrink-0">
-                      <Icon className="h-5 w-5 text-primary dark:text-primary" />
+                      <Icon className="h-5 w-5 text-primary dark:text-foreground" />
                     </div>
                   </div>
                   <h3 className="text-base font-semibold text-foreground leading-snug">
@@ -634,7 +634,7 @@ function DownloadFormatsSection() {
     { icon: FileImage, name: 'PNG', label: 'Standard Raster', description: 'Universal image format for web, email, and digital use. Lossless quality with every pixel sharp.', color: 'bg-primary/5 text-primary dark:bg-primary/10' },
     { icon: FileImage, name: 'JPG', label: 'Social & Email', description: 'Compressed format ideal for sharing on social media, email attachments, and messaging apps.', color: 'bg-primary/5 text-primary dark:bg-primary/10' },
     { icon: FileImage, name: 'WebP', label: 'Modern Web', description: 'Next-gen web format with smaller file sizes. Perfect for websites and web applications.', color: 'bg-primary/5 text-primary dark:bg-primary/10' },
-    { icon: CircleDot, name: 'Transparent PNG', label: 'No Background', description: 'PNG with transparent background. Place your QR code on any colored surface, poster, or design.', color: 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary' },
+    { icon: CircleDot, name: 'Transparent PNG', label: 'No Background', description: 'PNG with transparent background. Place your QR code on any colored surface, poster, or design.', color: 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground' },
     { icon: FileCode2, name: 'SVG', label: 'Vector', description: 'Scalable vector format that never pixelates. Ideal for large prints, signs, and any size display.', color: 'bg-primary/5 text-primary dark:bg-primary/10' },
     { icon: FileDown, name: 'PDF', label: 'Print Ready', description: 'Document format ready for professional printing. Embed in reports, flyers, and business cards.', color: 'bg-primary/5 text-primary dark:bg-primary/10' },
     { icon: FileDown, name: 'EPS', label: 'Pro Print', description: 'Professional print format used by designers and print shops. Maximum quality for commercial printing.', color: 'bg-primary/5 text-primary dark:bg-primary/10' },
@@ -789,7 +789,7 @@ function LiveRegenerationSection() {
               <Card className="h-full border-0 shadow-sm hover:shadow-md transition-shadow bg-card text-center">
                 <CardContent className="p-6 flex flex-col items-center gap-3">
                   <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/15">
-                    <Icon className="h-6 w-6 text-primary dark:text-primary" />
+                    <Icon className="h-6 w-6 text-primary dark:text-foreground" />
                   </div>
                   <h3 className="text-sm font-bold text-foreground">{control.title}</h3>
                   <p className="text-xs text-muted-foreground leading-relaxed">{control.description}</p>
@@ -811,7 +811,7 @@ function CompareModeSection() {
       <div className="max-w-4xl mx-auto">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
           <div className="space-y-4">
-            <Badge variant="outline" className="px-3 py-1 text-xs font-medium border-0 bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary">
+            <Badge variant="outline" className="px-3 py-1 text-xs font-medium border-0 bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground">
               Compare Mode
             </Badge>
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
@@ -1138,7 +1138,7 @@ function FreeFeaturesSection() {
         badge="100% Free"
         title="Every Feature Is Free — No Exceptions"
         description="No premium tiers, no subscriptions, no credit card, no sign-up, no watermarks, no resolution limits, no usage caps."
-        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
       <motion.div
         variants={staggerContainer}
@@ -1221,7 +1221,7 @@ function FAQSection() {
         badge="FAQ"
         title="Frequently Asked Questions"
         description="Everything you need to know about this free QR code enhancer."
-        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
       <motion.div
         initial="hidden"

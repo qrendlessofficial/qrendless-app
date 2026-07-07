@@ -33,7 +33,7 @@ const MODE_CARDS = [
     color: 'from-primary-gradient-from to-primary-gradient-to',
     bg: 'bg-primary/10 dark:bg-primary/15',
     border: 'border-primary/30',
-    textColor: 'text-primary dark:text-primary',
+    textColor: 'text-primary dark:text-foreground',
   },
   {
     mode: 'bulk' as AppMode,
@@ -43,7 +43,7 @@ const MODE_CARDS = [
     color: 'from-primary-gradient-from to-primary-gradient-to',
     bg: 'bg-primary/10 dark:bg-primary/15',
     border: 'border-primary/30',
-    textColor: 'text-primary dark:text-primary',
+    textColor: 'text-primary dark:text-foreground',
   },
   {
     mode: 'scanner' as AppMode,
@@ -53,7 +53,7 @@ const MODE_CARDS = [
     color: 'from-primary-gradient-from to-primary-gradient-to',
     bg: 'bg-primary/10 dark:bg-primary/15',
     border: 'border-primary/30',
-    textColor: 'text-primary dark:text-primary',
+    textColor: 'text-primary dark:text-foreground',
   },
   {
     mode: 'converter' as AppMode,
@@ -63,7 +63,7 @@ const MODE_CARDS = [
     color: 'from-primary-gradient-from to-primary-gradient-to',
     bg: 'bg-primary/10 dark:bg-primary/15',
     border: 'border-primary/30',
-    textColor: 'text-primary dark:text-primary',
+    textColor: 'text-primary dark:text-foreground',
   },
   {
     mode: 'decoder' as AppMode,
@@ -73,7 +73,7 @@ const MODE_CARDS = [
     color: 'from-primary-gradient-from to-primary-gradient-to',
     bg: 'bg-primary/10 dark:bg-primary/15',
     border: 'border-primary/30',
-    textColor: 'text-primary dark:text-primary',
+    textColor: 'text-primary dark:text-foreground',
   },
   {
     mode: 'renamer' as AppMode,
@@ -83,7 +83,7 @@ const MODE_CARDS = [
     color: 'from-primary-gradient-from to-primary-gradient-to',
     bg: 'bg-primary/10 dark:bg-primary/15',
     border: 'border-primary/30',
-    textColor: 'text-primary dark:text-primary',
+    textColor: 'text-primary dark:text-foreground',
   },
 ] as const;
 
@@ -242,7 +242,7 @@ export default function CreationHub() {
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ delay: i * 0.02 }}
                         onClick={() => handleSearchTypeClick(type.id)}
-                        className="group flex items-center gap-2.5 sm:gap-3 rounded-lg border bg-background p-3 text-left shadow-xs transition-all hover:border-primary/40 hover:bg-primary/5 active:scale-[0.98] dark:hover:bg-primary/40"
+                        className="group flex items-center gap-2.5 sm:gap-3 rounded-lg border bg-background p-3 text-left shadow-xs transition-all hover:border-primary/40 hover:bg-primary/5 active:scale-[0.98] dark:hover:bg-primary/10"
                         style={{ touchAction: 'manipulation' }}
                       >
                         <span className="text-xl sm:text-2xl shrink-0">{type.icon}</span>

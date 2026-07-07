@@ -107,7 +107,7 @@ function SectionHeader({
   badge,
   title,
   description,
-  badgeColor = 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary',
+  badgeColor = 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground',
 }: {
   badge: string;
   title: string;
@@ -542,7 +542,7 @@ function ScanningModesSection() {
         badge="Three Scanning Modes"
         title="Upload, Camera, or Bulk — Choose Your Mode"
         description="Three powerful scanning modes cover every use case, from a single image to a hundred at once."
-        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
       <motion.div
         variants={staggerContainer}
@@ -631,7 +631,7 @@ function BarcodeFormatsSection() {
         badge="13+ Formats"
         title="QR Codes, Barcodes, and More — All Auto-Detected"
         description="No format selection needed. The scanner automatically identifies and decodes 13+ barcode formats simultaneously."
-        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
       <div className="space-y-10">
         <div>
@@ -754,7 +754,7 @@ function CameraFeaturesSection() {
         badge="Camera Features"
         title="Professional Camera Scanning with Live Overlays"
         description="Live bounding boxes, torch control, hardware zoom, and smart deduplication — everything you need for reliable camera scanning."
-        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
       <motion.div
         variants={staggerContainer}
@@ -826,7 +826,7 @@ function BulkScannerSection() {
         badge="Bulk Scanner"
         title="Scan 100 Images at Once with Parallel Processing"
         description="Batch process up to 100 images simultaneously with visual progress tracking and complete export options."
-        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
       <motion.div
         variants={staggerContainer}
@@ -842,7 +842,7 @@ function BulkScannerSection() {
               <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
                 <CardContent className="p-6 space-y-3">
                   <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary-gradient-from/10 to-primary-gradient-to/10 dark:from-primary-gradient-from/20 dark:to-primary-gradient-to/20">
-                    <Icon className="h-5 w-5 text-primary dark:text-primary" />
+                    <Icon className="h-5 w-5 text-primary dark:text-foreground" />
                   </div>
                   <h3 className="text-base font-semibold text-foreground">{feature.title}</h3>
                   <p className="text-sm text-muted-foreground leading-relaxed">{feature.description}</p>
@@ -910,7 +910,7 @@ function SecuritySection() {
         badge="Security & Privacy"
         title="Your Data Never Leaves Your Device"
         description="Enterprise-grade security built into every scan. Zero uploads, PII masking, and injection prevention — all automatic."
-        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
       <motion.div
         variants={staggerContainer}
@@ -980,7 +980,7 @@ function SmartResultSection() {
         badge="Smart Results"
         title="Decoded Content Is Parsed, Typed, and Actionable"
         description="Auto type detection, one-click actions, and safe URL validation — your scan results are ready to use instantly."
-        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
       <motion.div
         variants={staggerContainer}
@@ -1074,7 +1074,7 @@ function ExportOptionsSection() {
         badge="Export Options"
         title="Copy, Export, or Share Your Scan Results"
         description="Five ways to get your decoded data where you need it — clipboard, CSV, JSON, native sharing, or direct action."
-        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
       <motion.div
         variants={staggerContainer}
@@ -1240,7 +1240,7 @@ function ProblemsSolvedSection() {
         badge="Problems Solved"
         title="Every Scanning Challenge Has a Solution"
         description="Real problems, real solutions — built into every feature of this QR code and barcode scanner."
-        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
       <motion.div
         variants={staggerContainer}
@@ -1309,7 +1309,7 @@ function FreeFeaturesSection() {
         badge="100% Free"
         title="Every Feature Is Free — No Exceptions"
         description="No premium tiers, no subscriptions, no credit card, no sign-up, no watermarks, no feature limits, no usage caps."
-        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
       <motion.div
         variants={staggerContainer}
@@ -1462,7 +1462,7 @@ function FAQSection() {
         badge="FAQ"
         title="Frequently Asked Questions"
         description="Everything you need to know about this free QR code and barcode scanner."
-        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
       <motion.div
         initial="hidden"

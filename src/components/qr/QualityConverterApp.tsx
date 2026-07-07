@@ -656,7 +656,7 @@ const QRShowcase = memo(function QRShowcase({ item }: { item: ConverterItem }) {
               </div>
               {item.status === 'done' && item.previewDataUrl && (
                 <div className="absolute -bottom-1 -right-1 sm:-bottom-2 sm:-right-2 flex items-center gap-0.5 sm:gap-1 bg-white/95 dark:bg-slate-800/95 backdrop-blur-sm border border-white/50 rounded-lg px-1 sm:px-2 py-0 sm:py-1 shadow-lg z-10">
-                  <span className="text-[9px] sm:text-[10px] font-bold text-primary dark:text-primary tabular-nums">{sizeInfo.label}</span>
+                  <span className="text-[9px] sm:text-[10px] font-bold text-primary dark:text-foreground tabular-nums">{sizeInfo.label}</span>
                   <span className="text-[7px] sm:text-[8px] text-muted-foreground tabular-nums hidden sm:inline">{downloadSize}px</span>
                 </div>
               )}
@@ -820,7 +820,7 @@ const BulkProgressOverlay = memo(function BulkProgressOverlay() {
             <p className="text-xs font-bold text-foreground">Bulk Enhancement</p>
             <p className="text-[10px] text-muted-foreground">Enhancing image {bulkCurrentFile}/{bulkTotalFiles}...</p>
           </div>
-          <span className="text-xs font-bold text-primary dark:text-primary tabular-nums">{bulkProgress}%</span>
+          <span className="text-xs font-bold text-primary dark:text-foreground tabular-nums">{bulkProgress}%</span>
           <Button variant="ghost" size="sm" onClick={handleCancel} className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive shrink-0">
             <Square className="h-3 w-3" />
           </Button>
@@ -1168,7 +1168,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
       {totalItemsCount > 1 && (
         <div className="space-y-1">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-semibold text-primary dark:text-primary">Batch Mode</span>
+            <span className="text-[10px] font-semibold text-primary dark:text-foreground">Batch Mode</span>
             <span className="text-[10px] text-muted-foreground tabular-nums">{doneItemsCount}/{totalItemsCount} Enhanced</span>
           </div>
           <div className="h-1.5 rounded-full bg-muted overflow-hidden">
@@ -1199,22 +1199,22 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
             return (
               <button key={preset.value} type="button" aria-pressed={isActive} onClick={() => setDownloadSize(preset.value)} disabled={isBulkProcessing}
                 className={`flex flex-col items-center justify-center py-2 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${isActive ? 'border-primary bg-primary/5 dark:bg-primary/10 shadow-sm scale-[1.03]' : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95 disabled:opacity-50'}`}>
-                <span className={`text-[12px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-primary dark:text-primary' : 'text-foreground'}`}>{preset.label}</span>
-                <span className={`text-[8px] leading-tight tabular-nums ${isActive ? 'text-primary dark:text-primary' : 'text-muted-foreground'}`}>{preset.value}px</span>
+                <span className={`text-[12px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>{preset.label}</span>
+                <span className={`text-[8px] leading-tight tabular-nums ${isActive ? 'text-primary dark:text-foreground' : 'text-muted-foreground'}`}>{preset.value}px</span>
               </button>
             );
           })}
         </div>
         <div className="flex items-center gap-2 mt-1.5">
           <div className="flex items-center gap-1.5 flex-1">
-            <Input type="number" value={downloadSize} onChange={(e) => { const val = parseInt(e.target.value, 10); if (!isNaN(val) && val >= 64 && val <= 4096) setDownloadSize(val); }} min={64} max={4096} className="h-7 text-[11px] tabular-nums w-[80px] sm:w-[90px] font-bold text-primary dark:text-primary" aria-label="Custom size in pixels" disabled={isBulkProcessing} />
+            <Input type="number" value={downloadSize} onChange={(e) => { const val = parseInt(e.target.value, 10); if (!isNaN(val) && val >= 64 && val <= 4096) setDownloadSize(val); }} min={64} max={4096} className="h-7 text-[11px] tabular-nums w-[80px] sm:w-[90px] font-bold text-primary dark:text-foreground" aria-label="Custom size in pixels" disabled={isBulkProcessing} />
             <span className="text-[10px] text-muted-foreground tabular-nums shrink-0">px</span>
             <span className="text-[9px] text-muted-foreground/60 tabular-nums shrink-0">({Math.round((downloadSize / 300) * 25.4)}mm)</span>
             {Math.round((downloadSize / 300) * 25.4) >= 25 ? <span className="text-[9px] text-emerald-600 dark:text-emerald-400 shrink-0">✓</span> : <span className="text-[9px] text-amber-500 shrink-0">⚠</span>}
           </div>
           {errorCorrection !== recommendECC(downloadSize) && (
             <button type="button" onClick={() => setErrorCorrection(recommendECC(downloadSize))} disabled={isBulkProcessing}
-              className="text-[9px] font-bold px-2 py-0.5 rounded-full border border-primary text-primary dark:text-primary bg-primary/5 dark:bg-primary/10 hover:opacity-80 transition-opacity shrink-0 disabled:opacity-50">
+              className="text-[9px] font-bold px-2 py-0.5 rounded-full border border-primary text-primary dark:text-foreground bg-primary/5 dark:bg-primary/10 hover:opacity-80 transition-opacity shrink-0 disabled:opacity-50">
               Fix ECC → {recommendECC(downloadSize)}
             </button>
           )}
@@ -1231,7 +1231,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
                 <button key={preset.id} type="button" aria-pressed={isExact} onClick={() => setDownloadSize(presetPx)} disabled={isBulkProcessing}
                   className={`flex flex-col items-center justify-center py-1.5 sm:py-1 rounded-md border transition-all duration-100 min-h-[36px] sm:min-h-0 ${isActive ? 'border-primary bg-primary/5 dark:bg-primary/10' : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95 disabled:opacity-50'}`}>
                   <span className="text-[12px] sm:text-[11px] leading-none">{preset.emoji}</span>
-                  <span className={`text-[8px] sm:text-[7px] font-bold leading-tight mt-0.5 ${isActive ? 'text-primary dark:text-primary' : 'text-foreground'}`}>{preset.name}</span>
+                  <span className={`text-[8px] sm:text-[7px] font-bold leading-tight mt-0.5 ${isActive ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>{preset.name}</span>
                   <span className="text-[7px] sm:text-[6px] text-muted-foreground leading-tight tabular-nums">{preset.mm}mm</span>
                 </button>
               );
@@ -1249,7 +1249,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
             return (
               <button key={level.value} type="button" aria-pressed={isActive} onClick={() => setErrorCorrection(level.value)} disabled={isBulkProcessing}
                 className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${isActive ? 'border-primary bg-primary/5 dark:bg-primary/10 shadow-sm scale-[1.03]' : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95 disabled:opacity-50'}`}>
-                <span className={`text-[13px] font-bold leading-tight ${isActive ? 'text-primary dark:text-primary' : 'text-foreground'}`}>{level.label}</span>
+                <span className={`text-[13px] font-bold leading-tight ${isActive ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>{level.label}</span>
                 <span className="text-[9px] sm:text-[8px] text-muted-foreground leading-tight">{level.percent}</span>
               </button>
             );
@@ -1266,7 +1266,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
             return (
               <button key={level.value} type="button" aria-pressed={isActive} onClick={() => setEnhancementLevel(level.value)} disabled={isBulkProcessing}
                 className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${isActive ? 'border-primary bg-primary/5 dark:bg-primary/10 shadow-sm scale-[1.03]' : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95 disabled:opacity-50'}`}>
-                <span className={`text-[13px] font-bold leading-tight ${isActive ? 'text-primary dark:text-primary' : 'text-foreground'}`}>{level.label}</span>
+                <span className={`text-[13px] font-bold leading-tight ${isActive ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>{level.label}</span>
                 <span className="text-[9px] sm:text-[8px] text-muted-foreground leading-tight">{level.desc}</span>
               </button>
             );
@@ -1284,9 +1284,9 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
             return (
               <button key={type.value} type="button" aria-pressed={isActive} onClick={() => setEnhancementType(type.value)} disabled={isBulkProcessing}
                 className={`flex flex-col items-center justify-center gap-0.5 py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${isActive ? 'border-primary bg-primary/5 dark:bg-primary/10 shadow-sm scale-[1.03]' : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95 disabled:opacity-50'}`}>
-                <Icon className={`h-3.5 w-3.5 shrink-0 ${isActive ? 'text-primary dark:text-primary' : 'text-muted-foreground'}`} />
-                <span className={`text-[10px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-primary dark:text-primary' : 'text-foreground'}`}>{type.label}</span>
-                <span className={`text-[8px] leading-tight hidden sm:block ${isActive ? 'text-primary dark:text-primary' : 'text-muted-foreground'}`}>{type.desc}</span>
+                <Icon className={`h-3.5 w-3.5 shrink-0 ${isActive ? 'text-primary dark:text-foreground' : 'text-muted-foreground'}`} />
+                <span className={`text-[10px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>{type.label}</span>
+                <span className={`text-[8px] leading-tight hidden sm:block ${isActive ? 'text-primary dark:text-foreground' : 'text-muted-foreground'}`}>{type.desc}</span>
               </button>
             );
           })}
@@ -1303,9 +1303,9 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
             return (
               <button key={fmt.key} type="button" aria-pressed={isActive} onClick={() => setOutputFormat(fmt.key)} disabled={isBulkProcessing}
                 className={`flex flex-col items-center justify-center gap-0.5 py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${isActive ? 'border-primary bg-primary/5 dark:bg-primary/10 shadow-sm scale-[1.03]' : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95 disabled:opacity-50'}`}>
-                <Icon className={`h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 ${isActive ? 'text-primary dark:text-primary' : fmt.color}`} />
-                <span className={`text-[10px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-primary dark:text-primary' : 'text-foreground'}`}>{fmt.label}</span>
-                <span className={`text-[8px] leading-tight hidden sm:block ${isActive ? 'text-primary dark:text-primary' : 'text-muted-foreground'}`}>{fmt.desc}</span>
+                <Icon className={`h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 ${isActive ? 'text-primary dark:text-foreground' : fmt.color}`} />
+                <span className={`text-[10px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>{fmt.label}</span>
+                <span className={`text-[8px] leading-tight hidden sm:block ${isActive ? 'text-primary dark:text-foreground' : 'text-muted-foreground'}`}>{fmt.desc}</span>
               </button>
             );
           })}
@@ -1316,7 +1316,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
       {outputFormat === 'eps' && <div className="rounded-lg bg-pink-50 dark:bg-pink-950/20 border border-pink-200 dark:border-pink-800/30 px-3 py-2"><p className="text-[11px] sm:text-[10px] text-pink-700 dark:text-pink-300 font-medium">🎨 EPS = Professional Print (Illustrator, CorelDRAW)</p></div>}
       {outputFormat === 'jpg' && <div className="rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/30 px-3 py-2"><p className="text-[11px] sm:text-[10px] text-amber-700 dark:text-amber-300 font-medium">📱 JPG = Best for WhatsApp, Social Media & Email sharing</p></div>}
       {outputFormat === 'webp' && <div className="rounded-lg bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/30 px-3 py-2"><p className="text-[11px] sm:text-[10px] text-emerald-700 dark:text-emerald-300 font-medium">🌐 WebP = Modern web format, smaller file size</p></div>}
-      {outputFormat === 'png-transparent' && <div className="rounded-lg bg-primary/5 dark:bg-primary/10 border border-primary/20 dark:border-primary/30 px-3 py-2"><p className="text-[11px] sm:text-[10px] text-primary dark:text-primary font-medium">👁️ Transparent PNG = For designers, colored backgrounds & overlays</p></div>}
+      {outputFormat === 'png-transparent' && <div className="rounded-lg bg-primary/5 dark:bg-primary/10 border border-primary/20 dark:border-primary/30 px-3 py-2"><p className="text-[11px] sm:text-[10px] text-primary dark:text-foreground font-medium">👁️ Transparent PNG = For designers, colored backgrounds & overlays</p></div>}
 
       {/* Colors */}
       <div>
@@ -1324,7 +1324,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
           <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">🎨 Colors</Label>
           {(foregroundColor !== '#000000' || backgroundColor !== '#ffffff') && (
             <button type="button" onClick={() => { setForegroundColor('#000000'); setBackgroundColor('#ffffff'); }} disabled={isBulkProcessing}
-              className="flex items-center gap-1 text-[10px] sm:text-[9px] font-medium text-primary dark:text-primary hover:underline underline-offset-2 transition-colors min-h-[36px] min-w-[36px] disabled:opacity-50"><Trash2 className="h-2.5 w-2.5" />Reset</button>
+              className="flex items-center gap-1 text-[10px] sm:text-[9px] font-medium text-primary dark:text-foreground hover:underline underline-offset-2 transition-colors min-h-[36px] min-w-[36px] disabled:opacity-50"><Trash2 className="h-2.5 w-2.5" />Reset</button>
           )}
         </div>
         <div className="flex items-center gap-4 sm:gap-3">
@@ -1376,10 +1376,10 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
       {/* Quick Actions */}
       <div className="grid grid-cols-5 gap-1 sm:gap-1.5">
         <TooltipProvider>
-          <Tooltip><TooltipTrigger asChild><Button variant="outline" size="sm" onClick={handleCopy} disabled={item.status !== 'done'} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium"><Copy className="h-4 w-4 sm:h-3.5 sm:w-3.5" /><span className="hidden xs:inline sm:inline">Copy</span></Button></TooltipTrigger><TooltipContent><p className="text-xs">Copy as {copyMode === 'image' ? 'PNG' : copyMode === 'raw' ? 'data' : copyMode.toUpperCase()}</p></TooltipContent></Tooltip>
+          <Tooltip><TooltipTrigger asChild><Button variant="outline" size="sm" onClick={handleCopy} disabled={item.status !== 'done'} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium"><Copy className="h-4 w-4 sm:h-3.5 sm:w-3.5" /><span className="hidden sm:inline">Copy</span></Button></TooltipTrigger><TooltipContent><p className="text-xs">Copy as {copyMode === 'image' ? 'PNG' : copyMode === 'raw' ? 'data' : copyMode.toUpperCase()}</p></TooltipContent></Tooltip>
           <ShareButton data={item.decodedContent} disabled={!item.decodedContent} errorCorrectionLevel={errorCorrection} foregroundColor={foregroundColor} backgroundColor={backgroundColor} title="Enhanced QR Code" className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium" />
           <Tooltip><TooltipTrigger asChild><Button variant="outline" size="sm" onClick={handleWhatsAppShare} disabled={item.status !== 'done'} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30"><MessageCircle className="h-4 w-4 sm:h-3.5 sm:w-3.5" /><span className="sm:hidden">WA</span><span className="hidden sm:inline">WhatsApp</span></Button></TooltipTrigger><TooltipContent><p className="text-xs">Share via WhatsApp</p></TooltipContent></Tooltip>
-          <Tooltip><TooltipTrigger asChild><Button variant="outline" size="sm" onClick={handlePrint} disabled={item.status !== 'done'} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium"><Printer className="h-4 w-4 sm:h-3.5 sm:w-3.5" /><span className="hidden xs:inline sm:inline">Print</span></Button></TooltipTrigger><TooltipContent><p className="text-xs">Print QR code</p></TooltipContent></Tooltip>
+          <Tooltip><TooltipTrigger asChild><Button variant="outline" size="sm" onClick={handlePrint} disabled={item.status !== 'done'} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium"><Printer className="h-4 w-4 sm:h-3.5 sm:w-3.5" /><span className="hidden sm:inline">Print</span></Button></TooltipTrigger><TooltipContent><p className="text-xs">Print QR code</p></TooltipContent></Tooltip>
           <Tooltip><TooltipTrigger asChild><Button variant="outline" size="sm" disabled={item.status !== 'done'} onClick={handleCycleCopyMode} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">{copyMode === 'embed' ? <Code className="h-4 w-4 sm:h-3.5 sm:w-3.5" /> : <FileCode2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />}<span className="sm:hidden">{copyMode === 'image' ? 'IMG' : copyMode === 'raw' ? 'Raw' : copyMode.toUpperCase()}</span><span className="hidden sm:inline">{copyMode === 'image' ? 'Image' : copyMode === 'raw' ? 'Raw' : copyMode.toUpperCase()}</span></Button></TooltipTrigger><TooltipContent><p className="text-xs">Copy mode: {copyMode}</p></TooltipContent></Tooltip>
         </TooltipProvider>
       </div>
@@ -1552,8 +1552,8 @@ export function QualityConverterApp() {
                 </div>
                 <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto leading-relaxed">Transform blurry, low-res, or damaged QR codes into flawless, high-resolution prints.</p>
                 <div className="flex items-center justify-center gap-2 mt-2.5">
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/5 dark:bg-primary/10 text-[10px] font-medium text-primary dark:text-primary border border-primary/20 dark:border-primary/30"><Shield className="h-2.5 w-2.5" />100% Secure</span>
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/5 dark:bg-primary/10 text-[10px] font-medium text-primary dark:text-primary border border-primary/20 dark:border-primary/30"><Zap className="h-2.5 w-2.5" />Instant</span>
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/5 dark:bg-primary/10 text-[10px] font-medium text-primary dark:text-foreground border border-primary/20 dark:border-primary/30"><Shield className="h-2.5 w-2.5" />100% Secure</span>
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/5 dark:bg-primary/10 text-[10px] font-medium text-primary dark:text-foreground border border-primary/20 dark:border-primary/30"><Zap className="h-2.5 w-2.5" />Instant</span>
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/30 text-[10px] font-medium text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/50"><QrCode className="h-2.5 w-2.5" />Up to 4K</span>
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/30 text-[10px] font-medium text-amber-600 dark:text-amber-400 border border-amber-100 dark:border-amber-900/50"><Layers className="h-2.5 w-2.5" />500 Batch</span>
                 </div>
@@ -1580,8 +1580,8 @@ export function QualityConverterApp() {
                   <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-primary-gradient-from to-primary-gradient-to flex items-center justify-center shadow-sm shadow-primary/20">
                     <Sparkles className="h-5 w-5 text-white" />
                   </div>
-                  <span className="text-[10px] font-bold text-primary dark:text-primary uppercase tracking-wider">After</span>
-                  <span className="text-[9px] text-primary/70 dark:text-primary/60 text-center leading-tight">4K Enhanced</span>
+                  <span className="text-[10px] font-bold text-primary dark:text-foreground uppercase tracking-wider">After</span>
+                  <span className="text-[9px] text-primary/70 dark:text-foreground/60 text-center leading-tight">4K Enhanced</span>
                 </div>
               </div>
 

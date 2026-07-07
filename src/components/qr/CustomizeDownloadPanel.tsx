@@ -321,10 +321,10 @@ const TAB_CONFIG: { key: TabKey; label: string; icon: React.ReactNode }[] = [
 const AC = {
   border: 'border-primary',
   bg: 'bg-primary/5 dark:bg-primary/10',
-  text: 'text-primary dark:text-primary',
-  textSub: 'text-primary dark:text-primary',
+  text: 'text-primary dark:text-foreground',
+  textSub: 'text-primary dark:text-foreground',
   hover: 'hover:border-primary/30',
-  active: 'bg-primary/10 text-primary dark:bg-primary/10 dark:text-primary',
+  active: 'bg-primary/10 text-primary dark:bg-primary/10 dark:text-foreground',
 };
 
 // ─── Dot Color Arrangement options (7 patterns) ────────────────────────────────
@@ -2629,7 +2629,7 @@ export default function CustomizeDownloadPanel() {
                 onClick={() => setCustomizeTab(tab.key)}
                 className={`flex items-center gap-1 px-2.5 py-2 text-[10px] font-medium rounded-t-lg transition-all whitespace-nowrap shrink-0 ${
                   isActive
-                    ? 'bg-primary/5 dark:bg-primary/10 text-primary dark:text-primary border-b-2 border-primary'
+                    ? 'bg-primary/5 dark:bg-primary/10 text-primary dark:text-foreground border-b-2 border-primary'
                     : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
                 }`}>
                 {tab.icon}

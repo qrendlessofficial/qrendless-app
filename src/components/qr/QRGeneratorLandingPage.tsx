@@ -118,7 +118,7 @@ function SectionHeader({
   badge,
   title,
   description,
-  badgeColor = 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary',
+  badgeColor = 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground',
 }: {
   badge: string;
   title: string;
@@ -469,7 +469,7 @@ function HowItWorksSection() {
                       {step.num}
                     </div>
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary-gradient-from/10 to-primary-gradient-to/10 dark:from-primary-gradient-from/20 dark:to-primary-gradient-to/20 shrink-0">
-                      <Icon className="h-5 w-5 text-primary dark:text-primary" />
+                      <Icon className="h-5 w-5 text-primary dark:text-foreground" />
                     </div>
                   </div>
                   <h3 className="text-base font-semibold text-foreground leading-snug">
@@ -625,7 +625,7 @@ function DownloadPanelSection() {
         badge="Download Panel"
         title="Total Control Over Every Detail"
         description="Every download, size, format, color, and sharing option — all free, all powerful, all yours."
-        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
       <div className="space-y-12 sm:space-y-16">
         {features.map((feature, idx) => {
@@ -663,7 +663,7 @@ function DownloadPanelSection() {
                 </ul>
                 <Badge
                   variant="outline"
-                  className="mt-2 border-primary/20 dark:border-primary/30 bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary text-xs font-medium"
+                  className="mt-2 border-primary/20 dark:border-primary/30 bg-primary/10 dark:bg-primary/15 text-primary dark:text-foreground text-xs font-medium"
                 >
                   <CheckCircle2 className="h-3 w-3 mr-1" />
                   100% Free — No Premium Unlock Needed
@@ -745,7 +745,7 @@ function LivePreviewSection() {
         badge="Live Preview"
         title="See Your QR Code Come to Life"
         description="Real-time preview, instant validation, and visual controls — everything updates as you work."
-        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
       <motion.div
         variants={staggerContainer}
@@ -761,7 +761,7 @@ function LivePreviewSection() {
               <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
                 <CardContent className="p-6 space-y-4">
                   <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/15">
-                    <Icon className="h-6 w-6 text-primary dark:text-primary" />
+                    <Icon className="h-6 w-6 text-primary dark:text-foreground" />
                   </div>
                   <h3 className="text-base font-semibold text-foreground">{card.title}</h3>
                   <p className="text-sm text-muted-foreground leading-relaxed">{card.description}</p>
@@ -817,7 +817,7 @@ function SmartFormSection() {
         badge="Smart Forms"
         title="Intelligent Forms for Every QR Type"
         description="Custom-built forms with validation, smart defaults, and section grouping make entering data fast and error-free."
-        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
       <motion.div
         variants={staggerContainer}
@@ -833,7 +833,7 @@ function SmartFormSection() {
               <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
                 <CardContent className="p-6 space-y-4">
                   <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/15">
-                    <Icon className="h-6 w-6 text-primary dark:text-primary" />
+                    <Icon className="h-6 w-6 text-primary dark:text-foreground" />
                   </div>
                   <h3 className="text-base font-semibold text-foreground">{card.title}</h3>
                   <p className="text-sm text-muted-foreground leading-relaxed">{card.description}</p>
@@ -889,7 +889,7 @@ function ProductivitySection() {
         badge="Productivity"
         title="Built for Speed and Efficiency"
         description="Session persistence, keyboard shortcuts, QR history, and mobile-first design — every detail saves you time."
-        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
       <motion.div
         variants={staggerContainer}
@@ -905,7 +905,7 @@ function ProductivitySection() {
               <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
                 <CardContent className="p-6 space-y-4">
                   <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/15">
-                    <Icon className="h-6 w-6 text-primary dark:text-primary" />
+                    <Icon className="h-6 w-6 text-primary dark:text-foreground" />
                   </div>
                   <h3 className="text-base font-semibold text-foreground">{card.title}</h3>
                   <p className="text-sm text-muted-foreground leading-relaxed">{card.description}</p>
@@ -979,7 +979,7 @@ function PopularTypesSection() {
         badge="Popular Types"
         title="The Most Used QR Code Types"
         description="From URLs to UPI payments — these are the QR code types people generate most often."
-        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
       <motion.div
         variants={staggerContainer}
@@ -995,7 +995,7 @@ function PopularTypesSection() {
               <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
                 <CardContent className="p-6 flex items-start gap-4">
                   <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/15 shrink-0">
-                    <Icon className="h-6 w-6 text-primary dark:text-primary" />
+                    <Icon className="h-6 w-6 text-primary dark:text-foreground" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">
@@ -1040,7 +1040,7 @@ function IndustryCategoriesSection() {
         badge="38 Categories"
         title="A QR Code Type for Every Industry"
         description="1,469+ specialized QR code types organized across 38 industry-specific categories."
-        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
       <motion.div
         variants={staggerContainer}
@@ -1057,7 +1057,7 @@ function IndustryCategoriesSection() {
                 <CardContent className="p-6 space-y-3">
                   <div className="flex items-center justify-between">
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/15">
-                      <Icon className="h-5 w-5 text-primary dark:text-primary" />
+                      <Icon className="h-5 w-5 text-primary dark:text-foreground" />
                     </div>
                     <Badge variant="secondary" className="text-xs font-medium">
                       {cat.count} types
@@ -1214,7 +1214,7 @@ function ProblemsSolvedSection() {
         badge="Problems Solved"
         title="Every QR Challenge Has a Solution"
         description="Real problems, real solutions — built into every feature of this QR code generator."
-        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
       <motion.div
         variants={staggerContainer}
@@ -1277,7 +1277,7 @@ function FreeFeaturesSection() {
         badge="100% Free"
         title="Every Feature Is Free — No Exceptions"
         description="No premium tiers, no subscriptions, no credit card, no sign-up, no watermarks, no feature limits, no usage caps."
-        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
       <motion.div
         variants={staggerContainer}
@@ -1434,7 +1434,7 @@ function FAQSection() {
         badge="FAQ"
         title="Frequently Asked Questions"
         description="Everything you need to know about this free QR code generator."
-        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
       <motion.div
         initial="hidden"

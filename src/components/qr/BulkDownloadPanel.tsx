@@ -2008,8 +2008,8 @@ export default function BulkDownloadPanel() {
                     : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                 }`}
               >
-                <span className={`text-[12px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-primary dark:text-primary' : 'text-foreground'}`}>{preset.label}</span>
-                <span className={`text-[8px] sm:text-[8px] leading-tight tabular-nums ${isActive ? 'text-primary dark:text-primary' : 'text-muted-foreground'}`}>{preset.value}px</span>
+                <span className={`text-[12px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>{preset.label}</span>
+                <span className={`text-[8px] sm:text-[8px] leading-tight tabular-nums ${isActive ? 'text-primary dark:text-foreground' : 'text-muted-foreground'}`}>{preset.value}px</span>
               </button>
             );
           })}
@@ -2028,7 +2028,7 @@ export default function BulkDownloadPanel() {
               }}
               min={64}
               max={4096}
-              className="h-7 text-[11px] tabular-nums w-[80px] sm:w-[90px] font-bold text-primary dark:text-primary"
+              className="h-7 text-[11px] tabular-nums w-[80px] sm:w-[90px] font-bold text-primary dark:text-foreground"
               aria-label="Custom size in pixels"
             />
             <span className="text-[10px] text-muted-foreground tabular-nums shrink-0">px</span>
@@ -2043,7 +2043,7 @@ export default function BulkDownloadPanel() {
             <button
               type="button"
               onClick={() => setErrorCorrectionLevel(recommendECC(downloadSize))}
-              className="text-[9px] font-bold px-2 py-0.5 rounded-full border border-primary text-primary dark:text-primary bg-primary/5 dark:bg-primary/10 hover:opacity-80 transition-opacity shrink-0"
+              className="text-[9px] font-bold px-2 py-0.5 rounded-full border border-primary text-primary dark:text-foreground bg-primary/5 dark:bg-primary/10 hover:opacity-80 transition-opacity shrink-0"
             >
               Fix ECC → {recommendECC(downloadSize)}
             </button>
@@ -2074,7 +2074,7 @@ export default function BulkDownloadPanel() {
                   }`}
                 >
                   <span className="text-[12px] sm:text-[11px] leading-none">{preset.emoji}</span>
-                  <span className={`text-[8px] sm:text-[7px] font-bold leading-tight mt-0.5 ${isActive ? 'text-primary dark:text-primary' : 'text-foreground'}`}>{preset.name}</span>
+                  <span className={`text-[8px] sm:text-[7px] font-bold leading-tight mt-0.5 ${isActive ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>{preset.name}</span>
                   <span className="text-[7px] sm:text-[6px] text-muted-foreground leading-tight tabular-nums">{preset.mm}mm</span>
                 </button>
               );
@@ -2101,7 +2101,7 @@ export default function BulkDownloadPanel() {
                     : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                 }`}
               >
-                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-primary dark:text-primary' : 'text-foreground'}`}>{level.label}</span>
+                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>{level.label}</span>
                 <span className="text-[9px] sm:text-[8px] text-muted-foreground leading-tight">{level.percent}</span>
               </button>
             );
@@ -2135,7 +2135,7 @@ export default function BulkDownloadPanel() {
                     : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                 }`}
               >
-                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-primary dark:text-primary' : 'text-foreground'}`}>{opt.label}</span>
+                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>{opt.label}</span>
                 <span className="text-[9px] sm:text-[8px] text-muted-foreground leading-tight">{opt.desc}</span>
               </button>
             );
@@ -2217,7 +2217,7 @@ export default function BulkDownloadPanel() {
                   <span className="h-3 w-3 rounded-l-sm border border-border/40" style={{ backgroundColor: preset.fg }} />
                   <span className="h-3 w-3 rounded-r-sm border border-l-0 border-border/40" style={{ backgroundColor: preset.bg }} />
                 </span>
-                <span className={isActive ? 'text-primary dark:text-primary' : 'text-muted-foreground'}>{preset.name}</span>
+                <span className={isActive ? 'text-primary dark:text-foreground' : 'text-muted-foreground'}>{preset.name}</span>
               </button>
             );
           })}
@@ -2278,7 +2278,7 @@ export default function BulkDownloadPanel() {
                   onClick={() => setLabelSource(opt.value)}
                   className={`px-2 py-1 rounded-md text-[9px] font-medium transition-all ${
                     labelSource === opt.value
-                      ? 'bg-primary/10 text-primary dark:bg-primary/10 dark:text-primary border border-primary/30 dark:border-primary'
+                      ? 'bg-primary/10 text-primary dark:bg-primary/10 dark:text-foreground border border-primary/30 dark:border-primary'
                       : 'bg-muted/50 text-muted-foreground border border-border/50 hover:bg-muted'
                   }`}
                 >
@@ -2315,8 +2315,8 @@ export default function BulkDownloadPanel() {
                     : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                 }`}
               >
-                <Icon className={`h-3 w-3 sm:h-4 sm:w-4 shrink-0 ${isActive ? 'text-primary dark:text-primary' : fmt.color}`} />
-                <span className={`text-[10px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-primary dark:text-primary' : 'text-foreground'}`}>
+                <Icon className={`h-3 w-3 sm:h-4 sm:w-4 shrink-0 ${isActive ? 'text-primary dark:text-foreground' : fmt.color}`} />
+                <span className={`text-[10px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>
                   {fmt.label}
                 </span>
               </button>
@@ -2392,7 +2392,7 @@ export default function BulkDownloadPanel() {
       {/* EPS info — compact */}
       {downloadFormat === 'eps' && (
         <div className="rounded-lg bg-primary/5 dark:bg-primary/10 border border-primary/20 dark:border-primary/30 px-3 py-2">
-          <p className="text-[11px] sm:text-[10px] text-primary dark:text-primary font-medium">🎨 EPS = Professional Print (Illustrator, CorelDRAW)</p>
+          <p className="text-[11px] sm:text-[10px] text-primary dark:text-foreground font-medium">🎨 EPS = Professional Print (Illustrator, CorelDRAW)</p>
         </div>
       )}
 
@@ -2428,7 +2428,7 @@ export default function BulkDownloadPanel() {
                       : 'border-border hover:border-primary/30 active:scale-95'
                   }`}
                 >
-                  <span className={`text-[10px] font-bold ${pdfPaperSize === size.value ? 'text-primary dark:text-primary' : 'text-foreground'}`}>{size.label}</span>
+                  <span className={`text-[10px] font-bold ${pdfPaperSize === size.value ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>{size.label}</span>
                   <span className="text-[7px] text-muted-foreground leading-tight">{size.width}×{size.height}mm</span>
                 </button>
               ))}
@@ -2654,7 +2654,7 @@ export default function BulkDownloadPanel() {
           variant="outline"
           onClick={handleDownloadAllFormats}
           disabled={downloadingAllFormats}
-          className="w-full h-10 sm:h-9 rounded-lg text-[12px] sm:text-[11px] font-semibold border-primary/20 dark:border-primary/30 text-primary dark:text-primary hover:bg-primary/5 dark:hover:bg-primary/30 gap-2"
+          className="w-full h-10 sm:h-9 rounded-lg text-[12px] sm:text-[11px] font-semibold border-primary/20 dark:border-primary/30 text-primary dark:text-foreground hover:bg-primary/5 dark:hover:bg-primary/30 gap-2"
         >
           {downloadingAllFormats ? (
             <span className="flex items-center gap-2">
@@ -2687,7 +2687,7 @@ export default function BulkDownloadPanel() {
             <TooltipTrigger asChild>
               <Button variant="outline" size="sm" onClick={handleCopy} data-copy-btn disabled={validRows.length === 0} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
                 <Copy className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-                <span className="hidden xs:inline sm:inline">Copy</span>
+                <span className="hidden sm:inline">Copy</span>
               </Button>
             </TooltipTrigger>
             <TooltipContent><p className="text-xs">Copy as {copyMode === 'image' ? 'PNG' : copyMode === 'raw' ? 'data' : copyMode.toUpperCase()}</p></TooltipContent>
@@ -2714,7 +2714,7 @@ export default function BulkDownloadPanel() {
             <TooltipTrigger asChild>
               <Button variant="outline" size="sm" onClick={handlePrint} disabled={validRows.length === 0} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
                 <Printer className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-                <span className="hidden xs:inline sm:inline">Print</span>
+                <span className="hidden sm:inline">Print</span>
               </Button>
             </TooltipTrigger>
             <TooltipContent><p className="text-xs">Print QR codes</p></TooltipContent>

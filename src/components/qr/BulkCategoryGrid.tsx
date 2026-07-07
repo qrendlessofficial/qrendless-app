@@ -74,7 +74,7 @@ function PopularTypePill({
     <button
       type="button"
       onClick={() => onClick(type)}
-      className="flex items-center gap-1.5 whitespace-nowrap rounded-full border bg-background px-3 py-2 text-sm font-medium shadow-xs transition-all hover:border-primary/40 hover:bg-primary/5 hover:text-primary active:scale-95 dark:hover:bg-primary/10 dark:hover:text-primary"
+      className="flex items-center gap-1.5 whitespace-nowrap rounded-full border bg-background px-3 py-2 text-sm font-medium shadow-xs transition-all hover:border-primary/40 hover:bg-primary/5 hover:text-primary active:scale-95 dark:hover:bg-primary/10"
     >
       <span className="text-base leading-none">{type.icon}</span>
       <span className="text-xs sm:text-sm">{type.name}</span>

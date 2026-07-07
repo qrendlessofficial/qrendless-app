@@ -430,7 +430,7 @@ export default function CustomizeDownloadPage({ onBack }: CustomizeDownloadPageP
             onClick={() => setPageMode('customize')}
             className={`flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-xl transition-all whitespace-nowrap ${
               pageMode === 'customize'
-                ? 'bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary shadow-sm'
+                ? 'bg-primary/10 dark:bg-primary/15 text-primary dark:text-foreground shadow-sm'
                 : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
             }`}
           >
@@ -442,7 +442,7 @@ export default function CustomizeDownloadPage({ onBack }: CustomizeDownloadPageP
             onClick={() => setPageMode('download')}
             className={`flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-xl transition-all whitespace-nowrap ${
               pageMode === 'download'
-                ? 'bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary shadow-sm'
+                ? 'bg-primary/10 dark:bg-primary/15 text-primary dark:text-foreground shadow-sm'
                 : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
             }`}
           >
@@ -533,7 +533,7 @@ export default function CustomizeDownloadPage({ onBack }: CustomizeDownloadPageP
                 onClick={() => setPageMode('customize')}
                 className={`flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg transition-all whitespace-nowrap ${
                   pageMode === 'customize'
-                    ? 'bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary shadow-sm'
+                    ? 'bg-primary/10 dark:bg-primary/15 text-primary dark:text-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
                 }`}
               >
@@ -545,7 +545,7 @@ export default function CustomizeDownloadPage({ onBack }: CustomizeDownloadPageP
                 onClick={() => setPageMode('download')}
                 className={`flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg transition-all whitespace-nowrap ${
                   pageMode === 'download'
-                    ? 'bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary shadow-sm'
+                    ? 'bg-primary/10 dark:bg-primary/15 text-primary dark:text-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
                 }`}
               >
@@ -664,7 +664,7 @@ function DownloadPageContent({
       >
         <div className="flex items-center gap-2.5">
           <div className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/15">
-            <CheckCircle2 className="h-4 w-4 sm:h-4.5 sm:w-4.5 text-primary dark:text-primary" />
+            <CheckCircle2 className="h-4 w-4 sm:h-4.5 sm:w-4.5 text-primary dark:text-foreground" />
           </div>
           <div className="min-w-0">
             <h2 className="text-[13px] sm:text-sm font-bold text-foreground leading-tight">
@@ -697,8 +697,8 @@ function DownloadPageContent({
                     className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
                       isActive ? 'border-primary bg-primary/5 dark:bg-primary/10 shadow-sm scale-[1.03]' : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                     }`}>
-                    <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-primary dark:text-primary' : 'text-foreground'}`}>{preset.label}</span>
-                    <span className={`text-[9px] sm:text-[8px] leading-tight ${isActive ? 'text-primary dark:text-primary' : 'text-muted-foreground'}`}>{preset.value}px</span>
+                    <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>{preset.label}</span>
+                    <span className={`text-[9px] sm:text-[8px] leading-tight ${isActive ? 'text-primary dark:text-foreground' : 'text-muted-foreground'}`}>{preset.value}px</span>
                   </button>
                 );
               })}
@@ -746,7 +746,7 @@ function DownloadPageContent({
                 className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
                   isActive ? 'border-primary bg-primary/5 dark:bg-primary/10 shadow-sm scale-[1.03]' : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                 }`}>
-                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-primary dark:text-primary' : 'text-foreground'}`}>{level.label}</span>
+                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>{level.label}</span>
                 <span className="text-[9px] sm:text-[8px] text-muted-foreground leading-tight">{level.percent}</span>
               </button>
             );
@@ -765,7 +765,7 @@ function DownloadPageContent({
                 className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
                   isActive ? 'border-primary bg-primary/5 dark:bg-primary/10 shadow-sm scale-[1.03]' : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                 }`}>
-                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-primary dark:text-primary' : 'text-foreground'}`}>{opt.label}</span>
+                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>{opt.label}</span>
                 <span className="text-[9px] sm:text-[8px] text-muted-foreground leading-tight">{opt.desc}</span>
               </button>
             );
@@ -790,8 +790,8 @@ function DownloadPageContent({
                 className={`flex flex-col items-center justify-center gap-0.5 py-2 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
                   isActive ? 'border-primary bg-primary/5 dark:bg-primary/10 shadow-sm scale-[1.03]' : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                 }`}>
-                <Icon className={`h-3 w-3 sm:h-4 sm:w-4 shrink-0 ${isActive ? 'text-primary dark:text-primary' : fmt.color}`} />
-                <span className={`text-[10px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-primary dark:text-primary' : 'text-foreground'}`}>{fmt.label}</span>
+                <Icon className={`h-3 w-3 sm:h-4 sm:w-4 shrink-0 ${isActive ? 'text-primary dark:text-foreground' : fmt.color}`} />
+                <span className={`text-[10px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>{fmt.label}</span>
               </button>
             );
           })}
@@ -801,17 +801,17 @@ function DownloadPageContent({
       {/* ── EPS info ── */}
       {downloadFormat === 'eps' && (
         <div className="rounded-lg bg-primary/5 dark:bg-primary/10 border border-primary/20 dark:border-primary/30 px-3 py-2">
-          <p className="text-[11px] sm:text-[10px] text-primary dark:text-primary font-medium">🎨 EPS = Professional Print (Illustrator, CorelDRAW)</p>
+          <p className="text-[11px] sm:text-[10px] text-primary dark:text-foreground font-medium">🎨 EPS = Professional Print (Illustrator, CorelDRAW)</p>
         </div>
       )}
 
       {/* ── Print Ready badge ── */}
       {(downloadFormat === 'pdf' || downloadFormat === 'png') && Math.round((downloadSize / 300) * 25.4) >= 25 && (
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-primary dark:text-primary bg-primary/5 dark:bg-primary/10 px-2 py-0.5 rounded-md border border-primary/20 dark:border-primary/30">
+          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-primary dark:text-foreground bg-primary/5 dark:bg-primary/10 px-2 py-0.5 rounded-md border border-primary/20 dark:border-primary/30">
             <CheckCircle2 className="h-3 w-3" /> ✓ Print Ready
           </span>
-          <span className="inline-flex items-center gap-1 text-[10px] font-medium text-primary dark:text-primary bg-primary/5 dark:bg-primary/10 px-2 py-0.5 rounded-md border border-primary/20 dark:border-primary/30">
+          <span className="inline-flex items-center gap-1 text-[10px] font-medium text-primary dark:text-foreground bg-primary/5 dark:bg-primary/10 px-2 py-0.5 rounded-md border border-primary/20 dark:border-primary/30">
             <Zap className="h-3 w-3" /> Custom Style
           </span>
         </div>

@@ -201,7 +201,7 @@ function SectionHeader({
   badge,
   title,
   description,
-  badgeColor = 'bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary',
+  badgeColor = 'bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground',
 }: {
   badge: string;
   title: string;
@@ -657,7 +657,7 @@ function TableOfContents() {
             <li key={item.id}>
               <a
                 href={`#${item.id}`}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary hover:bg-primary/15 dark:hover:bg-primary/25 transition-colors"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground hover:bg-primary/15 dark:hover:bg-primary/25 transition-colors"
               >
                 <ChevronRight className="h-3 w-3" />
                 {item.label}
@@ -699,16 +699,16 @@ function HeroSection() {
 
         {/* Quick stats — trust signals for users and search engines */}
         <div className="flex flex-wrap justify-center gap-3 pt-2" role="list" aria-label="Key features">
-          <Badge variant="secondary" role="listitem" className="gap-1.5 px-3 py-1.5 text-xs font-medium bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary border-0">
+          <Badge variant="secondary" role="listitem" className="gap-1.5 px-3 py-1.5 text-xs font-medium bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground border-0">
             <Code2 className="h-3.5 w-3.5" aria-hidden="true" /> 9 Code Formats
           </Badge>
-          <Badge variant="secondary" role="listitem" className="gap-1.5 px-3 py-1.5 text-xs font-medium bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary border-0">
+          <Badge variant="secondary" role="listitem" className="gap-1.5 px-3 py-1.5 text-xs font-medium bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground border-0">
             <QrCode className="h-3.5 w-3.5" aria-hidden="true" /> 14 Barcode Formats
           </Badge>
           <Badge variant="secondary" role="listitem" className="gap-1.5 px-3 py-1.5 text-xs font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300 border-0">
             <Shield className="h-3.5 w-3.5" aria-hidden="true" /> XSS Protection
           </Badge>
-          <Badge variant="secondary" role="listitem" className="gap-1.5 px-3 py-1.5 text-xs font-medium bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary border-0">
+          <Badge variant="secondary" role="listitem" className="gap-1.5 px-3 py-1.5 text-xs font-medium bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground border-0">
             <Lock className="h-3.5 w-3.5" aria-hidden="true" /> Zero Uploads
           </Badge>
         </div>
@@ -1150,7 +1150,7 @@ function SecuritySection() {
         badge="Security"
         title="Built-In Security That Protects You Automatically"
         description="Three security functions and zero server uploads — your decoded data is safe from malicious QR codes and data leaks."
-        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
       <motion.div
         variants={staggerContainer}
@@ -1211,7 +1211,7 @@ function BarcodeFormatsSection() {
         badge="14 Formats"
         title="QR Codes, Barcodes, and More — All Auto-Detected"
         description="No format selection needed. The decoder automatically identifies and decodes 14 barcode formats."
-        badgeColor="bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary"
+        badgeColor="bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground"
       />
       <div className="space-y-10">
         <div>
@@ -1491,7 +1491,7 @@ function FreeFeaturesSection() {
         badge="100% Free"
         title="Every Feature Is Free — No Exceptions"
         description="No premium tiers, no subscriptions, no credit card, no sign-up, no watermarks, no feature limits, no usage caps."
-        badgeColor="bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary"
+        badgeColor="bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground"
       />
       <motion.div
         variants={staggerContainer}
@@ -1628,7 +1628,7 @@ function FAQSection() {
         badge="FAQ"
         title="Frequently Asked Questions"
         description="Everything you need to know about this free QR code decoder and barcode-to-code converter."
-        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
       <motion.div
         initial="hidden"
@@ -1753,7 +1753,7 @@ function RelatedToolsSection() {
         badge="Related Tools"
         title="More Free QR Code Tools"
         description="Every tool is 100% free, browser-based, and requires no sign-up. Your data never leaves your device."
-        badgeColor="bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary"
+        badgeColor="bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground"
       />
       <motion.div
         variants={staggerContainer}

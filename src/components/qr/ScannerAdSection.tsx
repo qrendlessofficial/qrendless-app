@@ -142,21 +142,21 @@ export default function ScannerAdSection() {
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <Badge
               variant="outline"
-              className="gap-1.5 border-primary/40 bg-primary/5 text-primary px-3 py-1.5 text-sm dark:border-primary/50 dark:bg-primary/10 dark:text-primary"
+              className="gap-1.5 border-primary/40 bg-primary/5 text-primary px-3 py-1.5 text-sm dark:border-primary/50 dark:bg-primary/10 dark:text-foreground"
             >
               <Shield className="size-4" aria-hidden="true" />
               Zero-Upload Privacy
             </Badge>
             <Badge
               variant="outline"
-              className="gap-1.5 border-primary/40 bg-primary/5 text-primary px-3 py-1.5 text-sm dark:border-primary/50 dark:bg-primary/10 dark:text-primary"
+              className="gap-1.5 border-primary/40 bg-primary/5 text-primary px-3 py-1.5 text-sm dark:border-primary/50 dark:bg-primary/10 dark:text-foreground"
             >
               <Cpu className="size-4" aria-hidden="true" />
               WebAssembly Engine
             </Badge>
             <Badge
               variant="outline"
-              className="gap-1.5 border-primary/40 bg-primary/5 text-primary px-3 py-1.5 text-sm dark:border-primary/50 dark:bg-primary/10 dark:text-primary"
+              className="gap-1.5 border-primary/40 bg-primary/5 text-primary px-3 py-1.5 text-sm dark:border-primary/50 dark:bg-primary/10 dark:text-foreground"
             >
               <ScanLine className="size-4" aria-hidden="true" />
               13+ Barcode Formats
@@ -181,7 +181,7 @@ export default function ScannerAdSection() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <Card className="rounded-2xl border border-border/40 bg-card/50">
               <CardContent className="p-5 space-y-3">
-                <div className="flex items-center justify-center size-10 rounded-xl bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary">
+                <div className="flex items-center justify-center size-10 rounded-xl bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground">
                   <Cpu className="size-5" aria-hidden="true" />
                 </div>
                 <h3 className="text-base font-semibold text-foreground">
@@ -196,7 +196,7 @@ export default function ScannerAdSection() {
             </Card>
             <Card className="rounded-2xl border border-border/40 bg-card/50">
               <CardContent className="p-5 space-y-3">
-                <div className="flex items-center justify-center size-10 rounded-xl bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary">
+                <div className="flex items-center justify-center size-10 rounded-xl bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground">
                   <Layers className="size-5" aria-hidden="true" />
                 </div>
                 <h3 className="text-base font-semibold text-foreground">
@@ -211,7 +211,7 @@ export default function ScannerAdSection() {
             </Card>
             <Card className="rounded-2xl border border-border/40 bg-card/50">
               <CardContent className="p-5 space-y-3">
-                <div className="flex items-center justify-center size-10 rounded-xl bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary">
+                <div className="flex items-center justify-center size-10 rounded-xl bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground">
                   <Shield className="size-5" aria-hidden="true" />
                 </div>
                 <h3 className="text-base font-semibold text-foreground">
@@ -240,7 +240,7 @@ export default function ScannerAdSection() {
           <Card className="rounded-2xl border border-border/40 bg-card/50">
             <CardContent className="p-5 sm:p-6 space-y-4">
               <div className="flex items-center gap-3">
-                <div className="flex items-center justify-center size-10 rounded-xl bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary">
+                <div className="flex items-center justify-center size-10 rounded-xl bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground">
                   <Package className="size-5" aria-hidden="true" />
                 </div>
                 <h3 className="text-lg font-semibold text-foreground">
@@ -319,7 +319,7 @@ export default function ScannerAdSection() {
           <Card className="rounded-2xl border border-border/40 bg-card/50">
             <CardContent className="p-5 sm:p-6 space-y-4">
               <div className="flex items-center gap-3">
-                <div className="flex items-center justify-center size-10 rounded-xl bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary">
+                <div className="flex items-center justify-center size-10 rounded-xl bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground">
                   <Grid3x3 className="size-5" aria-hidden="true" />
                 </div>
                 <h3 className="text-lg font-semibold text-foreground">
@@ -369,7 +369,7 @@ export default function ScannerAdSection() {
           <Card className="rounded-2xl border border-border/40 bg-card/50">
             <CardContent className="p-5 sm:p-6 space-y-4">
               <div className="flex items-center gap-3">
-                <div className="flex items-center justify-center size-10 rounded-xl bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary">
+                <div className="flex items-center justify-center size-10 rounded-xl bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground">
                   <Barcode className="size-5" aria-hidden="true" />
                 </div>
                 <h3 className="text-lg font-semibold text-foreground">
@@ -386,19 +386,19 @@ export default function ScannerAdSection() {
                     2D Symbologies
                   </h4>
                   <div className="flex flex-wrap gap-2">
-                    <Badge className="bg-primary/10 text-primary border-primary/30 hover:bg-primary/10 dark:bg-primary/20 dark:text-primary dark:border-primary/50">
+                    <Badge className="bg-primary/10 text-primary border-primary/30 hover:bg-primary/10 dark:bg-primary/20 dark:text-foreground dark:border-primary/50">
                       QR Code
                     </Badge>
-                    <Badge className="bg-primary/10 text-primary border-primary/30 hover:bg-primary/10 dark:bg-primary/20 dark:text-primary dark:border-primary/50">
+                    <Badge className="bg-primary/10 text-primary border-primary/30 hover:bg-primary/10 dark:bg-primary/20 dark:text-foreground dark:border-primary/50">
                       Micro QR
                     </Badge>
-                    <Badge className="bg-primary/10 text-primary border-primary/20 hover:bg-primary/10 dark:bg-primary/20 dark:text-primary dark:border-primary/30">
+                    <Badge className="bg-primary/10 text-primary border-primary/20 hover:bg-primary/10 dark:bg-primary/20 dark:text-foreground dark:border-primary/30">
                       Data Matrix
                     </Badge>
-                    <Badge className="bg-primary/10 text-primary border-primary/20 hover:bg-primary/10 dark:bg-primary/20 dark:text-primary dark:border-primary/30">
+                    <Badge className="bg-primary/10 text-primary border-primary/20 hover:bg-primary/10 dark:bg-primary/20 dark:text-foreground dark:border-primary/30">
                       Aztec
                     </Badge>
-                    <Badge className="bg-primary/10 text-primary border-primary/20 hover:bg-primary/10 dark:bg-primary/20 dark:text-primary dark:border-primary/30">
+                    <Badge className="bg-primary/10 text-primary border-primary/20 hover:bg-primary/10 dark:bg-primary/20 dark:text-foreground dark:border-primary/30">
                       PDF417
                     </Badge>
                   </div>
@@ -408,22 +408,22 @@ export default function ScannerAdSection() {
                     1D Symbologies
                   </h4>
                   <div className="flex flex-wrap gap-2">
-                    <Badge className="bg-primary/10 text-primary border-primary/30 hover:bg-primary/10 dark:bg-primary/20 dark:text-primary dark:border-primary/50">
+                    <Badge className="bg-primary/10 text-primary border-primary/30 hover:bg-primary/10 dark:bg-primary/20 dark:text-foreground dark:border-primary/50">
                       Code 128
                     </Badge>
-                    <Badge className="bg-primary/10 text-primary border-primary/30 hover:bg-primary/10 dark:bg-primary/20 dark:text-primary dark:border-primary/50">
+                    <Badge className="bg-primary/10 text-primary border-primary/30 hover:bg-primary/10 dark:bg-primary/20 dark:text-foreground dark:border-primary/50">
                       Code 39
                     </Badge>
-                    <Badge className="bg-primary/10 text-primary border-primary/20 hover:bg-primary/10 dark:bg-primary/20 dark:text-primary dark:border-primary/30">
+                    <Badge className="bg-primary/10 text-primary border-primary/20 hover:bg-primary/10 dark:bg-primary/20 dark:text-foreground dark:border-primary/30">
                       EAN-13
                     </Badge>
-                    <Badge className="bg-primary/10 text-primary border-primary/20 hover:bg-primary/10 dark:bg-primary/20 dark:text-primary dark:border-primary/30">
+                    <Badge className="bg-primary/10 text-primary border-primary/20 hover:bg-primary/10 dark:bg-primary/20 dark:text-foreground dark:border-primary/30">
                       UPC-A
                     </Badge>
-                    <Badge className="bg-primary/10 text-primary border-primary/20 hover:bg-primary/10 dark:bg-primary/20 dark:text-primary dark:border-primary/30">
+                    <Badge className="bg-primary/10 text-primary border-primary/20 hover:bg-primary/10 dark:bg-primary/20 dark:text-foreground dark:border-primary/30">
                       ITF
                     </Badge>
-                    <Badge className="bg-primary/10 text-primary border-primary/20 hover:bg-primary/10 dark:bg-primary/20 dark:text-primary dark:border-primary/30">
+                    <Badge className="bg-primary/10 text-primary border-primary/20 hover:bg-primary/10 dark:bg-primary/20 dark:text-foreground dark:border-primary/30">
                       Codabar
                     </Badge>
                   </div>
@@ -436,7 +436,7 @@ export default function ScannerAdSection() {
           <Card className="rounded-2xl border border-border/40 bg-card/50">
             <CardContent className="p-5 sm:p-6 space-y-4">
               <div className="flex items-center gap-3">
-                <div className="flex items-center justify-center size-10 rounded-xl bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary">
+                <div className="flex items-center justify-center size-10 rounded-xl bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground">
                   <Eye className="size-5" aria-hidden="true" />
                 </div>
                 <h3 className="text-lg font-semibold text-foreground">
@@ -503,7 +503,7 @@ export default function ScannerAdSection() {
             <Card className="rounded-2xl border border-border/40 bg-card/50">
               <CardContent className="p-5 space-y-2">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex items-center justify-center size-9 rounded-lg bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary">
+                  <div className="flex items-center justify-center size-9 rounded-lg bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground">
                     <Flashlight className="size-4" aria-hidden="true" />
                   </div>
                   <h3 className="text-sm font-semibold text-foreground">
@@ -519,7 +519,7 @@ export default function ScannerAdSection() {
             <Card className="rounded-2xl border border-border/40 bg-card/50">
               <CardContent className="p-5 space-y-2">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex items-center justify-center size-9 rounded-lg bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary">
+                  <div className="flex items-center justify-center size-9 rounded-lg bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground">
                     <ZoomIn className="size-4" aria-hidden="true" />
                   </div>
                   <h3 className="text-sm font-semibold text-foreground">
@@ -535,7 +535,7 @@ export default function ScannerAdSection() {
             <Card className="rounded-2xl border border-border/40 bg-card/50">
               <CardContent className="p-5 space-y-2">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex items-center justify-center size-9 rounded-lg bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary">
+                  <div className="flex items-center justify-center size-9 rounded-lg bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground">
                     <KeyRound className="size-4" aria-hidden="true" />
                   </div>
                   <h3 className="text-sm font-semibold text-foreground">
@@ -551,7 +551,7 @@ export default function ScannerAdSection() {
             <Card className="rounded-2xl border border-border/40 bg-card/50">
               <CardContent className="p-5 space-y-2">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex items-center justify-center size-9 rounded-lg bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary">
+                  <div className="flex items-center justify-center size-9 rounded-lg bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground">
                     <Usb className="size-4" aria-hidden="true" />
                   </div>
                   <h3 className="text-sm font-semibold text-foreground">
@@ -568,7 +568,7 @@ export default function ScannerAdSection() {
             <Card className="rounded-2xl border border-border/40 bg-card/50">
               <CardContent className="p-5 space-y-2">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex items-center justify-center size-9 rounded-lg bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary">
+                  <div className="flex items-center justify-center size-9 rounded-lg bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground">
                     <Camera className="size-4" aria-hidden="true" />
                   </div>
                   <h3 className="text-sm font-semibold text-foreground">
@@ -603,7 +603,7 @@ export default function ScannerAdSection() {
             <Card className="rounded-2xl border border-border/40 bg-card/50">
               <CardContent className="p-5 space-y-3">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex items-center justify-center size-9 rounded-lg bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary">
+                  <div className="flex items-center justify-center size-9 rounded-lg bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground">
                     <Lock className="size-4" aria-hidden="true" />
                   </div>
                   <h3 className="text-sm font-semibold text-foreground">
@@ -620,7 +620,7 @@ export default function ScannerAdSection() {
             <Card className="rounded-2xl border border-border/40 bg-card/50">
               <CardContent className="p-5 space-y-3">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex items-center justify-center size-9 rounded-lg bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary">
+                  <div className="flex items-center justify-center size-9 rounded-lg bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground">
                     <CreditCard className="size-4" aria-hidden="true" />
                   </div>
                   <h3 className="text-sm font-semibold text-foreground">
@@ -638,7 +638,7 @@ export default function ScannerAdSection() {
             <Card className="rounded-2xl border border-border/40 bg-card/50">
               <CardContent className="p-5 space-y-3">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex items-center justify-center size-9 rounded-lg bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary">
+                  <div className="flex items-center justify-center size-9 rounded-lg bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground">
                     <FileWarning className="size-4" aria-hidden="true" />
                   </div>
                   <h3 className="text-sm font-semibold text-foreground">
@@ -655,7 +655,7 @@ export default function ScannerAdSection() {
             <Card className="rounded-2xl border border-border/40 bg-card/50">
               <CardContent className="p-5 space-y-3">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex items-center justify-center size-9 rounded-lg bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary">
+                  <div className="flex items-center justify-center size-9 rounded-lg bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground">
                     <Bug className="size-4" aria-hidden="true" />
                   </div>
                   <h3 className="text-sm font-semibold text-foreground">
@@ -688,7 +688,7 @@ export default function ScannerAdSection() {
             <Card className="rounded-2xl border border-border/40 bg-card/50">
               <CardContent className="p-5 space-y-2">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex items-center justify-center size-9 rounded-lg bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary">
+                  <div className="flex items-center justify-center size-9 rounded-lg bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground">
                     <Truck className="size-4" aria-hidden="true" />
                   </div>
                   <h3 className="text-sm font-semibold text-foreground">
@@ -705,7 +705,7 @@ export default function ScannerAdSection() {
             <Card className="rounded-2xl border border-border/40 bg-card/50">
               <CardContent className="p-5 space-y-2">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex items-center justify-center size-9 rounded-lg bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary">
+                  <div className="flex items-center justify-center size-9 rounded-lg bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground">
                     <HeartPulse className="size-4" aria-hidden="true" />
                   </div>
                   <h3 className="text-sm font-semibold text-foreground">
@@ -722,7 +722,7 @@ export default function ScannerAdSection() {
             <Card className="rounded-2xl border border-border/40 bg-card/50">
               <CardContent className="p-5 space-y-2">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex items-center justify-center size-9 rounded-lg bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary">
+                  <div className="flex items-center justify-center size-9 rounded-lg bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground">
                     <Ticket className="size-4" aria-hidden="true" />
                   </div>
                   <h3 className="text-sm font-semibold text-foreground">
@@ -739,7 +739,7 @@ export default function ScannerAdSection() {
             <Card className="rounded-2xl border border-border/40 bg-card/50">
               <CardContent className="p-5 space-y-2">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex items-center justify-center size-9 rounded-lg bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary">
+                  <div className="flex items-center justify-center size-9 rounded-lg bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground">
                     <ShoppingCart className="size-4" aria-hidden="true" />
                   </div>
                   <h3 className="text-sm font-semibold text-foreground">
@@ -756,7 +756,7 @@ export default function ScannerAdSection() {
             <Card className="rounded-2xl border border-border/40 bg-card/50 sm:col-span-2 lg:col-span-1">
               <CardContent className="p-5 space-y-2">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex items-center justify-center size-9 rounded-lg bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary">
+                  <div className="flex items-center justify-center size-9 rounded-lg bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground">
                     <Users className="size-4" aria-hidden="true" />
                   </div>
                   <h3 className="text-sm font-semibold text-foreground">
@@ -790,7 +790,7 @@ export default function ScannerAdSection() {
                     className="border-border/40"
                   >
                     <AccordionTrigger
-                      className="text-sm sm:text-base font-medium text-left hover:no-underline hover:text-primary dark:hover:text-primary transition-colors"
+                      className="text-sm sm:text-base font-medium text-left hover:no-underline hover:text-primary dark:hover:text-foreground transition-colors"
                       aria-label={item.question}
                     >
                       {item.question}

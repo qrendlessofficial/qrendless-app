@@ -190,7 +190,7 @@ function BulkStepContent() {
                 transition={{ duration: 0.4, delay: 0.2 }}
                 className="mb-2 sm:mb-4 flex justify-center"
               >
-                <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-primary/30 dark:border-primary/20 bg-primary/10 dark:bg-primary/15 px-3 sm:px-4 py-1.5 sm:py-1.5 text-[10px] sm:text-xs text-primary dark:text-primary">
+                <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-primary/30 dark:border-primary/20 bg-primary/10 dark:bg-primary/15 px-3 sm:px-4 py-1.5 sm:py-1.5 text-[10px] sm:text-xs text-primary dark:text-foreground">
                   <Shield className="h-3.5 w-3.5 sm:h-3.5 sm:w-3.5 text-primary" />
                   <span>CSV Import · Grid PDFs · ZIP Export · All Free</span>
                 </div>

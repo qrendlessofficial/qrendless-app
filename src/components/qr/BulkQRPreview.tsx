@@ -727,11 +727,11 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
           {hasGenerated ? (
             <>
               <div className="flex items-center gap-1.5 mb-1">
-                <Badge className="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary border-primary/20 dark:border-primary/30 gap-0.5 text-[8px] sm:text-[9px] px-1.5 py-0 font-semibold">
+                <Badge className="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground border-primary/20 dark:border-primary/30 gap-0.5 text-[8px] sm:text-[9px] px-1.5 py-0 font-semibold">
                   <Zap className="h-2.5 w-2.5" />
                   LIVE
                 </Badge>
-                <Badge className="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary border-primary/20 dark:border-primary/30 gap-0.5 text-[8px] sm:text-[9px] px-1.5 py-0 font-semibold">
+                <Badge className="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground border-primary/20 dark:border-primary/30 gap-0.5 text-[8px] sm:text-[9px] px-1.5 py-0 font-semibold">
                   <CheckCircle2 className="h-2.5 w-2.5" />
                   {validRows.length} OK
                 </Badge>
@@ -792,7 +792,7 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
                   <div className="flex flex-col items-center gap-1 mt-3">
                     <button
                       onClick={() => setShowViewAll(true)}
-                      className="text-[10px] sm:text-[11px] text-primary dark:text-primary hover:text-primary dark:hover:text-primary font-semibold hover:underline transition-colors"
+                      className="text-[10px] sm:text-[11px] text-primary dark:text-foreground hover:text-primary dark:hover:text-foreground font-semibold hover:underline transition-colors"
                     >
                       View All {validRows.length} Codes
                     </button>
@@ -833,11 +833,11 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
           {/* ── Status Bar ── */}
           {hasGenerated && (
             <div className="flex items-center gap-1.5 sm:gap-2 w-full flex-wrap">
-              <Badge className="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary border-primary/20 dark:border-primary/30 gap-1 text-[10px] sm:text-[11px] animate-pulse font-semibold px-2 py-0.5">
+              <Badge className="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground border-primary/20 dark:border-primary/30 gap-1 text-[10px] sm:text-[11px] animate-pulse font-semibold px-2 py-0.5">
                 <Zap className="h-3 w-3" />
                 LIVE
               </Badge>
-              <Badge className="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary border-primary/20 dark:border-primary/30 gap-1 text-[10px] sm:text-[11px] font-semibold px-2 py-0.5">
+              <Badge className="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground border-primary/20 dark:border-primary/30 gap-1 text-[10px] sm:text-[11px] font-semibold px-2 py-0.5">
                 <CheckCircle2 className="h-3 w-3" />
                 Scan OK
               </Badge>

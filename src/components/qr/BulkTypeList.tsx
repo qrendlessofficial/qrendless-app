@@ -59,7 +59,7 @@ function TypeCard({
       type="button"
       variants={listItemVariants}
       onClick={() => onClick(type)}
-      className="group flex w-full items-center gap-2 sm:gap-3 rounded-lg border bg-background p-2.5 sm:p-3 text-left shadow-xs transition-all min-h-[48px] sm:min-h-[56px] hover:border-primary/40 hover:bg-primary/5 active:scale-[0.98] dark:hover:bg-primary/40"
+      className="group flex w-full items-center gap-2 sm:gap-3 rounded-lg border bg-background p-2.5 sm:p-3 text-left shadow-xs transition-all min-h-[48px] sm:min-h-[56px] hover:border-primary/40 hover:bg-primary/5 active:scale-[0.98] dark:hover:bg-primary/10"
     >
       <span className="text-xl sm:text-2xl leading-none shrink-0 transition-transform group-hover:scale-110">
         {type.icon}
@@ -70,7 +70,7 @@ function TypeCard({
             {type.name}
           </span>
           {type.popular && (
-            <Badge className="shrink-0 bg-primary/10 text-primary text-[8px] sm:text-[9px] px-1 sm:px-1.5 py-0 dark:bg-primary dark:text-primary">
+            <Badge className="shrink-0 bg-primary/10 text-primary text-[8px] sm:text-[9px] px-1 sm:px-1.5 py-0 dark:bg-primary/15 dark:text-foreground">
               Popular
             </Badge>
           )}
@@ -103,7 +103,7 @@ function SearchResultItem({
       custom={index}
       variants={searchResultVariants}
       onClick={() => onClick(type)}
-      className="group flex w-full items-center gap-2 sm:gap-3 rounded-lg border bg-background p-2.5 sm:p-3 text-left shadow-xs transition-all hover:border-primary/40 hover:bg-primary/5 active:scale-[0.98] dark:hover:bg-primary/40"
+      className="group flex w-full items-center gap-2 sm:gap-3 rounded-lg border bg-background p-2.5 sm:p-3 text-left shadow-xs transition-all hover:border-primary/40 hover:bg-primary/5 active:scale-[0.98] dark:hover:bg-primary/10"
     >
       <span className="text-xl sm:text-2xl leading-none shrink-0">{type.icon}</span>
       <div className="min-w-0 flex-1 overflow-hidden">

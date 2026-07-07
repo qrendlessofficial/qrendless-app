@@ -132,8 +132,8 @@ const PRINT_PRESETS = [
 const AC = {
   border: 'border-primary',
   bg: 'bg-primary/5 dark:bg-primary/10',
-  text: 'text-primary dark:text-primary',
-  textSub: 'text-primary dark:text-primary',
+  text: 'text-primary dark:text-foreground',
+  textSub: 'text-primary dark:text-foreground',
   hover: 'hover:border-primary/30',
 };
 
@@ -791,7 +791,7 @@ export default function CustomizeDownloadPage() {
             <button
               type="button"
               onClick={() => setErrorCorrectionLevel(recommendECC(downloadSize))}
-              className="text-[9px] font-bold px-2 py-0.5 rounded-full border border-primary text-primary dark:text-primary bg-primary/5 dark:bg-primary/10 hover:opacity-80 transition-opacity shrink-0"
+              className="text-[9px] font-bold px-2 py-0.5 rounded-full border border-primary text-primary dark:text-foreground bg-primary/5 dark:bg-primary/10 hover:opacity-80 transition-opacity shrink-0"
             >
               Fix ECC → {recommendECC(downloadSize)}
             </button>
@@ -876,7 +876,7 @@ export default function CustomizeDownloadPage() {
                     : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                 }`}
               >
-                <Icon className={`h-3 w-3 sm:h-4 sm:w-4 shrink-0 ${isActive ? 'text-primary dark:text-primary' : fmt.color}`} />
+                <Icon className={`h-3 w-3 sm:h-4 sm:w-4 shrink-0 ${isActive ? 'text-primary dark:text-foreground' : fmt.color}`} />
                 <span className={`text-[10px] sm:text-[11px] font-bold leading-tight ${isActive ? AC.text : 'text-foreground'}`}>
                   {fmt.label}
                 </span>
@@ -889,7 +889,7 @@ export default function CustomizeDownloadPage() {
       {/* ── EPS info — compact ── */}
       {downloadFormat === 'eps' && (
         <div className="rounded-lg bg-primary/5 dark:bg-primary/10 border border-primary/20 dark:border-primary/30 px-3 py-2">
-          <p className="text-[11px] sm:text-[10px] text-primary dark:text-primary font-medium">🎨 EPS = Professional Print (Illustrator, CorelDRAW)</p>
+          <p className="text-[11px] sm:text-[10px] text-primary dark:text-foreground font-medium">🎨 EPS = Professional Print (Illustrator, CorelDRAW)</p>
         </div>
       )}
 
@@ -911,7 +911,7 @@ export default function CustomizeDownloadPage() {
         <div className="space-y-1.5">
           <div className="flex items-center gap-2">
             {sizeMM >= 25 && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-primary dark:text-primary bg-primary/5 dark:bg-primary/10 px-2 py-0.5 rounded-md border border-primary/20 dark:border-primary/30">
+              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-primary dark:text-foreground bg-primary/5 dark:bg-primary/10 px-2 py-0.5 rounded-md border border-primary/20 dark:border-primary/30">
                 <CheckCircle2 className="h-3 w-3" />
                 ✓ Print Ready
               </span>
@@ -1053,7 +1053,7 @@ export default function CustomizeDownloadPage() {
             <TooltipTrigger asChild>
               <Button variant="outline" size="sm" onClick={handleCopy} data-copy-btn disabled={!qrGenerated} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
                 <Copy className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-                <span className="hidden xs:inline sm:inline">Copy</span>
+                <span className="hidden sm:inline">Copy</span>
               </Button>
             </TooltipTrigger>
             <TooltipContent><p className="text-xs">Copy as {copyMode === 'image' ? 'PNG' : copyMode === 'raw' ? 'data' : copyMode.toUpperCase()}</p></TooltipContent>
@@ -1080,7 +1080,7 @@ export default function CustomizeDownloadPage() {
             <TooltipTrigger asChild>
               <Button variant="outline" size="sm" onClick={handlePrint} disabled={!qrGenerated} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
                 <Printer className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-                <span className="hidden xs:inline sm:inline">Print</span>
+                <span className="hidden sm:inline">Print</span>
               </Button>
             </TooltipTrigger>
             <TooltipContent><p className="text-xs">Print QR code</p></TooltipContent>
@@ -1169,8 +1169,8 @@ export default function CustomizeDownloadPage() {
       <div className="rounded-xl border border-primary/20 dark:border-primary/30 bg-primary/10 dark:bg-primary/15 p-3 space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1.5">
-            <Printer className="h-3.5 w-3.5 text-primary dark:text-primary" />
-            <span className="text-[11px] font-bold uppercase tracking-wide text-primary dark:text-primary">Print Settings</span>
+            <Printer className="h-3.5 w-3.5 text-primary dark:text-foreground" />
+            <span className="text-[11px] font-bold uppercase tracking-wide text-primary dark:text-foreground">Print Settings</span>
           </div>
           <span className="text-[9px] text-muted-foreground">For print houses</span>
         </div>
@@ -1212,7 +1212,7 @@ export default function CustomizeDownloadPage() {
         <Button
           onClick={handleDownloadPrintReady}
           disabled={downloading || !qrGenerated}
-          className="w-full gap-2 rounded-lg border-2 border-primary/30 dark:border-primary bg-primary/5 dark:bg-primary/10 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/40 h-10"
+          className="w-full gap-2 rounded-lg border-2 border-primary/30 dark:border-primary bg-primary/5 dark:bg-primary/10 text-primary dark:text-foreground hover:bg-primary/10 dark:hover:bg-primary/40 h-10"
         >
           <Printer className="h-4 w-4" />
           <span className="text-[12px] font-bold">Print-Ready PNG</span>

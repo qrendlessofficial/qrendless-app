@@ -1563,7 +1563,7 @@ export default function BulkDataEntry() {
               onClick={() => setMixedMode(!mixedMode)}
               className={`shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[9px] sm:text-[10px] font-medium border transition-colors ${
                 mixedMode
-                  ? 'border-primary/40 bg-primary/5 text-primary dark:border-primary dark:bg-primary/10 dark:text-primary'
+                  ? 'border-primary/40 bg-primary/5 text-primary dark:border-primary dark:bg-primary/10 dark:text-foreground'
                   : 'border-border text-muted-foreground hover:text-foreground hover:border-foreground/30'
               }`}
               title="Mixed Mode: Different QR types per row"
@@ -1704,7 +1704,7 @@ export default function BulkDataEntry() {
           onClick={() => setShowPasteURLs(!showPasteURLs)}
           className={`h-8 sm:h-9 text-xs sm:text-sm gap-1 sm:gap-1.5 transition-colors ${
             showPasteURLs
-              ? 'border-primary/30 bg-primary/5 text-primary dark:border-primary dark:bg-primary/10 dark:text-primary'
+              ? 'border-primary/30 bg-primary/5 text-primary dark:border-primary dark:bg-primary/10 dark:text-foreground'
               : ''
           }`}
         >
@@ -1721,7 +1721,7 @@ export default function BulkDataEntry() {
           onClick={() => setShowCSVImport(!showCSVImport)}
           className={`h-8 sm:h-9 text-xs sm:text-sm gap-1 sm:gap-1.5 transition-colors ${
             showCSVImport
-              ? 'border-primary/30 bg-primary/5 text-primary dark:border-primary dark:bg-primary/10 dark:text-primary'
+              ? 'border-primary/30 bg-primary/5 text-primary dark:border-primary dark:bg-primary/10 dark:text-foreground'
               : ''
           }`}
         >
@@ -1767,7 +1767,7 @@ export default function BulkDataEntry() {
           onClick={() => setShowGoogleSheets(!showGoogleSheets)}
           className={`h-8 sm:h-9 text-xs sm:text-sm gap-1 sm:gap-1.5 transition-colors ${
             showGoogleSheets
-              ? 'border-primary/30 bg-primary/5 text-primary dark:border-primary dark:bg-primary/10 dark:text-primary'
+              ? 'border-primary/30 bg-primary/5 text-primary dark:border-primary dark:bg-primary/10 dark:text-foreground'
               : ''
           }`}
         >
@@ -1856,7 +1856,7 @@ export default function BulkDataEntry() {
           disabled={rows.length >= MAX_BULK_ROWS}
           className={`h-8 sm:h-9 text-xs sm:text-sm gap-1 sm:gap-1.5 transition-colors ${
             showURLSequencer
-              ? 'border-primary/30 bg-primary/5 text-primary dark:border-primary dark:bg-primary/10 dark:text-primary'
+              ? 'border-primary/30 bg-primary/5 text-primary dark:border-primary dark:bg-primary/10 dark:text-foreground'
               : ''
           }`}
         >
@@ -2265,7 +2265,7 @@ export default function BulkDataEntry() {
                           }}
                           className={`text-[10px] px-2 py-0.5 rounded-md border transition-colors ${
                             isSelected
-                              ? 'border-primary/40 bg-primary/5 text-primary dark:border-primary dark:bg-primary/10 dark:text-primary'
+                              ? 'border-primary/40 bg-primary/5 text-primary dark:border-primary dark:bg-primary/10 dark:text-foreground'
                               : 'border-border text-muted-foreground hover:text-foreground'
                           }`}
                         >

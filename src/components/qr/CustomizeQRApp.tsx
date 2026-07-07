@@ -245,7 +245,7 @@ function StepContent() {
                 transition={{ duration: 0.4, delay: 0.2 }}
                 className="mb-2 sm:mb-4 flex justify-center"
               >
-                <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-primary/30 dark:border-primary/20 bg-primary/10 dark:bg-primary/15 px-3 sm:px-4 py-1.5 sm:py-1.5 text-[10px] sm:text-xs text-primary dark:text-primary">
+                <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-primary/30 dark:border-primary/20 bg-primary/10 dark:bg-primary/15 px-3 sm:px-4 py-1.5 sm:py-1.5 text-[10px] sm:text-xs text-primary dark:text-foreground">
                   <Sparkles className="h-3.5 w-3.5 sm:h-3.5 sm:w-3.5 text-primary" />
                   <span>Logos · Gradients · Frames · Custom Styles · All Free</span>
                 </div>
@@ -347,7 +347,7 @@ function Footer() {
         <div className="flex flex-col items-center gap-2 sm:gap-2.5 text-center">
           <Badge
             variant="outline"
-            className="h-6 sm:h-5 gap-1 px-3 sm:px-2.5 text-[10px] sm:text-[10px] font-medium text-primary dark:text-primary border-primary/30 dark:border-primary/20 bg-primary/10 dark:bg-primary/15"
+            className="h-6 sm:h-5 gap-1 px-3 sm:px-2.5 text-[10px] sm:text-[10px] font-medium text-primary dark:text-foreground border-primary/30 dark:border-primary/20 bg-primary/10 dark:bg-primary/15"
           >
             <Sparkles className="h-3 w-3 sm:h-2.5 sm:w-2.5" />
             Premium Customize

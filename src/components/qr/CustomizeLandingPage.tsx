@@ -126,7 +126,7 @@ function SectionHeader({
   badge,
   title,
   description,
-  badgeColor = 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary',
+  badgeColor = 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground',
 }: {
   badge: string;
   title: string;
@@ -451,7 +451,7 @@ function HowItWorksSection() {
                       {step.num}
                     </div>
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary-gradient-from/10 to-primary-gradient-to/10 dark:from-primary-gradient-from/20 dark:to-primary-gradient-to/20 shrink-0">
-                      <Icon className="h-5 w-5 text-primary dark:text-primary" />
+                      <Icon className="h-5 w-5 text-primary dark:text-foreground" />
                     </div>
                   </div>
                   <h3 className="text-base font-semibold text-foreground leading-snug">
@@ -598,7 +598,7 @@ function StyleCustomizationSection() {
         badge="Style Customization"
         title="Make Your QR Code Uniquely Yours"
         description="61 dot styles, 46 finder patterns, 25 frames, brand templates, colors, and logo — every detail is customizable."
-        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
       <div className="space-y-12 sm:space-y-16">
         {features.map((feature, idx) => {
@@ -617,7 +617,7 @@ function StyleCustomizationSection() {
               <div className="flex-1 space-y-4">
                 <div className="flex items-center gap-3">
                   <div className={`flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br ${feature.lightBg} dark:bg-gradient-to-br ${feature.darkBg} shrink-0`}>
-                    <Icon className="h-5 w-5 text-primary dark:text-primary" />
+                    <Icon className="h-5 w-5 text-primary dark:text-foreground" />
                   </div>
                   <h3 className="text-lg sm:text-xl font-bold text-foreground">
                     {feature.title}
@@ -636,7 +636,7 @@ function StyleCustomizationSection() {
                 </ul>
                 <Badge
                   variant="outline"
-                  className="mt-2 border-primary/20 dark:border-primary/30 bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary text-xs font-medium"
+                  className="mt-2 border-primary/20 dark:border-primary/30 bg-primary/10 dark:bg-primary/15 text-primary dark:text-foreground text-xs font-medium"
                 >
                   <CheckCircle2 className="h-3 w-3 mr-1" />
                   100% Free — No Premium Unlock Needed
@@ -718,7 +718,7 @@ function AdvancedEffectsSection() {
         badge="Advanced Effects"
         title="Fine-Tune Every Visual Detail"
         description="Scannability score, environment simulation, gradients, patterns, and precise controls — all updating in real-time."
-        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
       <motion.div
         variants={staggerContainer}
@@ -790,7 +790,7 @@ function LivePreviewSection() {
         badge="Live Preview"
         title="See Your Customizations Come to Life"
         description="Real-time preview, scannability scoring, and multi-condition validation — everything updates as you customize."
-        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
       <motion.div
         variants={staggerContainer}
@@ -806,7 +806,7 @@ function LivePreviewSection() {
               <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
                 <CardContent className="p-6 space-y-4">
                   <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/15">
-                    <Icon className="h-6 w-6 text-primary dark:text-primary" />
+                    <Icon className="h-6 w-6 text-primary dark:text-foreground" />
                   </div>
                   <h3 className="text-base font-semibold text-foreground">{card.title}</h3>
                   <p className="text-sm text-muted-foreground leading-relaxed">{card.description}</p>
@@ -862,7 +862,7 @@ function BrandTemplatesSection() {
         badge="Brand Templates"
         title="Professional Looks in One Click"
         description="Pre-designed style templates for consistent branding. Apply a complete look instantly, then fine-tune to perfection."
-        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
       <motion.div
         variants={staggerContainer}
@@ -878,7 +878,7 @@ function BrandTemplatesSection() {
               <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
                 <CardContent className="p-6 space-y-4">
                   <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/15">
-                    <Icon className="h-6 w-6 text-primary dark:text-primary" />
+                    <Icon className="h-6 w-6 text-primary dark:text-foreground" />
                   </div>
                   <h3 className="text-base font-semibold text-foreground">{card.title}</h3>
                   <p className="text-sm text-muted-foreground leading-relaxed">{card.description}</p>
@@ -934,7 +934,7 @@ function FrameSystemSection() {
         badge="Frame System"
         title="Professional Frames for Every Use"
         description="25 SVG templates with custom text, Google Fonts, and arc text — turn your QR code into a complete branded piece."
-        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
       <motion.div
         variants={staggerContainer}
@@ -1028,7 +1028,7 @@ function ExportOptionsSection() {
         badge="Export Options"
         title="Professional Output for Every Need"
         description="7 formats, DPI control, scale up to 10x, print specifications, and animated GIF — export your customized QR code perfectly."
-        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
       <div className="space-y-12 sm:space-y-16">
         {features.map((feature, idx) => {
@@ -1047,7 +1047,7 @@ function ExportOptionsSection() {
               <div className="flex-1 space-y-4">
                 <div className="flex items-center gap-3">
                   <div className={`flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br ${feature.lightBg} dark:bg-gradient-to-br ${feature.darkBg} shrink-0`}>
-                    <Icon className="h-5 w-5 text-primary dark:text-primary" />
+                    <Icon className="h-5 w-5 text-primary dark:text-foreground" />
                   </div>
                   <h3 className="text-lg sm:text-xl font-bold text-foreground">
                     {feature.title}
@@ -1066,7 +1066,7 @@ function ExportOptionsSection() {
                 </ul>
                 <Badge
                   variant="outline"
-                  className="mt-2 border-primary/20 dark:border-primary/30 bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary text-xs font-medium"
+                  className="mt-2 border-primary/20 dark:border-primary/30 bg-primary/10 dark:bg-primary/15 text-primary dark:text-foreground text-xs font-medium"
                 >
                   <CheckCircle2 className="h-3 w-3 mr-1" />
                   100% Free — No Premium Unlock Needed
@@ -1166,7 +1166,7 @@ function PopularTypesSection() {
         badge="Popular Types"
         title="Most Customized QR Code Types"
         description="The QR code types people customize most often — each one benefits from branded styling, logos, and frames."
-        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
       <motion.div
         variants={staggerContainer}
@@ -1235,7 +1235,7 @@ function FreeFeaturesSection() {
         badge="100% Free"
         title="Every Customization Feature Is Free — No Exceptions"
         description="No premium tiers, no subscriptions, no credit card, no sign-up, no watermarks, no feature limits, no usage caps."
-        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
       <motion.div
         variants={staggerContainer}
@@ -1380,7 +1380,7 @@ function FAQSection() {
         badge="FAQ"
         title="Frequently Asked Questions"
         description="Everything you need to know about customizing QR codes with this free tool."
-        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-primary"
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
       <motion.div
         initial="hidden"

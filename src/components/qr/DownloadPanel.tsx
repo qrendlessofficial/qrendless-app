@@ -1043,8 +1043,8 @@ export default function DownloadPanel() {
                     : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                 }`}
               >
-                <span className={`text-[12px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-primary dark:text-primary' : 'text-foreground'}`}>{preset.label}</span>
-                <span className={`text-[8px] sm:text-[8px] leading-tight tabular-nums ${isActive ? 'text-primary dark:text-primary' : 'text-muted-foreground'}`}>{preset.value}px</span>
+                <span className={`text-[12px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>{preset.label}</span>
+                <span className={`text-[8px] sm:text-[8px] leading-tight tabular-nums ${isActive ? 'text-primary dark:text-foreground' : 'text-muted-foreground'}`}>{preset.value}px</span>
                 {preset.value === 512 && !isActive && (
                   <span className="text-[7px] text-primary font-bold">★</span>
                 )}
@@ -1066,7 +1066,7 @@ export default function DownloadPanel() {
               }}
               min={64}
               max={4096}
-              className="h-7 text-[11px] tabular-nums w-[80px] sm:w-[90px] font-bold text-primary dark:text-primary"
+              className="h-7 text-[11px] tabular-nums w-[80px] sm:w-[90px] font-bold text-primary dark:text-foreground"
               aria-label="Custom size in pixels"
             />
             <span className="text-[10px] text-muted-foreground tabular-nums shrink-0">px</span>
@@ -1081,7 +1081,7 @@ export default function DownloadPanel() {
             <button
               type="button"
               onClick={() => setErrorCorrectionLevel(recommendECC(downloadSize))}
-              className="text-[9px] font-bold px-2 py-0.5 rounded-full border border-primary text-primary dark:text-primary bg-primary/5 dark:bg-primary/10 hover:opacity-80 transition-opacity shrink-0"
+              className="text-[9px] font-bold px-2 py-0.5 rounded-full border border-primary text-primary dark:text-foreground bg-primary/5 dark:bg-primary/10 hover:opacity-80 transition-opacity shrink-0"
             >
               Fix ECC → {recommendECC(downloadSize)}
             </button>
@@ -1116,7 +1116,7 @@ export default function DownloadPanel() {
                     }`}
                   >
                     <span className="text-[12px] sm:text-[11px] leading-none">{preset.emoji}</span>
-                    <span className={`text-[8px] sm:text-[7px] font-bold leading-tight mt-0.5 ${isActive ? 'text-primary dark:text-primary' : 'text-foreground'}`}>{preset.name}</span>
+                    <span className={`text-[8px] sm:text-[7px] font-bold leading-tight mt-0.5 ${isActive ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>{preset.name}</span>
                     <span className="text-[7px] sm:text-[6px] text-muted-foreground leading-tight tabular-nums">{preset.mm}mm</span>
                   </button>
                 );
@@ -1144,8 +1144,8 @@ export default function DownloadPanel() {
                     : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                 }`}
               >
-                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-primary dark:text-primary' : 'text-foreground'}`}>{level.label}</span>
-                <span className={`text-[9px] sm:text-[8px] leading-tight ${isActive ? 'text-primary dark:text-primary' : 'text-muted-foreground'}`}>{level.percent}</span>
+                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>{level.label}</span>
+                <span className={`text-[9px] sm:text-[8px] leading-tight ${isActive ? 'text-primary dark:text-foreground' : 'text-muted-foreground'}`}>{level.percent}</span>
                 {level.value === 'M' && !isActive && (
                   <span className="text-[7px] text-primary font-bold">★</span>
                 )}
@@ -1162,7 +1162,7 @@ export default function DownloadPanel() {
           animate={{ opacity: 1, y: 0 }}
           className="rounded-md bg-primary/5 dark:bg-primary/10 border border-primary/20 dark:border-primary/30 px-2.5 py-1.5"
         >
-          <p className="text-[10px] sm:text-[9px] text-primary dark:text-primary font-medium">
+          <p className="text-[10px] sm:text-[9px] text-primary dark:text-foreground font-medium">
             💡 For 4K output, consider SVG or EPS for infinite scalability
           </p>
         </motion.div>
@@ -1176,7 +1176,7 @@ export default function DownloadPanel() {
             <button
               type="button"
               onClick={() => { setForegroundColor('#000000'); setBackgroundColor('#ffffff'); }}
-              className="flex items-center gap-1 text-[10px] sm:text-[9px] font-medium text-primary dark:text-primary hover:underline underline-offset-2 transition-colors"
+              className="flex items-center gap-1 text-[10px] sm:text-[9px] font-medium text-primary dark:text-foreground hover:underline underline-offset-2 transition-colors"
             >
               <Trash2 className="h-2.5 w-2.5" />
               Reset
@@ -1340,7 +1340,7 @@ export default function DownloadPanel() {
           <button
             type="button"
             onClick={() => logoInputRef.current?.click()}
-            className="flex items-center justify-center gap-2 w-full py-2.5 sm:py-2 rounded-md border border-dashed border-border hover:border-primary/40 hover:bg-primary/5/50 dark:hover:bg-primary/10 transition-all duration-150 text-muted-foreground hover:text-primary"
+            className="flex items-center justify-center gap-2 w-full py-2.5 sm:py-2 rounded-md border border-dashed border-border hover:border-primary/40 hover:bg-primary/5/50 dark:hover:bg-primary/10 transition-all duration-150 text-muted-foreground hover:text-primary dark:hover:text-foreground"
           >
             <Upload className="h-3.5 w-3.5" />
             <span className="text-[11px] sm:text-[10px] font-medium">Upload Logo Image</span>
@@ -1372,7 +1372,7 @@ export default function DownloadPanel() {
                   className="flex-1"
                   aria-label="Logo size"
                 />
-                <span className="text-[9px] font-bold text-primary dark:text-primary tabular-nums w-6 text-right shrink-0">{logoSize}%</span>
+                <span className="text-[9px] font-bold text-primary dark:text-foreground tabular-nums w-6 text-right shrink-0">{logoSize}%</span>
               </div>
               {/* Warning */}
               <p className="text-[8px] text-amber-600 dark:text-amber-400 mt-0.5">
@@ -1390,7 +1390,7 @@ export default function DownloadPanel() {
                   className="flex-1"
                   aria-label="Logo white section padding"
                 />
-                <span className="text-[9px] font-bold text-primary dark:text-primary tabular-nums w-6 text-right shrink-0">{logoPadding}%</span>
+                <span className="text-[9px] font-bold text-primary dark:text-foreground tabular-nums w-6 text-right shrink-0">{logoPadding}%</span>
               </div>
               {/* Background color for logo section */}
               <div className="flex items-center gap-1.5 mt-1">
@@ -1443,14 +1443,14 @@ export default function DownloadPanel() {
                     : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                 }`}
               >
-                <Icon className={`h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 ${isActive ? 'text-primary dark:text-primary' : fmt.color}`} />
-                <span className={`text-[10px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-primary dark:text-primary' : 'text-foreground'}`}>
+                <Icon className={`h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 ${isActive ? 'text-primary dark:text-foreground' : fmt.color}`} />
+                <span className={`text-[10px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>
                   {fmt.label}
                 </span>
                 {fmt.key === 'png' && !isActive && (
                   <span className="text-[7px] text-primary font-bold">★</span>
                 )}
-                <span className={`text-[8px] leading-tight hidden sm:block ${isActive ? 'text-primary dark:text-primary' : 'text-muted-foreground'}`}>
+                <span className={`text-[8px] leading-tight hidden sm:block ${isActive ? 'text-primary dark:text-foreground' : 'text-muted-foreground'}`}>
                   {fmt.desc}
                 </span>
               </button>
@@ -1462,7 +1462,7 @@ export default function DownloadPanel() {
       {/* Format info banners */}
       {downloadFormat === 'eps' && (
         <div className="rounded-md bg-primary/5 dark:bg-primary/10 border border-primary/20 dark:border-primary/30 px-2.5 py-1.5">
-          <p className="text-[10px] sm:text-[9px] text-primary dark:text-primary font-medium">🎨 EPS = Professional Print (Illustrator, CorelDRAW)</p>
+          <p className="text-[10px] sm:text-[9px] text-primary dark:text-foreground font-medium">🎨 EPS = Professional Print (Illustrator, CorelDRAW)</p>
         </div>
       )}
       {downloadFormat === 'jpg' && (
@@ -1477,7 +1477,7 @@ export default function DownloadPanel() {
       )}
       {downloadFormat === 'png-transparent' && (
         <div className="rounded-md bg-primary/5 dark:bg-primary/10 border border-primary/20 dark:border-primary/30 px-2.5 py-1.5">
-          <p className="text-[10px] sm:text-[9px] text-primary dark:text-primary font-medium">👁️ Transparent PNG = For designers, colored backgrounds & overlays</p>
+          <p className="text-[10px] sm:text-[9px] text-primary dark:text-foreground font-medium">👁️ Transparent PNG = For designers, colored backgrounds & overlays</p>
         </div>
       )}
 
@@ -1539,7 +1539,7 @@ export default function DownloadPanel() {
                 onClick={handleDownloadZip}
                 disabled={zipDownloading}
                 variant="outline"
-                className="h-10 sm:h-11 px-3 rounded-lg border-primary/20 dark:border-primary/30 text-primary dark:text-primary hover:bg-primary/5 dark:hover:bg-primary/20 transition-all duration-200 disabled:opacity-50"
+                className="h-10 sm:h-11 px-3 rounded-lg border-primary/20 dark:border-primary/30 text-primary dark:text-foreground hover:bg-primary/5 dark:hover:bg-primary/20 transition-all duration-200 disabled:opacity-50"
               >
                 {zipDownloading ? (
                   <Loader2 className="h-4.5 w-4.5 animate-spin" />
@@ -1560,7 +1560,7 @@ export default function DownloadPanel() {
             <TooltipTrigger asChild>
               <Button variant="outline" size="sm" onClick={handleCopy} data-copy-btn className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
                 <Copy className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-                <span className="hidden xs:inline sm:inline">Copy</span>
+                <span className="hidden sm:inline">Copy</span>
               </Button>
             </TooltipTrigger>
             <TooltipContent><p className="text-xs">Copy as {copyMode === 'image' ? 'PNG' : copyMode === 'raw' ? 'data' : copyMode.toUpperCase()}</p></TooltipContent>
@@ -1587,7 +1587,7 @@ export default function DownloadPanel() {
             <TooltipTrigger asChild>
               <Button variant="outline" size="sm" onClick={handlePrint} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
                 <Printer className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-                <span className="hidden xs:inline sm:inline">Print</span>
+                <span className="hidden sm:inline">Print</span>
               </Button>
             </TooltipTrigger>
             <TooltipContent><p className="text-xs">Print QR code</p></TooltipContent>
