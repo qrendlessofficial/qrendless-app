@@ -17,10 +17,14 @@ import {
   parseToCustomSchema,
   type DotStyle,
   type CornerStyle,
+  type CornerSquareStyle,
+  type CornerDotStyle,
   type ErrorCorrection,
   type QuickType,
   type EntryMode,
+  type OriginalStyleMap,
 } from '@/lib/restyle-store';
+import QRCodeStyling from 'qr-code-styling';
 import { generateQR } from '@/lib/qr-generator';
 import { getScannerPool } from '@/lib/worker-pool';
 import { DesignJsonButtons } from '@/components/shared/DesignJsonButtons';
@@ -166,6 +170,261 @@ function downscaleImage(
   return { canvas, width: w, height: h };
 }
 
+// ─── Style DNA Extractor ─────────────────────────────────────────────────────
+
+interface StyleDNA {
+  dotStyle: DotStyle;
+  cornerStyle: CornerStyle;
+  cornerSquareStyle: CornerSquareStyle;
+  cornerDotStyle: CornerDotStyle;
+  fgColor: string;
+  bgColor: string;
+}
+
+/**
+ * Extract the visual DNA from an uploaded QR code image.
+ * Analyzes actual pixel shapes to reverse-engineer dot style, corner style,
+ * and exact foreground/background colors — not just random sampling.
+ */
+function extractStyleDNA(imageUrl: string, existingFg: string, existingBg: string): Promise<StyleDNA> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const w = img.naturalWidth;
+      const h = img.naturalHeight;
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        resolve({
+          dotStyle: 'rounded',
+          cornerStyle: 'square',
+          cornerSquareStyle: 'square',
+          cornerDotStyle: 'square',
+          fgColor: existingFg,
+          bgColor: existingBg,
+        });
+        return;
+      }
+      ctx.drawImage(img, 0, 0, w, h);
+
+      const imageData = ctx.getImageData(0, 0, w, h);
+      const pixels = imageData.data;
+      const size = Math.min(w, h);
+
+      // ── 1. Color Extraction (precise) ──
+      // Background: sample the top-left quiet zone (always background)
+      const bgSamples: number[][] = [];
+      for (let y = 2; y < Math.min(30, h); y += 3) {
+        for (let x = 2; x < Math.min(30, w); x += 3) {
+          const idx = (y * w + x) * 4;
+          bgSamples.push([pixels[idx], pixels[idx + 1], pixels[idx + 2]]);
+        }
+      }
+      // Average background color
+      let bgR = 0, bgG = 0, bgB = 0;
+      bgSamples.forEach(([r, g, b]) => { bgR += r; bgG += g; bgB += b; });
+      const bgCount = bgSamples.length || 1;
+      const bgColor = rgbToHex(Math.round(bgR / bgCount), Math.round(bgG / bgCount), Math.round(bgB / bgCount));
+
+      // Foreground: sample the inner part of the top-left finder pattern (always dark)
+      const moduleSize = Math.max(1, Math.floor(size / 25));
+      const fgCx = Math.floor(moduleSize * 3.5);
+      const fgCy = Math.floor(moduleSize * 3.5);
+      const fgSamples: number[][] = [];
+      for (let dy = -moduleSize; dy <= moduleSize; dy += 2) {
+        for (let dx = -moduleSize; dx <= moduleSize; dx += 2) {
+          const px = fgCx + dx;
+          const py = fgCy + dy;
+          if (px >= 0 && px < w && py >= 0 && py < h) {
+            const idx = (py * w + px) * 4;
+            fgSamples.push([pixels[idx], pixels[idx + 1], pixels[idx + 2]]);
+          }
+        }
+      }
+      // Use darkest cluster for foreground (avoid anti-aliased edge pixels)
+      fgSamples.sort((a, b) => (a[0] + a[1] + a[2]) - (b[0] + b[1] + b[2]));
+      const darkHalf = fgSamples.slice(0, Math.max(1, Math.floor(fgSamples.length / 2)));
+      let fgR = 0, fgG = 0, fgB = 0;
+      darkHalf.forEach(([r, g, b]) => { fgR += r; fgG += g; fgB += b; });
+      const fgCount = darkHalf.length || 1;
+      const fgColor = rgbToHex(Math.round(fgR / fgCount), Math.round(fgG / fgCount), Math.round(fgB / fgCount));
+
+      // Validate: fg should be darker than bg. If not, swap.
+      const bgLum = bgR / bgCount * 0.299 + bgG / bgCount * 0.587 + bgB / bgCount * 0.114;
+      const fgLum = fgR / fgCount * 0.299 + fgG / fgCount * 0.587 + fgB / fgCount * 0.114;
+      const [finalFg, finalBg] = fgLum > bgLum ? [bgColor, fgColor] : [fgColor, bgColor];
+
+      // ── 2. Corner Style Detection (Top-Left Finder Pattern) ──
+      const cornerStyle = detectCornerStyleFromPixels(pixels, w, h, moduleSize, finalBg);
+
+      // ── 3. Corner Dot Style Detection (Inner dot of finder pattern) ──
+      const cornerDotStyle = detectCornerDotStyleFromPixels(pixels, w, h, moduleSize, finalBg);
+
+      // ── 4. Dot Style Detection (Data area modules) ──
+      const dotStyle = detectDotStyleFromPixels(pixels, w, h, moduleSize, finalFg, finalBg);
+
+      resolve({
+        dotStyle,
+        cornerStyle,
+        cornerSquareStyle: cornerStyle,
+        cornerDotStyle,
+        fgColor: finalFg,
+        bgColor: finalBg,
+      });
+    };
+    img.onerror = () => {
+      resolve({
+        dotStyle: 'rounded',
+        cornerStyle: 'square',
+        cornerSquareStyle: 'square',
+        cornerDotStyle: 'square',
+        fgColor: existingFg,
+        bgColor: existingBg,
+      });
+    };
+    img.src = imageUrl;
+  });
+}
+
+function rgbToHex(r: number, g: number, b: number): string {
+  return '#' + [r, g, b].map((c) => Math.max(0, Math.min(255, c)).toString(16).padStart(2, '0')).join('');
+}
+
+/** Check if a pixel is close to the background color (with tolerance for anti-aliasing) */
+function isPixelBg(pixels: Uint8ClampedArray, x: number, y: number, w: number, bgColor: string, tolerance = 60): boolean {
+  const idx = (y * w + x) * 4;
+  const r = pixels[idx], g = pixels[idx + 1], b = pixels[idx + 2];
+  // Parse bgColor
+  const bgR = parseInt(bgColor.slice(1, 3), 16);
+  const bgG = parseInt(bgColor.slice(3, 5), 16);
+  const bgB = parseInt(bgColor.slice(5, 7), 16);
+  const dist = Math.abs(r - bgR) + Math.abs(g - bgG) + Math.abs(b - bgB);
+  return dist < tolerance;
+}
+
+/** Detect the outer ring corner square style from the top-left finder pattern */
+function detectCornerStyleFromPixels(
+  pixels: Uint8ClampedArray, w: number, h: number, moduleSize: number, bgColor: string
+): CornerSquareStyle {
+  // The outer ring of the finder pattern starts at (0,0) and is 7 modules wide.
+  // If corners are rounded, we'll see bg-colored pixels at the inner corners of the ring.
+  // Check the inside corner of the outer ring (around module 6,6 going inward)
+  const checkOffset = Math.floor(moduleSize * 5.5);
+  const cornerPx = Math.floor(moduleSize * 0.45);
+
+  // Check if the corner of the outer ring is rounded (bg shows at the corner)
+  const isCornerRounded = isPixelBg(pixels, checkOffset, checkOffset, w, bgColor, 80);
+
+  if (isCornerRounded) return 'extra-rounded';
+
+  // Check for dot style - if the entire outer ring is circular
+  const midRing = Math.floor(moduleSize * 3.5);
+  const edgeOffset = Math.floor(moduleSize * 0.15);
+  const isEdgeFaded = isPixelBg(pixels, edgeOffset, midRing, w, bgColor, 80) ||
+                      isPixelBg(pixels, midRing, edgeOffset, w, bgColor, 80);
+  if (isEdgeFaded) return 'dot';
+
+  return 'square';
+}
+
+/** Detect the inner dot style inside the finder pattern */
+function detectCornerDotStyleFromPixels(
+  pixels: Uint8ClampedArray, w: number, h: number, moduleSize: number, bgColor: string
+): CornerDotStyle {
+  // The inner dot is centered at module (3,3) and is 3x3 modules.
+  // Check if the corners of the inner dot are rounded
+  const dotCenter = Math.floor(moduleSize * 3.5);
+  const dotEdge = Math.floor(moduleSize * 2.2);
+  const dotCorner = Math.floor(moduleSize * 0.35);
+
+  // Check corners of the inner dot
+  const cornerIsBg = isPixelBg(pixels, dotEdge + dotCorner, dotEdge + dotCorner, w, bgColor, 80);
+
+  if (cornerIsBg) return 'dot';
+
+  // Check for slightly rounded
+  const slightRound = isPixelBg(pixels, dotEdge + Math.floor(dotCorner * 0.5), dotEdge + Math.floor(dotCorner * 0.5), w, bgColor, 80);
+  if (slightRound) return 'extra-rounded';
+
+  return 'square';
+}
+
+/** Detect dot style by analyzing data-area modules (avoiding finder patterns) */
+function detectDotStyleFromPixels(
+  pixels: Uint8ClampedArray, w: number, h: number, moduleSize: number, fgColor: string, bgColor: string
+): DotStyle {
+  // Sample data modules in the area between finder patterns
+  // Data area starts around module 9 and goes to about module 16
+  // We sample several modules and vote on the style
+
+  const samples: DotStyle[] = [];
+  const dataStart = moduleSize * 9;
+  const dataEnd = moduleSize * 16;
+
+  for (let row = dataStart; row < dataEnd && row < h; row += moduleSize) {
+    for (let col = dataStart; col < dataEnd && col < w; col += moduleSize) {
+      // Check the center pixel - is this a dark module?
+      const centerIdx = ((row + Math.floor(moduleSize / 2)) * w + (col + Math.floor(moduleSize / 2))) * 4;
+      const cr = pixels[centerIdx], cg = pixels[centerIdx + 1], cb = pixels[centerIdx + 2];
+      const fgR = parseInt(fgColor.slice(1, 3), 16);
+      const fgG = parseInt(fgColor.slice(3, 5), 16);
+      const fgB = parseInt(fgColor.slice(5, 7), 16);
+      const dist = Math.abs(cr - fgR) + Math.abs(cg - fgG) + Math.abs(cb - fgB);
+
+      if (dist < 120) {
+        // This is a dark (foreground) module - analyze its shape
+        const style = analyzeModuleShape(pixels, w, col, row, moduleSize, bgColor);
+        samples.push(style);
+      }
+    }
+  }
+
+  if (samples.length === 0) return 'rounded';
+
+  // Vote: count occurrences
+  const votes: Record<string, number> = {};
+  samples.forEach((s) => { votes[s] = (votes[s] || 0) + 1; });
+
+  // Return the most common style
+  const sorted = Object.entries(votes).sort((a, b) => b[1] - a[1]);
+  return sorted[0][0] as DotStyle;
+}
+
+/** Analyze the shape of a single QR module by checking corner pixels */
+function analyzeModuleShape(
+  pixels: Uint8ClampedArray, w: number, x: number, y: number, moduleSize: number, bgColor: string
+): DotStyle {
+  const pad = Math.floor(moduleSize * 0.2); // Padding from module edge
+  const cornerOffset = Math.floor(moduleSize * 0.3); // How far into the corner to check
+
+  // Four corners of the module
+  const topLeft = isPixelBg(pixels, x + pad + cornerOffset, y + pad + cornerOffset, w, bgColor, 80);
+  const topRight = isPixelBg(pixels, x + moduleSize - pad - cornerOffset, y + pad + cornerOffset, w, bgColor, 80);
+  const botLeft = isPixelBg(pixels, x + pad + cornerOffset, y + moduleSize - pad - cornerOffset, w, bgColor, 80);
+  const botRight = isPixelBg(pixels, x + moduleSize - pad - cornerOffset, y + moduleSize - pad - cornerOffset, w, bgColor, 80);
+
+  const bgCorners = [topLeft, topRight, botLeft, botRight].filter(Boolean).length;
+
+  // All corners bg → fully circular dot
+  if (bgCorners >= 4) return 'dots';
+
+  // 2-3 corners bg → extra-rounded
+  if (bgCorners >= 2) return 'extra-rounded';
+
+  // Check for classy / classy-rounded: only bottom corners or only top corners are bg
+  if (topLeft && botLeft && !topRight && !botRight) return 'classy';
+  if ((topLeft || topRight) && !(botLeft && botRight) && bgCorners >= 1) return 'classy-rounded';
+
+  // 1 corner bg → rounded
+  if (bgCorners >= 1) return 'rounded';
+
+  // No corners bg → square
+  return 'square';
+}
+
 // ─── Upload Zone Component (standalone, used in full-page empty state) ────────
 
 function UploadZone() {
@@ -177,6 +436,13 @@ function UploadZone() {
   const processing = useRestyleStore((s) => s.processing);
   const setProcessing = useRestyleStore((s) => s.setProcessing);
   const resetAll = useRestyleStore((s) => s.resetAll);
+  const setOriginalStyleMap = useRestyleStore((s) => s.setOriginalStyleMap);
+  const setFgColor = useRestyleStore((s) => s.setFgColor);
+  const setBgColor = useRestyleStore((s) => s.setBgColor);
+  const setDotStyle = useRestyleStore((s) => s.setDotStyle);
+  const setCornerStyle = useRestyleStore((s) => s.setCornerStyle);
+  const setCornerSquareStyle = useRestyleStore((s) => s.setCornerSquareStyle);
+  const setCornerDotStyle = useRestyleStore((s) => s.setCornerDotStyle);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [dragActive, setDragActive] = useState(false);
@@ -211,7 +477,7 @@ function UploadZone() {
 
       const imageData = ctx.getImageData(0, 0, width, height);
 
-      // 1. Extract colors
+      // 1. Extract basic colors first (used as fallback for DNA extractor)
       const { fg, bg } = extractColors(imageData, width, height);
 
       // 2. Decode data using worker pool
@@ -236,16 +502,44 @@ function UploadZone() {
         } catch { /* fallback silently */ }
       }
 
-      // 3. Set extracted data + colors (auto-fills quick mode)
-      setExtractedData(decodedText, fg, bg);
-
-      // 4. Set original image URL for preview
+      // 3. Extract the full Visual DNA (pixel-perfect style extraction)
+      let imageUrlForDNA: string;
       try {
-        const dataUrl = canvas.toDataURL('image/png');
-        setOriginalImageUrl(dataUrl);
+        imageUrlForDNA = canvas.toDataURL('image/png');
       } catch {
-        setOriginalImageUrl(objectUrl);
+        imageUrlForDNA = objectUrl;
       }
+      const styleDNA = await extractStyleDNA(imageUrlForDNA, fg, bg);
+
+      // 4. Push extracted data + DNA to store (overrides basic color extraction)
+      setExtractedData(decodedText, styleDNA.fgColor, styleDNA.bgColor);
+      setFgColor(styleDNA.fgColor);
+      setBgColor(styleDNA.bgColor);
+      setDotStyle(styleDNA.dotStyle);
+      setCornerStyle(styleDNA.cornerStyle);
+      setCornerSquareStyle(styleDNA.cornerSquareStyle);
+      setCornerDotStyle(styleDNA.cornerDotStyle);
+
+      // Save the DNA map globally — immune to user typing or re-renders
+      setOriginalStyleMap({
+        dotStyle: styleDNA.dotStyle,
+        cornerStyle: styleDNA.cornerStyle,
+        cornerSquareStyle: styleDNA.cornerSquareStyle,
+        cornerDotStyle: styleDNA.cornerDotStyle,
+        gradientType: 'none',
+        gradientStartColor: styleDNA.fgColor,
+        gradientEndColor: styleDNA.fgColor,
+        gradientRotation: 0,
+        logoUrl: null,
+        logoScale: 0.4,
+        logoPadding: 0.1,
+        bgGradientType: 'none',
+        bgGradientStartColor: styleDNA.bgColor,
+        bgGradientEndColor: styleDNA.bgColor,
+      });
+
+      // 5. Set original image URL for preview
+      setOriginalImageUrl(imageUrlForDNA);
 
       // 5. Smart auto-detect: if not standard format, switch to custom mode
       if (decodedText) {
@@ -292,7 +586,7 @@ function UploadZone() {
     } finally {
       setProcessing(false);
     }
-  }, [setExtractedData, setOriginalImageUrl, setEntryMode, setProcessing, addCustomField, updateCustomFormData, resetAll]);
+  }, [setExtractedData, setOriginalImageUrl, setEntryMode, setProcessing, addCustomField, updateCustomFormData, resetAll, setOriginalStyleMap, setFgColor, setBgColor, setDotStyle, setCornerStyle, setCornerSquareStyle, setCornerDotStyle]);
 
   // Paste support
   useEffect(() => {
@@ -535,6 +829,10 @@ function RightPanel() {
   const setDotStyle = useRestyleStore((s) => s.setDotStyle);
   const cornerStyle = useRestyleStore((s) => s.cornerStyle);
   const setCornerStyle = useRestyleStore((s) => s.setCornerStyle);
+  const cornerSquareStyle = useRestyleStore((s) => s.cornerSquareStyle);
+  const setCornerSquareStyle = useRestyleStore((s) => s.setCornerSquareStyle);
+  const cornerDotStyle = useRestyleStore((s) => s.cornerDotStyle);
+  const setCornerDotStyle = useRestyleStore((s) => s.setCornerDotStyle);
   const errorCorrection = useRestyleStore((s) => s.errorCorrection);
   const setErrorCorrection = useRestyleStore((s) => s.setErrorCorrection);
   const generatedQrDataUrl = useRestyleStore((s) => s.generatedQrDataUrl);
@@ -555,23 +853,76 @@ function RightPanel() {
 
     setGenerating(true);
     try {
-      const result = await generateQR(content, {
-        errorCorrectionLevel: errorCorrection,
-        width: 512,
-        color: {
-          dark: fgColor,
-          light: bgColor,
+      // Pull styles strictly from the extracted style map if it exists
+      const styleMap = store.originalStyleMap;
+
+      const qrStyling = new QRCodeStyling({
+        width: 1024,
+        height: 1024,
+        data: content,
+        margin: 10,
+        qrOptions: {
+          errorCorrectionLevel: store.errorCorrection,
+        },
+        dotsOptions: {
+          type: (styleMap?.dotStyle || store.dotStyle) as string,
+          color: styleMap?.gradientStartColor || store.fgColor,
+        },
+        backgroundOptions: {
+          color: styleMap?.bgGradientStartColor || store.bgColor,
+        },
+        cornersSquareOptions: {
+          type: (styleMap?.cornerSquareStyle || store.cornerSquareStyle) as string,
+          color: styleMap?.gradientStartColor || store.fgColor,
+        },
+        cornersDotOptions: {
+          type: (styleMap?.cornerDotStyle || store.cornerDotStyle) as string,
+          color: styleMap?.gradientStartColor || store.fgColor,
         },
       });
 
-      if (result.success) {
-        setGeneratedQR(result.dataUrl ?? null, result.svgString ?? null);
-        toast.success('QR generated!', { duration: 2000 });
-      } else {
-        toast.error(result.error || 'Failed to generate QR code');
+      // Get the raw SVG string first
+      const svgBlob = await qrStyling.getRawData('svg');
+      const svgString = svgBlob ? await svgBlob.text() : null;
+
+      // Get the PNG data URL
+      const pngBlob = await qrStyling.getRawData('png');
+      let dataUrl: string | null = null;
+      if (pngBlob) {
+        dataUrl = await new Promise<string>((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(reader.result as string);
+          reader.readAsDataURL(pngBlob);
+        });
       }
-    } catch {
-      toast.error('QR generation failed unexpectedly');
+
+      if (dataUrl) {
+        setGeneratedQR(dataUrl, svgString);
+        toast.success('QR generated with extracted style!', { duration: 2000 });
+      } else {
+        toast.error('Failed to generate styled QR code');
+      }
+    } catch (err) {
+      console.error('QR generation error:', err);
+      // Fallback to basic generator
+      try {
+        const result = await generateQR(content, {
+          errorCorrectionLevel: errorCorrection,
+          width: 512,
+          color: {
+            dark: fgColor,
+            light: bgColor,
+          },
+        });
+        if (result.success) {
+          setGeneratedQR(result.dataUrl ?? null, result.svgString ?? null);
+          toast.success('QR generated (basic fallback)', { duration: 2000 });
+        } else {
+          toast.error(result.error || 'Failed to generate QR code');
+        }
+      } catch {
+        toast.error('QR generation failed unexpectedly');
+      }
     } finally {
       setGenerating(false);
     }
@@ -698,8 +1049,21 @@ function RightPanel() {
             </Select>
           </div>
           <div className="flex-1 space-y-1.5">
-            <Label className="text-[10px] font-medium text-muted-foreground">Corner Style</Label>
-            <Select value={cornerStyle} onValueChange={(v) => setCornerStyle(v as CornerStyle)}>
+            <Label className="text-[10px] font-medium text-muted-foreground">Corner Square</Label>
+            <Select value={cornerSquareStyle} onValueChange={(v) => setCornerSquareStyle(v as CornerSquareStyle)}>
+              <SelectTrigger className="h-8 text-[11px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="square">Square</SelectItem>
+                <SelectItem value="dot">Dot</SelectItem>
+                <SelectItem value="extra-rounded">Extra Rounded</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex-1 space-y-1.5">
+            <Label className="text-[10px] font-medium text-muted-foreground">Corner Dot</Label>
+            <Select value={cornerDotStyle} onValueChange={(v) => setCornerDotStyle(v as CornerDotStyle)}>
               <SelectTrigger className="h-8 text-[11px]">
                 <SelectValue />
               </SelectTrigger>

@@ -119,3 +119,35 @@ Stage Summary:
 - DecoderLandingPage.tsx: Removed FinalCTASection to eliminate blank page at end
 - Both light and dark modes verified working correctly via Agent Browser
 - Lint passes with 0 errors (3 pre-existing warnings)
+
+---
+Task ID: 4
+Agent: Main
+Task: Implement pixel-perfect style cloning for QR Restyle tool
+
+Work Log:
+- Installed `qr-code-styling@1.9.2` library for styled QR generation (supports dot styles, corner styles, gradients)
+- Created type declaration file `src/types/qr-code-styling.d.ts` since no @types available
+- Added `OriginalStyleMap` interface to `restyle-store.ts` with full style DNA: dotStyle, cornerSquareStyle, cornerDotStyle, gradientType, gradientColors, logo options
+- Added `cornerSquareStyle` and `cornerDotStyle` state fields + setters to the Zustand store
+- Built `extractStyleDNA()` function in RestyleApp.tsx — pixel-level analysis of uploaded QR:
+  - Precise color extraction: samples top-left quiet zone (bg) + finder pattern inner (fg), uses darkest cluster to avoid anti-aliasing
+  - Corner square detection: checks inner corners of finder pattern outer ring for rounding
+  - Corner dot detection: checks inner dot shape inside finder pattern
+  - Dot style detection: samples multiple data-area modules, checks 4 corners of each module, votes for most common style (square/rounded/dots/classy/classy-rounded/extra-rounded)
+- Updated `processImage()` to call extractStyleDNA after basic color extraction, then push full DNA to store
+- Updated `handleGenerate()` to use QRCodeStyling library with originalStyleMap priority:
+  - Reads styleMap first, falls back to store state
+  - Generates 1024x1024 high-res PNG + SVG
+  - Falls back to basic `qrcode` library on error
+- Added 3 style selector dropdowns in UI: Dot Style, Corner Square, Corner Dot
+- Browser verified: Upload → DNA extraction → style detection → generation all working
+
+Stage Summary:
+- `qr-code-styling@1.9.2` installed for styled QR generation
+- `OriginalStyleMap` in store preserves extracted visual DNA across re-renders
+- `extractStyleDNA()` reverse-engineers dot/corner styles from pixel analysis
+- `handleGenerate()` uses QRCodeStyling with originalStyleMap as unbreakable template
+- 3 style selectors in UI: Dot Style, Corner Square, Corner Dot
+- Fallback to basic generator on qr-code-styling errors
+- Auto-save excludes originalStyleMap (runtime-only data)

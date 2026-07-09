@@ -90,6 +90,8 @@ interface RestyleState {
   bgColor: string;
   dotStyle: DotStyle;
   cornerStyle: CornerStyle;
+  cornerSquareStyle: CornerSquareStyle;
+  cornerDotStyle: CornerDotStyle;
   errorCorrection: ErrorCorrection;
   generatedQrDataUrl: string | null;
   generatedQrSvgString: string | null;
@@ -107,6 +109,8 @@ interface RestyleState {
   setBgColor: (color: string) => void;
   setDotStyle: (style: DotStyle) => void;
   setCornerStyle: (style: CornerStyle) => void;
+  setCornerSquareStyle: (style: CornerSquareStyle) => void;
+  setCornerDotStyle: (style: CornerDotStyle) => void;
   setErrorCorrection: (level: ErrorCorrection) => void;
   setGeneratedQR: (dataUrl: string | null, svgString: string | null) => void;
   setUrlData: (data: string) => void;
@@ -166,6 +170,8 @@ const initialState = {
   bgColor: '#ffffff',
   dotStyle: 'rounded' as DotStyle,
   cornerStyle: 'square' as CornerStyle,
+  cornerSquareStyle: 'square' as CornerSquareStyle,
+  cornerDotStyle: 'square' as CornerDotStyle,
   errorCorrection: 'M' as ErrorCorrection,
   generatedQrDataUrl: null as string | null,
   generatedQrSvgString: null as string | null,
@@ -223,6 +229,8 @@ export const useRestyleStore = create<RestyleState>((set, get) => ({
   setBgColor: (color) => set({ bgColor: color }),
   setDotStyle: (style) => set({ dotStyle: style }),
   setCornerStyle: (style) => set({ cornerStyle: style }),
+  setCornerSquareStyle: (style) => set({ cornerSquareStyle: style }),
+  setCornerDotStyle: (style) => set({ cornerDotStyle: style }),
   setErrorCorrection: (level) => set({ errorCorrection: level }),
   setGeneratedQR: (dataUrl, svgString) => set({
     generatedQrDataUrl: dataUrl,
