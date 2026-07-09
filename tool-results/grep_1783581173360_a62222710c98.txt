@@ -1,0 +1,252 @@
+/home/z/my-project/src/components/qr/QRForgeApp.tsx:255:            <div className="hidden lg:flex lg:w-[45%] xl:w-[43%] flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
+/home/z/my-project/src/components/qr/QRForgeApp.tsx:256:              <QRPreview showcase />
+/home/z/my-project/src/components/qr/QRForgeApp.tsx:259:            <div className="hidden lg:flex flex-1 flex-col overflow-y-auto scroll-smooth bg-gradient-to-bl from-slate-50 via-white to-primary-gradient-to/30 dark:from-slate-950 dark:via-background dark:to-primary-gradient-to/10 relative">
+/home/z/my-project/src/components/qr/QRForgeApp.tsx:267:              <div className="shrink-0 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to relative overflow-hidden" style={{ height: '40vh' }}>
+/home/z/my-project/src/components/qr/QRForgeApp.tsx:268:                <QRPreview showcase />
+/home/z/my-project/src/components/qr/RenamerApp.tsx:989:          <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-xl bg-gradient-to-br from-rose-500 to-rose-600 flex items-center justify-center shadow-lg shadow-rose-500/20">
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:124:  // Gradient penalty (gradients make modules less uniform)
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:178:export default function CustomizeQRPreview({ compact = false, showcase = false }: { compact?: boolean; showcase?: boolean }) {
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:279:  // ── Height-based constraint for mobile showcase ──
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:296:    if (!showcase || !isMobile) {
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:333:  }, [showcase, isMobile]);
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:632:  if (showcase) {
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:686:            {/* Scannability badge in showcase */}
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:859:              {/* Scannability circular indicator overlay — showcase mode, only when QR generated */}
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:866:              {/* Zoom to Fit button — showcase mode */}
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:897:        {/* Scannability warnings — showcase mode */}
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:924:                  className="h-full rounded-full bg-gradient-to-r from-white/60 to-white/40"
+/home/z/my-project/src/components/qr/CustomizeQRApp.tsx:286:            <div className="hidden lg:flex lg:w-[45%] xl:w-[43%] flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
+/home/z/my-project/src/components/qr/CustomizeQRApp.tsx:287:              <CustomizeQRPreview showcase />
+/home/z/my-project/src/components/qr/CustomizeQRApp.tsx:290:            <div className="hidden lg:flex flex-1 flex-col overflow-y-auto scroll-smooth bg-gradient-to-bl from-slate-50 via-white to-primary-gradient-to/30 dark:from-slate-950 dark:via-background dark:to-primary-gradient-to/10 relative">
+/home/z/my-project/src/components/qr/CustomizeQRApp.tsx:301:              <div className="shrink-0 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to relative overflow-hidden" style={{ height: '40vh' }}>
+/home/z/my-project/src/components/qr/CustomizeQRApp.tsx:302:                <CustomizeQRPreview showcase />
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:84:    <section className="relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to py-16 sm:py-20 lg:py-24">
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:207:                  <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-primary to-primary/80 text-white font-bold text-lg shrink-0 shadow-md mx-auto mb-4">
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:210:                  <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-primary/10 to-primary/5 dark:from-primary/15 dark:to-primary/10 flex items-center justify-center mx-auto mb-3">
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:260:                <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-sm">
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:285:                <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-sm">
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:324:                  <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-sm">
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:357:                  <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-sm">
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:497:    <section className="py-12 sm:py-16 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to">
+/home/z/my-project/src/components/qr/BulkQRForgeApp.tsx:231:            <div className="hidden lg:flex lg:w-[45%] xl:w-[43%] flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
+/home/z/my-project/src/components/qr/BulkQRForgeApp.tsx:232:              <BulkQRPreview showcase />
+/home/z/my-project/src/components/qr/BulkQRForgeApp.tsx:234:            <div className="hidden lg:flex flex-1 flex-col overflow-y-auto scroll-smooth bg-gradient-to-bl from-slate-50 via-white to-primary-gradient-to/30 dark:from-slate-950 dark:via-background dark:to-primary-gradient-to/10 relative">
+/home/z/my-project/src/components/qr/BulkQRForgeApp.tsx:242:              <div className="shrink-0 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to relative overflow-hidden" style={{ height: '40vh' }}>
+/home/z/my-project/src/components/qr/BulkQRForgeApp.tsx:243:                <BulkQRPreview showcase />
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:463:                <div className="hidden lg:block absolute top-10 left-[calc(100%)] w-4 h-px bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to dark:from-primary-gradient-from dark:to-primary-gradient-to" />
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:468:                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-primary-gradient-from to-primary-gradient-to text-white font-bold text-sm shrink-0 shadow-md">
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:471:                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary-gradient-from/10 to-primary-gradient-to/10 dark:from-primary-gradient-from/20 dark:to-primary-gradient-to/20 shrink-0">
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:538:      color: 'from-primary-gradient-from to-primary-gradient-to',
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:539:      lightBg: 'from-primary-gradient-from/10 to-primary-gradient-to/10',
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:540:      darkBg: 'from-primary-gradient-from/20 to-primary-gradient-to/20',
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:594:      color: 'from-primary-gradient-from to-primary-gradient-to',
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:595:      lightBg: 'from-primary-gradient-from/10 to-primary-gradient-to/10',
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:596:      darkBg: 'from-primary-gradient-from/20 to-primary-gradient-to/20',
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:646:                  <div className={`flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br ${feature.lightBg} dark:bg-gradient-to-br ${feature.darkBg} shrink-0`}>
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:674:                <Card className="border-0 shadow-lg bg-gradient-to-br from-card to-muted/30">
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:691:                    <div className="w-full h-1 rounded-full bg-gradient-to-r from-muted via-muted-foreground/20 to-muted" />
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1124:    <section id="use-cases" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1305:        <Card className="border-0 shadow-lg bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to text-white">
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1480:    <section id="cta" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:206:          text: 'Yes, you can choose from 30+ color presets or use custom color pickers for any color. The tool supports solid colors and gradients (linear, radial, conic). A contrast check ensures your custom colors keep the QR code scannable.',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:219:        name: 'How to add a gradient to a QR code?',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:222:          text: 'In the Colors section, enable gradient mode and choose from three gradient types: linear, radial, or conic. Pick your start and end colors, adjust the angle, and the QR code foreground applies the gradient in real-time.',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:344:      'Free online QR code customizer with 61 dot styles, 46 finder patterns, 25 frame templates, brand templates, logo upload with smart ECC protection, smart palette, gradient support, scannability score, and 7 export formats. 100% browser-based, no sign-up required.',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:350:      '30+ color presets + custom color pickers with gradient support',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:445:                <div className="hidden lg:block absolute top-10 left-[calc(100%)] w-4 h-px bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to dark:from-primary-gradient-from dark:to-primary-gradient-to" />
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:450:                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-primary-gradient-from to-primary-gradient-to text-white font-bold text-sm shrink-0 shadow-md">
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:453:                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary-gradient-from/10 to-primary-gradient-to/10 dark:from-primary-gradient-from/20 dark:to-primary-gradient-to/20 shrink-0">
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:498:      color: 'from-primary-gradient-from to-primary-gradient-to',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:499:      lightBg: 'from-primary-gradient-from/10 to-primary-gradient-to/10',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:500:      darkBg: 'from-primary-gradient-from/20 to-primary-gradient-to/20',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:543:        'Choose from 30+ curated color presets or create your own with custom color pickers. Support for solid colors and gradient fills (linear, radial, conic) for eye-catching QR codes.',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:552:      color: 'from-primary-gradient-from to-primary-gradient-to',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:553:      lightBg: 'from-primary-gradient-from/10 to-primary-gradient-to/10',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:554:      darkBg: 'from-primary-gradient-from/20 to-primary-gradient-to/20',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:570:      color: 'from-primary-gradient-from to-primary-gradient-to',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:571:      lightBg: 'from-primary-gradient-from/10 to-primary-gradient-to/10',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:572:      darkBg: 'from-primary-gradient-from/20 to-primary-gradient-to/20',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:581:        'Follow Gradient — smooth gradient color transitions',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:619:                  <div className={`flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br ${feature.lightBg} dark:bg-gradient-to-br ${feature.darkBg} shrink-0`}>
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:647:                <Card className="border-0 shadow-lg bg-gradient-to-br from-card to-muted/30">
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:664:                    <div className="w-full h-1 rounded-full bg-gradient-to-r from-muted via-muted-foreground/20 to-muted" />
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:701:      description: 'Apply gradient fills to QR code dots with three modes: linear (straight transition), radial (circular from center), and conic (sweeping angle). Pick start and end colors for eye-catching effects.',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:720:        description="Scannability score, environment simulation, gradients, patterns, and precise controls — all updating in real-time."
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:984:      color: 'from-primary-gradient-from to-primary-gradient-to',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:985:      lightBg: 'from-primary-gradient-from/10 to-primary-gradient-to/10',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:986:      darkBg: 'from-primary-gradient-from/20 to-primary-gradient-to/20',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1049:                  <div className={`flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br ${feature.lightBg} dark:bg-gradient-to-br ${feature.darkBg} shrink-0`}>
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1077:                <Card className="border-0 shadow-lg bg-gradient-to-br from-card to-muted/30">
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1094:                    <div className="w-full h-1 rounded-full bg-gradient-to-r from-muted via-muted-foreground/20 to-muted" />
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1158:      description: 'Create eye-catching app download QR codes with gradient colors, your app icon as logo, and frame text saying "Download Our App".',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1263:        <Card className="border-0 shadow-lg bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to text-white">
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1309:      a: 'Yes, you can choose from 30+ color presets or use custom color pickers for any color. The tool supports solid colors and gradients (linear, radial, conic). A contrast check ensures your custom colors keep the QR code scannable.',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1316:      q: 'How to add a gradient to a QR code?',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1317:      a: 'In the Colors section, enable gradient mode and choose from three gradient types: linear, radial, or conic. Pick your start and end colors, adjust the angle, and the QR code foreground applies the gradient in real-time.',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1426:    <section id="cta" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
+/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:10: * PDF paper sizes, filename, big gradient download button, quick actions.
+/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:15: *    finder style, gradients, logo, frame, shadow, glow, …) are preserved
+/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:643:  // Generates an animated GIF by rendering N frames with slight gradient /
+/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:656:    // are enabled, we auto-enable gradient rotation for the GIF so the user
+/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:661:        description: 'Enabling gradient rotation for the GIF. Turn on animation effects in the panel for custom motion.',
+/home/z/my-project/src/components/qr/ScannerAdSection.tsx:73:    <h2 className="text-2xl sm:text-3xl font-bold tracking-tight bg-gradient-to-r from-primary to-primary/90 bg-clip-text text-transparent">
+/home/z/my-project/src/components/qr/ScannerAdSection.tsx:134:          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight bg-gradient-to-r from-primary via-primary/90 to-primary/80 bg-clip-text text-transparent">
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:248:  { label: 'Showcase', templateIds: ['showcase-clipboard-frame', 'showcase-phone-frame', 'showcase-tablet-frame', 'showcase-corner-brackets-frame', 'showcase-bracket-pill-frame', 'showcase-tech-badge-frame', 'showcase-gradient-bubble-frame', 'showcase-pay-here-frame', 'showcase-dark-scan-frame', 'showcase-ribbon-banner-frame', 'showcase-nested-square-frame', 'showcase-swallowtail-frame', 'showcase-capsule-frame', 'showcase-arrow-curve-frame', 'showcase-deep-rounded-frame', 'showcase-chevron-pocket-frame', 'showcase-dark-plaque-frame', 'showcase-hand-gesture-frame'] },
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:249:  { label: 'Showcase V2', templateIds: ['showcase2-chat-bubble-frame', 'showcase2-phone-chassis-frame', 'showcase2-stadium-split-frame', 'showcase2-phone-fingers-frame', 'showcase2-pointer-bracket-frame', 'showcase2-shield-card-frame', 'showcase2-smartphone-pro-frame', 'showcase2-crosshair-card-frame', 'showcase2-angled-plate-frame', 'showcase2-hangtag-pull-frame', 'showcase2-arch-boutique-frame', 'showcase2-blue-wave-frame', 'showcase2-neon-slate-frame', 'showcase2-insta-gradient-frame', 'showcase2-tap-scan-frame', 'showcase2-organic-fluid-frame', 'showcase2-cyber-hex-frame', 'showcase2-verified-slate-frame', 'showcase2-arch-ribbon-frame', 'showcase2-ticket-play-frame', 'showcase2-dashboard-online-frame'] },
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:250:  { label: 'Showcase V3', templateIds: ['showcase3-check-in-frame', 'showcase3-qr-column-frame', 'showcase3-scan-blue-frame', 'showcase3-attention-frame'] },
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:596:    // Premium text-logo: custom font + gradient + effects
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:939:  // all premium fields (custom font, gradient, outline, shadow, glow, spacing).
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:971:      gradientEnabled: logoTextGradientEnabled,
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:972:      gradientType: logoTextGradientType,
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:973:      gradientStops: logoTextGradientStops,
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:974:      gradientAngle: logoTextGradientAngle,
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1309:                    className="h-8 w-8 rounded border border-border cursor-pointer" aria-label="BG gradient start" />
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1314:                    ? `linear-gradient(180deg, ${bgGradientStartColor}, ${bgGradientEndColor})`
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1315:                    : `radial-gradient(circle, ${bgGradientStartColor}, ${bgGradientEndColor})`,
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1319:                    className="h-8 w-8 rounded border border-border cursor-pointer" aria-label="BG gradient end" />
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1335:            ? 'Dots use a separate solid color. Disable to match the FG color / gradient.'
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1381:              ? 'Dots use a multi-stop gradient. Takes priority over the solid dot/FG color.'
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1382:              : 'Enable to apply a gradient across the data dots (eyes stay separate).'}
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1401:                      className="h-8 w-8 rounded border border-border cursor-pointer" aria-label="Dot gradient start" />
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1405:                    background: `linear-gradient(${fgGradientAngle}deg, ${fgGradientStartColor}, ${fgGradientMidColor || fgGradientEndColor}, ${fgGradientEndColor})`,
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1409:                      className="h-8 w-8 rounded border border-border cursor-pointer" aria-label="Dot gradient end" />
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1500:              ? 'Eyes use a separate gradient. Takes priority over the eye solid color.'
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1501:              : 'Enable for a dedicated eye gradient (overrides the eye solid color).'}
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1520:                      className="h-8 w-8 rounded border border-border cursor-pointer" aria-label="Eye gradient start" />
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1524:                    background: `linear-gradient(${finderGradientAngle}deg, ${finderGradientStartColor}, ${finderGradientMidColor || finderGradientEndColor}, ${finderGradientEndColor})`,
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1528:                      className="h-8 w-8 rounded border border-border cursor-pointer" aria-label="Eye gradient end" />
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1902:            {/* ─── Color (solid + paste + gradient toggle) ─── */}
+/home/z/my-project/src/components/qr/QRPreview.tsx:92:export default function QRPreview({ compact = false, showcase = false }: { compact?: boolean; showcase?: boolean }) {
+/home/z/my-project/src/components/qr/QRPreview.tsx:181:  // ── Height-based constraint for mobile showcase ──
+/home/z/my-project/src/components/qr/QRPreview.tsx:196:    if (!showcase || !isMobile) {
+/home/z/my-project/src/components/qr/QRPreview.tsx:233:  }, [showcase, isMobile]);
+/home/z/my-project/src/components/qr/QRPreview.tsx:237:    if (!showcase || !isMobile) return boxPercent;
+/home/z/my-project/src/components/qr/QRPreview.tsx:241:  }, [boxPercent, showcase, isMobile]);
+/home/z/my-project/src/components/qr/QRPreview.tsx:447:  if (showcase) {
+/home/z/my-project/src/components/qr/QRPreview.tsx:451:      <div className="flex flex-col items-center justify-center w-full h-full relative overflow-hidden py-0 sm:py-4" aria-label="QR code showcase preview">
+/home/z/my-project/src/components/qr/QRPreview.tsx:674:                  className="h-full rounded-full bg-gradient-to-r from-white/60 to-white/40"
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:1922:              className={`h-full rounded-full ${generationDone ? 'bg-gradient-to-r from-emerald-500 to-emerald-400' : generationCancelled ? 'bg-gradient-to-r from-amber-500 to-amber-400' : isPaused ? 'bg-gradient-to-r from-amber-400 to-amber-300' : 'bg-primary'}`}
+/home/z/my-project/src/components/qr/ScannerApp.tsx:1067:                <div className="w-full h-full bg-gradient-to-r from-transparent via-primary to-transparent shadow-[0_0_20px_4px_hsl(265_70%_55%/0.4)]" />
+/home/z/my-project/src/components/qr/ScannerApp.tsx:1918:              <div className="h-6 w-6 rounded-md bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-sm shadow-primary/20">
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1480:        <div className="flex-1 h-px bg-gradient-to-r from-transparent via-border to-transparent" />
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1482:        <div className="flex-1 h-px bg-gradient-to-r from-transparent via-border to-transparent" />
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:477:// ─── QR Showcase (Left Panel — gradient background) ──────────────────────────
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:568:    <div className="flex flex-col items-center justify-center w-full h-full relative overflow-hidden py-0 sm:py-4" aria-label="Enhanced QR code showcase preview">
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:627:              ? 'repeating-conic-gradient(rgba(255,255,255,0.06) 0% 25%, transparent 0% 50%) 50% / 16px 16px'
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:688:              <div className="h-full rounded-full bg-gradient-to-r from-white/60 to-white/40" style={{ width: `${Math.max(5, visualPercent)}%`, transition: 'width 120ms ease-out' }} />
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:816:          <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-primary-gradient-from to-primary-gradient-to flex items-center justify-center shadow-md">
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:829:          <motion.div className="h-full rounded-full bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to" initial={{ width: 0 }} animate={{ width: `${bulkProgress}%` }} transition={{ duration: 0.3 }} />
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:1175:            <motion.div className="h-full rounded-full bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to" initial={{ width: 0 }} animate={{ width: `${(doneItemsCount / totalItemsCount) * 100}%` }} transition={{ duration: 0.3 }} />
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:1550:                  <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-primary-gradient-from to-primary-gradient-to flex items-center justify-center shadow-md shadow-primary/20"><Sparkles className="h-3.5 w-3.5 text-white" /></div>
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:1580:                  <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-primary-gradient-from to-primary-gradient-to flex items-center justify-center shadow-sm shadow-primary/20">
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:1603:              {/* Desktop: Left — QR Showcase (gradient background) */}
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:1604:              <div className="hidden lg:flex lg:w-[45%] xl:w-[43%] flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:1610:              <div className="hidden lg:flex flex-1 flex-col overflow-y-auto scroll-smooth bg-gradient-to-bl from-slate-50 via-white to-primary-gradient-to/30 dark:from-slate-950 dark:via-background dark:to-primary-gradient-to/10 relative">
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:1631:                <div className="shrink-0 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to relative overflow-hidden" style={{ height: '40vh' }}>
+/home/z/my-project/src/components/qr/CustomizeDownloadPopup.tsx:402:      <div className="hidden lg:flex lg:w-[45%] xl:w-[43%] flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
+/home/z/my-project/src/components/qr/CustomizeDownloadPopup.tsx:403:        <CustomizeQRPreview showcase />
+/home/z/my-project/src/components/qr/CustomizeDownloadPopup.tsx:425:      <div className="hidden lg:flex flex-1 flex-col overflow-hidden bg-gradient-to-bl from-slate-50 via-white to-primary-gradient-to/30 dark:from-slate-950 dark:via-background dark:to-primary-gradient-to/10 relative">
+/home/z/my-project/src/components/qr/CustomizeDownloadPopup.tsx:512:        <div className="shrink-0 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to relative overflow-hidden" style={{ height: '35vh' }}>
+/home/z/my-project/src/components/qr/CustomizeDownloadPopup.tsx:513:          <CustomizeQRPreview showcase />
+/home/z/my-project/src/components/qr/CustomizeDownloadPopup.tsx:939:      {/* ── Privacy Badge (mobile only — desktop shows in showcase) ── */}
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:534:                <div className="hidden lg:block absolute top-10 left-[calc(100%)] w-4 h-px bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to dark:from-primary-gradient-from dark:to-primary-gradient-to" />
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:539:                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-primary-gradient-from to-primary-gradient-to text-white font-bold text-sm shrink-0 shadow-md">
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:542:                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary-gradient-from/10 to-primary-gradient-to/10 dark:from-primary-gradient-from/20 dark:to-primary-gradient-to/20 shrink-0">
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:587:      color: 'from-primary-gradient-from to-primary-gradient-to',
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:588:      lightBg: 'from-primary-gradient-from/10 to-primary-gradient-to/10',
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:589:      darkBg: 'from-primary-gradient-from/20 to-primary-gradient-to/20',
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:641:      color: 'from-primary-gradient-from to-primary-gradient-to',
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:642:      lightBg: 'from-primary-gradient-from/10 to-primary-gradient-to/10',
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:643:      darkBg: 'from-primary-gradient-from/20 to-primary-gradient-to/20',
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:677:      color: 'from-primary-gradient-from to-primary-gradient-to',
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:678:      lightBg: 'from-primary-gradient-from/10 to-primary-gradient-to/10',
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:679:      darkBg: 'from-primary-gradient-from/20 to-primary-gradient-to/20',
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:708:                  <div className={`flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br ${feature.lightBg} dark:bg-gradient-to-br ${feature.darkBg} shrink-0`}>
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:736:                <Card className="border-0 shadow-lg bg-gradient-to-br from-card to-muted/30">
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:738:                    <div className={`flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br ${feature.color} shadow-lg`}>
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:753:                    <div className="w-full h-1 rounded-full bg-gradient-to-r from-muted via-muted-foreground/20 to-muted" />
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:919:      color: 'from-primary-gradient-from to-primary-gradient-to',
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:982:                    <div className={`flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br ${tier.color} shadow-md`}>
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1153:                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-primary-gradient-from to-primary-gradient-to text-white text-xs font-bold shrink-0">
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1403:    <section id="use-cases" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1584:        <Card className="border-0 shadow-lg bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to text-white">
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1763:    <section id="cta" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:443:                <div className="hidden lg:block absolute top-10 left-[calc(100%)] w-4 h-px bg-gradient-to-r from-primary/40 to-primary/40 dark:from-primary/30 dark:to-primary/30" />
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:451:                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-primary/10 dark:from-primary/20 dark:to-primary/20 shrink-0">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:561:                    <div className={`hidden lg:flex lg:w-2/5 bg-gradient-to-br ${mode.lightBg} dark:${mode.darkBg} items-center justify-center p-8`}>
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:568:                        <div className={`lg:hidden flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br ${mode.lightBg} dark:${mode.darkBg} shrink-0`}>
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:772:                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-primary/10 dark:from-primary/20 dark:to-primary/20">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:844:                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary-gradient-from/10 to-primary-gradient-to/10 dark:from-primary-gradient-from/20 dark:to-primary-gradient-to/20">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:929:                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-primary/10 dark:from-primary/20 dark:to-primary/20">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:998:                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-primary/10 dark:from-primary/20 dark:to-primary/20">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1092:                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-primary/10 dark:from-primary/20 dark:to-primary/20">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1150:    <section id="use-cases" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1508:    <section id="cta" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:679:    <header className="py-12 sm:py-16 lg:py-20 px-4 sm:px-6 bg-gradient-to-b from-primary/5 to-background dark:from-primary/10 dark:to-background">
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:684:          <span className="bg-gradient-to-r from-primary to-primary/80 bg-clip-text text-transparent">
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:791:                <div className="hidden lg:block absolute top-10 left-[calc(100%)] w-4 h-px bg-gradient-to-r from-primary/40 to-primary/30 dark:from-primary/30 dark:to-primary/20" />
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:796:                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-primary to-primary/80 text-white font-bold text-sm shrink-0 shadow-md">
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:799:                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-primary/5 dark:from-primary/15 dark:to-primary/10 shrink-0">
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:908:                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-primary/5 dark:from-primary/15 dark:to-primary/10">
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:991:                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-primary/5 dark:from-primary/15 dark:to-primary/10">
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1080:                    <div className={`hidden lg:flex lg:w-2/5 bg-gradient-to-br ${parser.lightBg} dark:${parser.darkBg} items-center justify-center p-8`}>
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1081:                      <div className={`flex h-20 w-20 items-center justify-center rounded-2xl bg-gradient-to-br ${parser.color} shadow-lg`}>
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1087:                        <div className={`lg:hidden flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br ${parser.lightBg} dark:${parser.darkBg} shrink-0`}>
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1333:    <section id="use-cases" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1519:        <Card className="border-0 shadow-lg bg-gradient-to-r from-primary to-primary/80 text-white">
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1674:    <section id="cta" className="pt-16 pb-8 sm:pt-20 sm:pb-10 lg:pt-24 lg:pb-12 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white" aria-labelledby="cta-heading">
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1733:      description: 'Customize QR codes with brand colors, logo embedding, gradients, frames, and 35+ fonts.',
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1779:                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-primary/5 dark:from-primary/15 dark:to-primary/10 shrink-0 group-hover:from-primary/15 group-hover:to-primary/10 transition-colors">
+/home/z/my-project/src/components/qr/PremiumHomePage.tsx:44:    color: 'from-primary-gradient-from to-primary-gradient-to',
+/home/z/my-project/src/components/qr/PremiumHomePage.tsx:50:    description: 'Custom colors, gradients, dot styles, logos, frames, shadows & glow effects.',
+/home/z/my-project/src/components/qr/PremiumHomePage.tsx:58:    color: 'from-primary-gradient-from to-primary-gradient-to',
+/home/z/my-project/src/components/qr/PremiumHomePage.tsx:72:    color: 'from-primary-gradient-from to-primary-gradient-to',
+/home/z/my-project/src/components/qr/PremiumHomePage.tsx:79:    color: 'from-primary-gradient-from to-primary-gradient-to',
+/home/z/my-project/src/components/qr/PremiumHomePage.tsx:308:        className="relative overflow-hidden bg-gradient-to-br from-slate-900 via-primary-gradient-via to-primary-gradient-to dark:from-slate-950 dark:via-primary-gradient-via/80 dark:to-primary-gradient-to"
+/home/z/my-project/src/components/qr/PremiumHomePage.tsx:356:              <span className="bg-gradient-to-r from-white/90 to-white/60 bg-clip-text text-transparent">
+/home/z/my-project/src/components/qr/PremiumHomePage.tsx:467:        {/* Bottom gradient fade */}
+/home/z/my-project/src/components/qr/PremiumHomePage.tsx:468:        <div className="absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-t from-background to-transparent" />
+/home/z/my-project/src/components/qr/PremiumHomePage.tsx:536:                      <div className={`inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-lg bg-gradient-to-br ${feature.color} text-white shadow-sm ${feature.shadowColor} mb-3`}>
+/home/z/my-project/src/components/qr/PremiumHomePage.tsx:716:      <section className="relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
+/home/z/my-project/src/components/qr/LegalPageDialog.tsx:206:          <li><strong className="text-foreground">Premium Customization:</strong> Custom colors, gradients, dot styles, embedded logos, frames, shadows, and glow effects — all free.</li>
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:450:                <div className="hidden lg:block absolute top-10 left-[calc(100%)] w-4 h-px bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to dark:from-primary-gradient-from dark:to-primary-gradient-to" />
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:455:                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-primary-gradient-from to-primary-gradient-to text-white font-bold text-sm shrink-0 shadow-md">
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:458:                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary-gradient-from/10 to-primary-gradient-to/10 dark:from-primary-gradient-from/20 dark:to-primary-gradient-to/20 shrink-0">
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:501:      color: 'from-primary-gradient-from to-primary-gradient-to',
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:502:      lightBg: 'from-primary-gradient-from/10 to-primary-gradient-to/10',
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:503:      darkBg: 'from-primary-gradient-from/20 to-primary-gradient-to/20',
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:593:                    <div className={`lg:col-span-2 bg-gradient-to-br ${feature.lightBg} dark:bg-gradient-to-br ${feature.darkBg} p-8 lg:p-10 flex flex-col justify-center`}>
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:595:                        <div className={`flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br ${feature.color} text-white shadow-lg`}>
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:713:      color: 'from-primary-gradient-from to-primary-gradient-to',
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:738:                    <div className={`flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br ${type.color} text-white shadow-md`}>
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:843:            <Card className="w-full max-w-sm border-0 shadow-xl bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:920:// ─── Section 8: Industry Use Cases (UPGRADED — dark gradient, tags) ──────────
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:963:    <section id="use-cases" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:1166:        <Card className="border-0 shadow-lg bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to text-white">
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:1268:    <section id="cta" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:255:  // parent's available height — breaking the page structure on mobile showcase
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:272:    // When maxHeight is constrained (mobile showcase), use PROPORTIONAL scaling
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:378:                      // showcase area is shorter than wide (mobile 40vh).
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:448:export default function BulkQRPreview({ compact = false, showcase = false }: { compact?: boolean; showcase?: boolean }) {
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:502:  // ── Dynamic visual sizing for showcase container ──
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:505:  const showcaseContainerMaxWidth = useMemo(() => {
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:507:    // Map fraction (0.18-0.92) to pixel range (160-360px) for the showcase white card
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:512:  // ── Mobile height constraint for showcase ──
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:513:  // On mobile, the showcase area is 40vh which is shorter than it is wide.
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:515:  const showcaseContainerRef = useRef<HTMLDivElement>(null);
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:516:  const [showcaseHeightMax, setShowcaseHeightMax] = useState(() => {
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:522:    if (!showcase || !isMobile) return;
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:525:      const el = showcaseContainerRef.current;
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:540:        const el = showcaseContainerRef.current;
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:549:  }, [showcase, isMobile]);
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:551:  // Constrain the showcaseContainerMaxWidth on mobile to also respect available height
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:554:  const showcaseEffectiveMaxWidth = useMemo(() => {
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:555:    if (!isMobile) return `min(50vw, ${showcaseContainerMaxWidth})`;
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:560:    const heightConstraint = showcaseHeightMax - 10;
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:570:  }, [isMobile, showcaseContainerMaxWidth, showcaseHeightMax, downloadSize]);
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:580:  if (showcase) {
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:608:          ref={showcaseContainerRef}
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:615:              maxWidth: showcaseEffectiveMaxWidth,
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:616:              maxHeight: isMobile ? `${showcaseHeightMax}px` : undefined,
+
+[Showing results with pagination = limit: 250]
