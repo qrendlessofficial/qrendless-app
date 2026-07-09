@@ -9,7 +9,7 @@
  * Mobile: 40vh QR top (no scroll) + rounded card overlay controls (scrollable)
  */
 
-import { useRef, useState, useCallback, useEffect } from 'react';
+import { useRef, useState, useCallback, useEffect, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import {
   useRestyleStore,
@@ -1012,29 +1012,32 @@ function CustomSchemaForm() {
     { label: 'ID', key: 'id', icon: Braces, placeholder: 'Enter ID...' },
   ] as const;
 
-  const handleAddField = useCallback(() => {
+  function handleAddField() {
     const label = newLabel.trim();
     if (!label) return;
     const key = label.toLowerCase().replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_');
-    // Read latest schema from store to avoid stale closures
-    const currentSchema = useRestyleStore.getState().customSchema;
-    if (currentSchema.some((f) => f.key === key)) return;
-    useRestyleStore.getState().addCustomField(label, key);
+    const store = useRestyleStore.getState();
+    if (store.customSchema.some((f) => f.key === key)) return;
+    store.addCustomField(label, key);
+    // Initialize empty form data so the row renders immediately
+    store.updateCustomFormData(key, '');
     setNewLabel('');
-  }, [newLabel]);
+  }
 
-  const handleAddPreset = useCallback((preset: { label: string; key: string }) => {
-    // Read latest schema from store to avoid stale closures
-    const currentSchema = useRestyleStore.getState().customSchema;
-    if (currentSchema.some((f) => f.key === preset.key)) return;
-    useRestyleStore.getState().addCustomField(preset.label, preset.key);
-  }, []);
+  function handleAddPreset(preset: { label: string; key: string }) {
+    const store = useRestyleStore.getState();
+    if (store.customSchema.some((f) => f.key === preset.key)) return;
+    store.addCustomField(preset.label, preset.key);
+    // Initialize empty form data so the row renders immediately
+    store.updateCustomFormData(preset.key, '');
+  }
 
-  // Compute preview string
-  const previewStr = customSchema
-    .filter((f) => customFormData[f.key]?.trim())
-    .map((f) => `${f.label}: ${customFormData[f.key].trim()}`)
-    .join('\n');
+  // Compute preview string - show what will actually be encoded in the QR
+  const entryMode = useRestyleStore((s) => s.entryMode);
+  const previewStr = useMemo(() => {
+    if (entryMode !== 'custom') return '';
+    return compileContent(useRestyleStore.getState());
+  }, [entryMode, customSchema, customFormData]);
 
   return (
     <div className="space-y-3">
@@ -1043,8 +1046,35 @@ function CustomSchemaForm() {
       {/* Quick Add Presets */}
       <div className="space-y-1.5">
         <p className="text-[9px] font-medium text-muted-foreground/60 uppercase tracking-wider">Quick Add</p>
+        {/* Row 1: URL, Email, Phone */}
         <div className="flex flex-wrap gap-1.5">
-          {PRESET_FIELDS.map((preset) => {
+          {PRESET_FIELDS.slice(0, 3).map((preset) => {
+            const Icon = preset.icon;
+            const alreadyAdded = customSchema.some((f) => f.key === preset.key);
+            return (
+              <button
+                key={preset.key}
+                type="button"
+                onClick={() => !alreadyAdded && handleAddPreset(preset)}
+                disabled={alreadyAdded}
+                className={`
+                  inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[10px] font-semibold transition-all
+                  ${alreadyAdded
+                    ? 'bg-primary/10 text-primary/40 border border-primary/10 cursor-default'
+                    : 'bg-primary/10 text-primary border border-primary/20 hover:bg-primary hover:text-primary-foreground shadow-sm shadow-primary/10 cursor-pointer active:scale-95'
+                  }
+                `}
+              >
+                <Icon className="h-3 w-3" />
+                {preset.label}
+                {alreadyAdded && <Check className="h-2.5 w-2.5 ml-0.5" />}
+              </button>
+            );
+          })}
+        </div>
+        {/* Row 2: Name, ID */}
+        <div className="flex flex-wrap gap-1.5">
+          {PRESET_FIELDS.slice(3).map((preset) => {
             const Icon = preset.icon;
             const alreadyAdded = customSchema.some((f) => f.key === preset.key);
             return (
@@ -1110,7 +1140,6 @@ function CustomSchemaForm() {
                 />
               </div>
               <button
-                type="button"
                 onClick={() => removeCustomField(field.key)}
                 className="h-8 w-8 shrink-0 rounded-md flex items-center justify-center text-muted-foreground/50 hover:bg-destructive/10 hover:text-destructive transition-colors border border-border/30"
                 title={`Remove ${field.label}`}
@@ -1123,8 +1152,8 @@ function CustomSchemaForm() {
       </div>
       )}
 
-      {/* Auto-Preview */}
-      {previewStr && (
+      {/* Auto-Preview — only show when there's actual data */}
+      {previewStr && previewStr.trim() && (
         <div className="space-y-1">
           <p className="text-[9px] font-medium text-muted-foreground/60 uppercase tracking-wider">QR Content Preview</p>
           <pre className="p-2.5 rounded-lg bg-muted/40 border border-border/30 text-[10px] font-mono text-foreground/70 whitespace-pre-wrap break-all max-h-[80px] overflow-y-auto">

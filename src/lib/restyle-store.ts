@@ -107,10 +107,7 @@ const initialState = {
   entryMode: 'quick' as EntryMode,
   quickType: 'text' as QuickType,
 
-  customSchema: [
-    { key: 'name', label: 'Name' },
-    { key: 'id', label: 'ID' },
-  ] as Array<{ key: string; label: string }>,
+  customSchema: [] as Array<{ key: string; label: string }>,
   customFormData: {} as Record<string, string>,
 
   urlData: '',
@@ -325,10 +322,71 @@ function autoFillData(
  */
 export function compileContent(store: RestyleState): string {
   if (store.entryMode === 'custom') {
-    // Custom mode: join key:value pairs
+    // Custom mode: generate smart content based on field types
+    // Check if we have recognized standard fields and produce proper format
+    const data: Record<string, string> = {};
+    store.customSchema.forEach((field) => {
+      const val = store.customFormData[field.key]?.trim();
+      if (val) data[field.key] = val;
+    });
+
+    // If only a URL field with data, return just the URL
+    if (Object.keys(data).length === 1 && data.url) {
+      return data.url;
+    }
+
+    // If only an Email field with data, return mailto: format
+    if (Object.keys(data).length === 1 && data.email) {
+      return `mailto:${data.email}`;
+    }
+
+    // If only a Phone field with data, return tel: format
+    if (Object.keys(data).length === 1 && data.phone) {
+      return `tel:${data.phone}`;
+    }
+
+    // If Name + phone/email present, generate vCard
+    if (data.name && (data.phone || data.email)) {
+      const nameParts = data.name.split(/\s+/);
+      const firstName = nameParts[0] || '';
+      const lastName = nameParts.slice(1).join(' ') || '';
+      const lines = [
+        'BEGIN:VCARD',
+        'VERSION:3.0',
+        `FN:${data.name}`,
+        `N:${lastName};${firstName};;;`,
+      ];
+      if (data.phone) lines.push(`TEL:${data.phone}`);
+      if (data.email) lines.push(`EMAIL:${data.email}`);
+      if (data.url) lines.push(`URL:${data.url}`);
+      if (data.org) lines.push(`ORG:${data.org}`);
+      if (data.id) lines.push(`NOTE:ID: ${data.id}`);
+      // Add any other custom fields as NOTE/X- entries
+      store.customSchema.forEach((field) => {
+        if (!['name', 'phone', 'email', 'url', 'org', 'id'].includes(field.key) && data[field.key]) {
+          lines.push(`X-${field.key.toUpperCase()}:${data[field.key]}`);
+        }
+      });
+      lines.push('END:VCARD');
+      return lines.join('\n');
+    }
+
+    // If email + subject, return mailto: with subject
+    if (data.email && data.subject) {
+      return `mailto:${data.email}?subject=${encodeURIComponent(data.subject)}`;
+    }
+
+    // Fallback: join key=value pairs in a clean format
     const lines = store.customSchema
       .filter((field) => store.customFormData[field.key]?.trim())
-      .map((field) => `${field.label}: ${store.customFormData[field.key].trim()}`);
+      .map((field) => {
+        const val = store.customFormData[field.key].trim();
+        // For known key types, produce native format
+        if (field.key === 'url') return val;
+        if (field.key === 'email') return `mailto:${val}`;
+        if (field.key === 'phone') return `tel:${val}`;
+        return `${field.label}: ${val}`;
+      });
     return lines.join('\n');
   }
 
