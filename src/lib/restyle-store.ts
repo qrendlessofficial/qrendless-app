@@ -12,7 +12,28 @@ export type EntryMode = 'quick' | 'custom';
 export type QuickType = 'url' | 'text' | 'vcard' | 'wifi' | 'email' | 'phone' | 'sms';
 export type DotStyle = 'square' | 'rounded' | 'dots' | 'classy' | 'classy-rounded' | 'extra-rounded';
 export type CornerStyle = 'square' | 'dot' | 'extra-rounded';
+export type CornerSquareStyle = 'square' | 'dot' | 'extra-rounded';
+export type CornerDotStyle = 'square' | 'dot' | 'extra-rounded';
 export type ErrorCorrection = 'L' | 'M' | 'Q' | 'H';
+export type GradientType = 'none' | 'linear' | 'radial';
+
+/** The visual DNA extracted from the original uploaded QR — preserved across data changes */
+export interface OriginalStyleMap {
+  dotStyle: DotStyle;
+  cornerStyle: CornerStyle;
+  cornerSquareStyle: CornerSquareStyle;
+  cornerDotStyle: CornerDotStyle;
+  gradientType: GradientType;
+  gradientStartColor: string;
+  gradientEndColor: string;
+  gradientRotation: number;
+  logoUrl: string | null;
+  logoScale: number;
+  logoPadding: number;
+  bgGradientType: GradientType;
+  bgGradientStartColor: string;
+  bgGradientEndColor: string;
+}
 
 // ─── State Interface ────────────────────────────────────────────────────────
 
@@ -23,6 +44,10 @@ interface RestyleState {
   extractedData: string | null;
   extractedFgColor: string;
   extractedBgColor: string;
+
+  // Style DNA — pixel-extracted visual identity of the original QR
+  originalStyleMap: OriginalStyleMap | null;
+  setOriginalStyleMap: (map: OriginalStyleMap | null) => void;
 
   // Entry Mode
   entryMode: EntryMode;
@@ -104,6 +129,8 @@ const initialState = {
   extractedFgColor: '#000000',
   extractedBgColor: '#ffffff',
 
+  originalStyleMap: null as OriginalStyleMap | null,
+
   entryMode: 'quick' as EntryMode,
   quickType: 'text' as QuickType,
 
@@ -152,6 +179,8 @@ export const useRestyleStore = create<RestyleState>((set, get) => ({
   ...initialState,
 
   setOriginalImageUrl: (url) => set({ originalImageUrl: url }),
+
+  setOriginalStyleMap: (map) => set({ originalStyleMap: map }),
 
   setExtractedData: (data, fg, bg) => {
     const state = get();
@@ -488,5 +517,5 @@ export function parseToCustomSchema(data: string): {
 // ─── Auto-Save ──────────────────────────────────────────────────────────────
 
 createAutoSave(useRestyleStore, 'qrforge-autosave-restyle', {
-  exclude: ['originalImageUrl', 'generatedQrDataUrl', 'generatedQrSvgString', 'processing'],
+  exclude: ['originalImageUrl', 'generatedQrDataUrl', 'generatedQrSvgString', 'processing', 'originalStyleMap'],
 });
