@@ -67,16 +67,16 @@ function TypeCard({
             {type.name}
           </span>
           {type.popular && (
-            <Badge className="shrink-0 bg-primary/10 text-primary text-[9px] sm:text-[9px] px-1 sm:px-1.5 py-0 dark:bg-primary/15 dark:text-foreground">
+            <Badge className="hidden sm:inline-flex shrink-0 bg-primary/10 text-primary text-[9px] sm:text-[9px] px-1 sm:px-1.5 py-0 dark:bg-primary/15 dark:text-foreground">
               Popular
             </Badge>
           )}
         </div>
-        <p className="mt-0.5 truncate text-[11px] sm:text-xs text-muted-foreground">
+        <p className="mt-0.5 line-clamp-2 sm:truncate text-[11px] sm:text-xs text-muted-foreground">
           {type.description}
         </p>
       </div>
-      <ChevronRight className="size-4 sm:size-4 shrink-0 text-muted-foreground/50 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+      <ChevronRight className="size-5 sm:size-4 shrink-0 text-muted-foreground/50 transition-transform group-hover:translate-x-0.5 group-hover:text-primary p-1 sm:p-0 -mr-1 sm:mr-0" />
     </motion.button>
   );
 }
@@ -109,7 +109,7 @@ function SearchResultItem({
             {type.name}
           </span>
           {category && (
-            <Badge variant="outline" className="shrink-0 text-[10px] sm:text-[10px] px-1 py-0">
+            <Badge variant="outline" className="hidden sm:inline-flex shrink-0 text-[10px] sm:text-[10px] px-1 py-0">
               {category.icon} {category.name}
             </Badge>
           )}
@@ -118,7 +118,7 @@ function SearchResultItem({
           {type.description}
         </p>
       </div>
-      <ChevronRight className="size-4 sm:size-4 shrink-0 text-muted-foreground/50 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+      <ChevronRight className="size-5 sm:size-4 shrink-0 text-muted-foreground/50 transition-transform group-hover:translate-x-0.5 group-hover:text-primary p-1 sm:p-0 -mr-1 sm:mr-0" />
     </motion.button>
   );
 }
@@ -268,7 +268,7 @@ export default function CustomizeTypeList() {
         </Button>
 
         {/* Category description */}
-        <p className="text-[11px] sm:text-xs text-muted-foreground line-clamp-1">
+        <p className="px-2 sm:px-0 text-[11px] sm:text-xs text-muted-foreground line-clamp-1">
           {category.description}
         </p>
 

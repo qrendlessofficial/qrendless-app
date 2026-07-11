@@ -174,7 +174,7 @@ function FormFieldRenderer({
 }) {
   const [showPassword, setShowPassword] = useState(false);
 
-  const inputClasses = `h-12 sm:h-10 rounded-lg text-sm transition-all duration-200 ${
+  const inputClasses = `h-12 sm:h-10 rounded-lg text-base sm:text-sm transition-all duration-200 ${
     error
       ? 'border-red-500 focus-visible:border-red-500 focus-visible:ring-red-500/20'
       : isValid
@@ -217,7 +217,7 @@ function FormFieldRenderer({
               onValueChange={(val) => onChange(field.name, val)}
             >
               <SelectTrigger
-                className={`w-full h-12 sm:h-10 rounded-lg text-sm ${inputClasses}`}
+                className={`w-full h-12 sm:h-10 rounded-lg text-base sm:text-sm ${inputClasses}`}
                 aria-invalid={!!error}
               >
                 <SelectValue placeholder={field.placeholder || `Select ${field.label}`} />
@@ -245,9 +245,9 @@ function FormFieldRenderer({
               onCheckedChange={(checked) =>
                 onChange(field.name, checked ? 'true' : 'false')
               }
-              className="h-6 w-6 rounded"
+              className="h-5 w-5 sm:h-6 sm:w-6 rounded"
             />
-            <Label htmlFor={field.name} className="text-[15px] font-normal cursor-pointer leading-snug">
+            <Label htmlFor={field.name} className="text-[14px] sm:text-[15px] font-normal cursor-pointer leading-snug">
               {field.placeholder || field.label}
             </Label>
           </div>
