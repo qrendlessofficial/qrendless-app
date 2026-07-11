@@ -128,8 +128,8 @@ function HeroSection() {
               { icon: Wrench, label: 'Custom Schema' },
               { icon: Shield, label: '100% Private' },
             ].map(({ icon: Icon, label }) => (
-              <span key={label} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-medium bg-white/10 text-white/90 border border-white/15 backdrop-blur-sm">
-                <Icon className="h-3 w-3" />
+              <span key={label} className="inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-full text-[11px] sm:text-[11px] font-medium bg-white/10 text-white/90 border border-white/15 backdrop-blur-sm">
+                <Icon className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
                 {label}
               </span>
             ))}
@@ -144,7 +144,7 @@ function HeroSection() {
                   if (scrollable) scrollable.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
                 });
               }}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white text-primary font-bold text-sm shadow-lg shadow-black/10 hover:bg-white/90 transition-all active:scale-95"
+              className="inline-flex items-center gap-2 px-6 py-3.5 sm:py-3 rounded-xl bg-white text-primary font-bold text-sm shadow-lg shadow-black/10 hover:bg-white/90 transition-all active:scale-95 min-h-[44px]"
             >
               <Palette className="h-4 w-4" />
               Start Restyling
@@ -262,7 +262,7 @@ function ColorExtractionSection() {
                 </div>
                 <div>
                   <p className="text-sm font-bold text-foreground">Uploaded QR</p>
-                  <p className="text-[10px] text-muted-foreground">Any style or brand colors</p>
+                  <p className="text-[11px] sm:text-[10px] text-muted-foreground">Any style or brand colors</p>
                 </div>
               </div>
               <div className="flex items-center justify-center">
@@ -270,12 +270,12 @@ function ColorExtractionSection() {
               </div>
               <div className="flex items-center gap-3">
                 <div className="flex -space-x-1">
-                  <div className="h-8 w-8 rounded-lg border-2 border-background shadow-sm" style={{ backgroundColor: '#1a56db' }} />
-                  <div className="h-8 w-8 rounded-lg border-2 border-background shadow-sm" style={{ backgroundColor: '#f0f5ff' }} />
+                  <div className="h-8 w-8 rounded-lg border-2 border-background shadow-sm" style={{ backgroundColor: '#1e7a4e' }} />
+                  <div className="h-8 w-8 rounded-lg border-2 border-background shadow-sm" style={{ backgroundColor: '#f0fdf4' }} />
                 </div>
                 <div>
                   <p className="text-sm font-bold text-foreground">Colors Detected</p>
-                  <p className="text-[10px] text-muted-foreground">FG: #1a56db · BG: #f0f5ff</p>
+                  <p className="text-[11px] sm:text-[10px] text-muted-foreground">FG: #1e7a4e · BG: #f0fdf4</p>
                 </div>
               </div>
               <div className="flex items-center justify-center">
@@ -287,7 +287,7 @@ function ColorExtractionSection() {
                 </div>
                 <div>
                   <p className="text-sm font-bold text-foreground">New QR Generated</p>
-                  <p className="text-[10px] text-muted-foreground">Same style, your data</p>
+                  <p className="text-[11px] sm:text-[10px] text-muted-foreground">Same style, your data</p>
                 </div>
               </div>
             </CardContent>
@@ -339,8 +339,8 @@ function ModesSection() {
                     { icon: ScanLine, label: 'Phone' },
                     { icon: Braces, label: 'SMS' },
                   ].map(({ icon: Icon, label }) => (
-                    <span key={label} className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-medium bg-primary/10 text-primary border border-primary/15">
-                      <Icon className="h-2.5 w-2.5" />
+                    <span key={label} className="inline-flex items-center gap-1 px-2 py-1.5 sm:py-1 rounded-full text-[11px] sm:text-[10px] font-medium bg-primary/10 text-primary border border-primary/15">
+                      <Icon className="h-3 w-3 sm:h-2.5 sm:w-2.5" />
                       {label}
                     </span>
                   ))}
@@ -363,16 +363,16 @@ function ModesSection() {
                   Define your own field structure. Add labels and keys, fill in data, and the QR content is auto-compiled. Smart auto-parse for non-standard formats.
                 </p>
                 <div className="space-y-2">
-                  <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-md bg-muted/30 border border-border/20">
-                    <span className="text-[10px] font-semibold text-foreground">Name</span>
-                    <span className="text-[9px] font-mono text-muted-foreground/50">name</span>
+                  <div className="flex items-center gap-2 px-2.5 py-2 sm:py-1.5 rounded-md bg-muted/30 border border-border/20">
+                    <span className="text-[11px] sm:text-[10px] font-semibold text-foreground">Name</span>
+                    <span className="text-[11px] sm:text-[9px] font-mono text-muted-foreground/50">name</span>
                   </div>
-                  <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-md bg-muted/30 border border-border/20">
-                    <span className="text-[10px] font-semibold text-foreground">VIN</span>
-                    <span className="text-[9px] font-mono text-muted-foreground/50">vin</span>
+                  <div className="flex items-center gap-2 px-2.5 py-2 sm:py-1.5 rounded-md bg-muted/30 border border-border/20">
+                    <span className="text-[11px] sm:text-[10px] font-semibold text-foreground">VIN</span>
+                    <span className="text-[11px] sm:text-[9px] font-mono text-muted-foreground/50">vin</span>
                   </div>
-                  <div className="flex items-center gap-1.5 text-[9px] text-primary font-medium">
-                    <Plus className="h-3 w-3" /> Add unlimited fields
+                  <div className="flex items-center gap-1.5 text-[11px] sm:text-[9px] text-primary font-medium">
+                    <Plus className="h-3.5 w-3.5 sm:h-3 sm:w-3" /> Add unlimited fields
                   </div>
                 </div>
               </CardContent>
@@ -508,7 +508,7 @@ function FinalCTASection() {
               if (scrollable) scrollable.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
             });
           }}
-          className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white text-primary font-bold text-sm shadow-lg shadow-black/10 hover:bg-white/90 transition-all active:scale-95"
+          className="inline-flex items-center gap-2 px-6 py-3.5 sm:py-3 rounded-xl bg-white text-primary font-bold text-sm shadow-lg shadow-black/10 hover:bg-white/90 transition-all active:scale-95 min-h-[44px]"
         >
           <Palette className="h-4 w-4" />
           Try QR Restyle Now

@@ -85,7 +85,7 @@ function StatusIcon({
       <Tooltip>
         <TooltipTrigger asChild>
           <span role="status" aria-label="Queued" className="shrink-0 cursor-help">
-            <Badge variant="outline" className="text-blue-600 border-blue-200 bg-blue-50 dark:text-blue-400 dark:border-blue-800 dark:bg-blue-950/30 text-[9px] px-1.5 py-0 gap-0.5 font-medium">
+            <Badge variant="outline" className="text-blue-600 border-blue-200 bg-blue-50 dark:text-blue-400 dark:border-blue-800 dark:bg-blue-950/30 text-[11px] px-1.5 py-0 gap-0.5 font-medium">
               <Clock className="h-2.5 w-2.5" />
               Queued
             </Badge>
@@ -128,7 +128,7 @@ function CompactFieldInput({
   const isAtCap = typeof value === 'string' && value.length >= MAX_FIELD_LENGTH;
 
   const inputClasses =
-    'h-8 text-xs rounded-md transition-colors duration-150 focus-visible:border-primary focus-visible:ring-primary/20';
+    'h-10 text-sm rounded-md transition-colors duration-150 focus-visible:border-primary focus-visible:ring-primary/20';
   const errorClasses = error ? 'border-red-400 focus-visible:border-red-500 focus-visible:ring-red-500/20' : '';
   // 🛡️ Red border + red ring when at field cap (truncation imminent/occurred)
   const capClasses = isAtCap ? 'border-red-500 bg-red-50 dark:bg-red-950/20 focus-visible:border-red-500 focus-visible:ring-red-500/20' : '';
@@ -159,12 +159,12 @@ function CompactFieldInput({
           ))}
         </datalist>
         {field.prefix && (
-          <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground pointer-events-none">
+          <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground pointer-events-none">
             {field.prefix}
           </span>
         )}
         {isAtCap && (
-          <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[9px] font-bold text-red-500 pointer-events-none bg-red-50 dark:bg-red-950/40 px-1 rounded">
+          <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-bold text-red-500 pointer-events-none bg-red-50 dark:bg-red-950/40 px-1 rounded">
             MAX
           </span>
         )}
@@ -184,7 +184,7 @@ function CompactFieldInput({
           aria-invalid={!!error}
           aria-errormessage={error ? errorId : undefined}
         />
-        <span className="text-[10px] text-muted-foreground">Yes</span>
+        <span className="text-xs text-muted-foreground">Yes</span>
       </label>
     );
   }
@@ -222,12 +222,12 @@ function CompactFieldInput({
         aria-errormessage={error ? errorId : undefined}
       />
       {field.prefix && (
-        <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground pointer-events-none">
+        <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground pointer-events-none">
           {field.prefix}
         </span>
       )}
       {isAtCap && (
-        <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[9px] font-bold text-red-500 pointer-events-none bg-red-50 dark:bg-red-950/40 px-1 rounded">
+        <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-bold text-red-500 pointer-events-none bg-red-50 dark:bg-red-950/40 px-1 rounded">
           MAX
         </span>
       )}
@@ -363,21 +363,21 @@ function CSVImportSection({
             <FileSpreadsheet className="h-4 w-4 text-primary dark:text-foreground" />
             <span className="text-xs sm:text-sm font-medium">Import CSV Data</span>
             {showColumnMapper && (
-              <Badge variant="outline" className="text-[9px] px-1 py-0 border-amber-400 text-amber-600 dark:border-amber-600 dark:text-amber-400">
+              <Badge variant="outline" className="text-[11px] px-1 py-0 border-amber-400 text-amber-600 dark:border-amber-600 dark:text-amber-400">
                 Column Mapping
               </Badge>
             )}
           </div>
           <button
             onClick={onClose}
-            className="h-7 w-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
+            className="h-11 w-11 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
             aria-label="Close CSV import"
           >
             <X className="h-3.5 w-3.5" />
           </button>
         </div>
 
-        <div className="text-[10px] sm:text-xs text-muted-foreground space-y-1">
+        <div className="text-xs sm:text-xs text-muted-foreground space-y-1">
           <p>Paste CSV data below. Each row becomes one QR code.</p>
           <p>
             Columns map to: <span className="font-medium text-foreground">{fieldNames.join(', ')}</span>
@@ -410,24 +410,24 @@ function CSVImportSection({
           <div className="rounded-md border border-amber-200/50 dark:border-amber-800/40 bg-amber-50/30 dark:bg-amber-950/10 p-3 space-y-2">
             <div className="flex items-center gap-1.5">
               <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />
-              <span className="text-[10px] sm:text-xs font-medium text-amber-700 dark:text-amber-400">
+              <span className="text-xs sm:text-xs font-medium text-amber-700 dark:text-amber-400">
                 Column Mapping Required
               </span>
             </div>
-            <p className="text-[10px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Some CSV columns don&apos;t match form fields. Map them below:
             </p>
             <div className="space-y-1.5 max-h-48 overflow-y-auto">
               {csvHeaders.map(header => (
                 <div key={header} className="flex items-center gap-2">
-                  <span className="text-[10px] font-mono text-foreground min-w-[100px] truncate" title={header}>
+                  <span className="text-xs font-mono text-foreground min-w-[100px] truncate" title={header}>
                     {header}
                   </span>
-                  <span className="text-[10px] text-muted-foreground">→</span>
+                  <span className="text-xs text-muted-foreground">→</span>
                   <select
                     value={columnMapping[header] || ''}
                     onChange={(e) => setColumnMapping(prev => ({ ...prev, [header]: e.target.value }))}
-                    className="h-7 text-[10px] rounded-md border border-border bg-background px-2 flex-1"
+                    className="h-10 text-sm rounded-md border border-border bg-background px-3 flex-1"
                     aria-label={`Map ${header} to field`}
                   >
                     <option value="">— Skip —</option>
@@ -441,11 +441,11 @@ function CSVImportSection({
 
             {/* Feature #4: Filename Column Picker */}
             <div className="flex items-center gap-2 pt-1 border-t border-border/40">
-              <span className="text-[10px] text-muted-foreground whitespace-nowrap">Filename from:</span>
+              <span className="text-xs text-muted-foreground whitespace-nowrap">Filename from:</span>
               <select
                 value={filenameColumn || ''}
                 onChange={(e) => setFilenameColumn(e.target.value || null)}
-                className="h-7 text-[10px] rounded-md border border-border bg-background px-2 flex-1"
+                className="h-10 text-sm rounded-md border border-border bg-background px-3 flex-1"
                 aria-label="Select column for filenames"
               >
                 <option value="">— None —</option>
@@ -461,11 +461,11 @@ function CSVImportSection({
         {!showColumnMapper && csvHeaders.length > 0 && (
           <div className="flex items-center gap-2">
             <Type className="h-3.5 w-3.5 text-muted-foreground" />
-            <span className="text-[10px] text-muted-foreground whitespace-nowrap">Filename from column:</span>
+            <span className="text-xs text-muted-foreground whitespace-nowrap">Filename from column:</span>
             <select
               value={filenameColumn || ''}
               onChange={(e) => setFilenameColumn(e.target.value || null)}
-              className="h-7 text-[10px] rounded-md border border-border bg-background px-2 flex-1"
+              className="h-10 text-sm rounded-md border border-border bg-background px-3 flex-1"
               aria-label="Select column for filenames"
             >
               <option value="">— Auto —</option>
@@ -480,7 +480,7 @@ function CSVImportSection({
           <Button
             onClick={handleImport}
             size="sm"
-            className="h-8 text-xs gap-1.5 bg-primary text-primary-foreground"
+            className="h-10 text-sm gap-1.5 bg-primary text-primary-foreground"
           >
             <Upload className="h-3 w-3" />
             Import CSV
@@ -494,7 +494,7 @@ function CSVImportSection({
               setCsvHeaders([]);
               setShowColumnMapper(false);
             }}
-            className="h-8 text-xs"
+            className="h-10 text-sm"
           >
             Clear
           </Button>
@@ -678,7 +678,7 @@ function DesktopVirtualizedTable({
                 </div>
                 {/* Filename cell */}
                 {filenameColumn && (
-                  <div className="shrink-0 w-[120px] text-[10px] text-muted-foreground truncate pr-2" title={row._filename}>
+                  <div className="shrink-0 w-[120px] text-xs text-muted-foreground truncate pr-2" title={row._filename}>
                     {row._filename || '—'}
                   </div>
                 )}
@@ -700,7 +700,7 @@ function DesktopVirtualizedTable({
                         errorId={errorId}
                       />
                       {fieldError && (
-                        <p id={errorId} className="text-[9px] text-red-500 mt-0.5 leading-tight truncate" role="alert" title={fieldError}>
+                        <p id={errorId} className="text-[11px] text-red-500 mt-0.5 leading-tight truncate" role="alert" title={fieldError}>
                           {fieldError}
                         </p>
                       )}
@@ -711,14 +711,14 @@ function DesktopVirtualizedTable({
                 <div className="w-16 shrink-0 flex items-center gap-0.5 justify-center">
                   <button
                     onClick={() => { _pushUndoSnapshot(); duplicateRow(row.id); }}
-                    className="h-7 w-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
+                    className="h-11 w-11 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
                     aria-label={`Duplicate row ${idx + 1}`}
                   >
                     <Copy className="h-3.5 w-3.5" />
                   </button>
                   <button
                     onClick={() => { _pushUndoSnapshot(); removeRow(row.id); }}
-                    className="h-7 w-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+                    className="h-11 w-11 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
                     aria-label={`Remove row ${idx + 1}`}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -736,7 +736,7 @@ function DesktopVirtualizedTable({
       </div>
       {/* Row count indicator */}
       {displayRows.length > 20 && (
-        <div className="border-t border-border/30 px-3 py-1.5 text-[9px] text-muted-foreground/50 text-center bg-muted/20">
+        <div className="border-t border-border/30 px-3 py-1.5 text-[11px] text-muted-foreground/50 text-center bg-muted/20">
           Showing {rowVirtualizer.getVirtualItems().length} of {displayRows.length} rows (virtualized)
         </div>
       )}
@@ -1532,7 +1532,7 @@ export default function BulkDataEntry() {
         variant="ghost"
         size="sm"
         onClick={goBack}
-        className="w-fit gap-1 sm:gap-1.5 text-muted-foreground hover:text-foreground -ml-2 h-9 text-xs sm:text-sm"
+        className="w-fit gap-1 sm:gap-1.5 text-muted-foreground hover:text-foreground -ml-2 h-11 sm:h-9 text-sm sm:text-sm"
       >
         <ArrowLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
         Change Type
@@ -1553,15 +1553,15 @@ export default function BulkDataEntry() {
               {selectedType.name}
             </h2>
             {selectedCategory && (
-              <Badge variant="outline" className="shrink-0 text-[9px] sm:text-[10px] px-1 sm:px-1.5 py-0 gap-0.5">
-                <span className="text-[10px]">{selectedCategory.icon}</span>
+              <Badge variant="outline" className="shrink-0 text-[11px] sm:text-xs px-1 sm:px-1.5 py-0 gap-0.5">
+                <span className="text-xs">{selectedCategory.icon}</span>
                 {selectedCategory.name}
               </Badge>
             )}
             {/* Feature #5: Mixed Mode Toggle */}
             <button
               onClick={() => setMixedMode(!mixedMode)}
-              className={`shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[9px] sm:text-[10px] font-medium border transition-colors ${
+              className={`shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] sm:text-xs font-medium border transition-colors ${
                 mixedMode
                   ? 'border-primary/40 bg-primary/5 text-primary dark:border-primary dark:bg-primary/10 dark:text-foreground'
                   : 'border-border text-muted-foreground hover:text-foreground hover:border-foreground/30'
@@ -1572,7 +1572,7 @@ export default function BulkDataEntry() {
               <span className="hidden sm:inline">Mixed</span>
             </button>
           </div>
-          <p className="text-[10px] sm:text-xs text-muted-foreground leading-snug line-clamp-1">
+          <p className="text-xs sm:text-xs text-muted-foreground leading-snug line-clamp-1">
             {selectedType.description}
           </p>
         </div>
@@ -1580,12 +1580,12 @@ export default function BulkDataEntry() {
         <div className="flex flex-col items-end gap-0.5 shrink-0">
           <Badge
             variant="secondary"
-            className="tabular-nums text-[10px] sm:text-xs px-1.5 sm:px-2 py-0.5"
+            className="tabular-nums text-xs sm:text-xs px-1.5 sm:px-2 py-0.5"
           >
             {rows.length} row{rows.length !== 1 ? 's' : ''}
           </Badge>
           {rows.length > 0 && (
-            <span className="text-[9px] text-muted-foreground tabular-nums">
+            <span className="text-[11px] text-muted-foreground tabular-nums">
               {validRowCount} valid · {sizeEstimate}
             </span>
           )}
@@ -1593,7 +1593,7 @@ export default function BulkDataEntry() {
         {rows.length >= 450 && (
           <Badge
             variant="outline"
-            className="text-[10px] sm:text-xs shrink-0 px-1.5 sm:px-2 py-0.5 border-amber-400 text-amber-600 dark:border-amber-600 dark:text-amber-400 gap-1"
+            className="text-xs sm:text-xs shrink-0 px-1.5 sm:px-2 py-0.5 border-amber-400 text-amber-600 dark:border-amber-600 dark:text-amber-400 gap-1"
           >
             <AlertTriangle className="h-3 w-3" />
             {rows.length >= MAX_BULK_ROWS ? 'Max reached' : `Near limit (${MAX_BULK_ROWS})`}
@@ -1610,7 +1610,7 @@ export default function BulkDataEntry() {
           size="sm"
           onClick={() => handleAddRows(1)}
           disabled={rows.length >= MAX_BULK_ROWS}
-          className="h-8 sm:h-9 text-xs sm:text-sm gap-1 sm:gap-1.5"
+          className="h-11 sm:h-9 text-sm sm:text-sm gap-1 sm:gap-1.5"
         >
           <Plus className="h-3.5 w-3.5" />
           Add Row
@@ -1620,7 +1620,7 @@ export default function BulkDataEntry() {
           size="sm"
           onClick={() => handleAddRows(5)}
           disabled={rows.length >= MAX_BULK_ROWS}
-          className="h-8 sm:h-9 text-xs sm:text-sm gap-1 sm:gap-1.5"
+          className="h-11 sm:h-9 text-sm sm:text-sm gap-1 sm:gap-1.5"
         >
           <Plus className="h-3 w-3" />
           Add 5
@@ -1630,7 +1630,7 @@ export default function BulkDataEntry() {
           size="sm"
           onClick={() => handleAddRows(20)}
           disabled={rows.length >= MAX_BULK_ROWS}
-          className="h-8 sm:h-9 text-xs sm:text-sm gap-1 sm:gap-1.5 hidden sm:inline-flex"
+          className="h-11 sm:h-9 text-sm sm:text-sm gap-1 sm:gap-1.5 hidden sm:inline-flex"
         >
           <Plus className="h-3 w-3" />
           Add 20
@@ -1641,7 +1641,7 @@ export default function BulkDataEntry() {
           size="sm"
           onClick={() => handleAddRows(100)}
           disabled={rows.length >= MAX_BULK_ROWS}
-          className="h-8 sm:h-9 text-xs sm:text-sm gap-1 sm:gap-1.5 hidden sm:inline-flex"
+          className="h-11 sm:h-9 text-sm sm:text-sm gap-1 sm:gap-1.5 hidden sm:inline-flex"
         >
           <Plus className="h-3 w-3" />
           Add 100
@@ -1656,7 +1656,7 @@ export default function BulkDataEntry() {
             size="sm"
             onClick={() => setShowRepeatInput(!showRepeatInput)}
             disabled={rows.length >= MAX_BULK_ROWS}
-            className="h-8 sm:h-9 text-xs sm:text-sm gap-1 sm:gap-1.5"
+            className="h-11 sm:h-9 text-sm sm:text-sm gap-1 sm:gap-1.5"
           >
             <Repeat className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Repeat ×N</span>
@@ -1676,19 +1676,19 @@ export default function BulkDataEntry() {
                   onChange={(e) => setRepeatCount(Math.max(1, Math.min(500, parseInt(e.target.value) || 1)))}
                   min={1}
                   max={500}
-                  className="h-7 w-16 text-xs"
+                  className="h-11 w-20 text-sm"
                   aria-label="Repeat count"
                 />
                 <Button
                   size="sm"
                   onClick={handleRepeatN}
-                  className="h-7 text-xs bg-primary hover:bg-primary text-primary-foreground"
+                  className="h-10 text-sm bg-primary hover:bg-primary text-primary-foreground"
                 >
                   Go
                 </Button>
                 <button
                   onClick={() => setShowRepeatInput(false)}
-                  className="h-7 w-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
+                  className="h-11 w-11 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
                 >
                   <X className="h-3 w-3" />
                 </button>
@@ -1702,7 +1702,7 @@ export default function BulkDataEntry() {
           variant="outline"
           size="sm"
           onClick={() => setShowPasteURLs(!showPasteURLs)}
-          className={`h-8 sm:h-9 text-xs sm:text-sm gap-1 sm:gap-1.5 transition-colors ${
+          className={`h-11 sm:h-9 text-sm sm:text-sm gap-1 sm:gap-1.5 transition-colors ${
             showPasteURLs
               ? 'border-primary/30 bg-primary/5 text-primary dark:border-primary dark:bg-primary/10 dark:text-foreground'
               : ''
@@ -1719,7 +1719,7 @@ export default function BulkDataEntry() {
           variant="outline"
           size="sm"
           onClick={() => setShowCSVImport(!showCSVImport)}
-          className={`h-8 sm:h-9 text-xs sm:text-sm gap-1 sm:gap-1.5 transition-colors ${
+          className={`h-11 sm:h-9 text-sm sm:text-sm gap-1 sm:gap-1.5 transition-colors ${
             showCSVImport
               ? 'border-primary/30 bg-primary/5 text-primary dark:border-primary dark:bg-primary/10 dark:text-foreground'
               : ''
@@ -1743,7 +1743,7 @@ export default function BulkDataEntry() {
           variant="outline"
           size="sm"
           onClick={() => fileInputRef.current?.click()}
-          className="h-8 sm:h-9 text-xs sm:text-sm gap-1 sm:gap-1.5"
+          className="h-11 sm:h-9 text-sm sm:text-sm gap-1 sm:gap-1.5"
         >
           <FileUp className="h-3.5 w-3.5" />
           Upload .csv
@@ -1753,7 +1753,7 @@ export default function BulkDataEntry() {
           variant="outline"
           size="sm"
           onClick={handleCSVTemplateDownload}
-          className="h-8 sm:h-9 text-xs sm:text-sm gap-1 sm:gap-1.5"
+          className="h-11 sm:h-9 text-sm sm:text-sm gap-1 sm:gap-1.5"
         >
           <FileDown className="h-3.5 w-3.5" />
           <span className="hidden sm:inline">Template</span>
@@ -1765,7 +1765,7 @@ export default function BulkDataEntry() {
           variant="outline"
           size="sm"
           onClick={() => setShowGoogleSheets(!showGoogleSheets)}
-          className={`h-8 sm:h-9 text-xs sm:text-sm gap-1 sm:gap-1.5 transition-colors ${
+          className={`h-11 sm:h-9 text-sm sm:text-sm gap-1 sm:gap-1.5 transition-colors ${
             showGoogleSheets
               ? 'border-primary/30 bg-primary/5 text-primary dark:border-primary dark:bg-primary/10 dark:text-foreground'
               : ''
@@ -1783,7 +1783,7 @@ export default function BulkDataEntry() {
           size="sm"
           onClick={() => { _pushUndoSnapshot(); undo(); }}
           disabled={!canUndo()}
-          className="h-8 sm:h-9 text-xs gap-0.5 px-1.5"
+          className="h-10 sm:h-9 text-xs gap-0.5 px-1.5"
           title="Undo (Ctrl+Z)"
         >
           <Undo2 className="h-3.5 w-3.5" />
@@ -1793,7 +1793,7 @@ export default function BulkDataEntry() {
           size="sm"
           onClick={redo}
           disabled={!canRedo()}
-          className="h-8 sm:h-9 text-xs gap-0.5 px-1.5"
+          className="h-10 sm:h-9 text-xs gap-0.5 px-1.5"
           title="Redo (Ctrl+Shift+Z)"
         >
           <Redo2 className="h-3.5 w-3.5" />
@@ -1806,7 +1806,7 @@ export default function BulkDataEntry() {
           size="sm"
           onClick={handleValidateAll}
           disabled={rows.length === 0}
-          className="h-8 sm:h-9 text-xs sm:text-sm gap-1 sm:gap-1.5"
+          className="h-11 sm:h-9 text-sm sm:text-sm gap-1 sm:gap-1.5"
         >
           <CheckCircle2 className="h-3.5 w-3.5" />
           Validate
@@ -1817,7 +1817,7 @@ export default function BulkDataEntry() {
           size="sm"
           onClick={() => setShowRenameDialog(!showRenameDialog)}
           disabled={rows.length === 0}
-          className="h-8 sm:h-9 text-xs sm:text-sm gap-1 sm:gap-1.5"
+          className="h-11 sm:h-9 text-sm sm:text-sm gap-1 sm:gap-1.5"
         >
           <Pencil className="h-3.5 w-3.5" />
           Rename
@@ -1829,7 +1829,7 @@ export default function BulkDataEntry() {
           size="sm"
           onClick={() => setShowSequentialPanel(!showSequentialPanel)}
           disabled={rows.length === 0}
-          className="h-8 sm:h-9 text-xs sm:text-sm gap-1 sm:gap-1.5"
+          className="h-11 sm:h-9 text-sm sm:text-sm gap-1 sm:gap-1.5"
         >
           <ListOrdered className="h-3.5 w-3.5" />
           <span className="hidden sm:inline">Numbering</span>
@@ -1842,7 +1842,7 @@ export default function BulkDataEntry() {
           size="sm"
           onClick={() => setShowColumnMergePanel(!showColumnMergePanel)}
           disabled={rows.length === 0}
-          className="h-8 sm:h-9 text-xs sm:text-sm gap-1 sm:gap-1.5"
+          className="h-11 sm:h-9 text-sm sm:text-sm gap-1 sm:gap-1.5"
         >
           <Merge className="h-3.5 w-3.5" />
           <span className="hidden sm:inline">Merge</span>
@@ -1854,7 +1854,7 @@ export default function BulkDataEntry() {
           size="sm"
           onClick={() => setShowURLSequencer(!showURLSequencer)}
           disabled={rows.length >= MAX_BULK_ROWS}
-          className={`h-8 sm:h-9 text-xs sm:text-sm gap-1 sm:gap-1.5 transition-colors ${
+          className={`h-11 sm:h-9 text-sm sm:text-sm gap-1 sm:gap-1.5 transition-colors ${
             showURLSequencer
               ? 'border-primary/30 bg-primary/5 text-primary dark:border-primary dark:bg-primary/10 dark:text-foreground'
               : ''
@@ -1870,7 +1870,7 @@ export default function BulkDataEntry() {
           size="sm"
           onClick={handleDuplicateAll}
           disabled={rows.length === 0 || rows.length * 2 > MAX_BULK_ROWS}
-          className="h-8 sm:h-9 text-xs sm:text-sm gap-1 sm:gap-1.5"
+          className="h-11 sm:h-9 text-sm sm:text-sm gap-1 sm:gap-1.5"
         >
           <Copy className="h-3.5 w-3.5" />
           Duplicate All
@@ -1881,7 +1881,7 @@ export default function BulkDataEntry() {
           variant="ghost"
           size="sm"
           onClick={() => setShowShortcuts(!showShortcuts)}
-          className="h-8 sm:h-9 text-xs px-1.5"
+          className="h-11 sm:h-9 text-sm px-1.5"
           title="Keyboard shortcuts (?)"
         >
           <HelpCircle className="h-3.5 w-3.5" />
@@ -1896,7 +1896,7 @@ export default function BulkDataEntry() {
               size="sm"
               onClick={() => { _pushUndoSnapshot(); duplicateRows([...selectedRowIds]); }}
               disabled={rows.length + selectedRowIds.size > MAX_BULK_ROWS}
-              className="h-8 sm:h-9 text-xs sm:text-sm gap-1 sm:gap-1.5"
+              className="h-11 sm:h-9 text-sm sm:text-sm gap-1 sm:gap-1.5"
             >
               <Copy className="h-3 w-3" />
               Duplicate ({selectedRowIds.size})
@@ -1906,7 +1906,7 @@ export default function BulkDataEntry() {
               variant="destructive"
               size="sm"
               onClick={() => { _pushUndoSnapshot(); removeSelectedRows(); toast.success(`Deleted ${selectedRowIds.size} rows`); }}
-              className="h-8 sm:h-9 text-xs sm:text-sm gap-1 sm:gap-1.5"
+              className="h-11 sm:h-9 text-sm sm:text-sm gap-1 sm:gap-1.5"
             >
               <Trash2 className="h-3 w-3" />
               Delete ({selectedRowIds.size})
@@ -1915,7 +1915,7 @@ export default function BulkDataEntry() {
               variant="ghost"
               size="sm"
               onClick={deselectAllRows}
-              className="h-8 sm:h-9 text-xs"
+              className="h-10 sm:h-10 text-sm"
             >
               Deselect
             </Button>
@@ -1935,7 +1935,7 @@ export default function BulkDataEntry() {
                 setShowClearConfirm(false);
                 toast.success('All rows cleared');
               }}
-              className="h-8 sm:h-9 text-xs sm:text-sm gap-1 sm:gap-1.5 animate-pulse"
+              className="h-11 sm:h-9 text-sm sm:text-sm gap-1 sm:gap-1.5 animate-pulse"
             >
               <Trash2 className="h-3 w-3" />
               Confirm Clear?
@@ -1945,7 +1945,7 @@ export default function BulkDataEntry() {
               variant="ghost"
               size="sm"
               onClick={() => setShowClearConfirm(true)}
-              className="h-8 sm:h-9 text-xs sm:text-sm gap-1 sm:gap-1.5 text-muted-foreground hover:text-destructive"
+              className="h-11 sm:h-9 text-sm sm:text-sm gap-1 sm:gap-1.5 text-muted-foreground hover:text-destructive"
               title="Clear all (Ctrl+Shift+Delete)"
             >
               <Trash2 className="h-3 w-3" />
@@ -1965,7 +1965,7 @@ export default function BulkDataEntry() {
               value={searchFilter}
               onChange={(e) => setSearchFilter(e.target.value)}
               placeholder="Filter rows..."
-              className="h-8 text-xs pl-8"
+              className="h-10 text-sm pl-8"
               aria-label="Filter rows"
             />
           </div>
@@ -1974,7 +1974,7 @@ export default function BulkDataEntry() {
               variant="ghost"
               size="sm"
               onClick={() => setShowSortDropdown(!showSortDropdown)}
-              className="h-8 text-[10px] gap-1 px-2"
+              className="h-10 text-sm gap-1.5 px-2.5"
             >
               <ArrowUpDown className="h-3 w-3" />
               {sortField === '#' ? '#' : sortField === 'status' ? 'Status' : formFields.find(f => f.name === sortField)?.label || sortField}
@@ -1983,7 +1983,7 @@ export default function BulkDataEntry() {
               variant="ghost"
               size="sm"
               onClick={() => setSortDir(sortDir === 'asc' ? 'desc' : 'asc')}
-              className="h-8 text-[10px] px-1.5"
+              className="h-10 text-sm px-2"
             >
               {sortDir === 'asc' ? '↑' : '↓'}
             </Button>
@@ -1998,13 +1998,13 @@ export default function BulkDataEntry() {
                 >
                   <button
                     onClick={() => { setSortField('#'); setShowSortDropdown(false); }}
-                    className={`w-full text-left text-[10px] px-3 py-1.5 hover:bg-muted/80 ${sortField === '#' ? 'text-primary font-medium' : ''}`}
+                    className={`w-full text-left text-xs px-3 py-1.5 hover:bg-muted/80 ${sortField === '#' ? 'text-primary font-medium' : ''}`}
                   >
                     # Row Order
                   </button>
                   <button
                     onClick={() => { setSortField('status'); setShowSortDropdown(false); }}
-                    className={`w-full text-left text-[10px] px-3 py-1.5 hover:bg-muted/80 ${sortField === 'status' ? 'text-primary font-medium' : ''}`}
+                    className={`w-full text-left text-xs px-3 py-1.5 hover:bg-muted/80 ${sortField === 'status' ? 'text-primary font-medium' : ''}`}
                   >
                     Status
                   </button>
@@ -2012,7 +2012,7 @@ export default function BulkDataEntry() {
                     <button
                       key={f.name}
                       onClick={() => { setSortField(f.name); setShowSortDropdown(false); }}
-                      className={`w-full text-left text-[10px] px-3 py-1.5 hover:bg-muted/80 ${sortField === f.name ? 'text-primary font-medium' : ''}`}
+                      className={`w-full text-left text-xs px-3 py-1.5 hover:bg-muted/80 ${sortField === f.name ? 'text-primary font-medium' : ''}`}
                     >
                       {f.label}
                     </button>
@@ -2040,7 +2040,7 @@ export default function BulkDataEntry() {
                   <Zap className="h-3.5 w-3.5" />
                   Power Paste (One item per line)
                 </h4>
-                <Button variant="ghost" size="sm" onClick={() => { setShowPasteURLs(false); setPasteURLsText(''); }} className="h-6 text-xs">Cancel</Button>
+                <Button variant="ghost" size="sm" onClick={() => { setShowPasteURLs(false); setPasteURLsText(''); }} className="h-10 text-sm">Cancel</Button>
               </div>
               <textarea
                 value={pasteURLsText}
@@ -2055,7 +2055,7 @@ export default function BulkDataEntry() {
                   size="sm"
                   onClick={handlePasteURLs}
                   disabled={!pasteURLsText.trim()}
-                  className="flex-1 h-8 text-xs gap-1.5 bg-primary text-primary-foreground"
+                  className="flex-1 h-10 text-sm gap-1.5 bg-primary text-primary-foreground"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Add {pasteURLsText.split('\n').filter(l => l.trim()).length || 0} Rows
@@ -2084,12 +2084,12 @@ export default function BulkDataEntry() {
                 </span>
                 <button
                   onClick={() => setShowRenameDialog(false)}
-                  className="h-6 w-6 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
+                  className="h-11 w-11 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
                 >
                   <X className="h-3 w-3" />
                 </button>
               </div>
-              <p className="text-[10px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Set a naming pattern for download filenames. Use {'{number}'} as placeholder.
               </p>
               <div className="flex items-center gap-2">
@@ -2098,15 +2098,15 @@ export default function BulkDataEntry() {
                   value={renamePrefix}
                   onChange={(e) => setRenamePrefix(e.target.value)}
                   placeholder="QR-{number}"
-                  className="h-8 text-xs flex-1"
+                  className="h-10 text-sm flex-1"
                 />
-                <span className="text-[10px] text-muted-foreground tabular-nums">-{rows.length > 0 ? '1' : '?'}-{rows.length > 0 ? rows.length : '?'}</span>
+                <span className="text-xs text-muted-foreground tabular-nums">-{rows.length > 0 ? '1' : '?'}-{rows.length > 0 ? rows.length : '?'}</span>
               </div>
               <div className="flex items-center gap-2">
                 <Button
                   size="sm"
                   onClick={handleBatchRename}
-                  className="h-7 text-[11px] gap-1 bg-primary text-primary-foreground"
+                  className="h-10 text-sm gap-1.5 bg-primary text-primary-foreground"
                 >
                   Apply
                 </Button>
@@ -2114,7 +2114,7 @@ export default function BulkDataEntry() {
                   variant="outline"
                   size="sm"
                   onClick={() => setShowRenameDialog(false)}
-                  className="h-7 text-[11px]"
+                  className="h-10 text-sm"
                 >
                   Cancel
                 </Button>
@@ -2142,21 +2142,21 @@ export default function BulkDataEntry() {
                 </span>
                 <button
                   onClick={() => setShowSequentialPanel(false)}
-                  className="h-6 w-6 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
+                  className="h-11 w-11 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
                 >
                   <X className="h-3 w-3" />
                 </button>
               </div>
-              <p className="text-[10px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Fill a field with sequential values like TICKET-001, TICKET-002, TICKET-003.
               </p>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <Label className="text-[10px]">Field to fill</Label>
+                  <Label className="text-xs">Field to fill</Label>
                   <select
                     value={sequentialConfig.field}
                     onChange={(e) => setSequentialConfig({ field: e.target.value })}
-                    className="w-full h-7 text-[10px] rounded-md border border-border bg-background px-2 mt-0.5"
+                    className="w-full h-10 text-sm rounded-md border border-border bg-background px-3 mt-0.5"
                   >
                     <option value="">— Select field —</option>
                     {formFields.map(f => (
@@ -2165,37 +2165,37 @@ export default function BulkDataEntry() {
                   </select>
                 </div>
                 <div>
-                  <Label className="text-[10px]">Prefix</Label>
+                  <Label className="text-xs">Prefix</Label>
                   <Input
                     type="text"
                     value={sequentialConfig.prefix}
                     onChange={(e) => setSequentialConfig({ prefix: e.target.value })}
                     placeholder="TICKET-"
-                    className="h-7 text-xs mt-0.5"
+                    className="h-10 text-sm mt-0.5"
                   />
                 </div>
                 <div>
-                  <Label className="text-[10px]">Start number</Label>
+                  <Label className="text-xs">Start number</Label>
                   <Input
                     type="number"
                     value={sequentialConfig.start}
                     onChange={(e) => setSequentialConfig({ start: parseInt(e.target.value) || 1 })}
                     min={0}
-                    className="h-7 text-xs mt-0.5"
+                    className="h-10 text-sm mt-0.5"
                   />
                 </div>
                 <div>
-                  <Label className="text-[10px]">Step</Label>
+                  <Label className="text-xs">Step</Label>
                   <Input
                     type="number"
                     value={sequentialConfig.step}
                     onChange={(e) => setSequentialConfig({ step: parseInt(e.target.value) || 1 })}
                     min={1}
-                    className="h-7 text-xs mt-0.5"
+                    className="h-10 text-sm mt-0.5"
                   />
                 </div>
               </div>
-              <div className="text-[10px] text-muted-foreground">
+              <div className="text-xs text-muted-foreground">
                 Preview: {sequentialConfig.prefix}{String(sequentialConfig.start).padStart(3, '0')}, {sequentialConfig.prefix}{String(sequentialConfig.start + sequentialConfig.step).padStart(3, '0')}, {sequentialConfig.prefix}{String(sequentialConfig.start + sequentialConfig.step * 2).padStart(3, '0')}...
               </div>
               <div className="flex items-center gap-2">
@@ -2203,7 +2203,7 @@ export default function BulkDataEntry() {
                   size="sm"
                   onClick={handleApplySequential}
                   disabled={!sequentialConfig.field}
-                  className="h-7 text-[11px] gap-1 bg-primary text-primary-foreground"
+                  className="h-10 text-sm gap-1.5 bg-primary text-primary-foreground"
                 >
                   Apply Numbering
                 </Button>
@@ -2211,7 +2211,7 @@ export default function BulkDataEntry() {
                   variant="outline"
                   size="sm"
                   onClick={() => setShowSequentialPanel(false)}
-                  className="h-7 text-[11px]"
+                  className="h-10 text-sm"
                 >
                   Cancel
                 </Button>
@@ -2239,17 +2239,17 @@ export default function BulkDataEntry() {
                 </span>
                 <button
                   onClick={() => setShowColumnMergePanel(false)}
-                  className="h-6 w-6 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
+                  className="h-11 w-11 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
                 >
                   <X className="h-3 w-3" />
                 </button>
               </div>
-              <p className="text-[10px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Combine multiple fields into one with a separator.
               </p>
               <div className="space-y-2">
                 <div>
-                  <Label className="text-[10px]">Fields to merge</Label>
+                  <Label className="text-xs">Fields to merge</Label>
                   <div className="flex flex-wrap gap-1 mt-0.5">
                     {formFields.map(f => {
                       const isSelected = columnMerge.fields.includes(f.name);
@@ -2263,7 +2263,7 @@ export default function BulkDataEntry() {
                                 : [...columnMerge.fields, f.name]
                             });
                           }}
-                          className={`text-[10px] px-2 py-0.5 rounded-md border transition-colors ${
+                          className={`text-xs px-2 py-0.5 rounded-md border transition-colors ${
                             isSelected
                               ? 'border-primary/40 bg-primary/5 text-primary dark:border-primary dark:bg-primary/10 dark:text-foreground'
                               : 'border-border text-muted-foreground hover:text-foreground'
@@ -2277,21 +2277,21 @@ export default function BulkDataEntry() {
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <Label className="text-[10px]">Separator</Label>
+                    <Label className="text-xs">Separator</Label>
                     <Input
                       type="text"
                       value={columnMerge.separator}
                       onChange={(e) => setColumnMerge({ separator: e.target.value })}
                       placeholder=" - "
-                      className="h-7 text-xs mt-0.5"
+                      className="h-10 text-sm mt-0.5"
                     />
                   </div>
                   <div>
-                    <Label className="text-[10px]">Target field</Label>
+                    <Label className="text-xs">Target field</Label>
                     <select
                       value={columnMerge.targetField}
                       onChange={(e) => setColumnMerge({ targetField: e.target.value })}
-                      className="w-full h-7 text-[10px] rounded-md border border-border bg-background px-2 mt-0.5"
+                      className="w-full h-10 text-sm rounded-md border border-border bg-background px-3 mt-0.5"
                     >
                       <option value="">— Select —</option>
                       {formFields.map(f => (
@@ -2301,7 +2301,7 @@ export default function BulkDataEntry() {
                   </div>
                 </div>
                 {columnMerge.fields.length >= 2 && (
-                  <div className="text-[10px] text-muted-foreground">
+                  <div className="text-xs text-muted-foreground">
                     Preview: {columnMerge.fields.map(f => `[${formFields.find(ff => ff.name === f)?.label}]`).join(columnMerge.separator)}
                   </div>
                 )}
@@ -2311,7 +2311,7 @@ export default function BulkDataEntry() {
                   size="sm"
                   onClick={handleApplyColumnMerge}
                   disabled={columnMerge.fields.length < 2 || !columnMerge.targetField}
-                  className="h-7 text-[11px] gap-1 bg-primary text-primary-foreground"
+                  className="h-10 text-sm gap-1.5 bg-primary text-primary-foreground"
                 >
                   Merge Fields
                 </Button>
@@ -2319,7 +2319,7 @@ export default function BulkDataEntry() {
                   variant="outline"
                   size="sm"
                   onClick={() => setShowColumnMergePanel(false)}
-                  className="h-7 text-[11px]"
+                  className="h-10 text-sm"
                 >
                   Cancel
                 </Button>
@@ -2347,42 +2347,42 @@ export default function BulkDataEntry() {
                 </span>
                 <button
                   onClick={() => setShowURLSequencer(false)}
-                  className="h-6 w-6 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
+                  className="h-11 w-11 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
                 >
                   <X className="h-3 w-3" />
                 </button>
               </div>
-              <p className="text-[10px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Generate sequential URLs with auto-incrementing counters. Perfect for campaign tracking, UTM tags, and numbered pages.
               </p>
               <div className="space-y-2">
                 <div>
-                  <Label className="text-[10px]">Base URL</Label>
+                  <Label className="text-xs">Base URL</Label>
                   <Input
                     type="url"
                     value={sequencerBaseURL}
                     onChange={(e) => setSequencerBaseURL(e.target.value)}
                     placeholder="https://mywebsite.com/promo"
-                    className="h-7 text-xs mt-0.5"
+                    className="h-10 text-sm mt-0.5"
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <Label className="text-[10px]">Append Counter</Label>
+                    <Label className="text-xs">Append Counter</Label>
                     <Input
                       type="text"
                       value={sequencerParam}
                       onChange={(e) => setSequencerParam(e.target.value)}
                       placeholder="?id="
-                      className="h-7 text-xs mt-0.5"
+                      className="h-10 text-sm mt-0.5"
                     />
                   </div>
                   <div>
-                    <Label className="text-[10px]">Zero-pad</Label>
+                    <Label className="text-xs">Zero-pad</Label>
                     <select
                       value={sequencerPad}
                       onChange={(e) => setSequencerPad(parseInt(e.target.value) || 0)}
-                      className="w-full h-7 text-[10px] rounded-md border border-border bg-background px-2 mt-0.5"
+                      className="w-full h-10 text-sm rounded-md border border-border bg-background px-3 mt-0.5"
                     >
                       <option value="0">None (1, 2, 3)</option>
                       <option value="2">2 digits (01, 02)</option>
@@ -2393,45 +2393,45 @@ export default function BulkDataEntry() {
                 </div>
                 <div className="grid grid-cols-3 gap-2">
                   <div>
-                    <Label className="text-[10px]">From</Label>
+                    <Label className="text-xs">From</Label>
                     <Input
                       type="number"
                       value={sequencerStart}
                       onChange={(e) => setSequencerStart(parseInt(e.target.value) || 1)}
                       min={0}
-                      className="h-7 text-xs mt-0.5"
+                      className="h-10 text-sm mt-0.5"
                     />
                   </div>
                   <div>
-                    <Label className="text-[10px]">To</Label>
+                    <Label className="text-xs">To</Label>
                     <Input
                       type="number"
                       value={sequencerEnd}
                       onChange={(e) => setSequencerEnd(parseInt(e.target.value) || 10)}
                       min={1}
-                      className="h-7 text-xs mt-0.5"
+                      className="h-10 text-sm mt-0.5"
                     />
                   </div>
                   <div>
-                    <Label className="text-[10px]">Step</Label>
+                    <Label className="text-xs">Step</Label>
                     <Input
                       type="number"
                       value={sequencerStep}
                       onChange={(e) => setSequencerStep(Math.max(1, parseInt(e.target.value) || 1))}
                       min={1}
-                      className="h-7 text-xs mt-0.5"
+                      className="h-10 text-sm mt-0.5"
                     />
                   </div>
                 </div>
                 {/* Live Preview */}
                 {sequencerBaseURL.trim() && (
-                  <div className="text-[10px] text-muted-foreground bg-muted/30 rounded-md px-2 py-1.5 space-y-0.5">
+                  <div className="text-xs text-muted-foreground bg-muted/30 rounded-md px-2 py-1.5 space-y-0.5">
                     <span className="font-medium text-foreground">Preview:</span>
                     {Array.from({ length: Math.min(3, Math.floor((sequencerEnd - sequencerStart) / sequencerStep) + 1) }, (_, idx) => {
                       const num = sequencerStart + idx * sequencerStep;
                       if (num > sequencerEnd) return null;
                       return (
-                        <div key={idx} className="font-mono text-[9px] truncate">
+                        <div key={idx} className="font-mono text-[11px] truncate">
                           {sequencerBaseURL}{sequencerParam}{String(num).padStart(sequencerPad, '0')}
                         </div>
                       );
@@ -2439,7 +2439,7 @@ export default function BulkDataEntry() {
                     {(() => {
                       const count = Math.floor((sequencerEnd - sequencerStart) / sequencerStep) + 1;
                       if (count > 3) {
-                        return <div className="text-[9px] text-muted-foreground/70">... and {count - 3} more URLs</div>;
+                        return <div className="text-[11px] text-muted-foreground/70">... and {count - 3} more URLs</div>;
                       }
                       return null;
                     })()}
@@ -2451,7 +2451,7 @@ export default function BulkDataEntry() {
                   size="sm"
                   onClick={handleURLSequence}
                   disabled={!sequencerBaseURL.trim() || sequencerEnd < sequencerStart}
-                  className="h-7 text-[11px] gap-1 bg-primary text-primary-foreground"
+                  className="h-10 text-sm gap-1.5 bg-primary text-primary-foreground"
                 >
                   <Link2 className="h-3 w-3" />
                   Generate URLs
@@ -2460,7 +2460,7 @@ export default function BulkDataEntry() {
                   variant="outline"
                   size="sm"
                   onClick={() => setShowURLSequencer(false)}
-                  className="h-7 text-[11px]"
+                  className="h-10 text-sm"
                 >
                   Cancel
                 </Button>
@@ -2488,12 +2488,12 @@ export default function BulkDataEntry() {
                 </span>
                 <button
                   onClick={() => setShowGoogleSheets(false)}
-                  className="h-6 w-6 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
+                  className="h-11 w-11 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
                 >
                   <X className="h-3 w-3" />
                 </button>
               </div>
-              <div className="text-[10px] text-muted-foreground space-y-1">
+              <div className="text-xs text-muted-foreground space-y-1">
                 <p className="font-medium text-foreground">How to get the CSV URL:</p>
                 <ol className="list-decimal ml-3 space-y-0.5">
                   <li>Open your Google Sheet</li>
@@ -2508,13 +2508,13 @@ export default function BulkDataEntry() {
                   value={googleSheetsUrl}
                   onChange={(e) => setGoogleSheetsUrl(e.target.value)}
                   placeholder="https://docs.google.com/spreadsheets/d/.../pub?output=csv"
-                  className="h-8 text-xs flex-1"
+                  className="h-10 text-sm flex-1"
                 />
                 <Button
                   size="sm"
                   onClick={handleGoogleSheetsImport}
                   disabled={googleSheetsLoading || !googleSheetsUrl.trim()}
-                  className="h-8 text-xs gap-1 bg-primary text-primary-foreground"
+                  className="h-10 text-sm gap-1.5 bg-primary text-primary-foreground"
                 >
                   {googleSheetsLoading ? (
                     <Clock className="h-3 w-3 animate-spin" />
@@ -2547,43 +2547,43 @@ export default function BulkDataEntry() {
                 </span>
                 <button
                   onClick={() => setShowShortcuts(false)}
-                  className="h-6 w-6 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
+                  className="h-11 w-11 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
                 >
                   <X className="h-3 w-3" />
                 </button>
               </div>
-              <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-[10px]">
+              <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
                 <div className="flex items-center justify-between">
                   <span className="text-muted-foreground">Undo</span>
-                  <kbd className="px-1 py-0.5 bg-background rounded text-[9px] font-mono border border-border">Ctrl+Z</kbd>
+                  <kbd className="px-1 py-0.5 bg-background rounded text-[11px] font-mono border border-border">Ctrl+Z</kbd>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-muted-foreground">Redo</span>
-                  <kbd className="px-1 py-0.5 bg-background rounded text-[9px] font-mono border border-border">Ctrl+Shift+Z</kbd>
+                  <kbd className="px-1 py-0.5 bg-background rounded text-[11px] font-mono border border-border">Ctrl+Shift+Z</kbd>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-muted-foreground">Select All</span>
-                  <kbd className="px-1 py-0.5 bg-background rounded text-[9px] font-mono border border-border">Ctrl+A</kbd>
+                  <kbd className="px-1 py-0.5 bg-background rounded text-[11px] font-mono border border-border">Ctrl+A</kbd>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-muted-foreground">Delete Selected</span>
-                  <kbd className="px-1 py-0.5 bg-background rounded text-[9px] font-mono border border-border">Delete</kbd>
+                  <kbd className="px-1 py-0.5 bg-background rounded text-[11px] font-mono border border-border">Delete</kbd>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-muted-foreground">Clear All</span>
-                  <kbd className="px-1 py-0.5 bg-background rounded text-[9px] font-mono border border-border">Ctrl+Shift+Del</kbd>
+                  <kbd className="px-1 py-0.5 bg-background rounded text-[11px] font-mono border border-border">Ctrl+Shift+Del</kbd>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-muted-foreground">Next Row</span>
-                  <kbd className="px-1 py-0.5 bg-background rounded text-[9px] font-mono border border-border">Enter</kbd>
+                  <kbd className="px-1 py-0.5 bg-background rounded text-[11px] font-mono border border-border">Enter</kbd>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-muted-foreground">Shortcuts</span>
-                  <kbd className="px-1 py-0.5 bg-background rounded text-[9px] font-mono border border-border">?</kbd>
+                  <kbd className="px-1 py-0.5 bg-background rounded text-[11px] font-mono border border-border">?</kbd>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-muted-foreground">Close/Cancel</span>
-                  <kbd className="px-1 py-0.5 bg-background rounded text-[9px] font-mono border border-border">Esc</kbd>
+                  <kbd className="px-1 py-0.5 bg-background rounded text-[11px] font-mono border border-border">Esc</kbd>
                 </div>
               </div>
             </div>
@@ -2606,7 +2606,7 @@ export default function BulkDataEntry() {
 
       {/* Status Summary (Feature #8: Enhanced, Feature #19: Size estimate) */}
       {rows.length > 0 && (
-        <div className="flex items-center gap-2 sm:gap-3 text-[10px] sm:text-xs text-muted-foreground">
+        <div className="flex items-center gap-2 sm:gap-3 text-xs sm:text-xs text-muted-foreground">
           <span className="flex items-center gap-1">
             <CheckCircle2 className="h-3 w-3 text-emerald-500" />
             {validRowCount} valid
@@ -2642,7 +2642,7 @@ export default function BulkDataEntry() {
           <p className="text-xs sm:text-sm font-medium text-muted-foreground">
             No rows added yet
           </p>
-          <p className="text-[10px] sm:text-xs text-muted-foreground/70 max-w-[280px]">
+          <p className="text-xs sm:text-xs text-muted-foreground/70 max-w-[280px]">
             Click &quot;Add Row&quot;, use Power Paste, or drag & drop a CSV file here.
           </p>
           {/* Feature #15: Quick Start */}
@@ -2650,7 +2650,7 @@ export default function BulkDataEntry() {
             variant="outline"
             size="sm"
             onClick={handleQuickStart}
-            className="h-8 text-xs gap-1.5 mt-1"
+            className="h-10 text-sm gap-1.5 mt-1"
           >
             <Zap className="h-3.5 w-3.5 text-amber-500" />
             Quick Start — Add 3 Examples
@@ -2696,13 +2696,13 @@ export default function BulkDataEntry() {
                   </span>
                   {/* Feature #5: Mixed mode type indicator */}
                   {mixedMode && row._typeId && (
-                    <Badge variant="outline" className="text-[8px] px-1 py-0 gap-0.5">
+                    <Badge variant="outline" className="text-[11px] px-1 py-0 gap-0.5">
                       {getTypeById(row._typeId)?.icon} {getTypeById(row._typeId)?.name}
                     </Badge>
                   )}
                   {/* Feature #4: Filename indicator */}
                   {row._filename && (
-                    <span className="text-[9px] text-muted-foreground/60 truncate max-w-[80px]" title={row._filename}>
+                    <span className="text-[11px] text-muted-foreground/60 truncate max-w-[80px]" title={row._filename}>
                       📄{row._filename}
                     </span>
                   )}
@@ -2710,14 +2710,14 @@ export default function BulkDataEntry() {
                 <div className="flex items-center gap-0.5">
                   <button
                     onClick={() => { _pushUndoSnapshot(); duplicateRow(row.id); }}
-                    className="h-7 w-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
+                    className="h-11 w-11 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
                     aria-label={`Duplicate row ${idx + 1}`}
                   >
                     <Copy className="h-3.5 w-3.5" />
                   </button>
                   <button
                     onClick={() => { _pushUndoSnapshot(); removeRow(row.id); }}
-                    className="h-7 w-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+                    className="h-11 w-11 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
                     aria-label={`Remove row ${idx + 1}`}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -2728,11 +2728,11 @@ export default function BulkDataEntry() {
               {/* Feature #5: Mixed mode type selector */}
               {mixedMode && (
                 <div className="flex items-center gap-2">
-                  <Label className="text-[10px]">QR Type:</Label>
+                  <Label className="text-xs">QR Type:</Label>
                   <select
                     value={row._typeId || selectedTypeId || ''}
                     onChange={(e) => setRowType(row.id, parseInt(e.target.value))}
-                    className="h-7 text-[10px] rounded-md border border-border bg-background px-2 flex-1"
+                    className="h-10 text-sm rounded-md border border-border bg-background px-3 flex-1"
                   >
                     {CATEGORIES.flatMap(cat =>
                       // Just show a few popular types for simplicity
@@ -2751,7 +2751,7 @@ export default function BulkDataEntry() {
                   const errorId = getFieldErrorId(row.id, field.name);
                   return (
                     <div key={field.name}>
-                      <Label className="text-[10px] mb-0.5 block">
+                      <Label className="text-xs mb-0.5 block">
                         {field.label}
                         {field.required && (
                           <span className="text-red-500 ml-0.5">*</span>
@@ -2767,12 +2767,12 @@ export default function BulkDataEntry() {
                         errorId={errorId}
                       />
                       {fieldError && (
-                        <p id={errorId} className="text-[9px] text-red-500 mt-0.5 leading-tight" role="alert">
+                        <p id={errorId} className="text-[11px] text-red-500 mt-0.5 leading-tight" role="alert">
                           {fieldError}
                         </p>
                       )}
                       {!fieldError && field.helperText && (
-                        <p className="text-[9px] text-muted-foreground mt-0.5 leading-tight">
+                        <p className="text-[11px] text-muted-foreground mt-0.5 leading-tight">
                           {field.helperText}
                         </p>
                       )}
@@ -2783,13 +2783,13 @@ export default function BulkDataEntry() {
 
               {/* Row Error */}
               {row.status === 'error' && row.error && (
-                <p className="text-[10px] text-red-500">{row.error}</p>
+                <p className="text-xs text-red-500">{row.error}</p>
               )}
               {/* Validation warning */}
               {validationResults[row.id] && Object.keys(validationResults[row.id]).length > 0 && row.status !== 'error' && (
                 <div className="flex items-center gap-1">
-                  <span className="text-[10px] text-amber-500">⚠️</span>
-                  <span className="text-[9px] text-amber-600 dark:text-amber-400">{Object.keys(validationResults[row.id]).length} field(s) need attention</span>
+                  <span className="text-xs text-amber-500">⚠️</span>
+                  <span className="text-[11px] text-amber-600 dark:text-amber-400">{Object.keys(validationResults[row.id]).length} field(s) need attention</span>
                 </div>
               )}
             </motion.div>
@@ -2832,7 +2832,7 @@ export default function BulkDataEntry() {
             size="sm"
             onClick={() => handleAddRows(1)}
             disabled={rows.length >= MAX_BULK_ROWS}
-            className="h-8 text-xs gap-1 text-muted-foreground hover:text-foreground"
+            className="h-10 text-sm gap-1 text-muted-foreground hover:text-foreground"
           >
             <Plus className="h-3 w-3" />
             Add another row

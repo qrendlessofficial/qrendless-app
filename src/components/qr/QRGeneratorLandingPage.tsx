@@ -1124,13 +1124,13 @@ function UseCasesSection() {
     <section id="use-cases" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
       <div className="mx-auto max-w-7xl">
         <div className="text-center mb-12 sm:mb-16">
-          <Badge variant="outline" className="mb-4 px-3 py-1 text-xs font-medium border-0 bg-primary/10 text-indigo-300">
+          <Badge variant="outline" className="mb-4 px-3 py-1 text-xs font-medium border-0 bg-white/15 text-white/90">
             Use Cases
           </Badge>
           <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white mb-3">
             QR Codes Powering Every Industry
           </h2>
-          <p className="text-indigo-300/80 max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
+          <p className="text-white/70 max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
             From restaurants to hospitals, see how businesses use QR codes to connect, engage, and grow.
           </p>
         </div>
@@ -1148,13 +1148,13 @@ function UseCasesSection() {
                 <Card className="h-full border border-primary/30 shadow-lg bg-primary/10 backdrop-blur-sm">
                   <CardContent className="p-6 space-y-4">
                     <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
-                      <Icon className="h-6 w-6 text-indigo-300" />
+                      <Icon className="h-6 w-6 text-white/90" />
                     </div>
                     <h3 className="text-base font-semibold text-white">{useCase.title}</h3>
-                    <p className="text-sm text-indigo-300/70 leading-relaxed">{useCase.description}</p>
+                    <p className="text-sm text-white/70 leading-relaxed">{useCase.description}</p>
                     <div className="flex flex-wrap gap-2">
                       {useCase.tags.map((tag) => (
-                        <Badge key={tag} variant="secondary" className="text-xs font-medium bg-primary/10 text-indigo-300 hover:bg-primary/60">
+                        <Badge key={tag} variant="secondary" className="text-xs font-medium bg-white/15 text-white/80 hover:bg-white/25">
                           {tag}
                         </Badge>
                       ))}
@@ -1305,7 +1305,7 @@ function FreeFeaturesSection() {
         <Card className="border-0 shadow-lg bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to text-white">
           <CardContent className="p-8 text-center space-y-3">
             <h3 className="text-xl sm:text-2xl font-bold">Free Forever Guarantee</h3>
-            <p className="text-indigo-300 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+            <p className="text-white/70 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
               This tool will never charge you. No premium tiers will ever be added. Every feature you see today will remain free tomorrow, next month, and forever.
             </p>
             <div className="flex flex-wrap justify-center gap-3 pt-2">
@@ -1486,7 +1486,7 @@ function FinalCTASection() {
           <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white">
             Ready to Create Your QR Code?
           </h2>
-          <p className="text-indigo-300 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+          <p className="text-white/70 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
             1,469+ QR code types. 7 export formats. Live preview. Logo upload. All free, forever. No sign-up required.
           </p>
         </div>
@@ -1495,13 +1495,13 @@ function FinalCTASection() {
             const Icon = badge.icon;
             return (
               <div key={badge.text} className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/15 backdrop-blur-sm">
-                <Icon className="h-4 w-4 text-indigo-300" />
+                <Icon className="h-4 w-4 text-white/80" />
                 <span className="text-xs sm:text-sm font-medium text-white">{badge.text}</span>
               </div>
             );
           })}
         </div>
-        <p className="text-indigo-300/60 text-xs">
+        <p className="text-white/40 text-xs">
           QRForge PRO · 100% Browser-Based QR Generation · No Server Processing · Your Data Never Leaves Your Device
         </p>
       </div>

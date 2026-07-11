@@ -306,7 +306,7 @@ function FormatSelector() {
           key={f}
           onClick={() => setFormat(f)}
           disabled={!content}
-          className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-semibold transition-all whitespace-nowrap shrink-0 ${
+          className={`flex items-center gap-1 px-2.5 py-2 sm:py-1.5 rounded-lg text-[10px] font-semibold transition-all whitespace-nowrap shrink-0 ${
             format === f && content
               ? 'bg-primary text-primary-foreground shadow-md shadow-primary/20'
               : content
@@ -953,7 +953,7 @@ function CodeOutputPanel() {
       className="w-full h-full flex flex-col gap-2.5 overflow-hidden"
     >
       {/* Header bar */}
-      <div className="shrink-0 flex items-center gap-2">
+      <div className="shrink-0 flex items-center gap-2 flex-wrap">
         <div className={`h-6 w-6 rounded-md flex items-center justify-center ${getTypeColor(detectedType)}`}>
           {getTypeIcon(detectedType, 12)}
         </div>
@@ -972,7 +972,7 @@ function CodeOutputPanel() {
         <div className="flex-1" />
         <button
           onClick={resetAll}
-          className="flex items-center gap-1 text-[10px] text-muted-foreground hover:text-foreground transition-colors px-1.5 py-1 rounded-md hover:bg-muted/50"
+          className="flex items-center gap-1 text-[10px] text-muted-foreground hover:text-foreground transition-colors px-1.5 py-1 rounded-md hover:bg-muted/50 min-h-[44px] sm:min-h-0"
         >
           <ArrowRight className="h-3 w-3 rotate-180" />
           New
@@ -1029,7 +1029,7 @@ function CodeOutputPanel() {
       <div className="shrink-0 flex items-center gap-2">
         <Button
           onClick={handleCopy}
-          className="gap-1.5 text-xs h-9 flex-1 bg-primary hover:bg-primary/90 text-primary-foreground"
+          className="gap-1.5 text-xs min-h-[44px] sm:h-9 flex-1 bg-primary hover:bg-primary/90 text-primary-foreground"
         >
           {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
           {copied ? 'Copied!' : `Copy ${getCodeFormatLabel(format)}`}
@@ -1038,7 +1038,7 @@ function CodeOutputPanel() {
           <Button
             variant="outline"
             onClick={handleCopyImage}
-            className="gap-1.5 text-xs h-9"
+            className="gap-1.5 text-xs min-h-[44px] sm:h-9"
           >
             {imageCopied ? <Check className="h-3.5 w-3.5" /> : <ImageIcon className="h-3.5 w-3.5" />}
             {imageCopied ? 'Copied!' : 'Copy Image'}
@@ -1047,7 +1047,7 @@ function CodeOutputPanel() {
         <Button
           variant="outline"
           onClick={handleDownload}
-          className="gap-1.5 text-xs h-9"
+          className="gap-1.5 text-xs min-h-[44px] sm:h-9"
         >
           <Download className="h-3.5 w-3.5" />
           Download

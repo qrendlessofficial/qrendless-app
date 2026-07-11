@@ -1357,7 +1357,7 @@ function UseCasesSection() {
                 <Card className="h-full border border-primary/20 shadow-lg bg-primary/20 backdrop-blur-sm">
                   <CardContent className="p-6 space-y-4">
                     <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/20">
-                      <Icon className="h-6 w-6 text-indigo-300" />
+                      <Icon className="h-6 w-6 text-emerald-300" />
                     </div>
                     <h3 className="text-base font-semibold text-white">{useCase.title}</h3>
                     <p className="text-sm text-white/85 leading-relaxed">{useCase.description}</p>
@@ -1689,7 +1689,7 @@ function FinalCTASection() {
             const Icon = badge.icon;
             return (
               <div key={badge.text} role="listitem" className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/15 backdrop-blur-sm">
-                <Icon className="h-4 w-4 text-indigo-300" aria-hidden="true" />
+                <Icon className="h-4 w-4 text-emerald-300" aria-hidden="true" />
                 <span className="text-xs sm:text-sm font-medium text-white">{badge.text}</span>
               </div>
             );

@@ -324,7 +324,7 @@ export function EncryptPanel() {
                     </div>
                     <div className="space-y-0.5">
                       <p className="text-xs font-medium text-foreground">{uploadedFileName}</p>
-                      <p className="text-[10px] text-muted-foreground">QR decoded ✓ — Content filled in text area</p>
+                      <p className="text-[11px] sm:text-[10px] text-muted-foreground">QR decoded ✓ — Content filled in text area</p>
                     </div>
                   </div>
                 ) : (
@@ -336,7 +336,7 @@ export function EncryptPanel() {
                       <p className="text-sm font-medium text-foreground">
                         Drop a QR image here or click to browse
                       </p>
-                      <p className="text-[10px] text-muted-foreground">
+                      <p className="text-[11px] sm:text-[10px] text-muted-foreground">
                         PNG, JPG, WebP, GIF, BMP — QR code will be decoded automatically
                       </p>
                     </div>
@@ -356,11 +356,11 @@ export function EncryptPanel() {
                     <p className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
                       {detectContentType(plaintext).icon} {detectContentType(plaintext).label} detected
                     </p>
-                    <p className="text-[10px] text-emerald-600/70 dark:text-emerald-400/70 truncate">
+                    <p className="text-[11px] sm:text-[10px] text-emerald-600/70 dark:text-emerald-400/70 truncate">
                       {plaintext.length > 80 ? plaintext.slice(0, 80) + '...' : plaintext}
                     </p>
                   </div>
-                  <Badge variant="secondary" className="text-[9px] shrink-0">
+                  <Badge variant="secondary" className="text-[10px] sm:text-[9px] shrink-0">
                     {plaintext.length} chars
                   </Badge>
                 </motion.div>
@@ -383,7 +383,7 @@ export function EncryptPanel() {
               {plaintext.length} / {maxLength} characters
             </span>
             {isOverLimit && (
-              <Badge variant="destructive" className="text-[10px] gap-1">
+              <Badge variant="destructive" className="text-[11px] sm:text-[10px] gap-1">
                 <AlertTriangle className="h-3 w-3" />
                 Too long for QR
               </Badge>
@@ -411,7 +411,7 @@ export function EncryptPanel() {
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-7 w-7"
+                className="h-9 w-9 sm:h-7 sm:w-7 min-w-[44px] sm:min-w-0 min-h-[44px] sm:min-h-0"
                 onClick={() => setShowPassword(!showPassword)}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
@@ -420,7 +420,7 @@ export function EncryptPanel() {
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-7 w-7"
+                className="h-9 w-9 sm:h-7 sm:w-7 min-w-[44px] sm:min-w-0 min-h-[44px] sm:min-h-0"
                 onClick={handleCopyPassword}
                 aria-label="Copy password"
               >
@@ -450,14 +450,14 @@ export function EncryptPanel() {
                   <span className="text-[11px] font-medium" style={{ color: pwStrength.color }}>
                     {pwStrength.label}
                   </span>
-                  <span className="text-[10px] text-muted-foreground">
+                  <span className="text-[11px] sm:text-[10px] text-muted-foreground">
                     {pwStrength.entropy} bits entropy · {pwStrength.crackTime} to crack
                   </span>
                 </div>
                 {pwStrength.suggestions.length > 0 && (
                   <div className="space-y-0.5">
                     {pwStrength.suggestions.map((s, i) => (
-                      <p key={i} className="text-[10px] text-amber-600 dark:text-amber-400">
+                      <p key={i} className="text-[11px] sm:text-[10px] text-amber-600 dark:text-amber-400">
                         ⚡ {s}
                       </p>
                     ))}
@@ -479,7 +479,7 @@ export function EncryptPanel() {
             <RefreshCw className="h-3 w-3 ml-auto opacity-50" />
           </Button>
 
-          <p className="text-[10px] text-muted-foreground/70 leading-relaxed">
+          <p className="text-[11px] sm:text-[10px] text-muted-foreground/70 leading-relaxed">
             💡 Save your password — it cannot be recovered. AES-256-GCM with 600K PBKDF2 iterations.
           </p>
         </div>
@@ -543,7 +543,7 @@ export function EncryptPanel() {
                 Encrypted Successfully
               </span>
             </div>
-            <p className="text-[10px] text-muted-foreground">
+            <p className="text-[11px] sm:text-[10px] text-muted-foreground">
               Your QR code now contains an AES-256-GCM encrypted payload. Anyone scanning it will need the password to decrypt.
             </p>
           </motion.div>

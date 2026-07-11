@@ -236,7 +236,7 @@ function DecoderAdSection() {
             <div key={t.label} className="p-4 bg-card rounded-xl border border-border/40 text-center">
               <t.icon className={`h-6 w-6 mx-auto mb-2 ${t.color}`} />
               <h4 className="font-bold text-sm text-foreground">{t.label}</h4>
-              <p className="text-[11px] text-muted-foreground mt-1">{t.desc}</p>
+              <p className="text-xs sm:text-[11px] text-muted-foreground mt-1">{t.desc}</p>
             </div>
           ))}
         </div>
@@ -258,21 +258,21 @@ function DecoderAdSection() {
             <div className="p-4 bg-card rounded-xl border border-border/40">
               <Lock className="h-5 w-5 mx-auto mb-2 text-primary" />
               <h4 className="font-semibold text-sm text-foreground">XSS Prevention</h4>
-              <p className="text-[11px] text-muted-foreground mt-1">
+              <p className="text-xs sm:text-[11px] text-muted-foreground mt-1">
                 javascript: and data: URLs are blocked in HTML output. All hrefs are sanitized before rendering.
               </p>
             </div>
             <div className="p-4 bg-card rounded-xl border border-border/40">
               <Shield className="h-5 w-5 mx-auto mb-2 text-primary" />
               <h4 className="font-semibold text-sm text-foreground">PII Masking</h4>
-              <p className="text-[11px] text-muted-foreground mt-1">
+              <p className="text-xs sm:text-[11px] text-muted-foreground mt-1">
                 Credit cards (Luhn-validated) and SSNs are auto-masked in display. Original data preserved for clipboard copy.
               </p>
             </div>
             <div className="p-4 bg-card rounded-xl border border-border/40">
               <Zap className="h-5 w-5 mx-auto mb-2 text-primary" />
               <h4 className="font-semibold text-sm text-foreground">Canvas Race Fix</h4>
-              <p className="text-[11px] text-muted-foreground mt-1">
+              <p className="text-xs sm:text-[11px] text-muted-foreground mt-1">
                 Our requestAnimationFrame pipeline guarantees pixels are fully composited before reading — no blank canvas bugs.
               </p>
             </div>
@@ -441,7 +441,7 @@ export function DecoderEnhanced() {
   }, []);
 
   return (
-    <div className="flex flex-col w-full">
+    <div className="flex flex-col w-full overflow-x-hidden">
 
       {/* ═══════════════════════════════════════════════════════════════════════
           SECTION A: THE CORE DECODER TOOL (UNTOUCHED)

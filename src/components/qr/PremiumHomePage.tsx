@@ -402,12 +402,12 @@ export default function PremiumHomePage() {
               transition={{ duration: 0.5, delay: 0.5 }}
               className="mt-6 sm:mt-8 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 max-w-lg sm:max-w-2xl"
             >
-              <span className="text-[10px] sm:text-[11px] text-white/70 font-medium mr-1">Quick:</span>
+              <span className="text-[10px] sm:text-[11px] text-white/70 font-medium mr-1 hidden sm:inline">Quick:</span>
               {POPULAR_TYPES.slice(0, isMobile ? 4 : 7).map((type) => (
                 <button
                   key={type.id}
                   onClick={() => handlePopularTypeClick(type.id)}
-                  className="flex items-center gap-1 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-full bg-white/[0.08] border border-white/[0.15] text-[10px] sm:text-[11px] text-white/90 hover:bg-white/[0.15] hover:text-white transition-all active:scale-95"
+                  className="flex items-center gap-1 px-2.5 sm:px-2.5 py-2 sm:py-1.5 rounded-full bg-white/[0.08] border border-white/[0.15] text-[10px] sm:text-[11px] text-white/90 hover:bg-white/[0.15] hover:text-white transition-all active:scale-95 min-h-[36px]"
                   style={{ touchAction: 'manipulation' }}
                 >
                   <span>{type.icon}</span>
@@ -421,17 +421,17 @@ export default function PremiumHomePage() {
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.6 }}
-              className="mt-8 sm:mt-10 grid grid-cols-4 gap-3 sm:gap-6 w-full max-w-lg sm:max-w-xl"
+              className="mt-8 sm:mt-10 grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6 w-full max-w-xs sm:max-w-lg md:max-w-xl"
             >
               {STATS.map((stat) => {
                 const Icon = stat.icon;
                 return (
                   <div key={stat.label} className="flex flex-col items-center gap-0.5 sm:gap-1">
-                    <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-indigo-300/70" />
+                    <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-emerald-300/70" />
                     <span className="text-base sm:text-xl md:text-2xl font-bold text-white tabular-nums">
                       <AnimatedCounter target={stat.value} />
                     </span>
-                    <span className="text-[9px] sm:text-[10px] text-white/70 font-medium">{stat.label}</span>
+                    <span className="text-[10px] sm:text-[10px] text-white/70 font-medium">{stat.label}</span>
                   </div>
                 );
               })}
@@ -484,7 +484,7 @@ export default function PremiumHomePage() {
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true, margin: '-50px' }}
-            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2.5 sm:gap-3 mt-6 sm:mt-8"
+            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-2 sm:gap-3 mt-6 sm:mt-8"
           >
             {TOOLS.map((tool, i) => {
               const Icon = tool.icon;
@@ -494,14 +494,14 @@ export default function PremiumHomePage() {
                   variants={fadeUp}
                   custom={i}
                   onClick={() => handleToolClick(tool.mode)}
-                  className="group flex flex-col items-center gap-2 sm:gap-2.5 p-3 sm:p-4 rounded-xl border border-border/50 bg-card hover:bg-accent/50 hover:border-border transition-all active:scale-95"
+                  className="group flex flex-col items-center gap-2 sm:gap-2.5 p-3 sm:p-4 rounded-xl border border-border/50 bg-card hover:bg-accent/50 hover:border-border transition-all active:scale-95 min-h-[80px] sm:min-h-0"
                   style={{ touchAction: 'manipulation' }}
                 >
                   <div className={`flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-lg ${tool.color} shadow-sm text-white`}>
                     <Icon className="h-4 w-4 sm:h-4.5 sm:w-4.5" />
                   </div>
                   <span className="text-[11px] sm:text-xs font-semibold text-foreground">{tool.label}</span>
-                  <span className="text-[9px] sm:text-[10px] text-muted-foreground leading-tight text-center">{tool.desc}</span>
+                  <span className="text-[10px] sm:text-[10px] text-muted-foreground leading-tight text-center">{tool.desc}</span>
                 </motion.button>
               );
             })}
@@ -525,7 +525,7 @@ export default function PremiumHomePage() {
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true, margin: '-50px' }}
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 mt-6 sm:mt-8"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 mt-6 sm:mt-8 max-w-full"
           >
             {FEATURE_CARDS.map((feature, i) => {
               const Icon = feature.icon;
@@ -563,7 +563,7 @@ export default function PremiumHomePage() {
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true, margin: '-30px' }}
-            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3 mt-6 sm:mt-8"
+            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3 mt-6 sm:mt-8"
           >
             {QUICK_CATEGORIES.map((cat, i) => (
               <motion.button
@@ -571,7 +571,7 @@ export default function PremiumHomePage() {
                 variants={fadeUp}
                 custom={i}
                 onClick={() => handleCategoryClick(cat.id)}
-                className="group flex items-start gap-2.5 sm:gap-3 p-3 sm:p-3.5 rounded-xl border border-border/40 bg-card hover:bg-accent/40 hover:border-border/80 transition-all text-left active:scale-[0.98]"
+                className="group flex items-start gap-2 sm:gap-3 p-3 sm:p-3.5 rounded-xl border border-border/40 bg-card hover:bg-accent/40 hover:border-border/80 transition-all text-left active:scale-[0.98] min-h-[60px]"
                 style={{ touchAction: 'manipulation' }}
               >
                 <span className="text-xl sm:text-2xl shrink-0 mt-0.5">{cat.icon}</span>
@@ -582,7 +582,7 @@ export default function PremiumHomePage() {
                     </span>
                     <ChevronRight className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary group-hover:translate-x-0.5 transition-all shrink-0" />
                   </div>
-                  <span className="text-[9px] sm:text-[10px] text-muted-foreground/60 tabular-nums">
+                  <span className="text-[10px] sm:text-[10px] text-muted-foreground/60 tabular-nums">
                     {cat.types} types
                   </span>
                 </div>
@@ -628,14 +628,14 @@ export default function PremiumHomePage() {
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true, margin: '-30px' }}
-            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-2.5 mt-6 sm:mt-8"
+            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-1.5 sm:gap-2.5 mt-6 sm:mt-8"
           >
             {CATEGORIES.filter((c) => c.id !== 39).map((cat, i) => (
               <motion.button
                 key={cat.id}
                 variants={scaleIn}
                 onClick={() => handleCategoryClick(cat.id)}
-                className="group flex items-center gap-2 p-2.5 sm:p-3 rounded-lg border border-border/30 bg-card hover:bg-accent/40 hover:border-border/70 transition-all text-left active:scale-95"
+                className="group flex items-center gap-2 p-2 sm:p-3 rounded-lg border border-border/30 bg-card hover:bg-accent/40 hover:border-border/70 transition-all text-left active:scale-95 min-h-[48px]"
                 style={{ touchAction: 'manipulation' }}
               >
                 <span className="text-lg sm:text-xl shrink-0">{cat.icon}</span>
@@ -643,7 +643,7 @@ export default function PremiumHomePage() {
                   <span className="text-[10px] sm:text-[11px] font-medium text-foreground truncate block group-hover:text-primary dark:group-hover:text-primary transition-colors">
                     {cat.name}
                   </span>
-                  <span className="text-[8px] sm:text-[9px] text-muted-foreground/50 tabular-nums">
+                  <span className="text-[10px] sm:text-[10px] text-muted-foreground/50 tabular-nums">
                     {cat.typeCount} types
                   </span>
                 </div>
@@ -700,7 +700,7 @@ export default function PremiumHomePage() {
                         <Icon className={`h-5 w-5 sm:h-5.5 sm:w-5.5 ${item.color}`} />
                       </div>
                       <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1.5">{item.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{item.desc}</p>
+                      <p className="text-[11px] sm:text-[11px] text-muted-foreground leading-relaxed">{item.desc}</p>
                     </CardContent>
                   </Card>
                 </motion.div>
@@ -730,7 +730,7 @@ export default function PremiumHomePage() {
               viewport={{ once: true }}
               transition={{ duration: 0.5 }}
             >
-              <Badge className="bg-white/15 text-white/90 border-white/20 gap-1.5 mb-3 sm:mb-4 backdrop-blur-sm text-[10px] sm:text-[11px]">
+              <Badge className="bg-white/15 text-white/90 border-white/20 gap-1.5 mb-3 sm:mb-4 backdrop-blur-sm text-[10px] sm:text-[11px] min-h-[32px]">
                 <Zap className="h-3 w-3" />
                 Start Creating — It&apos;s Free
               </Badge>
@@ -763,17 +763,17 @@ export default function PremiumHomePage() {
 
               {/* Trust line */}
               <div className="mt-5 sm:mt-6 flex flex-col items-center gap-2">
-                <div className="flex items-center justify-center gap-3 sm:gap-4 text-[10px] sm:text-[11px] text-white/70">
-                  <span className="flex items-center gap-1">
-                    <CheckCircle2 className="h-3 w-3 text-indigo-300/70" />
+                <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 sm:gap-4 text-[10px] sm:text-[11px] text-white/70">
+                  <span className="flex items-center gap-1 min-h-[28px]">
+                    <CheckCircle2 className="h-3 w-3 text-emerald-300/70" />
                     No signup
                   </span>
-                  <span className="flex items-center gap-1">
-                    <CheckCircle2 className="h-3 w-3 text-indigo-300/70" />
+                  <span className="flex items-center gap-1 min-h-[28px]">
+                    <CheckCircle2 className="h-3 w-3 text-emerald-300/70" />
                     No watermarks
                   </span>
-                  <span className="flex items-center gap-1">
-                    <CheckCircle2 className="h-3 w-3 text-indigo-300/70" />
+                  <span className="flex items-center gap-1 min-h-[28px]">
+                    <CheckCircle2 className="h-3 w-3 text-emerald-300/70" />
                     No data collection
                   </span>
                 </div>
@@ -807,7 +807,7 @@ function SectionHeader({
     <div className="text-center max-w-2xl mx-auto">
       <Badge
         variant="secondary"
-        className="mb-2 sm:mb-3 text-[9px] sm:text-[10px] font-medium gap-1 px-2.5 py-0.5"
+        className="mb-2 sm:mb-3 text-[10px] sm:text-[10px] font-medium gap-1 px-2.5 py-0.5"
       >
         {badge}
       </Badge>

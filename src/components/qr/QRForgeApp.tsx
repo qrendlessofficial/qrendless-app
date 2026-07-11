@@ -243,7 +243,7 @@ function StepContent() {
               </div>
             </div>
             {/* Mobile: Inline bottom preview strip — takes real space (like Bulk/Customize) */}
-            <div className="lg:hidden shrink-0 border-t border-border/40 bg-background/95 backdrop-blur-md px-3 sm:px-4 py-2.5 sm:py-3 max-h-[180px] sm:max-h-[160px] overflow-y-auto">
+            <div className="lg:hidden shrink-0 border-t border-border/40 bg-background/95 backdrop-blur-md px-3 sm:px-4 py-3 sm:py-3 max-h-[200px] sm:max-h-[180px] overflow-y-auto">
               <QRPreview compact />
             </div>
           </div>
@@ -263,8 +263,8 @@ function StepContent() {
             </div>
             {/* Mobile: QR stays visible at top, controls scroll below */}
             <div className="flex-1 min-h-0 flex flex-col lg:hidden">
-              {/* QR area — 40% of viewport (consistent with Bulk/Customize) */}
-              <div className="shrink-0 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to relative overflow-hidden" style={{ height: '40vh' }}>
+              {/* QR area — 35% of viewport for more scroll room on mobile */}
+              <div className="shrink-0 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to relative overflow-hidden" style={{ height: '35vh' }}>
                 <QRPreview showcase />
               </div>
               {/* Controls area — scrolls within remaining space */}

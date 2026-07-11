@@ -494,7 +494,7 @@ function singleShapePreviewSvg(style: DotStyle): string {
 
 function SectionLabel({ children, icon }: { children: React.ReactNode; icon?: React.ReactNode }) {
   return (
-    <Label className="text-[11px] font-semibold text-muted-foreground mb-1.5 block uppercase tracking-wider flex items-center gap-1.5">
+    <Label className="text-xs font-semibold text-muted-foreground mb-1.5 block uppercase tracking-wider flex items-center gap-1.5">
       {icon}
       {children}
     </Label>
@@ -540,7 +540,7 @@ function StyleButtonGrid<T extends string>({
             ) : (
               <span className="text-[14px] leading-none">{item.icon}</span>
             )}
-            <span className={`text-[9px] font-semibold leading-tight text-center break-words w-full ${isActive ? AC.text : 'text-muted-foreground'}`}>
+            <span className={`text-xs font-semibold leading-tight text-center break-words w-full ${isActive ? AC.text : 'text-muted-foreground'}`}>
               {item.label}
             </span>
           </button>
@@ -1094,13 +1094,13 @@ export default function CustomizeDownloadPanel() {
       <div>
         <div className="flex items-center justify-between mb-2">
           <SectionLabel icon={<Grid3X3 className="h-3 w-3 text-primary" />}>Dot Style (67 premium options)</SectionLabel>
-          <span className="text-[9px] font-medium text-primary dark:text-foreground">EC auto-boosted to 30%</span>
+          <span className="text-xs font-medium text-primary dark:text-foreground">EC auto-boosted to 30%</span>
         </div>
         {DOT_STYLE_CATEGORIES.map((cat) => (
           <div key={cat.title} className="mb-3 last:mb-0">
             <div className="flex items-baseline gap-2 mb-1.5">
-              <span className="text-[10px] font-bold text-foreground">{cat.title}</span>
-              <span className="text-[9px] text-muted-foreground">· {cat.hint}</span>
+              <span className="text-xs font-bold text-foreground">{cat.title}</span>
+              <span className="text-xs text-muted-foreground">· {cat.hint}</span>
             </div>
             <StyleButtonGrid items={cat.styles} selected={dotStyle} onSelect={handleSelectDotStyle} columns={8} />
           </div>
@@ -1114,7 +1114,7 @@ export default function CustomizeDownloadPanel() {
           <SectionLabel icon={<LayoutGrid className="h-3 w-3 text-primary" />}>Single Dot Pattern (7 patterns)</SectionLabel>
           <Switch checked={singleDotPatternEnabled} onCheckedChange={(v) => { setSingleDotPatternEnabled(v); if (v) setDotArrangementEnabled(false); }} />
         </div>
-        <p className="text-[9px] text-muted-foreground mb-2 leading-relaxed">
+        <p className="text-xs text-muted-foreground mb-2 leading-relaxed">
           {singleDotPatternEnabled
             ? `Uses your selected Dot Style (“${dotStyle}”). Pattern positions = full size; other dots = smaller. One dot shape, size-based pattern.`
             : 'Enable to arrange ONE dot shape (your selected Dot Style) across 7 size-modulation patterns.'}
@@ -1129,20 +1129,20 @@ export default function CustomizeDownloadPanel() {
                     className={`flex flex-col items-center gap-1 rounded-lg border-2 p-1.5 transition-all min-h-[56px] ${isActive ? AC.border : 'border-border hover:border-primary/30'}`}
                     aria-label={opt.label}>
                     <div className="w-7 h-7" dangerouslySetInnerHTML={{ __html: arrangementPreviewSvg(opt.grid) }} />
-                    <span className="text-[8px] font-medium text-foreground leading-none">{opt.label}</span>
+                    <span className="text-xs font-medium text-foreground leading-none">{opt.label}</span>
                   </button>
                 );
               })}
             </div>
             <div>
               <div className="flex items-center justify-between mb-1">
-                <span className="text-[10px] font-semibold text-foreground">Size Contrast</span>
-                <span className="text-[10px] font-mono text-muted-foreground">{Math.round(singleDotPatternRatio * 100)}%</span>
+                <span className="text-xs font-semibold text-foreground">Size Contrast</span>
+                <span className="text-xs font-mono text-muted-foreground">{Math.round(singleDotPatternRatio * 100)}%</span>
               </div>
               <div className="flex items-center gap-3">
                 <Slider value={[singleDotPatternRatio]} min={0.3} max={0.9} step={0.05} onValueChange={([v]) => setSingleDotPatternRatio(v)} className="flex-1" />
               </div>
-              <p className="text-[8px] text-muted-foreground mt-1 leading-relaxed">
+              <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
                 Smaller % = stronger size contrast between pattern positions and other dots.
               </p>
             </div>
@@ -1156,7 +1156,7 @@ export default function CustomizeDownloadPanel() {
           <SectionLabel icon={<LayoutGrid className="h-3 w-3 text-primary" />}>Dot Pattern Arrangement (7 patterns)</SectionLabel>
           <Switch checked={dotArrangementEnabled} onCheckedChange={(v) => { setDotArrangementEnabled(v); if (v) setSingleDotPatternEnabled(false); }} />
         </div>
-        <p className="text-[9px] text-muted-foreground mb-2 leading-relaxed">
+        <p className="text-xs text-muted-foreground mb-2 leading-relaxed">
           {dotArrangementEnabled
             ? 'Two dot SHAPES arranged per-module by position. Changes the dot pattern — not colour. Takes priority over the single dot style.'
             : 'Enable to arrange TWO dot shapes across the data dots using 7 positional patterns.'}
@@ -1171,7 +1171,7 @@ export default function CustomizeDownloadPanel() {
                     className={`flex flex-col items-center gap-1 rounded-lg border-2 p-1.5 transition-all min-h-[56px] ${isActive ? AC.border : 'border-border hover:border-primary/30'}`}
                     aria-label={opt.label}>
                     <div className="w-7 h-7" dangerouslySetInnerHTML={{ __html: arrangementPreviewSvg(opt.grid) }} />
-                    <span className="text-[8px] font-medium text-foreground leading-none">{opt.label}</span>
+                    <span className="text-xs font-medium text-foreground leading-none">{opt.label}</span>
                   </button>
                 );
               })}
@@ -1182,8 +1182,8 @@ export default function CustomizeDownloadPanel() {
             ] as const).map((s) => (
               <div key={s.label} className="rounded-lg border border-border/70 p-2">
                 <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-[10px] font-semibold text-foreground">{s.label}</span>
-                  <span className="text-[9px] text-muted-foreground">{ARRANGEMENT_STYLE_OPTIONS.find((o) => o.key === s.style)?.label ?? s.style}</span>
+                  <span className="text-xs font-semibold text-foreground">{s.label}</span>
+                  <span className="text-xs text-muted-foreground">{ARRANGEMENT_STYLE_OPTIONS.find((o) => o.key === s.style)?.label ?? s.style}</span>
                 </div>
                 <div className="grid grid-cols-6 gap-1">
                   {ARRANGEMENT_STYLE_OPTIONS.map((o) => {
@@ -1206,21 +1206,21 @@ export default function CustomizeDownloadPanel() {
         <SectionLabel>Dot Size Ratio</SectionLabel>
         <div className="flex items-center gap-3">
           <Slider value={[dotSizeRatio]} min={0.3} max={1.0} step={0.05} onValueChange={([v]) => setDotSizeRatio(v)} className="flex-1" />
-          <span className="text-[10px] font-mono text-foreground w-8 text-right">{dotSizeRatio.toFixed(2)}</span>
+          <span className="text-xs font-mono text-foreground w-8 text-right">{dotSizeRatio.toFixed(2)}</span>
         </div>
       </div>
       <div>
         <SectionLabel>Gap Size</SectionLabel>
         <div className="flex items-center gap-3">
           <Slider value={[dotGapSize]} min={0} max={0.3} step={0.01} onValueChange={([v]) => setDotGapSize(v)} className="flex-1" />
-          <span className="text-[10px] font-mono text-foreground w-8 text-right">{dotGapSize.toFixed(2)}</span>
+          <span className="text-xs font-mono text-foreground w-8 text-right">{dotGapSize.toFixed(2)}</span>
         </div>
       </div>
       <div>
         <SectionLabel>Corner Radius</SectionLabel>
         <div className="flex items-center gap-3">
           <Slider value={[dotCornerRadius]} min={0} max={0.5} step={0.05} onValueChange={([v]) => setDotCornerRadius(v)} className="flex-1" />
-          <span className="text-[10px] font-mono text-foreground w-8 text-right">{dotCornerRadius.toFixed(2)}</span>
+          <span className="text-xs font-mono text-foreground w-8 text-right">{dotCornerRadius.toFixed(2)}</span>
         </div>
       </div>
     </motion.div>
@@ -1230,14 +1230,14 @@ export default function CustomizeDownloadPanel() {
     <motion.div key="finder" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
       <div>
         <SectionLabel icon={<Eye className="h-3 w-3 text-primary" />}>Outer Eye Ring — 26 styles</SectionLabel>
-        <p className="text-[9px] text-muted-foreground mb-2 leading-relaxed">
+        <p className="text-xs text-muted-foreground mb-2 leading-relaxed">
           The <strong>outer ring</strong> frames each corner finder pattern. Clean, scan-safe ring shapes only.
         </p>
         <StyleButtonGrid items={FINDER_STYLES} selected={finderStyle} onSelect={setFinderStyle} columns={6} />
       </div>
       <div>
         <SectionLabel icon={<Eye className="h-3 w-3 text-primary" />}>Inner Eye (Center Dot) — 27 styles</SectionLabel>
-        <p className="text-[9px] text-muted-foreground mb-2 leading-relaxed">
+        <p className="text-xs text-muted-foreground mb-2 leading-relaxed">
           The <strong>center dot</strong> sits inside each finder ring. Choose a shape that complements your outer ring.
         </p>
         <StyleButtonGrid items={FINDER_INNER_STYLES} selected={finderInnerStyle} onSelect={setFinderInnerStyle} columns={6} />
@@ -1246,7 +1246,7 @@ export default function CustomizeDownloadPanel() {
         <SectionLabel>Finder Scale</SectionLabel>
         <div className="flex items-center gap-3">
           <Slider value={[finderScale]} min={0.8} max={1.3} step={0.05} onValueChange={([v]) => setFinderScale(v)} className="flex-1" />
-          <span className="text-[10px] font-mono text-foreground w-8 text-right">{finderScale.toFixed(2)}</span>
+          <span className="text-xs font-mono text-foreground w-8 text-right">{finderScale.toFixed(2)}</span>
         </div>
       </div>
     </motion.div>
@@ -1259,7 +1259,7 @@ export default function CustomizeDownloadPanel() {
           <SectionLabel icon={<Droplets className="h-3 w-3 text-primary" />}>Basic Colors</SectionLabel>
           {(foregroundColor !== '#000000' || backgroundColor !== '#ffffff') && (
             <button type="button" onClick={() => { setForegroundColor('#000000'); setBackgroundColor('#ffffff'); }}
-              className="flex items-center gap-1 text-[10px] font-medium text-primary dark:text-foreground hover:underline min-h-[36px]">
+              className="flex items-center gap-1 text-xs font-medium text-primary dark:text-foreground hover:underline min-h-[44px]">
               <RotateCcw className="h-2.5 w-2.5" /> Reset
             </button>
           )}
@@ -1269,16 +1269,16 @@ export default function CustomizeDownloadPanel() {
             <input type="color" value={foregroundColor} onChange={(e) => setForegroundColor(e.target.value)}
               className="h-10 w-12 rounded-lg border-2 border-border cursor-pointer" aria-label="FG color" />
             <div className="flex flex-col">
-              <span className="text-[10px] text-muted-foreground">FG</span>
-              <span className="text-[10px] font-mono text-foreground">{foregroundColor}</span>
+              <span className="text-xs text-muted-foreground">FG</span>
+              <span className="text-xs font-mono text-foreground">{foregroundColor}</span>
             </div>
           </div>
           <div className="flex items-center gap-2 min-h-[44px]">
             <input type="color" value={backgroundColor} onChange={(e) => setBackgroundColor(e.target.value)}
               className="h-10 w-12 rounded-lg border-2 border-border cursor-pointer" aria-label="BG color" />
             <div className="flex flex-col">
-              <span className="text-[10px] text-muted-foreground">BG</span>
-              <span className="text-[10px] font-mono text-foreground">{backgroundColor}</span>
+              <span className="text-xs text-muted-foreground">BG</span>
+              <span className="text-xs font-mono text-foreground">{backgroundColor}</span>
             </div>
           </div>
         </div>
@@ -1293,11 +1293,11 @@ export default function CustomizeDownloadPanel() {
           {bgGradientEnabled && (
             <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.15 }} className="flex flex-col gap-3 overflow-hidden">
               <div className="flex items-center gap-2">
-                <span className="text-[10px] text-muted-foreground w-10">Type</span>
+                <span className="text-xs text-muted-foreground w-10">Type</span>
                 <div className="flex gap-1">
                   {(['linear', 'radial'] as const).map((type) => (
                     <button key={type} type="button" onClick={() => setBgGradientType(type)}
-                      className={`px-3 py-1 rounded-md text-[10px] font-medium transition-all ${bgGradientType === type ? AC.active : 'bg-muted/50 text-muted-foreground hover:bg-muted'}`}>
+                      className={`px-3 py-1 rounded-md text-xs font-medium transition-all ${bgGradientType === type ? AC.active : 'bg-muted/50 text-muted-foreground hover:bg-muted'}`}>
                       {type.charAt(0).toUpperCase() + type.slice(1)}
                     </button>
                   ))}
@@ -1307,7 +1307,7 @@ export default function CustomizeDownloadPanel() {
                 <div className="flex items-center gap-1.5">
                   <input type="color" value={bgGradientStartColor} onChange={(e) => setBgGradientStartColor(e.target.value)}
                     className="h-8 w-8 rounded border border-border cursor-pointer" aria-label="BG gradient start" />
-                  <span className="text-[9px] text-muted-foreground">Start</span>
+                  <span className="text-xs text-muted-foreground">Start</span>
                 </div>
                 <div className="flex-1 h-3 rounded-full" style={{
                   background: bgGradientType === 'linear'
@@ -1317,7 +1317,7 @@ export default function CustomizeDownloadPanel() {
                 <div className="flex items-center gap-1.5">
                   <input type="color" value={bgGradientEndColor} onChange={(e) => setBgGradientEndColor(e.target.value)}
                     className="h-8 w-8 rounded border border-border cursor-pointer" aria-label="BG gradient end" />
-                  <span className="text-[9px] text-muted-foreground">End</span>
+                  <span className="text-xs text-muted-foreground">End</span>
                 </div>
               </div>
             </motion.div>
@@ -1330,7 +1330,7 @@ export default function CustomizeDownloadPanel() {
           <SectionLabel icon={<Palette className="h-3 w-3 text-primary" />}>Dot Color (data modules)</SectionLabel>
           <Switch checked={dotColorEnabled} onCheckedChange={setDotColorEnabled} />
         </div>
-        <p className="text-[9px] text-muted-foreground mb-2 leading-relaxed">
+        <p className="text-xs text-muted-foreground mb-2 leading-relaxed">
           {dotColorEnabled
             ? 'Dots use a separate solid color. Disable to match the FG color / gradient.'
             : 'Dots currently match the FG color. Enable for a separate dot color (eyes stay separate too).'}
@@ -1341,17 +1341,17 @@ export default function CustomizeDownloadPanel() {
               <input type="color" value={dotColor} onChange={(e) => setDotColor(e.target.value)}
                 className="h-10 w-12 rounded-lg border-2 border-border cursor-pointer" aria-label="Dot color" />
               <div className="flex flex-col">
-                <span className="text-[10px] text-muted-foreground">DOT</span>
+                <span className="text-xs text-muted-foreground">DOT</span>
                 <input
                   type="text"
                   value={dotColor}
                   onChange={(e) => { const v = e.target.value; if (/^#[0-9a-fA-F]{0,6}$/.test(v)) setDotColor(v); }}
-                  className="text-[10px] font-mono text-foreground bg-transparent border-b border-border/60 focus:border-primary outline-none w-20"
+                  className="text-sm font-mono text-foreground bg-transparent border-b border-border/60 focus:border-primary outline-none w-24 h-10"
                   aria-label="Dot hex"
                 />
               </div>
               <button type="button" onClick={() => setDotColor(foregroundColor)}
-                className="ml-auto text-[9px] font-medium text-primary dark:text-foreground hover:underline min-h-[32px]">
+                className="ml-auto text-xs font-medium text-primary dark:text-foreground hover:underline min-h-[44px]">
                 Match FG
               </button>
             </div>
@@ -1360,7 +1360,7 @@ export default function CustomizeDownloadPanel() {
                 const isActive = dotColor.toLowerCase() === c.toLowerCase();
                 return (
                   <button key={c} type="button" onClick={() => setDotColor(c)}
-                    className={`h-6 rounded-md border-2 transition-all ${isActive ? AC.border : 'border-border hover:scale-110'}`}
+                    className={`h-10 rounded-md border-2 transition-all ${isActive ? AC.border : 'border-border hover:scale-110'}`}
                     style={{ backgroundColor: c }}
                     title={c}
                     aria-label={`Dot color ${c}`}
@@ -1376,7 +1376,7 @@ export default function CustomizeDownloadPanel() {
             <SectionLabel icon={<Layers className="h-3 w-3 text-primary" />}>Dot Gradient</SectionLabel>
             <Switch checked={fgGradientEnabled} onCheckedChange={setFgGradientEnabled} />
           </div>
-          <p className="text-[9px] text-muted-foreground mb-2 leading-relaxed">
+          <p className="text-xs text-muted-foreground mb-2 leading-relaxed">
             {fgGradientEnabled
               ? 'Dots use a multi-stop gradient. Takes priority over the solid dot/FG color.'
               : 'Enable to apply a gradient across the data dots (eyes stay separate).'}
@@ -1385,11 +1385,11 @@ export default function CustomizeDownloadPanel() {
             {fgGradientEnabled && (
               <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.15 }} className="flex flex-col gap-3 overflow-hidden">
                 <div className="flex items-center gap-2">
-                  <span className="text-[10px] text-muted-foreground w-10">Type</span>
+                  <span className="text-xs text-muted-foreground w-10">Type</span>
                   <div className="flex gap-1 flex-wrap">
                     {(['linear', 'radial', 'conic', 'diamond', 'spiral'] as const).map((type) => (
                       <button key={type} type="button" onClick={() => setFgGradientType(type)}
-                        className={`px-2 py-1 rounded-md text-[9px] font-medium transition-all ${fgGradientType === type ? AC.active : 'bg-muted/50 text-muted-foreground hover:bg-muted'}`}>
+                        className={`px-2 py-1 rounded-md text-xs font-medium transition-all ${fgGradientType === type ? AC.active : 'bg-muted/50 text-muted-foreground hover:bg-muted'}`}>
                         {type.charAt(0).toUpperCase() + type.slice(1)}
                       </button>
                     ))}
@@ -1399,7 +1399,7 @@ export default function CustomizeDownloadPanel() {
                   <div className="flex items-center gap-1.5">
                     <input type="color" value={fgGradientStartColor} onChange={(e) => setFgGradientStartColor(e.target.value)}
                       className="h-8 w-8 rounded border border-border cursor-pointer" aria-label="Dot gradient start" />
-                    <span className="text-[9px] text-muted-foreground">Start</span>
+                    <span className="text-xs text-muted-foreground">Start</span>
                   </div>
                   <div className="flex-1 h-3 rounded-full" style={{
                     background: `linear-gradient(${fgGradientAngle}deg, ${fgGradientStartColor}, ${fgGradientMidColor || fgGradientEndColor}, ${fgGradientEndColor})`,
@@ -1407,23 +1407,23 @@ export default function CustomizeDownloadPanel() {
                   <div className="flex items-center gap-1.5">
                     <input type="color" value={fgGradientEndColor} onChange={(e) => setFgGradientEndColor(e.target.value)}
                       className="h-8 w-8 rounded border border-border cursor-pointer" aria-label="Dot gradient end" />
-                    <span className="text-[9px] text-muted-foreground">End</span>
+                    <span className="text-xs text-muted-foreground">End</span>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-[10px] text-muted-foreground w-10">Mid</span>
+                  <span className="text-xs text-muted-foreground w-10">Mid</span>
                   <div className="flex gap-1">
                     <button type="button" onClick={() => setFgGradientMidColor(null)}
-                      className={`px-2 py-1 rounded-md text-[9px] font-medium ${fgGradientMidColor === null ? AC.active : 'bg-muted/50 text-muted-foreground'}`}>
+                      className={`px-2 py-1 rounded-md text-xs font-medium ${fgGradientMidColor === null ? AC.active : 'bg-muted/50 text-muted-foreground'}`}>
                       None
                     </button>
                     {fgGradientMidColor !== null && (
                       <input type="color" value={fgGradientMidColor} onChange={(e) => setFgGradientMidColor(e.target.value)}
-                        className="h-6 w-6 rounded border border-border cursor-pointer" />
+                        className="h-9 w-9 rounded border border-border cursor-pointer" />
                     )}
                     {fgGradientMidColor === null && (
                       <button type="button" onClick={() => setFgGradientMidColor('#8b5cf6')}
-                        className="px-2 py-1 rounded-md text-[9px] font-medium bg-muted/50 text-muted-foreground hover:bg-muted">
+                        className="px-2 py-1 rounded-md text-xs font-medium bg-muted/50 text-muted-foreground hover:bg-muted">
                         + Add
                       </button>
                     )}
@@ -1431,9 +1431,9 @@ export default function CustomizeDownloadPanel() {
                 </div>
                 {fgGradientType === 'linear' && (
                   <div className="flex items-center gap-3">
-                    <span className="text-[10px] text-muted-foreground w-10 shrink-0">Angle</span>
+                    <span className="text-xs text-muted-foreground w-10 shrink-0">Angle</span>
                     <Slider value={[fgGradientAngle]} min={0} max={360} step={1} onValueChange={([v]) => setFgGradientAngle(v)} className="flex-1" />
-                    <span className="text-[10px] font-mono text-foreground w-8 text-right">{fgGradientAngle}°</span>
+                    <span className="text-xs font-mono text-foreground w-8 text-right">{fgGradientAngle}°</span>
                   </div>
                 )}
               </motion.div>
@@ -1447,7 +1447,7 @@ export default function CustomizeDownloadPanel() {
           <SectionLabel icon={<ScanLine className="h-3 w-3 text-primary" />}>Eye (Finder) Color</SectionLabel>
           <Switch checked={finderColorEnabled} onCheckedChange={setFinderColorEnabled} />
         </div>
-        <p className="text-[9px] text-muted-foreground mb-2 leading-relaxed">
+        <p className="text-xs text-muted-foreground mb-2 leading-relaxed">
           {finderColorEnabled
             ? 'Eyes use a separate solid color. Disable to match the dots color.'
             : 'Eyes currently match the dots (FG) color. Enable to set a separate eye color.'}
@@ -1458,18 +1458,18 @@ export default function CustomizeDownloadPanel() {
               <input type="color" value={finderColor} onChange={(e) => setFinderColor(e.target.value)}
                 className="h-10 w-12 rounded-lg border-2 border-border cursor-pointer" aria-label="Eye color" />
               <div className="flex flex-col">
-                <span className="text-[10px] text-muted-foreground">EYE</span>
+                <span className="text-xs text-muted-foreground">EYE</span>
                 <input
                   type="text"
                   value={finderColor}
                   onChange={(e) => { const v = e.target.value; if (/^#[0-9a-fA-F]{0,6}$/.test(v)) setFinderColor(v); }}
-                  className="text-[10px] font-mono text-foreground bg-transparent border-b border-border/60 focus:border-primary outline-none w-20"
+                  className="text-sm font-mono text-foreground bg-transparent border-b border-border/60 focus:border-primary outline-none w-24 h-10"
                   aria-label="Eye hex"
                 />
               </div>
               {/* Quick match-to-FG shortcut */}
               <button type="button" onClick={() => setFinderColor(foregroundColor)}
-                className="ml-auto text-[9px] font-medium text-primary dark:text-foreground hover:underline min-h-[32px]">
+                className="ml-auto text-xs font-medium text-primary dark:text-foreground hover:underline min-h-[44px]">
                 Match FG
               </button>
             </div>
@@ -1479,7 +1479,7 @@ export default function CustomizeDownloadPanel() {
                 const isActive = finderColor.toLowerCase() === c.toLowerCase();
                 return (
                   <button key={c} type="button" onClick={() => setFinderColor(c)}
-                    className={`h-6 rounded-md border-2 transition-all ${isActive ? AC.border : 'border-border hover:scale-110'}`}
+                    className={`h-10 rounded-md border-2 transition-all ${isActive ? AC.border : 'border-border hover:scale-110'}`}
                     style={{ backgroundColor: c }}
                     title={c}
                     aria-label={`Eye color ${c}`}
@@ -1495,7 +1495,7 @@ export default function CustomizeDownloadPanel() {
             <SectionLabel icon={<Layers className="h-3 w-3 text-primary" />}>Eye Gradient</SectionLabel>
             <Switch checked={finderGradientEnabled} onCheckedChange={setFinderGradientEnabled} />
           </div>
-          <p className="text-[9px] text-muted-foreground mb-2 leading-relaxed">
+          <p className="text-xs text-muted-foreground mb-2 leading-relaxed">
             {finderGradientEnabled
               ? 'Eyes use a separate gradient. Takes priority over the eye solid color.'
               : 'Enable for a dedicated eye gradient (overrides the eye solid color).'}
@@ -1504,11 +1504,11 @@ export default function CustomizeDownloadPanel() {
             {finderGradientEnabled && (
               <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.15 }} className="flex flex-col gap-3 overflow-hidden">
                 <div className="flex items-center gap-2">
-                  <span className="text-[10px] text-muted-foreground w-10">Type</span>
+                  <span className="text-xs text-muted-foreground w-10">Type</span>
                   <div className="flex gap-1 flex-wrap">
                     {(['linear', 'radial', 'conic', 'diamond', 'spiral'] as const).map((type) => (
                       <button key={type} type="button" onClick={() => setFinderGradientType(type)}
-                        className={`px-2 py-1 rounded-md text-[9px] font-medium transition-all ${finderGradientType === type ? AC.active : 'bg-muted/50 text-muted-foreground hover:bg-muted'}`}>
+                        className={`px-2 py-1 rounded-md text-xs font-medium transition-all ${finderGradientType === type ? AC.active : 'bg-muted/50 text-muted-foreground hover:bg-muted'}`}>
                         {type.charAt(0).toUpperCase() + type.slice(1)}
                       </button>
                     ))}
@@ -1518,7 +1518,7 @@ export default function CustomizeDownloadPanel() {
                   <div className="flex items-center gap-1.5">
                     <input type="color" value={finderGradientStartColor} onChange={(e) => setFinderGradientStartColor(e.target.value)}
                       className="h-8 w-8 rounded border border-border cursor-pointer" aria-label="Eye gradient start" />
-                    <span className="text-[9px] text-muted-foreground">Start</span>
+                    <span className="text-xs text-muted-foreground">Start</span>
                   </div>
                   <div className="flex-1 h-3 rounded-full" style={{
                     background: `linear-gradient(${finderGradientAngle}deg, ${finderGradientStartColor}, ${finderGradientMidColor || finderGradientEndColor}, ${finderGradientEndColor})`,
@@ -1526,23 +1526,23 @@ export default function CustomizeDownloadPanel() {
                   <div className="flex items-center gap-1.5">
                     <input type="color" value={finderGradientEndColor} onChange={(e) => setFinderGradientEndColor(e.target.value)}
                       className="h-8 w-8 rounded border border-border cursor-pointer" aria-label="Eye gradient end" />
-                    <span className="text-[9px] text-muted-foreground">End</span>
+                    <span className="text-xs text-muted-foreground">End</span>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-[10px] text-muted-foreground w-10">Mid</span>
+                  <span className="text-xs text-muted-foreground w-10">Mid</span>
                   <div className="flex gap-1">
                     <button type="button" onClick={() => setFinderGradientMidColor(null)}
-                      className={`px-2 py-1 rounded-md text-[9px] font-medium ${finderGradientMidColor === null ? AC.active : 'bg-muted/50 text-muted-foreground'}`}>
+                      className={`px-2 py-1 rounded-md text-xs font-medium ${finderGradientMidColor === null ? AC.active : 'bg-muted/50 text-muted-foreground'}`}>
                       None
                     </button>
                     {finderGradientMidColor !== null && (
                       <input type="color" value={finderGradientMidColor} onChange={(e) => setFinderGradientMidColor(e.target.value)}
-                        className="h-6 w-6 rounded border border-border cursor-pointer" />
+                        className="h-9 w-9 rounded border border-border cursor-pointer" />
                     )}
                     {finderGradientMidColor === null && (
                       <button type="button" onClick={() => setFinderGradientMidColor('#8b5cf6')}
-                        className="px-2 py-1 rounded-md text-[9px] font-medium bg-muted/50 text-muted-foreground hover:bg-muted">
+                        className="px-2 py-1 rounded-md text-xs font-medium bg-muted/50 text-muted-foreground hover:bg-muted">
                         + Add
                       </button>
                     )}
@@ -1550,9 +1550,9 @@ export default function CustomizeDownloadPanel() {
                 </div>
                 {finderGradientType === 'linear' && (
                   <div className="flex items-center gap-3">
-                    <span className="text-[10px] text-muted-foreground w-10 shrink-0">Angle</span>
+                    <span className="text-xs text-muted-foreground w-10 shrink-0">Angle</span>
                     <Slider value={[finderGradientAngle]} min={0} max={360} step={1} onValueChange={([v]) => setFinderGradientAngle(v)} className="flex-1" />
-                    <span className="text-[10px] font-mono text-foreground w-8 text-right">{finderGradientAngle}°</span>
+                    <span className="text-xs font-mono text-foreground w-8 text-right">{finderGradientAngle}°</span>
                   </div>
                 )}
                 <button type="button"
@@ -1563,7 +1563,7 @@ export default function CustomizeDownloadPanel() {
                     setFinderGradientAngle(fgGradientAngle);
                     setFinderGradientMidColor(fgGradientMidColor);
                   }}
-                  className="text-[9px] font-medium text-primary dark:text-foreground hover:underline self-start min-h-[32px]">
+                  className="text-xs font-medium text-primary dark:text-foreground hover:underline self-start min-h-[44px]">
                   Copy from Dot Gradient
                 </button>
               </motion.div>
@@ -1577,7 +1577,7 @@ export default function CustomizeDownloadPanel() {
           <SectionLabel icon={<ScanLine className="h-3 w-3 text-primary" />}>Inner Eye Color (center dot)</SectionLabel>
           <Switch checked={innerEyeColorEnabled} onCheckedChange={setInnerEyeColorEnabled} />
         </div>
-        <p className="text-[9px] text-muted-foreground mb-2 leading-relaxed">
+        <p className="text-xs text-muted-foreground mb-2 leading-relaxed">
           {innerEyeColorEnabled
             ? 'Inner eye uses a separate color from the outer ring. Great for highlighting the eye center.'
             : 'Inner eye matches the outer eye color. Enable to set a separate inner-eye color.'}
@@ -1588,17 +1588,17 @@ export default function CustomizeDownloadPanel() {
               <input type="color" value={innerEyeColor} onChange={(e) => setInnerEyeColor(e.target.value)}
                 className="h-10 w-12 rounded-lg border-2 border-border cursor-pointer" aria-label="Inner eye color" />
               <div className="flex flex-col">
-                <span className="text-[10px] text-muted-foreground">INNER</span>
+                <span className="text-xs text-muted-foreground">INNER</span>
                 <input
                   type="text"
                   value={innerEyeColor}
                   onChange={(e) => { const v = e.target.value; if (/^#[0-9a-fA-F]{0,6}$/.test(v)) setInnerEyeColor(v); }}
-                  className="text-[10px] font-mono text-foreground bg-transparent border-b border-border/60 focus:border-primary outline-none w-20"
+                  className="text-sm font-mono text-foreground bg-transparent border-b border-border/60 focus:border-primary outline-none w-24 h-10"
                   aria-label="Inner eye hex"
                 />
               </div>
               <button type="button" onClick={() => setInnerEyeColor(finderColorEnabled ? finderColor : foregroundColor)}
-                className="ml-auto text-[9px] font-medium text-primary dark:text-foreground hover:underline min-h-[32px]">
+                className="ml-auto text-xs font-medium text-primary dark:text-foreground hover:underline min-h-[44px]">
                 Match Eye
               </button>
             </div>
@@ -1607,7 +1607,7 @@ export default function CustomizeDownloadPanel() {
                 const isActive = innerEyeColor.toLowerCase() === c.toLowerCase();
                 return (
                   <button key={c} type="button" onClick={() => setInnerEyeColor(c)}
-                    className={`h-6 rounded-md border-2 transition-all ${isActive ? AC.border : 'border-border hover:scale-110'}`}
+                    className={`h-10 rounded-md border-2 transition-all ${isActive ? AC.border : 'border-border hover:scale-110'}`}
                     style={{ backgroundColor: c }}
                     title={c}
                     aria-label={`Inner eye color ${c}`}
@@ -1632,7 +1632,7 @@ export default function CustomizeDownloadPanel() {
                   <div className="h-5 w-5 rounded border border-border/50" style={{ backgroundColor: palette.fg }} />
                   <div className="h-5 w-5 rounded border border-border/50" style={{ backgroundColor: palette.bg }} />
                 </div>
-                <span className={`text-[8px] font-semibold ${isActive ? AC.text : 'text-muted-foreground'}`}>{palette.name}</span>
+                <span className={`text-xs font-semibold ${isActive ? AC.text : 'text-muted-foreground'}`}>{palette.name}</span>
               </button>
             );
           })}
@@ -1648,7 +1648,7 @@ export default function CustomizeDownloadPanel() {
           {extractedColors.length > 0 && (
             <div className="flex gap-1.5 mt-2">
               {extractedColors.map((color, i) => (
-                <div key={i} className="h-6 w-6 rounded border border-border/50" style={{ backgroundColor: color }} title={color} />
+                <div key={i} className="h-8 w-8 rounded border border-border/50" style={{ backgroundColor: color }} title={color} />
               ))}
             </div>
           )}
@@ -1668,11 +1668,11 @@ export default function CustomizeDownloadPanel() {
           {/* Mode switch: Image Logo vs Text Logo */}
           <div className="grid grid-cols-2 gap-1 rounded-lg border border-border p-1 bg-muted/30">
             <button type="button" onClick={() => setLogoMode('image')}
-              className={`flex items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-[11px] font-medium transition-colors ${logoMode === 'image' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
+              className={`flex items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium transition-colors ${logoMode === 'image' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
               <ImagePlus className="h-3 w-3" /> Image Logo
             </button>
             <button type="button" onClick={() => setLogoMode('text')}
-              className={`flex items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-[11px] font-medium transition-colors ${logoMode === 'text' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
+              className={`flex items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium transition-colors ${logoMode === 'text' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
               <Type className="h-3 w-3" /> Text Logo
             </button>
           </div>
@@ -1698,7 +1698,7 @@ export default function CustomizeDownloadPanel() {
           {/* ─── Preset Logo Library ──────────────────────────────────────────── */}
           <div>
             <SectionLabel icon={<LayoutGrid className="h-3 w-3 text-primary" />}>
-              Preset Logos <span className="text-[10px] font-normal text-muted-foreground">— quick pick</span>
+              Preset Logos <span className="text-xs font-normal text-muted-foreground">— quick pick</span>
             </SectionLabel>
             {/* Category filter chips */}
             <div className="mb-2 flex flex-wrap gap-1">
@@ -1707,7 +1707,7 @@ export default function CustomizeDownloadPanel() {
                   key={cat.key}
                   type="button"
                   onClick={() => setLogoPresetCategory(cat.key)}
-                  className={`rounded-full border px-2 py-0.5 text-[10px] font-medium transition-colors ${
+                  className={`rounded-full border px-2 py-0.5 text-xs font-medium transition-colors ${
                     logoPresetCategory === cat.key
                       ? `${AC.border} ${AC.bg} ${AC.text}`
                       : 'border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground'
@@ -1744,7 +1744,7 @@ export default function CustomizeDownloadPanel() {
                             draggable={false}
                           />
                         </div>
-                        <span className={`w-full truncate text-center text-[9px] leading-tight ${isSelected ? AC.text : 'text-muted-foreground'}`}>
+                        <span className={`w-full truncate text-center text-xs leading-tight ${isSelected ? AC.text : 'text-muted-foreground'}`}>
                           {preset.label}
                         </span>
                       </button>
@@ -1767,7 +1767,7 @@ export default function CustomizeDownloadPanel() {
                 rows={2}
                 className="w-full resize-none rounded-md border border-border bg-background px-2.5 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
               />
-              <p className="mt-1 text-[10px] text-muted-foreground">Multi-line: press Enter. Text auto-fits the logo box.</p>
+              <p className="mt-1 text-xs text-muted-foreground">Multi-line: press Enter. Text auto-fits the logo box.</p>
             </div>
 
             {/* ─── Custom Brand Font (paste URL/CSS or upload file) ─── */}
@@ -1776,15 +1776,15 @@ export default function CustomizeDownloadPanel() {
               {logoCustomFontFamily ? (
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex-1 min-w-0">
-                    <p className="text-[11px] font-medium text-foreground truncate" style={{ fontFamily: sanitizeFontFamilyName(logoCustomFontFamily) }}>
+                    <p className="text-xs font-medium text-foreground truncate" style={{ fontFamily: sanitizeFontFamilyName(logoCustomFontFamily) }}>
                       {logoCustomFontLabel || logoCustomFontFamily}
                     </p>
-                    <p className="text-[9px] text-muted-foreground">Active — overrides built-in font</p>
+                    <p className="text-xs text-muted-foreground">Active — overrides built-in font</p>
                   </div>
                   <button
                     type="button"
                     onClick={handleRemoveCustomFont}
-                    className="shrink-0 rounded border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground hover:text-destructive hover:border-destructive transition-colors"
+                    className="shrink-0 rounded border border-border px-1.5 py-0.5 text-xs text-muted-foreground hover:text-destructive hover:border-destructive transition-colors"
                   >
                     Remove
                   </button>
@@ -1795,18 +1795,18 @@ export default function CustomizeDownloadPanel() {
                     ref={customFontInputRef}
                     rows={2}
                     placeholder="Paste a Google Fonts link, a .woff2/.ttf URL, or an @font-face {…} block"
-                    className="w-full resize-none rounded-md border border-border bg-background px-2 py-1.5 text-[10px] font-mono text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                    className="w-full resize-none rounded-md border border-border bg-background px-2 py-1.5 text-xs font-mono text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                   />
                   <div className="mt-1 flex gap-1">
-                    <Button variant="outline" size="sm" onClick={handleApplyCustomFont} className="flex-1 h-7 text-[10px] gap-1">
+                    <Button variant="outline" size="sm" onClick={handleApplyCustomFont} className="flex-1 h-9 text-xs gap-1">
                       <Check className="h-3 w-3" /> Apply Font
                     </Button>
-                    <Button variant="outline" size="sm" onClick={() => customFontFileRef.current?.click()} className="flex-1 h-7 text-[10px] gap-1">
+                    <Button variant="outline" size="sm" onClick={() => customFontFileRef.current?.click()} className="flex-1 h-9 text-xs gap-1">
                       <Upload className="h-3 w-3" /> Upload File
                     </Button>
                     <input ref={customFontFileRef} type="file" accept=".woff,.woff2,.ttf,.otf" onChange={handleCustomFontFile} className="hidden" />
                   </div>
-                  <p className="mt-1 text-[9px] text-muted-foreground">Google Fonts links, .woff2/.ttf/.otf URLs, @font-face CSS, or upload a file. Stays in your browser.</p>
+                  <p className="mt-1 text-xs text-muted-foreground">Google Fonts links, .woff2/.ttf/.otf URLs, @font-face CSS, or upload a file. Stays in your browser.</p>
                 </>
               )}
             </div>
@@ -1843,7 +1843,7 @@ export default function CustomizeDownloadPanel() {
                     key={cat.key}
                     type="button"
                     onClick={() => setTextFontCategory(cat.key)}
-                    className={`rounded-full px-2 py-0.5 text-[10px] font-medium transition-colors ${
+                    className={`rounded-full px-2 py-0.5 text-xs font-medium transition-colors ${
                       textFontCategory === cat.key
                         ? `${AC.bg} ${AC.text}`
                         : 'bg-muted text-muted-foreground hover:text-foreground'
@@ -1859,7 +1859,7 @@ export default function CustomizeDownloadPanel() {
                 value={textFontSearch}
                 onChange={(e) => setTextFontSearch(e.target.value)}
                 placeholder="Search fonts…"
-                className="w-full mb-1.5 rounded-md border border-border bg-background px-2 py-1 text-[11px] text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                className="w-full mb-1.5 rounded-md border border-border bg-background px-2 py-1 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
               />
               {/* Scrollable font grid — each button rendered in its own font */}
               <div className="grid grid-cols-2 gap-1 max-h-44 overflow-y-auto pr-1 qrforge-scroll">
@@ -1893,10 +1893,10 @@ export default function CustomizeDownloadPanel() {
                   .filter((f) => textFontCategory === 'all' || f.category === textFontCategory)
                   .filter((f) => !textFontSearch.trim() || f.label.toLowerCase().includes(textFontSearch.trim().toLowerCase()) || f.googleName.toLowerCase().includes(textFontSearch.trim().toLowerCase()))
                   .length === 0 && (
-                  <p className="col-span-2 text-center text-[10px] text-muted-foreground py-3">No fonts match your search.</p>
+                  <p className="col-span-2 text-center text-xs text-muted-foreground py-3">No fonts match your search.</p>
                 )}
               </div>
-              <p className="mt-1 text-[10px] text-muted-foreground">Premium Google Fonts · loaded on demand · works offline with fallback</p>
+              <p className="mt-1 text-xs text-muted-foreground">Premium Google Fonts · loaded on demand · works offline with fallback</p>
             </div>
 
             {/* ─── Color (solid + paste + gradient toggle) ─── */}
@@ -1906,7 +1906,7 @@ export default function CustomizeDownloadPanel() {
                 <button
                   type="button"
                   onClick={() => setLogoTextGradientEnabled(!logoTextGradientEnabled)}
-                  className={`rounded-full px-2 py-0.5 text-[9px] font-medium transition-colors ${
+                  className={`rounded-full px-2 py-0.5 text-xs font-medium transition-colors ${
                     logoTextGradientEnabled ? `${AC.bg} ${AC.text}` : 'bg-muted text-muted-foreground hover:text-foreground'
                   }`}
                 >
@@ -1923,7 +1923,7 @@ export default function CustomizeDownloadPanel() {
                     onChange={(e) => setLogoTextColor(e.target.value)}
                     onBlur={(e) => handleColorPaste(e.target.value, setLogoTextColor, 'text')}
                     placeholder="#FF5733 or rgb(…)"
-                    className="flex-1 rounded-md border border-border bg-background px-2 py-1 text-[10px] font-mono text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                    className="flex-1 rounded-md border border-border bg-background px-2 py-1 text-xs font-mono text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                   />
                 </div>
               ) : (
@@ -1936,7 +1936,7 @@ export default function CustomizeDownloadPanel() {
                         type="button"
                         onClick={() => handleApplyGradientPreset(gp.key)}
                         title={gp.label}
-                        className="h-7 rounded border border-border transition-transform hover:scale-105"
+                        className="h-9 rounded border border-border transition-transform hover:scale-105"
                         style={{ background: gp.previewCss }}
                       />
                     ))}
@@ -1948,7 +1948,7 @@ export default function CustomizeDownloadPanel() {
                         key={gt}
                         type="button"
                         onClick={() => setLogoTextGradientType(gt)}
-                        className={`flex-1 rounded-md border px-1 py-1 text-[10px] font-medium capitalize transition-colors ${
+                        className={`flex-1 rounded-md border px-1 py-1 text-xs font-medium capitalize transition-colors ${
                           logoTextGradientType === gt ? `${AC.border} ${AC.bg} ${AC.text}` : 'border-border text-muted-foreground hover:text-foreground'
                         }`}
                       >
@@ -1968,7 +1968,7 @@ export default function CustomizeDownloadPanel() {
                     {logoTextGradientStops.map((stop, i) => (
                       <div key={i} className="flex items-center gap-1.5">
                         <input type="color" value={colorToHex(stop.color) || '#8E2DE2'} onChange={(e) => handleGradientStopColor(i, e.target.value)}
-                          className="h-6 w-8 rounded border border-border cursor-pointer shrink-0" />
+                          className="h-9 w-10 rounded border border-border cursor-pointer shrink-0" />
                         <input
                           type="text"
                           value={stop.color}
@@ -1977,7 +1977,7 @@ export default function CustomizeDownloadPanel() {
                             setLogoTextGradientStops(logoTextGradientStops.map((s, idx) => idx === i ? { ...s, color: v } : s));
                           }}
                           onBlur={(e) => handleGradientStopColor(i, e.target.value)}
-                          className="flex-1 rounded border border-border bg-background px-1.5 py-0.5 text-[9px] font-mono text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                          className="flex-1 rounded border border-border bg-background px-1.5 py-0.5 text-xs font-mono text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                         />
                         <input
                           type="number"
@@ -1990,7 +1990,7 @@ export default function CustomizeDownloadPanel() {
                             const next = logoTextGradientStops.map((s, idx) => idx === i ? { ...s, offset: v } : s);
                             setLogoTextGradientStops(next);
                           }}
-                          className="w-12 rounded border border-border bg-background px-1 py-0.5 text-[9px] font-mono text-foreground"
+                          className="w-12 rounded border border-border bg-background px-1 py-0.5 text-xs font-mono text-foreground"
                           title="Stop position (0–1)"
                         />
                         {logoTextGradientStops.length > 2 && (
@@ -2001,7 +2001,7 @@ export default function CustomizeDownloadPanel() {
                       </div>
                     ))}
                     {logoTextGradientStops.length < 4 && (
-                      <button type="button" onClick={handleAddGradientStop} className="text-[10px] text-primary dark:text-foreground hover:underline">
+                      <button type="button" onClick={handleAddGradientStop} className="text-xs text-primary dark:text-foreground hover:underline">
                         + Add color stop
                       </button>
                     )}
@@ -2034,7 +2034,7 @@ export default function CustomizeDownloadPanel() {
               >
                 I
               </button>
-              <span className="ml-1 text-[10px] text-muted-foreground">Style</span>
+              <span className="ml-1 text-xs text-muted-foreground">Style</span>
             </div>
             <div>
               <SectionLabel>Text Size ({Math.round(logoTextSize * 100)}%)</SectionLabel>
@@ -2052,25 +2052,25 @@ export default function CustomizeDownloadPanel() {
               {/* Outline */}
               <div>
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-medium text-foreground">Outline</span>
+                  <span className="text-xs font-medium text-foreground">Outline</span>
                   <button type="button" onClick={() => setLogoTextOutlineEnabled(!logoTextOutlineEnabled)}
-                    className={`rounded-full px-2 py-0.5 text-[9px] ${logoTextOutlineEnabled ? `${AC.bg} ${AC.text}` : 'bg-muted text-muted-foreground'}`}>
+                    className={`rounded-full px-2 py-0.5 text-xs ${logoTextOutlineEnabled ? `${AC.bg} ${AC.text}` : 'bg-muted text-muted-foreground'}`}>
                     {logoTextOutlineEnabled ? 'ON' : 'OFF'}
                   </button>
                 </div>
                 {logoTextOutlineEnabled && (
                   <div className="mt-1 flex items-center gap-2">
                     <input type="color" value={colorToHex(logoTextOutlineColor) || '#FFFFFF'} onChange={(e) => setLogoTextOutlineColor(e.target.value)}
-                      className="h-7 w-9 rounded border border-border cursor-pointer" />
+                      className="h-9 w-11 rounded border border-border cursor-pointer" />
                     <input
                       type="text"
                       value={logoTextOutlineColor}
                       onChange={(e) => setLogoTextOutlineColor(e.target.value)}
                       onBlur={(e) => handleColorPaste(e.target.value, setLogoTextOutlineColor, 'outline')}
                       placeholder="#FFF"
-                      className="flex-1 rounded border border-border bg-background px-1.5 py-0.5 text-[10px] font-mono text-foreground"
+                      className="flex-1 rounded border border-border bg-background px-1.5 py-0.5 text-xs font-mono text-foreground"
                     />
-                    <span className="text-[9px] text-muted-foreground">W:{logoTextOutlineWidth}</span>
+                    <span className="text-xs text-muted-foreground">W:{logoTextOutlineWidth}</span>
                     <input type="range" min={0} max={8} step={0.5} value={logoTextOutlineWidth} onChange={(e) => setLogoTextOutlineWidth(parseFloat(e.target.value))} className="w-12" />
                   </div>
                 )}
@@ -2079,9 +2079,9 @@ export default function CustomizeDownloadPanel() {
               {/* Shadow */}
               <div>
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-medium text-foreground">Shadow</span>
+                  <span className="text-xs font-medium text-foreground">Shadow</span>
                   <button type="button" onClick={() => setLogoTextShadowEnabled(!logoTextShadowEnabled)}
-                    className={`rounded-full px-2 py-0.5 text-[9px] ${logoTextShadowEnabled ? `${AC.bg} ${AC.text}` : 'bg-muted text-muted-foreground'}`}>
+                    className={`rounded-full px-2 py-0.5 text-xs ${logoTextShadowEnabled ? `${AC.bg} ${AC.text}` : 'bg-muted text-muted-foreground'}`}>
                     {logoTextShadowEnabled ? 'ON' : 'OFF'}
                   </button>
                 </div>
@@ -2089,17 +2089,17 @@ export default function CustomizeDownloadPanel() {
                   <div className="mt-1 space-y-1">
                     <div className="flex items-center gap-2">
                       <input type="color" value={colorToHex(logoTextShadowColor) || '#000000'} onChange={(e) => setLogoTextShadowColor(e.target.value)}
-                        className="h-7 w-9 rounded border border-border cursor-pointer" />
+                        className="h-9 w-11 rounded border border-border cursor-pointer" />
                       <input
                         type="text"
                         value={logoTextShadowColor}
                         onChange={(e) => setLogoTextShadowColor(e.target.value)}
                         onBlur={(e) => handleColorPaste(e.target.value, setLogoTextShadowColor, 'shadow')}
                         placeholder="#000"
-                        className="flex-1 rounded border border-border bg-background px-1.5 py-0.5 text-[10px] font-mono text-foreground"
+                        className="flex-1 rounded border border-border bg-background px-1.5 py-0.5 text-xs font-mono text-foreground"
                       />
                     </div>
-                    <div className="grid grid-cols-3 gap-1 text-[9px] text-muted-foreground">
+                    <div className="grid grid-cols-3 gap-1 text-xs text-muted-foreground">
                       <label className="flex flex-col gap-0.5">Blur:{logoTextShadowBlur}
                         <input type="range" min={0} max={20} step={1} value={logoTextShadowBlur} onChange={(e) => setLogoTextShadowBlur(parseFloat(e.target.value))} />
                       </label>
@@ -2117,25 +2117,25 @@ export default function CustomizeDownloadPanel() {
               {/* Glow */}
               <div>
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-medium text-foreground">Glow (Halo)</span>
+                  <span className="text-xs font-medium text-foreground">Glow (Halo)</span>
                   <button type="button" onClick={() => setLogoTextGlowEnabled(!logoTextGlowEnabled)}
-                    className={`rounded-full px-2 py-0.5 text-[9px] ${logoTextGlowEnabled ? `${AC.bg} ${AC.text}` : 'bg-muted text-muted-foreground'}`}>
+                    className={`rounded-full px-2 py-0.5 text-xs ${logoTextGlowEnabled ? `${AC.bg} ${AC.text}` : 'bg-muted text-muted-foreground'}`}>
                     {logoTextGlowEnabled ? 'ON' : 'OFF'}
                   </button>
                 </div>
                 {logoTextGlowEnabled && (
                   <div className="mt-1 flex items-center gap-2">
                     <input type="color" value={colorToHex(logoTextGlowColor) || '#a855f7'} onChange={(e) => setLogoTextGlowColor(e.target.value)}
-                      className="h-7 w-9 rounded border border-border cursor-pointer" />
+                      className="h-9 w-11 rounded border border-border cursor-pointer" />
                     <input
                       type="text"
                       value={logoTextGlowColor}
                       onChange={(e) => setLogoTextGlowColor(e.target.value)}
                       onBlur={(e) => handleColorPaste(e.target.value, setLogoTextGlowColor, 'glow')}
                       placeholder="#a855f7"
-                      className="flex-1 rounded border border-border bg-background px-1.5 py-0.5 text-[10px] font-mono text-foreground"
+                      className="flex-1 rounded border border-border bg-background px-1.5 py-0.5 text-xs font-mono text-foreground"
                     />
-                    <span className="text-[9px] text-muted-foreground">Size:{logoTextGlowSize}</span>
+                    <span className="text-xs text-muted-foreground">Size:{logoTextGlowSize}</span>
                     <input type="range" min={0} max={30} step={1} value={logoTextGlowSize} onChange={(e) => setLogoTextGlowSize(parseFloat(e.target.value))} className="w-12" />
                   </div>
                 )}
@@ -2160,7 +2160,7 @@ export default function CustomizeDownloadPanel() {
             <div className="flex items-center gap-2">
               <input type="color" value={colorToHex(logoBgColor) || '#FFFFFF'} onChange={(e) => setLogoBgColor(e.target.value)}
                 className="h-8 w-10 rounded border border-border cursor-pointer" />
-              <span className="text-[10px] font-mono text-foreground">{logoBgColor}</span>
+              <span className="text-xs font-mono text-foreground">{logoBgColor}</span>
             </div>
           </div>
           <div className="flex items-center justify-between">
@@ -2174,7 +2174,7 @@ export default function CustomizeDownloadPanel() {
               <div className="flex-1">
                 <Slider value={[logoBorderWidth]} min={1} max={6} step={1} onValueChange={([v]) => setLogoBorderWidth(v)} />
               </div>
-              <span className="text-[10px] font-mono">{logoBorderWidth}px</span>
+              <span className="text-xs font-mono">{logoBorderWidth}px</span>
             </div>
           )}
           <div>
@@ -2226,7 +2226,7 @@ export default function CustomizeDownloadPanel() {
                           className="w-full h-16 bg-white rounded ring-1 ring-border/60 overflow-hidden flex items-center justify-center"
                           dangerouslySetInnerHTML={{ __html: framePreviewHtml(tpl) }} 
                         />
-                        <span className={`text-[8px] font-semibold leading-tight ${isActive ? AC.text : 'text-muted-foreground'}`}>
+                        <span className={`text-xs font-semibold leading-tight ${isActive ? AC.text : 'text-muted-foreground'}`}>
                           {tpl.name}
                         </span>
                       </button>
@@ -2261,7 +2261,7 @@ export default function CustomizeDownloadPanel() {
               const selTpl = QR_FRAME_TEMPLATES.find(t => t.id === frameStyle);
               if (selTpl?.hasBakedText) {
                 return (
-                  <p className="text-[9px] text-amber-600 dark:text-amber-400 mt-1.5 leading-relaxed">
+                  <p className="text-xs text-amber-600 dark:text-amber-400 mt-1.5 leading-relaxed">
                     ✦ This frame has pre-designed (baked) text as default. Type your own text above to <strong>replace</strong> it. Leave empty to keep the baked text.
                   </p>
                 );
@@ -2326,7 +2326,7 @@ export default function CustomizeDownloadPanel() {
               <div className="grid grid-cols-5 gap-1">
                 {(['top', 'bottom', 'left', 'right', 'center'] as const).map((pos) => (
                   <button key={pos} type="button" onClick={() => setFrameTextPosition(pos)}
-                    className={`h-8 rounded-md border-2 text-[9px] font-medium capitalize transition-all ${frameTextPosition === pos ? AC.border + ' ' + AC.bg : 'border-border hover:bg-muted/50'}`}>
+                    className={`h-8 rounded-md border-2 text-xs font-medium capitalize transition-all ${frameTextPosition === pos ? AC.border + ' ' + AC.bg : 'border-border hover:bg-muted/50'}`}>
                     {pos}
                   </button>
                 ))}
@@ -2339,7 +2339,7 @@ export default function CustomizeDownloadPanel() {
                 <SectionLabel icon={<Spline className="h-3 w-3 text-primary" />}>Curved Text (arc)</SectionLabel>
                 <Switch checked={frameTextCurve} onCheckedChange={setFrameTextCurve} />
               </div>
-              <p className="text-[9px] text-muted-foreground leading-relaxed">
+              <p className="text-xs text-muted-foreground leading-relaxed">
                 {frameTextCurve
                   ? 'Text follows a circular arc. Adjust the arc degrees below.'
                   : 'Text is straight. Enable to curve along an arc (great for circular/badge frames).'}
@@ -2404,7 +2404,7 @@ export default function CustomizeDownloadPanel() {
                   setShadowColor(`rgba(${r}, ${g}, ${b}, ${a})`);
                 }}
                 className="h-8 w-10 rounded border border-border cursor-pointer" />
-              <span className="text-[10px] font-mono text-muted-foreground">{shadowColor}</span>
+              <span className="text-xs font-mono text-muted-foreground">{shadowColor}</span>
             </div>
           </div>
           <div>
@@ -2528,7 +2528,7 @@ export default function CustomizeDownloadPanel() {
       {/* Tips for better scannability */}
       <div className="rounded-lg border border-border p-3">
         <SectionLabel>Tips</SectionLabel>
-        <ul className="space-y-1 text-[10px] text-muted-foreground">
+        <ul className="space-y-1 text-xs text-muted-foreground">
           <li>• Use ECC Level H with logos and custom styles</li>
           <li>• Keep logo under 20% of QR area</li>
           <li>• Ensure high contrast between dots and background</li>
@@ -2575,7 +2575,7 @@ export default function CustomizeDownloadPanel() {
         ].map(shortcut => (
           <div key={shortcut.keys} className="flex items-center justify-between text-xs">
             <span className="text-muted-foreground">{shortcut.action}</span>
-            <kbd className="px-2 py-0.5 rounded bg-muted text-[10px] font-mono border border-border">{shortcut.keys}</kbd>
+            <kbd className="px-2 py-0.5 rounded bg-muted text-xs font-mono border border-border">{shortcut.keys}</kbd>
           </div>
         ))}
       </div>
@@ -2627,7 +2627,7 @@ export default function CustomizeDownloadPanel() {
             return (
               <button key={tab.key} type="button"
                 onClick={() => setCustomizeTab(tab.key)}
-                className={`flex items-center gap-1 px-2.5 py-2 text-[10px] font-medium rounded-t-lg transition-all whitespace-nowrap shrink-0 ${
+                className={`flex items-center gap-1 px-2.5 py-2 text-xs font-medium rounded-t-lg transition-all whitespace-nowrap shrink-0 ${
                   isActive
                     ? 'bg-primary/5 dark:bg-primary/10 text-primary dark:text-foreground border-b-2 border-primary'
                     : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'

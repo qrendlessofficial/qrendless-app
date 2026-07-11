@@ -160,7 +160,7 @@ export function DecryptPanel() {
           </Button>
           <div className="relative">
             <div className="absolute inset-0 flex items-center justify-center">
-              <span className="text-[10px] text-muted-foreground/50 bg-muted/10 px-2">or paste below</span>
+              <span className="text-[11px] sm:text-[10px] text-muted-foreground/50 bg-muted/10 px-2">or paste below</span>
             </div>
             <div className="border-t border-border/30" />
           </div>
@@ -171,13 +171,13 @@ export function DecryptPanel() {
             className="min-h-[80px] resize-y text-xs font-mono"
           />
           {decryptInput.trim() && !isValidPayload && (
-            <p className="text-[10px] text-amber-600 dark:text-amber-400 flex items-center gap-1">
+            <p className="text-[11px] sm:text-[10px] text-amber-600 dark:text-amber-400 flex items-center gap-1">
               <AlertTriangle className="h-3 w-3" />
               Not a valid QRForge encrypted payload
             </p>
           )}
           {isValidPayload && (
-            <p className="text-[10px] text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+            <p className="text-[11px] sm:text-[10px] text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
               <ShieldCheck className="h-3 w-3" />
               Valid encrypted payload detected
             </p>
@@ -203,7 +203,7 @@ export function DecryptPanel() {
             <Button
               variant="ghost"
               size="icon"
-              className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7"
+              className="absolute right-1 top-1/2 -translate-y-1/2 h-9 w-9 sm:h-7 sm:w-7 min-w-[44px] sm:min-w-0 min-h-[44px] sm:min-h-0"
               onClick={() => setShowPassword(!showPassword)}
             >
               {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}

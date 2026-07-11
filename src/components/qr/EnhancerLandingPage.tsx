@@ -844,19 +844,19 @@ function CompareModeSection() {
               <CardContent className="p-6 flex flex-col items-center gap-4">
                 <div className="flex items-center gap-4 w-full">
                   <div className="flex-1 bg-white/10 rounded-lg p-3 text-center">
-                    <p className="text-[10px] font-medium text-white/80 mb-2">BEFORE</p>
+                    <p className="text-[10px] sm:text-xs font-medium text-white/80 mb-2">BEFORE</p>
                     <div className="w-16 h-16 mx-auto rounded bg-white/20 flex items-center justify-center">
                       <QrCode className="h-8 w-8 text-white/40" />
                     </div>
-                    <p className="text-[9px] text-white/50 mt-1">Blurry, artifacts</p>
+                    <p className="text-[10px] sm:text-xs text-white/50 mt-1">Blurry, artifacts</p>
                   </div>
                   <ArrowRight className="h-5 w-5 text-white/40 shrink-0" />
                   <div className="flex-1 bg-white/10 rounded-lg p-3 text-center">
-                    <p className="text-[10px] font-medium text-white/80 mb-2">AFTER</p>
+                    <p className="text-[10px] sm:text-xs font-medium text-white/80 mb-2">AFTER</p>
                     <div className="w-16 h-16 mx-auto rounded bg-white flex items-center justify-center p-2">
                       <QrCode className="h-10 w-10 text-primary" />
                     </div>
-                    <p className="text-[9px] text-white/50 mt-1">Sharp, 4K, clean</p>
+                    <p className="text-[10px] sm:text-xs text-white/50 mt-1">Sharp, 4K, clean</p>
                   </div>
                 </div>
                 <p className="text-xs text-white/85 text-center">Side-by-side comparison</p>
@@ -963,13 +963,13 @@ function UseCasesSection() {
     <section id="use-cases" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
       <div className="mx-auto max-w-7xl">
         <div className="text-center mb-12 sm:mb-16">
-          <Badge variant="outline" className="mb-4 px-3 py-1 text-xs font-medium border-0 bg-primary/10 text-indigo-300">
+          <Badge variant="outline" className="mb-4 px-3 py-1 text-xs font-medium border-0 bg-primary/10 text-emerald-300">
             Use Cases
           </Badge>
           <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white mb-3">
             QR Code Enhancement for Every Industry
           </h2>
-          <p className="text-indigo-300/80 max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
+          <p className="text-emerald-300/80 max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
             From print shops to factories, see how professionals use QRForge enhancer to fix, upscale, and export QR codes faster.
           </p>
         </div>
@@ -987,13 +987,13 @@ function UseCasesSection() {
                 <Card className="h-full border border-primary/30 shadow-lg bg-primary/10 backdrop-blur-sm">
                   <CardContent className="p-6 space-y-4">
                     <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
-                      <Icon className="h-6 w-6 text-indigo-300" />
+                      <Icon className="h-6 w-6 text-emerald-300" />
                     </div>
                     <h3 className="text-base font-semibold text-white">{useCase.title}</h3>
-                    <p className="text-sm text-indigo-300/70 leading-relaxed">{useCase.description}</p>
+                    <p className="text-sm text-emerald-300/70 leading-relaxed">{useCase.description}</p>
                     <div className="flex flex-wrap gap-2">
                       {useCase.tags.map((tag) => (
-                        <Badge key={tag} variant="secondary" className="text-xs font-medium bg-primary/10 text-indigo-300 hover:bg-primary/60">
+                        <Badge key={tag} variant="secondary" className="text-xs font-medium bg-primary/10 text-emerald-300 hover:bg-primary/60">
                           {tag}
                         </Badge>
                       ))}
@@ -1166,7 +1166,7 @@ function FreeFeaturesSection() {
         <Card className="border-0 shadow-lg bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to text-white">
           <CardContent className="p-8 text-center space-y-3">
             <h3 className="text-xl sm:text-2xl font-bold">Free Forever Guarantee</h3>
-            <p className="text-indigo-300 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+            <p className="text-emerald-300 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
               This enhancer will never charge you. No premium tiers will ever be added. Every feature you see today — including Download All bulk export, 4K upscaling, and all 7 formats — will remain free tomorrow, next month, and forever.
             </p>
             <div className="flex flex-wrap justify-center gap-3 pt-2">
@@ -1274,7 +1274,7 @@ function FinalCTASection() {
           <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white">
             Ready to Fix Your Blurry QR Code?
           </h2>
-          <p className="text-indigo-300 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+          <p className="text-emerald-300 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
             Upload any QR code image and get a crisp, high-resolution, scan-ready QR code in seconds. Up to 4K resolution, 7 formats, logos auto-removed, 500 batch, Download All bulk export. All free, forever. No sign-up required.
           </p>
         </div>
@@ -1283,13 +1283,13 @@ function FinalCTASection() {
             const Icon = badge.icon;
             return (
               <div key={badge.text} className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/15 backdrop-blur-sm">
-                <Icon className="h-4 w-4 text-indigo-300" />
+                <Icon className="h-4 w-4 text-emerald-300" />
                 <span className="text-xs sm:text-sm font-medium text-white">{badge.text}</span>
               </div>
             );
           })}
         </div>
-        <p className="text-indigo-300/60 text-xs">
+        <p className="text-emerald-300/60 text-xs">
           QRForge PRO · 100% Browser-Based Enhancement · No Server Processing · Your Data Never Leaves Your Device
         </p>
       </div>

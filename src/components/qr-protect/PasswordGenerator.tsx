@@ -120,7 +120,7 @@ export function PasswordGenerator() {
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-7 w-7"
+                className="h-9 w-9 sm:h-7 sm:w-7 min-w-[44px] sm:min-w-0 min-h-[44px] sm:min-h-0"
                 onClick={handleCopy}
                 disabled={!generatedPassword}
               >
@@ -129,7 +129,7 @@ export function PasswordGenerator() {
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-7 w-7"
+                className="h-9 w-9 sm:h-7 sm:w-7 min-w-[44px] sm:min-w-0 min-h-[44px] sm:min-h-0"
                 onClick={handleGenerate}
               >
                 <RefreshCw className="h-3.5 w-3.5" />
@@ -161,7 +161,7 @@ export function PasswordGenerator() {
                       {strength.label}
                     </span>
                   </div>
-                  <span className="text-[10px] text-muted-foreground">
+                  <span className="text-[11px] sm:text-[10px] text-muted-foreground">
                     {strength.entropy} bits · {strength.crackTime} to crack
                   </span>
                 </div>
@@ -181,7 +181,7 @@ export function PasswordGenerator() {
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <Label className="text-xs">Length</Label>
-              <Badge variant="secondary" className="text-[10px] tabular-nums px-1.5">
+              <Badge variant="secondary" className="text-[11px] sm:text-[10px] tabular-nums px-1.5">
                 {pwLength}
               </Badge>
             </div>
@@ -193,7 +193,7 @@ export function PasswordGenerator() {
               step={1}
               className="w-full"
             />
-            <div className="flex justify-between text-[9px] text-muted-foreground/50">
+            <div className="flex justify-between text-[10px] sm:text-[9px] text-muted-foreground/50">
               <span>4</span>
               <span>16</span>
               <span>32</span>
@@ -216,7 +216,7 @@ export function PasswordGenerator() {
                   }`}
                 >
                   <div
-                    className={`h-4 w-4 rounded border flex items-center justify-center text-[8px] transition-colors ${
+                    className={`h-5 w-5 sm:h-4 sm:w-4 rounded border flex items-center justify-center text-[10px] sm:text-[8px] transition-colors ${
                       pwCharsets[key]
                         ? 'border-emerald-500 bg-emerald-500 text-white'
                         : 'border-border'
@@ -224,7 +224,7 @@ export function PasswordGenerator() {
                   >
                     {pwCharsets[key] && <Check className="h-2.5 w-2.5" />}
                   </div>
-                  <span className="font-mono text-[10px]">{CHARSET_LABELS[key]}</span>
+                  <span className="font-mono text-[11px] sm:text-[10px]">{CHARSET_LABELS[key]}</span>
                 </button>
               ))}
             </div>
@@ -250,7 +250,7 @@ export function PasswordGenerator() {
               >
                 <div>
                   <span className="text-xs font-medium">{preset.name}</span>
-                  <span className="text-[10px] text-muted-foreground ml-2">{preset.description}</span>
+                  <span className="text-[11px] sm:text-[10px] text-muted-foreground ml-2">{preset.description}</span>
                 </div>
                 <Zap className="h-3 w-3 text-amber-500 shrink-0" />
               </button>

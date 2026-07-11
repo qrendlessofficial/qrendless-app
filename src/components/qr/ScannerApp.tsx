@@ -1676,7 +1676,7 @@ function ScanResultPanel({ result, onScanAgain }: { result: ScanResult; onScanAg
         </div>
 
         {/* Content — PII-masked for display, original for copy */}
-        <div className="p-3 rounded-xl bg-muted/50 border border-border/30 mb-3 max-h-32 overflow-y-auto">
+        <div className="p-3 rounded-xl bg-muted/50 border border-border/30 mb-3 max-h-32 overflow-y-auto overflow-x-auto">
           <p className="text-[11px] text-foreground break-all leading-relaxed font-mono whitespace-pre-wrap select-all">
             {maskSensitiveData(sanitizeContent(result.content))}
           </p>
@@ -1684,19 +1684,19 @@ function ScanResultPanel({ result, onScanAgain }: { result: ScanResult; onScanAg
 
         {/* Action buttons */}
         <div className="grid grid-cols-2 gap-2">
-          <Button variant="outline" onClick={handleCopy} className="gap-1.5 text-xs h-9">
+          <Button variant="outline" onClick={handleCopy} className="gap-1.5 text-xs min-h-[44px]">
             {copied ? <Check className="h-3.5 w-3.5 text-primary" /> : <Copy className="h-3.5 w-3.5" />}
             {copied ? 'Copied!' : 'Copy'}
           </Button>
           {parsed.link && (
-            <Button variant="outline" onClick={handleOpen} className="gap-1.5 text-xs h-9">
+            <Button variant="outline" onClick={handleOpen} className="gap-1.5 text-xs min-h-[44px]">
               <ExternalLink className="h-3.5 w-3.5" /> Open
             </Button>
           )}
-          <Button variant="outline" onClick={handleShare} className="gap-1.5 text-xs h-9">
+          <Button variant="outline" onClick={handleShare} className="gap-1.5 text-xs min-h-[44px]">
             <Share2 className="h-3.5 w-3.5" /> Share
           </Button>
-          <Button onClick={onScanAgain} className="gap-1.5 text-xs h-9 bg-primary hover:bg-primary/90 text-primary-foreground">
+          <Button onClick={onScanAgain} className="gap-1.5 text-xs min-h-[44px] bg-primary hover:bg-primary/90 text-primary-foreground">
             <Scan className="h-3.5 w-3.5" /> Scan Again
           </Button>
         </div>
@@ -1729,7 +1729,7 @@ function ScanHistoryPanel() {
           onClick={() => setHistoryOpen(!historyOpen)}
           aria-expanded={historyOpen}
           aria-controls="scan-history-panel"
-          className="flex items-center gap-1.5 hover:opacity-80 transition-opacity"
+          className="flex items-center gap-1.5 hover:opacity-80 transition-opacity min-h-[44px]"
         >
           <History className="h-3.5 w-3.5 text-muted-foreground" />
           <span className="text-[11px] font-bold text-foreground">History</span>
@@ -1739,24 +1739,24 @@ function ScanHistoryPanel() {
         <div className="flex items-center gap-1">
           <button
             onClick={exportToCSV}
-            className="h-6 w-6 rounded flex items-center justify-center hover:bg-muted transition-colors"
+            className="h-9 w-9 sm:h-6 sm:w-6 rounded flex items-center justify-center hover:bg-muted transition-colors"
             aria-label="Export as CSV"
             title="Export CSV"
           >
-            <FileSpreadsheet className="h-3 w-3 text-muted-foreground" />
+            <FileSpreadsheet className="h-3.5 w-3.5 sm:h-3 sm:w-3 text-muted-foreground" />
           </button>
           <button
             onClick={exportToJSON}
-            className="h-6 w-6 rounded flex items-center justify-center hover:bg-muted transition-colors"
+            className="h-9 w-9 sm:h-6 sm:w-6 rounded flex items-center justify-center hover:bg-muted transition-colors"
             aria-label="Export as JSON"
             title="Export JSON"
           >
-            <Braces className="h-3 w-3 text-muted-foreground" />
+            <Braces className="h-3.5 w-3.5 sm:h-3 sm:w-3 text-muted-foreground" />
           </button>
           {history.length > 0 && (
             <button
               onClick={(e) => { e.stopPropagation(); clearHistory(); }}
-              className="flex items-center gap-1 text-[10px] text-muted-foreground hover:text-destructive transition-colors px-1.5 py-0.5 rounded hover:bg-destructive/10"
+              className="flex items-center gap-1 text-[10px] text-muted-foreground hover:text-destructive transition-colors px-1.5 py-1.5 sm:py-0.5 rounded hover:bg-destructive/10 min-h-[44px] sm:min-h-0"
             >
               <Trash2 className="h-3 w-3" /> Clear
             </button>
@@ -1784,7 +1784,7 @@ function ScanHistoryPanel() {
             transition={{ duration: 0.2 }}
             className="overflow-hidden"
           >
-            <div className="space-y-0.5 max-h-40 overflow-y-auto" style={{ scrollbarWidth: 'thin' }}>
+            <div className="space-y-0.5 max-h-40 overflow-y-auto overflow-x-hidden" style={{ scrollbarWidth: 'thin' }}>
               {displayed.map((entry) => {
                 const parsed = parseContent(entry);
                 return (
@@ -1812,21 +1812,21 @@ function ScanHistoryPanel() {
                           const ok = await safeCopyToClipboard(entry.content);
                           toast[ok ? 'success' : 'error'](ok ? 'Copied!' : 'Copy failed');
                         }}
-                        className="h-7 w-7 rounded flex items-center justify-center
+                        className="h-9 w-9 sm:h-7 sm:w-7 rounded flex items-center justify-center
                           opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100
                           focus:opacity-100 hover:bg-muted transition-all"
                         aria-label="Copy content"
                       >
-                        <Copy className="h-3 w-3" />
+                        <Copy className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
                       </button>
                       <button
                         onClick={() => removeFromHistory(entry.id)}
-                        className="h-7 w-7 rounded flex items-center justify-center
+                        className="h-9 w-9 sm:h-7 sm:w-7 rounded flex items-center justify-center
                           opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100
                           focus:opacity-100 hover:bg-destructive/10 hover:text-destructive transition-all"
                         aria-label="Remove from history"
                       >
-                        <X className="h-3 w-3" />
+                        <X className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
                       </button>
                     </div>
                   </div>
@@ -1836,7 +1836,7 @@ function ScanHistoryPanel() {
             {history.length > 5 && !expanded && (
               <button
                 onClick={() => setExpanded(true)}
-                className="w-full mt-1 text-[10px] text-muted-foreground hover:text-foreground py-1 transition-colors"
+                className="w-full mt-1 text-[10px] text-muted-foreground hover:text-foreground py-2 min-h-[44px] transition-colors"
               >
                 Show all {history.length} scans
               </button>
@@ -2004,7 +2004,7 @@ export function ScannerApp() {
                 variant={method === 'upload' ? 'default' : 'outline'}
                 size="sm"
                 onClick={() => handleMethodChange('upload')}
-                className={`gap-1.5 rounded-full px-3 h-8 text-xs ${
+                className={`gap-1.5 rounded-full px-3 min-h-[44px] sm:h-8 text-xs ${
                   method === 'upload'
                     ? 'bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm shadow-primary/30'
                     : 'hover:bg-muted'
@@ -2012,13 +2012,13 @@ export function ScannerApp() {
                 aria-label="Upload QR image"
               >
                 <Upload className="h-3.5 w-3.5" />
-                <span>Upload QR</span>
+                <span className="hidden sm:inline">Upload QR</span><span className="sm:hidden">Upload</span>
               </Button>
               <Button
                 variant={method === 'camera' ? 'default' : 'outline'}
                 size="sm"
                 onClick={() => handleMethodChange('camera')}
-                className={`gap-1.5 rounded-full px-3 h-8 text-xs ${
+                className={`gap-1.5 rounded-full px-3 min-h-[44px] sm:h-8 text-xs ${
                   method === 'camera'
                     ? 'bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm shadow-primary/30'
                     : 'hover:bg-muted'
@@ -2032,7 +2032,7 @@ export function ScannerApp() {
                 variant={method === 'bulk' ? 'default' : 'outline'}
                 size="sm"
                 onClick={() => handleMethodChange('bulk')}
-                className={`gap-1.5 rounded-full px-3 h-8 text-xs ${
+                className={`gap-1.5 rounded-full px-3 min-h-[44px] sm:h-8 text-xs ${
                   method === 'bulk'
                     ? 'bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm shadow-primary/30'
                     : 'hover:bg-muted'

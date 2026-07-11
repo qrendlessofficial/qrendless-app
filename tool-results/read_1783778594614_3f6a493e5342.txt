@@ -1,0 +1,557 @@
+  1285→    {
+  1286→      icon: User,
+  1287→      title: 'vCard Contact',
+  1288→      description: 'Create vCard QR codes for an entire team, sales force, or directory. CSV import makes it easy to generate hundreds at once.',
+  1289→      count: '5+',
+  1290→    },
+  1291→    {
+  1292→      icon: Mail,
+  1293→      title: 'Email',
+  1294→      description: 'Bulk email QR codes for support teams, departments, or campaign recipients. Pre-fill subject and body for each recipient.',
+  1295→      count: '3',
+  1296→    },
+  1297→    {
+  1298→      icon: MapPin,
+  1299→      title: 'Google Maps',
+  1300→      description: 'Generate location QR codes for multiple properties, stores, or event venues. Import coordinates from CSV for instant batch creation.',
+  1301→      count: '5+',
+  1302→    },
+  1303→    {
+  1304→      icon: Phone,
+  1305→      title: 'Phone / SMS',
+  1306→      description: 'Bulk phone and SMS QR codes for helplines, customer support, and SMS campaigns. Pre-fill messages for one-tap texting from any QR code.',
+  1307→      count: '4',
+  1308→    },
+  1309→    {
+  1310→      icon: Smartphone,
+  1311→      title: 'App Store Links',
+  1312→      description: 'Generate QR codes linking to app store listings for iOS and Android. Perfect for app marketing campaigns and developer conferences.',
+  1313→      count: '2',
+  1314→    },
+  1315→  ];
+  1316→
+  1317→  return (
+  1318→    <SectionWrapper className="bg-muted/30" id="popular-types">
+  1319→      <SectionHeader
+  1320→        badge="Popular Types"
+  1321→        title="Top QR Code Types for Bulk Generation"
+  1322→        description="The most common QR types used in bulk — from URLs and WiFi to UPI payments and vCards."
+  1323→        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+  1324→      />
+  1325→      <motion.div
+  1326→        variants={staggerContainer}
+  1327→        initial="hidden"
+  1328→        whileInView="visible"
+  1329→        viewport={{ once: true, margin: '-40px' }}
+  1330→        className="grid grid-cols-1 sm:grid-cols-2 gap-6"
+  1331→      >
+  1332→        {types.map((type) => {
+  1333→          const Icon = type.icon;
+  1334→          return (
+  1335→            <motion.div key={type.title} variants={staggerChild}>
+  1336→              <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
+  1337→                <CardContent className="p-6 flex items-start gap-4">
+  1338→                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/15 shrink-0">
+  1339→                    <Icon className="h-6 w-6 text-primary dark:text-foreground" />
+  1340→                  </div>
+  1341→                  <div className="flex-1 min-w-0">
+  1342→                    <div className="flex items-center gap-2 mb-1">
+  1343→                      <h3 className="text-base font-semibold text-foreground">{type.title}</h3>
+  1344→                      <Badge variant="secondary" className="text-xs font-medium shrink-0">
+  1345→                        {type.count} types
+  1346→                      </Badge>
+  1347→                    </div>
+  1348→                    <p className="text-sm text-muted-foreground leading-relaxed">{type.description}</p>
+  1349→                  </div>
+  1350→                </CardContent>
+  1351→              </Card>
+  1352→            </motion.div>
+  1353→          );
+  1354→        })}
+  1355→      </motion.div>
+  1356→    </SectionWrapper>
+  1357→  );
+  1358→}
+  1359→
+  1360→// ─── Section 7: Use Cases ────────────────────────────────────────────────────
+  1361→
+  1362→function UseCasesSection() {
+  1363→  const cases = [
+  1364→    {
+  1365→      icon: UtensilsCrossed,
+  1366→      title: 'Restaurants & Cafes',
+  1367→      description: 'Print 200 identical WiFi QR codes with Repeat ×N for every table. Generate menu QR codes for seasonal specials. Use Grid PDFs for table tent cards.',
+  1368→      tags: ['WiFi Codes', 'Grid PDF', 'Repeat ×N'],
+  1369→    },
+  1370→    {
+  1371→      icon: Megaphone,
+  1372→      title: 'Marketing Campaigns',
+  1373→      description: 'Generate 500 unique UTM-tagged QR codes with the Sequencer. Track each channel separately. A/B test different landing pages across regions.',
+  1374→      tags: ['UTM Sequencer', 'A/B Testing', 'ZIP Export'],
+  1375→    },
+  1376→    {
+  1377→      icon: Building2,
+  1378→      title: 'Real Estate',
+  1379→      description: 'CSV import hundreds of property listings to generate vCard and Maps QR codes. Print Grid PDFs for "For Sale" signs with agent contact info.',
+  1380→      tags: ['CSV Import', 'Grid PDF', 'vCard Bulk'],
+  1381→    },
+  1382→    {
+  1383→      icon: GraduationCap,
+  1384→      title: 'Education & Events',
+  1385→      description: 'Sequential Numbering creates BADGE-001 through BADGE-500 for conference badges. Generate attendance QR codes for every student in a district.',
+  1386→      tags: ['Sequential ID', 'Badges', 'Grid PDF'],
+  1387→    },
+  1388→    {
+  1389→      icon: ShoppingBag,
+  1390→      title: 'Retail & E-Commerce',
+  1391→      description: 'Bulk product QR codes from CSV inventory data. Generate unique codes for every SKU. Print on stickers using Grid PDF layouts.',
+  1392→      tags: ['CSV Import', 'Smart Filenames', 'Stickers'],
+  1393→    },
+  1394→    {
+  1395→      icon: HeartPulse,
+  1396→      title: 'Healthcare',
+  1397→      description: 'Patient ID QR codes for entire wards. Sequential numbering for medical records. Zero server processing ensures HIPAA-friendly compliance.',
+  1398→      tags: ['Patient IDs', 'Sequential', 'Privacy First'],
+  1399→    },
+  1400→  ];
+  1401→
+  1402→  return (
+  1403→    <section id="use-cases" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
+  1404→      <div className="mx-auto max-w-7xl">
+  1405→        <div className="text-center mb-12 sm:mb-16">
+  1406→          <Badge variant="outline" className="mb-4 px-3 py-1 text-xs font-medium border-0 bg-primary/10 text-indigo-300">
+  1407→            Use Cases
+  1408→          </Badge>
+  1409→          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white mb-3">
+  1410→            Bulk QR Codes Powering Every Industry
+  1411→          </h2>
+  1412→          <p className="text-indigo-300/80 max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
+  1413→            From restaurants to hospitals, see how businesses use bulk QR codes to save time, track campaigns, and streamline operations.
+  1414→          </p>
+  1415→        </div>
+  1416→        <motion.div
+  1417→          variants={staggerContainer}
+  1418→          initial="hidden"
+  1419→          whileInView="visible"
+  1420→          viewport={{ once: true, margin: '-40px' }}
+  1421→          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
+  1422→        >
+  1423→          {cases.map((useCase) => {
+  1424→            const Icon = useCase.icon;
+  1425→            return (
+  1426→              <motion.div key={useCase.title} variants={staggerChild}>
+  1427→                <Card className="h-full border border-primary/30 shadow-lg bg-primary/10 backdrop-blur-sm">
+  1428→                  <CardContent className="p-6 space-y-4">
+  1429→                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
+  1430→                      <Icon className="h-6 w-6 text-indigo-300" />
+  1431→                    </div>
+  1432→                    <h3 className="text-base font-semibold text-white">{useCase.title}</h3>
+  1433→                    <p className="text-sm text-indigo-300/70 leading-relaxed">{useCase.description}</p>
+  1434→                    <div className="flex flex-wrap gap-2">
+  1435→                      {useCase.tags.map((tag) => (
+  1436→                        <Badge key={tag} variant="secondary" className="text-xs font-medium bg-primary/10 text-indigo-300 hover:bg-primary/60">
+  1437→                          {tag}
+  1438→                        </Badge>
+  1439→                      ))}
+  1440→                    </div>
+  1441→                  </CardContent>
+  1442→                </Card>
+  1443→              </motion.div>
+  1444→            );
+  1445→          })}
+  1446→        </motion.div>
+  1447→      </div>
+  1448→    </section>
+  1449→  );
+  1450→}
+  1451→
+  1452→// ─── Section 8: Problems Solved ──────────────────────────────────────────────
+  1453→
+  1454→function ProblemsSolvedSection() {
+  1455→  const problems = [
+  1456→    {
+  1457→      problem: 'Manually creating QR codes one by one for hundreds of items',
+  1458→      solution: 'Bulk generate up to 5,000 QR codes in one batch. Import via CSV, Power Paste, or UTM Sequencer — all generated and downloaded in under a minute.',
+  1459→    },
+  1460→    {
+  1461→      problem: 'CSV data doesn\'t match QR code fields correctly',
+  1462→      solution: 'Smart CSV auto-mapping matches columns to fields by header name. Manual remapping available for non-standard headers. RFC 4180 compliant parsing.',
+  1463→    },
+  1464→    {
+  1465→      problem: 'Need identical QR codes printed in large quantities',
+  1466→      solution: 'Repeat ×N duplicates any row up to 500 times with one click. Perfect for printing 200 copies of the same WiFi QR code for an office or hotel.',
+  1467→    },
+  1468→    {
+  1469→      problem: 'Can\'t print multiple QR codes on one page',
+  1470→      solution: 'Grid PDFs arrange QR codes in 3×3, 4×4, or 5×5 layouts on A4 paper with custom text labels. Print, cut, and distribute — no design software needed.',
+  1471→    },
+  1472→    {
+  1473→      problem: 'Different QR types needed in the same batch',
+  1474→      solution: 'Mixed Mode lets you assign different QR code types per row. URLs, WiFi, vCards — all in one batch, one ZIP download.',
+  1475→    },
+  1476→    {
+  1477→      problem: 'No way to track which QR code is which after download',
+  1478→      solution: 'Smart Filename Templates auto-name files using {field:URL}, {type}-{row}, or custom patterns. Grid PDFs add text labels under each code.',
+  1479→    },
+  1480→    {
+  1481→      problem: 'Some rows fail and there\'s no way to know why',
+  1482→      solution: 'Enterprise Error Reports generate a CSV showing exactly which rows failed, the error reason, and the original data. Fix and re-import instantly.',
+  1483→    },
+  1484→    {
+  1485→      problem: 'Lost work when the browser tab accidentally closes',
+  1486→      solution: 'Session Auto-Save to IndexedDB every 2 seconds. Close the tab, restart your browser — everything is restored when you return.',
+  1487→    },
+  1488→  ];
+  1489→
+  1490→  return (
+  1491→    <SectionWrapper className="bg-muted/30" id="problems-solved">
+  1492→      <SectionHeader
+  1493→        badge="Problems Solved"
+  1494→        title="Every Bulk QR Challenge Has a Solution"
+  1495→        description='Real problems, real solutions — built into every feature of this bulk QR code generator.'
+  1496→        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+  1497→      />
+  1498→      <motion.div
+  1499→        variants={staggerContainer}
+  1500→        initial="hidden"
+  1501→        whileInView="visible"
+  1502→        viewport={{ once: true, margin: '-40px' }}
+  1503→        className="space-y-6"
+  1504→      >
+  1505→        {problems.map((item, idx) => (
+  1506→          <motion.div key={idx} variants={staggerChild}>
+  1507→            <Card className="border-0 shadow-md bg-card">
+  1508→              <CardContent className="p-6 flex flex-col sm:flex-row gap-4 sm:gap-6">
+  1509→                <div className="flex-1 space-y-2">
+  1510→                  <div className="flex items-center gap-2">
+  1511→                    <XCircle className="h-4 w-4 text-destructive shrink-0" />
+  1512→                    <h4 className="text-sm font-semibold text-destructive dark:text-destructive">Problem</h4>
+  1513→                  </div>
+  1514→                  <p className="text-sm text-muted-foreground leading-relaxed">{item.problem}</p>
+  1515→                </div>
+  1516→                <div className="hidden sm:flex flex-col items-center justify-center">
+  1517→                  <ArrowRight className="h-5 w-5 text-primary" />
+  1518→                </div>
+  1519→                <div className="flex-1 space-y-2">
+  1520→                  <div className="flex items-center gap-2">
+  1521→                    <CheckCircle2 className="h-4 w-4 text-primary shrink-0" />
+  1522→                    <h4 className="text-sm font-semibold text-primary dark:text-foreground">Solution</h4>
+  1523→                  </div>
+  1524→                  <p className="text-sm text-muted-foreground leading-relaxed">{item.solution}</p>
+  1525→                </div>
+  1526→              </CardContent>
+  1527→            </Card>
+  1528→          </motion.div>
+  1529→        ))}
+  1530→      </motion.div>
+  1531→    </SectionWrapper>
+  1532→  );
+  1533→}
+  1534→
+  1535→// ─── Section 9: Every Feature Is Free ────────────────────────────────────────
+  1536→
+  1537→function FreeFeaturesSection() {
+  1538→  const freeItems = [
+  1539→    'Up to 5,000 QR codes per batch — all unlocked',
+  1540→    'CSV import with auto column mapping',
+  1541→    'Power Paste from spreadsheets',
+  1542→    'UTM Sequencer for tracking URLs',
+  1543→    'Grid PDF: 3×3, 4×4, 5×5 printable layouts',
+  1544→    'ZIP export: PNG, SVG, JPG, WebP',
+  1545→    'Mixed Mode: different types per row',
+  1546→    'Repeat ×N for duplicate QR codes',
+  1547→    'Sequential Numbering (BADGE-001…)',
+  1548→    'Smart Filename Templates',
+  1549→    '30-level undo / redo',
+  1550→    'Enterprise Error Reports as CSV',
+  1551→  ];
+  1552→
+  1553→  return (
+  1554→    <SectionWrapper className="bg-background" id="free-features">
+  1555→      <SectionHeader
+  1556→        badge="100% Free"
+  1557→        title="Every Feature Is Free — No Exceptions"
+  1558→        description="No premium tiers, no subscriptions, no credit card, no sign-up, no watermarks, no feature limits, no usage caps."
+  1559→        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+  1560→      />
+  1561→      <motion.div
+  1562→        variants={staggerContainer}
+  1563→        initial="hidden"
+  1564→        whileInView="visible"
+  1565→        viewport={{ once: true, margin: '-40px' }}
+  1566→        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+  1567→      >
+  1568→        {freeItems.map((item) => (
+  1569→          <motion.div key={item} variants={staggerChild}>
+  1570→            <div className="flex items-center gap-3 p-4 rounded-xl bg-primary/10 dark:bg-primary/15 border border-primary/20 dark:border-primary/30">
+  1571→              <CheckCircle2 className="h-5 w-5 text-primary shrink-0" />
+  1572→              <span className="text-sm font-medium text-foreground">{item}</span>
+  1573→            </div>
+  1574→          </motion.div>
+  1575→        ))}
+  1576→      </motion.div>
+  1577→      <motion.div
+  1578→        initial="hidden"
+  1579→        whileInView="visible"
+  1580→        viewport={{ once: true }}
+  1581→        variants={fadeUp}
+  1582→        className="mt-10"
+  1583→      >
+  1584→        <Card className="border-0 shadow-lg bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to text-white">
+  1585→          <CardContent className="p-8 text-center space-y-3">
+  1586→            <h3 className="text-xl sm:text-2xl font-bold">Free Forever Guarantee</h3>
+  1587→            <p className="text-indigo-300 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+  1588→              This tool will never charge you. No premium tiers will ever be added. Every feature you see today will remain free tomorrow, next month, and forever.
+  1589→            </p>
+  1590→            <div className="flex flex-wrap justify-center gap-3 pt-2">
+  1591→              <Badge className="bg-white/20 text-white border-0 text-xs">No Credit Card</Badge>
+  1592→              <Badge className="bg-white/20 text-white border-0 text-xs">No Sign-Up</Badge>
+  1593→              <Badge className="bg-white/20 text-white border-0 text-xs">No Watermarks</Badge>
+  1594→              <Badge className="bg-white/20 text-white border-0 text-xs">No Limits</Badge>
+  1595→              <Badge className="bg-white/20 text-white border-0 text-xs">No Expiry</Badge>
+  1596→            </div>
+  1597→          </CardContent>
+  1598→        </Card>
+  1599→      </motion.div>
+  1600→    </SectionWrapper>
+  1601→  );
+  1602→}
+  1603→
+  1604→// ─── Section 10: FAQ ─────────────────────────────────────────────────────────
+  1605→
+  1606→function FAQSection() {
+  1607→  const faqs = [
+  1608→    {
+  1609→      q: 'How do I generate bulk QR codes for free?',
+  1610→      a: 'Choose a QR code type, import your data via CSV or Power Paste, customize settings, and download as ZIP or Grid PDF — all completely free, no sign-up required.',
+  1611→    },
+  1612→    {
+  1613→      q: 'How many QR codes can I generate at once?',
+  1614→      a: 'You can generate up to 5,000 QR codes in a single batch. The tool uses adaptive tiering: Tier 1 (1–500 rows) runs at full speed, Tier 2 (501–2,000) adds chunking, and Tier 3 (2,001–5,000) uses conservative processing with pause/resume support.',
+  1615→    },
+  1616→    {
+  1617→      q: 'How does CSV import work?',
+  1618→      a: 'Upload a CSV file (up to 5MB) and the tool auto-maps columns to QR code fields by header name. You can manually remap any column. Supports RFC 4180 compliant parsing including quoted fields and escaped characters. Up to 10,000 rows per CSV.',
+  1619→    },
+  1620→    {
+  1621→      q: 'What is Power Paste?',
+  1622→      a: 'Power Paste lets you copy tabular data from any spreadsheet (Excel, Google Sheets, etc.) and paste it directly into the tool. Tab-separated columns are auto-detected and mapped to QR code fields — no file upload needed.',
+  1623→    },
+  1624→    {
+  1625→      q: 'What is a Grid PDF?',
+  1626→      a: 'A Grid PDF arranges multiple QR codes in a printable grid layout on A4 paper. Choose from 3×3 (9 codes), 4×4 (16 codes), or 5×5 (25 codes) per page. Each code can have a custom text label underneath. Print, cut, and distribute.',
+  1627→    },
+  1628→    {
+  1629→      q: 'Can I download all QR codes as a ZIP?',
+  1630→      a: 'Yes, download all QR codes as individual files in a single ZIP archive. Available formats: PNG, SVG, JPG, and WebP. Files are named automatically using Smart Filename Templates.',
+  1631→    },
+  1632→    {
+  1633→      q: 'What is the UTM Sequencer?',
+  1634→      a: 'The UTM Sequencer generates sequential UTM-tagged URLs in one click. Set a base URL, parameter name, start number, and count — the tool creates unique URLs like site.com/promo?id=1 through id=500 as individual QR code rows.',
+  1635→    },
+  1636→    {
+  1637→      q: 'Can I use different QR types in the same batch?',
+  1638→      a: 'Yes, with Mixed Mode you can assign different QR code types to individual rows. Row 1 can be a URL, row 2 a WiFi code, row 3 a vCard — all generated and downloaded together in one batch.',
+  1639→    },
+  1640→    {
+  1641→      q: 'How does Repeat ×N work?',
+  1642→      a: 'Click Repeat ×N on any row and enter the count (up to 500). The tool duplicates that row the specified number of times. Perfect for printing identical QR codes in bulk — like 200 copies of the same WiFi code.',
+  1643→    },
+  1644→    {
+  1645→      q: 'What is Sequential Numbering?',
+  1646→      a: 'Sequential Numbering auto-generates sequential values for any field with custom prefix, start number, step, and zero-padding. Examples: BADGE-001, BADGE-002, BADGE-003. Perfect for event badges and inventory labels.',
+  1647→    },
+  1648→    {
+  1649→      q: 'What export formats are available?',
+  1650→      a: 'Bulk QR codes can be exported as: individual PNG, SVG, JPG, or WebP files in a ZIP archive, or as a Grid PDF with multiple QR codes in a printable layout. Single PDF per QR code is also available for professional printing.',
+  1651→    },
+  1652→    {
+  1653→      q: 'How does Smart Filename generation work?',
+  1654→      a: 'Smart Filenames auto-name each QR code file using templates like {row}, {field:URL}, {type}-{row}, or custom patterns with field placeholders. No more generic "qr-code-1.png" filenames.',
+  1655→    },
+  1656→    {
+  1657→      q: 'What happens if some rows fail?',
+  1658→      a: 'If any rows fail to generate, the tool creates a detailed error report CSV you can download. The report shows which rows failed, the error reason, and the original data — so you can fix issues and re-import.',
+  1659→    },
+  1660→    {
+  1661→      q: 'Does it save my work?',
+  1662→      a: 'Yes, the tool auto-saves your session to IndexedDB every 2 seconds. When you return, your previous QR type, data rows, settings, and preferences are automatically restored — even after closing the browser tab.',
+  1663→    },
+  1664→    {
+  1665→      q: 'Can I undo changes?',
+  1666→      a: 'Yes, up to 30 undo/redo snapshots are available. The undo history gracefully adapts based on row count — full 30 levels for small batches, reduced for large batches to maintain performance.',
+  1667→    },
+  1668→    {
+  1669→      q: 'Is my data safe?',
+  1670→      a: 'Absolutely. All QR code generation happens 100% in your browser. No data is ever uploaded to any server. Your CSV data, form inputs, and QR code content never leave your device. Zero-knowledge architecture.',
+  1671→    },
+  1672→    {
+  1673→      q: 'Can I customize colors and error correction?',
+  1674→      a: 'Yes, set custom foreground and background colors, choose from 4 error correction levels (L/M/Q/H), adjust QR code size from 64px to 3840px, and configure margins — all applied uniformly across your entire batch.',
+  1675→    },
+  1676→    {
+  1677→      q: 'Does it work on mobile?',
+  1678→      a: 'Yes, the bulk generator is fully mobile-optimized with responsive layouts, touch-friendly controls, and a sticky bottom action bar. While desktop is recommended for large batches (500+), all features work on any device.',
+  1679→    },
+  1680→    {
+  1681→      q: 'Can I use generated QR codes commercially?',
+  1682→      a: 'Yes, all generated QR codes can be used for any purpose including commercial use. No licensing restrictions, no attribution required, and no watermarks on any QR codes.',
+  1683→    },
+  1684→    {
+  1685→      q: 'Does it work offline?',
+  1686→      a: 'QR code generation is 100% browser-based. Once the page loads, it works without an internet connection. No data is uploaded to any server — everything is processed locally on your device.',
+  1687→    },
+  1688→    {
+  1689→      q: 'What is the best QR code size for printing?',
+  1690→      a: 'For standard print (business cards, flyers), use 300–600px QR codes. For large format (banners, posters), use 1200px or higher. Grid PDFs automatically size QR codes for A4 paper. The tool supports 64px to 3840px for maximum flexibility.',
+  1691→    },
+  1692→    {
+  1693→      q: 'Can I generate bulk QR codes for UPI payments?',
+  1694→      a: 'Yes, QRForge PRO supports UPI payment QR codes in bulk. Import vendor details via CSV, and generate unique UPI QR codes for each vendor or product. Compatible with all major UPI apps including Google Pay, PhonePe, and Paytm.',
+  1695→    },
+  1696→    {
+  1697→      q: 'How do I print bulk QR codes on sticker paper?',
+  1698→      a: 'Use Grid PDF export with 3×3, 4×4, or 5×5 layouts. Print the PDF on A4 sticker paper and cut along the grid lines. Each QR code includes an optional text label for easy identification. Works with any inkjet or laser printer.',
+  1699→    },
+  1700→    {
+  1701→      q: 'What error correction level should I use for bulk QR codes?',
+  1702→      a: 'Use Level L (7%) for clean environments like office badges. Use Level M (15%) for general use. Use Level Q (25%) for outdoor or industrial settings. Use Level H (30%) when QR codes may be partially obscured or damaged — like on product packaging.',
+  1703→    },
+  1704→    {
+  1705→      q: 'Can I add a logo to bulk QR codes?',
+  1706→      a: 'Yes, you can upload a logo that gets embedded in the center of every QR code in your batch. The tool automatically adjusts error correction to Level H to ensure the QR code remains scannable even with the logo overlay. Logos work best at 20–25% of the QR code size.',
+  1707→    },
+  1708→    {
+  1709→      q: 'How do I track QR code scans from my bulk batch?',
+  1710→      a: 'Use the UTM Sequencer to generate unique tracking URLs for each QR code. Each code carries a distinct UTM parameter (e.g., ?utm_source=badge-001). Scan data flows into Google Analytics or any analytics platform — see which QR code was scanned, when, and from where.',
+  1711→    },
+  1712→  ];
+  1713→
+  1714→  return (
+  1715→    <SectionWrapper className="bg-muted/30" id="faq">
+  1716→      <SectionHeader
+  1717→        badge="FAQ"
+  1718→        title="Frequently Asked Questions"
+  1719→        description="Everything you need to know about this free bulk QR code generator."
+  1720→        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+  1721→      />
+  1722→      <motion.div
+  1723→        initial="hidden"
+  1724→        whileInView="visible"
+  1725→        viewport={{ once: true, margin: '-40px' }}
+  1726→        variants={fadeUp}
+  1727→        className="max-w-3xl mx-auto"
+  1728→      >
+  1729→        <Accordion type="single" collapsible className="space-y-3">
+  1730→          {faqs.map((faq, idx) => (
+  1731→            <AccordionItem
+  1732→              key={idx}
+  1733→              value={`faq-${idx}`}
+  1734→              className="bg-card border-0 rounded-xl shadow-sm px-6 data-[state=open]:shadow-md transition-shadow"
+  1735→            >
+  1736→              <AccordionTrigger className="text-left text-sm sm:text-base font-medium text-foreground hover:no-underline py-4">
+  1737→                {faq.q}
+  1738→              </AccordionTrigger>
+  1739→              <AccordionContent className="text-sm text-muted-foreground leading-relaxed pb-4">
+  1740→                {faq.a}
+  1741→              </AccordionContent>
+  1742→            </AccordionItem>
+  1743→          ))}
+  1744→        </Accordion>
+  1745→      </motion.div>
+  1746→    </SectionWrapper>
+  1747→  );
+  1748→}
+  1749→
+  1750→// ─── Section 11: Final CTA ───────────────────────────────────────────────────
+  1751→
+  1752→function FinalCTASection() {
+  1753→  const badges = [
+  1754→    { icon: Lock, text: 'Zero Data Collection' },
+  1755→    { icon: Globe, text: 'Works Offline' },
+  1756→    { icon: Zap, text: 'No Sign-Up Needed' },
+  1757→    { icon: Layers, text: 'Up to 5,000 QR Codes' },
+  1758→    { icon: Download, text: 'ZIP + Grid PDF' },
+  1759→    { icon: Shield, text: '100% Browser-Based' },
+  1760→  ];
+  1761→
+  1762→  return (
+  1763→    <section id="cta" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
+  1764→      <div className="mx-auto max-w-4xl text-center space-y-8">
+  1765→        <div className="space-y-4">
+  1766→          <Badge variant="outline" className="mb-2 px-3 py-1 text-xs font-medium border-0 bg-white/20 text-white">
+  1767→            Start Now
+  1768→          </Badge>
+  1769→          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white">
+  1770→            Ready to Generate Bulk QR Codes?
+  1771→          </h2>
+  1772→          <p className="text-indigo-300 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+  1773→            Up to 5,000 QR codes per batch. CSV import. Grid PDFs. ZIP export. Mixed Mode. All free, forever. No sign-up required.
+  1774→          </p>
+  1775→        </div>
+  1776→        <div className="flex flex-wrap justify-center gap-3">
+  1777→          {badges.map((badge) => {
+  1778→            const Icon = badge.icon;
+  1779→            return (
+  1780→              <div key={badge.text} className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/15 backdrop-blur-sm">
+  1781→                <Icon className="h-4 w-4 text-indigo-300" />
+  1782→                <span className="text-xs sm:text-sm font-medium text-white">{badge.text}</span>
+  1783→              </div>
+  1784→            );
+  1785→          })}
+  1786→        </div>
+  1787→        <p className="text-indigo-300/60 text-xs">
+  1788→          QRForge PRO · 100% Browser-Based Bulk QR Generation · No Server Processing · Your Data Never Leaves Your Device
+  1789→        </p>
+  1790→      </div>
+  1791→    </section>
+  1792→  );
+  1793→}
+  1794→
+  1795→// ─── Main Component ──────────────────────────────────────────────────────────
+  1796→
+  1797→export default function BulkQRLandingPage() {
+  1798→  const step = useBulkStore((s) => s.step);
+  1799→  const selectedCategoryId = useBulkStore((s) => s.selectedCategoryId);
+  1800→
+  1801→  // When user is still choosing a type (category grid visible), let the
+  1802→  // category grid render at natural height so ALL categories and type tags
+  1803→  // are visible. The entire page scrolls together with SEO content below.
+  1804→  // When they've selected a type and are entering data or downloading, give
+  1805→  // the tool full viewport height for the form/preview layout and hide SEO.
+  1806→  const isChoosingType = step === 'choose-type' && selectedCategoryId === null;
+  1807→
+  1808→  return (
+  1809→    <div className="flex flex-col bg-background text-foreground">
+  1810→      <div
+  1811→        className={
+  1812→          isChoosingType
+  1813→            ? 'shrink-0 flex flex-col'
+  1814→            : 'h-[calc(100vh-3rem)] sm:h-[calc(100vh-3.5rem)] shrink-0 flex flex-col'
+  1815→        }
+  1816→      >
+  1817→        <BulkQRForgeApp />
+  1818→      </div>
+  1819→      {isChoosingType && (
+  1820→        <div className="flex-shrink-0">
+  1821→          <JsonLdSchemas />
+  1822→          <HowItWorksSection />
+  1823→          <DataImportSection />
+  1824→          <GridPDFSection />
+  1825→          <BulkProductivitySection />
+  1826→          <PerformanceSection />
+  1827→          <IndustryCategoriesSection />
+  1828→          <TestimonialsSection />
+  1829→          <FeatureComparisonSection />
+  1830→          <PopularBulkTypesSection />
+  1831→          <UseCasesSection />
+  1832→          <ProblemsSolvedSection />
+  1833→          <FreeFeaturesSection />
+  1834→          <FAQSection />
+  1835→          <FinalCTASection />
+  1836→        </div>
+  1837→      )}
+  1838→    </div>
+  1839→  );
+  1840→}
+  1841→

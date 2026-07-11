@@ -739,7 +739,7 @@ export default function CustomizeDownloadPage() {
     <div className="flex flex-col gap-2.5 sm:gap-4 max-w-2xl mx-auto w-full">
       {/* ── 1. Size — All connected: presets ↔ custom input ↔ print sizes ── */}
       <div>
-        <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📐 Size</Label>
+        <Label className="text-xs sm:text-xs font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📐 Size</Label>
         {/* Size preset buttons — grid-cols-6 matching Single QR Generator design */}
         <div className="grid grid-cols-6 gap-1 sm:gap-1.5">
           {PIXEL_PRESETS.map((preset) => {
@@ -756,8 +756,8 @@ export default function CustomizeDownloadPage() {
                     : `border-border ${AC.hover} hover:bg-muted/50 active:scale-95`
                 }`}
               >
-                <span className={`text-[12px] sm:text-[13px] font-bold leading-tight ${isActive ? AC.text : 'text-foreground'}`}>{preset.label}</span>
-                <span className={`text-[8px] sm:text-[8px] leading-tight tabular-nums ${isActive ? AC.textSub : 'text-muted-foreground'}`}>{preset.value}px</span>
+                <span className={`text-sm sm:text-sm font-bold leading-tight ${isActive ? AC.text : 'text-foreground'}`}>{preset.label}</span>
+                <span className={`text-xs sm:text-xs leading-tight tabular-nums ${isActive ? AC.textSub : 'text-muted-foreground'}`}>{preset.value}px</span>
               </button>
             );
           })}
@@ -776,22 +776,22 @@ export default function CustomizeDownloadPage() {
               }}
               min={64}
               max={4096}
-              className="h-7 text-[11px] tabular-nums w-[80px] sm:w-[90px] font-bold text-primary dark:text-foreground"
+              className="h-10 text-sm tabular-nums w-[90px] sm:w-[90px] font-bold text-primary dark:text-foreground"
               aria-label="Custom size in pixels"
             />
-            <span className="text-[10px] text-muted-foreground tabular-nums shrink-0">px</span>
-            <span className="text-[9px] text-muted-foreground/60 tabular-nums shrink-0">({sizeMM}mm)</span>
+            <span className="text-xs text-muted-foreground tabular-nums shrink-0">px</span>
+            <span className="text-xs text-muted-foreground/60 tabular-nums shrink-0">({sizeMM}mm)</span>
             {sizeMM >= 25 ? (
-              <span className="text-[9px] text-emerald-600 dark:text-emerald-400 shrink-0">✓</span>
+              <span className="text-xs text-emerald-600 dark:text-emerald-400 shrink-0">✓</span>
             ) : (
-              <span className="text-[9px] text-amber-500 shrink-0">⚠</span>
+              <span className="text-xs text-amber-500 shrink-0">⚠</span>
             )}
           </div>
           {errorCorrectionLevel !== recommendECC(downloadSize) && (
             <button
               type="button"
               onClick={() => setErrorCorrectionLevel(recommendECC(downloadSize))}
-              className="text-[9px] font-bold px-2 py-0.5 rounded-full border border-primary text-primary dark:text-foreground bg-primary/5 dark:bg-primary/10 hover:opacity-80 transition-opacity shrink-0"
+              className="text-xs font-bold px-2 py-0.5 rounded-full border border-primary text-primary dark:text-foreground bg-primary/5 dark:bg-primary/10 hover:opacity-80 transition-opacity shrink-0"
             >
               Fix ECC → {recommendECC(downloadSize)}
             </button>
@@ -799,7 +799,7 @@ export default function CustomizeDownloadPage() {
         </div>
         {/* Print Size presets — connected to size presets above via shared downloadSize */}
         <div className="mt-1.5">
-          <p className="text-[10px] sm:text-[9px] font-semibold text-muted-foreground uppercase tracking-wider mb-1 flex items-center gap-1">
+          <p className="text-xs sm:text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1 flex items-center gap-1">
             🖨️ Print Sizes
           </p>
           <div className="grid grid-cols-5 gap-1">
@@ -815,15 +815,15 @@ export default function CustomizeDownloadPage() {
                   type="button"
                   aria-pressed={isExact}
                   onClick={() => setDownloadSize(presetPx)}
-                  className={`flex flex-col items-center justify-center py-1.5 sm:py-1 rounded-md border transition-all duration-100 min-h-[36px] sm:min-h-0 ${
+                  className={`flex flex-col items-center justify-center py-1.5 sm:py-1 rounded-md border transition-all duration-100 min-h-[44px] sm:min-h-0 ${
                     isActive
                       ? `${AC.border} ${AC.bg}`
                       : `border-border ${AC.hover} hover:bg-muted/50 active:scale-95`
                   }`}
                 >
-                  <span className="text-[12px] sm:text-[11px] leading-none">{preset.emoji}</span>
-                  <span className={`text-[8px] sm:text-[7px] font-bold leading-tight mt-0.5 ${isActive ? AC.text : 'text-foreground'}`}>{preset.name}</span>
-                  <span className="text-[7px] sm:text-[6px] text-muted-foreground leading-tight tabular-nums">{preset.mm}mm</span>
+                  <span className="text-sm sm:text-xs leading-none">{preset.emoji}</span>
+                  <span className={`text-xs sm:text-xs font-bold leading-tight mt-0.5 ${isActive ? AC.text : 'text-foreground'}`}>{preset.name}</span>
+                  <span className="text-xs text-muted-foreground leading-tight tabular-nums">{preset.mm}mm</span>
                 </button>
               );
             })}
@@ -833,7 +833,7 @@ export default function CustomizeDownloadPage() {
 
       {/* ── 2. Quality — Full width, 4 buttons in a row ── */}
       <div>
-        <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">🛡️ Quality</Label>
+        <Label className="text-xs sm:text-xs font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">🛡️ Quality</Label>
         <div className="grid grid-cols-4 gap-1.5">
           {ECC_LEVELS.map((level) => {
             const isActive = errorCorrectionLevel === level.value;
@@ -849,8 +849,8 @@ export default function CustomizeDownloadPage() {
                     : `border-border ${AC.hover} hover:bg-muted/50 active:scale-95`
                 }`}
               >
-                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? AC.text : 'text-foreground'}`}>{level.label}</span>
-                <span className={`text-[9px] sm:text-[8px] leading-tight ${isActive ? AC.textSub : 'text-muted-foreground'}`}>{level.percent}</span>
+                <span className={`text-sm sm:text-sm font-bold leading-tight ${isActive ? AC.text : 'text-foreground'}`}>{level.label}</span>
+                <span className={`text-xs sm:text-xs leading-tight ${isActive ? AC.textSub : 'text-muted-foreground'}`}>{level.percent}</span>
               </button>
             );
           })}
@@ -859,7 +859,7 @@ export default function CustomizeDownloadPage() {
 
       {/* ── 3. Format — Full width, format buttons ── */}
       <div>
-        <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📥 Format</Label>
+        <Label className="text-xs sm:text-xs font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📥 Format</Label>
         <div className="grid grid-cols-4 sm:grid-cols-7 gap-1 sm:gap-1.5">
           {FORMATS.map((fmt) => {
             const Icon = fmt.icon;
@@ -877,7 +877,7 @@ export default function CustomizeDownloadPage() {
                 }`}
               >
                 <Icon className={`h-3 w-3 sm:h-4 sm:w-4 shrink-0 ${isActive ? 'text-primary dark:text-foreground' : fmt.color}`} />
-                <span className={`text-[10px] sm:text-[11px] font-bold leading-tight ${isActive ? AC.text : 'text-foreground'}`}>
+                <span className={`text-xs sm:text-xs font-bold leading-tight ${isActive ? AC.text : 'text-foreground'}`}>
                   {fmt.label}
                 </span>
               </button>
@@ -889,7 +889,7 @@ export default function CustomizeDownloadPage() {
       {/* ── EPS info — compact ── */}
       {downloadFormat === 'eps' && (
         <div className="rounded-lg bg-primary/5 dark:bg-primary/10 border border-primary/20 dark:border-primary/30 px-3 py-2">
-          <p className="text-[11px] sm:text-[10px] text-primary dark:text-foreground font-medium">🎨 EPS = Professional Print (Illustrator, CorelDRAW)</p>
+          <p className="text-xs sm:text-xs text-primary dark:text-foreground font-medium">🎨 EPS = Professional Print (Illustrator, CorelDRAW)</p>
         </div>
       )}
 
@@ -900,7 +900,7 @@ export default function CustomizeDownloadPage() {
       {downloadFormat === 'svg' && frameEnabled && (
         <div className="rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/30 px-3 py-2 flex items-start gap-2">
           <AlertTriangle className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
-          <p className="text-[11px] sm:text-[10px] text-amber-700 dark:text-amber-300 font-medium leading-snug">
+          <p className="text-xs sm:text-xs text-amber-700 dark:text-amber-300 font-medium leading-snug">
             SVG export is not available with frames. You will receive a PNG file with the frame baked in. Remove the frame in the Frame tab to get a true vector SVG.
           </p>
         </div>
@@ -911,14 +911,14 @@ export default function CustomizeDownloadPage() {
         <div className="space-y-1.5">
           <div className="flex items-center gap-2">
             {sizeMM >= 25 && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-primary dark:text-foreground bg-primary/5 dark:bg-primary/10 px-2 py-0.5 rounded-md border border-primary/20 dark:border-primary/30">
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary dark:text-foreground bg-primary/5 dark:bg-primary/10 px-2 py-0.5 rounded-md border border-primary/20 dark:border-primary/30">
                 <CheckCircle2 className="h-3 w-3" />
                 ✓ Print Ready
               </span>
             )}
           </div>
           <div>
-            <Label className="text-[10px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📄 Paper Size</Label>
+            <Label className="text-xs font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📄 Paper Size</Label>
             <div className="grid grid-cols-3 gap-1.5">
               {PDF_PAPER_SIZES.map((size) => (
                 <button
@@ -926,20 +926,20 @@ export default function CustomizeDownloadPage() {
                   type="button"
                   aria-pressed={pdfPaperSize === size.value}
                   onClick={() => setPdfPaperSize(size.value)}
-                  className={`flex flex-col items-center justify-center py-1.5 rounded-md border-2 transition-all min-h-[36px] ${
+                  className={`flex flex-col items-center justify-center py-1.5 rounded-md border-2 transition-all min-h-[44px] ${
                     pdfPaperSize === size.value
                       ? `${AC.border} ${AC.bg}`
                       : 'border-border hover:border-primary/30 active:scale-95'
                   }`}
                 >
-                  <span className={`text-[10px] font-bold ${pdfPaperSize === size.value ? AC.text : 'text-foreground'}`}>{size.label}</span>
-                  <span className="text-[7px] text-muted-foreground leading-tight">{size.width}×{size.height}mm</span>
+                  <span className={`text-xs font-bold ${pdfPaperSize === size.value ? AC.text : 'text-foreground'}`}>{size.label}</span>
+                  <span className="text-xs text-muted-foreground leading-tight">{size.width}×{size.height}mm</span>
                 </button>
               ))}
             </div>
             <div className="flex items-center gap-1.5 mt-1.5 px-1">
               <Info className="h-3 w-3 text-primary dark:text-foreground shrink-0" />
-              <span className="text-[9px] sm:text-[10px] text-primary dark:text-foreground font-medium">
+              <span className="text-xs sm:text-xs text-primary dark:text-foreground font-medium">
                 ℹ️ QR auto-scaled to fill {pdfPaperSize.toUpperCase()} page for printing
               </span>
             </div>
@@ -949,7 +949,7 @@ export default function CustomizeDownloadPage() {
 
       {/* ── Quiet Zone / Margin Control (Print Safety) ── */}
       <div>
-        <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">
+        <Label className="text-xs sm:text-xs font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">
           📐 Quiet Zone (Margin)
         </Label>
         <div className="grid grid-cols-5 gap-1.5">
@@ -973,14 +973,14 @@ export default function CustomizeDownloadPage() {
                     : `border-border ${AC.hover} hover:bg-muted/50 active:scale-95`
                 }`}
               >
-                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? AC.text : 'text-foreground'}`}>{opt.label}</span>
-                <span className="text-[9px] sm:text-[8px] text-muted-foreground leading-tight">{opt.desc}</span>
+                <span className={`text-sm sm:text-sm font-bold leading-tight ${isActive ? AC.text : 'text-foreground'}`}>{opt.label}</span>
+                <span className="text-xs sm:text-xs text-muted-foreground leading-tight">{opt.desc}</span>
               </button>
             );
           })}
         </div>
         {qrMargin < 2 && (
-          <p className="text-[10px] text-amber-600 dark:text-amber-400 mt-1 flex items-center gap-1">
+          <p className="text-xs text-amber-600 dark:text-amber-400 mt-1 flex items-center gap-1">
             <AlertTriangle className="h-3 w-3 shrink-0" />
             Low margin may cause scan failures on label printers
           </p>
@@ -994,23 +994,23 @@ export default function CustomizeDownloadPage() {
           value={filename}
           onChange={(e) => setFilename(e.target.value)}
           placeholder="qrforge-custom-qr"
-          className="h-10 sm:h-8 text-[13px] sm:text-[11px] flex-1 min-w-[140px]"
+          className="h-10 sm:h-8 text-sm sm:text-xs flex-1 min-w-[140px]"
         />
-        <span className="text-[10px] text-muted-foreground shrink-0 tabular-nums">.{(downloadFormat || 'png').replace('png-transparent', 'png')}</span>
-        <label className="flex items-center gap-1.5 shrink-0 cursor-pointer min-h-[36px]">
+        <span className="text-xs text-muted-foreground shrink-0 tabular-nums">.{(downloadFormat || 'png').replace('png-transparent', 'png')}</span>
+        <label className="flex items-center gap-1.5 shrink-0 cursor-pointer min-h-[44px]">
           <Checkbox
             id="customize-include-date"
             checked={includeDate}
             onCheckedChange={(checked) => setIncludeDate(checked === true)}
             className="h-3.5 w-3.5"
           />
-          <span className="text-[11px] sm:text-[10px] text-muted-foreground">Date</span>
+          <span className="text-xs sm:text-xs text-muted-foreground">Date</span>
         </label>
       </div>
 
       {/* ── QR Info ── */}
       {qrModuleCount && (
-        <div className="flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-muted-foreground">
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
           {qrVersion && <span>Version {qrVersion}</span>}
           <span>{qrModuleCount}×{qrModuleCount} modules</span>
           {qrDataLength && <span>{qrDataLength} bytes</span>}
@@ -1040,7 +1040,7 @@ export default function CustomizeDownloadPage() {
         </Button>
         {/* File size estimate */}
         {estimatedFileSize && !downloading && (
-          <p className="text-[9px] text-muted-foreground text-center mt-1">
+          <p className="text-xs text-muted-foreground text-center mt-1">
             ~{estimatedFileSize} estimated
           </p>
         )}
@@ -1051,7 +1051,7 @@ export default function CustomizeDownloadPage() {
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="outline" size="sm" onClick={handleCopy} data-copy-btn disabled={!qrGenerated} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
+              <Button variant="outline" size="sm" onClick={handleCopy} data-copy-btn disabled={!qrGenerated} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-sm sm:text-xs font-medium">
                 <Copy className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                 <span className="hidden sm:inline">Copy</span>
               </Button>
@@ -1065,11 +1065,11 @@ export default function CustomizeDownloadPage() {
             foregroundColor={foregroundColor}
             backgroundColor={backgroundColor}
             title={`${selectedType?.name || 'QR'} Code`}
-            className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium"
+            className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-sm sm:text-xs font-medium"
           />
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="outline" size="sm" onClick={handleWhatsAppShare} disabled={!qrGenerated} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30">
+              <Button variant="outline" size="sm" onClick={handleWhatsAppShare} disabled={!qrGenerated} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-sm sm:text-xs font-medium border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30">
                 <MessageCircle className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                 <span className="sm:hidden">WA</span><span className="hidden sm:inline">WhatsApp</span>
               </Button>
@@ -1078,7 +1078,7 @@ export default function CustomizeDownloadPage() {
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="outline" size="sm" onClick={handlePrint} disabled={!qrGenerated} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
+              <Button variant="outline" size="sm" onClick={handlePrint} disabled={!qrGenerated} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-sm sm:text-xs font-medium">
                 <Printer className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                 <span className="hidden sm:inline">Print</span>
               </Button>
@@ -1097,7 +1097,7 @@ export default function CustomizeDownloadPage() {
                   setCopyMode(modes[nextIdx]);
                   toast.info(`Copy: ${modes[nextIdx]}`, { duration: 1500 });
                 }}
-                className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium"
+                className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-sm sm:text-xs font-medium"
               >
                 {copyMode === 'embed' ? <Code className="h-4 w-4 sm:h-3.5 sm:w-3.5" /> : <FileCode2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />}
                 <span className="sm:hidden">{copyMode === 'image' ? 'IMG' : copyMode === 'raw' ? 'Raw' : copyMode.toUpperCase()}</span>
@@ -1135,12 +1135,12 @@ export default function CustomizeDownloadPage() {
               size="sm"
               onClick={handleDownloadDesignPackage}
               disabled={!qrGenerated}
-              className="w-full h-11 sm:h-9 gap-1.5 text-[12px] sm:text-[11px] font-medium border-fuchsia-300 dark:border-fuchsia-800 text-fuchsia-700 dark:text-fuchsia-400 hover:bg-fuchsia-50 dark:hover:bg-fuchsia-950/30"
+              className="w-full h-11 sm:h-9 gap-1.5 text-sm sm:text-xs font-medium border-fuchsia-300 dark:border-fuchsia-800 text-fuchsia-700 dark:text-fuchsia-400 hover:bg-fuchsia-50 dark:hover:bg-fuchsia-950/30"
             >
               <Package className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
               <span className="sm:hidden">ZIP</span>
               <span className="hidden sm:inline">Package (ZIP)</span>
-              <span className="hidden md:inline text-[9px] font-normal opacity-70">design.json + logo.png</span>
+              <span className="hidden md:inline text-xs font-normal opacity-70">design.json + logo.png</span>
             </Button>
           </TooltipTrigger>
           <TooltipContent><p className="text-xs">Download .zip (design.json + logo.png)</p></TooltipContent>
@@ -1155,7 +1155,7 @@ export default function CustomizeDownloadPage() {
         size="sm"
         onClick={handleDownloadGIF}
         disabled={!qrGenerated || downloading}
-        className="h-10 gap-2 text-[12px] font-medium border-fuchsia-300 dark:border-fuchsia-800 text-fuchsia-700 dark:text-fuchsia-400 hover:bg-fuchsia-50 dark:hover:bg-fuchsia-950/30 w-full"
+        className="h-10 gap-2 text-sm font-medium border-fuchsia-300 dark:border-fuchsia-800 text-fuchsia-700 dark:text-fuchsia-400 hover:bg-fuchsia-50 dark:hover:bg-fuchsia-950/30 w-full"
       >
         {downloading ? (
           <Loader2 className="h-4 w-4 animate-spin" />
@@ -1170,25 +1170,25 @@ export default function CustomizeDownloadPage() {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1.5">
             <Printer className="h-3.5 w-3.5 text-primary dark:text-foreground" />
-            <span className="text-[11px] font-bold uppercase tracking-wide text-primary dark:text-foreground">Print Settings</span>
+            <span className="text-xs font-bold uppercase tracking-wide text-primary dark:text-foreground">Print Settings</span>
           </div>
-          <span className="text-[9px] text-muted-foreground">For print houses</span>
+          <span className="text-xs text-muted-foreground">For print houses</span>
         </div>
-        <p className="text-[9px] text-muted-foreground -mt-1">
+        <p className="text-xs text-muted-foreground -mt-1">
           For billboards, packaging, glass etching, and professional printing
         </p>
 
         {/* Bleed & Crop Marks */}
         <div className="space-y-2">
-          <Label className="text-[10px] font-semibold uppercase tracking-wide">Bleed & Trim</Label>
+          <Label className="text-xs font-semibold uppercase tracking-wide">Bleed & Trim</Label>
           <div className="flex items-center justify-between">
-            <div><span className="text-xs font-medium">3mm Bleed</span><span className="text-[9px] text-muted-foreground ml-1">(for print houses)</span></div>
+            <div><span className="text-xs font-medium">3mm Bleed</span><span className="text-xs text-muted-foreground ml-1">(for print houses)</span></div>
             <Switch checked={printBleedEnabled} onCheckedChange={setPrintBleedEnabled} />
           </div>
           {printBleedEnabled && (
             <div className="flex items-center gap-3">
               <Slider value={[printBleedSize]} min={1} max={10} step={1} onValueChange={([v]) => setPrintBleedSize(v)} className="flex-1" />
-              <span className="text-[10px] font-mono">{printBleedSize}mm</span>
+              <span className="text-xs font-mono">{printBleedSize}mm</span>
             </div>
           )}
           <div className="flex items-center justify-between">
@@ -1215,8 +1215,8 @@ export default function CustomizeDownloadPage() {
           className="w-full gap-2 rounded-lg border-2 border-primary/30 dark:border-primary bg-primary/5 dark:bg-primary/10 text-primary dark:text-foreground hover:bg-primary/10 dark:hover:bg-primary/40 h-10"
         >
           <Printer className="h-4 w-4" />
-          <span className="text-[12px] font-bold">Print-Ready PNG</span>
-          <span className="text-[9px] font-normal opacity-70">
+          <span className="text-sm font-bold">Print-Ready PNG</span>
+          <span className="text-xs font-normal opacity-70">
             ({exportDPI} DPI{printBleedEnabled ? ` · ${printBleedSize}mm bleed` : ''}{printCropMarks ? ' · crop marks' : ''})
           </span>
         </Button>
@@ -1227,14 +1227,14 @@ export default function CustomizeDownloadPage() {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1.5">
             <FileCode2 className="h-3.5 w-3.5 text-orange-600 dark:text-orange-400" />
-            <span className="text-[11px] font-bold uppercase tracking-wide text-orange-700 dark:text-orange-300">Export Settings</span>
+            <span className="text-xs font-bold uppercase tracking-wide text-orange-700 dark:text-orange-300">Export Settings</span>
           </div>
-          <span className="text-[9px] text-muted-foreground">Advanced</span>
+          <span className="text-xs text-muted-foreground">Advanced</span>
         </div>
 
         {/* Resolution Scale */}
         <div>
-          <Label className="text-[10px] font-semibold uppercase tracking-wide">Resolution Scale</Label>
+          <Label className="text-xs font-semibold uppercase tracking-wide">Resolution Scale</Label>
           <div className="grid grid-cols-6 gap-1 mt-1">
             {[1, 2, 4, 6, 8, 10].map(s => (
               <button key={s} type="button" onClick={() => setExportScale(s)}
@@ -1245,14 +1245,14 @@ export default function CustomizeDownloadPage() {
               </button>
             ))}
           </div>
-          <p className="text-[9px] text-muted-foreground mt-1">
+          <p className="text-xs text-muted-foreground mt-1">
             Output: {(downloadSize * exportScale).toLocaleString()}×{(downloadSize * exportScale).toLocaleString()}px
           </p>
         </div>
 
         {/* DPI Presets */}
         <div>
-          <Label className="text-[10px] font-semibold uppercase tracking-wide">DPI (Print Density)</Label>
+          <Label className="text-xs font-semibold uppercase tracking-wide">DPI (Print Density)</Label>
           <div className="flex gap-2 mt-1">
             {[
               { value: 72, label: '72', desc: 'Web' },
@@ -1265,7 +1265,7 @@ export default function CustomizeDownloadPage() {
                   exportDPI === preset.value ? 'border-orange-500 bg-orange-50 dark:bg-orange-950/30 text-orange-700 dark:text-orange-300' : 'border-border hover:bg-muted/50'
                 }`}>
                 <div>{preset.label}</div>
-                <div className="text-[8px] text-muted-foreground">{preset.desc}</div>
+                <div className="text-xs text-muted-foreground">{preset.desc}</div>
               </button>
             ))}
           </div>
@@ -1284,21 +1284,21 @@ export default function CustomizeDownloadPage() {
           className="w-full gap-2 rounded-lg border-2 border-orange-300 dark:border-orange-800 bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 hover:bg-orange-100 dark:hover:bg-orange-900/40 h-10"
         >
           <FileCode2 className="h-4 w-4" />
-          <span className="text-[12px] font-bold">SVG Vector</span>
-          <span className="text-[9px] font-normal opacity-70">(Infinite quality · Illustrator/Figma)</span>
+          <span className="text-sm font-bold">SVG Vector</span>
+          <span className="text-xs font-normal opacity-70">(Infinite quality · Illustrator/Figma)</span>
         </Button>
-        <p className="text-[9px] text-muted-foreground text-center -mt-1">
+        <p className="text-xs text-muted-foreground text-center -mt-1">
           Opens in Illustrator/Figma at any size with zero quality loss
         </p>
 
         {/* Share Link */}
         <div>
-          <Label className="text-[10px] font-semibold uppercase tracking-wide">Share Design Link</Label>
+          <Label className="text-xs font-semibold uppercase tracking-wide">Share Design Link</Label>
           <div className="flex gap-2 mt-1">
-            <Input value={shareLink} readOnly placeholder="Share link generates after QR is created…" className="text-[10px] font-mono flex-1 h-9" />
+            <Input value={shareLink} readOnly placeholder="Share link generates after QR is created…" className="text-xs font-mono flex-1 h-9" />
             <Button onClick={handleCopyShareLink} size="sm" variant="outline" className="h-9"><Copy className="h-3 w-3" /></Button>
           </div>
-          <p className="text-[9px] text-muted-foreground mt-0.5">
+          <p className="text-xs text-muted-foreground mt-0.5">
             Compressed URL that restores your exact design
           </p>
         </div>

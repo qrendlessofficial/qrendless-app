@@ -485,7 +485,7 @@ function EncryptPanel() {
                     </div>
                     <div className="space-y-0.5">
                       <p className="text-xs font-medium text-foreground">{uploadedFileName}</p>
-                      <p className="text-[10px] text-muted-foreground">QR decoded ✓ — Content filled in text area</p>
+                      <p className="text-[11px] sm:text-[10px] text-muted-foreground">QR decoded ✓ — Content filled in text area</p>
                     </div>
                   </div>
                 ) : (
@@ -495,7 +495,7 @@ function EncryptPanel() {
                     </div>
                     <div className="space-y-0.5">
                       <p className="text-sm font-medium text-foreground">Drop a QR image here or click to browse</p>
-                      <p className="text-[10px] text-muted-foreground">PNG, JPG, WebP, GIF, BMP — QR code will be decoded automatically</p>
+                      <p className="text-[11px] sm:text-[10px] text-muted-foreground">PNG, JPG, WebP, GIF, BMP — QR code will be decoded automatically</p>
                     </div>
                   </div>
                 )}
@@ -513,11 +513,11 @@ function EncryptPanel() {
                     <p className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
                       {detectContentType(plaintext).icon} {detectContentType(plaintext).label} detected
                     </p>
-                    <p className="text-[10px] text-emerald-600/70 dark:text-emerald-400/70 truncate">
+                    <p className="text-[11px] sm:text-[10px] text-emerald-600/70 dark:text-emerald-400/70 truncate">
                       {plaintext.length > 80 ? plaintext.slice(0, 80) + '...' : plaintext}
                     </p>
                   </div>
-                  <Badge variant="secondary" className="text-[9px] shrink-0">{plaintext.length} chars</Badge>
+                  <Badge variant="secondary" className="text-[10px] sm:text-[9px] shrink-0">{plaintext.length} chars</Badge>
                 </motion.div>
               )}
             </TabsContent>
@@ -536,7 +536,7 @@ function EncryptPanel() {
           <div className="flex items-center justify-between">
             <span className="text-xs text-muted-foreground">{plaintext.length} / {maxLength} characters</span>
             {isOverLimit && (
-              <Badge variant="destructive" className="text-[10px] gap-1">
+              <Badge variant="destructive" className="text-[11px] sm:text-[10px] gap-1">
                 <AlertTriangle className="h-3 w-3" /> Too long for QR
               </Badge>
             )}
@@ -560,10 +560,10 @@ function EncryptPanel() {
               className="pr-20 text-sm"
             />
             <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center gap-0.5">
-              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'Hide password' : 'Show password'}>
+              <Button variant="ghost" size="icon" className="h-9 w-9 sm:h-7 sm:w-7 min-w-[44px] sm:min-w-0 min-h-[44px] sm:min-h-0" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'Hide password' : 'Show password'}>
                 {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
               </Button>
-              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={handleCopyPassword} aria-label="Copy password">
+              <Button variant="ghost" size="icon" className="h-9 w-9 sm:h-7 sm:w-7 min-w-[44px] sm:min-w-0 min-h-[44px] sm:min-h-0" onClick={handleCopyPassword} aria-label="Copy password">
                 <Copy className="h-3.5 w-3.5" />
               </Button>
             </div>
@@ -578,12 +578,12 @@ function EncryptPanel() {
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-medium" style={{ color: pwStrength.color }}>{pwStrength.label}</span>
-                  <span className="text-[10px] text-muted-foreground">{pwStrength.entropy} bits entropy · {pwStrength.crackTime} to crack</span>
+                  <span className="text-[11px] sm:text-[10px] text-muted-foreground">{pwStrength.entropy} bits entropy · {pwStrength.crackTime} to crack</span>
                 </div>
                 {pwStrength.suggestions.length > 0 && (
                   <div className="space-y-0.5">
                     {pwStrength.suggestions.map((s, i) => (
-                      <p key={i} className="text-[10px] text-amber-600 dark:text-amber-400">⚡ {s}</p>
+                      <p key={i} className="text-[11px] sm:text-[10px] text-amber-600 dark:text-amber-400">⚡ {s}</p>
                     ))}
                   </div>
                 )}
@@ -598,7 +598,7 @@ function EncryptPanel() {
             <RefreshCw className="h-3 w-3 ml-auto opacity-50" />
           </Button>
 
-          <p className="text-[10px] text-muted-foreground/70 leading-relaxed">
+          <p className="text-[11px] sm:text-[10px] text-muted-foreground/70 leading-relaxed">
             💡 Save your password — it cannot be recovered. AES-256-GCM with 600K PBKDF2 iterations.
           </p>
         </div>
@@ -649,7 +649,7 @@ function EncryptPanel() {
               </div>
               <span className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">Encrypted Successfully</span>
             </div>
-            <p className="text-[10px] text-muted-foreground">
+            <p className="text-[11px] sm:text-[10px] text-muted-foreground">
               Your QR code now contains an AES-256-GCM encrypted payload. Anyone scanning it will need the password to decrypt.
             </p>
           </motion.div>
@@ -815,7 +815,7 @@ function DecryptPanel() {
                   <ImagePlus className="h-4 w-4 text-primary dark:text-foreground" />
                 </div>
                 <p className="text-xs font-medium text-foreground">Drop encrypted QR image or click to browse</p>
-                <p className="text-[9px] text-muted-foreground">PNG, JPG, WebP, GIF, BMP</p>
+                <p className="text-[10px] sm:text-[9px] text-muted-foreground">PNG, JPG, WebP, GIF, BMP</p>
               </div>
             )}
           </motion.div>
@@ -836,12 +836,12 @@ function DecryptPanel() {
 
           {/* Payload validity indicator */}
           {decryptInput.trim() && !isValidPayload && (
-            <p className="text-[10px] text-amber-600 dark:text-amber-400 flex items-center gap-1">
+            <p className="text-[11px] sm:text-[10px] text-amber-600 dark:text-amber-400 flex items-center gap-1">
               <AlertTriangle className="h-3 w-3" /> Not a valid QRForge encrypted payload
             </p>
           )}
           {isValidPayload && (
-            <p className="text-[10px] text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+            <p className="text-[11px] sm:text-[10px] text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
               <ShieldCheck className="h-3 w-3" /> Valid encrypted payload detected
             </p>
           )}
@@ -863,7 +863,7 @@ function DecryptPanel() {
               onChange={(e) => setDecryptPassword(e.target.value)}
               className="pr-10 text-sm"
             />
-            <Button variant="ghost" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7" onClick={() => setShowPassword(!showPassword)}>
+            <Button variant="ghost" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 h-9 w-9 sm:h-7 sm:w-7 min-w-[44px] sm:min-w-0 min-h-[44px] sm:min-h-0" onClick={() => setShowPassword(!showPassword)}>
               {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
             </Button>
           </div>
@@ -1013,10 +1013,10 @@ function PassGenPanel() {
               </code>
             </div>
             <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center gap-0.5">
-              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={handleCopy} disabled={!generatedPassword}>
+              <Button variant="ghost" size="icon" className="h-9 w-9 sm:h-7 sm:w-7 min-w-[44px] sm:min-w-0 min-h-[44px] sm:min-h-0" onClick={handleCopy} disabled={!generatedPassword}>
                 {copied ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
               </Button>
-              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={handleGenerate}>
+              <Button variant="ghost" size="icon" className="h-9 w-9 sm:h-7 sm:w-7 min-w-[44px] sm:min-w-0 min-h-[44px] sm:min-h-0" onClick={handleGenerate}>
                 <RefreshCw className="h-3.5 w-3.5" />
               </Button>
             </div>
@@ -1055,7 +1055,7 @@ function PassGenPanel() {
               <Badge variant="secondary" className="text-[10px] tabular-nums px-1.5">{pwLength}</Badge>
             </div>
             <Slider value={[pwLength]} onValueChange={([v]) => setPwLength(v)} min={4} max={64} step={1} className="w-full" />
-            <div className="flex justify-between text-[9px] text-muted-foreground/50">
+            <div className="flex justify-between text-[10px] sm:text-[9px] text-muted-foreground/50">
               <span>4</span><span>16</span><span>32</span><span>64</span>
             </div>
           </div>
@@ -1074,12 +1074,12 @@ function PassGenPanel() {
                       : 'border-border/50 bg-muted/20 text-muted-foreground'
                   }`}
                 >
-                  <div className={`h-4 w-4 rounded border flex items-center justify-center text-[8px] transition-colors ${
+                  <div className={`h-5 w-5 sm:h-4 sm:w-4 rounded border flex items-center justify-center text-[10px] sm:text-[8px] transition-colors ${
                     pwCharsets[key] ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-border'
                   }`}>
                     {pwCharsets[key] && <Check className="h-2.5 w-2.5" />}
                   </div>
-                  <span className="font-mono text-[10px]">{CHARSET_LABELS[key]}</span>
+                  <span className="font-mono text-[11px] sm:text-[10px]">{CHARSET_LABELS[key]}</span>
                 </button>
               ))}
             </div>
@@ -1105,7 +1105,7 @@ function PassGenPanel() {
               >
                 <div>
                   <span className="text-xs font-medium">{preset.name}</span>
-                  <span className="text-[10px] text-muted-foreground ml-2">{preset.description}</span>
+                  <span className="text-[11px] sm:text-[10px] text-muted-foreground ml-2">{preset.description}</span>
                 </div>
                 <Zap className="h-3 w-3 text-amber-500 shrink-0" />
               </button>
@@ -1302,7 +1302,7 @@ function BulkEncryptPanel() {
         <div className="flex items-center gap-2 px-4 py-2.5 border-b border-border/30">
           <Layers className="h-3.5 w-3.5 text-amber-500" />
           <span className="text-xs font-semibold">Bulk Encryption</span>
-          <Badge variant="secondary" className="text-[9px] ml-auto">{bulkItems.length} items</Badge>
+          <Badge variant="secondary" className="text-[10px] sm:text-[9px] ml-auto">{bulkItems.length} items</Badge>
         </div>
         <div className="p-4 space-y-3">
           <div className="flex items-center justify-between">
@@ -1393,9 +1393,9 @@ function BulkEncryptPanel() {
                   <div className="flex items-center gap-2">
                     <Input placeholder="Label" value={item.label} onChange={(e) => updateBulkItem(item.id, { label: e.target.value })} className="h-7 text-xs flex-1" />
                     <div className="shrink-0">
-                      {item.status === 'done' && <Badge className="bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border-0 text-[9px] gap-0.5"><Check className="h-2.5 w-2.5" /> Done</Badge>}
-                      {item.status === 'encrypting' && <Badge className="bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground border-0 text-[9px] gap-0.5"><RefreshCw className="h-2.5 w-2.5 animate-spin" /> Working</Badge>}
-                      {item.status === 'error' && <Badge className="bg-red-100 text-red-700 dark:bg-red-950/40 dark:text-red-300 border-0 text-[9px] gap-0.5"><AlertTriangle className="h-2.5 w-2.5" /> Error</Badge>}
+                      {item.status === 'done' && <Badge className="bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border-0 text-[10px] sm:text-[9px] gap-0.5"><Check className="h-2.5 w-2.5" /> Done</Badge>}
+                      {item.status === 'encrypting' && <Badge className="bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground border-0 text-[10px] sm:text-[9px] gap-0.5"><RefreshCw className="h-2.5 w-2.5 animate-spin" /> Working</Badge>}
+                      {item.status === 'error' && <Badge className="bg-red-100 text-red-700 dark:bg-red-950/40 dark:text-red-300 border-0 text-[10px] sm:text-[9px] gap-0.5"><AlertTriangle className="h-2.5 w-2.5" /> Error</Badge>}
                     </div>
                     <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={() => removeBulkItem(item.id)}>
                       <X className="h-3 w-3" />
@@ -1585,9 +1585,9 @@ function QRPreviewPanel() {
         </div>
         {encryptedPayload && (
           <div className="flex items-center justify-center gap-2 py-2 border-t border-border/20">
-            <span className="text-[9px] text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded">AES-256-GCM</span>
-            <span className="text-[9px] text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded">{qrCustomization.errorCorrection} ECC</span>
-            <span className="text-[9px] text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded">{qrCustomization.size}px</span>
+            <span className="text-[10px] sm:text-[9px] text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded">AES-256-GCM</span>
+            <span className="text-[10px] sm:text-[9px] text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded">{qrCustomization.errorCorrection} ECC</span>
+            <span className="text-[10px] sm:text-[9px] text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded">{qrCustomization.size}px</span>
           </div>
         )}
       </div>
@@ -1606,7 +1606,7 @@ function QRPreviewPanel() {
                   : 'border-border/50 hover:bg-accent/50 text-muted-foreground'
               }`}>
               <Icon className="h-3.5 w-3.5" />
-              <span className="text-[9px] font-medium">{label}</span>
+              <span className="text-[10px] sm:text-[9px] font-medium">{label}</span>
             </button>
           ))}
         </div>
@@ -1660,12 +1660,12 @@ function QRCustomizationPanel() {
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <Label className="text-xs">Resolution</Label>
-            <Badge variant="secondary" className="text-[9px] tabular-nums px-1.5">{qrCustomization.size}px</Badge>
+            <Badge variant="secondary" className="text-[10px] sm:text-[9px] tabular-nums px-1.5">{qrCustomization.size}px</Badge>
           </div>
           <div className="grid grid-cols-4 gap-1">
             {SIZE_PRESETS.map((preset) => (
               <button key={preset.value} onClick={() => setQRCustomization({ size: preset.value })}
-                className={`rounded-md border px-2 py-1.5 text-[10px] font-medium transition-all active:scale-95 ${
+                className={`rounded-md border px-2 py-2.5 sm:py-1.5 text-[11px] sm:text-[10px] font-medium transition-all active:scale-95 ${
                   qrCustomization.size === preset.value
                     ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300'
                     : 'border-border/50 hover:bg-accent/50 text-muted-foreground'
@@ -1688,14 +1688,14 @@ function QRCustomizationPanel() {
                     : 'border-border/50 hover:bg-accent/50'
                 }`}>
                 <div className="flex items-center gap-1.5">
-                  <span className={`text-[10px] font-bold ${qrCustomization.errorCorrection === opt.level ? 'text-emerald-700 dark:text-emerald-300' : 'text-muted-foreground'}`}>{opt.level}</span>
-                  <span className="text-[9px] text-muted-foreground">{opt.percent}</span>
+                  <span className={`text-[11px] sm:text-[10px] font-bold ${qrCustomization.errorCorrection === opt.level ? 'text-emerald-700 dark:text-emerald-300' : 'text-muted-foreground'}`}>{opt.level}</span>
+                  <span className="text-[10px] sm:text-[9px] text-muted-foreground">{opt.percent}</span>
                 </div>
-                <span className="text-[8px] text-muted-foreground/70">{opt.desc}</span>
+                <span className="text-[10px] sm:text-[8px] text-muted-foreground/70">{opt.desc}</span>
               </button>
             ))}
           </div>
-          <p className="text-[9px] text-amber-600 dark:text-amber-400">⚡ Use H (High) for password-protected QRs — better scan reliability after encryption</p>
+          <p className="text-[10px] sm:text-[9px] text-amber-600 dark:text-amber-400">⚡ Use H (High) for password-protected QRs — better scan reliability after encryption</p>
         </div>
 
         {/* Colors */}
@@ -1703,17 +1703,17 @@ function QRCustomizationPanel() {
           <Label className="text-xs">Colors</Label>
           <div className="grid grid-cols-2 gap-2">
             <div className="space-y-1">
-              <span className="text-[10px] text-muted-foreground">Foreground</span>
+              <span className="text-[11px] sm:text-[10px] text-muted-foreground">Foreground</span>
               <div className="flex items-center gap-1.5">
-                <input type="color" value={qrCustomization.fgColor} onChange={(e) => setQRCustomization({ fgColor: e.target.value })} className="h-7 w-7 rounded border border-border/50 cursor-pointer" />
-                <Input value={qrCustomization.fgColor} onChange={(e) => setQRCustomization({ fgColor: e.target.value })} className="h-7 text-[10px] font-mono flex-1" />
+                <input type="color" value={qrCustomization.fgColor} onChange={(e) => setQRCustomization({ fgColor: e.target.value })} className="h-10 w-10 sm:h-7 sm:w-7 rounded border border-border/50 cursor-pointer" />
+                <Input value={qrCustomization.fgColor} onChange={(e) => setQRCustomization({ fgColor: e.target.value })} className="h-10 sm:h-7 text-[11px] sm:text-[10px] font-mono flex-1" />
               </div>
             </div>
             <div className="space-y-1">
-              <span className="text-[10px] text-muted-foreground">Background</span>
+              <span className="text-[11px] sm:text-[10px] text-muted-foreground">Background</span>
               <div className="flex items-center gap-1.5">
-                <input type="color" value={qrCustomization.bgColor === 'transparent' ? '#ffffff' : qrCustomization.bgColor} onChange={(e) => handleBgChange(e.target.value)} className="h-7 w-7 rounded border border-border/50 cursor-pointer" />
-                <Input value={qrCustomization.bgColor} onChange={(e) => handleBgChange(e.target.value)} className="h-7 text-[10px] font-mono flex-1" placeholder="#ffffff or transparent" />
+                <input type="color" value={qrCustomization.bgColor === 'transparent' ? '#ffffff' : qrCustomization.bgColor} onChange={(e) => handleBgChange(e.target.value)} className="h-10 w-10 sm:h-7 sm:w-7 rounded border border-border/50 cursor-pointer" />
+                <Input value={qrCustomization.bgColor} onChange={(e) => handleBgChange(e.target.value)} className="h-10 sm:h-7 text-[11px] sm:text-[10px] font-mono flex-1" placeholder="#ffffff or transparent" />
               </div>
             </div>
           </div>
@@ -1723,7 +1723,7 @@ function QRCustomizationPanel() {
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <Label className="text-xs">Margin (quiet zone)</Label>
-            <Badge variant="secondary" className="text-[9px] tabular-nums px-1.5">{qrCustomization.margin} modules</Badge>
+            <Badge variant="secondary" className="text-[10px] sm:text-[9px] tabular-nums px-1.5">{qrCustomization.margin} modules</Badge>
           </div>
           <Slider value={[qrCustomization.margin]} onValueChange={([v]) => setQRCustomization({ margin: v })} min={0} max={8} step={1} />
         </div>
@@ -1771,7 +1771,7 @@ function BulkQRCard({ item, qrCustomization }: { item: { id: string; label: stri
         <div className="h-[80px] flex items-center justify-center text-xs text-red-500">Failed</div>
       )}
       <p className="text-[10px] font-medium truncate">{item.label}</p>
-      <Button variant="outline" size="sm" onClick={handleDownload} className="w-full text-[9px] h-6">PNG</Button>
+      <Button variant="outline" size="sm" onClick={handleDownload} className="w-full text-[10px] sm:text-[9px] min-h-[44px] h-11 sm:h-6">PNG</Button>
     </div>
   );
 }
@@ -1796,7 +1796,7 @@ function BulkQRPreviewPanel() {
     <div className="rounded-xl border border-border/40 bg-muted/10 overflow-hidden">
       <div className="flex items-center justify-between px-4 py-2.5 border-b border-border/30">
         <span className="text-xs font-semibold">Encrypted QR Codes</span>
-        <Badge variant="secondary" className="text-[9px]">{doneItems.length} ready</Badge>
+        <Badge variant="secondary" className="text-[10px] sm:text-[9px]">{doneItems.length} ready</Badge>
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-4 max-h-[400px] overflow-y-auto">
         {doneItems.map((item) => (
@@ -1827,14 +1827,14 @@ function DecryptInfoPanel() {
         ].map((item) => (
           <div key={item.step} className="flex items-start gap-2">
             <div className="h-5 w-5 rounded-full bg-primary/10 dark:bg-primary/20 flex items-center justify-center shrink-0">
-              <span className="text-[9px] font-bold text-primary dark:text-foreground">{item.step}</span>
+              <span className="text-[10px] sm:text-[9px] font-bold text-primary dark:text-foreground">{item.step}</span>
             </div>
             <p className="text-xs text-muted-foreground">{item.text}</p>
           </div>
         ))}
       </div>
       <div className="mt-3 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 p-2.5">
-        <p className="text-[10px] text-amber-700 dark:text-amber-400 flex items-start gap-1.5">
+        <p className="text-[11px] sm:text-[10px] text-amber-700 dark:text-amber-400 flex items-start gap-1.5">
           <AlertTriangle className="h-3 w-3 shrink-0 mt-0.5" />
           Wrong password? GCM authentication fails instantly — no data is revealed. Tampered payloads are also detected and rejected.
         </p>
@@ -1946,14 +1946,14 @@ export default function QRProtectApp() {
             </div>
             <div className="min-w-0">
               <h1 className="text-xs sm:text-sm font-bold text-foreground">QR Password Protect</h1>
-              <p className="text-[9px] sm:text-[10px] text-muted-foreground truncate">Encrypt, decrypt & secure QR codes</p>
+              <p className="text-[10px] sm:text-[9px] text-muted-foreground truncate">Encrypt, decrypt & secure QR codes</p>
             </div>
             <div className="flex-1" />
             <div className="hidden sm:flex items-center gap-1.5">
-              <Badge variant="secondary" className="text-[9px] gap-0.5 px-1.5">
+              <Badge variant="secondary" className="text-[10px] sm:text-[9px] gap-0.5 px-1.5">
                 <Shield className="h-2.5 w-2.5 text-emerald-500" /> AES-256
               </Badge>
-              <Badge variant="secondary" className="text-[9px] gap-0.5 px-1.5">
+              <Badge variant="secondary" className="text-[10px] sm:text-[9px] gap-0.5 px-1.5">
                 <Zap className="h-2.5 w-2.5 text-amber-500" /> Zero Server
               </Badge>
             </div>
@@ -1969,7 +1969,7 @@ export default function QRProtectApp() {
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Button variant="ghost" size="icon" onClick={() => setShowReset(true)}
-                      className="h-7 w-7 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10">
+                      className="h-9 w-9 sm:h-7 sm:w-7 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 min-w-[44px] sm:min-w-0 min-h-[44px] sm:min-h-0">
                       <RotateCcw className="h-3.5 w-3.5" />
                     </Button>
                   </TooltipTrigger>
@@ -1978,8 +1978,8 @@ export default function QRProtectApp() {
               </TooltipProvider>
             ) : (
               <div className="flex items-center gap-1">
-                <Button variant="destructive" size="sm" onClick={handleReset} className="h-6 text-[10px] px-2">Yes</Button>
-                <Button variant="ghost" size="sm" onClick={() => setShowReset(false)} className="h-6 text-[10px] px-2">No</Button>
+                <Button variant="destructive" size="sm" onClick={handleReset} className="min-h-[44px] h-11 sm:h-6 text-[11px] sm:text-[10px] px-3 sm:px-2">Yes</Button>
+                <Button variant="ghost" size="sm" onClick={() => setShowReset(false)} className="min-h-[44px] h-11 sm:h-6 text-[11px] sm:text-[10px] px-3 sm:px-2">No</Button>
               </div>
             )}
           </div>
@@ -2016,7 +2016,7 @@ export default function QRProtectApp() {
         <div className="shrink-0 px-3 sm:px-4 py-2 border-t border-border/20">
           <div className="flex items-center justify-center gap-1.5 text-muted-foreground/40">
             <Shield className="h-2.5 w-2.5" />
-            <p className="text-[8px] sm:text-[9px]">AES-256-GCM · PBKDF2 600K · 100% Client-Side · Zero Data Leaves Browser</p>
+            <p className="text-[10px] sm:text-[9px]">AES-256-GCM · PBKDF2 600K · 100% Client-Side · Zero Data Leaves Browser</p>
           </div>
         </div>
       </div>

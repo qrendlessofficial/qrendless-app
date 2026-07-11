@@ -1,0 +1,252 @@
+/home/z/my-project/src/components/qr/BulkScanner.tsx:292:        <Badge className="bg-primary/10 text-primary border-primary/40 text-[10px] gap-1 dark:bg-primary/20 dark:border-primary/50">
+/home/z/my-project/src/components/qr/BulkScanner.tsx:298:        <Badge className="bg-red-50 text-red-700 border-red-300 text-[10px] gap-1 dark:bg-red-950/40 dark:text-red-300 dark:border-red-700">
+/home/z/my-project/src/components/qr/BulkScanner.tsx:304:        <Badge className="bg-gray-50 text-gray-600 border-gray-300 text-[10px] gap-1 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-600">
+/home/z/my-project/src/components/qr/BulkScanner.tsx:310:        <Badge className="bg-primary/10 text-primary border-primary/30 text-[10px] gap-1 dark:bg-primary/20 dark:text-foreground dark:border-primary/40">
+/home/z/my-project/src/components/qr/BulkScanner.tsx:316:        <Badge variant="outline" className="text-[10px] gap-1">
+/home/z/my-project/src/components/qr/BulkScanner.tsx:377:          <p className="text-[10px] font-medium text-foreground truncate min-w-0" title={job.fileName}>
+/home/z/my-project/src/components/qr/BulkScanner.tsx:391:                <span className="text-[9px] font-mono text-muted-foreground shrink-0">{idx + 1}.</span>
+/home/z/my-project/src/components/qr/BulkScanner.tsx:392:                <p className="text-[10px] text-foreground truncate min-w-0 flex-1" title={result.content}>
+/home/z/my-project/src/components/qr/BulkScanner.tsx:409:          <p className="text-[9px] text-red-600 dark:text-red-400 truncate" title={job.error}>
+/home/z/my-project/src/components/qr/BulkScanner.tsx:990:              <div className="flex items-center justify-center gap-1 mt-1 text-[10px] sm:text-[11px] text-muted-foreground">
+/home/z/my-project/src/components/qr/BulkScanner.tsx:992:                <kbd className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">
+/home/z/my-project/src/components/qr/BulkScanner.tsx:996:                <kbd className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">
+/home/z/my-project/src/components/qr/BulkScanner.tsx:1000:                <kbd className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">
+/home/z/my-project/src/components/qr/BulkScanner.tsx:1005:              <p className="text-[8px] sm:text-[9px] text-muted-foreground/70 mt-1">
+/home/z/my-project/src/components/qr/BulkScanner.tsx:1029:            <Badge variant="secondary" className="text-[10px]">
+/home/z/my-project/src/components/qr/BulkScanner.tsx:1033:              <Badge className="bg-primary/10 text-primary border-primary/40 text-[10px] dark:bg-primary/20 dark:border-primary/50">
+/home/z/my-project/src/components/qr/BulkScanner.tsx:1193:                      <Badge key={f} variant="outline" className="text-[8px] px-1 py-0 h-4">
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:543:            <span className={`text-[9px] font-semibold leading-tight text-center break-words w-full ${isActive ? AC.text : 'text-muted-foreground'}`}>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1097:          <span className="text-[9px] font-medium text-primary dark:text-foreground">EC auto-boosted to 30%</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1102:              <span className="text-[10px] font-bold text-foreground">{cat.title}</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1103:              <span className="text-[9px] text-muted-foreground">· {cat.hint}</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1117:        <p className="text-[9px] text-muted-foreground mb-2 leading-relaxed">
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1132:                    <span className="text-[8px] font-medium text-foreground leading-none">{opt.label}</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1139:                <span className="text-[10px] font-semibold text-foreground">Size Contrast</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1140:                <span className="text-[10px] font-mono text-muted-foreground">{Math.round(singleDotPatternRatio * 100)}%</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1145:              <p className="text-[8px] text-muted-foreground mt-1 leading-relaxed">
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1159:        <p className="text-[9px] text-muted-foreground mb-2 leading-relaxed">
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1174:                    <span className="text-[8px] font-medium text-foreground leading-none">{opt.label}</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1185:                  <span className="text-[10px] font-semibold text-foreground">{s.label}</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1186:                  <span className="text-[9px] text-muted-foreground">{ARRANGEMENT_STYLE_OPTIONS.find((o) => o.key === s.style)?.label ?? s.style}</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1209:          <span className="text-[10px] font-mono text-foreground w-8 text-right">{dotSizeRatio.toFixed(2)}</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1216:          <span className="text-[10px] font-mono text-foreground w-8 text-right">{dotGapSize.toFixed(2)}</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1223:          <span className="text-[10px] font-mono text-foreground w-8 text-right">{dotCornerRadius.toFixed(2)}</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1233:        <p className="text-[9px] text-muted-foreground mb-2 leading-relaxed">
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1240:        <p className="text-[9px] text-muted-foreground mb-2 leading-relaxed">
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1249:          <span className="text-[10px] font-mono text-foreground w-8 text-right">{finderScale.toFixed(2)}</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1262:              className="flex items-center gap-1 text-[10px] font-medium text-primary dark:text-foreground hover:underline min-h-[36px]">
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1272:              <span className="text-[10px] text-muted-foreground">FG</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1273:              <span className="text-[10px] font-mono text-foreground">{foregroundColor}</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1280:              <span className="text-[10px] text-muted-foreground">BG</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1281:              <span className="text-[10px] font-mono text-foreground">{backgroundColor}</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1296:                <span className="text-[10px] text-muted-foreground w-10">Type</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1300:                      className={`px-3 py-1 rounded-md text-[10px] font-medium transition-all ${bgGradientType === type ? AC.active : 'bg-muted/50 text-muted-foreground hover:bg-muted'}`}>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1310:                  <span className="text-[9px] text-muted-foreground">Start</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1320:                  <span className="text-[9px] text-muted-foreground">End</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1333:        <p className="text-[9px] text-muted-foreground mb-2 leading-relaxed">
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1344:                <span className="text-[10px] text-muted-foreground">DOT</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1349:                  className="text-[10px] font-mono text-foreground bg-transparent border-b border-border/60 focus:border-primary outline-none w-20"
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1354:                className="ml-auto text-[9px] font-medium text-primary dark:text-foreground hover:underline min-h-[32px]">
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1379:          <p className="text-[9px] text-muted-foreground mb-2 leading-relaxed">
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1388:                  <span className="text-[10px] text-muted-foreground w-10">Type</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1392:                        className={`px-2 py-1 rounded-md text-[9px] font-medium transition-all ${fgGradientType === type ? AC.active : 'bg-muted/50 text-muted-foreground hover:bg-muted'}`}>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1402:                    <span className="text-[9px] text-muted-foreground">Start</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1410:                    <span className="text-[9px] text-muted-foreground">End</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1414:                  <span className="text-[10px] text-muted-foreground w-10">Mid</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1417:                      className={`px-2 py-1 rounded-md text-[9px] font-medium ${fgGradientMidColor === null ? AC.active : 'bg-muted/50 text-muted-foreground'}`}>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1426:                        className="px-2 py-1 rounded-md text-[9px] font-medium bg-muted/50 text-muted-foreground hover:bg-muted">
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1434:                    <span className="text-[10px] text-muted-foreground w-10 shrink-0">Angle</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1436:                    <span className="text-[10px] font-mono text-foreground w-8 text-right">{fgGradientAngle}°</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1450:        <p className="text-[9px] text-muted-foreground mb-2 leading-relaxed">
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1461:                <span className="text-[10px] text-muted-foreground">EYE</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1466:                  className="text-[10px] font-mono text-foreground bg-transparent border-b border-border/60 focus:border-primary outline-none w-20"
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1472:                className="ml-auto text-[9px] font-medium text-primary dark:text-foreground hover:underline min-h-[32px]">
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1498:          <p className="text-[9px] text-muted-foreground mb-2 leading-relaxed">
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1507:                  <span className="text-[10px] text-muted-foreground w-10">Type</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1511:                        className={`px-2 py-1 rounded-md text-[9px] font-medium transition-all ${finderGradientType === type ? AC.active : 'bg-muted/50 text-muted-foreground hover:bg-muted'}`}>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1521:                    <span className="text-[9px] text-muted-foreground">Start</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1529:                    <span className="text-[9px] text-muted-foreground">End</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1533:                  <span className="text-[10px] text-muted-foreground w-10">Mid</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1536:                      className={`px-2 py-1 rounded-md text-[9px] font-medium ${finderGradientMidColor === null ? AC.active : 'bg-muted/50 text-muted-foreground'}`}>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1545:                        className="px-2 py-1 rounded-md text-[9px] font-medium bg-muted/50 text-muted-foreground hover:bg-muted">
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1553:                    <span className="text-[10px] text-muted-foreground w-10 shrink-0">Angle</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1555:                    <span className="text-[10px] font-mono text-foreground w-8 text-right">{finderGradientAngle}°</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1566:                  className="text-[9px] font-medium text-primary dark:text-foreground hover:underline self-start min-h-[32px]">
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1580:        <p className="text-[9px] text-muted-foreground mb-2 leading-relaxed">
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1591:                <span className="text-[10px] text-muted-foreground">INNER</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1596:                  className="text-[10px] font-mono text-foreground bg-transparent border-b border-border/60 focus:border-primary outline-none w-20"
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1601:                className="ml-auto text-[9px] font-medium text-primary dark:text-foreground hover:underline min-h-[32px]">
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1635:                <span className={`text-[8px] font-semibold ${isActive ? AC.text : 'text-muted-foreground'}`}>{palette.name}</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1701:              Preset Logos <span className="text-[10px] font-normal text-muted-foreground">— quick pick</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1710:                  className={`rounded-full border px-2 py-0.5 text-[10px] font-medium transition-colors ${
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1747:                        <span className={`w-full truncate text-center text-[9px] leading-tight ${isSelected ? AC.text : 'text-muted-foreground'}`}>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1770:              <p className="mt-1 text-[10px] text-muted-foreground">Multi-line: press Enter. Text auto-fits the logo box.</p>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1782:                    <p className="text-[9px] text-muted-foreground">Active — overrides built-in font</p>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1787:                    className="shrink-0 rounded border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground hover:text-destructive hover:border-destructive transition-colors"
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1798:                    className="w-full resize-none rounded-md border border-border bg-background px-2 py-1.5 text-[10px] font-mono text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1801:                    <Button variant="outline" size="sm" onClick={handleApplyCustomFont} className="flex-1 h-7 text-[10px] gap-1">
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1804:                    <Button variant="outline" size="sm" onClick={() => customFontFileRef.current?.click()} className="flex-1 h-7 text-[10px] gap-1">
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1809:                  <p className="mt-1 text-[9px] text-muted-foreground">Google Fonts links, .woff2/.ttf/.otf URLs, @font-face CSS, or upload a file. Stays in your browser.</p>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1846:                    className={`rounded-full px-2 py-0.5 text-[10px] font-medium transition-colors ${
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1896:                  <p className="col-span-2 text-center text-[10px] text-muted-foreground py-3">No fonts match your search.</p>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1899:              <p className="mt-1 text-[10px] text-muted-foreground">Premium Google Fonts · loaded on demand · works offline with fallback</p>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1909:                  className={`rounded-full px-2 py-0.5 text-[9px] font-medium transition-colors ${
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1926:                    className="flex-1 rounded-md border border-border bg-background px-2 py-1 text-[10px] font-mono text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1951:                        className={`flex-1 rounded-md border px-1 py-1 text-[10px] font-medium capitalize transition-colors ${
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1980:                          className="flex-1 rounded border border-border bg-background px-1.5 py-0.5 text-[9px] font-mono text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:1993:                          className="w-12 rounded border border-border bg-background px-1 py-0.5 text-[9px] font-mono text-foreground"
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:2004:                      <button type="button" onClick={handleAddGradientStop} className="text-[10px] text-primary dark:text-foreground hover:underline">
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:2037:              <span className="ml-1 text-[10px] text-muted-foreground">Style</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:2057:                    className={`rounded-full px-2 py-0.5 text-[9px] ${logoTextOutlineEnabled ? `${AC.bg} ${AC.text}` : 'bg-muted text-muted-foreground'}`}>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:2071:                      className="flex-1 rounded border border-border bg-background px-1.5 py-0.5 text-[10px] font-mono text-foreground"
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:2073:                    <span className="text-[9px] text-muted-foreground">W:{logoTextOutlineWidth}</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:2084:                    className={`rounded-full px-2 py-0.5 text-[9px] ${logoTextShadowEnabled ? `${AC.bg} ${AC.text}` : 'bg-muted text-muted-foreground'}`}>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:2099:                        className="flex-1 rounded border border-border bg-background px-1.5 py-0.5 text-[10px] font-mono text-foreground"
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:2102:                    <div className="grid grid-cols-3 gap-1 text-[9px] text-muted-foreground">
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:2122:                    className={`rounded-full px-2 py-0.5 text-[9px] ${logoTextGlowEnabled ? `${AC.bg} ${AC.text}` : 'bg-muted text-muted-foreground'}`}>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:2136:                      className="flex-1 rounded border border-border bg-background px-1.5 py-0.5 text-[10px] font-mono text-foreground"
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:2138:                    <span className="text-[9px] text-muted-foreground">Size:{logoTextGlowSize}</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:2163:              <span className="text-[10px] font-mono text-foreground">{logoBgColor}</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:2177:              <span className="text-[10px] font-mono">{logoBorderWidth}px</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:2229:                        <span className={`text-[8px] font-semibold leading-tight ${isActive ? AC.text : 'text-muted-foreground'}`}>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:2264:                  <p className="text-[9px] text-amber-600 dark:text-amber-400 mt-1.5 leading-relaxed">
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:2329:                    className={`h-8 rounded-md border-2 text-[9px] font-medium capitalize transition-all ${frameTextPosition === pos ? AC.border + ' ' + AC.bg : 'border-border hover:bg-muted/50'}`}>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:2342:              <p className="text-[9px] text-muted-foreground leading-relaxed">
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:2407:              <span className="text-[10px] font-mono text-muted-foreground">{shadowColor}</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:2531:        <ul className="space-y-1 text-[10px] text-muted-foreground">
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:2578:            <kbd className="px-2 py-0.5 rounded bg-muted text-[10px] font-mono border border-border">{shortcut.keys}</kbd>
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:2630:                className={`flex items-center gap-1 px-2.5 py-2 text-[10px] font-medium rounded-t-lg transition-all whitespace-nowrap shrink-0 ${
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:88:            <Badge variant="outline" className="text-blue-600 border-blue-200 bg-blue-50 dark:text-blue-400 dark:border-blue-800 dark:bg-blue-950/30 text-[9px] px-1.5 py-0 gap-0.5 font-medium">
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:162:          <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground pointer-events-none">
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:167:          <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[9px] font-bold text-red-500 pointer-events-none bg-red-50 dark:bg-red-950/40 px-1 rounded">
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:187:        <span className="text-[10px] text-muted-foreground">Yes</span>
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:225:        <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground pointer-events-none">
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:230:        <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[9px] font-bold text-red-500 pointer-events-none bg-red-50 dark:bg-red-950/40 px-1 rounded">
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:366:              <Badge variant="outline" className="text-[9px] px-1 py-0 border-amber-400 text-amber-600 dark:border-amber-600 dark:text-amber-400">
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:380:        <div className="text-[10px] sm:text-xs text-muted-foreground space-y-1">
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:413:              <span className="text-[10px] sm:text-xs font-medium text-amber-700 dark:text-amber-400">
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:417:            <p className="text-[10px] text-muted-foreground">
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:423:                  <span className="text-[10px] font-mono text-foreground min-w-[100px] truncate" title={header}>
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:426:                  <span className="text-[10px] text-muted-foreground">→</span>
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:430:                    className="h-7 text-[10px] rounded-md border border-border bg-background px-2 flex-1"
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:444:              <span className="text-[10px] text-muted-foreground whitespace-nowrap">Filename from:</span>
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:448:                className="h-7 text-[10px] rounded-md border border-border bg-background px-2 flex-1"
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:464:            <span className="text-[10px] text-muted-foreground whitespace-nowrap">Filename from column:</span>
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:468:              className="h-7 text-[10px] rounded-md border border-border bg-background px-2 flex-1"
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:681:                  <div className="shrink-0 w-[120px] text-[10px] text-muted-foreground truncate pr-2" title={row._filename}>
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:703:                        <p id={errorId} className="text-[9px] text-red-500 mt-0.5 leading-tight truncate" role="alert" title={fieldError}>
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:739:        <div className="border-t border-border/30 px-3 py-1.5 text-[9px] text-muted-foreground/50 text-center bg-muted/20">
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:1556:              <Badge variant="outline" className="shrink-0 text-[9px] sm:text-[10px] px-1 sm:px-1.5 py-0 gap-0.5">
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:1557:                <span className="text-[10px]">{selectedCategory.icon}</span>
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:1564:              className={`shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[9px] sm:text-[10px] font-medium border transition-colors ${
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:1575:          <p className="text-[10px] sm:text-xs text-muted-foreground leading-snug line-clamp-1">
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:1583:            className="tabular-nums text-[10px] sm:text-xs px-1.5 sm:px-2 py-0.5"
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:1588:            <span className="text-[9px] text-muted-foreground tabular-nums">
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:1596:            className="text-[10px] sm:text-xs shrink-0 px-1.5 sm:px-2 py-0.5 border-amber-400 text-amber-600 dark:border-amber-600 dark:text-amber-400 gap-1"
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:1977:              className="h-8 text-[10px] gap-1 px-2"
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:1986:              className="h-8 text-[10px] px-1.5"
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2001:                    className={`w-full text-left text-[10px] px-3 py-1.5 hover:bg-muted/80 ${sortField === '#' ? 'text-primary font-medium' : ''}`}
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2007:                    className={`w-full text-left text-[10px] px-3 py-1.5 hover:bg-muted/80 ${sortField === 'status' ? 'text-primary font-medium' : ''}`}
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2015:                      className={`w-full text-left text-[10px] px-3 py-1.5 hover:bg-muted/80 ${sortField === f.name ? 'text-primary font-medium' : ''}`}
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2092:              <p className="text-[10px] text-muted-foreground">
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2103:                <span className="text-[10px] text-muted-foreground tabular-nums">-{rows.length > 0 ? '1' : '?'}-{rows.length > 0 ? rows.length : '?'}</span>
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2150:              <p className="text-[10px] text-muted-foreground">
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2155:                  <Label className="text-[10px]">Field to fill</Label>
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2159:                    className="w-full h-7 text-[10px] rounded-md border border-border bg-background px-2 mt-0.5"
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2168:                  <Label className="text-[10px]">Prefix</Label>
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2178:                  <Label className="text-[10px]">Start number</Label>
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2188:                  <Label className="text-[10px]">Step</Label>
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2198:              <div className="text-[10px] text-muted-foreground">
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2247:              <p className="text-[10px] text-muted-foreground">
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2252:                  <Label className="text-[10px]">Fields to merge</Label>
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2266:                          className={`text-[10px] px-2 py-0.5 rounded-md border transition-colors ${
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2280:                    <Label className="text-[10px]">Separator</Label>
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2290:                    <Label className="text-[10px]">Target field</Label>
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2294:                      className="w-full h-7 text-[10px] rounded-md border border-border bg-background px-2 mt-0.5"
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2304:                  <div className="text-[10px] text-muted-foreground">
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2355:              <p className="text-[10px] text-muted-foreground">
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2360:                  <Label className="text-[10px]">Base URL</Label>
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2371:                    <Label className="text-[10px]">Append Counter</Label>
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2381:                    <Label className="text-[10px]">Zero-pad</Label>
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2385:                      className="w-full h-7 text-[10px] rounded-md border border-border bg-background px-2 mt-0.5"
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2396:                    <Label className="text-[10px]">From</Label>
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2406:                    <Label className="text-[10px]">To</Label>
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2416:                    <Label className="text-[10px]">Step</Label>
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2428:                  <div className="text-[10px] text-muted-foreground bg-muted/30 rounded-md px-2 py-1.5 space-y-0.5">
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2434:                        <div key={idx} className="font-mono text-[9px] truncate">
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2442:                        return <div className="text-[9px] text-muted-foreground/70">... and {count - 3} more URLs</div>;
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2496:              <div className="text-[10px] text-muted-foreground space-y-1">
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2555:              <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-[10px]">
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2558:                  <kbd className="px-1 py-0.5 bg-background rounded text-[9px] font-mono border border-border">Ctrl+Z</kbd>
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2562:                  <kbd className="px-1 py-0.5 bg-background rounded text-[9px] font-mono border border-border">Ctrl+Shift+Z</kbd>
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2566:                  <kbd className="px-1 py-0.5 bg-background rounded text-[9px] font-mono border border-border">Ctrl+A</kbd>
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2570:                  <kbd className="px-1 py-0.5 bg-background rounded text-[9px] font-mono border border-border">Delete</kbd>
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2574:                  <kbd className="px-1 py-0.5 bg-background rounded text-[9px] font-mono border border-border">Ctrl+Shift+Del</kbd>
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2578:                  <kbd className="px-1 py-0.5 bg-background rounded text-[9px] font-mono border border-border">Enter</kbd>
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2582:                  <kbd className="px-1 py-0.5 bg-background rounded text-[9px] font-mono border border-border">?</kbd>
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2586:                  <kbd className="px-1 py-0.5 bg-background rounded text-[9px] font-mono border border-border">Esc</kbd>
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2609:        <div className="flex items-center gap-2 sm:gap-3 text-[10px] sm:text-xs text-muted-foreground">
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2645:          <p className="text-[10px] sm:text-xs text-muted-foreground/70 max-w-[280px]">
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2699:                    <Badge variant="outline" className="text-[8px] px-1 py-0 gap-0.5">
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2705:                    <span className="text-[9px] text-muted-foreground/60 truncate max-w-[80px]" title={row._filename}>
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2731:                  <Label className="text-[10px]">QR Type:</Label>
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2735:                    className="h-7 text-[10px] rounded-md border border-border bg-background px-2 flex-1"
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2754:                      <Label className="text-[10px] mb-0.5 block">
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2770:                        <p id={errorId} className="text-[9px] text-red-500 mt-0.5 leading-tight" role="alert">
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2775:                        <p className="text-[9px] text-muted-foreground mt-0.5 leading-tight">
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2786:                <p className="text-[10px] text-red-500">{row.error}</p>
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2791:                  <span className="text-[10px] text-amber-500">⚠️</span>
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:2792:                  <span className="text-[9px] text-amber-600 dark:text-amber-400">{Object.keys(validationResults[row.id]).length} field(s) need attention</span>
+/home/z/my-project/src/components/qr/CustomizeTypeList.tsx:70:            <Badge className="shrink-0 bg-primary/10 text-primary text-[9px] sm:text-[9px] px-1 sm:px-1.5 py-0 dark:bg-primary/15 dark:text-foreground">
+/home/z/my-project/src/components/qr/CustomizeTypeList.tsx:112:            <Badge variant="outline" className="shrink-0 text-[10px] sm:text-[10px] px-1 py-0">
+/home/z/my-project/src/components/qr/CustomizeTypeList.tsx:220:              <p className="text-[10px] sm:text-xs text-muted-foreground">
+/home/z/my-project/src/components/qr/CustomizeTypeList.tsx:285:                  <span className="text-[10px] sm:text-xs text-muted-foreground">
+/home/z/my-project/src/components/qr/CustomizeDynamicForm.tsx:519:          <span className={`text-[11px] sm:text-[10px] tabular-nums ${
+/home/z/my-project/src/components/qr/CustomizeDynamicForm.tsx:952:                <p className="text-[11px] sm:text-[10px] text-red-500/80 dark:text-red-400/70">
+/home/z/my-project/src/components/qr/CustomizeDynamicForm.tsx:966:                <p className="text-[11px] sm:text-[10px] text-amber-500/80 dark:text-amber-400/70">
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:208:          <span className="text-[6px] sm:text-[8px] font-bold text-slate-400 dark:text-slate-500 leading-none uppercase tracking-wide">
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:437:          <span className="text-[8px] sm:text-[10px] text-muted-foreground/60 font-medium tabular-nums ml-0.5 sm:ml-1">
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:592:          <Badge className="bg-white/15 text-white border-white/20 gap-0.5 sm:gap-1 text-[9px] sm:text-[11px] backdrop-blur-sm shadow-sm px-1.5 sm:px-2.5 py-0 sm:py-1 font-semibold tracking-wide">
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:596:          <Badge className="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground border-primary/30 gap-0.5 sm:gap-1 text-[9px] sm:text-[11px] backdrop-blur-sm shadow-sm px-1.5 sm:px-2.5 py-0 sm:py-1 font-semibold">
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:600:          <Badge className="bg-white/10 text-white/70 border-white/15 gap-0.5 sm:gap-1 text-[9px] sm:text-[11px] backdrop-blur-sm shadow-sm px-1.5 sm:px-2.5 py-0 sm:py-1">
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:622:                <span className="text-[10px] sm:text-sm font-medium">Generating {validRows.length}/{rows.length}...</span>
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:638:                <span className="text-[10px] sm:text-sm text-center">Your QR codes will appear here</span>
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:663:                <span className="text-[10px] sm:text-[11px] font-bold text-white/70 uppercase tracking-wider flex items-center gap-1">
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:667:                <span className="text-[10px] sm:text-[11px] text-white/55 tabular-nums font-medium">
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:681:              <span className="inline-flex items-center gap-0.5 sm:gap-1 px-1.5 sm:px-2 py-0 sm:py-0.5 rounded-full bg-white/10 text-[8px] sm:text-[10px] text-white/60 font-medium">
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:684:              <span className="inline-flex items-center px-1.5 sm:px-2 py-0 sm:py-0.5 rounded-full bg-white/10 text-[8px] sm:text-[10px] text-white/60 font-medium">
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:687:              <span className="inline-flex items-center px-1.5 sm:px-2 py-0 sm:py-0.5 rounded-full bg-white/10 text-[8px] sm:text-[10px] text-white/60 font-medium">
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:691:              <span className="inline-flex items-center gap-0.5 px-1.5 py-0 rounded-full bg-white/10 text-[8px] text-white/50 font-medium sm:hidden">
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:699:              <span className="text-[8px] sm:text-[9px] text-white/30 font-medium">100% browser-based · Zero server processing</span>
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:730:                <Badge className="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground border-primary/20 dark:border-primary/30 gap-0.5 text-[8px] sm:text-[9px] px-1.5 py-0 font-semibold">
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:734:                <Badge className="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground border-primary/20 dark:border-primary/30 gap-0.5 text-[8px] sm:text-[9px] px-1.5 py-0 font-semibold">
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:738:                <Badge className="bg-slate-100 text-slate-600 dark:bg-slate-800/50 dark:text-slate-300 border-slate-200 dark:border-slate-700/50 gap-0.5 text-[8px] sm:text-[9px] px-1.5 py-0 font-medium">
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:742:              <p className="text-[10px] sm:text-[11px] text-muted-foreground truncate font-medium">
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:747:            <p className="text-[10px] sm:text-[11px] text-muted-foreground">
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:795:                      className="text-[10px] sm:text-[11px] text-primary dark:text-foreground hover:text-primary dark:hover:text-foreground font-semibold hover:underline transition-colors"
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:803:                  <p className="text-[10px] text-muted-foreground text-center mt-1">
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:836:              <Badge className="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground border-primary/20 dark:border-primary/30 gap-1 text-[10px] sm:text-[11px] animate-pulse font-semibold px-2 py-0.5">
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:840:              <Badge className="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground border-primary/20 dark:border-primary/30 gap-1 text-[10px] sm:text-[11px] font-semibold px-2 py-0.5">
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:844:              <Badge className="bg-slate-100 text-slate-600 dark:bg-slate-800/50 dark:text-slate-300 border-slate-200 dark:border-slate-700/50 gap-1 text-[10px] sm:text-[11px] font-medium px-2 py-0.5">
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:848:              <Badge className="bg-slate-100 text-slate-600 dark:bg-slate-800/50 dark:text-slate-300 border-slate-200 dark:border-slate-700/50 gap-1 text-[10px] sm:text-[11px] font-medium px-2 py-0.5">
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:911:                  <p key={row.id} className="text-[10px] text-red-600 dark:text-red-300">
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:926:            <ul className="space-y-1 text-[10px] text-muted-foreground leading-relaxed">
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:994:                <p className="text-[10px] text-muted-foreground">
+/home/z/my-project/src/components/qr/BulkQRPreview.tsx:1074:              <p className="text-[10px] text-muted-foreground truncate mt-0.5 max-w-[260px] mx-auto">
+/home/z/my-project/src/components/qr/CustomizeDownloadPopup.tsx:418:          <p className="text-[10px] text-white/40">
+/home/z/my-project/src/components/qr/CustomizeDownloadPopup.tsx:673:            <p className="text-[10px] text-muted-foreground truncate">
+/home/z/my-project/src/components/qr/CustomizeDownloadPopup.tsx:701:                    <span className={`text-[9px] sm:text-[8px] leading-tight ${isActive ? 'text-foreground' : 'text-muted-foreground'}`}>{preset.value}px</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPopup.tsx:709:                <span className="text-[10px] sm:text-[9px] text-muted-foreground tabular-nums">{Math.round((downloadSize / 300) * 25.4)}mm</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPopup.tsx:711:                  <span className="text-[9px] text-emerald-600 dark:text-emerald-400">✓</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPopup.tsx:713:                  <span className="text-[9px] text-amber-500 dark:text-amber-400">⚠</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPopup.tsx:717:                className="flex items-center gap-1 text-[10px] font-medium text-foreground hover:underline underline-offset-2 shrink-0 transition-colors min-h-[36px] min-w-[36px]">
+/home/z/my-project/src/components/qr/CustomizeDownloadPopup.tsx:729:                className="flex items-center gap-1 text-[10px] font-semibold text-foreground hover:underline underline-offset-2 shrink-0 transition-colors">
+/home/z/my-project/src/components/qr/CustomizeDownloadPopup.tsx:750:                <span className="text-[9px] sm:text-[8px] text-muted-foreground leading-tight">{level.percent}</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPopup.tsx:769:                <span className="text-[9px] sm:text-[8px] text-muted-foreground leading-tight">{opt.desc}</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPopup.tsx:775:          <p className="text-[10px] text-amber-600 dark:text-amber-400 mt-1 flex items-center gap-1">
+/home/z/my-project/src/components/qr/CustomizeDownloadPopup.tsx:794:                <span className={`text-[10px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-foreground' : 'text-foreground'}`}>{fmt.label}</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPopup.tsx:804:          <p className="text-[11px] sm:text-[10px] text-primary dark:text-foreground font-medium">🎨 EPS = Professional Print (Illustrator, CorelDRAW)</p>
+/home/z/my-project/src/components/qr/CustomizeDownloadPopup.tsx:811:          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-primary dark:text-foreground bg-primary/5 dark:bg-primary/10 px-2 py-0.5 rounded-md border border-primary/20 dark:border-primary/30">
+/home/z/my-project/src/components/qr/CustomizeDownloadPopup.tsx:814:          <span className="inline-flex items-center gap-1 text-[10px] font-medium text-primary dark:text-foreground bg-primary/5 dark:bg-primary/10 px-2 py-0.5 rounded-md border border-primary/20 dark:border-primary/30">
+
+[Showing results with pagination = limit: 250]

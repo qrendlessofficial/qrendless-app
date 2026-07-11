@@ -1,0 +1,502 @@
+   501→   501→      hasTriggeredRef.current = true;
+   502→   502→      generateAll();
+   503→   503→    }
+   504→   504→  }, []); // Only run on mount
+   505→   505→
+   506→   506→  // ✅ FIX: Count valid rows by encodedContent, not by status === 'done'.
+   507→   507→  // Previously, option changes (size/ECC/color) reset status to 'pending',
+   508→   508→  // which made validRows empty even though encodedContent was still valid.
+   509→   509→  const validRows = useMemo(() => rows.filter((r) => r.encodedContent), [rows]);
+   510→   510→  const errorRows = useMemo(() => rows.filter((r) => r.status === 'error'), [rows]);
+   511→   511→  const pendingRows = useMemo(() => rows.filter((r) => r.status === 'pending' && !r.encodedContent), [rows]);
+   512→   512→
+   513→   513→  // Compute bulk metadata
+   514→   514→  const totalDataSize = useMemo(() => {
+   515→   515→    return validRows.reduce((sum, r) => sum + (r.encodedContent?.length ?? 0), 0);
+   516→   516→  }, [validRows]);
+   517→   517→
+   518→   518→  // Get final filename — Smart ZIP naming with type prefix, count, and optional date
+   519→   519→  const getFilename = useCallback(() => {
+   520→   520→    let name = filename || 'qrforge-bulk';
+   521→   521→    // Smart: Append count of codes
+   522→   522→    name += `-${validRows.length}codes`;
+   523→   523→    if (includeDate) {
+   524→   524→      const date = new Date().toISOString().split('T')[0];
+   525→   525→      name += `_${date}`;
+   526→   526→    }
+   527→   527→    return name;
+   528→   528→  }, [filename, includeDate, validRows.length]);
+   529→   529→
+   530→   530→  // ─── PDF/EPS Helper Functions ─────────────────────────────────────────────
+   531→   531→
+   532→   532→  async function generatePdfBlob(content: string, index: number, labelText?: string): Promise<Blob> {
+   533→   533→    const fg = useBulkStore.getState().foregroundColor;
+   534→   534→    const bg = useBulkStore.getState().backgroundColor;
+   535→   535→    const { default: jsPDF } = await import('jspdf');
+   536→   536→    const doc = new jsPDF({ orientation: 'p', unit: 'mm', format: pdfPaperSize });
+   537→   537→    const pageWidth = doc.internal.pageSize.getWidth();
+   538→   538→    const pageHeight = doc.internal.pageSize.getHeight();
+   539→   539→
+   540→   540→    // 🟠 FIX: PDF "1-Per-Page" Auto-Scale — When pdfLayout is 'single', ignore the user's
+   541→   541→    // pixel size preset and auto-calculate the QR size to fill the printable area.
+   542→   542→    // A 256px QR (S preset) = ~22mm = 2.2cm on A4 — functionally useless for scanning.
+   543→   543→    // Instead, fill the printable area (~180mm on A4) and generate at 300 DPI print resolution.
+   544→   544→    const marginH = 15;
+   545→   545→    const marginTop = 15;
+   546→   546→    const marginBottom = 25;
+   547→   547→    const maxQRSize = Math.min(pageWidth - marginH * 2, pageHeight - marginTop - marginBottom);
+   548→   548→
+   549→   549→    let clampedSizeMM: number;
+   550→   550→    let renderWidth: number;
+   551→   551→
+   552→   552→    if (pdfLayout === 'single') {
+   553→   553→      // Auto-fill: QR fills the printable area for maximum scan reliability
+   554→   554→      clampedSizeMM = maxQRSize;
+   555→   555→      // Render at 300 DPI for print quality (180mm × 300/25.4 ≈ 2126px)
+   556→   556→      renderWidth = Math.max(1024, Math.round((clampedSizeMM / 25.4) * 300));
+   557→   557→    } else {
+   558→   558→      // Respect user's pixel size preset for non-single layouts
+   559→   559→      const qrSizeMM = Math.max(10, Math.round((downloadSize / 300) * 25.4));
+   560→   560→      clampedSizeMM = Math.min(qrSizeMM, maxQRSize);
+   561→   561→      renderWidth = Math.max(downloadSize, 1024);
+   562→   562→    }
+   563→   563→
+   564→   564→    const rendererOpts = { errorCorrectionLevel, width: renderWidth, margin: qrMargin, color: { dark: fg, light: bg } };
+   565→   565→    const dataUrl = await QRCode.toDataURL(content, rendererOpts);
+   566→   566→
+   567→   567→    const x = (pageWidth - clampedSizeMM) / 2;
+   568→   568→    const y = (pageHeight - clampedSizeMM) / 2 - 5;
+   569→   569→    doc.setFillColor(255, 255, 255);
+   570→   570→    doc.rect(x - 2, y - 2, clampedSizeMM + 4, clampedSizeMM + 4, 'F');
+   571→   571→    doc.addImage(dataUrl, 'PNG', x, y, clampedSizeMM, clampedSizeMM);
+   572→   572→    // ─── Label Mode: Add label text below QR in PDF ──────
+   573→   573→    if (labelText && labelText.trim()) {
+   574→   574→      doc.setFontSize(10);
+   575→   575→      doc.setTextColor(fg === '#000000' ? 0 : parseInt(fg.slice(1, 3), 16), parseInt(fg.slice(3, 5), 16), parseInt(fg.slice(5, 7), 16));
+   576→   576→      const truncatedLabel = labelText.length > 40 ? labelText.slice(0, 37) + '...' : labelText;
+   577→   577→      doc.text(truncatedLabel, pageWidth / 2, y + clampedSizeMM + 6, { align: 'center' });
+   578→   578→    }
+   579→   579→    doc.setFontSize(8);
+   580→   580→    doc.setTextColor(150, 150, 150);
+   581→   581→    doc.text(`QR #${index + 1} | QRForge PRO | ${new Date().toLocaleString()}`, pageWidth / 2, pageHeight - 10, { align: 'center' });
+   582→   582→    return doc.output('blob');
+   583→   583→  }
+   584→   584→
+   585→   585→  async function generatePdfGridBlob(contents: { content: string; index: number; labelText?: string }[]): Promise<Blob> {
+   586→   586→    const rendererOpts = { errorCorrectionLevel, width: 512, margin: qrMargin, color: { dark: foregroundColor, light: backgroundColor } };
+   587→   587→    // ✅ Fix: Chunked generation to prevent RAM spike on large grids.
+   588→   588→    // Promise.all on 36+ QR codes causes a massive memory spike.
+   589→   589→    // Batch size 8 keeps RAM under control while still being fast.
+   590→   590→    const dataUrls: string[] = [];
+   591→   591→    const batchSize = 8;
+   592→   592→    for (let i = 0; i < contents.length; i += batchSize) {
+   593→   593→      const chunk = contents.slice(i, i + batchSize);
+   594→   594→      const chunkResults = await Promise.all(chunk.map((c) => QRCode.toDataURL(c.content, rendererOpts)));
+   595→   595→      dataUrls.push(...chunkResults);
+   596→   596→      // Yield to main thread so GC can clean up completed canvases
+   597→   597→      await yieldToMainThread();
+   598→   598→    }
+   599→   599→    const { default: jsPDF } = await import('jspdf');
+   600→   600→    const doc = new jsPDF({ orientation: 'p', unit: 'mm', format: pdfPaperSize });
+   601→   601→    const pageWidth = doc.internal.pageSize.getWidth();
+   602→   602→    const pageHeight = doc.internal.pageSize.getHeight();
+   603→   603→    const margin = 15;
+   604→   604→    const cols = pdfGridSize;
+   605→   605→    const cellWidth = (pageWidth - margin * 2) / cols;
+   606→   606→    const labelSpaceMM = includeLabel ? 5 : 0; // Reserve space for label text
+   607→   607→    const cellHeight = cellWidth + labelSpaceMM; // Taller cells when labels enabled
+   608→   608→
+   609→   609→    let pageIdx = 0;
+   610→   610→    for (let i = 0; i < dataUrls.length; i++) {
+   611→   611→      if (i > 0 && i % (cols * cols) === 0) {
+   612→   612→        doc.addPage();
+   613→   613→        pageIdx++;
+   614→   614→      }
+   615→   615→      const posInPage = i - pageIdx * (cols * cols);
+   616→   616→      const col = posInPage % cols;
+   617→   617→      const row = Math.floor(posInPage / cols);
+   618→   618→      const x = margin + col * cellWidth + 2;
+   619→   619→      const y = margin + row * cellHeight + 2;
+   620→   620→      const qrSize = cellWidth - 4;
+   621→   621→      doc.setFillColor(255, 255, 255);
+   622→   622→      doc.rect(x - 1, y - 1, qrSize + 2, qrSize + 2, 'F');
+   623→   623→      doc.addImage(dataUrls[i], 'PNG', x, y, qrSize, qrSize);
+   624→   624→      // ─── Label Mode: Add text below each QR in grid ──────
+   625→   625→      if (includeLabel && contents[i].labelText?.trim()) {
+   626→   626→        doc.setFontSize(5);
+   627→   627→        const fgRgb = foregroundColor === '#000000' ? [0, 0, 0] : [
+   628→   628→          parseInt(foregroundColor.slice(1, 3), 16),
+   629→   629→          parseInt(foregroundColor.slice(3, 5), 16),
+   630→   630→          parseInt(foregroundColor.slice(5, 7), 16),
+   631→   631→        ];
+   632→   632→        doc.setTextColor(fgRgb[0], fgRgb[1], fgRgb[2]);
+   633→   633→        const truncatedLabel = contents[i].labelText!.length > 25 ? contents[i].labelText!.slice(0, 22) + '...' : contents[i].labelText!;
+   634→   634→        doc.text(truncatedLabel, x + qrSize / 2, y + qrSize + 3.5, { align: 'center' });
+   635→   635→      }
+   636→   636→    }
+   637→   637→
+   638→   638→    // Footer on last page
+   639→   639→    doc.setFontSize(7);
+   640→   640→    doc.setTextColor(180, 180, 180);
+   641→   641→    doc.text(`QRForge PRO Bulk | ${contents.length} QR Codes | ${new Date().toLocaleDateString()}`, pageWidth / 2, pageHeight - 8, { align: 'center' });
+   642→   642→
+   643→   643→    return doc.output('blob');
+   644→   644→  }
+   645→   645→
+   646→   646→  function generateEpsString(content: string, index: number): string {
+   647→   647→    const createOpts = { errorCorrectionLevel };
+   648→   648→    const qrObj = QRCode.create(content, createOpts);
+   649→   649→    const moduleCount = qrObj.modules.size;
+   650→   650→    const marginCount = 4;
+   651→   651→    const sizeMM = Math.max(10, Math.round((downloadSize / 300) * 25.4));
+   652→   652→    const totalModules = moduleCount + marginCount * 2;
+   653→   653→    const moduleSizeMM = sizeMM / totalModules;
+   654→   654→    const MM_TO_PT = 72 / 25.4;
+   655→   655→    const sizePt = sizeMM * MM_TO_PT;
+   656→   656→    const moduleSizePt = moduleSizeMM * MM_TO_PT;
+   657→   657→    const epsLines: string[] = [];
+   658→   658→    epsLines.push('%!PS-Adobe-3.0 EPSF-3.0');
+   659→   659→    epsLines.push(`%%BoundingBox: 0 0 ${Math.ceil(sizePt)} ${Math.ceil(sizePt)}`);
+   660→   660→    epsLines.push(`%%Title: QR Code ${index + 1} - QRForge PRO`);
+   661→   661→    epsLines.push(`%%Creator: QRForge PRO`);
+   662→   662→    epsLines.push(`%%CreationDate: ${new Date().toISOString()}`);
+   663→   663→    epsLines.push('%%EndComments');
+   664→   664→    epsLines.push('/rectfill { /h exch def /w exch def /y exch def /x exch def newpath x y moveto w 0 rlineto 0 h rlineto w neg 0 rlineto closepath fill } def');
+   665→   665→    // Background color
+   666→   666→    const bgR = parseInt(backgroundColor.slice(1, 3), 16) / 255;
+   667→   667→    const bgG = parseInt(backgroundColor.slice(3, 5), 16) / 255;
+   668→   668→    const bgB = parseInt(backgroundColor.slice(5, 7), 16) / 255;
+   669→   669→    epsLines.push(`${bgR.toFixed(4)} ${bgG.toFixed(4)} ${bgB.toFixed(4)} setrgbcolor`);
+   670→   670→    epsLines.push(`0 0 ${sizePt} ${sizePt} rectfill`);
+   671→   671→    // Foreground color
+   672→   672→    const fgR = parseInt(foregroundColor.slice(1, 3), 16) / 255;
+   673→   673→    const fgG = parseInt(foregroundColor.slice(3, 5), 16) / 255;
+   674→   674→    const fgB = parseInt(foregroundColor.slice(5, 7), 16) / 255;
+   675→   675→    epsLines.push(`${fgR.toFixed(4)} ${fgG.toFixed(4)} ${fgB.toFixed(4)} setrgbcolor`);
+   676→   676→    for (let r = 0; r < moduleCount; r++) {
+   677→   677→      for (let c = 0; c < moduleCount; c++) {
+   678→   678→        if (qrObj.modules.get(r, c) === 1) {
+   679→   679→          const xp = (marginCount + c) * moduleSizePt;
+   680→   680→          const yp = sizePt - (marginCount + r + 1) * moduleSizePt;
+   681→   681→          epsLines.push(`${xp.toFixed(3)} ${yp.toFixed(3)} ${moduleSizePt.toFixed(3)} ${moduleSizePt.toFixed(3)} rectfill`);
+   682→   682→        }
+   683→   683→      }
+   684→   684→    }
+   685→   685→    epsLines.push('%%EOF');
+   686→   686→    return epsLines.join('\n');
+   687→   687→  }
+   688→   688→
+   689→   689→  // ─── Label Mode: Burn text label below QR code on canvas ─────────────────
+   690→   690→  /**
+   691→   691→   * Adds a text label below the QR code on a canvas.
+   692→   692→   * Used for print-ready stickers/badges where offline identification matters.
+   693→   693→   * When a business prints 500 QR codes, they need "Table-5" or "Product-ABC"
+   694→   694→   * printed right under the QR so they don't mix them up.
+   695→   695→   *
+   696→   696→   * @param canvas - The QR code canvas to modify
+   697→   697→   * @param labelText - The text to display below the QR
+   698→   698→   * @param fgColor - Foreground color for the label text
+   699→   699→   * @param bgColor - Background color for the label area
+   700→   700→   * @returns A new canvas with the label added below the QR
+   701→   701→   */
+   702→   702→  function addLabelToCanvas(
+   703→   703→    canvas: HTMLCanvasElement,
+   704→   704→    labelText: string,
+   705→   705→    fgColor: string = '#000000',
+   706→   706→    bgColor: string = '#ffffff',
+   707→   707→    preserveTransparency: boolean = false
+   708→   708→  ): HTMLCanvasElement {
+   709→   709→    if (!labelText.trim()) return canvas;
+   710→   710→
+   711→   711→    const labelHeight = 30; // Extra pixels for the label text
+   712→   712→    const labeledCanvas = document.createElement('canvas');
+   713→   713→    labeledCanvas.width = canvas.width;
+   714→   714→    labeledCanvas.height = canvas.height + labelHeight;
+   715→   715→    const ctx = labeledCanvas.getContext('2d');
+   716→   716→    if (!ctx) return canvas;
+   717→   717→
+   718→   718→    // ✅ CRITICAL FIX: Draw QR code FIRST to preserve transparency
+   719→   719→    // For transparent PNGs, we must NOT fillRect the QR area with bgColor,
+   720→   720→    // or the source-over compositing will make all alpha=0 pixels opaque.
+   721→   721→    // Instead: draw QR first (preserving alpha), then fill ONLY the label strip.
+   722→   722→    if (preserveTransparency) {
+   723→   723→      // Draw QR code first — transparent pixels stay transparent
+   724→   724→      ctx.drawImage(canvas, 0, 0);
+   725→   725→      // Fill ONLY the label area below the QR code (not the QR area)
+   726→   726→      ctx.fillStyle = bgColor;
+   727→   727→      ctx.fillRect(0, canvas.height, labeledCanvas.width, labelHeight);
+   728→   728→    } else {
+   729→   729→      // Opaque mode: fill entire canvas first for clean background
+   730→   730→      ctx.fillStyle = bgColor;
+   731→   731→      ctx.fillRect(0, 0, labeledCanvas.width, labeledCanvas.height);
+   732→   732→      ctx.drawImage(canvas, 0, 0);
+   733→   733→    }
+   734→   734→
+   735→   735→    // Draw label text below QR
+   736→   736→    ctx.fillStyle = fgColor;
+   737→   737→    ctx.font = `${Math.max(12, Math.round(canvas.width / 35))}px Arial, sans-serif`;
+   738→   738→    ctx.textAlign = 'center';
+   739→   739→    ctx.textBaseline = 'middle';
+   740→   740→
+   741→   741→    // Truncate label if too long for canvas width
+   742→   742→    let displayText = labelText;
+   743→   743→    const maxWidth = canvas.width - 16;
+   744→   744→    while (ctx.measureText(displayText).width > maxWidth && displayText.length > 3) {
+   745→   745→      displayText = displayText.slice(0, -4) + '...';
+   746→   746→    }
+   747→   747→    ctx.fillText(displayText, canvas.width / 2, canvas.height + labelHeight / 2);
+   748→   748→
+   749→   749→    return labeledCanvas;
+   750→   750→  }
+   751→   751→
+   752→   752→  /**
+   753→   753→   * Get the label text for a row based on the labelSource setting.
+   754→   754→   * 'filename' → uses _filename from CSV, falls back to type prefix + row number
+   755→   755→   * 'url' → uses the encoded content (URL/data) truncated
+   756→   756→   * 'data' → uses the first form field value
+   757→   757→   */
+   758→   758→  function getLabelText(row: typeof validRows[number], index: number): string {
+   759→   759→    if (labelSource === 'url') {
+   760→   760→      return row.encodedContent?.substring(0, 50) || '';
+   761→   761→    }
+   762→   762→    if (labelSource === 'data') {
+   763→   763→      const firstValue = Object.values(row.data).find(v => v?.trim());
+   764→   764→      return firstValue?.substring(0, 40) || '';
+   765→   765→    }
+   766→   766→    // Default: 'filename'
+   767→   767→    if (row._filename) return row._filename;
+   768→   768→    return selectedType
+   769→   769→      ? `${selectedType.filenamePrefix}-${index + 1}`
+   770→   770→      : `QR-${index + 1}`;
+   771→   771→  }
+   772→   772→
+   773→   773→  // ─── 🟢 NEW: Smart Filename Template resolver ────────────────────────────
+   774→   774→  /**
+   775→   775→   * Resolves a filename template by replacing {fieldName} placeholders with
+   776→   776→   * actual row data values. E.g. "{company}-{product}" → "Acme-Laptop"
+   777→   777→   * Unknown fields resolve to "unknown". Results are sanitized for filesystem safety.
+   778→   778→   */
+   779→   779→  const resolveTemplate = useCallback((template: string, rowData: Record<string, string>): string => {
+   780→   780→    const resolved = template.replace(/\{(\w+)\}/g, (_, key: string) => {
+   781→   781→      const value = rowData[key];
+   782→   782→      if (value && value.trim()) return sanitizeFilename(value.trim());
+   783→   783→      return 'unknown';
+   784→   784→    });
+   785→   785→    // Ensure the resolved filename isn't empty (e.g. template was "{missingField}")
+   786→   786→    return resolved || 'qr-code';
+   787→   787→  }, []);
+   788→   788→
+   789→   789→  // ─── Enterprise: Bundle Naming Convention for Repeat ×N ────────────────
+   790→   790→  /**
+   791→   791→   * Generates filenames for QR codes in ZIP downloads.
+   792→   792→   * - Priority 0: Smart Filename Template (e.g. "{company}-{product}" → "Acme-Laptop")
+   793→   793→   * - Priority 1: CSV-derived _filename (user-specified)
+   794→   794→   * - Priority 2: Bundle naming for repeat batches (identical QR codes grouped in bundles of 50)
+   795→   795→   *   Print shops need bundles to track which stack a QR belongs to.
+   796→   796→   * - Priority 3: Default sequential naming
+   797→   797→   */
+   798→   798→  const getRowFilename = useCallback((row: typeof validRows[number], index: number): string => {
+   799→   799→    // 0. 🟢 NEW: Smart Filename Template — highest priority
+   800→   800→    if (filenameTemplate && filenameTemplate.trim()) {
+   801→   801→      return resolveTemplate(filenameTemplate, row.data);
+   802→   802→    }
+   803→   803→
+   804→   804→    // 1. Priority: CSV-derived filename
+   805→   805→    if (row._filename) return sanitizeFilename(row._filename);
+   806→   806→
+   807→   807→    const baseFilename = selectedType?.filenamePrefix || 'qr-code';
+   808→   808→
+   809→   809→    // 2. Detect if this is a repeat batch (> 50 rows with identical encodedContent)
+   810→   810→    //    This happens when users use "Repeat ×N" to generate thousands of identical QR codes
+   811→   811→    const isRepeatBatch = validRows.length > 50 &&
+   812→   812→      validRows.every(r => r.encodedContent === validRows[0].encodedContent);
+   813→   813→
+   814→   814→    if (isRepeatBatch) {
+   815→   815→      // Name by Bundle (50 items per bundle for print shops)
+   816→   816→      const bundleSize = 50;
+   817→   817→      const bundleNumber = Math.floor(index / bundleSize) + 1;
+   818→   818→      const itemInBundle = (index % bundleSize) + 1;
+   819→   819→      return `${baseFilename}-Bundle${bundleNumber}-Item${itemInBundle}`;
+   820→   820→    }
+   821→   821→
+   822→   822→    // 3. Default fallback: sequential naming
+   823→   823→    return `${baseFilename}-${index + 1}`;
+   824→   824→  }, [validRows, selectedType, filenameTemplate, resolveTemplate]);
+   825→   825→
+   826→   826→  // Handle download ZIP — with parallel file generation for speed
+   827→   827→  const handleDownload = useCallback(async () => {
+   828→   828→    if (validRows.length === 0) return;
+   829→   829→
+   830→   830→    // 🔴 FIX C3: EPS hard cap at 1000 rows — PostScript string construction runs on the
+   831→   831→    // main thread and kills iOS Safari / low-end Android silently at 300+ rows × 4096px.
+   832→   832→    if (downloadFormat === 'eps' && validRows.length > MAX_EPS_ROWS) {
+   833→   833→      toast.error(`EPS limited to ${MAX_EPS_ROWS.toLocaleString()} rows`, {
+   834→   834→        description: `You have ${validRows.length.toLocaleString()} rows. PostScript string construction is CPU-heavy and crashes mobile browsers. Use SVG or split your batch.`,
+   835→   835→        duration: 8000,
+   836→   836→      });
+   837→   837→      return;
+   838→   838→    }
+   839→   839→
+   840→   840→    // 🔴 FIX C4: Single-page PDF hard cap at 500 rows — jsPDF is the heaviest format.
+   841→   841→    // At 500+ rows that's 25+ sequential heavy downloads and certain mobile crash.
+   842→   842→    // Grid layout combines all QRs into one multi-page file.
+   843→   843→    if (downloadFormat === 'pdf' && pdfLayout === 'single' && validRows.length > MAX_PDF_SINGLE_ROWS) {
+   844→   844→      toast.error(`Single-page PDF limited to ${MAX_PDF_SINGLE_ROWS} rows`, {
+   845→   845→        description: `Switch to Grid layout — it combines all ${validRows.length} QRs into one multi-page PDF file.`,
+   846→   846→        duration: 8000,
+   847→   847→      });
+   848→   848→      return;
+   849→   849→    }
+   850→   850→
+   851→   851→    // 🔴 FIX D2: Transparent PNG + non-white background warning.
+   852→   852→    // The whiteness threshold (0.94) treats light non-white presets (Emerald #ecfdf5,
+   853→   853→    // Ocean #f0f9ff, Sunset #fff7ed) as transparent, destroying anti-aliased QR edges.
+   854→   854→    // The rendering already forces white internally, but we warn the user that their
+   855→   855→    // theme background is ignored for this format so they're not confused.
+   856→   856→    if (downloadFormat === 'png-transparent' && backgroundColor.toLowerCase() !== '#ffffff') {
+   857→   857→      toast.warning('Background forced to white for Transparent PNG', {
+   858→   858→        description: 'Your theme background is ignored — transparent PNG always uses white (then strips it) to preserve QR edges.',
+   859→   859→        duration: 6000,
+   860→   860→      });
+   861→   861→    }
+   862→   862→
+   863→   863→    setDownloading(true);
+   864→   864→    setDownloadProgress(0);
+   865→   865→    setDownloadPhase('generating');
+   866→   866→    downloadCancelRef.current = false;
+   867→   867→    const fname = getFilename();
+   868→   868→    const qrOpts = { errorCorrectionLevel, color: { dark: foregroundColor, light: backgroundColor } };
+   869→   869→
+   870→   870→    // ─── 🟡 FIX: 4K Smart Cap — Auto-downgrade to 1536px for batches >100 rows ──
+   871→   871→    // At 4K (4096px), each QR canvas is ~67MB of RAM. For 500 rows = 33GB allocation/deallocation.
+   872→   872→    // Auto-cap to 1536px (XL) which is still print-quality and keeps RAM under 500MB total.
+   873→   873→    let effectiveDownloadSize = downloadSize;
+   874→   874→    if (downloadSize > 1536 && validRows.length > 100) {
+   875→   875→      effectiveDownloadSize = 1536;
+   876→   876→      toast.warning(`4K size capped at XL (1536px) for ${validRows.length} QR codes to prevent browser crashes. For 4K, use the Single QR tool.`, { duration: 6000 });
+   877→   877→    }
+   878→   878→
+   879→   879→    // ─── CRITICAL FIX 2: Transparent PNG auto-downgrade for large batches ───
+   880→   880→    // getImageData() + pixel manipulation runs on the main thread.
+   881→   881→    // For 5000 rows, this is 5000 × 1MB buffers = 5GB allocation/deallocation.
+   882→   882→    // Auto-downgrade to 256px for batches > 1000 to prevent jank/crash.
+   883→   883→    if (downloadFormat === 'png-transparent' && validRows.length > 1000 && effectiveDownloadSize > 256) {
+   884→   884→      effectiveDownloadSize = 256;
+   885→   885→      toast.warning('Large batch + Transparent PNG: Resolution reduced to 256px for stability.', { duration: 6000 });
+   886→   886→    }
+   887→   887→
+   888→   888→    // ─── CRITICAL FIX 3: Split ZIPs for 2000+ rows ───────────────────────
+   889→   889→    // Even with streamFiles:true, a single 5000-PNG ZIP at 512px is ~200-300MB.
+   890→   890→    // The final Blob must be held entirely in RAM to trigger download.
+   891→   891→    // Split into 1000-QR ZIPs to cap each Blob at ~60MB.
+   892→   892→    const SPLIT_THRESHOLD = 2000;
+   893→   893→    // 🔴 FIX C5: Reduce ZIP chunk to 500 for Tier 3 on low-end devices (benchmark ≤ 10).
+   894→   894→    // JSZip generateAsync() spikes memory during compression. On a 2GB RAM Android device,
+   895→   895→    // 1000-row ZIP assembly can OOM. Halving the chunk keeps each Blob under ~30MB.
+   896→   896→    const downloadTier = getBulkTier(validRows.length);
+   897→   897→    let SPLIT_CHUNK_SIZE = 1000;
+   898→   898→    if (downloadTier.tier === 3 && benchmarkForDownload() <= 10) {
+   899→   899→      SPLIT_CHUNK_SIZE = 500;
+   900→   900→    }
+   901→   901→
+   902→   902→    if (validRows.length > SPLIT_THRESHOLD) {
+   903→   903→      // Split mode: generate multiple ZIPs sequentially
+   904→   904→      const totalChunks = Math.ceil(validRows.length / SPLIT_CHUNK_SIZE);
+   905→   905→      for (let chunkIdx = 0; chunkIdx < totalChunks; chunkIdx++) {
+   906→   906→        if (downloadCancelRef.current) break;
+   907→   907→
+   908→   908→        const chunkStart = chunkIdx * SPLIT_CHUNK_SIZE;
+   909→   909→        const chunkEnd = Math.min((chunkIdx + 1) * SPLIT_CHUNK_SIZE, validRows.length);
+   910→   910→        const chunkRows = validRows.slice(chunkStart, chunkEnd);
+   911→   911→        const chunkFname = totalChunks > 1 ? `${fname}-part${chunkIdx + 1}of${totalChunks}` : fname;
+   912→   912→
+   913→   913→        toast.info(`Downloading part ${chunkIdx + 1} of ${totalChunks}...`, { duration: 3000 });
+   914→   914→
+   915→   915→        try {
+   916→   916→          await generateAndDownloadZip(chunkRows, chunkFname, qrOpts, effectiveDownloadSize, chunkStart);
+   917→   917→        } catch (err) {
+   918→   918→          toast.error(`Part ${chunkIdx + 1} download failed`, {
+   919→   919→            description: err instanceof Error ? err.message : 'Please try again',
+   920→   920→          });
+   921→   921→          break;
+   922→   922→        }
+   923→   923→
+   924→   924→        // Brief pause between ZIPs to let GC run AND avoid Chrome's multi-download blocker.
+   925→   925→        // Chrome blocks programmatic saveAs() calls that fire <1s apart (security feature).
+   926→   926→        // 1500ms gives GC time + ensures the next download isn't flagged as a popup.
+   927→   927→        if (chunkIdx < totalChunks - 1) {
+   928→   928→          await new Promise(r => setTimeout(r, 1500));
+   929→   929→          await forceGCHint();
+   930→   930→        }
+   931→   931→      }
+   932→   932→      setDownloading(false);
+   933→   933→      setDownloadPhase(downloadCancelRef.current ? 'idle' : 'done');
+   934→   934→      if (typeof document !== 'undefined') document.title = 'QRForge PRO';
+   935→   935→      return;
+   936→   936→    }
+   937→   937→
+   938→   938→    // Single ZIP mode (≤2000 rows)
+   939→   939→    try {
+   940→   940→      await generateAndDownloadZip(validRows, fname, qrOpts, effectiveDownloadSize, 0);
+   941→   941→    } catch (err) {
+   942→   942→      if (!downloadCancelRef.current) {
+   943→   943→        toast.error('Download failed', {
+   944→   944→          description: err instanceof Error ? err.message : 'Please try again',
+   945→   945→        });
+   946→   946→      }
+   947→   947→    } finally {
+   948→   948→      setDownloading(false);
+   949→   949→      setDownloadPhase(downloadCancelRef.current ? 'idle' : 'done');
+   950→   950→      if (typeof document !== 'undefined') document.title = 'QRForge PRO';
+   951→   951→    }
+   952→   952→  }, [validRows, downloadFormat, downloadSize, errorCorrectionLevel, foregroundColor, backgroundColor, filename, getFilename, getRowFilename, includeLabel, labelSource, selectedType, qrMargin, pdfLayout, pdfGridSize, includeDate, forceGCHint]);
+   953→   953→
+   954→   954→  // ─── Core ZIP generation function — used by both single and split modes ──
+   955→   955→  const generateAndDownloadZip = useCallback(async (
+   956→   956→    rowsToZip: typeof validRows,
+   957→   957→    zipFname: string,
+   958→   958→    qrOpts: { errorCorrectionLevel: string; color: { dark: string; light: string } },
+   959→   959→    effectiveSize: number,
+   960→   960→    globalRowOffset: number,
+   961→   961→  ) => {
+   962→   962→    const isHeavyFormat = downloadFormat === 'pdf' || downloadFormat === 'eps';
+   963→   963→    // 🔴 FIX C1: Tier-aware download batch sizing — prevents tab kill on mobile Tier 3.
+   964→   964→    // Heavy formats (PDF/EPS): always 5 (memory-intensive per file).
+   965→   965→    // Tier 1: clamped benchmark (max 20) — fast devices still get good throughput.
+   966→   966→    // Tier 2: tier chunkSize (15) — moderate.
+   967→   967→    // Tier 3: tier chunkSize (5) — conservative for large batches.
+   968→   968→    const tier = getBulkTier(rowsToZip.length);
+   969→   969→    let BATCH_SIZE: number;
+   970→   970→    if (isHeavyFormat) {
+   971→   971→      BATCH_SIZE = 5;
+   972→   972→    } else if (tier.tier === 1) {
+   973→   973→      BATCH_SIZE = benchmarkForDownload();
+   974→   974→    } else {
+   975→   975→      BATCH_SIZE = tier.chunkSize;
+   976→   976→    }
+   977→   977→
+   978→   978→    const zip = new JSZip();
+   979→   979→
+   980→   980→      // ─── Enterprise: Verification Certificate CSV ──────────────────────────
+   981→   981→      // Businesses downloading 5,000 codes cannot verify if QR codes actually map
+   982→   982→      // to the correct URLs without scanning them manually. This CSV provides
+   983→   983→      // a machine-readable audit trail: filename ↔ encoded content ↔ timestamp.
+   984→   984→      const verificationData = ['Filename,Encoded Content,Status,Generated At'];
+   985→   985→
+   986→   986→      for (let batchStart = 0; batchStart < rowsToZip.length; batchStart += BATCH_SIZE) {
+   987→   987→        // ─── 🔴 FIX: ZIP Download Cancel Check ──────────────────────
+   988→   988→        if (downloadCancelRef.current) break;
+   989→   989→
+   990→   990→        // ─── Step 4: Pause/Resume Check in download loop ─────────────────
+   991→   991→        while (useBulkStore.getState().isPaused) {
+   992→   992→          await new Promise(r => setTimeout(r, 250));
+   993→   993→          if (useBulkStore.getState().generationCancelled) break;
+   994→   994→        }
+   995→   995→        if (useBulkStore.getState().generationCancelled) break;
+   996→   996→
+   997→   997→        const batch = rowsToZip.slice(batchStart, batchStart + BATCH_SIZE);
+   998→   998→
+   999→   999→        // ─── 🔴 FIX: ZIP Download Progress Reporting ────────────────────
+  1000→  1000→        const currentProgress = Math.round(((batchStart + BATCH_SIZE) / rowsToZip.length) * 90); // 0-90% for generation
+
+[showing lines 501-1000 of 2002; use offset=1001 with limit to continue reading]

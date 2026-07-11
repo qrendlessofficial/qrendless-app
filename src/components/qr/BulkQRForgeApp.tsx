@@ -190,7 +190,7 @@ function BulkStepContent() {
                 transition={{ duration: 0.4, delay: 0.2 }}
                 className="mb-2 sm:mb-4 flex justify-center"
               >
-                <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-primary/30 dark:border-primary/20 bg-primary/10 dark:bg-primary/15 px-3 sm:px-4 py-1.5 sm:py-1.5 text-[10px] sm:text-xs text-primary dark:text-foreground">
+                <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-primary/30 dark:border-primary/20 bg-primary/10 dark:bg-primary/15 px-3 sm:px-4 py-1.5 sm:py-1.5 text-[11px] sm:text-xs text-primary dark:text-foreground">
                   <Shield className="h-3.5 w-3.5 sm:h-3.5 sm:w-3.5 text-primary" />
                   <span>CSV Import · Grid PDFs · ZIP Export · All Free</span>
                 </div>
@@ -271,8 +271,8 @@ function BulkFooter() {
       <footer className="border-t border-border/40 bg-background/80 backdrop-blur-sm">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 py-1.5 sm:py-2">
           <div className="flex items-center justify-center gap-1.5 sm:gap-2">
-            <Shield className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-emerald-500/70" />
-            <p className="text-[8px] sm:text-[10px] text-muted-foreground/50">
+            <Shield className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-emerald-500/70" />
+            <p className="text-xs sm:text-xs text-muted-foreground/50">
               🔒 Your data never leaves your device
             </p>
           </div>
@@ -287,15 +287,15 @@ function BulkFooter() {
         <div className="flex flex-col items-center gap-1.5 sm:gap-2.5 text-center">
           <Badge
             variant="outline"
-            className="h-4 sm:h-5 gap-1 px-2 sm:px-2.5 text-[8px] sm:text-[10px] font-medium text-emerald-600 dark:text-emerald-400 border-emerald-200/50 dark:border-emerald-800/30 bg-emerald-50/50 dark:bg-emerald-950/20"
+            className="h-5 sm:h-6 gap-1 px-2 sm:px-2.5 text-xs sm:text-xs font-medium text-emerald-600 dark:text-emerald-400 border-emerald-200/50 dark:border-emerald-800/30 bg-emerald-50/50 dark:bg-emerald-950/20"
           >
             <Shield className="h-2 w-2 sm:h-2.5 sm:w-2.5" />
             Privacy First
           </Badge>
-          <p className="text-[9px] sm:text-[11px] text-muted-foreground/60 leading-relaxed">
+          <p className="text-[11px] sm:text-xs text-muted-foreground/60 leading-relaxed">
             🔒 Zero-knowledge · No server processing · Your data never leaves your device
           </p>
-          <p className="text-[8px] sm:text-[10px] text-muted-foreground/40">
+          <p className="text-xs sm:text-xs text-muted-foreground/40">
             QRForge BULK &middot; Free Bulk QR Code Generator &middot; No Watermarks &middot; 100% Browser-Based
           </p>
         </div>

@@ -100,7 +100,7 @@ function ThemeToggle() {
 
   if (!mounted) {
     return (
-      <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg">
+      <Button variant="ghost" size="icon" className="h-11 w-11 sm:h-8 sm:w-8 rounded-lg">
         <Sun className="h-4 w-4" />
       </Button>
     );
@@ -109,7 +109,7 @@ function ThemeToggle() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent">
+        <Button variant="ghost" size="icon" className="h-11 w-11 sm:h-8 sm:w-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent">
           <Sun className="h-4 w-4 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
           <Moon className="absolute h-4 w-4 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
           <span className="sr-only">Toggle theme</span>
@@ -186,23 +186,23 @@ function AppHeader() {
 
   return (
     <header className="shrink-0 w-full bg-background/95 backdrop-blur-md border-b border-border/40 supports-[backdrop-filter]:bg-background/80 z-50">
-      <div className="mx-auto flex h-12 sm:h-14 max-w-7xl items-center px-3 sm:px-4 gap-2 sm:gap-3">
+      <div className="mx-auto flex h-14 sm:h-14 max-w-7xl items-center px-2 sm:px-4 gap-1 sm:gap-3">
         {/* Brand / Home link — always visible */}
         <button
           onClick={() => handleNavClick('home')}
-          className="flex items-center gap-2 sm:gap-2.5 shrink-0 rounded-lg px-1.5 sm:px-2 py-1 hover:bg-accent/50 active:scale-95 transition-all min-h-[36px]"
+          className="flex items-center gap-2 sm:gap-2.5 shrink-0 rounded-lg px-1.5 sm:px-2 py-1.5 sm:py-1 hover:bg-accent/50 active:scale-95 transition-all min-h-[44px] sm:min-h-[36px]"
         >
-          <div className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-lg bg-primary shrink-0 shadow-sm shadow-primary/20">
-            <QrCode className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary-foreground" />
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary shrink-0 shadow-sm shadow-primary/20">
+            <QrCode className="h-4 w-4 text-primary-foreground" />
           </div>
           <div className="flex flex-col">
             <span className="text-xs sm:text-sm font-extrabold tracking-tight text-foreground leading-none">
               QRForge{' '}
-              <span className="text-[7px] sm:text-[8px] font-bold uppercase tracking-wider text-primary dark:text-foreground">
+              <span className="text-[10px] sm:text-[8px] font-bold uppercase tracking-wider text-primary dark:text-foreground">
                 PRO
               </span>
             </span>
-            <span className="hidden sm:block text-[9px] text-muted-foreground font-medium leading-tight">
+            <span className="hidden sm:block text-[10px] text-muted-foreground font-medium leading-tight">
               Free QR Code Toolkit
             </span>
           </div>
@@ -271,14 +271,14 @@ function AppHeader() {
         <div className="flex-1" />
 
         {/* Right side: Persistence buttons + Theme toggle + Mobile hamburger */}
-        <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-1 shrink-0">
           {/* My Designs / History / Share — globally accessible from header */}
           <Tooltip>
             <TooltipTrigger asChild>
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent active:scale-95 transition-all"
+                className="h-11 w-11 sm:h-8 sm:w-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent active:scale-95 transition-all"
                 onClick={handleOpenMyDesigns}
                 aria-label="My Designs"
               >
@@ -292,7 +292,7 @@ function AppHeader() {
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent active:scale-95 transition-all"
+                className="h-11 w-11 sm:h-8 sm:w-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent active:scale-95 transition-all"
                 onClick={handleOpenHistory}
                 aria-label="History"
               >
@@ -306,7 +306,7 @@ function AppHeader() {
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent active:scale-95 transition-all"
+                className="h-11 w-11 sm:h-8 sm:w-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent active:scale-95 transition-all"
                 onClick={handleOpenShare}
                 aria-label="Share"
               >
@@ -323,7 +323,7 @@ function AppHeader() {
           <Button
             variant="ghost"
             size="icon"
-            className="lg:hidden h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent active:scale-95 transition-all"
+            className="lg:hidden h-11 w-11 sm:h-8 sm:w-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent active:scale-95 transition-all"
             onClick={() => setMobileMenuOpen(true)}
             aria-label="Open navigation menu"
           >
@@ -343,11 +343,11 @@ function AppHeader() {
               <div className="flex flex-col">
                 <span className="text-sm font-extrabold tracking-tight text-foreground leading-none">
                   QRForge{' '}
-                  <span className="text-[8px] font-bold uppercase tracking-wider text-primary dark:text-foreground">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-primary dark:text-foreground">
                     PRO
                   </span>
                 </span>
-                <span className="text-[9px] text-muted-foreground font-medium leading-tight">
+                <span className="text-[10px] text-muted-foreground font-medium leading-tight">
                   Free QR Code Toolkit
                 </span>
               </div>
@@ -359,7 +359,7 @@ function AppHeader() {
           <div className="p-3">
             <button
               onClick={() => handleNavClick('home')}
-              className={`flex items-center gap-3 w-full rounded-xl px-3 py-2.5 text-sm font-medium transition-all active:scale-[0.98] ${
+              className={`flex items-center gap-3 w-full rounded-xl px-3 py-3 text-sm font-medium transition-all active:scale-[0.98] ${
                 isHome
                   ? 'bg-primary/10 text-primary'
                   : 'text-muted-foreground hover:text-foreground hover:bg-accent'
@@ -384,13 +384,13 @@ function AppHeader() {
                 <button
                   key={toolMode}
                   onClick={() => handleNavClick(toolMode)}
-                  className={`flex items-center gap-3 w-full rounded-xl px-3 py-2.5 text-sm font-medium transition-all active:scale-[0.98] ${
+                  className={`flex items-center gap-3 w-full rounded-xl px-3 py-3 text-sm font-medium transition-all active:scale-[0.98] ${
                     isActive
                       ? `bg-primary text-primary-foreground shadow-sm`
                       : 'text-muted-foreground hover:text-foreground hover:bg-accent'
                   }`}
                 >
-                  <div className={`flex h-7 w-7 items-center justify-center rounded-lg shrink-0 ${
+                  <div className={`flex h-8 w-8 items-center justify-center rounded-lg shrink-0 ${
                     isActive ? 'bg-white/20' : 'bg-accent/60'
                   }`}>
                     <ToolIcon className="h-4 w-4" />

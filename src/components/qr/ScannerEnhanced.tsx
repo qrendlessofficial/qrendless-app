@@ -23,7 +23,7 @@ import ScannerAdSection from '@/components/qr/ScannerAdSection';
 
 export function ScannerEnhanced() {
   return (
-    <div className="flex flex-col w-full">
+    <div className="flex flex-col w-full overflow-x-hidden">
 
       {/* ═══════════════════════════════════════════════════════════════════════
           SECTION A: THE CORE SCANNER TOOL (UNTOUCHED)

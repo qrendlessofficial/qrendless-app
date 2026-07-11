@@ -43,7 +43,7 @@ export function QRCustomizationPanel() {
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <Label className="text-xs">Resolution</Label>
-            <Badge variant="secondary" className="text-[9px] tabular-nums px-1.5">
+            <Badge variant="secondary" className="text-[10px] sm:text-[9px] tabular-nums px-1.5">
               {qrCustomization.size}px
             </Badge>
           </div>
@@ -52,7 +52,7 @@ export function QRCustomizationPanel() {
               <button
                 key={preset.value}
                 onClick={() => setQRCustomization({ size: preset.value })}
-                className={`rounded-md border px-2 py-1.5 text-[10px] font-medium transition-all active:scale-95 ${
+                className={`rounded-md border px-2 py-2.5 sm:py-1.5 text-[11px] sm:text-[10px] font-medium transition-all active:scale-95 ${
                   qrCustomization.size === preset.value
                     ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300'
                     : 'border-border/50 hover:bg-accent/50 text-muted-foreground'
@@ -79,20 +79,20 @@ export function QRCustomizationPanel() {
                 }`}
               >
                 <div className="flex items-center gap-1.5">
-                  <span className={`text-[10px] font-bold ${
+                  <span className={`text-[11px] sm:text-[10px] font-bold ${
                     qrCustomization.errorCorrection === opt.level
                       ? 'text-emerald-700 dark:text-emerald-300'
                       : 'text-muted-foreground'
                   }`}>
                     {opt.level}
                   </span>
-                  <span className="text-[9px] text-muted-foreground">{opt.percent}</span>
+                  <span className="text-[10px] sm:text-[9px] text-muted-foreground">{opt.percent}</span>
                 </div>
-                <span className="text-[8px] text-muted-foreground/70">{opt.desc}</span>
+                <span className="text-[10px] sm:text-[8px] text-muted-foreground/70">{opt.desc}</span>
               </button>
             ))}
           </div>
-          <p className="text-[9px] text-amber-600 dark:text-amber-400">
+          <p className="text-[10px] sm:text-[9px] text-amber-600 dark:text-amber-400">
             ⚡ Use H (High) for password-protected QRs — better scan reliability after encryption
           </p>
         </div>
@@ -102,34 +102,34 @@ export function QRCustomizationPanel() {
           <Label className="text-xs">Colors</Label>
           <div className="grid grid-cols-2 gap-2">
             <div className="space-y-1">
-              <span className="text-[10px] text-muted-foreground">Foreground</span>
+              <span className="text-[11px] sm:text-[10px] text-muted-foreground">Foreground</span>
               <div className="flex items-center gap-1.5">
                 <input
                   type="color"
                   value={qrCustomization.fgColor}
                   onChange={(e) => setQRCustomization({ fgColor: e.target.value })}
-                  className="h-7 w-7 rounded border border-border/50 cursor-pointer"
+                  className="h-10 w-10 sm:h-7 sm:w-7 rounded border border-border/50 cursor-pointer"
                 />
                 <Input
                   value={qrCustomization.fgColor}
                   onChange={(e) => setQRCustomization({ fgColor: e.target.value })}
-                  className="h-7 text-[10px] font-mono flex-1"
+                  className="h-10 sm:h-7 text-[11px] sm:text-[10px] font-mono flex-1"
                 />
               </div>
             </div>
             <div className="space-y-1">
-              <span className="text-[10px] text-muted-foreground">Background</span>
+              <span className="text-[11px] sm:text-[10px] text-muted-foreground">Background</span>
               <div className="flex items-center gap-1.5">
                 <input
                   type="color"
                   value={qrCustomization.bgColor === 'transparent' ? '#ffffff' : qrCustomization.bgColor}
                   onChange={(e) => handleBgChange(e.target.value)}
-                  className="h-7 w-7 rounded border border-border/50 cursor-pointer"
+                  className="h-10 w-10 sm:h-7 sm:w-7 rounded border border-border/50 cursor-pointer"
                 />
                 <Input
                   value={qrCustomization.bgColor}
                   onChange={(e) => handleBgChange(e.target.value)}
-                  className="h-7 text-[10px] font-mono flex-1"
+                  className="h-10 sm:h-7 text-[11px] sm:text-[10px] font-mono flex-1"
                   placeholder="#ffffff or transparent"
                 />
               </div>
@@ -141,7 +141,7 @@ export function QRCustomizationPanel() {
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <Label className="text-xs">Margin (quiet zone)</Label>
-            <Badge variant="secondary" className="text-[9px] tabular-nums px-1.5">
+            <Badge variant="secondary" className="text-[10px] sm:text-[9px] tabular-nums px-1.5">
               {qrCustomization.margin} modules
             </Badge>
           </div>

@@ -224,9 +224,9 @@ export function QRPreviewPanel() {
         </div>
         {encryptedPayload && (
           <div className="flex items-center justify-center gap-2 py-2 border-t border-border/20">
-            <span className="text-[9px] text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded">AES-256-GCM</span>
-            <span className="text-[9px] text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded">{qrCustomization.errorCorrection} ECC</span>
-            <span className="text-[9px] text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded">{qrCustomization.size}px</span>
+            <span className="text-[10px] sm:text-[9px] text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded">AES-256-GCM</span>
+            <span className="text-[10px] sm:text-[9px] text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded">{qrCustomization.errorCorrection} ECC</span>
+            <span className="text-[10px] sm:text-[9px] text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded">{qrCustomization.size}px</span>
           </div>
         )}
       </div>
@@ -248,7 +248,7 @@ export function QRPreviewPanel() {
               }`}
             >
               <Icon className="h-3.5 w-3.5" />
-              <span className="text-[9px] font-medium">{label}</span>
+              <span className="text-[10px] sm:text-[9px] font-medium">{label}</span>
             </button>
           ))}
         </div>

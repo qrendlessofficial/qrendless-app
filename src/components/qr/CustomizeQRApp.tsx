@@ -245,7 +245,7 @@ function StepContent() {
                 transition={{ duration: 0.4, delay: 0.2 }}
                 className="mb-2 sm:mb-4 flex justify-center"
               >
-                <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-primary/30 dark:border-primary/20 bg-primary/10 dark:bg-primary/15 px-3 sm:px-4 py-1.5 sm:py-1.5 text-[10px] sm:text-xs text-primary dark:text-foreground">
+                <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-primary/30 dark:border-primary/20 bg-primary/10 dark:bg-primary/15 px-3 sm:px-4 py-1.5 sm:py-1.5 text-xs sm:text-xs text-primary dark:text-foreground">
                   <Sparkles className="h-3.5 w-3.5 sm:h-3.5 sm:w-3.5 text-primary dark:text-foreground" />
                   <span>Logos · Gradients · Frames · Custom Styles · All Free</span>
                 </div>
@@ -332,7 +332,7 @@ function Footer() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 py-2.5 sm:py-2">
           <div className="flex items-center justify-center gap-1.5 sm:gap-2">
             <Shield className="h-3.5 w-3.5 sm:h-3 sm:w-3 text-primary/70" />
-            <p className="text-[10px] sm:text-[10px] text-muted-foreground/50">
+            <p className="text-xs sm:text-xs text-muted-foreground/50">
               🔒 Your data never leaves your device
             </p>
           </div>
@@ -347,7 +347,7 @@ function Footer() {
         <div className="flex flex-col items-center gap-2 sm:gap-2.5 text-center">
           <Badge
             variant="outline"
-            className="h-6 sm:h-5 gap-1 px-3 sm:px-2.5 text-[10px] sm:text-[10px] font-medium text-primary dark:text-foreground border-primary/30 dark:border-primary/20 bg-primary/10 dark:bg-primary/15"
+            className="h-9 sm:h-7 gap-1 px-3 sm:px-2.5 text-xs sm:text-xs font-medium text-primary dark:text-foreground border-primary/30 dark:border-primary/20 bg-primary/10 dark:bg-primary/15"
           >
             <Sparkles className="h-3 w-3 sm:h-2.5 sm:w-2.5" />
             Premium Customize
@@ -355,7 +355,7 @@ function Footer() {
           <p className="text-[11px] sm:text-[11px] text-muted-foreground/60 leading-relaxed">
             🔒 Zero-knowledge · No server processing · Your data never leaves your device
           </p>
-          <p className="text-[10px] sm:text-[10px] text-muted-foreground/40">
+          <p className="text-xs sm:text-xs text-muted-foreground/40">
             QRForge PRO · Premium QR Customization
           </p>
         </div>

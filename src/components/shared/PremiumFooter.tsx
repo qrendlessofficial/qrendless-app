@@ -309,7 +309,7 @@ function LocaleSwitcher() {
       aria-label="Language"
       value={locale}
       onChange={(e) => setLocale(e.target.value as LocaleCode)}
-      className="bg-transparent text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground border border-border/40 rounded px-1 py-0.5 cursor-pointer focus:outline-none focus:ring-1 focus:ring-ring"
+      className="bg-transparent text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground border border-border/40 rounded px-2 py-1 sm:px-1 sm:py-0.5 cursor-pointer focus:outline-none focus:ring-1 focus:ring-ring min-h-[28px]"
     >
       {(Object.keys(LOCALES) as LocaleCode[]).map((code) => (
         <option key={code} value={code} className="bg-background text-foreground">
@@ -344,7 +344,7 @@ export default function PremiumFooter() {
         {/* ── Main Footer Content ── */}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* Top section: Brand + columns */}
-          <div className="py-8 sm:py-10 lg:py-12 grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-5 gap-8 lg:gap-6">
+          <div className="py-8 sm:py-10 lg:py-12 grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-5 gap-6 sm:gap-8 lg:gap-6">
             {/* Column 1: Brand & About (spans 2 on lg) */}
             <div className="col-span-2 sm:col-span-2 lg:col-span-2">
               <div className="flex items-center gap-2.5 mb-4">
@@ -354,30 +354,30 @@ export default function PremiumFooter() {
                 <div>
                   <span className="text-base font-extrabold tracking-tight text-foreground">
                     QRForge{' '}
-                    <span className="text-[8px] font-bold uppercase tracking-wider text-primary dark:text-foreground">
+                    <span className="text-[10px] sm:text-[10px] font-bold uppercase tracking-wider text-primary dark:text-foreground">
                       PRO
                     </span>
                   </span>
-                  <p className="text-[9px] text-muted-foreground font-medium leading-tight">
+                  <p className="text-[10px] sm:text-[10px] text-muted-foreground font-medium leading-tight">
                     Free QR Code Toolkit
                   </p>
                 </div>
               </div>
-              <p className="text-xs text-muted-foreground leading-relaxed max-w-xs mb-4">
+              <p className="text-xs text-muted-foreground leading-relaxed max-w-xs sm:max-w-sm mb-4">
                 The most comprehensive free QR code toolkit on the web. Generate, customize, scan,
                 enhance, decode, and encrypt — all 100% browser-based with zero data uploads.
               </p>
               {/* Trust badges */}
               <div className="flex flex-wrap gap-2">
-                <div className="flex items-center gap-1.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 rounded-full px-2.5 py-1 border border-emerald-200/50 dark:border-emerald-800/50">
+                <div className="flex items-center gap-1.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 rounded-full px-2.5 py-1.5 sm:py-1 border border-emerald-200/50 dark:border-emerald-800/50 min-h-[28px]">
                   <Shield className="h-3 w-3" />
                   Zero-Upload
                 </div>
-                <div className="flex items-center gap-1.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 rounded-full px-2.5 py-1 border border-emerald-200/50 dark:border-emerald-800/50">
+                <div className="flex items-center gap-1.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 rounded-full px-2.5 py-1.5 sm:py-1 border border-emerald-200/50 dark:border-emerald-800/50 min-h-[28px]">
                   <Lock className="h-3 w-3" />
                   Client-Side
                 </div>
-                <div className="flex items-center gap-1.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 rounded-full px-2.5 py-1 border border-emerald-200/50 dark:border-emerald-800/50">
+                <div className="flex items-center gap-1.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 rounded-full px-2.5 py-1.5 sm:py-1 border border-emerald-200/50 dark:border-emerald-800/50 min-h-[28px]">
                   <Globe className="h-3 w-3" />
                   Works Offline
                 </div>
@@ -386,10 +386,10 @@ export default function PremiumFooter() {
 
             {/* Column 2: Tools */}
             <div>
-              <h4 className="text-xs font-bold uppercase tracking-wider text-foreground mb-3">
+              <h4 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
                 Tools
               </h4>
-              <ul className="space-y-2" role="list">
+              <ul className="space-y-1.5 sm:space-y-2" role="list">
                 {TOOLS_LIST.map((tool) => (
                   <li key={tool.mode}>
                     <a
@@ -410,7 +410,7 @@ export default function PremiumFooter() {
                           if (scrollable) scrollable.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
                         });
                       }}
-                      className="group flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                      className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px]"
                     >
                       <ChevronRight className="h-2.5 w-2.5 text-muted-foreground/40 group-hover:text-primary group-hover:translate-x-0.5 transition-all" />
                       {tool.label}
@@ -422,12 +422,12 @@ export default function PremiumFooter() {
 
             {/* Column 3: Features */}
             <div>
-              <h4 className="text-xs font-bold uppercase tracking-wider text-foreground mb-3">
+              <h4 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
                 Features
               </h4>
-              <ul className="space-y-2" role="list">
+              <ul className="space-y-1.5 sm:space-y-2" role="list">
                 {FEATURES_LIST.map((feat) => (
-                  <li key={feat} className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <li key={feat} className="flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground">
                     <span className="h-1 w-1 rounded-full bg-primary/50 shrink-0" />
                     {feat}
                   </li>
@@ -437,14 +437,14 @@ export default function PremiumFooter() {
 
             {/* Column 4: Legal & Contact */}
             <div>
-              <h4 className="text-xs font-bold uppercase tracking-wider text-foreground mb-3">
+              <h4 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
                 Legal
               </h4>
-              <ul className="space-y-2" role="list">
+              <ul className="space-y-1.5 sm:space-y-2" role="list">
                 <li>
                   <button
                     onClick={() => handleLegalClick('privacy')}
-                    className="group flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px]"
                   >
                     <FileText className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
                     Privacy Policy
@@ -453,7 +453,7 @@ export default function PremiumFooter() {
                 <li>
                   <button
                     onClick={() => handleLegalClick('terms')}
-                    className="group flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px]"
                   >
                     <Scale className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
                     Terms of Service
@@ -462,7 +462,7 @@ export default function PremiumFooter() {
                 <li>
                   <button
                     onClick={() => handleLegalClick('cookies')}
-                    className="group flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px]"
                   >
                     <Cookie className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
                     Cookie Policy
@@ -471,7 +471,7 @@ export default function PremiumFooter() {
                 <li>
                   <button
                     onClick={() => handleLegalClick('disclaimer')}
-                    className="group flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px]"
                   >
                     <AlertCircle className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
                     Disclaimer
@@ -480,15 +480,15 @@ export default function PremiumFooter() {
               </ul>
 
               {/* Contact */}
-              <div className="mt-5">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-foreground mb-2">
+              <div className="mt-4 sm:mt-5">
+                <h4 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-2">
                   Contact
                 </h4>
                 <a
                   href="mailto:contact@qrforge.pro"
-                  className="group flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                  className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] break-all sm:break-normal"
                 >
-                  <Mail className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
+                  <Mail className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                   contact@qrforge.pro
                 </a>
               </div>
@@ -498,34 +498,34 @@ export default function PremiumFooter() {
           {/* ── Bottom Bar ── */}
           <Separator className="bg-border/40" />
           <div className="py-4 sm:py-5 flex flex-col sm:flex-row items-center justify-between gap-3">
-            <p className="text-[10px] sm:text-[11px] text-muted-foreground text-center sm:text-left">
+            <p className="text-[10px] sm:text-[11px] text-muted-foreground text-center sm:text-left leading-relaxed">
               &copy; {new Date().getFullYear()} QRForge PRO. All rights reserved. Free, open-source QR code toolkit. 100% browser-based.
             </p>
-            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+            <div className="flex flex-wrap items-center justify-center gap-x-3 sm:gap-x-4 gap-y-2">
               <button
                 onClick={() => handleLegalClick('privacy')}
-                className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors"
+                className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] px-2 sm:px-0"
               >
                 Privacy
               </button>
               <span className="text-muted-foreground/30">|</span>
               <button
                 onClick={() => handleLegalClick('terms')}
-                className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors"
+                className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] px-2 sm:px-0"
               >
                 Terms
               </button>
               <span className="text-muted-foreground/30">|</span>
               <button
                 onClick={() => handleLegalClick('cookies')}
-                className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors"
+                className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] px-2 sm:px-0"
               >
                 Cookies
               </button>
               <span className="text-muted-foreground/30">|</span>
               <button
                 onClick={() => handleLegalClick('disclaimer')}
-                className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors"
+                className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] px-2 sm:px-0"
               >
                 Disclaimer
               </button>

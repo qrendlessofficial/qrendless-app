@@ -1094,7 +1094,7 @@ export default function DownloadPanel() {
             </button>
           </CollapsibleTrigger>
           <CollapsibleContent>
-            <div className="grid grid-cols-5 gap-1">
+            <div className="grid grid-cols-5 gap-1 sm:gap-1">
               {PRINT_PRESETS.map((preset) => {
                 const presetPx = mmToPx(preset.mm);
                 // Exact match or closest print preset to current downloadSize
@@ -1107,15 +1107,15 @@ export default function DownloadPanel() {
                     type="button"
                     aria-pressed={isExact}
                     onClick={() => setDownloadSize(presetPx)}
-                    className={`flex flex-col items-center justify-center py-1.5 sm:py-1 rounded-md border transition-all duration-100 min-h-[36px] sm:min-h-0 ${
+                    className={`flex flex-col items-center justify-center py-1.5 sm:py-1 rounded-md border transition-all duration-100 min-h-[44px] sm:min-h-[36px] ${
                       isActive
                         ? 'border-primary bg-primary/10 dark:bg-primary/20'
                         : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                     }`}
                   >
-                    <span className="text-[12px] sm:text-[11px] leading-none">{preset.emoji}</span>
-                    <span className={`text-[8px] sm:text-[7px] font-bold leading-tight mt-0.5 ${isActive ? 'text-foreground' : 'text-foreground'}`}>{preset.name}</span>
-                    <span className="text-[7px] sm:text-[6px] text-muted-foreground leading-tight tabular-nums">{preset.mm}mm</span>
+                    <span className="text-[14px] sm:text-[11px] leading-none">{preset.emoji}</span>
+                    <span className={`text-[10px] sm:text-[8px] font-bold leading-tight mt-0.5 ${isActive ? 'text-foreground' : 'text-foreground'}`}>{preset.name}</span>
+                    <span className="text-[9px] sm:text-[7px] text-muted-foreground leading-tight tabular-nums">{preset.mm}mm</span>
                   </button>
                 );
               })}
@@ -1185,7 +1185,7 @@ export default function DownloadPanel() {
               type="color"
               value={foregroundColor}
               onChange={(e) => setForegroundColor(e.target.value)}
-              className="h-8 w-10 sm:h-7 sm:w-9 rounded-md border border-border cursor-pointer"
+              className="h-10 w-12 sm:h-7 sm:w-9 rounded-md border border-border cursor-pointer"
               aria-label="Foreground color"
             />
             <span className="text-[10px] sm:text-[9px] text-muted-foreground">FG</span>
@@ -1195,7 +1195,7 @@ export default function DownloadPanel() {
               type="color"
               value={backgroundColor}
               onChange={(e) => setBackgroundColor(e.target.value)}
-              className="h-8 w-10 sm:h-7 sm:w-9 rounded-md border border-border cursor-pointer disabled:opacity-50"
+              className="h-10 w-12 sm:h-7 sm:w-9 rounded-md border border-border cursor-pointer disabled:opacity-50"
               aria-label="Background color"
               disabled={downloadFormat === 'png-transparent'}
             />
@@ -1229,7 +1229,7 @@ export default function DownloadPanel() {
                           type="button"
                           aria-label={`Color preset: ${preset.name}${isBorderline ? ' — low contrast' : ''}`}
                           onClick={() => { setForegroundColor(preset.fg); setBackgroundColor(preset.bg); }}
-                          className={`relative h-7 w-7 sm:h-6 sm:w-6 rounded-full border transition-all duration-100 shrink-0 active:scale-90 ${
+                          className={`relative h-9 w-9 sm:h-6 sm:w-6 rounded-full border transition-all duration-100 shrink-0 active:scale-90 ${
                             isActive
                               ? 'border-primary ring-2 ring-primary dark:ring-primary'
                               : isBorderline
@@ -1397,7 +1397,7 @@ export default function DownloadPanel() {
                       key={color}
                       type="button"
                       onClick={() => setLogoBgColor(color)}
-                      className={`h-4 w-4 rounded-full border transition-all duration-100 shrink-0 ${
+                      className={`h-7 w-7 sm:h-4 sm:w-4 rounded-full border transition-all duration-100 shrink-0 ${
                         logoBgColor === color
                           ? 'border-primary ring-1 ring-primary'
                           : 'border-border hover:border-primary/30'
@@ -1410,7 +1410,7 @@ export default function DownloadPanel() {
                     type="color"
                     value={logoBgColor}
                     onChange={(e) => setLogoBgColor(e.target.value)}
-                    className="h-4 w-4 rounded-full cursor-pointer border border-border"
+                    className="h-7 w-7 sm:h-4 sm:w-4 rounded-full cursor-pointer border border-border"
                     aria-label="Custom logo background color"
                   />
                 </div>
@@ -1423,7 +1423,7 @@ export default function DownloadPanel() {
       {/* ── 5. Format — Full width, 7 format buttons (last setting before download) ── */}
       <div>
         <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📥 Format</Label>
-        <div className="grid grid-cols-4 sm:grid-cols-7 gap-1">
+        <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5 sm:gap-1">
           {FORMATS.map((fmt) => {
             const Icon = fmt.icon;
             const isActive = downloadFormat === fmt.key;
@@ -1433,18 +1433,18 @@ export default function DownloadPanel() {
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => setDownloadFormat(fmt.key)}
-                className={`flex flex-col items-center justify-center gap-0.5 py-2 sm:py-1.5 rounded-md border transition-all duration-100 min-h-[40px] sm:min-h-0 ${
+                className={`flex flex-col items-center justify-center gap-0.5 py-2.5 sm:py-1.5 rounded-md border transition-all duration-100 min-h-[44px] sm:min-h-0 ${
                   isActive
                     ? 'border-primary bg-primary/10 dark:bg-primary/20'
                     : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                 }`}
               >
                 <Icon className={`h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 ${isActive ? 'text-foreground' : fmt.color}`} />
-                <span className={`text-[10px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-foreground' : 'text-foreground'}`}>
+                <span className={`text-[11px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-foreground' : 'text-foreground'}`}>
                   {fmt.label}
                 </span>
                 
-                <span className={`text-[8px] leading-tight hidden sm:block ${isActive ? 'text-foreground' : 'text-muted-foreground'}`}>
+                <span className={`text-[9px] leading-tight hidden sm:block ${isActive ? 'text-foreground' : 'text-muted-foreground'}`}>
                   {fmt.desc}
                 </span>
               </button>
@@ -1489,7 +1489,7 @@ export default function DownloadPanel() {
           value={filename}
           onChange={(e) => setFilename(e.target.value)}
           placeholder="my-qr-code"
-          className="h-9 sm:h-7 text-[12px] sm:text-[11px] flex-1 min-w-[140px]"
+          className="h-10 sm:h-7 text-[12px] sm:text-[11px] flex-1 min-w-0 sm:min-w-[140px]"
         />
         <span className="text-[10px] text-muted-foreground shrink-0 tabular-nums">{getFormatExtension()}</span>
         <label className="flex items-center gap-1.5 shrink-0 cursor-pointer">
@@ -1664,20 +1664,20 @@ export default function DownloadPanel() {
             variant="outline"
             size="sm"
             onClick={handleOpenInCustomize}
-            className="h-7 gap-1 text-[10px] px-2.5 border-dashed hover:border-solid hover:bg-emerald-50 dark:hover:bg-emerald-950/30 hover:text-emerald-700 dark:hover:text-emerald-300"
+            className="min-h-[44px] sm:min-h-0 sm:h-7 gap-1 text-[11px] sm:text-[10px] px-3 sm:px-2.5 border-dashed hover:border-solid hover:bg-emerald-50 dark:hover:bg-emerald-950/30 hover:text-emerald-700 dark:hover:text-emerald-300"
             data-transfer-customize
           >
-            <Palette className="h-3 w-3" />
+            <Palette className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
             Customize
           </Button>
           <Button
             variant="outline"
             size="sm"
             onClick={handleOpenInBulk}
-            className="h-7 gap-1 text-[10px] px-2.5 border-dashed hover:border-solid hover:bg-amber-50 dark:hover:bg-amber-950/30 hover:text-amber-700 dark:hover:text-amber-300"
+            className="min-h-[44px] sm:min-h-0 sm:h-7 gap-1 text-[11px] sm:text-[10px] px-3 sm:px-2.5 border-dashed hover:border-solid hover:bg-amber-50 dark:hover:bg-amber-950/30 hover:text-amber-700 dark:hover:text-amber-300"
             data-transfer-bulk
           >
-            <Layers className="h-3 w-3" />
+            <Layers className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
             Bulk
           </Button>
         </div>
