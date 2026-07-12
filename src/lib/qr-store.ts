@@ -112,7 +112,7 @@ const initialState = {
   qrModuleCount: null as number | null,
   qrDataLength: null as number | null,
   downloadFormat: 'png' as const,
-  downloadSize: 21, // Default small size — user can set any size from 0+
+  downloadSize: 512, // Default M size — matches the M preset in DownloadPanel
   errorCorrectionLevel: 'M' as const,
   filename: 'qrforge-qr-code',
   includeDate: false,

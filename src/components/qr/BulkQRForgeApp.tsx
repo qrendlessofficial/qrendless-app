@@ -207,37 +207,37 @@ function BulkStepContent() {
         )}
 
         {step === 'bulk-data' && (
-          <div className="h-full flex flex-col lg:flex-row gap-0 lg:gap-0">
-            <div className="flex-1 min-h-0 lg:max-w-[60%] overflow-y-auto scroll-smooth overscroll-contain"
+          <div className="h-full flex flex-col md:flex-row gap-0 md:gap-0">
+            <div className="flex-1 min-h-0 md:max-w-[60%] overflow-y-auto scroll-smooth overscroll-contain"
               style={{ WebkitOverflowScrolling: 'touch' }}
             >
               <div className="mx-auto max-w-4xl px-3 sm:px-6 py-3 sm:py-5">
                 <BulkDataEntry />
               </div>
             </div>
-            <div className="hidden lg:flex lg:w-[40%] border-l border-border/40 bg-muted/20 flex-col">
+            <div className="hidden md:flex md:w-[40%] border-l border-border/40 bg-muted/20 flex-col">
               <div className="flex-1 overflow-y-auto p-5 sm:p-6">
                 <BulkQRPreview />
               </div>
             </div>
-            <div className="lg:hidden shrink-0 border-t border-border/40 bg-background/95 backdrop-blur-md px-3 sm:px-4 py-2.5 sm:py-3 max-h-[180px] sm:max-h-[160px] overflow-y-auto">
+            <div className="md:hidden shrink-0 border-t border-border/40 bg-background/95 backdrop-blur-md px-3 sm:px-4 py-2.5 sm:py-3 max-h-[180px] sm:max-h-[160px] overflow-y-auto">
               <BulkQRPreview compact />
             </div>
           </div>
         )}
 
         {step === 'download' && (
-          <div className="h-full flex flex-col lg:flex-row">
-            <div className="hidden lg:flex lg:w-[45%] xl:w-[43%] flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
+          <div className="h-full flex flex-col md:flex-row">
+            <div className="hidden md:flex md:w-[45%] xl:w-[43%] flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
               <BulkQRPreview showcase />
             </div>
-            <div className="hidden lg:flex flex-1 flex-col overflow-y-auto scroll-smooth bg-gradient-to-bl from-slate-50 via-white to-primary-gradient-to/30 dark:from-slate-950 dark:via-background dark:to-primary-gradient-to/10 relative">
-              <div className="flex-1 flex flex-col justify-center px-8 xl:px-12 py-6">
+            <div className="hidden md:flex flex-1 flex-col overflow-y-auto scroll-smooth bg-gradient-to-bl from-slate-50 via-white to-primary-gradient-to/30 dark:from-slate-950 dark:via-background dark:to-primary-gradient-to/10 relative">
+              <div className="flex-1 flex flex-col justify-center px-6 sm:px-8 xl:px-12 py-6">
                 <BulkDownloadPanel />
               </div>
             </div>
             {/* Mobile: QR stays visible at top, controls scroll below */}
-            <div className="flex-1 min-h-0 flex flex-col lg:hidden">
+            <div className="flex-1 min-h-0 flex flex-col md:hidden">
               {/* QR area — 40% of viewport (consistent with Single QR) */}
               <div className="shrink-0 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to relative overflow-hidden" style={{ height: '40vh' }}>
                 <BulkQRPreview showcase />
@@ -373,7 +373,7 @@ function BulkBottomActionBar() {
       animate={{ y: 0, opacity: 1 }}
       exit={{ y: '100%', opacity: 0 }}
       transition={{ duration: 0.25, ease: 'easeOut' }}
-      className="fixed bottom-0 left-0 right-0 z-40 border-t border-border/40 bg-background/95 backdrop-blur-lg pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden"
+      className="fixed bottom-0 left-0 right-0 z-40 border-t border-border/40 bg-background/95 backdrop-blur-lg pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden"
     >
       <div className="mx-auto max-w-lg flex gap-2.5 sm:gap-2 px-4 sm:px-3 py-2.5 sm:py-3">
         <Button

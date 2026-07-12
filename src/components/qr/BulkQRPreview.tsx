@@ -502,10 +502,16 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
   // ── Dynamic visual sizing for showcase container ──
   // Uses the SAME piecewise-linear scaling as single QR preview for consistency
   // (previously used mmToBoxPercent which compressed middle sizes differently)
+  // Now scales with viewport for 2K/4K displays
   const showcaseContainerMaxWidth = useMemo(() => {
     const fraction = downloadSizeToVisualFraction(downloadSize);
-    // Map fraction (0.18-0.92) to pixel range (160-360px) for the showcase white card
-    const minPx = 160, maxPx = 360;
+    if (typeof window === 'undefined') return `${Math.round(160 + fraction * (360 - 160))}px`;
+    const vw = window.innerWidth;
+    // Responsive ranges: 1080p→160-360, 2K→200-460, 4K→260-600
+    let minPx = 160, maxPx = 360;
+    if (vw >= 3840) { minPx = 260; maxPx = 600; }
+    else if (vw >= 2560) { minPx = 200; maxPx = 460; }
+    else if (vw >= 1920) { minPx = 180; maxPx = 400; }
     return `${Math.round(minPx + fraction * (maxPx - minPx))}px`;
   }, [downloadSize]);
 

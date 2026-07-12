@@ -113,6 +113,14 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
   const isMobile = useIsMobile();
   const selectedType = selectedTypeId ? getTypeById(selectedTypeId) : null;
 
+  // ── Viewport width tracking for responsive 2K/4K scaling ──
+  const [viewportWidth, setViewportWidth] = useState(() => typeof window !== 'undefined' ? window.innerWidth : 1920);
+  useEffect(() => {
+    const handleResize = () => setViewportWidth(window.innerWidth);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
   // ── Logo compositing state ──
   // We keep the composited dataUrl in state and recompute it async whenever
   // any logo-related value or the base QR changes.
@@ -156,11 +164,16 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
 
   // ── Dynamic sidebar QR size based on downloadSize ──
   // Maps S→smaller preview, 4K→larger preview, giving visual feedback for size selection
+  // Scales with viewport at 2K+ so the preview isn't tiny in a huge sidebar
   const sidebarMaxWidth = useMemo(() => {
     const fraction = downloadSizeToVisualFraction(downloadSize);
-    // Map fraction (0.18-0.92) to pixel range (130-260px) for sidebar
-    return Math.round(130 + fraction * (260 - 130));
-  }, [downloadSize]);
+    // Responsive ranges: 1080p→130-260, 2K→170-380, 4K→220-520
+    let minPx = 130, maxPx = 260;
+    if (viewportWidth >= 3840) { minPx = 220; maxPx = 520; }
+    else if (viewportWidth >= 2560) { minPx = 170; maxPx = 380; }
+    else if (viewportWidth >= 1920) { minPx = 150; maxPx = 320; }
+    return Math.round(minPx + fraction * (maxPx - minPx));
+  }, [downloadSize, viewportWidth]);
 
   // Responsive box scaling using piecewise-linear anchors
   // This gives DRAMATIC visual differences between S/M/L/XL/4K presets
@@ -512,7 +525,7 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
             className="relative flex items-center justify-center overflow-hidden"
             style={{
               width: `${effectiveBoxPercent}%`,
-              maxWidth: isMobile ? `min(85vw, ${heightMaxPx}px)` : '380px',
+              maxWidth: isMobile ? `min(85vw, ${heightMaxPx}px)` : `clamp(280px, ${viewportWidth >= 2560 ? '32vw' : viewportWidth >= 1920 ? '24vw' : '22vw'}, ${viewportWidth >= 3840 ? '640px' : viewportWidth >= 2560 ? '480px' : '380px'})`,
               maxHeight: isMobile ? `${heightMaxPx}px` : undefined,
               aspectRatio: '1',
               transition: isEditMode ? 'none' : 'width 120ms ease-out, max-width 120ms ease-out, max-height 120ms ease-out',
@@ -698,17 +711,17 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
             {!isMobile && (
               <div className="relative z-10 flex flex-col items-center gap-1.5 sm:gap-2 w-full px-3 sm:px-6 mt-2 sm:mt-3">
                 {/* Size progress bar */}
-                <div className="w-full max-w-[280px] sm:max-w-[300px]">
+                <div className="w-full max-w-[280px] sm:max-w-[300px] 2xl:max-w-[380px]">
                   <div className="flex items-center justify-between mb-0.5 sm:mb-1">
-                    <span className="text-[10px] font-semibold text-white/60 uppercase tracking-wider flex items-center gap-0.5 sm:gap-1">
-                      <Ruler className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
+                    <span className="text-[10px] sm:text-[10px] 2xl:text-xs font-semibold text-white/60 uppercase tracking-wider flex items-center gap-0.5 sm:gap-1">
+                      <Ruler className="h-2.5 w-2.5 sm:h-3 sm:w-3 2xl:h-4 2xl:w-4" />
                       {sizeInfo.desc}
                     </span>
-                    <span className="text-[10px] text-white/50 tabular-nums">
+                    <span className="text-[10px] sm:text-[10px] 2xl:text-xs text-white/50 tabular-nums">
                       {downloadSize}&times;{downloadSize}px &middot; {mmSize}&times;{mmSize}mm
                     </span>
                   </div>
-                  <div className="h-1 sm:h-1.5 bg-white/10 rounded-full overflow-hidden">
+                  <div className="h-1 sm:h-1.5 2xl:h-2 bg-white/10 rounded-full overflow-hidden">
                     <div
                       className="h-full rounded-full bg-gradient-to-r from-white/60 to-white/40"
                       style={{ width: `${Math.max(5, visualPercent)}%`, transition: 'width 120ms ease-out' }}
@@ -717,14 +730,14 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
                 </div>
 
                 {/* Detail pills row */}
-                <div className="flex items-center justify-center gap-1.5 sm:gap-2.5 text-[10px] text-white/50 flex-wrap">
-                  <span className="flex items-center gap-0.5">
+                <div className="flex items-center justify-center gap-1.5 sm:gap-2.5 2xl:gap-3 text-[10px] sm:text-[10px] 2xl:text-xs text-white/50 flex-wrap">
+                  <span className="flex items-center gap-0.5 2xl:gap-1">
                     <span>{selectedType?.icon}</span>
                     <span>{selectedType?.name}</span>
                   </span>
                   <span className="text-white/20">|</span>
-                  <span className="flex items-center gap-0.5">
-                    <ScanLine className="h-2.5 w-2.5 text-white/40" />
+                  <span className="flex items-center gap-0.5 2xl:gap-1">
+                    <ScanLine className="h-2.5 w-2.5 2xl:h-3.5 2xl:w-3.5 text-white/40" />
                     {scanDist}
                   </span>
                   <span className="text-white/20">|</span>
@@ -736,9 +749,9 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
                 </div>
 
                 {/* Privacy footer */}
-                <div className="flex items-center gap-0.5 sm:gap-1">
-                  <Shield className="h-2.5 w-2.5 text-emerald-400/50" />
-                  <span className="text-[9px] text-white/30">100% browser-based &middot; Zero server processing</span>
+                <div className="flex items-center gap-0.5 sm:gap-1 2xl:gap-1.5">
+                  <Shield className="h-2.5 w-2.5 2xl:h-3.5 2xl:w-3.5 text-emerald-400/50" />
+                  <span className="text-[9px] sm:text-[9px] 2xl:text-xs text-white/30">100% browser-based &middot; Zero server processing</span>
                 </div>
               </div>
             )}
@@ -891,8 +904,8 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
       </Card>
       {qrGenerated && (
         <Card className="border-border/50">
-          <CardContent className="p-3 space-y-2">
-            <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
+          <CardContent className="p-3 2xl:p-4 space-y-2">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs 2xl:text-sm">
               <span className="text-muted-foreground">Type</span>
               <span className="font-medium text-foreground truncate">{selectedType?.icon} {selectedType?.name}</span>
               <span className="text-muted-foreground">Modules</span>

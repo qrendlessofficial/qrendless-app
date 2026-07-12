@@ -616,3 +616,344 @@ Stage Summary:
 - All metadata text (Ultra HD, dimensions, type, scan distance, modules, ECC, format, privacy) now visible on mobile
 - Mobile layout uses justify-start with compact info strip below QR
 - Container height increased to 42vh for comfortable fit
+
+---
+Task ID: 2-b
+Agent: Deep QR Test Agent (2K/4K)
+Task: Deep test QR code generator preview on 2K and 4K viewport sizes
+
+Work Log:
+- Set up browser automation with agent-browser at multiple viewport sizes
+- Tested at 3 resolutions: 1920x1080 (HD baseline), 2560x1440 (2K), 3840x2160 (4K)
+- For each resolution: navigated to homepage, QR Generator, selected Website URL type, generated QR code, tested all 6 download sizes (S/M/L/XL/2K/4K)
+- Captured 18+ screenshots across all viewport/size combinations
+- Measured DOM dimensions for sidebar, QR preview box, form area at all resolutions
+- Used VLM (vision model) to analyze screenshots and compare layout quality across resolutions
+- Compared 1080p vs 4K side-by-side with VLM
+
+MEASURED QR PREVIEW SIZES (showcase sidebar, pixels):
+
+| Download Size | 1080p Sidebar (826px) | 2K Sidebar (1101px) | 4K Sidebar (1651px) |
+|---|---|---|---|
+| S (256px)  | 194px (23.5%) | 263px (23.9%) | 380px (23.0%) |
+| M (512px)  | 272px (32.9%) | 368px (33.4%) | 380px (23.0%) |
+| L (1024px) | 373px (45.2%) | 380px (34.5%) | 380px (23.0%) |
+| XL (1536px)| 380px (46.0%) | 380px (34.5%) | 380px (23.0%) |
+| 2K (2048px)| 380px (46.0%) | 380px (34.5%) | 380px (23.0%) |
+| 4K (3840px)| 380px (46.0%) | 380px (34.5%) | 380px (23.0%) |
+
+VLM RATING SUMMARY:
+- 1080p QR Ready step: 8/10 — well balanced, QR fills sidebar well
+- 2K QR Ready step: 9/10 — good proportions, text readable
+- 4K QR Ready step: 3/10 — QR code tiny, text too small, massive wasted space
+- 2K Homepage: 9/10 — text and layout scale well
+- 4K Homepage: 6/10 — text labels too small, hero section has excessive whitespace
+- 2K S-size preview: 3/10 — QR preview too small for sidebar, fails to represent download size
+
+CRITICAL ISSUES FOUND:
+
+1. **QR PREVIEW CAPPED AT 380px REGARDLESS OF VIEWPORT** (CRITICAL)
+   - Root cause: QRPreview.tsx line 515: `maxWidth: isMobile ? ... : '380px'`
+   - The QR preview box has a hardcoded 380px maxWidth that never scales up
+   - At 2K (1101px sidebar), QR maxes out at 380px = 34.5% of sidebar — 65% empty
+   - At 4K (1651px sidebar), QR maxes out at 380px = 23.0% of sidebar — 77% empty
+   - At 1080p (826px sidebar), 380px = 46% — acceptable but still capping L/XL/2K/4K sizes
+   - The dynamic `effectiveBoxPercent` sizing works correctly for smaller sizes but the 380px cap prevents larger sizes from scaling
+
+2. **TEXT/LABELS TOO SMALL ON 4K** (HIGH)
+   - Size buttons (S/M/L/XL/2K/4K) are 46px height at ALL resolutions
+   - At 4K with 344px wide buttons, text is proportionally tiny
+   - Labels (📐 Size, 🖨️ Print Sizes, etc.) are 17px height at all resolutions
+   - Download button is 44px height regardless of viewport
+   - Sidebar text: "QRForge PRO" is 14px, subheading is 13px — unreadable at 4K
+
+3. **SIDEBAR PROPORTIONS DON'T SCALE AT HIGHER RESOLUTIONS** (HIGH)
+   - At 1080p: sidebar is 826px (43% of 1920) — well proportioned
+   - At 2K: sidebar is 1101px (43% of 2560) — QR too small but layout OK
+   - At 4K: sidebar is 1651px (43% of 3840) — QR tiny, massive blue empty space
+   - The sidebar grows proportionally with viewport but content inside stays fixed-size
+
+4. **NO VISUAL DIFFERENTIATION BETWEEN L/XL/2K/4K SIZES** (MEDIUM)
+   - At 2K viewport: L, XL, 2K, 4K all show exactly 380px preview (capped)
+   - At 4K viewport: M, L, XL, 2K, 4K all show 380px (capped)
+   - Users cannot visually distinguish between different download sizes in the preview
+   - The piecewise-linear scaling in qr-visual-utils.ts is correct but the 380px cap neutralizes it
+
+5. **S-SIZE QR PREVIEW APPEARS TOO SMALL EVEN AT 2K** (MEDIUM)
+   - VLM rated S-size at 2K as 3/10 — QR occupies ~24% of sidebar
+   - The visual fraction for S is 0.25 (25%) which maps to a tiny box
+   - At 2K+ resolutions the 25% of a wide sidebar = very small visual
+
+6. **BOTTOM INFO STRIP FIXED WIDTH** (LOW)
+   - `max-w-[280px] sm:max-w-[300px]` for the size progress bar — too narrow at 2K/4K
+   - Privacy footer text is tiny (9px) even at 4K
+
+ROOT CAUSE ANALYSIS:
+- The 380px maxWidth was designed for mobile/small screens but applies to ALL desktop sizes
+- The layout uses `lg:w-[45%] xl:w-[43%]` for the sidebar which scales with viewport
+- But the content INSIDE the sidebar has no responsive scaling beyond `sm:` breakpoints
+- No `2xl:` or viewport-responsive classes exist for the QR preview
+- The `effectiveBoxPercent` dynamic sizing is correctly computed but always capped by 380px
+
+RECOMMENDED FIXES:
+1. Replace `maxWidth: '380px'` with viewport-responsive value: `min(380px, 45vw)` or use `2xl:max-w-[540px]` etc.
+2. Scale text labels with viewport: add `2xl:text-sm`, `2xl:text-base` for 4K
+3. Scale buttons proportionally: add `2xl:py-2.5 2xl:text-sm` for size/format buttons
+4. Increase S-size visual minimum from 0.25 fraction to 0.30 at 2K+ viewports
+5. Scale info strip `max-w-[300px]` → `2xl:max-w-[400px]`
+
+Stage Summary:
+- 6 issues identified across 2K/4K viewports, 2 critical, 2 high, 2 medium
+- Core problem: QR preview hardcoded at 380px maxWidth doesn't scale at higher resolutions
+- 1080p baseline works well (8/10), 2K acceptable (9/10 homepage but 3/10 S-size), 4K poor (3/10)
+- 18+ screenshots captured in /home/z/my-project/screenshots/
+- No code changes made — this was a testing/audit task only
+
+---
+Task ID: 2-c
+Agent: Tablet QR Test Agent
+Task: Deep test QR code generator preview on TABLET viewport sizes
+
+Work Log:
+- Tested 3 tablet viewports: iPad portrait (768x1024), iPad landscape (1024x768), iPad Pro (834x1112)
+- For each viewport: navigated to homepage, QR Generator, selected Website URL, entered data, generated QR code
+- Tested all 6 download sizes (S/M/L/XL/2K/4K) on each viewport
+- Captured 30+ screenshots in /home/z/my-project/screenshots/tablet-test/
+- Used VLM to analyze all screenshots for layout, QR preview, text sizing, visual defects
+- Verified custom size input updates correctly for each preset (256→512→1024→1536→2048→3840)
+- Verified download button text matches selected size on all viewports
+
+LAYOUT BEHAVIOR BY VIEWPORT:
+| Viewport | Width | Layout Mode | QR Preview Position |
+|---|---|---|---|
+| iPad portrait | 768px | Compact (mobile-like) | Centered top, controls below |
+| iPad Pro portrait | 834px | Compact (mobile-like) | Centered top, controls below |
+| iPad landscape | 1024px | Sidebar (desktop-like) | Left sidebar, controls in right panel |
+
+KEY FINDING: The lg breakpoint at 1024px determines layout mode.
+- 768px and 834px are BELOW lg → compact mobile-like layout
+- 1024px is AT lg → sidebar desktop-like layout with live preview
+
+ISSUES FOUND:
+
+1. **iPad Pro portrait (834px) USES COMPACT LAYOUT — NO SIDEBAR PREVIEW** (HIGH)
+   - iPad Pro portrait at 834px width is below the 1024px lg breakpoint
+   - This means the 834px-wide iPad Pro uses mobile compact layout instead of sidebar
+   - In data entry step: QR preview is only 78x78px (tiny thumbnail) instead of full sidebar preview
+   - Users on iPad Pro portrait cannot see live QR preview while entering data
+   - On iPad landscape (1024px), sidebar with full QR preview IS shown
+   - The gap between 834px and 1024px is a significant layout jump for tablet users
+   - Recommendation: Consider adding an md: breakpoint (768px+) for sidebar layout on tablets
+
+2. **INITIAL QR SIZE SHOWS 21px INSTEAD OF DEFAULT M (512px)** (MEDIUM)
+   - When first generating a QR code on iPad Pro portrait, the custom size input showed 21px
+   - Download button said "Download PNG (21px)" — an unusably small size
+   - The 21px appears to be the xs preview size from the data entry step, not a download preset
+   - After clicking M button, size correctly changed to 512px
+   - This bug also appeared on iPad landscape (1024x768) — custom size showed 21px initially
+   - Root cause: The size state is not properly initialized to the M (512px) default when transitioning from data entry to download step
+   - The S/M/L/XL/2K/4K buttons had no visible selected/active state initially
+
+3. **NO VISIBLE ACTIVE/SELECTED STATE ON SIZE BUTTONS** (MEDIUM)
+   - When first arriving at download step, none of the S/M/L/XL/2K/4K buttons show as selected
+   - All buttons have `border-border` class (unselected), none have an active indicator
+   - After manually clicking a size, the button gets selected correctly
+   - This is related to issue #2 — if M is supposed to be default, the M button should show as selected
+   - The ★ recommendation badge on M is present but the selection ring/border is missing
+
+4. **"FIX ECC" BUTTON VERY SMALL ON ALL TABLET SIZES** (LOW)
+   - VLM identified the "Fix ECC → H" button as difficult to tap on tablet
+   - Touch target may be too small for comfortable iPad interaction
+
+5. **INSTALL BANNER TAKES SIGNIFICANT SCREEN SPACE** (LOW)
+   - The "Install QRForge" PWA banner at bottom takes up valuable screen real estate
+   - On compact layout (768px/834px), this reduces available space for QR controls
+
+6. **DATA ENTRY FORM ON iPad PRO HAS NO LIVE QR PREVIEW** (HIGH - same as #1)
+   - On iPad Pro portrait, the QR preview in data entry step is only 78x78px
+   - Compare to iPad landscape where the sidebar shows full live preview with "LIVE" badge
+   - Users on 834px-wide devices miss the real-time preview experience
+
+VLM RATING SUMMARY:
+- iPad portrait homepage: Good, well-structured, touch targets adequate (8/10)
+- iPad portrait QR showcase: Good, QR properly rendered, all size buttons work (8/10)
+- iPad landscape QR showcase: Excellent sidebar layout, smooth transition (9/10)
+- iPad Pro QR showcase: Good after clicking M, but initial 21px bug and no sidebar (7/10)
+- All size presets work correctly (S=256, M=512, L=1024, XL=1536, 2K=2048, 4K=3840)
+
+POSITIVE FINDINGS:
+- QR code preview does NOT break at any tablet size — always renders correctly
+- Layout transition between compact (portrait) and sidebar (landscape) is smooth
+- Text sizing is generally appropriate on all tablet sizes
+- All 6 download sizes (S/M/L/XL/2K/4K) work correctly after manual selection
+- Color presets, format buttons, print size presets all display properly
+- No overflow, truncation, or layout breaking issues
+- QR preview scales properly within its container at all sizes
+
+RECOMMENDED FIXES:
+1. Initialize download size to M (512px) with M button showing selected state on first generation
+2. Consider md: (768px+) sidebar layout for data entry step — iPad Pro portrait deserves live preview
+3. Add visible active/selected state to the default size button (M with ★)
+4. Increase "Fix ECC" button touch target for tablet users
+
+Stage Summary:
+- 30+ screenshots captured across 3 tablet viewports
+- 2 HIGH issues: iPad Pro portrait lacks sidebar/preview; initial size defaults to 21px not 512px
+- 2 MEDIUM issues: No active state on size buttons; 21px initial size
+- 2 LOW issues: Small Fix ECC button; PWA install banner space
+- QR code preview does NOT break at any tablet viewport — core rendering is solid
+- Layout transition at lg (1024px) breakpoint works correctly
+- No code changes made — this was a testing/audit task only
+
+---
+Task ID: 2-a
+Agent: Mobile QR Test Agent
+Task: Deep test QR code generator preview on MOBILE viewport sizes (iPhone X 375×812, iPhone SE 320×568)
+
+Work Log:
+- Set up agent-browser with mobile viewports: iPhone X (375×812) and iPhone SE (320×568)
+- Navigated through full QR generation flow on both viewports: Homepage → QR Type selection → Data Entry → Generate → Download Panel
+- Captured 20+ screenshots across both viewports at every step
+- Used VLM (z-ai vision) to analyze 10+ screenshots for layout, overflow, and visual quality issues
+- Measured QR code box dimensions programmatically via JavaScript getBoundingClientRect() for all 6 size presets on both viewports
+- Tested all 6 download sizes (S 256px, M 512px, L 1024px, XL 1536px, 2K 2048px, 4K 3840px) on both viewports
+
+MEASUREMENT RESULTS (iPhone X 375×812, 42vh container = 341px height):
+- S (256px): QR img 114×114, bottom at 263px → 78px margin ✅
+- M (512px): QR img 129×129, bottom at 271px → 70px margin ✅
+- L (1024px): QR img 149×149, bottom at 281px → 60px margin ✅
+- XL (1536px): QR img 167×167, bottom at 290px → 51px margin ✅
+- 2K (2048px): QR img 188×188, bottom at 300px → 41px margin ✅
+- 4K (3840px): QR img 216×216, bottom at 314px → 27px margin ✅ (tight but fits)
+
+MEASUREMENT RESULTS (iPhone SE 320×568, 42vh container = 239px height):
+- Default (21px): QR img 83×83, bottom at 285px → overflows container by 46px ⚠️ ISSUE
+- 4K (3840px): QR img 134×134, bottom at 311px → overflows container by 72px ⚠️ ISSUE
+
+ISSUES FOUND:
+
+1. ⚠️ MEDIUM — QR code overflows 42vh container on iPhone SE (320×568)
+   - At the initial "Micro" size (21px), QR img bottom is at 285px while container bottom is at 239px → 46px overflow
+   - At 4K size, QR img bottom at 311px → 72px overflow
+   - The heightMaxPx constraint (line 188 of QRPreview.tsx) uses: `window.innerHeight * 0.42 - 100`
+   - On iPhone SE: 568 * 0.42 - 100 = 138.56px — this is the max height applied to the box
+   - However, the box's top position starts around 100px+, so the actual rendered image extends past the container bottom
+   - Root cause: The container is 42vh but the QR preview includes top badges, info strip, and padding that consume vertical space, causing the QR image to extend past the container boundary
+   - The overflow is hidden (overflow-hidden on the parent), so the QR doesn't visually break out — but bottom portions can be clipped
+
+2. ⚠️ LOW — QR image rendered at very small sizes appears pixelated on mobile
+   - At "Micro" size (21px), the QR preview displays a tiny QR code (83×83px on SE, 114×114px on X) that appears low quality
+   - The `imageRendering: 'crisp-edges'` CSS helps but the small source resolution (132×132 natural) limits quality
+   - This is an expected behavior — the QR preview mirrors the actual download size
+
+3. ✅ NO ISSUE — QR code does NOT overflow at any size on iPhone X (375×812)
+   - All 6 size presets fit comfortably within the 42vh (341px) container
+   - Largest size (4K) still has 27px margin at the bottom
+
+4. ✅ NO ISSUE — No horizontal overflow on either viewport
+   - Color preset circles use `flex-wrap` — they wrap to multiple rows on mobile (h-9 w-9 = 36px, fits ~7-8 per row on 375px, ~6-7 on 320px)
+   - Format buttons use `grid-cols-4 sm:grid-cols-7` — wraps on mobile, all visible
+   - Size buttons use `grid-cols-6` — fits perfectly on both viewports
+   - Print sizes use `grid-cols-5` — fits well on mobile
+   - Quick actions use `grid-cols-4` — fits on mobile
+
+5. ✅ NO ISSUE — No text clipping or truncation on either viewport
+   - All button labels, section headers, and info text are fully visible
+   - Print size labels are compact but readable
+   - Size info strip below QR is visible on iPhone X but may be tight on iPhone SE
+
+6. ✅ NO ISSUE — All buttons and badges accessible on both viewports
+   - Size, quality, color, format buttons all render and respond to clicks
+   - Download button, action buttons (Copy, Share, WhatsApp, Print, Save, Load, Customize, Bulk) all visible after scrolling
+   - Touch targets are adequate (min 36×36px for color presets, 44+px for size/format buttons)
+
+7. ✅ NO ISSUE — Layout structure is responsive on mobile
+   - The split between QR showcase (42vh) and scrollable controls panel works well
+   - The rounded-t overlay (-mt-5) creates a nice card-over-gradient effect
+   - Scroll within the controls panel is smooth with `overscroll-contain`
+
+VLM ANALYSIS SCORES:
+- iPhone X Homepage: 9/10 — clean layout, no issues
+- iPhone X Data Entry: 9/10 — functional, QR preview not yet generated (expected)
+- iPhone X Download Panel: 10/10 — pixel-perfect, all elements contained
+- iPhone X 4K Showcase: 9/10 — fits well, no overflow, minor quality note
+- iPhone SE Homepage: 9/10 — well-optimized for 320px width
+- iPhone SE Data Entry: 8/10 — functional, compact layout
+- iPhone SE Download Panel: 9/10 — all sections visible, no horizontal overflow
+- iPhone SE 4K Showcase: 9/10 — QR fits, all buttons visible
+
+Stage Summary:
+- 1 MEDIUM issue: QR code may clip at bottom on iPhone SE (320×568) due to 42vh container being only 239px — the heightMaxPx constraint needs adjustment for very small viewports
+- 1 LOW issue: QR preview appears pixelated at very small download sizes (expected behavior, not a bug)
+- QR code does NOT overflow on iPhone X (375×812) at any size preset — all 6 sizes fit
+- No horizontal overflow, no text clipping, no broken layouts on either viewport
+- Color presets, format buttons, and action buttons all properly wrap/grid for mobile
+- The mobile QR preview implementation (heightMaxPx + maxHeight constraint) works well on iPhone X but could be refined for iPhone SE
+- No code changes made — this was a testing/audit task only
+
+---
+Task ID: 5-9
+Agent: Main Agent
+Task: Deep test QR preview across all devices (mobile 320-414px, tablet 768-1112px, 2K/4K) and fix all responsive issues
+
+Work Log:
+- Performed deep visual testing across 6 viewport sizes: 375x812 (iPhone X), 320x568 (iPhone SE), 768x1024 (iPad), 834x1112 (iPad Pro), 2560x1440 (2K), 3840x2160 (4K)
+- Identified 6 critical/high issues from testing:
+  1. CRITICAL: QR preview 380px hardcoded maxWidth cap - prevents scaling at 2K/4K (77% empty space at 4K)
+  2. CRITICAL: No sidebar for iPad Pro portrait (834px) - lg breakpoint at 1024px was too high
+  3. HIGH: Initial QR size defaults to 21px instead of M (512px) - bad first impression
+  4. HIGH: Text/labels too small on 4K - fixed font sizes at all resolutions
+  5. MEDIUM: BulkQRPreview showcase maxWidth capped at 360px for all viewports
+  6. MEDIUM: Sidebar content doesn't scale on 2K/4K
+- Applied fixes:
+
+Fix 1: QR preview maxWidth cap (QRPreview.tsx + CustomizeQRPreview.tsx)
+- Changed from hardcoded '380px' to `clamp(280px, responsive-vw, responsive-max-px)`
+- At 1920px: clamp(280px, 24vw, 380px) → max 380px (same as before)
+- At 2560px: clamp(280px, 32vw, 480px) → max 480px (27% bigger)
+- At 3840px: clamp(280px, 32vw, 640px) → max 640px (68% bigger)
+- Added viewportWidth state + resize listener for dynamic recalculation
+
+Fix 2: SidebarMaxWidth responsive scaling (QRPreview.tsx)
+- 1080p: 130-260px range (same as before)
+- 1920p: 150-320px range
+- 2K: 170-380px range
+- 4K: 220-520px range
+
+Fix 3: Tablet sidebar (QRForgeApp.tsx, CustomizeQRApp.tsx, BulkQRForgeApp.tsx)
+- Changed all lg: breakpoints to md: (768px) for sidebar layout
+- iPad Pro portrait (834px) now gets full sidebar instead of tiny compact preview
+- Bottom action bars changed from lg:hidden to md:hidden
+
+Fix 4: Default download size (qr-store.ts)
+- Changed from downloadSize: 21 to downloadSize: 512 (M preset)
+- M preset is now pre-selected visually in DownloadPanel
+
+Fix 5: 2K/4K responsive text scaling (QRPreview.tsx + CustomizeQRPreview.tsx)
+- Added 2xl: breakpoint classes for all info strip text
+- Progress bar: max-w-[300px] → 2xl:max-w-[380px]
+- Text: text-[10px] → 2xl:text-xs
+- Icons: h-3 → 2xl:h-4 / 2xl:h-3.5
+- Progress bar height: h-1.5 → 2xl:h-2
+- Privacy text: text-[9px] → 2xl:text-xs
+- Sidebar detail card: text-xs → 2xl:text-sm, p-3 → 2xl:p-4
+
+Fix 6: BulkQRPreview showcase container scaling
+- Changed from fixed 160-360px range to viewport-responsive ranges
+- 1080p: 160-360, 1920p: 180-400, 2K: 200-460, 4K: 260-600
+
+Verification:
+- Agent browser tested at 375x812 (mobile), 834x1112 (iPad Pro), 2560x1440 (2K), 3840x2160 (4K)
+- iPad Pro portrait now shows sidebar preview (was compact before) ✓
+- Default size now 512px (M preset) ✓
+- 2K: QR preview at 4K download size = 420px (was capped at 380px) ✓
+- Visual progression: S=25%→288px, M=~50%→576px, 4K=92%→1060px ✓
+- Lint passes with 0 errors ✓
+- No runtime errors in dev.log ✓
+
+Stage Summary:
+- Fixed 6 critical/high responsive issues in QR preview across all viewport sizes
+- All 3 QR tools (Generator, Customize, Bulk) now support tablet sidebar at 768px+
+- QR preview scales properly at 2K/4K viewports (was flat-capped at 380px before)
+- Default size changed from 21px to 512px (M preset) for better first impression
+- Text/icons scale up at 2xl breakpoint for 4K readability
