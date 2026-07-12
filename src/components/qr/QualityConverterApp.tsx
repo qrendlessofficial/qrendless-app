@@ -878,6 +878,14 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
   const [batchDownloading, setBatchDownloading] = useState(false);
   const [copyMode, setCopyMode] = useState<'image' | 'raw' | 'svg' | 'base64' | 'embed'>('image');
 
+  // Local state for custom size input — allows free typing without clamping on every keystroke.
+  const [sizeInput, setSizeInput] = useState(String(downloadSize));
+  const prevDownloadSize = useRef(downloadSize);
+  if (prevDownloadSize.current !== downloadSize) {
+    prevDownloadSize.current = downloadSize;
+    setSizeInput(String(downloadSize));
+  }
+
   const mmDisplay = useMemo(() => pxToMm(downloadSize), [downloadSize]);
   const info = FORMAT_INFO[outputFormat];
   const emoji = useMemo(() => getTypeEmoji(item.decodedType), [item.decodedType]);
@@ -1207,7 +1215,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
         </div>
         <div className="flex items-center gap-2 mt-1.5">
           <div className="flex items-center gap-1.5 flex-1">
-            <Input type="number" value={downloadSize} onChange={(e) => { const val = parseInt(e.target.value, 10); if (!isNaN(val) && val >= 64 && val <= 4096) setDownloadSize(val); }} min={64} max={4096} className="h-7 text-[11px] tabular-nums w-[80px] sm:w-[90px] font-bold text-primary dark:text-foreground" aria-label="Custom size in pixels" disabled={isBulkProcessing} />
+            <Input type="number" value={sizeInput} onChange={(e) => { setSizeInput(e.target.value); }} onBlur={() => { const val = parseInt(sizeInput, 10); if (isNaN(val) || val < 21) { setDownloadSize(21); setSizeInput('21'); } else if (val > 4096) { setDownloadSize(4096); setSizeInput('4096'); } else { setDownloadSize(val); setSizeInput(String(val)); } }} min={21} max={4096} className="h-7 text-[11px] tabular-nums w-[80px] sm:w-[90px] font-bold text-primary dark:text-foreground" aria-label="Custom size in pixels" disabled={isBulkProcessing} />
             <span className="text-[10px] text-muted-foreground tabular-nums shrink-0">px</span>
             <span className="text-[9px] text-muted-foreground/60 tabular-nums shrink-0">({Math.round((downloadSize / 300) * 25.4)}mm)</span>
             {Math.round((downloadSize / 300) * 25.4) >= 25 ? <span className="text-[9px] text-emerald-600 dark:text-emerald-400 shrink-0">✓</span> : <span className="text-[9px] text-amber-500 shrink-0">⚠</span>}

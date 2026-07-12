@@ -181,6 +181,14 @@ export default function BulkDownloadPanel() {
   const [downloadProgress, setDownloadProgress] = useState(0); // 0-100 for ZIP download
   const [downloadPhase, setDownloadPhase] = useState<'idle' | 'generating' | 'zipping' | 'done'>('idle');
   const downloadCancelRef = useRef(false); // Cancel flag for ZIP download
+
+  // Local state for custom size input — allows free typing without clamping on every keystroke.
+  const [sizeInput, setSizeInput] = useState(String(downloadSize));
+  const prevDownloadSize = useRef(downloadSize);
+  if (prevDownloadSize.current !== downloadSize) {
+    prevDownloadSize.current = downloadSize;
+    setSizeInput(String(downloadSize));
+  }
   const [copyMode, setCopyMode] = useState<'image' | 'raw' | 'svg' | 'base64' | 'embed'>('image');
   const [downloadingSingle, setDownloadingSingle] = useState<string | null>(null);
   const [downloadingAllFormats, setDownloadingAllFormats] = useState(false);
@@ -2019,14 +2027,24 @@ export default function BulkDownloadPanel() {
           <div className="flex items-center gap-1.5 flex-1">
             <Input
               type="number"
-              value={downloadSize}
+              value={sizeInput}
               onChange={(e) => {
-                const val = parseInt(e.target.value, 10);
-                if (!isNaN(val) && val >= 64 && val <= 4096) {
+                setSizeInput(e.target.value);
+              }}
+              onBlur={() => {
+                const val = parseInt(sizeInput, 10);
+                if (isNaN(val) || val < 21) {
+                  setDownloadSize(21);
+                  setSizeInput('21');
+                } else if (val > 4096) {
+                  setDownloadSize(4096);
+                  setSizeInput('4096');
+                } else {
                   setDownloadSize(val);
+                  setSizeInput(String(val));
                 }
               }}
-              min={64}
+              min={21}
               max={4096}
               className="h-10 text-sm tabular-nums w-[90px] sm:w-[90px] font-bold text-primary dark:text-foreground"
               aria-label="Custom size in pixels"

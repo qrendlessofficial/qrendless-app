@@ -532,6 +532,17 @@ export default function DownloadPanel() {
   const [copyMode, setCopyMode] = useState<'image' | 'raw' | 'svg' | 'base64' | 'embed'>('image');
   const logoInputRef = useRef<HTMLInputElement>(null);
 
+  // Local state for custom size input — allows free typing without clamping on every keystroke.
+  // Commits to store on blur with min/max clamping.
+  const [sizeInput, setSizeInput] = useState(String(downloadSize));
+
+  // Sync local input when store value changes externally (e.g. preset buttons)
+  const prevDownloadSize = useRef(downloadSize);
+  if (prevDownloadSize.current !== downloadSize) {
+    prevDownloadSize.current = downloadSize;
+    setSizeInput(String(downloadSize));
+  }
+
   const selectedType = selectedTypeId ? getTypeById(selectedTypeId) : null;
 
   // Get final filename
@@ -1051,14 +1062,26 @@ export default function DownloadPanel() {
           <div className="flex items-center gap-1.5 flex-1">
             <Input
               type="number"
-              value={downloadSize}
+              value={sizeInput}
               onChange={(e) => {
-                const val = parseInt(e.target.value, 10);
-                if (!isNaN(val) && val >= 64 && val <= 4096) {
+                // Allow free typing — only update local state
+                setSizeInput(e.target.value);
+              }}
+              onBlur={() => {
+                // Commit on blur: parse, clamp, and save to store
+                const val = parseInt(sizeInput, 10);
+                if (isNaN(val) || val < 21) {
+                  setDownloadSize(21);
+                  setSizeInput('21');
+                } else if (val > 4096) {
+                  setDownloadSize(4096);
+                  setSizeInput('4096');
+                } else {
                   setDownloadSize(val);
+                  setSizeInput(String(val));
                 }
               }}
-              min={64}
+              min={21}
               max={4096}
               className="h-7 text-[11px] tabular-nums w-[80px] sm:w-[90px] font-bold text-primary dark:text-foreground"
               aria-label="Custom size in pixels"

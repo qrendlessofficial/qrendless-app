@@ -183,6 +183,14 @@ export default function CustomizeDownloadPage() {
   const [pdfPaperSize, setPdfPaperSize] = useState<'a4' | 'letter' | 'legal'>('a4');
   const [shareLink, setShareLink] = useState('');
 
+  // Local state for custom size input — allows free typing without clamping on every keystroke.
+  const [sizeInput, setSizeInput] = useState(String(downloadSize));
+  const prevDownloadSize = useRef(downloadSize);
+  if (prevDownloadSize.current !== downloadSize) {
+    prevDownloadSize.current = downloadSize;
+    setSizeInput(String(downloadSize));
+  }
+
   const selectedType = selectedTypeId ? getTypeById(selectedTypeId) : null;
 
   // ─── Build CustomQROptions (single source of truth) ────────────────────────
@@ -767,14 +775,24 @@ export default function CustomizeDownloadPage() {
           <div className="flex items-center gap-1.5 flex-1">
             <Input
               type="number"
-              value={downloadSize}
+              value={sizeInput}
               onChange={(e) => {
-                const val = parseInt(e.target.value, 10);
-                if (!isNaN(val) && val >= 64 && val <= 4096) {
+                setSizeInput(e.target.value);
+              }}
+              onBlur={() => {
+                const val = parseInt(sizeInput, 10);
+                if (isNaN(val) || val < 21) {
+                  setDownloadSize(21);
+                  setSizeInput('21');
+                } else if (val > 4096) {
+                  setDownloadSize(4096);
+                  setSizeInput('4096');
+                } else {
                   setDownloadSize(val);
+                  setSizeInput(String(val));
                 }
               }}
-              min={64}
+              min={21}
               max={4096}
               className="h-10 text-sm tabular-nums w-[90px] sm:w-[90px] font-bold text-primary dark:text-foreground"
               aria-label="Custom size in pixels"
