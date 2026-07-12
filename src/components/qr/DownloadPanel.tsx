@@ -1086,11 +1086,14 @@ export default function DownloadPanel() {
           )}
         </div>
         {/* Print Size presets — connected to size presets above via shared downloadSize */}
-        <Collapsible defaultOpen={false} className="mt-1.5">
+        <Collapsible defaultOpen={false} className="mt-2">
           <CollapsibleTrigger asChild>
-            <button type="button" className="text-[10px] sm:text-[9px] font-semibold text-muted-foreground uppercase tracking-wider mb-1 flex items-center gap-1 hover:text-foreground transition-colors w-full">
-              🖨️ Print Sizes
-              <ChevronDown className="h-3 w-3 transition-transform duration-200 [[data-state=open]>&]:rotate-180" />
+            <button type="button" className="w-full flex items-center justify-between min-h-[44px] sm:min-h-[36px] px-3 py-2 sm:px-2.5 sm:py-1.5 rounded-lg border border-border bg-muted/30 dark:bg-muted/20 hover:bg-muted/50 active:scale-[0.98] transition-all duration-150 group">
+              <span className="flex items-center gap-2">
+                <span className="text-sm">🖨️</span>
+                <span className="text-xs sm:text-[11px] font-semibold text-foreground/80 group-hover:text-foreground uppercase tracking-wider">Print Sizes</span>
+              </span>
+              <ChevronDown className="h-4 w-4 sm:h-3.5 sm:w-3.5 text-muted-foreground group-hover:text-foreground transition-transform duration-200 [[data-state=open]>&]:rotate-180" />
             </button>
           </CollapsibleTrigger>
           <CollapsibleContent>
@@ -1207,12 +1210,14 @@ export default function DownloadPanel() {
         </div>
 
         {/* ── Color Presets ── */}
-        <Collapsible defaultOpen={false} className="mt-1.5">
+        <Collapsible defaultOpen={false} className="mt-2">
           <CollapsibleTrigger asChild>
-            <button type="button" className="flex items-center gap-1.5 mb-1 hover:text-foreground transition-colors w-full">
-              <Sparkles className="h-3 w-3 text-primary dark:text-foreground" />
-              <span className="text-[10px] sm:text-[9px] font-semibold text-muted-foreground uppercase tracking-wider">Presets</span>
-              <ChevronDown className="h-3 w-3 transition-transform duration-200 [[data-state=open]>&]:rotate-180" />
+            <button type="button" className="w-full flex items-center justify-between min-h-[44px] sm:min-h-[36px] px-3 py-2 sm:px-2.5 sm:py-1.5 rounded-lg border border-border bg-muted/30 dark:bg-muted/20 hover:bg-muted/50 active:scale-[0.98] transition-all duration-150 group">
+              <span className="flex items-center gap-2">
+                <Sparkles className="h-4 w-4 sm:h-3.5 sm:w-3.5 text-primary dark:text-foreground" />
+                <span className="text-xs sm:text-[11px] font-semibold text-foreground/80 group-hover:text-foreground uppercase tracking-wider">Color Presets</span>
+              </span>
+              <ChevronDown className="h-4 w-4 sm:h-3.5 sm:w-3.5 text-muted-foreground group-hover:text-foreground transition-transform duration-200 [[data-state=open]>&]:rotate-180" />
             </button>
           </CollapsibleTrigger>
           <CollapsibleContent>
