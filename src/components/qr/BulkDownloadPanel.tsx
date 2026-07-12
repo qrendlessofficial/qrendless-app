@@ -181,6 +181,7 @@ export default function BulkDownloadPanel() {
   const [downloadProgress, setDownloadProgress] = useState(0); // 0-100 for ZIP download
   const [downloadPhase, setDownloadPhase] = useState<'idle' | 'generating' | 'zipping' | 'done'>('idle');
   const downloadCancelRef = useRef(false); // Cancel flag for ZIP download
+  const [copyMode, setCopyMode] = useState<'image' | 'raw' | 'svg' | 'base64' | 'embed'>('image');
 
   // Local state for custom size input — allows free typing without clamping on every keystroke.
   // Debounced commit to store for live preview updates; final clamp on blur.

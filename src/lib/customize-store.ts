@@ -834,7 +834,7 @@ const initialCustomizeState = {
   qrModuleCount: null as number | null,
   qrDataLength: null as number | null,
   downloadFormat: 'png' as const,
-  downloadSize: 1536, // XL default — larger preview for easier customization
+  downloadSize: 21, // Default small size — user can set any size from 0+
   errorCorrectionLevel: 'H' as const,
   filename: 'qrforge-custom-qr',
   includeDate: false,
@@ -1134,7 +1134,7 @@ export const useCustomizeStore = create<CustomizeState>((set, get) => ({
   setDownloadView: (view) => set({ downloadView: view }),
 
   setDownloadFormat: (format) => set({ downloadFormat: format }),
-  setDownloadSize: (size) => set({ downloadSize: clamp(size, 64, 4096) }),
+  setDownloadSize: (size) => set({ downloadSize: Math.max(0, size) }),
   setErrorCorrectionLevel: (level) => set({ errorCorrectionLevel: level }),
   setFilename: (name) => set({ filename: name }),
   setIncludeDate: (include) => set({ includeDate: include }),

@@ -330,7 +330,7 @@ const initialBulkState = {
   rows: [] as BulkRow[],
   searchQuery: '',
   downloadFormat: 'png' as const,
-  downloadSize: 1536, // XL default — helps users see QR clearly when inputting data
+  downloadSize: 21, // Default small size — user can set any size from 0+
   errorCorrectionLevel: 'M' as const,
   filename: 'qrforge-bulk',
   includeDate: false,
@@ -930,7 +930,7 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
   // ✅ FIX: downloadSize does NOT affect encoding — only export dimensions.
   // Resetting rows to 'pending' on size change blanks the preview for no reason.
   // The download ZIP always uses the current downloadSize at export time.
-  setDownloadSize: (size) => set({ downloadSize: size }),
+  setDownloadSize: (size) => set({ downloadSize: Math.max(0, size) }),
   // ✅ FIX: ECC/Color changes don't need to reset row status either.
   // The preview hook (usePreviewImages) watches ecc/fg/bg in its dependency array
   // and regenerates images automatically. The download ZIP uses current settings.

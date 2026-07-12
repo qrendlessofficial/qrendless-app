@@ -576,3 +576,21 @@ Stage Summary:
 - All QR rendering uses effectiveSize (512 fallback when size=0) to prevent library errors
 - Lint passes with 0 errors
 - Browser verification: all features working correctly
+---
+Task ID: 6
+Agent: Main
+Task: Fix bulk QR download page error (copyMode not defined) and update all stores
+
+Work Log:
+- Found root cause: BulkDownloadPanel.tsx was missing `copyMode` useState declaration after subagent refactor
+- Added `const [copyMode, setCopyMode] = useState(...)` back at line 184
+- Found QualityConverterApp.tsx also missing `copyMode` useState — added at line 497
+- Updated bulk-store.ts: downloadSize default 1536→21, setDownloadSize clamps with Math.max(0, size)
+- Updated customize-store.ts: downloadSize default 1536→21, removed clamp(size, 64, 4096) → Math.max(0, size)
+- Verified with agent browser: bulk QR download page loads without errors
+- Custom size input defaults to 21, typing 50 works, file size updates reactively
+
+Stage Summary:
+- Fixed ReferenceError: copyMode is not defined in BulkDownloadPanel.tsx and QualityConverterApp.tsx
+- All 3 stores (qr-store, bulk-store, customize-store) now have consistent downloadSize default (21) and minimum (0)
+- Bulk QR page fully functional with no errors

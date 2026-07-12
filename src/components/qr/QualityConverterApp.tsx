@@ -494,6 +494,7 @@ const QRShowcase = memo(function QRShowcase({ item }: { item: ConverterItem }) {
   const isMobile = useIsMobile();
   const [zoomOpen, setZoomOpen] = useState(false);
   const [zoomDataUrl, setZoomDataUrl] = useState<string | null>(null);
+  const [copyMode, setCopyMode] = useState<'image' | 'raw' | 'svg' | 'base64' | 'embed'>('image');
 
   // Visual scaling — same as QR Generator
   const sizeInfo = useMemo(() => getSizeLabel(downloadSize), [downloadSize]);
