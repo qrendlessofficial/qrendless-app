@@ -162,29 +162,37 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
   const sizeInfo = useMemo(() => getSizeLabel(downloadSize), [downloadSize]);
   const visualPercent = useMemo(() => downloadSizeToVisualPercent(downloadSize), [downloadSize]);
 
-  // ── Dynamic sidebar QR size based on downloadSize ──
+  // ── Dynamic sidebar/showcase QR size based on downloadSize ──
   // Maps S→smaller preview, 4K→larger preview, giving visual feedback for size selection
   // Scales with viewport at 2K+ so the preview isn't tiny in a huge sidebar
+  // IMPORTANT: maxPx must be large enough that the box can visually grow when
+  // selecting 2K/4K — the box width is min(boxPercent%, maxWidth), so maxWidth
+  // must NOT clip large sizes.
   const sidebarMaxWidth = useMemo(() => {
     const fraction = downloadSizeToVisualFraction(downloadSize);
-    // Responsive ranges: 1080p→130-260, 2K→170-380, 4K→220-520
-    let minPx = 130, maxPx = 260;
-    if (viewportWidth >= 3840) { minPx = 220; maxPx = 520; }
-    else if (viewportWidth >= 2560) { minPx = 170; maxPx = 380; }
-    else if (viewportWidth >= 1920) { minPx = 150; maxPx = 320; }
+    // Responsive ranges with WIDER spread for dramatic visual size differences:
+    // 1080p→100-380, 2K→130-520, 4K→180-640
+    let minPx = 100, maxPx = 380;
+    if (viewportWidth >= 3840) { minPx = 180; maxPx = 640; }
+    else if (viewportWidth >= 2560) { minPx = 130; maxPx = 520; }
+    else if (viewportWidth >= 1920) { minPx = 110; maxPx = 440; }
     return Math.round(minPx + fraction * (maxPx - minPx));
   }, [downloadSize, viewportWidth]);
 
   // Responsive box scaling using piecewise-linear anchors
   // This gives DRAMATIC visual differences between S/M/L/XL/4K presets
   // (unlike the old log-based mmToBoxPercent which compressed middle sizes)
+  //
+  // Mobile: 25%–88% range for clear size differentiation even on narrow screens
+  // Desktop: 10%–95% range (direct fraction-to-percent mapping)
   const boxPercent = useMemo(() => {
     const fraction = downloadSizeToVisualFraction(downloadSize);
     if (isMobile) {
-      // Mobile: map the 0.10–0.95 fraction range to 30%–72% for better fit
-      // Keeps QR visible at small sizes but prevents overflow at 2K/4K
-      const mobileMin = 30;
-      const mobileMax = 72;
+      // Mobile: map the 0.10–0.95 fraction range to 25%–88% for better fit
+      // Gives DRAMATIC visual differences between all sizes including 2K/4K
+      // S(256)→32%, M(512)→42%, L(1024)→54%, XL(1536)→63%, 2K(2048)→72%, 4K(4096)→88%
+      const mobileMin = 25;
+      const mobileMax = 88;
       const t = Math.max(0, Math.min(1, (fraction - 0.10) / (0.95 - 0.10)));
       return mobileMin + t * (mobileMax - mobileMin);
     }
@@ -271,9 +279,9 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
   const roCleanupRef = useRef<(() => void) | null>(null);
 
   // Dynamic constraints based on mobile/desktop
-  // Aligned with the mobile-mapped range (30%–72%) and desktop range (10%–95%)
-  const percentMin = isMobile ? 30 : 10;
-  const percentMax = isMobile ? 72 : 95;
+  // Aligned with the mobile-mapped range (25%–88%) and desktop range (10%–95%)
+  const percentMin = isMobile ? 25 : 10;
+  const percentMax = isMobile ? 88 : 95;
 
   const dragStateRef = useRef<{
     active: boolean;
@@ -310,15 +318,15 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
   }, [effectiveBoxPercent]);
 
   useEffect(() => {
-    const pMin = isMobile ? 30 : 10;
-    const pMax = isMobile ? 72 : 95;
+    const pMin = isMobile ? 25 : 10;
+    const pMax = isMobile ? 88 : 95;
 
     // Helper: convert box percent back to download size (inverse of the forward mapping)
     const percentToDownloadSize = (percent: number) => {
       if (isMobile) {
         // Inverse of mobile mapping: percent → t → fraction → downloadSize
-        const mobileMin = 30;
-        const mobileMax = 72;
+        const mobileMin = 25;
+        const mobileMax = 88;
         const t = (percent - mobileMin) / (mobileMax - mobileMin);
         const fraction = 0.10 + t * (0.95 - 0.10);
         return visualFractionToDownloadSize(fraction);
@@ -525,7 +533,12 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
             className="relative flex items-center justify-center overflow-hidden"
             style={{
               width: `${effectiveBoxPercent}%`,
-              maxWidth: isMobile ? `min(85vw, ${heightMaxPx}px)` : `clamp(280px, ${viewportWidth >= 2560 ? '32vw' : viewportWidth >= 1920 ? '24vw' : '22vw'}, ${viewportWidth >= 3840 ? '640px' : viewportWidth >= 2560 ? '480px' : '380px'})`,
+              // Mobile: cap by BOTH viewport width AND available height —
+              // prevents overflow. The maxWidth scales with downloadSize so that
+              // 2K/4K previews are visibly larger than S/M/L.
+              maxWidth: isMobile
+                ? `min(92vw, ${heightMaxPx}px)`
+                : `${sidebarMaxWidth}px`,
               maxHeight: isMobile ? `${heightMaxPx}px` : undefined,
               aspectRatio: '1',
               transition: isEditMode ? 'none' : 'width 120ms ease-out, max-width 120ms ease-out, max-height 120ms ease-out',

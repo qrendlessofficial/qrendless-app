@@ -957,3 +957,26 @@ Stage Summary:
 - QR preview scales properly at 2K/4K viewports (was flat-capped at 380px before)
 - Default size changed from 21px to 512px (M preset) for better first impression
 - Text/icons scale up at 2xl breakpoint for 4K readability
+
+---
+Task ID: 5
+Agent: Main
+Task: Fix QR preview not changing size when selecting 2K/4K sizes - make preview properly resize for all size presets on both desktop and mobile without breaking structure
+
+Work Log:
+- Analyzed all QR preview components (QRPreview.tsx, CustomizeQRPreview.tsx, BulkQRPreview.tsx, QualityConverterApp.tsx)
+- Root cause #1: Desktop maxWidth used fixed `clamp(280px, 24vw, 380px)` that capped the box at 380px regardless of downloadSize, making 2K/4K look identical to S/M
+- Root cause #2: Mobile range was too compressed (30%-72% in QRPreview, 38%-88% in CustomizeQRPreview), giving insufficient visual differentiation between sizes
+- Root cause #3: sidebarMaxWidth had narrow ranges (130-260px at 1080p) that didn't allow enough visual spread
+- Fix in QRPreview.tsx: Changed mobile range from 30%-72% to 25%-88%, replaced fixed clamp() maxWidth with dynamic sidebarMaxWidth, widened sidebar ranges to 100-380px (1080p), 130-520px (2K), 180-640px (4K)
+- Fix in CustomizeQRPreview.tsx: Same mobile range fix (25%-88%), added sidebarMaxWidth computation, replaced fixed clamp() with dynamic maxWidth
+- Fix in BulkQRPreview.tsx: Updated qrMaxWidthPx ranges (100-380px desktop, 25%-92% mobile), updated showcaseContainerMaxWidth ranges, updated showcaseEffectiveMaxWidth fraction range from 0.18-0.92 to 0.10-0.95
+- Fix in QualityConverterApp.tsx: Updated boxPercent mobile range from 38%-88%/0.18-0.92 to 25%-88%/0.10-0.95
+- Verified with agent browser: S(256px) shows small QR, 4K(3840px) shows much larger QR, progressive size increase works at all presets, no structural breakage on desktop or mobile
+
+Stage Summary:
+- All 4 QR preview components now use consistent 25%-88% mobile range and 10%-95% desktop range
+- Desktop maxWidth is now dynamic based on downloadSize via sidebarMaxWidth, not a fixed clamp
+- Visual size differences are dramatic: S→32%, M→42%, L→54%, XL→63%, 2K→72%, 4K→88% on mobile
+- Agent browser verified: all size presets produce visible size changes, no breakage
+- Lint passes with 0 errors

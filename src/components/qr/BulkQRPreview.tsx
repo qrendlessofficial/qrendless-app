@@ -275,15 +275,17 @@ function SingleQRCarousel({
     if (maxHeight && maxHeight !== 'auto') {
       const maxH = parseInt(maxHeight, 10);
       if (!isNaN(maxH) && maxH > 0) {
-        // fraction ranges 0.18-0.92, map to 38%-92% of available height
-        const normalizedFraction = (fraction - 0.18) / (0.92 - 0.18);
-        const ratio = 0.38 + normalizedFraction * (0.92 - 0.38);
+        // fraction ranges 0.10-0.95, map to 25%-92% of available height
+        // Consistent with QRPreview.tsx / CustomizeQRPreview.tsx mobile range
+        const normalizedFraction = (fraction - 0.10) / (0.95 - 0.10);
+        const ratio = 0.25 + normalizedFraction * (0.92 - 0.25);
         return Math.max(50, Math.round(maxH * ratio));
       }
     }
 
-    // Desktop: fixed pixel range (no height constraint)
-    return Math.round(90 + fraction * (320 - 90));
+    // Desktop: wider range for dramatic visual differences (100-380px)
+    // so 2K/4K are visibly larger than S/M
+    return Math.round(100 + fraction * (380 - 100));
   }, [downloadSize, maxHeight]);
 
   const goTo = useCallback((idx: number) => {
@@ -503,15 +505,16 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
   // Uses the SAME piecewise-linear scaling as single QR preview for consistency
   // (previously used mmToBoxPercent which compressed middle sizes differently)
   // Now scales with viewport for 2K/4K displays
+  // WIDER ranges for dramatic visual differences between S/M/L/XL/2K/4K
   const showcaseContainerMaxWidth = useMemo(() => {
     const fraction = downloadSizeToVisualFraction(downloadSize);
-    if (typeof window === 'undefined') return `${Math.round(160 + fraction * (360 - 160))}px`;
+    if (typeof window === 'undefined') return `${Math.round(100 + fraction * (380 - 100))}px`;
     const vw = window.innerWidth;
-    // Responsive ranges: 1080p→160-360, 2K→200-460, 4K→260-600
-    let minPx = 160, maxPx = 360;
-    if (vw >= 3840) { minPx = 260; maxPx = 600; }
-    else if (vw >= 2560) { minPx = 200; maxPx = 460; }
-    else if (vw >= 1920) { minPx = 180; maxPx = 400; }
+    // Responsive ranges with WIDER spread: 1080p→100-380, 2K→130-520, 4K→180-640
+    let minPx = 100, maxPx = 380;
+    if (vw >= 3840) { minPx = 180; maxPx = 640; }
+    else if (vw >= 2560) { minPx = 130; maxPx = 520; }
+    else if (vw >= 1920) { minPx = 110; maxPx = 440; }
     return `${Math.round(minPx + fraction * (maxPx - minPx))}px`;
   }, [downloadSize]);
 
@@ -561,15 +564,16 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
     if (!isMobile) return `min(50vw, ${showcaseContainerMaxWidth})`;
 
     // Mobile: map fraction proportionally to available space
+    // Uses 0.10-0.95 range (consistent with QRPreview.tsx mobile mapping)
     const fraction = downloadSizeToVisualFraction(downloadSize);
-    const vw85 = typeof window !== 'undefined' ? window.innerWidth * 0.85 : 320;
+    const vw85 = typeof window !== 'undefined' ? window.innerWidth * 0.92 : 320;
     const heightConstraint = showcaseHeightMax - 10;
     const availablePx = Math.min(vw85, heightConstraint);
 
-    // Map fraction (0.18-0.92) to (42%-95%) of available space
+    // Map fraction (0.10-0.95) to (25%-92%) of available space
     // This ensures S is visibly small and 4K nearly fills the space
-    const normalizedFraction = (fraction - 0.18) / (0.92 - 0.18);
-    const ratio = 0.42 + normalizedFraction * (0.95 - 0.42);
+    const normalizedFraction = (fraction - 0.10) / (0.95 - 0.10);
+    const ratio = 0.25 + normalizedFraction * (0.92 - 0.25);
     const resultPx = Math.round(availablePx * ratio);
 
     return `${Math.max(60, resultPx)}px`;

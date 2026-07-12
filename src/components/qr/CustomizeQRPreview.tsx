@@ -267,18 +267,35 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
   const sizeInfo = useMemo(() => getSizeLabel(downloadSize), [downloadSize]);
   const visualPercent = useMemo(() => downloadSizeToVisualPercent(downloadSize), [downloadSize]);
 
+  // ── Dynamic showcase QR size based on downloadSize ──
+  // Mirrors QRPreview.tsx: maps S→smaller preview, 4K→larger preview.
+  // The maxWidth scales with downloadSize so 2K/4K previews are visibly larger.
+  const sidebarMaxWidth = useMemo(() => {
+    const fraction = downloadSizeToVisualFraction(downloadSize);
+    // Responsive ranges with WIDER spread for dramatic visual size differences:
+    // 1080p→100-380, 2K→130-520, 4K→180-640
+    let minPx = 100, maxPx = 380;
+    if (viewportWidth >= 3840) { minPx = 180; maxPx = 640; }
+    else if (viewportWidth >= 2560) { minPx = 130; maxPx = 520; }
+    else if (viewportWidth >= 1920) { minPx = 110; maxPx = 440; }
+    return Math.round(minPx + fraction * (maxPx - minPx));
+  }, [downloadSize, viewportWidth]);
+
   // Responsive box scaling — uses the SAME piecewise-linear mapping as the
   // QR Generator (downloadSizeToVisualFraction) for dramatic visual differences
-  // between S/M/L/XL/2K/4K presets. The old logarithmic mmToBoxPercent compressed
-  // middle/large sizes (L→XL was only +5.9pp, XL→2K only +4.2pp — nearly invisible).
-  // Now L→XL is +12pp, XL→2K is +14pp — matching the QR Generator exactly.
+  // between S/M/L/XL/2K/4K presets.
+  //
+  // Mobile: 25%–88% range for clear size differentiation even on narrow screens
+  // Desktop: 10%–95% range (direct fraction-to-percent mapping)
   const boxPercent = useMemo(() => {
     const fraction = downloadSizeToVisualFraction(downloadSize);
     if (isMobile) {
-      // Mobile: map the 0.18–0.92 fraction range to 38%–88% for better visibility
-      const mobileMin = 38;
+      // Mobile: map the 0.10–0.95 fraction range to 25%–88% for better visibility
+      // Gives DRAMATIC visual differences between all sizes including 2K/4K
+      // S(256)→32%, M(512)→42%, L(1024)→54%, XL(1536)→63%, 2K(2048)→72%, 4K(4096)→88%
+      const mobileMin = 25;
       const mobileMax = 88;
-      const t = (fraction - 0.18) / (0.92 - 0.18);
+      const t = Math.max(0, Math.min(1, (fraction - 0.10) / (0.95 - 0.10)));
       return mobileMin + t * (mobileMax - mobileMin);
     }
     return fraction * 100;
@@ -392,16 +409,19 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
   }, [effectiveBoxPercent]);
 
   useEffect(() => {
-    const pMin = isMobile ? 38 : 18;
-    const pMax = isMobile ? 88 : 92;
+    const pMin = isMobile ? 25 : 10;
+    const pMax = isMobile ? 88 : 95;
     // Convert box percent → download size (px) using the SAME piecewise-linear
     // mapping as the QR Generator (inverse of downloadSizeToVisualFraction).
     // This ensures drag-to-resize produces the correct downloadSize for any
     // box position, matching the visual scale exactly.
     const toDownloadSize = (percent: number) => {
       if (isMobile) {
-        const t = (percent - 38) / (88 - 38);
-        const fraction = 0.18 + t * (0.92 - 0.18);
+        // Inverse of mobile mapping: percent → t → fraction → downloadSize
+        const mobileMin = 25;
+        const mobileMax = 88;
+        const t = (percent - mobileMin) / (mobileMax - mobileMin);
+        const fraction = 0.10 + t * (0.95 - 0.10);
         return visualFractionToDownloadSize(fraction);
       }
       return visualFractionToDownloadSize(percent / 100);
@@ -718,7 +738,9 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
               // Mobile: cap by BOTH viewport width AND available height —
               // this is the key fix that prevents the square box (aspect-ratio: 1)
               // from overflowing vertically on short containers. Mirrors QRPreview.tsx.
-              maxWidth: isMobile ? `min(92vw, ${heightMaxPx}px)` : `clamp(280px, ${viewportWidth >= 2560 ? '32vw' : viewportWidth >= 1920 ? '24vw' : '22vw'}, ${viewportWidth >= 3840 ? '640px' : viewportWidth >= 2560 ? '480px' : '380px'})`,
+              maxWidth: isMobile
+                ? `min(92vw, ${heightMaxPx}px)`
+                : `${sidebarMaxWidth}px`,
               maxHeight: isMobile ? `${heightMaxPx}px` : undefined,
               aspectRatio: '1',
               transition: isEditMode

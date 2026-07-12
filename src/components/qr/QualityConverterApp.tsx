@@ -506,9 +506,10 @@ const QRShowcase = memo(function QRShowcase({ item }: { item: ConverterItem }) {
   const boxPercent = useMemo(() => {
     const fraction = downloadSizeToVisualFraction(downloadSize);
     if (isMobile) {
-      const mobileMin = 38;
+      // Consistent with QRPreview.tsx / CustomizeQRPreview.tsx mobile mapping
+      const mobileMin = 25;
       const mobileMax = 88;
-      const t = (fraction - 0.18) / (0.92 - 0.18);
+      const t = Math.max(0, Math.min(1, (fraction - 0.10) / (0.95 - 0.10)));
       return mobileMin + t * (mobileMax - mobileMin);
     }
     return fraction * 100;
