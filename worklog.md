@@ -515,3 +515,33 @@ Stage Summary:
 - Zero horizontal overflow on 375px viewport
 - Search bar and popular types scroll work correctly
 - Browser verified: Customize page PASS, QR Generator page PASS, all 6 criteria met
+
+---
+Task ID: 6
+Agent: Main
+Task: Fix Customize QR panel (Dots/Eyes/Colors/Logo/Frame/Shape tabs) mobile-friendliness
+
+Work Log:
+- Analyzed user screenshot with VLM — identified the customize QR panel (not category grid) as the actual problem
+- Issues found: tab labels truncated ("Shz" instead of "Shadow"), 8-column style grids cramped on mobile, tiny 10px labels, no scroll indicator on tab bar
+- Fixed StyleButtonGrid component: dual-render approach (mobile grid with fewer columns + smaller previews, desktop grid with full columns + larger previews)
+  - Mobile: 4 columns (max), 36x36 SVG previews, 11px labels, 64px min-height
+  - Desktop: original columns (5-8), 48x48 SVG previews, 12px labels, 80px min-height
+- Added mobileColumns prop to StyleButtonGrid (defaults to Math.min(columns, 4))
+- Fixed tab bar: changed from icon+label (truncated) to icon+short-label on mobile (flex-col), icon+full-label on desktop (flex-row)
+  - Short labels: Dot, Eye, Clr, Logo, Frm, Shd, Glow, Scan, Key
+  - Added gradient fade scroll indicator on right edge (mobile only)
+  - Added min-w-[38px] for better touch targets
+- Fixed hardcoded grids: grid-cols-8 → grid-cols-4 sm:grid-cols-8 (3 instances for color presets), grid-cols-6 → grid-cols-3 sm:grid-cols-6, grid-cols-5 → grid-cols-3 sm:grid-cols-5, grid-cols-3 → grid-cols-2 sm:grid-cols-3 (frames)
+- Fixed SectionLabel: smaller text on mobile (10px vs 12px), truncated on mobile, normal on desktop
+- Fixed tab content area: smaller padding on mobile (p-2.5 vs p-4), max-h-[60vh] on mobile for better viewport usage
+- Fixed "Dot Style (67 premium options)" header to hide count on mobile
+- Browser verified all 9 checks pass
+
+Stage Summary:
+- Tab bar shows short labels below icons on mobile + gradient fade scroll indicator
+- Dot/Eye style grids show 4 columns on mobile (was 8), readable 11px labels
+- Color preset grids show 4 columns on mobile (was 8)
+- Frame grid shows 2 columns on mobile (was 3)
+- Zero horizontal overflow on 375px viewport
+- All touch targets ≥44px height, tab buttons ≥38px width

@@ -304,16 +304,16 @@ const FINDER_EYE_PRESETS = [
 const TAB_KEYS = ['dots', 'finder', 'colors', 'logo', 'frame', 'shadow-fx', 'glow-fx', 'scan-assure', 'shortcuts'] as const;
 type TabKey = (typeof TAB_KEYS)[number];
 
-const TAB_CONFIG: { key: TabKey; label: string; icon: React.ReactNode }[] = [
-  { key: 'dots', label: 'Dots', icon: <Grid3X3 className="h-3.5 w-3.5" /> },
-  { key: 'finder', label: 'Eyes', icon: <Eye className="h-3.5 w-3.5" /> },
-  { key: 'colors', label: 'Colors', icon: <Droplets className="h-3.5 w-3.5" /> },
-  { key: 'logo', label: 'Logo', icon: <ImagePlus className="h-3.5 w-3.5" /> },
-  { key: 'frame', label: 'Frame', icon: <Frame className="h-3.5 w-3.5" /> },
-  { key: 'shadow-fx', label: 'Shadow', icon: <Sun className="h-3.5 w-3.5" /> },
-  { key: 'glow-fx', label: 'Glow', icon: <Sparkles className="h-3.5 w-3.5" /> },
-  { key: 'scan-assure', label: 'Scan', icon: <ScanLine className="h-3.5 w-3.5" /> },
-  { key: 'shortcuts', label: 'Keys', icon: <Monitor className="h-3.5 w-3.5" /> },
+const TAB_CONFIG: { key: TabKey; label: string; shortLabel: string; icon: React.ReactNode }[] = [
+  { key: 'dots', label: 'Dots', shortLabel: 'Dot', icon: <Grid3X3 className="h-3.5 w-3.5" /> },
+  { key: 'finder', label: 'Eyes', shortLabel: 'Eye', icon: <Eye className="h-3.5 w-3.5" /> },
+  { key: 'colors', label: 'Colors', shortLabel: 'Clr', icon: <Droplets className="h-3.5 w-3.5" /> },
+  { key: 'logo', label: 'Logo', shortLabel: 'Logo', icon: <ImagePlus className="h-3.5 w-3.5" /> },
+  { key: 'frame', label: 'Frame', shortLabel: 'Frm', icon: <Frame className="h-3.5 w-3.5" /> },
+  { key: 'shadow-fx', label: 'Shadow', shortLabel: 'Shd', icon: <Sun className="h-3.5 w-3.5" /> },
+  { key: 'glow-fx', label: 'Glow', shortLabel: 'Glow', icon: <Sparkles className="h-3.5 w-3.5" /> },
+  { key: 'scan-assure', label: 'Scan', shortLabel: 'Scan', icon: <ScanLine className="h-3.5 w-3.5" /> },
+  { key: 'shortcuts', label: 'Keys', shortLabel: 'Key', icon: <Monitor className="h-3.5 w-3.5" /> },
 ];
 
 // ─── Accent color class helper ──────────────────────────────────────────────────
@@ -494,9 +494,9 @@ function singleShapePreviewSvg(style: DotStyle): string {
 
 function SectionLabel({ children, icon }: { children: React.ReactNode; icon?: React.ReactNode }) {
   return (
-    <Label className="text-xs font-semibold text-muted-foreground mb-1.5 block uppercase tracking-wider flex items-center gap-1.5">
+    <Label className="text-[10px] sm:text-xs font-semibold text-muted-foreground mb-1.5 block uppercase tracking-wider flex items-center gap-1 sm:gap-1.5 min-w-0">
       {icon}
-      {children}
+      <span className="truncate sm:whitespace-normal">{children}</span>
     </Label>
   );
 }
@@ -511,42 +511,85 @@ function StyleButtonGrid<T extends string>({
   selected,
   onSelect,
   columns = 5,
+  mobileColumns,
 }: {
   items: { key: T; label: string; icon: string; previewSvg?: string }[];
   selected: T;
   onSelect: (key: T) => void;
   columns?: number;
+  mobileColumns?: number;
 }) {
+  // Use fewer columns on mobile for better touch targets and readability
+  const mobileCols = mobileColumns ?? Math.min(columns, 4);
   return (
-    <div className={`grid gap-1.5`} style={{ gridTemplateColumns: `repeat(${columns}, 1fr)` }}>
-      {items.map((item) => {
-        const isActive = selected === item.key;
-        return (
-          <button
-            key={item.key}
-            type="button"
-            aria-pressed={isActive}
-            title={item.label}
-            onClick={() => onSelect(item.key)}
-            className={`group flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-lg border-2 transition-all duration-100 min-h-[80px] ${
-              isActive ? `${AC.border} ${AC.bg} shadow-sm` : `border-border ${AC.hover} hover:bg-muted/50 active:scale-95`
-            }`}
-          >
-            {item.previewSvg ? (
-              <span
-                className="block w-12 h-12 leading-none rounded-md overflow-hidden ring-1 ring-border/60 bg-white dark:bg-white shadow-sm"
-                dangerouslySetInnerHTML={{ __html: item.previewSvg }}
-              />
-            ) : (
-              <span className="text-[14px] leading-none">{item.icon}</span>
-            )}
-            <span className={`text-xs font-semibold leading-tight text-center break-words w-full ${isActive ? AC.text : 'text-muted-foreground'}`}>
-              {item.label}
-            </span>
-          </button>
-        );
-      })}
-    </div>
+    <>
+      {/* Mobile grid — fewer columns, smaller previews */}
+      <div
+        className='grid gap-1.5 sm:hidden'
+        style={{ gridTemplateColumns: `repeat(${mobileCols}, minmax(0, 1fr))` }}
+      >
+        {items.map((item) => {
+          const isActive = selected === item.key;
+          return (
+            <button
+              key={item.key}
+              type='button'
+              aria-pressed={isActive}
+              title={item.label}
+              onClick={() => onSelect(item.key)}
+              className={`group flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-lg border-2 transition-all duration-100 min-h-[64px] ${
+                isActive ? `${AC.border} ${AC.bg} shadow-sm` : `border-border ${AC.hover} hover:bg-muted/50 active:scale-95`
+              }`}
+            >
+              {item.previewSvg ? (
+                <span
+                  className='block w-9 h-9 leading-none rounded-md overflow-hidden ring-1 ring-border/60 bg-white dark:bg-white shadow-sm'
+                  dangerouslySetInnerHTML={{ __html: item.previewSvg }}
+                />
+              ) : (
+                <span className='text-[14px] leading-none'>{item.icon}</span>
+              )}
+              <span className={`text-[11px] font-semibold leading-tight text-center break-words w-full ${isActive ? AC.text : 'text-muted-foreground'}`}>
+                {item.label}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      {/* Desktop grid — full columns, larger previews */}
+      <div
+        className='hidden sm:grid gap-1.5'
+        style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
+      >
+        {items.map((item) => {
+          const isActive = selected === item.key;
+          return (
+            <button
+              key={item.key}
+              type='button'
+              aria-pressed={isActive}
+              title={item.label}
+              onClick={() => onSelect(item.key)}
+              className={`group flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-lg border-2 transition-all duration-100 min-h-[80px] ${
+                isActive ? `${AC.border} ${AC.bg} shadow-sm` : `border-border ${AC.hover} hover:bg-muted/50 active:scale-95`
+              }`}
+            >
+              {item.previewSvg ? (
+                <span
+                  className='block w-12 h-12 leading-none rounded-md overflow-hidden ring-1 ring-border/60 bg-white dark:bg-white shadow-sm'
+                  dangerouslySetInnerHTML={{ __html: item.previewSvg }}
+                />
+              ) : (
+                <span className='text-[14px] leading-none'>{item.icon}</span>
+              )}
+              <span className={`text-xs font-semibold leading-tight text-center break-words w-full ${isActive ? AC.text : 'text-muted-foreground'}`}>
+                {item.label}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </>
   );
 }
 
@@ -1092,9 +1135,9 @@ export default function CustomizeDownloadPanel() {
   const renderDotsTab = () => (
     <motion.div key="dots" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
       <div>
-        <div className="flex items-center justify-between mb-2">
-          <SectionLabel icon={<Grid3X3 className="h-3 w-3 text-primary" />}>Dot Style (67 premium options)</SectionLabel>
-          <span className="text-xs font-medium text-primary dark:text-foreground">EC auto-boosted to 30%</span>
+        <div className="flex items-center justify-between mb-2 gap-2">
+          <SectionLabel icon={<Grid3X3 className="h-3 w-3 text-primary" />}>Dot Style <span className="hidden sm:inline">(67 premium options)</span></SectionLabel>
+          <span className="text-[10px] sm:text-xs font-medium text-primary dark:text-foreground whitespace-nowrap">EC auto-boosted to 30%</span>
         </div>
         {DOT_STYLE_CATEGORIES.map((cat) => (
           <div key={cat.title} className="mb-3 last:mb-0">
@@ -1185,7 +1228,7 @@ export default function CustomizeDownloadPanel() {
                   <span className="text-xs font-semibold text-foreground">{s.label}</span>
                   <span className="text-xs text-muted-foreground">{ARRANGEMENT_STYLE_OPTIONS.find((o) => o.key === s.style)?.label ?? s.style}</span>
                 </div>
-                <div className="grid grid-cols-6 gap-1">
+                <div className="grid grid-cols-3 sm:grid-cols-6 gap-1">
                   {ARRANGEMENT_STYLE_OPTIONS.map((o) => {
                     const isActive = s.style === o.key;
                     return (
@@ -1355,12 +1398,12 @@ export default function CustomizeDownloadPanel() {
                 Match FG
               </button>
             </div>
-            <div className="grid grid-cols-8 gap-1">
+            <div className="grid grid-cols-4 sm:grid-cols-8 gap-1">
               {FINDER_EYE_PRESETS.map((c) => {
                 const isActive = dotColor.toLowerCase() === c.toLowerCase();
                 return (
                   <button key={c} type="button" onClick={() => setDotColor(c)}
-                    className={`h-10 rounded-md border-2 transition-all ${isActive ? AC.border : 'border-border hover:scale-110'}`}
+                    className={`h-9 sm:h-10 rounded-md border-2 transition-all ${isActive ? AC.border : 'border-border hover:scale-110'}`}
                     style={{ backgroundColor: c }}
                     title={c}
                     aria-label={`Dot color ${c}`}
@@ -1474,12 +1517,12 @@ export default function CustomizeDownloadPanel() {
               </button>
             </div>
             {/* Quick eye-color presets */}
-            <div className="grid grid-cols-8 gap-1">
+            <div className="grid grid-cols-4 sm:grid-cols-8 gap-1">
               {FINDER_EYE_PRESETS.map((c) => {
                 const isActive = finderColor.toLowerCase() === c.toLowerCase();
                 return (
                   <button key={c} type="button" onClick={() => setFinderColor(c)}
-                    className={`h-10 rounded-md border-2 transition-all ${isActive ? AC.border : 'border-border hover:scale-110'}`}
+                    className={`h-9 sm:h-10 rounded-md border-2 transition-all ${isActive ? AC.border : 'border-border hover:scale-110'}`}
                     style={{ backgroundColor: c }}
                     title={c}
                     aria-label={`Eye color ${c}`}
@@ -1602,12 +1645,12 @@ export default function CustomizeDownloadPanel() {
                 Match Eye
               </button>
             </div>
-            <div className="grid grid-cols-8 gap-1">
+            <div className="grid grid-cols-4 sm:grid-cols-8 gap-1">
               {FINDER_EYE_PRESETS.map((c) => {
                 const isActive = innerEyeColor.toLowerCase() === c.toLowerCase();
                 return (
                   <button key={c} type="button" onClick={() => setInnerEyeColor(c)}
-                    className={`h-10 rounded-md border-2 transition-all ${isActive ? AC.border : 'border-border hover:scale-110'}`}
+                    className={`h-9 sm:h-10 rounded-md border-2 transition-all ${isActive ? AC.border : 'border-border hover:scale-110'}`}
                     style={{ backgroundColor: c }}
                     title={c}
                     aria-label={`Inner eye color ${c}`}
@@ -1929,7 +1972,7 @@ export default function CustomizeDownloadPanel() {
               ) : (
                 <div className="space-y-1.5">
                   {/* Gradient preset swatches */}
-                  <div className="grid grid-cols-5 gap-1">
+                  <div className="grid grid-cols-3 sm:grid-cols-5 gap-1">
                     {GRADIENT_PRESETS.map((gp) => (
                       <button
                         key={gp.key}
@@ -2203,7 +2246,7 @@ export default function CustomizeDownloadPanel() {
             {FRAME_CATEGORIES.map((cat) => (
               <div key={cat.label}>
                 <SectionLabel icon={<Frame className="h-3 w-3" />}>{cat.label}</SectionLabel>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {cat.templateIds.map((id) => {
                     const tpl = QR_FRAME_TEMPLATES.find(t => t.id === id);
                     if (!tpl) return null;
@@ -2323,10 +2366,10 @@ export default function CustomizeDownloadPanel() {
             {/* Position selector */}
             <div>
               <SectionLabel>Text Position</SectionLabel>
-              <div className="grid grid-cols-5 gap-1">
+              <div className="grid grid-cols-3 sm:grid-cols-5 gap-1">
                 {(['top', 'bottom', 'left', 'right', 'center'] as const).map((pos) => (
                   <button key={pos} type="button" onClick={() => setFrameTextPosition(pos)}
-                    className={`h-8 rounded-md border-2 text-xs font-medium capitalize transition-all ${frameTextPosition === pos ? AC.border + ' ' + AC.bg : 'border-border hover:bg-muted/50'}`}>
+                    className={`h-8 sm:h-9 rounded-md border-2 text-xs font-medium capitalize transition-all ${frameTextPosition === pos ? AC.border + ' ' + AC.bg : 'border-border hover:bg-muted/50'}`}>
                     {pos}
                   </button>
                 ))}
@@ -2620,27 +2663,36 @@ export default function CustomizeDownloadPanel() {
     <div className="flex flex-col gap-4">
       {/* 9-Tab Customization Panel */}
       <div className="rounded-xl border border-border bg-card">
-        {/* Tab bar */}
-        <div className="flex overflow-x-auto border-b border-border px-1 pt-1 gap-0 scrollbar-none flex-nowrap">
-          {TAB_CONFIG.map((tab) => {
-            const isActive = customizeTab === tab.key;
-            return (
-              <button key={tab.key} type="button"
-                onClick={() => setCustomizeTab(tab.key)}
-                className={`flex items-center gap-1 px-2.5 py-2 text-xs font-medium rounded-t-lg transition-all whitespace-nowrap shrink-0 ${
-                  isActive
-                    ? 'bg-primary/5 dark:bg-primary/10 text-primary dark:text-foreground border-b-2 border-primary'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
-                }`}>
-                {tab.icon}
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
+        {/* Tab bar — short labels on mobile, full labels on sm+ */}
+        <div className="relative">
+          <div className="flex overflow-x-auto border-b border-border px-0.5 sm:px-1 pt-1 gap-0 scrollbar-none flex-nowrap">
+            {TAB_CONFIG.map((tab) => {
+              const isActive = customizeTab === tab.key;
+              return (
+                <button key={tab.key} type="button"
+                  onClick={() => setCustomizeTab(tab.key)}
+                  className={`flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 px-1.5 sm:px-2.5 py-1.5 sm:py-2 text-[10px] sm:text-xs font-medium rounded-t-lg transition-all whitespace-nowrap shrink-0 min-h-[44px] min-w-[38px] sm:min-w-0 ${
+                    isActive
+                      ? 'bg-primary/5 dark:bg-primary/10 text-primary dark:text-foreground border-b-2 border-primary'
+                      : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+                  }`}
+                  title={tab.label}
+                >
+                  {tab.icon}
+                  <span className='sm:hidden'>{tab.shortLabel}</span>
+                  <span className='hidden sm:inline'>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+          {/* Scroll fade indicator — hints that more tabs exist */}
+          <div className="pointer-events-none absolute right-0 top-1 bottom-0 w-6 bg-gradient-to-l from-card to-transparent sm:hidden" />
         </div>
 
         {/* Tab content */}
-        <div className="p-4 min-h-[300px] max-h-[500px] overflow-y-auto scroll-smooth">
+        <div className="p-2.5 sm:p-4 min-h-[250px] sm:min-h-[300px] max-h-[60vh] sm:max-h-[500px] overflow-y-auto scroll-smooth overscroll-contain"
+          style={{ WebkitOverflowScrolling: 'touch' }}
+        >
           <AnimatePresence mode="wait">
             {tabRenderers[customizeTab]?.()}
           </AnimatePresence>
