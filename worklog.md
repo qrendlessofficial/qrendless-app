@@ -545,3 +545,34 @@ Stage Summary:
 - Frame grid shows 2 columns on mobile (was 3)
 - Zero horizontal overflow on 375px viewport
 - All touch targets ≥44px height, tab buttons ≥38px width
+---
+Task ID: 5
+Agent: Main
+Task: Fix custom size input (allow 0+), set default to 21, fix live preview, fix copy mode
+
+Work Log:
+- Changed default downloadSize from 1536 to 21 in qr-store.ts
+- Changed size minimum from 21 to 0 in qr-store.ts setDownloadSize (Math.max(0, size))
+- Updated qr-visual-utils.ts: SIZE_MIN=0, SIZE_MAX=4096, added anchor points for 0→0.10 and 21→0.15, 4096→0.95
+- Updated SIZE_STEPS to include 0, 21, 4096
+- Added getSizeLabel support for size 0 (Zero) and size 1-21 (XS/Micro)
+- Added zero-guard to calculateScanDistance and recommendECC
+- Fixed commitSize in DownloadPanel.tsx: allows 0 minimum, trims input, handles empty/zero explicitly
+- Removed 300ms debounce from custom size Input onChange — now commits instantly for live preview
+- Added effectiveSize variable in handleDownload (512 fallback when downloadSize is 0)
+- Replaced all QR rendering width/size params in handleDownload with effectiveSize
+- Added COPY_MODES constant with 5 modes: image, raw, svg, base64, embed
+- Added copyMode, copying, copyPopoverOpen state variables
+- Added handleCopyMode function supporting all 5 copy modes with proper toast feedback
+- Replaced simple Copy button with Popover dropdown showing all copy modes
+- Added imports: copySVGCode, copyBase64, copyEmbedCode, Popover components, ClipboardCheck/Braces/Link icons
+- Applied same fixes to BulkDownloadPanel.tsx, CustomizeDownloadPage.tsx, QualityConverterApp.tsx
+
+Stage Summary:
+- Custom size input now allows any value from 0 to 4096 with free typing
+- Default size is 21px
+- Live preview updates instantly when custom size changes (no debounce)
+- Copy mode now works with 5 options: Image, Raw Data, SVG Code, Base64, Embed
+- All QR rendering uses effectiveSize (512 fallback when size=0) to prevent library errors
+- Lint passes with 0 errors
+- Browser verification: all features working correctly

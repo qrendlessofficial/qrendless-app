@@ -195,10 +195,16 @@ export default function CustomizeDownloadPage() {
 
   // Helper: parse and commit size to store with clamping
   const commitSize = useCallback((raw: string) => {
-    const val = parseInt(raw, 10);
-    if (isNaN(val) || val < 21) {
-      setDownloadSize(21);
-      setSizeInput('21');
+    const trimmed = raw.trim();
+    if (trimmed === '' || trimmed === '0') {
+      setDownloadSize(0);
+      setSizeInput('0');
+      return;
+    }
+    const val = parseInt(trimmed, 10);
+    if (isNaN(val) || val < 0) {
+      setDownloadSize(0);
+      setSizeInput('0');
     } else if (val > 4096) {
       setDownloadSize(4096);
       setSizeInput('4096');
@@ -804,15 +810,16 @@ export default function CustomizeDownloadPage() {
                 const raw = e.target.value;
                 setSizeInput(raw);
                 if (sizeDebounceRef.current) clearTimeout(sizeDebounceRef.current);
-                sizeDebounceRef.current = setTimeout(() => {
-                  commitSize(raw);
-                }, 300);
+                const parsed = parseInt(raw, 10);
+                if (!isNaN(parsed) && parsed >= 0 && parsed <= 4096) {
+                  setDownloadSize(parsed);
+                }
               }}
               onBlur={() => {
                 if (sizeDebounceRef.current) clearTimeout(sizeDebounceRef.current);
                 commitSize(sizeInput);
               }}
-              min={21}
+              min={0}
               max={4096}
               className="h-10 text-sm tabular-nums w-[90px] sm:w-[90px] font-bold text-primary dark:text-foreground"
               aria-label="Custom size in pixels"

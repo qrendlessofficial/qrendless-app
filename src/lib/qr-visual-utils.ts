@@ -14,6 +14,8 @@
 // Custom sizes between these points are linearly interpolated.
 
 const SIZE_VISUAL_ANCHORS = [
+  { size: 0,    fraction: 0.10 },   // Zero — minimal
+  { size: 21,   fraction: 0.15 },   // Tiny minimum
   { size: 64,   fraction: 0.18 },   // Minimum — tiny
   { size: 256,  fraction: 0.25 },   // S preset
   { size: 512,  fraction: 0.35 },   // M preset
@@ -21,6 +23,7 @@ const SIZE_VISUAL_ANCHORS = [
   { size: 1536, fraction: 0.60 },   // XL preset
   { size: 2048, fraction: 0.74 },   // 2K preset
   { size: 3840, fraction: 0.92 },   // 4K / Maximum — Ultra HD
+  { size: 4096, fraction: 0.95 },   // Absolute maximum
 ];
 
 /**
@@ -94,22 +97,25 @@ export function visualPixelsToDownloadSize(visualSize: number, containerSize: nu
  * Used for display purposes only — visual scaling is always continuous.
  */
 export function getSizeLabel(size: number): { label: string; desc: string } {
+  if (size === 0) return { label: '0', desc: 'Zero' };
+  if (size <= 21) return { label: 'XS', desc: 'Micro' };
   if (size <= 256) return { label: 'S', desc: 'Small' };
   if (size <= 512) return { label: 'M', desc: 'Medium' };
   if (size <= 1024) return { label: 'L', desc: 'Large' };
   if (size <= 1536) return { label: 'XL', desc: 'Extra Large' };
   if (size <= 2048) return { label: '2K', desc: 'Full HD' };
-  return { label: '4K', desc: 'Ultra HD' };
+  if (size <= 3840) return { label: '4K', desc: 'Ultra HD' };
+  return { label: '4K+', desc: 'Maximum' };
 }
 
 // ─── Size range constants ──────────────────────────────────────────────────────
 
-export const SIZE_MIN = 64;
-export const SIZE_MAX = 3840;
+export const SIZE_MIN = 0;
+export const SIZE_MAX = 4096;
 
 // ─── Step sizes for +/- buttons ────────────────────────────────────────────────
 
-export const SIZE_STEPS = [64, 128, 192, 256, 384, 512, 768, 1024, 1536, 2048, 2560, 3072, 3840];
+export const SIZE_STEPS = [0, 21, 64, 128, 192, 256, 384, 512, 768, 1024, 1536, 2048, 2560, 3072, 3840, 4096];
 
 export function getNextSizeUp(current: number): number {
   for (const s of SIZE_STEPS) {
@@ -136,6 +142,7 @@ export function mmToPx(mm: number): number {
 }
 
 export function calculateScanDistance(qrSizePx: number): string {
+  if (qrSizePx <= 0) return '0cm';
   const mmSize = pxToMm(qrSizePx);
   const distanceCm = (mmSize / 100) * 10;
   if (distanceCm < 100) return `${Math.round(distanceCm)}cm`;
@@ -144,6 +151,7 @@ export function calculateScanDistance(qrSizePx: number): string {
 }
 
 export function recommendECC(qrSizePx: number): 'L' | 'M' | 'Q' | 'H' {
+  if (qrSizePx <= 0) return 'H';
   const mmSize = pxToMm(qrSizePx);
   if (mmSize < 25) return 'H';
   if (mmSize < 50) return 'Q';

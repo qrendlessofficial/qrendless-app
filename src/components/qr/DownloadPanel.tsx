@@ -16,6 +16,9 @@ import {
   downloadTransparentPNG,
   copyToClipboard,
   copyRawData,
+  copySVGCode,
+  copyBase64,
+  copyEmbedCode,
   printQR,
   sanitizeFilename,
   makeBackgroundTransparent,
@@ -52,6 +55,9 @@ import {
   Sparkles,
   AlertTriangle,
   Layers,
+  ClipboardCheck,
+  Braces,
+  Link,
 } from 'lucide-react';
 import { calculateScanDistance, recommendECC, mmToPx } from '@/lib/qr-visual-utils';
 import {
@@ -61,6 +67,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { toast } from 'sonner';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
 import JSZip from 'jszip';
 import QRCode from 'qrcode';
@@ -144,6 +151,18 @@ const COLOR_PRESETS = [
   { name: 'Volcano', fg: '#8b1a00', bg: '#fff3e0' },
   { name: 'Storm', fg: '#2c3e50', bg: '#ecf0f1' },
 ];
+
+// ─── Copy Modes ───────────────────────────────────────────────────────────────
+
+const COPY_MODES = [
+  { key: 'image' as const, label: 'Image', icon: Image, desc: 'PNG to clipboard' },
+  { key: 'raw' as const, label: 'Raw Data', icon: Code, desc: 'Text content' },
+  { key: 'svg' as const, label: 'SVG Code', icon: FileCode2, desc: 'Vector markup' },
+  { key: 'base64' as const, label: 'Base64', icon: Braces, desc: 'Data URI' },
+  { key: 'embed' as const, label: 'Embed', icon: Link, desc: 'HTML <img>' },
+] as const;
+
+type CopyMode = typeof COPY_MODES[number]['key'];
 
 // ─── Contrast Ratio Helpers ─────────────────────────────────────────────────
 
@@ -548,11 +567,18 @@ export default function DownloadPanel() {
   }, []);
 
   // Helper: parse and commit size to store with clamping
+  // Minimum is 0 — allows any custom size the user wants
   const commitSize = useCallback((raw: string) => {
-    const val = parseInt(raw, 10);
-    if (isNaN(val) || val < 21) {
-      setDownloadSize(21);
-      setSizeInput('21');
+    const trimmed = raw.trim();
+    if (trimmed === '' || trimmed === '0') {
+      setDownloadSize(0);
+      setSizeInput('0');
+      return;
+    }
+    const val = parseInt(trimmed, 10);
+    if (isNaN(val) || val < 0) {
+      setDownloadSize(0);
+      setSizeInput('0');
     } else if (val > 4096) {
       setDownloadSize(4096);
       setSizeInput('4096');
@@ -581,6 +607,7 @@ export default function DownloadPanel() {
 
     setDownloading(true);
     const fname = getFilename();
+    const effectiveSize = downloadSize > 0 ? downloadSize : 512; // Use 512 as fallback when size is 0
     const qrOpts = { errorCorrectionLevel, color: { dark: foregroundColor, light: backgroundColor } };
 
     try {
@@ -588,19 +615,19 @@ export default function DownloadPanel() {
         case 'png': {
           if (logoDataUrl) {
             // Generate QR, composite logo, download from dataUrl
-            const canvas = await QRCode.toCanvas(encodedContent, { ...qrOpts, width: downloadSize, margin: 4 });
+            const canvas = await QRCode.toCanvas(encodedContent, { ...qrOpts, width: effectiveSize, margin: 4 });
             let dataUrl = canvas.toDataURL('image/png', 1.0);
             dataUrl = await compositeLogoWithQR(dataUrl, logoDataUrl, logoSize, logoPadding, logoBgColor);
             const safeName = sanitizeFilename(fname);
             downloadDataUrl(dataUrl, safeName.endsWith('.png') ? safeName : `${safeName}.png`);
           } else {
-            await downloadPNG(encodedContent, { ...qrOpts, size: downloadSize, filename: fname });
+            await downloadPNG(encodedContent, { ...qrOpts, size: effectiveSize, filename: fname });
           }
           break;
         }
         case 'jpg': {
           if (logoDataUrl) {
-            const canvas = await QRCode.toCanvas(encodedContent, { ...qrOpts, width: downloadSize, margin: 4, color: { dark: foregroundColor, light: '#ffffff' } });
+            const canvas = await QRCode.toCanvas(encodedContent, { ...qrOpts, width: effectiveSize, margin: 4, color: { dark: foregroundColor, light: '#ffffff' } });
             let dataUrl = canvas.toDataURL('image/png', 1.0);
             dataUrl = await compositeLogoWithQR(dataUrl, logoDataUrl, logoSize, logoPadding, logoBgColor);
             // Convert composited PNG to JPG
@@ -619,13 +646,13 @@ export default function DownloadPanel() {
             const safeName = sanitizeFilename(fname);
             downloadDataUrl(dataUrl, safeName.endsWith('.jpg') ? safeName : `${safeName}.jpg`);
           } else {
-            await downloadJPG(encodedContent, { ...qrOpts, size: downloadSize, filename: fname });
+            await downloadJPG(encodedContent, { ...qrOpts, size: effectiveSize, filename: fname });
           }
           break;
         }
         case 'webp': {
           if (logoDataUrl) {
-            const canvas = await QRCode.toCanvas(encodedContent, { ...qrOpts, width: downloadSize, margin: 4 });
+            const canvas = await QRCode.toCanvas(encodedContent, { ...qrOpts, width: effectiveSize, margin: 4 });
             let dataUrl = canvas.toDataURL('image/png', 1.0);
             dataUrl = await compositeLogoWithQR(dataUrl, logoDataUrl, logoSize, logoPadding, logoBgColor);
             const webpSupported = document.createElement('canvas').toDataURL('image/webp').startsWith('data:image/webp');
@@ -644,7 +671,7 @@ export default function DownloadPanel() {
             const safeName = sanitizeFilename(fname);
             downloadDataUrl(dataUrl, safeName.endsWith('.webp') ? safeName : `${safeName}.webp`);
           } else {
-            await downloadWebP(encodedContent, { ...qrOpts, size: downloadSize, filename: fname });
+            await downloadWebP(encodedContent, { ...qrOpts, size: effectiveSize, filename: fname });
           }
           break;
         }
@@ -652,7 +679,7 @@ export default function DownloadPanel() {
           if (logoDataUrl) {
             // CRITICAL: Render with white background first, then strip white pixels.
             // #00000000 is misinterpreted by the qrcode library as black.
-            const canvas = await QRCode.toCanvas(encodedContent, { ...qrOpts, width: downloadSize, margin: 4, color: { dark: foregroundColor, light: '#ffffff' } });
+            const canvas = await QRCode.toCanvas(encodedContent, { ...qrOpts, width: effectiveSize, margin: 4, color: { dark: foregroundColor, light: '#ffffff' } });
             const transCanvas = document.createElement('canvas');
             transCanvas.width = canvas.width;
             transCanvas.height = canvas.height;
@@ -667,7 +694,7 @@ export default function DownloadPanel() {
             const safeName = sanitizeFilename(fname);
             downloadDataUrl(dataUrl, safeName.endsWith('.png') ? safeName : `${safeName}.png`);
           } else {
-            await downloadTransparentPNG(encodedContent, { ...qrOpts, size: downloadSize, filename: fname });
+            await downloadTransparentPNG(encodedContent, { ...qrOpts, size: effectiveSize, filename: fname });
           }
           break;
         }
@@ -678,7 +705,7 @@ export default function DownloadPanel() {
         }
         case 'pdf': {
           if (logoDataUrl) {
-            const qrSizeMM = Math.max(10, Math.round((downloadSize / 300) * 25.4));
+            const qrSizeMM = Math.max(10, Math.round((effectiveSize / 300) * 25.4));
             const { default: jsPDF } = await import('jspdf');
             const doc = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
             const pageWidth = doc.internal.pageSize.getWidth();
@@ -705,14 +732,14 @@ export default function DownloadPanel() {
             const safeName = sanitizeFilename(fname);
             doc.save(safeName.endsWith('.pdf') ? safeName : `${safeName}.pdf`);
           } else {
-            const qrSizeMM = Math.round((downloadSize / 300) * 25.4);
+            const qrSizeMM = Math.round((effectiveSize / 300) * 25.4);
             await downloadPDF(encodedContent, { ...qrOpts, filename: fname, qrSizeMM: Math.max(10, qrSizeMM) });
           }
           break;
         }
         case 'eps': {
           // EPS doesn't support logo overlay (vector format)
-          const epsSizeMM = Math.round((downloadSize / 300) * 25.4);
+          const epsSizeMM = Math.round((effectiveSize / 300) * 25.4);
           await downloadEPS(encodedContent, { ...qrOpts, filename: fname, sizeMM: Math.max(10, epsSizeMM) });
           break;
         }
@@ -784,27 +811,65 @@ export default function DownloadPanel() {
     }
   }, [encodedContent, qrGenerated, downloadSize, errorCorrectionLevel, foregroundColor, backgroundColor, getFilename, logoDataUrl, logoSize, logoPadding, logoBgColor]);
 
-  // Handle copy QR image to clipboard
-  const handleCopy = useCallback(async () => {
+  // Handle copy QR with multiple modes
+  const [copyMode, setCopyMode] = useState<CopyMode>('image');
+  const [copying, setCopying] = useState(false);
+  const [copyPopoverOpen, setCopyPopoverOpen] = useState(false);
+
+  const handleCopyMode = useCallback(async (mode: CopyMode) => {
     if (!encodedContent) return;
+    setCopying(true);
+    const sizeForCopy = downloadSize > 0 ? downloadSize : 512;
+    const colorOpts = { errorCorrectionLevel, color: { dark: foregroundColor, light: backgroundColor }, width: sizeForCopy };
 
     try {
-      // Try copying as PNG image first (requires ClipboardItem API + secure context)
-      const colorOpts = { errorCorrectionLevel, color: { dark: foregroundColor, light: backgroundColor }, width: downloadSize };
-      const success = await copyToClipboard(encodedContent, colorOpts);
-      if (success) {
-        toast.success('Copied to clipboard!', { description: 'QR image copied' });
-      } else {
-        // Fallback: copy raw data text
-        const rawSuccess = await copyRawData(encodedContent);
-        if (rawSuccess) {
-          toast.success('Copied data to clipboard', { description: 'Image copy unavailable — raw data copied instead' });
-        } else {
-          toast.error('Copy failed', { description: 'Please check clipboard permissions' });
+      let success = false;
+      let desc = '';
+
+      switch (mode) {
+        case 'image': {
+          success = await copyToClipboard(encodedContent, colorOpts);
+          if (success) {
+            desc = 'QR image copied to clipboard';
+          } else {
+            // Fallback: copy raw data text
+            success = await copyRawData(encodedContent);
+            desc = success ? 'Image unavailable — raw data copied' : '';
+          }
+          break;
         }
+        case 'raw': {
+          success = await copyRawData(encodedContent);
+          desc = 'Raw data text copied';
+          break;
+        }
+        case 'svg': {
+          success = await copySVGCode(encodedContent, colorOpts);
+          desc = 'SVG markup copied';
+          break;
+        }
+        case 'base64': {
+          success = await copyBase64(encodedContent, colorOpts);
+          desc = 'Base64 data URI copied';
+          break;
+        }
+        case 'embed': {
+          success = await copyEmbedCode(encodedContent, colorOpts);
+          desc = 'HTML embed code copied';
+          break;
+        }
+      }
+
+      if (success) {
+        toast.success('Copied!', { description: desc });
+      } else {
+        toast.error('Copy failed', { description: 'Please check clipboard permissions' });
       }
     } catch {
       toast.error('Copy failed');
+    } finally {
+      setCopying(false);
+      setCopyPopoverOpen(false);
     }
   }, [encodedContent, errorCorrectionLevel, foregroundColor, backgroundColor, downloadSize]);
 
@@ -1066,18 +1131,20 @@ export default function DownloadPanel() {
                 // Allow free typing — update local state immediately
                 const raw = e.target.value;
                 setSizeInput(raw);
-                // Debounced commit to store for live preview updates
+                // Instant commit for live preview — no debounce
                 if (sizeDebounceRef.current) clearTimeout(sizeDebounceRef.current);
-                sizeDebounceRef.current = setTimeout(() => {
-                  commitSize(raw);
-                }, 300);
+                // Only commit if value is a valid number (including 0)
+                const parsed = parseInt(raw, 10);
+                if (!isNaN(parsed) && parsed >= 0 && parsed <= 4096) {
+                  setDownloadSize(parsed);
+                }
               }}
               onBlur={() => {
-                // Immediate commit on blur: cancel any pending debounce, clamp, and save
+                // Final commit on blur: cancel any pending, clamp, and save
                 if (sizeDebounceRef.current) clearTimeout(sizeDebounceRef.current);
                 commitSize(sizeInput);
               }}
-              min={21}
+              min={0}
               max={4096}
               className="h-7 text-[11px] tabular-nums w-[80px] sm:w-[90px] font-bold text-primary dark:text-foreground"
               aria-label="Custom size in pixels"
@@ -1552,15 +1619,43 @@ export default function DownloadPanel() {
       {/* ── Quick Actions ── */}
       <div className="grid grid-cols-4 gap-1 sm:gap-1.5">
         <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button variant="outline" size="sm" onClick={handleCopy} data-copy-btn className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
-                <Copy className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+          <Popover open={copyPopoverOpen} onOpenChange={setCopyPopoverOpen}>
+            <PopoverTrigger asChild>
+              <Button variant="outline" size="sm" disabled={!qrGenerated || copying} data-copy-btn className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
+                {copying ? <Loader2 className="h-4 w-4 sm:h-3.5 sm:w-3.5 animate-spin" /> : <Copy className="h-4 w-4 sm:h-3.5 sm:w-3.5" />}
                 <span className="hidden sm:inline">Copy</span>
+                <ChevronDown className="h-3 w-3 sm:h-2.5 sm:w-2.5 opacity-50" />
               </Button>
-            </TooltipTrigger>
-            <TooltipContent><p className="text-xs">Copy QR image to clipboard</p></TooltipContent>
-          </Tooltip>
+            </PopoverTrigger>
+            <PopoverContent className="w-52 p-1.5" align="start" sideOffset={4}>
+              <div className="space-y-0.5">
+                {COPY_MODES.map((mode) => {
+                  const Icon = mode.icon;
+                  const isActive = copyMode === mode.key;
+                  return (
+                    <button
+                      key={mode.key}
+                      type="button"
+                      onClick={() => {
+                        setCopyMode(mode.key);
+                        handleCopyMode(mode.key);
+                      }}
+                      className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-left transition-colors ${
+                        isActive ? 'bg-primary/10 text-foreground' : 'hover:bg-muted text-foreground'
+                      }`}
+                    >
+                      <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
+                      <div className="flex-1 min-w-0">
+                        <div className="text-[11px] font-semibold leading-tight">{mode.label}</div>
+                        <div className="text-[9px] text-muted-foreground leading-tight">{mode.desc}</div>
+                      </div>
+                      {isActive && <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" />}
+                    </button>
+                  );
+                })}
+              </div>
+            </PopoverContent>
+          </Popover>
           <ShareButton
             data={encodedContent}
             disabled={!qrGenerated}
