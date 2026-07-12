@@ -74,10 +74,10 @@ function PopularTypePill({
     <button
       type="button"
       onClick={() => onClick(type)}
-      className="flex items-center gap-1.5 whitespace-nowrap rounded-full border bg-background px-3 py-2 text-sm font-medium shadow-xs transition-all hover:border-primary/40 hover:bg-primary/5 hover:text-primary active:scale-95 dark:hover:bg-primary/10"
+      className="flex items-center gap-1.5 whitespace-nowrap rounded-full border bg-background px-3 py-2.5 sm:py-2 text-sm font-medium shadow-xs transition-all hover:border-primary/40 hover:bg-primary/5 hover:text-primary active:scale-95 dark:hover:bg-primary/10 min-h-[44px]"
     >
       <span className="text-base leading-none">{type.icon}</span>
-      <span className="text-xs sm:text-sm">{type.name}</span>
+      <span className="text-[13px] sm:text-sm">{type.name}</span>
     </button>
   );
 }
@@ -105,34 +105,35 @@ function CategoryCard({
       >
         <div
           className={
-            'flex items-center gap-2.5 sm:gap-3 rounded-xl border bg-card p-2.5 sm:p-3 text-left shadow-xs transition-all min-h-[44px] ' +
+            'flex items-center gap-2.5 sm:gap-3 rounded-xl border bg-card p-3 sm:p-3 text-left shadow-xs transition-all min-h-[52px] sm:min-h-[44px] ' +
             (isActive
               ? 'hover:border-primary/40 hover:bg-primary/5 active:scale-[0.97] dark:bg-card/80 dark:hover:bg-primary/10'
               : 'dark:bg-card/40')
           }
         >
-          <span className={'text-[22px] sm:text-[28px] leading-none shrink-0 ' + (isActive ? 'transition-transform group-hover:scale-110' : '')}>
+          <span className={'text-[24px] sm:text-[28px] leading-none shrink-0 ' + (isActive ? 'transition-transform group-hover:scale-110' : '')}>
             {category.icon}
           </span>
           <div className="min-w-0 flex-1 overflow-hidden">
             <div className="flex items-center gap-1">
-              <span className="truncate text-xs sm:text-sm font-semibold text-foreground leading-tight">
+              {/* Mobile: allow wrapping to show full name; Desktop: truncate */}
+              <span className="text-[13px] sm:text-sm font-semibold text-foreground leading-tight line-clamp-2 sm:truncate">
                 {category.name}
               </span>
               {isActive ? (
-                <span className="inline-flex size-1.5 sm:size-2 shrink-0 rounded-full bg-primary" title="Active" />
+                <span className="inline-flex size-2 shrink-0 rounded-full bg-primary" title="Active" />
               ) : null}
             </div>
             <div className="mt-0.5 flex items-center gap-1">
               <Badge
                 variant="secondary"
-                className="text-[9px] sm:text-[10px] font-medium tabular-nums px-1 sm:px-1.5 py-0"
+                className="text-[10px] font-medium tabular-nums px-1 sm:px-1.5 py-0"
               >
                 {category.typeCount}
               </Badge>
               {!isActive && (
                 <Badge
-                  className="bg-amber-100 text-amber-700 text-[8px] sm:text-[9px] px-1 py-0 dark:bg-amber-900/50 dark:text-amber-300"
+                  className="bg-amber-100 text-amber-700 text-[9px] px-1 py-0 dark:bg-amber-900/50 dark:text-amber-300"
                 >
                   Soon
                 </Badge>
@@ -164,21 +165,21 @@ function SearchResultItem({
       custom={index}
       variants={searchResultVariants}
       onClick={() => onClick(type)}
-      className="group flex w-full items-center gap-2.5 sm:gap-3 rounded-lg border bg-background p-2.5 sm:p-3 text-left shadow-xs transition-all hover:border-primary/40 hover:bg-primary/5 active:scale-[0.98] dark:hover:bg-primary/10"
+      className="group flex w-full items-center gap-2.5 sm:gap-3 rounded-lg border bg-background p-2.5 sm:p-3 text-left shadow-xs transition-all hover:border-primary/40 hover:bg-primary/5 active:scale-[0.98] dark:hover:bg-primary/10 min-h-[52px] sm:min-h-[48px]"
     >
       <span className="text-xl sm:text-2xl leading-none shrink-0">{type.icon}</span>
       <div className="min-w-0 flex-1 overflow-hidden">
         <div className="flex items-center gap-1.5 sm:gap-2">
-          <span className="truncate text-xs sm:text-sm font-semibold text-foreground">
+          <span className="truncate text-[13px] sm:text-sm font-semibold text-foreground">
             {type.name}
           </span>
           {category && (
-            <Badge variant="outline" className="shrink-0 text-[9px] sm:text-[10px] px-1 py-0">
+            <Badge variant="outline" className="shrink-0 text-[10px] px-1 py-0 hidden sm:inline-flex">
               {category.name}
             </Badge>
           )}
         </div>
-        <p className="mt-0.5 truncate text-[10px] sm:text-xs text-muted-foreground">
+        <p className="mt-0.5 truncate text-[11px] sm:text-xs text-muted-foreground">
           {type.description}
         </p>
       </div>
@@ -271,7 +272,7 @@ export default function BulkCategoryGrid() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search QR type for bulk... (wifi, vcard, upi)"
-              className="h-10 w-full rounded-full pl-10 pr-9 text-sm"
+              className="h-11 sm:h-10 w-full rounded-full pl-10 pr-9 text-[15px] sm:text-sm"
               data-search-input
               aria-label="Search QR types for bulk generation"
             />
@@ -279,7 +280,7 @@ export default function BulkCategoryGrid() {
               <button
                 type="button"
                 onClick={clearSearch}
-                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-muted-foreground transition-colors hover:text-foreground"
+                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-muted-foreground transition-colors hover:text-foreground min-h-[44px] min-w-[44px] flex items-center justify-center"
                 aria-label="Clear search"
               >
                 <X className="size-4" />
@@ -343,7 +344,7 @@ export default function BulkCategoryGrid() {
                 variants={gridContainerVariants}
                 initial="hidden"
                 animate="visible"
-                className="grid grid-cols-2 gap-2 sm:gap-2.5 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
+                className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
               >
                 {filteredCategories.map((cat) => (
                   <CategoryCard
@@ -381,7 +382,7 @@ export default function BulkCategoryGrid() {
               variants={gridContainerVariants}
               initial="hidden"
               animate="visible"
-              className="grid grid-cols-2 gap-2 sm:gap-2.5 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
+              className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
             >
               {CATEGORIES.map((cat) => (
                 <CategoryCard

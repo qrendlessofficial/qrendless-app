@@ -99,24 +99,25 @@ function CategoryCard({
             {category.icon}
           </span>
           <div className="min-w-0 flex-1 overflow-hidden">
-            <div className="flex items-center gap-1">
-              <span className="truncate text-[13px] sm:text-sm font-semibold text-foreground leading-tight">
+            <div className="flex items-center gap-1 sm:gap-1">
+              {/* Mobile: allow wrapping to show full name; Desktop: truncate */}
+              <span className="text-[13px] sm:text-sm font-semibold text-foreground leading-tight line-clamp-2 sm:truncate">
                 {category.name}
               </span>
               {isActive ? (
-                <span className="inline-flex size-2 sm:size-2 shrink-0 rounded-full bg-primary" title="Active" />
+                <span className="inline-flex size-2 shrink-0 rounded-full bg-primary" title="Active" />
               ) : null}
             </div>
             <div className="mt-0.5 flex items-center gap-1">
               <Badge
                 variant="secondary"
-                className="text-[10px] sm:text-[10px] font-medium tabular-nums px-1 sm:px-1.5 py-0"
+                className="text-[10px] font-medium tabular-nums px-1 sm:px-1.5 py-0"
               >
                 {category.typeCount}
               </Badge>
               {!isActive && (
                 <Badge
-                  className="bg-amber-100 text-amber-700 text-[9px] sm:text-[9px] px-1 py-0 dark:bg-amber-900/50 dark:text-amber-300"
+                  className="bg-amber-100 text-amber-700 text-[9px] px-1 py-0 dark:bg-amber-900/50 dark:text-amber-300"
                 >
                   Soon
                 </Badge>
@@ -148,7 +149,7 @@ function SearchResultItem({
       custom={index}
       variants={searchResultVariants}
       onClick={() => onClick(type)}
-      className="group flex w-full items-center gap-2.5 sm:gap-3 rounded-lg border bg-background p-2.5 sm:p-3 text-left shadow-xs transition-all hover:border-primary/40 hover:bg-primary/5 active:scale-[0.98] dark:hover:bg-primary/10"
+      className="group flex w-full items-center gap-2.5 sm:gap-3 rounded-lg border bg-background p-2.5 sm:p-3 text-left shadow-xs transition-all hover:border-primary/40 hover:bg-primary/5 active:scale-[0.98] dark:hover:bg-primary/10 min-h-[52px] sm:min-h-[48px]"
     >
       <span className="text-xl sm:text-2xl leading-none shrink-0">{type.icon}</span>
       <div className="min-w-0 flex-1 overflow-hidden">
@@ -157,7 +158,7 @@ function SearchResultItem({
             {type.name}
           </span>
           {category && (
-            <Badge variant="outline" className="shrink-0 text-[10px] sm:text-[10px] px-1 py-0">
+            <Badge variant="outline" className="shrink-0 text-[10px] px-1 py-0 hidden sm:inline-flex">
               {category.name}
             </Badge>
           )}
@@ -257,7 +258,7 @@ export default function CustomizeCategoryGrid() {
               <button
                 type="button"
                 onClick={clearSearch}
-                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-muted-foreground transition-colors hover:text-foreground"
+                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-muted-foreground transition-colors hover:text-foreground min-h-[44px] min-w-[44px] flex items-center justify-center"
               >
                 <X className="size-4" />
               </button>
@@ -337,7 +338,7 @@ export default function CustomizeCategoryGrid() {
                 variants={gridContainerVariants}
                 initial="hidden"
                 animate="visible"
-                className="grid grid-cols-2 gap-2 sm:gap-2.5 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
+                className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
               >
                 {filteredCategories.map((cat) => (
                   <CategoryCard
@@ -375,7 +376,7 @@ export default function CustomizeCategoryGrid() {
               variants={gridContainerVariants}
               initial="hidden"
               animate="visible"
-              className="grid grid-cols-2 gap-2 sm:gap-2.5 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
+              className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
             >
               {CATEGORIES.map((cat) => (
                 <CategoryCard

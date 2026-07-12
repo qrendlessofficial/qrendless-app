@@ -486,3 +486,32 @@ Stage Summary:
 - URL logo updated from old chain-link to modern blue circular globe icon
 - QRForge PRO premium brand logo added to tech category
 - All changes verified working on mobile viewport
+
+---
+Task ID: 5
+Agent: Main
+Task: Fix customize category grid mobile-friendliness — category names truncated, cramped 2-column layout
+
+Work Log:
+- Explored project structure and identified 3 active category grids: CustomizeCategoryGrid, SingleCategoryGrid, BulkCategoryGrid
+- Used agent browser to audit mobile rendering at 375x812 (iPhone X)
+- Found critical issue: 35/38 category names were truncated with ellipsis on mobile due to 2-column grid leaving only ~94px for text in each card
+- Long names like "Smart Packaging & Product QR" had 59% of text hidden
+- Applied fixes to all 3 category grid components:
+  1. Changed grid from `grid-cols-2` to `grid-cols-1 sm:grid-cols-2` — single column on mobile, 2-column on tablet+
+  2. Changed category name from `truncate` to `line-clamp-2 sm:truncate` — allows 2-line wrapping on mobile, single-line truncate on desktop
+  3. Increased mobile touch targets: `min-h-[52px] sm:min-h-[44px]` for category cards
+  4. Increased mobile search input height: `h-11 sm:h-10`
+  5. Added 44px touch target to clear search button: `min-h-[44px] min-w-[44px]`
+  6. Increased popular type pill height on mobile: `py-2.5 sm:py-2 min-h-[44px]`
+  7. Hidden category badge in search results on mobile: `hidden sm:inline-flex`
+  8. Consistent font sizes across all grids
+- Fixed syntax error in SingleCategoryGrid.tsx (extra `}` in JSX comment)
+
+Stage Summary:
+- All 38 category names now fully visible on mobile (no truncation)
+- Single-column layout on mobile gives cards full 351px width
+- Touch targets exceed 44px minimum (61px for category cards, 44px for pills)
+- Zero horizontal overflow on 375px viewport
+- Search bar and popular types scroll work correctly
+- Browser verified: Customize page PASS, QR Generator page PASS, all 6 criteria met
