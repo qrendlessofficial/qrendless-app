@@ -876,15 +876,38 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
 
   const [downloading, setDownloading] = useState(false);
   const [batchDownloading, setBatchDownloading] = useState(false);
-  const [copyMode, setCopyMode] = useState<'image' | 'raw' | 'svg' | 'base64' | 'embed'>('image');
 
   // Local state for custom size input — allows free typing without clamping on every keystroke.
+  // Debounced commit to store for live preview updates; final clamp on blur.
   const [sizeInput, setSizeInput] = useState(String(downloadSize));
   const prevDownloadSize = useRef(downloadSize);
+  const sizeDebounceRef = useRef<NodeJS.Timeout | null>(null);
   if (prevDownloadSize.current !== downloadSize) {
     prevDownloadSize.current = downloadSize;
     setSizeInput(String(downloadSize));
   }
+
+  // Helper: parse and commit size to store with clamping
+  const commitSize = useCallback((raw: string) => {
+    const val = parseInt(raw, 10);
+    if (isNaN(val) || val < 21) {
+      setDownloadSize(21);
+      setSizeInput('21');
+    } else if (val > 4096) {
+      setDownloadSize(4096);
+      setSizeInput('4096');
+    } else {
+      setDownloadSize(val);
+      setSizeInput(String(val));
+    }
+  }, [setDownloadSize]);
+
+  // Cleanup debounce timer on unmount
+  useEffect(() => {
+    return () => {
+      if (sizeDebounceRef.current) clearTimeout(sizeDebounceRef.current);
+    };
+  }, []);
 
   const mmDisplay = useMemo(() => pxToMm(downloadSize), [downloadSize]);
   const info = FORMAT_INFO[outputFormat];
@@ -1215,7 +1238,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
         </div>
         <div className="flex items-center gap-2 mt-1.5">
           <div className="flex items-center gap-1.5 flex-1">
-            <Input type="number" value={sizeInput} onChange={(e) => { setSizeInput(e.target.value); }} onBlur={() => { const val = parseInt(sizeInput, 10); if (isNaN(val) || val < 21) { setDownloadSize(21); setSizeInput('21'); } else if (val > 4096) { setDownloadSize(4096); setSizeInput('4096'); } else { setDownloadSize(val); setSizeInput(String(val)); } }} min={21} max={4096} className="h-7 text-[11px] tabular-nums w-[80px] sm:w-[90px] font-bold text-primary dark:text-foreground" aria-label="Custom size in pixels" disabled={isBulkProcessing} />
+            <Input type="number" value={sizeInput} onChange={(e) => { const raw = e.target.value; setSizeInput(raw); if (sizeDebounceRef.current) clearTimeout(sizeDebounceRef.current); sizeDebounceRef.current = setTimeout(() => { commitSize(raw); }, 300); }} onBlur={() => { if (sizeDebounceRef.current) clearTimeout(sizeDebounceRef.current); commitSize(sizeInput); }} min={21} max={4096} className="h-7 text-[11px] tabular-nums w-[80px] sm:w-[90px] font-bold text-primary dark:text-foreground" aria-label="Custom size in pixels" disabled={isBulkProcessing} />
             <span className="text-[10px] text-muted-foreground tabular-nums shrink-0">px</span>
             <span className="text-[9px] text-muted-foreground/60 tabular-nums shrink-0">({Math.round((downloadSize / 300) * 25.4)}mm)</span>
             {Math.round((downloadSize / 300) * 25.4) >= 25 ? <span className="text-[9px] text-emerald-600 dark:text-emerald-400 shrink-0">✓</span> : <span className="text-[9px] text-amber-500 shrink-0">⚠</span>}

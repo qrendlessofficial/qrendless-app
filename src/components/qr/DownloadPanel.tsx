@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { useQRStore } from '@/lib/qr-store';
 import { useModeStore } from '@/lib/mode-store';
@@ -16,9 +16,6 @@ import {
   downloadTransparentPNG,
   copyToClipboard,
   copyRawData,
-  copySVGCode,
-  copyBase64,
-  copyEmbedCode,
   printQR,
   sanitizeFilename,
   makeBackgroundTransparent,
@@ -529,12 +526,12 @@ export default function DownloadPanel() {
 
   const [downloading, setDownloading] = useState(false);
   const [zipDownloading, setZipDownloading] = useState(false);
-  const [copyMode, setCopyMode] = useState<'image' | 'raw' | 'svg' | 'base64' | 'embed'>('image');
   const logoInputRef = useRef<HTMLInputElement>(null);
 
   // Local state for custom size input — allows free typing without clamping on every keystroke.
-  // Commits to store on blur with min/max clamping.
+  // Debounced commit to store for live preview updates; final clamp on blur.
   const [sizeInput, setSizeInput] = useState(String(downloadSize));
+  const sizeDebounceRef = useRef<NodeJS.Timeout | null>(null);
 
   // Sync local input when store value changes externally (e.g. preset buttons)
   const prevDownloadSize = useRef(downloadSize);
@@ -542,6 +539,28 @@ export default function DownloadPanel() {
     prevDownloadSize.current = downloadSize;
     setSizeInput(String(downloadSize));
   }
+
+  // Cleanup debounce timer on unmount
+  useEffect(() => {
+    return () => {
+      if (sizeDebounceRef.current) clearTimeout(sizeDebounceRef.current);
+    };
+  }, []);
+
+  // Helper: parse and commit size to store with clamping
+  const commitSize = useCallback((raw: string) => {
+    const val = parseInt(raw, 10);
+    if (isNaN(val) || val < 21) {
+      setDownloadSize(21);
+      setSizeInput('21');
+    } else if (val > 4096) {
+      setDownloadSize(4096);
+      setSizeInput('4096');
+    } else {
+      setDownloadSize(val);
+      setSizeInput(String(val));
+    }
+  }, [setDownloadSize]);
 
   const selectedType = selectedTypeId ? getTypeById(selectedTypeId) : null;
 
@@ -765,49 +784,29 @@ export default function DownloadPanel() {
     }
   }, [encodedContent, qrGenerated, downloadSize, errorCorrectionLevel, foregroundColor, backgroundColor, getFilename, logoDataUrl, logoSize, logoPadding, logoBgColor]);
 
-  // Handle copy
+  // Handle copy QR image to clipboard
   const handleCopy = useCallback(async () => {
     if (!encodedContent) return;
 
     try {
-      let success = false;
-      const colorOpts = { errorCorrectionLevel, color: { dark: foregroundColor, light: backgroundColor } };
-      switch (copyMode) {
-        case 'image':
-          success = await copyToClipboard(encodedContent, colorOpts);
-          break;
-        case 'raw':
-          success = await copyRawData(encodedContent);
-          break;
-        case 'svg':
-          success = await copySVGCode(encodedContent, colorOpts);
-          break;
-        case 'base64':
-          success = await copyBase64(encodedContent, colorOpts);
-          break;
-        case 'embed':
-          await copyEmbedCode(encodedContent, colorOpts);
-          success = true;
-          break;
-      }
+      // Try copying as PNG image first (requires ClipboardItem API + secure context)
+      const colorOpts = { errorCorrectionLevel, color: { dark: foregroundColor, light: backgroundColor }, width: downloadSize };
+      const success = await copyToClipboard(encodedContent, colorOpts);
       if (success) {
-        const modeLabels: Record<typeof copyMode, string> = {
-          image: 'QR image',
-          raw: 'Raw data',
-          svg: 'SVG code',
-          base64: 'Base64 data',
-          embed: 'Embed HTML',
-        };
-        toast.success('Copied to clipboard!', {
-          description: `${modeLabels[copyMode]} copied`,
-        });
+        toast.success('Copied to clipboard!', { description: 'QR image copied' });
       } else {
-        toast.error('Copy failed', { description: 'Please check clipboard permissions' });
+        // Fallback: copy raw data text
+        const rawSuccess = await copyRawData(encodedContent);
+        if (rawSuccess) {
+          toast.success('Copied data to clipboard', { description: 'Image copy unavailable — raw data copied instead' });
+        } else {
+          toast.error('Copy failed', { description: 'Please check clipboard permissions' });
+        }
       }
     } catch {
       toast.error('Copy failed');
     }
-  }, [encodedContent, copyMode, errorCorrectionLevel, foregroundColor, backgroundColor]);
+  }, [encodedContent, errorCorrectionLevel, foregroundColor, backgroundColor, downloadSize]);
 
   // Handle WhatsApp share
   // For machine-readable data (WiFi, vCard, tel:, etc.), sharing raw text via
@@ -1064,22 +1063,19 @@ export default function DownloadPanel() {
               type="number"
               value={sizeInput}
               onChange={(e) => {
-                // Allow free typing — only update local state
-                setSizeInput(e.target.value);
+                // Allow free typing — update local state immediately
+                const raw = e.target.value;
+                setSizeInput(raw);
+                // Debounced commit to store for live preview updates
+                if (sizeDebounceRef.current) clearTimeout(sizeDebounceRef.current);
+                sizeDebounceRef.current = setTimeout(() => {
+                  commitSize(raw);
+                }, 300);
               }}
               onBlur={() => {
-                // Commit on blur: parse, clamp, and save to store
-                const val = parseInt(sizeInput, 10);
-                if (isNaN(val) || val < 21) {
-                  setDownloadSize(21);
-                  setSizeInput('21');
-                } else if (val > 4096) {
-                  setDownloadSize(4096);
-                  setSizeInput('4096');
-                } else {
-                  setDownloadSize(val);
-                  setSizeInput(String(val));
-                }
+                // Immediate commit on blur: cancel any pending debounce, clamp, and save
+                if (sizeDebounceRef.current) clearTimeout(sizeDebounceRef.current);
+                commitSize(sizeInput);
               }}
               min={21}
               max={4096}
@@ -1554,7 +1550,7 @@ export default function DownloadPanel() {
       </motion.div>
 
       {/* ── Quick Actions ── */}
-      <div className="grid grid-cols-5 gap-1 sm:gap-1.5">
+      <div className="grid grid-cols-4 gap-1 sm:gap-1.5">
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
@@ -1563,7 +1559,7 @@ export default function DownloadPanel() {
                 <span className="hidden sm:inline">Copy</span>
               </Button>
             </TooltipTrigger>
-            <TooltipContent><p className="text-xs">Copy as {copyMode === 'image' ? 'PNG' : copyMode === 'raw' ? 'data' : copyMode.toUpperCase()}</p></TooltipContent>
+            <TooltipContent><p className="text-xs">Copy QR image to clipboard</p></TooltipContent>
           </Tooltip>
           <ShareButton
             data={encodedContent}
@@ -1591,26 +1587,6 @@ export default function DownloadPanel() {
               </Button>
             </TooltipTrigger>
             <TooltipContent><p className="text-xs">Print QR code</p></TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  const modes: typeof copyMode[] = ['image', 'raw', 'svg', 'base64', 'embed'];
-                  const nextIdx = (modes.indexOf(copyMode) + 1) % modes.length;
-                  setCopyMode(modes[nextIdx]);
-                  toast.info(`Copy: ${modes[nextIdx]}`, { duration: 1500 });
-                }}
-                className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium"
-              >
-                {copyMode === 'embed' ? <Code className="h-4 w-4 sm:h-3.5 sm:w-3.5" /> : <FileCode2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />}
-                <span className="sm:hidden">{copyMode === 'image' ? 'IMG' : copyMode === 'raw' ? 'Raw' : copyMode.toUpperCase()}</span>
-                <span className="hidden sm:inline">{copyMode === 'image' ? 'Image' : copyMode === 'raw' ? 'Raw' : copyMode.toUpperCase()}</span>
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent><p className="text-xs">Copy mode: {copyMode}</p></TooltipContent>
           </Tooltip>
         </TooltipProvider>
       </div>

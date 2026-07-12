@@ -183,13 +183,37 @@ export default function BulkDownloadPanel() {
   const downloadCancelRef = useRef(false); // Cancel flag for ZIP download
 
   // Local state for custom size input — allows free typing without clamping on every keystroke.
+  // Debounced commit to store for live preview updates; final clamp on blur.
   const [sizeInput, setSizeInput] = useState(String(downloadSize));
   const prevDownloadSize = useRef(downloadSize);
+  const sizeDebounceRef = useRef<NodeJS.Timeout | null>(null);
   if (prevDownloadSize.current !== downloadSize) {
     prevDownloadSize.current = downloadSize;
     setSizeInput(String(downloadSize));
   }
-  const [copyMode, setCopyMode] = useState<'image' | 'raw' | 'svg' | 'base64' | 'embed'>('image');
+
+  // Helper: parse and commit size to store with clamping
+  const commitSize = useCallback((raw: string) => {
+    const val = parseInt(raw, 10);
+    if (isNaN(val) || val < 21) {
+      setDownloadSize(21);
+      setSizeInput('21');
+    } else if (val > 4096) {
+      setDownloadSize(4096);
+      setSizeInput('4096');
+    } else {
+      setDownloadSize(val);
+      setSizeInput(String(val));
+    }
+  }, [setDownloadSize]);
+
+  // Cleanup debounce timer on unmount
+  useEffect(() => {
+    return () => {
+      if (sizeDebounceRef.current) clearTimeout(sizeDebounceRef.current);
+    };
+  }, []);
+
   const [downloadingSingle, setDownloadingSingle] = useState<string | null>(null);
   const [downloadingAllFormats, setDownloadingAllFormats] = useState(false);
   const [pdfPaperSize, setPdfPaperSize] = useState<'a4' | 'letter' | 'legal'>('a4');
@@ -2029,20 +2053,16 @@ export default function BulkDownloadPanel() {
               type="number"
               value={sizeInput}
               onChange={(e) => {
-                setSizeInput(e.target.value);
+                const raw = e.target.value;
+                setSizeInput(raw);
+                if (sizeDebounceRef.current) clearTimeout(sizeDebounceRef.current);
+                sizeDebounceRef.current = setTimeout(() => {
+                  commitSize(raw);
+                }, 300);
               }}
               onBlur={() => {
-                const val = parseInt(sizeInput, 10);
-                if (isNaN(val) || val < 21) {
-                  setDownloadSize(21);
-                  setSizeInput('21');
-                } else if (val > 4096) {
-                  setDownloadSize(4096);
-                  setSizeInput('4096');
-                } else {
-                  setDownloadSize(val);
-                  setSizeInput(String(val));
-                }
+                if (sizeDebounceRef.current) clearTimeout(sizeDebounceRef.current);
+                commitSize(sizeInput);
               }}
               min={21}
               max={4096}
