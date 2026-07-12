@@ -594,3 +594,25 @@ Stage Summary:
 - Fixed ReferenceError: copyMode is not defined in BulkDownloadPanel.tsx and QualityConverterApp.tsx
 - All 3 stores (qr-store, bulk-store, customize-store) now have consistent downloadSize default (21) and minimum (0)
 - Bulk QR page fully functional with no errors
+---
+Task ID: 7
+Agent: Main
+Task: Fix QR preview mobile layout — 2K/4K overflow + missing metadata text
+
+Work Log:
+- Reduced mobile box percent range from 38%-88% to 30%-72% to prevent 2K/4K overflow
+- Updated mobile maxWidth from min(92vw, heightMaxPx) to min(85vw, heightMaxPx)
+- Changed showcase container justify-center to justify-start on mobile for better layout
+- Added mobile bottom info strip with visible metadata text (was !isMobile only before)
+- Mobile info strip shows: size label, dimensions (px+mm), type, scan distance, modules, ECC, format, privacy note
+- Used compact text sizes (9px, 8px, 7px) for mobile info strip
+- Increased mobile QR container from 35vh to 42vh to accommodate info strip with buffer
+- Updated heightMaxPx initial estimate from 40vh-60px to 42vh-100px
+- Updated drag constraint ranges and inverse mappings to match new 30%-72% mobile range
+- Verified with agent browser: no overflow at 2K/4K, all metadata text visible on mobile
+
+Stage Summary:
+- QR preview no longer overflows on mobile at 2K/4K sizes
+- All metadata text (Ultra HD, dimensions, type, scan distance, modules, ECC, format, privacy) now visible on mobile
+- Mobile layout uses justify-start with compact info strip below QR
+- Container height increased to 42vh for comfortable fit

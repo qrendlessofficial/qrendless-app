@@ -263,8 +263,8 @@ function StepContent() {
             </div>
             {/* Mobile: QR stays visible at top, controls scroll below */}
             <div className="flex-1 min-h-0 flex flex-col lg:hidden">
-              {/* QR area — 35% of viewport for more scroll room on mobile */}
-              <div className="shrink-0 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to relative overflow-hidden" style={{ height: '35vh' }}>
+              {/* QR area — 42vh on mobile to show info strip below QR with buffer */}
+              <div className="shrink-0 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to relative overflow-hidden" style={{ height: '42vh' }}>
                 <QRPreview showcase />
               </div>
               {/* Controls area — scrolls within remaining space */}

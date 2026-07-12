@@ -168,11 +168,11 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
   const boxPercent = useMemo(() => {
     const fraction = downloadSizeToVisualFraction(downloadSize);
     if (isMobile) {
-      // Mobile: map the 0.18–0.92 fraction range to 38%–88% for better visibility
-      // Small sizes must still be visible on narrow screens
-      const mobileMin = 38;
-      const mobileMax = 88;
-      const t = (fraction - 0.18) / (0.92 - 0.18); // normalize to 0–1
+      // Mobile: map the 0.10–0.95 fraction range to 30%–72% for better fit
+      // Keeps QR visible at small sizes but prevents overflow at 2K/4K
+      const mobileMin = 30;
+      const mobileMax = 72;
+      const t = Math.max(0, Math.min(1, (fraction - 0.10) / (0.95 - 0.10)));
       return mobileMin + t * (mobileMax - mobileMin);
     }
     return fraction * 100;
@@ -184,8 +184,8 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
   // We track the available height in pixels and use maxWidth + maxHeight to constrain the box.
   const [heightMaxPx, setHeightMaxPx] = useState(() => {
     if (typeof window === 'undefined') return 9999;
-    // Rough initial estimate: 40vh minus badges/spacing (~60px)
-    return Math.max(100, window.innerHeight * 0.4 - 60);
+    // Rough initial estimate: 42vh minus badges (30px) + info strip (40px) + spacing
+    return Math.max(80, window.innerHeight * 0.42 - 100);
   });
   const heightMaxPxRef = useRef(heightMaxPx);
   useEffect(() => {
@@ -258,9 +258,9 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
   const roCleanupRef = useRef<(() => void) | null>(null);
 
   // Dynamic constraints based on mobile/desktop
-  // Aligned with the mobile-mapped range (38%–88%) and desktop range (18%–92%)
-  const percentMin = isMobile ? 38 : 18;
-  const percentMax = isMobile ? 88 : 92;
+  // Aligned with the mobile-mapped range (30%–72%) and desktop range (10%–95%)
+  const percentMin = isMobile ? 30 : 10;
+  const percentMax = isMobile ? 72 : 95;
 
   const dragStateRef = useRef<{
     active: boolean;
@@ -297,17 +297,17 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
   }, [effectiveBoxPercent]);
 
   useEffect(() => {
-    const pMin = isMobile ? 38 : 18;
-    const pMax = isMobile ? 88 : 92;
+    const pMin = isMobile ? 30 : 10;
+    const pMax = isMobile ? 72 : 95;
 
     // Helper: convert box percent back to download size (inverse of the forward mapping)
     const percentToDownloadSize = (percent: number) => {
       if (isMobile) {
         // Inverse of mobile mapping: percent → t → fraction → downloadSize
-        const mobileMin = 38;
-        const mobileMax = 88;
+        const mobileMin = 30;
+        const mobileMax = 72;
         const t = (percent - mobileMin) / (mobileMax - mobileMin);
-        const fraction = 0.18 + t * (0.92 - 0.18);
+        const fraction = 0.10 + t * (0.95 - 0.10);
         return visualFractionToDownloadSize(fraction);
       }
       return visualFractionToDownloadSize(percent / 100);
@@ -448,7 +448,7 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
     const isEditMode = showSizeEditor;
 
     return (
-      <div className="flex flex-col items-center justify-center w-full h-full relative overflow-hidden py-0 sm:py-4" aria-label="QR code showcase preview">
+      <div className={`flex flex-col items-center w-full h-full relative overflow-hidden ${isMobile ? 'justify-start pt-1' : 'justify-center py-0 sm:py-4'}`} aria-label="QR code showcase preview">
         {/* Decorative glow orbs — hidden on mobile to save GPU */}
         {!isMobile && (
           <div className="absolute inset-0 overflow-hidden pointer-events-none">
@@ -512,7 +512,7 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
             className="relative flex items-center justify-center overflow-hidden"
             style={{
               width: `${effectiveBoxPercent}%`,
-              maxWidth: isMobile ? `min(92vw, ${heightMaxPx}px)` : '380px',
+              maxWidth: isMobile ? `min(85vw, ${heightMaxPx}px)` : '380px',
               maxHeight: isMobile ? `${heightMaxPx}px` : undefined,
               aspectRatio: '1',
               transition: isEditMode ? 'none' : 'width 120ms ease-out, max-width 120ms ease-out, max-height 120ms ease-out',
@@ -655,53 +655,94 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
           </div>
         </div>
 
-        {/* Bottom info strip — desktop only */}
-        {qrGenerated && !isEditMode && !isMobile && (
-          <div className="relative z-10 flex flex-col items-center gap-1.5 sm:gap-2 w-full px-3 sm:px-6 mt-2 sm:mt-3">
-            {/* Size progress bar */}
-            <div className="w-full max-w-[280px] sm:max-w-[300px]">
-              <div className="flex items-center justify-between mb-0.5 sm:mb-1">
-                <span className="text-[10px] font-semibold text-white/60 uppercase tracking-wider flex items-center gap-0.5 sm:gap-1">
-                  <Ruler className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
-                  {sizeInfo.desc}
-                </span>
-                <span className="text-[10px] text-white/50 tabular-nums">
-                  {downloadSize}&times;{downloadSize}px &middot; {mmSize}&times;{mmSize}mm
-                </span>
+        {/* Bottom info strip — mobile + desktop */}
+        {qrGenerated && !isEditMode && (
+          <>
+            {/* Mobile: compact single-line strip */}
+            {isMobile && (
+              <div className="relative z-10 flex flex-col items-center gap-1 w-full px-3 mt-1.5">
+                {/* Size + dimensions */}
+                <div className="flex items-center justify-center gap-1.5 text-[9px] text-white/60 flex-wrap">
+                  <span className="font-semibold uppercase tracking-wider">{sizeInfo.desc}</span>
+                  <span className="text-white/25">·</span>
+                  <span className="tabular-nums">{downloadSize}&times;{downloadSize}px</span>
+                  <span className="text-white/25">·</span>
+                  <span className="tabular-nums">{mmSize}&times;{mmSize}mm</span>
+                </div>
+                {/* Detail pills row — compact for mobile */}
+                <div className="flex items-center justify-center gap-1 text-[8px] text-white/50 flex-wrap">
+                  <span className="flex items-center gap-0.5">
+                    <span>{selectedType?.icon}</span>
+                    <span>{selectedType?.name}</span>
+                  </span>
+                  <span className="text-white/20">|</span>
+                  <span className="flex items-center gap-0.5">
+                    <ScanLine className="h-2 w-2 text-white/40" />
+                    {scanDist}
+                  </span>
+                  <span className="text-white/20">|</span>
+                  <span className="tabular-nums">{qrModuleCount ? `${qrModuleCount}&times;${qrModuleCount}` : 'QR'}</span>
+                  <span className="text-white/20">|</span>
+                  <span>ECC {errorCorrectionLevel}</span>
+                  <span className="text-white/20">|</span>
+                  <span className="uppercase font-medium">{downloadFormat}</span>
+                </div>
+                {/* Privacy */}
+                <div className="flex items-center gap-0.5">
+                  <Shield className="h-2 w-2 text-emerald-400/50" />
+                  <span className="text-[7px] text-white/30">100% browser-based &middot; Zero server processing</span>
+                </div>
               </div>
-              <div className="h-1 sm:h-1.5 bg-white/10 rounded-full overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-white/60 to-white/40"
-                  style={{ width: `${Math.max(5, visualPercent)}%`, transition: 'width 120ms ease-out' }}
-                />
+            )}
+            {/* Desktop: full info strip with progress bar */}
+            {!isMobile && (
+              <div className="relative z-10 flex flex-col items-center gap-1.5 sm:gap-2 w-full px-3 sm:px-6 mt-2 sm:mt-3">
+                {/* Size progress bar */}
+                <div className="w-full max-w-[280px] sm:max-w-[300px]">
+                  <div className="flex items-center justify-between mb-0.5 sm:mb-1">
+                    <span className="text-[10px] font-semibold text-white/60 uppercase tracking-wider flex items-center gap-0.5 sm:gap-1">
+                      <Ruler className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
+                      {sizeInfo.desc}
+                    </span>
+                    <span className="text-[10px] text-white/50 tabular-nums">
+                      {downloadSize}&times;{downloadSize}px &middot; {mmSize}&times;{mmSize}mm
+                    </span>
+                  </div>
+                  <div className="h-1 sm:h-1.5 bg-white/10 rounded-full overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-white/60 to-white/40"
+                      style={{ width: `${Math.max(5, visualPercent)}%`, transition: 'width 120ms ease-out' }}
+                    />
+                  </div>
+                </div>
+
+                {/* Detail pills row */}
+                <div className="flex items-center justify-center gap-1.5 sm:gap-2.5 text-[10px] text-white/50 flex-wrap">
+                  <span className="flex items-center gap-0.5">
+                    <span>{selectedType?.icon}</span>
+                    <span>{selectedType?.name}</span>
+                  </span>
+                  <span className="text-white/20">|</span>
+                  <span className="flex items-center gap-0.5">
+                    <ScanLine className="h-2.5 w-2.5 text-white/40" />
+                    {scanDist}
+                  </span>
+                  <span className="text-white/20">|</span>
+                  <span>{qrModuleCount ? `${qrModuleCount}&times;${qrModuleCount}` : 'QR'}</span>
+                  <span className="text-white/20">|</span>
+                  <span>ECC {errorCorrectionLevel}</span>
+                  <span className="text-white/20">|</span>
+                  <span className="uppercase font-medium">{downloadFormat}</span>
+                </div>
+
+                {/* Privacy footer */}
+                <div className="flex items-center gap-0.5 sm:gap-1">
+                  <Shield className="h-2.5 w-2.5 text-emerald-400/50" />
+                  <span className="text-[9px] text-white/30">100% browser-based &middot; Zero server processing</span>
+                </div>
               </div>
-            </div>
-
-            {/* Detail pills row */}
-            <div className="flex items-center justify-center gap-1.5 sm:gap-2.5 text-[10px] text-white/50 flex-wrap">
-              <span className="flex items-center gap-0.5">
-                <span>{selectedType?.icon}</span>
-                <span>{selectedType?.name}</span>
-              </span>
-              <span className="text-white/20">|</span>
-              <span className="flex items-center gap-0.5">
-                <ScanLine className="h-2.5 w-2.5 text-white/40" />
-                {scanDist}
-              </span>
-              <span className="text-white/20">|</span>
-              <span>{qrModuleCount ? `${qrModuleCount}&times;${qrModuleCount}` : 'QR'}</span>
-              <span className="text-white/20">|</span>
-              <span>ECC {errorCorrectionLevel}</span>
-              <span className="text-white/20">|</span>
-              <span className="uppercase font-medium">{downloadFormat}</span>
-            </div>
-
-            {/* Privacy footer */}
-            <div className="flex items-center gap-0.5 sm:gap-1">
-              <Shield className="h-2.5 w-2.5 text-emerald-400/50" />
-              <span className="text-[9px] text-white/30">100% browser-based &middot; Zero server processing</span>
-            </div>
-          </div>
+            )}
+          </>
         )}
       </div>
     );
