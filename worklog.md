@@ -980,3 +980,32 @@ Stage Summary:
 - Visual size differences are dramatic: S→32%, M→42%, L→54%, XL→63%, 2K→72%, 4K→88% on mobile
 - Agent browser verified: all size presets produce visible size changes, no breakage
 - Lint passes with 0 errors
+
+---
+Task ID: 6
+Agent: Main
+Task: Fix mobile QR preview not changing size when selecting 2K/4K - only XL was the last visible size increase
+
+Work Log:
+- Identified root cause: On mobile, maxWidth was `min(92vw, heightMaxPx)` — a FIXED pixel cap that didn't scale with downloadSize
+- Since the box has aspect-ratio: 1, width = height, so both maxWidth and maxHeight were capped at the same fixed heightMaxPx value regardless of selected size
+- This meant selecting 2K (2048px) or 4K (4096px) produced the same visual box size as XL (1536px) on mobile
+- Fix: Added mobileMaxWidthPx computation that scales proportionally with downloadSize
+  - Maps fraction (0.10-0.95) to ratio (0.25-0.92) of heightMaxPx
+  - S(256)→~32% of heightMaxPx, M(512)→~42%, L(1024)→~54%, XL(1536)→~63%, 2K(2048)→~72%, 4K(4096)→~88%
+  - Also capped by 92vw to prevent horizontal overflow
+- Applied fix to all 4 QR preview components:
+  - QRPreview.tsx: Added mobileMaxWidthPx, used for both maxWidth and maxHeight on mobile
+  - CustomizeQRPreview.tsx: Same fix with mobileMaxWidthPx
+  - BulkQRPreview.tsx: Added mobileMaxWidthPx, used for card grid maxWidth/maxHeight
+  - QualityConverterApp.tsx: Added mobileMaxWidthPx, used for box maxWidth/maxHeight
+- Agent browser verified on iPhone 14 (390×844): S=84px, M=102px, L=126px, XL=148px, 2K=174px, 4K=207px — smooth proportional growth
+- Agent browser verified on 2K mobile (1440×3200): S=124px, 4K=313px — 2.5× larger
+- No structural breakage at any size on any mobile viewport
+
+Stage Summary:
+- Mobile QR preview now scales proportionally at ALL sizes including 2K and 4K
+- 4K is ~2.46× larger than S on 390px mobile, ~2.5× on 1440px mobile
+- Desktop was already perfect (unchanged)
+- No overflow, no breakage, no overlapping at any size
+- Lint passes with 0 errors

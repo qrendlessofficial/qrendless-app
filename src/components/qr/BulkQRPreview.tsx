@@ -266,6 +266,20 @@ function SingleQRCarousel({
     return isNaN(parsed) || parsed <= 0 ? 9999 : parsed;
   }, [maxHeight]);
 
+  // ── Mobile: dynamic maxWidth that scales with downloadSize ──
+  // Mirrors QRPreview.tsx / CustomizeQRPreview.tsx: instead of using a fixed
+  // heightMaxPx cap (which makes 2K/4K look identical to S/XL), we scale
+  // proportionally so each size preset produces a visibly different box size.
+  const mobileMaxWidthPx = useMemo(() => {
+    if (!maxHeight || maxHeight === 'auto') return 9999;
+    const fraction = downloadSizeToVisualFraction(downloadSize);
+    const t = Math.max(0, Math.min(1, (fraction - 0.10) / (0.95 - 0.10)));
+    const ratio = 0.25 + t * (0.92 - 0.25);
+    const scaledPx = Math.round(heightMaxPx * ratio);
+    const vwCap = typeof window !== 'undefined' ? window.innerWidth * 0.92 : 9999;
+    return Math.min(scaledPx, vwCap);
+  }, [downloadSize, maxHeight, heightMaxPx]);
+
   const qrMaxWidthPx = useMemo(() => {
     const fraction = downloadSizeToVisualFraction(downloadSize);
 
@@ -380,9 +394,9 @@ function SingleQRCarousel({
                       // showcase area is shorter than wide (mobile 40vh).
                       aspectRatio: '1',
                       maxWidth: maxHeight && maxHeight !== 'auto'
-                        ? `min(92vw, ${heightMaxPx}px)`
+                        ? `${mobileMaxWidthPx}px`
                         : `${qrMaxWidthPx}px`,
-                      maxHeight: maxHeight && maxHeight !== 'auto' ? `${heightMaxPx}px` : undefined,
+                      maxHeight: maxHeight && maxHeight !== 'auto' ? `${mobileMaxWidthPx}px` : undefined,
                       transition: 'max-width 200ms ease-out, max-height 200ms ease-out',
                     }}
                     onClick={() => onExpand(idx)}

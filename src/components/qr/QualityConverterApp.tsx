@@ -520,6 +520,18 @@ const QRShowcase = memo(function QRShowcase({ item }: { item: ConverterItem }) {
     return Math.max(100, window.innerHeight * 0.4 - 60);
   });
 
+  // ── Mobile: dynamic maxWidth that scales with downloadSize ──
+  // Mirrors QRPreview.tsx: scales proportionally so 2K/4K are visibly larger.
+  const mobileMaxWidthPx = useMemo(() => {
+    if (!isMobile) return 9999;
+    const fraction = downloadSizeToVisualFraction(downloadSize);
+    const t = Math.max(0, Math.min(1, (fraction - 0.10) / (0.95 - 0.10)));
+    const ratio = 0.25 + t * (0.92 - 0.25);
+    const scaledPx = Math.round(heightMaxPx * ratio);
+    const vwCap = typeof window !== 'undefined' ? window.innerWidth * 0.92 : 9999;
+    return Math.min(scaledPx, vwCap);
+  }, [downloadSize, isMobile, heightMaxPx]);
+
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -618,8 +630,8 @@ const QRShowcase = memo(function QRShowcase({ item }: { item: ConverterItem }) {
 
         <div className="relative flex items-center justify-center overflow-hidden" style={{
           width: `${boxPercent}%`,
-          maxWidth: isMobile ? `min(92vw, ${heightMaxPx}px)` : '380px',
-          maxHeight: isMobile ? `${heightMaxPx}px` : undefined,
+          maxWidth: isMobile ? `${mobileMaxWidthPx}px` : '380px',
+          maxHeight: isMobile ? `${mobileMaxWidthPx}px` : undefined,
           aspectRatio: '1',
           transition: 'width 120ms ease-out, max-width 120ms ease-out, max-height 120ms ease-out',
         }}>

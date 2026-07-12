@@ -253,10 +253,36 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
     };
   }, [showcase, isMobile]);
 
+  // ── Mobile: dynamic maxWidth that scales with downloadSize ──
+  // KEY FIX: On mobile, the box is square (aspect-ratio: 1) so width = height.
+  // The maxHeight is limited by the container's available height (heightMaxPx).
+  // Previously maxWidth was `min(92vw, heightMaxPx)` which is a FIXED cap —
+  // so selecting 2K/4K didn't make the box any bigger than S/XL because the
+  // same heightMaxPx capped everything. Now we scale the maxWidth proportionally:
+  // - S(256) → ~32% of heightMaxPx (small)
+  // - M(512) → ~42%
+  // - L(1024) → ~54%
+  // - XL(1536) → ~63%
+  // - 2K(2048) → ~72%
+  // - 4K(4096) → ~88% of heightMaxPx (large, nearly fills space)
+  // This ensures EACH size preset produces a visibly different box size on mobile,
+  // while never exceeding the container's available height (no structural breakage).
+  const mobileMaxWidthPx = useMemo(() => {
+    if (!isMobile) return 9999;
+    const fraction = downloadSizeToVisualFraction(downloadSize);
+    // Map fraction (0.10-0.95) to (0.25-0.92) of heightMaxPx
+    const t = Math.max(0, Math.min(1, (fraction - 0.10) / (0.95 - 0.10)));
+    const ratio = 0.25 + t * (0.92 - 0.25);
+    const scaledPx = Math.round(heightMaxPx * ratio);
+    // Also respect viewport width — never exceed 92vw
+    const vwCap = typeof window !== 'undefined' ? window.innerWidth * 0.92 : 9999;
+    return Math.min(scaledPx, vwCap);
+  }, [downloadSize, isMobile, heightMaxPx]);
+
   // Effective box percent — on mobile, also constrained by available height
   const effectiveBoxPercent = useMemo(() => {
     if (!showcase || !isMobile) return boxPercent;
-    // Compute what percent the heightMaxPx represents relative to the container width
+    // Compute what percent the mobileMaxWidthPx represents relative to the container width
     // This ensures the box never exceeds available height
     return boxPercent;
   }, [boxPercent, showcase, isMobile]);
@@ -533,13 +559,13 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
             className="relative flex items-center justify-center overflow-hidden"
             style={{
               width: `${effectiveBoxPercent}%`,
-              // Mobile: cap by BOTH viewport width AND available height —
-              // prevents overflow. The maxWidth scales with downloadSize so that
-              // 2K/4K previews are visibly larger than S/M/L.
+              // Mobile: maxWidth scales with downloadSize so 2K/4K are visibly larger.
+              // Uses mobileMaxWidthPx (proportional to heightMaxPx) instead of a fixed cap.
+              // Desktop: uses sidebarMaxWidth which also scales with downloadSize.
               maxWidth: isMobile
-                ? `min(92vw, ${heightMaxPx}px)`
+                ? `${mobileMaxWidthPx}px`
                 : `${sidebarMaxWidth}px`,
-              maxHeight: isMobile ? `${heightMaxPx}px` : undefined,
+              maxHeight: isMobile ? `${mobileMaxWidthPx}px` : undefined,
               aspectRatio: '1',
               transition: isEditMode ? 'none' : 'width 120ms ease-out, max-width 120ms ease-out, max-height 120ms ease-out',
             }}

@@ -364,6 +364,24 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
   // overflow on short mobile containers.
   const effectiveBoxPercent = boxPercent;
 
+  // ── Mobile: dynamic maxWidth that scales with downloadSize ──
+  // KEY FIX: On mobile, the box is square (aspect-ratio: 1) so width = height.
+  // Previously maxWidth was `min(92vw, heightMaxPx)` — a FIXED cap that made
+  // 2K/4K look identical to S/XL. Now we scale proportionally with downloadSize:
+  // - S(256) → ~32% of heightMaxPx (small)
+  // - 2K(2048) → ~72%
+  // - 4K(4096) → ~88% of heightMaxPx (nearly fills space)
+  // Mirrors QRPreview.tsx exactly for consistent behavior.
+  const mobileMaxWidthPx = useMemo(() => {
+    if (!isMobile) return 9999;
+    const fraction = downloadSizeToVisualFraction(downloadSize);
+    const t = Math.max(0, Math.min(1, (fraction - 0.10) / (0.95 - 0.10)));
+    const ratio = 0.25 + t * (0.92 - 0.25);
+    const scaledPx = Math.round(heightMaxPx * ratio);
+    const vwCap = typeof window !== 'undefined' ? window.innerWidth * 0.92 : 9999;
+    return Math.min(scaledPx, vwCap);
+  }, [downloadSize, isMobile, heightMaxPx]);
+
   const printCategory = useMemo(() => getPrintSizeCategory(mmSize), [mmSize]);
 
   // ── Drag-to-resize: RAF + direct DOM mutation for 60fps ──
@@ -735,13 +753,13 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
               // width beyond 100% and break the page structure). previewZoom
               // is applied to the inner QR image via transform: scale() below.
               width: `${effectiveBoxPercent}%`,
-              // Mobile: cap by BOTH viewport width AND available height —
-              // this is the key fix that prevents the square box (aspect-ratio: 1)
-              // from overflowing vertically on short containers. Mirrors QRPreview.tsx.
+              // Mobile: maxWidth scales with downloadSize so 2K/4K are visibly larger.
+              // Uses mobileMaxWidthPx (proportional to heightMaxPx) instead of a fixed cap.
+              // Desktop: uses sidebarMaxWidth which also scales with downloadSize.
               maxWidth: isMobile
-                ? `min(92vw, ${heightMaxPx}px)`
+                ? `${mobileMaxWidthPx}px`
                 : `${sidebarMaxWidth}px`,
-              maxHeight: isMobile ? `${heightMaxPx}px` : undefined,
+              maxHeight: isMobile ? `${mobileMaxWidthPx}px` : undefined,
               aspectRatio: '1',
               transition: isEditMode
                 ? 'none'
