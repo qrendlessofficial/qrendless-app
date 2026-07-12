@@ -58,10 +58,10 @@ function PopularTypePill({
     <button
       type="button"
       onClick={() => onClick(type)}
-      className="flex items-center gap-1 sm:gap-1.5 whitespace-nowrap rounded-full border bg-background px-3 py-2.5 sm:py-2 text-sm font-medium shadow-xs transition-all hover:border-primary/40 hover:bg-primary/5 hover:text-primary active:scale-95 dark:hover:bg-primary/10 min-h-[44px]"
+      className="flex items-center gap-1.5 whitespace-nowrap rounded-full border bg-background px-3 py-2.5 sm:py-2 text-sm font-medium shadow-xs transition-all hover:border-primary/40 hover:bg-primary/5 hover:text-primary active:scale-95 dark:hover:bg-primary/10 min-h-[44px]"
     >
       <span className="text-base sm:text-base leading-none">{type.icon}</span>
-      <span className="text-[12px] sm:text-sm">{type.name}</span>
+      <span className="text-[13px] sm:text-sm">{type.name}</span>
     </button>
   );
 }
@@ -95,12 +95,12 @@ function CategoryCard({
               : 'dark:bg-card/40')
           }
         >
-          <span className={'text-[22px] sm:text-[28px] leading-none shrink-0 ' + (isActive ? 'transition-transform group-hover:scale-110' : '')}>
+          <span className={'text-[24px] sm:text-[28px] leading-none shrink-0 ' + (isActive ? 'transition-transform group-hover:scale-110' : '')}>
             {category.icon}
           </span>
           <div className="min-w-0 flex-1 overflow-hidden">
             <div className="flex items-center gap-1">
-              <span className="line-clamp-2 sm:truncate text-[13px] sm:text-sm font-semibold text-foreground leading-tight">
+              <span className="truncate text-[13px] sm:text-sm font-semibold text-foreground leading-tight">
                 {category.name}
               </span>
               {isActive ? (
@@ -157,7 +157,7 @@ function SearchResultItem({
             {type.name}
           </span>
           {category && (
-            <Badge variant="outline" className="hidden sm:inline-flex shrink-0 text-[10px] sm:text-[10px] px-1 py-0">
+            <Badge variant="outline" className="shrink-0 text-[10px] sm:text-[10px] px-1 py-0">
               {category.name}
             </Badge>
           )}
@@ -239,7 +239,7 @@ export default function CustomizeCategoryGrid() {
   return (
     <div className="flex flex-col gap-3 sm:gap-4">
       {/* ── Sticky Search Bar + Popular Types ─────────────────────────── */}
-      <div className="sticky top-0 z-10 -mx-4 sm:-mx-6 px-4 sm:px-6 pb-2.5 sm:pb-3 bg-background/95 backdrop-blur-xl border-b border-border/30">
+      <div className="sticky top-0 z-10 -mx-3 sm:-mx-6 px-3 sm:px-6 pb-2.5 sm:pb-3 bg-background/95 backdrop-blur-xl border-b border-border/30">
         <div className="pt-1">
           {/* Search */}
           <div className="relative">
