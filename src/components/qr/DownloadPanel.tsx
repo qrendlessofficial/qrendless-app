@@ -1619,7 +1619,7 @@ export default function DownloadPanel() {
       </motion.div>
 
       {/* ── Quick Actions ── */}
-      <div className="grid grid-cols-4 gap-1 sm:gap-1.5">
+      <div className="grid grid-cols-5 gap-1 sm:gap-1.5">
         <TooltipProvider>
           <Popover open={copyPopoverOpen} onOpenChange={setCopyPopoverOpen}>
             <PopoverTrigger asChild>
@@ -1684,6 +1684,27 @@ export default function DownloadPanel() {
               </Button>
             </TooltipTrigger>
             <TooltipContent><p className="text-xs">Print QR code</p></TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={!qrGenerated}
+                onClick={() => {
+                  const modes: CopyMode[] = ['image', 'raw', 'svg', 'base64', 'embed'];
+                  const nextIdx = (modes.indexOf(copyMode) + 1) % modes.length;
+                  setCopyMode(modes[nextIdx]);
+                  toast.info(`Copy: ${modes[nextIdx]}`, { duration: 1500 });
+                }}
+                className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium"
+              >
+                {copyMode === 'embed' ? <Code className="h-4 w-4 sm:h-3.5 sm:w-3.5" /> : <FileCode2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />}
+                <span className="sm:hidden">{copyMode === 'image' ? 'IMG' : copyMode === 'raw' ? 'Raw' : copyMode.toUpperCase()}</span>
+                <span className="hidden sm:inline">{copyMode === 'image' ? 'Image' : copyMode === 'raw' ? 'Raw' : copyMode.toUpperCase()}</span>
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent><p className="text-xs">Copy mode: {copyMode}</p></TooltipContent>
           </Tooltip>
         </TooltipProvider>
       </div>
