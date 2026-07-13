@@ -844,10 +844,10 @@ export default function CustomizeDownloadPage() {
         </div>
         {/* Print Size presets — connected to size presets above via shared downloadSize */}
         <div className="mt-1.5">
-          <p className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1 flex items-center gap-1">
+          <p className="text-[9px] sm:text-[9px] font-semibold text-muted-foreground uppercase tracking-wider mb-0.5 flex items-center gap-1">
             🖨️ Print Sizes
           </p>
-          <div className="grid grid-cols-5 gap-1">
+          <div className="grid grid-cols-5 gap-0.5 sm:gap-1">
             {PRINT_PRESETS.map((preset) => {
               const presetPx = mmToPx(preset.mm);
               // Exact match or closest print preset to current downloadSize
@@ -860,15 +860,16 @@ export default function CustomizeDownloadPage() {
                   type="button"
                   aria-pressed={isExact}
                   onClick={() => setDownloadSize(presetPx)}
-                  className={`flex flex-col items-center justify-center py-1.5 sm:py-1 rounded-md border transition-all duration-100 min-h-[44px] sm:min-h-0 ${
+                  className={`flex flex-col items-center justify-center py-1 sm:py-1.5 rounded-md border transition-all duration-100 min-h-[40px] sm:min-h-[44px] ${
                     isActive
                       ? `${AC.border} ${AC.bg}`
                       : `border-border ${AC.hover} hover:bg-muted/50 active:scale-95`
                   }`}
+                  style={{ touchAction: 'manipulation' }}
                 >
-                  <span className="text-xs sm:text-xs leading-none">{preset.emoji}</span>
-                  <span className={`text-[11px] sm:text-[11px] font-bold leading-tight mt-0.5 ${isActive ? AC.text : 'text-foreground'}`}>{preset.name}</span>
-                  <span className="text-xs text-muted-foreground leading-tight tabular-nums">{preset.mm}mm</span>
+                  <span className="text-[12px] sm:text-[12px] leading-none">{preset.emoji}</span>
+                  <span className={`text-[8px] sm:text-[7px] font-bold leading-tight mt-0.5 ${isActive ? AC.text : 'text-foreground'}`}>{preset.name}</span>
+                  <span className="text-[7px] sm:text-[6px] text-muted-foreground leading-tight tabular-nums">{preset.mm}mm</span>
                 </button>
               );
             })}
@@ -1183,7 +1184,7 @@ export default function CustomizeDownloadPage() {
               size="sm"
               onClick={handleDownloadDesignPackage}
               disabled={!qrGenerated}
-              className="w-full h-11 sm:h-9 gap-1.5 text-[12px] sm:text-[11px] font-medium border-fuchsia-300 dark:border-fuchsia-800 text-fuchsia-700 dark:text-fuchsia-400 hover:bg-fuchsia-50 dark:hover:bg-fuchsia-950/30"
+              className="w-full h-9 gap-1.5 text-[11px] sm:text-[11px] font-medium border-fuchsia-300 dark:border-fuchsia-800 text-fuchsia-700 dark:text-fuchsia-400 hover:bg-fuchsia-50 dark:hover:bg-fuchsia-950/30"
             >
               <Package className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
               <span className="sm:hidden">ZIP</span>
@@ -1203,7 +1204,7 @@ export default function CustomizeDownloadPage() {
         size="sm"
         onClick={handleDownloadGIF}
         disabled={!qrGenerated || downloading}
-        className="h-10 gap-2 text-sm font-medium border-fuchsia-300 dark:border-fuchsia-800 text-fuchsia-700 dark:text-fuchsia-400 hover:bg-fuchsia-50 dark:hover:bg-fuchsia-950/30 w-full"
+        className="h-9 gap-2 text-[11px] font-medium border-fuchsia-300 dark:border-fuchsia-800 text-fuchsia-700 dark:text-fuchsia-400 hover:bg-fuchsia-50 dark:hover:bg-fuchsia-950/30 w-full"
       >
         {downloading ? (
           <Loader2 className="h-4 w-4 animate-spin" />
@@ -1260,10 +1261,10 @@ export default function CustomizeDownloadPage() {
         <Button
           onClick={handleDownloadPrintReady}
           disabled={downloading || !qrGenerated}
-          className="w-full gap-2 rounded-lg border-2 border-primary/30 dark:border-primary bg-primary/5 dark:bg-primary/10 text-primary dark:text-foreground hover:bg-primary/10 dark:hover:bg-primary/40 h-10"
+          className="w-full gap-2 rounded-lg border-2 border-primary/30 dark:border-primary bg-primary/5 dark:bg-primary/10 text-primary dark:text-foreground hover:bg-primary/10 dark:hover:bg-primary/40 h-9"
         >
           <Printer className="h-4 w-4" />
-          <span className="text-sm font-bold">Print-Ready PNG</span>
+          <span className="text-[11px] font-bold">Print-Ready PNG</span>
           <span className="text-xs font-normal opacity-70">
             ({exportDPI} DPI{printBleedEnabled ? ` · ${printBleedSize}mm bleed` : ''}{printCropMarks ? ' · crop marks' : ''})
           </span>
@@ -1305,7 +1306,7 @@ export default function CustomizeDownloadPage() {
             {[
               { value: 72, label: '72', desc: 'Web' },
               { value: 150, label: '150', desc: 'Draft' },
-              { value: 300, label: '300', desc: 'Print ★' },
+              { value: 300, label: '300', desc: 'Print' },
               { value: 600, label: '600', desc: 'Pro' },
             ].map(preset => (
               <button key={preset.value} type="button" onClick={() => setExportDPI(preset.value)}
@@ -1329,10 +1330,10 @@ export default function CustomizeDownloadPage() {
         <Button
           onClick={handleDownloadSVG}
           disabled={downloading || !qrGenerated}
-          className="w-full gap-2 rounded-lg border-2 border-orange-300 dark:border-orange-800 bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 hover:bg-orange-100 dark:hover:bg-orange-900/40 h-10"
+          className="w-full gap-2 rounded-lg border-2 border-orange-300 dark:border-orange-800 bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 hover:bg-orange-100 dark:hover:bg-orange-900/40 h-9"
         >
           <FileCode2 className="h-4 w-4" />
-          <span className="text-sm font-bold">SVG Vector</span>
+          <span className="text-[11px] font-bold">SVG Vector</span>
           <span className="text-xs font-normal opacity-70">(Infinite quality · Illustrator/Figma)</span>
         </Button>
         <p className="text-xs text-muted-foreground text-center -mt-1">

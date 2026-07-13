@@ -60,7 +60,8 @@ const PIXEL_PRESETS = [
   { value: 256, label: 'S', desc: 'Small' },
   { value: 512, label: 'M', desc: 'Medium' },
   { value: 1024, label: 'L', desc: 'Large' },
-  { value: 2048, label: 'XL', desc: 'Extra Large' },
+  { value: 1536, label: 'XL', desc: 'Best' },
+  { value: 2048, label: '2K', desc: 'Full HD' },
   { value: 4096, label: '4K', desc: 'Ultra HD' },
 ];
 
@@ -70,7 +71,7 @@ const MARGIN_PRESETS = [
   { value: 0, label: '0', desc: 'None' },
   { value: 1, label: '1x', desc: 'Tight' },
   { value: 2, label: '2x', desc: 'Std' },
-  { value: 4, label: '4x', desc: 'Safe ★' },
+  { value: 4, label: '4x', desc: 'Safe' },
   { value: 5, label: '5x', desc: 'Max' },
 ];
 
@@ -509,7 +510,7 @@ export default function CustomizeDownloadPage({ onBack }: CustomizeDownloadPageP
       {/* Mobile: Full scroll layout */}
       <div className="flex-1 min-h-0 flex flex-col lg:hidden">
         {/* QR Showcase — compact at top */}
-        <div className="shrink-0 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to relative overflow-hidden" style={{ height: '35vh' }}>
+        <div className="shrink-0 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to relative overflow-hidden" style={{ height: '30vh' }}>
           <CustomizeQRPreview showcase />
           {/* Header: Back button overlay */}
           <div className="absolute top-3 left-3 right-3 z-10 flex items-center">
@@ -524,32 +525,34 @@ export default function CustomizeDownloadPage({ onBack }: CustomizeDownloadPageP
           </div>
         </div>
         {/* Controls area — scrolls within remaining space */}
-        <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain bg-background rounded-t-[28px] sm:rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]">
-          <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-[max(2rem,env(safe-area-inset-bottom)+1rem)]">
+        <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain bg-background rounded-t-3xl sm:rounded-t-3xl -mt-4 relative z-10 shadow-[0_-2px_12px_rgba(0,0,0,0.08)]" style={{ touchAction: 'pan-y', WebkitOverflowScrolling: 'touch' }}>
+          <div className="px-3 sm:px-5 pt-3 sm:pt-5 pb-[max(2rem,env(safe-area-inset-bottom)+1rem)]">
             {/* Mobile Mode Toggle */}
-            <div className="flex items-center gap-2 mb-4">
+            <div className="flex items-center gap-1.5 mb-3">
               <button
                 type="button"
                 onClick={() => setPageMode('customize')}
-                className={`flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg transition-all whitespace-nowrap ${
+                className={`flex items-center gap-1 px-3 py-1.5 text-[11px] font-semibold rounded-md transition-all whitespace-nowrap min-h-[36px] ${
                   pageMode === 'customize'
                     ? 'bg-primary/10 dark:bg-primary/20 text-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
                 }`}
+                style={{ touchAction: 'manipulation' }}
               >
-                <Palette className="h-3.5 w-3.5" />
+                <Palette className="h-3 w-3" />
                 Customize
               </button>
               <button
                 type="button"
                 onClick={() => setPageMode('download')}
-                className={`flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg transition-all whitespace-nowrap ${
+                className={`flex items-center gap-1 px-3 py-1.5 text-[11px] font-semibold rounded-md transition-all whitespace-nowrap min-h-[36px] ${
                   pageMode === 'download'
                     ? 'bg-primary/10 dark:bg-primary/20 text-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
                 }`}
+                style={{ touchAction: 'manipulation' }}
               >
-                <Download className="h-3.5 w-3.5" />
+                <Download className="h-3 w-3" />
                 Download
               </button>
             </div>
@@ -688,17 +691,17 @@ function DownloadPageContent({
       <AnimatePresence mode="wait">
         {!showSizeEditor ? (
           <motion.div key="size-simple" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.1 }}>
-            <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📐 Size</Label>
-            <div className="grid grid-cols-5 gap-1.5">
+            <Label className="text-[10px] sm:text-[10px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📐 Size</Label>
+            <div className="grid grid-cols-6 gap-1">
               {PIXEL_PRESETS.map((preset) => {
                 const isActive = downloadSize === preset.value;
                 return (
                   <button key={preset.value} type="button" aria-pressed={isActive} onClick={() => setDownloadSize(preset.value)}
-                    className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
+                    className={`flex flex-col items-center justify-center py-1.5 sm:py-1.5 rounded-md border-2 transition-all duration-100 min-h-[38px] sm:min-h-0 ${
                       isActive ? 'border-primary bg-primary/10 dark:bg-primary/20' : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                     }`}>
-                    <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-foreground' : 'text-foreground'}`}>{preset.label}</span>
-                    <span className={`text-[9px] sm:text-[8px] leading-tight ${isActive ? 'text-foreground' : 'text-muted-foreground'}`}>{preset.value}px</span>
+                    <span className={`text-[11px] sm:text-[11px] font-bold leading-tight`}>{preset.label}</span>
+                    <span className={`text-[8px] sm:text-[7px] leading-tight ${isActive ? 'text-foreground' : 'text-muted-foreground'}`}>{preset.value}px</span>
                   </button>
                 );
               })}
@@ -714,8 +717,8 @@ function DownloadPageContent({
                 )}
               </div>
               <button type="button" onClick={() => setShowSizeEditor(true)}
-                className="flex items-center gap-1 text-[10px] font-medium text-foreground hover:underline underline-offset-2 shrink-0 transition-colors min-h-[36px] min-w-[36px]">
-                <Pencil className="h-3 w-3" /> Edit
+                className="flex items-center gap-1 text-[9px] font-medium text-foreground hover:underline underline-offset-2 shrink-0 transition-colors min-h-[32px] min-w-[32px]">
+                <Pencil className="h-2.5 w-2.5" /> Edit
               </button>
             </div>
           </motion.div>
@@ -735,38 +738,36 @@ function DownloadPageContent({
         )}
       </AnimatePresence>
 
-      {/* ── 2. Quality ── */}
       <div>
-        <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">🛡️ Quality</Label>
-        <div className="grid grid-cols-4 gap-1.5">
+        <Label className="text-[10px] sm:text-[10px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">🛡️ Quality</Label>
+        <div className="grid grid-cols-4 gap-1">
           {ECC_LEVELS.map((level) => {
             const isActive = errorCorrectionLevel === level.value;
             return (
               <button key={level.value} type="button" aria-pressed={isActive} onClick={() => setErrorCorrectionLevel(level.value)}
-                className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
+                className={`flex flex-col items-center justify-center py-1.5 sm:py-1.5 rounded-md border-2 transition-all duration-100 min-h-[38px] sm:min-h-0 ${
                   isActive ? 'border-primary bg-primary/10 dark:bg-primary/20' : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                 }`}>
-                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-foreground' : 'text-foreground'}`}>{level.label}</span>
-                <span className="text-[9px] sm:text-[8px] text-muted-foreground leading-tight">{level.percent}</span>
+                <span className={`text-[11px] sm:text-[11px] font-bold leading-tight`}>{level.label}</span>
+                <span className="text-[8px] sm:text-[7px] text-muted-foreground leading-tight">{level.percent}</span>
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* ── Quiet Zone / Margin ── */}
       <div>
-        <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📐 Quiet Zone (Margin)</Label>
-        <div className="grid grid-cols-5 gap-1.5">
+        <Label className="text-[10px] sm:text-[10px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📐 Quiet Zone (Margin)</Label>
+        <div className="grid grid-cols-5 gap-1">
           {MARGIN_PRESETS.map((opt) => {
             const isActive = qrMargin === opt.value;
             return (
               <button key={opt.value} type="button" aria-pressed={isActive} onClick={() => setQrMargin(opt.value)}
-                className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
+                className={`flex flex-col items-center justify-center py-1.5 sm:py-1.5 rounded-md border-2 transition-all duration-100 min-h-[38px] sm:min-h-0 ${
                   isActive ? 'border-primary bg-primary/10 dark:bg-primary/20' : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                 }`}>
-                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-foreground' : 'text-foreground'}`}>{opt.label}</span>
-                <span className="text-[9px] sm:text-[8px] text-muted-foreground leading-tight">{opt.desc}</span>
+                <span className={`text-[11px] sm:text-[11px] font-bold leading-tight`}>{opt.label}</span>
+                <span className="text-[8px] sm:text-[7px] text-muted-foreground leading-tight">{opt.desc}</span>
               </button>
             );
           })}
@@ -780,18 +781,18 @@ function DownloadPageContent({
 
       {/* ── Format ── */}
       <div>
-        <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📥 Format</Label>
-        <div className="grid grid-cols-4 sm:grid-cols-7 gap-1 sm:gap-1.5">
+        <Label className="text-[10px] sm:text-[10px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📥 Format</Label>
+        <div className="grid grid-cols-4 sm:grid-cols-7 gap-0.5 sm:gap-1">
           {FORMATS.map((fmt) => {
             const Icon = fmt.icon;
             const isActive = downloadFormat === fmt.key;
             return (
               <button key={fmt.key} type="button" aria-pressed={isActive} onClick={() => setDownloadFormat(fmt.key)}
-                className={`flex flex-col items-center justify-center gap-0.5 py-2 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
+                className={`flex flex-col items-center justify-center gap-0.5 py-1.5 sm:py-1.5 rounded-md border-2 transition-all duration-100 min-h-[38px] sm:min-h-0 ${
                   isActive ? 'border-primary bg-primary/10 dark:bg-primary/20' : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                 }`}>
-                <Icon className={`h-3 w-3 sm:h-4 sm:w-4 shrink-0 ${isActive ? 'text-foreground' : fmt.color}`} />
-                <span className={`text-[10px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-foreground' : 'text-foreground'}`}>{fmt.label}</span>
+                <Icon className={`h-3 w-3 shrink-0 ${isActive ? 'text-foreground' : fmt.color}`} />
+                <span className={`text-[9px] sm:text-[10px] font-bold leading-tight`}>{fmt.label}</span>
               </button>
             );
           })}
@@ -821,11 +822,11 @@ function DownloadPageContent({
       <div className="flex flex-wrap items-center gap-2">
         <Input type="text" value={filename} onChange={(e) => setFilename(e.target.value)}
           placeholder={selectedType?.filenamePrefix || 'qrforge-custom-qr'}
-          className="h-10 sm:h-8 text-[13px] sm:text-[11px] flex-1 min-w-[140px]" />
-        <span className="text-[10px] text-muted-foreground shrink-0 tabular-nums">.{getFormatExtension()}</span>
-        <label className="flex items-center gap-1.5 shrink-0 cursor-pointer min-h-[36px]">
-          <Checkbox id="customize-include-date" checked={includeDate} onCheckedChange={(checked) => setIncludeDate(checked === true)} className="h-3.5 w-3.5" />
-          <span className="text-[11px] sm:text-[10px] text-muted-foreground">Date</span>
+          className="h-9 sm:h-8 text-[12px] sm:text-[11px] flex-1 min-w-[120px]" />
+        <span className="text-[9px] text-muted-foreground shrink-0 tabular-nums">.{getFormatExtension()}</span>
+        <label className="flex items-center gap-1.5 shrink-0 cursor-pointer min-h-[32px]">
+          <Checkbox id="customize-include-date" checked={includeDate} onCheckedChange={(checked) => setIncludeDate(checked === true)} className="h-3 w-3" />
+          <span className="text-[10px] sm:text-[9px] text-muted-foreground">Date</span>
         </label>
       </div>
 
@@ -833,11 +834,11 @@ function DownloadPageContent({
       <motion.div whileTap={{ scale: downloading ? 1 : 0.98 }} data-download-section>
         {downloading ? (
           <div className="w-full rounded-xl overflow-hidden bg-primary shadow-lg shadow-primary/25">
-            <div className="relative h-11 sm:h-12 flex items-center">
+            <div className="relative h-10 sm:h-10 flex items-center">
               <motion.div className="absolute inset-0 bg-primary/10" initial={{ width: 0 }} animate={{ width: `${downloadProgress}%` }} transition={{ duration: 0.3 }} />
               <div className="relative z-10 w-full px-4 flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span className="text-white text-[13px] sm:text-[14px] font-bold tabular-nums">{Math.round(downloadProgress)}%</span>
+                  <span className="text-white text-[12px] sm:text-[13px] font-bold tabular-nums">{Math.round(downloadProgress)}%</span>
                 </div>
                 <button onClick={() => { setDownloading(false); setDownloadPhase('idle'); setDownloadProgress(0); }}
                   className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/20 hover:bg-white/30 text-white text-[11px] font-medium transition-colors">
@@ -851,9 +852,9 @@ function DownloadPageContent({
           </div>
         ) : (
           <Button onClick={handleDownload} disabled={!qrGenerated} data-download-btn
-            className="w-full h-11 sm:h-12 rounded-xl text-[14px] sm:text-[14px] font-bold bg-primary text-primary-foreground shadow-lg shadow-primary/25 transition-all duration-200 disabled:opacity-50">
+            className="w-full h-10 sm:h-10 rounded-xl text-[13px] sm:text-[13px] font-bold bg-primary text-primary-foreground shadow-lg shadow-primary/25 transition-all duration-200 disabled:opacity-50">
             <span className="flex items-center gap-2">
-              <Download className="h-4.5 w-4.5" />
+              <Download className="h-4 w-4" />
               Download {downloadFormat.toUpperCase()}
               {(downloadFormat === 'png' || downloadFormat === 'jpg' || downloadFormat === 'webp' || downloadFormat === 'png-transparent') && ` (${downloadSize}px)`}
               {(downloadFormat === 'pdf' || downloadFormat === 'eps') && ` (${Math.round((downloadSize / 300) * 25.4)}mm)`}
@@ -866,36 +867,36 @@ function DownloadPageContent({
       </motion.div>
 
       {/* ── Quick Actions ── */}
-      <div className="grid grid-cols-3 sm:flex sm:items-center gap-1 sm:gap-1.5">
+      <div className="grid grid-cols-3 sm:flex sm:items-center gap-0.5 sm:gap-1">
         <TooltipProvider>
           <Tooltip><TooltipTrigger asChild>
-            <Button variant="outline" size="sm" onClick={handleCopy} data-copy-btn disabled={!qrGenerated} className="h-11 sm:h-9 gap-1.5 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
-              <Copy className="h-4 w-4 sm:h-3.5 sm:w-3.5" /> Copy
+            <Button variant="outline" size="sm" onClick={handleCopy} data-copy-btn disabled={!qrGenerated} className="h-9 sm:h-8 gap-1 sm:gap-1 text-[11px] sm:text-[10px] font-medium">
+              <Copy className="h-3.5 w-3.5 sm:h-3 sm:w-3" /> Copy
             </Button>
           </TooltipTrigger><TooltipContent><p className="text-xs">Copy as {copyMode === 'image' ? 'PNG' : copyMode === 'raw' ? 'data' : copyMode.toUpperCase()}</p></TooltipContent></Tooltip>
 
           <Tooltip><TooltipTrigger asChild>
-            <Button variant="outline" size="sm" onClick={handleShare} disabled={!qrGenerated} className="h-11 sm:h-9 gap-1.5 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
-              <Share2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" /> Share
+            <Button variant="outline" size="sm" onClick={handleShare} disabled={!qrGenerated} className="h-9 sm:h-8 gap-1 sm:gap-1 text-[11px] sm:text-[10px] font-medium">
+              <Share2 className="h-3.5 w-3.5 sm:h-3 sm:w-3" /> Share
             </Button>
           </TooltipTrigger><TooltipContent><p className="text-xs">Share via system</p></TooltipContent></Tooltip>
 
           <Tooltip><TooltipTrigger asChild>
-            <Button variant="outline" size="sm" onClick={handleWhatsAppShare} disabled={!qrGenerated} className="h-11 sm:h-9 gap-1.5 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
-              <MessageCircle className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+            <Button variant="outline" size="sm" onClick={handleWhatsAppShare} disabled={!qrGenerated} className="h-9 sm:h-8 gap-1 sm:gap-1 text-[11px] sm:text-[10px] font-medium">
+              <MessageCircle className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
               <span className="sm:hidden">WA</span><span className="hidden sm:inline">WhatsApp</span>
             </Button>
           </TooltipTrigger><TooltipContent><p className="text-xs">Share via WhatsApp</p></TooltipContent></Tooltip>
 
           <Tooltip><TooltipTrigger asChild>
-            <Button variant="outline" size="sm" onClick={handlePrint} disabled={!qrGenerated} className="h-11 sm:h-9 gap-1.5 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
-              <Printer className="h-4 w-4 sm:h-3.5 sm:w-3.5" /> Print
+            <Button variant="outline" size="sm" onClick={handlePrint} disabled={!qrGenerated} className="h-9 sm:h-8 gap-1 sm:gap-1 text-[11px] sm:text-[10px] font-medium">
+              <Printer className="h-3.5 w-3.5 sm:h-3 sm:w-3" /> Print
             </Button>
           </TooltipTrigger><TooltipContent><p className="text-xs">Print QR code</p></TooltipContent></Tooltip>
 
           <Tooltip><TooltipTrigger asChild>
-            <Button variant="outline" size="sm" onClick={handleSaveToHistory} disabled={!qrGenerated} className="h-11 sm:h-9 gap-1.5 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
-              <Bookmark className="h-4 w-4 sm:h-3.5 sm:w-3.5" /> Save
+            <Button variant="outline" size="sm" onClick={handleSaveToHistory} disabled={!qrGenerated} className="h-9 sm:h-8 gap-1 sm:gap-1 text-[11px] sm:text-[10px] font-medium">
+              <Bookmark className="h-3.5 w-3.5 sm:h-3 sm:w-3" /> Save
             </Button>
           </TooltipTrigger><TooltipContent><p className="text-xs">Save to history</p></TooltipContent></Tooltip>
 
@@ -907,9 +908,9 @@ function DownloadPageContent({
                 setCopyMode(modes[nextIdx]);
                 toast.info(`Copy: ${modes[nextIdx]}`, { duration: 1500 });
               }}
-              className="h-11 sm:h-9 px-3 sm:px-3 text-[12px] sm:text-[11px] font-medium gap-1.5"
+              className="h-9 sm:h-8 px-2 sm:px-2 text-[11px] sm:text-[10px] font-medium gap-1"
             >
-              <FileCode2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+              <FileCode2 className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
               <span className="sm:hidden">{copyMode === 'image' ? 'IMG' : copyMode === 'raw' ? 'Raw' : copyMode.toUpperCase()}</span>
             </Button>
           </TooltipTrigger><TooltipContent><p className="text-xs">Copy mode: {copyMode}</p></TooltipContent></Tooltip>
@@ -918,10 +919,10 @@ function DownloadPageContent({
 
       {/* ── Technical Details ── */}
       <details className="group">
-        <summary className="text-[11px] sm:text-[10px] font-semibold text-muted-foreground/60 uppercase tracking-wider cursor-pointer hover:text-muted-foreground transition-colors flex items-center gap-1 min-h-[44px] py-2 select-none">
-          <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" /> Technical Details
+        <summary className="text-[10px] sm:text-[9px] font-semibold text-muted-foreground/60 uppercase tracking-wider cursor-pointer hover:text-muted-foreground transition-colors flex items-center gap-1 min-h-[36px] py-1.5 select-none">
+          <ChevronDown className="h-3 w-3 transition-transform group-open:rotate-180" /> Technical Details
         </summary>
-        <div className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-1 text-[11px] sm:text-[10px] bg-muted/30 rounded-lg px-3 py-2">
+        <div className="mt-1 grid grid-cols-2 gap-x-4 gap-y-0.5 text-[10px] sm:text-[9px] bg-muted/30 rounded-lg px-3 py-2">
           {qrVersion && (<><span className="text-muted-foreground">QR Version</span><span className="font-medium text-foreground tabular-nums">{qrVersion}</span></>)}
           {qrModuleCount && (<><span className="text-muted-foreground">Modules</span><span className="font-medium text-foreground tabular-nums">{qrModuleCount}×{qrModuleCount}</span></>)}
           <span className="text-muted-foreground">Print Size</span><span className="font-medium text-foreground tabular-nums">{Math.round((downloadSize / 300) * 25.4)}mm</span>

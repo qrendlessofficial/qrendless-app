@@ -1,0 +1,604 @@
+  2101→                    {logoTextOutlineEnabled ? 'ON' : 'OFF'}
+  2102→                  </button>
+  2103→                </div>
+  2104→                {logoTextOutlineEnabled && (
+  2105→                  <div className="mt-1 flex items-center gap-2">
+  2106→                    <input type="color" value={colorToHex(logoTextOutlineColor) || '#FFFFFF'} onChange={(e) => setLogoTextOutlineColor(e.target.value)}
+  2107→                      className="h-9 w-11 rounded border border-border cursor-pointer" />
+  2108→                    <input
+  2109→                      type="text"
+  2110→                      value={logoTextOutlineColor}
+  2111→                      onChange={(e) => setLogoTextOutlineColor(e.target.value)}
+  2112→                      onBlur={(e) => handleColorPaste(e.target.value, setLogoTextOutlineColor, 'outline')}
+  2113→                      placeholder="#FFF"
+  2114→                      className="flex-1 rounded border border-border bg-background px-1.5 py-0.5 text-xs font-mono text-foreground"
+  2115→                    />
+  2116→                    <span className="text-xs text-muted-foreground">W:{logoTextOutlineWidth}</span>
+  2117→                    <input type="range" min={0} max={8} step={0.5} value={logoTextOutlineWidth} onChange={(e) => setLogoTextOutlineWidth(parseFloat(e.target.value))} className="w-12" />
+  2118→                  </div>
+  2119→                )}
+  2120→              </div>
+  2121→
+  2122→              {/* Shadow */}
+  2123→              <div>
+  2124→                <div className="flex items-center justify-between">
+  2125→                  <span className="text-xs font-medium text-foreground">Shadow</span>
+  2126→                  <button type="button" onClick={() => setLogoTextShadowEnabled(!logoTextShadowEnabled)}
+  2127→                    className={`rounded-full px-2 py-0.5 text-xs ${logoTextShadowEnabled ? `${AC.bg} ${AC.text}` : 'bg-muted text-muted-foreground'}`}>
+  2128→                    {logoTextShadowEnabled ? 'ON' : 'OFF'}
+  2129→                  </button>
+  2130→                </div>
+  2131→                {logoTextShadowEnabled && (
+  2132→                  <div className="mt-1 space-y-1">
+  2133→                    <div className="flex items-center gap-2">
+  2134→                      <input type="color" value={colorToHex(logoTextShadowColor) || '#000000'} onChange={(e) => setLogoTextShadowColor(e.target.value)}
+  2135→                        className="h-9 w-11 rounded border border-border cursor-pointer" />
+  2136→                      <input
+  2137→                        type="text"
+  2138→                        value={logoTextShadowColor}
+  2139→                        onChange={(e) => setLogoTextShadowColor(e.target.value)}
+  2140→                        onBlur={(e) => handleColorPaste(e.target.value, setLogoTextShadowColor, 'shadow')}
+  2141→                        placeholder="#000"
+  2142→                        className="flex-1 rounded border border-border bg-background px-1.5 py-0.5 text-xs font-mono text-foreground"
+  2143→                      />
+  2144→                    </div>
+  2145→                    <div className="grid grid-cols-3 gap-1 text-xs text-muted-foreground">
+  2146→                      <label className="flex flex-col gap-0.5">Blur:{logoTextShadowBlur}
+  2147→                        <input type="range" min={0} max={20} step={1} value={logoTextShadowBlur} onChange={(e) => setLogoTextShadowBlur(parseFloat(e.target.value))} />
+  2148→                      </label>
+  2149→                      <label className="flex flex-col gap-0.5">X:{logoTextShadowOffsetX}
+  2150→                        <input type="range" min={-10} max={10} step={1} value={logoTextShadowOffsetX} onChange={(e) => setLogoTextShadowOffsetX(parseFloat(e.target.value))} />
+  2151→                      </label>
+  2152→                      <label className="flex flex-col gap-0.5">Y:{logoTextShadowOffsetY}
+  2153→                        <input type="range" min={-10} max={10} step={1} value={logoTextShadowOffsetY} onChange={(e) => setLogoTextShadowOffsetY(parseFloat(e.target.value))} />
+  2154→                      </label>
+  2155→                    </div>
+  2156→                  </div>
+  2157→                )}
+  2158→              </div>
+  2159→
+  2160→              {/* Glow */}
+  2161→              <div>
+  2162→                <div className="flex items-center justify-between">
+  2163→                  <span className="text-xs font-medium text-foreground">Glow (Halo)</span>
+  2164→                  <button type="button" onClick={() => setLogoTextGlowEnabled(!logoTextGlowEnabled)}
+  2165→                    className={`rounded-full px-2 py-0.5 text-xs ${logoTextGlowEnabled ? `${AC.bg} ${AC.text}` : 'bg-muted text-muted-foreground'}`}>
+  2166→                    {logoTextGlowEnabled ? 'ON' : 'OFF'}
+  2167→                  </button>
+  2168→                </div>
+  2169→                {logoTextGlowEnabled && (
+  2170→                  <div className="mt-1 flex items-center gap-2">
+  2171→                    <input type="color" value={colorToHex(logoTextGlowColor) || '#a855f7'} onChange={(e) => setLogoTextGlowColor(e.target.value)}
+  2172→                      className="h-9 w-11 rounded border border-border cursor-pointer" />
+  2173→                    <input
+  2174→                      type="text"
+  2175→                      value={logoTextGlowColor}
+  2176→                      onChange={(e) => setLogoTextGlowColor(e.target.value)}
+  2177→                      onBlur={(e) => handleColorPaste(e.target.value, setLogoTextGlowColor, 'glow')}
+  2178→                      placeholder="#a855f7"
+  2179→                      className="flex-1 rounded border border-border bg-background px-1.5 py-0.5 text-xs font-mono text-foreground"
+  2180→                    />
+  2181→                    <span className="text-xs text-muted-foreground">Size:{logoTextGlowSize}</span>
+  2182→                    <input type="range" min={0} max={30} step={1} value={logoTextGlowSize} onChange={(e) => setLogoTextGlowSize(parseFloat(e.target.value))} className="w-12" />
+  2183→                  </div>
+  2184→                )}
+  2185→              </div>
+  2186→            </div>
+  2187→          </>
+  2188→          )}
+  2189→          <div>
+  2190→            <SectionLabel>Logo Size ({logoSize}%)</SectionLabel>
+  2191→            <Slider value={[logoSize]} min={5} max={35} step={1} onValueChange={([v]) => setLogoSize(v)} />
+  2192→          </div>
+  2193→          <div>
+  2194→            <SectionLabel>Padding ({logoPadding}px)</SectionLabel>
+  2195→            <Slider value={[logoPadding]} min={0} max={20} step={1} onValueChange={([v]) => setLogoPadding(v)} />
+  2196→          </div>
+  2197→          <div>
+  2198→            <SectionLabel>Background Shape</SectionLabel>
+  2199→            <StyleButtonGrid items={LOGO_BG_SHAPES} selected={logoBgShape} onSelect={setLogoBgShape} columns={6} />
+  2200→          </div>
+  2201→          <div>
+  2202→            <SectionLabel>Background Color</SectionLabel>
+  2203→            <div className="flex items-center gap-2">
+  2204→              <input type="color" value={colorToHex(logoBgColor) || '#FFFFFF'} onChange={(e) => setLogoBgColor(e.target.value)}
+  2205→                className="h-8 w-10 rounded border border-border cursor-pointer" />
+  2206→              <span className="text-xs font-mono text-foreground">{logoBgColor}</span>
+  2207→            </div>
+  2208→          </div>
+  2209→          <div className="flex items-center justify-between">
+  2210→            <SectionLabel>Border</SectionLabel>
+  2211→            <Switch checked={logoBorderEnabled} onCheckedChange={setLogoBorderEnabled} />
+  2212→          </div>
+  2213→          {logoBorderEnabled && (
+  2214→            <div className="flex items-center gap-4">
+  2215→              <input type="color" value={colorToHex(logoBorderColor) || '#FFFFFF'} onChange={(e) => setLogoBorderColor(e.target.value)}
+  2216→                className="h-8 w-10 rounded border border-border cursor-pointer" />
+  2217→              <div className="flex-1">
+  2218→                <Slider value={[logoBorderWidth]} min={1} max={6} step={1} onValueChange={([v]) => setLogoBorderWidth(v)} />
+  2219→              </div>
+  2220→              <span className="text-xs font-mono">{logoBorderWidth}px</span>
+  2221→            </div>
+  2222→          )}
+  2223→          <div>
+  2224→            <SectionLabel>Opacity ({Math.round(logoOpacity * 100)}%)</SectionLabel>
+  2225→            <Slider value={[logoOpacity]} min={0.1} max={1.0} step={0.05} onValueChange={([v]) => setLogoOpacity(v)} />
+  2226→          </div>
+  2227→          <div className="flex items-center justify-between">
+  2228→            <SectionLabel>Logo Shadow</SectionLabel>
+  2229→            <Switch checked={logoShadowEnabled} onCheckedChange={setLogoShadowEnabled} />
+  2230→          </div>
+  2231→        </>
+  2232→      )}
+  2233→    </motion.div>
+  2234→  );
+  2235→
+  2236→  const renderFrameTab = () => (
+  2237→    <motion.div key="frame" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+  2238→      <div className="flex items-center justify-between">
+  2239→        <SectionLabel icon={<Frame className="h-3 w-3 text-primary" />}>Frames — 79 styles (7 categories)</SectionLabel>
+  2240→        <Switch checked={frameEnabled} onCheckedChange={setFrameEnabled} />
+  2241→      </div>
+  2242→      {frameEnabled && (
+  2243→        <>
+  2244→          {/* Frame selector with SVG previews */}
+  2245→          <div className="space-y-3 max-h-80 overflow-y-auto pr-1 custom-scroll">
+  2246→            {FRAME_CATEGORIES.map((cat) => (
+  2247→              <div key={cat.label}>
+  2248→                <SectionLabel icon={<Frame className="h-3 w-3" />}>{cat.label}</SectionLabel>
+  2249→                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+  2250→                  {cat.templateIds.map((id) => {
+  2251→                    const tpl = QR_FRAME_TEMPLATES.find(t => t.id === id);
+  2252→                    if (!tpl) return null;
+  2253→                    const isActive = frameStyle === id;
+  2254→                    return (
+  2255→                      <button
+  2256→                        key={id}
+  2257→                        type="button"
+  2258→                        aria-pressed={isActive}
+  2259→                        onClick={() => {
+  2260→                          pushUndo();
+  2261→                          setFrameStyle(id as FrameStyle);
+  2262→                          setFrameEnabled(true);
+  2263→                        }}
+  2264→                        className={`flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-lg border-2 transition-all duration-100 min-h-[88px] ${
+  2265→                          isActive ? `${AC.border} ${AC.bg} shadow-sm` : `border-border ${AC.hover} hover:bg-muted/50 active:scale-95`
+  2266→                        }`}
+  2267→                      >
+  2268→                        <div 
+  2269→                          className="w-full h-16 bg-white rounded ring-1 ring-border/60 overflow-hidden flex items-center justify-center"
+  2270→                          dangerouslySetInnerHTML={{ __html: framePreviewHtml(tpl) }} 
+  2271→                        />
+  2272→                        <span className={`text-xs font-semibold leading-tight ${isActive ? AC.text : 'text-muted-foreground'}`}>
+  2273→                          {tpl.name}
+  2274→                        </span>
+  2275→                      </button>
+  2276→                    );
+  2277→                  })}
+  2278→                </div>
+  2279→              </div>
+  2280→            ))}
+  2281→          </div>
+  2282→          <div className="flex items-center gap-3 flex-wrap">
+  2283→            <div>
+  2284→              <SectionLabel>Frame Color</SectionLabel>
+  2285→              <input type="color" value={frameColor} onChange={(e) => setFrameColor(e.target.value)}
+  2286→                className="h-8 w-10 rounded border border-border cursor-pointer" />
+  2287→            </div>
+  2288→            <div>
+  2289→              <SectionLabel>Text Color</SectionLabel>
+  2290→              <input type="color" value={frameTextColor} onChange={(e) => setFrameTextColor(e.target.value)}
+  2291→                className="h-8 w-10 rounded border border-border cursor-pointer" />
+  2292→            </div>
+  2293→            <div>
+  2294→              <SectionLabel>QR BG</SectionLabel>
+  2295→              <input type="color" value={backgroundColor} onChange={(e) => setBackgroundColor(e.target.value)}
+  2296→                className="h-8 w-10 rounded border border-border cursor-pointer" />
+  2297→            </div>
+  2298→          </div>
+  2299→          <div>
+  2300→            <SectionLabel>Frame Text</SectionLabel>
+  2301→            <Input value={frameText} onChange={(e) => setFrameText(e.target.value)}
+  2302→              placeholder="SCAN ME" className="h-9 text-sm" maxLength={30} />
+  2303→            {(() => {
+  2304→              const selTpl = QR_FRAME_TEMPLATES.find(t => t.id === frameStyle);
+  2305→              if (selTpl?.hasBakedText) {
+  2306→                return (
+  2307→                  <p className="text-xs text-amber-600 dark:text-amber-400 mt-1.5 leading-relaxed">
+  2308→                    ✦ This frame has pre-designed (baked) text as default. Type your own text above to <strong>replace</strong> it. Leave empty to keep the baked text.
+  2309→                  </p>
+  2310→                );
+  2311→              }
+  2312→              return null;
+  2313→            })()}
+  2314→          </div>
+  2315→
+  2316→          {/* ── Advanced Text Styling ── */}
+  2317→          <div className="rounded-lg border border-primary/20 dark:border-primary/30 p-3 space-y-3 bg-primary/10 dark:bg-primary/15">
+  2318→            <SectionLabel icon={<Type className="h-3 w-3 text-primary" />}>Text Typography (advanced)</SectionLabel>
+  2319→
+  2320→            {/* Font selector */}
+  2321→            <div>
+  2322→              <SectionLabel>Font Family (26 fonts)</SectionLabel>
+  2323→              <select
+  2324→                value={frameTextFont}
+  2325→                onChange={(e) => setFrameTextFont(e.target.value)}
+  2326→                className="w-full h-9 rounded-lg border border-border bg-background px-2 text-xs"
+  2327→                style={{ fontFamily: resolveFontFamily(frameTextFont) }}
+  2328→              >
+  2329→                {FRAME_FONTS.map((f) => (
+  2330→                  <option key={f.key} value={f.key} style={{ fontFamily: f.family }}>
+  2331→                    {f.key}{f.category === 'signature' ? ' ✦' : ''}
+  2332→                  </option>
+  2333→                ))}
+  2334→              </select>
+  2335→            </div>
+  2336→
+  2337→            {/* Style toggles: Bold / Italic / Uppercase */}
+  2338→            <div className="grid grid-cols-3 gap-2">
+  2339→              <button type="button" onClick={() => setFrameTextBold(!frameTextBold)}
+  2340→                className={`h-9 rounded-lg border-2 text-xs font-bold transition-all ${frameTextBold ? AC.border + ' ' + AC.bg : 'border-border hover:bg-muted/50'}`}>
+  2341→                B
+  2342→              </button>
+  2343→              <button type="button" onClick={() => setFrameTextItalic(!frameTextItalic)}
+  2344→                className={`h-9 rounded-lg border-2 text-xs italic transition-all ${frameTextItalic ? AC.border + ' ' + AC.bg : 'border-border hover:bg-muted/50'}`}
+  2345→                style={{ fontStyle: 'italic' }}>
+  2346→                I
+  2347→              </button>
+  2348→              <button type="button" onClick={() => setFrameTextUppercase(!frameTextUppercase)}
+  2349→                className={`h-9 rounded-lg border-2 text-xs transition-all ${frameTextUppercase ? AC.border + ' ' + AC.bg : 'border-border hover:bg-muted/50'}`}>
+  2350→                AB
+  2351→              </button>
+  2352→            </div>
+  2353→
+  2354→            {/* Size multiplier */}
+  2355→            <div>
+  2356→              <SectionLabel>Text Size ({frameTextSize.toFixed(2)}×)</SectionLabel>
+  2357→              <Slider value={[frameTextSize]} min={0.3} max={1.5} step={0.05} onValueChange={([v]) => setFrameTextSize(v)} />
+  2358→            </div>
+  2359→
+  2360→            {/* Letter spacing */}
+  2361→            <div>
+  2362→              <SectionLabel>Letter Spacing ({frameTextLetterSpacing.toFixed(1)}px)</SectionLabel>
+  2363→              <Slider value={[frameTextLetterSpacing]} min={-2} max={10} step={0.5} onValueChange={([v]) => setFrameTextLetterSpacing(v)} />
+  2364→            </div>
+  2365→
+  2366→            {/* Position selector */}
+  2367→            <div>
+  2368→              <SectionLabel>Text Position</SectionLabel>
+  2369→              <div className="grid grid-cols-3 sm:grid-cols-5 gap-1">
+  2370→                {(['top', 'bottom', 'left', 'right', 'center'] as const).map((pos) => (
+  2371→                  <button key={pos} type="button" onClick={() => setFrameTextPosition(pos)}
+  2372→                    className={`h-8 sm:h-9 rounded-md border-2 text-xs font-medium capitalize transition-all ${frameTextPosition === pos ? AC.border + ' ' + AC.bg : 'border-border hover:bg-muted/50'}`}>
+  2373→                    {pos}
+  2374→                  </button>
+  2375→                ))}
+  2376→              </div>
+  2377→            </div>
+  2378→
+  2379→            {/* Curve toggle + arc */}
+  2380→            <div className="rounded-md border border-border/60 p-2 space-y-2">
+  2381→              <div className="flex items-center justify-between">
+  2382→                <SectionLabel icon={<Spline className="h-3 w-3 text-primary" />}>Curved Text (arc)</SectionLabel>
+  2383→                <Switch checked={frameTextCurve} onCheckedChange={setFrameTextCurve} />
+  2384→              </div>
+  2385→              <p className="text-xs text-muted-foreground leading-relaxed">
+  2386→                {frameTextCurve
+  2387→                  ? 'Text follows a circular arc. Adjust the arc degrees below.'
+  2388→                  : 'Text is straight. Enable to curve along an arc (great for circular/badge frames).'}
+  2389→              </p>
+  2390→              {frameTextCurve && (
+  2391→                <div>
+  2392→                  <SectionLabel>Arc Degrees ({frameTextArc}°)</SectionLabel>
+  2393→                  <Slider value={[frameTextArc]} min={80} max={360} step={10} onValueChange={([v]) => setFrameTextArc(v)} />
+  2394→                </div>
+  2395→              )}
+  2396→            </div>
+  2397→          </div>
+  2398→
+  2399→          <div>
+  2400→            <SectionLabel>Padding ({framePadding}px)</SectionLabel>
+  2401→            <Slider value={[framePadding]} min={4} max={32} step={2} onValueChange={([v]) => setFramePadding(v)} />
+  2402→          </div>
+  2403→          <div>
+  2404→            <SectionLabel>Border Width ({frameBorderWidth}px)</SectionLabel>
+  2405→            <Slider value={[frameBorderWidth]} min={1} max={8} step={1} onValueChange={([v]) => setFrameBorderWidth(v)} />
+  2406→          </div>
+  2407→          <div>
+  2408→            <SectionLabel>Corner Radius ({frameCornerRadius}px)</SectionLabel>
+  2409→            <Slider value={[frameCornerRadius]} min={0} max={30} step={2} onValueChange={([v]) => setFrameCornerRadius(v)} />
+  2410→          </div>
+  2411→        </>
+  2412→      )}
+  2413→    </motion.div>
+  2414→  );
+  2415→
+  2416→  const renderShadowTab = () => (
+  2417→    <motion.div key="shadow-fx" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+  2418→      <div className="flex items-center justify-between">
+  2419→        <SectionLabel icon={<Sun className="h-3 w-3 text-primary" />}>Drop Shadow</SectionLabel>
+  2420→        <Switch checked={shadowEnabled} onCheckedChange={setShadowEnabled} />
+  2421→      </div>
+  2422→      {shadowEnabled && (
+  2423→        <>
+  2424→          <div>
+  2425→            <SectionLabel>Shadow Color</SectionLabel>
+  2426→            <div className="flex items-center gap-2">
+  2427→              <input type="color"
+  2428→                value={(() => {
+  2429→                  // <input type="color"> only supports hex. If the stored color
+  2430→                  // is rgba(), extract the RGB channels and convert to hex for
+  2431→                  // display. Picking a new color re-encodes as rgba with the
+  2432→                  // current opacity so the alpha is preserved.
+  2433→                  const m = shadowColor.match(/^rgba?\(([^)]+)\)$/i);
+  2434→                  if (m) {
+  2435→                    const [r, g, b] = m[1].split(',').map((s) => parseInt(s.trim(), 10));
+  2436→                    return '#' + [r, g, b].map((n) => Math.max(0, Math.min(255, n || 0)).toString(16).padStart(2, '0')).join('');
+  2437→                  }
+  2438→                  return shadowColor.startsWith('#') ? shadowColor : '#000000';
+  2439→                })()}
+  2440→                onChange={(e) => {
+  2441→                  const hex = e.target.value;
+  2442→                  const m = shadowColor.match(/^rgba?\(([^)]+)\)$/i);
+  2443→                  const a = m && m[1].split(',')[3] !== undefined ? parseFloat(m[1].split(',')[3]) : 1;
+  2444→                  const r = parseInt(hex.slice(1, 3), 16);
+  2445→                  const g = parseInt(hex.slice(3, 5), 16);
+  2446→                  const b = parseInt(hex.slice(5, 7), 16);
+  2447→                  setShadowColor(`rgba(${r}, ${g}, ${b}, ${a})`);
+  2448→                }}
+  2449→                className="h-8 w-10 rounded border border-border cursor-pointer" />
+  2450→              <span className="text-xs font-mono text-muted-foreground">{shadowColor}</span>
+  2451→            </div>
+  2452→          </div>
+  2453→          <div>
+  2454→            <SectionLabel>Opacity ({Math.round((() => {
+  2455→              const m = shadowColor.match(/^rgba?\(([^)]+)\)$/i);
+  2456→              return m && m[1].split(',')[3] !== undefined ? parseFloat(m[1].split(',')[3]) : 1;
+  2457→            })() * 100)}%)</SectionLabel>
+  2458→            <Slider value={[(() => {
+  2459→              const m = shadowColor.match(/^rgba?\(([^)]+)\)$/i);
+  2460→              return m && m[1].split(',')[3] !== undefined ? parseFloat(m[1].split(',')[3]) : 1;
+  2461→            })()]} min={0} max={1} step={0.05} onValueChange={([v]) => {
+  2462→              const m = shadowColor.match(/^rgba?\(([^)]+)\)$/i);
+  2463→              let r = 0, g = 0, b = 0;
+  2464→              if (m) {
+  2465→                [r, g, b] = m[1].split(',').map((s) => parseInt(s.trim(), 10));
+  2466→              } else if (shadowColor.startsWith('#')) {
+  2467→                r = parseInt(shadowColor.slice(1, 3), 16);
+  2468→                g = parseInt(shadowColor.slice(3, 5), 16);
+  2469→                b = parseInt(shadowColor.slice(5, 7), 16);
+  2470→              }
+  2471→              setShadowColor(`rgba(${r}, ${g}, ${b}, ${v})`);
+  2472→            }} />
+  2473→          </div>
+  2474→          <div>
+  2475→            <SectionLabel>Blur ({shadowBlur}px)</SectionLabel>
+  2476→            <Slider value={[shadowBlur]} min={0} max={40} step={1} onValueChange={([v]) => setShadowBlur(v)} />
+  2477→          </div>
+  2478→          <div>
+  2479→            <SectionLabel>Offset X ({shadowOffsetX}px)</SectionLabel>
+  2480→            <Slider value={[shadowOffsetX]} min={-20} max={20} step={1} onValueChange={([v]) => setShadowOffsetX(v)} />
+  2481→          </div>
+  2482→          <div>
+  2483→            <SectionLabel>Offset Y ({shadowOffsetY}px)</SectionLabel>
+  2484→            <Slider value={[shadowOffsetY]} min={-20} max={20} step={1} onValueChange={([v]) => setShadowOffsetY(v)} />
+  2485→          </div>
+  2486→        </>
+  2487→      )}
+  2488→      <div className="border-t border-border/50 pt-4">
+  2489→        <div className="flex items-center justify-between mb-2">
+  2490→          <SectionLabel>Emboss Effect</SectionLabel>
+  2491→          <Switch checked={embossEnabled} onCheckedChange={setEmbossEnabled} />
+  2492→        </div>
+  2493→        {embossEnabled && (
+  2494→          <div>
+  2495→            <SectionLabel>Depth ({embossDepth})</SectionLabel>
+  2496→            <Slider value={[embossDepth]} min={1} max={5} step={1} onValueChange={([v]) => setEmbossDepth(v)} />
+  2497→          </div>
+  2498→        )}
+  2499→      </div>
+  2500→      <div className="border-t border-border/50 pt-4">
+  2501→        <div className="flex items-center justify-between mb-2">
+  2502→          <SectionLabel>Noise/Grain Effect</SectionLabel>
+  2503→          <Switch checked={noiseEnabled} onCheckedChange={setNoiseEnabled} />
+  2504→        </div>
+  2505→        {noiseEnabled && (
+  2506→          <div>
+  2507→            <SectionLabel>Intensity ({noiseIntensity.toFixed(2)})</SectionLabel>
+  2508→            <Slider value={[noiseIntensity]} min={0.01} max={0.2} step={0.01} onValueChange={([v]) => setNoiseIntensity(v)} />
+  2509→          </div>
+  2510→        )}
+  2511→      </div>
+  2512→    </motion.div>
+  2513→  );
+  2514→
+  2515→  const renderGlowTab = () => (
+  2516→    <motion.div key="glow-fx" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+  2517→      <div className="flex items-center justify-between">
+  2518→        <SectionLabel icon={<Sparkles className="h-3 w-3 text-primary" />}>Glow Effect</SectionLabel>
+  2519→        <Switch checked={glowEnabled} onCheckedChange={setGlowEnabled} />
+  2520→      </div>
+  2521→      {glowEnabled && (
+  2522→        <>
+  2523→          <div>
+  2524→            <SectionLabel>Glow Color</SectionLabel>
+  2525→            <input type="color" value={glowColor} onChange={(e) => setGlowColor(e.target.value)}
+  2526→              className="h-8 w-10 rounded border border-border cursor-pointer" />
+  2527→          </div>
+  2528→          <div>
+  2529→            <SectionLabel>Intensity ({glowIntensity}px)</SectionLabel>
+  2530→            <Slider value={[glowIntensity]} min={2} max={40} step={1} onValueChange={([v]) => setGlowIntensity(v)} />
+  2531→          </div>
+  2532→          <div>
+  2533→            <SectionLabel>Spread ({glowSpread}px)</SectionLabel>
+  2534→            <Slider value={[glowSpread]} min={1} max={15} step={1} onValueChange={([v]) => setGlowSpread(v)} />
+  2535→          </div>
+  2536→        </>
+  2537→      )}
+  2538→    </motion.div>
+  2539→  );
+  2540→
+  2541→
+  2542→  // ─── Scan Assurance Tab ─────────────────────────────────────────────────────
+  2543→
+  2544→  const renderScanAssureTab = () => (
+  2545→    <motion.div key="scan-assure" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+  2546→      {/* Scannability Score Display */}
+  2547→      <div className="rounded-lg border border-border p-4 text-center">
+  2548→        <div className="text-4xl font-bold" style={{ color: scannabilityScore >= 90 ? '#10b981' : scannabilityScore >= 70 ? '#f59e0b' : '#ef4444' }}>
+  2549→          {scannabilityScore}%
+  2550→        </div>
+  2551→        <div className="text-sm text-muted-foreground">Scannability Score</div>
+  2552→        <div className="text-xs mt-1">
+  2553→          {scannabilityScore >= 90 ? '✓ Your QR scans reliably' :
+  2554→           scannabilityScore >= 70 ? '⚠ May not scan in all conditions' :
+  2555→           '✗ High risk of scan failure'}
+  2556→        </div>
+  2557→      </div>
+  2558→
+  2559→      {/* Warnings */}
+  2560→      {scannabilityResult?.warnings && scannabilityResult.warnings.length > 0 && (
+  2561→        <div className="rounded-lg border border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/30 p-3">
+  2562→          <SectionLabel>Warnings</SectionLabel>
+  2563→          {scannabilityResult.warnings.map((w, i) => (
+  2564→            <div key={i} className="flex items-center gap-2 text-xs text-amber-700 dark:text-amber-400">
+  2565→              <AlertTriangle className="h-3 w-3 shrink-0" /> {w}
+  2566→            </div>
+  2567→          ))}
+  2568→        </div>
+  2569→      )}
+  2570→
+  2571→      {/* Tips for better scannability */}
+  2572→      <div className="rounded-lg border border-border p-3">
+  2573→        <SectionLabel>Tips</SectionLabel>
+  2574→        <ul className="space-y-1 text-xs text-muted-foreground">
+  2575→          <li>• Use ECC Level H with logos and custom styles</li>
+  2576→          <li>• Keep logo under 20% of QR area</li>
+  2577→          <li>• Ensure high contrast between dots and background</li>
+  2578→          <li>• Avoid overly complex dot patterns for small prints</li>
+  2579→          <li>• Test on multiple devices before bulk printing</li>
+  2580→        </ul>
+  2581→      </div>
+  2582→    </motion.div>
+  2583→  );
+  2584→
+  2585→  // ─── Shortcuts Tab ──────────────────────────────────────────────────────────
+  2586→
+  2587→  const renderShortcutsTab = () => (
+  2588→    <motion.div key="shortcuts" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+  2589→      <div className="rounded-lg border border-border p-3 mb-2">
+  2590→        <div className="flex items-center gap-2 text-xs font-medium">
+  2591→          <Monitor className="h-3.5 w-3.5" /> Keyboard Shortcuts
+  2592→        </div>
+  2593→      </div>
+  2594→
+  2595→      {/* Enable/Disable */}
+  2596→      <div className="flex items-center justify-between mb-3">
+  2597→        <span className="text-xs font-medium">Enable Shortcuts</span>
+  2598→        <Switch checked={shortcutsEnabled} onCheckedChange={setShortcutsEnabled} />
+  2599→      </div>
+  2600→
+  2601→      {/* Shortcuts List */}
+  2602→      <div className="space-y-2">
+  2603→        {[
+  2604→          { keys: 'Ctrl+Z', action: 'Undo' },
+  2605→          { keys: 'Ctrl+Y', action: 'Redo' },
+  2606→          { keys: '1', action: 'Dots tab' },
+  2607→          { keys: '2', action: 'Eyes tab' },
+  2608→          { keys: '3', action: 'Colors tab' },
+  2609→          { keys: '4', action: 'Logo tab' },
+  2610→          { keys: '5', action: 'Frame tab' },
+  2611→          { keys: '6', action: 'Shadow tab' },
+  2612→          { keys: '7', action: 'Glow tab' },
+  2613→          { keys: '8', action: 'Scan tab' },
+  2614→          { keys: '9', action: 'Keys tab' },
+  2615→          { keys: 'E', action: 'Download/Export' },
+  2616→          { keys: 'Ctrl+C', action: 'Copy Style' },
+  2617→          { keys: 'Ctrl+V', action: 'Paste Style' },
+  2618→        ].map(shortcut => (
+  2619→          <div key={shortcut.keys} className="flex items-center justify-between text-xs">
+  2620→            <span className="text-muted-foreground">{shortcut.action}</span>
+  2621→            <kbd className="px-2 py-0.5 rounded bg-muted text-xs font-mono border border-border">{shortcut.keys}</kbd>
+  2622→          </div>
+  2623→        ))}
+  2624→      </div>
+  2625→
+  2626→      {/* Copy/Paste Style */}
+  2627→      <div className="mt-4 flex gap-2">
+  2628→        <Button onClick={copyStyle} variant="outline" size="sm" className="flex-1 gap-1.5" disabled={!canUndo()}>
+  2629→          <Copy className="h-3 w-3" /> Copy Style
+  2630→        </Button>
+  2631→        <Button onClick={pasteStyle} variant="outline" size="sm" className="flex-1 gap-1.5" disabled={!copiedStyle}>
+  2632→          <Clipboard className="h-3 w-3" /> Paste Style
+  2633→        </Button>
+  2634→      </div>
+  2635→
+  2636→      {/* Undo/Redo buttons */}
+  2637→      <div className="mt-2 flex gap-2">
+  2638→        <Button onClick={() => { pushUndo(); undo(); }} variant="outline" size="sm" className="flex-1 gap-1.5" disabled={!canUndo()}>
+  2639→          <Undo2 className="h-3 w-3" /> Undo
+  2640→        </Button>
+  2641→        <Button onClick={() => redo()} variant="outline" size="sm" className="flex-1 gap-1.5" disabled={!canRedo()}>
+  2642→          <Redo2 className="h-3 w-3" /> Redo
+  2643→        </Button>
+  2644→      </div>
+  2645→    </motion.div>
+  2646→  );
+  2647→
+  2648→  const tabRenderers: Record<TabKey, () => React.ReactNode> = {
+  2649→    'dots': renderDotsTab,
+  2650→    'finder': renderFinderTab,
+  2651→    'colors': renderColorsTab,
+  2652→    'logo': renderLogoTab,
+  2653→    'frame': renderFrameTab,
+  2654→    'shadow-fx': renderShadowTab,
+  2655→    'glow-fx': renderGlowTab,
+  2656→    'scan-assure': renderScanAssureTab,
+  2657→    'shortcuts': renderShortcutsTab,
+  2658→  };
+  2659→
+  2660→  // ─── Main Render ────────────────────────────────────────────────────────────
+  2661→
+  2662→  return (
+  2663→    <div className="flex flex-col gap-4">
+  2664→      {/* 9-Tab Customization Panel */}
+  2665→      <div className="rounded-xl border border-border bg-card">
+  2666→        {/* Tab bar — short labels on mobile, full labels on sm+ */}
+  2667→        <div className="relative">
+  2668→          <div className="flex overflow-x-auto border-b border-border px-0.5 sm:px-1 pt-1 gap-0 scrollbar-none flex-nowrap">
+  2669→            {TAB_CONFIG.map((tab) => {
+  2670→              const isActive = customizeTab === tab.key;
+  2671→              return (
+  2672→                <button key={tab.key} type="button"
+  2673→                  onClick={() => setCustomizeTab(tab.key)}
+  2674→                  className={`flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 px-1.5 sm:px-2.5 py-1.5 sm:py-2 text-[10px] sm:text-xs font-medium rounded-t-lg transition-all whitespace-nowrap shrink-0 min-h-[44px] min-w-[38px] sm:min-w-0 ${
+  2675→                    isActive
+  2676→                      ? 'bg-primary/5 dark:bg-primary/10 text-primary dark:text-foreground border-b-2 border-primary'
+  2677→                      : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+  2678→                  }`}
+  2679→                  title={tab.label}
+  2680→                >
+  2681→                  {tab.icon}
+  2682→                  <span className='sm:hidden'>{tab.shortLabel}</span>
+  2683→                  <span className='hidden sm:inline'>{tab.label}</span>
+  2684→                </button>
+  2685→              );
+  2686→            })}
+  2687→          </div>
+  2688→          {/* Scroll fade indicator — hints that more tabs exist */}
+  2689→          <div className="pointer-events-none absolute right-0 top-1 bottom-0 w-6 bg-gradient-to-l from-card to-transparent sm:hidden" />
+  2690→        </div>
+  2691→
+  2692→        {/* Tab content */}
+  2693→        <div className="p-2.5 sm:p-4 min-h-[250px] sm:min-h-[300px] max-h-[60vh] sm:max-h-[500px] overflow-y-auto scroll-smooth overscroll-contain"
+  2694→          style={{ WebkitOverflowScrolling: 'touch' }}
+  2695→        >
+  2696→          <AnimatePresence mode="wait">
+  2697→            {tabRenderers[customizeTab]?.()}
+  2698→          </AnimatePresence>
+  2699→        </div>
+  2700→      </div>
+  2701→    </div>
+  2702→  );
+  2703→}
+  2704→

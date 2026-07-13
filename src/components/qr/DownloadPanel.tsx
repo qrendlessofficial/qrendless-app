@@ -1206,9 +1206,9 @@ export default function DownloadPanel() {
           )}
         </div>
         {/* Print Size presets — always visible */}
-        <div className="mt-2">
-          <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">🖨️ Print Sizes</Label>
-          <div className="grid grid-cols-5 gap-1 sm:gap-1">
+        <div className="mt-1.5">
+          <Label className="text-[9px] sm:text-[9px] font-semibold text-muted-foreground mb-0.5 block uppercase tracking-wider">🖨️ Print Sizes</Label>
+          <div className="grid grid-cols-5 gap-0.5 sm:gap-1">
             {PRINT_PRESETS.map((preset) => {
               const presetPx = mmToPx(preset.mm);
               const isExact = downloadSize === presetPx;
@@ -1220,15 +1220,15 @@ export default function DownloadPanel() {
                   type="button"
                   aria-pressed={isExact}
                   onClick={() => setDownloadSize(presetPx)}
-                  className={`flex flex-col items-center justify-center py-1.5 sm:py-1 rounded-md border transition-all duration-100 min-h-[44px] sm:min-h-0 ${
+                  className={`flex flex-col items-center justify-center py-1 sm:py-1.5 rounded-md border transition-all duration-100 min-h-[40px] sm:min-h-[44px] ${
                     isActive
                       ? 'border-primary bg-primary/10 dark:bg-primary/20'
                       : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                   }`}
                 >
-                  <span className="text-xs sm:text-xs leading-none">{preset.emoji}</span>
-                  <span className={`text-[11px] sm:text-[11px] font-bold leading-tight mt-0.5 ${isActive ? 'text-foreground' : 'text-foreground'}`}>{preset.name}</span>
-                  <span className="text-[10px] sm:text-[10px] text-muted-foreground leading-tight tabular-nums">{preset.mm}mm</span>
+                  <span className="text-[12px] sm:text-[12px] leading-none">{preset.emoji}</span>
+                  <span className={`text-[8px] sm:text-[7px] font-bold leading-tight mt-0.5`}>{preset.name}</span>
+                  <span className="text-[7px] sm:text-[6px] text-muted-foreground leading-tight tabular-nums">{preset.mm}mm</span>
                 </button>
               );
             })}

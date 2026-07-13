@@ -140,7 +140,7 @@ export default function PrintSizeSelector({
   }, [downloadSize, setDownloadSize]);
 
   const handleReset = useCallback(() => {
-    setDownloadSize(512);
+    setDownloadSize(1536);
     setActivePreset(null);
   }, [setDownloadSize]);
 
@@ -202,15 +202,15 @@ export default function PrintSizeSelector({
           type="button"
           onClick={handleReset}
           className="h-11 w-11 sm:h-9 sm:w-9 rounded-lg border border-border flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/50 active:scale-90 transition-all duration-100"
-          aria-label="Reset to 512px"
-          title="Reset to M"
+          aria-label="Reset to XL"
+          title="Reset to XL"
         >
           <RotateCcw className="h-3 w-3" />
         </button>
       </div>
 
       {/* ── Quick Size Pills ── */}
-      <div className="flex items-center gap-1.5 flex-wrap">
+      <div className="flex items-center gap-1 flex-wrap">
         {QUICK_PRESETS.map((preset) => {
           const isActive = downloadSize === preset.value;
           return (
@@ -219,13 +219,13 @@ export default function PrintSizeSelector({
               type="button"
               aria-pressed={isActive}
               onClick={() => { setDownloadSize(preset.value); setActivePreset(null); }}
-              className={`px-3.5 py-2.5 sm:py-1.5 rounded-full text-[11px] sm:text-[10px] font-bold transition-all duration-100 min-h-[40px] sm:min-h-0 ${
+              className={`px-2.5 py-1.5 sm:py-1 rounded-full text-[10px] sm:text-[9px] font-bold transition-all duration-100 min-h-[36px] sm:min-h-0 ${
                 isActive
                   ? `${s.bg} ${s.text} border ${s.border} shadow-sm scale-105`
                   : 'border border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/30 active:scale-95'
               }`}
             >
-              {preset.label} <span className="font-normal opacity-60">{preset.desc}</span>
+              {preset.label} <span className="font-normal opacity-60 hidden sm:inline">{preset.desc}</span>
             </button>
           );
         })}
@@ -233,11 +233,11 @@ export default function PrintSizeSelector({
 
       {/* ── Print Size Presets ── */}
       <div>
-        <p className="text-[10px] sm:text-[9px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 flex items-center gap-1">
-          <Ruler className="h-3 w-3" />
+        <p className="text-[9px] sm:text-[8px] font-semibold text-muted-foreground uppercase tracking-wider mb-1 flex items-center gap-1">
+          <Ruler className="h-2.5 w-2.5" />
           Print Sizes
         </p>
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-1">
+        <div className="grid grid-cols-5 sm:grid-cols-5 gap-0.5 sm:gap-1">
           {PRINT_PRESETS.map((preset) => {
             const isActive = activePreset === preset.id;
             return (
@@ -246,17 +246,17 @@ export default function PrintSizeSelector({
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => handlePrintPreset(preset)}
-                className={`flex flex-col items-center py-2 sm:py-2 px-0.5 sm:px-1 rounded-lg border transition-all duration-100 text-center min-h-[44px] sm:min-h-[52px] ${
+                className={`flex flex-col items-center py-1 sm:py-1.5 px-0 sm:px-0.5 rounded-md border transition-all duration-100 text-center min-h-[40px] sm:min-h-[44px] ${
                   isActive
                     ? `${s.border} ${s.bg}`
                     : `border-border/50 ${s.hoverBorder} hover:bg-muted/30 active:scale-95`
                 }`}
               >
-                <span className="text-[16px] sm:text-[14px] leading-none">{preset.emoji}</span>
-                <span className={`text-[9px] sm:text-[8px] font-bold leading-tight mt-0.5 ${isActive ? s.textStrong : 'text-foreground'}`}>
+                <span className="text-[13px] sm:text-[12px] leading-none">{preset.emoji}</span>
+                <span className={`text-[8px] sm:text-[7px] font-bold leading-tight mt-0.5 ${isActive ? s.textStrong : 'text-foreground'}`}>
                   {preset.name}
                 </span>
-                <span className="text-[8px] sm:text-[7px] text-muted-foreground leading-tight tabular-nums">{preset.mm}mm</span>
+                <span className="text-[7px] sm:text-[6px] text-muted-foreground leading-tight tabular-nums">{preset.mm}mm</span>
               </button>
             );
           })}

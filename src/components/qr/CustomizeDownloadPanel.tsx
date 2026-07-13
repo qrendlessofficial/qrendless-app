@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useCustomizeStore } from '@/lib/customize-store';
 import type { CustomizeTab, DotStyle, DotArrangement, FinderStyle, FinderInnerStyle, FrameStyle, LogoBgShape } from '@/lib/customize-store';
@@ -519,77 +519,45 @@ function StyleButtonGrid<T extends string>({
   columns?: number;
   mobileColumns?: number;
 }) {
-  // Use fewer columns on mobile for better touch targets and readability
-  const mobileCols = mobileColumns ?? Math.min(columns, 4);
+  // Memoize the grid items to prevent unnecessary re-renders
+  const gridContent = useMemo(() => 
+    items.map((item) => {
+      const isActive = selected === item.key;
+      const svgContent = item.previewSvg ? (
+        <span
+          className='block w-8 h-8 sm:w-10 sm:h-10 leading-none rounded-md overflow-hidden ring-1 ring-border/60 bg-white dark:bg-white shadow-sm'
+          dangerouslySetInnerHTML={{ __html: item.previewSvg }}
+        />
+      ) : (
+        <span className='text-[13px] leading-none'>{item.icon}</span>
+      );
+      return { key: item.key, label: item.label, isActive, svgContent };
+    }), [items, selected]);
+
   return (
-    <>
-      {/* Mobile grid — fewer columns, smaller previews */}
-      <div
-        className='grid gap-1.5 sm:hidden'
-        style={{ gridTemplateColumns: `repeat(${mobileCols}, minmax(0, 1fr))` }}
-      >
-        {items.map((item) => {
-          const isActive = selected === item.key;
-          return (
-            <button
-              key={item.key}
-              type='button'
-              aria-pressed={isActive}
-              title={item.label}
-              onClick={() => onSelect(item.key)}
-              className={`group flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-lg border-2 transition-all duration-100 min-h-[64px] ${
-                isActive ? `${AC.border} ${AC.bg} shadow-sm` : `border-border ${AC.hover} hover:bg-muted/50 active:scale-95`
-              }`}
-            >
-              {item.previewSvg ? (
-                <span
-                  className='block w-9 h-9 leading-none rounded-md overflow-hidden ring-1 ring-border/60 bg-white dark:bg-white shadow-sm'
-                  dangerouslySetInnerHTML={{ __html: item.previewSvg }}
-                />
-              ) : (
-                <span className='text-[14px] leading-none'>{item.icon}</span>
-              )}
-              <span className={`text-[11px] font-semibold leading-tight text-center break-words w-full ${isActive ? AC.text : 'text-muted-foreground'}`}>
-                {item.label}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-      {/* Desktop grid — full columns, larger previews */}
-      <div
-        className='hidden sm:grid gap-1.5'
-        style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
-      >
-        {items.map((item) => {
-          const isActive = selected === item.key;
-          return (
-            <button
-              key={item.key}
-              type='button'
-              aria-pressed={isActive}
-              title={item.label}
-              onClick={() => onSelect(item.key)}
-              className={`group flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-lg border-2 transition-all duration-100 min-h-[80px] ${
-                isActive ? `${AC.border} ${AC.bg} shadow-sm` : `border-border ${AC.hover} hover:bg-muted/50 active:scale-95`
-              }`}
-            >
-              {item.previewSvg ? (
-                <span
-                  className='block w-12 h-12 leading-none rounded-md overflow-hidden ring-1 ring-border/60 bg-white dark:bg-white shadow-sm'
-                  dangerouslySetInnerHTML={{ __html: item.previewSvg }}
-                />
-              ) : (
-                <span className='text-[14px] leading-none'>{item.icon}</span>
-              )}
-              <span className={`text-xs font-semibold leading-tight text-center break-words w-full ${isActive ? AC.text : 'text-muted-foreground'}`}>
-                {item.label}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-    </>
+    <div
+      className='grid gap-1'
+      style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
+    >
+      {gridContent.map(({ key, label, isActive, svgContent }) => (
+        <button
+          key={key}
+          type='button'
+          aria-pressed={isActive}
+          title={label}
+          onClick={() => onSelect(key)}
+          className={`group flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 rounded-lg border-2 transition-all duration-75 min-h-[52px] sm:min-h-[68px] active:scale-95 ${
+            isActive ? `${AC.border} ${AC.bg} shadow-sm` : `border-border ${AC.hover} hover:bg-muted/50`
+          }`}
+          style={{ touchAction: 'manipulation' }}
+        >
+          {svgContent}
+          <span className={`text-[9px] sm:text-[10px] font-semibold leading-tight text-center break-words w-full ${isActive ? AC.text : 'text-muted-foreground'}`}>
+            {label}
+          </span>
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -985,9 +953,9 @@ export default function CustomizeDownloadPanel() {
   // the live preview stays in sync. In image mode this effect is a no-op and
   // the upload/preset pipeline owns logoDataUrl.
   //
-  // ASYNC: textToLogoDataUrl awaits document.fonts.load() so the web font is
-  // ready before we draw on canvas. We guard with `cancelled` so a fast-typing
-  // user doesn't see a stale render from an earlier keystroke win the race.
+  // DEBOUNCED: 80ms delay so rapid typing / slider dragging doesn't queue up
+  // expensive canvas renders. The cancel guard also prevents stale renders from
+  // earlier keystrokes winning the race.
   useEffect(() => {
     if (logoMode !== 'text') return;
     // Preload the selected built-in font so the first render after a font
@@ -1004,41 +972,45 @@ export default function CustomizeDownloadPanel() {
       return;
     }
     let cancelled = false;
-    textToLogoDataUrl(trimmed, {
-      font: logoTextFont,
-      color: logoTextColor,
-      bold: logoTextBold,
-      italic: logoTextItalic,
-      size: logoTextSize,
-      customFontFamily: logoCustomFontFamily,
-      gradientEnabled: logoTextGradientEnabled,
-      gradientType: logoTextGradientType,
-      gradientStops: logoTextGradientStops,
-      gradientAngle: logoTextGradientAngle,
-      outlineEnabled: logoTextOutlineEnabled,
-      outlineColor: logoTextOutlineColor,
-      outlineWidth: logoTextOutlineWidth,
-      shadowEnabled: logoTextShadowEnabled,
-      shadowColor: logoTextShadowColor,
-      shadowBlur: logoTextShadowBlur,
-      shadowOffsetX: logoTextShadowOffsetX,
-      shadowOffsetY: logoTextShadowOffsetY,
-      glowEnabled: logoTextGlowEnabled,
-      glowColor: logoTextGlowColor,
-      glowSize: logoTextGlowSize,
-      letterSpacing: logoTextLetterSpacing,
-    }).then((url) => {
-      if (cancelled || !url) return;
-      setLogoDataUrl(url);
-      setLogoPresetKey(null);
-      setLogoEnabled(true);
-      if (errorCorrectionLevel !== 'H') {
-        setErrorCorrectionLevel('H');
-      }
-    }).catch((err) => {
-      console.error('[TextLogo] regeneration failed:', err);
-    });
-    return () => { cancelled = true; };
+    // Debounce: wait 80ms before rendering to avoid thrashing on fast typing
+    const timer = setTimeout(() => {
+      if (cancelled) return;
+      textToLogoDataUrl(trimmed, {
+        font: logoTextFont,
+        color: logoTextColor,
+        bold: logoTextBold,
+        italic: logoTextItalic,
+        size: logoTextSize,
+        customFontFamily: logoCustomFontFamily,
+        gradientEnabled: logoTextGradientEnabled,
+        gradientType: logoTextGradientType,
+        gradientStops: logoTextGradientStops,
+        gradientAngle: logoTextGradientAngle,
+        outlineEnabled: logoTextOutlineEnabled,
+        outlineColor: logoTextOutlineColor,
+        outlineWidth: logoTextOutlineWidth,
+        shadowEnabled: logoTextShadowEnabled,
+        shadowColor: logoTextShadowColor,
+        shadowBlur: logoTextShadowBlur,
+        shadowOffsetX: logoTextShadowOffsetX,
+        shadowOffsetY: logoTextShadowOffsetY,
+        glowEnabled: logoTextGlowEnabled,
+        glowColor: logoTextGlowColor,
+        glowSize: logoTextGlowSize,
+        letterSpacing: logoTextLetterSpacing,
+      }).then((url) => {
+        if (cancelled || !url) return;
+        setLogoDataUrl(url);
+        setLogoPresetKey(null);
+        setLogoEnabled(true);
+        if (errorCorrectionLevel !== 'H') {
+          setErrorCorrectionLevel('H');
+        }
+      }).catch((err) => {
+        console.error('[TextLogo] regeneration failed:', err);
+      });
+    }, 80);
+    return () => { cancelled = true; clearTimeout(timer); };
   }, [
     logoMode, logoText, logoTextFont, logoTextColor, logoTextBold, logoTextItalic, logoTextSize,
     logoCustomFontFamily, logoCustomFontSrc,
@@ -2261,12 +2233,13 @@ export default function CustomizeDownloadPanel() {
                           setFrameStyle(id as FrameStyle);
                           setFrameEnabled(true);
                         }}
-                        className={`flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-lg border-2 transition-all duration-100 min-h-[88px] ${
-                          isActive ? `${AC.border} ${AC.bg} shadow-sm` : `border-border ${AC.hover} hover:bg-muted/50 active:scale-95`
+                        className={`flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-lg border-2 transition-all duration-75 min-h-[72px] sm:min-h-[80px] active:scale-95 ${
+                          isActive ? `${AC.border} ${AC.bg} shadow-sm` : `border-border ${AC.hover} hover:bg-muted/50`
                         }`}
+                        style={{ touchAction: 'manipulation' }}
                       >
                         <div 
-                          className="w-full h-16 bg-white rounded ring-1 ring-border/60 overflow-hidden flex items-center justify-center"
+                          className="w-full h-12 sm:h-14 bg-white rounded ring-1 ring-border/60 overflow-hidden flex items-center justify-center"
                           dangerouslySetInnerHTML={{ __html: framePreviewHtml(tpl) }} 
                         />
                         <span className={`text-xs font-semibold leading-tight ${isActive ? AC.text : 'text-muted-foreground'}`}>
@@ -2671,11 +2644,12 @@ export default function CustomizeDownloadPanel() {
               return (
                 <button key={tab.key} type="button"
                   onClick={() => setCustomizeTab(tab.key)}
-                  className={`flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 px-1.5 sm:px-2.5 py-1.5 sm:py-2 text-[10px] sm:text-xs font-medium rounded-t-lg transition-all whitespace-nowrap shrink-0 min-h-[44px] min-w-[38px] sm:min-w-0 ${
+                  className={`flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 px-1.5 sm:px-2.5 py-1.5 sm:py-2 text-[10px] sm:text-xs font-medium rounded-t-lg transition-all whitespace-nowrap shrink-0 min-h-[40px] min-w-[36px] sm:min-w-0 ${
                     isActive
                       ? 'bg-primary/5 dark:bg-primary/10 text-primary dark:text-foreground border-b-2 border-primary'
                       : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
                   }`}
+                  style={{ touchAction: 'manipulation' }}
                   title={tab.label}
                 >
                   {tab.icon}
@@ -2690,8 +2664,8 @@ export default function CustomizeDownloadPanel() {
         </div>
 
         {/* Tab content */}
-        <div className="p-2.5 sm:p-4 min-h-[250px] sm:min-h-[300px] max-h-[60vh] sm:max-h-[500px] overflow-y-auto scroll-smooth overscroll-contain"
-          style={{ WebkitOverflowScrolling: 'touch' }}
+        <div className="p-2 sm:p-3 min-h-[200px] sm:min-h-[250px] max-h-[55vh] sm:max-h-[450px] overflow-y-auto scroll-smooth overscroll-contain qrforge-scroll"
+          style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }}
         >
           <AnimatePresence mode="wait">
             {tabRenderers[customizeTab]?.()}

@@ -1,0 +1,502 @@
+  1601→                <button type="button"
+  1602→                  onClick={() => {
+  1603→                    setFinderGradientType(fgGradientType);
+  1604→                    setFinderGradientStartColor(fgGradientStartColor);
+  1605→                    setFinderGradientEndColor(fgGradientEndColor);
+  1606→                    setFinderGradientAngle(fgGradientAngle);
+  1607→                    setFinderGradientMidColor(fgGradientMidColor);
+  1608→                  }}
+  1609→                  className="text-xs font-medium text-primary dark:text-foreground hover:underline self-start min-h-[44px]">
+  1610→                  Copy from Dot Gradient
+  1611→                </button>
+  1612→              </motion.div>
+  1613→            )}
+  1614→          </AnimatePresence>
+  1615→        </div>
+  1616→      </div>
+  1617→      {/* Inner Eye Color — moved from the Eyes tab so all colors live here */}
+  1618→      <div className="rounded-lg border border-border p-3">
+  1619→        <div className="flex items-center justify-between mb-2">
+  1620→          <SectionLabel icon={<ScanLine className="h-3 w-3 text-primary" />}>Inner Eye Color (center dot)</SectionLabel>
+  1621→          <Switch checked={innerEyeColorEnabled} onCheckedChange={setInnerEyeColorEnabled} />
+  1622→        </div>
+  1623→        <p className="text-xs text-muted-foreground mb-2 leading-relaxed">
+  1624→          {innerEyeColorEnabled
+  1625→            ? 'Inner eye uses a separate color from the outer ring. Great for highlighting the eye center.'
+  1626→            : 'Inner eye matches the outer eye color. Enable to set a separate inner-eye color.'}
+  1627→        </p>
+  1628→        {innerEyeColorEnabled && (
+  1629→          <div className="flex flex-col gap-2.5">
+  1630→            <div className="flex items-center gap-2 min-h-[44px]">
+  1631→              <input type="color" value={innerEyeColor} onChange={(e) => setInnerEyeColor(e.target.value)}
+  1632→                className="h-10 w-12 rounded-lg border-2 border-border cursor-pointer" aria-label="Inner eye color" />
+  1633→              <div className="flex flex-col">
+  1634→                <span className="text-xs text-muted-foreground">INNER</span>
+  1635→                <input
+  1636→                  type="text"
+  1637→                  value={innerEyeColor}
+  1638→                  onChange={(e) => { const v = e.target.value; if (/^#[0-9a-fA-F]{0,6}$/.test(v)) setInnerEyeColor(v); }}
+  1639→                  className="text-sm font-mono text-foreground bg-transparent border-b border-border/60 focus:border-primary outline-none w-24 h-10"
+  1640→                  aria-label="Inner eye hex"
+  1641→                />
+  1642→              </div>
+  1643→              <button type="button" onClick={() => setInnerEyeColor(finderColorEnabled ? finderColor : foregroundColor)}
+  1644→                className="ml-auto text-xs font-medium text-primary dark:text-foreground hover:underline min-h-[44px]">
+  1645→                Match Eye
+  1646→              </button>
+  1647→            </div>
+  1648→            <div className="grid grid-cols-4 sm:grid-cols-8 gap-1">
+  1649→              {FINDER_EYE_PRESETS.map((c) => {
+  1650→                const isActive = innerEyeColor.toLowerCase() === c.toLowerCase();
+  1651→                return (
+  1652→                  <button key={c} type="button" onClick={() => setInnerEyeColor(c)}
+  1653→                    className={`h-9 sm:h-10 rounded-md border-2 transition-all ${isActive ? AC.border : 'border-border hover:scale-110'}`}
+  1654→                    style={{ backgroundColor: c }}
+  1655→                    title={c}
+  1656→                    aria-label={`Inner eye color ${c}`}
+  1657→                  />
+  1658→                );
+  1659→              })}
+  1660→            </div>
+  1661→          </div>
+  1662→        )}
+  1663→      </div>
+  1664→      <div>
+  1665→        <SectionLabel>Color Palettes</SectionLabel>
+  1666→        <div className="grid grid-cols-4 gap-1.5">
+  1667→          {COLOR_PALETTES.map((palette) => {
+  1668→            const isActive = foregroundColor === palette.fg && backgroundColor === palette.bg;
+  1669→            return (
+  1670→              <button key={palette.name} type="button" onClick={() => { setForegroundColor(palette.fg); setBackgroundColor(palette.bg); }}
+  1671→                className={`flex flex-col items-center gap-1 py-2 px-1 rounded-lg border-2 transition-all min-h-[52px] ${
+  1672→                  isActive ? `${AC.border} ${AC.bg} shadow-sm` : 'border-border hover:bg-muted/50 active:scale-95'
+  1673→                }`}>
+  1674→                <div className="flex gap-0.5">
+  1675→                  <div className="h-5 w-5 rounded border border-border/50" style={{ backgroundColor: palette.fg }} />
+  1676→                  <div className="h-5 w-5 rounded border border-border/50" style={{ backgroundColor: palette.bg }} />
+  1677→                </div>
+  1678→                <span className={`text-xs font-semibold ${isActive ? AC.text : 'text-muted-foreground'}`}>{palette.name}</span>
+  1679→              </button>
+  1680→            );
+  1681→          })}
+  1682→        </div>
+  1683→      </div>
+  1684→      {/* Smart Palette from Logo */}
+  1685→      {logoDataUrl && (
+  1686→        <div>
+  1687→          <SectionLabel icon={<Palette className="h-3 w-3 text-primary" />}>Brand Colors from Logo</SectionLabel>
+  1688→          <Button onClick={handleExtractColors} variant="outline" size="sm" className="w-full gap-2">
+  1689→            <Palette className="h-3.5 w-3.5" /> Extract Brand Colors from Logo
+  1690→          </Button>
+  1691→          {extractedColors.length > 0 && (
+  1692→            <div className="flex gap-1.5 mt-2">
+  1693→              {extractedColors.map((color, i) => (
+  1694→                <div key={i} className="h-8 w-8 rounded border border-border/50" style={{ backgroundColor: color }} title={color} />
+  1695→              ))}
+  1696→            </div>
+  1697→          )}
+  1698→        </div>
+  1699→      )}
+  1700→    </motion.div>
+  1701→  );
+  1702→
+  1703→  const renderLogoTab = () => (
+  1704→    <motion.div key="logo" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+  1705→      <div className="flex items-center justify-between">
+  1706→        <SectionLabel icon={<ImagePlus className="h-3 w-3 text-primary" />}>Logo Overlay</SectionLabel>
+  1707→        <Switch checked={logoEnabled} onCheckedChange={handleLogoToggle} />
+  1708→      </div>
+  1709→      {logoEnabled && (
+  1710→        <>
+  1711→          {/* Mode switch: Image Logo vs Text Logo */}
+  1712→          <div className="grid grid-cols-2 gap-1 rounded-lg border border-border p-1 bg-muted/30">
+  1713→            <button type="button" onClick={() => setLogoMode('image')}
+  1714→              className={`flex items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium transition-colors ${logoMode === 'image' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
+  1715→              <ImagePlus className="h-3 w-3" /> Image Logo
+  1716→            </button>
+  1717→            <button type="button" onClick={() => setLogoMode('text')}
+  1718→              className={`flex items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium transition-colors ${logoMode === 'text' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
+  1719→              <Type className="h-3 w-3" /> Text Logo
+  1720→            </button>
+  1721→          </div>
+  1722→          {logoMode === 'image' && (
+  1723→          <>
+  1724→          <div>
+  1725→            <SectionLabel>Upload Logo</SectionLabel>
+  1726→            <div className="flex items-center gap-2">
+  1727→              <input ref={fileInputRef} type="file" accept="image/*" onChange={handleLogoUpload} className="hidden" />
+  1728→              <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} className="gap-1.5">
+  1729→                <Upload className="h-3.5 w-3.5" /> Upload
+  1730→              </Button>
+  1731→              {logoDataUrl && (
+  1732→                <div className="flex items-center gap-2">
+  1733→                  <img src={logoDataUrl} alt="Logo" className="h-8 w-8 rounded border border-border object-contain" />
+  1734→                  <button type="button" aria-label="Remove logo" onClick={() => { pushUndo(); setLogoDataUrl(null); setLogoPresetKey(null); toast.success('Logo removed'); }} className="text-muted-foreground hover:text-destructive transition-colors">
+  1735→                    <Trash2 className="h-3.5 w-3.5" />
+  1736→                  </button>
+  1737→                </div>
+  1738→              )}
+  1739→            </div>
+  1740→          </div>
+  1741→          {/* ─── Preset Logo Library ──────────────────────────────────────────── */}
+  1742→          <div>
+  1743→            <SectionLabel icon={<LayoutGrid className="h-3 w-3 text-primary" />}>
+  1744→              Preset Logos <span className="text-xs font-normal text-muted-foreground">— quick pick</span>
+  1745→            </SectionLabel>
+  1746→            {/* Category filter chips */}
+  1747→            <div className="mb-2 flex flex-wrap gap-1">
+  1748→              {LOGO_PRESET_CATEGORIES.map((cat) => (
+  1749→                <button
+  1750→                  key={cat.key}
+  1751→                  type="button"
+  1752→                  onClick={() => setLogoPresetCategory(cat.key)}
+  1753→                  className={`rounded-full border px-2 py-0.5 text-xs font-medium transition-colors ${
+  1754→                    logoPresetCategory === cat.key
+  1755→                      ? `${AC.border} ${AC.bg} ${AC.text}`
+  1756→                      : 'border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground'
+  1757→                  }`}
+  1758→                >
+  1759→                  <span className="mr-0.5">{cat.emoji}</span>{cat.label}
+  1760→                </button>
+  1761→              ))}
+  1762→            </div>
+  1763→            {/* Thumbnail grid */}
+  1764→            <div className="max-h-56 overflow-y-auto rounded-md border border-border bg-background/50 p-2">
+  1765→              <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
+  1766→                {LOGO_PRESETS
+  1767→                  .filter((p) => logoPresetCategory === 'all' || p.category === logoPresetCategory)
+  1768→                  .map((preset) => {
+  1769→                    const isSelected = logoPresetKey === preset.key;
+  1770→                    return (
+  1771→                      <button
+  1772→                        key={preset.key}
+  1773→                        type="button"
+  1774→                        onClick={() => handleSelectPresetLogo(preset)}
+  1775→                        title={preset.label}
+  1776→                        className={`group flex flex-col items-center gap-1 rounded-md border p-1.5 transition-all ${
+  1777→                          isSelected
+  1778→                            ? `${AC.border} ${AC.bg} ring-1 ring-primary`
+  1779→                            : 'border-border hover:border-primary/30 hover:bg-accent'
+  1780→                        }`}
+  1781→                      >
+  1782→                        <div className="flex h-8 w-8 items-center justify-center overflow-hidden rounded bg-white">
+  1783→                          <img
+  1784→                            src={svgToDataUrl(preset.svg)}
+  1785→                            alt={preset.label}
+  1786→                            className="h-full w-full object-contain"
+  1787→                            draggable={false}
+  1788→                          />
+  1789→                        </div>
+  1790→                        <span className={`w-full truncate text-center text-xs leading-tight ${isSelected ? AC.text : 'text-muted-foreground'}`}>
+  1791→                          {preset.label}
+  1792→                        </span>
+  1793→                      </button>
+  1794→                    );
+  1795→                  })}
+  1796→              </div>
+  1797→            </div>
+  1798→          </div>
+  1799→          </>
+  1800→          )}
+  1801→          {logoMode === 'text' && (
+  1802→          <>
+  1803→            {/* ─── Text Content ─── */}
+  1804→            <div>
+  1805→              <SectionLabel icon={<Type className="h-3 w-3 text-primary" />}>Logo Text</SectionLabel>
+  1806→              <textarea
+  1807→                value={logoText}
+  1808→                onChange={(e) => setLogoText(e.target.value)}
+  1809→                placeholder="e.g. BRAND, Café, www.mysite.com"
+  1810→                rows={2}
+  1811→                className="w-full resize-none rounded-md border border-border bg-background px-2.5 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+  1812→              />
+  1813→              <p className="mt-1 text-xs text-muted-foreground">Multi-line: press Enter. Text auto-fits the logo box.</p>
+  1814→            </div>
+  1815→
+  1816→            {/* ─── Custom Brand Font (paste URL/CSS or upload file) ─── */}
+  1817→            <div className="rounded-md border border-dashed border-primary/30 dark:border-primary p-2">
+  1818→              <SectionLabel icon={<Upload className="h-3 w-3 text-primary" />}>Custom Brand Font</SectionLabel>
+  1819→              {logoCustomFontFamily ? (
+  1820→                <div className="flex items-center justify-between gap-2">
+  1821→                  <div className="flex-1 min-w-0">
+  1822→                    <p className="text-xs font-medium text-foreground truncate" style={{ fontFamily: sanitizeFontFamilyName(logoCustomFontFamily) }}>
+  1823→                      {logoCustomFontLabel || logoCustomFontFamily}
+  1824→                    </p>
+  1825→                    <p className="text-xs text-muted-foreground">Active — overrides built-in font</p>
+  1826→                  </div>
+  1827→                  <button
+  1828→                    type="button"
+  1829→                    onClick={handleRemoveCustomFont}
+  1830→                    className="shrink-0 rounded border border-border px-1.5 py-0.5 text-xs text-muted-foreground hover:text-destructive hover:border-destructive transition-colors"
+  1831→                  >
+  1832→                    Remove
+  1833→                  </button>
+  1834→                </div>
+  1835→              ) : (
+  1836→                <>
+  1837→                  <textarea
+  1838→                    ref={customFontInputRef}
+  1839→                    rows={2}
+  1840→                    placeholder="Paste a Google Fonts link, a .woff2/.ttf URL, or an @font-face {…} block"
+  1841→                    className="w-full resize-none rounded-md border border-border bg-background px-2 py-1.5 text-xs font-mono text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+  1842→                  />
+  1843→                  <div className="mt-1 flex gap-1">
+  1844→                    <Button variant="outline" size="sm" onClick={handleApplyCustomFont} className="flex-1 h-9 text-xs gap-1">
+  1845→                      <Check className="h-3 w-3" /> Apply Font
+  1846→                    </Button>
+  1847→                    <Button variant="outline" size="sm" onClick={() => customFontFileRef.current?.click()} className="flex-1 h-9 text-xs gap-1">
+  1848→                      <Upload className="h-3 w-3" /> Upload File
+  1849→                    </Button>
+  1850→                    <input ref={customFontFileRef} type="file" accept=".woff,.woff2,.ttf,.otf" onChange={handleCustomFontFile} className="hidden" />
+  1851→                  </div>
+  1852→                  <p className="mt-1 text-xs text-muted-foreground">Google Fonts links, .woff2/.ttf/.otf URLs, @font-face CSS, or upload a file. Stays in your browser.</p>
+  1853→                </>
+  1854→              )}
+  1855→            </div>
+  1856→
+  1857→            {/* ─── Font Picker (35 built-in premium fonts) ─── */}
+  1858→            <div>
+  1859→              <SectionLabel>Font ({LOGO_TEXT_FONTS.length} premium{logoCustomFontFamily ? ' · custom active' : ''})</SectionLabel>
+  1860→              {/* Live preview of the typed text in the selected font */}
+  1861→              {logoText.trim() && (() => {
+  1862→                const fd = getLogoTextFont(logoTextFont);
+  1863→                const firstLine = logoText.split('\n').map((l) => l.trim()).filter(Boolean)[0] ?? 'Aa';
+  1864→                const famStr = logoCustomFontFamily ? sanitizeFontFamilyName(logoCustomFontFamily) : `"${fd.googleName}", ${fd.stack}`;
+  1865→                return (
+  1866→                  <div className="mb-1.5 rounded-md border border-border bg-muted/40 dark:bg-muted/20 px-2 py-2 text-center overflow-hidden">
+  1867→                    <span
+  1868→                      style={{
+  1869→                        fontFamily: famStr,
+  1870→                        fontWeight: logoTextBold ? 700 : 400,
+  1871→                        fontStyle: logoTextItalic ? 'italic' : 'normal',
+  1872→                        color: logoTextColor,
+  1873→                        letterSpacing: `${logoTextLetterSpacing}px`,
+  1874→                      }}
+  1875→                      className="block text-lg leading-tight truncate"
+  1876→                    >
+  1877→                      {firstLine}
+  1878→                    </span>
+  1879→                  </div>
+  1880→                );
+  1881→              })()}
+  1882→              {/* Category filter chips */}
+  1883→              <div className="flex flex-wrap gap-1 mb-1.5">
+  1884→                {LOGO_TEXT_FONT_CATEGORIES.map((cat) => (
+  1885→                  <button
+  1886→                    key={cat.key}
+  1887→                    type="button"
+  1888→                    onClick={() => setTextFontCategory(cat.key)}
+  1889→                    className={`rounded-full px-2 py-0.5 text-xs font-medium transition-colors ${
+  1890→                      textFontCategory === cat.key
+  1891→                        ? `${AC.bg} ${AC.text}`
+  1892→                        : 'bg-muted text-muted-foreground hover:text-foreground'
+  1893→                    }`}
+  1894→                  >
+  1895→                    {cat.label}
+  1896→                  </button>
+  1897→                ))}
+  1898→              </div>
+  1899→              {/* Search input */}
+  1900→              <input
+  1901→                type="text"
+  1902→                value={textFontSearch}
+  1903→                onChange={(e) => setTextFontSearch(e.target.value)}
+  1904→                placeholder="Search fonts…"
+  1905→                className="w-full mb-1.5 rounded-md border border-border bg-background px-2 py-1 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+  1906→              />
+  1907→              {/* Scrollable font grid — each button rendered in its own font */}
+  1908→              <div className="grid grid-cols-2 gap-1 max-h-44 overflow-y-auto pr-1 qrforge-scroll">
+  1909→                {LOGO_TEXT_FONTS
+  1910→                  .filter((f) => textFontCategory === 'all' || f.category === textFontCategory)
+  1911→                  .filter((f) => !textFontSearch.trim() || f.label.toLowerCase().includes(textFontSearch.trim().toLowerCase()) || f.googleName.toLowerCase().includes(textFontSearch.trim().toLowerCase()))
+  1912→                  .map((f) => {
+  1913→                    const isSel = logoTextFont === f.key;
+  1914→                    return (
+  1915→                      <button
+  1916→                        key={f.key}
+  1917→                        type="button"
+  1918→                        onClick={() => {
+  1919→                          setLogoTextFont(f.key);
+  1920→                          // Kick off a background load so the next render is instant.
+  1921→                          preloadLogoFont(f.key, logoTextBold, logoTextItalic);
+  1922→                        }}
+  1923→                        title={`${f.label} — ${f.googleName}`}
+  1924→                        style={{ fontFamily: `"${f.googleName}", ${f.stack}` }}
+  1925→                        className={`rounded-md border px-2 py-2 text-sm font-semibold transition-all truncate ${
+  1926→                          isSel
+  1927→                            ? `${AC.border} ${AC.bg} ${AC.text}`
+  1928→                            : 'border-border text-muted-foreground hover:border-primary/30 hover:text-foreground'
+  1929→                        }`}
+  1930→                      >
+  1931→                        {f.label}
+  1932→                      </button>
+  1933→                    );
+  1934→                  })}
+  1935→                {LOGO_TEXT_FONTS
+  1936→                  .filter((f) => textFontCategory === 'all' || f.category === textFontCategory)
+  1937→                  .filter((f) => !textFontSearch.trim() || f.label.toLowerCase().includes(textFontSearch.trim().toLowerCase()) || f.googleName.toLowerCase().includes(textFontSearch.trim().toLowerCase()))
+  1938→                  .length === 0 && (
+  1939→                  <p className="col-span-2 text-center text-xs text-muted-foreground py-3">No fonts match your search.</p>
+  1940→                )}
+  1941→              </div>
+  1942→              <p className="mt-1 text-xs text-muted-foreground">Premium Google Fonts · loaded on demand · works offline with fallback</p>
+  1943→            </div>
+  1944→
+  1945→            {/* ─── Color (solid + paste + gradient toggle) ─── */}
+  1946→            <div>
+  1947→              <div className="flex items-center justify-between">
+  1948→                <SectionLabel>Text Color</SectionLabel>
+  1949→                <button
+  1950→                  type="button"
+  1951→                  onClick={() => setLogoTextGradientEnabled(!logoTextGradientEnabled)}
+  1952→                  className={`rounded-full px-2 py-0.5 text-xs font-medium transition-colors ${
+  1953→                    logoTextGradientEnabled ? `${AC.bg} ${AC.text}` : 'bg-muted text-muted-foreground hover:text-foreground'
+  1954→                  }`}
+  1955→                >
+  1956→                  {logoTextGradientEnabled ? 'Gradient ON' : 'Gradient OFF'}
+  1957→                </button>
+  1958→              </div>
+  1959→              {!logoTextGradientEnabled ? (
+  1960→                <div className="flex items-center gap-2">
+  1961→                  <input type="color" value={colorToHex(logoTextColor) || '#111827'} onChange={(e) => setLogoTextColor(e.target.value)}
+  1962→                    className="h-8 w-10 rounded border border-border cursor-pointer" />
+  1963→                  <input
+  1964→                    type="text"
+  1965→                    value={logoTextColor}
+  1966→                    onChange={(e) => setLogoTextColor(e.target.value)}
+  1967→                    onBlur={(e) => handleColorPaste(e.target.value, setLogoTextColor, 'text')}
+  1968→                    placeholder="#FF5733 or rgb(…)"
+  1969→                    className="flex-1 rounded-md border border-border bg-background px-2 py-1 text-xs font-mono text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+  1970→                  />
+  1971→                </div>
+  1972→              ) : (
+  1973→                <div className="space-y-1.5">
+  1974→                  {/* Gradient preset swatches */}
+  1975→                  <div className="grid grid-cols-3 sm:grid-cols-5 gap-1">
+  1976→                    {GRADIENT_PRESETS.map((gp) => (
+  1977→                      <button
+  1978→                        key={gp.key}
+  1979→                        type="button"
+  1980→                        onClick={() => handleApplyGradientPreset(gp.key)}
+  1981→                        title={gp.label}
+  1982→                        className="h-9 rounded border border-border transition-transform hover:scale-105"
+  1983→                        style={{ background: gp.previewCss }}
+  1984→                      />
+  1985→                    ))}
+  1986→                  </div>
+  1987→                  {/* Gradient type */}
+  1988→                  <div className="flex gap-1">
+  1989→                    {(['linear', 'radial', 'conic'] as TextGradientType[]).map((gt) => (
+  1990→                      <button
+  1991→                        key={gt}
+  1992→                        type="button"
+  1993→                        onClick={() => setLogoTextGradientType(gt)}
+  1994→                        className={`flex-1 rounded-md border px-1 py-1 text-xs font-medium capitalize transition-colors ${
+  1995→                          logoTextGradientType === gt ? `${AC.border} ${AC.bg} ${AC.text}` : 'border-border text-muted-foreground hover:text-foreground'
+  1996→                        }`}
+  1997→                      >
+  1998→                        {gt}
+  1999→                      </button>
+  2000→                    ))}
+  2001→                  </div>
+  2002→                  {/* Angle (for linear/conic) */}
+  2003→                  {logoTextGradientType !== 'radial' && (
+  2004→                    <div>
+  2005→                      <SectionLabel>Angle ({logoTextGradientAngle}°)</SectionLabel>
+  2006→                      <Slider value={[logoTextGradientAngle]} min={0} max={360} step={15} onValueChange={([v]) => setLogoTextGradientAngle(v)} />
+  2007→                    </div>
+  2008→                  )}
+  2009→                  {/* Color stops */}
+  2010→                  <div className="space-y-1">
+  2011→                    {logoTextGradientStops.map((stop, i) => (
+  2012→                      <div key={i} className="flex items-center gap-1.5">
+  2013→                        <input type="color" value={colorToHex(stop.color) || '#8E2DE2'} onChange={(e) => handleGradientStopColor(i, e.target.value)}
+  2014→                          className="h-9 w-10 rounded border border-border cursor-pointer shrink-0" />
+  2015→                        <input
+  2016→                          type="text"
+  2017→                          value={stop.color}
+  2018→                          onChange={(e) => {
+  2019→                            const v = e.target.value;
+  2020→                            setLogoTextGradientStops(logoTextGradientStops.map((s, idx) => idx === i ? { ...s, color: v } : s));
+  2021→                          }}
+  2022→                          onBlur={(e) => handleGradientStopColor(i, e.target.value)}
+  2023→                          className="flex-1 rounded border border-border bg-background px-1.5 py-0.5 text-xs font-mono text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+  2024→                        />
+  2025→                        <input
+  2026→                          type="number"
+  2027→                          min={0}
+  2028→                          max={1}
+  2029→                          step={0.1}
+  2030→                          value={stop.offset}
+  2031→                          onChange={(e) => {
+  2032→                            const v = Math.min(1, Math.max(0, parseFloat(e.target.value) || 0));
+  2033→                            const next = logoTextGradientStops.map((s, idx) => idx === i ? { ...s, offset: v } : s);
+  2034→                            setLogoTextGradientStops(next);
+  2035→                          }}
+  2036→                          className="w-12 rounded border border-border bg-background px-1 py-0.5 text-xs font-mono text-foreground"
+  2037→                          title="Stop position (0–1)"
+  2038→                        />
+  2039→                        {logoTextGradientStops.length > 2 && (
+  2040→                          <button type="button" onClick={() => handleRemoveGradientStop(i)} className="shrink-0 text-muted-foreground hover:text-destructive" title="Remove stop">
+  2041→                            <Trash2 className="h-3 w-3" />
+  2042→                          </button>
+  2043→                        )}
+  2044→                      </div>
+  2045→                    ))}
+  2046→                    {logoTextGradientStops.length < 4 && (
+  2047→                      <button type="button" onClick={handleAddGradientStop} className="text-xs text-primary dark:text-foreground hover:underline">
+  2048→                        + Add color stop
+  2049→                      </button>
+  2050→                    )}
+  2051→                  </div>
+  2052→                </div>
+  2053→              )}
+  2054→            </div>
+  2055→
+  2056→            {/* ─── Style (Bold/Italic + Letter Spacing + Size) ─── */}
+  2057→            <div className="flex items-center gap-2">
+  2058→              <button
+  2059→                type="button"
+  2060→                onClick={() => setLogoTextBold(!logoTextBold)}
+  2061→                aria-pressed={logoTextBold}
+  2062→                className={`flex h-8 w-9 items-center justify-center rounded-md border text-sm font-bold transition-colors ${
+  2063→                  logoTextBold ? `${AC.border} ${AC.bg} ${AC.text}` : 'border-border text-muted-foreground hover:text-foreground'
+  2064→                }`}
+  2065→                title="Bold"
+  2066→              >
+  2067→                B
+  2068→              </button>
+  2069→              <button
+  2070→                type="button"
+  2071→                onClick={() => setLogoTextItalic(!logoTextItalic)}
+  2072→                aria-pressed={logoTextItalic}
+  2073→                className={`flex h-8 w-9 items-center justify-center rounded-md border text-sm italic transition-colors ${
+  2074→                  logoTextItalic ? `${AC.border} ${AC.bg} ${AC.text}` : 'border-border text-muted-foreground hover:text-foreground'
+  2075→                }`}
+  2076→                title="Italic"
+  2077→              >
+  2078→                I
+  2079→              </button>
+  2080→              <span className="ml-1 text-xs text-muted-foreground">Style</span>
+  2081→            </div>
+  2082→            <div>
+  2083→              <SectionLabel>Text Size ({Math.round(logoTextSize * 100)}%)</SectionLabel>
+  2084→              <Slider value={[logoTextSize]} min={0.5} max={1.5} step={0.05} onValueChange={([v]) => setLogoTextSize(v)} />
+  2085→            </div>
+  2086→            <div>
+  2087→              <SectionLabel>Letter Spacing ({logoTextLetterSpacing}px)</SectionLabel>
+  2088→              <Slider value={[logoTextLetterSpacing]} min={-3} max={12} step={0.5} onValueChange={([v]) => setLogoTextLetterSpacing(v)} />
+  2089→            </div>
+  2090→
+  2091→            {/* ─── Premium Effects (Outline / Shadow / Glow) ─── */}
+  2092→            <div className="rounded-md border border-border p-2 space-y-2">
+  2093→              <SectionLabel icon={<Sparkles className="h-3 w-3 text-primary" />}>Premium Effects</SectionLabel>
+  2094→
+  2095→              {/* Outline */}
+  2096→              <div>
+  2097→                <div className="flex items-center justify-between">
+  2098→                  <span className="text-xs font-medium text-foreground">Outline</span>
+  2099→                  <button type="button" onClick={() => setLogoTextOutlineEnabled(!logoTextOutlineEnabled)}
+  2100→                    className={`rounded-full px-2 py-0.5 text-xs ${logoTextOutlineEnabled ? `${AC.bg} ${AC.text}` : 'bg-muted text-muted-foreground'}`}>
+
+[showing lines 1601-2100 of 2704; use offset=2101 with limit to continue reading]
