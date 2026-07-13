@@ -90,7 +90,7 @@ const FORMATS = [
 
 const ECC_LEVELS = [
   { value: 'L' as const, label: 'L', percent: '~7%', desc: 'Low' },
-  { value: 'M' as const, label: 'M', percent: '~15%', desc: 'Med ★' },
+  { value: 'M' as const, label: 'M', percent: '~15%', desc: 'Medium' },
   { value: 'Q' as const, label: 'Q', percent: '~25%', desc: 'Quartile' },
   { value: 'H' as const, label: 'H', percent: '~30%', desc: 'High' },
 ];
@@ -107,7 +107,7 @@ const PDF_PAPER_SIZES = [
 
 const PIXEL_PRESETS = [
   { value: 256, label: 'S', desc: 'Small' },
-  { value: 512, label: 'M', desc: 'Medium ★' },
+  { value: 512, label: 'M', desc: 'Medium' },
   { value: 1024, label: 'L', desc: 'Large' },
   { value: 1536, label: 'XL', desc: 'Extra Large' },
   { value: 2048, label: '2K', desc: 'Full HD' },

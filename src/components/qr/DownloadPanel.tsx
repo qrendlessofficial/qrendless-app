@@ -1104,7 +1104,6 @@ export default function DownloadPanel() {
         <div className="grid grid-cols-6 gap-1 sm:gap-1.5">
           {SIZE_PRESETS.map((preset) => {
             const isActive = downloadSize === preset.value;
-            const isRecommended = preset.value === 512; // M is the recommended default
             return (
               <button
                 key={preset.value}
@@ -1114,12 +1113,10 @@ export default function DownloadPanel() {
                 className={`flex flex-col items-center justify-center py-2 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
                   isActive
                     ? 'border-primary bg-primary/10 dark:bg-primary/20'
-                    : isRecommended
-                      ? 'border-primary/30 bg-primary/5 dark:bg-primary/10 hover:border-primary/50 hover:bg-primary/10'
-                      : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
+                    : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                 }`}
               >
-                <span className={`text-[12px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-foreground' : 'text-foreground'}`}>{preset.label}{isRecommended && !isActive ? ' ★' : ''}</span>
+                <span className={`text-[12px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-foreground' : 'text-foreground'}`}>{preset.label}</span>
                 <span className={`text-[8px] sm:text-[8px] leading-tight tabular-nums ${isActive ? 'text-foreground' : 'text-muted-foreground'}`}>{preset.value}px</span>
                 
               </button>

@@ -38,6 +38,7 @@ import {
   Loader2,
   Bookmark,
   Trash2,
+  RotateCcw,
   RefreshCw,
   LayoutGrid,
   Rows3,
@@ -80,7 +81,7 @@ const FORMATS = [
 
 const ECC_LEVELS = [
   { value: 'L' as const, label: 'L', percent: '~7%', desc: 'Low' },
-  { value: 'M' as const, label: 'M', percent: '~15%', desc: 'Med ★' },
+  { value: 'M' as const, label: 'M', percent: '~15%', desc: 'Medium' },
   { value: 'Q' as const, label: 'Q', percent: '~25%', desc: 'Quartile' },
   { value: 'H' as const, label: 'H', percent: '~30%', desc: 'High' },
 ];
@@ -106,7 +107,7 @@ const PDF_PAPER_SIZES = [
 
 const PIXEL_PRESETS = [
   { value: 256, label: 'S', desc: 'Small' },
-  { value: 512, label: 'M', desc: 'Medium ★' },
+  { value: 512, label: 'M', desc: 'Medium' },
   { value: 1024, label: 'L', desc: 'Large' },
   { value: 1536, label: 'XL', desc: 'Extra Large' },
   { value: 2048, label: '2K', desc: 'Full HD' },
@@ -1941,7 +1942,8 @@ export default function BulkDownloadPanel() {
             </Button>
           )}
           <Button variant="ghost" size="sm" onClick={resetAll} className="h-10 gap-1.5 text-xs px-3 text-muted-foreground hover:text-destructive">
-            <Trash2 className="h-3.5 w-3.5" />
+            <RotateCcw className="h-3.5 w-3.5" />
+            Reset All
           </Button>
         </div>
       </motion.div>
