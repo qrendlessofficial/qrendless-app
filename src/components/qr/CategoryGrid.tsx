@@ -309,89 +309,64 @@ export default function CategoryGrid() {
       </div>
 
       {/* ── Content: Search Results or Category Grid ───────────────────── */}
-      <AnimatePresence mode="wait">
-        {searchQuery.trim() ? (
-          <motion.div
-            key="search"
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.2 }}
-          >
-            {searchResults.length > 0 ? (
-              <motion.div
-                initial="hidden"
-                animate="visible"
-                className="flex flex-col gap-1.5 sm:gap-2"
-              >
-                <p className="mb-0.5 sm:mb-1 text-[10px] sm:text-xs text-muted-foreground">
-                  {searchResults.length} result{searchResults.length !== 1 ? 's' : ''} found
-                </p>
-                {searchResults.map((type, i) => (
-                  <SearchResultItem
-                    key={type.id}
-                    type={type}
-                    index={i}
-                    onClick={handleTypeClick}
-                  />
-                ))}
-              </motion.div>
-            ) : filteredCategories.length > 0 ? (
-              <motion.div
-                variants={gridContainerVariants}
-                initial="hidden"
-                animate="visible"
-                className="grid grid-cols-2 gap-2 sm:gap-2.5 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
-              >
-                {filteredCategories.map((cat) => (
-                  <CategoryCard
-                    key={cat.id}
-                    category={cat}
-                    onClick={handleCategoryClick}
-                  />
-                ))}
-              </motion.div>
-            ) : (
-              <div className="flex flex-col items-center justify-center py-10 sm:py-12 text-center">
-                <span className="text-3xl sm:text-4xl">🔍</span>
-                <p className="mt-2 sm:mt-3 text-sm font-medium text-foreground">
-                  No results found
-                </p>
-                <p className="mt-0.5 sm:mt-1 text-xs text-muted-foreground">
-                  Try a different search term
-                </p>
-              </div>
-            )}
-          </motion.div>
-        ) : (
-          <motion.div
-            key="categories"
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.2 }}
-          >
-            {/* Section heading */}
-            <h3 className="mb-1.5 sm:mb-2 text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              All Categories
-            </h3>
-            <motion.div
-              variants={gridContainerVariants}
-              initial="hidden"
-              animate="visible"
-              className="grid grid-cols-2 gap-2 sm:gap-2.5 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
-            >
-              {VISIBLE_CATEGORIES.map((cat) => (
+      {/* No AnimatePresence mode="wait" — it causes visible "dual reflect" / blank */}
+      {/* flash on mobile when switching between search results and category grid. */}
+      {/* Content swaps instantly instead, which feels much snappier. */}
+      {searchQuery.trim() ? (
+        <div>
+          {searchResults.length > 0 ? (
+            <div className="flex flex-col gap-1.5 sm:gap-2">
+              <p className="mb-0.5 sm:mb-1 text-[10px] sm:text-xs text-muted-foreground">
+                {searchResults.length} result{searchResults.length !== 1 ? 's' : ''} found
+              </p>
+              {searchResults.map((type, i) => (
+                <SearchResultItem
+                  key={type.id}
+                  type={type}
+                  index={i}
+                  onClick={handleTypeClick}
+                />
+              ))}
+            </div>
+          ) : filteredCategories.length > 0 ? (
+            <div className="grid grid-cols-2 gap-2 sm:gap-2.5 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+              {filteredCategories.map((cat) => (
                 <CategoryCard
                   key={cat.id}
                   category={cat}
                   onClick={handleCategoryClick}
                 />
               ))}
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center justify-center py-10 sm:py-12 text-center">
+              <span className="text-3xl sm:text-4xl">🔍</span>
+              <p className="mt-2 sm:mt-3 text-sm font-medium text-foreground">
+                No results found
+              </p>
+              <p className="mt-0.5 sm:mt-1 text-xs text-muted-foreground">
+                Try a different search term
+              </p>
+            </div>
+          )}
+        </div>
+      ) : (
+        <div>
+          {/* Section heading */}
+          <h3 className="mb-1.5 sm:mb-2 text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            All Categories
+          </h3>
+          <div className="grid grid-cols-2 gap-2 sm:gap-2.5 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+            {VISIBLE_CATEGORIES.map((cat) => (
+              <CategoryCard
+                key={cat.id}
+                category={cat}
+                onClick={handleCategoryClick}
+              />
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

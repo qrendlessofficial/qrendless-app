@@ -174,89 +174,75 @@ function BulkStepContent() {
   const selectedCategoryId = useBulkStore((s) => s.selectedCategoryId);
 
   return (
-    <AnimatePresence mode="wait">
-      <motion.div
-        key={step}
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -12 }}
-        transition={{ duration: 0.3, ease: 'easeOut' }}
-        className={step === 'choose-type' ? '' : 'flex-1 min-h-0 overflow-hidden'}
-      >
-        {step === 'choose-type' && (
-          <div className="mx-auto max-w-7xl px-3 sm:px-6 py-2 sm:py-5">
-            {selectedCategoryId === null && (
-              <motion.div
-                initial={{ opacity: 0, y: -4 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4, delay: 0.2 }}
-                className="mb-2 sm:mb-4 flex justify-center"
-              >
-                <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-primary/30 dark:border-primary/20 bg-primary/10 dark:bg-primary/15 px-3 sm:px-4 py-1.5 sm:py-1.5 text-[11px] sm:text-xs text-primary dark:text-foreground">
-                  <Shield className="h-3.5 w-3.5 sm:h-3.5 sm:w-3.5 text-primary" />
-                  <span>CSV Import · Grid PDFs · ZIP Export · All Free</span>
-                </div>
-              </motion.div>
-            )}
-            {selectedCategoryId === null ? (
-              <div>
-                <BulkCategoryGrid />
+    <div className="flex-1 min-h-0">
+      {step === 'choose-type' && (
+        <div className="mx-auto max-w-7xl px-3 sm:px-6 py-2 sm:py-5">
+          {selectedCategoryId === null && (
+            <div className="mb-2 sm:mb-4 flex justify-center">
+              <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-primary/30 dark:border-primary/20 bg-primary/10 dark:bg-primary/15 px-3 sm:px-4 py-1.5 sm:py-1.5 text-[11px] sm:text-xs text-primary dark:text-foreground">
+                <Shield className="h-3.5 w-3.5 sm:h-3.5 sm:w-3.5 text-primary" />
+                <span>CSV Import · Grid PDFs · ZIP Export · All Free</span>
               </div>
-            ) : (
-              <BulkTypeList />
-            )}
-          </div>
-        )}
+            </div>
+          )}
+          {selectedCategoryId === null ? (
+            <div>
+              <BulkCategoryGrid />
+            </div>
+          ) : (
+            <BulkTypeList />
+          )}
+        </div>
+      )}
 
-        {step === 'bulk-data' && (
-          <div className="h-full flex flex-col md:flex-row gap-0 md:gap-0">
-            <div className="flex-1 min-h-0 md:max-w-[60%] overflow-y-auto scroll-smooth overscroll-contain"
-              style={{ WebkitOverflowScrolling: 'touch' }}
-            >
-              <div className="mx-auto max-w-4xl px-3 sm:px-6 py-3 sm:py-5">
-                <BulkDataEntry />
-              </div>
-            </div>
-            <div className="hidden md:flex md:w-[40%] border-l border-border/40 bg-muted/20 flex-col">
-              <div className="flex-1 overflow-y-auto p-5 sm:p-6">
-                <BulkQRPreview />
-              </div>
-            </div>
-            <div className="md:hidden shrink-0 border-t border-border/40 bg-background/95 backdrop-blur-md px-3 sm:px-4 py-2.5 sm:py-3 max-h-[180px] sm:max-h-[160px] overflow-y-auto">
-              <BulkQRPreview compact />
+      {step === 'bulk-data' && (
+        <div className="h-full flex flex-col md:flex-row gap-0 md:gap-0">
+          <div className="flex-1 min-h-0 md:max-w-[60%] overflow-y-auto scroll-smooth overscroll-contain"
+            style={{ WebkitOverflowScrolling: 'touch' }}
+          >
+            <div className="mx-auto max-w-4xl px-3 sm:px-6 py-3 sm:py-5">
+              <BulkDataEntry />
             </div>
           </div>
-        )}
+          <div className="hidden md:flex md:w-[40%] border-l border-border/40 bg-muted/20 flex-col">
+            <div className="flex-1 overflow-y-auto p-5 sm:p-6">
+              <BulkQRPreview />
+            </div>
+          </div>
+          <div className="md:hidden shrink-0 border-t border-border/40 bg-background/95 backdrop-blur-md px-3 sm:px-4 py-2.5 sm:py-3 max-h-[180px] sm:max-h-[160px] overflow-y-auto">
+            <BulkQRPreview compact />
+          </div>
+        </div>
+      )}
 
-        {step === 'download' && (
-          <div className="h-full flex flex-col md:flex-row">
-            <div className="hidden md:flex md:w-[45%] xl:w-[43%] flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
+      {step === 'download' && (
+        <div className="h-full flex flex-col md:flex-row">
+          <div className="hidden md:flex md:w-[45%] xl:w-[43%] flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
+            <BulkQRPreview showcase />
+          </div>
+          <div className="hidden md:flex flex-1 flex-col overflow-y-auto scroll-smooth bg-gradient-to-bl from-slate-50 via-white to-primary-gradient-to/30 dark:from-slate-950 dark:via-background dark:to-primary-gradient-to/10 relative">
+            <div className="flex-1 flex flex-col justify-center px-6 sm:px-8 xl:px-12 py-6">
+              <BulkDownloadPanel />
+            </div>
+          </div>
+          {/* Mobile: QR stays visible at top, controls scroll below */}
+          <div className="flex-1 min-h-0 flex flex-col md:hidden">
+            {/* QR area — 40% of viewport (consistent with Single QR) */}
+            <div className="shrink-0 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to relative overflow-hidden" style={{ height: '40vh' }}>
               <BulkQRPreview showcase />
             </div>
-            <div className="hidden md:flex flex-1 flex-col overflow-y-auto scroll-smooth bg-gradient-to-bl from-slate-50 via-white to-primary-gradient-to/30 dark:from-slate-950 dark:via-background dark:to-primary-gradient-to/10 relative">
-              <div className="flex-1 flex flex-col justify-center px-6 sm:px-8 xl:px-12 py-6">
+            {/* Controls area — scrolls within remaining space */}
+            <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain bg-background rounded-t-[28px] sm:rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]"
+              style={{ WebkitOverflowScrolling: 'touch' }}
+            >
+              <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-[max(7rem,env(safe-area-inset-bottom)+6rem)]">
                 <BulkDownloadPanel />
               </div>
             </div>
-            {/* Mobile: QR stays visible at top, controls scroll below */}
-            <div className="flex-1 min-h-0 flex flex-col md:hidden">
-              {/* QR area — 40% of viewport (consistent with Single QR) */}
-              <div className="shrink-0 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to relative overflow-hidden" style={{ height: '40vh' }}>
-                <BulkQRPreview showcase />
-              </div>
-              {/* Controls area — scrolls within remaining space */}
-              <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain bg-background rounded-t-[28px] sm:rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]"
-                style={{ WebkitOverflowScrolling: 'touch' }}
-              >
-                <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-[max(7rem,env(safe-area-inset-bottom)+6rem)]">
-                  <BulkDownloadPanel />
-                </div>
-              </div>
-            </div>
           </div>
-        )}
-      </motion.div>
-    </AnimatePresence>
+        </div>
+      )}
+    </div>
   );
 }
 

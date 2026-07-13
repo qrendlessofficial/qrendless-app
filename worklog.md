@@ -106,3 +106,61 @@ Stage Summary:
 - Animations: Removed stagger+spring animations on 38+ category items, replaced with simple container-level opacity fade
 - Mobile GPU: backdrop-blur only on desktop (sm: breakpoint), solid bg on mobile
 - Memoization: All CategoryCard, PopularTypePill, SearchResultItem wrapped in React.memo
+
+---
+Task ID: 3
+Agent: Main Agent
+Task: Fix "dual reflect" (double-render/flicker) on mobile when clicking categories and using 3-line hamburger menu
+
+Work Log:
+- Deep examined the rendering flow for both category clicks and hamburger menu navigation
+- Identified root cause #1: AnimatePresence mode="wait" in StepContent (QRForgeApp, BulkQRForgeApp, CustomizeQRApp)
+  - mode="wait" forces EXIT animation → blank gap → ENTER animation = visible "dual reflect" flash
+  - When clicking a category: CategoryGrid fades OUT → blank → TypeList fades IN
+  - When going back: TypeList fades OUT → blank → CategoryGrid fades IN
+  - This creates a visible blank/flicker period on every step transition
+
+- Identified root cause #2: Hamburger menu deferred setMode until AFTER Sheet close
+  - Old flow: Click tool → setMobileMenuOpen(false) → Sheet closes (150ms) → useEffect detects close → setMode → React re-renders → dynamic import spinner → tool loads
+  - User sees: old content → Sheet closing → old content still visible → spinner → new tool = 3 visual states ("dual reflect")
+
+- Identified root cause #3: AnimatePresence mode="wait" in all 5 CategoryGrid components
+  - Switching between search results and category grid also forced exit→blank→enter
+  - Same "dual reflect" issue on search toggle
+
+- Fix #1: Removed AnimatePresence mode="wait" from all 3 StepContent components
+  - QRForgeApp.tsx: Replaced AnimatePresence+motion.div wrapper with plain div, removed nested motion.div animations
+  - BulkQRForgeApp.tsx: Same change
+  - CustomizeQRApp.tsx: Same change
+  - Content now swaps INSTANTLY - no exit animation blocking new content
+
+- Fix #2: Changed hamburger navigation to apply setMode IMMEDIATELY on click
+  - Before: pendingNavRef = toolMode → setMobileMenuOpen(false) → wait for Sheet close → setMode in useEffect
+  - After: setMobileMenuOpen(false) + setMode(toolMode) in same click handler
+  - New tool starts loading WHILE Sheet is animating closed
+  - By the time Sheet finishes 150ms exit, new content is often already loaded
+  - Removed unused pendingNavRef and useRef import from page.tsx
+
+- Fix #3: Removed AnimatePresence mode="wait" from all 5 CategoryGrid components
+  - CategoryGrid.tsx, SingleCategoryGrid.tsx, BulkCategoryGrid.tsx, CustomizeCategoryGrid.tsx
+  - Replaced motion.div wrappers with plain div for grid content
+  - Search↔Categories now swaps instantly without blank flash
+
+- Verified with Agent Browser on mobile (390x844):
+  - Hamburger menu → QR Generator: instant, no dual reflect
+  - Hamburger menu → Customize: instant, no dual reflect
+  - Hamburger menu → Bulk QR: instant, no dual reflect
+  - Hamburger menu → Scanner: instant, no dual reflect
+  - Category click (Communication): instant, no dual reflect
+  - Category click (Payment): instant, no dual reflect
+  - Category click (Social Media): instant, no dual reflect
+  - Back to categories: instant, no dual reflect
+  - Desktop (1920x1080): all working correctly
+  - No console errors
+
+Stage Summary:
+- Removed AnimatePresence mode="wait" from 3 StepContent components (QRForgeApp, BulkQRForgeApp, CustomizeQRApp) - eliminates dual reflect on category/step transitions
+- Changed hamburger navigation from deferred (wait-for-sheet-close) to immediate (setMode in click handler) - eliminates dual reflect on tool navigation
+- Removed AnimatePresence mode="wait" from 5 CategoryGrid components - eliminates dual reflect on search↔grid toggle
+- All transitions are now INSTANT - content swaps immediately without blank/flicker period
+- Browser-verified on both mobile and desktop viewports with zero errors

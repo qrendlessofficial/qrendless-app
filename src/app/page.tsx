@@ -44,7 +44,7 @@ import {
   SheetTitle,
   SheetDescription,
 } from '@/components/ui/sheet';
-import { useState, useCallback, useEffect, useRef, useMemo, memo } from 'react';
+import { useState, useCallback, useEffect, useMemo, memo } from 'react';
 import dynamic from 'next/dynamic';
 
 // ─── Lazy-loaded tool components ────────────────────────────────────────────
@@ -154,35 +154,7 @@ function AppHeader() {
   const mode = useModeStore((s) => s.mode);
   const setMode = useModeStore((s) => s.setMode);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  // Ref to queue mode switch until after Sheet close animation completes
-  // This prevents the heavy re-render from competing with Sheet exit animation
-  const pendingNavRef = useRef<AppMode | null>(null);
-
   const isHome = mode === 'home';
-
-  // Apply pending navigation after Sheet finishes closing
-  useEffect(() => {
-    if (!mobileMenuOpen && pendingNavRef.current) {
-      const pending = pendingNavRef.current;
-      pendingNavRef.current = null;
-      // Apply mode immediately — the Sheet exit animation runs on the GPU
-      // and doesn't conflict with React's state update. Using rAF here
-      // actually DELAYS the navigation by 16-32ms, making it feel sluggish.
-      setMode(pending);
-      if (pending === 'customize') loadCustomizeFonts();
-      if (pending === 'single') {
-        const qrState = useQRStore.getState();
-        if (qrState.step === 'choose-type' && qrState.selectedCategoryId === null && !qrState.showCategoryGrid) {
-          useQRStore.getState().setShowCategoryGrid(true);
-        }
-      }
-      // Scroll to top after next paint
-      requestAnimationFrame(() => {
-        const scrollable = document.querySelector('.overflow-y-auto');
-        if (scrollable) scrollable.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-      });
-    }
-  }, [mobileMenuOpen, setMode]);
 
   // ── Global persistence buttons (My Designs / History / Share) ──
   // These dispatch window CustomEvents that <GlobalPersistenceUI> (mounted
@@ -216,11 +188,27 @@ function AppHeader() {
     });
   }, [setMode]);
 
-  // Mobile: close Sheet first, then switch mode after animation completes
+  // Mobile: close Sheet AND switch mode simultaneously.
+  // Previously we deferred setMode until after Sheet finished closing,
+  // which caused a visible "dual reflect": old content → Sheet closing → old
+  // content still → spinner → new tool. Now we apply mode IMMEDIATELY on
+  // click so the new tool starts loading while the Sheet is still animating
+  // closed. By the time Sheet finishes its 150ms exit, new content is ready.
   const handleMobileNavClick = useCallback((toolMode: AppMode) => {
-    pendingNavRef.current = toolMode;
     setMobileMenuOpen(false);
-  }, []);
+    setMode(toolMode);
+    if (toolMode === 'customize') loadCustomizeFonts();
+    if (toolMode === 'single') {
+      const qrState = useQRStore.getState();
+      if (qrState.step === 'choose-type' && qrState.selectedCategoryId === null && !qrState.showCategoryGrid) {
+        useQRStore.getState().setShowCategoryGrid(true);
+      }
+    }
+    requestAnimationFrame(() => {
+      const scrollable = document.querySelector('.overflow-y-auto');
+      if (scrollable) scrollable.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    });
+  }, [setMode]);
 
   return (
     <header className="shrink-0 w-full bg-background/95 backdrop-blur-md border-b border-border/40 supports-[backdrop-filter]:bg-background/80 z-50">

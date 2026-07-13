@@ -229,94 +229,80 @@ function StepContent() {
   const downloadView = useCustomizeStore((s) => s.downloadView);
 
   return (
-    <AnimatePresence mode="wait">
-      <motion.div
-        key={step}
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -12 }}
-        transition={{ duration: 0.3, ease: 'easeOut' }}
-        className={step === 'choose-type' ? '' : 'flex-1 min-h-0 overflow-hidden'}
-      >
-        {step === 'choose-type' && (
-          <div className="mx-auto max-w-7xl px-3 sm:px-6 py-2 sm:py-5">
-            {selectedCategoryId === null && (
-              <motion.div
-                initial={{ opacity: 0, y: -4 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4, delay: 0.2 }}
-                className="mb-2 sm:mb-4 flex justify-center"
-              >
-                <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-primary/30 dark:border-primary/20 bg-primary/10 dark:bg-primary/15 px-3 sm:px-4 py-1.5 sm:py-1.5 text-xs sm:text-xs text-primary dark:text-foreground">
-                  <Sparkles className="h-3.5 w-3.5 sm:h-3.5 sm:w-3.5 text-primary dark:text-foreground" />
-                  <span>Logos · Gradients · Frames · Custom Styles · All Free</span>
-                </div>
-              </motion.div>
-            )}
-            {selectedCategoryId === null ? (
-              <CustomizeCategoryGrid />
-            ) : (
-              <CustomizeTypeList />
-            )}
-          </div>
-        )}
-
-        {step === 'enter-data' && (
-          <div className="h-full flex flex-col md:flex-row gap-0 md:gap-0">
-            <div className="flex-1 min-h-0 md:max-w-[55%] xl:max-w-[58%] overflow-y-auto scroll-smooth overscroll-contain"
-              style={{ WebkitOverflowScrolling: 'touch' }}
-            >
-              <div className="mx-auto max-w-2xl px-4 sm:px-6 py-4 sm:py-5">
-                <CustomizeDynamicForm />
+    <div className="flex-1 min-h-0">
+      {step === 'choose-type' && (
+        <div className="mx-auto max-w-7xl px-3 sm:px-6 py-2 sm:py-5">
+          {selectedCategoryId === null && (
+            <div className="mb-2 sm:mb-4 flex justify-center">
+              <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-primary/30 dark:border-primary/20 bg-primary/10 dark:bg-primary/15 px-3 sm:px-4 py-1.5 sm:py-1.5 text-xs sm:text-xs text-primary dark:text-foreground">
+                <Sparkles className="h-3.5 w-3.5 sm:h-3.5 sm:w-3.5 text-primary dark:text-foreground" />
+                <span>Logos · Gradients · Frames · Custom Styles · All Free</span>
               </div>
             </div>
-            <div className="hidden md:flex md:w-[45%] xl:w-[42%] border-l border-border/40 bg-muted/20 flex-col">
-              <div className="flex-1 overflow-y-auto p-5 sm:p-6">
-                <CustomizeQRPreview />
-              </div>
-            </div>
-            {/* Mobile preview — compact always-visible bottom strip */}
-            <div className="md:hidden shrink-0 border-t border-border/40 bg-muted/5 px-4 sm:px-4 py-3 sm:py-3 max-h-[220px] sm:max-h-[220px] overflow-y-auto">
-              <CustomizeQRPreview compact />
+          )}
+          {selectedCategoryId === null ? (
+            <CustomizeCategoryGrid />
+          ) : (
+            <CustomizeTypeList />
+          )}
+        </div>
+      )}
+
+      {step === 'enter-data' && (
+        <div className="h-full flex flex-col md:flex-row gap-0 md:gap-0">
+          <div className="flex-1 min-h-0 md:max-w-[55%] xl:max-w-[58%] overflow-y-auto scroll-smooth overscroll-contain"
+            style={{ WebkitOverflowScrolling: 'touch' }}
+          >
+            <div className="mx-auto max-w-2xl px-4 sm:px-6 py-4 sm:py-5">
+              <CustomizeDynamicForm />
             </div>
           </div>
-        )}
+          <div className="hidden md:flex md:w-[45%] xl:w-[42%] border-l border-border/40 bg-muted/20 flex-col">
+            <div className="flex-1 overflow-y-auto p-5 sm:p-6">
+              <CustomizeQRPreview />
+            </div>
+          </div>
+          {/* Mobile preview — compact always-visible bottom strip */}
+          <div className="md:hidden shrink-0 border-t border-border/40 bg-muted/5 px-4 sm:px-4 py-3 sm:py-3 max-h-[220px] sm:max-h-[220px] overflow-y-auto">
+            <CustomizeQRPreview compact />
+          </div>
+        </div>
+      )}
 
-        {step === 'download' && (
-          <div className="h-full flex flex-col md:flex-row">
-            {/* Desktop/Tablet: Left — QR Showcase */}
-            <div className="hidden md:flex md:w-[45%] xl:w-[43%] flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
+      {step === 'download' && (
+        <div className="h-full flex flex-col md:flex-row">
+          {/* Desktop/Tablet: Left — QR Showcase */}
+          <div className="hidden md:flex md:w-[45%] xl:w-[43%] flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
+            <CustomizeQRPreview showcase />
+          </div>
+          {/* Desktop: Right — Download Controls */}
+          <div className="hidden md:flex flex-1 flex-col overflow-y-auto scroll-smooth bg-gradient-to-bl from-slate-50 via-white to-primary-gradient-to/30 dark:from-slate-950 dark:via-background dark:to-primary-gradient-to/10 relative">
+            <div className="flex-1 flex flex-col justify-start px-6 sm:px-8 xl:px-12 pt-0 pb-6">
+              <DownloadViewToggle />
+              <div className="mt-2">
+                {downloadView === 'customize' ? <CustomizeDownloadPanel /> : <CustomizeDownloadPage />}
+              </div>
+            </div>
+          </div>
+          {/* Mobile: QR stays visible at top, controls scroll below */}
+          <div className="flex-1 min-h-0 flex flex-col md:hidden">
+            {/* Compact sticky QR area — about 40% of viewport */}
+            <div className="shrink-0 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to relative overflow-hidden" style={{ height: '40vh' }}>
               <CustomizeQRPreview showcase />
             </div>
-            {/* Desktop: Right — Download Controls */}
-            <div className="hidden md:flex flex-1 flex-col overflow-y-auto scroll-smooth bg-gradient-to-bl from-slate-50 via-white to-primary-gradient-to/30 dark:from-slate-950 dark:via-background dark:to-primary-gradient-to/10 relative">
-              <div className="flex-1 flex flex-col justify-start px-6 sm:px-8 xl:px-12 pt-0 pb-6">
+            {/* Controls area — scrolls within remaining space */}
+            <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain bg-background rounded-t-[28px] sm:rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]">
+              <div className="px-4 sm:px-5 pt-0 pb-[max(7rem,env(safe-area-inset-bottom)+6rem)]">
                 <DownloadViewToggle />
                 <div className="mt-2">
                   {downloadView === 'customize' ? <CustomizeDownloadPanel /> : <CustomizeDownloadPage />}
                 </div>
               </div>
             </div>
-            {/* Mobile: QR stays visible at top, controls scroll below */}
-            <div className="flex-1 min-h-0 flex flex-col md:hidden">
-              {/* Compact sticky QR area — about 40% of viewport */}
-              <div className="shrink-0 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to relative overflow-hidden" style={{ height: '40vh' }}>
-                <CustomizeQRPreview showcase />
-              </div>
-              {/* Controls area — scrolls within remaining space */}
-              <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain bg-background rounded-t-[28px] sm:rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]">
-                <div className="px-4 sm:px-5 pt-0 pb-[max(7rem,env(safe-area-inset-bottom)+6rem)]">
-                  <DownloadViewToggle />
-                  <div className="mt-2">
-                    {downloadView === 'customize' ? <CustomizeDownloadPanel /> : <CustomizeDownloadPage />}
-                  </div>
-                </div>
-              </div>
-            </div>
           </div>
-        )}
-      </motion.div>
-    </AnimatePresence>
+        </div>
+      )}
+    </div>
   );
 }
 
