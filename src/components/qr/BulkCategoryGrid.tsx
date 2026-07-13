@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useCallback, useState, useEffect, useRef } from 'react';
+import { useMemo, useCallback, useState, useEffect, useRef, memo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
@@ -19,23 +19,22 @@ import {
 // By wrapping it in useMemo, the heavy import is deferred until the component renders.
 import { getQRTypes, POPULAR_TYPE_IDS } from '@/lib/qr-types';
 
-// ─── Animation Variants ─────────────────────────────────────────────────────
-// Lightweight variants — spring physics removed for mobile performance.
+// Lightweight variants optimized for mobile performance.
+// Stagger removed — on mobile, animating 38+ items with stagger causes jank.
 
 const gridContainerVariants = {
   hidden: { opacity: 0 },
   visible: {
     opacity: 1,
-    transition: { staggerChildren: 0.015, delayChildren: 0.05 },
+    transition: { duration: 0.2 },
   },
 };
 
 const gridItemVariants = {
-  hidden: { opacity: 0, y: 6 },
+  hidden: { opacity: 1, y: 0 },
   visible: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.2, ease: 'easeOut' },
   },
 };
 
@@ -43,7 +42,7 @@ const searchResultVariants = {
   hidden: { opacity: 0 },
   visible: (i: number) => ({
     opacity: 1,
-    transition: { delay: Math.min(i * 0.02, 0.3), duration: 0.15, ease: 'easeOut' },
+    transition: { delay: Math.min(i * 0.02, 0.2), duration: 0.12, ease: 'easeOut' },
   }),
 };
 
@@ -62,7 +61,7 @@ function useDebouncedValue<T>(value: T, delay: number): T {
 
 // ─── Popular Type Pill ──────────────────────────────────────────────────────
 
-function PopularTypePill({
+const PopularTypePill = memo(function PopularTypePill({
   type,
   onClick,
 }: {
@@ -79,11 +78,11 @@ function PopularTypePill({
       <span className="text-[13px] sm:text-sm">{type.name}</span>
     </button>
   );
-}
+});
 
 // ─── Category Card ──────────────────────────────────────────────────────────
 
-function CategoryCard({
+const CategoryCard = memo(function CategoryCard({
   category,
   onClick,
 }: {
@@ -93,8 +92,7 @@ function CategoryCard({
   const isActive = category.active;
 
   return (
-    <motion.div
-      variants={gridItemVariants}
+    <div
       className={!isActive ? 'opacity-60' : ''}
     >
       <button
@@ -141,13 +139,13 @@ function CategoryCard({
           </div>
         </div>
       </button>
-    </motion.div>
+    </div>
   );
-}
+});
 
 // ─── Search Result Item ─────────────────────────────────────────────────────
 
-function SearchResultItem({
+const SearchResultItem = memo(function SearchResultItem({
   type,
   index,
   onClick,
@@ -184,7 +182,7 @@ function SearchResultItem({
       </div>
     </motion.button>
   );
-}
+});
 
 // ─── Main Component ─────────────────────────────────────────────────────────
 
@@ -261,7 +259,7 @@ export default function BulkCategoryGrid() {
   return (
     <div className="flex flex-col gap-3 sm:gap-4">
       {/* ── Sticky Search Bar + Popular Types ─────────────────────────── */}
-      <div className="sticky top-0 z-10 -mx-4 sm:-mx-6 px-4 sm:px-6 pb-2.5 sm:pb-3 bg-background/95 backdrop-blur-xl border-b border-border/30">
+      <div className="sticky top-0 z-10 -mx-4 sm:-mx-6 px-4 sm:px-6 pb-2.5 sm:pb-3 bg-background/95 sm:backdrop-blur-xl border-b border-border/30">
         <div className="pt-1">
           {/* Search */}
           <div className="relative">

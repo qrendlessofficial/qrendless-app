@@ -94,18 +94,18 @@ const fadeUp = {
   visible: (i: number) => ({
     opacity: 1,
     y: 0,
-    transition: { delay: i * 0.03, duration: 0.4, ease: [0.25, 0.4, 0.25, 1] },
+    transition: { delay: i * 0.02, duration: 0.25, ease: [0.25, 0.4, 0.25, 1] },
   }),
 };
 
 const staggerContainer = {
   hidden: {},
-  visible: { transition: { staggerChildren: 0.03 } },
+  visible: { transition: { staggerChildren: 0.02 } },
 };
 
 const scaleIn = {
-  hidden: { opacity: 0, scale: 0.95 },
-  visible: { opacity: 1, scale: 1, transition: { duration: 0.3, ease: [0.25, 0.4, 0.25, 1] } },
+  hidden: { opacity: 0, scale: 0.97 },
+  visible: { opacity: 1, scale: 1, transition: { duration: 0.2, ease: [0.25, 0.4, 0.25, 1] } },
 };
 
 // ─── Main CreationHub Component ──────────────────────────────────────────────
@@ -180,7 +180,7 @@ export default function CreationHub() {
   return (
     <div className="w-full">
       {/* Header */}
-      <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-md border-b border-border/40 px-3 sm:px-4 py-2.5 sm:py-3">
+      <div className="sticky top-0 z-10 bg-background/95 sm:backdrop-blur-md border-b border-border/40 px-3 sm:px-4 py-2.5 sm:py-3">
         <div className="mx-auto max-w-5xl flex items-center gap-2 sm:gap-3">
           <Button
             variant="ghost"

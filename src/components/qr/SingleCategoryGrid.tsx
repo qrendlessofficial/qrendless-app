@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useCallback } from 'react';
+import { useMemo, useCallback, memo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
@@ -17,25 +17,24 @@ import {
   type QRType,
 } from '@/lib/qr-types';
 
-// ─── Animation Variants ─────────────────────────────────────────────────────
-// Lightweight variants — spring physics removed for mobile performance.
-// Using simple opacity+transform tweens instead of spring calculations
-// which cause significant frame drops when animating 38+ items on mobile.
+// Lightweight variants optimized for mobile performance.
+// Stagger removed — on mobile, animating 38+ items with stagger causes
+// significant jank. Using a single opacity+transform tween on the
+// container instead of per-item animations.
 
 const gridContainerVariants = {
   hidden: { opacity: 0 },
   visible: {
     opacity: 1,
-    transition: { staggerChildren: 0.015, delayChildren: 0.05 },
+    transition: { duration: 0.2 },
   },
 };
 
 const gridItemVariants = {
-  hidden: { opacity: 0, y: 6 },
+  hidden: { opacity: 1, y: 0 },
   visible: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.2, ease: 'easeOut' },
   },
 };
 
@@ -43,13 +42,13 @@ const searchResultVariants = {
   hidden: { opacity: 0 },
   visible: (i: number) => ({
     opacity: 1,
-    transition: { delay: Math.min(i * 0.02, 0.3), duration: 0.15, ease: 'easeOut' },
+    transition: { delay: Math.min(i * 0.02, 0.2), duration: 0.12, ease: 'easeOut' },
   }),
 };
 
 // ─── Popular Type Pill ──────────────────────────────────────────────────────
 
-function PopularTypePill({
+const PopularTypePill = memo(function PopularTypePill({
   type,
   onClick,
 }: {
@@ -66,11 +65,11 @@ function PopularTypePill({
       <span className="text-[13px] sm:text-sm">{type.name}</span>
     </button>
   );
-}
+});
 
 // ─── Category Card ──────────────────────────────────────────────────────────
 
-function CategoryCard({
+const CategoryCard = memo(function CategoryCard({
   category,
   onClick,
 }: {
@@ -80,8 +79,7 @@ function CategoryCard({
   const isActive = category.active;
 
   return (
-    <motion.div
-      variants={gridItemVariants}
+    <div
       className={!isActive ? 'opacity-60' : ''}
     >
       <button
@@ -128,13 +126,13 @@ function CategoryCard({
           </div>
         </div>
       </button>
-    </motion.div>
+    </div>
   );
-}
+});
 
 // ─── Search Result Item ─────────────────────────────────────────────────────
 
-function SearchResultItem({
+const SearchResultItem = memo(function SearchResultItem({
   type,
   index,
   onClick,
@@ -171,7 +169,7 @@ function SearchResultItem({
       </div>
     </motion.button>
   );
-}
+});
 
 // ─── Main Component ─────────────────────────────────────────────────────────
 
@@ -242,7 +240,7 @@ export default function SingleCategoryGrid() {
   return (
     <div className="flex flex-col gap-3 sm:gap-4">
       {/* ── Sticky Search Bar + Popular Types ─────────────────────────── */}
-      <div className="sticky top-0 z-10 -mx-4 sm:-mx-6 px-4 sm:px-6 pb-2.5 sm:pb-3 bg-background/95 backdrop-blur-xl border-b border-border/30">
+      <div className="sticky top-0 z-10 -mx-4 sm:-mx-6 px-4 sm:px-6 pb-2.5 sm:pb-3 bg-background/95 sm:backdrop-blur-xl border-b border-border/30">
         <div className="pt-1">
           {/* Search */}
           <div className="relative">
@@ -336,20 +334,20 @@ export default function SingleCategoryGrid() {
                 ))}
               </motion.div>
             ) : filteredCategories.length > 0 ? (
-              <motion.div
-                variants={gridContainerVariants}
-                initial="hidden"
-                animate="visible"
-                className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
-              >
-                {filteredCategories.map((cat) => (
-                  <CategoryCard
-                    key={cat.id}
-                    category={cat}
-                    onClick={handleCategoryClick}
-                  />
-                ))}
-              </motion.div>
+            <motion.div
+              variants={gridContainerVariants}
+              initial="hidden"
+              animate="visible"
+              className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
+            >
+              {filteredCategories.map((cat) => (
+                <CategoryCard
+                  key={cat.id}
+                  category={cat}
+                  onClick={handleCategoryClick}
+                />
+              ))}
+            </motion.div>
             ) : (
               <div className="flex flex-col items-center justify-center py-10 sm:py-12 text-center">
                 <span className="text-3xl sm:text-4xl">🔍</span>

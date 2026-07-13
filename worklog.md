@@ -52,3 +52,57 @@ Stage Summary:
 - Fix: Changed all 6 landing pages to use `h-[calc(100dvh-57px)]` which precisely accounts for the 57px header
 - Verified: 0px overflow on both mobile and desktop viewports across QR Generator, Customize, and Bulk QR tools
 - Additional: Added body-level safe area inset padding and touch-action manipulation for better mobile UX
+
+---
+Task ID: 2
+Agent: Main Agent
+Task: Fix mobile lag/stuttering when opening hamburger menu and clicking categories
+
+Work Log:
+- Identified 6 root causes of mobile lag:
+  1. Zustand store subscription anti-pattern: `const { step, selectedCategoryId, showCategoryGrid } = useQRStore()` subscribes to ENTIRE store, causing re-renders on ANY state change
+  2. Sheet animation too slow: 500ms open / 300ms close duration
+  3. Double requestAnimationFrame delay in mobile navigation handler (32ms+ lag)
+  4. No lazy loading for tool components - all 10+ imported eagerly in ToolContentRouter
+  5. Framer Motion stagger animations running on 38+ category items simultaneously
+  6. backdrop-blur-xl on sticky headers (GPU-heavy on mobile)
+
+- Fixed Sheet component animations (sheet.tsx):
+  - Reduced open duration: 500ms → 200ms
+  - Reduced close duration: 300ms → 150ms
+  - Reduced overlay bg opacity: bg-black/50 → bg-black/40
+
+- Fixed mobile navigation flow (page.tsx):
+  - Removed double-rAF delay: setMode(pending) now runs immediately when Sheet closes
+  - Only one rAF for scroll-to-top (instead of nested double-rAF)
+  - Replaced all 10 direct imports with next/dynamic lazy imports
+  - Added ToolLoader spinner component for lazy-loaded tools
+
+- Fixed Zustand subscriptions across 4 tool app components:
+  - QRForgeApp.tsx: HeroHeader, StepContent, Footer, useKeyboardShortcuts
+  - BulkQRForgeApp.tsx: BulkHeroHeader, BulkStepContent, BulkFooter, BulkBottomActionBar, useBulkKeyboardShortcuts
+  - CustomizeQRApp.tsx: HeroHeader, StepContent, Footer, BottomActionBar, useKeyboardShortcuts
+  - Changed `const { x, y } = useStore()` → individual selector subscriptions `const x = useStore(s => s.x)`
+
+- Optimized all 5 category grid components:
+  - CategoryGrid.tsx: Removed stagger animation, replaced motion.div with plain div for CategoryCard, added React.memo to all sub-components, backdrop-blur-xl → sm:backdrop-blur-xl
+  - SingleCategoryGrid.tsx: Same optimizations as CategoryGrid
+  - BulkCategoryGrid.tsx: Same optimizations, added memo to all sub-components
+  - CustomizeCategoryGrid.tsx: Removed spring animations (stiffness: 400, damping: 25) which were the worst for mobile performance, replaced with simple opacity tween, added memo
+  - CreationHub.tsx: Reduced stagger delays (0.03 → 0.02), reduced duration (0.4 → 0.25), backdrop-blur → sm:backdrop-blur
+
+- Verified with Agent Browser on mobile (390x844) and desktop (1920x1080):
+  - Hamburger menu opens instantly
+  - Navigation to any tool is smooth and fast
+  - Category grid renders without jank
+  - Clicking categories is responsive
+  - No console errors
+
+Stage Summary:
+- Sheet animation: 500ms→200ms open, 300ms→150ms close (60%+ faster)
+- Navigation: Removed 32ms+ double-rAF delay for instant mode switching
+- Bundle: All 10 tool components now lazy-loaded via next/dynamic (massive initial JS reduction)
+- Re-renders: All Zustand subscriptions use individual selectors (prevents cascading re-renders)
+- Animations: Removed stagger+spring animations on 38+ category items, replaced with simple container-level opacity fade
+- Mobile GPU: backdrop-blur only on desktop (sm: breakpoint), solid bg on mobile
+- Memoization: All CategoryCard, PopularTypePill, SearchResultItem wrapped in React.memo
