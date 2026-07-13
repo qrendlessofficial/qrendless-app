@@ -834,7 +834,7 @@ const initialCustomizeState = {
   qrModuleCount: null as number | null,
   qrDataLength: null as number | null,
   downloadFormat: 'png' as const,
-  downloadSize: 21, // Default small size — user can set any size from 0+
+  downloadSize: 1536, // Default XL (1536px) — same as QR Generator for better clarity
   errorCorrectionLevel: 'H' as const,
   filename: 'qrforge-custom-qr',
   includeDate: false,

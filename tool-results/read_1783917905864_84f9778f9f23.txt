@@ -1,0 +1,616 @@
+  1200→              type="button"
+  1201→              onClick={() => setErrorCorrectionLevel(recommendedECCLevel)}
+  1202→              className="text-[9px] font-bold px-2 py-0.5 rounded-full border border-primary text-primary dark:text-foreground bg-primary/5 dark:bg-primary/10 hover:opacity-80 transition-opacity shrink-0"
+  1203→            >
+  1204→              Fix ECC → {recommendedECCLevel}
+  1205→            </button>
+  1206→          )}
+  1207→        </div>
+  1208→        {/* Print Size presets — always visible */}
+  1209→        <div className="mt-2">
+  1210→          <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">🖨️ Print Sizes</Label>
+  1211→          <div className="grid grid-cols-5 gap-1 sm:gap-1">
+  1212→            {PRINT_PRESETS.map((preset) => {
+  1213→              const presetPx = mmToPx(preset.mm);
+  1214→              const isExact = downloadSize === presetPx;
+  1215→              const isClosest = !isExact && !PRINT_PRESETS.some(p => Math.abs(downloadSize - mmToPx(p.mm)) < Math.abs(downloadSize - presetPx));
+  1216→              const isActive = isExact || isClosest;
+  1217→              return (
+  1218→                <button
+  1219→                  key={preset.id}
+  1220→                  type="button"
+  1221→                  aria-pressed={isExact}
+  1222→                  onClick={() => setDownloadSize(presetPx)}
+  1223→                  className={`flex flex-col items-center justify-center py-1.5 sm:py-1 rounded-md border transition-all duration-100 min-h-[44px] sm:min-h-[36px] ${
+  1224→                    isActive
+  1225→                      ? 'border-primary bg-primary/10 dark:bg-primary/20'
+  1226→                      : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
+  1227→                  }`}
+  1228→                >
+  1229→                  <span className="text-[14px] sm:text-[11px] leading-none">{preset.emoji}</span>
+  1230→                  <span className={`text-[10px] sm:text-[8px] font-bold leading-tight mt-0.5 ${isActive ? 'text-foreground' : 'text-foreground'}`}>{preset.name}</span>
+  1231→                  <span className="text-[9px] sm:text-[7px] text-muted-foreground leading-tight tabular-nums">{preset.mm}mm</span>
+  1232→                </button>
+  1233→              );
+  1234→            })}
+  1235→          </div>
+  1236→        </div>
+  1237→      </div>
+  1238→
+  1239→      {/* ── 2. Quality — ECC Low → Max (grid-cols-4 matching Customize design) ── */}
+  1240→      <div>
+  1241→        <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">🛡️ Quality</Label>
+  1242→        <div className="grid grid-cols-4 gap-1.5">
+  1243→          {ECC_LEVELS.map((level) => {
+  1244→            const isActive = errorCorrectionLevel === level.value;
+  1245→            return (
+  1246→              <button
+  1247→                key={level.value}
+  1248→                type="button"
+  1249→                aria-pressed={isActive}
+  1250→                onClick={() => setErrorCorrectionLevel(level.value)}
+  1251→                className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
+  1252→                  isActive
+  1253→                    ? 'border-primary bg-primary/10 dark:bg-primary/20'
+  1254→                    : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
+  1255→                }`}
+  1256→              >
+  1257→                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-foreground' : 'text-foreground'}`}>{level.label}</span>
+  1258→                <span className={`text-[9px] sm:text-[8px] leading-tight ${isActive ? 'text-foreground' : 'text-muted-foreground'}`}>{level.percent}</span>
+  1259→                
+  1260→              </button>
+  1261→            );
+  1262→          })}
+  1263→        </div>
+  1264→      </div>
+  1265→
+  1266→      {/* 4K format recommendation */}
+  1267→      {downloadSize === 4096 && (
+  1268→        <motion.div
+  1269→          initial={{ opacity: 0, y: -4 }}
+  1270→          animate={{ opacity: 1, y: 0 }}
+  1271→          className="rounded-md bg-primary/5 dark:bg-primary/10 border border-primary/20 dark:border-primary/30 px-2.5 py-1.5"
+  1272→        >
+  1273→          <p className="text-[10px] sm:text-[9px] text-primary dark:text-foreground font-medium">
+  1274→            💡 For 4K output, consider SVG or EPS for infinite scalability
+  1275→          </p>
+  1276→        </motion.div>
+  1277→      )}
+  1278→
+  1279→      {/* ── 3. Colors — inline ── */}
+  1280→      <div>
+  1281→        <div className="flex items-center justify-between mb-1">
+  1282→          <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">🎨 Colors</Label>
+  1283→          {(foregroundColor !== '#000000' || backgroundColor !== '#ffffff') && (
+  1284→            <button
+  1285→              type="button"
+  1286→              onClick={() => { setForegroundColor('#000000'); setBackgroundColor('#ffffff'); }}
+  1287→              className="flex items-center gap-1 text-[10px] sm:text-[9px] font-medium text-primary dark:text-foreground hover:underline underline-offset-2 transition-colors"
+  1288→            >
+  1289→              <Trash2 className="h-2.5 w-2.5" />
+  1290→              Reset
+  1291→            </button>
+  1292→          )}
+  1293→        </div>
+  1294→        <div className="flex items-center gap-3">
+  1295→          <div className="flex items-center gap-1.5">
+  1296→            <input
+  1297→              type="color"
+  1298→              value={foregroundColor}
+  1299→              onChange={(e) => debouncedSetFg(e.target.value)}
+  1300→              onBlur={(e) => setForegroundColor(e.target.value)}
+  1301→              className="h-10 w-12 sm:h-7 sm:w-9 rounded-md border border-border cursor-pointer"
+  1302→              aria-label="Foreground color"
+  1303→            />
+  1304→            <span className="text-[10px] sm:text-[9px] text-muted-foreground">FG</span>
+  1305→          </div>
+  1306→          <div className="flex items-center gap-1.5">
+  1307→            <input
+  1308→              type="color"
+  1309→              value={backgroundColor}
+  1310→              onChange={(e) => debouncedSetBg(e.target.value)}
+  1311→              onBlur={(e) => setBackgroundColor(e.target.value)}
+  1312→              className="h-10 w-12 sm:h-7 sm:w-9 rounded-md border border-border cursor-pointer disabled:opacity-50"
+  1313→              aria-label="Background color"
+  1314→              disabled={downloadFormat === 'png-transparent'}
+  1315→            />
+  1316→            <span className="text-[10px] sm:text-[9px] text-muted-foreground">BG</span>
+  1317→            {downloadFormat === 'png-transparent' && (
+  1318→              <span className="text-[9px] text-primary dark:text-foreground font-medium ml-0.5">None</span>
+  1319→            )}
+  1320→          </div>
+  1321→        </div>
+  1322→
+  1323→        {/* ── Color Presets — always visible ── */}
+  1324→        <div className="mt-2">
+  1325→          <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 flex items-center gap-1 uppercase tracking-wider">
+  1326→            <Sparkles className="h-3 w-3 text-primary dark:text-foreground" />
+  1327→            Color Presets
+  1328→          </Label>
+  1329→          <div className="flex flex-wrap gap-1">
+  1330→            {COLOR_PRESETS.map((preset) => {
+  1331→              const isActive = foregroundColor === preset.fg && backgroundColor === preset.bg;
+  1332→              const presetRatio = getContrastRatio(preset.fg, preset.bg);
+  1333→              const isBorderline = presetRatio >= 3 && presetRatio < 4.5;
+  1334→              return (
+  1335→                <TooltipProvider key={preset.name}>
+  1336→                  <Tooltip>
+  1337→                    <TooltipTrigger asChild>
+  1338→                      <button
+  1339→                        type="button"
+  1340→                        aria-label={`Color preset: ${preset.name}${isBorderline ? ' — low contrast' : ''}`}
+  1341→                        onClick={() => { setForegroundColor(preset.fg); setBackgroundColor(preset.bg); }}
+  1342→                        className={`relative h-9 w-9 sm:h-6 sm:w-6 rounded-full border transition-all duration-100 shrink-0 active:scale-90 ${
+  1343→                          isActive
+  1344→                            ? 'border-primary ring-2 ring-primary dark:ring-primary'
+  1345→                            : isBorderline
+  1346→                              ? 'border-amber-400 hover:border-amber-500 hover:scale-105'
+  1347→                              : 'border-border hover:border-primary/30 hover:scale-105'
+  1348→                        }`}
+  1349→                        style={{ backgroundColor: preset.bg }}
+  1350→                      >
+  1351→                        <span
+  1352→                          className="absolute inset-0.5 rounded-full"
+  1353→                          style={{ backgroundColor: preset.fg }}
+  1354→                        />
+  1355→                        {isBorderline && (
+  1356→                          <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-amber-400 border border-white flex items-center justify-center">
+  1357→                            <AlertTriangle className="h-1.5 w-1.5 text-white" />
+  1358→                          </span>
+  1359→                        )}
+  1360→                      </button>
+  1361→                    </TooltipTrigger>
+  1362→                    <TooltipContent>
+  1363→                      <p className="text-xs">
+  1364→                        {preset.name}
+  1365→                        {isBorderline && (
+  1366→                          <span className="ml-1 text-amber-500">⚠️ Low contrast ({presetRatio.toFixed(1)}:1)</span>
+  1367→                        )}
+  1368→                      </p>
+  1369→                    </TooltipContent>
+  1370→                  </Tooltip>
+  1371→                </TooltipProvider>
+  1372→              );
+  1373→            })}
+  1374→          </div>
+  1375→        </div>
+  1376→
+  1377→        {/* ── Low Contrast Warning ── */}
+  1378→        {contrastRatio < 2 && (
+  1379→          <div className="mt-1 rounded-md bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800 px-2.5 py-1.5 flex items-center gap-1.5">
+  1380→            <AlertTriangle className="h-3.5 w-3.5 text-red-500 shrink-0" />
+  1381→            <p className="text-[10px] sm:text-[9px] text-red-600 dark:text-red-400 font-medium">
+  1382→              Very low contrast ({contrastRatio.toFixed(1)}:1) — QR will NOT scan
+  1383→            </p>
+  1384→          </div>
+  1385→        )}
+  1386→        {contrastRatio >= 2 && contrastRatio < 3 && (
+  1387→          <div className="mt-1 rounded-md bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 px-2.5 py-1.5 flex items-center gap-1.5">
+  1388→            <AlertTriangle className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+  1389→            <p className="text-[10px] sm:text-[9px] text-amber-600 dark:text-amber-400 font-medium">
+  1390→              Low contrast ({contrastRatio.toFixed(1)}:1) — QR may be hard to scan
+  1391→            </p>
+  1392→          </div>
+  1393→        )}
+  1394→        {contrastRatio >= 3 && contrastRatio < 4.5 && (
+  1395→          <div className="mt-1 rounded-md bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 px-2.5 py-1.5 flex items-center gap-1.5">
+  1396→            <AlertTriangle className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+  1397→            <p className="text-[10px] sm:text-[9px] text-amber-600 dark:text-amber-400 font-medium">
+  1398→              Low contrast ({contrastRatio.toFixed(1)}:1) — May reduce scan reliability
+  1399→            </p>
+  1400→          </div>
+  1401→        )}
+  1402→      </div>
+  1403→
+  1404→      {/* ── Logo Upload ── */}
+  1405→      <div>
+  1406→        <div className="flex items-center justify-between mb-1">
+  1407→          <Label id="logo-upload-label" className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">🏷️ Logo</Label>
+  1408→          {logoDataUrl && (
+  1409→            <button
+  1410→              type="button"
+  1411→              onClick={() => setLogoDataUrl(null)}
+  1412→              className="flex items-center gap-1 text-[10px] sm:text-[9px] font-medium text-red-500 hover:text-red-600 transition-colors"
+  1413→            >
+  1414→              <X className="h-2.5 w-2.5" />
+  1415→              Remove
+  1416→            </button>
+  1417→          )}
+  1418→        </div>
+  1419→
+  1420→        {/* Hidden file input */}
+  1421→        <input
+  1422→          ref={logoInputRef}
+  1423→          type="file"
+  1424→          accept="image/*"
+  1425→          onChange={handleLogoUpload}
+  1426→          className="hidden"
+  1427→          aria-labelledby="logo-upload-label"
+  1428→        />
+  1429→
+  1430→        {!logoDataUrl ? (
+  1431→          <button
+  1432→            type="button"
+  1433→            onClick={() => logoInputRef.current?.click()}
+  1434→            className="flex items-center justify-center gap-2 w-full py-2.5 sm:py-2 rounded-md border border-dashed border-border hover:border-primary/40 hover:bg-primary/5/50 dark:hover:bg-primary/10 transition-all duration-150 text-muted-foreground hover:text-primary dark:hover:text-foreground"
+  1435→          >
+  1436→            <Upload className="h-3.5 w-3.5" />
+  1437→            <span className="text-[11px] sm:text-[10px] font-medium">Upload Logo Image</span>
+  1438→          </button>
+  1439→        ) : (
+  1440→          <div className="flex items-start gap-2.5 rounded-md border border-primary/20 dark:border-primary/30 bg-primary/10 dark:bg-primary/15 px-2.5 py-2">
+  1441→            {/* Logo preview */}
+  1442→            <div className="relative shrink-0">
+  1443→              <div className="h-10 w-10 sm:h-9 sm:w-9 rounded-md border border-border overflow-hidden bg-white dark:bg-muted flex items-center justify-center">
+  1444→                <img
+  1445→                  src={logoDataUrl}
+  1446→                  alt="Logo preview"
+  1447→                  className="h-full w-full object-contain"
+  1448→                />
+  1449→              </div>
+  1450→            </div>
+  1451→            {/* Logo controls */}
+  1452→            <div className="flex-1 min-w-0">
+  1453→              <p className="text-[10px] sm:text-[9px] font-medium text-foreground mb-0.5">Logo added</p>
+  1454→              {/* Size slider */}
+  1455→              <div className="flex items-center gap-1.5">
+  1456→                <span className="text-[9px] text-muted-foreground shrink-0">Size</span>
+  1457→                <Slider
+  1458→                  value={[logoSize]}
+  1459→                  min={10}
+  1460→                  max={35}
+  1461→                  step={1}
+  1462→                  onValueChange={(v) => debouncedSetLogoSize(v[0])}
+  1463→                  onValueCommit={(v) => setLogoSize(v[0])}
+  1464→                  className="flex-1"
+  1465→                  aria-label="Logo size"
+  1466→                />
+  1467→                <span className="text-[9px] font-bold text-primary dark:text-foreground tabular-nums w-6 text-right shrink-0">{logoSize}%</span>
+  1468→              </div>
+  1469→              {/* Warning */}
+  1470→              <p className="text-[8px] text-amber-600 dark:text-amber-400 mt-0.5">
+  1471→                ⚠️ Use ECC H for best results
+  1472→              </p>
+  1473→              {/* White Section Padding slider */}
+  1474→              <div className="flex items-center gap-1.5 mt-1">
+  1475→                <span className="text-[9px] text-muted-foreground shrink-0">Pad</span>
+  1476→                <Slider
+  1477→                  value={[logoPadding]}
+  1478→                  min={5}
+  1479→                  max={50}
+  1480→                  step={1}
+  1481→                  onValueChange={(v) => debouncedSetLogoPadding(v[0])}
+  1482→                  onValueCommit={(v) => setLogoPadding(v[0])}
+  1483→                  className="flex-1"
+  1484→                  aria-label="Logo white section padding"
+  1485→                />
+  1486→                <span className="text-[9px] font-bold text-primary dark:text-foreground tabular-nums w-6 text-right shrink-0">{logoPadding}%</span>
+  1487→              </div>
+  1488→              {/* Background color for logo section */}
+  1489→              <div className="flex items-center gap-1.5 mt-1">
+  1490→                <span className="text-[9px] text-muted-foreground shrink-0">BG</span>
+  1491→                <div className="flex items-center gap-1">
+  1492→                  {['#ffffff', '#f0f0f0', '#e8e8e8', '#000000', backgroundColor].filter((v, i, a) => a.indexOf(v) === i).map((color) => (
+  1493→                    <button
+  1494→                      key={color}
+  1495→                      type="button"
+  1496→                      onClick={() => setLogoBgColor(color)}
+  1497→                      className={`h-7 w-7 sm:h-4 sm:w-4 rounded-full border transition-all duration-100 shrink-0 ${
+  1498→                        logoBgColor === color
+  1499→                          ? 'border-primary ring-1 ring-primary'
+  1500→                          : 'border-border hover:border-primary/30'
+  1501→                      }`}
+  1502→                      style={{ backgroundColor: color }}
+  1503→                      aria-label={`Logo background: ${color}`}
+  1504→                    />
+  1505→                  ))}
+  1506→                  <input
+  1507→                    type="color"
+  1508→                    value={logoBgColor}
+  1509→                    onChange={(e) => setLogoBgColor(e.target.value)}
+  1510→                    className="h-7 w-7 sm:h-4 sm:w-4 rounded-full cursor-pointer border border-border"
+  1511→                    aria-label="Custom logo background color"
+  1512→                  />
+  1513→                </div>
+  1514→              </div>
+  1515→            </div>
+  1516→          </div>
+  1517→        )}
+  1518→      </div>
+  1519→
+  1520→      {/* ── 5. Format — Full width, 7 format buttons (last setting before download) ── */}
+  1521→      <div>
+  1522→        <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📥 Format</Label>
+  1523→        <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5 sm:gap-1">
+  1524→          {FORMATS.map((fmt) => {
+  1525→            const Icon = fmt.icon;
+  1526→            const isActive = downloadFormat === fmt.key;
+  1527→            return (
+  1528→              <button
+  1529→                key={fmt.key}
+  1530→                type="button"
+  1531→                aria-pressed={isActive}
+  1532→                onClick={() => setDownloadFormat(fmt.key)}
+  1533→                className={`flex flex-col items-center justify-center gap-0.5 py-2.5 sm:py-1.5 rounded-md border transition-all duration-100 min-h-[44px] sm:min-h-0 ${
+  1534→                  isActive
+  1535→                    ? 'border-primary bg-primary/10 dark:bg-primary/20'
+  1536→                    : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
+  1537→                }`}
+  1538→              >
+  1539→                <Icon className={`h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 ${isActive ? 'text-foreground' : fmt.color}`} />
+  1540→                <span className={`text-[11px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-foreground' : 'text-foreground'}`}>
+  1541→                  {fmt.label}
+  1542→                </span>
+  1543→                
+  1544→                <span className={`text-[9px] leading-tight hidden sm:block ${isActive ? 'text-foreground' : 'text-muted-foreground'}`}>
+  1545→                  {fmt.desc}
+  1546→                </span>
+  1547→              </button>
+  1548→            );
+  1549→          })}
+  1550→        </div>
+  1551→      </div>
+  1552→
+  1553→      {/* Format info banners */}
+  1554→      {downloadFormat === 'eps' && (
+  1555→        <div className="rounded-md bg-primary/5 dark:bg-primary/10 border border-primary/20 dark:border-primary/30 px-2.5 py-1.5">
+  1556→          <p className="text-[10px] sm:text-[9px] text-primary dark:text-foreground font-medium">🎨 EPS = Professional Print (Illustrator, CorelDRAW)</p>
+  1557→        </div>
+  1558→      )}
+  1559→      {downloadFormat === 'jpg' && (
+  1560→        <div className="rounded-md bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/30 px-2.5 py-1.5">
+  1561→          <p className="text-[10px] sm:text-[9px] text-amber-700 dark:text-amber-300 font-medium">📱 JPG = Best for WhatsApp, Social Media & Email sharing</p>
+  1562→        </div>
+  1563→      )}
+  1564→      {downloadFormat === 'webp' && (
+  1565→        <div className="rounded-md bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/30 px-2.5 py-1.5">
+  1566→          <p className="text-[10px] sm:text-[9px] text-emerald-700 dark:text-emerald-300 font-medium">🌐 WebP = Modern web format, smaller file size</p>
+  1567→        </div>
+  1568→      )}
+  1569→      {downloadFormat === 'png-transparent' && (
+  1570→        <div className="rounded-md bg-primary/5 dark:bg-primary/10 border border-primary/20 dark:border-primary/30 px-2.5 py-1.5">
+  1571→          <p className="text-[10px] sm:text-[9px] text-primary dark:text-foreground font-medium">👁️ Transparent PNG = For designers, colored backgrounds & overlays</p>
+  1572→        </div>
+  1573→      )}
+  1574→
+  1575→      {/* ── Divider: Settings → Download ── */}
+  1576→      <div className="flex items-center gap-2 my-1.5">
+  1577→        <div className="flex-1 h-px bg-gradient-to-r from-transparent via-border to-transparent" />
+  1578→        <span className="text-[10px] font-bold text-muted-foreground/70 uppercase tracking-widest">📥 Download</span>
+  1579→        <div className="flex-1 h-px bg-gradient-to-r from-transparent via-border to-transparent" />
+  1580→      </div>
+  1581→
+  1582→      {/* ── Filename — part of download section ── */}
+  1583→      <div className="flex flex-wrap items-center gap-2">
+  1584→        <Input
+  1585→          type="text"
+  1586→          value={filename}
+  1587→          onChange={(e) => setFilename(e.target.value)}
+  1588→          placeholder="my-qr-code"
+  1589→          className="h-10 sm:h-7 text-[12px] sm:text-[11px] flex-1 min-w-0 sm:min-w-[140px]"
+  1590→        />
+  1591→        <span className="text-[10px] text-muted-foreground shrink-0 tabular-nums">{getFormatExtension()}</span>
+  1592→        <label className="flex items-center gap-1.5 shrink-0 cursor-pointer">
+  1593→          <Checkbox
+  1594→            id="include-date"
+  1595→            checked={includeDate}
+  1596→            onCheckedChange={(checked) => setIncludeDate(checked === true)}
+  1597→            className="h-3.5 w-3.5"
+  1598→          />
+  1599→          <span className="text-[10px] sm:text-[9px] text-muted-foreground">Date</span>
+  1600→        </label>
+  1601→      </div>
+  1602→
+  1603→      {/* ── Download Buttons ── */}
+  1604→      <motion.div whileTap={{ scale: 0.98 }} data-download-section className="flex gap-1.5">
+  1605→        <Button
+  1606→          onClick={handleDownload}
+  1607→          disabled={downloading}
+  1608→          data-download-btn
+  1609→          className="flex-1 h-10 sm:h-11 rounded-lg text-[13px] sm:text-[13px] font-bold bg-primary text-primary-foreground shadow-lg shadow-primary/25 transition-all duration-200 disabled:opacity-50"
+  1610→        >
+  1611→          {downloading ? (
+  1612→            <span className="flex items-center gap-2">
+  1613→              <Loader2 className="h-4.5 w-4.5 animate-spin" />
+  1614→              Preparing...
+  1615→            </span>
+  1616→          ) : (
+  1617→            <span className="flex items-center gap-2">
+  1618→              <Download className="h-4.5 w-4.5" />
+  1619→              Download {getFormatLabel()}
+  1620→              {['png', 'jpg', 'webp', 'png-transparent'].includes(downloadFormat) && ` (${downloadSize}px)`}
+  1621→              {downloadFormat === 'pdf' && ` (${Math.round((downloadSize / 300) * 25.4)}mm)`}
+  1622→              {downloadFormat === 'eps' && ` (${Math.round((downloadSize / 300) * 25.4)}mm)`}
+  1623→            </span>
+  1624→          )}
+  1625→        </Button>
+  1626→        <TooltipProvider>
+  1627→          <Tooltip>
+  1628→            <TooltipTrigger asChild>
+  1629→              <Button
+  1630→                onClick={handleDownloadZip}
+  1631→                disabled={zipDownloading}
+  1632→                variant="outline"
+  1633→                className="h-10 sm:h-11 px-3 rounded-lg border-primary/20 dark:border-primary/30 text-primary dark:text-foreground hover:bg-primary/5 dark:hover:bg-primary/20 transition-all duration-200 disabled:opacity-50"
+  1634→              >
+  1635→                {zipDownloading ? (
+  1636→                  <Loader2 className="h-4.5 w-4.5 animate-spin" />
+  1637→                ) : (
+  1638→                  <Archive className="h-4.5 w-4.5" />
+  1639→                )}
+  1640→              </Button>
+  1641→            </TooltipTrigger>
+  1642→            <TooltipContent><p className="text-xs">Download all 7 formats as ZIP</p></TooltipContent>
+  1643→          </Tooltip>
+  1644→        </TooltipProvider>
+  1645→      </motion.div>
+  1646→
+  1647→      {/* ── Quick Actions ── */}
+  1648→      <div className="grid grid-cols-5 gap-1 sm:gap-1.5">
+  1649→        <TooltipProvider>
+  1650→          <Popover open={copyPopoverOpen} onOpenChange={setCopyPopoverOpen}>
+  1651→            <PopoverTrigger asChild>
+  1652→              <Button variant="outline" size="sm" disabled={!qrGenerated || copying} data-copy-btn className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
+  1653→                {copying ? <Loader2 className="h-4 w-4 sm:h-3.5 sm:w-3.5 animate-spin" /> : <Copy className="h-4 w-4 sm:h-3.5 sm:w-3.5" />}
+  1654→                <span className="hidden sm:inline">Copy</span>
+  1655→                <ChevronDown className="h-3 w-3 sm:h-2.5 sm:w-2.5 opacity-50" />
+  1656→              </Button>
+  1657→            </PopoverTrigger>
+  1658→            <PopoverContent className="w-52 p-1.5" align="start" sideOffset={4}>
+  1659→              <div className="space-y-0.5">
+  1660→                {COPY_MODES.map((mode) => {
+  1661→                  const Icon = mode.icon;
+  1662→                  const isActive = copyMode === mode.key;
+  1663→                  return (
+  1664→                    <button
+  1665→                      key={mode.key}
+  1666→                      type="button"
+  1667→                      onClick={() => {
+  1668→                        setCopyMode(mode.key);
+  1669→                        handleCopyMode(mode.key);
+  1670→                      }}
+  1671→                      className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-left transition-colors ${
+  1672→                        isActive ? 'bg-primary/10 text-foreground' : 'hover:bg-muted text-foreground'
+  1673→                      }`}
+  1674→                    >
+  1675→                      <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
+  1676→                      <div className="flex-1 min-w-0">
+  1677→                        <div className="text-[11px] font-semibold leading-tight">{mode.label}</div>
+  1678→                        <div className="text-[9px] text-muted-foreground leading-tight">{mode.desc}</div>
+  1679→                      </div>
+  1680→                      {isActive && <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" />}
+  1681→                    </button>
+  1682→                  );
+  1683→                })}
+  1684→              </div>
+  1685→            </PopoverContent>
+  1686→          </Popover>
+  1687→          <ShareButton
+  1688→            data={encodedContent}
+  1689→            disabled={!qrGenerated}
+  1690→            errorCorrectionLevel={errorCorrectionLevel}
+  1691→            foregroundColor={foregroundColor}
+  1692→            backgroundColor={backgroundColor}
+  1693→            title={`${selectedType?.name || 'QR'} Code`}
+  1694→            className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium"
+  1695→          />
+  1696→          <Tooltip>
+  1697→            <TooltipTrigger asChild>
+  1698→              <Button variant="outline" size="sm" onClick={handleWhatsAppShare} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30">
+  1699→                <MessageCircle className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+  1700→                <span className="sm:hidden">WA</span><span className="hidden sm:inline">WhatsApp</span>
+  1701→              </Button>
+  1702→            </TooltipTrigger>
+  1703→            <TooltipContent><p className="text-xs">Share via WhatsApp</p></TooltipContent>
+  1704→          </Tooltip>
+  1705→          <Tooltip>
+  1706→            <TooltipTrigger asChild>
+  1707→              <Button variant="outline" size="sm" onClick={handlePrint} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
+  1708→                <Printer className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+  1709→                <span className="hidden sm:inline">Print</span>
+  1710→              </Button>
+  1711→            </TooltipTrigger>
+  1712→            <TooltipContent><p className="text-xs">Print QR code</p></TooltipContent>
+  1713→          </Tooltip>
+  1714→          <Tooltip>
+  1715→            <TooltipTrigger asChild>
+  1716→              <Button
+  1717→                variant="outline"
+  1718→                size="sm"
+  1719→                disabled={!qrGenerated}
+  1720→                onClick={() => {
+  1721→                  const modes: CopyMode[] = ['image', 'raw', 'svg', 'base64', 'embed'];
+  1722→                  const nextIdx = (modes.indexOf(copyMode) + 1) % modes.length;
+  1723→                  setCopyMode(modes[nextIdx]);
+  1724→                  toast.info(`Copy: ${modes[nextIdx]}`, { duration: 1500 });
+  1725→                }}
+  1726→                className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium"
+  1727→              >
+  1728→                {copyMode === 'embed' ? <Code className="h-4 w-4 sm:h-3.5 sm:w-3.5" /> : <FileCode2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />}
+  1729→                <span className="sm:hidden">{copyMode === 'image' ? 'IMG' : copyMode === 'raw' ? 'Raw' : copyMode.toUpperCase()}</span>
+  1730→                <span className="hidden sm:inline">{copyMode === 'image' ? 'Image' : copyMode === 'raw' ? 'Raw' : copyMode.toUpperCase()}</span>
+  1731→              </Button>
+  1732→            </TooltipTrigger>
+  1733→            <TooltipContent><p className="text-xs">Copy mode: {copyMode}</p></TooltipContent>
+  1734→          </Tooltip>
+  1735→        </TooltipProvider>
+  1736→      </div>
+  1737→
+  1738→      {/* ── Design File (Save / Load JSON) ──
+  1739→          Universal shared component — serializes/applies the QR design (form
+  1740→          data, colors, logo, size, ECC, QR type) as a re-loadable .json file.
+  1741→          100% browser-based, zero server calls. Same format as every other
+  1742→          tool, so designs are portable. Tool-specific sync (resetFormData +
+  1743→          selectedCategoryId) is wired via the onBeforeApply/onAfterApply
+  1744→          callbacks. */}
+  1745→      <DesignJsonButtons
+  1746→        store={useQRStore}
+  1747→        saveDisabled={!qrGenerated}
+  1748→        onBeforeApply={handleDesignBeforeApply}
+  1749→        onAfterApply={handleDesignAfterApply}
+  1750→        className="grid grid-cols-2 gap-1 sm:gap-1.5"
+  1751→      />
+  1752→
+  1753→      {/* ── QR Metadata ── */}
+  1754→      <details className="group">
+  1755→        <summary className="text-[10px] sm:text-[9px] font-semibold text-muted-foreground/60 uppercase tracking-wider cursor-pointer hover:text-muted-foreground transition-colors flex items-center gap-1 py-1 select-none">
+  1756→          <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />
+  1757→          Technical Details
+  1758→        </summary>
+  1759→        <div className="mt-1 grid grid-cols-2 gap-x-4 gap-y-0.5 text-[10px] sm:text-[9px] bg-muted/30 rounded-md px-2.5 py-1.5">
+  1760→          <span className="text-muted-foreground">QR Version</span>
+  1761→          <span className="font-medium text-foreground tabular-nums">{qrVersion ?? '\u2014'}</span>
+  1762→          <span className="text-muted-foreground">Modules</span>
+  1763→          <span className="font-medium text-foreground tabular-nums">{qrModuleCount ? `${qrModuleCount}\u00D7${qrModuleCount}` : '\u2014'}</span>
+  1764→          <span className="text-muted-foreground">Data Size</span>
+  1765→          <span className="font-medium text-foreground tabular-nums">{qrDataLength != null ? `${qrDataLength} bytes` : '\u2014'}</span>
+  1766→          <span className="text-muted-foreground">Print Size</span>
+  1767→          <span className="font-medium text-foreground tabular-nums">{Math.round((downloadSize / 300) * 25.4)}mm</span>
+  1768→          <span className="text-muted-foreground">Scan Distance</span>
+  1769→          <span className="font-medium text-foreground tabular-nums">~{calculateScanDistance(downloadSize)}</span>
+  1770→          {qrGenerationTime != null && (
+  1771→            <>
+  1772→              <span className="text-muted-foreground">Generation</span>
+  1773→              <span className="font-medium text-foreground tabular-nums">{qrGenerationTime}ms</span>
+  1774→            </>
+  1775→          )}
+  1776→          {logoDataUrl && (
+  1777→            <>
+  1778→              <span className="text-muted-foreground">Logo</span>
+  1779→              <span className="font-medium text-foreground">{logoSize}% size</span>
+  1780→            </>
+  1781→          )}
+  1782→        </div>
+  1783→      </details>
+  1784→
+  1785→      {/* ── Transfer to Other Modes ── */}
+  1786→      <div className="flex flex-col gap-1">
+  1787→        <Label className="text-[10px] sm:text-[9px] font-semibold text-muted-foreground/60 uppercase tracking-wider">Transfer</Label>
+  1788→        <div className="flex items-center gap-1.5">
+  1789→          <Button
+  1790→            variant="outline"
+  1791→            size="sm"
+  1792→            onClick={handleOpenInCustomize}
+  1793→            className="min-h-[44px] sm:min-h-0 sm:h-7 gap-1 text-[11px] sm:text-[10px] px-3 sm:px-2.5 border-dashed hover:border-solid hover:bg-emerald-50 dark:hover:bg-emerald-950/30 hover:text-emerald-700 dark:hover:text-emerald-300"
+  1794→            data-transfer-customize
+  1795→          >
+  1796→            <Palette className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
+  1797→            Customize
+  1798→          </Button>
+  1799→          <Button
+  1800→            variant="outline"
+  1801→            size="sm"
+  1802→            onClick={handleOpenInBulk}
+  1803→            className="min-h-[44px] sm:min-h-0 sm:h-7 gap-1 text-[11px] sm:text-[10px] px-3 sm:px-2.5 border-dashed hover:border-solid hover:bg-amber-50 dark:hover:bg-amber-950/30 hover:text-amber-700 dark:hover:text-amber-300"
+  1804→            data-transfer-bulk
+  1805→          >
+  1806→            <Layers className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
+  1807→            Bulk
+  1808→          </Button>
+  1809→        </div>
+  1810→      </div>
+  1811→    </div>
+  1812→  );
+  1813→}
+
+[showing lines 1200-1813 of 1814; use offset=1814 with limit to continue reading]

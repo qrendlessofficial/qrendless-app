@@ -1,0 +1,585 @@
+     1→   770→    );
+     2→   771→  }
+     3→   772→
+     4→   773→  const sizeMM = Math.round((downloadSize / 300) * 25.4);
+     5→   774→
+     6→   775→  // ─── Main Render (mirrors BulkDownloadPanel layout) ────────────────────────
+     7→   776→  return (
+     8→   777→    <div className="flex flex-col gap-2.5 sm:gap-4 max-w-2xl mx-auto w-full">
+     9→   778→      {/* ── 1. Size — All connected: presets ↔ custom input ↔ print sizes ── */}
+    10→   779→      <div>
+    11→   780→        <Label className="text-xs sm:text-xs font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📐 Size</Label>
+    12→   781→        {/* Size preset buttons — grid-cols-6 matching Single QR Generator design */}
+    13→   782→        <div className="grid grid-cols-6 gap-1 sm:gap-1.5">
+    14→   783→          {PIXEL_PRESETS.map((preset) => {
+    15→   784→            const isActive = downloadSize === preset.value;
+    16→   785→            return (
+    17→   786→              <button
+    18→   787→                key={preset.value}
+    19→   788→                type="button"
+    20→   789→                aria-pressed={isActive}
+    21→   790→                onClick={() => setDownloadSize(preset.value)}
+    22→   791→                className={`flex flex-col items-center justify-center py-2 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
+    23→   792→                  isActive
+    24→   793→                    ? `${AC.border} ${AC.bg}`
+    25→   794→                    : `border-border ${AC.hover} hover:bg-muted/50 active:scale-95`
+    26→   795→                }`}
+    27→   796→              >
+    28→   797→                <span className={`text-sm sm:text-sm font-bold leading-tight ${isActive ? AC.text : 'text-foreground'}`}>{preset.label}</span>
+    29→   798→                <span className={`text-xs sm:text-xs leading-tight tabular-nums ${isActive ? AC.textSub : 'text-muted-foreground'}`}>{preset.value}px</span>
+    30→   799→              </button>
+    31→   800→            );
+    32→   801→          })}
+    33→   802→        </div>
+    34→   803→        {/* Custom size input + ECC recommendation */}
+    35→   804→        <div className="flex items-center gap-2 mt-1.5">
+    36→   805→          <div className="flex items-center gap-1.5 flex-1">
+    37→   806→            <Input
+    38→   807→              type="number"
+    39→   808→              value={sizeInput}
+    40→   809→              onChange={(e) => {
+    41→   810→                const raw = e.target.value;
+    42→   811→                setSizeInput(raw);
+    43→   812→                if (sizeDebounceRef.current) clearTimeout(sizeDebounceRef.current);
+    44→   813→                const parsed = parseInt(raw, 10);
+    45→   814→                if (!isNaN(parsed) && parsed >= 0 && parsed <= 4096) {
+    46→   815→                  setDownloadSize(parsed);
+    47→   816→                }
+    48→   817→              }}
+    49→   818→              onBlur={() => {
+    50→   819→                if (sizeDebounceRef.current) clearTimeout(sizeDebounceRef.current);
+    51→   820→                commitSize(sizeInput);
+    52→   821→              }}
+    53→   822→              min={0}
+    54→   823→              max={4096}
+    55→   824→              className="h-10 text-sm tabular-nums w-[90px] sm:w-[90px] font-bold text-primary dark:text-foreground"
+    56→   825→              aria-label="Custom size in pixels"
+    57→   826→            />
+    58→   827→            <span className="text-xs text-muted-foreground tabular-nums shrink-0">px</span>
+    59→   828→            <span className="text-xs text-muted-foreground/60 tabular-nums shrink-0">({sizeMM}mm)</span>
+    60→   829→            {sizeMM >= 25 ? (
+    61→   830→              <span className="text-xs text-emerald-600 dark:text-emerald-400 shrink-0">✓</span>
+    62→   831→            ) : (
+    63→   832→              <span className="text-xs text-amber-500 shrink-0">⚠</span>
+    64→   833→            )}
+    65→   834→          </div>
+    66→   835→          {errorCorrectionLevel !== recommendECC(downloadSize) && (
+    67→   836→            <button
+    68→   837→              type="button"
+    69→   838→              onClick={() => setErrorCorrectionLevel(recommendECC(downloadSize))}
+    70→   839→              className="text-xs font-bold px-2 py-0.5 rounded-full border border-primary text-primary dark:text-foreground bg-primary/5 dark:bg-primary/10 hover:opacity-80 transition-opacity shrink-0"
+    71→   840→            >
+    72→   841→              Fix ECC → {recommendECC(downloadSize)}
+    73→   842→            </button>
+    74→   843→          )}
+    75→   844→        </div>
+    76→   845→        {/* Print Size presets — connected to size presets above via shared downloadSize */}
+    77→   846→        <div className="mt-1.5">
+    78→   847→          <p className="text-xs sm:text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1 flex items-center gap-1">
+    79→   848→            🖨️ Print Sizes
+    80→   849→          </p>
+    81→   850→          <div className="grid grid-cols-5 gap-1">
+    82→   851→            {PRINT_PRESETS.map((preset) => {
+    83→   852→              const presetPx = mmToPx(preset.mm);
+    84→   853→              // Exact match or closest print preset to current downloadSize
+    85→   854→              const isExact = downloadSize === presetPx;
+    86→   855→              const isClosest = !isExact && !PRINT_PRESETS.some(p => Math.abs(downloadSize - mmToPx(p.mm)) < Math.abs(downloadSize - presetPx));
+    87→   856→              const isActive = isExact || isClosest;
+    88→   857→              return (
+    89→   858→                <button
+    90→   859→                  key={preset.id}
+    91→   860→                  type="button"
+    92→   861→                  aria-pressed={isExact}
+    93→   862→                  onClick={() => setDownloadSize(presetPx)}
+    94→   863→                  className={`flex flex-col items-center justify-center py-1.5 sm:py-1 rounded-md border transition-all duration-100 min-h-[44px] sm:min-h-0 ${
+    95→   864→                    isActive
+    96→   865→                      ? `${AC.border} ${AC.bg}`
+    97→   866→                      : `border-border ${AC.hover} hover:bg-muted/50 active:scale-95`
+    98→   867→                  }`}
+    99→   868→                >
+   100→   869→                  <span className="text-sm sm:text-xs leading-none">{preset.emoji}</span>
+   101→   870→                  <span className={`text-xs sm:text-xs font-bold leading-tight mt-0.5 ${isActive ? AC.text : 'text-foreground'}`}>{preset.name}</span>
+   102→   871→                  <span className="text-xs text-muted-foreground leading-tight tabular-nums">{preset.mm}mm</span>
+   103→   872→                </button>
+   104→   873→              );
+   105→   874→            })}
+   106→   875→          </div>
+   107→   876→        </div>
+   108→   877→      </div>
+   109→   878→
+   110→   879→      {/* ── 2. Quality — Full width, 4 buttons in a row ── */}
+   111→   880→      <div>
+   112→   881→        <Label className="text-xs sm:text-xs font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">🛡️ Quality</Label>
+   113→   882→        <div className="grid grid-cols-4 gap-1.5">
+   114→   883→          {ECC_LEVELS.map((level) => {
+   115→   884→            const isActive = errorCorrectionLevel === level.value;
+   116→   885→            return (
+   117→   886→              <button
+   118→   887→                key={level.value}
+   119→   888→                type="button"
+   120→   889→                aria-pressed={isActive}
+   121→   890→                onClick={() => setErrorCorrectionLevel(level.value)}
+   122→   891→                className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
+   123→   892→                  isActive
+   124→   893→                    ? `${AC.border} ${AC.bg}`
+   125→   894→                    : `border-border ${AC.hover} hover:bg-muted/50 active:scale-95`
+   126→   895→                }`}
+   127→   896→              >
+   128→   897→                <span className={`text-sm sm:text-sm font-bold leading-tight ${isActive ? AC.text : 'text-foreground'}`}>{level.label}</span>
+   129→   898→                <span className={`text-xs sm:text-xs leading-tight ${isActive ? AC.textSub : 'text-muted-foreground'}`}>{level.percent}</span>
+   130→   899→              </button>
+   131→   900→            );
+   132→   901→          })}
+   133→   902→        </div>
+   134→   903→      </div>
+   135→   904→
+   136→   905→      {/* ── 3. Format — Full width, format buttons ── */}
+   137→   906→      <div>
+   138→   907→        <Label className="text-xs sm:text-xs font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📥 Format</Label>
+   139→   908→        <div className="grid grid-cols-4 sm:grid-cols-7 gap-1 sm:gap-1.5">
+   140→   909→          {FORMATS.map((fmt) => {
+   141→   910→            const Icon = fmt.icon;
+   142→   911→            const isActive = downloadFormat === fmt.key;
+   143→   912→            return (
+   144→   913→              <button
+   145→   914→                key={fmt.key}
+   146→   915→                type="button"
+   147→   916→                aria-pressed={isActive}
+   148→   917→                onClick={() => setDownloadFormat(fmt.key)}
+   149→   918→                className={`flex flex-col items-center justify-center gap-0.5 py-2 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
+   150→   919→                  isActive
+   151→   920→                    ? `${AC.border} ${AC.bg}`
+   152→   921→                    : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
+   153→   922→                }`}
+   154→   923→              >
+   155→   924→                <Icon className={`h-3 w-3 sm:h-4 sm:w-4 shrink-0 ${isActive ? 'text-primary dark:text-foreground' : fmt.color}`} />
+   156→   925→                <span className={`text-xs sm:text-xs font-bold leading-tight ${isActive ? AC.text : 'text-foreground'}`}>
+   157→   926→                  {fmt.label}
+   158→   927→                </span>
+   159→   928→              </button>
+   160→   929→            );
+   161→   930→          })}
+   162→   931→        </div>
+   163→   932→      </div>
+   164→   933→
+   165→   934→      {/* ── EPS info — compact ── */}
+   166→   935→      {downloadFormat === 'eps' && (
+   167→   936→        <div className="rounded-lg bg-primary/5 dark:bg-primary/10 border border-primary/20 dark:border-primary/30 px-3 py-2">
+   168→   937→          <p className="text-xs sm:text-xs text-primary dark:text-foreground font-medium">🎨 EPS = Professional Print (Illustrator, CorelDRAW)</p>
+   169→   938→        </div>
+   170→   939→      )}
+   171→   940→
+   172→   941→      {/* ── SVG + Frame warning — SVG export with an active SVG-template frame
+   173→   942→          silently falls back to PNG (the frame is rasterized). Tell the user
+   174→   943→          up-front so they aren't surprised when they open the file in
+   175→   944→          Illustrator and see a bitmap instead of vectors. Audit edge case 6. ── */}
+   176→   945→      {downloadFormat === 'svg' && frameEnabled && (
+   177→   946→        <div className="rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/30 px-3 py-2 flex items-start gap-2">
+   178→   947→          <AlertTriangle className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
+   179→   948→          <p className="text-xs sm:text-xs text-amber-700 dark:text-amber-300 font-medium leading-snug">
+   180→   949→            SVG export is not available with frames. You will receive a PNG file with the frame baked in. Remove the frame in the Frame tab to get a true vector SVG.
+   181→   950→          </p>
+   182→   951→        </div>
+   183→   952→      )}
+   184→   953→
+   185→   954→      {/* ── PDF Print Ready badge + paper size selector ── */}
+   186→   955→      {downloadFormat === 'pdf' && (
+   187→   956→        <div className="space-y-1.5">
+   188→   957→          <div className="flex items-center gap-2">
+   189→   958→            {sizeMM >= 25 && (
+   190→   959→              <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary dark:text-foreground bg-primary/5 dark:bg-primary/10 px-2 py-0.5 rounded-md border border-primary/20 dark:border-primary/30">
+   191→   960→                <CheckCircle2 className="h-3 w-3" />
+   192→   961→                ✓ Print Ready
+   193→   962→              </span>
+   194→   963→            )}
+   195→   964→          </div>
+   196→   965→          <div>
+   197→   966→            <Label className="text-xs font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📄 Paper Size</Label>
+   198→   967→            <div className="grid grid-cols-3 gap-1.5">
+   199→   968→              {PDF_PAPER_SIZES.map((size) => (
+   200→   969→                <button
+   201→   970→                  key={size.value}
+   202→   971→                  type="button"
+   203→   972→                  aria-pressed={pdfPaperSize === size.value}
+   204→   973→                  onClick={() => setPdfPaperSize(size.value)}
+   205→   974→                  className={`flex flex-col items-center justify-center py-1.5 rounded-md border-2 transition-all min-h-[44px] ${
+   206→   975→                    pdfPaperSize === size.value
+   207→   976→                      ? `${AC.border} ${AC.bg}`
+   208→   977→                      : 'border-border hover:border-primary/30 active:scale-95'
+   209→   978→                  }`}
+   210→   979→                >
+   211→   980→                  <span className={`text-xs font-bold ${pdfPaperSize === size.value ? AC.text : 'text-foreground'}`}>{size.label}</span>
+   212→   981→                  <span className="text-xs text-muted-foreground leading-tight">{size.width}×{size.height}mm</span>
+   213→   982→                </button>
+   214→   983→              ))}
+   215→   984→            </div>
+   216→   985→            <div className="flex items-center gap-1.5 mt-1.5 px-1">
+   217→   986→              <Info className="h-3 w-3 text-primary dark:text-foreground shrink-0" />
+   218→   987→              <span className="text-xs sm:text-xs text-primary dark:text-foreground font-medium">
+   219→   988→                ℹ️ QR auto-scaled to fill {pdfPaperSize.toUpperCase()} page for printing
+   220→   989→              </span>
+   221→   990→            </div>
+   222→   991→          </div>
+   223→   992→        </div>
+   224→   993→      )}
+   225→   994→
+   226→   995→      {/* ── Quiet Zone / Margin Control (Print Safety) ── */}
+   227→   996→      <div>
+   228→   997→        <Label className="text-xs sm:text-xs font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">
+   229→   998→          📐 Quiet Zone (Margin)
+   230→   999→        </Label>
+   231→  1000→        <div className="grid grid-cols-5 gap-1.5">
+   232→  1001→          {[
+   233→  1002→            { value: 0, label: '0', desc: 'None' },
+   234→  1003→            { value: 1, label: '1x', desc: 'Tight' },
+   235→  1004→            { value: 2, label: '2x', desc: 'Std' },
+   236→  1005→            { value: 4, label: '4x', desc: 'Safe ★' },
+   237→  1006→            { value: 5, label: '5x', desc: 'Max' },
+   238→  1007→          ].map((opt) => {
+   239→  1008→            const isActive = qrMargin === opt.value;
+   240→  1009→            return (
+   241→  1010→              <button
+   242→  1011→                key={opt.value}
+   243→  1012→                type="button"
+   244→  1013→                aria-pressed={isActive}
+   245→  1014→                onClick={() => setQrMargin(opt.value)}
+   246→  1015→                className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
+   247→  1016→                  isActive
+   248→  1017→                    ? `${AC.border} ${AC.bg}`
+   249→  1018→                    : `border-border ${AC.hover} hover:bg-muted/50 active:scale-95`
+   250→  1019→                }`}
+   251→  1020→              >
+   252→  1021→                <span className={`text-sm sm:text-sm font-bold leading-tight ${isActive ? AC.text : 'text-foreground'}`}>{opt.label}</span>
+   253→  1022→                <span className="text-xs sm:text-xs text-muted-foreground leading-tight">{opt.desc}</span>
+   254→  1023→              </button>
+   255→  1024→            );
+   256→  1025→          })}
+   257→  1026→        </div>
+   258→  1027→        {qrMargin < 2 && (
+   259→  1028→          <p className="text-xs text-amber-600 dark:text-amber-400 mt-1 flex items-center gap-1">
+   260→  1029→            <AlertTriangle className="h-3 w-3 shrink-0" />
+   261→  1030→            Low margin may cause scan failures on label printers
+   262→  1031→          </p>
+   263→  1032→        )}
+   264→  1033→      </div>
+   265→  1034→
+   266→  1035→      {/* ── Filename — inline compact ── */}
+   267→  1036→      <div className="flex flex-wrap items-center gap-2">
+   268→  1037→        <Input
+   269→  1038→          type="text"
+   270→  1039→          value={filename}
+   271→  1040→          onChange={(e) => setFilename(e.target.value)}
+   272→  1041→          placeholder="qrforge-custom-qr"
+   273→  1042→          className="h-10 sm:h-8 text-sm sm:text-xs flex-1 min-w-[140px]"
+   274→  1043→        />
+   275→  1044→        <span className="text-xs text-muted-foreground shrink-0 tabular-nums">.{(downloadFormat || 'png').replace('png-transparent', 'png')}</span>
+   276→  1045→        <label className="flex items-center gap-1.5 shrink-0 cursor-pointer min-h-[44px]">
+   277→  1046→          <Checkbox
+   278→  1047→            id="customize-include-date"
+   279→  1048→            checked={includeDate}
+   280→  1049→            onCheckedChange={(checked) => setIncludeDate(checked === true)}
+   281→  1050→            className="h-3.5 w-3.5"
+   282→  1051→          />
+   283→  1052→          <span className="text-xs sm:text-xs text-muted-foreground">Date</span>
+   284→  1053→        </label>
+   285→  1054→      </div>
+   286→  1055→
+   287→  1056→      {/* ── QR Info ── */}
+   288→  1057→      {qrModuleCount && (
+   289→  1058→        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+   290→  1059→          {qrVersion && <span>Version {qrVersion}</span>}
+   291→  1060→          <span>{qrModuleCount}×{qrModuleCount} modules</span>
+   292→  1061→          {qrDataLength && <span>{qrDataLength} bytes</span>}
+   293→  1062→          {qrGenerationTime && <span>{qrGenerationTime}ms</span>}
+   294→  1063→        </div>
+   295→  1064→      )}
+   296→  1065→
+   297→  1066→      {/* ── Download Button ── */}
+   298→  1067→      <motion.div whileTap={{ scale: downloading ? 1 : 0.98 }} data-download-section>
+   299→  1068→        <Button
+   300→  1069→          onClick={handleDownload}
+   301→  1070→          disabled={downloading || !qrGenerated}
+   302→  1071→          data-download-btn
+   303→  1072→          className="w-full h-11 sm:h-12 rounded-xl text-[14px] sm:text-[14px] font-bold bg-primary text-primary-foreground shadow-lg shadow-primary/25 transition-all duration-200 disabled:opacity-50"
+   304→  1073→        >
+   305→  1074→          <span className="flex items-center gap-2">
+   306→  1075→            {downloading ? <Loader2 className="h-4.5 w-4.5 animate-spin" /> : <Download className="h-4.5 w-4.5" />}
+   307→  1076→            Download {downloadFormat.toUpperCase()}
+   308→  1077→            {downloadFormat === 'png' && ` (${downloadSize}px)`}
+   309→  1078→            {downloadFormat === 'jpg' && ` (${downloadSize}px)`}
+   310→  1079→            {downloadFormat === 'webp' && ` (${downloadSize}px)`}
+   311→  1080→            {downloadFormat === 'png-transparent' && ` (${downloadSize}px)`}
+   312→  1081→            {downloadFormat === 'pdf' && ` (${sizeMM}mm)`}
+   313→  1082→            {downloadFormat === 'eps' && ` (${sizeMM}mm)`}
+   314→  1083→            {downloadFormat === 'svg' && ` (Vector)`}
+   315→  1084→          </span>
+   316→  1085→        </Button>
+   317→  1086→        {/* File size estimate */}
+   318→  1087→        {estimatedFileSize && !downloading && (
+   319→  1088→          <p className="text-xs text-muted-foreground text-center mt-1">
+   320→  1089→            ~{estimatedFileSize} estimated
+   321→  1090→          </p>
+   322→  1091→        )}
+   323→  1092→      </motion.div>
+   324→  1093→
+   325→  1094→      {/* ── Quick Actions ── */}
+   326→  1095→      <div className="grid grid-cols-5 gap-1 sm:gap-1.5">
+   327→  1096→        <TooltipProvider>
+   328→  1097→          <Tooltip>
+   329→  1098→            <TooltipTrigger asChild>
+   330→  1099→              <Button variant="outline" size="sm" onClick={handleCopy} data-copy-btn disabled={!qrGenerated} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-sm sm:text-xs font-medium">
+   331→  1100→                <Copy className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+   332→  1101→                <span className="hidden sm:inline">Copy</span>
+   333→  1102→              </Button>
+   334→  1103→            </TooltipTrigger>
+   335→  1104→            <TooltipContent><p className="text-xs">Copy as {copyMode === 'image' ? 'PNG' : copyMode === 'raw' ? 'data' : copyMode.toUpperCase()}</p></TooltipContent>
+   336→  1105→          </Tooltip>
+   337→  1106→          <ShareButton
+   338→  1107→            data={encodedContent}
+   339→  1108→            disabled={!qrGenerated}
+   340→  1109→            errorCorrectionLevel={errorCorrectionLevel}
+   341→  1110→            foregroundColor={foregroundColor}
+   342→  1111→            backgroundColor={backgroundColor}
+   343→  1112→            title={`${selectedType?.name || 'QR'} Code`}
+   344→  1113→            className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-sm sm:text-xs font-medium"
+   345→  1114→          />
+   346→  1115→          <Tooltip>
+   347→  1116→            <TooltipTrigger asChild>
+   348→  1117→              <Button variant="outline" size="sm" onClick={handleWhatsAppShare} disabled={!qrGenerated} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-sm sm:text-xs font-medium border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30">
+   349→  1118→                <MessageCircle className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+   350→  1119→                <span className="sm:hidden">WA</span><span className="hidden sm:inline">WhatsApp</span>
+   351→  1120→              </Button>
+   352→  1121→            </TooltipTrigger>
+   353→  1122→            <TooltipContent><p className="text-xs">Share via WhatsApp</p></TooltipContent>
+   354→  1123→          </Tooltip>
+   355→  1124→          <Tooltip>
+   356→  1125→            <TooltipTrigger asChild>
+   357→  1126→              <Button variant="outline" size="sm" onClick={handlePrint} disabled={!qrGenerated} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-sm sm:text-xs font-medium">
+   358→  1127→                <Printer className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+   359→  1128→                <span className="hidden sm:inline">Print</span>
+   360→  1129→              </Button>
+   361→  1130→            </TooltipTrigger>
+   362→  1131→            <TooltipContent><p className="text-xs">Print QR code</p></TooltipContent>
+   363→  1132→          </Tooltip>
+   364→  1133→          <Tooltip>
+   365→  1134→            <TooltipTrigger asChild>
+   366→  1135→              <Button
+   367→  1136→                variant="outline"
+   368→  1137→                size="sm"
+   369→  1138→                disabled={!qrGenerated}
+   370→  1139→                onClick={() => {
+   371→  1140→                  const modes: typeof copyMode[] = ['image', 'raw', 'svg', 'base64', 'embed'];
+   372→  1141→                  const nextIdx = (modes.indexOf(copyMode) + 1) % modes.length;
+   373→  1142→                  setCopyMode(modes[nextIdx]);
+   374→  1143→                  toast.info(`Copy: ${modes[nextIdx]}`, { duration: 1500 });
+   375→  1144→                }}
+   376→  1145→                className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-sm sm:text-xs font-medium"
+   377→  1146→              >
+   378→  1147→                {copyMode === 'embed' ? <Code className="h-4 w-4 sm:h-3.5 sm:w-3.5" /> : <FileCode2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />}
+   379→  1148→                <span className="sm:hidden">{copyMode === 'image' ? 'IMG' : copyMode === 'raw' ? 'Raw' : copyMode.toUpperCase()}</span>
+   380→  1149→                <span className="hidden sm:inline">{copyMode === 'image' ? 'Image' : copyMode === 'raw' ? 'Raw' : copyMode.toUpperCase()}</span>
+   381→  1150→              </Button>
+   382→  1151→            </TooltipTrigger>
+   383→  1152→            <TooltipContent><p className="text-xs">Copy mode: {copyMode}</p></TooltipContent>
+   384→  1153→          </Tooltip>
+   385→  1154→        </TooltipProvider>
+   386→  1155→      </div>
+   387→  1156→
+   388→  1157→      {/* ── Design File (Save / Load JSON) ──
+   389→  1158→          Uses the SAME shared <DesignJsonButtons> component as the QR Generator's
+   390→  1159→          DownloadPanel — identical 2-button design (Save JSON + Load JSON) at the
+   391→  1160→          bottom of the download page section. 100% browser-based, zero server
+   392→  1161→          calls. The Package (ZIP) feature is preserved as a separate full-width
+   393→  1162→          button below, since Customize uniquely supports bundling design.json +
+   394→  1163→          logo.png into a single archive. */}
+   395→  1164→      <DesignJsonButtons
+   396→  1165→        store={useCustomizeStore}
+   397→  1166→        saveDisabled={!qrGenerated}
+   398→  1167→        className="grid grid-cols-2 gap-1 sm:gap-1.5"
+   399→  1168→      />
+   400→  1169→
+   401→  1170→      {/* ── Package (ZIP) — Customize-only feature ──
+   402→  1171→          Bundles design.json + logo.png into a single .zip using fflate
+   403→  1172→          (browser-only). Kept as a separate full-width button so the 2-button
+   404→  1173→          Save/Load JSON design above matches the QR Generator exactly, while
+   405→  1174→          preserving Customize's unique Package feature. */}
+   406→  1175→      <TooltipProvider>
+   407→  1176→        <Tooltip>
+   408→  1177→          <TooltipTrigger asChild>
+   409→  1178→            <Button
+   410→  1179→              variant="outline"
+   411→  1180→              size="sm"
+   412→  1181→              onClick={handleDownloadDesignPackage}
+   413→  1182→              disabled={!qrGenerated}
+   414→  1183→              className="w-full h-11 sm:h-9 gap-1.5 text-sm sm:text-xs font-medium border-fuchsia-300 dark:border-fuchsia-800 text-fuchsia-700 dark:text-fuchsia-400 hover:bg-fuchsia-50 dark:hover:bg-fuchsia-950/30"
+   415→  1184→            >
+   416→  1185→              <Package className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+   417→  1186→              <span className="sm:hidden">ZIP</span>
+   418→  1187→              <span className="hidden sm:inline">Package (ZIP)</span>
+   419→  1188→              <span className="hidden md:inline text-xs font-normal opacity-70">design.json + logo.png</span>
+   420→  1189→            </Button>
+   421→  1190→          </TooltipTrigger>
+   422→  1191→          <TooltipContent><p className="text-xs">Download .zip (design.json + logo.png)</p></TooltipContent>
+   423→  1192→        </Tooltip>
+   424→  1193→      </TooltipProvider>
+   425→  1194→
+   426→  1195→      {/* ── Animated GIF Export (Item 5.1) ──
+   427→  1196→          Separate from the 7 static formats because GIF needs multiple
+   428→  1197→          rendered frames + a dedicated encoder. */}
+   429→  1198→      <Button
+   430→  1199→        variant="outline"
+   431→  1200→        size="sm"
+   432→  1201→        onClick={handleDownloadGIF}
+   433→  1202→        disabled={!qrGenerated || downloading}
+   434→  1203→        className="h-10 gap-2 text-sm font-medium border-fuchsia-300 dark:border-fuchsia-800 text-fuchsia-700 dark:text-fuchsia-400 hover:bg-fuchsia-50 dark:hover:bg-fuchsia-950/30 w-full"
+   435→  1204→      >
+   436→  1205→        {downloading ? (
+   437→  1206→          <Loader2 className="h-4 w-4 animate-spin" />
+   438→  1207→        ) : (
+   439→  1208→          <Film className="h-4 w-4" />
+   440→  1209→        )}
+   441→  1210→        <span>Animated GIF {animateFrames ? `· ${animateFrames} frames` : ''}</span>
+   442→  1211→      </Button>
+   443→  1212→
+   444→  1213→      {/* ── Print Section (moved from Customize panel Print tab) ── */}
+   445→  1214→      <div className="rounded-xl border border-primary/20 dark:border-primary/30 bg-primary/10 dark:bg-primary/15 p-3 space-y-3">
+   446→  1215→        <div className="flex items-center justify-between">
+   447→  1216→          <div className="flex items-center gap-1.5">
+   448→  1217→            <Printer className="h-3.5 w-3.5 text-primary dark:text-foreground" />
+   449→  1218→            <span className="text-xs font-bold uppercase tracking-wide text-primary dark:text-foreground">Print Settings</span>
+   450→  1219→          </div>
+   451→  1220→          <span className="text-xs text-muted-foreground">For print houses</span>
+   452→  1221→        </div>
+   453→  1222→        <p className="text-xs text-muted-foreground -mt-1">
+   454→  1223→          For billboards, packaging, glass etching, and professional printing
+   455→  1224→        </p>
+   456→  1225→
+   457→  1226→        {/* Bleed & Crop Marks */}
+   458→  1227→        <div className="space-y-2">
+   459→  1228→          <Label className="text-xs font-semibold uppercase tracking-wide">Bleed & Trim</Label>
+   460→  1229→          <div className="flex items-center justify-between">
+   461→  1230→            <div><span className="text-xs font-medium">3mm Bleed</span><span className="text-xs text-muted-foreground ml-1">(for print houses)</span></div>
+   462→  1231→            <Switch checked={printBleedEnabled} onCheckedChange={setPrintBleedEnabled} />
+   463→  1232→          </div>
+   464→  1233→          {printBleedEnabled && (
+   465→  1234→            <div className="flex items-center gap-3">
+   466→  1235→              <Slider value={[printBleedSize]} min={1} max={10} step={1} onValueChange={([v]) => setPrintBleedSize(v)} className="flex-1" />
+   467→  1236→              <span className="text-xs font-mono">{printBleedSize}mm</span>
+   468→  1237→            </div>
+   469→  1238→          )}
+   470→  1239→          <div className="flex items-center justify-between">
+   471→  1240→            <span className="text-xs font-medium">Crop Marks</span>
+   472→  1241→            <Switch checked={printCropMarks} onCheckedChange={setPrintCropMarks} />
+   473→  1242→          </div>
+   474→  1243→          <div className="flex items-center justify-between">
+   475→  1244→            <span className="text-xs font-medium">Safe Zone Overlay</span>
+   476→  1245→            <Switch checked={printSafeZone} onCheckedChange={setPrintSafeZone} />
+   477→  1246→          </div>
+   478→  1247→        </div>
+   479→  1248→
+   480→  1249→        {/* Color Profile / White Ink / Emboss Preview controls were removed
+   481→  1250→            (audit edge case 7) — these store fields existed and had UI toggles
+   482→  1251→            but the renderer never read them, so flipping the switches did
+   483→  1252→            nothing. Use the PNG-Transparent format button above for
+   484→  1253→            transparent-background exports, and use the Emboss effect in the
+   485→  1254→            Effects tab for actual emboss rendering. */}
+   486→  1255→
+   487→  1256→        {/* Print-Ready Download Button */}
+   488→  1257→        <Button
+   489→  1258→          onClick={handleDownloadPrintReady}
+   490→  1259→          disabled={downloading || !qrGenerated}
+   491→  1260→          className="w-full gap-2 rounded-lg border-2 border-primary/30 dark:border-primary bg-primary/5 dark:bg-primary/10 text-primary dark:text-foreground hover:bg-primary/10 dark:hover:bg-primary/40 h-10"
+   492→  1261→        >
+   493→  1262→          <Printer className="h-4 w-4" />
+   494→  1263→          <span className="text-sm font-bold">Print-Ready PNG</span>
+   495→  1264→          <span className="text-xs font-normal opacity-70">
+   496→  1265→            ({exportDPI} DPI{printBleedEnabled ? ` · ${printBleedSize}mm bleed` : ''}{printCropMarks ? ' · crop marks' : ''})
+   497→  1266→          </span>
+   498→  1267→        </Button>
+   499→  1268→      </div>
+   500→  1269→
+   501→  1270→      {/* ── Export Section (moved from Customize panel Export tab) ── */}
+   502→  1271→      <div className="rounded-xl border border-orange-200 dark:border-orange-900/50 bg-orange-50/30 dark:bg-orange-950/10 p-3 space-y-3">
+   503→  1272→        <div className="flex items-center justify-between">
+   504→  1273→          <div className="flex items-center gap-1.5">
+   505→  1274→            <FileCode2 className="h-3.5 w-3.5 text-orange-600 dark:text-orange-400" />
+   506→  1275→            <span className="text-xs font-bold uppercase tracking-wide text-orange-700 dark:text-orange-300">Export Settings</span>
+   507→  1276→          </div>
+   508→  1277→          <span className="text-xs text-muted-foreground">Advanced</span>
+   509→  1278→        </div>
+   510→  1279→
+   511→  1280→        {/* Resolution Scale */}
+   512→  1281→        <div>
+   513→  1282→          <Label className="text-xs font-semibold uppercase tracking-wide">Resolution Scale</Label>
+   514→  1283→          <div className="grid grid-cols-6 gap-1 mt-1">
+   515→  1284→            {[1, 2, 4, 6, 8, 10].map(s => (
+   516→  1285→              <button key={s} type="button" onClick={() => setExportScale(s)}
+   517→  1286→                className={`py-1.5 rounded-lg border-2 text-xs font-medium transition-all ${
+   518→  1287→                  exportScale === s ? 'border-orange-500 bg-orange-50 dark:bg-orange-950/30 text-orange-700 dark:text-orange-300' : 'border-border hover:bg-muted/50'
+   519→  1288→                }`}>
+   520→  1289→                {s}x
+   521→  1290→              </button>
+   522→  1291→            ))}
+   523→  1292→          </div>
+   524→  1293→          <p className="text-xs text-muted-foreground mt-1">
+   525→  1294→            Output: {(downloadSize * exportScale).toLocaleString()}×{(downloadSize * exportScale).toLocaleString()}px
+   526→  1295→          </p>
+   527→  1296→        </div>
+   528→  1297→
+   529→  1298→        {/* DPI Presets */}
+   530→  1299→        <div>
+   531→  1300→          <Label className="text-xs font-semibold uppercase tracking-wide">DPI (Print Density)</Label>
+   532→  1301→          <div className="flex gap-2 mt-1">
+   533→  1302→            {[
+   534→  1303→              { value: 72, label: '72', desc: 'Web' },
+   535→  1304→              { value: 150, label: '150', desc: 'Draft' },
+   536→  1305→              { value: 300, label: '300', desc: 'Print ★' },
+   537→  1306→              { value: 600, label: '600', desc: 'Pro' },
+   538→  1307→            ].map(preset => (
+   539→  1308→              <button key={preset.value} type="button" onClick={() => setExportDPI(preset.value)}
+   540→  1309→                className={`flex-1 py-2 rounded-lg border-2 text-xs font-medium transition-all ${
+   541→  1310→                  exportDPI === preset.value ? 'border-orange-500 bg-orange-50 dark:bg-orange-950/30 text-orange-700 dark:text-orange-300' : 'border-border hover:bg-muted/50'
+   542→  1311→                }`}>
+   543→  1312→                <div>{preset.label}</div>
+   544→  1313→                <div className="text-xs text-muted-foreground">{preset.desc}</div>
+   545→  1314→              </button>
+   546→  1315→            ))}
+   547→  1316→          </div>
+   548→  1317→        </div>
+   549→  1318→
+   550→  1319→        {/* Transparent Background / Anti-Aliasing toggles were removed
+   551→  1320→            (audit edge case 7) — they had no effect in the renderer. Use the
+   552→  1321→            "Trans." (PNG-Transparent) format button in the Format section
+   553→  1322→            above for transparent-background exports. Canvas anti-aliasing is
+   554→  1323→            always on by the browser and cannot be meaningfully toggled. */}
+   555→  1324→
+   556→  1325→        {/* SVG Download Button */}
+   557→  1326→        <Button
+   558→  1327→          onClick={handleDownloadSVG}
+   559→  1328→          disabled={downloading || !qrGenerated}
+   560→  1329→          className="w-full gap-2 rounded-lg border-2 border-orange-300 dark:border-orange-800 bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 hover:bg-orange-100 dark:hover:bg-orange-900/40 h-10"
+   561→  1330→        >
+   562→  1331→          <FileCode2 className="h-4 w-4" />
+   563→  1332→          <span className="text-sm font-bold">SVG Vector</span>
+   564→  1333→          <span className="text-xs font-normal opacity-70">(Infinite quality · Illustrator/Figma)</span>
+   565→  1334→        </Button>
+   566→  1335→        <p className="text-xs text-muted-foreground text-center -mt-1">
+   567→  1336→          Opens in Illustrator/Figma at any size with zero quality loss
+   568→  1337→        </p>
+   569→  1338→
+   570→  1339→        {/* Share Link */}
+   571→  1340→        <div>
+   572→  1341→          <Label className="text-xs font-semibold uppercase tracking-wide">Share Design Link</Label>
+   573→  1342→          <div className="flex gap-2 mt-1">
+   574→  1343→            <Input value={shareLink} readOnly placeholder="Share link generates after QR is created…" className="text-xs font-mono flex-1 h-9" />
+   575→  1344→            <Button onClick={handleCopyShareLink} size="sm" variant="outline" className="h-9"><Copy className="h-3 w-3" /></Button>
+   576→  1345→          </div>
+   577→  1346→          <p className="text-xs text-muted-foreground mt-0.5">
+   578→  1347→            Compressed URL that restores your exact design
+   579→  1348→          </p>
+   580→  1349→        </div>
+   581→  1350→      </div>
+   582→  1351→    </div>
+   583→  1352→  );
+   584→  1353→}
+   585→  1354→

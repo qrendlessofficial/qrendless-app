@@ -1152,3 +1152,58 @@ Stage Summary:
 - Landing page: now has educational content, simple language, AdSense-compliant
 - SEO: General title, updated meta descriptions, proper structured data
 - All lint checks pass (0 errors)
+
+---
+Task ID: 2+3
+Agent: Customize Sizing Fix Agent
+Task: Fix Customize store default size AND match CustomizeDownloadPage sizing to QR Generator DownloadPanel
+
+Work Log:
+- Part 1: Changed customize-store.ts downloadSize default from 21 to 1536 (XL)
+  - File: `/home/z/my-project/src/lib/customize-store.ts` line 837
+  - Old: `downloadSize: 21, // Default small size — user can set any size from 0+`
+  - New: `downloadSize: 1536, // Default XL (1536px) — same as QR Generator for better clarity`
+
+- Part 2: Fixed CustomizeDownloadPage button/text sizing to match QR Generator DownloadPanel (11 categories of changes):
+  - File: `/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx`
+  
+  1. Size presets: `py-2 sm:py-2` → `py-2 sm:py-1.5`, `border-2` → `border`, `text-sm sm:text-sm font-bold` → `text-[11px] sm:text-[11px] font-bold`, `text-xs sm:text-xs` → `text-[10px] sm:text-[10px]`
+  2. Quality/ECC: `py-2.5 sm:py-2` → `py-2.5 sm:py-1.5`, `border-2` → `border`, `text-sm sm:text-sm font-bold` → `text-[11px] sm:text-[11px] font-bold`, `text-xs sm:text-xs` → `text-[10px] sm:text-[10px]`
+  3. Format: `py-2 sm:py-2` → `py-2.5 sm:py-1.5`, `border-2` → `border`, `text-xs sm:text-xs font-bold` → `text-[11px] sm:text-[11px] font-bold`, icon `h-3 w-3` → `h-3.5 w-3.5`, added desc text below label (`text-[9px]`)
+  4. Quiet Zone: `py-2.5 sm:py-2` → `py-2.5 sm:py-1.5`, `border-2` → `border`, `text-sm sm:text-sm font-bold` → `text-[11px] sm:text-[11px] font-bold`, `text-xs sm:text-xs` → `text-[10px] sm:text-[10px]`
+  5. Download button: `h-11 sm:h-12 rounded-xl text-[14px]` → `h-10 sm:h-11 rounded-lg text-[13px]`
+  6. Quick actions: `text-sm sm:text-xs` → `text-[12px] sm:text-[11px]` (5 buttons: Copy, Share, WhatsApp, Print, Copy mode)
+  7. Filename input: `h-10 sm:h-8 text-sm sm:text-xs` → `h-10 sm:h-7 text-[12px] sm:text-[11px]`
+  8. Print Size presets: emoji `text-sm sm:text-xs` → `text-xs sm:text-xs`, name `text-xs sm:text-xs font-bold` → `text-[11px] sm:text-[11px] font-bold`
+  9. PDF Paper Size: `border-2` → `border`
+  10. Main container: `gap-2.5 sm:gap-4` → `gap-2 sm:gap-3`
+  11. Labels throughout: `text-xs sm:text-xs` → `text-[11px] sm:text-[11px]` for all section labels (Size, Quality, Format, Quiet Zone, Paper Size, Print Sizes)
+
+Stage Summary:
+- Customize store default downloadSize now matches QR Generator (1536px XL)
+- CustomizeDownloadPage now uses compact, tighter sizing matching QR Generator DownloadPanel
+- Thinner borders (border vs border-2), smaller text (11px/10px/9px vs 14px/12px), tighter gaps
+- Format buttons now show desc text like QR Generator
+- Lint passes with 0 errors (3 pre-existing warnings)
+---
+Task ID: 2-5
+Agent: main
+Task: Upgrade Customize QR tool preview and download panel to match QR Generator
+
+Work Log:
+- Deep reviewed CustomizeQRPreview, CustomizeDownloadPanel, CustomizeDownloadPage, and customize-store
+- Found Customize store default downloadSize was 21px (should be 1536/XL like QR Generator)
+- Found CustomizeDownloadPage had bigger text (text-sm, text-xs) and thicker borders (border-2) than QR Generator DownloadPanel
+- Changed customize-store.ts default downloadSize from 21 to 1536 (XL)
+- Fixed CustomizeDownloadPage sizing: border-2 → border, text-sm → text-[11px], tighter padding, matching QR Generator style
+- Fixed QR Generator DownloadPanel sizing: border-2 → border on size/ECC/print presets, text-[12-13px] → text-[11px], tighter desktop padding
+- Both download pages now have consistent button sizes, border thickness, and text sizing
+- Verified with agent browser: both tools render correctly, default XL size (1536px) confirmed
+
+Stage Summary:
+- Customize store default: 21px → 1536px (XL)
+- All download panel buttons now consistent between QR Generator and Customize tools
+- Border: border-2 → border (thinner, cleaner)
+- Text: various sizes → consistent text-[11px] for labels, text-[10px] for sub-text
+- Desktop padding: tighter sm:py-1.5 instead of sm:py-2
+- Lint: 0 errors, dev server running clean

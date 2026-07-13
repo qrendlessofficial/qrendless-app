@@ -1146,14 +1146,14 @@ export default function DownloadPanel() {
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => setDownloadSize(preset.value)}
-                className={`flex flex-col items-center justify-center py-2 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
+                className={`flex flex-col items-center justify-center py-2 sm:py-1.5 rounded-lg border transition-all duration-100 min-h-[44px] sm:min-h-0 ${
                   isActive
                     ? 'border-primary bg-primary/10 dark:bg-primary/20'
                     : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                 }`}
               >
-                <span className={`text-[12px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-foreground' : 'text-foreground'}`}>{preset.label}</span>
-                <span className={`text-[8px] sm:text-[8px] leading-tight tabular-nums ${isActive ? 'text-foreground' : 'text-muted-foreground'}`}>{preset.value}px</span>
+                <span className={`text-[11px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-foreground' : 'text-foreground'}`}>{preset.label}</span>
+                <span className={`text-[10px] sm:text-[10px] leading-tight tabular-nums ${isActive ? 'text-foreground' : 'text-muted-foreground'}`}>{preset.value}px</span>
                 
               </button>
             );
@@ -1220,15 +1220,15 @@ export default function DownloadPanel() {
                   type="button"
                   aria-pressed={isExact}
                   onClick={() => setDownloadSize(presetPx)}
-                  className={`flex flex-col items-center justify-center py-1.5 sm:py-1 rounded-md border transition-all duration-100 min-h-[44px] sm:min-h-[36px] ${
+                  className={`flex flex-col items-center justify-center py-1.5 sm:py-1 rounded-md border transition-all duration-100 min-h-[44px] sm:min-h-0 ${
                     isActive
                       ? 'border-primary bg-primary/10 dark:bg-primary/20'
                       : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                   }`}
                 >
-                  <span className="text-[14px] sm:text-[11px] leading-none">{preset.emoji}</span>
-                  <span className={`text-[10px] sm:text-[8px] font-bold leading-tight mt-0.5 ${isActive ? 'text-foreground' : 'text-foreground'}`}>{preset.name}</span>
-                  <span className="text-[9px] sm:text-[7px] text-muted-foreground leading-tight tabular-nums">{preset.mm}mm</span>
+                  <span className="text-xs sm:text-xs leading-none">{preset.emoji}</span>
+                  <span className={`text-[11px] sm:text-[11px] font-bold leading-tight mt-0.5 ${isActive ? 'text-foreground' : 'text-foreground'}`}>{preset.name}</span>
+                  <span className="text-[10px] sm:text-[10px] text-muted-foreground leading-tight tabular-nums">{preset.mm}mm</span>
                 </button>
               );
             })}
@@ -1248,14 +1248,14 @@ export default function DownloadPanel() {
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => setErrorCorrectionLevel(level.value)}
-                className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
+                className={`flex flex-col items-center justify-center py-2.5 sm:py-1.5 rounded-lg border transition-all duration-100 min-h-[44px] sm:min-h-0 ${
                   isActive
                     ? 'border-primary bg-primary/10 dark:bg-primary/20'
                     : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                 }`}
               >
-                <span className={`text-[13px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-foreground' : 'text-foreground'}`}>{level.label}</span>
-                <span className={`text-[9px] sm:text-[8px] leading-tight ${isActive ? 'text-foreground' : 'text-muted-foreground'}`}>{level.percent}</span>
+                <span className={`text-[11px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-foreground' : 'text-foreground'}`}>{level.label}</span>
+                <span className={`text-[10px] sm:text-[10px] leading-tight ${isActive ? 'text-foreground' : 'text-muted-foreground'}`}>{level.percent}</span>
                 
               </button>
             );
