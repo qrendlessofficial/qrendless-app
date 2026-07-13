@@ -40,49 +40,49 @@ const FEATURE_CARDS = [
   {
     icon: QrCode,
     title: '1,469+ QR Types',
-    description: 'The largest QR code type library — URL, WiFi, UPI, vCard, and hundreds more.',
+    description: 'Create QR codes for websites, WiFi, payments, contacts, emails, and 1,400+ more types. The biggest free QR code type library online.',
     color: 'from-primary-gradient-from to-primary-gradient-to',
     shadowColor: 'shadow-primary/20',
   },
   {
     icon: Palette,
     title: 'Premium Customization',
-    description: 'Custom colors, gradients, dot styles, logos, frames, shadows & glow effects.',
+    description: 'Change colors with 36 presets, add your logo, pick dot styles, add frames and glow. Make your QR code look exactly how you want.',
     color: 'bg-primary',
     shadowColor: 'shadow-primary/20',
   },
   {
     icon: Layers,
     title: 'Bulk Generation',
-    description: 'Free bulk QR code generator — create thousands of QR codes at once with CSV import, print Grid PDFs, and auto-sequence URLs.',
+    description: 'Make thousands of QR codes at once. Import from CSV or spreadsheet, print on labels, and download as Grid PDFs. Free bulk QR code maker.',
     color: 'from-primary-gradient-from to-primary-gradient-to',
     shadowColor: 'shadow-primary/20',
   },
   {
     icon: ScanLine,
     title: 'QR Scanner',
-    description: 'Scan and decode any QR code using your camera or by uploading an image.',
+    description: 'Point your camera at any QR code to read it. Or upload a photo of a QR code. See what data is inside any QR code instantly.',
     color: 'bg-primary',
     shadowColor: 'shadow-primary/20',
   },
   {
     icon: Sparkles,
     title: 'Quality Enhancer',
-    description: 'Upgrade QR resolution, convert formats, and optimize for print.',
+    description: 'Fix blurry QR codes. Make small QR codes bigger and sharper. Convert to any format. Get print-ready quality in one click.',
     color: 'from-primary-gradient-from to-primary-gradient-to',
     shadowColor: 'shadow-primary/20',
   },
   {
     icon: Code2,
     title: 'QR Decoder',
-    description: 'Decode QR codes to raw data, inspect metadata, and export as code.',
+    description: 'Read any QR code and see the data inside. Export decoded content as JSON, Python, JavaScript, SVG, and 5 more formats.',
     color: 'from-primary-gradient-from to-primary-gradient-to',
     shadowColor: 'shadow-primary/20',
   },
   {
     icon: Lock,
     title: 'Password Protect',
-    description: 'AES-256-GCM encryption, PBKDF2 key derivation. Bulk protect unlimited QR codes.',
+    description: 'Add a password to any QR code. Only people with the password can read it. Encrypt unlimited QR codes for free.',
     color: 'bg-primary',
     shadowColor: 'shadow-primary/20',
   },
@@ -366,7 +366,8 @@ export default function PremiumHomePage() {
               className="mt-3 sm:mt-4 text-sm sm:text-base md:text-lg text-white/80 max-w-xl sm:max-w-2xl leading-relaxed"
             >
               {TOTAL_TYPES}+ QR code types across {TOTAL_CATEGORIES} categories.
-              Create, customize, and download in seconds — all in your browser.
+              Create any QR code for free — URL, WiFi, payment, contact, and more.
+              Download in 7 formats. No sign-up needed. Works in your browser.
             </motion.p>
 
             {/* CTA Buttons */}
@@ -476,7 +477,7 @@ export default function PremiumHomePage() {
           <SectionHeader
             badge="All-in-One Toolkit"
             title="Everything You Need"
-            subtitle="7 powerful tools — from generation to scanning, customization to encryption."
+            subtitle="8 powerful tools — from generation to scanning, customization to encryption."
           />
 
           <motion.div
@@ -517,7 +518,7 @@ export default function PremiumHomePage() {
           <SectionHeader
             badge="Why QRForge PRO"
             title="Built for Professionals"
-            subtitle="Enterprise-grade features, completely free. No hidden costs, no data harvesting."
+            subtitle="Professional features, completely free. No hidden costs, no data collection, no sign-up required."
           />
 
           <motion.div
@@ -711,6 +712,72 @@ export default function PremiumHomePage() {
       </section>
 
       {/* ═══════════════════════════════════════════════════════════════════
+          SECTION 6.5: WHAT IS A QR CODE? (Educational — AdSense + SEO)
+          ═══════════════════════════════════════════════════════════════════ */}
+      <section className="relative bg-muted/20">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-10 sm:py-14">
+          <div className="max-w-3xl mx-auto">
+            <SectionHeader
+              badge="Learn"
+              title="What Is a QR Code?"
+              subtitle="A simple guide to QR codes — what they are, how they work, and why they matter."
+            />
+
+            <div className="space-y-6 text-sm sm:text-base text-muted-foreground leading-relaxed">
+              <p>
+                A QR code (Quick Response code) is a square barcode that stores information. When you scan it with your phone camera, it opens a website, connects to WiFi, makes a payment, or shows contact details — instantly.
+              </p>
+              <p>
+                QR codes were invented in 1994 by a Japanese company called Denso Wave. They were originally used to track car parts in factories. Today, you see QR codes everywhere — on restaurant menus, business cards, product packaging, event tickets, and payment apps.
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 my-6">
+                <Card className="border-border/40">
+                  <CardContent className="p-4">
+                    <h4 className="text-sm font-bold text-foreground mb-2">Static QR Codes</h4>
+                    <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                      The data inside a static QR code is fixed. Once you create it, the content cannot be changed. Static QR codes are best for WiFi passwords, contact details, and permanent links.
+                    </p>
+                  </CardContent>
+                </Card>
+                <Card className="border-border/40">
+                  <CardContent className="p-4">
+                    <h4 className="text-sm font-bold text-foreground mb-2">How QR Codes Work</h4>
+                    <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                      A QR code stores data as black and white squares in a grid pattern. Your phone camera reads these squares and decodes the information. Error correction lets QR codes work even when partially damaged.
+                    </p>
+                  </CardContent>
+                </Card>
+              </div>
+
+              <h3 className="text-base sm:text-lg font-bold text-foreground pt-2">Common QR Code Uses</h3>
+              <ul className="space-y-2">
+                {[
+                  'Website links — Scan to open a webpage without typing',
+                  'WiFi sharing — Let guests connect to your WiFi instantly',
+                  'UPI payments — Accept digital payments by scanning',
+                  'Business cards — Share your contact info with one scan',
+                  'Restaurant menus — Show your menu on phones',
+                  'Event tickets — Scan to enter events and venues',
+                  'Product info — Show details, reviews, and origin',
+                  'App downloads — Link directly to app stores',
+                ].map((item) => (
+                  <li key={item} className="flex items-start gap-2">
+                    <CheckCircle2 className="h-4 w-4 text-primary dark:text-foreground shrink-0 mt-0.5" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <p className="pt-2">
+                QRForge PRO lets you create all of these QR code types and 1,400+ more — completely free, right in your browser. No sign-up needed, no watermarks, and no data ever leaves your device.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ═══════════════════════════════════════════════════════════════════
           SECTION 7: FINAL CTA
           ═══════════════════════════════════════════════════════════════════ */}
       <section className="relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
@@ -739,7 +806,7 @@ export default function PremiumHomePage() {
                 Ready to Create Your QR Code?
               </h2>
               <p className="mt-2 sm:mt-3 text-sm sm:text-base text-white/80 max-w-lg mx-auto">
-                No signup. No limits. No cost. Just powerful QR generation in your browser.
+                No sign-up. No limits. No cost. Create any QR code free in your browser.
               </p>
 
               <div className="mt-5 sm:mt-6 flex flex-col sm:flex-row items-center gap-3">
@@ -778,7 +845,7 @@ export default function PremiumHomePage() {
                   </span>
                 </div>
                 <p className="text-[10px] sm:text-[11px] text-white/60">
-                  Need multiple codes? Try our <button onClick={() => setMode('bulk')} className="text-white/90 underline underline-offset-2 hover:text-white transition-colors">Free Bulk QR Generator</button>
+                  Need many codes at once? Try our <button onClick={() => setMode('bulk')} className="text-white/90 underline underline-offset-2 hover:text-white transition-colors">Free Bulk QR Code Maker</button>
                 </p>
               </div>
             </motion.div>

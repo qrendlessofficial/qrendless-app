@@ -373,11 +373,6 @@ function JsonLdSchemas() {
       '100% browser-based, zero server uploads',
       '100% free with no usage caps',
     ],
-    aggregateRating: {
-      '@type': 'AggregateRating',
-      ratingValue: '4.9',
-      ratingCount: '5200',
-    },
   };
 
   return (

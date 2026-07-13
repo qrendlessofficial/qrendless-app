@@ -19,9 +19,9 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://qrforge.pro"),
-  title: "Free Bulk QR Code Generator — Print-Ready Grids & Labels | QRForge PRO",
+  title: "Free QR Code Generator, Scanner & Toolkit | QRForge PRO",
   description:
-    "Generate 5,000+ QR codes instantly. Free Bulk QR Generator with Print-Ready Grid PDFs (3x3, 4x4), Custom Text Labels, UTM Sequencer, and CSV Import. 100% Private & No Watermarks.",
+    "Free QR code generator with 1,469+ types. Create, customize, scan, enhance, decode, and encrypt QR codes. 100% browser-based, no sign-up, no watermarks.",
   keywords: [
     "bulk qr code generator",
     "free bulk qr generator",
@@ -121,9 +121,9 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: "Free Bulk QR Code Generator — No Watermarks | QRForge PRO",
+    title: "Free QR Code Generator, Scanner & Toolkit | QRForge PRO",
     description:
-      "Generate thousands of QR codes at once. Print Grid PDFs, add labels, auto-sequence URLs. 100% Free & Browser-Based.",
+      "Create QR codes for free — 1,469+ types, 8 tools, 7 export formats. Generate, customize, scan, enhance, decode, and encrypt. 100% browser-based.",
     url: "https://qrforge.pro",
     siteName: "QRForge PRO",
     type: "website",
@@ -138,9 +138,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Free Bulk QR Code Generator with Print Labels",
+    title: "Free QR Code Generator & Toolkit — QRForge PRO",
     description:
-      "Generate 5,000+ QR codes instantly. Grid PDFs, Labels, CSV Import. 100% Free.",
+      "Create QR codes for free — 1,469+ types, 30 color presets, 7 formats. 100% browser-based, no sign-up.",
     images: ["/og-image.png"],
   },
 };
@@ -226,11 +226,6 @@ export default function RootLayout({
                 "Free forever",
                 "No watermarks",
               ],
-              aggregateRating: {
-                "@type": "AggregateRating",
-                ratingValue: "4.9",
-                ratingCount: "12500",
-              },
             }),
           }}
         />

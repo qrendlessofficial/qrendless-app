@@ -396,11 +396,6 @@ function JsonLdSchemas() {
       '100% free with no watermarks',
       '100% browser-based, no server processing',
     ],
-    aggregateRating: {
-      '@type': 'AggregateRating',
-      ratingValue: '4.9',
-      ratingCount: '12500',
-    },
   };
 
   const howToSchema = {

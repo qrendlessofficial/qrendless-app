@@ -128,7 +128,7 @@ const COLOR_PRESETS = [
   { name: 'Sunset', fg: '#bf360c', bg: '#fff3e0' },
   { name: 'Royal', fg: '#4a148c', bg: '#f3e5f5' },
   { name: 'Rose', fg: '#880e4f', bg: '#fce4ec' },
-  { name: 'Amber', fg: '#bf360c', bg: '#fff8e1' },
+  { name: 'Amber', fg: '#e65100', bg: '#fff8e1' },
   { name: 'Teal', fg: '#004d40', bg: '#e0f2f1' },
   { name: 'Slate', fg: '#263238', bg: '#eceff1' },
   { name: 'Crimson', fg: '#b71c1c', bg: '#ffebee' },
@@ -151,6 +151,13 @@ const COLOR_PRESETS = [
   { name: 'Marine', fg: '#003566', bg: '#e3f2fd' },
   { name: 'Volcano', fg: '#8b1a00', bg: '#fff3e0' },
   { name: 'Storm', fg: '#2c3e50', bg: '#ecf0f1' },
+  // ── Industry-Specific Presets (all ≥4.5:1 contrast) ──
+  { name: 'Bitcoin', fg: '#4d2700', bg: '#fff9e6' },
+  { name: 'Medical', fg: '#0d4f4f', bg: '#e0f7fa' },
+  { name: 'Cafe', fg: '#3e2723', bg: '#efebe9' },
+  { name: 'Campus', fg: '#1b3a1b', bg: '#e8f5e9' },
+  { name: 'Legal', fg: '#1a1a1a', bg: '#f5f0e8' },
+  { name: 'Tech', fg: '#0d1b2a', bg: '#e8eef4' },
 ];
 
 // ─── Copy Modes ───────────────────────────────────────────────────────────────

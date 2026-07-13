@@ -211,7 +211,7 @@ function JsonLdSchemas() {
         name: 'What color presets are available?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'There are 12 color presets: Classic, Dark, Ocean, Forest, Sunset, Royal, Rose, Amber, Teal, Slate, Neon, and Inverted. You can also use custom hex color pickers with contrast checking and a one-click reset button.',
+          text: 'There are 36 color presets organized in three groups. High-contrast (WCAG AAA): Classic, Charcoal, Midnight, Ocean, Forest, Sunset, Royal, Rose, Amber, Teal, Slate, Crimson, Emerald, Copper, and Inverted. High-scan (WCAG AA): Navy Mist, Pine, Cherry, Plum, Rust, Steel, Espresso, Berry, Arctic, Moss, Mahogany, Graphite, Marine, Volcano, and Storm. Industry-specific (WCAG AA+): Bitcoin, Medical, Cafe, Campus, Legal, and Tech. You can also use custom hex color pickers with contrast checking and a one-click reset button.',
         },
       },
       {
@@ -370,7 +370,7 @@ function JsonLdSchemas() {
       '1,469+ QR code types across 38 categories',
       '7 export formats: PNG, SVG, PDF, JPG, WebP, EPS, Transparent PNG',
       'Download all formats as ZIP',
-      '30 color presets + custom color pickers',
+      '36 color presets + custom color pickers',
       'Logo upload with smart ECC protection',
       '64px to 3840px size control',
       '10 print size presets',
@@ -386,11 +386,6 @@ function JsonLdSchemas() {
       '100% free with no watermarks',
       '100% browser-based, no server processing',
     ],
-    aggregateRating: {
-      '@type': 'AggregateRating',
-      ratingValue: '4.9',
-      ratingCount: '12500',
-    },
   };
 
   return (
@@ -430,7 +425,7 @@ function HowItWorksSection() {
       title: 'Preview & Customize',
       description: 'See your QR code update live as you type. Check validation status, adjust colors, add your logo, and set the perfect size.',
       icon: Eye,
-      details: ['Live real-time preview', 'Three-state validation', '12 color presets', 'Logo upload + ECC H'],
+      details: ['Live real-time preview', 'Three-state validation', '36 color presets', 'Logo upload + ECC H'],
     },
     {
       num: '04',
@@ -562,11 +557,11 @@ function DownloadPanelSection() {
     },
     {
       icon: Palette,
-      title: '12 Color Presets + Custom Color Pickers',
+      title: '36 Color Presets + Custom Color Pickers',
       description:
-        'Choose from 12 professionally designed color presets or create your own with custom hex color pickers. Every preset includes a contrast check to ensure your QR code remains scannable.',
+        'Choose from 36 professionally designed color presets or create your own with custom hex color pickers. Every preset includes a contrast check to ensure your QR code remains scannable.',
       details: [
-        '12 curated presets: Classic, Dark, Ocean, Forest, Sunset, Royal, Rose, Amber, Teal, Slate, Neon, Inverted',
+        '36 curated presets: Classic, Charcoal, Midnight, Ocean, Forest, Sunset, Royal, Rose, Amber, Teal, Slate, Crimson, Emerald, Copper, Inverted, Navy Mist, Pine, Cherry, Plum, Rust, Steel, Espresso, Berry, Arctic, Moss, Mahogany, Graphite, Marine, Volcano, Storm, Bitcoin, Medical, Cafe, Campus, Legal, Tech',
         'Custom hex color pickers for foreground and background',
         'Automatic contrast check for scannability',
         'One-click Reset button to restore defaults',
@@ -576,7 +571,7 @@ function DownloadPanelSection() {
       color: 'bg-primary',
       lightBg: 'from-primary/10',
       darkBg: 'from-primary/20',
-      badges: ['12 Presets', 'Custom Hex', 'Contrast Check'],
+      badges: ['36 Presets', 'Custom Hex', 'Contrast Check'],
     },
     {
       icon: ImagePlus,
@@ -1192,7 +1187,7 @@ function ProblemsSolvedSection() {
     },
     {
       problem: 'Custom colors make QR codes unscannable',
-      solution: '12 curated color presets with WCAG contrast validation. Custom pickers include real-time contrast checking.',
+      solution: '30 curated color presets with WCAG contrast validation. Custom pickers include real-time contrast checking.',
     },
     {
       problem: 'Too many QR code types to find what you need',
@@ -1260,9 +1255,9 @@ function FreeFeaturesSection() {
     '1,469+ QR code types — all unlocked',
     '7 export formats including SVG, PDF, EPS',
     'Download All as ZIP',
-    '12 color presets + custom color pickers',
+    '36 color presets + custom color pickers',
     'Logo upload with ECC H protection',
-    '64px to 4096px size control',
+    '64px to 3840px size control',
     '10 print size presets',
     '5 clipboard copy modes',
     'Live real-time preview',
@@ -1356,7 +1351,7 @@ function FAQSection() {
     },
     {
       q: 'What color presets are available?',
-      a: 'There are 12 color presets: Classic, Dark, Ocean, Forest, Sunset, Royal, Rose, Amber, Teal, Slate, Neon, and Inverted. You can also use custom hex color pickers with contrast checking and a one-click reset button.',
+      a: 'There are 36 color presets organized in three groups. High-contrast (WCAG AAA): Classic, Charcoal, Midnight, Ocean, Forest, Sunset, Royal, Rose, Amber, Teal, Slate, Crimson, Emerald, Copper, and Inverted. High-scan (WCAG AA): Navy Mist, Pine, Cherry, Plum, Rust, Steel, Espresso, Berry, Arctic, Moss, Mahogany, Graphite, Marine, Volcano, and Storm. Industry-specific (WCAG AA+): Bitcoin, Medical, Cafe, Campus, Legal, and Tech. You can also use custom hex color pickers with contrast checking and a one-click reset button.',
     },
     {
       q: 'What is error correction?',
