@@ -95,7 +95,8 @@ class QRErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> 
 // ─── Hero Header ─────────────────────────────────────────────────────────────
 
 function HeroHeader() {
-  const { step, selectedCategoryId } = useCustomizeStore();
+  const step = useCustomizeStore((s) => s.step);
+  const selectedCategoryId = useCustomizeStore((s) => s.selectedCategoryId);
 
   // ── Design JSON load hook ──
   // After applyDesignState restores the design fields, sync selectedTypeId +
@@ -223,7 +224,8 @@ function DownloadViewToggle() {
 }
 
 function StepContent() {
-  const { step, selectedCategoryId } = useCustomizeStore();
+  const step = useCustomizeStore((s) => s.step);
+  const selectedCategoryId = useCustomizeStore((s) => s.selectedCategoryId);
   const downloadView = useCustomizeStore((s) => s.downloadView);
 
   return (
@@ -321,7 +323,7 @@ function StepContent() {
 // ─── Footer ──────────────────────────────────────────────────────────────────
 
 function Footer() {
-  const { step } = useCustomizeStore();
+  const step = useCustomizeStore((s) => s.step);
 
   // No footer on download step — full-screen premium layout
   if (step === 'download') return null;
@@ -367,7 +369,12 @@ function Footer() {
 // ─── Sticky Bottom Action Bar (Mobile Only) ─────────────────────────────────
 
 function BottomActionBar() {
-  const { step, qrGenerated, encodedContent, downloadFormat, downloadSize, errorCorrectionLevel } = useCustomizeStore();
+  const step = useCustomizeStore((s) => s.step);
+  const qrGenerated = useCustomizeStore((s) => s.qrGenerated);
+  const encodedContent = useCustomizeStore((s) => s.encodedContent);
+  const downloadFormat = useCustomizeStore((s) => s.downloadFormat);
+  const downloadSize = useCustomizeStore((s) => s.downloadSize);
+  const errorCorrectionLevel = useCustomizeStore((s) => s.errorCorrectionLevel);
   const [visible, setVisible] = useState(false);
   const observerRef = useRef<IntersectionObserver | null>(null);
 
@@ -499,7 +506,10 @@ function BottomActionBar() {
 // ─── Keyboard Shortcuts ────────────────────────────────────────────────────────
 
 function useKeyboardShortcuts() {
-  const { step, qrGenerated, setStep, goBack } = useCustomizeStore();
+  const step = useCustomizeStore((s) => s.step);
+  const qrGenerated = useCustomizeStore((s) => s.qrGenerated);
+  const setStep = useCustomizeStore((s) => s.setStep);
+  const goBack = useCustomizeStore((s) => s.goBack);
 
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {

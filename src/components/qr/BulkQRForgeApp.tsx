@@ -106,7 +106,8 @@ class BulkErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState
 // ─── Hero Header (matches QR Generator style) ────────────────────────────
 
 function BulkHeroHeader() {
-  const { step, selectedCategoryId } = useBulkStore();
+  const step = useBulkStore((s) => s.step);
+  const selectedCategoryId = useBulkStore((s) => s.selectedCategoryId);
 
   // ── Design JSON load hook ──
   // After applyDesignState restores the design fields, sync selectedTypeId +
@@ -169,7 +170,8 @@ function BulkHeroHeader() {
 // ─── Content Area ────────────────────────────────────────────────────────────
 
 function BulkStepContent() {
-  const { step, selectedCategoryId } = useBulkStore();
+  const step = useBulkStore((s) => s.step);
+  const selectedCategoryId = useBulkStore((s) => s.selectedCategoryId);
 
   return (
     <AnimatePresence mode="wait">
@@ -261,7 +263,7 @@ function BulkStepContent() {
 // ─── Footer ──────────────────────────────────────────────────────────────────
 
 function BulkFooter() {
-  const { step } = useBulkStore();
+  const step = useBulkStore((s) => s.step);
 
   // No footer on download step — full-screen premium layout
   if (step === 'download') return null;
@@ -307,7 +309,9 @@ function BulkFooter() {
 // ─── Sticky Bottom Action Bar (Mobile Only) ─────────────────────────────────
 
 function BulkBottomActionBar() {
-  const { step, rows, downloadFormat } = useBulkStore();
+  const step = useBulkStore((s) => s.step);
+  const rows = useBulkStore((s) => s.rows);
+  const downloadFormat = useBulkStore((s) => s.downloadFormat);
   // ✅ FIX: Use encodedContent instead of status === 'done' — option changes
   // no longer reset row status, but for robustness, check encodedContent directly.
   const shouldShow = step === 'download' && rows.some((r) => r.encodedContent);
@@ -399,7 +403,8 @@ function BulkBottomActionBar() {
 // ─── Keyboard Shortcuts ────────────────────────────────────────────────────────
 
 function useBulkKeyboardShortcuts() {
-  const { step, goBack } = useBulkStore();
+  const step = useBulkStore((s) => s.step);
+  const goBack = useBulkStore((s) => s.goBack);
 
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {

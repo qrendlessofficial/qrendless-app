@@ -44,21 +44,30 @@ import {
   SheetTitle,
   SheetDescription,
 } from '@/components/ui/sheet';
-import { useState, useCallback, useEffect, useRef } from 'react';
+import { useState, useCallback, useEffect, useRef, useMemo, memo } from 'react';
+import dynamic from 'next/dynamic';
 
-// ─── Direct imports for reliability ─────────────────────────────────────────
+// ─── Lazy-loaded tool components ────────────────────────────────────────────
+// Each tool is loaded on-demand when its mode is activated. This dramatically
+// reduces the initial JS bundle size and avoids rendering 10+ heavy components
+// that the user hasn't navigated to yet. Home page loads instantly.
 
-import PremiumHomePage from '@/components/qr/PremiumHomePage';
-import { QRForgeApp } from '@/components/qr/QRForgeApp';
-import { BulkQRForgeApp } from '@/components/qr/BulkQRForgeApp';
-import BulkQRLandingPage from '@/components/qr/BulkQRLandingPage';
-import CustomizeLandingPage from '@/components/qr/CustomizeLandingPage';
-import ScannerLandingPage from '@/components/qr/ScannerLandingPage';
-import QRGeneratorLandingPage from '@/components/qr/QRGeneratorLandingPage';
-import EnhancerLandingPage from '@/components/qr/EnhancerLandingPage';
-import DecoderLandingPage from '@/components/qr/DecoderLandingPage';
-import RestyleLandingPage from '@/components/qr/RestyleLandingPage';
-import QRProtectApp from '@/components/qr-protect/QRProtectApp';
+const PremiumHomePage = dynamic(() => import('@/components/qr/PremiumHomePage'));
+const QRGeneratorLandingPage = dynamic(() => import('@/components/qr/QRGeneratorLandingPage'));
+const BulkQRLandingPage = dynamic(() => import('@/components/qr/BulkQRLandingPage'));
+const CustomizeLandingPage = dynamic(() => import('@/components/qr/CustomizeLandingPage'));
+const ScannerLandingPage = dynamic(() => import('@/components/qr/ScannerLandingPage'));
+const EnhancerLandingPage = dynamic(() => import('@/components/qr/EnhancerLandingPage'));
+const DecoderLandingPage = dynamic(() => import('@/components/qr/DecoderLandingPage'));
+const RestyleLandingPage = dynamic(() => import('@/components/qr/RestyleLandingPage'));
+const QRProtectApp = dynamic(() => import('@/components/qr-protect/QRProtectApp'));
+
+// Small loading indicator shared by all lazy tools
+const ToolLoader = () => (
+  <div className="flex-1 min-h-0 flex items-center justify-center">
+    <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary/20 border-t-primary" />
+  </div>
+);
 import { useQRStore } from '@/lib/qr-store';
 import { useBulkStore } from '@/lib/bulk-store';
 import { useCustomizeStore } from '@/lib/customize-store';
@@ -156,25 +165,21 @@ function AppHeader() {
     if (!mobileMenuOpen && pendingNavRef.current) {
       const pending = pendingNavRef.current;
       pendingNavRef.current = null;
-      // Use requestAnimationFrame to let the Sheet exit animation complete
+      // Apply mode immediately — the Sheet exit animation runs on the GPU
+      // and doesn't conflict with React's state update. Using rAF here
+      // actually DELAYS the navigation by 16-32ms, making it feel sluggish.
+      setMode(pending);
+      if (pending === 'customize') loadCustomizeFonts();
+      if (pending === 'single') {
+        const qrState = useQRStore.getState();
+        if (qrState.step === 'choose-type' && qrState.selectedCategoryId === null && !qrState.showCategoryGrid) {
+          useQRStore.getState().setShowCategoryGrid(true);
+        }
+      }
+      // Scroll to top after next paint
       requestAnimationFrame(() => {
-        setMode(pending);
-        // Lazy-load Google Fonts when Customize mode is activated
-        if (pending === 'customize') {
-          loadCustomizeFonts();
-        }
-        // When navigating to QR Generator, ensure the category grid is shown
-        if (pending === 'single') {
-          const qrState = useQRStore.getState();
-          if (qrState.step === 'choose-type' && qrState.selectedCategoryId === null && !qrState.showCategoryGrid) {
-            useQRStore.getState().setShowCategoryGrid(true);
-          }
-        }
-        // Scroll the main content area to top on any navigation
-        requestAnimationFrame(() => {
-          const scrollable = document.querySelector('.overflow-y-auto');
-          if (scrollable) scrollable.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-        });
+        const scrollable = document.querySelector('.overflow-y-auto');
+        if (scrollable) scrollable.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
       });
     }
   }, [mobileMenuOpen, setMode]);

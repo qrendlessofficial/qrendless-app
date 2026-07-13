@@ -109,7 +109,9 @@ class QRErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> 
 // ─── Hero Header (matches Bulk/Customize style) ────────────────────────────
 
 function HeroHeader() {
-  const { step, selectedCategoryId, showCategoryGrid } = useQRStore();
+  const step = useQRStore((s) => s.step);
+  const selectedCategoryId = useQRStore((s) => s.selectedCategoryId);
+  const showCategoryGrid = useQRStore((s) => s.showCategoryGrid);
 
   // ── Design JSON load hooks ──
   // onBeforeApply: QR Generator's setFormData merges instead of replacing, so
@@ -188,7 +190,9 @@ function HeroHeader() {
 // ─── Content Area ────────────────────────────────────────────────────────────
 
 function StepContent() {
-  const { step, selectedCategoryId, showCategoryGrid } = useQRStore();
+  const step = useQRStore((s) => s.step);
+  const selectedCategoryId = useQRStore((s) => s.selectedCategoryId);
+  const showCategoryGrid = useQRStore((s) => s.showCategoryGrid);
 
   // When inside the QR Generator tool (not home page), auto-show the category grid
   // instead of rendering PremiumHomePage which would be a confusing duplicate
@@ -286,7 +290,7 @@ function StepContent() {
 // ─── Footer ──────────────────────────────────────────────────────────────────
 
 function Footer() {
-  const { step } = useQRStore();
+  const step = useQRStore((s) => s.step);
 
   // No footer on download step — full-screen premium layout
   if (step === 'download') return null;
@@ -470,7 +474,10 @@ function BottomActionBar() {
 // ─── Keyboard Shortcuts ────────────────────────────────────────────────────────
 
 function useKeyboardShortcuts() {
-  const { step, qrGenerated, setStep, goBack } = useQRStore();
+  const step = useQRStore((s) => s.step);
+  const qrGenerated = useQRStore((s) => s.qrGenerated);
+  const setStep = useQRStore((s) => s.setStep);
+  const goBack = useQRStore((s) => s.goBack);
 
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
