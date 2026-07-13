@@ -96,7 +96,7 @@ const ECC_LEVELS = [
 
 const SIZE_PRESETS = [
   { value: 256, label: 'S', desc: 'Small' },
-  { value: 512, label: 'M', desc: 'Medium \u2605' },
+  { value: 512, label: 'M', desc: 'Medium' },
   { value: 1024, label: 'L', desc: 'Large' },
   { value: 1536, label: 'XL', desc: 'Extra Large' },
   { value: 2048, label: '2K', desc: 'Full HD' },
