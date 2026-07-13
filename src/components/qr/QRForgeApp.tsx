@@ -198,10 +198,10 @@ function StepContent() {
     <AnimatePresence mode="wait">
       <motion.div
         key={`${step}-${effectiveShowCategoryGrid}`}
-        initial={{ opacity: 0, y: 12 }}
+        initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -12 }}
-        transition={{ duration: 0.3, ease: 'easeOut' }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.15, ease: 'easeOut' }}
         className={step === 'choose-type' ? '' : 'flex-1 min-h-0 overflow-hidden'}
       >
         {step === 'choose-type' && selectedCategoryId === null && effectiveShowCategoryGrid && (

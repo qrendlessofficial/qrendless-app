@@ -44,7 +44,7 @@ import {
   SheetTitle,
   SheetDescription,
 } from '@/components/ui/sheet';
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 
 // ─── Direct imports for reliability ─────────────────────────────────────────
 
@@ -145,8 +145,39 @@ function AppHeader() {
   const mode = useModeStore((s) => s.mode);
   const setMode = useModeStore((s) => s.setMode);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  // Ref to queue mode switch until after Sheet close animation completes
+  // This prevents the heavy re-render from competing with Sheet exit animation
+  const pendingNavRef = useRef<AppMode | null>(null);
 
   const isHome = mode === 'home';
+
+  // Apply pending navigation after Sheet finishes closing
+  useEffect(() => {
+    if (!mobileMenuOpen && pendingNavRef.current) {
+      const pending = pendingNavRef.current;
+      pendingNavRef.current = null;
+      // Use requestAnimationFrame to let the Sheet exit animation complete
+      requestAnimationFrame(() => {
+        setMode(pending);
+        // Lazy-load Google Fonts when Customize mode is activated
+        if (pending === 'customize') {
+          loadCustomizeFonts();
+        }
+        // When navigating to QR Generator, ensure the category grid is shown
+        if (pending === 'single') {
+          const qrState = useQRStore.getState();
+          if (qrState.step === 'choose-type' && qrState.selectedCategoryId === null && !qrState.showCategoryGrid) {
+            useQRStore.getState().setShowCategoryGrid(true);
+          }
+        }
+        // Scroll the main content area to top on any navigation
+        requestAnimationFrame(() => {
+          const scrollable = document.querySelector('.overflow-y-auto');
+          if (scrollable) scrollable.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+        });
+      });
+    }
+  }, [mobileMenuOpen, setMode]);
 
   // ── Global persistence buttons (My Designs / History / Share) ──
   // These dispatch window CustomEvents that <GlobalPersistenceUI> (mounted
@@ -162,34 +193,36 @@ function AppHeader() {
     window.dispatchEvent(new CustomEvent('OPEN_SHARE'));
   }, []);
 
-  const handleNavClick = useCallback((toolMode: AppMode) => {
+  // Desktop: immediate mode switch (no Sheet to close)
+  const handleDesktopNavClick = useCallback((toolMode: AppMode) => {
     setMode(toolMode);
-    setMobileMenuOpen(false);
-    // Lazy-load Google Fonts when Customize mode is activated
     if (toolMode === 'customize') {
       loadCustomizeFonts();
     }
-    // When navigating to QR Generator, ensure the category grid is shown
-    // (not the PremiumHomePage which is the same as home mode)
     if (toolMode === 'single') {
       const qrState = useQRStore.getState();
       if (qrState.step === 'choose-type' && qrState.selectedCategoryId === null && !qrState.showCategoryGrid) {
         useQRStore.getState().setShowCategoryGrid(true);
       }
     }
-    // Scroll the main content area to top on any navigation
     requestAnimationFrame(() => {
       const scrollable = document.querySelector('.overflow-y-auto');
       if (scrollable) scrollable.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     });
   }, [setMode]);
 
+  // Mobile: close Sheet first, then switch mode after animation completes
+  const handleMobileNavClick = useCallback((toolMode: AppMode) => {
+    pendingNavRef.current = toolMode;
+    setMobileMenuOpen(false);
+  }, []);
+
   return (
     <header className="shrink-0 w-full bg-background/95 backdrop-blur-md border-b border-border/40 supports-[backdrop-filter]:bg-background/80 z-50">
       <div className="mx-auto flex h-14 sm:h-14 max-w-7xl items-center px-2 sm:px-4 gap-1 sm:gap-3">
         {/* Brand / Home link — always visible */}
         <button
-          onClick={() => handleNavClick('home')}
+          onClick={() => handleDesktopNavClick('home')}
           className="flex items-center gap-2 sm:gap-2.5 shrink-0 rounded-lg px-1.5 sm:px-2 py-1.5 sm:py-1 hover:bg-accent/50 active:scale-95 transition-all min-h-[44px] sm:min-h-[36px]"
         >
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary shrink-0 shadow-sm shadow-primary/20">
@@ -219,7 +252,7 @@ function AppHeader() {
             return (
               <button
                 key={toolMode}
-                onClick={() => handleNavClick(toolMode)}
+                onClick={() => handleDesktopNavClick(toolMode)}
                 className={`flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-all active:scale-95 ${
                   isActive
                     ? `bg-primary text-primary-foreground shadow-sm`
@@ -255,7 +288,7 @@ function AppHeader() {
                 return (
                   <DropdownMenuItem
                     key={toolMode}
-                    onClick={() => handleNavClick(toolMode)}
+                    onClick={() => handleDesktopNavClick(toolMode)}
                     className="gap-2 cursor-pointer"
                   >
                     <ToolIcon className="h-4 w-4 shrink-0" />
@@ -358,7 +391,7 @@ function AppHeader() {
           {/* Home link */}
           <div className="p-3">
             <button
-              onClick={() => handleNavClick('home')}
+              onClick={() => handleMobileNavClick('home')}
               className={`flex items-center gap-3 w-full rounded-xl px-3 py-3 text-sm font-medium transition-all active:scale-[0.98] ${
                 isHome
                   ? 'bg-primary/10 text-primary'
@@ -383,7 +416,7 @@ function AppHeader() {
               return (
                 <button
                   key={toolMode}
-                  onClick={() => handleNavClick(toolMode)}
+                  onClick={() => handleMobileNavClick(toolMode)}
                   className={`flex items-center gap-3 w-full rounded-xl px-3 py-3 text-sm font-medium transition-all active:scale-[0.98] ${
                     isActive
                       ? `bg-primary text-primary-foreground shadow-sm`

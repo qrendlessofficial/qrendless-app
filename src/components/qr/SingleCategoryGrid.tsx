@@ -18,31 +18,32 @@ import {
 } from '@/lib/qr-types';
 
 // ─── Animation Variants ─────────────────────────────────────────────────────
+// Lightweight variants — spring physics removed for mobile performance.
+// Using simple opacity+transform tweens instead of spring calculations
+// which cause significant frame drops when animating 38+ items on mobile.
 
 const gridContainerVariants = {
   hidden: { opacity: 0 },
   visible: {
     opacity: 1,
-    transition: { staggerChildren: 0.03 },
+    transition: { staggerChildren: 0.015, delayChildren: 0.05 },
   },
 };
 
 const gridItemVariants = {
-  hidden: { opacity: 0, y: 12, scale: 0.95 },
+  hidden: { opacity: 0, y: 6 },
   visible: {
     opacity: 1,
     y: 0,
-    scale: 1,
-    transition: { type: 'spring', stiffness: 400, damping: 25 },
+    transition: { duration: 0.2, ease: 'easeOut' },
   },
 };
 
 const searchResultVariants = {
-  hidden: { opacity: 0, x: -8 },
+  hidden: { opacity: 0 },
   visible: (i: number) => ({
     opacity: 1,
-    x: 0,
-    transition: { delay: i * 0.03, type: 'spring', stiffness: 400, damping: 30 },
+    transition: { delay: Math.min(i * 0.02, 0.3), duration: 0.15, ease: 'easeOut' },
   }),
 };
 
