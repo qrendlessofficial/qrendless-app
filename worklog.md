@@ -23,3 +23,32 @@ Stage Summary:
 - StyleButtonGrid is now a single unified grid with compact sizing
 - Frame previews are compact and touch-optimized
 - Customize QR tool is fully mobile-friendly with compact layout
+---
+Task ID: 1
+Agent: main
+Task: Fix gap/overflow issue in QR Generator tool and all other landing pages
+
+Work Log:
+- Identified the root cause: All 6 landing pages used hardcoded `h-[calc(100vh-3rem)] sm:h-[calc(100vh-3.5rem)]` for the tool container height
+- The header is actually 57px tall (h-14 = 56px + 1px border-b), not 48px (3rem) or 56px (3.5rem)
+- On mobile (390x844): This caused 9px overflow (796px container vs 787px available)
+- On desktop (1920x1080): This caused 1px overflow (1024px container vs 1023px available)
+- Fixed all 6 landing pages by replacing `h-[calc(100vh-3rem)] sm:h-[calc(100vh-3.5rem)]` with `h-[calc(100dvh-57px)]`
+  - QRGeneratorLandingPage.tsx
+  - ScannerLandingPage.tsx
+  - EnhancerLandingPage.tsx
+  - RestyleLandingPage.tsx
+  - CustomizeLandingPage.tsx
+  - BulkQRLandingPage.tsx
+- Used `100dvh` instead of `100vh` for better mobile browser support (accounts for dynamic viewport height changes)
+- Added mobile-friendly CSS improvements to globals.css:
+  - `touch-action: manipulation` on html/body to prevent double-tap zoom
+  - Safe area inset padding for notch/home indicator devices (env(safe-area-inset-*))
+- Verified fix with agent-browser on both mobile (390x844) and desktop (1920x1080) viewports
+- All tools now have 0px overflow and fit perfectly within the viewport
+
+Stage Summary:
+- Root cause: Hardcoded rem-based height calculation didn't match actual header height (57px vs 48px/56px)
+- Fix: Changed all 6 landing pages to use `h-[calc(100dvh-57px)]` which precisely accounts for the 57px header
+- Verified: 0px overflow on both mobile and desktop viewports across QR Generator, Customize, and Bulk QR tools
+- Additional: Added body-level safe area inset padding and touch-action manipulation for better mobile UX

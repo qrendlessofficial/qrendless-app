@@ -1523,7 +1523,7 @@ export default function QRGeneratorLandingPage() {
         className={
           isChoosingType
             ? 'shrink-0 flex flex-col'
-            : 'h-[calc(100vh-3rem)] sm:h-[calc(100vh-3.5rem)] shrink-0 flex flex-col'
+            : 'h-[calc(100dvh-57px)] shrink-0 flex flex-col'
         }
       >
         <QRForgeApp />
