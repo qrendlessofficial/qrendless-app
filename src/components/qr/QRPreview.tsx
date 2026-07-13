@@ -111,21 +111,31 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
   const logoBgColor = useQRStore((s) => s.logoBgColor);
 
   const isMobile = useIsMobile();
-  const selectedType = selectedTypeId ? getTypeById(selectedTypeId) : null;
+  const selectedType = useMemo(() => selectedTypeId ? getTypeById(selectedTypeId) : null, [selectedTypeId]);
 
   // ── Viewport width tracking for responsive 2K/4K scaling ──
   const [viewportWidth, setViewportWidth] = useState(() => typeof window !== 'undefined' ? window.innerWidth : 1920);
   useEffect(() => {
-    const handleResize = () => setViewportWidth(window.innerWidth);
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+    let rafId: number | null = null;
+    const handleResize = () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => setViewportWidth(window.innerWidth));
+    };
+    window.addEventListener('resize', handleResize, { passive: true });
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
   }, []);
 
   // ── Logo compositing state ──
   // We keep the composited dataUrl in state and recompute it async whenever
   // any logo-related value or the base QR changes.
-  // Key for cache invalidation: tracks the inputs that produced the current compositedUrl
-  const compositeKey = qrDataUrl && logoDataUrl ? `${qrDataUrl}|${logoDataUrl}|${logoSize}|${logoPadding}|${logoBgColor}` : null;
+  // Key for cache invalidation: uses a lightweight fingerprint instead of full dataURLs
+  // to avoid creating 200KB+ strings on every render.
+  const qrDataUrlFingerprint = useMemo(() => qrDataUrl ? `${qrDataUrl.length}:${qrDataUrl.slice(-32)}` : '', [qrDataUrl]);
+  const logoDataUrlFingerprint = useMemo(() => logoDataUrl ? `${logoDataUrl.length}:${logoDataUrl.slice(-32)}` : '', [logoDataUrl]);
+  const compositeKey = qrDataUrlFingerprint && logoDataUrlFingerprint ? `${qrDataUrlFingerprint}|${logoDataUrlFingerprint}|${logoSize}|${logoPadding}|${logoBgColor}` : null;
   const lastCompositeKeyRef = useRef<string | null>(null);
   const [compositedUrl, setCompositedUrl] = useState<string | null>(null);
 
@@ -149,14 +159,14 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
         if (!cancelled) setCompositedUrl(null);
       });
     return () => { cancelled = true; };
-  }, [compositeKey, qrDataUrl, logoDataUrl, logoSize, logoPadding, logoBgColor, compositedUrl]);
+  }, [compositeKey, qrDataUrl, logoDataUrl, logoSize, logoPadding, logoBgColor]);
 
   // The effective image source: composited if logo present, otherwise raw QR
   const displayUrl = (logoDataUrl && compositedUrl) ? compositedUrl : qrDataUrl;
 
   const pulseRef = useRef<HTMLDivElement>(null);
 
-  const mmSize = pxToMm(downloadSize);
+  const mmSize = useMemo(() => pxToMm(downloadSize), [downloadSize]);
   const scanDist = useMemo(() => calculateScanDistance(downloadSize), [downloadSize]);
 
   const sizeInfo = useMemo(() => getSizeLabel(downloadSize), [downloadSize]);
@@ -454,7 +464,7 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
     window.addEventListener('mousemove', onMove);
     window.addEventListener('mouseup', onUp);
     window.addEventListener('touchmove', onMove, { passive: false });
-    window.addEventListener('touchend', onUp);
+    window.addEventListener('touchend', onUp, { passive: false });
 
     return () => {
       window.removeEventListener('mousemove', onMove);
@@ -567,6 +577,7 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
                 : `${sidebarMaxWidth}px`,
               maxHeight: isMobile ? `${mobileMaxWidthPx}px` : undefined,
               aspectRatio: '1',
+              touchAction: isEditMode ? 'none' : 'auto',
               transition: isEditMode ? 'none' : 'width 120ms ease-out, max-width 120ms ease-out, max-height 120ms ease-out',
             }}
           >

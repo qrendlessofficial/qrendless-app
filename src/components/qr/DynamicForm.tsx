@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useQRStore } from '@/lib/qr-store';
 import { getTypeById } from '@/lib/qr-types';
@@ -141,9 +141,9 @@ const shakeVariants = {
   stable: { x: 0 },
 };
 
-// ─── Field Component ─────────────────────────────────────────────────────────
+// ─── Field Component (React.memo prevents re-renders when props haven't changed) ──
 
-function FormFieldRenderer({
+const FormFieldRenderer = React.memo(function FormFieldRenderer({
   field,
   value,
   error,
@@ -511,31 +511,30 @@ function FormFieldRenderer({
       </div>
     </motion.div>
   );
-}
+});
 
 // ─── Main DynamicForm Component ──────────────────────────────────────────────
 
 export default function DynamicForm() {
-  const {
-    selectedTypeId,
-    formData,
-    updateFormField,
-    resetFormData,
-    setFormData,
-    errorCorrectionLevel,
-    foregroundColor,
-    backgroundColor,
-    downloadSize,
-    setQRGenerating,
-    setQRResult,
-    setStep,
-    setEncodedContent,
-    clearQRResult,
-    goBack,
-  } = useQRStore();
+  const selectedTypeId = useQRStore((s) => s.selectedTypeId);
+  const formData = useQRStore((s) => s.formData);
+  const updateFormField = useQRStore((s) => s.updateFormField);
+  const resetFormData = useQRStore((s) => s.resetFormData);
+  const setFormData = useQRStore((s) => s.setFormData);
+  const errorCorrectionLevel = useQRStore((s) => s.errorCorrectionLevel);
+  const foregroundColor = useQRStore((s) => s.foregroundColor);
+  const backgroundColor = useQRStore((s) => s.backgroundColor);
+  const downloadSize = useQRStore((s) => s.downloadSize);
+  const setQRGenerating = useQRStore((s) => s.setQRGenerating);
+  const setQRResult = useQRStore((s) => s.setQRResult);
+  const setStep = useQRStore((s) => s.setStep);
+  const setEncodedContent = useQRStore((s) => s.setEncodedContent);
+  const clearQRResult = useQRStore((s) => s.clearQRResult);
+  const goBack = useQRStore((s) => s.goBack);
 
   const qrGenerating = useQRStore((s) => s.qrGenerating);
   const qrGenerated = useQRStore((s) => s.qrGenerated);
+  const step = useQRStore((s) => s.step);
 
   const [errors, setErrors] = useState<FieldError>({});
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -607,28 +606,48 @@ export default function DynamicForm() {
       .every((f) => formData[f.name]?.trim());
   }, [selectedType, formData]);
 
+  // ── Memoized capacity warning (replaces IIFE in JSX) ──
+  const capacityWarning = useMemo(() => {
+    if (!encodedContent || !allRequiredFilled || !selectedType) return null;
+    const rawContent = (() => { try { return selectedType.encodeData(formData); } catch { return ''; } })();
+    const dataBytes = new TextEncoder().encode(rawContent).length;
+    const isTruncated = rawContent.length > MAX_QR_CONTENT_LENGTH;
+    const limits = { L: 2953, M: 2331, Q: 1663, H: 1273 } as const;
+    const limit = limits[errorCorrectionLevel];
+    const practicalLimit = Math.floor(limit * 0.7);
+    const isOverCapacity = dataBytes > limit;
+    const isNearCapacity = dataBytes > practicalLimit;
+
+    if (isTruncated) return { type: 'truncated' as const, dataBytes, limit };
+    if (isOverCapacity) return { type: 'over' as const, dataBytes, limit, ecc: errorCorrectionLevel };
+    if (isNearCapacity) return { type: 'near' as const, dataBytes, limit };
+    return null;
+  }, [encodedContent, allRequiredFilled, selectedType, formData, errorCorrectionLevel]);
+
   // Handle field change — auto-save to store
+  // Uses functional setErrors to avoid depending on `errors` object (prevents callback churn)
   const handleChange = useCallback(
     (name: string, value: string) => {
       updateFormField(name, value);
       // Clear the error for this field when the user starts typing
-      if (errors[name]) {
-        setErrors((prev) => ({ ...prev, [name]: null }));
-      }
+      setErrors((prev) => prev[name] ? { ...prev, [name]: null } : prev);
     },
-    [updateFormField, errors],
+    [updateFormField],
   );
 
   // Handle blur — validate the field
+  // Uses store.getState() to read current formData without depending on it (prevents callback churn)
   const handleBlur = useCallback(
     (name: string) => {
-      if (!selectedType) return;
-      const field = selectedType.formFields.find((f) => f.name === name);
+      const currentType = selectedType;
+      if (!currentType) return;
+      const field = currentType.formFields.find((f) => f.name === name);
       if (!field) return;
-      const error = validateField(field, formData[name] || '');
+      const currentFormData = useQRStore.getState().formData;
+      const error = validateField(field, currentFormData[name] || '');
       setErrors((prev) => ({ ...prev, [name]: error }));
     },
-    [selectedType, formData],
+    [selectedType],
   );
 
   // Validate all fields
@@ -738,6 +757,9 @@ export default function DynamicForm() {
   const lastPreviewKeyRef = useRef('');
 
   useEffect(() => {
+    // Skip auto-preview in download step — useLiveQRRegeneration handles it
+    if (step === 'download') return;
+
     if (!encodedContent || !encodedContent.trim() || !allRequiredFilled) {
       // Clear preview if no valid content, content is only whitespace, or required fields not filled
       if (qrGeneratedRef.current) {
@@ -793,7 +815,7 @@ export default function DynamicForm() {
         clearTimeout(generateTimeoutRef.current);
       }
     };
-  }, [encodedContent, errorCorrectionLevel, foregroundColor, backgroundColor, downloadSize, allRequiredFilled, setQRResult, setEncodedContent, clearQRResult]);
+  }, [step, encodedContent, errorCorrectionLevel, foregroundColor, backgroundColor, downloadSize, allRequiredFilled, setQRResult, setEncodedContent, clearQRResult]);
 
   // Initialize default values from type definition on mount
   const defaultsInitialized = useRef<number | null>(null);
@@ -945,58 +967,40 @@ export default function DynamicForm() {
       </Collapsible>
 
       {/* Data capacity warning — also warns about truncation at 4000 chars */}
-      {encodedContent && allRequiredFilled && (() => {
-        const rawContent = selectedType ? (() => { try { return selectedType.encodeData(formData); } catch { return ''; } })() : '';
-        const dataBytes = new TextEncoder().encode(rawContent).length;
-        const isTruncated = rawContent.length > MAX_QR_CONTENT_LENGTH;
-        const limits = { L: 2953, M: 2331, Q: 1663, H: 1273 };
-        const limit = limits[errorCorrectionLevel];
-        const practicalLimit = Math.floor(limit * 0.7); // 70% is practical limit
-        const isOverCapacity = dataBytes > limit;
-        const isNearCapacity = dataBytes > practicalLimit;
-
-        if (isTruncated) {
-          return (
-            <div className="rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 p-2.5 flex items-start gap-2">
-              <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
-              <div>
-                <p className="text-xs font-semibold text-amber-600 dark:text-amber-400">Content truncated</p>
-                <p className="text-[11px] sm:text-[10px] text-amber-500/80 dark:text-amber-400/70">
-                  Encoded content exceeds {MAX_QR_CONTENT_LENGTH} characters and has been truncated to fit QR code limits.
-                </p>
-              </div>
-            </div>
-          );
-        }
-        if (isOverCapacity) {
-          return (
-            <div className="rounded-lg bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800 p-2.5 flex items-start gap-2">
-              <AlertTriangle className="h-4 w-4 text-red-500 shrink-0 mt-0.5" />
-              <div>
-                <p className="text-xs font-semibold text-red-600 dark:text-red-400">Data too large for QR code</p>
-                <p className="text-[11px] sm:text-[10px] text-red-500/80 dark:text-red-400/70">
-                  {dataBytes} bytes exceeds {limit} byte limit (ECC {errorCorrectionLevel}).
-                  Reduce data or lower error correction.
-                </p>
-              </div>
-            </div>
-          );
-        }
-        if (isNearCapacity) {
-          return (
-            <div className="rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 p-2.5 flex items-start gap-2">
-              <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
-              <div>
-                <p className="text-xs font-semibold text-amber-600 dark:text-amber-400">Near QR capacity limit</p>
-                <p className="text-[11px] sm:text-[10px] text-amber-500/80 dark:text-amber-400/70">
-                  {dataBytes}/{limit} bytes used. QR may be hard to scan.
-                </p>
-              </div>
-            </div>
-          );
-        }
-        return null;
-      })()}
+      {capacityWarning?.type === 'truncated' && (
+        <div className="rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 p-2.5 flex items-start gap-2">
+          <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
+          <div>
+            <p className="text-xs font-semibold text-amber-600 dark:text-amber-400">Content truncated</p>
+            <p className="text-[11px] sm:text-[10px] text-amber-500/80 dark:text-amber-400/70">
+              Encoded content exceeds {MAX_QR_CONTENT_LENGTH} characters and has been truncated to fit QR code limits.
+            </p>
+          </div>
+        </div>
+      )}
+      {capacityWarning?.type === 'over' && (
+        <div className="rounded-lg bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800 p-2.5 flex items-start gap-2">
+          <AlertTriangle className="h-4 w-4 text-red-500 shrink-0 mt-0.5" />
+          <div>
+            <p className="text-xs font-semibold text-red-600 dark:text-red-400">Data too large for QR code</p>
+            <p className="text-[11px] sm:text-[10px] text-red-500/80 dark:text-red-400/70">
+              {capacityWarning.dataBytes} bytes exceeds {capacityWarning.limit} byte limit (ECC {capacityWarning.ecc}).
+              Reduce data or lower error correction.
+            </p>
+          </div>
+        </div>
+      )}
+      {capacityWarning?.type === 'near' && (
+        <div className="rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 p-2.5 flex items-start gap-2">
+          <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
+          <div>
+            <p className="text-xs font-semibold text-amber-600 dark:text-amber-400">Near QR capacity limit</p>
+            <p className="text-[11px] sm:text-[10px] text-amber-500/80 dark:text-amber-400/70">
+              {capacityWarning.dataBytes}/{capacityWarning.limit} bytes used. QR may be hard to scan.
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Generate Button */}
       <motion.div whileTap={{ scale: 0.98 }}>

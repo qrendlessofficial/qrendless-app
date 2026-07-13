@@ -89,7 +89,7 @@ export default function PrintSizeSelector({
     setInputValue(String(downloadSize));
   }
 
-  const s = ac(accentColor);
+  const s = useMemo(() => ac(accentColor), [accentColor]);
 
   const currentMm = useMemo(() => pxToMm(downloadSize), [downloadSize]);
   const currentScanDist = useMemo(() => calculateScanDistance(downloadSize), [downloadSize]);

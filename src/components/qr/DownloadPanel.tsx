@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { useQRStore } from '@/lib/qr-store';
 import { useModeStore } from '@/lib/mode-store';
@@ -547,6 +547,35 @@ export default function DownloadPanel() {
   const [downloading, setDownloading] = useState(false);
   const [zipDownloading, setZipDownloading] = useState(false);
   const logoInputRef = useRef<HTMLInputElement>(null);
+
+  // ── Memoized computed values (avoid IIFEs in JSX) ──
+  const contrastRatio = useMemo(() => {
+    try { return getContrastRatio(foregroundColor, backgroundColor); } catch { return 21; }
+  }, [foregroundColor, backgroundColor]);
+  const recommendedECCLevel = useMemo(() => recommendECC(downloadSize), [downloadSize]);
+  const printSizeMm = useMemo(() => Math.round((downloadSize / 300) * 25.4), [downloadSize]);
+
+  // ── Debounced color picker — prevents rapid QR regeneration during drag ──
+  const colorDebounceRef = useRef<NodeJS.Timeout | null>(null);
+  const debouncedSetFg = useCallback((color: string) => {
+    if (colorDebounceRef.current) clearTimeout(colorDebounceRef.current);
+    colorDebounceRef.current = setTimeout(() => setForegroundColor(color), 150);
+  }, [setForegroundColor]);
+  const debouncedSetBg = useCallback((color: string) => {
+    if (colorDebounceRef.current) clearTimeout(colorDebounceRef.current);
+    colorDebounceRef.current = setTimeout(() => setBackgroundColor(color), 150);
+  }, [setBackgroundColor]);
+
+  // ── Debounced logo sliders — prevents rapid logo recompositing during drag ──
+  const logoDebounceRef = useRef<NodeJS.Timeout | null>(null);
+  const debouncedSetLogoSize = useCallback((val: number) => {
+    if (logoDebounceRef.current) clearTimeout(logoDebounceRef.current);
+    logoDebounceRef.current = setTimeout(() => setLogoSize(val), 150);
+  }, [setLogoSize]);
+  const debouncedSetLogoPadding = useCallback((val: number) => {
+    if (logoDebounceRef.current) clearTimeout(logoDebounceRef.current);
+    logoDebounceRef.current = setTimeout(() => setLogoPadding(val), 150);
+  }, [setLogoPadding]);
 
   // Local state for custom size input — allows free typing without clamping on every keystroke.
   // Debounced commit to store for live preview updates; final clamp on blur.
@@ -1152,20 +1181,20 @@ export default function DownloadPanel() {
               aria-label="Custom size in pixels"
             />
             <span className="text-[10px] text-muted-foreground tabular-nums shrink-0">px</span>
-            <span className="text-[9px] text-muted-foreground/60 tabular-nums shrink-0">({Math.round((downloadSize / 300) * 25.4)}mm)</span>
-            {Math.round((downloadSize / 300) * 25.4) >= 25 ? (
+            <span className="text-[9px] text-muted-foreground/60 tabular-nums shrink-0">({printSizeMm}mm)</span>
+            {printSizeMm >= 25 ? (
               <span className="text-[9px] text-emerald-600 dark:text-emerald-400 shrink-0">✓</span>
             ) : (
               <span className="text-[9px] text-amber-500 shrink-0">⚠</span>
             )}
           </div>
-          {errorCorrectionLevel !== recommendECC(downloadSize) && (
+          {errorCorrectionLevel !== recommendedECCLevel && (
             <button
               type="button"
-              onClick={() => setErrorCorrectionLevel(recommendECC(downloadSize))}
+              onClick={() => setErrorCorrectionLevel(recommendedECCLevel)}
               className="text-[9px] font-bold px-2 py-0.5 rounded-full border border-primary text-primary dark:text-foreground bg-primary/5 dark:bg-primary/10 hover:opacity-80 transition-opacity shrink-0"
             >
-              Fix ECC → {recommendECC(downloadSize)}
+              Fix ECC → {recommendedECCLevel}
             </button>
           )}
         </div>
@@ -1260,7 +1289,8 @@ export default function DownloadPanel() {
             <input
               type="color"
               value={foregroundColor}
-              onChange={(e) => setForegroundColor(e.target.value)}
+              onChange={(e) => debouncedSetFg(e.target.value)}
+              onBlur={(e) => setForegroundColor(e.target.value)}
               className="h-10 w-12 sm:h-7 sm:w-9 rounded-md border border-border cursor-pointer"
               aria-label="Foreground color"
             />
@@ -1270,7 +1300,8 @@ export default function DownloadPanel() {
             <input
               type="color"
               value={backgroundColor}
-              onChange={(e) => setBackgroundColor(e.target.value)}
+              onChange={(e) => debouncedSetBg(e.target.value)}
+              onBlur={(e) => setBackgroundColor(e.target.value)}
               className="h-10 w-12 sm:h-7 sm:w-9 rounded-md border border-border cursor-pointer disabled:opacity-50"
               aria-label="Background color"
               disabled={downloadFormat === 'png-transparent'}
@@ -1337,44 +1368,30 @@ export default function DownloadPanel() {
         </div>
 
         {/* ── Low Contrast Warning ── */}
-        {(() => {
-          try {
-            const ratio = getContrastRatio(foregroundColor, backgroundColor);
-            if (ratio < 2) {
-              return (
-                <div className="mt-1 rounded-md bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800 px-2.5 py-1.5 flex items-center gap-1.5">
-                  <AlertTriangle className="h-3.5 w-3.5 text-red-500 shrink-0" />
-                  <p className="text-[10px] sm:text-[9px] text-red-600 dark:text-red-400 font-medium">
-                    Very low contrast ({ratio.toFixed(1)}:1) — QR will NOT scan
-                  </p>
-                </div>
-              );
-            }
-            if (ratio < 3) {
-              return (
-                <div className="mt-1 rounded-md bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 px-2.5 py-1.5 flex items-center gap-1.5">
-                  <AlertTriangle className="h-3.5 w-3.5 text-amber-500 shrink-0" />
-                  <p className="text-[10px] sm:text-[9px] text-amber-600 dark:text-amber-400 font-medium">
-                    Low contrast ({ratio.toFixed(1)}:1) — QR may be hard to scan
-                  </p>
-                </div>
-              );
-            }
-            if (ratio < 4.5) {
-              return (
-                <div className="mt-1 rounded-md bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 px-2.5 py-1.5 flex items-center gap-1.5">
-                  <AlertTriangle className="h-3.5 w-3.5 text-amber-500 shrink-0" />
-                  <p className="text-[10px] sm:text-[9px] text-amber-600 dark:text-amber-400 font-medium">
-                    Low contrast ({ratio.toFixed(1)}:1) — May reduce scan reliability
-                  </p>
-                </div>
-              );
-            }
-          } catch {
-            // Silently skip if colors can't be parsed
-          }
-          return null;
-        })()}
+        {contrastRatio < 2 && (
+          <div className="mt-1 rounded-md bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800 px-2.5 py-1.5 flex items-center gap-1.5">
+            <AlertTriangle className="h-3.5 w-3.5 text-red-500 shrink-0" />
+            <p className="text-[10px] sm:text-[9px] text-red-600 dark:text-red-400 font-medium">
+              Very low contrast ({contrastRatio.toFixed(1)}:1) — QR will NOT scan
+            </p>
+          </div>
+        )}
+        {contrastRatio >= 2 && contrastRatio < 3 && (
+          <div className="mt-1 rounded-md bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 px-2.5 py-1.5 flex items-center gap-1.5">
+            <AlertTriangle className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+            <p className="text-[10px] sm:text-[9px] text-amber-600 dark:text-amber-400 font-medium">
+              Low contrast ({contrastRatio.toFixed(1)}:1) — QR may be hard to scan
+            </p>
+          </div>
+        )}
+        {contrastRatio >= 3 && contrastRatio < 4.5 && (
+          <div className="mt-1 rounded-md bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 px-2.5 py-1.5 flex items-center gap-1.5">
+            <AlertTriangle className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+            <p className="text-[10px] sm:text-[9px] text-amber-600 dark:text-amber-400 font-medium">
+              Low contrast ({contrastRatio.toFixed(1)}:1) — May reduce scan reliability
+            </p>
+          </div>
+        )}
       </div>
 
       {/* ── Logo Upload ── */}
@@ -1435,7 +1452,8 @@ export default function DownloadPanel() {
                   min={10}
                   max={35}
                   step={1}
-                  onValueChange={(v) => setLogoSize(v[0])}
+                  onValueChange={(v) => debouncedSetLogoSize(v[0])}
+                  onValueCommit={(v) => setLogoSize(v[0])}
                   className="flex-1"
                   aria-label="Logo size"
                 />
@@ -1453,7 +1471,8 @@ export default function DownloadPanel() {
                   min={5}
                   max={50}
                   step={1}
-                  onValueChange={(v) => setLogoPadding(v[0])}
+                  onValueChange={(v) => debouncedSetLogoPadding(v[0])}
+                  onValueCommit={(v) => setLogoPadding(v[0])}
                   className="flex-1"
                   aria-label="Logo white section padding"
                 />

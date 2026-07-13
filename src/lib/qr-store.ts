@@ -229,5 +229,5 @@ export const useQRStore = create<QRState>((set, get) => ({
 // app load happens in QRForgeApp via restoreAutoSave(). Future tools get the
 // same by adding this ONE line after their store definition.
 createAutoSave(useQRStore, 'qrforge-autosave-qr', {
-  exclude: ['qrGenerating'],
+  exclude: ['qrGenerating', 'qrDataUrl', 'qrSvgString'],
 });
