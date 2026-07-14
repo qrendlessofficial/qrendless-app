@@ -679,7 +679,7 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
     const isEditMode = showSizeEditor;
 
     return (
-      <div className="flex flex-col items-center justify-center w-full h-full relative overflow-hidden py-0 sm:py-4">
+      <div className={`flex flex-col items-center w-full h-full relative overflow-hidden ${isMobile ? 'justify-start pt-1' : 'justify-center py-0 sm:py-4'}`}>
         {/* Decorative glow orbs — hidden on mobile to save GPU */}
         {!isMobile && (
           <div className="absolute inset-0 overflow-hidden pointer-events-none">
@@ -699,39 +699,39 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
 
         {/* Top badges — hidden in edit mode, very compact on mobile */}
         {!isEditMode && (
-          <div className={`relative z-10 flex items-center ${isMobile ? 'gap-1 mb-0.5' : 'gap-1.5 sm:gap-2 mb-2 sm:mb-3'} flex-wrap justify-center`}>
-            <Badge className={`bg-white/15 text-white border-white/20 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
-              <Zap className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />
+          <div className={`relative z-10 flex items-center ${isMobile ? 'gap-1 mb-0.5' : 'gap-1.5 sm:gap-2 mb-2 sm:mb-3'}`}>
+            <Badge className={`bg-white/15 text-white border-white/20 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[9px] px-1.5 py-0.5' : 'text-[10px]'}`}>
+              <Zap className={`${isMobile ? 'h-2 w-2' : 'h-2.5 w-2.5'}`} />
               LIVE
             </Badge>
             {(() => {
               const validity = validateQRContent(encodedContent, qrDataUrl, qrGenerated, errorCorrectionLevel);
               if (validity === 'valid') return (
-                <Badge className={`bg-emerald-400/20 text-emerald-100 border-emerald-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
-                  <CheckCircle2 className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />
+                <Badge className={`bg-emerald-400/20 text-emerald-100 border-emerald-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[9px] px-1.5 py-0.5' : 'text-[10px]'}`}>
+                  <CheckCircle2 className={`${isMobile ? 'h-2 w-2' : 'h-2.5 w-2.5'}`} />
                   VALID
                 </Badge>
               );
               if (validity === 'near-capacity') return (
-                <Badge className={`bg-amber-400/20 text-amber-100 border-amber-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
-                  <AlertTriangle className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />
+                <Badge className={`bg-amber-400/20 text-amber-100 border-amber-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[9px] px-1.5 py-0.5' : 'text-[10px]'}`}>
+                  <AlertTriangle className={`${isMobile ? 'h-2 w-2' : 'h-2.5 w-2.5'}`} />
                   ⚠
                 </Badge>
               );
               return (
-                <Badge className={`bg-red-400/20 text-red-100 border-red-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
-                  <AlertTriangle className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />
+                <Badge className={`bg-red-400/20 text-red-100 border-red-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[9px] px-1.5 py-0.5' : 'text-[10px]'}`}>
+                  <AlertTriangle className={`${isMobile ? 'h-2 w-2' : 'h-2.5 w-2.5'}`} />
                   !!
                 </Badge>
               );
             })()}
-            <Badge className={`bg-teal-400/20 text-teal-100 border-teal-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
-              <FileOutput className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />
+            <Badge className={`bg-white/15 text-white dark:bg-primary/10 dark:text-foreground border-white/20 dark:border-primary/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[9px] px-1.5 py-0.5' : 'text-[10px]'}`}>
+              <FileOutput className={`${isMobile ? 'h-2 w-2' : 'h-2.5 w-2.5'}`} />
               {downloadFormat.toUpperCase()}
             </Badge>
             {/* Scannability badge in showcase */}
             {qrGenerated && qrDataUrl && (
-              <Badge className={`${scanBadge.className} gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
+              <Badge className={`${scanBadge.className} gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[9px] px-1.5 py-0.5' : 'text-[10px]'}`}>
                 <span>{scanBadge.icon}</span>
                 {scanBadge.text}
               </Badge>
@@ -924,9 +924,9 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
             </div>
 
             {/* Print category badge — more compact on mobile */}
-            <div className={`bg-black/25 backdrop-blur-sm border border-white/10 rounded-md z-10 flex items-center gap-0.5 ${isMobile ? 'absolute top-0.5 left-0.5 px-1 py-0' : 'absolute top-1 sm:top-1.5 left-1 sm:left-2 px-1 sm:px-1.5 py-0.5'}`}>
-              <span className={`${isMobile ? 'text-[8px]' : 'text-[10px]'}`}>{printCategory.emoji}</span>
-              <span className={`${isMobile ? 'text-[6px]' : 'text-[8px]'} font-semibold text-white/75`}>{printCategory.label}</span>
+            <div className={`bg-black/25 backdrop-blur-sm border border-white/10 rounded-md z-10 flex items-center gap-0.5 ${isMobile ? 'absolute top-0.5 left-0.5 px-1.5 py-0.5' : 'absolute top-1 sm:top-1.5 left-1 sm:left-2 px-1 sm:px-1.5 py-0.5'}`}>
+              <span className={`${isMobile ? 'text-[10px]' : 'text-[10px]'}`}>{printCategory.emoji}</span>
+              <span className={`${isMobile ? 'text-[8px]' : 'text-[8px]'} font-semibold text-white/75`}>{printCategory.label}</span>
             </div>
 
             {/* Live size readout (edit mode) */}
@@ -953,53 +953,94 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
           </div>
         )}
 
-        {/* Bottom info strip — desktop only */}
-        {qrGenerated && !isEditMode && !isMobile && (
-          <div className="relative z-10 flex flex-col items-center gap-1.5 sm:gap-2 w-full px-3 sm:px-6 mt-2 sm:mt-3">
-            {/* Size progress bar */}
-            <div className="w-full max-w-[280px] sm:max-w-[300px] 2xl:max-w-[380px]">
-              <div className="flex items-center justify-between mb-0.5 sm:mb-1">
-                <span className="text-[10px] sm:text-[10px] 2xl:text-xs font-semibold text-white/60 uppercase tracking-wider flex items-center gap-0.5 sm:gap-1">
-                  <Ruler className="h-2.5 w-2.5 sm:h-3 sm:w-3 2xl:h-4 2xl:w-4" />
-                  {sizeInfo.desc}
-                </span>
-                <span className="text-[10px] sm:text-[10px] 2xl:text-xs text-white/50 tabular-nums">
-                  {downloadSize}&times;{downloadSize}px &middot; {mmSize}&times;{mmSize}mm
-                </span>
+        {/* Bottom info strip — mobile + desktop */}
+        {qrGenerated && !isEditMode && (
+          <>
+            {/* Mobile: compact single-line strip */}
+            {isMobile && (
+              <div className="relative z-10 flex flex-col items-center gap-1 w-full px-3 mt-1.5">
+                {/* Size + dimensions */}
+                <div className="flex items-center justify-center gap-1.5 text-[9px] text-white/60 flex-wrap">
+                  <span className="font-semibold uppercase tracking-wider">{sizeInfo.desc}</span>
+                  <span className="text-white/25">&middot;</span>
+                  <span className="tabular-nums">{downloadSize}&times;{downloadSize}px</span>
+                  <span className="text-white/25">&middot;</span>
+                  <span className="tabular-nums">{mmSize}&times;{mmSize}mm</span>
+                </div>
+                {/* Detail pills row — compact for mobile */}
+                <div className="flex items-center justify-center gap-1 text-[8px] text-white/50 flex-wrap">
+                  <span className="flex items-center gap-0.5">
+                    <span>{selectedType?.icon}</span>
+                    <span>{selectedType?.name}</span>
+                  </span>
+                  <span className="text-white/20">|</span>
+                  <span className="flex items-center gap-0.5">
+                    <ScanLine className="h-2 w-2 text-white/40" />
+                    {scanDist}
+                  </span>
+                  <span className="text-white/20">|</span>
+                  <span className="tabular-nums">{qrModuleCount ? `${qrModuleCount}&times;${qrModuleCount}` : 'QR'}</span>
+                  <span className="text-white/20">|</span>
+                  <span>ECC {errorCorrectionLevel}</span>
+                  <span className="text-white/20">|</span>
+                  <span className="uppercase font-medium">{downloadFormat}</span>
+                </div>
+                {/* Privacy */}
+                <div className="flex items-center gap-0.5">
+                  <Shield className="h-2 w-2 text-emerald-400/50" />
+                  <span className="text-[7px] text-white/30">100% browser-based &middot; Zero server processing</span>
+                </div>
               </div>
-              <div className="h-1 sm:h-1.5 2xl:h-2 bg-white/10 rounded-full overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-white/60 to-white/40"
-                  style={{ width: `${Math.max(5, visualPercent)}%`, transition: 'width 120ms ease-out' }}
-                />
+            )}
+            {/* Desktop: full info strip with progress bar */}
+            {!isMobile && (
+              <div className="relative z-10 flex flex-col items-center gap-1.5 sm:gap-2 w-full px-3 sm:px-6 mt-2 sm:mt-3">
+                {/* Size progress bar */}
+                <div className="w-full max-w-[280px] sm:max-w-[300px] 2xl:max-w-[380px]">
+                  <div className="flex items-center justify-between mb-0.5 sm:mb-1">
+                    <span className="text-[10px] sm:text-[10px] 2xl:text-xs font-semibold text-white/60 uppercase tracking-wider flex items-center gap-0.5 sm:gap-1">
+                      <Ruler className="h-2.5 w-2.5 sm:h-3 sm:w-3 2xl:h-4 2xl:w-4" />
+                      {sizeInfo.desc}
+                    </span>
+                    <span className="text-[10px] sm:text-[10px] 2xl:text-xs text-white/50 tabular-nums">
+                      {downloadSize}&times;{downloadSize}px &middot; {mmSize}&times;{mmSize}mm
+                    </span>
+                  </div>
+                  <div className="h-1 sm:h-1.5 2xl:h-2 bg-white/10 rounded-full overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-white/60 to-white/40"
+                      style={{ width: `${Math.max(5, visualPercent)}%`, transition: 'width 120ms ease-out' }}
+                    />
+                  </div>
+                </div>
+
+                {/* Detail pills row */}
+                <div className="flex items-center justify-center gap-1.5 sm:gap-2.5 2xl:gap-3 text-[10px] sm:text-[10px] 2xl:text-xs text-white/50 flex-wrap">
+                  <span className="flex items-center gap-0.5 2xl:gap-1">
+                    <span>{selectedType?.icon}</span>
+                    <span>{selectedType?.name}</span>
+                  </span>
+                  <span className="text-white/20">|</span>
+                  <span className="flex items-center gap-0.5 2xl:gap-1">
+                    <ScanLine className="h-2.5 w-2.5 2xl:h-3.5 2xl:w-3.5 text-white/40" />
+                    {scanDist}
+                  </span>
+                  <span className="text-white/20">|</span>
+                  <span>{qrModuleCount ? `${qrModuleCount}&times;${qrModuleCount}` : 'QR'}</span>
+                  <span className="text-white/20">|</span>
+                  <span>ECC {errorCorrectionLevel}</span>
+                  <span className="text-white/20">|</span>
+                  <span className="uppercase font-medium">{downloadFormat}</span>
+                </div>
+
+                {/* Privacy footer */}
+                <div className="flex items-center gap-0.5 sm:gap-1 2xl:gap-1.5">
+                  <Shield className="h-2.5 w-2.5 2xl:h-3.5 2xl:w-3.5 text-emerald-400/50" />
+                  <span className="text-[9px] sm:text-[9px] 2xl:text-xs text-white/30">100% browser-based &middot; Zero server processing</span>
+                </div>
               </div>
-            </div>
-
-            {/* Detail pills row */}
-            <div className="flex items-center justify-center gap-1.5 sm:gap-2.5 2xl:gap-3 text-[10px] sm:text-[10px] 2xl:text-xs text-white/50 flex-wrap">
-              <span className="flex items-center gap-0.5 2xl:gap-1">
-                <span>{selectedType?.icon}</span>
-                <span>{selectedType?.name}</span>
-              </span>
-              <span className="text-white/20">|</span>
-              <span className="flex items-center gap-0.5 2xl:gap-1">
-                <ScanLine className="h-2.5 w-2.5 2xl:h-3.5 2xl:w-3.5 text-white/40" />
-                {scanDist}
-              </span>
-              <span className="text-white/20">|</span>
-              <span>{qrModuleCount ? `${qrModuleCount}&times;${qrModuleCount}` : 'QR'}</span>
-              <span className="text-white/20">|</span>
-              <span>ECC {errorCorrectionLevel}</span>
-              <span className="text-white/20">|</span>
-              <span className="uppercase font-medium">{downloadFormat}</span>
-            </div>
-
-            {/* Privacy footer */}
-            <div className="flex items-center gap-0.5 sm:gap-1 2xl:gap-1.5">
-              <Shield className="h-2.5 w-2.5 2xl:h-3.5 2xl:w-3.5 text-emerald-400/50" />
-              <span className="text-[9px] sm:text-[9px] 2xl:text-xs text-white/30">100% browser-based &middot; Zero server processing</span>
-            </div>
-          </div>
+            )}
+          </>
         )}
       </div>
     );
@@ -1145,8 +1186,8 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
         <CardContent className="p-3 sm:p-4 flex flex-col items-center gap-3">
           <div
             ref={pulseRef}
-            className="w-full aspect-square max-w-[240px] rounded-xl border-2 border-dashed border-border/60 flex items-center justify-center overflow-hidden relative"
-            style={{ backgroundColor }}
+            className="w-full aspect-square rounded-xl border-2 border-dashed border-border/60 flex items-center justify-center overflow-hidden relative transition-all duration-300 ease-out"
+            style={{ backgroundColor, maxWidth: `${sidebarMaxWidth}px` }}
           >
             {qrGenerating ? (
               <div className="flex flex-col items-center gap-3 text-muted-foreground">
@@ -1178,6 +1219,13 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
             {qrGenerated && qrDataUrl && (
               <div className="absolute inset-0 rounded-xl ring-2 ring-emerald-500/20 pointer-events-none" />
             )}
+            {/* Size badge overlay — shows current size on the preview */}
+            {qrGenerated && qrDataUrl && (
+              <div className="absolute -bottom-1 -right-1 flex items-center gap-0.5 bg-white/95 dark:bg-slate-800/95 backdrop-blur-sm border border-white/50 rounded-lg px-1.5 py-0 shadow-lg z-10">
+                <Ruler className="h-2.5 w-2.5 text-foreground" />
+                <span className="text-[9px] font-bold text-foreground tabular-nums">{sizeInfo.label}</span>
+              </div>
+            )}
           </div>
           {qrGenerated && (
             <div className="flex items-center gap-2 w-full flex-wrap">
@@ -1201,8 +1249,8 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
       </Card>
       {qrGenerated && (
         <Card className="border-border/50">
-          <CardContent className="p-3 space-y-2">
-            <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
+          <CardContent className="p-3 2xl:p-4 space-y-2">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs 2xl:text-sm">
               <span className="text-muted-foreground">Type</span>
               <span className="font-medium text-foreground truncate">{selectedType?.icon} {selectedType?.name}</span>
               <span className="text-muted-foreground">Modules</span>

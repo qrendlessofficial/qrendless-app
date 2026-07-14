@@ -262,8 +262,8 @@ function StepContent() {
               <CustomizeQRPreview />
             </div>
           </div>
-          {/* Mobile preview — compact always-visible bottom strip */}
-          <div className="md:hidden shrink-0 border-t border-border/40 bg-muted/5 px-4 sm:px-4 py-3 sm:py-3 max-h-[220px] sm:max-h-[220px] overflow-y-auto">
+          {/* Mobile: Inline bottom preview strip — takes real space (like QR Generator) */}
+          <div className="md:hidden shrink-0 border-t border-border/40 bg-background/95 backdrop-blur-md px-3 sm:px-4 py-3 sm:py-3 max-h-[200px] sm:max-h-[180px] overflow-y-auto">
             <CustomizeQRPreview compact />
           </div>
         </div>
@@ -277,7 +277,7 @@ function StepContent() {
           </div>
           {/* Desktop: Right — Download Controls */}
           <div className="hidden md:flex flex-1 flex-col overflow-y-auto scroll-smooth bg-gradient-to-bl from-slate-50 via-white to-primary-gradient-to/30 dark:from-slate-950 dark:via-background dark:to-primary-gradient-to/10 relative">
-            <div className="flex-1 flex flex-col justify-start px-6 sm:px-8 xl:px-12 pt-0 pb-6">
+            <div className="flex-1 flex flex-col justify-center px-6 sm:px-8 xl:px-12 py-6">
               <DownloadViewToggle />
               <div className="mt-2">
                 {downloadView === 'customize' ? <CustomizeDownloadPanel /> : <CustomizeDownloadPage />}
@@ -286,13 +286,15 @@ function StepContent() {
           </div>
           {/* Mobile: QR stays visible at top, controls scroll below */}
           <div className="flex-1 min-h-0 flex flex-col md:hidden">
-            {/* Compact sticky QR area — about 40% of viewport */}
-            <div className="shrink-0 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to relative overflow-hidden" style={{ height: '40vh' }}>
+            {/* QR area — 42vh on mobile to show info strip below QR with buffer */}
+            <div className="shrink-0 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to relative overflow-hidden" style={{ height: '42vh' }}>
               <CustomizeQRPreview showcase />
             </div>
             {/* Controls area — scrolls within remaining space */}
-            <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain bg-background rounded-t-[28px] sm:rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]">
-              <div className="px-4 sm:px-5 pt-0 pb-[max(7rem,env(safe-area-inset-bottom)+6rem)]">
+            <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain bg-background rounded-t-[28px] sm:rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]"
+              style={{ WebkitOverflowScrolling: 'touch' }}
+            >
+              <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-[max(7rem,env(safe-area-inset-bottom)+6rem)]">
                 <DownloadViewToggle />
                 <div className="mt-2">
                   {downloadView === 'customize' ? <CustomizeDownloadPanel /> : <CustomizeDownloadPage />}
