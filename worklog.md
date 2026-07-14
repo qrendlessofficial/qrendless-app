@@ -459,3 +459,27 @@ Completed replacements per file:
 
 - Verified: grep for QRForge|qrforge|qr-forge|QR Forge across all 7 files in qr-protect/ returns ZERO matches — all old brand names fully replaced.
 - Status: COMPLETED
+---
+Task ID: 1
+Agent: Main Agent
+Task: Fix laggy/stuttering QR preview when selecting sizes on customize download page
+
+Work Log:
+- Read and analyzed CustomizeQRPreview.tsx (1344 lines), CustomizeDownloadPage.tsx (1402 lines), QRPreview.tsx (993 lines), and CustomizeQRApp.tsx to identify performance bottlenecks
+- Identified root cause: CustomizeDownloadPage destructured 40+ fields from useCustomizeStore() causing massive re-renders on every size change
+- Identified secondary cause: CustomizeQRPreview re-computed heavy layout calculations (boxPercent, sidebarMaxWidth, mobileMaxWidthPx) on every downloadSize change without batching
+- Implemented 3 key optimizations:
+
+1. **CustomizeDownloadPage.tsx** - Added `useShallow` from zustand/react/shallow for store subscription (prevents re-renders from unrelated store field changes) + wrapped all `setDownloadSize` calls in `startTransition` (makes size updates non-blocking, so React can interrupt renders if a new click comes in)
+
+2. **CustomizeQRPreview.tsx** - Added `visualDownloadSize` state with `requestAnimationFrame` batching (collapses multiple downloadSize changes within the same animation frame into a single layout update), RAF-batched viewport resize tracking, `startTransition` for ResizeObserver updates, and `startTransition` for drag-end and keyboard size changes
+
+3. All visual layout calculations (boxPercent, sidebarMaxWidth, mobileMaxWidthPx, visualPercent) now use `visualDownloadSize` instead of `downloadSize` for smooth RAF-batched updates, while text labels and export values still use the real `downloadSize`
+
+Stage Summary:
+- Lint passes cleanly (0 errors, 3 pre-existing warnings)
+- Dev server running with no errors
+- Browser tested at 1080p, 2K (2560x1440), and 4K (3840x2160) resolutions
+- Size preset clicks (S/M/L/XL/2K/4K) all work without errors
+- QR preview updates smoothly with CSS transitions (120ms ease-out)
+- Key files modified: CustomizeDownloadPage.tsx, CustomizeQRPreview.tsx

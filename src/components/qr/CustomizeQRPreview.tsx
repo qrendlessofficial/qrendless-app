@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useCallback, useMemo, useEffect, useState } from 'react';
+import { useRef, useCallback, useMemo, useEffect, useState, startTransition, useTransition } from 'react';
 import jsQR from 'jsqr';
 import { useCustomizeStore } from '@/lib/customize-store';
 import { useShallow } from 'zustand/react/shallow';
@@ -251,12 +251,43 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
   const selectedType = selectedTypeId ? getTypeById(selectedTypeId) : null;
   const [t] = useT();
 
+  // ── Visual downloadSize — RAF-batched for smooth layout updates ────────────
+  // When the user clicks size presets rapidly, downloadSize changes fire multiple
+  // times per frame. Without batching, each change triggers a full re-render with
+  // layout recalculations (boxPercent, sidebarMaxWidth, mobileMaxWidthPx), causing
+  // visible stutter. By syncing visualDownloadSize via requestAnimationFrame, we
+  // collapse multiple store changes within the same frame into a SINGLE layout
+  // update — the CSS transition (120ms ease-out) smooths the visual animation.
+  //
+  // Uses:
+  //   visualDownloadSize → layout: boxPercent, sidebarMaxWidth, mobileMaxWidthPx
+  //   downloadSize       → display: text labels, size badges, actual export
+  const [visualDownloadSize, setVisualDownloadSize] = useState(downloadSize);
+  const visualRafRef = useRef<number>(0);
+  useEffect(() => {
+    // Cancel any pending visual update and schedule a new one on next frame
+    cancelAnimationFrame(visualRafRef.current);
+    visualRafRef.current = requestAnimationFrame(() => {
+      setVisualDownloadSize(downloadSize);
+    });
+    return () => cancelAnimationFrame(visualRafRef.current);
+  }, [downloadSize]);
+
   // ── Viewport width tracking for responsive 2K/4K scaling ──
   const [viewportWidth, setViewportWidth] = useState(() => typeof window !== 'undefined' ? window.innerWidth : 1920);
+  const viewportRafRef = useRef<number>(0);
   useEffect(() => {
-    const handleResize = () => setViewportWidth(window.innerWidth);
+    const handleResize = () => {
+      cancelAnimationFrame(viewportRafRef.current);
+      viewportRafRef.current = requestAnimationFrame(() => {
+        setViewportWidth(window.innerWidth);
+      });
+    };
     window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      cancelAnimationFrame(viewportRafRef.current);
+    };
   }, []);
 
   const pulseRef = useRef<HTMLDivElement>(null);
@@ -265,13 +296,14 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
   const scanDist = useMemo(() => calculateScanDistance(downloadSize), [downloadSize]);
 
   const sizeInfo = useMemo(() => getSizeLabel(downloadSize), [downloadSize]);
-  const visualPercent = useMemo(() => downloadSizeToVisualPercent(downloadSize), [downloadSize]);
+  const visualPercent = useMemo(() => downloadSizeToVisualPercent(visualDownloadSize), [visualDownloadSize]);
 
   // ── Dynamic showcase QR size based on downloadSize ──
   // Mirrors QRPreview.tsx: maps S→smaller preview, 4K→larger preview.
   // The maxWidth scales with downloadSize so 2K/4K previews are visibly larger.
+  // Uses visualDownloadSize for smooth RAF-batched layout updates.
   const sidebarMaxWidth = useMemo(() => {
-    const fraction = downloadSizeToVisualFraction(downloadSize);
+    const fraction = downloadSizeToVisualFraction(visualDownloadSize);
     // Responsive ranges with WIDER spread for dramatic visual size differences:
     // 1080p→100-380, 2K→130-520, 4K→180-640
     let minPx = 100, maxPx = 380;
@@ -279,7 +311,7 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
     else if (viewportWidth >= 2560) { minPx = 130; maxPx = 520; }
     else if (viewportWidth >= 1920) { minPx = 110; maxPx = 440; }
     return Math.round(minPx + fraction * (maxPx - minPx));
-  }, [downloadSize, viewportWidth]);
+  }, [visualDownloadSize, viewportWidth]);
 
   // Responsive box scaling — uses the SAME piecewise-linear mapping as the
   // QR Generator (downloadSizeToVisualFraction) for dramatic visual differences
@@ -287,8 +319,9 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
   //
   // Mobile: 25%–88% range for clear size differentiation even on narrow screens
   // Desktop: 10%–95% range (direct fraction-to-percent mapping)
+  // Uses visualDownloadSize for smooth RAF-batched layout updates.
   const boxPercent = useMemo(() => {
-    const fraction = downloadSizeToVisualFraction(downloadSize);
+    const fraction = downloadSizeToVisualFraction(visualDownloadSize);
     if (isMobile) {
       // Mobile: map the 0.10–0.95 fraction range to 25%–88% for better visibility
       // Gives DRAMATIC visual differences between all sizes including 2K/4K
@@ -299,7 +332,7 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
       return mobileMin + t * (mobileMax - mobileMin);
     }
     return fraction * 100;
-  }, [downloadSize, isMobile]);
+  }, [visualDownloadSize, isMobile]);
 
   // ── Height-based constraint for mobile showcase ──
   // On mobile, the QR preview container is shorter than it is wide (e.g. 40vh).
@@ -327,10 +360,14 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
       if (!el) return;
       const { width, height } = el.getBoundingClientRect();
       if (width > 0 && height > 0) {
-        setHeightMaxPx((prev) => {
-          // Use 95% of available height to leave a small margin
-          const newMax = Math.floor(height * 0.95);
-          return Math.abs(newMax - prev) > 2 ? newMax : prev;
+        // Use startTransition so ResizeObserver-triggered state updates don't
+        // block the main thread during rapid size changes
+        startTransition(() => {
+          setHeightMaxPx((prev) => {
+            // Use 95% of available height to leave a small margin
+            const newMax = Math.floor(height * 0.95);
+            return Math.abs(newMax - prev) > 2 ? newMax : prev;
+          });
         });
       }
     };
@@ -374,13 +411,13 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
   // Mirrors QRPreview.tsx exactly for consistent behavior.
   const mobileMaxWidthPx = useMemo(() => {
     if (!isMobile) return 9999;
-    const fraction = downloadSizeToVisualFraction(downloadSize);
+    const fraction = downloadSizeToVisualFraction(visualDownloadSize);
     const t = Math.max(0, Math.min(1, (fraction - 0.10) / (0.95 - 0.10)));
     const ratio = 0.25 + t * (0.92 - 0.25);
     const scaledPx = Math.round(heightMaxPx * ratio);
     const vwCap = typeof window !== 'undefined' ? window.innerWidth * 0.92 : 9999;
     return Math.min(scaledPx, vwCap);
-  }, [downloadSize, isMobile, heightMaxPx]);
+  }, [visualDownloadSize, isMobile, heightMaxPx]);
 
   const printCategory = useMemo(() => getPrintSizeCategory(mmSize), [mmSize]);
 
@@ -522,7 +559,7 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
 
       const newPx = Math.max(SIZE_MIN, Math.min(SIZE_MAX, Math.round(toDownloadSize(ds.lastPercent) / 8) * 8));
       const newMm = pxToMm(newPx);
-      setDownloadSize(newPx);
+      startTransition(() => setDownloadSize(newPx));
 
       ds.active = false;
 
@@ -567,7 +604,7 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
       }
 
       e.preventDefault();
-      setDownloadSize(Math.max(SIZE_MIN, Math.min(SIZE_MAX, downloadSize + delta)));
+      startTransition(() => setDownloadSize(Math.max(SIZE_MIN, Math.min(SIZE_MAX, downloadSize + delta))));
     }
 
     window.addEventListener('keydown', onKeyDown);
