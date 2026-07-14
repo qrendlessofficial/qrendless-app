@@ -3,12 +3,14 @@
 /**
  * QRForge PRO — Premium AdSense-Approval Footer
  *
- * Fully compliant footer for Google AdSense approval with:
- * - About section with brand description
- * - Product/Tools navigation
+ * Redesigned with:
+ * - Brand + About section with trust badges
+ * - Tools navigation (7 tools)
+ * - QR Categories (top 8 active categories that navigate to QR Generator)
+ * - Blog & Resources (helpful articles / guides)
+ * - Share & Connect (social sharing, link copy)
  * - Legal links (Privacy Policy, Terms of Service, Cookie Policy, Disclaimer)
  * - Contact information
- * - Social/community links
  * - Copyright notice
  * - All legal pages rendered in Dialog modals (no routing needed)
  * - Dark/light mode support
@@ -19,6 +21,7 @@ import { useState, useCallback } from 'react';
 import { useModeStore, type AppMode } from '@/lib/mode-store';
 import { useQRStore } from '@/lib/qr-store';
 import { useI18n, LOCALES, type LocaleCode } from '@/lib/i18n';
+import { CATEGORIES } from '@/lib/qr-categories';
 import {
   QrCode,
   Shield,
@@ -35,6 +38,14 @@ import {
   Sparkles,
   Code2,
   ChevronRight,
+  Share2,
+  Copy,
+  Check,
+  BookOpen,
+  Lightbulb,
+  Zap,
+  Heart,
+  ExternalLink,
 } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import {
@@ -90,7 +101,7 @@ QRForge PRO — Terms of Service
 Last updated: June 2025
 
 1. Acceptance of Terms
-By accessing and using QRForge PRO at qrforge.pro (the "Service"), you agree to be bound by these Terms of Service. If you do not agree to these terms, please do not use the Service.
+By accessing and using QRForge PRO at qrforge.pro (the "Service"), you agree to be bound by these Terms of Service. If you do not agree with these terms, please do not use the Service.
 
 2. Description of Service
 QRForge PRO is a free, browser-based QR code toolkit that provides tools for generating, customizing, scanning, enhancing, decoding, and password-protecting QR codes and barcodes. All processing occurs entirely within your web browser.
@@ -225,15 +236,23 @@ const TOOLS_LIST = [
   { icon: Lock, label: 'Password Protect', mode: 'protect' as const },
 ];
 
-const FEATURES_LIST = [
-  '1,469+ QR Types',
-  '13+ Barcode Formats',
-  'AES-256 Encryption',
-  'Bulk Generation',
-  'Print-Ready PDFs',
-  'Zero-Upload Privacy',
-  '100% Browser-Based',
-  'Free Forever',
+// Top 8 popular categories for footer (excluding Customize QR id=39)
+const FOOTER_CATEGORIES = CATEGORIES.filter((c) => c.id !== 39 && c.active).slice(0, 8);
+
+const BLOG_POSTS = [
+  { icon: Lightbulb, title: 'How QR Codes Work', desc: 'Learn the science behind QR code scanning and generation' },
+  { icon: Zap, title: '10 Ways to Use QR for Business', desc: 'Boost engagement with smart QR strategies' },
+  { icon: BookOpen, title: 'QR Code Error Correction', desc: 'Understand L, M, Q, H levels for reliable scanning' },
+  { icon: Shield, title: 'Is Your QR Code Secure?', desc: 'Best practices for safe QR code sharing' },
+  { icon: Heart, title: 'Creative QR Code Designs', desc: 'Stand out with branded QR codes that get scanned' },
+];
+
+const SHARE_PLATFORMS = [
+  { name: 'Twitter / X', icon: '𝕏', url: 'https://twitter.com/intent/tweet?text=Check%20out%20QRForge%20PRO%20-%20Free%20QR%20Code%20Toolkit%20with%201%2C469%2B%20types!&url=https://qrforge.pro' },
+  { name: 'Facebook', icon: 'f', url: 'https://www.facebook.com/sharer/sharer.php?u=https://qrforge.pro' },
+  { name: 'LinkedIn', icon: 'in', url: 'https://www.linkedin.com/sharing/share-offsite/?url=https://qrforge.pro' },
+  { name: 'WhatsApp', icon: '💬', url: 'https://wa.me/?text=Check%20out%20QRForge%20PRO%20-%20Free%20QR%20Code%20Toolkit!%20https://qrforge.pro' },
+  { name: 'Reddit', icon: 'R', url: 'https://reddit.com/submit?url=https://qrforge.pro&title=QRForge%20PRO%20-%20Free%20QR%20Code%20Toolkit' },
 ];
 
 // ─── Legal Dialog Component ────────────────────────────────────────────────
@@ -266,7 +285,6 @@ function LegalDialog({
             {LEGAL_CONTENT[page].split('\n').map((line, i) => {
               const trimmed = line.trim();
               if (!trimmed) return <div key={i} className="h-3" />;
-              // Section headers (numbered like "1. Title")
               if (/^\d+\.\s+[A-Z]/.test(trimmed)) {
                 return (
                   <h3 key={i} className="text-sm font-bold text-foreground mt-5 mb-2">
@@ -274,7 +292,6 @@ function LegalDialog({
                   </h3>
                 );
               }
-              // Sub-items starting with "-"
               if (trimmed.startsWith('-')) {
                 return (
                   <p key={i} className="text-xs text-muted-foreground leading-relaxed pl-4 py-0.5">
@@ -282,7 +299,6 @@ function LegalDialog({
                   </p>
                 );
               }
-              // Regular paragraph
               return (
                 <p key={i} className="text-xs text-muted-foreground leading-relaxed mb-1">
                   {trimmed}
@@ -298,9 +314,6 @@ function LegalDialog({
 
 // ─── Main PremiumFooter Component ──────────────────────────────────────────
 
-// ─── Locale Switcher ─────────────────────────────────────────────────────────
-// Small inline dropdown so users can pick a UI language. The choice is
-// persisted to localStorage and shared across tabs by the i18n store.
 function LocaleSwitcher() {
   const locale = useI18n((s) => s.locale);
   const setLocale = useI18n((s) => s.setLocale);
@@ -323,6 +336,7 @@ function LocaleSwitcher() {
 export default function PremiumFooter() {
   const [legalPage, setLegalPage] = useState<LegalPage | null>(null);
   const [legalOpen, setLegalOpen] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
   const setMode = useModeStore((s) => s.setMode);
 
   const handleLegalClick = useCallback((page: LegalPage) => {
@@ -333,20 +347,73 @@ export default function PremiumFooter() {
   const handleLegalClose = useCallback((open: boolean) => {
     setLegalOpen(open);
     if (!open) {
-      // Delay clearing page so exit animation can play
       setTimeout(() => setLegalPage(null), 200);
     }
   }, []);
 
+  const handleCategoryClick = useCallback((categoryId: number) => {
+    setMode('single');
+    const qrState = useQRStore.getState();
+    if (qrState.step !== 'choose-type' || qrState.selectedCategoryId !== null) {
+      useQRStore.getState().setSelectedCategory(null);
+      useQRStore.getState().setStep('choose-type');
+    }
+    if (!qrState.showCategoryGrid) {
+      useQRStore.getState().setShowCategoryGrid(true);
+    }
+    // After a tick, select the category so the user lands on its types
+    requestAnimationFrame(() => {
+      useQRStore.getState().setSelectedCategory(categoryId);
+    });
+    requestAnimationFrame(() => {
+      const scrollable = document.querySelector('.overflow-y-auto');
+      if (scrollable) scrollable.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    });
+  }, [setMode]);
+
+  const handleCopyLink = useCallback(() => {
+    navigator.clipboard.writeText('https://qrforge.pro').then(() => {
+      setLinkCopied(true);
+      setTimeout(() => setLinkCopied(false), 2000);
+    }).catch(() => {
+      // Fallback
+      const textarea = document.createElement('textarea');
+      textarea.value = 'https://qrforge.pro';
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+      setLinkCopied(true);
+      setTimeout(() => setLinkCopied(false), 2000);
+    });
+  }, []);
+
+  const handleShare = useCallback(() => {
+    if (navigator.share) {
+      navigator.share({
+        title: 'QRForge PRO — Free QR Code Toolkit',
+        text: 'Generate 1,469+ QR types, scan barcodes, decode, enhance, encrypt. 100% browser-based, no sign-up.',
+        url: 'https://qrforge.pro',
+      }).catch(() => {});
+    } else {
+      handleCopyLink();
+    }
+  }, [handleCopyLink]);
+
   return (
     <>
       <footer className="bg-muted/40 border-t border-border/50 mt-auto" role="contentinfo">
-        {/* ── Main Footer Content ── */}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          {/* Top section: Brand + columns */}
-          <div className="py-8 sm:py-10 lg:py-12 grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-5 gap-6 sm:gap-8 lg:gap-6">
-            {/* Column 1: Brand & About (spans 2 on lg) */}
-            <div className="col-span-2 sm:col-span-2 lg:col-span-2">
+
+          {/* ═══════════════════════════════════════════════════════════════════
+              TOP SECTION: Brand + 5 columns
+              Mobile: 2-col grid
+              Tablet+: 6-col grid (brand spans 2)
+          ═══════════════════════════════════════════════════════════════════ */}
+          <div className="py-8 sm:py-10 lg:py-12 grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-6 gap-6 sm:gap-8 lg:gap-6">
+
+            {/* ── Column 1: Brand & About (spans 2) ── */}
+            <div className="col-span-2">
               <div className="flex items-center gap-2.5 mb-4">
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary shadow-sm shadow-primary/20">
                   <QrCode className="h-4 w-4 text-primary-foreground" />
@@ -368,7 +435,7 @@ export default function PremiumFooter() {
                 enhance, decode, and encrypt — all 100% browser-based with zero data uploads.
               </p>
               {/* Trust badges */}
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2 mb-4">
                 <div className="flex items-center gap-1.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 rounded-full px-2.5 py-1.5 sm:py-1 border border-emerald-200/50 dark:border-emerald-800/50 min-h-[28px]">
                   <Shield className="h-3 w-3" />
                   Zero-Upload
@@ -382,9 +449,35 @@ export default function PremiumFooter() {
                   Works Offline
                 </div>
               </div>
+              {/* Share + Copy */}
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={handleShare}
+                  className="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-medium rounded-full px-3 py-1.5 min-h-[32px] bg-primary/10 text-primary dark:bg-primary/15 dark:text-foreground hover:bg-primary/20 transition-colors border border-primary/20 dark:border-primary/10"
+                >
+                  <Share2 className="h-3 w-3" />
+                  Share
+                </button>
+                <button
+                  onClick={handleCopyLink}
+                  className="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-medium rounded-full px-3 py-1.5 min-h-[32px] bg-muted/60 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors border border-border/40"
+                >
+                  {linkCopied ? (
+                    <>
+                      <Check className="h-3 w-3 text-emerald-500" />
+                      <span className="text-emerald-600 dark:text-emerald-400">Copied!</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3 w-3" />
+                      Copy Link
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
 
-            {/* Column 2: Tools */}
+            {/* ── Column 2: Tools ── */}
             <div>
               <h4 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
                 Tools
@@ -396,7 +489,6 @@ export default function PremiumFooter() {
                       href="#"
                       onClick={(e) => {
                         e.preventDefault();
-                        // Ensure QR Generator shows the category grid, not a blank page
                         if (tool.mode === 'single') {
                           const qrState = useQRStore.getState();
                           if (qrState.step === 'choose-type' && qrState.selectedCategoryId === null && !qrState.showCategoryGrid) {
@@ -404,7 +496,6 @@ export default function PremiumFooter() {
                           }
                         }
                         setMode(tool.mode as AppMode);
-                        // Scroll to top on navigation
                         requestAnimationFrame(() => {
                           const scrollable = document.querySelector('.overflow-y-auto');
                           if (scrollable) scrollable.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
@@ -420,22 +511,86 @@ export default function PremiumFooter() {
               </ul>
             </div>
 
-            {/* Column 3: Features */}
+            {/* ── Column 3: QR Categories ── */}
             <div>
               <h4 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
-                Features
+                Categories
               </h4>
               <ul className="space-y-1.5 sm:space-y-2" role="list">
-                {FEATURES_LIST.map((feat) => (
-                  <li key={feat} className="flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground">
-                    <span className="h-1 w-1 rounded-full bg-primary/50 shrink-0" />
-                    {feat}
+                {FOOTER_CATEGORIES.map((cat) => (
+                  <li key={cat.id}>
+                    <a
+                      href="#"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        handleCategoryClick(cat.id);
+                      }}
+                      className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px]"
+                    >
+                      <span className="text-[13px] leading-none shrink-0">{cat.icon}</span>
+                      <span className="truncate">{cat.name}</span>
+                    </a>
+                  </li>
+                ))}
+                <li>
+                  <a
+                    href="#"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setMode('single');
+                      const qrState = useQRStore.getState();
+                      if (!qrState.showCategoryGrid) {
+                        useQRStore.getState().setShowCategoryGrid(true);
+                      }
+                      useQRStore.getState().setSelectedCategory(null);
+                      useQRStore.getState().setStep('choose-type');
+                      requestAnimationFrame(() => {
+                        const scrollable = document.querySelector('.overflow-y-auto');
+                        if (scrollable) scrollable.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+                      });
+                    }}
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-primary font-medium hover:text-primary/80 transition-colors min-h-[28px]"
+                  >
+                    <span className="text-[13px] leading-none shrink-0">📂</span>
+                    All 38 Categories
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            {/* ── Column 4: Blog & Resources ── */}
+            <div>
+              <h4 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
+                Blog & Resources
+              </h4>
+              <ul className="space-y-2.5 sm:space-y-3" role="list">
+                {BLOG_POSTS.map((post) => (
+                  <li key={post.title}>
+                    <a
+                      href="#"
+                      onClick={(e) => e.preventDefault()}
+                      className="group block"
+                    >
+                      <div className="flex items-start gap-2">
+                        <div className="flex h-6 w-6 items-center justify-center rounded-md bg-primary/10 dark:bg-primary/15 shrink-0 mt-0.5">
+                          <post.icon className="h-3 w-3 text-primary dark:text-foreground" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-[11px] sm:text-xs font-medium text-foreground group-hover:text-primary transition-colors leading-tight">
+                            {post.title}
+                          </p>
+                          <p className="text-[10px] text-muted-foreground leading-snug mt-0.5 line-clamp-1">
+                            {post.desc}
+                          </p>
+                        </div>
+                      </div>
+                    </a>
                   </li>
                 ))}
               </ul>
             </div>
 
-            {/* Column 4: Legal & Contact */}
+            {/* ── Column 5: Legal & Contact ── */}
             <div>
               <h4 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
                 Legal
@@ -495,8 +650,41 @@ export default function PremiumFooter() {
             </div>
           </div>
 
-          {/* ── Bottom Bar ── */}
-          <Separator className="bg-border/40" />
+          {/* ═══════════════════════════════════════════════════════════════════
+              SHARE BAR: Social sharing platforms
+          ═══════════════════════════════════════════════════════════════════ */}
+          <Separator className="bg-border/30" />
+          <div className="py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <p className="text-[11px] sm:text-xs font-medium text-foreground/70">
+              Share QRForge PRO
+            </p>
+            <div className="flex items-center gap-2 sm:gap-2.5">
+              {SHARE_PLATFORMS.map((platform) => (
+                <a
+                  key={platform.name}
+                  href={platform.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Share on ${platform.name}`}
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-background border border-border/40 text-muted-foreground hover:text-foreground hover:border-primary/30 hover:bg-primary/5 transition-all text-xs font-bold"
+                >
+                  {platform.icon}
+                </a>
+              ))}
+              <button
+                onClick={handleShare}
+                aria-label="Share via native share"
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-background border border-border/40 text-muted-foreground hover:text-foreground hover:border-primary/30 hover:bg-primary/5 transition-all"
+              >
+                <Share2 className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+
+          {/* ═══════════════════════════════════════════════════════════════════
+              BOTTOM BAR: Copyright + Legal links + Language
+          ═══════════════════════════════════════════════════════════════════ */}
+          <Separator className="bg-border/30" />
           <div className="py-4 sm:py-5 flex flex-col sm:flex-row items-center justify-between gap-3">
             <p className="text-[10px] sm:text-[11px] text-muted-foreground text-center sm:text-left leading-relaxed">
               &copy; {new Date().getFullYear()} QRForge PRO. All rights reserved. Free, open-source QR code toolkit. 100% browser-based.
@@ -530,8 +718,6 @@ export default function PremiumFooter() {
                 Disclaimer
               </button>
               <span className="text-muted-foreground/30">|</span>
-              {/* Locale switcher — i18n layer (audit edge case 10). Saves to
-                  localStorage so the choice persists across sessions. */}
               <LocaleSwitcher />
             </div>
           </div>
