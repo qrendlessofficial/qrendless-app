@@ -31,7 +31,8 @@
  * `defaultState` is provided and no `resetAll` exists.
  */
 
-import { useState, useEffect, useCallback, type ReactNode } from 'react';
+import { useState, useEffect, useCallback, useRef, type ReactNode } from 'react';
+import { ScrollRootProvider } from '@/lib/scroll-root-context';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Clock,
@@ -77,6 +78,10 @@ export function ToolPersistenceUI({
   children,
 }: ToolPersistenceUIProps) {
   const [showResetModal, setShowResetModal] = useState(false);
+
+  // Ref for the scrollable container — used as Intersection Observer root
+  // so that Framer Motion `whileInView` works inside the custom scroll container.
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
 
   // ── Listen for TOOL_RESET_TRIGGER window events ──
   useEffect(() => {
@@ -126,6 +131,25 @@ export function ToolPersistenceUI({
     persistence.clearDraft();
     persistence.triggerReset(); // opens reset modal to confirm clearing workspace
   }, [persistence]);
+
+  // Choose content wrapper based on scrollable flag.
+  // When scrollable, wrap with ScrollRootProvider so that landing page
+  // sections can use `viewport={{ root: useScrollRoot() }}` for proper
+  // whileInView animations inside the custom scroll container.
+  const contentElement = scrollable ? (
+    <ScrollRootProvider scrollRef={scrollContainerRef}>
+      <div
+        ref={scrollContainerRef}
+        className="flex-1 min-h-0 overflow-y-auto scroll-smooth"
+      >
+        {children}
+      </div>
+    </ScrollRootProvider>
+  ) : (
+    <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+      {children}
+    </div>
+  );
 
   return (
     <>
@@ -211,15 +235,7 @@ export function ToolPersistenceUI({
         </AnimatePresence>
 
         {/* ── Tool content ── */}
-        <div
-          className={
-            scrollable
-              ? 'flex-1 min-h-0 overflow-y-auto scroll-smooth'
-              : 'flex-1 min-h-0 flex flex-col overflow-hidden'
-          }
-        >
-          {children}
-        </div>
+        {contentElement}
       </div>
 
       {/* ── Reset Modal ── */}

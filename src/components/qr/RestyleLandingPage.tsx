@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { useInViewViewport } from '@/lib/scroll-root-context';
 import { motion } from 'framer-motion';
 import { RestyleApp } from '@/components/qr/RestyleApp';
 import { useRestyleStore } from '@/lib/restyle-store';
@@ -80,6 +81,7 @@ const staggerContainer = {
 
 function HeroSection() {
   const setMode = useModeStore((s) => s.setMode);
+  const vp = useInViewViewport({ once: true });
 
   return (
     <section className="relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to py-16 sm:py-20 lg:py-24">
@@ -90,9 +92,9 @@ function HeroSection() {
 
       <div className="relative z-10 mx-auto max-w-4xl px-4 sm:px-6 text-center">
         <motion.div
-          initial="hidden"
+          initial="visible"
           whileInView="visible"
-          viewport={{ once: true }}
+          viewport={vp}
           variants={staggerContainer}
         >
           <motion.div variants={fadeUp} custom={0} className="mb-4">
@@ -161,6 +163,7 @@ function HeroSection() {
 // ─── How It Works ───────────────────────────────────────────────────────────
 
 function HowItWorksSection() {
+  const vp = useInViewViewport({ once: true });
   const steps = [
     {
       num: '1',
@@ -197,9 +200,9 @@ function HowItWorksSection() {
           {steps.map((step, i) => (
             <motion.div
               key={step.num}
-              initial="hidden"
+              initial="visible"
               whileInView="visible"
-              viewport={{ once: true }}
+              viewport={vp}
               variants={fadeUp}
               custom={i}
             >
@@ -302,6 +305,7 @@ function ColorExtractionSection() {
 // ─── Quick Modes vs Custom Schema ───────────────────────────────────────────
 
 function ModesSection() {
+  const vp = useInViewViewport({ once: true });
   return (
     <section className="py-12 sm:py-16 bg-background">
       <div className="mx-auto max-w-5xl px-4 sm:px-6">
@@ -318,7 +322,7 @@ function ModesSection() {
 
         <div className="grid md:grid-cols-2 gap-4 sm:gap-6">
           {/* Quick Modes */}
-          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp} custom={0}>
+          <motion.div initial="visible" whileInView="visible" viewport={vp} variants={fadeUp} custom={0}>
             <Card className="border-0 shadow-md bg-card h-full">
               <CardContent className="p-6">
                 <div className="flex items-center gap-2 mb-4">
@@ -351,7 +355,7 @@ function ModesSection() {
           </motion.div>
 
           {/* Custom Schema */}
-          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp} custom={1}>
+          <motion.div initial="visible" whileInView="visible" viewport={vp} variants={fadeUp} custom={1}>
             <Card className="border-0 shadow-md bg-card h-full">
               <CardContent className="p-6">
                 <div className="flex items-center gap-2 mb-4">
@@ -388,6 +392,7 @@ function ModesSection() {
 // ─── Use Cases ──────────────────────────────────────────────────────────────
 
 function UseCasesSection() {
+  const vp = useInViewViewport({ once: true });
   const useCases = [
     { icon: Lock, title: 'Re-brand Company QRs', desc: 'Replace outdated URLs in branded QR codes while keeping company colors and style.' },
     { icon: Wifi, title: 'Update WiFi Credentials', desc: 'Change the password in a WiFi QR without redesigning the whole code.' },
@@ -412,9 +417,9 @@ function UseCasesSection() {
           {useCases.map((uc, i) => (
             <motion.div
               key={uc.title}
-              initial="hidden"
+              initial="visible"
               whileInView="visible"
-              viewport={{ once: true }}
+              viewport={vp}
               variants={fadeUp}
               custom={i}
             >

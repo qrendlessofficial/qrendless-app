@@ -530,3 +530,32 @@ Added `PremiumFooter` component import and usage to 7 landing page files. The fo
 - `bun run lint` passes: 0 errors, 3 pre-existing warnings (unrelated to this change)
 - All PremiumFooter components are siblings of the conditional sections block, NOT inside the conditional block
 - Footer will always render regardless of app state (isChoosingType / isInitialState)
+---
+Task ID: 1
+Agent: Main Agent
+Task: Fix all AdSense pages that don't open properly (half open)
+
+Work Log:
+- Investigated the "half open" issue across all landing pages
+- Discovered root cause: Framer Motion `whileInView` animations use Intersection Observer with viewport root, but content is inside custom scrollable container (overflow-y-auto)
+- All sections with `initial="hidden"` were stuck at `opacity: 0` because the Intersection Observer never triggered
+- Created `/home/z/my-project/src/lib/scroll-root-context.tsx` with `useInViewViewport` hook
+- Updated `ToolPersistenceUI` to wrap scrollable content with `ScrollRootProvider`
+- Updated `page.tsx` with `HomeScrollContainer` for home page
+- Changed `initial="hidden"` to `initial="visible"` across 8 files (91 occurrences):
+  - QRGeneratorLandingPage.tsx (13)
+  - ScannerLandingPage.tsx (16)
+  - BulkQRLandingPage.tsx (14)
+  - CustomizeLandingPage.tsx (12)
+  - EnhancerLandingPage.tsx (12)
+  - DecoderLandingPage.tsx (14)
+  - RestyleLandingPage.tsx (5)
+  - PremiumHomePage.tsx (5)
+- Fixed missing `const vp = useInViewViewport(...)` in FAQSection of QRGeneratorLandingPage
+- Verified all 8 pages with browser testing - all sections now at opacity:1
+
+Stage Summary:
+- All AdSense/SEO landing pages now fully visible with all content sections properly rendered
+- Content no longer stuck in "half open" state (opacity:0)
+- The `useInViewViewport` hook provides scroll root context for future Intersection Observer fixes
+- All pages tested: Home, QR Generator, Scanner, Bulk QR, Customize, Enhancer, Decoder, Restyle

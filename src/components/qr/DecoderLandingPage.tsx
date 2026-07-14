@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { motion } from 'framer-motion';
+import { useInViewViewport } from '@/lib/scroll-root-context';
 import { DecoderApp } from '@/components/qr/DecoderApp';
 import { useDecoderStore } from '@/lib/decoder-store';
 import { useModeStore, type AppMode } from '@/lib/mode-store';
@@ -182,12 +183,13 @@ function SectionWrapper({
   className?: string;
   id?: string;
 }) {
+  const vp = useInViewViewport({ once: true, margin: '-60px' });
   return (
     <motion.section
       id={id}
-      initial="hidden"
+      initial="visible"
       whileInView="visible"
-      viewport={{ once: true, margin: '-60px' }}
+      viewport={vp}
       variants={fadeUp}
       className={`py-16 sm:py-20 lg:py-24 px-4 sm:px-6 ${className}`}
     >
@@ -734,6 +736,7 @@ function HeroSection() {
 // ─── Section 1: How It Works ─────────────────────────────────────────────────
 
 function HowItWorksSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const steps = [
     {
       num: '01',
@@ -774,9 +777,9 @@ function HowItWorksSection() {
       />
       <motion.div
         variants={staggerContainer}
-        initial="hidden"
+        initial="visible"
         whileInView="visible"
-        viewport={{ once: true, margin: '-40px' }}
+        viewport={vp}
         className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-4"
       >
         {steps.map((step, idx) => {
@@ -823,6 +826,7 @@ function HowItWorksSection() {
 // ─── Section 2: 9 Code Output Formats ────────────────────────────────────────
 
 function CodeFormatsSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const formats = [
     {
       icon: FileText,
@@ -889,9 +893,9 @@ function CodeFormatsSection() {
       />
       <motion.div
         variants={staggerContainer}
-        initial="hidden"
+        initial="visible"
         whileInView="visible"
-        viewport={{ once: true, margin: '-40px' }}
+        viewport={vp}
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
       >
         {formats.map((format) => {
@@ -921,6 +925,7 @@ function CodeFormatsSection() {
 // ─── Section 3: Smart Content Detection ──────────────────────────────────────
 
 function ContentDetectionSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const types = [
     {
       icon: Globe,
@@ -973,9 +978,9 @@ function ContentDetectionSection() {
       />
       <motion.div
         variants={staggerContainer}
-        initial="hidden"
+        initial="visible"
         whileInView="visible"
-        viewport={{ once: true, margin: '-40px' }}
+        viewport={vp}
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
       >
         {types.map((type) => {
@@ -1002,6 +1007,7 @@ function ContentDetectionSection() {
 // ─── Section 4: Deep Parsing Features ────────────────────────────────────────
 
 function DeepParsingSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const parsers = [
     {
       icon: User,
@@ -1061,9 +1067,9 @@ function DeepParsingSection() {
       />
       <motion.div
         variants={staggerContainer}
-        initial="hidden"
+        initial="visible"
         whileInView="visible"
-        viewport={{ once: true, margin: '-40px' }}
+        viewport={vp}
         className="space-y-8"
       >
         {parsers.map((parser) => {
@@ -1113,6 +1119,7 @@ function DeepParsingSection() {
 // ─── Section 5: Security Features ────────────────────────────────────────────
 
 function SecuritySection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const items = [
     {
       icon: Shield,
@@ -1150,9 +1157,9 @@ function SecuritySection() {
       />
       <motion.div
         variants={staggerContainer}
-        initial="hidden"
+        initial="visible"
         whileInView="visible"
-        viewport={{ once: true, margin: '-40px' }}
+        viewport={vp}
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
       >
         {items.map((item) => {
@@ -1182,6 +1189,7 @@ function SecuritySection() {
 // ─── Section 6: Barcode Format Support ───────────────────────────────────────
 
 function BarcodeFormatsSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const formats2D = [
     { name: 'QR Code', desc: 'The most popular 2D barcode. Used for URLs, WiFi configs, vCards, payments, and more.', use: 'Marketing, payments, WiFi, contact sharing' },
     { name: 'Data Matrix', desc: 'High-density 2D code that can be very small while holding significant data. Extremely robust against damage.', use: 'Healthcare, pharma, manufacturing part marking' },
@@ -1217,9 +1225,9 @@ function BarcodeFormatsSection() {
           </h3>
           <motion.div
             variants={staggerContainer}
-            initial="hidden"
+            initial="visible"
             whileInView="visible"
-            viewport={{ once: true, margin: '-40px' }}
+            viewport={vp}
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
           >
             {formats2D.map((fmt) => (
@@ -1248,9 +1256,9 @@ function BarcodeFormatsSection() {
           </h3>
           <motion.div
             variants={staggerContainer}
-            initial="hidden"
+            initial="visible"
             whileInView="visible"
-            viewport={{ once: true, margin: '-40px' }}
+            viewport={vp}
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
           >
             {formats1D.map((fmt) => (
@@ -1286,6 +1294,7 @@ function BarcodeFormatsSection() {
 // ─── Section 7: Industry Use Cases ───────────────────────────────────────────
 
 function UseCasesSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const cases = [
     {
       icon: Terminal,
@@ -1341,9 +1350,9 @@ function UseCasesSection() {
         </div>
         <motion.div
           variants={staggerContainer}
-          initial="hidden"
+          initial="visible"
           whileInView="visible"
-          viewport={{ once: true, margin: '-40px' }}
+          viewport={vp}
           className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
         >
           {cases.map((useCase) => {
@@ -1378,6 +1387,7 @@ function UseCasesSection() {
 // ─── Section 8: Problems Solved ──────────────────────────────────────────────
 
 function ProblemsSolvedSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const problems = [
     {
       problem: 'Need QR data in my Python script',
@@ -1423,9 +1433,9 @@ function ProblemsSolvedSection() {
       />
       <motion.div
         variants={staggerContainer}
-        initial="hidden"
+        initial="visible"
         whileInView="visible"
-        viewport={{ once: true, margin: '-40px' }}
+        viewport={vp}
         className="space-y-6"
       >
         {problems.map((item, idx) => (
@@ -1461,6 +1471,8 @@ function ProblemsSolvedSection() {
 // ─── Section 9: Every Feature Is Free ────────────────────────────────────────
 
 function FreeFeaturesSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
+  const vp2 = useInViewViewport({ once: true });
   const freeItems = [
     '9 code output formats — Raw, JSON, SVG, HTML, Base64, CSS, Markdown, Python, JavaScript',
     '14 barcode formats auto-detected — QR, Data Matrix, Aztec, PDF417, Code 128, EAN-13, and more',
@@ -1491,9 +1503,9 @@ function FreeFeaturesSection() {
       />
       <motion.div
         variants={staggerContainer}
-        initial="hidden"
+        initial="visible"
         whileInView="visible"
-        viewport={{ once: true, margin: '-40px' }}
+        viewport={vp}
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
       >
         {freeItems.map((item) => (
@@ -1506,9 +1518,9 @@ function FreeFeaturesSection() {
         ))}
       </motion.div>
       <motion.div
-        initial="hidden"
+        initial="visible"
         whileInView="visible"
-        viewport={{ once: true }}
+        viewport={vp2}
         variants={fadeUp}
         className="mt-10"
       >
@@ -1535,6 +1547,7 @@ function FreeFeaturesSection() {
 // ─── Section 10: FAQ ─────────────────────────────────────────────────────────
 
 function FAQSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const faqs = [
     {
       q: 'How to decode QR code from image?',
@@ -1627,9 +1640,9 @@ function FAQSection() {
         badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
       <motion.div
-        initial="hidden"
+        initial="visible"
         whileInView="visible"
-        viewport={{ once: true, margin: '-40px' }}
+        viewport={vp}
         variants={fadeUp}
         className="max-w-3xl mx-auto"
       >
@@ -1702,6 +1715,7 @@ function FinalCTASection() {
 // ─── Section 12: Related Tools (SEO: Internal cross-links for link equity) ───
 
 function RelatedToolsSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const setMode = useModeStore((s) => s.setMode);
 
   const tools = [
@@ -1753,9 +1767,9 @@ function RelatedToolsSection() {
       />
       <motion.div
         variants={staggerContainer}
-        initial="hidden"
+        initial="visible"
         whileInView="visible"
-        viewport={{ once: true, margin: '-40px' }}
+        viewport={vp}
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
       >
         {tools.map((tool) => {

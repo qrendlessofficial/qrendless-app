@@ -1,6 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
+import { useInViewViewport } from '@/lib/scroll-root-context';
 import { QREndlessApp } from '@/components/qr/QREndlessApp';
 import { useQRStore } from '@/lib/qr-store';
 import { Badge } from '@/components/ui/badge';
@@ -99,12 +100,13 @@ function SectionWrapper({
   className?: string;
   id?: string;
 }) {
+  const vp = useInViewViewport({ once: true, margin: '-60px' });
   return (
     <motion.section
       id={id}
-      initial="hidden"
+      initial="visible"
       whileInView="visible"
-      viewport={{ once: true, margin: '-60px' }}
+      viewport={vp}
       variants={fadeUp}
       className={`py-16 sm:py-20 lg:py-24 px-4 sm:px-6 ${className}`}
     >
@@ -406,6 +408,7 @@ function JsonLdSchemas() {
 // ─── Section 1: How It Works ─────────────────────────────────────────────────
 
 function HowItWorksSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const steps = [
     {
       num: '01',
@@ -446,9 +449,9 @@ function HowItWorksSection() {
       />
       <motion.div
         variants={staggerContainer}
-        initial="hidden"
+        initial="visible"
         whileInView="visible"
-        viewport={{ once: true, margin: '-40px' }}
+        viewport={vp}
         className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-4"
       >
         {steps.map((step, idx) => {
@@ -495,6 +498,7 @@ function HowItWorksSection() {
 // ─── Section 2: Download Panel — Total Control ───────────────────────────────
 
 function DownloadPanelSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const features = [
     {
       icon: Sliders,
@@ -630,9 +634,9 @@ function DownloadPanelSection() {
           return (
             <motion.div
               key={feature.title}
-              initial="hidden"
+              initial="visible"
               whileInView="visible"
-              viewport={{ once: true, margin: '-40px' }}
+              viewport={vp}
               variants={fadeUp}
               className={`flex flex-col ${isEven ? 'lg:flex-row' : 'lg:flex-row-reverse'} gap-6 lg:gap-10 items-center`}
             >
@@ -702,6 +706,7 @@ function DownloadPanelSection() {
 // ─── Section 3: Live Preview & Validation ────────────────────────────────────
 
 function LivePreviewSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const cards = [
     {
       icon: Eye,
@@ -745,9 +750,9 @@ function LivePreviewSection() {
       />
       <motion.div
         variants={staggerContainer}
-        initial="hidden"
+        initial="visible"
         whileInView="visible"
-        viewport={{ once: true, margin: '-40px' }}
+        viewport={vp}
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
       >
         {cards.map((card) => {
@@ -774,6 +779,7 @@ function LivePreviewSection() {
 // ─── Section 4: Smart Form System ────────────────────────────────────────────
 
 function SmartFormSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const cards = [
     {
       icon: Type,
@@ -817,9 +823,9 @@ function SmartFormSection() {
       />
       <motion.div
         variants={staggerContainer}
-        initial="hidden"
+        initial="visible"
         whileInView="visible"
-        viewport={{ once: true, margin: '-40px' }}
+        viewport={vp}
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
       >
         {cards.map((card) => {
@@ -846,6 +852,7 @@ function SmartFormSection() {
 // ─── Section 5: Productivity Features ────────────────────────────────────────
 
 function ProductivitySection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const cards = [
     {
       icon: Save,
@@ -889,9 +896,9 @@ function ProductivitySection() {
       />
       <motion.div
         variants={staggerContainer}
-        initial="hidden"
+        initial="visible"
         whileInView="visible"
-        viewport={{ once: true, margin: '-40px' }}
+        viewport={vp}
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
       >
         {cards.map((card) => {
@@ -918,6 +925,7 @@ function ProductivitySection() {
 // ─── Section 6: Popular QR Code Types ────────────────────────────────────────
 
 function PopularTypesSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const types = [
     {
       icon: Link,
@@ -979,9 +987,9 @@ function PopularTypesSection() {
       />
       <motion.div
         variants={staggerContainer}
-        initial="hidden"
+        initial="visible"
         whileInView="visible"
-        viewport={{ once: true, margin: '-40px' }}
+        viewport={vp}
         className="grid grid-cols-1 sm:grid-cols-2 gap-6"
       >
         {types.map((type) => {
@@ -1015,6 +1023,7 @@ function PopularTypesSection() {
 // ─── Section 7: 38 Industry Categories ───────────────────────────────────────
 
 function IndustryCategoriesSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const highlights = [
     { icon: UtensilsCrossed, name: 'Food & Restaurant', count: 162, desc: 'Menus, ordering, reservations, reviews, loyalty programs' },
     { icon: Package, name: 'Smart Packaging', count: 107, desc: 'Product info, authenticity, supply chain tracking' },
@@ -1040,9 +1049,9 @@ function IndustryCategoriesSection() {
       />
       <motion.div
         variants={staggerContainer}
-        initial="hidden"
+        initial="visible"
         whileInView="visible"
-        viewport={{ once: true, margin: '-40px' }}
+        viewport={vp}
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
       >
         {highlights.map((cat) => {
@@ -1077,6 +1086,7 @@ function IndustryCategoriesSection() {
 // ─── Section 8: Use Cases ────────────────────────────────────────────────────
 
 function UseCasesSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const cases = [
     {
       icon: UtensilsCrossed,
@@ -1132,9 +1142,9 @@ function UseCasesSection() {
         </div>
         <motion.div
           variants={staggerContainer}
-          initial="hidden"
+          initial="visible"
           whileInView="visible"
-          viewport={{ once: true, margin: '-40px' }}
+          viewport={vp}
           className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
         >
           {cases.map((useCase) => {
@@ -1169,6 +1179,7 @@ function UseCasesSection() {
 // ─── Section 9: Problems Solved ──────────────────────────────────────────────
 
 function ProblemsSolvedSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const problems = [
     {
       problem: 'QR codes too small or blurry for printing',
@@ -1214,9 +1225,9 @@ function ProblemsSolvedSection() {
       />
       <motion.div
         variants={staggerContainer}
-        initial="hidden"
+        initial="visible"
         whileInView="visible"
-        viewport={{ once: true, margin: '-40px' }}
+        viewport={vp}
         className="space-y-6"
       >
         {problems.map((item, idx) => (
@@ -1252,6 +1263,8 @@ function ProblemsSolvedSection() {
 // ─── Section 10: Every Feature Is Free ───────────────────────────────────────
 
 function FreeFeaturesSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
+  const vp2 = useInViewViewport({ once: true });
   const freeItems = [
     '1,469+ QR code types — all unlocked',
     '7 export formats including SVG, PDF, EPS',
@@ -1277,9 +1290,9 @@ function FreeFeaturesSection() {
       />
       <motion.div
         variants={staggerContainer}
-        initial="hidden"
+        initial="visible"
         whileInView="visible"
-        viewport={{ once: true, margin: '-40px' }}
+        viewport={vp}
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
       >
         {freeItems.map((item) => (
@@ -1292,9 +1305,9 @@ function FreeFeaturesSection() {
         ))}
       </motion.div>
       <motion.div
-        initial="hidden"
+        initial="visible"
         whileInView="visible"
-        viewport={{ once: true }}
+        viewport={vp2}
         variants={fadeUp}
         className="mt-10"
       >
@@ -1321,6 +1334,7 @@ function FreeFeaturesSection() {
 // ─── Section 11: FAQ ─────────────────────────────────────────────────────────
 
 function FAQSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const faqs = [
     {
       q: 'How do I create a QR code for free online?',
@@ -1433,9 +1447,9 @@ function FAQSection() {
         badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
       <motion.div
-        initial="hidden"
+        initial="visible"
         whileInView="visible"
-        viewport={{ once: true, margin: '-40px' }}
+        viewport={vp}
         variants={fadeUp}
         className="max-w-3xl mx-auto"
       >

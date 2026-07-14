@@ -1,6 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
+import { useInViewViewport } from '@/lib/scroll-root-context';
 import { BulkQREndlessApp } from '@/components/qr/BulkQREndlessApp';
 import { useBulkStore } from '@/lib/bulk-store';
 import { Badge } from '@/components/ui/badge';
@@ -105,12 +106,13 @@ function SectionWrapper({
   className?: string;
   id?: string;
 }) {
+  const vp = useInViewViewport({ once: true, margin: '-60px' });
   return (
     <motion.section
       id={id}
-      initial="hidden"
+      initial="visible"
       whileInView="visible"
-      viewport={{ once: true, margin: '-60px' }}
+      viewport={vp}
       variants={fadeUp}
       className={`py-16 sm:py-20 lg:py-24 px-4 sm:px-6 ${className}`}
     >
@@ -477,6 +479,7 @@ function JsonLdSchemas() {
 // ─── Section 1: How It Works ─────────────────────────────────────────────────
 
 function HowItWorksSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const steps = [
     {
       num: '01',
@@ -517,9 +520,9 @@ function HowItWorksSection() {
       />
       <motion.div
         variants={staggerContainer}
-        initial="hidden"
+        initial="visible"
         whileInView="visible"
-        viewport={{ once: true, margin: '-40px' }}
+        viewport={vp}
         className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-4"
       >
         {steps.map((step, idx) => {
@@ -566,6 +569,7 @@ function HowItWorksSection() {
 // ─── Section 2: Data Import — Every Way In ───────────────────────────────────
 
 function DataImportSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const features = [
     {
       icon: FileUp,
@@ -692,9 +696,9 @@ function DataImportSection() {
           return (
             <motion.div
               key={feature.title}
-              initial="hidden"
+              initial="visible"
               whileInView="visible"
-              viewport={{ once: true, margin: '-40px' }}
+              viewport={vp}
               variants={fadeUp}
               className={`flex flex-col ${isEven ? 'lg:flex-row' : 'lg:flex-row-reverse'} gap-6 lg:gap-10 items-center`}
             >
@@ -764,6 +768,7 @@ function DataImportSection() {
 // ─── Section 3: Grid PDF & Export ────────────────────────────────────────────
 
 function GridPDFSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const cards = [
     {
       icon: Grid3x3,
@@ -807,9 +812,9 @@ function GridPDFSection() {
       />
       <motion.div
         variants={staggerContainer}
-        initial="hidden"
+        initial="visible"
         whileInView="visible"
-        viewport={{ once: true, margin: '-40px' }}
+        viewport={vp}
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
       >
         {cards.map((card) => {
@@ -836,6 +841,7 @@ function GridPDFSection() {
 // ─── Section 4: Bulk Productivity ────────────────────────────────────────────
 
 function BulkProductivitySection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const cards = [
     {
       icon: Layers,
@@ -879,9 +885,9 @@ function BulkProductivitySection() {
       />
       <motion.div
         variants={staggerContainer}
-        initial="hidden"
+        initial="visible"
         whileInView="visible"
-        viewport={{ once: true, margin: '-40px' }}
+        viewport={vp}
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
       >
         {cards.map((card) => {
@@ -908,6 +914,7 @@ function BulkProductivitySection() {
 // ─── Section 5: Performance & Scale ──────────────────────────────────────────
 
 function PerformanceSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const tiers = [
     {
       tier: 'Tier 1',
@@ -963,9 +970,9 @@ function PerformanceSection() {
       />
       <motion.div
         variants={staggerContainer}
-        initial="hidden"
+        initial="visible"
         whileInView="visible"
-        viewport={{ once: true, margin: '-40px' }}
+        viewport={vp}
         className="grid grid-cols-1 md:grid-cols-3 gap-6"
       >
         {tiers.map((tier) => {
@@ -1004,6 +1011,7 @@ function PerformanceSection() {
 // ─── Section 6: Industry Categories (Deep SEO) ─────────────────────────────
 
 function IndustryCategoriesSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const categories = [
     { icon: UtensilsCrossed, name: 'Food & Restaurant', count: 162, desc: 'Bulk WiFi QR codes for every table, menu URLs for seasonal specials, and vCard QR codes for staff. Repeat ×N prints 200+ identical codes for table tents and coasters.' },
     { icon: Package, name: 'Smart Packaging', count: 107, desc: 'Generate 5,000 product QR codes via CSV import. Each SKU gets a unique code linking to authenticity verification, ingredients, or supply chain data.' },
@@ -1029,9 +1037,9 @@ function IndustryCategoriesSection() {
       />
       <motion.div
         variants={staggerContainer}
-        initial="hidden"
+        initial="visible"
         whileInView="visible"
-        viewport={{ once: true, margin: '-40px' }}
+        viewport={vp}
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
       >
         {categories.map((cat) => {
@@ -1066,6 +1074,7 @@ function IndustryCategoriesSection() {
 // ─── Section 7: Testimonials (E-E-A-T) ─────────────────────────────────────
 
 function TestimonialsSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const testimonials = [
     {
       name: 'Sarah Chen',
@@ -1127,9 +1136,9 @@ function TestimonialsSection() {
       />
       <motion.div
         variants={staggerContainer}
-        initial="hidden"
+        initial="visible"
         whileInView="visible"
-        viewport={{ once: true, margin: '-40px' }}
+        viewport={vp}
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
       >
         {testimonials.map((t) => (
@@ -1259,6 +1268,7 @@ function FeatureComparisonSection() {
 // ─── Section 9: Popular Bulk QR Types (Expanded) ─────────────────────────
 
 function PopularBulkTypesSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const types = [
     {
       icon: Link,
@@ -1320,9 +1330,9 @@ function PopularBulkTypesSection() {
       />
       <motion.div
         variants={staggerContainer}
-        initial="hidden"
+        initial="visible"
         whileInView="visible"
-        viewport={{ once: true, margin: '-40px' }}
+        viewport={vp}
         className="grid grid-cols-1 sm:grid-cols-2 gap-6"
       >
         {types.map((type) => {
@@ -1356,6 +1366,7 @@ function PopularBulkTypesSection() {
 // ─── Section 7: Use Cases ────────────────────────────────────────────────────
 
 function UseCasesSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const cases = [
     {
       icon: UtensilsCrossed,
@@ -1411,9 +1422,9 @@ function UseCasesSection() {
         </div>
         <motion.div
           variants={staggerContainer}
-          initial="hidden"
+          initial="visible"
           whileInView="visible"
-          viewport={{ once: true, margin: '-40px' }}
+          viewport={vp}
           className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
         >
           {cases.map((useCase) => {
@@ -1448,6 +1459,7 @@ function UseCasesSection() {
 // ─── Section 8: Problems Solved ──────────────────────────────────────────────
 
 function ProblemsSolvedSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const problems = [
     {
       problem: 'Manually creating QR codes one by one for hundreds of items',
@@ -1493,9 +1505,9 @@ function ProblemsSolvedSection() {
       />
       <motion.div
         variants={staggerContainer}
-        initial="hidden"
+        initial="visible"
         whileInView="visible"
-        viewport={{ once: true, margin: '-40px' }}
+        viewport={vp}
         className="space-y-6"
       >
         {problems.map((item, idx) => (
@@ -1531,6 +1543,8 @@ function ProblemsSolvedSection() {
 // ─── Section 9: Every Feature Is Free ────────────────────────────────────────
 
 function FreeFeaturesSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
+  const vpSimple = useInViewViewport({ once: true });
   const freeItems = [
     'Up to 5,000 QR codes per batch — all unlocked',
     'CSV import with auto column mapping',
@@ -1556,9 +1570,9 @@ function FreeFeaturesSection() {
       />
       <motion.div
         variants={staggerContainer}
-        initial="hidden"
+        initial="visible"
         whileInView="visible"
-        viewport={{ once: true, margin: '-40px' }}
+        viewport={vp}
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
       >
         {freeItems.map((item) => (
@@ -1571,9 +1585,9 @@ function FreeFeaturesSection() {
         ))}
       </motion.div>
       <motion.div
-        initial="hidden"
+        initial="visible"
         whileInView="visible"
-        viewport={{ once: true }}
+        viewport={vpSimple}
         variants={fadeUp}
         className="mt-10"
       >
@@ -1600,6 +1614,7 @@ function FreeFeaturesSection() {
 // ─── Section 10: FAQ ─────────────────────────────────────────────────────────
 
 function FAQSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const faqs = [
     {
       q: 'How do I generate bulk QR codes for free?',
@@ -1716,9 +1731,9 @@ function FAQSection() {
         badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
       <motion.div
-        initial="hidden"
+        initial="visible"
         whileInView="visible"
-        viewport={{ once: true, margin: '-40px' }}
+        viewport={vp}
         variants={fadeUp}
         className="max-w-3xl mx-auto"
       >

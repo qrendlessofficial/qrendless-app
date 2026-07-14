@@ -3,6 +3,7 @@
 import { motion } from 'framer-motion';
 import { CustomizeQRApp } from '@/components/qr/CustomizeQRApp';
 import { useCustomizeStore } from '@/lib/customize-store';
+import { useInViewViewport } from '@/lib/scroll-root-context';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import {
@@ -107,12 +108,13 @@ function SectionWrapper({
   className?: string;
   id?: string;
 }) {
+  const vp = useInViewViewport({ once: true, margin: '-60px' });
   return (
     <motion.section
       id={id}
-      initial="hidden"
+      initial="visible"
       whileInView="visible"
-      viewport={{ once: true, margin: '-60px' }}
+      viewport={vp}
       variants={fadeUp}
       className={`py-16 sm:py-20 lg:py-24 px-4 sm:px-6 ${className}`}
     >
@@ -388,6 +390,7 @@ function JsonLdSchemas() {
 // ─── Section 1: How It Works ─────────────────────────────────────────────────
 
 function HowItWorksSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const steps = [
     {
       num: '01',
@@ -428,9 +431,9 @@ function HowItWorksSection() {
       />
       <motion.div
         variants={staggerContainer}
-        initial="hidden"
+        initial="visible"
         whileInView="visible"
-        viewport={{ once: true, margin: '-40px' }}
+        viewport={vp}
         className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-4"
       >
         {steps.map((step, idx) => {
@@ -477,6 +480,8 @@ function HowItWorksSection() {
 // ─── Section 2: Style Customization ──────────────────────────────────────────
 
 function StyleCustomizationSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
+  const featureVp = vp;
   const features = [
     {
       icon: Square,
@@ -603,9 +608,9 @@ function StyleCustomizationSection() {
           return (
             <motion.div
               key={feature.title}
-              initial="hidden"
+              initial="visible"
               whileInView="visible"
-              viewport={{ once: true, margin: '-40px' }}
+              viewport={vp}
               variants={fadeUp}
               className={`flex flex-col ${isEven ? 'lg:flex-row' : 'lg:flex-row-reverse'} gap-6 lg:gap-10 items-center`}
             >
@@ -675,6 +680,7 @@ function StyleCustomizationSection() {
 // ─── Section 3: Advanced Effects ─────────────────────────────────────────────
 
 function AdvancedEffectsSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const cards = [
     {
       icon: ScanLine,
@@ -718,9 +724,9 @@ function AdvancedEffectsSection() {
       />
       <motion.div
         variants={staggerContainer}
-        initial="hidden"
+        initial="visible"
         whileInView="visible"
-        viewport={{ once: true, margin: '-40px' }}
+        viewport={vp}
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
       >
         {cards.map((card) => {
@@ -747,6 +753,7 @@ function AdvancedEffectsSection() {
 // ─── Section 4: Live Preview & Validation ────────────────────────────────────
 
 function LivePreviewSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const cards = [
     {
       icon: Eye,
@@ -790,9 +797,9 @@ function LivePreviewSection() {
       />
       <motion.div
         variants={staggerContainer}
-        initial="hidden"
+        initial="visible"
         whileInView="visible"
-        viewport={{ once: true, margin: '-40px' }}
+        viewport={vp}
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
       >
         {cards.map((card) => {
@@ -819,6 +826,7 @@ function LivePreviewSection() {
 // ─── Section 5: Brand Templates ──────────────────────────────────────────────
 
 function BrandTemplatesSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const cards = [
     {
       icon: Sparkles,
@@ -862,9 +870,9 @@ function BrandTemplatesSection() {
       />
       <motion.div
         variants={staggerContainer}
-        initial="hidden"
+        initial="visible"
         whileInView="visible"
-        viewport={{ once: true, margin: '-40px' }}
+        viewport={vp}
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
       >
         {cards.map((card) => {
@@ -891,6 +899,7 @@ function BrandTemplatesSection() {
 // ─── Section 6: Frame System ─────────────────────────────────────────────────
 
 function FrameSystemSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const cards = [
     {
       icon: Frame,
@@ -934,9 +943,9 @@ function FrameSystemSection() {
       />
       <motion.div
         variants={staggerContainer}
-        initial="hidden"
+        initial="visible"
         whileInView="visible"
-        viewport={{ once: true, margin: '-40px' }}
+        viewport={vp}
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
       >
         {cards.map((card) => {
@@ -963,6 +972,7 @@ function FrameSystemSection() {
 // ─── Section 7: Export Options ───────────────────────────────────────────────
 
 function ExportOptionsSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const features = [
     {
       icon: FileDown,
@@ -1033,9 +1043,9 @@ function ExportOptionsSection() {
           return (
             <motion.div
               key={feature.title}
-              initial="hidden"
+              initial="visible"
               whileInView="visible"
-              viewport={{ once: true, margin: '-40px' }}
+              viewport={vp}
               variants={fadeUp}
               className={`flex flex-col ${isEven ? 'lg:flex-row' : 'lg:flex-row-reverse'} gap-6 lg:gap-10 items-center`}
             >
@@ -1105,6 +1115,7 @@ function ExportOptionsSection() {
 // ─── Section 8: Popular QR Types for Customization ───────────────────────────
 
 function PopularTypesSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const types = [
     {
       icon: Link,
@@ -1166,9 +1177,9 @@ function PopularTypesSection() {
       />
       <motion.div
         variants={staggerContainer}
-        initial="hidden"
+        initial="visible"
         whileInView="visible"
-        viewport={{ once: true, margin: '-40px' }}
+        viewport={vp}
         className="grid grid-cols-1 sm:grid-cols-2 gap-6"
       >
         {types.map((type) => {
@@ -1202,6 +1213,8 @@ function PopularTypesSection() {
 // ─── Section 9: Free Features ────────────────────────────────────────────────
 
 function FreeFeaturesSection() {
+  const vp1 = useInViewViewport({ once: true, margin: '-40px' });
+  const vp2 = useInViewViewport({ once: true });
   const freeItems = [
     '61 dot styles — all unlocked',
     '46 finder/eye styles — all free',
@@ -1235,9 +1248,9 @@ function FreeFeaturesSection() {
       />
       <motion.div
         variants={staggerContainer}
-        initial="hidden"
+        initial="visible"
         whileInView="visible"
-        viewport={{ once: true, margin: '-40px' }}
+        viewport={vp1}
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
       >
         {freeItems.map((item) => (
@@ -1250,9 +1263,9 @@ function FreeFeaturesSection() {
         ))}
       </motion.div>
       <motion.div
-        initial="hidden"
+        initial="visible"
         whileInView="visible"
-        viewport={{ once: true }}
+        viewport={vp2}
         variants={fadeUp}
         className="mt-10"
       >
@@ -1279,6 +1292,7 @@ function FreeFeaturesSection() {
 // ─── Section 10: FAQ ─────────────────────────────────────────────────────────
 
 function FAQSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const faqs = [
     {
       q: 'How do I customize QR code dots?',
@@ -1379,9 +1393,9 @@ function FAQSection() {
         badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
       <motion.div
-        initial="hidden"
+        initial="visible"
         whileInView="visible"
-        viewport={{ once: true, margin: '-40px' }}
+        viewport={vp}
         variants={fadeUp}
         className="max-w-3xl mx-auto"
       >

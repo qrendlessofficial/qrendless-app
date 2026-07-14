@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, useInView, useScroll, useTransform } from 'framer-motion';
+import { useInViewViewport } from '@/lib/scroll-root-context';
 import { useQRStore } from '@/lib/qr-store';
 import { useModeStore } from '@/lib/mode-store';
 import { CATEGORIES, QR_TYPES, getActivePopularTypes } from '@/lib/qr-types';
@@ -244,6 +245,11 @@ export default function PremiumHomePage() {
   const setShowCategoryGrid = useQRStore((s) => s.setShowCategoryGrid);
   const setMode = useModeStore((s) => s.setMode);
 
+  // Viewport config for whileInView — uses scroll container root from context
+  const vp50 = useInViewViewport({ once: true, margin: '-50px' });
+  const vp30 = useInViewViewport({ once: true, margin: '-30px' });
+  const vpSimple = useInViewViewport({ once: true });
+
   // Scroll progress for hero parallax
   const heroRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({
@@ -482,9 +488,9 @@ export default function PremiumHomePage() {
 
           <motion.div
             variants={staggerContainer}
-            initial="hidden"
+            initial="visible"
             whileInView="visible"
-            viewport={{ once: true, margin: '-50px' }}
+            viewport={vp50}
             className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-2 sm:gap-3 mt-6 sm:mt-8"
           >
             {TOOLS.map((tool, i) => {
@@ -523,9 +529,9 @@ export default function PremiumHomePage() {
 
           <motion.div
             variants={staggerContainer}
-            initial="hidden"
+            initial="visible"
             whileInView="visible"
-            viewport={{ once: true, margin: '-50px' }}
+            viewport={vp50}
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 mt-6 sm:mt-8 max-w-full"
           >
             {FEATURE_CARDS.map((feature, i) => {
@@ -561,9 +567,9 @@ export default function PremiumHomePage() {
 
           <motion.div
             variants={staggerContainer}
-            initial="hidden"
+            initial="visible"
             whileInView="visible"
-            viewport={{ once: true, margin: '-30px' }}
+            viewport={vp30}
             className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3 mt-6 sm:mt-8"
           >
             {QUICK_CATEGORIES.map((cat, i) => (
@@ -595,7 +601,7 @@ export default function PremiumHomePage() {
           <motion.div
             initial={{ opacity: 0 }}
             whileInView={{ opacity: 1 }}
-            viewport={{ once: true }}
+            viewport={vpSimple}
             className="mt-5 sm:mt-6 flex justify-center"
           >
             <Button
@@ -626,9 +632,9 @@ export default function PremiumHomePage() {
 
           <motion.div
             variants={staggerContainer}
-            initial="hidden"
+            initial="visible"
             whileInView="visible"
-            viewport={{ once: true, margin: '-30px' }}
+            viewport={vp30}
             className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-1.5 sm:gap-2.5 mt-6 sm:mt-8"
           >
             {CATEGORIES.filter((c) => c.id !== 39).map((cat, i) => (
@@ -667,9 +673,9 @@ export default function PremiumHomePage() {
 
           <motion.div
             variants={staggerContainer}
-            initial="hidden"
+            initial="visible"
             whileInView="visible"
-            viewport={{ once: true, margin: '-50px' }}
+            viewport={vp50}
             className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mt-6 sm:mt-8"
           >
             {[
@@ -794,7 +800,7 @@ export default function PremiumHomePage() {
             <motion.div
               initial={{ opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
+              viewport={vpSimple}
               transition={{ duration: 0.5 }}
             >
               <Badge className="bg-white/15 text-white/90 border-white/20 gap-1.5 mb-3 sm:mb-4 backdrop-blur-sm text-[10px] sm:text-[11px] min-h-[32px]">

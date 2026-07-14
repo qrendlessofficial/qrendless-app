@@ -44,8 +44,9 @@ import {
   SheetTitle,
   SheetDescription,
 } from '@/components/ui/sheet';
-import { useState, useCallback, useEffect, useMemo, memo } from 'react';
+import { useState, useCallback, useEffect, useMemo, memo, useRef } from 'react';
 import dynamic from 'next/dynamic';
+import { ScrollRootProvider } from '@/lib/scroll-root-context';
 
 // ─── Lazy-loaded tool components ────────────────────────────────────────────
 // Each tool is loaded on-demand when its mode is activated. This dramatically
@@ -437,6 +438,20 @@ function AppHeader() {
 // reset confirm, My Designs, History, Share Link) via one hook + wrapper.
 // Each tool mode renders this with its store + autoSaveKey. Auto-save itself
 // is wired in each store file via `createAutoSave` (unchanged) — this wrapper
+// ─── Home page scroll container with ScrollRoot context ───────────────────────
+// The home page needs the same ScrollRootProvider context so that
+// Framer Motion `whileInView` animations work correctly.
+function HomeScrollContainer() {
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  return (
+    <ScrollRootProvider scrollRef={scrollRef}>
+      <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto scroll-smooth">
+        <PremiumHomePage />
+      </div>
+    </ScrollRootProvider>
+  );
+}
+
 // only adds the UI layer on top.
 function PersistentTool({
   store,
@@ -472,9 +487,7 @@ function ToolContentRouter() {
   // Home page is scrollable, no persistence UI
   if (mode === 'home') {
     return (
-      <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth">
-        <PremiumHomePage />
-      </div>
+      <HomeScrollContainer />
     );
   }
 

@@ -56,6 +56,7 @@ import {
   FolderArchive,
 } from 'lucide-react';
 import PremiumFooter from '@/components/shared/PremiumFooter';
+import { useInViewViewport } from '@/lib/scroll-root-context';
 
 // ─── Animation Variants ──────────────────────────────────────────────────────
 
@@ -85,12 +86,13 @@ function SectionWrapper({
   className?: string;
   id?: string;
 }) {
+  const vp = useInViewViewport({ once: true, margin: '-60px' });
   return (
     <motion.section
       id={id}
-      initial="hidden"
+      initial="visible"
       whileInView="visible"
-      viewport={{ once: true, margin: '-60px' }}
+      viewport={vp}
       variants={fadeUp}
       className={`py-16 sm:py-20 lg:py-24 px-4 sm:px-6 ${className}`}
     >
@@ -393,6 +395,7 @@ function JsonLdSchemas() {
 // ─── Section 1: How It Works ─────────────────────────────────────────────────
 
 function HowItWorksSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const steps = [
     {
       num: '01',
@@ -433,9 +436,9 @@ function HowItWorksSection() {
       />
       <motion.div
         variants={staggerContainer}
-        initial="hidden"
+        initial="visible"
         whileInView="visible"
-        viewport={{ once: true, margin: '-40px' }}
+        viewport={vp}
         className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-4"
       >
         {steps.map((step, idx) => {
@@ -482,6 +485,7 @@ function HowItWorksSection() {
 // ─── Section 2: Enhancement Features ─────────────────────────────────────────
 
 function EnhancementFeaturesSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const features = [
     {
       icon: Maximize2,
@@ -579,9 +583,9 @@ function EnhancementFeaturesSection() {
             <motion.div
               key={feature.title}
               variants={fadeUp}
-              initial="hidden"
+              initial="visible"
               whileInView="visible"
-              viewport={{ once: true, margin: '-40px' }}
+              viewport={vp}
             >
               <Card className="overflow-hidden border-0 shadow-lg bg-card">
                 <CardContent className="p-0">
@@ -626,6 +630,7 @@ function EnhancementFeaturesSection() {
 // ─── Section 3: Download Formats ─────────────────────────────────────────────
 
 function DownloadFormatsSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const formats = [
     { icon: FileImage, name: 'PNG', label: 'Standard Raster', description: 'Universal image format for web, email, and digital use. Lossless quality with every pixel sharp.', color: 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground' },
     { icon: FileImage, name: 'JPG', label: 'Social & Email', description: 'Compressed format ideal for sharing on social media, email attachments, and messaging apps.', color: 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground' },
@@ -645,9 +650,9 @@ function DownloadFormatsSection() {
       />
       <motion.div
         variants={staggerContainer}
-        initial="hidden"
+        initial="visible"
         whileInView="visible"
-        viewport={{ once: true, margin: '-40px' }}
+        viewport={vp}
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"
       >
         {formats.map((format) => {
@@ -679,6 +684,7 @@ function DownloadFormatsSection() {
 // ─── Section 4: Enhancement Types ────────────────────────────────────────────
 
 function EnhancementTypesSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const types = [
     {
       icon: ZoomIn,
@@ -724,9 +730,9 @@ function EnhancementTypesSection() {
             <motion.div
               key={type.title}
               variants={fadeUp}
-              initial="hidden"
+              initial="visible"
               whileInView="visible"
-              viewport={{ once: true, margin: '-40px' }}
+              viewport={vp}
             >
               <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
                 <CardContent className="p-6 flex flex-col gap-4">
@@ -757,6 +763,7 @@ function EnhancementTypesSection() {
 // ─── Section 5: Live Regeneration ────────────────────────────────────────────
 
 function LiveRegenerationSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const controls = [
     { icon: Maximize2, title: 'Size Presets', description: '6 presets from Small (256px) to 4K Ultra (3840px). Each preset shows the exact print size at 300 DPI.' },
     { icon: Shield, title: 'Error Correction', description: '4 levels from L (7% recovery) to H (30% recovery). Higher levels make the QR code more durable against damage.' },
@@ -773,9 +780,9 @@ function LiveRegenerationSection() {
       />
       <motion.div
         variants={staggerContainer}
-        initial="hidden"
+        initial="visible"
         whileInView="visible"
-        viewport={{ once: true, margin: '-40px' }}
+        viewport={vp}
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
       >
         {controls.map((control) => {
@@ -868,6 +875,7 @@ function CompareModeSection() {
 // ─── Section 7: Security & Privacy ──────────────────────────────────────────
 
 function SecuritySection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const points = [
     { icon: Lock, title: '100% Browser-Based', description: 'All QR code decoding, enhancement, and generation happens in your browser. No images are uploaded to any server.' },
     { icon: Shield, title: 'Zero Data Uploads', description: 'Your QR code images and decoded content never leave your device. No server processing, no API calls for enhancement.' },
@@ -885,9 +893,9 @@ function SecuritySection() {
       />
       <motion.div
         variants={staggerContainer}
-        initial="hidden"
+        initial="visible"
         whileInView="visible"
-        viewport={{ once: true, margin: '-40px' }}
+        viewport={vp}
         className="grid grid-cols-1 sm:grid-cols-2 gap-6"
       >
         {points.map((point) => {
@@ -916,6 +924,7 @@ function SecuritySection() {
 // ─── Section 8: Industry Use Cases (UPGRADED — dark gradient, tags) ──────────
 
 function UseCasesSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const cases = [
     {
       icon: Printer,
@@ -971,9 +980,9 @@ function UseCasesSection() {
         </div>
         <motion.div
           variants={staggerContainer}
-          initial="hidden"
+          initial="visible"
           whileInView="visible"
-          viewport={{ once: true, margin: '-40px' }}
+          viewport={vp}
           className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
         >
           {cases.map((useCase) => {
@@ -1008,6 +1017,7 @@ function UseCasesSection() {
 // ─── Section 9: Problems Solved (UPGRADED — problem → solution arrow layout) ─
 
 function ProblemsSolvedSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const problems = [
     {
       problem: 'QR code is blurry and phones cannot scan it',
@@ -1069,9 +1079,9 @@ function ProblemsSolvedSection() {
       />
       <motion.div
         variants={staggerContainer}
-        initial="hidden"
+        initial="visible"
         whileInView="visible"
-        viewport={{ once: true, margin: '-40px' }}
+        viewport={vp}
         className="space-y-6"
       >
         {problems.map((item, idx) => (
@@ -1107,6 +1117,8 @@ function ProblemsSolvedSection() {
 // ─── Section 10: Free Features (UPGRADED — checklist + Free Forever Guarantee) ─
 
 function FreeFeaturesSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
+  const vp2 = useInViewViewport({ once: true });
   const freeItems = [
     'QR code quality enhancement — upload and enhance instantly',
     'Upscale to 4K (3840px) resolution — 6 size presets',
@@ -1138,9 +1150,9 @@ function FreeFeaturesSection() {
       />
       <motion.div
         variants={staggerContainer}
-        initial="hidden"
+        initial="visible"
         whileInView="visible"
-        viewport={{ once: true, margin: '-40px' }}
+        viewport={vp}
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
       >
         {freeItems.map((item) => (
@@ -1153,9 +1165,9 @@ function FreeFeaturesSection() {
         ))}
       </motion.div>
       <motion.div
-        initial="hidden"
+        initial="visible"
         whileInView="visible"
-        viewport={{ once: true }}
+        viewport={vp2}
         variants={fadeUp}
         className="mt-10"
       >
@@ -1182,6 +1194,7 @@ function FreeFeaturesSection() {
 // ─── Section 11: FAQ (UPGRADED — 22 items) ───────────────────────────────────
 
 function FAQSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const faqs = [
     { q: 'How to enhance QR code quality?', a: 'Upload any QR code image to the enhancer. It decodes the QR data, regenerates a crisp new QR code at your chosen resolution (up to 4K), applies contrast forcing to remove artifacts, and adds a quiet zone border. The process takes under 3 seconds.' },
     { q: 'How to fix blurry QR code?', a: 'Upload your blurry QR code. The enhancer decodes the data even from blurry images, then regenerates a brand new crisp QR code. Black and white contrast forcing strips all gray pixels, JPEG artifacts, and anti-aliasing, producing a sharp QR code that scans instantly.' },
@@ -1220,9 +1233,9 @@ function FAQSection() {
         badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
       <motion.div
-        initial="hidden"
+        initial="visible"
         whileInView="visible"
-        viewport={{ once: true, margin: '-40px' }}
+        viewport={vp}
         variants={fadeUp}
         className="max-w-3xl mx-auto"
       >
