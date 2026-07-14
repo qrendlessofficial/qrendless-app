@@ -18,6 +18,7 @@ import {
   AlertCircle,
   Copyright,
   Heart,
+  Cookie,
 } from 'lucide-react';
 
 // ─── Footer Link Data ────────────────────────────────────────────────────
@@ -35,6 +36,7 @@ const PRODUCT_TOOLS = [
 const LEGAL_LINKS: { page: LegalPage; label: string; icon: React.ElementType }[] = [
   { page: 'privacy', label: 'Privacy Policy', icon: Lock },
   { page: 'terms', label: 'Terms of Service', icon: FileText },
+  { page: 'cookies', label: 'Cookie Policy', icon: Cookie },
   { page: 'disclaimer', label: 'Disclaimer', icon: AlertCircle },
   { page: 'dmca', label: 'DMCA / Copyright', icon: Scale },
   { page: 'about', label: 'About Us', icon: Globe },
@@ -275,6 +277,13 @@ export default function AdSenseFooter() {
                   className="text-[10px] text-muted-foreground/40 hover:text-muted-foreground/70 transition-colors"
                 >
                   Terms
+                </button>
+                <span className="text-muted-foreground/20">·</span>
+                <button
+                  onClick={() => openPage('cookies')}
+                  className="text-[10px] text-muted-foreground/40 hover:text-muted-foreground/70 transition-colors"
+                >
+                  Cookies
                 </button>
                 <span className="text-muted-foreground/20">·</span>
                 <button

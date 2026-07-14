@@ -12,7 +12,7 @@
  * - Legal links (Privacy Policy, Terms of Service, Cookie Policy, Disclaimer)
  * - Contact information
  * - Copyright notice
- * - All legal pages rendered in Dialog modals (no routing needed)
+ * - All legal pages rendered in full-screen overlay (no routing needed)
  * - Dark/light mode support
  * - Responsive design
  */
@@ -48,183 +48,12 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from '@/components/ui/dialog';
-import { ScrollArea } from '@/components/ui/scroll-area';
-
-// ─── Legal Page Content ────────────────────────────────────────────────────
-
-const PRIVACY_POLICY = `
-QREndless — Privacy Policy
-Last updated: June 2025
-
-1. Introduction
-QREndless ("we," "our," or "us") is committed to protecting your privacy. This Privacy Policy explains how we handle information when you use our website at qrendless.com (the "Service").
-
-2. Data Collection
-QREndless is a 100% browser-based application. We do NOT collect, store, transmit, or process any personal data on our servers. All QR code generation, scanning, customization, encryption, and enhancement operations occur entirely within your web browser using client-side JavaScript and WebAssembly.
-
-Specifically, we DO NOT:
-- Collect personal identification information (name, email, phone number)
-- Collect payment or financial information
-- Track your QR code content or scanned data
-- Store uploaded images or files on any server
-- Use cookies for tracking or advertising
-- Share any data with third parties
-
-3. Local Storage
-The Service uses your browser's local storage (localStorage) to save your preferences such as theme selection, recent QR code settings, and tool state. This data remains exclusively on your device and is never transmitted to any server.
-
-4. Third-Party Services
-QREndless does not integrate with any third-party analytics, advertising, or tracking services. We do not use Google Analytics, Facebook Pixel, or any similar tracking technologies.
-
-5. Data Security
-Since all processing occurs in your browser and no data is transmitted to our servers, the risk of data breaches through our infrastructure is eliminated. Your data security is guaranteed by design, not by policy.
-
-6. Children's Privacy
-Our Service does not address anyone under the age of 13. We do not knowingly collect personal information from children under 13.
-
-7. Changes to This Policy
-We may update this Privacy Policy from time to time. Changes will be posted on this page with an updated revision date.
-
-8. Contact Us
-If you have questions about this Privacy Policy, please contact us at privacy@qrendless.com.
-`;
-
-const TERMS_OF_SERVICE = `
-QREndless — Terms of Service
-Last updated: June 2025
-
-1. Acceptance of Terms
-By accessing and using QREndless at qrendless.com (the "Service"), you agree to be bound by these Terms of Service. If you do not agree with these terms, please do not use the Service.
-
-2. Description of Service
-QREndless is a free, browser-based QR code toolkit that provides tools for generating, customizing, scanning, enhancing, decoding, and password-protecting QR codes and barcodes. All processing occurs entirely within your web browser.
-
-3. Use of the Service
-You may use the Service for personal, educational, and commercial purposes. You agree NOT to:
-- Use the Service for any illegal or unauthorized purpose
-- Generate QR codes that contain malicious content, malware, or phishing links
-- Attempt to reverse-engineer, decompile, or disrupt the Service
-- Use the Service in any way that could damage, disable, or impair the Service
-
-4. Intellectual Property
-The QREndless application, including its design, code, and visual elements, is the intellectual property of QREndless. QR codes generated using the Service belong to the user who created them.
-
-5. Disclaimer of Warranties
-THE SERVICE IS PROVIDED "AS IS" AND "AS AVAILABLE" WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT.
-
-We do not guarantee that:
-- The Service will be uninterrupted or error-free
-- QR codes generated will be scannable by all devices
-- The Service will meet your specific requirements
-
-6. Limitation of Liability
-IN NO EVENT SHALL QRFORGE PRO BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES ARISING OUT OF YOUR USE OF THE SERVICE.
-
-7. Modifications
-We reserve the right to modify or discontinue the Service at any time without notice. We may also update these Terms from time to time.
-
-8. Governing Law
-These Terms shall be governed by and construed in accordance with applicable laws.
-
-9. Contact
-For questions about these Terms, please contact us at legal@qrendless.com.
-`;
-
-const COOKIE_POLICY = `
-QREndless — Cookie Policy
-Last updated: June 2025
-
-1. What Are Cookies?
-Cookies are small text files stored on your device when you visit a website. They are widely used to make websites work more efficiently and to provide information to website owners.
-
-2. Our Cookie Usage
-QREndless has a minimal cookie footprint. We believe in privacy by design.
-
-Essential Local Storage (Not Cookies):
-- Theme Preference: Stores your light/dark mode preference
-- Tool State: Remembers your last-used tool and settings
-- Session Data: Maintains your current session state
-
-We DO NOT Use Cookies For:
-- Tracking or analytics
-- Advertising or marketing
-- Third-party data sharing
-- Behavioral profiling
-- Cross-site tracking
-
-3. Third-Party Cookies
-QREndless does not load any third-party cookies. We do not use Google Analytics, Facebook Pixel, ad networks, or any other third-party tracking services.
-
-4. Managing Local Storage
-You can clear local storage data at any time through your browser settings:
-- Chrome: Settings → Privacy → Clear browsing data
-- Firefox: Settings → Privacy & Security → Clear Data
-- Safari: Preferences → Privacy → Manage Website Data
-- Edge: Settings → Privacy → Clear browsing data
-
-5. Changes to This Policy
-We may update this Cookie Policy from time to time. Any changes will be reflected on this page.
-
-6. Contact
-For questions about this Cookie Policy, please contact us at privacy@qrendless.com.
-`;
-
-const DISCLAIMER = `
-QREndless — Disclaimer
-Last updated: June 2025
-
-1. General Disclaimer
-QREndless is a free, browser-based QR code toolkit provided "as is" without any representations or warranties, express or implied. We make no representations or warranties in relation to the completeness, accuracy, reliability, or suitability of the Service.
-
-2. No Professional Advice
-The content and functionality of QREndless do not constitute professional advice of any kind. You should not rely on the Service as a substitute for professional advice relevant to your specific situation.
-
-3. QR Code Accuracy
-While we strive to generate and decode QR codes accurately, we cannot guarantee that:
-- Generated QR codes will be readable by all scanning devices
-- Scanned QR codes will always decode correctly, especially if the source image is damaged, blurry, or low quality
-- The decoded content matches the original intent of the QR code creator
-
-4. Security Disclaimer
-Although QREndless processes all data locally in your browser and implements security features such as AES-256-GCM encryption for the Password Protect tool, no system is completely secure. You are responsible for:
-- Keeping your encryption passwords safe
-- Verifying the content of scanned QR codes before taking action
-- Not scanning QR codes from untrusted sources
-
-5. Third-Party Links
-QR codes generated or decoded by the Service may contain links to third-party websites. We are not responsible for the content, privacy practices, or security of those external sites.
-
-6. Use at Your Own Risk
-Your use of QREndless is at your sole risk. We disclaim all liability for any loss, damage, or harm arising from your use of the Service.
-
-7. Contact
-For questions about this Disclaimer, please contact us at legal@qrendless.com.
-`;
+import { useLegalDialog, type LegalPage } from '@/components/qr/LegalPageDialog';
+import LegalPageOverlay from '@/components/qr/LegalPageDialog';
 
 // ─── Footer Data ───────────────────────────────────────────────────────────
 
-type LegalPage = 'privacy' | 'terms' | 'cookies' | 'disclaimer';
-
-const LEGAL_TITLES: Record<LegalPage, string> = {
-  privacy: 'Privacy Policy',
-  terms: 'Terms of Service',
-  cookies: 'Cookie Policy',
-  disclaimer: 'Disclaimer',
-};
-
-const LEGAL_CONTENT: Record<LegalPage, string> = {
-  privacy: PRIVACY_POLICY,
-  terms: TERMS_OF_SERVICE,
-  cookies: COOKIE_POLICY,
-  disclaimer: DISCLAIMER,
-};
+// Legal pages are now rendered via full-screen LegalPageOverlay from LegalPageDialog.tsx
 
 const TOOLS_LIST = [
   { icon: QrCode, label: 'QR Generator', mode: 'single' as const },
@@ -255,63 +84,6 @@ const SHARE_PLATFORMS = [
   { name: 'Reddit', icon: 'R', url: 'https://reddit.com/submit?url=https://qrendless.com&title=QREndless%20-%20Free%20QR%20Code%20Toolkit' },
 ];
 
-// ─── Legal Dialog Component ────────────────────────────────────────────────
-
-function LegalDialog({
-  open,
-  onOpenChange,
-  page,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  page: LegalPage | null;
-}) {
-  if (!page) return null;
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[85vh] p-0 gap-0">
-        <DialogHeader className="px-6 pt-6 pb-3">
-          <DialogTitle className="text-lg font-bold text-foreground">
-            {LEGAL_TITLES[page]}
-          </DialogTitle>
-          <DialogDescription className="text-xs text-muted-foreground">
-            Last updated: June 2025
-          </DialogDescription>
-        </DialogHeader>
-        <Separator />
-        <ScrollArea className="h-[60vh]">
-          <div className="px-6 py-4">
-            {LEGAL_CONTENT[page].split('\n').map((line, i) => {
-              const trimmed = line.trim();
-              if (!trimmed) return <div key={i} className="h-3" />;
-              if (/^\d+\.\s+[A-Z]/.test(trimmed)) {
-                return (
-                  <h3 key={i} className="text-sm font-bold text-foreground mt-5 mb-2">
-                    {trimmed}
-                  </h3>
-                );
-              }
-              if (trimmed.startsWith('-')) {
-                return (
-                  <p key={i} className="text-xs text-muted-foreground leading-relaxed pl-4 py-0.5">
-                    {trimmed}
-                  </p>
-                );
-              }
-              return (
-                <p key={i} className="text-xs text-muted-foreground leading-relaxed mb-1">
-                  {trimmed}
-                </p>
-              );
-            })}
-          </div>
-        </ScrollArea>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 // ─── Main PremiumFooter Component ──────────────────────────────────────────
 
 function LocaleSwitcher() {
@@ -334,22 +106,9 @@ function LocaleSwitcher() {
 }
 
 export default function PremiumFooter() {
-  const [legalPage, setLegalPage] = useState<LegalPage | null>(null);
-  const [legalOpen, setLegalOpen] = useState(false);
+  const { page: legalPage, open: legalOpen, openPage: openLegalPage, close: closeLegalPage } = useLegalDialog();
   const [linkCopied, setLinkCopied] = useState(false);
   const setMode = useModeStore((s) => s.setMode);
-
-  const handleLegalClick = useCallback((page: LegalPage) => {
-    setLegalPage(page);
-    setLegalOpen(true);
-  }, []);
-
-  const handleLegalClose = useCallback((open: boolean) => {
-    setLegalOpen(open);
-    if (!open) {
-      setTimeout(() => setLegalPage(null), 200);
-    }
-  }, []);
 
   const handleCategoryClick = useCallback((categoryId: number) => {
     setMode('single');
@@ -598,7 +357,7 @@ export default function PremiumFooter() {
               <ul className="space-y-1.5 sm:space-y-2" role="list">
                 <li>
                   <button
-                    onClick={() => handleLegalClick('privacy')}
+                    onClick={() => openLegalPage('privacy')}
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px]"
                   >
                     <FileText className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
@@ -607,7 +366,7 @@ export default function PremiumFooter() {
                 </li>
                 <li>
                   <button
-                    onClick={() => handleLegalClick('terms')}
+                    onClick={() => openLegalPage('terms')}
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px]"
                   >
                     <Scale className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
@@ -616,7 +375,7 @@ export default function PremiumFooter() {
                 </li>
                 <li>
                   <button
-                    onClick={() => handleLegalClick('cookies')}
+                    onClick={() => openLegalPage('cookies')}
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px]"
                   >
                     <Cookie className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
@@ -625,7 +384,7 @@ export default function PremiumFooter() {
                 </li>
                 <li>
                   <button
-                    onClick={() => handleLegalClick('disclaimer')}
+                    onClick={() => openLegalPage('disclaimer')}
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px]"
                   >
                     <AlertCircle className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
@@ -691,28 +450,28 @@ export default function PremiumFooter() {
             </p>
             <div className="flex flex-wrap items-center justify-center gap-x-3 sm:gap-x-4 gap-y-2">
               <button
-                onClick={() => handleLegalClick('privacy')}
+                onClick={() => openLegalPage('privacy')}
                 className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] px-2 sm:px-0"
               >
                 Privacy
               </button>
               <span className="text-muted-foreground/30">|</span>
               <button
-                onClick={() => handleLegalClick('terms')}
+                onClick={() => openLegalPage('terms')}
                 className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] px-2 sm:px-0"
               >
                 Terms
               </button>
               <span className="text-muted-foreground/30">|</span>
               <button
-                onClick={() => handleLegalClick('cookies')}
+                onClick={() => openLegalPage('cookies')}
                 className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] px-2 sm:px-0"
               >
                 Cookies
               </button>
               <span className="text-muted-foreground/30">|</span>
               <button
-                onClick={() => handleLegalClick('disclaimer')}
+                onClick={() => openLegalPage('disclaimer')}
                 className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] px-2 sm:px-0"
               >
                 Disclaimer
@@ -724,11 +483,11 @@ export default function PremiumFooter() {
         </div>
       </footer>
 
-      {/* Legal Dialog Modal */}
-      <LegalDialog
-        open={legalOpen}
-        onOpenChange={handleLegalClose}
+      {/* Full-Screen Legal Page Overlay */}
+      <LegalPageOverlay
         page={legalPage}
+        open={legalOpen}
+        onClose={closeLegalPage}
       />
     </>
   );

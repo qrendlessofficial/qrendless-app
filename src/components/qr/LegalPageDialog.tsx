@@ -10,6 +10,7 @@ import {
   Mail,
   Lock,
   Scale,
+  Cookie,
 } from 'lucide-react';
 
 export type LegalPage =
@@ -18,7 +19,8 @@ export type LegalPage =
   | 'about'
   | 'contact'
   | 'disclaimer'
-  | 'dmca';
+  | 'dmca'
+  | 'cookies';
 
 const LEGAL_TITLES: Record<LegalPage, string> = {
   privacy: 'Privacy Policy',
@@ -27,6 +29,7 @@ const LEGAL_TITLES: Record<LegalPage, string> = {
   contact: 'Contact Us',
   disclaimer: 'Disclaimer',
   dmca: 'DMCA / Copyright',
+  cookies: 'Cookie Policy',
 };
 
 const LEGAL_ICONS: Record<LegalPage, React.ElementType> = {
@@ -36,6 +39,7 @@ const LEGAL_ICONS: Record<LegalPage, React.ElementType> = {
   contact: Mail,
   disclaimer: Shield,
   dmca: Scale,
+  cookies: Cookie,
 };
 
 // ─── Legal Page Content ──────────────────────────────────────────────────
@@ -437,6 +441,70 @@ function DMCAContent() {
   );
 }
 
+function CookiePolicyContent() {
+  return (
+    <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
+      <p className="text-foreground font-semibold">Last updated: {new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
+
+      <section>
+        <h3 className="text-foreground font-bold text-lg mb-3">1. What Are Cookies?</h3>
+        <p>Cookies are small text files stored on your device when you visit a website. They are widely used to make websites work more efficiently and to provide information to website owners.</p>
+      </section>
+
+      <section>
+        <h3 className="text-foreground font-bold text-lg mb-3">2. Our Cookie Usage</h3>
+        <p>QREndless has a minimal cookie footprint. We believe in privacy by design.</p>
+        <div className="mt-3 space-y-3">
+          <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
+            <p className="text-foreground font-semibold text-xs mb-2">Essential Local Storage (Not Cookies):</p>
+            <ul className="list-disc pl-5 space-y-1">
+              <li>Theme Preference: Stores your light/dark mode preference</li>
+              <li>Tool State: Remembers your last-used tool and settings</li>
+              <li>Session Data: Maintains your current session state</li>
+            </ul>
+          </div>
+          <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
+            <p className="text-foreground font-semibold text-xs mb-2">We DO NOT Use Cookies For:</p>
+            <ul className="list-disc pl-5 space-y-1">
+              <li>Tracking or analytics</li>
+              <li>Advertising or marketing</li>
+              <li>Third-party data sharing</li>
+              <li>Behavioral profiling</li>
+              <li>Cross-site tracking</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h3 className="text-foreground font-bold text-lg mb-3">3. Third-Party Cookies</h3>
+        <p>QREndless does not load any third-party cookies. We do not use Google Analytics, Facebook Pixel, ad networks, or any other third-party tracking services.</p>
+      </section>
+
+      <section>
+        <h3 className="text-foreground font-bold text-lg mb-3">4. Managing Local Storage</h3>
+        <p>You can clear local storage data at any time through your browser settings:</p>
+        <ul className="list-disc pl-5 mt-3 space-y-2">
+          <li><strong className="text-foreground">Chrome:</strong> Settings → Privacy → Clear browsing data</li>
+          <li><strong className="text-foreground">Firefox:</strong> Settings → Privacy & Security → Clear Data</li>
+          <li><strong className="text-foreground">Safari:</strong> Preferences → Privacy → Manage Website Data</li>
+          <li><strong className="text-foreground">Edge:</strong> Settings → Privacy → Clear browsing data</li>
+        </ul>
+      </section>
+
+      <section>
+        <h3 className="text-foreground font-bold text-lg mb-3">5. Changes to This Policy</h3>
+        <p>We may update this Cookie Policy from time to time. Any changes will be reflected on this page with an updated revision date.</p>
+      </section>
+
+      <section>
+        <h3 className="text-foreground font-bold text-lg mb-3">6. Contact</h3>
+        <p>For questions about this Cookie Policy, please contact us at <strong className="text-foreground">privacy@qrendless.com</strong></p>
+      </section>
+    </div>
+  );
+}
+
 // ─── Full-Screen Legal Page Overlay ──────────────────────────────────────
 
 interface LegalPageOverlayProps {
@@ -494,6 +562,7 @@ export default function LegalPageOverlay({ page, open, onClose }: LegalPageOverl
                 {page === 'contact' && <ContactUsContent />}
                 {page === 'disclaimer' && <DisclaimerContent />}
                 {page === 'dmca' && <DMCAContent />}
+                {page === 'cookies' && <CookiePolicyContent />}
 
                 {/* Footer inside legal page */}
                 <div className="mt-10 pt-6 border-t border-border/20 text-center">
