@@ -210,6 +210,7 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
     step,
     previewError,
     retryPreview,
+    frameEnabled,
   } = useCustomizeStore(
     useShallow((s) => ({
       qrDataUrl: s.qrDataUrl,
@@ -244,6 +245,7 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
       step: s.step,
       previewError: s.previewError,
       retryPreview: s.retryPreview,
+      frameEnabled: s.frameEnabled,
     }))
   );
 
@@ -797,7 +799,10 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
                 ? `${mobileMaxWidthPx}px`
                 : `${sidebarMaxWidth}px`,
               maxHeight: isMobile ? `${mobileMaxWidthPx}px` : undefined,
-              aspectRatio: '1',
+              // Square aspect for plain QR; when a frame is active the image
+              // may be non-square (taller due to frame text), so we drop the
+              // constraint to avoid letterboxing that makes the QR look tiny.
+              aspectRatio: frameEnabled ? undefined : '1',
               transition: isEditMode
                 ? 'none'
                 : 'width 120ms ease-out, max-width 120ms ease-out, max-height 120ms ease-out',

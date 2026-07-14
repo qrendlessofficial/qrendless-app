@@ -1,0 +1,1344 @@
+     1→'use client';
+     2→
+     3→import { useRef, useCallback, useMemo, useEffect, useState, startTransition, useTransition } from 'react';
+     4→import jsQR from 'jsqr';
+     5→import { useCustomizeStore } from '@/lib/customize-store';
+     6→import { useShallow } from 'zustand/react/shallow';
+     7→import { useT } from '@/lib/use-t';
+     8→import { getTypeById } from '@/lib/qr-types';
+     9→import { validateQRContent } from '@/lib/qr-validation';
+    10→import { useIsMobile } from '@/hooks/use-mobile';
+    11→import { Card, CardContent } from '@/components/ui/card';
+    12→import { Badge } from '@/components/ui/badge';
+    13→import { Button } from '@/components/ui/button';
+    14→import { QrCode, CheckCircle2, Info, Zap, Shield, Ruler, Grip, ScanLine, FileOutput, AlertTriangle, ZoomIn, RotateCcw } from 'lucide-react';
+    15→import {
+    16→  Tooltip,
+    17→  TooltipContent,
+    18→  TooltipProvider,
+    19→  TooltipTrigger,
+    20→} from '@/components/ui/tooltip';
+    21→import {
+    22→  downloadSizeToVisualPercent,
+    23→  downloadSizeToVisualFraction,
+    24→  visualFractionToDownloadSize,
+    25→  getSizeLabel,
+    26→  pxToMm,
+    27→  mmToPx,
+    28→  getPrintSizeCategory,
+    29→  calculateScanDistance,
+    30→  SIZE_MIN,
+    31→  SIZE_MAX,
+    32→} from '@/lib/qr-visual-utils';
+    33→
+    34→// ─── Drag handle positions ────────────────────────────────────────────────────
+    35→type HandlePosition = 'tl' | 'tr' | 'bl' | 'br' | 't' | 'r' | 'b' | 'l';
+    36→
+    37→const CORNER_HANDLES: HandlePosition[] = ['tl', 'tr', 'bl', 'br'];
+    38→const EDGE_HANDLES: HandlePosition[] = ['t', 'r', 'b', 'l'];
+    39→
+    40→const HANDLE_CSS: Record<HandlePosition, string> = {
+    41→  tl: '-top-[5px] -left-[5px] cursor-nwse-resize',
+    42→  tr: '-top-[5px] -right-[5px] cursor-nesw-resize',
+    43→  bl: '-bottom-[5px] -left-[5px] cursor-nesw-resize',
+    44→  br: '-bottom-[5px] -right-[5px] cursor-nwse-resize',
+    45→  t:  '-top-[3px] left-1/2 -translate-x-1/2 cursor-ns-resize',
+    46→  r:  'top-1/2 -right-[3px] -translate-y-1/2 cursor-ew-resize',
+    47→  b:  '-bottom-[3px] left-1/2 -translate-x-1/2 cursor-ns-resize',
+    48→  l:  'top-1/2 -left-[3px] -translate-y-1/2 cursor-ew-resize',
+    49→};
+    50→
+    51→// ─── Scannability Helpers ─────────────────────────────────────────────────────
+    52→
+    53→/** Parse a hex color string to an RGB tuple */
+    54→function hexToRgb(hex: string): [number, number, number] | null {
+    55→  const m = hex.replace('#', '').match(/.{2}/g);
+    56→  if (!m || m.length < 3) return null;
+    57→  return [parseInt(m[0], 16), parseInt(m[1], 16), parseInt(m[2], 16)];
+    58→}
+    59→
+    60→/** Perceived brightness (0-255) using ITU-R BT.601 */
+    61→function brightness(r: number, g: number, b: number): number {
+    62→  return 0.299 * r + 0.587 * g + 0.114 * b;
+    63→}
+    64→
+    65→/** Dot styles that are harder for scanners to read */
+    66→const COMPLEX_DOT_STYLES = new Set([
+    67→  'star', 'cross', 'heart', 'flower', 'gear', 'crystal', 'wave', 'arrow', 'drop', 'clover',
+    68→]);
+    69→
+    70→/** Compute estimated scannability score when jsQR fails to decode */
+    71→function estimateScannability(params: {
+    72→  logoEnabled: boolean;
+    73→  logoSize: number;
+    74→  foregroundColor: string;
+    75→  backgroundColor: string;
+    76→  errorCorrectionLevel: string;
+    77→  dotStyle: string;
+    78→  fgGradientEnabled: boolean;
+    79→}): { score: number; warnings: string[] } {
+    80→  const warnings: string[] = [];
+    81→  let score = 0;
+    82→
+    83→  // Base score from ECC level
+    84→  const eccBase: Record<string, number> = { L: 85, M: 90, Q: 95, H: 100 };
+    85→  score = eccBase[params.errorCorrectionLevel] ?? 90;
+    86→
+    87→  // Logo penalty: if logo covers > 30% of QR area
+    88→  if (params.logoEnabled) {
+    89→    if (params.logoSize > 30) {
+    90→      score -= 25;
+    91→      warnings.push('Logo covers critical data area');
+    92→    } else if (params.logoSize > 20) {
+    93→      score -= 10;
+    94→      warnings.push('Logo covers critical data area');
+    95→    }
+    96→  }
+    97→
+    98→  // Contrast penalty
+    99→  const fgRgb = hexToRgb(params.foregroundColor);
+   100→  const bgRgb = hexToRgb(params.backgroundColor);
+   101→  if (fgRgb && bgRgb) {
+   102→    const fgBright = brightness(...fgRgb);
+   103→    const bgBright = brightness(...bgRgb);
+   104→    const contrast = Math.abs(fgBright - bgBright) / 255;
+   105→    if (contrast === 0) {
+   106→      // Exact same color — QR is completely invisible.
+   107→      score -= 60;
+   108→      warnings.push('Foreground and background are identical — the QR code will be invisible and unscannable. Change one of the colors.');
+   109→    } else if (contrast < 0.3) {
+   110→      score -= 30;
+   111→      warnings.push('Low contrast - may fail in sunlight');
+   112→    } else if (contrast < 0.5) {
+   113→      score -= 15;
+   114→      warnings.push('Low contrast - may fail in sunlight');
+   115→    }
+   116→  }
+   117→
+   118→  // Dot style penalty
+   119→  if (COMPLEX_DOT_STYLES.has(params.dotStyle)) {
+   120→    score -= 10;
+   121→    warnings.push('Dot style reduces scannability');
+   122→  }
+   123→
+   124→  // Gradient penalty (gradients make modules less uniform)
+   125→  if (params.fgGradientEnabled) {
+   126→    score -= 5;
+   127→  }
+   128→
+   129→  // Suggest ECC H if there are already penalties and not using H
+   130→  if (params.errorCorrectionLevel !== 'H' && score < 90) {
+   131→    warnings.push('Use ECC Level H for custom QR codes');
+   132→  }
+   133→
+   134→  return { score: Math.max(0, Math.min(100, score)), warnings };
+   135→}
+   136→
+   137→// ─── Circular Progress SVG for Scannability ───────────────────────────────────
+   138→
+   139→function ScannabilityCircle({ score, size = 32 }: { score: number; size?: number }) {
+   140→  const r = (size - 4) / 2;
+   141→  const circ = 2 * Math.PI * r;
+   142→  const offset = circ - (score / 100) * circ;
+   143→  const color = score >= 90 ? '#22c55e' : score >= 70 ? '#eab308' : '#ef4444';
+   144→  const bgColor = score >= 90 ? 'rgba(34,197,94,0.15)' : score >= 70 ? 'rgba(234,179,8,0.15)' : 'rgba(239,68,68,0.15)';
+   145→
+   146→  return (
+   147→    <svg width={size} height={size} className="shrink-0">
+   148→      <circle cx={size / 2} cy={size / 2} r={r} fill={bgColor} stroke="none" />
+   149→      <circle
+   150→        cx={size / 2}
+   151→        cy={size / 2}
+   152→        r={r}
+   153→        fill="none"
+   154→        stroke={color}
+   155→        strokeWidth={2.5}
+   156→        strokeDasharray={circ}
+   157→        strokeDashoffset={offset}
+   158→        strokeLinecap="round"
+   159→        transform={`rotate(-90 ${size / 2} ${size / 2})`}
+   160→        style={{ transition: 'stroke-dashoffset 400ms ease-out, stroke 300ms' }}
+   161→      />
+   162→      <text
+   163→        x={size / 2}
+   164→        y={size / 2}
+   165→        textAnchor="middle"
+   166→        dominantBaseline="central"
+   167→        fill={color}
+   168→        fontSize={size < 28 ? 7 : 9}
+   169→        fontWeight={700}
+   170→        fontFamily="system-ui, sans-serif"
+   171→      >
+   172→        {score}
+   173→      </text>
+   174→    </svg>
+   175→  );
+   176→}
+   177→
+   178→export default function CustomizeQRPreview({ compact = false, showcase = false }: { compact?: boolean; showcase?: boolean }) {
+   179→  // Use shallow selector to avoid re-rendering on unrelated store changes
+   180→  const {
+   181→    qrDataUrl,
+   182→    qrGenerated,
+   183→    qrGenerating,
+   184→    selectedTypeId,
+   185→    encodedContent,
+   186→    qrModuleCount,
+   187→    qrDataLength,
+   188→    qrGenerationTime,
+   189→    errorCorrectionLevel,
+   190→    downloadSize,
+   191→    setDownloadSize,
+   192→    showSizeEditor,
+   193→    downloadFormat,
+   194→    backgroundColor,
+   195→    scannabilityScore,
+   196→    setScannabilityScore,
+   197→    scannabilityResult,
+   198→    setScannabilityResult,
+   199→    undo,
+   200→    redo,
+   201→    canUndo,
+   202→    canRedo,
+   203→    previewZoom,
+   204→    setPreviewZoom,
+   205→    logoEnabled,
+   206→    logoSize,
+   207→    foregroundColor,
+   208→    dotStyle,
+   209→    fgGradientEnabled,
+   210→    step,
+   211→    previewError,
+   212→    retryPreview,
+   213→  } = useCustomizeStore(
+   214→    useShallow((s) => ({
+   215→      qrDataUrl: s.qrDataUrl,
+   216→      qrGenerated: s.qrGenerated,
+   217→      qrGenerating: s.qrGenerating,
+   218→      selectedTypeId: s.selectedTypeId,
+   219→      encodedContent: s.encodedContent,
+   220→      qrModuleCount: s.qrModuleCount,
+   221→      qrDataLength: s.qrDataLength,
+   222→      qrGenerationTime: s.qrGenerationTime,
+   223→      errorCorrectionLevel: s.errorCorrectionLevel,
+   224→      downloadSize: s.downloadSize,
+   225→      setDownloadSize: s.setDownloadSize,
+   226→      showSizeEditor: s.showSizeEditor,
+   227→      downloadFormat: s.downloadFormat,
+   228→      backgroundColor: s.backgroundColor,
+   229→      scannabilityScore: s.scannabilityScore,
+   230→      setScannabilityScore: s.setScannabilityScore,
+   231→      scannabilityResult: s.scannabilityResult,
+   232→      setScannabilityResult: s.setScannabilityResult,
+   233→      undo: s.undo,
+   234→      redo: s.redo,
+   235→      canUndo: s.canUndo,
+   236→      canRedo: s.canRedo,
+   237→      previewZoom: s.previewZoom,
+   238→      setPreviewZoom: s.setPreviewZoom,
+   239→      logoEnabled: s.logoEnabled,
+   240→      logoSize: s.logoSize,
+   241→      foregroundColor: s.foregroundColor,
+   242→      dotStyle: s.dotStyle,
+   243→      fgGradientEnabled: s.fgGradientEnabled,
+   244→      step: s.step,
+   245→      previewError: s.previewError,
+   246→      retryPreview: s.retryPreview,
+   247→    }))
+   248→  );
+   249→
+   250→  const isMobile = useIsMobile();
+   251→  const selectedType = selectedTypeId ? getTypeById(selectedTypeId) : null;
+   252→  const [t] = useT();
+   253→
+   254→  // ── Visual downloadSize — RAF-batched for smooth layout updates ────────────
+   255→  // When the user clicks size presets rapidly, downloadSize changes fire multiple
+   256→  // times per frame. Without batching, each change triggers a full re-render with
+   257→  // layout recalculations (boxPercent, sidebarMaxWidth, mobileMaxWidthPx), causing
+   258→  // visible stutter. By syncing visualDownloadSize via requestAnimationFrame, we
+   259→  // collapse multiple store changes within the same frame into a SINGLE layout
+   260→  // update — the CSS transition (120ms ease-out) smooths the visual animation.
+   261→  //
+   262→  // Uses:
+   263→  //   visualDownloadSize → layout: boxPercent, sidebarMaxWidth, mobileMaxWidthPx
+   264→  //   downloadSize       → display: text labels, size badges, actual export
+   265→  const [visualDownloadSize, setVisualDownloadSize] = useState(downloadSize);
+   266→  const visualRafRef = useRef<number>(0);
+   267→  useEffect(() => {
+   268→    // Cancel any pending visual update and schedule a new one on next frame
+   269→    cancelAnimationFrame(visualRafRef.current);
+   270→    visualRafRef.current = requestAnimationFrame(() => {
+   271→      setVisualDownloadSize(downloadSize);
+   272→    });
+   273→    return () => cancelAnimationFrame(visualRafRef.current);
+   274→  }, [downloadSize]);
+   275→
+   276→  // ── Viewport width tracking for responsive 2K/4K scaling ──
+   277→  const [viewportWidth, setViewportWidth] = useState(() => typeof window !== 'undefined' ? window.innerWidth : 1920);
+   278→  const viewportRafRef = useRef<number>(0);
+   279→  useEffect(() => {
+   280→    const handleResize = () => {
+   281→      cancelAnimationFrame(viewportRafRef.current);
+   282→      viewportRafRef.current = requestAnimationFrame(() => {
+   283→        setViewportWidth(window.innerWidth);
+   284→      });
+   285→    };
+   286→    window.addEventListener('resize', handleResize);
+   287→    return () => {
+   288→      window.removeEventListener('resize', handleResize);
+   289→      cancelAnimationFrame(viewportRafRef.current);
+   290→    };
+   291→  }, []);
+   292→
+   293→  const pulseRef = useRef<HTMLDivElement>(null);
+   294→
+   295→  const mmSize = pxToMm(downloadSize);
+   296→  const scanDist = useMemo(() => calculateScanDistance(downloadSize), [downloadSize]);
+   297→
+   298→  const sizeInfo = useMemo(() => getSizeLabel(downloadSize), [downloadSize]);
+   299→  const visualPercent = useMemo(() => downloadSizeToVisualPercent(visualDownloadSize), [visualDownloadSize]);
+   300→
+   301→  // ── Dynamic showcase QR size based on downloadSize ──
+   302→  // Mirrors QRPreview.tsx: maps S→smaller preview, 4K→larger preview.
+   303→  // The maxWidth scales with downloadSize so 2K/4K previews are visibly larger.
+   304→  // Uses visualDownloadSize for smooth RAF-batched layout updates.
+   305→  const sidebarMaxWidth = useMemo(() => {
+   306→    const fraction = downloadSizeToVisualFraction(visualDownloadSize);
+   307→    // Responsive ranges — larger than showcase to fill the sidebar:
+   308→    // 1080p→120-540, 2K→160-700, 4K→200-860
+   309→    let minPx = 120, maxPx = 540;
+   310→    if (viewportWidth >= 3840) { minPx = 200; maxPx = 860; }
+   311→    else if (viewportWidth >= 2560) { minPx = 160; maxPx = 700; }
+   312→    else if (viewportWidth >= 1920) { minPx = 140; maxPx = 580; }
+   313→    return Math.round(minPx + fraction * (maxPx - minPx));
+   314→  }, [visualDownloadSize, viewportWidth]);
+   315→
+   316→  // Responsive box scaling — uses the SAME piecewise-linear mapping as the
+   317→  // QR Generator (downloadSizeToVisualFraction) for dramatic visual differences
+   318→  // between S/M/L/XL/2K/4K presets.
+   319→  //
+   320→  // Mobile: 25%–88% range for clear size differentiation even on narrow screens
+   321→  // Desktop: 10%–95% range (direct fraction-to-percent mapping)
+   322→  // Uses visualDownloadSize for smooth RAF-batched layout updates.
+   323→  const boxPercent = useMemo(() => {
+   324→    const fraction = downloadSizeToVisualFraction(visualDownloadSize);
+   325→    if (isMobile) {
+   326→      // Mobile: map the 0.10–0.95 fraction range to 25%–88% for better visibility
+   327→      // Gives DRAMATIC visual differences between all sizes including 2K/4K
+   328→      // S(256)→32%, M(512)→42%, L(1024)→54%, XL(1536)→63%, 2K(2048)→72%, 4K(4096)→88%
+   329→      const mobileMin = 25;
+   330→      const mobileMax = 88;
+   331→      const t = Math.max(0, Math.min(1, (fraction - 0.10) / (0.95 - 0.10)));
+   332→      return mobileMin + t * (mobileMax - mobileMin);
+   333→    }
+   334→    return fraction * 100;
+   335→  }, [visualDownloadSize, isMobile]);
+   336→
+   337→  // ── Height-based constraint for mobile showcase ──
+   338→  // On mobile, the QR preview container is shorter than it is wide (e.g. 40vh).
+   339→  // When a large size is selected, the square box (aspect-ratio: 1) can overflow
+   340→  // vertically and break the page structure. We track the available height in
+   341→  // PIXELS and use maxWidth + maxHeight to constrain the box — this mirrors the
+   342→  // QR Generator (QRPreview.tsx) exactly, which works without breaking structure.
+   343→  const [heightMaxPx, setHeightMaxPx] = useState(() => {
+   344→    if (typeof window === 'undefined') return 9999;
+   345→    // Rough initial estimate: 40vh minus badges/spacing (~60px)
+   346→    return Math.max(100, window.innerHeight * 0.4 - 60);
+   347→  });
+   348→  const heightMaxPxRef = useRef(heightMaxPx);
+   349→  useEffect(() => {
+   350→    heightMaxPxRef.current = heightMaxPx;
+   351→  }, [heightMaxPx]);
+   352→
+   353→  useEffect(() => {
+   354→    if (!showcase || !isMobile) {
+   355→      return;
+   356→    }
+   357→
+   358→    const measure = () => {
+   359→      const el = containerRef.current;
+   360→      if (!el) return;
+   361→      const { width, height } = el.getBoundingClientRect();
+   362→      if (width > 0 && height > 0) {
+   363→        // Use startTransition so ResizeObserver-triggered state updates don't
+   364→        // block the main thread during rapid size changes
+   365→        startTransition(() => {
+   366→          setHeightMaxPx((prev) => {
+   367→            // Use 95% of available height to leave a small margin
+   368→            const newMax = Math.floor(height * 0.95);
+   369→            return Math.abs(newMax - prev) > 2 ? newMax : prev;
+   370→          });
+   371→        });
+   372→      }
+   373→    };
+   374→
+   375→    const timer1 = requestAnimationFrame(() => {
+   376→      const timer2 = requestAnimationFrame(() => {
+   377→        measure();
+   378→        const el = containerRef.current;
+   379→        if (el) {
+   380→          const ro = new ResizeObserver(measure);
+   381→          ro.observe(el);
+   382→          roCleanupRef.current = () => ro.disconnect();
+   383→        }
+   384→      });
+   385→      roCleanupRef.current = () => cancelAnimationFrame(timer2);
+   386→    });
+   387→
+   388→    return () => {
+   389→      cancelAnimationFrame(timer1);
+   390→      if (roCleanupRef.current) {
+   391→        roCleanupRef.current();
+   392→        roCleanupRef.current = null;
+   393→      }
+   394→    };
+   395→  }, [showcase, isMobile]);
+   396→
+   397→  // Effective box percent — kept UNMODIFIED (no height clamping at the percent
+   398→  // level). The height constraint is applied via maxHeight/maxWidth in the box
+   399→  // style below, exactly like the QR Generator. This keeps the visual size
+   400→  // mapping (downloadSizeToVisualFraction) intact while preventing vertical
+   401→  // overflow on short mobile containers.
+   402→  const effectiveBoxPercent = boxPercent;
+   403→
+   404→  // ── Mobile: dynamic maxWidth that scales with downloadSize ──
+   405→  // KEY FIX: On mobile, the box is square (aspect-ratio: 1) so width = height.
+   406→  // Previously maxWidth was `min(92vw, heightMaxPx)` — a FIXED cap that made
+   407→  // 2K/4K look identical to S/XL. Now we scale proportionally with downloadSize:
+   408→  // - S(256) → ~32% of heightMaxPx (small)
+   409→  // - 2K(2048) → ~72%
+   410→  // - 4K(4096) → ~88% of heightMaxPx (nearly fills space)
+   411→  // Mirrors QRPreview.tsx exactly for consistent behavior.
+   412→  const mobileMaxWidthPx = useMemo(() => {
+   413→    if (!isMobile) return 9999;
+   414→    const fraction = downloadSizeToVisualFraction(visualDownloadSize);
+   415→    const t = Math.max(0, Math.min(1, (fraction - 0.10) / (0.95 - 0.10)));
+   416→    const ratio = 0.25 + t * (0.92 - 0.25);
+   417→    const scaledPx = Math.round(heightMaxPx * ratio);
+   418→    const vwCap = typeof window !== 'undefined' ? window.innerWidth * 0.92 : 9999;
+   419→    return Math.min(scaledPx, vwCap);
+   420→  }, [visualDownloadSize, isMobile, heightMaxPx]);
+   421→
+   422→  const printCategory = useMemo(() => getPrintSizeCategory(mmSize), [mmSize]);
+   423→
+   424→  // ── Drag-to-resize: RAF + direct DOM mutation for 60fps ──
+   425→  const containerRef = useRef<HTMLDivElement>(null);
+   426→  const boxRef = useRef<HTMLDivElement>(null);
+   427→  const readoutRef = useRef<HTMLDivElement>(null);
+   428→  const labelTopRef = useRef<HTMLSpanElement>(null);
+   429→  const labelRightRef = useRef<HTMLSpanElement>(null);
+   430→  const rafRef = useRef<number>(0);
+   431→  const roCleanupRef = useRef<(() => void) | null>(null);
+   432→
+   433→  const dragStateRef = useRef<{
+   434→    active: boolean;
+   435→    handle: HandlePosition;
+   436→    startX: number;
+   437→    startY: number;
+   438→    startPercent: number;
+   439→    lastPercent: number;
+   440→  }>({ active: false, handle: 'br', startX: 0, startY: 0, startPercent: 0, lastPercent: 0 });
+   441→
+   442→  const handleDragStart = useCallback((e: React.MouseEvent | React.TouchEvent, handle: HandlePosition) => {
+   443→    e.preventDefault();
+   444→    e.stopPropagation();
+   445→
+   446→    const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX;
+   447→    const clientY = 'touches' in e ? e.touches[0].clientY : e.clientY;
+   448→
+   449→    dragStateRef.current = {
+   450→      active: true,
+   451→      handle,
+   452→      startX: clientX,
+   453→      startY: clientY,
+   454→      startPercent: effectiveBoxPercent,
+   455→      lastPercent: effectiveBoxPercent,
+   456→    };
+   457→
+   458→    document.body.style.userSelect = 'none';
+   459→    document.body.style.webkitUserSelect = 'none';
+   460→    document.body.style.cursor =
+   461→      handle === 'tl' || handle === 'br' ? 'nwse-resize' :
+   462→      handle === 'tr' || handle === 'bl' ? 'nesw-resize' :
+   463→      handle === 't' || handle === 'b' ? 'ns-resize' : 'ew-resize';
+   464→  }, [effectiveBoxPercent]);
+   465→
+   466→  useEffect(() => {
+   467→    const pMin = isMobile ? 25 : 10;
+   468→    const pMax = isMobile ? 88 : 95;
+   469→    // Convert box percent → download size (px) using the SAME piecewise-linear
+   470→    // mapping as the QR Generator (inverse of downloadSizeToVisualFraction).
+   471→    // This ensures drag-to-resize produces the correct downloadSize for any
+   472→    // box position, matching the visual scale exactly.
+   473→    const toDownloadSize = (percent: number) => {
+   474→      if (isMobile) {
+   475→        // Inverse of mobile mapping: percent → t → fraction → downloadSize
+   476→        const mobileMin = 25;
+   477→        const mobileMax = 88;
+   478→        const t = (percent - mobileMin) / (mobileMax - mobileMin);
+   479→        const fraction = 0.10 + t * (0.95 - 0.10);
+   480→        return visualFractionToDownloadSize(fraction);
+   481→      }
+   482→      return visualFractionToDownloadSize(percent / 100);
+   483→    };
+   484→
+   485→    function onMove(e: MouseEvent | TouchEvent) {
+   486→      const ds = dragStateRef.current;
+   487→      if (!ds.active) return;
+   488→      e.preventDefault();
+   489→
+   490→      cancelAnimationFrame(rafRef.current);
+   491→
+   492→      rafRef.current = requestAnimationFrame(() => {
+   493→        const container = containerRef.current;
+   494→        const box = boxRef.current;
+   495→        if (!container || !box) return;
+   496→
+   497→        const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX;
+   498→        const clientY = 'touches' in e ? e.touches[0].clientY : e.clientY;
+   499→        const rect = container.getBoundingClientRect();
+   500→
+   501→        const dx = clientX - ds.startX;
+   502→        const dy = clientY - ds.startY;
+   503→
+   504→        const isCorner = CORNER_HANDLES.includes(ds.handle);
+   505→        const isEdgeH = ds.handle === 'l' || ds.handle === 'r';
+   506→        const isEdgeV = ds.handle === 't' || ds.handle === 'b';
+   507→
+   508→        let deltaPercent: number;
+   509→
+   510→        if (isCorner) {
+   511→          const containerSize = Math.min(rect.width, rect.height);
+   512→          deltaPercent = ((dx + dy) / 2 / containerSize) * 100;
+   513→        } else if (isEdgeH) {
+   514→          const dir = ds.handle === 'r' ? 1 : -1;
+   515→          deltaPercent = dir * (dx / rect.width) * 100;
+   516→        } else if (isEdgeV) {
+   517→          const dir = ds.handle === 'b' ? 1 : -1;
+   518→          deltaPercent = dir * (dy / rect.height) * 100;
+   519→        } else {
+   520→          deltaPercent = 0;
+   521→        }
+   522→
+   523→        // Read heightMaxPx from ref to constrain drag on mobile — prevents
+   524→        // the box from being dragged taller than the available container height.
+   525→        const hMaxPx = heightMaxPxRef.current;
+   526→        const newPercent = Math.max(pMin, Math.min(pMax, ds.startPercent + deltaPercent));
+   527→        ds.lastPercent = newPercent;
+   528→
+   529→        // ── Direct DOM mutation — ZERO React re-render during drag ──
+   530→        // Constrain width by both the percent-derived width AND the available
+   531→        // height (since aspect-ratio: 1, width === height). This matches the
+   532→        // QR Generator's drag handler exactly.
+   533→        const newWidthPx = Math.min((newPercent / 100) * rect.width, hMaxPx);
+   534→        box.style.width = `${newWidthPx}px`;
+   535→        box.style.maxHeight = `${hMaxPx}px`;
+   536→        box.style.transition = 'none';
+   537→
+   538→        const newPx = Math.max(SIZE_MIN, Math.min(SIZE_MAX, Math.round(toDownloadSize(newPercent) / 8) * 8));
+   539→        const newMm = pxToMm(newPx);
+   540→        const newMmRounded = Math.round(newMm);
+   541→
+   542→        if (readoutRef.current) {
+   543→          readoutRef.current.innerHTML = `<span class="text-[11px] font-bold text-white tabular-nums">${newPx}px</span><span class="text-[9px] text-white/60 tabular-nums ml-1.5">${newMmRounded}mm</span>`;
+   544→        }
+   545→        if (labelTopRef.current) {
+   546→          labelTopRef.current.textContent = `${newMmRounded}mm`;
+   547→        }
+   548→        if (labelRightRef.current) {
+   549→          labelRightRef.current.textContent = `${newMmRounded}mm`;
+   550→        }
+   551→      });
+   552→    }
+   553→
+   554→    function onUp() {
+   555→      const ds = dragStateRef.current;
+   556→      if (!ds.active) return;
+   557→
+   558→      cancelAnimationFrame(rafRef.current);
+   559→
+   560→      const newPx = Math.max(SIZE_MIN, Math.min(SIZE_MAX, Math.round(toDownloadSize(ds.lastPercent) / 8) * 8));
+   561→      const newMm = pxToMm(newPx);
+   562→      startTransition(() => setDownloadSize(newPx));
+   563→
+   564→      ds.active = false;
+   565→
+   566→      document.body.style.userSelect = '';
+   567→      document.body.style.webkitUserSelect = '';
+   568→      document.body.style.cursor = '';
+   569→
+   570→      if (boxRef.current) {
+   571→        boxRef.current.style.transition = '';
+   572→      }
+   573→    }
+   574→
+   575→    window.addEventListener('mousemove', onMove);
+   576→    window.addEventListener('mouseup', onUp);
+   577→    window.addEventListener('touchmove', onMove, { passive: false });
+   578→    window.addEventListener('touchend', onUp);
+   579→
+   580→    return () => {
+   581→      window.removeEventListener('mousemove', onMove);
+   582→      window.removeEventListener('mouseup', onUp);
+   583→      window.removeEventListener('touchmove', onMove);
+   584→      window.removeEventListener('touchend', onUp);
+   585→      cancelAnimationFrame(rafRef.current);
+   586→    };
+   587→  }, [setDownloadSize, isMobile]);
+   588→
+   589→  // ── Keyboard arrow support in edit mode ──
+   590→  useEffect(() => {
+   591→    if (!showSizeEditor) return;
+   592→
+   593→    function onKeyDown(e: KeyboardEvent) {
+   594→      const tag = (e.target as HTMLElement).tagName;
+   595→      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+   596→
+   597→      let delta = 0;
+   598→      if (e.key === 'ArrowUp' || e.key === 'ArrowRight') {
+   599→        delta = e.shiftKey ? 64 : 16;
+   600→      } else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') {
+   601→        delta = e.shiftKey ? -64 : -16;
+   602→      } else {
+   603→        return;
+   604→      }
+   605→
+   606→      e.preventDefault();
+   607→      startTransition(() => setDownloadSize(Math.max(SIZE_MIN, Math.min(SIZE_MAX, downloadSize + delta))));
+   608→    }
+   609→
+   610→    window.addEventListener('keydown', onKeyDown);
+   611→    return () => window.removeEventListener('keydown', onKeyDown);
+   612→  }, [showSizeEditor, downloadSize, setDownloadSize]);
+   613→
+   614→  // ── Undo/Redo Keyboard Shortcuts (only on download step) ──
+   615→  useEffect(() => {
+   616→    if (step !== 'download') return;
+   617→
+   618→    function onKeyDown(e: KeyboardEvent) {
+   619→      const tag = (e.target as HTMLElement).tagName;
+   620→      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+   621→
+   622→      const isUndo = (e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey;
+   623→      const isRedo = (e.ctrlKey || e.metaKey) && (e.key === 'y' || (e.key === 'z' && e.shiftKey));
+   624→
+   625→      if (isUndo) {
+   626→        e.preventDefault();
+   627→        if (canUndo()) undo();
+   628→      } else if (isRedo) {
+   629→        e.preventDefault();
+   630→        if (canRedo()) redo();
+   631→      }
+   632→    }
+   633→
+   634→    window.addEventListener('keydown', onKeyDown);
+   635→    return () => window.removeEventListener('keydown', onKeyDown);
+   636→  }, [step, undo, redo, canUndo, canRedo]);
+   637→
+   638→  // ── Real-Time Scannability Check (debounced 500ms, downscaled for speed) ──
+   639→  useEffect(() => {
+   640→    if (!qrDataUrl || !qrGenerated) return;
+   641→
+   642→    const timer = setTimeout(() => {
+   643→      const img = new Image();
+   644→      img.onload = () => {
+   645→        try {
+   646→          // Downscale to max 400px for jsQR — much faster than full-res scan
+   647→          const maxScanSize = 400;
+   648→          const scale = Math.min(1, maxScanSize / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height));
+   649→          const scanW = Math.round((img.naturalWidth || img.width) * scale);
+   650→          const scanH = Math.round((img.naturalHeight || img.height) * scale);
+   651→          const canvas = document.createElement('canvas');
+   652→          canvas.width = scanW;
+   653→          canvas.height = scanH;
+   654→          const ctx = canvas.getContext('2d');
+   655→          if (!ctx) return;
+   656→          ctx.drawImage(img, 0, 0, scanW, scanH);
+   657→          const imageData = ctx.getImageData(0, 0, scanW, scanH);
+   658→          const code = jsQR(imageData.data, imageData.width, imageData.height);
+   659→
+   660→          if (code) {
+   661→            // jsQR successfully decoded — 100% scannable
+   662→            setScannabilityScore(100);
+   663→            setScannabilityResult({
+   664→              score: 100,
+   665→              scannable: true,
+   666→              warnings: [],
+   667→              decodedContent: code.data,
+   668→            });
+   669→          } else {
+   670→            // jsQR failed — estimate scannability
+   671→            const estimation = estimateScannability({
+   672→              logoEnabled,
+   673→              logoSize,
+   674→              foregroundColor,
+   675→              backgroundColor,
+   676→              errorCorrectionLevel,
+   677→              dotStyle,
+   678→              fgGradientEnabled,
+   679→            });
+   680→            setScannabilityScore(estimation.score);
+   681→            setScannabilityResult({
+   682→              score: estimation.score,
+   683→              scannable: false,
+   684→              warnings: estimation.warnings,
+   685→              decodedContent: null,
+   686→            });
+   687→          }
+   688→        } catch {
+   689→          // Canvas or jsQR error — don't update
+   690→        }
+   691→      };
+   692→      img.onerror = () => {
+   693→        // Image load error — don't update
+   694→      };
+   695→      img.src = qrDataUrl;
+   696→    }, 500);
+   697→
+   698→    return () => clearTimeout(timer);
+   699→  }, [qrDataUrl, qrGenerated, logoEnabled, logoSize, foregroundColor, backgroundColor, errorCorrectionLevel, dotStyle, fgGradientEnabled, setScannabilityScore, setScannabilityResult]);
+   700→
+   701→  // Scannability badge color & text
+   702→  const scanBadge = useMemo(() => {
+   703→    if (scannabilityScore >= 90) return { text: `${scannabilityScore}% Scannable`, className: 'bg-emerald-400/20 text-emerald-100 border-emerald-400/30', icon: '✓', dotClass: 'bg-emerald-400' };
+   704→    if (scannabilityScore >= 70) return { text: `${scannabilityScore}% Risky`, className: 'bg-amber-400/20 text-amber-100 border-amber-400/30', icon: '⚠', dotClass: 'bg-amber-400' };
+   705→    return { text: `${scannabilityScore}% Won't Scan`, className: 'bg-red-400/20 text-red-100 border-red-400/30', icon: '✗', dotClass: 'bg-red-400' };
+   706→  }, [scannabilityScore]);
+   707→
+   708→  const compactScanBadge = useMemo(() => {
+   709→    if (scannabilityScore >= 90) return { className: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/30', dotClass: 'bg-emerald-500' };
+   710→    if (scannabilityScore >= 70) return { className: 'bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400 border-amber-200 dark:border-amber-800/30', dotClass: 'bg-amber-500' };
+   711→    return { className: 'bg-red-50 text-red-700 dark:bg-red-950/30 dark:text-red-400 border-red-200 dark:border-red-800/30', dotClass: 'bg-red-500' };
+   712→  }, [scannabilityScore]);
+   713→
+   714→  // ── Showcase Mode ──
+   715→  if (showcase) {
+   716→    const isEditMode = showSizeEditor;
+   717→
+   718→    return (
+   719→      <div className={`flex flex-col items-center w-full h-full relative overflow-hidden ${isMobile ? 'justify-start pt-1' : 'justify-center py-0 sm:py-4'}`}>
+   720→        {/* Decorative glow orbs — hidden on mobile to save GPU */}
+   721→        {!isMobile && (
+   722→          <div className="absolute inset-0 overflow-hidden pointer-events-none">
+   723→            <div className="absolute -top-24 -left-24 w-72 h-72 rounded-full bg-white/8 blur-3xl" />
+   724→            <div className="absolute -bottom-20 -right-20 w-64 h-64 rounded-full bg-teal-400/10 blur-3xl" />
+   725→            <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] rounded-full bg-emerald-300/6 blur-3xl" />
+   726→          </div>
+   727→        )}
+   728→
+   729→        {/* Edit mode indicator — hidden on mobile (saves vertical space) */}
+   730→        {isEditMode && !isMobile && (
+   731→          <div className="relative z-20 flex items-center gap-1.5 mb-1 sm:mb-2">
+   732→            <Grip className="h-3 w-3 text-white/60" />
+   733→            <span className="text-[10px] font-semibold text-white/60 uppercase tracking-wider">Drag handles or press arrow keys</span>
+   734→          </div>
+   735→        )}
+   736→
+   737→        {/* Top badges — hidden in edit mode, very compact on mobile */}
+   738→        {!isEditMode && (
+   739→          <div className={`relative z-10 flex items-center ${isMobile ? 'gap-1 mb-0.5' : 'gap-1.5 sm:gap-2 mb-2 sm:mb-3'}`}>
+   740→            <Badge className={`bg-white/15 text-white border-white/20 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[9px] px-1.5 py-0.5' : 'text-[10px]'}`}>
+   741→              <Zap className={`${isMobile ? 'h-2 w-2' : 'h-2.5 w-2.5'}`} />
+   742→              LIVE
+   743→            </Badge>
+   744→            {(() => {
+   745→              const validity = validateQRContent(encodedContent, qrDataUrl, qrGenerated, errorCorrectionLevel);
+   746→              if (validity === 'valid') return (
+   747→                <Badge className={`bg-emerald-400/20 text-emerald-100 border-emerald-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[9px] px-1.5 py-0.5' : 'text-[10px]'}`}>
+   748→                  <CheckCircle2 className={`${isMobile ? 'h-2 w-2' : 'h-2.5 w-2.5'}`} />
+   749→                  VALID
+   750→                </Badge>
+   751→              );
+   752→              if (validity === 'near-capacity') return (
+   753→                <Badge className={`bg-amber-400/20 text-amber-100 border-amber-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[9px] px-1.5 py-0.5' : 'text-[10px]'}`}>
+   754→                  <AlertTriangle className={`${isMobile ? 'h-2 w-2' : 'h-2.5 w-2.5'}`} />
+   755→                  ⚠
+   756→                </Badge>
+   757→              );
+   758→              return (
+   759→                <Badge className={`bg-red-400/20 text-red-100 border-red-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[9px] px-1.5 py-0.5' : 'text-[10px]'}`}>
+   760→                  <AlertTriangle className={`${isMobile ? 'h-2 w-2' : 'h-2.5 w-2.5'}`} />
+   761→                  !!
+   762→                </Badge>
+   763→              );
+   764→            })()}
+   765→            <Badge className={`bg-white/15 text-white dark:bg-primary/10 dark:text-foreground border-white/20 dark:border-primary/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[9px] px-1.5 py-0.5' : 'text-[10px]'}`}>
+   766→              <FileOutput className={`${isMobile ? 'h-2 w-2' : 'h-2.5 w-2.5'}`} />
+   767→              {downloadFormat.toUpperCase()}
+   768→            </Badge>
+   769→            {/* Scannability badge in showcase */}
+   770→            {qrGenerated && qrDataUrl && (
+   771→              <Badge className={`${scanBadge.className} gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[9px] px-1.5 py-0.5' : 'text-[10px]'}`}>
+   772→                <span>{scanBadge.icon}</span>
+   773→                {scanBadge.text}
+   774→              </Badge>
+   775→            )}
+   776→          </div>
+   777→        )}
+   778→
+   779→        {/* ── Custom Size Box + QR Code ── */}
+   780→        <div
+   781→          ref={containerRef}
+   782→          className={`relative z-10 flex items-center justify-center w-full flex-1 min-h-0 ${isMobile ? 'px-3' : 'px-3 sm:px-6'}`}
+   783→        >
+   784→          <div
+   785→            ref={boxRef}
+   786→            className="relative flex items-center justify-center overflow-hidden"
+   787→            style={{
+   788→              // Width follows the SAME piecewise-linear mapping as the QR
+   789→              // Generator (no previewZoom multiplication — that could push
+   790→              // width beyond 100% and break the page structure). previewZoom
+   791→              // is applied to the inner QR image via transform: scale() below.
+   792→              width: `${effectiveBoxPercent}%`,
+   793→              // Mobile: maxWidth scales with downloadSize so 2K/4K are visibly larger.
+   794→              // Uses mobileMaxWidthPx (proportional to heightMaxPx) instead of a fixed cap.
+   795→              // Desktop: uses sidebarMaxWidth which also scales with downloadSize.
+   796→              maxWidth: isMobile
+   797→                ? `${mobileMaxWidthPx}px`
+   798→                : `${sidebarMaxWidth}px`,
+   799→              maxHeight: isMobile ? `${mobileMaxWidthPx}px` : undefined,
+   800→              aspectRatio: '1',
+   801→              transition: isEditMode
+   802→                ? 'none'
+   803→                : 'width 120ms ease-out, max-width 120ms ease-out, max-height 120ms ease-out',
+   804→            }}
+   805→          >
+   806→            {/* Print medium background box */}
+   807→            <div
+   808→              className="absolute inset-0 rounded-2xl backdrop-blur-sm transition-colors duration-200"
+   809→              style={{
+   810→                border: isEditMode ? '2px solid rgba(255,255,255,0.45)' : '2px dashed rgba(255,255,255,0.22)',
+   811→                backgroundColor: isEditMode ? 'rgba(255,255,255,0.07)' : 'rgba(255,255,255,0.04)',
+   812→                boxShadow: isEditMode ? '0 0 0 1px rgba(16,185,129,0.25), inset 0 0 24px rgba(16,185,129,0.08)' : 'none',
+   813→              }}
+   814→            />
+   815→
+   816→            {/* Drag handles (edit mode only) — larger on mobile for touch */}
+   817→            {isEditMode && (
+   818→              <>
+   819→                {CORNER_HANDLES.map((pos) => (
+   820→                  <div
+   821→                    key={pos}
+   822→                    className={`absolute bg-white border-2 border-emerald-500 rounded-[2px] shadow-md z-20 hover:bg-emerald-100 hover:scale-125 active:bg-emerald-200 active:scale-110 transition-transform duration-100 ${
+   823→                      isMobile ? 'w-[14px] h-[14px]' : 'w-[10px] h-[10px]'
+   824→                    } ${HANDLE_CSS[pos]}`}
+   825→                    style={{ touchAction: 'none' }}
+   826→                    onMouseDown={(e) => handleDragStart(e, pos)}
+   827→                    onTouchStart={(e) => handleDragStart(e, pos)}
+   828→                  />
+   829→                ))}
+   830→                {EDGE_HANDLES.map((pos) => (
+   831→                  <div
+   832→                    key={pos}
+   833→                    className={`absolute bg-white border-2 border-emerald-400 rounded-[2px] shadow-sm z-20 hover:bg-emerald-100 hover:scale-125 active:bg-emerald-200 active:scale-110 transition-transform duration-100 ${
+   834→                      isMobile ? 'w-[12px] h-[12px]' : 'w-[8px] h-[8px]'
+   835→                    } ${HANDLE_CSS[pos]}`}
+   836→                    style={{ touchAction: 'none' }}
+   837→                    onMouseDown={(e) => handleDragStart(e, pos)}
+   838→                    onTouchStart={(e) => handleDragStart(e, pos)}
+   839→                  />
+   840→                ))}
+   841→                {/* Crosshair guides */}
+   842→                <div className="absolute top-1/2 left-0 right-0 h-px bg-white/[0.07] pointer-events-none" />
+   843→                <div className="absolute left-1/2 top-0 bottom-0 w-px bg-white/[0.07] pointer-events-none" />
+   844→              </>
+   845→            )}
+   846→
+   847→            {/* Dimension labels — hidden on mobile (they get clipped by container) */}
+   848→            {!isMobile && (
+   849→              <>
+   850→                <div className="absolute -top-0.5 left-1/2 -translate-x-1/2 -translate-y-full mb-0.5 sm:mb-1">
+   851→                  <span
+   852→                    ref={labelTopRef}
+   853→                    className={`tabular-nums font-medium ${isEditMode ? 'text-[10px] text-white/75' : 'text-[9px] text-white/45'}`}
+   854→                  >
+   855→                    {mmSize}mm
+   856→                  </span>
+   857→                </div>
+   858→                <div className="absolute top-1/2 -right-0.5 translate-x-full -translate-y-1/2 ml-0.5 sm:ml-1">
+   859→                  <span
+   860→                    ref={labelRightRef}
+   861→                    className={`tabular-nums font-medium ${isEditMode ? 'text-[10px] text-white/75' : 'text-[9px] text-white/45'}`}
+   862→                    style={{ writingMode: 'vertical-rl', textOrientation: 'mixed' }}
+   863→                  >
+   864→                    {mmSize}mm
+   865→                  </span>
+   866→                </div>
+   867→              </>
+   868→            )}
+   869→            {/* Mobile: inline dimension label inside box (edit mode only) */}
+   870→            {isMobile && isEditMode && (
+   871→              <div className="absolute top-0.5 left-1/2 -translate-x-1/2 z-10 bg-black/30 backdrop-blur-sm rounded px-1.5 py-0">
+   872→                <span ref={labelTopRef} className="text-[9px] font-bold text-white/80 tabular-nums">{mmSize}mm</span>
+   873→              </div>
+   874→            )}
+   875→
+   876→            {/* QR Code — 88% of box */}
+   877→            <div
+   878→              className="relative flex items-center justify-center"
+   879→              style={{
+   880→                width: '88%',
+   881→                height: '88%',
+   882→                // previewZoom is applied here via transform: scale() instead of
+   883→                // multiplying the box width. This keeps the outer box constrained
+   884→                // to the container (no structural break) while still allowing the
+   885→                // QR image to be zoomed in for detail inspection. The box has
+   886→                // overflow: hidden so the zoomed image is cleanly clipped.
+   887→                transform: previewZoom !== 1 ? `scale(${previewZoom})` : undefined,
+   888→                transformOrigin: 'center center',
+   889→                transition: isEditMode
+   890→                  ? 'none'
+   891→                  : 'width 120ms ease-out, height 120ms ease-out, transform 120ms ease-out',
+   892→              }}
+   893→            >
+   894→              {qrGenerated && qrDataUrl && !isMobile && (
+   895→                <div className="absolute inset-[-6px] rounded-2xl bg-white/5 blur-lg pointer-events-none" />
+   896→              )}
+   897→
+   898→              <div
+   899→                ref={pulseRef}
+   900→                className="relative w-full h-full rounded-xl shadow-2xl shadow-black/20 overflow-hidden border border-white/20"
+   901→                style={{ backgroundColor }}
+   902→              >
+   903→                {qrGenerating ? (
+   904→                  <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground h-full">
+   905→                    <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-emerald-500 border-t-transparent" />
+   906→                    <span className="text-[10px] font-medium">{t('preview.generating')}</span>
+   907→                  </div>
+   908→                ) : previewError ? (
+   909→                  <div className="flex flex-col items-center justify-center gap-3 h-full p-4 text-center">
+   910→                    <AlertTriangle className="h-7 w-7 text-amber-500" />
+   911→                    <div className="space-y-1">
+   912→                      <p className="text-[11px] font-semibold text-foreground">{t('preview.failed')}</p>
+   913→                      <p className="text-[10px] text-muted-foreground max-w-[220px] leading-snug">{previewError}</p>
+   914→                    </div>
+   915→                    <Button size="sm" variant="outline" onClick={retryPreview} className="h-7 text-[10px] gap-1.5">
+   916→                      <RotateCcw className="h-3 w-3" />
+   917→                      {t('action.retry')}
+   918→                    </Button>
+   919→                  </div>
+   920→                ) : qrGenerated && qrDataUrl ? (
+   921→                  <img
+   922→                    src={qrDataUrl}
+   923→                    alt="Generated QR Code"
+   924→                    className="w-full h-full object-contain p-1.5 sm:p-2.5"
+   925→                    style={{ imageRendering: 'crisp-edges' }}
+   926→                    draggable={false}
+   927→                  />
+   928→                ) : (
+   929→                  <div className="flex flex-col items-center justify-center gap-1.5 text-white/30 h-full p-2">
+   930→                    <QrCode className="h-8 w-8" />
+   931→                    <span className="text-[9px] text-center">{t('preview.empty.qr')}</span>
+   932→                  </div>
+   933→                )}
+   934→              </div>
+   935→
+   936→              {/* Size badge — hidden in edit mode */}
+   937→              {qrGenerated && qrDataUrl && !isEditMode && (
+   938→                <div className="absolute -bottom-1 -right-1 sm:-bottom-2 sm:-right-2 flex items-center gap-0.5 sm:gap-1 bg-white/95 dark:bg-slate-800/95 backdrop-blur-sm border border-white/50 rounded-lg px-1 sm:px-2 py-0 sm:py-1 shadow-lg z-10">
+   939→                  <span className="text-[9px] sm:text-[10px] font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">{sizeInfo.label}</span>
+   940→                  <span className="text-[7px] sm:text-[8px] text-muted-foreground tabular-nums hidden sm:inline">{downloadSize}px</span>
+   941→                </div>
+   942→              )}
+   943→
+   944→              {/* Scannability circular indicator overlay — showcase mode, only when QR generated */}
+   945→              {qrGenerated && qrDataUrl && !isEditMode && (
+   946→                <div className="absolute -top-1 -left-1 sm:-top-2 sm:-left-2 z-10 flex flex-col items-center gap-0.5">
+   947→                  <ScannabilityCircle score={scannabilityScore} size={isMobile ? 28 : 36} />
+   948→                </div>
+   949→              )}
+   950→
+   951→              {/* Zoom to Fit button — showcase mode */}
+   952→              {qrGenerated && qrDataUrl && !isEditMode && previewZoom !== 1.0 && (
+   953→                <button
+   954→                  onClick={() => setPreviewZoom(1.0)}
+   955→                  className="absolute -top-1 -right-1 sm:-top-2 sm:-right-2 z-10 flex items-center justify-center bg-white/95 dark:bg-slate-800/95 backdrop-blur-sm border border-white/50 rounded-md w-6 h-6 sm:w-7 sm:h-7 shadow-lg hover:bg-emerald-50 dark:hover:bg-emerald-900/30 transition-colors"
+   956→                  title="Zoom to fit"
+   957→                >
+   958→                  <ZoomIn className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-emerald-600 dark:text-emerald-400" />
+   959→                </button>
+   960→              )}
+   961→            </div>
+   962→
+   963→            {/* Print category badge — more compact on mobile */}
+   964→            <div className={`bg-black/25 backdrop-blur-sm border border-white/10 rounded-md z-10 flex items-center gap-0.5 ${isMobile ? 'absolute top-0.5 left-0.5 px-1.5 py-0.5' : 'absolute top-1 sm:top-1.5 left-1 sm:left-2 px-1 sm:px-1.5 py-0.5'}`}>
+   965→              <span className={`${isMobile ? 'text-[10px]' : 'text-[10px]'}`}>{printCategory.emoji}</span>
+   966→              <span className={`${isMobile ? 'text-[8px]' : 'text-[8px]'} font-semibold text-white/75`}>{printCategory.label}</span>
+   967→            </div>
+   968→
+   969→            {/* Live size readout (edit mode) */}
+   970→            {isEditMode && (
+   971→              <div
+   972→                ref={readoutRef}
+   973→                className={`bg-black/35 backdrop-blur-sm border border-white/15 rounded-md z-10 flex items-center ${isMobile ? 'absolute bottom-0.5 left-0.5 px-1.5 py-0' : 'absolute bottom-1 sm:bottom-1.5 left-1 sm:left-2 px-1.5 sm:px-2 py-0.5 sm:py-1'}`}
+   974→              >
+   975→                <span className="text-[10px] sm:text-[11px] font-bold text-white tabular-nums">{downloadSize}px</span>
+   976→                <span className="text-[8px] sm:text-[9px] text-white/60 tabular-nums ml-1">{mmSize}mm</span>
+   977→              </div>
+   978→            )}
+   979→          </div>
+   980→        </div>
+   981→
+   982→        {/* Scannability warnings — showcase mode */}
+   983→        {qrGenerated && qrDataUrl && !isEditMode && scannabilityResult && scannabilityResult.warnings.length > 0 && (
+   984→          <div className={`relative z-10 flex flex-col items-center gap-0.5 ${isMobile ? 'px-3 mt-0.5' : 'px-6 mt-1'}`}>
+   985→            {scannabilityResult.warnings.map((w, i) => (
+   986→              <span key={i} className="text-[8px] sm:text-[9px] text-amber-200/80 font-medium text-center">
+   987→                ⚠ {w}
+   988→              </span>
+   989→            ))}
+   990→          </div>
+   991→        )}
+   992→
+   993→        {/* Bottom info strip — mobile + desktop */}
+   994→        {qrGenerated && !isEditMode && (
+   995→          <>
+   996→            {/* Mobile: compact single-line strip */}
+   997→            {isMobile && (
+   998→              <div className="relative z-10 flex flex-col items-center gap-1 w-full px-3 mt-1.5">
+   999→                {/* Size + dimensions */}
+  1000→                <div className="flex items-center justify-center gap-1.5 text-[9px] text-white/60 flex-wrap">
+  1001→                  <span className="font-semibold uppercase tracking-wider">{sizeInfo.desc}</span>
+  1002→                  <span className="text-white/25">&middot;</span>
+  1003→                  <span className="tabular-nums">{downloadSize}&times;{downloadSize}px</span>
+  1004→                  <span className="text-white/25">&middot;</span>
+  1005→                  <span className="tabular-nums">{mmSize}&times;{mmSize}mm</span>
+  1006→                </div>
+  1007→                {/* Detail pills row — compact for mobile */}
+  1008→                <div className="flex items-center justify-center gap-1 text-[8px] text-white/50 flex-wrap">
+  1009→                  <span className="flex items-center gap-0.5">
+  1010→                    <span>{selectedType?.icon}</span>
+  1011→                    <span>{selectedType?.name}</span>
+  1012→                  </span>
+  1013→                  <span className="text-white/20">|</span>
+  1014→                  <span className="flex items-center gap-0.5">
+  1015→                    <ScanLine className="h-2 w-2 text-white/40" />
+  1016→                    {scanDist}
+  1017→                  </span>
+  1018→                  <span className="text-white/20">|</span>
+  1019→                  <span className="tabular-nums">{qrModuleCount ? `${qrModuleCount}&times;${qrModuleCount}` : 'QR'}</span>
+  1020→                  <span className="text-white/20">|</span>
+  1021→                  <span>ECC {errorCorrectionLevel}</span>
+  1022→                  <span className="text-white/20">|</span>
+  1023→                  <span className="uppercase font-medium">{downloadFormat}</span>
+  1024→                </div>
+  1025→                {/* Privacy */}
+  1026→                <div className="flex items-center gap-0.5">
+  1027→                  <Shield className="h-2 w-2 text-emerald-400/50" />
+  1028→                  <span className="text-[7px] text-white/30">100% browser-based &middot; Zero server processing</span>
+  1029→                </div>
+  1030→              </div>
+  1031→            )}
+  1032→            {/* Desktop: full info strip with progress bar */}
+  1033→            {!isMobile && (
+  1034→              <div className="relative z-10 flex flex-col items-center gap-1.5 sm:gap-2 w-full px-3 sm:px-6 mt-2 sm:mt-3">
+  1035→                {/* Size progress bar */}
+  1036→                <div className="w-full max-w-[280px] sm:max-w-[300px] 2xl:max-w-[380px]">
+  1037→                  <div className="flex items-center justify-between mb-0.5 sm:mb-1">
+  1038→                    <span className="text-[10px] sm:text-[10px] 2xl:text-xs font-semibold text-white/60 uppercase tracking-wider flex items-center gap-0.5 sm:gap-1">
+  1039→                      <Ruler className="h-2.5 w-2.5 sm:h-3 sm:w-3 2xl:h-4 2xl:w-4" />
+  1040→                      {sizeInfo.desc}
+  1041→                    </span>
+  1042→                    <span className="text-[10px] sm:text-[10px] 2xl:text-xs text-white/50 tabular-nums">
+  1043→                      {downloadSize}&times;{downloadSize}px &middot; {mmSize}&times;{mmSize}mm
+  1044→                    </span>
+  1045→                  </div>
+  1046→                  <div className="h-1 sm:h-1.5 2xl:h-2 bg-white/10 rounded-full overflow-hidden">
+  1047→                    <div
+  1048→                      className="h-full rounded-full bg-gradient-to-r from-white/60 to-white/40"
+  1049→                      style={{ width: `${Math.max(5, visualPercent)}%`, transition: 'width 120ms ease-out' }}
+  1050→                    />
+  1051→                  </div>
+  1052→                </div>
+  1053→
+  1054→                {/* Detail pills row */}
+  1055→                <div className="flex items-center justify-center gap-1.5 sm:gap-2.5 2xl:gap-3 text-[10px] sm:text-[10px] 2xl:text-xs text-white/50 flex-wrap">
+  1056→                  <span className="flex items-center gap-0.5 2xl:gap-1">
+  1057→                    <span>{selectedType?.icon}</span>
+  1058→                    <span>{selectedType?.name}</span>
+  1059→                  </span>
+  1060→                  <span className="text-white/20">|</span>
+  1061→                  <span className="flex items-center gap-0.5 2xl:gap-1">
+  1062→                    <ScanLine className="h-2.5 w-2.5 2xl:h-3.5 2xl:w-3.5 text-white/40" />
+  1063→                    {scanDist}
+  1064→                  </span>
+  1065→                  <span className="text-white/20">|</span>
+  1066→                  <span>{qrModuleCount ? `${qrModuleCount}&times;${qrModuleCount}` : 'QR'}</span>
+  1067→                  <span className="text-white/20">|</span>
+  1068→                  <span>ECC {errorCorrectionLevel}</span>
+  1069→                  <span className="text-white/20">|</span>
+  1070→                  <span className="uppercase font-medium">{downloadFormat}</span>
+  1071→                </div>
+  1072→
+  1073→                {/* Privacy footer */}
+  1074→                <div className="flex items-center gap-0.5 sm:gap-1 2xl:gap-1.5">
+  1075→                  <Shield className="h-2.5 w-2.5 2xl:h-3.5 2xl:w-3.5 text-emerald-400/50" />
+  1076→                  <span className="text-[9px] sm:text-[9px] 2xl:text-xs text-white/30">100% browser-based &middot; Zero server processing</span>
+  1077→                </div>
+  1078→              </div>
+  1079→            )}
+  1080→          </>
+  1081→        )}
+  1082→      </div>
+  1083→    );
+  1084→  }
+  1085→
+  1086→  // ── Compact Mode (Mobile data entry preview) ──
+  1087→  if (compact) {
+  1088→    return (
+  1089→      <div className="flex items-stretch gap-3 sm:gap-3">
+  1090→        {/* QR Image — large enough to see clearly on mobile */}
+  1091→        <div
+  1092→          ref={pulseRef}
+  1093→          className="w-24 h-24 sm:w-28 sm:h-28 shrink-0 rounded-xl border border-dashed border-border/60 flex items-center justify-center overflow-hidden relative"
+  1094→          style={{ backgroundColor }}
+  1095→        >
+  1096→          {qrGenerating ? (
+  1097→            <div className="h-5 w-5 sm:h-5 sm:w-5 animate-spin rounded-full border-2 border-emerald-500 border-t-transparent" />
+  1098→          ) : previewError ? (
+  1099→            <div className="flex flex-col items-center justify-center gap-1 p-1 text-center">
+  1100→              <AlertTriangle className="h-4 w-4 text-amber-500" />
+  1101→              <Button size="sm" variant="ghost" onClick={retryPreview} className="h-5 px-1.5 text-[8px] gap-1">
+  1102→                <RotateCcw className="h-2.5 w-2.5" />
+  1103→                Retry
+  1104→              </Button>
+  1105→            </div>
+  1106→          ) : qrGenerated && qrDataUrl ? (
+  1107→            <img src={qrDataUrl} alt="QR Code" className="w-full h-full object-contain p-1.5" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
+  1108→          ) : (
+  1109→            <QrCode className="h-8 w-8 sm:h-8 sm:w-8 text-muted-foreground/30" />
+  1110→          )}
+  1111→          {/* Size badge overlay */}
+  1112→          {qrGenerated && qrDataUrl && (
+  1113→            <div className="absolute -bottom-0.5 -right-0.5 flex items-center gap-0.5 bg-white dark:bg-slate-800 rounded-md px-1 py-0 shadow-sm border border-border/50">
+  1114→              <span className="text-[7px] font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">{sizeInfo.label}</span>
+  1115→              {/* Scannability dot indicator */}
+  1116→              <span className={`inline-block w-1.5 h-1.5 rounded-full ${compactScanBadge.dotClass}`} title={`${scannabilityScore}% scannable`} />
+  1117→            </div>
+  1118→          )}
+  1119→        </div>
+  1120→
+  1121→        {/* Info panel */}
+  1122→        <div className="flex-1 min-w-0 flex flex-col justify-center gap-1">
+  1123→          {qrGenerated ? (
+  1124→            <>
+  1125→              {/* Status badges */}
+  1126→              <div className="flex items-center gap-0.5 sm:gap-1 flex-wrap">
+  1127→                <Badge className="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/30 gap-0.5 text-[9px] sm:text-[9px] px-1.5 py-0">
+  1128→                  <Zap className="h-2 w-2" />LIVE
+  1129→                </Badge>
+  1130→                {(() => {
+  1131→                  const validity = validateQRContent(encodedContent, qrDataUrl, qrGenerated, errorCorrectionLevel);
+  1132→                  if (validity === 'valid') return (
+  1133→                    <Badge className="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/30 gap-0.5 text-[9px] sm:text-[9px] px-1.5 py-0">
+  1134→                      <CheckCircle2 className="h-2 w-2" />VALID
+  1135→                    </Badge>
+  1136→                  );
+  1137→                  if (validity === 'near-capacity') return (
+  1138→                    <Badge className="bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400 border-amber-200 dark:border-amber-800/30 gap-0.5 text-[9px] sm:text-[9px] px-1.5 py-0">
+  1139→                      <AlertTriangle className="h-2 w-2" />VALID ⚠
+  1140→                    </Badge>
+  1141→                  );
+  1142→                  return (
+  1143→                    <Badge className="bg-red-50 text-red-700 dark:bg-red-950/30 dark:text-red-400 border-red-200 dark:border-red-800/30 gap-0.5 text-[9px] sm:text-[9px] px-1.5 py-0">
+  1144→                      <AlertTriangle className="h-2 w-2" />INVALID
+  1145→                    </Badge>
+  1146→                  );
+  1147→                })()}
+  1148→                <Badge className="bg-teal-50 text-teal-700 dark:bg-teal-950/30 dark:text-teal-400 border-teal-200 dark:border-teal-800/30 gap-0.5 text-[9px] sm:text-[9px] px-1.5 py-0">
+  1149→                  {downloadFormat.toUpperCase()}
+  1150→                </Badge>
+  1151→                {/* Scannability badge — compact */}
+  1152→                <Badge className={`${compactScanBadge.className} gap-0.5 text-[9px] sm:text-[9px] px-1.5 py-0`}>
+  1153→                  <span className={`inline-block w-1.5 h-1.5 rounded-full ${compactScanBadge.dotClass}`} />
+  1154→                  {scannabilityScore}%
+  1155→                </Badge>
+  1156→              </div>
+  1157→
+  1158→              {/* Type info */}
+  1159→              <p className="text-[11px] sm:text-[11px] text-foreground font-medium truncate">
+  1160→                {selectedType?.icon} {selectedType?.name}
+  1161→              </p>
+  1162→
+  1163→              {/* Size & quality info */}
+  1164→              <div className="flex items-center gap-2 text-[10px] sm:text-[10px] text-muted-foreground">
+  1165→                <span className="tabular-nums font-medium text-emerald-600 dark:text-emerald-400">{downloadSize}px</span>
+  1166→                <span className="tabular-nums">{mmSize}mm</span>
+  1167→                <span>&middot;</span>
+  1168→                <span>ECC {errorCorrectionLevel}</span>
+  1169→              </div>
+  1170→
+  1171→              {/* Print medium */}
+  1172→              <div className="flex items-center gap-1 text-[10px] sm:text-[10px] text-muted-foreground/70">
+  1173→                <span>{printCategory.emoji}</span>
+  1174→                <span>{printCategory.label}</span>
+  1175→                {scanDist && (
+  1176→                  <>
+  1177→                    <span>&middot;</span>
+  1178→                    <span className="flex items-center gap-0.5">
+  1179→                      <ScanLine className="h-2 w-2" />
+  1180→                      Scan {scanDist}
+  1181→                    </span>
+  1182→                  </>
+  1183→                )}
+  1184→              </div>
+  1185→
+  1186→              {/* Scannability warnings — compact mode */}
+  1187→              {scannabilityResult && scannabilityResult.warnings.length > 0 && (
+  1188→                <div className="flex flex-col gap-0">
+  1189→                  {scannabilityResult.warnings.map((w, i) => (
+  1190→                    <span key={i} className="text-[8px] text-amber-600 dark:text-amber-400 font-medium">
+  1191→                      ⚠ {w}
+  1192→                    </span>
+  1193→                  ))}
+  1194→                </div>
+  1195→              )}
+  1196→            </>
+  1197→          ) : qrGenerating ? (
+  1198→            <div className="flex items-center gap-2">
+  1199→              <div className="h-3 w-3 animate-spin rounded-full border-2 border-emerald-500 border-t-transparent" />
+  1200→              <p className="text-[9px] sm:text-[10px] text-muted-foreground">Generating...</p>
+  1201→            </div>
+  1202→          ) : (
+  1203→            <p className="text-[10px] sm:text-[10px] text-muted-foreground">Fill the form to see preview</p>
+  1204→          )}
+  1205→        </div>
+  1206→      </div>
+  1207→    );
+  1208→  }
+  1209→
+  1210→  // ── Full Mode (Desktop sidebar) ──
+  1211→  const eccDescriptions: Record<string, string> = { L: '7%', M: '15%', Q: '25%', H: '30%' };
+  1212→
+  1213→  // Scannability row color for full mode
+  1214→  const fullScanColor = scannabilityScore >= 90
+  1215→    ? 'text-emerald-600 dark:text-emerald-400'
+  1216→    : scannabilityScore >= 70
+  1217→      ? 'text-amber-600 dark:text-amber-400'
+  1218→      : 'text-red-600 dark:text-red-400';
+  1219→
+  1220→  return (
+  1221→    <div className="space-y-2">
+  1222→      <Card className="border-border/50 overflow-hidden">
+  1223→        <CardContent className="p-2 sm:p-3 flex flex-col items-center gap-2">
+  1224→          <div
+  1225→            ref={pulseRef}
+  1226→            className="w-full aspect-square rounded-xl border-2 border-dashed border-border/60 flex items-center justify-center overflow-hidden relative transition-all duration-300 ease-out"
+  1227→            style={{ backgroundColor, maxWidth: `${sidebarMaxWidth}px` }}
+  1228→          >
+  1229→            {qrGenerating ? (
+  1230→              <div className="flex flex-col items-center gap-3 text-muted-foreground">
+  1231→                <div className="h-10 w-10 animate-spin rounded-full border-3 border-emerald-500 border-t-transparent" />
+  1232→                <span className="text-xs font-medium">{t('preview.generating')}</span>
+  1233→              </div>
+  1234→            ) : previewError ? (
+  1235→              <div className="flex flex-col items-center gap-3 text-center p-4">
+  1236→                <AlertTriangle className="h-8 w-8 text-amber-500" />
+  1237→                <div className="space-y-1">
+  1238→                  <p className="text-xs font-semibold">{t('preview.failed')}</p>
+  1239→                  <p className="text-[10px] text-muted-foreground max-w-[200px] leading-snug">{previewError}</p>
+  1240→                </div>
+  1241→                <Button size="sm" variant="outline" onClick={retryPreview} className="h-7 text-[10px] gap-1.5">
+  1242→                  <RotateCcw className="h-3 w-3" />
+  1243→                  {t('action.retry')}
+  1244→                </Button>
+  1245→              </div>
+  1246→            ) : qrGenerated && qrDataUrl ? (
+  1247→              <img src={qrDataUrl} alt="Generated QR Code" className="w-full h-full object-contain p-3" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
+  1248→            ) : (
+  1249→              <div className="flex flex-col items-center gap-2 text-muted-foreground/50 p-4">
+  1250→                <QrCode className="h-12 w-12" />
+  1251→                <span className="text-xs text-center leading-relaxed">
+  1252→                  {selectedType ? `${t('preview.empty.fillForm')} ${selectedType.name} QR code` : t('preview.empty.qr')}
+  1253→                </span>
+  1254→              </div>
+  1255→            )}
+  1256→            {qrGenerated && qrDataUrl && (
+  1257→              <div className="absolute inset-0 rounded-xl ring-2 ring-emerald-500/20 pointer-events-none" />
+  1258→            )}
+  1259→            {/* Size badge overlay — shows current size on the preview */}
+  1260→            {qrGenerated && qrDataUrl && (
+  1261→              <div className="absolute -bottom-1 -right-1 flex items-center gap-0.5 bg-white/95 dark:bg-slate-800/95 backdrop-blur-sm border border-white/50 rounded-lg px-1.5 py-0 shadow-lg z-10">
+  1262→                <Ruler className="h-2.5 w-2.5 text-foreground" />
+  1263→                <span className="text-[9px] font-bold text-foreground tabular-nums">{sizeInfo.label}</span>
+  1264→              </div>
+  1265→            )}
+  1266→          </div>
+  1267→          {qrGenerated && (
+  1268→            <div className="flex items-center gap-1.5 w-full flex-wrap">
+  1269→              <Badge className="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/30 gap-1 text-[11px] animate-pulse">
+  1270→                <Zap className="h-3 w-3" />LIVE
+  1271→              </Badge>
+  1272→              <Badge className="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/30 gap-1 text-[11px]">
+  1273→                <CheckCircle2 className="h-3 w-3" />ECC {errorCorrectionLevel}
+  1274→              </Badge>
+  1275→              <TooltipProvider>
+  1276→                <Tooltip>
+  1277→                  <TooltipTrigger asChild>
+  1278→                    <Info className="h-3.5 w-3.5 text-muted-foreground/50 cursor-help" />
+  1279→                  </TooltipTrigger>
+  1280→                  <TooltipContent className="text-xs max-w-48">Your QR code has been validated and will scan correctly on all devices</TooltipContent>
+  1281→                </Tooltip>
+  1282→              </TooltipProvider>
+  1283→            </div>
+  1284→          )}
+  1285→        </CardContent>
+  1286→      </Card>
+  1287→      {qrGenerated && (
+  1288→        <Card className="border-border/50">
+  1289→          <CardContent className="p-2 sm:p-3 space-y-1.5">
+  1290→            <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs 2xl:text-sm">
+  1291→              <span className="text-muted-foreground">Type</span>
+  1292→              <span className="font-medium text-foreground truncate">{selectedType?.icon} {selectedType?.name}</span>
+  1293→              <span className="text-muted-foreground">Modules</span>
+  1294→              <span className="font-medium text-foreground">{qrModuleCount ? `${qrModuleCount}\u00D7${qrModuleCount}` : '\u2014'}</span>
+  1295→              <span className="text-muted-foreground">Data Size</span>
+  1296→              <span className="font-medium text-foreground">{qrDataLength != null ? `${qrDataLength} bytes` : '\u2014'}</span>
+  1297→              <span className="text-muted-foreground">Error Correction</span>
+  1298→              <span className="font-medium text-foreground">Level {errorCorrectionLevel} ({eccDescriptions[errorCorrectionLevel] ?? ''})</span>
+  1299→              <span className="text-muted-foreground">Export Size</span>
+  1300→              <span className="font-medium text-foreground">{downloadSize}\u00D7{downloadSize}px &middot; {mmSize}mm</span>
+  1301→              <span className="text-muted-foreground">Scan Distance</span>
+  1302→              <span className="font-medium text-foreground">{scanDist}</span>
+  1303→              {/* Scannability row — full mode */}
+  1304→              <span className="text-muted-foreground">Scannability</span>
+  1305→              <span className="font-medium flex items-center gap-1.5">
+  1306→                <ScannabilityCircle score={scannabilityScore} size={22} />
+  1307→                <span className={fullScanColor}>{scannabilityScore}%</span>
+  1308→                {!scannabilityResult?.scannable && (
+  1309→                  <span className="text-[9px] text-amber-500 font-normal">(estimated)</span>
+  1310→                )}
+  1311→              </span>
+  1312→              {qrGenerationTime != null && (<><span className="text-muted-foreground">Generation Time</span><span className="font-medium text-foreground">{qrGenerationTime}ms</span></>)}
+  1313→            </div>
+  1314→            {/* Scannability warnings — full mode */}
+  1315→            {scannabilityResult && scannabilityResult.warnings.length > 0 && (
+  1316→              <div className="mt-2 pt-2 border-t border-border/40 flex flex-col gap-0.5">
+  1317→                {scannabilityResult.warnings.map((w, i) => (
+  1318→                  <span key={i} className="text-[10px] text-amber-600 dark:text-amber-400 font-medium flex items-center gap-1">
+  1319→                    <AlertTriangle className="h-2.5 w-2.5 shrink-0" />
+  1320→                    {w}
+  1321→                  </span>
+  1322→                ))}
+  1323→              </div>
+  1324→            )}
+  1325→          </CardContent>
+  1326→        </Card>
+  1327→      )}
+  1328→      {!qrGenerated && (
+  1329→        <Card className="border-border/50 bg-muted/30">
+  1330→          <CardContent className="p-2 sm:p-3">
+  1331→            <h3 className="text-xs font-semibold text-foreground mb-1">Tips</h3>
+  1332→            <ul className="space-y-1 text-[10px] text-muted-foreground leading-relaxed">
+  1333→              <li>&bull; Your QR code preview updates live as you type</li>
+  1334→              <li>&bull; Higher error correction = more scannable, but denser QR</li>
+  1335→              <li>&bull; Use &quot;Level H&quot; for customized QR codes with logos</li>
+  1336→              <li>&bull; All data stays in your browser &mdash; nothing sent to servers</li>
+  1337→            </ul>
+  1338→          </CardContent>
+  1339→        </Card>
+  1340→      )}
+  1341→    </div>
+  1342→  );
+  1343→}
+  1344→
