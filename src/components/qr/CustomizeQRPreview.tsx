@@ -304,12 +304,12 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
   // Uses visualDownloadSize for smooth RAF-batched layout updates.
   const sidebarMaxWidth = useMemo(() => {
     const fraction = downloadSizeToVisualFraction(visualDownloadSize);
-    // Responsive ranges with WIDER spread for dramatic visual size differences:
-    // 1080p→100-380, 2K→130-520, 4K→180-640
-    let minPx = 100, maxPx = 380;
-    if (viewportWidth >= 3840) { minPx = 180; maxPx = 640; }
-    else if (viewportWidth >= 2560) { minPx = 130; maxPx = 520; }
-    else if (viewportWidth >= 1920) { minPx = 110; maxPx = 440; }
+    // Responsive ranges — larger than showcase to fill the sidebar:
+    // 1080p→120-540, 2K→160-700, 4K→200-860
+    let minPx = 120, maxPx = 540;
+    if (viewportWidth >= 3840) { minPx = 200; maxPx = 860; }
+    else if (viewportWidth >= 2560) { minPx = 160; maxPx = 700; }
+    else if (viewportWidth >= 1920) { minPx = 140; maxPx = 580; }
     return Math.round(minPx + fraction * (maxPx - minPx));
   }, [visualDownloadSize, viewportWidth]);
 
@@ -1218,9 +1218,9 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
       : 'text-red-600 dark:text-red-400';
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <Card className="border-border/50 overflow-hidden">
-        <CardContent className="p-3 sm:p-4 flex flex-col items-center gap-3">
+        <CardContent className="p-2 sm:p-3 flex flex-col items-center gap-2">
           <div
             ref={pulseRef}
             className="w-full aspect-square rounded-xl border-2 border-dashed border-border/60 flex items-center justify-center overflow-hidden relative transition-all duration-300 ease-out"
@@ -1265,7 +1265,7 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
             )}
           </div>
           {qrGenerated && (
-            <div className="flex items-center gap-2 w-full flex-wrap">
+            <div className="flex items-center gap-1.5 w-full flex-wrap">
               <Badge className="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/30 gap-1 text-[11px] animate-pulse">
                 <Zap className="h-3 w-3" />LIVE
               </Badge>
@@ -1286,7 +1286,7 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
       </Card>
       {qrGenerated && (
         <Card className="border-border/50">
-          <CardContent className="p-3 2xl:p-4 space-y-2">
+          <CardContent className="p-2 sm:p-3 space-y-1.5">
             <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs 2xl:text-sm">
               <span className="text-muted-foreground">Type</span>
               <span className="font-medium text-foreground truncate">{selectedType?.icon} {selectedType?.name}</span>
@@ -1327,8 +1327,8 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
       )}
       {!qrGenerated && (
         <Card className="border-border/50 bg-muted/30">
-          <CardContent className="p-3">
-            <h3 className="text-xs font-semibold text-foreground mb-1.5">Tips</h3>
+          <CardContent className="p-2 sm:p-3">
+            <h3 className="text-xs font-semibold text-foreground mb-1">Tips</h3>
             <ul className="space-y-1 text-[10px] text-muted-foreground leading-relaxed">
               <li>&bull; Your QR code preview updates live as you type</li>
               <li>&bull; Higher error correction = more scannable, but denser QR</li>

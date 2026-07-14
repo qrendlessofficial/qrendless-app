@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useCustomizeStore } from '@/lib/customize-store';
+import { useShallow } from 'zustand/react/shallow';
 import type { CustomizeTab, DotStyle, DotArrangement, FinderStyle, FinderInnerStyle, FrameStyle, LogoBgShape } from '@/lib/customize-store';
 import { useCustomOptions } from '@/lib/use-custom-options';
 import { getTypeById } from '@/lib/qr-types';
@@ -564,7 +565,7 @@ function StyleButtonGrid<T extends string>({
 // ─── Main Component ────────────────────────────────────────────────────────────
 
 export default function CustomizeDownloadPanel() {
-  const store = useCustomizeStore();
+  const store = useCustomizeStore(useShallow((s) => s));
   const {
     qrDataUrl, qrGenerated, encodedContent, formData,
     downloadFormat, downloadSize,

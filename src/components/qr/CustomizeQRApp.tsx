@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, Component, type ReactNode, type ErrorInfo } from 'react';
+import { useCallback, useEffect, useRef, useState, Component, type ReactNode, type ErrorInfo, startTransition } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   QrCode,
@@ -258,7 +258,7 @@ function StepContent() {
             </div>
           </div>
           <div className="hidden md:flex md:w-[45%] xl:w-[42%] border-l border-border/40 bg-muted/20 flex-col">
-            <div className="flex-1 overflow-y-auto p-5 sm:p-6">
+            <div className="flex-1 overflow-y-auto p-3 sm:p-4">
               <CustomizeQRPreview />
             </div>
           </div>
@@ -1335,14 +1335,16 @@ function useLiveQRRegeneration() {
                 const framedDataUrl = finalCanvas.toDataURL('image/png');
 
                 if (!isCancelledRef.current) {
-                  setQRResult({
-                    dataUrl: framedDataUrl,
-                    svgString: framedSvg,
-                    generated: true,
-                    generationTime: 0,
-                    version: 0,
-                    moduleCount: 0,
-                    dataLength: 0,
+                  startTransition(() => {
+                    setQRResult({
+                      dataUrl: framedDataUrl,
+                      svgString: framedSvg,
+                      generated: true,
+                      generationTime: 0,
+                      version: 0,
+                      moduleCount: 0,
+                      dataLength: 0,
+                    });
                   });
                 }
                 return; // Skip the non-framed setQRResult below
@@ -1354,28 +1356,32 @@ function useLiveQRRegeneration() {
           }
 
           // ── Non-framed path — use the (cached or fresh) dataURL directly ──
-          setQRResult({
-            dataUrl: qrDataUrl,
-            svgString: '', // Custom renderer doesn't produce SVG
-            generated: true,
-            generationTime: 0,
-            version: 0,
-            moduleCount: 0,
-            dataLength: 0,
+          startTransition(() => {
+            setQRResult({
+              dataUrl: qrDataUrl,
+              svgString: '', // Custom renderer doesn't produce SVG
+              generated: true,
+              generationTime: 0,
+              version: 0,
+              moduleCount: 0,
+              dataLength: 0,
+            });
           });
           // Successful render — clear any previous preview error.
-          if (!isCancelledRef.current) setPreviewError(null);
+          if (!isCancelledRef.current) startTransition(() => setPreviewError(null));
         } catch (err) {
           // Surface the failure to the user instead of silently keeping the
           // last QR visible. The preview UI shows a retry banner.
           if (!isCancelledRef.current) {
             const msg = err instanceof Error ? err.message : 'Unknown render error';
             console.warn('[CustomizeQR] Preview render failed:', msg);
-            setPreviewError(
-              msg.includes('logo')
-                ? 'Logo image failed to load. Try removing and re-uploading the logo.'
-                : `Preview failed: ${msg}`
-            );
+            startTransition(() => {
+              setPreviewError(
+                msg.includes('logo')
+                  ? 'Logo image failed to load. Try removing and re-uploading the logo.'
+                  : `Preview failed: ${msg}`
+              );
+            });
           }
         }
       });
