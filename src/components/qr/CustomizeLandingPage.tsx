@@ -1505,7 +1505,7 @@ export default function CustomizeLandingPage() {
           <FinalCTASection />
         </div>
       )}
-      <PremiumFooter />
+      {isChoosingType && <PremiumFooter />}
     </div>
   );
 }

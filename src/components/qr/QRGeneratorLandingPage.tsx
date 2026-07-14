@@ -1560,7 +1560,7 @@ export default function QRGeneratorLandingPage() {
           <FinalCTASection />
         </div>
       )}
-      <PremiumFooter />
+      {isChoosingType && <PremiumFooter />}
     </div>
   );
 }

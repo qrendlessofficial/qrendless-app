@@ -1591,7 +1591,7 @@ export default function ScannerLandingPage() {
           <FinalCTASection />
         </div>
       )}
-      <PremiumFooter />
+      {isInitialState && <PremiumFooter />}
     </div>
   );
 }

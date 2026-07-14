@@ -1846,7 +1846,7 @@ export default function BulkQRLandingPage() {
           <FinalCTASection />
         </div>
       )}
-      <PremiumFooter />
+      {isChoosingType && <PremiumFooter />}
     </div>
   );
 }

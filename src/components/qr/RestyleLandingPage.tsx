@@ -556,7 +556,7 @@ export default function RestyleLandingPage() {
           <FinalCTASection />
         </main>
       )}
-      <PremiumFooter />
+      {isInitialState && <PremiumFooter />}
     </div>
   );
 }

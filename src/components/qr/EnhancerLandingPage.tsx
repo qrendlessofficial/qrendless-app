@@ -1346,7 +1346,7 @@ export default function EnhancerLandingPage() {
           <FinalCTASection />
         </div>
       )}
-      <PremiumFooter />
+      {isInitialState && <PremiumFooter />}
     </div>
   );
 }

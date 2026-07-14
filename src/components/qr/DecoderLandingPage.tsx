@@ -1842,7 +1842,7 @@ export default function DecoderLandingPage() {
           <RelatedToolsSection />
         </main>
       )}
-      <PremiumFooter />
+      {isInitialState && <PremiumFooter />}
     </div>
   );
 }
