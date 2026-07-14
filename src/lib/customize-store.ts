@@ -1,5 +1,5 @@
 /**
- * QRForge PRO - Customize QR Store
+ * QREndless - Customize QR Store
  * World-Class QR code customization state management
  * Separate from qr-store — fully independent Customize mode
  *
@@ -836,7 +836,7 @@ const initialCustomizeState = {
   downloadFormat: 'png' as const,
   downloadSize: 1536, // Default XL (1536px) — same as QR Generator for better clarity
   errorCorrectionLevel: 'H' as const,
-  filename: 'qrforge-custom-qr',
+  filename: 'qrendless-custom-qr',
   includeDate: false,
   qrMargin: 4, // Standard QR quiet zone (4 modules = spec-compliant)
   searchQuery: '',
@@ -1063,7 +1063,7 @@ export const useCustomizeStore = create<CustomizeState>((set, get) => ({
       if (prevFormData && Object.keys(prevFormData).length > 0) {
         try {
           sessionStorage.setItem(
-            `qrforge-customize-formdata-${prevTypeId}`,
+            `qrendless-customize-formdata-${prevTypeId}`,
             JSON.stringify(prevFormData)
           );
         } catch {
@@ -1076,7 +1076,7 @@ export const useCustomizeStore = create<CustomizeState>((set, get) => ({
     let restoredFormData: Record<string, string> = {};
     if (id !== null) {
       try {
-        const saved = sessionStorage.getItem(`qrforge-customize-formdata-${id}`);
+        const saved = sessionStorage.getItem(`qrendless-customize-formdata-${id}`);
         if (saved) {
           const parsed = JSON.parse(saved);
           if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
@@ -1085,7 +1085,7 @@ export const useCustomizeStore = create<CustomizeState>((set, get) => ({
         }
       } catch {
         // Corrupted JSON — purge and start fresh.
-        try { sessionStorage.removeItem(`qrforge-customize-formdata-${id}`); } catch { /* ignore */ }
+        try { sessionStorage.removeItem(`qrendless-customize-formdata-${id}`); } catch { /* ignore */ }
       }
     }
 
@@ -1453,7 +1453,7 @@ export const useCustomizeStore = create<CustomizeState>((set, get) => ({
       if (selectedTypeId !== null && formData && Object.keys(formData).length > 0) {
         try {
           sessionStorage.setItem(
-            `qrforge-customize-formdata-${selectedTypeId}`,
+            `qrendless-customize-formdata-${selectedTypeId}`,
             JSON.stringify(formData)
           );
         } catch {
@@ -1471,6 +1471,6 @@ export const useCustomizeStore = create<CustomizeState>((set, get) => ({
 // One-line auto-save. Restore on app load happens in CustomizeQRApp via
 // restoreAutoSave(). Coexists with the per-typeId sessionStorage formData
 // cache above — this saves the full design state (colors, logo, frame, etc.).
-createAutoSave(useCustomizeStore, 'qrforge-autosave-customize', {
+createAutoSave(useCustomizeStore, 'qrendless-autosave-customize', {
   exclude: ['qrGenerating', 'animateGenerating'],
 });

@@ -1,4 +1,4 @@
-// QR Forge Service Worker - Cache-First App Shell (v4)
+// QREndless Service Worker - Cache-First App Shell (v4)
 // ────────────────────────────────────────────────────────────────────────────
 // Strategy (Item 2.3 — offline page caching):
 //   • App shell (HTML, CSS, JS, images, fonts) → CACHE-FIRST.
@@ -18,9 +18,9 @@
 //   - Pre-cache the main page + static assets on install.
 //   - API requests explicitly excluded from caching (data integrity).
 
-const CACHE_NAME = 'qrforge-v4';
+const CACHE_NAME = 'qrendless-v5';
 const OFFLINE_URL = '/';
-const FONT_CACHE_NAME = 'qrforge-fonts-v4';
+const FONT_CACHE_NAME = 'qrendless-fonts-v5';
 
 // Pre-cached on install so the app shell is available offline after the FIRST
 // visit. (We can't list every hashed JS/CSS chunk because their names change

@@ -1,6 +1,6 @@
 {
-  "name": "QRForge PRO",
-  "short_name": "QRForge",
+  "name": "QREndless",
+  "short_name": "QREndless",
   "description": "Free QR code generator with 1,469+ types. Create URL, WiFi, UPI, vCard QR codes instantly. Bulk generation, customization, scanning, and encryption.",
   "start_url": "/",
   "scope": "/",

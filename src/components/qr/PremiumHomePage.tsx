@@ -295,7 +295,7 @@ export default function PremiumHomePage() {
   }, [setShowCategoryGrid, setMode]);
 
   // Note: Footer navigation now uses Zustand store directly (useModeStore).
-  // The old qrforge-navigate custom event pattern has been removed.
+  // The old qrendless-navigate custom event pattern has been removed.
 
   return (
     <div className="w-full">
@@ -516,7 +516,7 @@ export default function PremiumHomePage() {
       <section className="relative bg-muted/30">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 py-10 sm:py-14">
           <SectionHeader
-            badge="Why QRForge PRO"
+            badge="Why QREndless PRO"
             title="Built for Professionals"
             subtitle="Professional features, completely free. No hidden costs, no data collection, no sign-up required."
           />
@@ -770,7 +770,7 @@ export default function PremiumHomePage() {
               </ul>
 
               <p className="pt-2">
-                QRForge PRO lets you create all of these QR code types and 1,400+ more — completely free, right in your browser. No sign-up needed, no watermarks, and no data ever leaves your device.
+                QREndless PRO lets you create all of these QR code types and 1,400+ more — completely free, right in your browser. No sign-up needed, no watermarks, and no data ever leaves your device.
               </p>
             </div>
           </div>

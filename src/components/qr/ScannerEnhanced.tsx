@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * QRForge PRO — Scanner Enhanced Wrapper
+ * QREndless — Scanner Enhanced Wrapper
  *
  * Wraps the bulletproof ScannerApp with comprehensive SEO & ad content
  * from the existing ScannerAdSection component.

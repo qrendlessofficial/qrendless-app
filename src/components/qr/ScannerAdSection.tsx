@@ -80,27 +80,27 @@ const faqData = [
   {
     question: 'Can I scan multiple QR codes at once?',
     answer:
-      'Yes. The QRForge PRO Bulk Scanner supports concurrent processing with a Web Worker Pool (up to 6 simultaneous workers). You can drag-and-drop hundreds of images and scan them all in parallel without freezing your browser. Additionally, the camera-based Multi-Code "Warehouse Shelf" mode can detect and decode multiple QR codes within a single camera frame using multi-region-of-interest decoding.',
+      'Yes. The QREndless PRO Bulk Scanner supports concurrent processing with a Web Worker Pool (up to 6 simultaneous workers). You can drag-and-drop hundreds of images and scan them all in parallel without freezing your browser. Additionally, the camera-based Multi-Code "Warehouse Shelf" mode can detect and decode multiple QR codes within a single camera frame using multi-region-of-interest decoding.',
   },
   {
     question: 'Is my data safe when scanning QR codes online?',
     answer:
-      'Absolutely. QRForge PRO uses a Zero-Upload, Zero-Trust architecture. Every barcode and QR code is decoded entirely within your browser sandbox. No image data is ever transmitted to any server. There are no API calls, no cloud uploads, and no server-side processing. Your sensitive documents, patient records, shipping labels, and financial barcodes never leave your device. Additionally, PII Visual Masking automatically redacts credit card numbers using the Luhn algorithm, and CSV injection prevention escapes dangerous formula characters.',
+      'Absolutely. QREndless PRO uses a Zero-Upload, Zero-Trust architecture. Every barcode and QR code is decoded entirely within your browser sandbox. No image data is ever transmitted to any server. There are no API calls, no cloud uploads, and no server-side processing. Your sensitive documents, patient records, shipping labels, and financial barcodes never leave your device. Additionally, PII Visual Masking automatically redacts credit card numbers using the Luhn algorithm, and CSV injection prevention escapes dangerous formula characters.',
   },
   {
     question: 'What barcode formats are supported?',
     answer:
-      'QRForge PRO supports 13+ barcode formats across both 1D and 2D symbologies. 2D formats: QR Code, Micro QR, Data Matrix, Aztec Code, and PDF417. 1D formats: Code 128, Code 39, EAN-13, UPC-A, ITF (Interleaved 2 of 5), and Codabar. The WebAssembly-powered decoding engine handles all these formats simultaneously without any configuration needed.',
+      'QREndless PRO supports 13+ barcode formats across both 1D and 2D symbologies. 2D formats: QR Code, Micro QR, Data Matrix, Aztec Code, and PDF417. 1D formats: Code 128, Code 39, EAN-13, UPC-A, ITF (Interleaved 2 of 5), and Codabar. The WebAssembly-powered decoding engine handles all these formats simultaneously without any configuration needed.',
   },
   {
     question: 'Why does this scanner work when others fail on blurry images?',
     answer:
-      'QRForge PRO uses two advanced techniques for extreme distortion and blur tolerance. First, Dual-Inversion Scanning processes every image twice: once with normal luminance and once with inverted luminance, catching codes that have reversed contrast ratios. Second, Advanced Error Correction leverages the WASM-powered binarization engine with adaptive thresholding, which reconstructs valid barcode patterns even from heavily degraded, blurred, or low-contrast images that cause standard JavaScript scanners to fail silently.',
+      'QREndless PRO uses two advanced techniques for extreme distortion and blur tolerance. First, Dual-Inversion Scanning processes every image twice: once with normal luminance and once with inverted luminance, catching codes that have reversed contrast ratios. Second, Advanced Error Correction leverages the WASM-powered binarization engine with adaptive thresholding, which reconstructs valid barcode patterns even from heavily degraded, blurred, or low-contrast images that cause standard JavaScript scanners to fail silently.',
   },
   {
     question: 'Can I export scanned barcodes to Excel?',
     answer:
-      'Yes. QRForge PRO provides one-click export to both CSV and JSON formats. The CSV export includes a UTF-8 BOM (Byte Order Mark) so that Excel and Google Sheets correctly handle non-ASCII characters like accented letters and CJK text. Additionally, CSV injection prevention escapes dangerous formula prefix characters (=, +, -, @) to protect against spreadsheet-based attacks when sharing export files with colleagues.',
+      'Yes. QREndless PRO provides one-click export to both CSV and JSON formats. The CSV export includes a UTF-8 BOM (Byte Order Mark) so that Excel and Google Sheets correctly handle non-ASCII characters like accented letters and CJK text. Additionally, CSV injection prevention escapes dangerous formula prefix characters (=, +, -, @) to protect against spreadsheet-based attacks when sharing export files with colleagues.',
   },
 ]
 
@@ -132,7 +132,7 @@ export default function ScannerAdSection() {
       <SectionWrapper className="py-8 sm:py-12">
         <div className="text-center space-y-5">
           <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight bg-gradient-to-r from-primary via-primary/90 to-primary/80 bg-clip-text text-transparent">
-            QRForge PRO: The Ultimate Enterprise QR Code &amp; Barcode Scanner
+            QREndless PRO: The Ultimate Enterprise QR Code &amp; Barcode Scanner
           </h2>
           <p className="text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
             Stop uploading sensitive documents to random servers. The world&apos;s
@@ -167,7 +167,7 @@ export default function ScannerAdSection() {
 
       <Separator className="my-2" />
 
-      {/* ===== 2. The QRForge PRO Difference ===== */}
+      {/* ===== 2. The QREndless PRO Difference ===== */}
       <SectionWrapper className="py-8 sm:py-12">
         <div className="space-y-6">
           <HeadingGradient>
@@ -175,7 +175,7 @@ export default function ScannerAdSection() {
           </HeadingGradient>
           <p className="text-muted-foreground text-sm sm:text-base max-w-2xl">
             Most online scanners upload your images to a remote server for
-            decoding. QRForge PRO takes a fundamentally different approach,
+            decoding. QREndless PRO takes a fundamentally different approach,
             delivering enterprise-grade performance entirely within your browser.
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -444,7 +444,7 @@ export default function ScannerAdSection() {
                 </h3>
               </div>
               <p className="text-sm text-muted-foreground leading-relaxed">
-                When other scanners return nothing, QRForge PRO keeps decoding.
+                When other scanners return nothing, QREndless PRO keeps decoding.
                 Purpose-built for real-world conditions: motion blur, low
                 contrast, wrinkled labels, and faded prints.
               </p>
@@ -595,7 +595,7 @@ export default function ScannerAdSection() {
             Uncompromising Security &amp; Data Privacy
           </HeadingGradient>
           <p className="text-sm sm:text-base text-muted-foreground max-w-2xl">
-            Enterprise security doesn&apos;t stop at encryption. QRForge PRO
+            Enterprise security doesn&apos;t stop at encryption. QREndless PRO
             defends against real-world attack vectors that most scanners
             completely ignore.
           </p>
@@ -680,7 +680,7 @@ export default function ScannerAdSection() {
         <div className="space-y-6">
           <HeadingGradient>Who Is This Built For?</HeadingGradient>
           <p className="text-sm sm:text-base text-muted-foreground max-w-2xl">
-            From warehouse floors to hospital corridors, QRForge PRO is
+            From warehouse floors to hospital corridors, QREndless PRO is
             engineered for professionals who cannot afford scanning failures or
             data breaches.
           </p>

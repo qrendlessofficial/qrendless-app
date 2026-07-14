@@ -70,10 +70,10 @@ import {
 
 function DecoderMetaTags() {
   useEffect(() => {
-    const title = 'Free QR Code Decoder — Barcode to Code Converter | QRForge PRO';
+    const title = 'Free QR Code Decoder — Barcode to Code Converter | QREndless';
     const description =
       'Decode any QR code or barcode image and convert to 9 code formats: JSON, Python, JavaScript, SVG, HTML, CSS, Markdown, Base64, Raw. Deep vCard, WiFi, URL parsing. 14 barcode formats. 100% free, browser-based.';
-    const canonical = 'https://qrforge.pro';
+    const canonical = 'https://qrendless.com';
     const keywords =
       'QR code decoder, barcode to code, QR to JSON, QR to Python, QR to JavaScript, QR to SVG, QR to HTML, QR to CSS, QR to Markdown, QR to Base64, decode QR code from image, free QR decoder, online barcode decoder, vCard QR parser, WiFi QR password, QR code to code converter, barcode reader online, decode Data Matrix, decode Aztec, decode PDF417, EAN-13 decoder, Code 128 decoder, WASM QR decoder, browser-based QR decoder, QR code content extractor, QR code security checker';
 
@@ -121,19 +121,19 @@ function DecoderMetaTags() {
     setMeta('property', 'og:description', description);
     setMeta('property', 'og:url', canonical);
     setMeta('property', 'og:type', 'website');
-    setMeta('property', 'og:site_name', 'QRForge PRO');
-    setMeta('property', 'og:image', 'https://qrforge.pro/og-decoder.png');
+    setMeta('property', 'og:site_name', 'QREndless');
+    setMeta('property', 'og:image', 'https://qrendless.com/og-decoder.png');
     setMeta('property', 'og:image:width', '1200');
     setMeta('property', 'og:image:height', '630');
-    setMeta('property', 'og:image:alt', 'QRForge PRO QR Code Decoder — Convert Any Barcode to 9 Code Formats');
+    setMeta('property', 'og:image:alt', 'QREndless QR Code Decoder — Convert Any Barcode to 9 Code Formats');
     setMeta('property', 'og:locale', 'en_US');
 
     // Twitter Card
     setMeta('name', 'twitter:card', 'summary_large_image');
     setMeta('name', 'twitter:title', 'Free QR Code Decoder — Barcode to Code Converter');
     setMeta('name', 'twitter:description', description);
-    setMeta('name', 'twitter:image', 'https://qrforge.pro/og-decoder.png');
-    setMeta('name', 'twitter:image:alt', 'QRForge PRO QR Code Decoder — Convert Any Barcode to 9 Code Formats');
+    setMeta('name', 'twitter:image', 'https://qrendless.com/og-decoder.png');
+    setMeta('name', 'twitter:image:alt', 'QREndless QR Code Decoder — Convert Any Barcode to 9 Code Formats');
 
     // Article meta for freshness signal
     setMeta('property', 'article:published_time', '2024-06-01T00:00:00Z');
@@ -248,7 +248,7 @@ function JsonLdSchemas() {
         name: 'What code formats can I convert a QR code to?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'QRForge PRO converts decoded QR code content into 9 code formats: Raw (decoded text as-is), JSON (structured data with parsed fields), SVG (re-generated QR as SVG), HTML (web-ready HTML with embedded QR image), Base64 (data URL), CSS (background-image with QR), Markdown (with QR image link), Python (ready-to-run script), and JavaScript (ready-to-run code).',
+          text: 'QREndless converts decoded QR code content into 9 code formats: Raw (decoded text as-is), JSON (structured data with parsed fields), SVG (re-generated QR as SVG), HTML (web-ready HTML with embedded QR image), Base64 (data URL), CSS (background-image with QR), Markdown (with QR image link), Python (ready-to-run script), and JavaScript (ready-to-run code).',
         },
       },
       {
@@ -256,7 +256,7 @@ function JsonLdSchemas() {
         name: 'How to convert QR code to Python code?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Upload a QR code image and select the Python format from the code format selector. QRForge generates a complete, ready-to-run Python script with the decoded content, auto-detected type, and deep parsing for vCard, WiFi, and URL data. The script includes proper string escaping for quotes, newlines, and special characters.',
+          text: 'Upload a QR code image and select the Python format from the code format selector. QREndless generates a complete, ready-to-run Python script with the decoded content, auto-detected type, and deep parsing for vCard, WiFi, and URL data. The script includes proper string escaping for quotes, newlines, and special characters.',
         },
       },
       {
@@ -264,7 +264,7 @@ function JsonLdSchemas() {
         name: 'How to convert QR code to JavaScript code?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Upload a QR code image and select the JavaScript format. QRForge generates a ready-to-run JavaScript file with the decoded content, type detection, and deep parsing for structured data types like vCard, WiFi, and URLs. URL sanitization blocks dangerous protocols like javascript: and data: for security.',
+          text: 'Upload a QR code image and select the JavaScript format. QREndless generates a ready-to-run JavaScript file with the decoded content, type detection, and deep parsing for structured data types like vCard, WiFi, and URLs. URL sanitization blocks dangerous protocols like javascript: and data: for security.',
         },
       },
       {
@@ -328,7 +328,7 @@ function JsonLdSchemas() {
         name: 'How to embed QR code in HTML website?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Upload a QR code image and select the HTML format. QRForge generates a complete HTML document with the decoded content and an embedded QR code image using a Base64 data URL. For URL-type content, it includes a safe clickable link. All text is escaped with escapeHtml() to prevent XSS.',
+          text: 'Upload a QR code image and select the HTML format. QREndless generates a complete HTML document with the decoded content and an embedded QR code image using a Base64 data URL. For URL-type content, it includes a safe clickable link. All text is escaped with escapeHtml() to prevent XSS.',
         },
       },
       {
@@ -352,7 +352,7 @@ function JsonLdSchemas() {
         name: 'How to convert QR code to Markdown?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Upload a QR code image and select the Markdown format. QRForge generates a Markdown snippet with an embedded QR code image link and a blockquote showing the content type, barcode format, and decoded text. This is perfect for documenting QR code contents in README files or wikis.',
+          text: 'Upload a QR code image and select the Markdown format. QREndless generates a Markdown snippet with an embedded QR code image link and a blockquote showing the content type, barcode format, and decoded text. This is perfect for documenting QR code contents in README files or wikis.',
         },
       },
       {
@@ -368,7 +368,7 @@ function JsonLdSchemas() {
         name: 'How to use QR code as CSS background?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Upload a QR code image and select the CSS format. QRForge generates a CSS class with a background-image property set to the Base64 data URL of the re-generated QR code. Copy the CSS and apply the class to any HTML element to display the QR code as a background image.',
+          text: 'Upload a QR code image and select the CSS format. QREndless generates a CSS class with a background-image property set to the Base64 data URL of the re-generated QR code. Copy the CSS and apply the class to any HTML element to display the QR code as a background image.',
         },
       },
       {
@@ -402,10 +402,10 @@ function JsonLdSchemas() {
   const softwareSchema = {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
-    name: 'QRForge PRO QR Code Decoder & Barcode to Code Converter',
+    name: 'QREndless QR Code Decoder & Barcode to Code Converter',
     applicationCategory: 'UtilitiesApplication',
     operatingSystem: 'Web',
-    url: 'https://qrforge.pro',
+    url: 'https://qrendless.com',
     datePublished: '2024-06-01',
     dateModified: new Date().toISOString().split('T')[0],
     offers: {
@@ -441,7 +441,7 @@ function JsonLdSchemas() {
     name: 'QR Code Decoder — Barcode to Code Converter',
     description:
       'Free online QR code decoder that converts any barcode or QR code image into 9 code formats including JSON, Python, JavaScript, SVG, HTML, CSS, Markdown, Base64, and Raw text. Deep parsing for vCard, WiFi, and URL content. 100% browser-based.',
-    url: 'https://qrforge.pro',
+    url: 'https://qrendless.com',
     applicationCategory: 'UtilitiesApplication',
     operatingSystem: 'Any',
     browserRequirements: 'Requires JavaScript. Requires WebAssembly for ZXing decoding.',
@@ -478,13 +478,13 @@ function JsonLdSchemas() {
         '@type': 'ListItem',
         position: 1,
         name: 'Home',
-        item: 'https://qrforge.pro',
+        item: 'https://qrendless.com',
       },
       {
         '@type': 'ListItem',
         position: 2,
         name: 'QR Code Decoder',
-        item: 'https://qrforge.pro',
+        item: 'https://qrendless.com',
       },
     ],
   };
@@ -530,7 +530,7 @@ function JsonLdSchemas() {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
     name: 'QR Code Decoder Output Formats',
-    description: '9 code formats available when decoding QR codes and barcodes with QRForge PRO.',
+    description: '9 code formats available when decoding QR codes and barcodes with QREndless.',
     numberOfItems: 9,
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Raw Text', description: 'Decoded barcode content as plain text' },
@@ -545,19 +545,19 @@ function JsonLdSchemas() {
     ],
   };
 
-  // 7. Organization Schema — helps Google attribute content to QRForge PRO brand
+  // 7. Organization Schema — helps Google attribute content to QREndless brand
   const organizationSchema = {
     '@context': 'https://schema.org',
     '@type': 'Organization',
-    name: 'QRForge PRO',
-    url: 'https://qrforge.pro',
-    logo: 'https://qrforge.pro/favicon.svg',
-    description: 'QRForge PRO — Free browser-based QR code tools: generator, scanner, decoder, enhancer, customizer, bulk generator, and password protector. No sign-up required.',
+    name: 'QREndless',
+    url: 'https://qrendless.com',
+    logo: 'https://qrendless.com/favicon.svg',
+    description: 'QREndless — Free browser-based QR code tools: generator, scanner, decoder, enhancer, customizer, bulk generator, and password protector. No sign-up required.',
     sameAs: [],
     contactPoint: {
       '@type': 'ContactPoint',
       contactType: 'customer support',
-      url: 'https://qrforge.pro',
+      url: 'https://qrendless.com',
     },
   };
 
@@ -567,7 +567,7 @@ function JsonLdSchemas() {
     '@type': 'Review',
     itemReviewed: {
       '@type': 'SoftwareApplication',
-      name: 'QRForge PRO QR Code Decoder',
+      name: 'QREndless QR Code Decoder',
       applicationCategory: 'UtilitiesApplication',
       operatingSystem: 'Web',
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
@@ -580,9 +580,9 @@ function JsonLdSchemas() {
     },
     author: {
       '@type': 'Organization',
-      name: 'QRForge PRO',
+      name: 'QREndless',
     },
-    reviewBody: 'The QRForge PRO QR Code Decoder is the best free online tool for converting QR codes and barcodes to code. It supports 9 code formats including Python, JavaScript, and JSON with deep vCard, WiFi, and URL parsing. Security features like XSS protection and zero data uploads make it the safest decoder available.',
+    reviewBody: 'The QREndless QR Code Decoder is the best free online tool for converting QR codes and barcodes to code. It supports 9 code formats including Python, JavaScript, and JSON with deep vCard, WiFi, and URL parsing. Security features like XSS protection and zero data uploads make it the safest decoder available.',
   };
 
   return (
@@ -1335,7 +1335,7 @@ function UseCasesSection() {
             Barcode-to-Code Conversion for Every Industry
           </h2>
           <p className="text-white/80 max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
-            From developers to marketers, see how professionals use QRForge decoder to convert barcodes into production-ready code.
+            From developers to marketers, see how professionals use QREndless decoder to convert barcodes into production-ready code.
           </p>
         </div>
         <motion.div
@@ -1541,15 +1541,15 @@ function FAQSection() {
     },
     {
       q: 'What code formats can I convert a QR code to?',
-      a: 'QRForge PRO converts decoded QR code content into 9 code formats: Raw (plain text), JSON (structured data), SVG (vector graphic), HTML (web page), Base64 (data URL), CSS (background image), Markdown (documentation), Python (script), and JavaScript (code).',
+      a: 'QREndless converts decoded QR code content into 9 code formats: Raw (plain text), JSON (structured data), SVG (vector graphic), HTML (web page), Base64 (data URL), CSS (background image), Markdown (documentation), Python (script), and JavaScript (code).',
     },
     {
       q: 'How to convert QR code to Python code?',
-      a: 'Upload a QR code image and select the Python format. QRForge generates a complete Python script with the decoded content, auto-detected type, and deep parsing for vCard, WiFi, and URL data. The script includes proper string escaping for special characters.',
+      a: 'Upload a QR code image and select the Python format. QREndless generates a complete Python script with the decoded content, auto-detected type, and deep parsing for vCard, WiFi, and URL data. The script includes proper string escaping for special characters.',
     },
     {
       q: 'How to convert QR code to JavaScript code?',
-      a: 'Upload a QR code image and select the JavaScript format. QRForge generates ready-to-run JavaScript code with decoded content, type detection, and deep parsing for vCard, WiFi, and URL data. URL sanitization blocks dangerous protocols for security.',
+      a: 'Upload a QR code image and select the JavaScript format. QREndless generates ready-to-run JavaScript code with decoded content, type detection, and deep parsing for vCard, WiFi, and URL data. URL sanitization blocks dangerous protocols for security.',
     },
     {
       q: 'Can I decode a vCard QR code to JSON?',
@@ -1581,7 +1581,7 @@ function FAQSection() {
     },
     {
       q: 'How to embed QR code in HTML website?',
-      a: 'Upload a QR code image and select the HTML format. QRForge generates a complete HTML document with the decoded content and an embedded QR code image using a Base64 data URL. All text is HTML-escaped to prevent XSS.',
+      a: 'Upload a QR code image and select the HTML format. QREndless generates a complete HTML document with the decoded content and an embedded QR code image using a Base64 data URL. All text is HTML-escaped to prevent XSS.',
     },
     {
       q: 'What is deep parsing in the decoder?',
@@ -1593,7 +1593,7 @@ function FAQSection() {
     },
     {
       q: 'How to convert QR code to Markdown?',
-      a: 'Upload a QR code image and select the Markdown format. QRForge generates a Markdown snippet with an embedded QR code image link and a blockquote showing content type, barcode format, and decoded text. Perfect for README files.',
+      a: 'Upload a QR code image and select the Markdown format. QREndless generates a Markdown snippet with an embedded QR code image link and a blockquote showing content type, barcode format, and decoded text. Perfect for README files.',
     },
     {
       q: 'What is the Base64 format output?',
@@ -1601,7 +1601,7 @@ function FAQSection() {
     },
     {
       q: 'How to use QR code as CSS background?',
-      a: 'Upload a QR code image and select the CSS format. QRForge generates a CSS class with background-image set to the Base64 data URL of the QR code. Apply the class to any HTML element to display the QR code as a background.',
+      a: 'Upload a QR code image and select the CSS format. QREndless generates a CSS class with background-image set to the Base64 data URL of the QR code. Apply the class to any HTML element to display the QR code as a background.',
     },
     {
       q: 'What is ECC fallback in the decoder?',
@@ -1691,7 +1691,7 @@ function FinalCTASection() {
           })}
         </div>
         <p className="text-white/60 text-xs">
-          QRForge PRO · 100% Browser-Based Decoding · No Server Processing · Your Data Never Leaves Your Device
+          QREndless · 100% Browser-Based Decoding · No Server Processing · Your Data Never Leaves Your Device
         </p>
       </div>
     </section>

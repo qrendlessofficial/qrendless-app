@@ -1,5 +1,5 @@
 /**
- * QRForge PRO — Password Utility Library
+ * QREndless — Password Utility Library
  * 
  * Cryptographically secure password generation with entropy calculation
  * and NIST SP 800-63 compliant strength metering.

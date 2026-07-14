@@ -1,5 +1,5 @@
 /**
- * QRForge PRO — QR Password Protect Engine
+ * QREndless — QR Password Protect Engine
  * 
  * Military-grade AES-256-GCM encryption via Web Crypto API.
  * All encryption/decryption happens CLIENT-SIDE ONLY.
@@ -216,7 +216,7 @@ export async function decrypt(
     if (parts.length !== 5 || parts[0] !== PAYLOAD_PREFIX || parts[1] !== PAYLOAD_VERSION) {
       return {
         success: false,
-        error: 'Invalid encrypted QR format. This QR was not created with QRForge Protect.',
+        error: 'Invalid encrypted QR format. This QR was not created with QREndless Protect.',
       };
     }
 

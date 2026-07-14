@@ -1,5 +1,5 @@
 /**
- * QRForge PRO - QR Decoder Store (v2 - Universal Barcode + Deep Code Generation)
+ * QREndless - QR Decoder Store (v2 - Universal Barcode + Deep Code Generation)
  * Barcode/QR to Code converter — decode ANY barcode image into multiple code formats
  *
  * v2 upgrades over v1:
@@ -707,4 +707,4 @@ export const useDecoderStore = create<DecoderState>((set, get) => ({
 // ─── Auto-Save (draft persistence) ──────────────────────────────────────────
 // One-line auto-save. Restore on app load happens in DecoderApp via
 // restoreAutoSave().
-createAutoSave(useDecoderStore, 'qrforge-autosave-decoder');
+createAutoSave(useDecoderStore, 'qrendless-autosave-decoder');

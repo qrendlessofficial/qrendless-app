@@ -1,5 +1,5 @@
 /**
- * QRForge PRO — Hardened Converter Store (v10 — Bulletproof)
+ * QREndless — Hardened Converter Store (v10 — Bulletproof)
  *
  * PHASE 2 HARDENING (v10):
  * - BlobCache: STRONG references (not WeakRef) — the WeakRef was broken because
@@ -354,7 +354,7 @@ const initialState = {
   foregroundColor: '#000000',
   backgroundColor: '#ffffff',
   margin: 4,
-  filename: 'qrforge-qr-code',
+  filename: 'qrendless-qr-code',
   includeDate: true,
   enhancementLevel: 'high' as EnhancementLevel,
   enhancementType: 'all' as EnhancementType,
@@ -452,7 +452,7 @@ export const useConverterStore = create<ConverterState>((set, get) => ({
   setBackgroundColor: (color) => set({ backgroundColor: color }),
   margin: 4,
   setMargin: (margin) => set({ margin }),
-  filename: 'qrforge-qr-code',
+  filename: 'qrendless-qr-code',
   setFilename: (name) => set({ filename: name }),
   includeDate: true,
   setIncludeDate: (include) => set({ includeDate: include }),
@@ -502,7 +502,7 @@ export const useConverterStore = create<ConverterState>((set, get) => ({
 // that make the serialized payload far exceed the 4MB localStorage guard,
 // causing ALL auto-saves to silently fail — including settings that should
 // persist. Now only settings are saved; items are session-only.
-createAutoSave(useConverterStore, 'qrforge-autosave-enhance', {
+createAutoSave(useConverterStore, 'qrendless-autosave-enhance', {
   exclude: [
     'items',              // ← Base64 thumbnails blow up localStorage
     'isBulkProcessing',

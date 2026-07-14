@@ -236,7 +236,7 @@ export default function BulkDownloadPanel() {
     if (selectedTypeId && selectedTypeId !== prevTypeIdRef.current) {
       const currentFilename = useBulkStore.getState().filename;
       // Only auto-populate if the filename is still the default
-      if (currentFilename === 'qrforge-bulk' || currentFilename.startsWith('qrforge-')) {
+      if (currentFilename === 'qrendless-bulk' || currentFilename.startsWith('qrendless-')) {
         const typeData = getTypeById(selectedTypeId);
         if (typeData?.filenamePrefix) {
           setFilename(typeData.filenamePrefix);
@@ -502,7 +502,7 @@ export default function BulkDownloadPanel() {
 
     // ─── Step 5: Reset document title on finish ───────────────────────────
     if (typeof document !== 'undefined') {
-      document.title = 'QRForge PRO';
+      document.title = 'QREndless PRO';
     }
 
     // Scannability check: verify each generated QR can be re-created without error
@@ -557,7 +557,7 @@ export default function BulkDownloadPanel() {
 
   // Get final filename — Smart ZIP naming with type prefix, count, and optional date
   const getFilename = useCallback(() => {
-    let name = filename || 'qrforge-bulk';
+    let name = filename || 'qrendless-bulk';
     // Smart: Append count of codes
     name += `-${validRows.length}codes`;
     if (includeDate) {
@@ -618,7 +618,7 @@ export default function BulkDownloadPanel() {
     }
     doc.setFontSize(8);
     doc.setTextColor(150, 150, 150);
-    doc.text(`QR #${index + 1} | QRForge PRO | ${new Date().toLocaleString()}`, pageWidth / 2, pageHeight - 10, { align: 'center' });
+    doc.text(`QR #${index + 1} | QREndless PRO | ${new Date().toLocaleString()}`, pageWidth / 2, pageHeight - 10, { align: 'center' });
     return doc.output('blob');
   }
 
@@ -678,7 +678,7 @@ export default function BulkDownloadPanel() {
     // Footer on last page
     doc.setFontSize(7);
     doc.setTextColor(180, 180, 180);
-    doc.text(`QRForge PRO Bulk | ${contents.length} QR Codes | ${new Date().toLocaleDateString()}`, pageWidth / 2, pageHeight - 8, { align: 'center' });
+    doc.text(`QREndless PRO Bulk | ${contents.length} QR Codes | ${new Date().toLocaleDateString()}`, pageWidth / 2, pageHeight - 8, { align: 'center' });
 
     return doc.output('blob');
   }
@@ -697,8 +697,8 @@ export default function BulkDownloadPanel() {
     const epsLines: string[] = [];
     epsLines.push('%!PS-Adobe-3.0 EPSF-3.0');
     epsLines.push(`%%BoundingBox: 0 0 ${Math.ceil(sizePt)} ${Math.ceil(sizePt)}`);
-    epsLines.push(`%%Title: QR Code ${index + 1} - QRForge PRO`);
-    epsLines.push(`%%Creator: QRForge PRO`);
+    epsLines.push(`%%Title: QR Code ${index + 1} - QREndless PRO`);
+    epsLines.push(`%%Creator: QREndless PRO`);
     epsLines.push(`%%CreationDate: ${new Date().toISOString()}`);
     epsLines.push('%%EndComments');
     epsLines.push('/rectfill { /h exch def /w exch def /y exch def /x exch def newpath x y moveto w 0 rlineto 0 h rlineto w neg 0 rlineto closepath fill } def');
@@ -971,7 +971,7 @@ export default function BulkDownloadPanel() {
       }
       setDownloading(false);
       setDownloadPhase(downloadCancelRef.current ? 'idle' : 'done');
-      if (typeof document !== 'undefined') document.title = 'QRForge PRO';
+      if (typeof document !== 'undefined') document.title = 'QREndless PRO';
       return;
     }
 
@@ -987,7 +987,7 @@ export default function BulkDownloadPanel() {
     } finally {
       setDownloading(false);
       setDownloadPhase(downloadCancelRef.current ? 'idle' : 'done');
-      if (typeof document !== 'undefined') document.title = 'QRForge PRO';
+      if (typeof document !== 'undefined') document.title = 'QREndless PRO';
     }
   }, [validRows, downloadFormat, downloadSize, errorCorrectionLevel, foregroundColor, backgroundColor, filename, getFilename, getRowFilename, includeLabel, labelSource, selectedType, qrMargin, pdfLayout, pdfGridSize, includeDate, forceGCHint]);
 
@@ -1226,7 +1226,7 @@ export default function BulkDownloadPanel() {
 
       // ─── Step 5: Reset document title after download ───────────────────────
       if (typeof document !== 'undefined') {
-        document.title = 'QRForge PRO';
+        document.title = 'QREndless PRO';
       }
 
       // PDF grid layout — one multi-page PDF with grid of QR codes
@@ -1770,7 +1770,7 @@ export default function BulkDownloadPanel() {
 
       // ─── Step 5: Reset document title after all-formats download ────────────
       if (typeof document !== 'undefined') {
-        document.title = 'QRForge PRO';
+        document.title = 'QREndless PRO';
       }
 
       // ─── Enterprise: Verification Certificate CSV ────────────────────────
@@ -2491,7 +2491,7 @@ export default function BulkDownloadPanel() {
           type="text"
           value={filename}
           onChange={(e) => setFilename(e.target.value)}
-          placeholder={selectedType?.filenamePrefix || 'qrforge-bulk'}
+          placeholder={selectedType?.filenamePrefix || 'qrendless-bulk'}
           className="h-11 sm:h-9 text-sm sm:text-xs flex-1 min-w-[140px]"
         />
         <span className="text-xs text-muted-foreground shrink-0 tabular-nums">-{validRows.length}codes.{downloadFormat}.zip</span>

@@ -1,5 +1,5 @@
 /**
- * QRForge PRO - QR Code Styling Library Renderer
+ * QREndless - QR Code Styling Library Renderer
  * Wraps the qr-code-styling library for premium QR code rendering
  * 
  * Provides:
@@ -1732,7 +1732,7 @@ export async function generateLibraryQRForExport(
 export async function downloadLibraryQR(
   options: LibraryQROptions,
   format: 'png' | 'svg' | 'jpg' | 'webp' = 'png',
-  filename: string = 'qrforge-qr'
+  filename: string = 'qrendless-qr'
 ): Promise<void> {
   try {
     const QRCodeStyling = (await import('qr-code-styling')).default;

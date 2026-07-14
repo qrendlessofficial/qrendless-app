@@ -211,7 +211,7 @@ export default function CategoryGrid() {
   // so useMemo with [] deps re-reads localStorage each time.
   const recentTypes = useMemo<QRType[]>(() => {
     try {
-      const recentIds = JSON.parse(localStorage.getItem('qrforge-recent-types') || '[]');
+      const recentIds = JSON.parse(localStorage.getItem('qrendless-recent-types') || '[]');
       const types = recentIds.map((id: number) => getTypeById(id)).filter(Boolean) as QRType[];
       return types.slice(0, 5);
     } catch {
@@ -225,10 +225,10 @@ export default function CategoryGrid() {
       setStep('enter-data');
       // Save to recently used
       try {
-        const existing = JSON.parse(localStorage.getItem('qrforge-recent-types') || '[]');
+        const existing = JSON.parse(localStorage.getItem('qrendless-recent-types') || '[]');
         const filtered = existing.filter((id: number) => id !== type.id);
         filtered.unshift(type.id);
-        localStorage.setItem('qrforge-recent-types', JSON.stringify(filtered.slice(0, 10)));
+        localStorage.setItem('qrendless-recent-types', JSON.stringify(filtered.slice(0, 10)));
       } catch {
         // Storage full or unavailable
       }

@@ -1,5 +1,5 @@
 /**
- * Design File (JSON) Save/Load — QRForge PRO Customize QR
+ * Design File (JSON) Save/Load — QREndless Customize QR
  * ─────────────────────────────────────────────────────────────────────────────
  * Browser-only design persistence. No server calls.
  *
@@ -195,7 +195,7 @@ export function serializeDesignState(
   const out: Record<string, unknown> = {
     schemaVersion: DESIGN_SCHEMA_VERSION,
     savedAt: new Date().toISOString(),
-    app: 'QRForge PRO',
+    app: 'QREndless',
   };
   for (const key of DESIGN_FIELDS) {
     // The store has both state fields and setter functions; we only copy
@@ -368,7 +368,7 @@ export function readDesignFile(file: File): Promise<unknown> {
         const text = String(reader.result || '');
         resolve(JSON.parse(text));
       } catch (e) {
-        reject(new Error('This file is not valid JSON. Please pick a QRForge design file (.json).'));
+        reject(new Error('This file is not valid JSON. Please pick a QREndless design file (.json).'));
       }
     };
     reader.onerror = () => reject(new Error('Could not read the file. Please try again.'));

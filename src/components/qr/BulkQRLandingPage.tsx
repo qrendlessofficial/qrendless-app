@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { BulkQRForgeApp } from '@/components/qr/BulkQRForgeApp';
+import { BulkQREndlessApp } from '@/components/qr/BulkQREndlessApp';
 import { useBulkStore } from '@/lib/bulk-store';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
@@ -329,7 +329,7 @@ function JsonLdSchemas() {
         name: 'Can I generate bulk QR codes for UPI payments?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Yes, QRForge PRO supports UPI payment QR codes in bulk. Import vendor details via CSV, and generate unique UPI QR codes for each vendor or product. Compatible with all major UPI apps including Google Pay, PhonePe, and Paytm.',
+          text: 'Yes, QREndless supports UPI payment QR codes in bulk. Import vendor details via CSV, and generate unique UPI QR codes for each vendor or product. Compatible with all major UPI apps including Google Pay, PhonePe, and Paytm.',
         },
       },
       {
@@ -362,7 +362,7 @@ function JsonLdSchemas() {
   const softwareSchema = {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
-    name: 'QRForge Bulk QR Code Generator',
+    name: 'QREndless Bulk QR Code Generator',
     applicationCategory: 'UtilitiesApplication',
     operatingSystem: 'Web',
     offers: {
@@ -402,7 +402,7 @@ function JsonLdSchemas() {
     '@context': 'https://schema.org',
     '@type': 'HowTo',
     name: 'How to Generate Bulk QR Codes',
-    description: 'Step-by-step guide to generating up to 5,000 QR codes at once using QRForge PRO — free, browser-based, no sign-up required.',
+    description: 'Step-by-step guide to generating up to 5,000 QR codes at once using QREndless — free, browser-based, no sign-up required.',
     totalTime: 'PT3M',
     step: [
       {
@@ -440,13 +440,13 @@ function JsonLdSchemas() {
         '@type': 'ListItem',
         position: 1,
         name: 'Home',
-        item: 'https://qrforge.pro',
+        item: 'https://qrendless.com',
       },
       {
         '@type': 'ListItem',
         position: 2,
         name: 'Bulk QR Code Generator',
-        item: 'https://qrforge.pro',
+        item: 'https://qrendless.com',
       },
     ],
   };
@@ -1121,7 +1121,7 @@ function TestimonialsSection() {
       <SectionHeader
         badge="Trusted by Thousands"
         title="What Our Users Say"
-        description="Join 8,700+ professionals who generate bulk QR codes with QRForge PRO every month."
+        description="Join 8,700+ professionals who generate bulk QR codes with QREndless every month."
         badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
       <motion.div
@@ -1180,30 +1180,30 @@ function TestimonialsSection() {
 
 function FeatureComparisonSection() {
   const features = [
-    { feature: 'QR codes per batch', qrforge: 'Up to 5,000', manual: '1 at a time', competitors: '10–100' },
-    { feature: 'CSV Import', qrforge: '✓ Auto-mapping, 5MB', manual: '✗', competitors: '✓ Limited' },
-    { feature: 'Power Paste', qrforge: '✓ From spreadsheets', manual: '✗', competitors: '✗' },
-    { feature: 'UTM Sequencer', qrforge: '✓ Up to 1,000 URLs', manual: '✗ Manual creation', competitors: '✗' },
-    { feature: 'Grid PDF Export', qrforge: '✓ 3×3, 4×4, 5×5', manual: '✗', competitors: '✗ / Basic' },
-    { feature: 'ZIP Export', qrforge: '✓ PNG, SVG, JPG, WebP', manual: '✗ Save one by one', competitors: '✓ PNG only' },
-    { feature: 'Mixed Mode', qrforge: '✓ Different types per row', manual: '✗', competitors: '✗' },
-    { feature: 'Repeat ×N', qrforge: '✓ Up to 500 copies', manual: '✗ Re-enter data', competitors: '✗' },
-    { feature: 'Sequential Numbering', qrforge: '✓ Custom prefix + padding', manual: '✗', competitors: '✗ / Basic' },
-    { feature: 'Smart Filenames', qrforge: '✓ Template-based', manual: '✗ Manual rename', competitors: '✗ Generic names' },
-    { feature: 'Error Reports', qrforge: '✓ Detailed CSV', manual: '✗', competitors: '✗ / Basic log' },
-    { feature: 'Undo / Redo', qrforge: '✓ 30 levels', manual: '✗', competitors: '✗ / 5 levels' },
-    { feature: 'Session Auto-Save', qrforge: '✓ IndexedDB', manual: '✗', competitors: '✗ / Cookie only' },
-    { feature: 'Pricing', qrforge: '100% Free Forever', manual: 'Free (manual labor)', competitors: 'Freemium / $10–50/mo' },
-    { feature: 'Watermarks', qrforge: 'Never', manual: 'N/A', competitors: 'Often on free tier' },
-    { feature: 'Data Privacy', qrforge: '100% Browser-Based', manual: 'N/A', competitors: 'Server processing' },
+    { feature: 'QR codes per batch', qrendless: 'Up to 5,000', manual: '1 at a time', competitors: '10–100' },
+    { feature: 'CSV Import', qrendless: '✓ Auto-mapping, 5MB', manual: '✗', competitors: '✓ Limited' },
+    { feature: 'Power Paste', qrendless: '✓ From spreadsheets', manual: '✗', competitors: '✗' },
+    { feature: 'UTM Sequencer', qrendless: '✓ Up to 1,000 URLs', manual: '✗ Manual creation', competitors: '✗' },
+    { feature: 'Grid PDF Export', qrendless: '✓ 3×3, 4×4, 5×5', manual: '✗', competitors: '✗ / Basic' },
+    { feature: 'ZIP Export', qrendless: '✓ PNG, SVG, JPG, WebP', manual: '✗ Save one by one', competitors: '✓ PNG only' },
+    { feature: 'Mixed Mode', qrendless: '✓ Different types per row', manual: '✗', competitors: '✗' },
+    { feature: 'Repeat ×N', qrendless: '✓ Up to 500 copies', manual: '✗ Re-enter data', competitors: '✗' },
+    { feature: 'Sequential Numbering', qrendless: '✓ Custom prefix + padding', manual: '✗', competitors: '✗ / Basic' },
+    { feature: 'Smart Filenames', qrendless: '✓ Template-based', manual: '✗ Manual rename', competitors: '✗ Generic names' },
+    { feature: 'Error Reports', qrendless: '✓ Detailed CSV', manual: '✗', competitors: '✗ / Basic log' },
+    { feature: 'Undo / Redo', qrendless: '✓ 30 levels', manual: '✗', competitors: '✗ / 5 levels' },
+    { feature: 'Session Auto-Save', qrendless: '✓ IndexedDB', manual: '✗', competitors: '✗ / Cookie only' },
+    { feature: 'Pricing', qrendless: '100% Free Forever', manual: 'Free (manual labor)', competitors: 'Freemium / $10–50/mo' },
+    { feature: 'Watermarks', qrendless: 'Never', manual: 'N/A', competitors: 'Often on free tier' },
+    { feature: 'Data Privacy', qrendless: '100% Browser-Based', manual: 'N/A', competitors: 'Server processing' },
   ];
 
   return (
     <SectionWrapper className="bg-background" id="comparison">
       <SectionHeader
         badge="Comparison"
-        title="QRForge PRO vs. Manual vs. Competitors"
-        description="See why thousands choose QRForge PRO for bulk QR code generation. Every feature is free — no premium tiers, no hidden costs."
+        title="QREndless vs. Manual vs. Competitors"
+        description="See why thousands choose QREndless for bulk QR code generation. Every feature is free — no premium tiers, no hidden costs."
         badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
       <div className="overflow-x-auto -mx-4 sm:mx-0">
@@ -1213,7 +1213,7 @@ function FeatureComparisonSection() {
               <th className="text-left p-4 font-semibold text-foreground">Feature</th>
               <th className="text-center p-4 font-semibold text-primary dark:text-foreground">
                 <div className="flex flex-col items-center gap-1">
-                  <span className="text-xs uppercase tracking-wider">QRForge PRO</span>
+                  <span className="text-xs uppercase tracking-wider">QREndless</span>
                   <Badge className="bg-primary text-primary-foreground border-0 text-xs">Recommended</Badge>
                 </div>
               </th>
@@ -1230,13 +1230,13 @@ function FeatureComparisonSection() {
                 <td className="p-4 font-medium text-foreground">{row.feature}</td>
                 <td className="p-4 text-center">
                   <span className={
-                    row.qrforge.startsWith('✓')
+                    row.qrendless.startsWith('✓')
                       ? 'text-primary dark:text-foreground font-medium'
-                      : row.qrforge === '100% Free Forever' || row.qrforge === 'Never' || row.qrforge === '100% Browser-Based'
+                      : row.qrendless === '100% Free Forever' || row.qrendless === 'Never' || row.qrendless === '100% Browser-Based'
                         ? 'text-primary dark:text-foreground font-semibold'
                         : 'text-foreground font-medium'
                   }>
-                    {row.qrforge}
+                    {row.qrendless}
                   </span>
                 </td>
                 <td className="p-4 text-center text-muted-foreground">{row.manual}</td>
@@ -1686,7 +1686,7 @@ function FAQSection() {
     },
     {
       q: 'Can I generate bulk QR codes for UPI payments?',
-      a: 'Yes, QRForge PRO supports UPI payment QR codes in bulk. Import vendor details via CSV, and generate unique UPI QR codes for each vendor or product. Compatible with all major UPI apps including Google Pay, PhonePe, and Paytm.',
+      a: 'Yes, QREndless supports UPI payment QR codes in bulk. Import vendor details via CSV, and generate unique UPI QR codes for each vendor or product. Compatible with all major UPI apps including Google Pay, PhonePe, and Paytm.',
     },
     {
       q: 'How do I print bulk QR codes on sticker paper?',
@@ -1780,7 +1780,7 @@ function FinalCTASection() {
           })}
         </div>
         <p className="text-white/40 text-xs">
-          QRForge PRO · 100% Browser-Based Bulk QR Generation · No Server Processing · Your Data Never Leaves Your Device
+          QREndless · 100% Browser-Based Bulk QR Generation · No Server Processing · Your Data Never Leaves Your Device
         </p>
       </div>
     </section>
@@ -1809,7 +1809,7 @@ export default function BulkQRLandingPage() {
             : 'h-[calc(100dvh-57px)] shrink-0 flex flex-col'
         }
       >
-        <BulkQRForgeApp />
+        <BulkQREndlessApp />
       </div>
       {isChoosingType && (
         <div className="flex-shrink-0">

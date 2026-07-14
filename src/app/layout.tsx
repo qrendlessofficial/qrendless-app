@@ -18,8 +18,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://qrforge.pro"),
-  title: "Free QR Code Generator, Scanner & Toolkit | QRForge PRO",
+  metadataBase: new URL("https://qrendless.com"),
+  title: "Free QR Code Generator, Scanner & Toolkit | QREndless",
   description:
     "Free QR code generator with 1,469+ types. Create, customize, scan, enhance, decode, and encrypt QR codes. 100% browser-based, no sign-up, no watermarks.",
   keywords: [
@@ -63,7 +63,7 @@ export const metadata: Metadata = {
     "QR code to Markdown",
     "AES-256 QR code",
     "secure QR code",
-    "QRForge PRO",
+    "QREndless",
     "decode QR code from image",
     "free online QR decoder",
     "online barcode decoder",
@@ -92,7 +92,7 @@ export const metadata: Metadata = {
     "WiFi password from QR code",
     "URL parser from QR code",
   ],
-  authors: [{ name: "QRForge PRO" }],
+  authors: [{ name: "QREndless" }],
   manifest: "/manifest.json",
   icons: {
     icon: [
@@ -107,7 +107,7 @@ export const metadata: Metadata = {
     ],
   },
   alternates: {
-    canonical: "https://qrforge.pro",
+    canonical: "https://qrendless.com",
   },
   robots: {
     index: true,
@@ -121,24 +121,24 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: "Free QR Code Generator, Scanner & Toolkit | QRForge PRO",
+    title: "Free QR Code Generator, Scanner & Toolkit | QREndless",
     description:
       "Create QR codes for free — 1,469+ types, 8 tools, 7 export formats. Generate, customize, scan, enhance, decode, and encrypt. 100% browser-based.",
-    url: "https://qrforge.pro",
-    siteName: "QRForge PRO",
+    url: "https://qrendless.com",
+    siteName: "QREndless",
     type: "website",
     images: [
       {
         url: "/og-image.png",
         width: 1200,
         height: 630,
-        alt: "Free Bulk QR Code Generator — Print-Ready Grids & Labels | QRForge PRO",
+        alt: "Free Bulk QR Code Generator — Print-Ready Grids & Labels | QREndless",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Free QR Code Generator & Toolkit — QRForge PRO",
+    title: "Free QR Code Generator & Toolkit — QREndless",
     description:
       "Create QR codes for free — 1,469+ types, 30 color presets, 7 formats. 100% browser-based, no sign-up.",
     images: ["/og-image.png"],
@@ -169,10 +169,10 @@ export default function RootLayout({
         <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
         <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-        <meta name="application-name" content="QRForge PRO" />
+        <meta name="application-name" content="QREndless" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-        <meta name="apple-mobile-web-app-title" content="QRForge" />
+        <meta name="apple-mobile-web-app-title" content="QREndless" />
         <meta name="mobile-web-app-capable" content="yes" />
         {/* Google Fonts for the Customize QR "Text Logo" feature are now
             lazy-loaded on demand via loadCustomizeFonts() in lazy-fonts.ts.
@@ -191,10 +191,10 @@ export default function RootLayout({
             __html: JSON.stringify({
               "@context": "https://schema.org",
               "@type": "SoftwareApplication",
-              name: "QRForge Bulk QR Generator",
+              name: "QREndless Bulk QR Generator",
               description:
                 "Generate 5,000+ QR codes instantly. Free Bulk QR Generator with Print-Ready Grid PDFs, Custom Text Labels, UTM Sequencer, and CSV Import. 100% Private & No Watermarks.",
-              url: "https://qrforge.pro",
+              url: "https://qrendless.com",
               applicationCategory: "UtilitiesApplication",
               operatingSystem: "Any",
               offers: {
@@ -235,10 +235,10 @@ export default function RootLayout({
             __html: JSON.stringify({
               "@context": "https://schema.org",
               "@type": "WebApplication",
-              name: "QRForge PRO QR Generator",
+              name: "QREndless QR Generator",
               description:
                 "Free QR code generator with 1469+ types. Create URL, WiFi, UPI, vCard QR codes instantly.",
-              url: "https://qrforge.pro",
+              url: "https://qrendless.com",
               applicationCategory: "UtilitiesApplication",
               operatingSystem: "Any",
               offers: {
@@ -267,10 +267,10 @@ export default function RootLayout({
             __html: JSON.stringify({
               "@context": "https://schema.org",
               "@type": "SoftwareApplication",
-              name: "QRForge PRO QR Code Enhancer",
+              name: "QREndless QR Code Enhancer",
               description:
                 "Free online QR code enhancer. Fix blurry QR codes, upscale to 4K/8K resolution, increase error correction. Works 100% in browser.",
-              url: "https://qrforge.pro",
+              url: "https://qrendless.com",
               applicationCategory: "UtilitiesApplication",
               operatingSystem: "Any",
               offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
@@ -293,10 +293,10 @@ export default function RootLayout({
             __html: JSON.stringify({
               "@context": "https://schema.org",
               "@type": "SoftwareApplication",
-              name: "QRForge PRO QR Code Decoder",
+              name: "QREndless QR Code Decoder",
               description:
                 "Free online QR code decoder and barcode to code converter. Upload any barcode or QR code image and convert decoded content to 9 code formats: JSON, Python, JavaScript, SVG, HTML, CSS, Markdown, Base64, Raw. Deep vCard, WiFi, and URL parsing. 14 barcode format support. 100% browser-based.",
-              url: "https://qrforge.pro",
+              url: "https://qrendless.com",
               applicationCategory: "UtilitiesApplication",
               operatingSystem: "Any",
               datePublished: "2024-06-01",

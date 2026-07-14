@@ -665,7 +665,7 @@ export default function CustomizeDownloadPanel() {
   // ─── Filename ───────────────────────────────────────────────────────────────
 
   const getFilename = useCallback(() => {
-    let name = filename || 'qrforge-custom-qr';
+    let name = filename || 'qrendless-custom-qr';
     if (includeDate) name += `_${new Date().toISOString().split('T')[0]}`;
     return name;
   }, [filename, includeDate]);
@@ -1877,7 +1877,7 @@ export default function CustomizeDownloadPanel() {
                 className="w-full mb-1.5 rounded-md border border-border bg-background px-2 py-1 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
               />
               {/* Scrollable font grid — each button rendered in its own font */}
-              <div className="grid grid-cols-2 gap-1 max-h-44 overflow-y-auto pr-1 qrforge-scroll">
+              <div className="grid grid-cols-2 gap-1 max-h-44 overflow-y-auto pr-1 qrendless-scroll">
                 {LOGO_TEXT_FONTS
                   .filter((f) => textFontCategory === 'all' || f.category === textFontCategory)
                   .filter((f) => !textFontSearch.trim() || f.label.toLowerCase().includes(textFontSearch.trim().toLowerCase()) || f.googleName.toLowerCase().includes(textFontSearch.trim().toLowerCase()))
@@ -2664,7 +2664,7 @@ export default function CustomizeDownloadPanel() {
         </div>
 
         {/* Tab content */}
-        <div className="p-2 sm:p-3 min-h-[200px] sm:min-h-[250px] max-h-[55vh] sm:max-h-[450px] overflow-y-auto scroll-smooth overscroll-contain qrforge-scroll"
+        <div className="p-2 sm:p-3 min-h-[200px] sm:min-h-[250px] max-h-[55vh] sm:max-h-[450px] overflow-y-auto scroll-smooth overscroll-contain qrendless-scroll"
           style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }}
         >
           <AnimatePresence mode="wait">

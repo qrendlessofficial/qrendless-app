@@ -1,5 +1,5 @@
 /**
- * QRForge PRO - QR Renamer Store (v1 - Zero-Failure Engineering)
+ * QREndless - QR Renamer Store (v1 - Zero-Failure Engineering)
  * State management for the QR Code Renamer tool
  *
  * Features:

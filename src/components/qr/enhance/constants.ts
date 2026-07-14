@@ -1,5 +1,5 @@
 /**
- * QRForge PRO — Enhance Tool Constants
+ * QREndless — Enhance Tool Constants
  * All static configs extracted from the monolithic component.
  * Shared across all enhance sub-components.
  */

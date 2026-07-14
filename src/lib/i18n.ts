@@ -10,7 +10,7 @@
  *
  * Design
  * ──────
- * - Locale stored in localStorage (`qrforge-locale`) and synced across tabs.
+ * - Locale stored in localStorage (`qrendless-locale`) and synced across tabs.
  * - Falls back to English (`en`) for any missing key, so adding a new locale
  *   incrementally is safe.
  * - Browser language is detected on first load; if it matches a supported
@@ -36,7 +36,7 @@ type Dictionary = Record<string, string>;
 // ─── English (source-of-truth — every key MUST exist here) ──────────────────
 const en: Dictionary = {
   // App shell
-  'app.name': 'QRForge Pro',
+  'app.name': 'QREndless',
   'app.tagline': 'Premium QR Code Studio',
   'nav.home': 'Home',
   'nav.generator': 'Generator',
@@ -363,7 +363,7 @@ export const LOCALES: Record<LocaleCode, { name: string; dict: Dictionary }> = {
 };
 
 // ─── Locale Store ────────────────────────────────────────────────────────────
-const STORAGE_KEY = 'qrforge-locale';
+const STORAGE_KEY = 'qrendless-locale';
 
 function detectInitialLocale(): LocaleCode {
   // Server-side render: default to English.

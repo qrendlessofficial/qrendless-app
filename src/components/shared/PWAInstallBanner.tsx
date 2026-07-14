@@ -3,7 +3,7 @@
 /**
  * PWAInstallBanner
  * ─────────────────────────────────────────────────────────────────────────────
- * A small, fixed-bottom banner that invites the user to install QRForge PRO as
+ * A small, fixed-bottom banner that invites the user to install QREndless as
  * a Progressive Web App. It leverages the browser's native `beforeinstallprompt`
  * event (Chrome/Edge/Android) and degrades gracefully on browsers that don't
  * support it (Safari/iOS — no banner shown; users add-to-home-screen manually).
@@ -28,7 +28,7 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Download, X, QrCode } from 'lucide-react';
 
-const DISMISS_KEY = 'qrforge-pwa-install-dismissed';
+const DISMISS_KEY = 'qrendless-pwa-install-dismissed';
 
 // Minimal type for the BeforeInstallPromptEvent (not in standard TS DOM libs).
 interface BeforeInstallPromptEvent extends Event {
@@ -132,7 +132,7 @@ export function PWAInstallBanner() {
         transition={{ type: 'spring', stiffness: 320, damping: 30 }}
         className="fixed bottom-0 left-0 right-0 z-[70] flex justify-center px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
         role="dialog"
-        aria-label="Install QRForge PRO app"
+        aria-label="Install QREndless app"
       >
         <div className="w-full max-w-md flex items-center gap-3 rounded-2xl border border-border/60 bg-background/95 backdrop-blur-lg shadow-2xl shadow-black/20 px-3 py-2.5 sm:px-4">
           {/* Brand icon */}
@@ -143,7 +143,7 @@ export function PWAInstallBanner() {
           {/* Text */}
           <div className="flex-1 min-w-0">
             <p className="text-[13px] font-semibold text-foreground leading-tight">
-              Install QRForge PRO
+              Install QREndless
             </p>
             <p className="text-[11px] text-muted-foreground leading-tight mt-0.5 truncate">
               Add to your home screen for offline access

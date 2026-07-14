@@ -1,5 +1,5 @@
 /**
- * QRForge PRO — Enterprise Scanner Store (v5 - Destructive Engineering Hardened)
+ * QREndless — Enterprise Scanner Store (v5 - Destructive Engineering Hardened)
  * 100% browser-based multi-format barcode/QR scanner
  *
  * v5 hardening over v4:
@@ -542,13 +542,13 @@ export const useScannerStore = create<ScannerState>((set, get) => ({
     const results = get().history;
     if (results.length === 0) return;
     const csv = resultsToCSV(results);
-    downloadBlob(csv, `qrforge-scan-${Date.now()}.csv`, 'text/csv;charset=utf-8');
+    downloadBlob(csv, `qrendless-scan-${Date.now()}.csv`, 'text/csv;charset=utf-8');
   },
   exportToJSON: () => {
     const results = get().history;
     if (results.length === 0) return;
     const json = resultsToJSON(results);
-    downloadBlob(json, `qrforge-scan-${Date.now()}.json`, 'application/json');
+    downloadBlob(json, `qrendless-scan-${Date.now()}.json`, 'application/json');
   },
 
   // ── Reset ──
@@ -570,6 +570,6 @@ export const useScannerStore = create<ScannerState>((set, get) => ({
 // ─── Auto-Save (draft persistence) ──────────────────────────────────────────
 // One-line auto-save. Restore on app load happens in ScannerApp via
 // restoreAutoSave(). Camera runtime flags are excluded (never restored).
-createAutoSave(useScannerStore, 'qrforge-autosave-scanner', {
+createAutoSave(useScannerStore, 'qrendless-autosave-scanner', {
   exclude: ['cameraActive', 'flashActive', 'torchActive', 'liveDetections', 'isBulkProcessing'],
 });

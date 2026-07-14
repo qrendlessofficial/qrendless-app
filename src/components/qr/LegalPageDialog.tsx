@@ -47,12 +47,12 @@ function PrivacyPolicyContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">1. Introduction</h3>
-        <p>Welcome to QRForge PRO (&quot;we,&quot; &quot;our,&quot; or &quot;us&quot;). We are committed to protecting your privacy. This Privacy Policy explains how we handle information when you use our website and services at QRForge PRO (the &quot;Service&quot;).</p>
+        <p>Welcome to QREndless (&quot;we,&quot; &quot;our,&quot; or &quot;us&quot;). We are committed to protecting your privacy. This Privacy Policy explains how we handle information when you use our website and services at QREndless (the &quot;Service&quot;).</p>
       </section>
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">2. Data Collection — We Don&apos;t</h3>
-        <p>QRForge PRO is a 100% browser-based application. All QR code generation, customization, scanning, and processing happens entirely within your web browser. We do <strong className="text-foreground">not</strong> collect, store, transmit, or process any of your data on our servers.</p>
+        <p>QREndless is a 100% browser-based application. All QR code generation, customization, scanning, and processing happens entirely within your web browser. We do <strong className="text-foreground">not</strong> collect, store, transmit, or process any of your data on our servers.</p>
         <ul className="list-disc pl-5 mt-3 space-y-2">
           <li>We do not collect personal information (names, emails, phone numbers)</li>
           <li>We do not collect QR code content or data you enter</li>
@@ -101,7 +101,7 @@ function PrivacyPolicyContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">9. Contact Us</h3>
-        <p>If you have questions about this Privacy Policy, please contact us at <strong className="text-foreground">privacy@qrforgepro.com</strong></p>
+        <p>If you have questions about this Privacy Policy, please contact us at <strong className="text-foreground">privacy@qrendless.com</strong></p>
       </section>
     </div>
   );
@@ -114,17 +114,17 @@ function TermsOfServiceContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">1. Acceptance of Terms</h3>
-        <p>By accessing and using QRForge PRO (the &quot;Service&quot;), you agree to be bound by these Terms of Service. If you do not agree with any part of these terms, please do not use the Service.</p>
+        <p>By accessing and using QREndless (the &quot;Service&quot;), you agree to be bound by these Terms of Service. If you do not agree with any part of these terms, please do not use the Service.</p>
       </section>
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">2. Description of Service</h3>
-        <p>QRForge PRO is a free, browser-based QR code generation platform that allows users to create, customize, scan, and manage QR codes entirely within their web browser. The Service supports 1,469+ QR code types across multiple categories including URL, WiFi, Payment, vCard, and many more.</p>
+        <p>QREndless is a free, browser-based QR code generation platform that allows users to create, customize, scan, and manage QR codes entirely within their web browser. The Service supports 1,469+ QR code types across multiple categories including URL, WiFi, Payment, vCard, and many more.</p>
       </section>
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">3. Free to Use</h3>
-        <p>QRForge PRO is completely free to use. There are no hidden charges, premium tiers, or subscription requirements. All features are available to all users at no cost.</p>
+        <p>QREndless is completely free to use. There are no hidden charges, premium tiers, or subscription requirements. All features are available to all users at no cost.</p>
       </section>
 
       <section>
@@ -142,8 +142,8 @@ function TermsOfServiceContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">5. Intellectual Property</h3>
-        <p>QR codes you generate using our Service belong to you. You retain full ownership and rights to all QR codes you create. QRForge PRO does not claim any ownership over your generated QR codes or the data they contain.</p>
-        <p className="mt-2">The QRForge PRO name, logo, website design, and source code are protected by intellectual property laws and belong to QRForge PRO.</p>
+        <p>QR codes you generate using our Service belong to you. You retain full ownership and rights to all QR codes you create. QREndless does not claim any ownership over your generated QR codes or the data they contain.</p>
+        <p className="mt-2">The QREndless name, logo, website design, and source code are protected by intellectual property laws and belong to QREndless.</p>
       </section>
 
       <section>
@@ -159,7 +159,7 @@ function TermsOfServiceContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">7. Limitation of Liability</h3>
-        <p>In no event shall QRForge PRO be liable for any indirect, incidental, special, consequential, or punitive damages arising out of your use of the Service. This includes, but is not limited to, damages for loss of profits, data, or other intangible losses.</p>
+        <p>In no event shall QREndless be liable for any indirect, incidental, special, consequential, or punitive damages arising out of your use of the Service. This includes, but is not limited to, damages for loss of profits, data, or other intangible losses.</p>
       </section>
 
       <section>
@@ -179,7 +179,7 @@ function TermsOfServiceContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">11. Contact</h3>
-        <p>For questions about these Terms, please contact us at <strong className="text-foreground">legal@qrforgepro.com</strong></p>
+        <p>For questions about these Terms, please contact us at <strong className="text-foreground">legal@qrendless.com</strong></p>
       </section>
     </div>
   );
@@ -190,7 +190,7 @@ function AboutUsContent() {
     <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">Who We Are</h3>
-        <p>QRForge PRO is a free, open-platform QR code generation tool designed for individuals, businesses, and developers who need a reliable, privacy-respecting way to create QR codes.</p>
+        <p>QREndless is a free, open-platform QR code generation tool designed for individuals, businesses, and developers who need a reliable, privacy-respecting way to create QR codes.</p>
       </section>
 
       <section>
@@ -232,12 +232,12 @@ function AboutUsContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">Privacy Commitment</h3>
-        <p>We built QRForge PRO with a privacy-first architecture. Unlike other QR code generators that process data on their servers, our entire application runs in your browser. We literally cannot see your data — and that&apos;s by design.</p>
+        <p>We built QREndless with a privacy-first architecture. Unlike other QR code generators that process data on their servers, our entire application runs in your browser. We literally cannot see your data — and that&apos;s by design.</p>
       </section>
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">Contact Us</h3>
-        <p>Have questions, suggestions, or feedback? We&apos;d love to hear from you at <strong className="text-foreground">hello@qrforgepro.com</strong></p>
+        <p>Have questions, suggestions, or feedback? We&apos;d love to hear from you at <strong className="text-foreground">hello@qrendless.com</strong></p>
       </section>
     </div>
   );
@@ -256,19 +256,19 @@ function ContactUsContent() {
         <div className="space-y-3">
           <div className="p-4 rounded-lg bg-muted/50 border border-border/30">
             <p className="text-foreground font-semibold text-sm">General Inquiries</p>
-            <p className="text-sm mt-1">hello@qrforgepro.com</p>
+            <p className="text-sm mt-1">hello@qrendless.com</p>
           </div>
           <div className="p-4 rounded-lg bg-muted/50 border border-border/30">
             <p className="text-foreground font-semibold text-sm">Privacy & Data Questions</p>
-            <p className="text-sm mt-1">privacy@qrforgepro.com</p>
+            <p className="text-sm mt-1">privacy@qrendless.com</p>
           </div>
           <div className="p-4 rounded-lg bg-muted/50 border border-border/30">
             <p className="text-foreground font-semibold text-sm">Legal & DMCA</p>
-            <p className="text-sm mt-1">legal@qrforgepro.com</p>
+            <p className="text-sm mt-1">legal@qrendless.com</p>
           </div>
           <div className="p-4 rounded-lg bg-muted/50 border border-border/30">
             <p className="text-foreground font-semibold text-sm">Bug Reports & Technical Issues</p>
-            <p className="text-sm mt-1">support@qrforgepro.com</p>
+            <p className="text-sm mt-1">support@qrendless.com</p>
           </div>
         </div>
       </section>
@@ -282,7 +282,7 @@ function ContactUsContent() {
         <h3 className="text-foreground font-bold text-lg mb-3">Frequently Asked Questions</h3>
         <div className="space-y-4">
           <div>
-            <p className="text-foreground font-semibold text-sm">Is QRForge PRO really free?</p>
+            <p className="text-foreground font-semibold text-sm">Is QREndless really free?</p>
             <p className="text-sm mt-1">Yes, 100% free. No hidden charges, no premium plans, no feature gates.</p>
           </div>
           <div>
@@ -302,7 +302,7 @@ function ContactUsContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">Business Address</h3>
-        <p>QRForge PRO<br />Digital Tools Inc.<br />123 Innovation Drive<br />San Francisco, CA 94105<br />United States</p>
+        <p>QREndless<br />Digital Tools Inc.<br />123 Innovation Drive<br />San Francisco, CA 94105<br />United States</p>
       </section>
     </div>
   );
@@ -315,7 +315,7 @@ function DisclaimerContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">1. General Disclaimer</h3>
-        <p>The information and tools provided by QRForge PRO are for general informational and utility purposes only. While we strive to provide accurate and functional QR code generation services, we make no representations or warranties of any kind, express or implied, about the completeness, accuracy, reliability, or suitability of the Service.</p>
+        <p>The information and tools provided by QREndless are for general informational and utility purposes only. While we strive to provide accurate and functional QR code generation services, we make no representations or warranties of any kind, express or implied, about the completeness, accuracy, reliability, or suitability of the Service.</p>
       </section>
 
       <section>
@@ -333,7 +333,7 @@ function DisclaimerContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">3. Content Responsibility</h3>
-        <p>Users are solely responsible for the content encoded in QR codes generated using our Service. QRForge PRO does not endorse, verify, or take responsibility for any content encoded in QR codes. Users must ensure their QR codes comply with applicable laws and do not contain harmful, misleading, or illegal content.</p>
+        <p>Users are solely responsible for the content encoded in QR codes generated using our Service. QREndless does not endorse, verify, or take responsibility for any content encoded in QR codes. Users must ensure their QR codes comply with applicable laws and do not contain harmful, misleading, or illegal content.</p>
       </section>
 
       <section>
@@ -353,7 +353,7 @@ function DisclaimerContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">7. Limitation of Liability</h3>
-        <p>To the fullest extent permitted by law, QRForge PRO shall not be liable for any direct, indirect, incidental, special, consequential, or punitive damages arising from your use of the Service, including but not limited to:</p>
+        <p>To the fullest extent permitted by law, QREndless shall not be liable for any direct, indirect, incidental, special, consequential, or punitive damages arising from your use of the Service, including but not limited to:</p>
         <ul className="list-disc pl-5 mt-3 space-y-2">
           <li>Loss of data or profits</li>
           <li>Business interruption</li>
@@ -369,7 +369,7 @@ function DisclaimerContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">9. Contact</h3>
-        <p>Questions about this Disclaimer? Contact us at <strong className="text-foreground">legal@qrforgepro.com</strong></p>
+        <p>Questions about this Disclaimer? Contact us at <strong className="text-foreground">legal@qrendless.com</strong></p>
       </section>
     </div>
   );
@@ -382,7 +382,7 @@ function DMCAContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">1. Copyright Notice</h3>
-        <p>QRForge PRO respects the intellectual property rights of others and expects its users to do the same. We take copyright infringement seriously and will respond to notices of alleged copyright infringement that comply with the Digital Millennium Copyright Act (&quot;DMCA&quot;).</p>
+        <p>QREndless respects the intellectual property rights of others and expects its users to do the same. We take copyright infringement seriously and will respond to notices of alleged copyright infringement that comply with the Digital Millennium Copyright Act (&quot;DMCA&quot;).</p>
       </section>
 
       <section>
@@ -402,8 +402,8 @@ function DMCAContent() {
         <h3 className="text-foreground font-bold text-lg mb-3">3. DMCA Agent Contact</h3>
         <div className="p-4 rounded-lg bg-muted/50 border border-border/30">
           <p className="text-foreground font-semibold text-sm">DMCA Agent</p>
-          <p className="text-sm mt-1">Email: dmca@qrforgepro.com</p>
-          <p className="text-sm">QRForge PRO — Digital Tools Inc.</p>
+          <p className="text-sm mt-1">Email: dmca@qrendless.com</p>
+          <p className="text-sm">QREndless — Digital Tools Inc.</p>
           <p className="text-sm">123 Innovation Drive, San Francisco, CA 94105</p>
         </div>
       </section>
@@ -426,7 +426,7 @@ function DMCAContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">6. User-Generated Content</h3>
-        <p>QRForge PRO does not store, host, or distribute QR codes or their content. Since all QR code generation happens in the user&apos;s browser, we have no access to or control over the content users encode. Users are solely responsible for ensuring their use of the Service does not infringe on any copyright.</p>
+        <p>QREndless does not store, host, or distribute QR codes or their content. Since all QR code generation happens in the user&apos;s browser, we have no access to or control over the content users encode. Users are solely responsible for ensuring their use of the Service does not infringe on any copyright.</p>
       </section>
 
       <section>
@@ -498,7 +498,7 @@ export default function LegalPageOverlay({ page, open, onClose }: LegalPageOverl
                 {/* Footer inside legal page */}
                 <div className="mt-10 pt-6 border-t border-border/20 text-center">
                   <p className="text-[11px] text-muted-foreground/40">
-                    © {new Date().getFullYear()} QRForge PRO by Digital Tools Inc. All rights reserved.
+                    © {new Date().getFullYear()} QREndless by Digital Tools Inc. All rights reserved.
                   </p>
                 </div>
               </div>

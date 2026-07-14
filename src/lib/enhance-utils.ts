@@ -1,5 +1,5 @@
 /**
- * QRForge PRO — Enhance Utils (Pure Functions)
+ * QREndless — Enhance Utils (Pure Functions)
  *
  * Pure pixel-processing helpers for QR code enhancement.
  * Extracted from enhance-worker.ts so they can be imported

@@ -223,7 +223,7 @@ function AppHeader() {
           </div>
           <div className="flex flex-col">
             <span className="text-xs sm:text-sm font-extrabold tracking-tight text-foreground leading-none">
-              QRForge{' '}
+              QREndless{' '}
               <span className="text-[10px] sm:text-[8px] font-bold uppercase tracking-wider text-primary dark:text-foreground">
                 PRO
               </span>
@@ -368,7 +368,7 @@ function AppHeader() {
               </div>
               <div className="flex flex-col">
                 <span className="text-sm font-extrabold tracking-tight text-foreground leading-none">
-                  QRForge{' '}
+                  QREndless{' '}
                   <span className="text-[10px] font-bold uppercase tracking-wider text-primary dark:text-foreground">
                     PRO
                   </span>
@@ -378,7 +378,7 @@ function AppHeader() {
                 </span>
               </div>
             </SheetTitle>
-            <SheetDescription className="sr-only">Navigation menu for QRForge PRO tools</SheetDescription>
+            <SheetDescription className="sr-only">Navigation menu for QREndless tools</SheetDescription>
           </SheetHeader>
 
           {/* Home link */}
@@ -483,7 +483,7 @@ function ToolContentRouter() {
     return (
       <PersistentTool
         store={useScannerStore}
-        autoSaveKey="qrforge-autosave-scanner"
+        autoSaveKey="qrendless-autosave-scanner"
         toolKey="scanner"
         scrollable
       >
@@ -497,7 +497,7 @@ function ToolContentRouter() {
     return (
       <PersistentTool
         store={useQRStore}
-        autoSaveKey="qrforge-autosave-qr"
+        autoSaveKey="qrendless-autosave-qr"
         toolKey="single"
         scrollable
       >
@@ -511,7 +511,7 @@ function ToolContentRouter() {
     return (
       <PersistentTool
         store={useBulkStore}
-        autoSaveKey="qrforge-autosave-bulk"
+        autoSaveKey="qrendless-autosave-bulk"
         toolKey="bulk"
         scrollable
       >
@@ -525,7 +525,7 @@ function ToolContentRouter() {
     return (
       <PersistentTool
         store={useCustomizeStore}
-        autoSaveKey="qrforge-autosave-customize"
+        autoSaveKey="qrendless-autosave-customize"
         toolKey="customize"
         scrollable
       >
@@ -540,7 +540,7 @@ function ToolContentRouter() {
       {mode === 'converter' && (
         <PersistentTool
           store={useConverterStore}
-          autoSaveKey="qrforge-autosave-enhance"
+          autoSaveKey="qrendless-autosave-enhance"
           toolKey="converter"
           scrollable
         >
@@ -550,7 +550,7 @@ function ToolContentRouter() {
       {mode === 'decoder' && (
         <PersistentTool
           store={useDecoderStore}
-          autoSaveKey="qrforge-autosave-decoder"
+          autoSaveKey="qrendless-autosave-decoder"
           toolKey="decoder"
           scrollable
         >
@@ -560,7 +560,7 @@ function ToolContentRouter() {
       {mode === 'restyle' && (
         <PersistentTool
           store={useRestyleStore}
-          autoSaveKey="qrforge-autosave-restyle"
+          autoSaveKey="qrendless-autosave-restyle"
           toolKey="restyle"
           scrollable
         >
@@ -570,7 +570,7 @@ function ToolContentRouter() {
       {mode === 'protect' && (
         <PersistentTool
           store={useProtectStore}
-          autoSaveKey="qrforge-autosave-protect"
+          autoSaveKey="qrendless-autosave-protect"
           toolKey="protect"
         >
           <QRProtectApp />
@@ -587,52 +587,52 @@ function ToolContentRouter() {
 
 const TOOL_SEO: Record<AppMode, { title: string; description: string; keywords: string }> = {
   home: {
-    title: 'Free QR Code Generator, Scanner & Decoder — All-in-One Toolkit | QRForge PRO',
+    title: 'Free QR Code Generator, Scanner & Decoder — All-in-One Toolkit | QREndless',
     description: 'Free QR code toolkit: Generate 1,469+ QR types, scan barcodes, decode QR to 9 code formats, enhance quality, password protect. 100% browser-based, no sign-up.',
-    keywords: 'free QR code generator, QR code scanner, QR code decoder, barcode scanner, QR code maker, QRForge',
+    keywords: 'free QR code generator, QR code scanner, QR code decoder, barcode scanner, QR code maker, QREndless',
   },
   single: {
-    title: 'Free QR Code Generator — 1,469+ Types, No Watermarks | QRForge PRO',
+    title: 'Free QR Code Generator — 1,469+ Types, No Watermarks | QREndless',
     description: 'Generate QR codes for URLs, WiFi, vCard, UPI, email, phone, SMS, geo, and 1,469+ types. PNG, SVG, PDF export. 100% free, no watermarks, no sign-up.',
     keywords: 'QR code generator, free QR code maker, URL QR code, WiFi QR code, vCard QR code, UPI QR code',
   },
   bulk: {
-    title: 'Free Bulk QR Code Generator — Print-Ready Grids & Labels | QRForge PRO',
+    title: 'Free Bulk QR Code Generator — Print-Ready Grids & Labels | QREndless',
     description: 'Generate 5,000+ QR codes instantly. Print Grid PDFs, custom labels, UTM sequencer, CSV import. 100% free, no watermarks, browser-based.',
     keywords: 'bulk QR code generator, batch QR maker, QR code grid PDF, print QR codes, QR code labels',
   },
   customize: {
-    title: 'Free QR Code Customizer — Colors, Logos, Gradients & Frames | QRForge PRO',
+    title: 'Free QR Code Customizer — Colors, Logos, Gradients & Frames | QREndless',
     description: 'Customize QR codes with brand colors, logo embedding, gradient fills, custom frames, and 35+ fonts. PNG, SVG, PDF export. Free, no sign-up.',
     keywords: 'QR code customizer, custom QR code design, QR code with logo, colored QR code, branded QR code',
   },
   scanner: {
-    title: 'Free QR Code & Barcode Scanner — 13+ Formats, Camera & Bulk | QRForge PRO',
+    title: 'Free QR Code & Barcode Scanner — 13+ Formats, Camera & Bulk | QREndless',
     description: 'Scan QR codes and barcodes from images or camera. 13+ formats, bulk scanning, CSV export, PII masking. 100% browser-based, free, no sign-up.',
     keywords: 'QR code scanner, barcode scanner, scan QR code from image, camera QR scanner, bulk barcode scanner',
   },
   converter: {
-    title: 'Free QR Code Enhancer — Fix Blurry Codes, Upscale to 8K | QRForge PRO',
+    title: 'Free QR Code Enhancer — Fix Blurry Codes, Upscale to 8K | QREndless',
     description: 'Fix blurry QR codes, upscale to 4K/8K, increase error correction, add quiet zones. Print-ready export. 100% browser-based, free, no sign-up.',
     keywords: 'QR code enhancer, fix blurry QR code, upscale QR code, QR code quality, improve QR code',
   },
   decoder: {
-    title: 'Free QR Code Decoder — Convert Barcode to JSON, Python, JS & 9 Formats | QRForge PRO',
+    title: 'Free QR Code Decoder — Convert Barcode to JSON, Python, JS & 9 Formats | QREndless',
     description: 'Decode any QR code or barcode image and convert to 9 code formats: JSON, Python, JavaScript, SVG, HTML, CSS, Markdown, Base64, Raw. Deep vCard, WiFi, URL parsing. 14 barcode formats. 100% browser-based, free.',
     keywords: 'QR code decoder, decode QR code to JSON, QR code to Python, barcode to JavaScript, QR code converter, decode QR code online, QR code to code, vCard QR decoder, WiFi QR decoder',
   },
   restyle: {
-    title: 'Free QR Restyle Tool — Extract Style, Change Data | QRForge PRO',
+    title: 'Free QR Restyle Tool — Extract Style, Change Data | QREndless',
     description: 'Upload any styled QR code, auto-extract colors and data, generate new QR with your content keeping the original style. Quick modes for URLs, vCard, WiFi. Custom schema for any format. 100% browser-based, free.',
     keywords: 'QR restyle, restyle QR code, QR code color extractor, change QR data, QR code style transfer, branded QR code, QR code rebrand',
   },
   protect: {
-    title: 'Free QR Code Password Protect — AES-256 Encryption | QRForge PRO',
+    title: 'Free QR Code Password Protect — AES-256 Encryption | QREndless',
     description: 'Encrypt QR codes with AES-256 password protection. Only authorized viewers can scan. 100% browser-based, free, no sign-up.',
     keywords: 'QR code password protect, encrypted QR code, secure QR code, AES-256 QR code, QR code lock',
   },
   renamer: {
-    title: 'QRForge PRO',
+    title: 'QREndless',
     description: 'Free QR code toolkit.',
     keywords: 'QR code',
   },
@@ -670,7 +670,7 @@ function DynamicSEO() {
     const ogTags: Record<string, string> = {
       'og:title': seo.title,
       'og:description': seo.description,
-      'og:url': 'https://qrforge.pro',
+      'og:url': 'https://qrendless.com',
       'twitter:title': seo.title,
       'twitter:description': seo.description,
     };
@@ -691,7 +691,7 @@ function DynamicSEO() {
       canonical.setAttribute('rel', 'canonical');
       document.head.appendChild(canonical);
     }
-    canonical.setAttribute('href', 'https://qrforge.pro');
+    canonical.setAttribute('href', 'https://qrendless.com');
   }, [mode, seo.title, seo.description, seo.keywords]);
 
   return null; // No visual output

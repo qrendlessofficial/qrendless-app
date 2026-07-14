@@ -1,5 +1,5 @@
 /**
- * QRForge PRO - QR Category & Type Definitions (Lightweight)
+ * QREndless - QR Category & Type Definitions (Lightweight)
  *
  * This file contains ONLY the types, categories array, and helper functions
  * that do NOT depend on the massive QR_TYPES array.

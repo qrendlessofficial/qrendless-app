@@ -470,8 +470,8 @@ async function generateQRBlob(
       const lines: string[] = [];
       lines.push('%!PS-Adobe-3.0 EPSF-3.0');
       lines.push(`%%BoundingBox: 0 0 ${Math.ceil(sizePt)} ${Math.ceil(sizePt)}`);
-      lines.push('%%Title: QR Code - QRForge PRO');
-      lines.push('%%Creator: QRForge PRO');
+      lines.push('%%Title: QR Code - QREndless PRO');
+      lines.push('%%Creator: QREndless PRO');
       lines.push(`%%CreationDate: ${new Date().toISOString()}`);
       lines.push('%%EndComments');
       lines.push('/rectfill { /h exch def /w exch def /y exch def /x exch def');
@@ -629,7 +629,7 @@ export default function DownloadPanel() {
 
   // Get final filename
   const getFilename = useCallback(() => {
-    let name = filename || 'qrforge-qr-code';
+    let name = filename || 'qrendless-qr-code';
     if (includeDate) {
       const date = new Date().toISOString().split('T')[0];
       name += `_${date}`;
@@ -1007,7 +1007,7 @@ export default function DownloadPanel() {
   //   onAfterApply  — applyDesignState sets selectedTypeId via set() merge
   //                   (bypassing setSelectedType, which would clear formData),
   //                   so we derive + sync selectedCategoryId afterwards.
-  // The useLiveQRRegeneration hook (in QRForgeApp) watches encodedContent,
+  // The useLiveQRRegeneration hook (in QREndlessApp) watches encodedContent,
   // colors, ECC & size, so the QR auto-regenerates with the loaded settings.
   const handleDesignBeforeApply = useCallback((storeState: { resetFormData?: () => void }) => {
     storeState.resetFormData?.();

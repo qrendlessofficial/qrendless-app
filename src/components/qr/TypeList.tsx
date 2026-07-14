@@ -172,10 +172,10 @@ export default function TypeList() {
       setStep('enter-data');
       // Save to recently used (consistent with SingleCategoryGrid)
       try {
-        const existing = JSON.parse(localStorage.getItem('qrforge-recent-types') || '[]');
+        const existing = JSON.parse(localStorage.getItem('qrendless-recent-types') || '[]');
         const filtered = existing.filter((id: number) => id !== type.id);
         filtered.unshift(type.id);
-        localStorage.setItem('qrforge-recent-types', JSON.stringify(filtered.slice(0, 10)));
+        localStorage.setItem('qrendless-recent-types', JSON.stringify(filtered.slice(0, 10)));
       } catch {
         // Storage full or unavailable
       }

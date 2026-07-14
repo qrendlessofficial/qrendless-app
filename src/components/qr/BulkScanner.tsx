@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * QRForge PRO — Enterprise Bulk Scanner (v5 - Destructive Engineering Hardened)
+ * QREndless — Enterprise Bulk Scanner (v5 - Destructive Engineering Hardened)
  *
  * v5 hardening over v4:
  *   - Parallel processing: processes N images concurrently (N = worker count)
@@ -885,7 +885,7 @@ export default function BulkScanner({ onMethodChange }: { onMethodChange?: (meth
       return;
     }
     const csv = bulkResultsToCSV(completed);
-    downloadBlob(csv, `qrforge-bulk-scan-${Date.now()}.csv`, 'text/csv;charset=utf-8');
+    downloadBlob(csv, `qrendless-bulk-scan-${Date.now()}.csv`, 'text/csv;charset=utf-8');
     toast.success('CSV exported successfully');
   }, []);
 
@@ -897,7 +897,7 @@ export default function BulkScanner({ onMethodChange }: { onMethodChange?: (meth
       return;
     }
     const json = bulkResultsToJSON(completed);
-    downloadBlob(json, `qrforge-bulk-scan-${Date.now()}.json`, 'application/json');
+    downloadBlob(json, `qrendless-bulk-scan-${Date.now()}.json`, 'application/json');
     toast.success('JSON exported successfully');
   }, []);
 

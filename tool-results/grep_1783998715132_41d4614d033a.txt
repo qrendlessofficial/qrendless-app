@@ -1,0 +1,252 @@
+/home/z/my-project/src/hooks/use-auto-save-restore.ts:14: *   const persistence = useAutoSaveRestore(useMyStore, 'qrforge-autosave-mytool', {
+/home/z/my-project/src/app/page.tsx:226:              QRForge{' '}
+/home/z/my-project/src/app/page.tsx:371:                  QRForge{' '}
+/home/z/my-project/src/app/page.tsx:381:            <SheetDescription className="sr-only">Navigation menu for QRForge PRO tools</SheetDescription>
+/home/z/my-project/src/app/page.tsx:486:        autoSaveKey="qrforge-autosave-scanner"
+/home/z/my-project/src/app/page.tsx:500:        autoSaveKey="qrforge-autosave-qr"
+/home/z/my-project/src/app/page.tsx:514:        autoSaveKey="qrforge-autosave-bulk"
+/home/z/my-project/src/app/page.tsx:528:        autoSaveKey="qrforge-autosave-customize"
+/home/z/my-project/src/app/page.tsx:543:          autoSaveKey="qrforge-autosave-enhance"
+/home/z/my-project/src/app/page.tsx:553:          autoSaveKey="qrforge-autosave-decoder"
+/home/z/my-project/src/app/page.tsx:563:          autoSaveKey="qrforge-autosave-restyle"
+/home/z/my-project/src/app/page.tsx:573:          autoSaveKey="qrforge-autosave-protect"
+/home/z/my-project/src/app/page.tsx:590:    title: 'Free QR Code Generator, Scanner & Decoder — All-in-One Toolkit | QRForge PRO',
+/home/z/my-project/src/app/page.tsx:592:    keywords: 'free QR code generator, QR code scanner, QR code decoder, barcode scanner, QR code maker, QRForge',
+/home/z/my-project/src/app/page.tsx:595:    title: 'Free QR Code Generator — 1,469+ Types, No Watermarks | QRForge PRO',
+/home/z/my-project/src/app/page.tsx:600:    title: 'Free Bulk QR Code Generator — Print-Ready Grids & Labels | QRForge PRO',
+/home/z/my-project/src/app/page.tsx:605:    title: 'Free QR Code Customizer — Colors, Logos, Gradients & Frames | QRForge PRO',
+/home/z/my-project/src/app/page.tsx:610:    title: 'Free QR Code & Barcode Scanner — 13+ Formats, Camera & Bulk | QRForge PRO',
+/home/z/my-project/src/app/page.tsx:615:    title: 'Free QR Code Enhancer — Fix Blurry Codes, Upscale to 8K | QRForge PRO',
+/home/z/my-project/src/app/page.tsx:620:    title: 'Free QR Code Decoder — Convert Barcode to JSON, Python, JS & 9 Formats | QRForge PRO',
+/home/z/my-project/src/app/page.tsx:625:    title: 'Free QR Restyle Tool — Extract Style, Change Data | QRForge PRO',
+/home/z/my-project/src/app/page.tsx:630:    title: 'Free QR Code Password Protect — AES-256 Encryption | QRForge PRO',
+/home/z/my-project/src/app/page.tsx:635:    title: 'QRForge PRO',
+/home/z/my-project/src/app/page.tsx:673:      'og:url': 'https://qrforge.pro',
+/home/z/my-project/src/app/page.tsx:694:    canonical.setAttribute('href', 'https://qrforge.pro');
+/home/z/my-project/src/app/layout.tsx:21:  metadataBase: new URL("https://qrforge.pro"),
+/home/z/my-project/src/app/layout.tsx:22:  title: "Free QR Code Generator, Scanner & Toolkit | QRForge PRO",
+/home/z/my-project/src/app/layout.tsx:66:    "QRForge PRO",
+/home/z/my-project/src/app/layout.tsx:95:  authors: [{ name: "QRForge PRO" }],
+/home/z/my-project/src/app/layout.tsx:110:    canonical: "https://qrforge.pro",
+/home/z/my-project/src/app/layout.tsx:124:    title: "Free QR Code Generator, Scanner & Toolkit | QRForge PRO",
+/home/z/my-project/src/app/layout.tsx:127:    url: "https://qrforge.pro",
+/home/z/my-project/src/app/layout.tsx:128:    siteName: "QRForge PRO",
+/home/z/my-project/src/app/layout.tsx:135:        alt: "Free Bulk QR Code Generator — Print-Ready Grids & Labels | QRForge PRO",
+/home/z/my-project/src/app/layout.tsx:141:    title: "Free QR Code Generator & Toolkit — QRForge PRO",
+/home/z/my-project/src/app/layout.tsx:172:        <meta name="application-name" content="QRForge PRO" />
+/home/z/my-project/src/app/layout.tsx:175:        <meta name="apple-mobile-web-app-title" content="QRForge" />
+/home/z/my-project/src/app/layout.tsx:194:              name: "QRForge Bulk QR Generator",
+/home/z/my-project/src/app/layout.tsx:197:              url: "https://qrforge.pro",
+/home/z/my-project/src/app/layout.tsx:238:              name: "QRForge PRO QR Generator",
+/home/z/my-project/src/app/layout.tsx:241:              url: "https://qrforge.pro",
+/home/z/my-project/src/app/layout.tsx:270:              name: "QRForge PRO QR Code Enhancer",
+/home/z/my-project/src/app/layout.tsx:273:              url: "https://qrforge.pro",
+/home/z/my-project/src/app/layout.tsx:296:              name: "QRForge PRO QR Code Decoder",
+/home/z/my-project/src/app/layout.tsx:299:              url: "https://qrforge.pro",
+/home/z/my-project/src/lib/customize-store.ts:2: * QRForge PRO - Customize QR Store
+/home/z/my-project/src/lib/customize-store.ts:839:  filename: 'qrforge-custom-qr',
+/home/z/my-project/src/lib/customize-store.ts:1066:            `qrforge-customize-formdata-${prevTypeId}`,
+/home/z/my-project/src/lib/customize-store.ts:1079:        const saved = sessionStorage.getItem(`qrforge-customize-formdata-${id}`);
+/home/z/my-project/src/lib/customize-store.ts:1088:        try { sessionStorage.removeItem(`qrforge-customize-formdata-${id}`); } catch { /* ignore */ }
+/home/z/my-project/src/lib/customize-store.ts:1456:            `qrforge-customize-formdata-${selectedTypeId}`,
+/home/z/my-project/src/lib/customize-store.ts:1474:createAutoSave(useCustomizeStore, 'qrforge-autosave-customize', {
+/home/z/my-project/src/lib/qr-visual-utils.ts:2: * QRForge PRO - Shared Visual Scaling Utilities
+/home/z/my-project/src/lib/qr-generator.ts:2: * QRForge PRO - QR Code Generation & Export Utilities
+/home/z/my-project/src/lib/qr-generator.ts:600:      title: 'QR Code - QRForge PRO',
+/home/z/my-project/src/lib/qr-generator.ts:602:      author: 'QRForge PRO',
+/home/z/my-project/src/lib/qr-generator.ts:603:      creator: 'QRForge PRO',
+/home/z/my-project/src/lib/qr-generator.ts:650:    const footerText = `Generated by QRForge PRO | ${new Date().toLocaleString()}`;
+/home/z/my-project/src/lib/qr-generator.ts:735:    lines.push(`%%Title: QR Code - QRForge PRO`);
+/home/z/my-project/src/lib/qr-generator.ts:736:    lines.push(`%%Creator: QRForge PRO`);
+/home/z/my-project/src/lib/qr-generator.ts:856:  lines.push(`%%Title: QR Code - QRForge PRO`);
+/home/z/my-project/src/lib/qr-generator.ts:857:  lines.push(`%%Creator: QRForge PRO`);
+/home/z/my-project/src/lib/qr-generator.ts:1163:  <title>QR Code - QRForge PRO</title>
+/home/z/my-project/src/lib/qr-generator.ts:1201:  <div class="footer">Generated by QRForge PRO | ${new Date().toLocaleString()}</div>
+/home/z/my-project/src/app/api/route.ts:5:    name: "QRForge PRO API",
+/home/z/my-project/src/lib/restyle-store.ts:2: * QRForge PRO - Restyle Store
+/home/z/my-project/src/lib/restyle-store.ts:527:createAutoSave(useRestyleStore, 'qrforge-autosave-restyle', {
+/home/z/my-project/src/app/api/scan/route.ts:2: * QRForge PRO - QR Code Scanner API Route (v2 - Hardened)
+/home/z/my-project/src/lib/qr-categories.ts:2: * QRForge PRO - QR Category & Type Definitions (Lightweight)
+/home/z/my-project/src/lib/decoder-store.ts:2: * QRForge PRO - QR Decoder Store (v2 - Universal Barcode + Deep Code Generation)
+/home/z/my-project/src/lib/decoder-store.ts:710:createAutoSave(useDecoderStore, 'qrforge-autosave-decoder');
+/home/z/my-project/src/lib/scanner-store.ts:2: * QRForge PRO — Enterprise Scanner Store (v5 - Destructive Engineering Hardened)
+/home/z/my-project/src/lib/scanner-store.ts:545:    downloadBlob(csv, `qrforge-scan-${Date.now()}.csv`, 'text/csv;charset=utf-8');
+/home/z/my-project/src/lib/scanner-store.ts:551:    downloadBlob(json, `qrforge-scan-${Date.now()}.json`, 'application/json');
+/home/z/my-project/src/lib/scanner-store.ts:573:createAutoSave(useScannerStore, 'qrforge-autosave-scanner', {
+/home/z/my-project/src/lib/auto-save.ts:11: *   createAutoSave(useMyStore, 'qrforge-autosave-mytool');
+/home/z/my-project/src/lib/auto-save.ts:16: *   const persistence = useAutoSaveRestore(useMyStore, 'qrforge-autosave-mytool');
+/home/z/my-project/src/lib/qr-library-renderer.ts:2: * QRForge PRO - QR Code Styling Library Renderer
+/home/z/my-project/src/lib/qr-library-renderer.ts:1735:  filename: string = 'qrforge-qr'
+/home/z/my-project/src/lib/qr-validation.ts:2: * QRForge PRO - Shared QR Validation Utilities
+/home/z/my-project/src/lib/tool-collections.ts:22:const DESIGNS_KEY = 'qrforge-my-designs';
+/home/z/my-project/src/lib/tool-collections.ts:23:const HISTORY_KEY = 'qrforge-history';
+/home/z/my-project/src/lib/frame-geometry.ts:2: * QRForge PRO - Frame Geometry Reference
+/home/z/my-project/src/lib/renamer-store.ts:2: * QRForge PRO - QR Renamer Store (v1 - Zero-Failure Engineering)
+/home/z/my-project/src/lib/qr-frame-templates.ts:2: * QRForge PRO - SVG Frame Template System
+/home/z/my-project/src/lib/converter-store.ts:2: * QRForge PRO — Hardened Converter Store (v10 — Bulletproof)
+/home/z/my-project/src/lib/converter-store.ts:357:  filename: 'qrforge-qr-code',
+/home/z/my-project/src/lib/converter-store.ts:455:  filename: 'qrforge-qr-code',
+/home/z/my-project/src/lib/converter-store.ts:505:createAutoSave(useConverterStore, 'qrforge-autosave-enhance', {
+/home/z/my-project/src/lib/qr-custom-renderer.ts:2: * QRForge PRO - Premium QR Code Custom Renderer
+/home/z/my-project/src/lib/qr-custom-renderer.ts:5697:      console.warn('[QRForge] canvas.toDataURL threw on first attempt; retrying after 100ms.', e);
+/home/z/my-project/src/lib/qr-custom-renderer.ts:8642:        '[QRForge] Print bleed may not have been applied correctly: ' +
+/home/z/my-project/src/lib/qr-custom-renderer.ts:8655:            '[QRForge] Print bleed may not have been applied correctly: ' +
+/home/z/my-project/src/lib/qr-custom-renderer.ts:8986:    console.info(`[QRForge] font unavailable, using fallback: ${fontName}`);
+/home/z/my-project/src/lib/qr-custom-renderer.ts:9373:%%Creator: QRForge PRO
+/home/z/my-project/src/lib/qr-protect-store.ts:2: * QRForge PRO — QR Password Protect Store
+/home/z/my-project/src/lib/qr-protect-store.ts:271:createAutoSave(useProtectStore, 'qrforge-autosave-protect', {
+/home/z/my-project/src/lib/qr-crypto.ts:2: * QRForge PRO — QR Password Protect Engine
+/home/z/my-project/src/lib/qr-crypto.ts:219:        error: 'Invalid encrypted QR format. This QR was not created with QRForge Protect.',
+/home/z/my-project/src/lib/i18n.ts:13: * - Locale stored in localStorage (`qrforge-locale`) and synced across tabs.
+/home/z/my-project/src/lib/i18n.ts:39:  'app.name': 'QRForge Pro',
+/home/z/my-project/src/lib/i18n.ts:366:const STORAGE_KEY = 'qrforge-locale';
+/home/z/my-project/src/lib/logo-presets.ts:278:    key: 'qrforge-pro',
+/home/z/my-project/src/lib/logo-presets.ts:279:    label: 'QRForge PRO',
+/home/z/my-project/src/lib/design-file.ts:2: * Design File (JSON) Save/Load — QRForge PRO Customize QR
+/home/z/my-project/src/lib/design-file.ts:198:    app: 'QRForge PRO',
+/home/z/my-project/src/lib/design-file.ts:371:        reject(new Error('This file is not valid JSON. Please pick a QRForge design file (.json).'));
+/home/z/my-project/src/lib/password-utils.ts:2: * QRForge PRO — Password Utility Library
+/home/z/my-project/src/lib/bulk-store.ts:2: * QRForge PRO - Bulk QR Store
+/home/z/my-project/src/lib/bulk-store.ts:335:  filename: 'qrforge-bulk',
+/home/z/my-project/src/lib/bulk-store.ts:959:      document.title = 'QRForge PRO';
+/home/z/my-project/src/lib/bulk-store.ts:1156:// One-line auto-save. Restore on app load happens in BulkQRForgeApp via
+/home/z/my-project/src/lib/bulk-store.ts:1159:createAutoSave(useBulkStore, 'qrforge-autosave-bulk', {
+/home/z/my-project/src/lib/worker-pool.ts:2: * QRForge PRO — Enterprise Scanner Worker Pool (v8 — INSTANT)
+/home/z/my-project/src/lib/worker-pool.ts:92:              console.warn('[QRForge] Worker runtime error:', err);
+/home/z/my-project/src/lib/worker-pool.ts:101:          console.log(`[QRForge] Scanner Worker Pool: ${workerCount} workers spawned`);
+/home/z/my-project/src/lib/worker-pool.ts:105:          console.warn('[QRForge] Worker Pool init failed:', err);
+/home/z/my-project/src/lib/worker-pool.ts:166:        console.warn('[QRForge] Worker pool queue overflow, dropping scan');
+/home/z/my-project/src/lib/worker-pool.ts:226:          `[QRForge Worker Pool] VECTOR 2: Neutered buffer detected for task ${task.id.slice(0, 8)}. Buffer is 0 bytes — skipping.`
+/home/z/my-project/src/lib/worker-pool.ts:242:        `[QRForge Worker Pool] VECTOR 4: Queue depth ${this.taskQueue.length} — pool may be falling behind camera scan rate. Workers: ${this.workers.length}, busy: ${this.busyWorkers.size}`
+/home/z/my-project/src/lib/qr-store.ts:2: * QRForge PRO - Single QR Store
+/home/z/my-project/src/lib/qr-store.ts:117:  filename: 'qrforge-qr-code',
+/home/z/my-project/src/lib/qr-store.ts:229:// app load happens in QRForgeApp via restoreAutoSave(). Future tools get the
+/home/z/my-project/src/lib/qr-store.ts:231:createAutoSave(useQRStore, 'qrforge-autosave-qr', {
+/home/z/my-project/src/lib/enhance-utils.ts:2: * QRForge PRO — Enhance Utils (Pure Functions)
+/home/z/my-project/src/lib/qr-processing-engine.ts:2: * QRForge PRO — Non-Blocking Processing Engine (v10 — Bulletproof)
+/home/z/my-project/src/lib/mode-store.ts:2: * QRForge PRO - Mode Store
+/home/z/my-project/src/components/qr-protect/QRPreviewPanel.tsx:136:            `Generated by QRForge PRO | ${new Date().toLocaleString()}`,
+/home/z/my-project/src/components/qr-protect/QRPreviewPanel.tsx:179:          const epsContent = `%!PS-Adobe-3.0 EPSF-3.0\n%%Title: ${filename}\n%%Creator: QRForge PRO\n%%BoundingBox: 0 0 ${qrCustomization.size} ${qrCustomization.size}\n%%EndComments\n\n${svgToEpsFragment(svgString, qrCustomization.size)}\n%%EOF`;
+/home/z/my-project/src/lib/qr-types.ts:2: * QRForge PRO - QR Type Definitions
+/home/z/my-project/src/lib/qr-types.ts:659:    encodeData: (d) => { const ds = d.start_date?.replace(/-/g,'')+'T'+(d.start_time?.replace(':','')||'0000')+'00'; const de = (d.end_date?.replace(/-/g,'')||d.start_date?.replace(/-/g,''))+'T'+(d.end_time?.replace(':','')||d.start_time?.replace(':','')||'0100')+'00'; return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//QRForge PRO//EN','BEGIN:VEVENT','SUMMARY:'+d.title,'DTSTART:'+ds,'DTEND:'+de,d.location?'LOCATION:'+d.location:'',d.description?'DESCRIPTION:'+d.description.replace(/\n/g,'\\n'):'','END:VEVENT','END:VCALENDAR'].filter(Boolean).join('\n'); },
+/home/z/my-project/src/lib/qr-types.ts:3696:      { name: 'issuer', label: 'Issuer', type: 'text', placeholder: 'QRForge PRO' },
+/home/z/my-project/src/lib/qr-types.ts:7615:    encodeData: (d) => { const ds = d.start_date?.replace(/-/g,'')+'T'+(d.start_time?.replace(':','')||'0000')+'00'; const de = (d.end_date?.replace(/-/g,'')||d.start_date?.replace(/-/g,''))+'T'+(d.end_time?.replace(':','')||d.start_time?.replace(':','')||'0100')+'00'; return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//QRForge PRO//EN','BEGIN:VEVENT','SUMMARY:'+d.title,'DTSTART:'+ds,'DTEND:'+de,d.location?'LOCATION:'+d.location:'',d.description?'DESCRIPTION:'+d.description.replace(/\n/g,'\\n'):'','END:VEVENT','END:VCALENDAR'].filter(Boolean).join('\n'); },
+/home/z/my-project/src/components/qr-protect/DecryptPanel.tsx:103:      setDecryptError('This is not a QRForge encrypted payload. Format: QRP:v1:...');
+/home/z/my-project/src/components/qr-protect/DecryptPanel.tsx:176:              Not a valid QRForge encrypted payload
+/home/z/my-project/src/components/qr-protect/QRProtectApp.tsx:4: * QRForge PRO — QR Password Protect Tool
+/home/z/my-project/src/components/qr-protect/QRProtectApp.tsx:749:    if (!isEncryptedPayload(input)) { setDecryptError('This is not a QRForge encrypted payload. Format: QRP:v1:...'); return; }
+/home/z/my-project/src/components/qr-protect/QRProtectApp.tsx:840:              <AlertTriangle className="h-3 w-3" /> Not a valid QRForge encrypted payload
+/home/z/my-project/src/components/qr-protect/QRProtectApp.tsx:1537:          doc.text(`Generated by QRForge PRO | ${new Date().toLocaleString()}`, pageW / 2, pageH - 10, { align: 'center' });
+/home/z/my-project/src/components/qr-protect/QRProtectApp.tsx:1553:          const epsContent = `%!PS-Adobe-3.0 EPSF-3.0\n%%Title: ${filename}\n%%Creator: QRForge PRO\n%%BoundingBox: 0 0 ${qrCustomization.size} ${qrCustomization.size}\n%%EndComments\n\n${svgToEpsFragment(svgString, qrCustomization.size)}\n%%EOF`;
+/home/z/my-project/src/components/qr-protect/QRProtectApp.tsx:1623:        filename="qrforge-protect"
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:4:import { BulkQRForgeApp } from '@/components/qr/BulkQRForgeApp';
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:332:          text: 'Yes, QRForge PRO supports UPI payment QR codes in bulk. Import vendor details via CSV, and generate unique UPI QR codes for each vendor or product. Compatible with all major UPI apps including Google Pay, PhonePe, and Paytm.',
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:365:    name: 'QRForge Bulk QR Code Generator',
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:405:    description: 'Step-by-step guide to generating up to 5,000 QR codes at once using QRForge PRO — free, browser-based, no sign-up required.',
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:443:        item: 'https://qrforge.pro',
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:449:        item: 'https://qrforge.pro',
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1124:        description="Join 8,700+ professionals who generate bulk QR codes with QRForge PRO every month."
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1183:    { feature: 'QR codes per batch', qrforge: 'Up to 5,000', manual: '1 at a time', competitors: '10–100' },
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1184:    { feature: 'CSV Import', qrforge: '✓ Auto-mapping, 5MB', manual: '✗', competitors: '✓ Limited' },
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1185:    { feature: 'Power Paste', qrforge: '✓ From spreadsheets', manual: '✗', competitors: '✗' },
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1186:    { feature: 'UTM Sequencer', qrforge: '✓ Up to 1,000 URLs', manual: '✗ Manual creation', competitors: '✗' },
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1187:    { feature: 'Grid PDF Export', qrforge: '✓ 3×3, 4×4, 5×5', manual: '✗', competitors: '✗ / Basic' },
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1188:    { feature: 'ZIP Export', qrforge: '✓ PNG, SVG, JPG, WebP', manual: '✗ Save one by one', competitors: '✓ PNG only' },
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1189:    { feature: 'Mixed Mode', qrforge: '✓ Different types per row', manual: '✗', competitors: '✗' },
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1190:    { feature: 'Repeat ×N', qrforge: '✓ Up to 500 copies', manual: '✗ Re-enter data', competitors: '✗' },
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1191:    { feature: 'Sequential Numbering', qrforge: '✓ Custom prefix + padding', manual: '✗', competitors: '✗ / Basic' },
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1192:    { feature: 'Smart Filenames', qrforge: '✓ Template-based', manual: '✗ Manual rename', competitors: '✗ Generic names' },
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1193:    { feature: 'Error Reports', qrforge: '✓ Detailed CSV', manual: '✗', competitors: '✗ / Basic log' },
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1194:    { feature: 'Undo / Redo', qrforge: '✓ 30 levels', manual: '✗', competitors: '✗ / 5 levels' },
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1195:    { feature: 'Session Auto-Save', qrforge: '✓ IndexedDB', manual: '✗', competitors: '✗ / Cookie only' },
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1196:    { feature: 'Pricing', qrforge: '100% Free Forever', manual: 'Free (manual labor)', competitors: 'Freemium / $10–50/mo' },
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1197:    { feature: 'Watermarks', qrforge: 'Never', manual: 'N/A', competitors: 'Often on free tier' },
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1198:    { feature: 'Data Privacy', qrforge: '100% Browser-Based', manual: 'N/A', competitors: 'Server processing' },
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1205:        title="QRForge PRO vs. Manual vs. Competitors"
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1206:        description="See why thousands choose QRForge PRO for bulk QR code generation. Every feature is free — no premium tiers, no hidden costs."
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1216:                  <span className="text-xs uppercase tracking-wider">QRForge PRO</span>
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1233:                    row.qrforge.startsWith('✓')
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1235:                      : row.qrforge === '100% Free Forever' || row.qrforge === 'Never' || row.qrforge === '100% Browser-Based'
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1239:                    {row.qrforge}
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1689:      a: 'Yes, QRForge PRO supports UPI payment QR codes in bulk. Import vendor details via CSV, and generate unique UPI QR codes for each vendor or product. Compatible with all major UPI apps including Google Pay, PhonePe, and Paytm.',
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1783:          QRForge PRO · 100% Browser-Based Bulk QR Generation · No Server Processing · Your Data Never Leaves Your Device
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1812:        <BulkQRForgeApp />
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:4: * QRForge PRO — QR Quality Converter / Enhancer (v9 — Infinite Scale)
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:974:          title: 'QRForge PRO - Batch QR Codes',
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:976:          author: 'QRForge PRO',
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:977:          creator: 'QRForge PRO',
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:1011:            const footerText = `QR ${idx + 1}/${doneItems.length} — ${di.fileName} | QRForge PRO | ${new Date().toLocaleString()}`;
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:1025:        doc.save('qrforge-enhanced-batch.pdf');
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:1048:        a.download = 'qrforge-enhanced-batch.zip';
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:1075:        a.download = 'qrforge-enhanced-batch.zip';
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:1096:        a.download = 'qrforge-enhanced-batch.zip';
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:1396:        <Input type="text" value={filename} onChange={(e) => setFilename(e.target.value)} placeholder="qrforge-qr-code" className="h-10 sm:h-8 text-[13px] sm:text-[11px] flex-1 min-w-[140px]" disabled={isBulkProcessing} />
+/home/z/my-project/src/components/qr/ScannerAdSection.tsx:83:      'Yes. The QRForge PRO Bulk Scanner supports concurrent processing with a Web Worker Pool (up to 6 simultaneous workers). You can drag-and-drop hundreds of images and scan them all in parallel without freezing your browser. Additionally, the camera-based Multi-Code "Warehouse Shelf" mode can detect and decode multiple QR codes within a single camera frame using multi-region-of-interest decoding.',
+/home/z/my-project/src/components/qr/ScannerAdSection.tsx:88:      'Absolutely. QRForge PRO uses a Zero-Upload, Zero-Trust architecture. Every barcode and QR code is decoded entirely within your browser sandbox. No image data is ever transmitted to any server. There are no API calls, no cloud uploads, and no server-side processing. Your sensitive documents, patient records, shipping labels, and financial barcodes never leave your device. Additionally, PII Visual Masking automatically redacts credit card numbers using the Luhn algorithm, and CSV injection prevention escapes dangerous formula characters.',
+/home/z/my-project/src/components/qr/ScannerAdSection.tsx:93:      'QRForge PRO supports 13+ barcode formats across both 1D and 2D symbologies. 2D formats: QR Code, Micro QR, Data Matrix, Aztec Code, and PDF417. 1D formats: Code 128, Code 39, EAN-13, UPC-A, ITF (Interleaved 2 of 5), and Codabar. The WebAssembly-powered decoding engine handles all these formats simultaneously without any configuration needed.',
+/home/z/my-project/src/components/qr/ScannerAdSection.tsx:98:      'QRForge PRO uses two advanced techniques for extreme distortion and blur tolerance. First, Dual-Inversion Scanning processes every image twice: once with normal luminance and once with inverted luminance, catching codes that have reversed contrast ratios. Second, Advanced Error Correction leverages the WASM-powered binarization engine with adaptive thresholding, which reconstructs valid barcode patterns even from heavily degraded, blurred, or low-contrast images that cause standard JavaScript scanners to fail silently.',
+/home/z/my-project/src/components/qr/ScannerAdSection.tsx:103:      'Yes. QRForge PRO provides one-click export to both CSV and JSON formats. The CSV export includes a UTF-8 BOM (Byte Order Mark) so that Excel and Google Sheets correctly handle non-ASCII characters like accented letters and CJK text. Additionally, CSV injection prevention escapes dangerous formula prefix characters (=, +, -, @) to protect against spreadsheet-based attacks when sharing export files with colleagues.',
+/home/z/my-project/src/components/qr/ScannerAdSection.tsx:135:            QRForge PRO: The Ultimate Enterprise QR Code &amp; Barcode Scanner
+/home/z/my-project/src/components/qr/ScannerAdSection.tsx:170:      {/* ===== 2. The QRForge PRO Difference ===== */}
+/home/z/my-project/src/components/qr/ScannerAdSection.tsx:178:            decoding. QRForge PRO takes a fundamentally different approach,
+/home/z/my-project/src/components/qr/ScannerAdSection.tsx:447:                When other scanners return nothing, QRForge PRO keeps decoding.
+/home/z/my-project/src/components/qr/ScannerAdSection.tsx:598:            Enterprise security doesn&apos;t stop at encryption. QRForge PRO
+/home/z/my-project/src/components/qr/ScannerAdSection.tsx:683:            From warehouse floors to hospital corridors, QRForge PRO is
+/home/z/my-project/src/components/qr/ScannerEnhanced.tsx:4: * QRForge PRO — Scanner Enhanced Wrapper
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:473:      lines.push('%%Title: QR Code - QRForge PRO');
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:474:      lines.push('%%Creator: QRForge PRO');
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:632:    let name = filename || 'qrforge-qr-code';
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1010:  // The useLiveQRRegeneration hook (in QRForgeApp) watches encodedContent,
+/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:234:    let name = filename || 'qrforge-custom-qr';
+/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:657:      a.download = 'qrforge-design-package.zip';
+/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:669:        description: `qrforge-design-package.zip — design.json${store.logoEnabled && store.logoDataUrl ? ' + logo.png' : ''}`,
+/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:1045:          placeholder="qrforge-custom-qr"
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:345:    name: 'QRForge QR Code Enhancer',
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:968:            From print shops to factories, see how professionals use QRForge enhancer to fix, upscale, and export QR codes faster.
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:1288:          QRForge PRO · 100% Browser-Based Enhancement · No Server Processing · Your Data Never Leaves Your Device
+/home/z/my-project/src/components/qr/PremiumHomePage.tsx:298:  // The old qrforge-navigate custom event pattern has been removed.
+/home/z/my-project/src/components/qr/PremiumHomePage.tsx:519:            badge="Why QRForge PRO"
+/home/z/my-project/src/components/qr/PremiumHomePage.tsx:773:                QRForge PRO lets you create all of these QR code types and 1,400+ more — completely free, right in your browser. No sign-up needed, no watermarks, and no data ever leaves your device.
+/home/z/my-project/src/components/qr/AdSenseFooter.tsx:137:                    QRForge{' '}
+/home/z/my-project/src/components/qr/AdSenseFooter.tsx:263:                <span>{new Date().getFullYear()} QRForge PRO by Digital Tools Inc. All rights reserved.</span>
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:239:      if (currentFilename === 'qrforge-bulk' || currentFilename.startsWith('qrforge-')) {
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:505:      document.title = 'QRForge PRO';
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:560:    let name = filename || 'qrforge-bulk';
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:621:    doc.text(`QR #${index + 1} | QRForge PRO | ${new Date().toLocaleString()}`, pageWidth / 2, pageHeight - 10, { align: 'center' });
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:681:    doc.text(`QRForge PRO Bulk | ${contents.length} QR Codes | ${new Date().toLocaleDateString()}`, pageWidth / 2, pageHeight - 8, { align: 'center' });
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:700:    epsLines.push(`%%Title: QR Code ${index + 1} - QRForge PRO`);
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:701:    epsLines.push(`%%Creator: QRForge PRO`);
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:974:      if (typeof document !== 'undefined') document.title = 'QRForge PRO';
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:990:      if (typeof document !== 'undefined') document.title = 'QRForge PRO';
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:1229:        document.title = 'QRForge PRO';
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:1773:        document.title = 'QRForge PRO';
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:2494:          placeholder={selectedType?.filenamePrefix || 'qrforge-bulk'}
+/home/z/my-project/src/components/qr/CustomizeDownloadPopup.tsx:238:    let name = filename || 'qrforge-custom-qr';
+/home/z/my-project/src/components/qr/CustomizeDownloadPopup.tsx:387:      const existing = JSON.parse(localStorage.getItem('qrforge-history') || '[]');
+/home/z/my-project/src/components/qr/CustomizeDownloadPopup.tsx:390:      localStorage.setItem('qrforge-history', JSON.stringify(existing));
+/home/z/my-project/src/components/qr/CustomizeDownloadPopup.tsx:824:          placeholder={selectedType?.filenamePrefix || 'qrforge-custom-qr'}
+/home/z/my-project/src/components/qr/SingleCategoryGrid.tsx:211:      const recentIds = JSON.parse(localStorage.getItem('qrforge-recent-types') || '[]');
+/home/z/my-project/src/components/qr/SingleCategoryGrid.tsx:225:        const existing = JSON.parse(localStorage.getItem('qrforge-recent-types') || '[]');
+/home/z/my-project/src/components/qr/SingleCategoryGrid.tsx:228:        localStorage.setItem('qrforge-recent-types', JSON.stringify(filtered.slice(0, 10)));
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:73:    const title = 'Free QR Code Decoder — Barcode to Code Converter | QRForge PRO';
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:76:    const canonical = 'https://qrforge.pro';
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:124:    setMeta('property', 'og:site_name', 'QRForge PRO');
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:125:    setMeta('property', 'og:image', 'https://qrforge.pro/og-decoder.png');
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:128:    setMeta('property', 'og:image:alt', 'QRForge PRO QR Code Decoder — Convert Any Barcode to 9 Code Formats');
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:135:    setMeta('name', 'twitter:image', 'https://qrforge.pro/og-decoder.png');
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:136:    setMeta('name', 'twitter:image:alt', 'QRForge PRO QR Code Decoder — Convert Any Barcode to 9 Code Formats');
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:251:          text: 'QRForge PRO converts decoded QR code content into 9 code formats: Raw (decoded text as-is), JSON (structured data with parsed fields), SVG (re-generated QR as SVG), HTML (web-ready HTML with embedded QR image), Base64 (data URL), CSS (background-image with QR), Markdown (with QR image link), Python (ready-to-run script), and JavaScript (ready-to-run code).',
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:259:          text: 'Upload a QR code image and select the Python format from the code format selector. QRForge generates a complete, ready-to-run Python script with the decoded content, auto-detected type, and deep parsing for vCard, WiFi, and URL data. The script includes proper string escaping for quotes, newlines, and special characters.',
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:267:          text: 'Upload a QR code image and select the JavaScript format. QRForge generates a ready-to-run JavaScript file with the decoded content, type detection, and deep parsing for structured data types like vCard, WiFi, and URLs. URL sanitization blocks dangerous protocols like javascript: and data: for security.',
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:331:          text: 'Upload a QR code image and select the HTML format. QRForge generates a complete HTML document with the decoded content and an embedded QR code image using a Base64 data URL. For URL-type content, it includes a safe clickable link. All text is escaped with escapeHtml() to prevent XSS.',
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:355:          text: 'Upload a QR code image and select the Markdown format. QRForge generates a Markdown snippet with an embedded QR code image link and a blockquote showing the content type, barcode format, and decoded text. This is perfect for documenting QR code contents in README files or wikis.',
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:371:          text: 'Upload a QR code image and select the CSS format. QRForge generates a CSS class with a background-image property set to the Base64 data URL of the re-generated QR code. Copy the CSS and apply the class to any HTML element to display the QR code as a background image.',
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:405:    name: 'QRForge PRO QR Code Decoder & Barcode to Code Converter',
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:408:    url: 'https://qrforge.pro',
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:444:    url: 'https://qrforge.pro',
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:481:        item: 'https://qrforge.pro',
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:487:        item: 'https://qrforge.pro',
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:533:    description: '9 code formats available when decoding QR codes and barcodes with QRForge PRO.',
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:548:  // 7. Organization Schema — helps Google attribute content to QRForge PRO brand
+
+[Showing results with pagination = limit: 250]

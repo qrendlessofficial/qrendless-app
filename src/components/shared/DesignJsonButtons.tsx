@@ -30,7 +30,7 @@
  * ──────────────────────────────
  *   saveDisabled    — gate the Save button (e.g. `!qrGenerated`)
  *   filename        — override the saved filename (default: store.filename or
- *                     'qrforge-design')
+ *                     'qrendless-design')
  *   onBeforeApply   — called after confirm, before applyDesignState (e.g. QR
  *                     Generator needs `store.resetFormData()` because its
  *                     `setFormData` merges instead of replacing)
@@ -81,7 +81,7 @@ export interface DesignStoreApi {
 export interface DesignJsonButtonsProps {
   /** The Zustand store API (e.g. `useQRStore`). Used for getState/setState. */
   store: DesignStoreApi;
-  /** Override the saved filename (without extension). Default: store.filename or 'qrforge-design'. */
+  /** Override the saved filename (without extension). Default: store.filename or 'qrendless-design'. */
   filename?: string;
   /** Disable the Save button (e.g. when nothing has been generated yet). */
   saveDisabled?: boolean;
@@ -122,8 +122,8 @@ export function DesignJsonButtons({
       const design = serializeDesignState(storeState);
       const storeFilename = (storeState as Record<string, unknown>).filename;
       const name =
-        (filename || (typeof storeFilename === 'string' ? storeFilename : '') || 'qrforge-design')
-          .trim() || 'qrforge-design';
+        (filename || (typeof storeFilename === 'string' ? storeFilename : '') || 'qrendless-design')
+          .trim() || 'qrendless-design';
       downloadDesignJson(design, name);
       toast.success('Design saved', {
         description: `${name}.json — includes your design settings${
@@ -201,7 +201,7 @@ export function DesignJsonButtons({
             ? 'an unknown version'
             : `version ${result.fileVersion}`;
         toast.warning('Design version mismatch', {
-          description: `This design was saved with ${vInfo} of QRForge. Some settings may not restore correctly.`,
+          description: `This design was saved with ${vInfo} of QREndless. Some settings may not restore correctly.`,
           duration: 6000,
         });
       }

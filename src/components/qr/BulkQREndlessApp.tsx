@@ -284,7 +284,7 @@ function BulkFooter() {
             🔒 Zero-knowledge · No server processing · Your data never leaves your device
           </p>
           <p className="text-xs sm:text-xs text-muted-foreground/40">
-            QRForge BULK &middot; Free Bulk QR Code Generator &middot; No Watermarks &middot; 100% Browser-Based
+            QREndless BULK &middot; Free Bulk QR Code Generator &middot; No Watermarks &middot; 100% Browser-Based
           </p>
         </div>
       </div>
@@ -443,7 +443,7 @@ function useBulkKeyboardShortcuts() {
 
 // ─── Session Persistence (Auto-save to IndexedDB — Enterprise Grade) ──────────
 
-const IDB_KEY = 'qrforge-bulk-session';
+const IDB_KEY = 'qrendless-bulk-session';
 
 function useSessionPersistence() {
   const hasRestored = useRef(false);
@@ -573,7 +573,7 @@ function useSessionPersistence() {
           store.setDownloadFormat(data.downloadFormat || 'png');
           store.setDownloadSize(data.downloadSize || 512);
           store.setErrorCorrectionLevel(data.errorCorrectionLevel || 'M');
-          store.setFilename(data.filename || 'qrforge-bulk');
+          store.setFilename(data.filename || 'qrendless-bulk');
           store.setIncludeDate(data.includeDate || false);
           store.setForegroundColor(data.foregroundColor || '#000000');
           store.setBackgroundColor(data.backgroundColor || '#ffffff');
@@ -639,7 +639,7 @@ function useSessionPersistence() {
 
 // ─── Main Bulk App ────────────────────────────────────────────────────────
 
-export function BulkQRForgeApp() {
+export function BulkQREndlessApp() {
   const step = useBulkStore((s) => s.step);
   const selectedCategoryId = useBulkStore((s) => s.selectedCategoryId);
   useBulkKeyboardShortcuts();
@@ -685,4 +685,4 @@ export function BulkQRForgeApp() {
   );
 }
 
-export default BulkQRForgeApp;
+export default BulkQREndlessApp;

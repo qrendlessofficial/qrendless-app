@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * QRForge PRO - QR Restyle Tool
+ * QREndless - QR Restyle Tool
  * Upload any styled QR → extract colors & data → generate new QR with your data
  *
  * Layout matches QR Generator download page exactly:

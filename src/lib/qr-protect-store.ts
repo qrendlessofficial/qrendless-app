@@ -1,5 +1,5 @@
 /**
- * QRForge PRO — QR Password Protect Store
+ * QREndless — QR Password Protect Store
  * 
  * Zustand store managing all state for the QR Password Protect tool.
  * Handles single/bulk encryption, decryption, password generation,
@@ -268,6 +268,6 @@ export const useProtectStore = create<ProtectState>((set) => ({
 // ─── Auto-Save (draft persistence) ──────────────────────────────────────────
 // One-line auto-save. Restore on app load happens in QRProtectApp via
 // restoreAutoSave(). Transient operation flags are excluded.
-createAutoSave(useProtectStore, 'qrforge-autosave-protect', {
+createAutoSave(useProtectStore, 'qrendless-autosave-protect', {
   exclude: ['isEncrypting', 'isDecrypting', 'isDownloading', 'isGeneratingPreview', 'isBulkProcessing'],
 });

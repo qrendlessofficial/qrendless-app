@@ -100,7 +100,7 @@ export function DecryptPanel() {
       return;
     }
     if (!isEncryptedPayload(input)) {
-      setDecryptError('This is not a QRForge encrypted payload. Format: QRP:v1:...');
+      setDecryptError('This is not a QREndless encrypted payload. Format: QRP:v1:...');
       return;
     }
 
@@ -173,7 +173,7 @@ export function DecryptPanel() {
           {decryptInput.trim() && !isValidPayload && (
             <p className="text-[11px] sm:text-[10px] text-amber-600 dark:text-amber-400 flex items-center gap-1">
               <AlertTriangle className="h-3 w-3" />
-              Not a valid QRForge encrypted payload
+              Not a valid QREndless encrypted payload
             </p>
           )}
           {isValidPayload && (

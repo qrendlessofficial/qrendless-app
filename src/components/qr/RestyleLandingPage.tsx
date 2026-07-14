@@ -42,7 +42,7 @@ import {
 
 function RestyleMetaTags() {
   useEffect(() => {
-    const title = 'Free QR Restyle Tool — Extract Style, Change Data | QRForge PRO';
+    const title = 'Free QR Restyle Tool — Extract Style, Change Data | QREndless PRO';
     const description =
       'Upload any styled QR code, automatically extract its colors and data, then generate a new QR with your own content keeping the original style. 100% browser-based, free.';
 

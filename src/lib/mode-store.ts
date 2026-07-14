@@ -1,5 +1,5 @@
 /**
- * QRForge PRO - Mode Store
+ * QREndless - Mode Store
  * Switch between Home, Single QR, Bulk QR, Customize, Scanner, Renamer, Decoder, Converter, and Protect modes
  */
 

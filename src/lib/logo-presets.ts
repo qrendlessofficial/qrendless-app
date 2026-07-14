@@ -275,8 +275,8 @@ export const LOGO_PRESETS: LogoPreset[] = [
   },
   // ── Brand ────────────────────────────────────────────────────────────────────
   {
-    key: 'qrforge-pro',
-    label: 'QRForge PRO',
+    key: 'qrendless-pro',
+    label: 'QREndless',
     category: 'tech',
     svg: `<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="qfpro-grad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#6366F1"/><stop offset="50%" stop-color="#8B5CF6"/><stop offset="100%" stop-color="#A855F7"/></linearGradient></defs><rect width="48" height="48" rx="10" fill="url(#qfpro-grad)"/><g fill="#FFFFFF"><rect x="8" y="8" width="8" height="8" rx="1.5"/><rect x="8" y="18" width="8" height="8" rx="1.5"/><rect x="8" y="28" width="4" height="4" rx="1"/><rect x="14" y="28" width="4" height="4" rx="1"/><rect x="8" y="34" width="8" height="6" rx="1.5"/><rect x="18" y="8" width="4" height="4" rx="1"/><rect x="24" y="14" width="4" height="4" rx="1"/><rect x="18" y="28" width="8" height="4" rx="1"/><rect x="28" y="8" width="4" height="4" rx="1"/><rect x="34" y="8" width="6" height="8" rx="1.5"/><rect x="34" y="18" width="6" height="4" rx="1"/><rect x="34" y="28" width="6" height="12" rx="1.5"/><rect x="28" y="28" width="4" height="4" rx="1"/></g><circle cx="36" cy="12" r="3" fill="#FBBF24" opacity="0.9"/></svg>`,
   },

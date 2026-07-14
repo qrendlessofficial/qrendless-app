@@ -98,7 +98,7 @@ export function OfflineBanner() {
       <div className="flex items-center gap-2 flex-1 min-w-0 justify-center sm:justify-center">
         <WifiOff className="h-4 w-4 shrink-0" />
         <span className="text-center truncate">
-          You are offline — but QRForge continues to work fully. Your design is safe.
+          You are offline — but QREndless continues to work fully. Your design is safe.
         </span>
       </div>
       <button
@@ -116,7 +116,7 @@ export function OfflineBanner() {
 
 // ─── BrowserCompatBanner ─────────────────────────────────────────────────────
 
-const COMPAT_DISMISSED_KEY = 'qrforge-compat-warning-dismissed';
+const COMPAT_DISMISSED_KEY = 'qrendless-compat-warning-dismissed';
 
 /** Returns a list of missing required browser APIs, or an empty array if all are present. */
 function getMissingApis(): string[] {

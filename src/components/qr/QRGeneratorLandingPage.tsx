@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { QRForgeApp } from '@/components/qr/QRForgeApp';
+import { QREndlessApp } from '@/components/qr/QREndlessApp';
 import { useQRStore } from '@/lib/qr-store';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
@@ -356,7 +356,7 @@ function JsonLdSchemas() {
   const softwareSchema = {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
-    name: 'QRForge QR Code Generator',
+    name: 'QREndless QR Code Generator',
     applicationCategory: 'UtilitiesApplication',
     operatingSystem: 'Web',
     offers: {
@@ -864,7 +864,7 @@ function ProductivitySection() {
     {
       icon: Gift,
       title: 'Custom Filenames',
-      description: 'Automatic filename generation with type prefix and optional date stamp. Download organized files like "qrforge-url-2025-01-15.png" every time.',
+      description: 'Automatic filename generation with type prefix and optional date stamp. Download organized files like "qrendless-url-2025-01-15.png" every time.',
     },
     {
       icon: Share2,
@@ -1497,7 +1497,7 @@ function FinalCTASection() {
           })}
         </div>
         <p className="text-white/40 text-xs">
-          QRForge PRO · 100% Browser-Based QR Generation · No Server Processing · Your Data Never Leaves Your Device
+          QREndless · 100% Browser-Based QR Generation · No Server Processing · Your Data Never Leaves Your Device
         </p>
       </div>
     </section>
@@ -1526,7 +1526,7 @@ export default function QRGeneratorLandingPage() {
             : 'h-[calc(100dvh-57px)] shrink-0 flex flex-col'
         }
       >
-        <QRForgeApp />
+        <QREndlessApp />
       </div>
       {isChoosingType && (
         <div className="flex-shrink-0">

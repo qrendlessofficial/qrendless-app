@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * QRForge PRO - Universal Barcode to Code Decoder (v2 - WASM Powered)
+ * QREndless - Universal Barcode to Code Decoder (v2 - WASM Powered)
  * Upload ANY barcode/QR code → convert to real code in multiple formats
  *
  * v2 upgrades over v1:
@@ -1020,7 +1020,7 @@ function CodeOutputPanel() {
       <DesignJsonButtons
         store={useDecoderStore}
         saveDisabled={!content}
-        filename="qrforge-decoder"
+        filename="qrendless-decoder"
         label="Decoder"
         className="grid grid-cols-2 gap-1 sm:gap-1.5"
       />

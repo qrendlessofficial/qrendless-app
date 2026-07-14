@@ -332,7 +332,7 @@ function JsonLdSchemas() {
   const softwareSchema = {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
-    name: 'QRForge QR Code Customizer',
+    name: 'QREndless QR Code Customizer',
     applicationCategory: 'UtilitiesApplication',
     operatingSystem: 'Web',
     offers: {
@@ -1443,7 +1443,7 @@ function FinalCTASection() {
           })}
         </div>
         <p className="text-white/40 text-xs">
-          QRForge PRO · 100% Browser-Based QR Customization · No Server Processing · Your Data Never Leaves Your Device
+          QREndless PRO · 100% Browser-Based QR Customization · No Server Processing · Your Data Never Leaves Your Device
         </p>
       </div>
     </section>

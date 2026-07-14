@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * QRForge PRO — Scanner App (v7 — Complete Rewrite)
+ * QREndless — Scanner App (v7 — Complete Rewrite)
  * Full-screen QR/barcode scanner with camera, upload, and bulk scanning.
  *
  * KEY FIX over v4/v5/v6 — "Doesn't Update" Reactivity Bug:
@@ -893,7 +893,7 @@ function CameraScanner() {
           const devNow = performance.now();
           if (devNow - lastDroppedFrameLogRef.current > 5000) {
             console.warn(
-              `[QRForge Camera] ${droppedFrameCountRef.current} frames skipped — worker pool queue depth: ${getScannerPool().queueDepth}, busy: ${getScannerPool().busyCount}/${getScannerPool().workerCount}`
+              `[QREndless Camera] ${droppedFrameCountRef.current} frames skipped — worker pool queue depth: ${getScannerPool().queueDepth}, busy: ${getScannerPool().busyCount}/${getScannerPool().workerCount}`
             );
             lastDroppedFrameLogRef.current = devNow;
             droppedFrameCountRef.current = 0;
@@ -1769,7 +1769,7 @@ function ScanHistoryPanel() {
           re-loadable .json file. 100% browser-based, zero server calls. */}
       <DesignJsonButtons
         store={useScannerStore}
-        filename="qrforge-scanner"
+        filename="qrendless-scanner"
         label="Scanner"
         className="grid grid-cols-2 gap-1 sm:gap-1.5"
       />

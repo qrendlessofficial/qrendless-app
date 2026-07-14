@@ -231,7 +231,7 @@ export default function CustomizeDownloadPage() {
 
   // ─── Filename ──────────────────────────────────────────────────────────────
   const getFilename = useCallback(() => {
-    let name = filename || 'qrforge-custom-qr';
+    let name = filename || 'qrendless-custom-qr';
     if (includeDate) name += `_${new Date().toISOString().split('T')[0]}`;
     return name;
   }, [filename, includeDate]);
@@ -654,7 +654,7 @@ export default function CustomizeDownloadPage() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'qrforge-design-package.zip';
+      a.download = 'qrendless-design-package.zip';
       a.style.display = 'none';
       document.body.appendChild(a);
       a.click();
@@ -666,7 +666,7 @@ export default function CustomizeDownloadPage() {
       });
 
       toast.success('Design package downloaded', {
-        description: `qrforge-design-package.zip — design.json${store.logoEnabled && store.logoDataUrl ? ' + logo.png' : ''}`,
+        description: `qrendless-design-package.zip — design.json${store.logoEnabled && store.logoDataUrl ? ' + logo.png' : ''}`,
         duration: 4000,
       });
     } catch (e) {
@@ -1042,7 +1042,7 @@ export default function CustomizeDownloadPage() {
           type="text"
           value={filename}
           onChange={(e) => setFilename(e.target.value)}
-          placeholder="qrforge-custom-qr"
+          placeholder="qrendless-custom-qr"
           className="h-10 sm:h-7 text-[12px] sm:text-[11px] flex-1 min-w-[140px]"
         />
         <span className="text-xs text-muted-foreground shrink-0 tabular-nums">.{(downloadFormat || 'png').replace('png-transparent', 'png')}</span>

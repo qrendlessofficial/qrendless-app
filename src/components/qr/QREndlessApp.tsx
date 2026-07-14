@@ -66,7 +66,7 @@ class QRErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> 
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    console.error('[QRForge ErrorBoundary]', error, errorInfo);
+    console.error('[QREndless ErrorBoundary]', error, errorInfo);
   }
 
   render() {
@@ -311,7 +311,7 @@ function Footer() {
             🔒 Zero-knowledge · No server processing · Your data never leaves your device
           </p>
           <p className="text-[10px] sm:text-[10px] text-muted-foreground/40">
-            QRForge PRO · 100% Browser-Based QR Generation
+            QREndless PRO · 100% Browser-Based QR Generation
           </p>
         </div>
       </div>
@@ -380,7 +380,7 @@ function BottomActionBar() {
   const handleQuickDownload = useCallback(async () => {
     if (!encodedContent) return;
     const qrGenerator = await import('@/lib/qr-generator');
-    const fname = `qrforge-${downloadFormat}`;
+    const fname = `qrendless-${downloadFormat}`;
     const colorOpts = { errorCorrectionLevel, color: { dark: foregroundColor, light: backgroundColor } };
     switch (downloadFormat) {
       case 'png':
@@ -552,7 +552,7 @@ function useSessionPersistence() {
           if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
           saveTimeoutRef.current = setTimeout(() => {
             try {
-              sessionStorage.setItem('qrforge-single-session', serialized);
+              sessionStorage.setItem('qrendless-single-session', serialized);
             } catch {
               // Storage full or unavailable
             }
@@ -575,7 +575,7 @@ function useSessionPersistence() {
     hasRestored.current = true;
 
     try {
-      const saved = sessionStorage.getItem('qrforge-single-session');
+      const saved = sessionStorage.getItem('qrendless-single-session');
       if (!saved) return;
 
       const data = JSON.parse(saved);
@@ -688,7 +688,7 @@ function useLiveQRRegeneration() {
 
 // ─── Main App ────────────────────────────────────────────────────────────────
 
-export function QRForgeApp() {
+export function QREndlessApp() {
   const step = useQRStore((s) => s.step);
   useKeyboardShortcuts();
   useSessionPersistence();
@@ -722,4 +722,4 @@ export function QRForgeApp() {
   );
 }
 
-export default QRForgeApp;
+export default QREndlessApp;

@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * QRForge PRO — Premium AdSense-Approval Footer
+ * QREndless — Premium AdSense-Approval Footer
  *
  * Redesigned with:
  * - Brand + About section with trust badges
@@ -60,14 +60,14 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 // ─── Legal Page Content ────────────────────────────────────────────────────
 
 const PRIVACY_POLICY = `
-QRForge PRO — Privacy Policy
+QREndless — Privacy Policy
 Last updated: June 2025
 
 1. Introduction
-QRForge PRO ("we," "our," or "us") is committed to protecting your privacy. This Privacy Policy explains how we handle information when you use our website at qrforge.pro (the "Service").
+QREndless ("we," "our," or "us") is committed to protecting your privacy. This Privacy Policy explains how we handle information when you use our website at qrendless.com (the "Service").
 
 2. Data Collection
-QRForge PRO is a 100% browser-based application. We do NOT collect, store, transmit, or process any personal data on our servers. All QR code generation, scanning, customization, encryption, and enhancement operations occur entirely within your web browser using client-side JavaScript and WebAssembly.
+QREndless is a 100% browser-based application. We do NOT collect, store, transmit, or process any personal data on our servers. All QR code generation, scanning, customization, encryption, and enhancement operations occur entirely within your web browser using client-side JavaScript and WebAssembly.
 
 Specifically, we DO NOT:
 - Collect personal identification information (name, email, phone number)
@@ -81,7 +81,7 @@ Specifically, we DO NOT:
 The Service uses your browser's local storage (localStorage) to save your preferences such as theme selection, recent QR code settings, and tool state. This data remains exclusively on your device and is never transmitted to any server.
 
 4. Third-Party Services
-QRForge PRO does not integrate with any third-party analytics, advertising, or tracking services. We do not use Google Analytics, Facebook Pixel, or any similar tracking technologies.
+QREndless does not integrate with any third-party analytics, advertising, or tracking services. We do not use Google Analytics, Facebook Pixel, or any similar tracking technologies.
 
 5. Data Security
 Since all processing occurs in your browser and no data is transmitted to our servers, the risk of data breaches through our infrastructure is eliminated. Your data security is guaranteed by design, not by policy.
@@ -93,18 +93,18 @@ Our Service does not address anyone under the age of 13. We do not knowingly col
 We may update this Privacy Policy from time to time. Changes will be posted on this page with an updated revision date.
 
 8. Contact Us
-If you have questions about this Privacy Policy, please contact us at privacy@qrforge.pro.
+If you have questions about this Privacy Policy, please contact us at privacy@qrendless.com.
 `;
 
 const TERMS_OF_SERVICE = `
-QRForge PRO — Terms of Service
+QREndless — Terms of Service
 Last updated: June 2025
 
 1. Acceptance of Terms
-By accessing and using QRForge PRO at qrforge.pro (the "Service"), you agree to be bound by these Terms of Service. If you do not agree with these terms, please do not use the Service.
+By accessing and using QREndless at qrendless.com (the "Service"), you agree to be bound by these Terms of Service. If you do not agree with these terms, please do not use the Service.
 
 2. Description of Service
-QRForge PRO is a free, browser-based QR code toolkit that provides tools for generating, customizing, scanning, enhancing, decoding, and password-protecting QR codes and barcodes. All processing occurs entirely within your web browser.
+QREndless is a free, browser-based QR code toolkit that provides tools for generating, customizing, scanning, enhancing, decoding, and password-protecting QR codes and barcodes. All processing occurs entirely within your web browser.
 
 3. Use of the Service
 You may use the Service for personal, educational, and commercial purposes. You agree NOT to:
@@ -114,7 +114,7 @@ You may use the Service for personal, educational, and commercial purposes. You 
 - Use the Service in any way that could damage, disable, or impair the Service
 
 4. Intellectual Property
-The QRForge PRO application, including its design, code, and visual elements, is the intellectual property of QRForge PRO. QR codes generated using the Service belong to the user who created them.
+The QREndless application, including its design, code, and visual elements, is the intellectual property of QREndless. QR codes generated using the Service belong to the user who created them.
 
 5. Disclaimer of Warranties
 THE SERVICE IS PROVIDED "AS IS" AND "AS AVAILABLE" WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT.
@@ -134,18 +134,18 @@ We reserve the right to modify or discontinue the Service at any time without no
 These Terms shall be governed by and construed in accordance with applicable laws.
 
 9. Contact
-For questions about these Terms, please contact us at legal@qrforge.pro.
+For questions about these Terms, please contact us at legal@qrendless.com.
 `;
 
 const COOKIE_POLICY = `
-QRForge PRO — Cookie Policy
+QREndless — Cookie Policy
 Last updated: June 2025
 
 1. What Are Cookies?
 Cookies are small text files stored on your device when you visit a website. They are widely used to make websites work more efficiently and to provide information to website owners.
 
 2. Our Cookie Usage
-QRForge PRO has a minimal cookie footprint. We believe in privacy by design.
+QREndless has a minimal cookie footprint. We believe in privacy by design.
 
 Essential Local Storage (Not Cookies):
 - Theme Preference: Stores your light/dark mode preference
@@ -160,7 +160,7 @@ We DO NOT Use Cookies For:
 - Cross-site tracking
 
 3. Third-Party Cookies
-QRForge PRO does not load any third-party cookies. We do not use Google Analytics, Facebook Pixel, ad networks, or any other third-party tracking services.
+QREndless does not load any third-party cookies. We do not use Google Analytics, Facebook Pixel, ad networks, or any other third-party tracking services.
 
 4. Managing Local Storage
 You can clear local storage data at any time through your browser settings:
@@ -173,18 +173,18 @@ You can clear local storage data at any time through your browser settings:
 We may update this Cookie Policy from time to time. Any changes will be reflected on this page.
 
 6. Contact
-For questions about this Cookie Policy, please contact us at privacy@qrforge.pro.
+For questions about this Cookie Policy, please contact us at privacy@qrendless.com.
 `;
 
 const DISCLAIMER = `
-QRForge PRO — Disclaimer
+QREndless — Disclaimer
 Last updated: June 2025
 
 1. General Disclaimer
-QRForge PRO is a free, browser-based QR code toolkit provided "as is" without any representations or warranties, express or implied. We make no representations or warranties in relation to the completeness, accuracy, reliability, or suitability of the Service.
+QREndless is a free, browser-based QR code toolkit provided "as is" without any representations or warranties, express or implied. We make no representations or warranties in relation to the completeness, accuracy, reliability, or suitability of the Service.
 
 2. No Professional Advice
-The content and functionality of QRForge PRO do not constitute professional advice of any kind. You should not rely on the Service as a substitute for professional advice relevant to your specific situation.
+The content and functionality of QREndless do not constitute professional advice of any kind. You should not rely on the Service as a substitute for professional advice relevant to your specific situation.
 
 3. QR Code Accuracy
 While we strive to generate and decode QR codes accurately, we cannot guarantee that:
@@ -193,7 +193,7 @@ While we strive to generate and decode QR codes accurately, we cannot guarantee 
 - The decoded content matches the original intent of the QR code creator
 
 4. Security Disclaimer
-Although QRForge PRO processes all data locally in your browser and implements security features such as AES-256-GCM encryption for the Password Protect tool, no system is completely secure. You are responsible for:
+Although QREndless processes all data locally in your browser and implements security features such as AES-256-GCM encryption for the Password Protect tool, no system is completely secure. You are responsible for:
 - Keeping your encryption passwords safe
 - Verifying the content of scanned QR codes before taking action
 - Not scanning QR codes from untrusted sources
@@ -202,10 +202,10 @@ Although QRForge PRO processes all data locally in your browser and implements s
 QR codes generated or decoded by the Service may contain links to third-party websites. We are not responsible for the content, privacy practices, or security of those external sites.
 
 6. Use at Your Own Risk
-Your use of QRForge PRO is at your sole risk. We disclaim all liability for any loss, damage, or harm arising from your use of the Service.
+Your use of QREndless is at your sole risk. We disclaim all liability for any loss, damage, or harm arising from your use of the Service.
 
 7. Contact
-For questions about this Disclaimer, please contact us at legal@qrforge.pro.
+For questions about this Disclaimer, please contact us at legal@qrendless.com.
 `;
 
 // ─── Footer Data ───────────────────────────────────────────────────────────
@@ -248,11 +248,11 @@ const BLOG_POSTS = [
 ];
 
 const SHARE_PLATFORMS = [
-  { name: 'Twitter / X', icon: '𝕏', url: 'https://twitter.com/intent/tweet?text=Check%20out%20QRForge%20PRO%20-%20Free%20QR%20Code%20Toolkit%20with%201%2C469%2B%20types!&url=https://qrforge.pro' },
-  { name: 'Facebook', icon: 'f', url: 'https://www.facebook.com/sharer/sharer.php?u=https://qrforge.pro' },
-  { name: 'LinkedIn', icon: 'in', url: 'https://www.linkedin.com/sharing/share-offsite/?url=https://qrforge.pro' },
-  { name: 'WhatsApp', icon: '💬', url: 'https://wa.me/?text=Check%20out%20QRForge%20PRO%20-%20Free%20QR%20Code%20Toolkit!%20https://qrforge.pro' },
-  { name: 'Reddit', icon: 'R', url: 'https://reddit.com/submit?url=https://qrforge.pro&title=QRForge%20PRO%20-%20Free%20QR%20Code%20Toolkit' },
+  { name: 'Twitter / X', icon: '𝕏', url: 'https://twitter.com/intent/tweet?text=Check%20out%20QREndless%20-%20Free%20QR%20Code%20Toolkit%20with%201%2C469%2B%20types!&url=https://qrendless.com' },
+  { name: 'Facebook', icon: 'f', url: 'https://www.facebook.com/sharer/sharer.php?u=https://qrendless.com' },
+  { name: 'LinkedIn', icon: 'in', url: 'https://www.linkedin.com/sharing/share-offsite/?url=https://qrendless.com' },
+  { name: 'WhatsApp', icon: '💬', url: 'https://wa.me/?text=Check%20out%20QREndless%20-%20Free%20QR%20Code%20Toolkit!%20https://qrendless.com' },
+  { name: 'Reddit', icon: 'R', url: 'https://reddit.com/submit?url=https://qrendless.com&title=QREndless%20-%20Free%20QR%20Code%20Toolkit' },
 ];
 
 // ─── Legal Dialog Component ────────────────────────────────────────────────
@@ -372,13 +372,13 @@ export default function PremiumFooter() {
   }, [setMode]);
 
   const handleCopyLink = useCallback(() => {
-    navigator.clipboard.writeText('https://qrforge.pro').then(() => {
+    navigator.clipboard.writeText('https://qrendless.com').then(() => {
       setLinkCopied(true);
       setTimeout(() => setLinkCopied(false), 2000);
     }).catch(() => {
       // Fallback
       const textarea = document.createElement('textarea');
-      textarea.value = 'https://qrforge.pro';
+      textarea.value = 'https://qrendless.com';
       document.body.appendChild(textarea);
       textarea.select();
       document.execCommand('copy');
@@ -391,9 +391,9 @@ export default function PremiumFooter() {
   const handleShare = useCallback(() => {
     if (navigator.share) {
       navigator.share({
-        title: 'QRForge PRO — Free QR Code Toolkit',
+        title: 'QREndless — Free QR Code Toolkit',
         text: 'Generate 1,469+ QR types, scan barcodes, decode, enhance, encrypt. 100% browser-based, no sign-up.',
-        url: 'https://qrforge.pro',
+        url: 'https://qrendless.com',
       }).catch(() => {});
     } else {
       handleCopyLink();
@@ -420,7 +420,7 @@ export default function PremiumFooter() {
                 </div>
                 <div>
                   <span className="text-base font-extrabold tracking-tight text-foreground">
-                    QRForge{' '}
+                    QREndless{' '}
                     <span className="text-[10px] sm:text-[10px] font-bold uppercase tracking-wider text-primary dark:text-foreground">
                       PRO
                     </span>
@@ -640,11 +640,11 @@ export default function PremiumFooter() {
                   Contact
                 </h4>
                 <a
-                  href="mailto:contact@qrforge.pro"
+                  href="mailto:contact@qrendless.com"
                   className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] break-all sm:break-normal"
                 >
                   <Mail className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
-                  contact@qrforge.pro
+                  contact@qrendless.com
                 </a>
               </div>
             </div>
@@ -656,7 +656,7 @@ export default function PremiumFooter() {
           <Separator className="bg-border/30" />
           <div className="py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
             <p className="text-[11px] sm:text-xs font-medium text-foreground/70">
-              Share QRForge PRO
+              Share QREndless
             </p>
             <div className="flex items-center gap-2 sm:gap-2.5">
               {SHARE_PLATFORMS.map((platform) => (
@@ -687,7 +687,7 @@ export default function PremiumFooter() {
           <Separator className="bg-border/30" />
           <div className="py-4 sm:py-5 flex flex-col sm:flex-row items-center justify-between gap-3">
             <p className="text-[10px] sm:text-[11px] text-muted-foreground text-center sm:text-left leading-relaxed">
-              &copy; {new Date().getFullYear()} QRForge PRO. All rights reserved. Free, open-source QR code toolkit. 100% browser-based.
+              &copy; {new Date().getFullYear()} QREndless. All rights reserved. Free, open-source QR code toolkit. 100% browser-based.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-x-3 sm:gap-x-4 gap-y-2">
               <button

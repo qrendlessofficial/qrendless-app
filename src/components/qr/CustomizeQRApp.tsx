@@ -344,7 +344,7 @@ function Footer() {
             🔒 Zero-knowledge · No server processing · Your data never leaves your device
           </p>
           <p className="text-xs sm:text-xs text-muted-foreground/40">
-            QRForge PRO · Premium QR Customization
+            QREndless · Premium QR Customization
           </p>
         </div>
       </div>
@@ -415,7 +415,7 @@ function BottomActionBar() {
       toast.error('Download failed', { description: 'Could not load export module. Check your connection or browser extensions.' });
       return;
     }
-    const fname = `qrforge-custom-${downloadFormat}`;
+    const fname = `qrendless-custom-${downloadFormat}`;
     try {
       switch (downloadFormat) {
         case 'png':
@@ -639,7 +639,7 @@ function useSessionPersistence() {
         // We snapshot formData for EVERY type the user has touched into a
         // single map so that, after a reload, switching types still restores
         // each type's previously-typed form values. The store's real-time
-        // setSelectedType writes to scattered `qrforge-customize-formdata-*`
+        // setSelectedType writes to scattered `qrendless-customize-formdata-*`
         // keys; here we consolidate them into the session JSON and cap to the
         // last 10 typeIds to prevent unbounded growth.
         try {
@@ -651,8 +651,8 @@ function useSessionPersistence() {
           // Pull in other types' saved formData from the scattered keys.
           for (let i = 0; i < sessionStorage.length; i++) {
             const k = sessionStorage.key(i);
-            if (!k || !k.startsWith('qrforge-customize-formdata-')) continue;
-            const typeId = k.slice('qrforge-customize-formdata-'.length);
+            if (!k || !k.startsWith('qrendless-customize-formdata-')) continue;
+            const typeId = k.slice('qrendless-customize-formdata-'.length);
             if (typeId === String(state.selectedTypeId)) continue; // already included
             try {
               const v = sessionStorage.getItem(k);
@@ -684,7 +684,7 @@ function useSessionPersistence() {
         if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
         saveTimeoutRef.current = setTimeout(() => {
           try {
-            sessionStorage.setItem('qrforge-customize-session', serialized);
+            sessionStorage.setItem('qrendless-customize-session', serialized);
           } catch (e: unknown) {
             // QuotaExceededError — typically caused by a large base64 logo
             // accumulating across changes. Purge the bad key and disable
@@ -692,7 +692,7 @@ function useSessionPersistence() {
             const errName = (e as { name?: string })?.name || '';
             if (errName === 'QuotaExceededError' || errName === 'NS_ERROR_DOM_QUOTA_REACHED' || errName === 'QuotaExceeded') {
               console.warn('[CustomizeQR] sessionStorage quota exceeded — disabling session persistence for this tab.');
-              try { sessionStorage.removeItem('qrforge-customize-session'); } catch { /* ignore */ }
+              try { sessionStorage.removeItem('qrendless-customize-session'); } catch { /* ignore */ }
               persistenceDisabledRef.current = true;
               // Item 3.2 — one-time toast warning so the user knows their
               // work won't be auto-restored and they should Save JSON.
@@ -726,13 +726,13 @@ function useSessionPersistence() {
     hasRestored.current = true;
 
     try {
-      const saved = sessionStorage.getItem('qrforge-customize-session');
+      const saved = sessionStorage.getItem('qrendless-customize-session');
       if (!saved) return;
 
       const data = JSON.parse(saved);
       if (!data || typeof data !== 'object') {
         // Stored value isn't a valid object — purge it.
-        sessionStorage.removeItem('qrforge-customize-session');
+        sessionStorage.removeItem('qrendless-customize-session');
         return;
       }
 
@@ -790,7 +790,7 @@ function useSessionPersistence() {
             if (formData && typeof formData === 'object' && !Array.isArray(formData)) {
               try {
                 sessionStorage.setItem(
-                  `qrforge-customize-formdata-${typeId}`,
+                  `qrendless-customize-formdata-${typeId}`,
                   JSON.stringify(formData)
                 );
               } catch { /* sessionStorage full — skip */ }
@@ -862,7 +862,7 @@ function useSessionPersistence() {
       // Corrupted JSON (e.g., browser crashed mid-write, or partial string).
       // Purge the poison so the next reload starts clean instead of crashing again.
       console.warn('[CustomizeQR] Corrupted session data detected, clearing.', e);
-      try { sessionStorage.removeItem('qrforge-customize-session'); } catch { /* ignore */ }
+      try { sessionStorage.removeItem('qrendless-customize-session'); } catch { /* ignore */ }
     }
   }, []);
 }

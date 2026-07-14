@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * QRForge PRO — Decoder Enhanced Wrapper
+ * QREndless — Decoder Enhanced Wrapper
  *
  * Wraps the DecoderApp with comprehensive SEO & ad content
  * to solve the "Thin Content" SEO trap.
@@ -45,23 +45,23 @@ import {
 const FAQ_ITEMS = [
   {
     question: 'How do I convert a QR code to JSON?',
-    answer: 'Upload any QR code image to QRForge PRO Decoder, and it instantly converts the decoded data into structured JSON. WiFi QR codes parse into ssid, password, and encryption fields. URLs parse into protocol, hostname, pathname, and query. The JSON output is API-ready — copy it directly into your backend.',
+    answer: 'Upload any QR code image to QREndless Decoder, and it instantly converts the decoded data into structured JSON. WiFi QR codes parse into ssid, password, and encryption fields. URLs parse into protocol, hostname, pathname, and query. The JSON output is API-ready — copy it directly into your backend.',
   },
   {
     question: 'Can I convert a QR code to Python or JavaScript code?',
-    answer: 'Yes. QRForge PRO generates executable Python and JavaScript scripts from any QR code. The scripts auto-detect the QR type (URL, WiFi, email, phone, vCard) and include type-specific parsing logic. Just copy the code and run it — no manual data entry needed.',
+    answer: 'Yes. QREndless generates executable Python and JavaScript scripts from any QR code. The scripts auto-detect the QR type (URL, WiFi, email, phone, vCard) and include type-specific parsing logic. Just copy the code and run it — no manual data entry needed.',
   },
   {
     question: 'Is the QR code decoder secure? Does it upload my data?',
-    answer: 'Absolutely secure. QRForge PRO processes everything 100% in your browser using client-side JavaScript. Your images never leave your device — no server uploads, no cloud storage, no tracking. Credit card numbers and SSNs are automatically masked in the display output while preserving the original for your clipboard copy.',
+    answer: 'Absolutely secure. QREndless processes everything 100% in your browser using client-side JavaScript. Your images never leave your device — no server uploads, no cloud storage, no tracking. Credit card numbers and SSNs are automatically masked in the display output while preserving the original for your clipboard copy.',
   },
   {
     question: 'What image formats are supported for QR code decoding?',
-    answer: 'QRForge PRO supports PNG, JPG/JPEG, WebP, GIF, and BMP images. SVG is intentionally blocked because it can contain executable JavaScript (XSS risk). Maximum file size is 20MB, and images larger than 2048px are automatically downscaled for optimal decoding performance.',
+    answer: 'QREndless supports PNG, JPG/JPEG, WebP, GIF, and BMP images. SVG is intentionally blocked because it can contain executable JavaScript (XSS risk). Maximum file size is 20MB, and images larger than 2048px are automatically downscaled for optimal decoding performance.',
   },
   {
     question: 'What types of barcodes and QR codes can be decoded?',
-    answer: 'QRForge PRO supports 14 barcode formats: QR Code, Data Matrix, Aztec, PDF417, Code 128, Code 39, Code 93, EAN-13, EAN-8, UPC-A, UPC-E, ITF, and Codabar. This covers every major 1D and 2D barcode format used in logistics, pharma, travel boarding passes, retail, and manufacturing.',
+    answer: 'QREndless supports 14 barcode formats: QR Code, Data Matrix, Aztec, PDF417, Code 128, Code 39, Code 93, EAN-13, EAN-8, UPC-A, UPC-E, ITF, and Codabar. This covers every major 1D and 2D barcode format used in logistics, pharma, travel boarding passes, retail, and manufacturing.',
   },
   {
     question: 'What is the difference between QR Code Scanner and QR Code Decoder?',
@@ -73,7 +73,7 @@ const FAQ_ITEMS = [
   },
   {
     question: 'Does the Decoder work with transparent PNG QR codes?',
-    answer: 'Yes. QRForge PRO automatically composites transparent PNGs onto a white background before decoding. Without this step, transparent QR codes turn into gray sludge due to premultiplied alpha corruption. Our pipeline guarantees clean pixel data for reliable decoding.',
+    answer: 'Yes. QREndless automatically composites transparent PNGs onto a white background before decoding. Without this step, transparent QR codes turn into gray sludge due to premultiplied alpha corruption. Our pipeline guarantees clean pixel data for reliable decoding.',
   },
 ];
 
@@ -399,7 +399,7 @@ function DecoderAdSection() {
       {/* Section 8: Bottom CTA */}
       <section className="py-10 px-4 text-center border-t border-border/40">
         <p className="text-sm text-muted-foreground">
-          QRForge PRO Decoder — 100% free, unlimited, browser-based QR code to code conversion.
+          QREndless Decoder — 100% free, unlimited, browser-based QR code to code conversion.
           No sign-up required. No data leaves your device.
         </p>
       </section>

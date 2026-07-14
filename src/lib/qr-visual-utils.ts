@@ -1,5 +1,5 @@
 /**
- * QRForge PRO - Shared Visual Scaling Utilities
+ * QREndless - Shared Visual Scaling Utilities
  * Ensures consistent visual representation of QR code size across ALL previews:
  * - Main showcase preview (QRPreview.tsx)
  * - Custom edit preview (PrintSizeSelector.tsx)

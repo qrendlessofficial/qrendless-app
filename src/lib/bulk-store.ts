@@ -1,5 +1,5 @@
 /**
- * QRForge PRO - Bulk QR Store
+ * QREndless - Bulk QR Store
  * Central state management for the Bulk QR creation tool
  *
  * Security: crypto.randomUUID for IDs, field truncation, file size limits
@@ -332,7 +332,7 @@ const initialBulkState = {
   downloadFormat: 'png' as const,
   downloadSize: 21, // Default small size — user can set any size from 0+
   errorCorrectionLevel: 'M' as const,
-  filename: 'qrforge-bulk',
+  filename: 'qrendless-bulk',
   includeDate: false,
   // 🟢 NEW: Smart Filename Template — Dynamic ZIP filenames based on row data.
   // E.g. "{company}-{product}" → "Acme-Laptop.png" instead of "website-url-001.png"
@@ -956,7 +956,7 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
     // 🔴 FIX U9: Reset document.title on cancel so the tab doesn't stay as
     // "(45%) QR Generation..." if the user cancels mid-generation and navigates away.
     if (typeof document !== 'undefined') {
-      document.title = 'QRForge PRO';
+      document.title = 'QREndless';
     }
     set((state) => ({
       generationCancelled: true,
@@ -1153,9 +1153,9 @@ if (typeof window !== 'undefined' && process.env.NODE_ENV === 'development') {
 }
 
 // ─── Auto-Save (draft persistence) ──────────────────────────────────────────
-// One-line auto-save. Restore on app load happens in BulkQRForgeApp via
+// One-line auto-save. Restore on app load happens in BulkQREndlessApp via
 // restoreAutoSave(). The 4 MB size guard silently skips if `rows` (with per-
 // row base64 dataUrls) is too large — acceptable, the user can re-generate.
-createAutoSave(useBulkStore, 'qrforge-autosave-bulk', {
+createAutoSave(useBulkStore, 'qrendless-autosave-bulk', {
   exclude: ['isGenerating', 'isPaused'],
 });

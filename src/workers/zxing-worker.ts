@@ -1,5 +1,5 @@
 /**
- * QRForge PRO — Multi-Engine Scanner Worker (v12 — Truly Instant)
+ * QREndless — Multi-Engine Scanner Worker (v12 — Truly Instant)
  * Multi-format barcode/QR decoder running off the main thread.
  *
  * v12 CRITICAL optimizations over v11 — WHY IT WAS STILL SLOW:

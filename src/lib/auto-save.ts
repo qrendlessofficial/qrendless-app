@@ -8,12 +8,12 @@
  *
  *   import { createAutoSave } from '@/lib/auto-save';
  *   export const useMyStore = create<MyState>(...);
- *   createAutoSave(useMyStore, 'qrforge-autosave-mytool');
+ *   createAutoSave(useMyStore, 'qrendless-autosave-mytool');
  *
  * Usage in a tool's main component (via the upgraded hook):
  *
  *   import { useAutoSaveRestore } from '@/hooks/use-auto-save-restore';
- *   const persistence = useAutoSaveRestore(useMyStore, 'qrforge-autosave-mytool');
+ *   const persistence = useAutoSaveRestore(useMyStore, 'qrendless-autosave-mytool');
  *   // persistence.draftAge, persistence.restoreDraft(), etc.
  *
  * How it works

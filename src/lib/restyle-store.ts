@@ -1,5 +1,5 @@
 /**
- * QRForge PRO - Restyle Store
+ * QREndless - Restyle Store
  * Upload any styled QR, extract colors & data, generate new QR with your data
  */
 
@@ -524,6 +524,6 @@ export function parseToCustomSchema(data: string): {
 
 // ─── Auto-Save ──────────────────────────────────────────────────────────────
 
-createAutoSave(useRestyleStore, 'qrforge-autosave-restyle', {
+createAutoSave(useRestyleStore, 'qrendless-autosave-restyle', {
   exclude: ['originalImageUrl', 'generatedQrDataUrl', 'generatedQrSvgString', 'processing', 'originalStyleMap'],
 });

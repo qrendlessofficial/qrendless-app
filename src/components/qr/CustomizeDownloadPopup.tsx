@@ -235,7 +235,7 @@ export default function CustomizeDownloadPage({ onBack }: CustomizeDownloadPageP
   // ─── Filename ───────────────────────────────────────────────────────────────
 
   const getFilename = useCallback(() => {
-    let name = filename || 'qrforge-custom-qr';
+    let name = filename || 'qrendless-custom-qr';
     if (includeDate) name += `_${new Date().toISOString().split('T')[0]}`;
     return name;
   }, [filename, includeDate]);
@@ -384,10 +384,10 @@ export default function CustomizeDownloadPage({ onBack }: CustomizeDownloadPageP
         selectedTypeId: selectedType.id, downloadSize, foregroundColor, backgroundColor,
         errorCorrectionLevel, downloadFormat, isCustomized: true, dotStyle, finderStyle,
       };
-      const existing = JSON.parse(localStorage.getItem('qrforge-history') || '[]');
+      const existing = JSON.parse(localStorage.getItem('qrendless-history') || '[]');
       existing.unshift(historyItem);
       if (existing.length > 50) existing.splice(50);
-      localStorage.setItem('qrforge-history', JSON.stringify(existing));
+      localStorage.setItem('qrendless-history', JSON.stringify(existing));
       toast.success('Saved to history!', { description: 'Find it in your QR History' });
     } catch {
       toast.error('Save failed', { description: 'Could not save to local storage' });
@@ -821,7 +821,7 @@ function DownloadPageContent({
       {/* ── Filename ── */}
       <div className="flex flex-wrap items-center gap-2">
         <Input type="text" value={filename} onChange={(e) => setFilename(e.target.value)}
-          placeholder={selectedType?.filenamePrefix || 'qrforge-custom-qr'}
+          placeholder={selectedType?.filenamePrefix || 'qrendless-custom-qr'}
           className="h-9 sm:h-8 text-[12px] sm:text-[11px] flex-1 min-w-[120px]" />
         <span className="text-[9px] text-muted-foreground shrink-0 tabular-nums">.{getFormatExtension()}</span>
         <label className="flex items-center gap-1.5 shrink-0 cursor-pointer min-h-[32px]">

@@ -1,5 +1,5 @@
 /**
- * QRForge PRO - Frame Geometry Reference
+ * QREndless - Frame Geometry Reference
  * Extracted from SVG frame designs and canvas rendering code.
  *
  * All proportions are relative to `qrSize` (the square QR code rendering size).

@@ -233,3 +233,229 @@ Stage Summary:
 - Brand column now includes Share and Copy Link buttons
 - Removed static FEATURES_LIST in favor of dynamic Categories + Blog content
 - All tested on mobile and desktop viewports with zero errors
+
+---
+Task ID: 5
+Agent: Sub Agent (Task 2)
+Task: Rename brand in shared components (QRForge → QREndless)
+
+Work Log:
+- Starting mass brand rename across 6 files in shared components
+- Note: LegalPageDialog.tsx was found at src/components/qr/ not src/components/shared/ (processing actual file)
+- Replacement rules applied in order: QRForge PRO → QREndless, QRForge Pro → QREndless, qrforge.pro → qrendless.com, QR Forge → QREndless, QRForge → QREndless, qrforge → qrendless, qr-forge → qr-endless
+
+Completed replacements per file:
+
+  **PremiumFooter.tsx** (25+ replacements):
+  - QRForge PRO → QREndless: comment, privacy policy header ×2, privacy policy text ×2, terms header, terms text ×2, IP clause, cookie header, cookie text ×2, disclaimer header ×2, disclaimer text, security section, liability, contact emails ×2, share title, copyright (18 instances)
+  - qrforge.pro → qrendless.com: privacy policy domain, terms domain, contact@qrendless.com ×2, share URLs ×5, copy link URL ×2, share API URL (12 instances)
+  - QRForge → QREndless: brand name in footer heading (1 instance)
+  - Fixed URL-encoded QREndless%20PRO → QREndless%20 in share platform URLs (3 instances)
+
+  **LegalPageDialog.tsx** (at src/components/qr/) (17+ replacements):
+  - QRForge PRO → QREndless: privacy policy ×2, data collection, terms ×2, ownership, liability, disclaimer ×2, about, DMCA, copyright, footer (13+ instances)
+  - qrforgepro.com → qrendless.com: privacy@, legal@, hello@, dmca@, support@ email domains (9 instances)
+
+  **OfflineBanner.tsx** (2 replacements):
+  - QRForge → QREndless: offline banner text "QREndless continues to work fully"
+  - qrforge → qrendless: COMPAT_DISMISSED_KEY 'qrendless-compat-warning-dismissed'
+
+  **PWAInstallBanner.tsx** (3 replacements):
+  - QRForge PRO → QREndless: comment "install QREndless", aria-label "Install QREndless app", button text "Install QREndless"
+  - qrforge → qrendless: DISMISS_KEY 'qrendless-pwa-install-dismissed'
+
+  **DesignJsonButtons.tsx** (3 replacements):
+  - QRForge → QREndless: version mismatch toast "saved with version of QREndless"
+  - qrforge-design → qrendless-design: default filename (2 instances in code + 1 in comment)
+
+  **UploadJsonButton.tsx** (1 replacement):
+  - QRForge → QREndless: version mismatch toast "saved with version of QREndless"
+
+- Verified: grep for QRForge|qrforge|qr-forge across all 6 target files returns ZERO matches
+- Status: COMPLETED
+
+---
+Task ID: 3
+Agent: Sub Agent
+Task: Mass brand rename in QR components (QRForge → QREndless)
+
+Work Log:
+- Starting brand rename across /home/z/my-project/src/components/qr/
+- Found 33 files with old brand references (43 total .tsx files in directory)
+- Patterns found: QRForge PRO (7 files), QRForge (25 files), qrforge (22 files)
+- Patterns NOT found: QRForge Pro, qrforge.pro (in QR files), QR Forge, qr-forge
+- Applied replacements in order to avoid double-replacement
+
+Completed replacements per file:
+
+  **DecoderLandingPage.tsx**: QRForge PRO → QREndless, qrforge.pro → qrendless.com, QRForge → QREndless
+  **BulkQRLandingPage.tsx**: QRForge PRO → QREndless, qrforge.pro → qrendless.com, QRForge → QREndless, qrforge → qrendless
+  **QualityConverterApp.tsx**: QRForge PRO → QREndless, qrforge → qrendless
+  **DecoderApp.tsx**: QRForge PRO → QREndless, qrforge → qrendless
+  **ScannerApp.tsx**: QRForge PRO → QREndless, QRForge → QREndless, qrforge → qrendless
+  **ScannerEnhanced.tsx**: QRForge PRO → QREndless
+  **DecoderEnhanced.tsx**: QRForge PRO → QREndless
+  **BulkScanner.tsx**: QRForge PRO → QREndless, qrforge → qrendless
+  **RestyleApp.tsx**: QRForge PRO → QREndless
+  **CustomizeQRApp.tsx**: QRForge PRO → QREndless, qrforge → qrendless
+  **RenamerApp.tsx**: QRForge PRO → QREndless
+  **enhance/constants.ts**: QRForge PRO → QREndless
+  **QRGeneratorLandingPage.tsx**: QRForge PRO → QREndless, QRForge → QREndless, qrforge → qrendless
+  **BulkQRForgeApp.tsx**: QRForge → QREndless, qrforge → qrendless
+  **DownloadPanel.tsx**: QRForge → QREndless, qrforge → qrendless
+  **PremiumHomePage.tsx**: QRForge → QREndless, qrforge → qrendless
+  **ScannerAdSection.tsx**: QRForge → QREndless
+  **AdSenseFooter.tsx**: QRForge PRO → QREndless, QRForge → QREndless
+  **CustomizeLandingPage.tsx**: QRForge → QREndless
+  **EnhancerLandingPage.tsx**: QRForge → QREndless
+  **ScannerLandingPage.tsx**: QRForge → QREndless
+  **RestyleLandingPage.tsx**: QRForge → QREndless
+  **BulkDownloadPanel.tsx**: QRForge → QREndless, qrforge → qrendless
+  **LegalPageDialog.tsx**: QRForge → QREndless, qrforge → qrendless
+  **QRForgeApp.tsx**: QRForge → QREndless, qrforge → qrendless
+  **CategoryGrid.tsx**: qrforge → qrendless
+  **CustomizeCategoryGrid.tsx**: qrforge → qrendless
+  **CustomizeDownloadPanel.tsx**: qrforge → qrendless
+  **CustomizeDownloadPopup.tsx**: qrforge → qrendless
+  **QRHistoryPanel.tsx**: qrforge → qrendless
+  **TypeList.tsx**: qrforge → qrendless
+  **CustomizeDownloadPage.tsx**: qrforge → qrendless
+  **SingleCategoryGrid.tsx**: qrforge → qrendless
+
+Verification:
+- Searched for all 7 old patterns (QRForge PRO, QRForge Pro, qrforge.pro, QR Forge, QRForge, qrforge, qr-forge) → ZERO matches remaining
+- New brand counts: QREndless (125 occurrences across 25 files), qrendless (96 occurrences across 22 files), qrendless.com (21 occurrences across 3 files)
+- Status: COMPLETED
+
+---
+Task ID: 5
+Agent: Sub Agent
+Task: Rename brand in public/workers/hooks — QRForge → QREndless
+
+Work Log:
+- Starting brand rename across 8 files in public/, workers/, and hooks/ directories
+- Replacement rules applied in order: QRForge PRO → QREndless, QRForge Pro → QREndless, qrforge.pro → qrendless.com, QR Forge → QREndless, QRForge → QREndless, qrforge-v4 → qrendless-v5, qrforge-fonts-v4 → qrendless-fonts-v5, qrforge → qrendless, qr-forge → qr-endless
+- Completed all replacements. Summary of changes per file:
+
+  **manifest.json**: `"name": "QRForge PRO"` → `"QREndless"`, `"short_name": "QRForge"` → `"QREndless"`
+  **sw.js**: `QR Forge` → `QREndless` (comment), `qrforge-v4` → `qrendless-v5` (cache name, bumped version), `qrforge-fonts-v4` → `qrendless-fonts-v5` (font cache, bumped version)
+  **offline.html**: `QRForge PRO` → `QREndless` (title + body text, 2 instances)
+  **_headers**: `QRForge PRO` → `QREndless` (comment), `qrforge.pro` → `qrendless.com` (CORS origin, 2 instances)
+  **enhance-worker.ts**: `QRForge PRO` → `QREndless` (comment)
+  **zxing-worker.ts**: `QRForge PRO` → `QREndless` (comment)
+  **decode-worker.ts**: `QRForge PRO` → `QREndless` (comment)
+  **use-auto-save-restore.ts**: `qrforge-autosave-mytool` → `qrendless-autosave-mytool` (example key in comment)
+
+- Verified: grep for `qrforge|QRForge|qr-forge|QR Forge` across all 8 target files returns ZERO matches — all old brand names fully replaced.
+- Status: COMPLETED
+
+---
+Task ID: 4
+Agent: Sub Agent
+Task: Rename brand in src/lib/ files — QRForge PRO → QREndless
+
+Work Log:
+- Found 29 .ts files in src/lib/ via Glob
+- Grep identified brand references in all 29 files
+- Applied replacements in order: QRForge PRO → QREndless, QRForge Pro → QREndless, qrforge.pro → qrendless.com, QR Forge → QREndless, QRForge → QREndless, qrforge → qrendless, qr-forge → qr-endless
+- Patterns found: QRForge PRO (24 files), QRForge standalone (7 files), QRForge Pro (1 file), qrforge (18 files)
+- Patterns NOT found: qrforge.pro, QR Forge, qr-forge
+
+Completed replacements per file:
+
+  **customize-store.ts** (7 replacements): comment, filename 'qrendless-custom-qr', sessionStorage key ×3, createAutoSave key 'qrendless-autosave-customize'
+  **qr-generator.ts** (7 replacements): comment, PDF metadata (title/author/creator ×2), PDF footer, EPS metadata ×2, SVG title/footer
+  **qr-custom-renderer.ts** (5 replacements): comment, [QREndless] console.warn ×2, [QREndless] console.info, %%Creator EPS
+  **qr-types.ts** (3 replacements): comment, PRODID:-//QREndless//EN ×2, placeholder 'QREndless'
+  **worker-pool.ts** (5 replacements): comment, [QREndless] console.warn ×2, [QREndless] console.log, [QREndless Worker Pool] ×2
+  **i18n.ts** (3 replacements): comment qrendless-locale, 'app.name': 'QREndless', STORAGE_KEY 'qrendless-locale'
+  **tool-collections.ts** (2 replacements): DESIGNS_KEY 'qrendless-my-designs', HISTORY_KEY 'qrendless-history'
+  **logo-presets.ts** (2 replacements): key 'qrendless-pro', label 'QREndless'
+  **design-file.ts** (2 replacements): app 'QREndless', error message 'QREndless design file'
+  **bulk-store.ts** (4 replacements): comment, filename 'qrendless-bulk', document.title, createAutoSave key + QREndlessApp comment
+  **qr-store.ts** (3 replacements): comment, filename 'qrendless-qr-code', createAutoSave key 'qrendless-autosave-qr' + QREndlessApp comment
+  **restyle-store.ts** (2 replacements): comment, createAutoSave key 'qrendless-autosave-restyle'
+  **decoder-store.ts** (2 replacements): comment, createAutoSave key 'qrendless-autosave-decoder'
+  **scanner-store.ts** (3 replacements): comment, download filenames ×2, createAutoSave key 'qrendless-autosave-scanner'
+  **converter-store.ts** (3 replacements): comment, filename 'qrendless-qr-code' ×2, createAutoSave key 'qrendless-autosave-enhance'
+  **qr-protect-store.ts** (2 replacements): comment, createAutoSave key 'qrendless-autosave-protect'
+  **qr-crypto.ts** (2 replacements): comment, error message 'QREndless Protect'
+  **qr-library-renderer.ts** (2 replacements): comment, default filename 'qrendless-qr'
+  **auto-save.ts** (2 replacements): example comments ×2 'qrendless-autosave-mytool'
+  **qr-visual-utils.ts** (1 replacement): comment
+  **qr-categories.ts** (1 replacement): comment
+  **qr-validation.ts** (1 replacement): comment
+  **frame-geometry.ts** (1 replacement): comment
+  **renamer-store.ts** (1 replacement): comment
+  **password-utils.ts** (1 replacement): comment
+  **qr-frame-templates.ts** (1 replacement): comment
+  **enhance-utils.ts** (1 replacement): comment
+  **qr-processing-engine.ts** (1 replacement): comment
+  **mode-store.ts** (1 replacement): comment
+
+- Verified: grep for `qrforge|QRForge|qr-forge|QR Forge|qrforge.pro` across all 35 .ts files in src/lib/ returns ZERO matches
+- Status: COMPLETED
+
+---
+Task ID: 1
+Agent: Sub Agent
+Task: Rename brand in app/ files — QRForge → QREndless
+
+Work Log:
+- Applied brand rename across 4 files in src/app/
+- Replacement rules applied in order: QRForge PRO → QREndless, qrforge.pro → qrendless.com, QRForge → QREndless, qrforge → qrendless
+- Patterns NOT found in these files: QRForge Pro, QR Forge, qr-forge
+- No cache version references (qrforge-v4, qrforge-fonts-v4) found in these files (handled in other tasks)
+
+  **layout.tsx** (20 replacements):
+  - QRForge PRO → QREndless: title, keywords, authors, openGraph.title, siteName, og:image alt, twitter.title, meta application-name (8 instances)
+  - qrforge.pro → qrendless.com: metadataBase, canonical, openGraph.url, schema.org url ×4 (7 instances)
+  - QRForge → QREndless: apple-mobile-web-app-title, schema.org name "QRForge Bulk QR Generator" → "QREndless Bulk QR Generator" (5 instances)
+
+  **page.tsx** (24 replacements):
+  - QRForge PRO → QREndless: SheetDescription, SEO titles ×9, default title (11 instances)
+  - qrforge.pro → qrendless.com: og:url, canonical href (2 instances)
+  - QRForge → QREndless: header brand name, sheet header brand name, SEO keywords (3 instances)
+  - qrforge → qrendless: autoSaveKey for 8 tools (scanner, qr, bulk, customize, enhance, decoder, restyle, protect) (8 instances)
+
+  **api/route.ts** (1 replacement):
+  - QRForge PRO → QREndless: API name field (1 instance)
+
+  **api/scan/route.ts** (1 replacement):
+  - QRForge PRO → QREndless: comment header (1 instance)
+
+- Verified: grep for `qrforge|QRForge|qr-forge|QR Forge` across all 4 target files returns ZERO matches — all old brand names fully replaced.
+- Total: 46 new brand references (QREndless/qrendless) confirmed across 4 files.
+- Status: COMPLETED
+
+---
+Task ID: 6
+Agent: Sub Agent
+Task: Fix remaining brand in qr-protect components — QRForge → QREndless
+
+Work Log:
+- Scanned all 7 files in /home/z/my-project/src/components/qr-protect/ for old brand references
+- Found old brand references in 3 files (DecryptPanel.tsx, QRPreviewPanel.tsx, QRProtectApp.tsx); 4 files clean (QRCustomizationPanel.tsx, PasswordGenerator.tsx, BulkEncryptPanel.tsx, EncryptPanel.tsx)
+- Applied replacements in order: QRForge PRO → QREndless, QRForge → QREndless, qrforge → qrendless
+- Patterns NOT found: QRForge Pro, qrforge.pro, QR Forge, qr-forge
+
+Completed replacements per file:
+
+  **DecryptPanel.tsx** (2 replacements):
+  - QRForge → QREndless: error message "This is not a QREndless encrypted payload" (line 103)
+  - QRForge → QREndless: warning text "Not a valid QREndless encrypted payload" (line 176)
+
+  **QRPreviewPanel.tsx** (2 replacements):
+  - QRForge PRO → QREndless: PDF footer "Generated by QREndless" (line 136)
+  - QRForge PRO → QREndless: EPS %%Creator "QREndless" (line 179)
+
+  **QRProtectApp.tsx** (6 replacements):
+  - QRForge PRO → QREndless: comment header "QREndless — QR Password Protect Tool" (line 4)
+  - QRForge PRO → QREndless: PDF footer "Generated by QREndless" (line 1537)
+  - QRForge PRO → QREndless: EPS %%Creator "QREndless" (line 1553)
+  - QRForge → QREndless: error message "This is not a QREndless encrypted payload" (line 749)
+  - QRForge → QREndless: UI warning text "Not a valid QREndless encrypted payload" (line 840)
+  - qrforge → qrendless: filename "qrendless-protect" (line 1623)
+
+- Verified: grep for QRForge|qrforge|qr-forge|QR Forge across all 7 files in qr-protect/ returns ZERO matches — all old brand names fully replaced.
+- Status: COMPLETED

@@ -19,8 +19,8 @@ import LZString from 'lz-string';
 import { getTypeById } from '@/lib/qr-types';
 
 // ─── Constants ──────────────────────────────────────────────────────────────
-const DESIGNS_KEY = 'qrforge-my-designs';
-const HISTORY_KEY = 'qrforge-history';
+const DESIGNS_KEY = 'qrendless-my-designs';
+const HISTORY_KEY = 'qrendless-history';
 const MAX_DESIGNS = 30;
 const MAX_HISTORY = 50;
 const MAX_SHARE_LENGTH = 8000; // safe URL length across all browsers

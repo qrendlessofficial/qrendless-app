@@ -1,5 +1,5 @@
 /**
- * QRForge PRO — Non-Blocking Processing Engine (v10 — Bulletproof)
+ * QREndless — Non-Blocking Processing Engine (v10 — Bulletproof)
  *
  * PHASE 3 HARDENING (v10):
  * - Fixed BlobCache integration (strong refs now, not broken WeakRef)

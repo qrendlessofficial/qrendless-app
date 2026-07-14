@@ -1,5 +1,5 @@
 /**
- * QRForge PRO — Enhance Worker (OffscreenCanvas)
+ * QREndless — Enhance Worker (OffscreenCanvas)
  *
  * Runs heavy pixel-processing in a background thread so the UI stays at 60fps.
  * Handles:

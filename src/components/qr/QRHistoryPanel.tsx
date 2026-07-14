@@ -23,7 +23,7 @@ interface HistoryItem {
 
 function getHistory(): HistoryItem[] {
   try {
-    return JSON.parse(localStorage.getItem('qrforge-history') || '[]');
+    return JSON.parse(localStorage.getItem('qrendless-history') || '[]');
   } catch {
     return [];
   }
@@ -44,13 +44,13 @@ export default function QRHistoryPanel() {
 
   const handleDelete = useCallback((id: string) => {
     const updated = getHistory().filter(item => item.id !== id);
-    localStorage.setItem('qrforge-history', JSON.stringify(updated));
+    localStorage.setItem('qrendless-history', JSON.stringify(updated));
     setHistory(updated);
     toast.success('Removed from history');
   }, []);
 
   const handleClearAll = useCallback(() => {
-    localStorage.setItem('qrforge-history', '[]');
+    localStorage.setItem('qrendless-history', '[]');
     setHistory([]);
     toast.success('History cleared');
   }, []);
@@ -67,7 +67,7 @@ export default function QRHistoryPanel() {
   const handleDownload = useCallback((dataUrl: string, typeName: string) => {
     const link = document.createElement('a');
     link.href = dataUrl;
-    link.download = `qrforge-${typeName.toLowerCase().replace(/\s+/g, '-')}.png`;
+    link.download = `qrendless-${typeName.toLowerCase().replace(/\s+/g, '-')}.png`;
     link.click();
   }, []);
 

@@ -11,7 +11,7 @@
  *
  * Usage (inside the `PersistentTool` wrapper in the router):
  *
- *   const persistence = useAutoSaveRestore(useMyStore, 'qrforge-autosave-mytool', {
+ *   const persistence = useAutoSaveRestore(useMyStore, 'qrendless-autosave-mytool', {
  *     toolKey: 'single',
  *   });
  *   // persistence.draftAge           → "2 hours ago" | null

@@ -1,5 +1,5 @@
 /**
- * QRForge PRO - Premium QR Code Custom Renderer
+ * QREndless - Premium QR Code Custom Renderer
  * Canvas-based renderer with premium visual customizations
  *
  * 42 Dot Styles, 40 Finder Styles, 20 Finder Inner Styles, 25 Premium SVG Frame Styles,
@@ -5694,7 +5694,7 @@ export async function generateCustomQR(
     try {
       dataUrl = canvas.toDataURL('image/png', 1.0);
     } catch (e) {
-      console.warn('[QRForge] canvas.toDataURL threw on first attempt; retrying after 100ms.', e);
+      console.warn('[QREndless] canvas.toDataURL threw on first attempt; retrying after 100ms.', e);
     }
     if (!dataUrl) {
       // Wait 100ms then retry. Firefox sometimes needs a tick to flush the
@@ -8639,7 +8639,7 @@ export async function generatePrintReadyPNG(
   if (bleedSize > 0) {
     if (totalW <= baseW) {
       console.warn(
-        '[QRForge] Print bleed may not have been applied correctly: ' +
+        '[QREndless] Print bleed may not have been applied correctly: ' +
         `canvas width ${totalW}px is not larger than base QR width ${baseW}px. ` +
         'The bleed area is missing from the output.'
       );
@@ -8652,7 +8652,7 @@ export async function generatePrintReadyPNG(
         const cornerAlpha = sample[3];
         if (cornerAlpha === 0) {
           console.warn(
-            '[QRForge] Print bleed may not have been applied correctly: ' +
+            '[QREndless] Print bleed may not have been applied correctly: ' +
             'bleed area is transparent (expected a white fill). ' +
             'The bleed fill step may have been skipped.'
           );
@@ -8983,7 +8983,7 @@ async function ensureFrameFontLoaded(fontFamilyStack: string): Promise<void> {
     // Font failed to load (offline, CDN unreachable, bad name). The CSS
     // stack's fallback (Georgia/Arial) will be used by the browser when
     // rasterizing the SVG. Log once per font so the console isn't spammed.
-    console.info(`[QRForge] font unavailable, using fallback: ${fontName}`);
+    console.info(`[QREndless] font unavailable, using fallback: ${fontName}`);
     _loadedFontCache.add(fontName); // don't retry this session
   }
 }
@@ -9370,7 +9370,7 @@ function convertSVGtoEPS(svgString: string): string {
   const safeSvg = svgString.replace(/%/g, '\\%');
 
   return `%!PS-Adobe-3.0 EPSF-3.0
-%%Creator: QRForge PRO
+%%Creator: QREndless
 %%Title: QR Code
 %%CreationDate: ${new Date().toISOString()}
 %%BoundingBox: 0 0 ${w} ${h}

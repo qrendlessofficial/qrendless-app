@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * QRForge PRO — QR Quality Converter / Enhancer (v9 — Infinite Scale)
+ * QREndless — QR Quality Converter / Enhancer (v9 — Infinite Scale)
  *
  * PHASE 4 HARDENING:
  * - React.memo on ALL sub-components
@@ -971,10 +971,10 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
         const { default: jsPDF } = await import('jspdf');
         const doc = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
         doc.setProperties({
-          title: 'QRForge PRO - Batch QR Codes',
+          title: 'QREndless - Batch QR Codes',
           subject: 'Batch Generated QR Codes',
-          author: 'QRForge PRO',
-          creator: 'QRForge PRO',
+          author: 'QREndless',
+          creator: 'QREndless',
         });
         const pageWidth = doc.internal.pageSize.getWidth();
         const pageHeight = doc.internal.pageSize.getHeight();
@@ -1008,7 +1008,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
             doc.addImage(dataUrl, 'PNG', totalX + paddingMM, totalY + paddingMM, qrSizeMM, qrSizeMM);
 
             // Footer
-            const footerText = `QR ${idx + 1}/${doneItems.length} — ${di.fileName} | QRForge PRO | ${new Date().toLocaleString()}`;
+            const footerText = `QR ${idx + 1}/${doneItems.length} — ${di.fileName} | QREndless | ${new Date().toLocaleString()}`;
             doc.setFontSize(8);
             doc.setTextColor(150, 150, 150);
             doc.text(footerText, pageWidth / 2, pageHeight - 10, { align: 'center' });
@@ -1022,7 +1022,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
             }
           }
         }
-        doc.save('qrforge-enhanced-batch.pdf');
+        doc.save('qrendless-enhanced-batch.pdf');
         toast.success(`Downloaded ${doneItems.length - skippedCount} QR codes as PDF`);
 
       } else if (format === 'svg') {
@@ -1045,7 +1045,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
         const url = URL.createObjectURL(content);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'qrforge-enhanced-batch.zip';
+        a.download = 'qrendless-enhanced-batch.zip';
         a.click();
         URL.revokeObjectURL(url);
         toast.success(`Downloaded ${doneItems.length - skippedCount} QR codes as ZIP`);
@@ -1072,7 +1072,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
         const url = URL.createObjectURL(content);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'qrforge-enhanced-batch.zip';
+        a.download = 'qrendless-enhanced-batch.zip';
         a.click();
         URL.revokeObjectURL(url);
         toast.success(`Downloaded ${doneItems.length - skippedCount} QR codes as ZIP`);
@@ -1093,7 +1093,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
         const url = URL.createObjectURL(content);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'qrforge-enhanced-batch.zip';
+        a.download = 'qrendless-enhanced-batch.zip';
         a.click();
         URL.revokeObjectURL(url);
         toast.success(`Downloaded ${doneItems.length - skippedCount} QR codes as ZIP`);
@@ -1393,7 +1393,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
 
       {/* Filename */}
       <div className="flex flex-wrap items-center gap-2">
-        <Input type="text" value={filename} onChange={(e) => setFilename(e.target.value)} placeholder="qrforge-qr-code" className="h-10 sm:h-8 text-[13px] sm:text-[11px] flex-1 min-w-[140px]" disabled={isBulkProcessing} />
+        <Input type="text" value={filename} onChange={(e) => setFilename(e.target.value)} placeholder="qrendless-qr-code" className="h-10 sm:h-8 text-[13px] sm:text-[11px] flex-1 min-w-[140px]" disabled={isBulkProcessing} />
         <span className="text-[10px] text-muted-foreground shrink-0 tabular-nums">{info.extension}</span>
         <label className="flex items-center gap-1.5 shrink-0 cursor-pointer min-h-[36px]">
           <Checkbox id="enhance-include-date" checked={includeDate} onCheckedChange={(checked) => setIncludeDate(checked === true)} className="h-3.5 w-3.5" />

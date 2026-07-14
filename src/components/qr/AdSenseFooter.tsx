@@ -134,7 +134,7 @@ export default function AdSenseFooter() {
                     <QrCode className="h-4 w-4 text-primary-foreground" />
                   </div>
                   <span className="text-base font-bold text-foreground tracking-tight">
-                    QRForge{' '}
+                    QREndless{' '}
                     <span className="text-[9px] font-semibold uppercase tracking-wider text-primary">
                       PRO
                     </span>
@@ -260,7 +260,7 @@ export default function AdSenseFooter() {
             <div className="flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-4">
               <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground/40">
                 <Copyright className="h-3 w-3 shrink-0" />
-                <span>{new Date().getFullYear()} QRForge PRO by Digital Tools Inc. All rights reserved.</span>
+                <span>{new Date().getFullYear()} QREndless by Digital Tools Inc. All rights reserved.</span>
               </div>
               <div className="flex items-center gap-3 flex-wrap justify-center">
                 <button

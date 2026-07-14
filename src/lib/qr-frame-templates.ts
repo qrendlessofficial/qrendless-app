@@ -1,5 +1,5 @@
 /**
- * QRForge PRO - SVG Frame Template System
+ * QREndless - SVG Frame Template System
  * Enterprise-grade SVG template injection for QR code frames.
  *
  * Architecture:

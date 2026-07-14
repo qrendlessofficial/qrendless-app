@@ -1,5 +1,5 @@
 /**
- * QRForge PRO — Decode Worker
+ * QREndless — Decode Worker
  *
  * Moves jsQR decoding off the main thread so the UI stays responsive
  * during QR code scanning. The worker receives raw ImageData (pixels),

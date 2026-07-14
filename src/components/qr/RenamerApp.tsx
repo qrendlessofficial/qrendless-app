@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * QRForge PRO - QR Renamer App (v1 - Zero-Failure Engineering)
+ * QREndless - QR Renamer App (v1 - Zero-Failure Engineering)
  * Upload or paste any QR code → edit its content → generate new QR
  *
  * Features:

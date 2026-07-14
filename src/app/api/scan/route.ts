@@ -1,5 +1,5 @@
 /**
- * QRForge PRO - QR Code Scanner API Route (v2 - Hardened)
+ * QREndless - QR Code Scanner API Route (v2 - Hardened)
  * Accepts an image file (base64 or form data), decodes QR codes using jsQR
  *
  * Security hardening:

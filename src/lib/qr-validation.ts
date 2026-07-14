@@ -1,5 +1,5 @@
 /**
- * QRForge PRO - Shared QR Validation Utilities
+ * QREndless - Shared QR Validation Utilities
  * Used by QRPreview, CustomizeQRPreview, and other components
  */
 
