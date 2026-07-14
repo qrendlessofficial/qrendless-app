@@ -58,6 +58,7 @@ import {
   ScanLine,
   Sparkles,
 } from 'lucide-react';
+import PremiumFooter from '@/components/shared/PremiumFooter';
 
 // ─── Animation Variants ──────────────────────────────────────────────────────
 
@@ -1574,6 +1575,7 @@ export default function ScannerLandingPage() {
           <FinalCTASection />
         </div>
       )}
+      <PremiumFooter />
     </div>
   );
 }

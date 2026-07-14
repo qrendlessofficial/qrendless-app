@@ -55,6 +55,7 @@ import {
   Building2,
   FolderArchive,
 } from 'lucide-react';
+import PremiumFooter from '@/components/shared/PremiumFooter';
 
 // ─── Animation Variants ──────────────────────────────────────────────────────
 
@@ -1332,6 +1333,7 @@ export default function EnhancerLandingPage() {
           <FinalCTASection />
         </div>
       )}
+      <PremiumFooter />
     </div>
   );
 }

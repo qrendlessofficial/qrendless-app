@@ -483,3 +483,50 @@ Stage Summary:
 - Size preset clicks (S/M/L/XL/2K/4K) all work without errors
 - QR preview updates smoothly with CSS transitions (120ms ease-out)
 - Key files modified: CustomizeDownloadPage.tsx, CustomizeQRPreview.tsx
+
+---
+
+## Task 2: Add PremiumFooter to 7 Landing Page Files
+
+**Date**: 2026-03-05
+**Agent**: Full-stack Developer
+
+### Summary
+Added `PremiumFooter` component import and usage to 7 landing page files. The footer is placed OUTSIDE the conditional rendering blocks so it is always visible regardless of app state — critical for AdSense approval (legal links must always be present).
+
+### Files Modified
+
+1. **QRGeneratorLandingPage.tsx**
+   - Added import after `lucide-react` import (line 72)
+   - Added `<PremiumFooter />` before closing `</div>` of outermost wrapper (line 1549)
+
+2. **CustomizeLandingPage.tsx**
+   - Added import after `lucide-react` import (line 80)
+   - Added `<PremiumFooter />` before closing `</div>` (line 1494)
+
+3. **ScannerLandingPage.tsx**
+   - Added import after `lucide-react` import (line 61)
+   - Added `<PremiumFooter />` before closing `</div>` (line 1578)
+
+4. **BulkQRLandingPage.tsx**
+   - Added import after `lucide-react` import (line 78)
+   - Added `<PremiumFooter />` before closing `</div>` (line 1834)
+
+5. **EnhancerLandingPage.tsx**
+   - Added import after `lucide-react` import (line 58)
+   - Added `<PremiumFooter />` before closing `</div>` (line 1336)
+
+6. **DecoderLandingPage.tsx**
+   - Added import after `lucide-react` import (line 66)
+   - Added `<PremiumFooter />` before closing `</div>` (line 1831)
+   - Note: This file uses `<main>` instead of `<div>` for sections, but footer still placed correctly outside conditional
+
+7. **RestyleLandingPage.tsx**
+   - Added import after `lucide-react` import (line 40)
+   - Added `<PremiumFooter />` before closing `</div>` (line 554)
+   - Note: This file uses `<main>` instead of `<div>` for sections, but footer still placed correctly outside conditional
+
+### Verification
+- `bun run lint` passes: 0 errors, 3 pre-existing warnings (unrelated to this change)
+- All PremiumFooter components are siblings of the conditional sections block, NOT inside the conditional block
+- Footer will always render regardless of app state (isChoosingType / isInitialState)

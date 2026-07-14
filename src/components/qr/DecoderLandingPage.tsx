@@ -63,6 +63,7 @@ import {
   List,
   Layers,
 } from 'lucide-react';
+import PremiumFooter from '@/components/shared/PremiumFooter';
 
 // ─── SEO: Dynamic Meta Tags (title, description, canonical, OG, Twitter) ──────
 // Since this is a client component, we inject meta tags via useEffect.
@@ -1827,6 +1828,7 @@ export default function DecoderLandingPage() {
           <RelatedToolsSection />
         </main>
       )}
+      <PremiumFooter />
     </div>
   );
 }

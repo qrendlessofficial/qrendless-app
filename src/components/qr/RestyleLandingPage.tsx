@@ -37,6 +37,7 @@ import {
   Braces,
   Plus,
 } from 'lucide-react';
+import PremiumFooter from '@/components/shared/PremiumFooter';
 
 // ─── SEO Meta Tags ──────────────────────────────────────────────────────────
 
@@ -550,6 +551,7 @@ export default function RestyleLandingPage() {
           <FinalCTASection />
         </main>
       )}
+      <PremiumFooter />
     </div>
   );
 }

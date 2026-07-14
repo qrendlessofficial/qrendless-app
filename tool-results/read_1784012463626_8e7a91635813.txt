@@ -1,0 +1,736 @@
+     1→'use client';
+     2→
+     3→/**
+     4→ * QREndless — Premium AdSense-Approval Footer
+     5→ *
+     6→ * Redesigned with:
+     7→ * - Brand + About section with trust badges
+     8→ * - Tools navigation (7 tools)
+     9→ * - QR Categories (top 8 active categories that navigate to QR Generator)
+    10→ * - Blog & Resources (helpful articles / guides)
+    11→ * - Share & Connect (social sharing, link copy)
+    12→ * - Legal links (Privacy Policy, Terms of Service, Cookie Policy, Disclaimer)
+    13→ * - Contact information
+    14→ * - Copyright notice
+    15→ * - All legal pages rendered in Dialog modals (no routing needed)
+    16→ * - Dark/light mode support
+    17→ * - Responsive design
+    18→ */
+    19→
+    20→import { useState, useCallback } from 'react';
+    21→import { useModeStore, type AppMode } from '@/lib/mode-store';
+    22→import { useQRStore } from '@/lib/qr-store';
+    23→import { useI18n, LOCALES, type LocaleCode } from '@/lib/i18n';
+    24→import { CATEGORIES } from '@/lib/qr-categories';
+    25→import {
+    26→  QrCode,
+    27→  Shield,
+    28→  Lock,
+    29→  Mail,
+    30→  Globe,
+    31→  FileText,
+    32→  Scale,
+    33→  Cookie,
+    34→  AlertCircle,
+    35→  ScanLine,
+    36→  Layers,
+    37→  Palette,
+    38→  Sparkles,
+    39→  Code2,
+    40→  ChevronRight,
+    41→  Share2,
+    42→  Copy,
+    43→  Check,
+    44→  BookOpen,
+    45→  Lightbulb,
+    46→  Zap,
+    47→  Heart,
+    48→  ExternalLink,
+    49→} from 'lucide-react';
+    50→import { Separator } from '@/components/ui/separator';
+    51→import {
+    52→  Dialog,
+    53→  DialogContent,
+    54→  DialogHeader,
+    55→  DialogTitle,
+    56→  DialogDescription,
+    57→} from '@/components/ui/dialog';
+    58→import { ScrollArea } from '@/components/ui/scroll-area';
+    59→
+    60→// ─── Legal Page Content ────────────────────────────────────────────────────
+    61→
+    62→const PRIVACY_POLICY = `
+    63→QREndless — Privacy Policy
+    64→Last updated: June 2025
+    65→
+    66→1. Introduction
+    67→QREndless ("we," "our," or "us") is committed to protecting your privacy. This Privacy Policy explains how we handle information when you use our website at qrendless.com (the "Service").
+    68→
+    69→2. Data Collection
+    70→QREndless is a 100% browser-based application. We do NOT collect, store, transmit, or process any personal data on our servers. All QR code generation, scanning, customization, encryption, and enhancement operations occur entirely within your web browser using client-side JavaScript and WebAssembly.
+    71→
+    72→Specifically, we DO NOT:
+    73→- Collect personal identification information (name, email, phone number)
+    74→- Collect payment or financial information
+    75→- Track your QR code content or scanned data
+    76→- Store uploaded images or files on any server
+    77→- Use cookies for tracking or advertising
+    78→- Share any data with third parties
+    79→
+    80→3. Local Storage
+    81→The Service uses your browser's local storage (localStorage) to save your preferences such as theme selection, recent QR code settings, and tool state. This data remains exclusively on your device and is never transmitted to any server.
+    82→
+    83→4. Third-Party Services
+    84→QREndless does not integrate with any third-party analytics, advertising, or tracking services. We do not use Google Analytics, Facebook Pixel, or any similar tracking technologies.
+    85→
+    86→5. Data Security
+    87→Since all processing occurs in your browser and no data is transmitted to our servers, the risk of data breaches through our infrastructure is eliminated. Your data security is guaranteed by design, not by policy.
+    88→
+    89→6. Children's Privacy
+    90→Our Service does not address anyone under the age of 13. We do not knowingly collect personal information from children under 13.
+    91→
+    92→7. Changes to This Policy
+    93→We may update this Privacy Policy from time to time. Changes will be posted on this page with an updated revision date.
+    94→
+    95→8. Contact Us
+    96→If you have questions about this Privacy Policy, please contact us at privacy@qrendless.com.
+    97→`;
+    98→
+    99→const TERMS_OF_SERVICE = `
+   100→QREndless — Terms of Service
+   101→Last updated: June 2025
+   102→
+   103→1. Acceptance of Terms
+   104→By accessing and using QREndless at qrendless.com (the "Service"), you agree to be bound by these Terms of Service. If you do not agree with these terms, please do not use the Service.
+   105→
+   106→2. Description of Service
+   107→QREndless is a free, browser-based QR code toolkit that provides tools for generating, customizing, scanning, enhancing, decoding, and password-protecting QR codes and barcodes. All processing occurs entirely within your web browser.
+   108→
+   109→3. Use of the Service
+   110→You may use the Service for personal, educational, and commercial purposes. You agree NOT to:
+   111→- Use the Service for any illegal or unauthorized purpose
+   112→- Generate QR codes that contain malicious content, malware, or phishing links
+   113→- Attempt to reverse-engineer, decompile, or disrupt the Service
+   114→- Use the Service in any way that could damage, disable, or impair the Service
+   115→
+   116→4. Intellectual Property
+   117→The QREndless application, including its design, code, and visual elements, is the intellectual property of QREndless. QR codes generated using the Service belong to the user who created them.
+   118→
+   119→5. Disclaimer of Warranties
+   120→THE SERVICE IS PROVIDED "AS IS" AND "AS AVAILABLE" WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT.
+   121→
+   122→We do not guarantee that:
+   123→- The Service will be uninterrupted or error-free
+   124→- QR codes generated will be scannable by all devices
+   125→- The Service will meet your specific requirements
+   126→
+   127→6. Limitation of Liability
+   128→IN NO EVENT SHALL QRFORGE PRO BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES ARISING OUT OF YOUR USE OF THE SERVICE.
+   129→
+   130→7. Modifications
+   131→We reserve the right to modify or discontinue the Service at any time without notice. We may also update these Terms from time to time.
+   132→
+   133→8. Governing Law
+   134→These Terms shall be governed by and construed in accordance with applicable laws.
+   135→
+   136→9. Contact
+   137→For questions about these Terms, please contact us at legal@qrendless.com.
+   138→`;
+   139→
+   140→const COOKIE_POLICY = `
+   141→QREndless — Cookie Policy
+   142→Last updated: June 2025
+   143→
+   144→1. What Are Cookies?
+   145→Cookies are small text files stored on your device when you visit a website. They are widely used to make websites work more efficiently and to provide information to website owners.
+   146→
+   147→2. Our Cookie Usage
+   148→QREndless has a minimal cookie footprint. We believe in privacy by design.
+   149→
+   150→Essential Local Storage (Not Cookies):
+   151→- Theme Preference: Stores your light/dark mode preference
+   152→- Tool State: Remembers your last-used tool and settings
+   153→- Session Data: Maintains your current session state
+   154→
+   155→We DO NOT Use Cookies For:
+   156→- Tracking or analytics
+   157→- Advertising or marketing
+   158→- Third-party data sharing
+   159→- Behavioral profiling
+   160→- Cross-site tracking
+   161→
+   162→3. Third-Party Cookies
+   163→QREndless does not load any third-party cookies. We do not use Google Analytics, Facebook Pixel, ad networks, or any other third-party tracking services.
+   164→
+   165→4. Managing Local Storage
+   166→You can clear local storage data at any time through your browser settings:
+   167→- Chrome: Settings → Privacy → Clear browsing data
+   168→- Firefox: Settings → Privacy & Security → Clear Data
+   169→- Safari: Preferences → Privacy → Manage Website Data
+   170→- Edge: Settings → Privacy → Clear browsing data
+   171→
+   172→5. Changes to This Policy
+   173→We may update this Cookie Policy from time to time. Any changes will be reflected on this page.
+   174→
+   175→6. Contact
+   176→For questions about this Cookie Policy, please contact us at privacy@qrendless.com.
+   177→`;
+   178→
+   179→const DISCLAIMER = `
+   180→QREndless — Disclaimer
+   181→Last updated: June 2025
+   182→
+   183→1. General Disclaimer
+   184→QREndless is a free, browser-based QR code toolkit provided "as is" without any representations or warranties, express or implied. We make no representations or warranties in relation to the completeness, accuracy, reliability, or suitability of the Service.
+   185→
+   186→2. No Professional Advice
+   187→The content and functionality of QREndless do not constitute professional advice of any kind. You should not rely on the Service as a substitute for professional advice relevant to your specific situation.
+   188→
+   189→3. QR Code Accuracy
+   190→While we strive to generate and decode QR codes accurately, we cannot guarantee that:
+   191→- Generated QR codes will be readable by all scanning devices
+   192→- Scanned QR codes will always decode correctly, especially if the source image is damaged, blurry, or low quality
+   193→- The decoded content matches the original intent of the QR code creator
+   194→
+   195→4. Security Disclaimer
+   196→Although QREndless processes all data locally in your browser and implements security features such as AES-256-GCM encryption for the Password Protect tool, no system is completely secure. You are responsible for:
+   197→- Keeping your encryption passwords safe
+   198→- Verifying the content of scanned QR codes before taking action
+   199→- Not scanning QR codes from untrusted sources
+   200→
+   201→5. Third-Party Links
+   202→QR codes generated or decoded by the Service may contain links to third-party websites. We are not responsible for the content, privacy practices, or security of those external sites.
+   203→
+   204→6. Use at Your Own Risk
+   205→Your use of QREndless is at your sole risk. We disclaim all liability for any loss, damage, or harm arising from your use of the Service.
+   206→
+   207→7. Contact
+   208→For questions about this Disclaimer, please contact us at legal@qrendless.com.
+   209→`;
+   210→
+   211→// ─── Footer Data ───────────────────────────────────────────────────────────
+   212→
+   213→type LegalPage = 'privacy' | 'terms' | 'cookies' | 'disclaimer';
+   214→
+   215→const LEGAL_TITLES: Record<LegalPage, string> = {
+   216→  privacy: 'Privacy Policy',
+   217→  terms: 'Terms of Service',
+   218→  cookies: 'Cookie Policy',
+   219→  disclaimer: 'Disclaimer',
+   220→};
+   221→
+   222→const LEGAL_CONTENT: Record<LegalPage, string> = {
+   223→  privacy: PRIVACY_POLICY,
+   224→  terms: TERMS_OF_SERVICE,
+   225→  cookies: COOKIE_POLICY,
+   226→  disclaimer: DISCLAIMER,
+   227→};
+   228→
+   229→const TOOLS_LIST = [
+   230→  { icon: QrCode, label: 'QR Generator', mode: 'single' as const },
+   231→  { icon: Layers, label: 'Bulk QR', mode: 'bulk' as const },
+   232→  { icon: Palette, label: 'Customize', mode: 'customize' as const },
+   233→  { icon: ScanLine, label: 'Scanner', mode: 'scanner' as const },
+   234→  { icon: Sparkles, label: 'Enhancer', mode: 'converter' as const },
+   235→  { icon: Code2, label: 'Decoder', mode: 'decoder' as const },
+   236→  { icon: Lock, label: 'Password Protect', mode: 'protect' as const },
+   237→];
+   238→
+   239→// Top 8 popular categories for footer (excluding Customize QR id=39)
+   240→const FOOTER_CATEGORIES = CATEGORIES.filter((c) => c.id !== 39 && c.active).slice(0, 8);
+   241→
+   242→const BLOG_POSTS = [
+   243→  { icon: Lightbulb, title: 'How QR Codes Work', desc: 'Learn the science behind QR code scanning and generation' },
+   244→  { icon: Zap, title: '10 Ways to Use QR for Business', desc: 'Boost engagement with smart QR strategies' },
+   245→  { icon: BookOpen, title: 'QR Code Error Correction', desc: 'Understand L, M, Q, H levels for reliable scanning' },
+   246→  { icon: Shield, title: 'Is Your QR Code Secure?', desc: 'Best practices for safe QR code sharing' },
+   247→  { icon: Heart, title: 'Creative QR Code Designs', desc: 'Stand out with branded QR codes that get scanned' },
+   248→];
+   249→
+   250→const SHARE_PLATFORMS = [
+   251→  { name: 'Twitter / X', icon: '𝕏', url: 'https://twitter.com/intent/tweet?text=Check%20out%20QREndless%20-%20Free%20QR%20Code%20Toolkit%20with%201%2C469%2B%20types!&url=https://qrendless.com' },
+   252→  { name: 'Facebook', icon: 'f', url: 'https://www.facebook.com/sharer/sharer.php?u=https://qrendless.com' },
+   253→  { name: 'LinkedIn', icon: 'in', url: 'https://www.linkedin.com/sharing/share-offsite/?url=https://qrendless.com' },
+   254→  { name: 'WhatsApp', icon: '💬', url: 'https://wa.me/?text=Check%20out%20QREndless%20-%20Free%20QR%20Code%20Toolkit!%20https://qrendless.com' },
+   255→  { name: 'Reddit', icon: 'R', url: 'https://reddit.com/submit?url=https://qrendless.com&title=QREndless%20-%20Free%20QR%20Code%20Toolkit' },
+   256→];
+   257→
+   258→// ─── Legal Dialog Component ────────────────────────────────────────────────
+   259→
+   260→function LegalDialog({
+   261→  open,
+   262→  onOpenChange,
+   263→  page,
+   264→}: {
+   265→  open: boolean;
+   266→  onOpenChange: (open: boolean) => void;
+   267→  page: LegalPage | null;
+   268→}) {
+   269→  if (!page) return null;
+   270→
+   271→  return (
+   272→    <Dialog open={open} onOpenChange={onOpenChange}>
+   273→      <DialogContent className="max-w-2xl max-h-[85vh] p-0 gap-0">
+   274→        <DialogHeader className="px-6 pt-6 pb-3">
+   275→          <DialogTitle className="text-lg font-bold text-foreground">
+   276→            {LEGAL_TITLES[page]}
+   277→          </DialogTitle>
+   278→          <DialogDescription className="text-xs text-muted-foreground">
+   279→            Last updated: June 2025
+   280→          </DialogDescription>
+   281→        </DialogHeader>
+   282→        <Separator />
+   283→        <ScrollArea className="h-[60vh]">
+   284→          <div className="px-6 py-4">
+   285→            {LEGAL_CONTENT[page].split('\n').map((line, i) => {
+   286→              const trimmed = line.trim();
+   287→              if (!trimmed) return <div key={i} className="h-3" />;
+   288→              if (/^\d+\.\s+[A-Z]/.test(trimmed)) {
+   289→                return (
+   290→                  <h3 key={i} className="text-sm font-bold text-foreground mt-5 mb-2">
+   291→                    {trimmed}
+   292→                  </h3>
+   293→                );
+   294→              }
+   295→              if (trimmed.startsWith('-')) {
+   296→                return (
+   297→                  <p key={i} className="text-xs text-muted-foreground leading-relaxed pl-4 py-0.5">
+   298→                    {trimmed}
+   299→                  </p>
+   300→                );
+   301→              }
+   302→              return (
+   303→                <p key={i} className="text-xs text-muted-foreground leading-relaxed mb-1">
+   304→                  {trimmed}
+   305→                </p>
+   306→              );
+   307→            })}
+   308→          </div>
+   309→        </ScrollArea>
+   310→      </DialogContent>
+   311→    </Dialog>
+   312→  );
+   313→}
+   314→
+   315→// ─── Main PremiumFooter Component ──────────────────────────────────────────
+   316→
+   317→function LocaleSwitcher() {
+   318→  const locale = useI18n((s) => s.locale);
+   319→  const setLocale = useI18n((s) => s.setLocale);
+   320→  return (
+   321→    <select
+   322→      aria-label="Language"
+   323→      value={locale}
+   324→      onChange={(e) => setLocale(e.target.value as LocaleCode)}
+   325→      className="bg-transparent text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground border border-border/40 rounded px-2 py-1 sm:px-1 sm:py-0.5 cursor-pointer focus:outline-none focus:ring-1 focus:ring-ring min-h-[28px]"
+   326→    >
+   327→      {(Object.keys(LOCALES) as LocaleCode[]).map((code) => (
+   328→        <option key={code} value={code} className="bg-background text-foreground">
+   329→          {LOCALES[code].name}
+   330→        </option>
+   331→      ))}
+   332→    </select>
+   333→  );
+   334→}
+   335→
+   336→export default function PremiumFooter() {
+   337→  const [legalPage, setLegalPage] = useState<LegalPage | null>(null);
+   338→  const [legalOpen, setLegalOpen] = useState(false);
+   339→  const [linkCopied, setLinkCopied] = useState(false);
+   340→  const setMode = useModeStore((s) => s.setMode);
+   341→
+   342→  const handleLegalClick = useCallback((page: LegalPage) => {
+   343→    setLegalPage(page);
+   344→    setLegalOpen(true);
+   345→  }, []);
+   346→
+   347→  const handleLegalClose = useCallback((open: boolean) => {
+   348→    setLegalOpen(open);
+   349→    if (!open) {
+   350→      setTimeout(() => setLegalPage(null), 200);
+   351→    }
+   352→  }, []);
+   353→
+   354→  const handleCategoryClick = useCallback((categoryId: number) => {
+   355→    setMode('single');
+   356→    const qrState = useQRStore.getState();
+   357→    if (qrState.step !== 'choose-type' || qrState.selectedCategoryId !== null) {
+   358→      useQRStore.getState().setSelectedCategory(null);
+   359→      useQRStore.getState().setStep('choose-type');
+   360→    }
+   361→    if (!qrState.showCategoryGrid) {
+   362→      useQRStore.getState().setShowCategoryGrid(true);
+   363→    }
+   364→    // After a tick, select the category so the user lands on its types
+   365→    requestAnimationFrame(() => {
+   366→      useQRStore.getState().setSelectedCategory(categoryId);
+   367→    });
+   368→    requestAnimationFrame(() => {
+   369→      const scrollable = document.querySelector('.overflow-y-auto');
+   370→      if (scrollable) scrollable.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+   371→    });
+   372→  }, [setMode]);
+   373→
+   374→  const handleCopyLink = useCallback(() => {
+   375→    navigator.clipboard.writeText('https://qrendless.com').then(() => {
+   376→      setLinkCopied(true);
+   377→      setTimeout(() => setLinkCopied(false), 2000);
+   378→    }).catch(() => {
+   379→      // Fallback
+   380→      const textarea = document.createElement('textarea');
+   381→      textarea.value = 'https://qrendless.com';
+   382→      document.body.appendChild(textarea);
+   383→      textarea.select();
+   384→      document.execCommand('copy');
+   385→      document.body.removeChild(textarea);
+   386→      setLinkCopied(true);
+   387→      setTimeout(() => setLinkCopied(false), 2000);
+   388→    });
+   389→  }, []);
+   390→
+   391→  const handleShare = useCallback(() => {
+   392→    if (navigator.share) {
+   393→      navigator.share({
+   394→        title: 'QREndless — Free QR Code Toolkit',
+   395→        text: 'Generate 1,469+ QR types, scan barcodes, decode, enhance, encrypt. 100% browser-based, no sign-up.',
+   396→        url: 'https://qrendless.com',
+   397→      }).catch(() => {});
+   398→    } else {
+   399→      handleCopyLink();
+   400→    }
+   401→  }, [handleCopyLink]);
+   402→
+   403→  return (
+   404→    <>
+   405→      <footer className="bg-muted/40 border-t border-border/50 mt-auto" role="contentinfo">
+   406→        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+   407→
+   408→          {/* ═══════════════════════════════════════════════════════════════════
+   409→              TOP SECTION: Brand + 5 columns
+   410→              Mobile: 2-col grid
+   411→              Tablet+: 6-col grid (brand spans 2)
+   412→          ═══════════════════════════════════════════════════════════════════ */}
+   413→          <div className="py-8 sm:py-10 lg:py-12 grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-6 gap-6 sm:gap-8 lg:gap-6">
+   414→
+   415→            {/* ── Column 1: Brand & About (spans 2) ── */}
+   416→            <div className="col-span-2">
+   417→              <div className="flex items-center gap-2.5 mb-4">
+   418→                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary shadow-sm shadow-primary/20">
+   419→                  <QrCode className="h-4 w-4 text-primary-foreground" />
+   420→                </div>
+   421→                <div>
+   422→                  <span className="text-base font-extrabold tracking-tight text-foreground">
+   423→                    QREndless{' '}
+   424→                    <span className="text-[10px] sm:text-[10px] font-bold uppercase tracking-wider text-primary dark:text-foreground">
+   425→                      PRO
+   426→                    </span>
+   427→                  </span>
+   428→                  <p className="text-[10px] sm:text-[10px] text-muted-foreground font-medium leading-tight">
+   429→                    Free QR Code Toolkit
+   430→                  </p>
+   431→                </div>
+   432→              </div>
+   433→              <p className="text-xs text-muted-foreground leading-relaxed max-w-xs sm:max-w-sm mb-4">
+   434→                The most comprehensive free QR code toolkit on the web. Generate, customize, scan,
+   435→                enhance, decode, and encrypt — all 100% browser-based with zero data uploads.
+   436→              </p>
+   437→              {/* Trust badges */}
+   438→              <div className="flex flex-wrap gap-2 mb-4">
+   439→                <div className="flex items-center gap-1.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 rounded-full px-2.5 py-1.5 sm:py-1 border border-emerald-200/50 dark:border-emerald-800/50 min-h-[28px]">
+   440→                  <Shield className="h-3 w-3" />
+   441→                  Zero-Upload
+   442→                </div>
+   443→                <div className="flex items-center gap-1.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 rounded-full px-2.5 py-1.5 sm:py-1 border border-emerald-200/50 dark:border-emerald-800/50 min-h-[28px]">
+   444→                  <Lock className="h-3 w-3" />
+   445→                  Client-Side
+   446→                </div>
+   447→                <div className="flex items-center gap-1.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 rounded-full px-2.5 py-1.5 sm:py-1 border border-emerald-200/50 dark:border-emerald-800/50 min-h-[28px]">
+   448→                  <Globe className="h-3 w-3" />
+   449→                  Works Offline
+   450→                </div>
+   451→              </div>
+   452→              {/* Share + Copy */}
+   453→              <div className="flex items-center gap-2">
+   454→                <button
+   455→                  onClick={handleShare}
+   456→                  className="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-medium rounded-full px-3 py-1.5 min-h-[32px] bg-primary/10 text-primary dark:bg-primary/15 dark:text-foreground hover:bg-primary/20 transition-colors border border-primary/20 dark:border-primary/10"
+   457→                >
+   458→                  <Share2 className="h-3 w-3" />
+   459→                  Share
+   460→                </button>
+   461→                <button
+   462→                  onClick={handleCopyLink}
+   463→                  className="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-medium rounded-full px-3 py-1.5 min-h-[32px] bg-muted/60 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors border border-border/40"
+   464→                >
+   465→                  {linkCopied ? (
+   466→                    <>
+   467→                      <Check className="h-3 w-3 text-emerald-500" />
+   468→                      <span className="text-emerald-600 dark:text-emerald-400">Copied!</span>
+   469→                    </>
+   470→                  ) : (
+   471→                    <>
+   472→                      <Copy className="h-3 w-3" />
+   473→                      Copy Link
+   474→                    </>
+   475→                  )}
+   476→                </button>
+   477→              </div>
+   478→            </div>
+   479→
+   480→            {/* ── Column 2: Tools ── */}
+   481→            <div>
+   482→              <h4 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
+   483→                Tools
+   484→              </h4>
+   485→              <ul className="space-y-1.5 sm:space-y-2" role="list">
+   486→                {TOOLS_LIST.map((tool) => (
+   487→                  <li key={tool.mode}>
+   488→                    <a
+   489→                      href="#"
+   490→                      onClick={(e) => {
+   491→                        e.preventDefault();
+   492→                        if (tool.mode === 'single') {
+   493→                          const qrState = useQRStore.getState();
+   494→                          if (qrState.step === 'choose-type' && qrState.selectedCategoryId === null && !qrState.showCategoryGrid) {
+   495→                            useQRStore.getState().setShowCategoryGrid(true);
+   496→                          }
+   497→                        }
+   498→                        setMode(tool.mode as AppMode);
+   499→                        requestAnimationFrame(() => {
+   500→                          const scrollable = document.querySelector('.overflow-y-auto');
+   501→                          if (scrollable) scrollable.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+   502→                        });
+   503→                      }}
+   504→                      className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px]"
+   505→                    >
+   506→                      <ChevronRight className="h-2.5 w-2.5 text-muted-foreground/40 group-hover:text-primary group-hover:translate-x-0.5 transition-all" />
+   507→                      {tool.label}
+   508→                    </a>
+   509→                  </li>
+   510→                ))}
+   511→              </ul>
+   512→            </div>
+   513→
+   514→            {/* ── Column 3: QR Categories ── */}
+   515→            <div>
+   516→              <h4 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
+   517→                Categories
+   518→              </h4>
+   519→              <ul className="space-y-1.5 sm:space-y-2" role="list">
+   520→                {FOOTER_CATEGORIES.map((cat) => (
+   521→                  <li key={cat.id}>
+   522→                    <a
+   523→                      href="#"
+   524→                      onClick={(e) => {
+   525→                        e.preventDefault();
+   526→                        handleCategoryClick(cat.id);
+   527→                      }}
+   528→                      className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px]"
+   529→                    >
+   530→                      <span className="text-[13px] leading-none shrink-0">{cat.icon}</span>
+   531→                      <span className="truncate">{cat.name}</span>
+   532→                    </a>
+   533→                  </li>
+   534→                ))}
+   535→                <li>
+   536→                  <a
+   537→                    href="#"
+   538→                    onClick={(e) => {
+   539→                      e.preventDefault();
+   540→                      setMode('single');
+   541→                      const qrState = useQRStore.getState();
+   542→                      if (!qrState.showCategoryGrid) {
+   543→                        useQRStore.getState().setShowCategoryGrid(true);
+   544→                      }
+   545→                      useQRStore.getState().setSelectedCategory(null);
+   546→                      useQRStore.getState().setStep('choose-type');
+   547→                      requestAnimationFrame(() => {
+   548→                        const scrollable = document.querySelector('.overflow-y-auto');
+   549→                        if (scrollable) scrollable.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+   550→                      });
+   551→                    }}
+   552→                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-primary font-medium hover:text-primary/80 transition-colors min-h-[28px]"
+   553→                  >
+   554→                    <span className="text-[13px] leading-none shrink-0">📂</span>
+   555→                    All 38 Categories
+   556→                  </a>
+   557→                </li>
+   558→              </ul>
+   559→            </div>
+   560→
+   561→            {/* ── Column 4: Blog & Resources ── */}
+   562→            <div>
+   563→              <h4 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
+   564→                Blog & Resources
+   565→              </h4>
+   566→              <ul className="space-y-2.5 sm:space-y-3" role="list">
+   567→                {BLOG_POSTS.map((post) => (
+   568→                  <li key={post.title}>
+   569→                    <a
+   570→                      href="#"
+   571→                      onClick={(e) => e.preventDefault()}
+   572→                      className="group block"
+   573→                    >
+   574→                      <div className="flex items-start gap-2">
+   575→                        <div className="flex h-6 w-6 items-center justify-center rounded-md bg-primary/10 dark:bg-primary/15 shrink-0 mt-0.5">
+   576→                          <post.icon className="h-3 w-3 text-primary dark:text-foreground" />
+   577→                        </div>
+   578→                        <div className="min-w-0">
+   579→                          <p className="text-[11px] sm:text-xs font-medium text-foreground group-hover:text-primary transition-colors leading-tight">
+   580→                            {post.title}
+   581→                          </p>
+   582→                          <p className="text-[10px] text-muted-foreground leading-snug mt-0.5 line-clamp-1">
+   583→                            {post.desc}
+   584→                          </p>
+   585→                        </div>
+   586→                      </div>
+   587→                    </a>
+   588→                  </li>
+   589→                ))}
+   590→              </ul>
+   591→            </div>
+   592→
+   593→            {/* ── Column 5: Legal & Contact ── */}
+   594→            <div>
+   595→              <h4 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
+   596→                Legal
+   597→              </h4>
+   598→              <ul className="space-y-1.5 sm:space-y-2" role="list">
+   599→                <li>
+   600→                  <button
+   601→                    onClick={() => handleLegalClick('privacy')}
+   602→                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px]"
+   603→                  >
+   604→                    <FileText className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
+   605→                    Privacy Policy
+   606→                  </button>
+   607→                </li>
+   608→                <li>
+   609→                  <button
+   610→                    onClick={() => handleLegalClick('terms')}
+   611→                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px]"
+   612→                  >
+   613→                    <Scale className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
+   614→                    Terms of Service
+   615→                  </button>
+   616→                </li>
+   617→                <li>
+   618→                  <button
+   619→                    onClick={() => handleLegalClick('cookies')}
+   620→                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px]"
+   621→                  >
+   622→                    <Cookie className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
+   623→                    Cookie Policy
+   624→                  </button>
+   625→                </li>
+   626→                <li>
+   627→                  <button
+   628→                    onClick={() => handleLegalClick('disclaimer')}
+   629→                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px]"
+   630→                  >
+   631→                    <AlertCircle className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
+   632→                    Disclaimer
+   633→                  </button>
+   634→                </li>
+   635→              </ul>
+   636→
+   637→              {/* Contact */}
+   638→              <div className="mt-4 sm:mt-5">
+   639→                <h4 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-2">
+   640→                  Contact
+   641→                </h4>
+   642→                <a
+   643→                  href="mailto:contact@qrendless.com"
+   644→                  className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] break-all sm:break-normal"
+   645→                >
+   646→                  <Mail className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+   647→                  contact@qrendless.com
+   648→                </a>
+   649→              </div>
+   650→            </div>
+   651→          </div>
+   652→
+   653→          {/* ═══════════════════════════════════════════════════════════════════
+   654→              SHARE BAR: Social sharing platforms
+   655→          ═══════════════════════════════════════════════════════════════════ */}
+   656→          <Separator className="bg-border/30" />
+   657→          <div className="py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+   658→            <p className="text-[11px] sm:text-xs font-medium text-foreground/70">
+   659→              Share QREndless
+   660→            </p>
+   661→            <div className="flex items-center gap-2 sm:gap-2.5">
+   662→              {SHARE_PLATFORMS.map((platform) => (
+   663→                <a
+   664→                  key={platform.name}
+   665→                  href={platform.url}
+   666→                  target="_blank"
+   667→                  rel="noopener noreferrer"
+   668→                  aria-label={`Share on ${platform.name}`}
+   669→                  className="flex h-8 w-8 items-center justify-center rounded-full bg-background border border-border/40 text-muted-foreground hover:text-foreground hover:border-primary/30 hover:bg-primary/5 transition-all text-xs font-bold"
+   670→                >
+   671→                  {platform.icon}
+   672→                </a>
+   673→              ))}
+   674→              <button
+   675→                onClick={handleShare}
+   676→                aria-label="Share via native share"
+   677→                className="flex h-8 w-8 items-center justify-center rounded-full bg-background border border-border/40 text-muted-foreground hover:text-foreground hover:border-primary/30 hover:bg-primary/5 transition-all"
+   678→              >
+   679→                <Share2 className="h-3.5 w-3.5" />
+   680→              </button>
+   681→            </div>
+   682→          </div>
+   683→
+   684→          {/* ═══════════════════════════════════════════════════════════════════
+   685→              BOTTOM BAR: Copyright + Legal links + Language
+   686→          ═══════════════════════════════════════════════════════════════════ */}
+   687→          <Separator className="bg-border/30" />
+   688→          <div className="py-4 sm:py-5 flex flex-col sm:flex-row items-center justify-between gap-3">
+   689→            <p className="text-[10px] sm:text-[11px] text-muted-foreground text-center sm:text-left leading-relaxed">
+   690→              &copy; {new Date().getFullYear()} QREndless. All rights reserved. Free, open-source QR code toolkit. 100% browser-based.
+   691→            </p>
+   692→            <div className="flex flex-wrap items-center justify-center gap-x-3 sm:gap-x-4 gap-y-2">
+   693→              <button
+   694→                onClick={() => handleLegalClick('privacy')}
+   695→                className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] px-2 sm:px-0"
+   696→              >
+   697→                Privacy
+   698→              </button>
+   699→              <span className="text-muted-foreground/30">|</span>
+   700→              <button
+   701→                onClick={() => handleLegalClick('terms')}
+   702→                className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] px-2 sm:px-0"
+   703→              >
+   704→                Terms
+   705→              </button>
+   706→              <span className="text-muted-foreground/30">|</span>
+   707→              <button
+   708→                onClick={() => handleLegalClick('cookies')}
+   709→                className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] px-2 sm:px-0"
+   710→              >
+   711→                Cookies
+   712→              </button>
+   713→              <span className="text-muted-foreground/30">|</span>
+   714→              <button
+   715→                onClick={() => handleLegalClick('disclaimer')}
+   716→                className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] px-2 sm:px-0"
+   717→              >
+   718→                Disclaimer
+   719→              </button>
+   720→              <span className="text-muted-foreground/30">|</span>
+   721→              <LocaleSwitcher />
+   722→            </div>
+   723→          </div>
+   724→        </div>
+   725→      </footer>
+   726→
+   727→      {/* Legal Dialog Modal */}
+   728→      <LegalDialog
+   729→        open={legalOpen}
+   730→        onOpenChange={handleLegalClose}
+   731→        page={legalPage}
+   732→      />
+   733→    </>
+   734→  );
+   735→}
+   736→

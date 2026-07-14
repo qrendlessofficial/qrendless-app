@@ -75,6 +75,7 @@ import {
   Scale,
   Landmark,
 } from 'lucide-react';
+import PremiumFooter from '@/components/shared/PremiumFooter';
 
 // ─── Animation Variants ──────────────────────────────────────────────────────
 
@@ -1830,6 +1831,7 @@ export default function BulkQRLandingPage() {
           <FinalCTASection />
         </div>
       )}
+      <PremiumFooter />
     </div>
   );
 }

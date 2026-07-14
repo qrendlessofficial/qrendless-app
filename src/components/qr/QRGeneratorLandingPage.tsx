@@ -69,6 +69,7 @@ import {
   Package,
   Car,
 } from 'lucide-react';
+import PremiumFooter from '@/components/shared/PremiumFooter';
 
 // ─── Animation Variants ──────────────────────────────────────────────────────
 
@@ -1545,6 +1546,7 @@ export default function QRGeneratorLandingPage() {
           <FinalCTASection />
         </div>
       )}
+      <PremiumFooter />
     </div>
   );
 }
