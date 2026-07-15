@@ -1898,7 +1898,7 @@ export default function BulkDownloadPanel() {
   }
 
   return (
-    <div className="flex flex-col gap-2.5 sm:gap-4 max-w-2xl mx-auto w-full">
+    <div className="flex flex-col gap-2 sm:gap-2.5 w-full">
       {/* ── Premium Header ── */}
       <motion.div
         initial={{ opacity: 0, y: -8 }}
@@ -1910,10 +1910,10 @@ export default function BulkDownloadPanel() {
             <CheckCircle2 className="h-4 w-4 sm:h-4.5 sm:w-4.5 text-emerald-600 dark:text-emerald-400" />
           </div>
           <div className="min-w-0">
-            <h2 className="text-sm sm:text-sm font-bold text-foreground leading-tight">
+            <h2 className="text-[13px] sm:text-sm font-bold text-foreground leading-tight">
               {isGenerating ? '⏳ Generating...' : '✅ Bulk Ready'}
             </h2>
-            <p className="text-xs text-muted-foreground truncate">
+            <p className="text-[10px] text-muted-foreground truncate">
               {selectedType.icon} {selectedType.name} · {validRows.length}/{rows.length} · ECC {errorCorrectionLevel}
             </p>
           </div>
@@ -1930,18 +1930,18 @@ export default function BulkDownloadPanel() {
                 hasTriggeredRef.current = true;
                 generateAll();
               }, 50);
-            }} disabled={isGenerating} className="h-10 gap-1.5 text-xs px-3 text-emerald-600 hover:text-emerald-700">
+            }} disabled={isGenerating} className="h-8 gap-1.5 text-xs px-3 text-emerald-600 hover:text-emerald-700">
               <RefreshCw className="h-3.5 w-3.5" />
               Regenerate
             </Button>
           )}
           {errorRows.length > 0 && !isGenerating && (
-            <Button variant="ghost" size="sm" onClick={handleRetryFailed} className="h-10 gap-1.5 text-xs px-3 text-amber-600 hover:text-amber-700">
+            <Button variant="ghost" size="sm" onClick={handleRetryFailed} className="h-8 gap-1.5 text-xs px-3 text-amber-600 hover:text-amber-700">
               <RefreshCw className="h-3.5 w-3.5" />
               Retry
             </Button>
           )}
-          <Button variant="ghost" size="sm" onClick={resetAll} className="h-10 gap-1.5 text-xs px-3 text-muted-foreground hover:text-destructive">
+          <Button variant="ghost" size="sm" onClick={resetAll} className="h-8 gap-1.5 text-xs px-3 text-muted-foreground hover:text-destructive">
             <RotateCcw className="h-3.5 w-3.5" />
             Reset All
           </Button>
@@ -2032,7 +2032,7 @@ export default function BulkDownloadPanel() {
 
       {/* ── 1. Size — All connected: presets ↔ custom input ↔ print sizes ── */}
       <div>
-        <Label className="text-xs sm:text-xs font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📐 Size</Label>
+        <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📐 Size</Label>
         {/* Size preset buttons — grid-cols-6 matching Single QR Generator design */}
         <div className="grid grid-cols-6 gap-1 sm:gap-1.5">
           {PIXEL_PRESETS.map((preset) => {
@@ -2043,14 +2043,14 @@ export default function BulkDownloadPanel() {
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => setDownloadSize(preset.value)}
-                className={`flex flex-col items-center justify-center py-2 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
+                className={`flex flex-col items-center justify-center py-2 sm:py-1.5 rounded-lg border transition-all duration-100 min-h-[44px] sm:min-h-0 ${
                   isActive
                     ? 'border-primary bg-primary/10 dark:bg-primary/20'
                     : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                 }`}
               >
-                <span className={`text-sm sm:text-sm font-bold leading-tight ${isActive ? 'text-foreground' : 'text-foreground'}`}>{preset.label}</span>
-                <span className={`text-xs sm:text-xs leading-tight tabular-nums ${isActive ? 'text-foreground' : 'text-muted-foreground'}`}>{preset.value}px</span>
+                <span className={`text-[11px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-foreground' : 'text-foreground'}`}>{preset.label}</span>
+                <span className={`text-[10px] sm:text-[10px] leading-tight tabular-nums ${isActive ? 'text-foreground' : 'text-muted-foreground'}`}>{preset.value}px</span>
               </button>
             );
           })}
@@ -2076,22 +2076,22 @@ export default function BulkDownloadPanel() {
               }}
               min={0}
               max={4096}
-              className="h-10 text-sm tabular-nums w-[90px] sm:w-[90px] font-bold text-primary dark:text-foreground"
+              className="h-7 text-[11px] tabular-nums w-[90px] sm:w-[90px] font-bold text-primary dark:text-foreground"
               aria-label="Custom size in pixels"
             />
-            <span className="text-xs text-muted-foreground tabular-nums shrink-0">px</span>
-            <span className="text-xs text-muted-foreground/60 tabular-nums shrink-0">({Math.round((downloadSize / 300) * 25.4)}mm)</span>
+            <span className="text-[10px] text-muted-foreground tabular-nums shrink-0">px</span>
+            <span className="text-[9px] text-muted-foreground/60 tabular-nums shrink-0">({Math.round((downloadSize / 300) * 25.4)}mm)</span>
             {Math.round((downloadSize / 300) * 25.4) >= 25 ? (
-              <span className="text-xs text-emerald-600 dark:text-emerald-400 shrink-0">✓</span>
+              <span className="text-[9px] text-emerald-600 dark:text-emerald-400 shrink-0">✓</span>
             ) : (
-              <span className="text-xs text-amber-500 shrink-0">⚠</span>
+              <span className="text-[9px] text-amber-500 shrink-0">⚠</span>
             )}
           </div>
           {errorCorrectionLevel !== recommendECC(downloadSize) && (
             <button
               type="button"
               onClick={() => setErrorCorrectionLevel(recommendECC(downloadSize))}
-              className="text-xs font-bold px-2 py-0.5 rounded-full border border-primary text-primary dark:text-foreground bg-primary/5 dark:bg-primary/10 hover:opacity-80 transition-opacity shrink-0"
+              className="text-[9px] font-bold px-2 py-0.5 rounded-full border border-primary text-primary dark:text-foreground bg-primary/5 dark:bg-primary/10 hover:opacity-80 transition-opacity shrink-0"
             >
               Fix ECC → {recommendECC(downloadSize)}
             </button>
@@ -2099,7 +2099,7 @@ export default function BulkDownloadPanel() {
         </div>
         {/* Print Size presets — connected to size presets above via shared downloadSize */}
         <div className="mt-1.5">
-          <p className="text-xs sm:text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1 flex items-center gap-1">
+          <p className="text-[9px] sm:text-[9px] font-semibold text-muted-foreground uppercase tracking-wider mb-1 flex items-center gap-1">
             🖨️ Print Sizes
           </p>
           <div className="grid grid-cols-5 gap-1">
@@ -2115,15 +2115,15 @@ export default function BulkDownloadPanel() {
                   type="button"
                   aria-pressed={isExact}
                   onClick={() => setDownloadSize(presetPx)}
-                  className={`flex flex-col items-center justify-center py-1.5 sm:py-1 rounded-md border transition-all duration-100 min-h-[44px] sm:min-h-0 ${
+                  className={`flex flex-col items-center justify-center py-1.5 sm:py-1 rounded-md border transition-all duration-100 min-h-[44px] sm:min-h-[44px] ${
                     isActive
                       ? 'border-primary bg-primary/10 dark:bg-primary/20'
                       : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                   }`}
                 >
-                  <span className="text-sm sm:text-xs leading-none">{preset.emoji}</span>
-                  <span className={`text-xs sm:text-xs font-bold leading-tight mt-0.5 ${isActive ? 'text-foreground' : 'text-foreground'}`}>{preset.name}</span>
-                  <span className="text-xs text-muted-foreground leading-tight tabular-nums">{preset.mm}mm</span>
+                  <span className="text-[12px] sm:text-[12px] leading-none">{preset.emoji}</span>
+                  <span className={`text-[8px] sm:text-[7px] font-bold leading-tight mt-0.5 ${isActive ? 'text-foreground' : 'text-foreground'}`}>{preset.name}</span>
+                  <span className="text-[7px] sm:text-[6px] text-muted-foreground leading-tight tabular-nums">{preset.mm}mm</span>
                 </button>
               );
             })}
@@ -2133,7 +2133,7 @@ export default function BulkDownloadPanel() {
 
       {/* ── 2. Quality — Full width, 4 buttons in a row ── */}
       <div>
-        <Label className="text-xs sm:text-xs font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">🛡️ Quality</Label>
+        <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">🛡️ Quality</Label>
         <div className="grid grid-cols-4 gap-1.5">
           {ECC_LEVELS.map((level) => {
             const isActive = errorCorrectionLevel === level.value;
@@ -2143,14 +2143,14 @@ export default function BulkDownloadPanel() {
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => setErrorCorrectionLevel(level.value)}
-                className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
+                className={`flex flex-col items-center justify-center py-2.5 sm:py-1.5 rounded-lg border transition-all duration-100 min-h-[44px] sm:min-h-0 ${
                   isActive
                     ? 'border-primary bg-primary/10 dark:bg-primary/20'
                     : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                 }`}
               >
-                <span className={`text-sm sm:text-sm font-bold leading-tight ${isActive ? 'text-foreground' : 'text-foreground'}`}>{level.label}</span>
-                <span className="text-xs sm:text-xs text-muted-foreground leading-tight">{level.percent}</span>
+                <span className={`text-[11px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-foreground' : 'text-foreground'}`}>{level.label}</span>
+                <span className="text-[10px] sm:text-[10px] text-muted-foreground leading-tight">{level.percent}</span>
               </button>
             );
           })}
@@ -2159,7 +2159,7 @@ export default function BulkDownloadPanel() {
 
       {/* ── Quiet Zone / Margin Control (Enterprise Print Safety) ── */}
       <div>
-        <Label className="text-xs sm:text-xs font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">
+        <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">
           📐 Quiet Zone (Margin)
         </Label>
         <div className="grid grid-cols-5 gap-1.5">
@@ -2177,20 +2177,20 @@ export default function BulkDownloadPanel() {
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => setQrMargin(opt.value)}
-                className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
+                className={`flex flex-col items-center justify-center py-2.5 sm:py-1.5 rounded-lg border transition-all duration-100 min-h-[44px] sm:min-h-0 ${
                   isActive
                     ? 'border-primary bg-primary/10 dark:bg-primary/20'
                     : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                 }`}
               >
-                <span className={`text-sm sm:text-sm font-bold leading-tight ${isActive ? 'text-foreground' : 'text-foreground'}`}>{opt.label}</span>
-                <span className="text-xs sm:text-xs text-muted-foreground leading-tight">{opt.desc}</span>
+                <span className={`text-[11px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-foreground' : 'text-foreground'}`}>{opt.label}</span>
+                <span className="text-[10px] sm:text-[10px] text-muted-foreground leading-tight">{opt.desc}</span>
               </button>
             );
           })}
         </div>
         {qrMargin < 2 && (
-          <p className="text-xs text-amber-600 dark:text-amber-400 mt-1 flex items-center gap-1">
+          <p className="text-[10px] text-amber-600 dark:text-amber-400 mt-1 flex items-center gap-1">
             <AlertTriangle className="h-3 w-3 shrink-0" />
             Low margin may cause scan failures on label printers
           </p>
@@ -2199,7 +2199,7 @@ export default function BulkDownloadPanel() {
 
       {/* ── Theme Color: Foreground & Background color pickers + preset themes ── */}
       <div>
-        <Label className="text-xs sm:text-xs font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">
+        <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">
           🎨 Theme Color
         </Label>
         <div className="grid grid-cols-2 gap-2 mb-2">
@@ -2346,8 +2346,8 @@ export default function BulkDownloadPanel() {
 
       {/* ── 3. Format — Full width, format buttons ── */}
       <div>
-        <Label className="text-xs sm:text-xs font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📥 Format</Label>
-        <div className="grid grid-cols-4 sm:grid-cols-7 gap-1 sm:gap-1.5">
+        <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📥 Format</Label>
+        <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5 sm:gap-1">
           {FORMATS.map((fmt) => {
             const Icon = fmt.icon;
             const isActive = downloadFormat === fmt.key;
@@ -2357,15 +2357,18 @@ export default function BulkDownloadPanel() {
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => setDownloadFormat(fmt.key)}
-                className={`flex flex-col items-center justify-center gap-0.5 py-2 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${
+                className={`flex flex-col items-center justify-center gap-0.5 py-2.5 sm:py-1.5 rounded-md border transition-all duration-100 min-h-[44px] sm:min-h-0 ${
                   isActive
                     ? 'border-primary bg-primary/10 dark:bg-primary/20'
                     : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95'
                 }`}
               >
-                <Icon className={`h-3 w-3 sm:h-4 sm:w-4 shrink-0 ${isActive ? 'text-foreground' : fmt.color}`} />
-                <span className={`text-xs sm:text-xs font-bold leading-tight ${isActive ? 'text-foreground' : 'text-foreground'}`}>
+                <Icon className={`h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 ${isActive ? 'text-foreground' : fmt.color}`} />
+                <span className={`text-[11px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-foreground' : 'text-foreground'}`}>
                   {fmt.label}
+                </span>
+                <span className={`text-[9px] leading-tight hidden sm:block ${isActive ? 'text-foreground' : 'text-muted-foreground'}`}>
+                  {fmt.desc}
                 </span>
               </button>
             );
@@ -2376,40 +2379,40 @@ export default function BulkDownloadPanel() {
       {/* ── PDF Layout selector (bulk-only feature) ── */}
       {downloadFormat === 'pdf' && (
         <div>
-          <Label className="text-xs sm:text-xs font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📄 PDF Layout</Label>
+          <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📄 PDF Layout</Label>
           <div className="grid grid-cols-2 gap-1.5">
             <button
               type="button"
               aria-pressed={pdfLayout === 'single'}
               onClick={() => setPdfLayout('single')}
-              className={`flex items-center gap-1.5 py-2 sm:py-1.5 px-2 rounded-lg border-2 transition-all justify-center min-h-[44px] sm:min-h-0 ${
+              className={`flex items-center gap-1.5 py-2 sm:py-1.5 px-2 rounded-lg border transition-all justify-center min-h-[44px] sm:min-h-0 ${
                 pdfLayout === 'single'
                   ? 'border-primary bg-primary/10 dark:bg-primary/20'
                   : 'border-border hover:border-primary/30 active:scale-95'
               }`}
             >
               <Rows3 className="h-3.5 w-3.5" />
-              <span className="text-xs sm:text-xs font-bold">1 Per Page</span>
+              <span className="text-[11px] sm:text-[11px] font-bold">1 Per Page</span>
             </button>
             <button
               type="button"
               aria-pressed={pdfLayout === 'grid'}
               onClick={() => setPdfLayout('grid')}
-              className={`flex items-center gap-1.5 py-2 sm:py-1.5 px-2 rounded-lg border-2 transition-all justify-center min-h-[44px] sm:min-h-0 ${
+              className={`flex items-center gap-1.5 py-2 sm:py-1.5 px-2 rounded-lg border transition-all justify-center min-h-[44px] sm:min-h-0 ${
                 pdfLayout === 'grid'
                   ? 'border-primary bg-primary/10 dark:bg-primary/20'
                   : 'border-border hover:border-primary/30 active:scale-95'
               }`}
             >
               <LayoutGrid className="h-3.5 w-3.5" />
-              <span className="text-xs sm:text-xs font-bold">Grid</span>
+              <span className="text-[11px] sm:text-[11px] font-bold">Grid</span>
             </button>
           </div>
           {/* 🟠 FIX: Auto-scale info badge for single-per-page PDF */}
           {pdfLayout === 'single' && (
             <div className="flex items-center gap-1.5 mt-1.5 px-1">
               <Info className="h-3 w-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              <span className="text-xs sm:text-xs text-emerald-700 dark:text-emerald-300 font-medium">
+              <span className="text-[10px] sm:text-[10px] text-emerald-700 dark:text-emerald-300 font-medium">
                 ℹ️ QR auto-scaled to fill {pdfPaperSize.toUpperCase()} page for printing
               </span>
             </div>
@@ -2428,8 +2431,8 @@ export default function BulkDownloadPanel() {
                       : 'border-border hover:border-primary/30 active:scale-95'
                   }`}
                 >
-                  <span className="text-xs font-bold leading-tight">{opt.label}</span>
-                  <span className="text-xs text-muted-foreground leading-tight">{opt.count}/pg</span>
+                  <span className="text-[11px] font-bold leading-tight">{opt.label}</span>
+                  <span className="text-[10px] text-muted-foreground leading-tight">{opt.count}/pg</span>
                 </button>
               ))}
             </div>
@@ -2440,7 +2443,7 @@ export default function BulkDownloadPanel() {
       {/* EPS info — compact */}
       {downloadFormat === 'eps' && (
         <div className="rounded-lg bg-primary/5 dark:bg-primary/10 border border-primary/20 dark:border-primary/30 px-3 py-2">
-          <p className="text-xs sm:text-xs text-primary dark:text-foreground font-medium">🎨 EPS = Professional Print (Illustrator, CorelDRAW)</p>
+          <p className="text-[10px] sm:text-[10px] text-primary dark:text-foreground font-medium">🎨 EPS = Professional Print (Illustrator, CorelDRAW)</p>
         </div>
       )}
 
@@ -2462,7 +2465,7 @@ export default function BulkDownloadPanel() {
             )}
           </div>
           <div>
-            <Label className="text-xs font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📄 Paper Size</Label>
+            <Label className="text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📄 Paper Size</Label>
             <div className="grid grid-cols-3 gap-1.5">
               {PDF_PAPER_SIZES.map((size) => (
                 <button
@@ -2476,8 +2479,8 @@ export default function BulkDownloadPanel() {
                       : 'border-border hover:border-primary/30 active:scale-95'
                   }`}
                 >
-                  <span className={`text-xs font-bold ${pdfPaperSize === size.value ? 'text-foreground' : 'text-foreground'}`}>{size.label}</span>
-                  <span className="text-xs text-muted-foreground leading-tight">{size.width}×{size.height}mm</span>
+                  <span className={`text-[11px] font-bold ${pdfPaperSize === size.value ? 'text-foreground' : 'text-foreground'}`}>{size.label}</span>
+                  <span className="text-[10px] text-muted-foreground leading-tight">{size.width}×{size.height}mm</span>
                 </button>
               ))}
             </div>
@@ -2508,7 +2511,7 @@ export default function BulkDownloadPanel() {
 
       {/* ── 🟢 NEW: Smart Filename Template ── */}
       <div className="space-y-1.5">
-        <Label className="text-xs sm:text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+        <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
           <Bookmark className="h-3 w-3" />
           Filename Template
         </Label>
@@ -2579,7 +2582,7 @@ export default function BulkDownloadPanel() {
       {/* ── Individual QR Code Downloads (scrollable list) ── */}
       {validRows.length > 0 && (
         <div>
-          <Label className="text-xs sm:text-xs font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">
+          <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">
             <DownloadCloud className="h-3 w-3 inline mr-0.5" />
             QR Rows ({validRows.length})
             {scannabilityScore && (
@@ -2635,9 +2638,9 @@ export default function BulkDownloadPanel() {
       <motion.div whileTap={{ scale: downloading ? 1 : 0.98 }} data-download-section>
         {downloading ? (
           /* 🔴 FIX: ZIP Download Progress Bar — replaces static spinner */
-          <div className="w-full rounded-xl overflow-hidden bg-primary shadow-lg shadow-primary/25">
+          <div className="w-full rounded-lg overflow-hidden bg-primary shadow-lg shadow-primary/25">
             {/* Progress fill */}
-            <div className="relative h-11 sm:h-12 flex items-center">
+            <div className="relative h-10 sm:h-11 flex items-center">
               <motion.div
                 className="absolute inset-0 bg-primary/10"
                 initial={{ width: 0 }}
@@ -2674,7 +2677,7 @@ export default function BulkDownloadPanel() {
             onClick={handleDownload}
             disabled={isGenerating || validRows.length === 0}
             data-download-btn
-            className="w-full h-11 sm:h-12 rounded-xl text-[14px] sm:text-[14px] font-bold bg-primary text-primary-foreground shadow-lg shadow-primary/25 transition-all duration-200 disabled:opacity-50"
+            className="w-full h-10 sm:h-11 rounded-lg text-[13px] sm:text-[13px] font-bold bg-primary text-primary-foreground shadow-lg shadow-primary/25 transition-all duration-200 disabled:opacity-50"
           >
             <span className="flex items-center gap-2">
               <Download className="h-4.5 w-4.5" />
@@ -2733,7 +2736,7 @@ export default function BulkDownloadPanel() {
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="outline" size="sm" onClick={handleCopy} data-copy-btn disabled={validRows.length === 0} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-sm sm:text-xs font-medium">
+              <Button variant="outline" size="sm" onClick={handleCopy} data-copy-btn disabled={validRows.length === 0} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
                 <Copy className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                 <span className="hidden sm:inline">Copy</span>
               </Button>
@@ -2747,11 +2750,11 @@ export default function BulkDownloadPanel() {
             foregroundColor={foregroundColor}
             backgroundColor={backgroundColor}
             title="Bulk QR Code"
-            className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-sm sm:text-xs font-medium"
+            className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium"
           />
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="outline" size="sm" onClick={handleWhatsAppShare} disabled={validRows.length === 0} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-sm sm:text-xs font-medium border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30">
+              <Button variant="outline" size="sm" onClick={handleWhatsAppShare} disabled={validRows.length === 0} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30">
                 <MessageCircle className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                 <span className="sm:hidden">WA</span><span className="hidden sm:inline">WhatsApp</span>
               </Button>
@@ -2760,7 +2763,7 @@ export default function BulkDownloadPanel() {
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="outline" size="sm" onClick={handlePrint} disabled={validRows.length === 0} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-sm sm:text-xs font-medium">
+              <Button variant="outline" size="sm" onClick={handlePrint} disabled={validRows.length === 0} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
                 <Printer className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                 <span className="hidden sm:inline">Print</span>
               </Button>
@@ -2779,7 +2782,7 @@ export default function BulkDownloadPanel() {
                   setCopyMode(modes[nextIdx]);
                   toast.info(`Copy: ${modes[nextIdx]}`, { duration: 1500 });
                 }}
-                className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-sm sm:text-xs font-medium"
+                className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium"
               >
                 {copyMode === 'embed' ? <Code className="h-4 w-4 sm:h-3.5 sm:w-3.5" /> : <FileCode2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />}
                 <span className="sm:hidden">{copyMode === 'image' ? 'IMG' : copyMode === 'raw' ? 'Raw' : copyMode.toUpperCase()}</span>
