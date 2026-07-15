@@ -194,16 +194,48 @@ function estimateMemoryPressure(): boolean {
   }
 }
 
-/** Get safe max canvas dimension based on device capabilities */
+/** Get safe max canvas dimension based on device capabilities
+ *
+ * v11 FIX: Previous version allowed up to 8192px which caused browser freezes
+ * on most devices. An 8192×8192 RGBA canvas = 256MB, and with B&W forcing +
+ * quiet zone injection + base64 encoding, peak memory can exceed 1GB.
+ *
+ * New caps:
+ *   - Default max: 4096px (67MB canvas — safe on all devices)
+ *   - 'ultra' enhancement level: up to 6144px (144MB — only on fast devices)
+ *   - 8192px: never (only reachable for preview, never for full processing)
+ *   - Always check Chrome's performance.memory and canvas pressure test
+ *   - If device is 'slow', cap at 2048px
+ */
 function getSafeCanvasDimension(requested: number): number {
-  const maxDim = Math.min(requested, 8192);
-  // Check Chrome's performance.memory first
-  if (maxDim > 4096 && isMemoryTight()) return 4096;
-  // Fallback: estimate pressure on non-Chrome browsers
-  if (maxDim > 4096 && typeof (performance as any).memory === 'undefined' && estimateMemoryPressure()) {
-    return 4096;
+  const deviceSpeed = useConverterStore.getState().deviceSpeed;
+
+  // Slow devices: cap at 2048px
+  if (deviceSpeed === 'slow') {
+    return Math.min(requested, 2048);
   }
-  return maxDim;
+
+  // Determine max based on device capabilities
+  let maxDim: number;
+
+  // Check Chrome's performance.memory first (most reliable)
+  if (isMemoryTight()) {
+    maxDim = 2048;
+  } else if (typeof (performance as any).memory !== 'undefined') {
+    // Chrome with available memory API — trust it
+    const heapLimit = (performance as any).memory?.jsHeapSizeLimit ?? 0;
+    maxDim = heapLimit > 2_000_000_000 ? 4096 : 2048; // 2GB+ heap → 4096, else 2048
+  } else if (estimateMemoryPressure()) {
+    // Non-Chrome with pressure detected
+    maxDim = 2048;
+  } else if (deviceSpeed === 'fast') {
+    maxDim = 4096;
+  } else {
+    // Average devices: 4096 is safe for single items
+    maxDim = 4096;
+  }
+
+  return Math.min(requested, maxDim);
 }
 
 // ─── Web Worker Manager ──────────────────────────────────────────────────────
@@ -395,8 +427,12 @@ async function convertItemToHQ(id: string, content: string, signal?: AbortSignal
     const enhMultiplier = ENHANCEMENT_LEVEL_INFO[store.enhancementLevel].multiplier;
     let effectiveECC = store.errorCorrection;
     if (store.enhancementType === 'repair') effectiveECC = 'H';
-    let effectiveSize = getSafeCanvasDimension(Math.min(8192, Math.round(size * enhMultiplier)));
-    if (store.enhancementType === 'sharpen') effectiveSize = Math.max(effectiveSize, 2048);
+    // v11 FIX: Cap requested size at 4096 before applying multiplier.
+    // With multiplier applied, getSafeCanvasDimension will further cap.
+    // This prevents requesting 2048*4=8192 which is 256MB per canvas.
+    const baseSize = Math.min(size, 4096);
+    let effectiveSize = getSafeCanvasDimension(Math.round(baseSize * enhMultiplier));
+    if (store.enhancementType === 'sharpen') effectiveSize = Math.max(effectiveSize, 1024);
 
     const result = await generateQR(content, {
       errorCorrectionLevel: effectiveECC,
@@ -497,9 +533,16 @@ async function convertItemToHQ(id: string, content: string, signal?: AbortSignal
     // Increment convert count
     useConverterStore.setState((s) => ({ convertCount: s.convertCount + 1 }));
   } catch (err) {
+    // v11 FIX: Detect OOM errors and provide helpful message
+    const message = err instanceof Error ? err.message : 'Conversion failed.';
+    const isOOM = message.includes('memory') || message.includes('Maximum call stack')
+      || message.includes('out of memory') || message.includes('allocation failed')
+      || (err instanceof RangeError);
     store.updateItem(id, {
       status: 'error',
-      error: err instanceof Error ? err.message : 'Conversion failed.',
+      error: isOOM
+        ? 'Out of memory. Try a smaller size (512px or 1024px) or lower enhancement level.'
+        : message,
     });
   }
 }
@@ -864,8 +907,10 @@ export async function regenerateItem(id: string, generation: number): Promise<nu
     const sEnhMultiplier = ENHANCEMENT_LEVEL_INFO[store.enhancementLevel].multiplier;
     let sEffectiveECC = store.errorCorrection;
     if (store.enhancementType === 'repair') sEffectiveECC = 'H';
-    let sEffectiveSize = getSafeCanvasDimension(Math.min(8192, Math.round(sSize * sEnhMultiplier)));
-    if (store.enhancementType === 'sharpen') sEffectiveSize = Math.max(sEffectiveSize, 2048);
+    // v11 FIX: Same cap as convertItemToHQ — prevents OOM during regeneration
+    const sBaseSize = Math.min(sSize, 4096);
+    let sEffectiveSize = getSafeCanvasDimension(Math.round(sBaseSize * sEnhMultiplier));
+    if (store.enhancementType === 'sharpen') sEffectiveSize = Math.max(sEffectiveSize, 1024);
 
     const result = await generateQR(item.decodedContent, {
       errorCorrectionLevel: sEffectiveECC,

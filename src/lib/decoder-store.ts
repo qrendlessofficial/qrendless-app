@@ -82,7 +82,7 @@ export function detectQRType(content: string): QRContentType {
 
 // ─── Deep vCard Parser ───────────────────────────────────────────────────────
 
-interface VCardParsed {
+export interface VCardParsed {
   fn: string;
   phone: string[];
   email: string[];
@@ -93,7 +93,7 @@ interface VCardParsed {
   note: string;
 }
 
-function parseVCard(content: string): VCardParsed {
+export function parseVCard(content: string): VCardParsed {
   const result: VCardParsed = {
     fn: '',
     phone: [],
@@ -150,14 +150,14 @@ function parseVCard(content: string): VCardParsed {
 
 // ─── Deep WiFi Parser ────────────────────────────────────────────────────────
 
-interface WiFiParsed {
+export interface WiFiParsed {
   ssid: string;
   password: string;
   encryption: string;
   hidden: boolean;
 }
 
-function parseWiFi(content: string): WiFiParsed {
+export function parseWiFi(content: string): WiFiParsed {
   const result: WiFiParsed = { ssid: '', password: '', encryption: 'WPA', hidden: false };
   const ssidMatch = content.match(/S:([^;]*)/);
   if (ssidMatch) result.ssid = ssidMatch[1];

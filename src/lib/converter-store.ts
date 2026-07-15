@@ -356,7 +356,7 @@ const initialState = {
   margin: 4,
   filename: 'qrendless-qr-code',
   includeDate: true,
-  enhancementLevel: 'high' as EnhancementLevel,
+  enhancementLevel: 'medium' as EnhancementLevel,
   enhancementType: 'all' as EnhancementType,
   enhanceHistory: [] as EnhanceHistoryItem[],
   convertCount: 0,

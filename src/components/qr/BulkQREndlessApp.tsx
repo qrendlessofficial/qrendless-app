@@ -227,8 +227,8 @@ function BulkStepContent() {
           </div>
           {/* Mobile: QR stays visible at top, controls scroll below */}
           <div className="flex-1 min-h-0 flex flex-col md:hidden">
-            {/* QR area — 40% of viewport (consistent with Single QR) */}
-            <div className="shrink-0 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to relative overflow-hidden" style={{ height: '40vh' }}>
+            {/* QR area — 42vh on mobile (consistent with QR Generator) to show info strip below QR with buffer */}
+            <div className="shrink-0 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to relative overflow-hidden" style={{ height: '42vh' }}>
               <BulkQRPreview showcase />
             </div>
             {/* Controls area — scrolls within remaining space */}

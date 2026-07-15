@@ -227,6 +227,7 @@ function SingleQRCarousel({
   maxHeight = 'auto',
   downloadSize = 512,
   qrMargin = 4,
+  fillParent = false,
 }: {
   validRows: Array<{ id: string; encodedContent: string }>;
   getImage: (id: string) => string | undefined;
@@ -237,6 +238,10 @@ function SingleQRCarousel({
   maxHeight?: string;
   downloadSize?: number;
   qrMargin?: number;
+  /** When true, the carousel fills its square parent container without
+   *  applying its own maxWidth/maxHeight to inner cards. Used when the
+   *  parent already enforces a square (showcase mode). */
+  fillParent?: boolean;
 }) {
   const [activeIdx, setActiveIdx] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -346,8 +351,106 @@ function SingleQRCarousel({
 
   if (total === 0) return null;
 
-  const row = validRows[activeIdx];
-  const imgSrc = row ? getImage(row.id) : null;
+  // ── fillParent mode: carousel fills its square parent container ──
+  // When the parent already enforces a square (showcase mode), we skip the
+  // inner card's maxWidth/maxHeight and just let it fill the available width.
+  // The parent's aspectRatio: '1' keeps everything square.
+  if (fillParent) {
+
+    return (
+      <div className={`w-full h-full flex flex-col ${containerClassName}`}>
+        {/* QR display — fills the square parent */}
+        <div className="relative flex-1 min-h-0 flex items-center justify-center w-full">
+          {/* Left arrow */}
+          {showNavigation && total > 1 && activeIdx > 0 && (
+            <button
+              onClick={goPrev}
+              className="absolute left-0 z-10 h-6 w-6 sm:h-8 sm:w-8 rounded-full bg-black/20 dark:bg-white/10 backdrop-blur-sm flex items-center justify-center text-white/80 hover:bg-black/30 dark:hover:bg-white/20 transition-all shadow-md"
+              aria-label="Previous QR"
+            >
+              <ChevronLeft className="h-3 w-3 sm:h-4 sm:w-4" />
+            </button>
+          )}
+
+          {/* Scroll container */}
+          <div
+            className="w-full h-full overflow-hidden"
+            ref={scrollRef}
+            onScroll={handleScroll}
+            onPointerDown={handlePointerDown}
+            onPointerUp={handlePointerUp}
+            style={{ touchAction: 'pan-y' }}
+          >
+            <div className="flex h-full" style={{ width: `${total * 100}%` }}>
+              {validRows.map((row, idx) => {
+                const src = getImage(row.id);
+                return (
+                  <div
+                    key={row.id}
+                    className="flex-shrink-0 flex items-center justify-center h-full"
+                    style={{ width: `${100 / total}%` }}
+                  >
+                    <div
+                      className="w-full h-full overflow-hidden cursor-pointer"
+                      onClick={() => onExpand(idx)}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`QR Code ${idx + 1} of ${total}. Click to expand.`}
+                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onExpand(idx); } }}
+                    >
+                      <QuietZoneWrapper qrMargin={qrMargin}>
+                        {src ? (
+                          <img src={src} alt={`QR Code ${idx + 1}`} className={qrClassName} />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center">
+                            <QrCode className="h-12 w-12 text-muted-foreground/20" />
+                          </div>
+                        )}
+                      </QuietZoneWrapper>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Right arrow */}
+          {showNavigation && total > 1 && activeIdx < total - 1 && (
+            <button
+              onClick={goNext}
+              className="absolute right-0 z-10 h-6 w-6 sm:h-8 sm:w-8 rounded-full bg-black/20 dark:bg-white/10 backdrop-blur-sm flex items-center justify-center text-white/80 hover:bg-black/30 dark:hover:bg-white/20 transition-all shadow-md"
+              aria-label="Next QR"
+            >
+              <ChevronRight className="h-3 w-3 sm:h-4 sm:w-4" />
+            </button>
+          )}
+        </div>
+
+        {/* Dot indicators + counter — compact at bottom */}
+        {total > 1 && (
+          <div className="flex items-center justify-center gap-1 sm:gap-2 py-0.5 sm:py-1 shrink-0">
+            <div className="flex items-center gap-0.5 sm:gap-1">
+              {validRows.map((_, idx) => (
+                <button
+                  key={idx}
+                  onClick={() => goTo(idx)}
+                  className={`h-1 sm:h-1.5 rounded-full transition-all duration-300 ${
+                    idx === activeIdx
+                      ? 'w-4 sm:w-5 bg-primary'
+                      : 'w-1 sm:w-1.5 bg-muted-foreground/20 hover:bg-muted-foreground/40'
+                  }`}
+                  aria-label={`Go to QR ${idx + 1}`}
+                />
+              ))}
+            </div>
+            <span className="text-[8px] sm:text-[10px] text-muted-foreground/60 font-medium tabular-nums ml-0.5 sm:ml-1">
+              {activeIdx + 1}/{total}
+            </span>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className={`flex flex-col items-center gap-1 sm:gap-2 ${containerClassName}`}>
@@ -563,7 +666,7 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
   const showcaseContainerRef = useRef<HTMLDivElement>(null);
   const [showcaseHeightMax, setShowcaseHeightMax] = useState(() => {
     if (typeof window === 'undefined') return 9999;
-    return Math.max(100, window.innerHeight * 0.4 - 80);
+    return Math.max(100, window.innerHeight * 0.42 - 100);
   });
 
   useEffect(() => {
@@ -628,18 +731,18 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
           <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[280px] sm:w-[500px] h-[280px] sm:h-[500px] rounded-full bg-primary/5 blur-3xl" />
         </div>
 
-        {/* Status badges — top */}
-        <div className="relative z-10 flex items-center gap-1.5 sm:gap-2.5 mb-1.5 sm:mb-4 shrink-0">
-          <Badge className="bg-white/15 text-white border-white/20 gap-0.5 sm:gap-1 text-[9px] sm:text-[11px] backdrop-blur-sm shadow-sm px-1.5 sm:px-2.5 py-0 sm:py-1 font-semibold tracking-wide">
-            <Zap className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
+        {/* Status badges — top (mirrors QRPreview.tsx badge styling) */}
+        <div className="relative z-10 flex items-center gap-1 sm:gap-2 mb-0.5 sm:mb-3 shrink-0">
+          <Badge className={`bg-white/15 text-white border-white/20 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[9px] px-1.5 py-0.5' : 'text-[10px] px-2 py-0.5'} font-semibold tracking-wide`}>
+            <Zap className={`${isMobile ? 'h-2 w-2' : 'h-2.5 w-2.5'}`} />
             LIVE
           </Badge>
-          <Badge className="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground border-primary/30 gap-0.5 sm:gap-1 text-[9px] sm:text-[11px] backdrop-blur-sm shadow-sm px-1.5 sm:px-2.5 py-0 sm:py-1 font-semibold">
-            <CheckCircle2 className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
+          <Badge className={`bg-emerald-400/20 text-emerald-100 border-emerald-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[9px] px-1.5 py-0.5' : 'text-[10px] px-2 py-0.5'} font-semibold`}>
+            <CheckCircle2 className={`${isMobile ? 'h-2 w-2' : 'h-2.5 w-2.5'}`} />
             {validRows.length} OK
           </Badge>
-          <Badge className="bg-white/10 text-white/70 border-white/15 gap-0.5 sm:gap-1 text-[9px] sm:text-[11px] backdrop-blur-sm shadow-sm px-1.5 sm:px-2.5 py-0 sm:py-1">
-            <Ruler className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
+          <Badge className={`bg-white/15 text-white border-white/20 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[9px] px-1.5 py-0.5' : 'text-[10px] px-2 py-0.5'}`}>
+            <Ruler className={`${isMobile ? 'h-2 w-2' : 'h-2.5 w-2.5'}`} />
             {sizeLabel}
           </Badge>
         </div>
@@ -651,9 +754,16 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
         >
           <div
             ref={pulseRef}
-            className="relative rounded-lg sm:rounded-2xl bg-white/[0.97] dark:bg-slate-900/[0.97] shadow-2xl shadow-black/25 overflow-hidden border border-white/20 p-2.5 sm:p-6"
+            className="relative rounded-lg sm:rounded-2xl bg-white/[0.97] dark:bg-slate-900/[0.97] shadow-2xl shadow-black/25 overflow-hidden border border-white/20 p-2 sm:p-5"
             style={{
               width: `${boxPercent}%`,
+              // ── STRUCTURAL FIX (mirrors QRPreview.tsx) ──
+              // aspectRatio: 1 keeps the container a true square. Without this,
+              // the container becomes wider than tall on mobile (the showcase
+              // area is 42vh which is shorter than it is wide), resulting in
+              // rectangular QR display. Combined with maxWidth + maxHeight caps,
+              // the box NEVER overflows vertically.
+              aspectRatio: '1',
               maxWidth: isMobile
                 ? `${mobileMaxWidthPx}px`
                 : `${sidebarMaxWidth}px`,
@@ -672,10 +782,10 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
                 validRows={validRows}
                 getImage={getImage}
                 onExpand={setExpandedIdx}
-                qrClassName="w-full h-full object-contain p-0.5 sm:p-1.5"
+                qrClassName="w-full h-full object-contain p-0.5 sm:p-1"
                 downloadSize={downloadSize}
                 qrMargin={qrMargin}
-                maxHeight={isMobile ? `${mobileMaxWidthPx - 20}px` : 'auto'}
+                fillParent
               />
             ) : (
               <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground/40 py-6 sm:py-10">
@@ -699,51 +809,80 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
           />
         )}
 
-        {/* Bottom info strip — compact on mobile */}
+        {/* Bottom info strip — mirrors QRPreview.tsx layout */}
         {hasGenerated && (
-          <div className="relative z-10 flex flex-col items-center gap-1 sm:gap-2.5 w-full px-3 sm:px-8 mt-1.5 sm:mt-4 shrink-0">
-            {/* Size visual bar — hidden on very small screens */}
-            <div className="hidden sm:block w-full max-w-[280px] sm:max-w-[320px]">
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-[10px] sm:text-[11px] font-bold text-white/70 uppercase tracking-wider flex items-center gap-1">
-                  <Ruler className="h-3 w-3" />
-                  {sizeDescription}
-                </span>
-                <span className="text-[10px] sm:text-[11px] text-white/55 tabular-nums font-medium">
-                  {downloadSize}px · {mmSize}mm
-                </span>
+          <>
+            {/* Mobile: compact info strip */}
+            {isMobile && (
+              <div className="relative z-10 flex flex-col items-center gap-1 w-full px-3 mt-1.5 shrink-0">
+                {/* Size + dimensions */}
+                <div className="flex items-center justify-center gap-1.5 text-[9px] text-white/80 flex-wrap">
+                  <span className="font-semibold uppercase tracking-wider">{sizeDescription}</span>
+                  <span className="text-white/30">·</span>
+                  <span className="tabular-nums">{downloadSize}px</span>
+                  <span className="text-white/30">·</span>
+                  <span className="tabular-nums">{mmSize}mm</span>
+                </div>
+                {/* Detail pills row */}
+                <div className="flex items-center justify-center gap-1 text-[8px] text-white/70 flex-wrap">
+                  <span className="flex items-center gap-0.5">
+                    <span>{selectedType?.icon}</span>
+                    <span>{selectedType?.name}</span>
+                  </span>
+                  <span className="text-white/25">|</span>
+                  <span className="tabular-nums">{validRows.length}/{rows.length}</span>
+                  <span className="text-white/25">|</span>
+                  <span>ECC {errorCorrectionLevel}</span>
+                </div>
+                {/* Privacy */}
+                <div className="flex items-center gap-0.5">
+                  <Shield className="h-2 w-2 text-emerald-400/60" />
+                  <span className="text-[7px] text-white/50">100% browser-based · Zero server processing</span>
+                </div>
               </div>
-              <div className="h-1.5 bg-white/10 rounded-full overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-primary-gradient-from/80 to-white/50 transition-all duration-700 ease-out"
-                  style={{ width: `${Math.max(5, ((downloadSize - 200) / (4000 - 200)) * 100)}%` }}
-                />
+            )}
+            {/* Desktop: full info strip with progress bar */}
+            {!isMobile && (
+              <div className="relative z-10 flex flex-col items-center gap-1.5 sm:gap-2 w-full px-3 sm:px-6 mt-2 sm:mt-3 shrink-0">
+                {/* Size progress bar */}
+                <div className="w-full max-w-[280px] sm:max-w-[300px]">
+                  <div className="flex items-center justify-between mb-0.5 sm:mb-1">
+                    <span className="text-[10px] sm:text-[11px] font-semibold text-white/80 uppercase tracking-wider flex items-center gap-0.5 sm:gap-1">
+                      <Ruler className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
+                      {sizeDescription}
+                    </span>
+                    <span className="text-[10px] sm:text-[11px] text-white/70 tabular-nums font-medium">
+                      {downloadSize}px · {mmSize}mm
+                    </span>
+                  </div>
+                  <div className="h-1 sm:h-1.5 bg-white/15 rounded-full overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-white/60 to-white/40"
+                      style={{ width: `${Math.max(5, ((downloadSize - 200) / (4000 - 200)) * 100)}%`, transition: 'width 120ms ease-out' }}
+                    />
+                  </div>
+                </div>
+
+                {/* Detail pills row */}
+                <div className="flex items-center justify-center gap-1.5 sm:gap-2.5 text-[10px] text-white/70 flex-wrap">
+                  <span className="flex items-center gap-0.5">
+                    <span>{selectedType?.icon}</span>
+                    <span>{selectedType?.name}</span>
+                  </span>
+                  <span className="text-white/25">|</span>
+                  <span className="tabular-nums">{validRows.length}/{rows.length}</span>
+                  <span className="text-white/25">|</span>
+                  <span>ECC {errorCorrectionLevel}</span>
+                </div>
+
+                {/* Privacy footer */}
+                <div className="flex items-center gap-0.5 sm:gap-1">
+                  <Shield className="h-2.5 w-2.5 text-emerald-400/60" />
+                  <span className="text-[9px] text-white/50">100% browser-based · Zero server processing</span>
+                </div>
               </div>
-            </div>
-
-            {/* Metadata chips — inline on mobile */}
-            <div className="flex items-center justify-center flex-wrap gap-1 sm:gap-2">
-              <span className="inline-flex items-center gap-0.5 sm:gap-1 px-1.5 sm:px-2 py-0 sm:py-0.5 rounded-full bg-white/10 text-[8px] sm:text-[10px] text-white/60 font-medium">
-                {selectedType?.icon} {selectedType?.name}
-              </span>
-              <span className="inline-flex items-center px-1.5 sm:px-2 py-0 sm:py-0.5 rounded-full bg-white/10 text-[8px] sm:text-[10px] text-white/60 font-medium">
-                {validRows.length}/{rows.length}
-              </span>
-              <span className="inline-flex items-center px-1.5 sm:px-2 py-0 sm:py-0.5 rounded-full bg-white/10 text-[8px] sm:text-[10px] text-white/60 font-medium">
-                ECC {errorCorrectionLevel}
-              </span>
-              {/* Mobile-only: size info */}
-              <span className="inline-flex items-center gap-0.5 px-1.5 py-0 rounded-full bg-white/10 text-[8px] text-white/50 font-medium sm:hidden">
-                {sizeLabel} · {downloadSize}px
-              </span>
-            </div>
-
-            {/* Privacy — hidden on mobile to save space */}
-            <div className="hidden sm:flex items-center gap-1">
-              <Shield className="h-2.5 w-2.5 text-emerald-400/50" />
-              <span className="text-[8px] sm:text-[9px] text-white/30 font-medium">100% browser-based · Zero server processing</span>
-            </div>
-          </div>
+            )}
+          </>
         )}
       </div>
     );

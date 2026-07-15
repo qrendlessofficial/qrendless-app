@@ -583,3 +583,150 @@ Stage Summary:
 - Clear visual progression: S is visibly small, 4K is significantly large
 - Desktop and mobile both work correctly without layout breakage
 - VLM verification confirms frames match between QR Generator and Bulk QR at all sizes
+
+---
+Task ID: 3
+Agent: Main Agent
+Task: Fix Bulk QR preview: mobile/desktop switch, light mode text visibility, mobile info strip
+
+Work Log:
+- Fixed "3 OK" badge: changed from `bg-primary/5 text-primary` (invisible on gradient) to `bg-emerald-400/20 text-emerald-100` (mirrors QRPreview.tsx)
+- Fixed size label badge: changed from `bg-white/10 text-white/70` to `bg-white/15 text-white` (better contrast)
+- All badges now use `isMobile` responsive sizing like QRPreview.tsx
+- Completely rewrote bottom info strip to mirror QRPreview.tsx layout:
+  - Mobile: compact info strip with `text-white/80` (size desc + px + mm), `text-white/70` (detail pills), `text-white/50` (privacy)
+  - Desktop: progress bar with `text-white/80` (size desc), `text-white/70` (px/mm), `text-white/70` (detail pills), `text-white/50` (privacy)
+- Replaced `hidden sm:block` size visual bar with separate mobile/desktop layouts
+- Mobile layout shows: sizeDescription · downloadSize px · mmSize | type · count · ECC | privacy
+- Desktop layout shows: progress bar + pills + privacy (matching QR Generator)
+- Increased mobile QR area from 40vh to 42vh (matching QR Generator) for info strip space
+- Updated showcaseHeightMax from `0.4 - 80` to `0.42 - 100` to match 42vh
+
+Stage Summary:
+- All text (badges, info strip, privacy) is now visible in both light and dark mode on both mobile and desktop
+- Mobile info strip now shows size description, pixel/mm dimensions, type, count, ECC, and privacy text
+- Badge styling matches QR Generator (emerald for OK, white/15 for others)
+- 42vh mobile area gives enough space for QR + badges + info strip
+
+---
+Task ID: 1
+Agent: main
+Task: Fix Bulk QR Preview - ensure square QR boxes on mobile, proper responsive layout
+
+Work Log:
+- Analyzed uploaded mobile screenshots showing rectangular (non-square) QR preview boxes
+- Compared BulkQRPreview.tsx with QRPreview.tsx (single QR generator)
+- Found root cause: Missing `aspectRatio: '1'` on the showcase white container in BulkQRPreview.tsx
+- Added `aspectRatio: '1'` to the showcase white container
+- Created `fillParent` mode in SingleQRCarousel to properly fill square parent containers without conflicting constraints
+- Updated showcase mode to pass `fillParent` to the carousel instead of the old maxHeight approach
+- Verified with Agent Browser: QR preview is now perfectly square on both mobile (375x812) and desktop (1280x800)
+
+Stage Summary:
+- Fixed Bulk QR preview to always display as a perfect square on mobile
+- The QR white container now has `aspectRatio: '1'` matching QRPreview.tsx
+- Added `fillParent` prop to SingleQRCarousel for cleaner square-parent integration
+- Verified: aspect ratio = 1.000 on both mobile and desktop viewports
+
+---
+Task ID: 2
+Agent: main
+Task: Fix Enhancer tool - not working due to copyMode undefined error
+
+Work Log:
+- Tested the Enhancer tool by uploading a QR image
+- Found critical error in browser console: `ReferenceError: copyMode is not defined` in `<SettingsPanel>` component
+- The `copyMode` and `setCopyMode` state was defined at line 497 in the parent `QualityConverterApp` component
+- But it was used at lines 1149, 1163, 1182, 1186, 1430, 1434 inside the `SettingsPanel` component (which is a separate memo'd component)
+- SettingsPanel couldn't access the parent's local state since it's not passed as props
+- Fix: Moved `copyMode`/`setCopyMode` state into SettingsPanel component where it's actually used
+- Removed the duplicate (unused) `copyMode` state from the parent QualityConverterApp component
+- Verified: No console errors after fix, enhancer successfully uploads, decodes, and enhances QR codes
+- Agent Browser confirmed: "QR Code Ready" heading appears, decoded content "https://example.com" shown, settings panel with all options visible
+
+Stage Summary:
+- Root cause: `copyMode` state was in parent component but used in child SettingsPanel without being passed as prop
+- Fix: Moved `copyMode`/`setCopyMode` into SettingsPanel component (line 895)
+- Removed unused `copyMode` from parent QualityConverterApp (was at line 497)
+- Enhancer tool is now fully functional - uploads, decodes, and enhances QR codes
+
+---
+Task ID: 2
+Agent: Main Agent
+Task: Deep research enhancer tool - fix browser freeze, add memory safeguards
+
+Work Log:
+- Analyzed the entire enhancer tool codebase: QualityConverterApp.tsx, converter-store.ts, qr-processing-engine.ts, enhance-utils.ts, enhance-worker.ts
+- Tested in browser - found CRITICAL browser freeze when uploading QR codes
+- Root cause: default enhancementLevel 'high' (4x) + downloadSize 2048 = 8192px canvas (256MB RAM)
+- Fixed by reducing default enhancementLevel from 'high' to 'medium' in converter-store.ts
+- Fixed getSafeCanvasDimension() to be more conservative - caps at 4096px for most devices, 2048px for slow devices
+- Fixed convertItemToHQ to cap base size at 4096 before applying multiplier
+- Fixed regenerateItem with same canvas size cap
+- Added OOM error detection with helpful user-facing messages
+- Fixed useLiveConverterRegeneration hook - added itemStatus check to skip regeneration during decoding/converting
+- Increased debounce from 150ms to 500ms to prevent rapid re-processing
+- Verified fix in browser - no more freeze, QR processing works smoothly
+
+Stage Summary:
+- Default enhancementLevel changed from 'high' to 'medium'
+- Canvas size capped at 4096px (was 8192px) preventing browser OOM
+- Live regeneration now only fires when item status is 'done'
+- Browser no longer freezes when processing QR codes
+
+---
+Task ID: 3
+Agent: Main Agent + Full-stack Developer Agent
+Task: Redesign Decoder tool - match QR Generator download page design
+
+Work Log:
+- Analyzed existing DecoderApp.tsx, DecoderLandingPage.tsx, DecoderEnhanced.tsx, decoder-store.ts
+- Analyzed QR Generator DownloadPanel.tsx for design reference
+- User requested: square QR preview, 9 format buttons with icons/descriptions, decoded data support box, scrollable layout
+- Exported parseVCard() and parseWiFi() from decoder-store.ts
+- Redesigned FormatSelector with rich card-style buttons - 3-col grid on desktop, horizontal scroll on mobile
+- Each format button has colored icon, bold label, and description text
+- Fixed QR preview with aspectRatio: '1' for square display
+- Added DecodedDataBox component showing structured parsed data (URL parts, WiFi fields, vCard fields, etc.)
+- WiFi password is masked with bullet characters in display
+- Decoded data box appears under code preview in scrollable area
+- Desktop: left 45% gradient + right 55% scrollable (matching QR Generator)
+- Mobile: top gradient + bottom rounded scrollable panel
+- Tested in browser with URL QR and WiFi QR - all working correctly
+
+Stage Summary:
+- QR preview is now SQUARE (aspectRatio: '1')
+- 9 format buttons with color-coded icons and descriptions (Raw, JSON, SVG, HTML, Base64, CSS, MD, Python, JS)
+- macOS-style code title bar with traffic light dots
+- DecodedDataBox shows parsed structured data (URL protocol/hostname, WiFi SSID/encryption/password, vCard fields, etc.)
+- Layout matches QR Generator download page design
+- Mobile responsive with proper scroll handling
+
+---
+Task ID: 1
+Agent: Main Agent
+Task: Fix decoder tool - layout, QR preview, code area with all 9 formats, JSON preview, logo data support
+
+Work Log:
+- Read and analyzed DecoderApp.tsx (1375 lines), DecoderEnhanced.tsx, decoder-store.ts
+- Read QR Generator download page (QRForgeApp.tsx, DownloadPanel.tsx, CustomizeDownloadPage.tsx) for design reference
+- Identified key issues: page scroll, single format selector, no JSON preview, no logo data support
+- Rewrote DecoderApp.tsx with comprehensive changes:
+  1. Layout: Full viewport fit with no page scroll - left 45% gradient + QR preview, right 55% scrollable panel (desktop); top 42vh gradient, bottom rounded scrollable panel (mobile)
+  2. QR Preview: Square aspect ratio matching QR generator, gradient background, badges, verify scan button
+  3. Code Area: All 9 formats as accordion sections (FormatAccordionSection component) with JSON expanded by default
+  4. JSON Preview Box (JSONPreviewBox): Structured data display with parsed fields for URL/WiFi/vCard/email/phone/sms/geo
+  5. Logo Data Support: Original image thumbnail, Base64/SVG detection, scrollable raw content preview, metadata strip
+  6. Copy All button: Copies all 9 formats at once
+- Verified in browser using agent-browser with VLM analysis:
+  - Desktop: Split view working, square QR preview, gradient background, all 9 format accordions visible
+  - Mobile: Top QR preview with gradient, rounded scrollable panel below, no page scroll
+  - All 9 formats working: Raw, JSON, SVG, HTML, Base64, CSS, Markdown, Python, JavaScript
+
+Stage Summary:
+- DecoderApp.tsx completely redesigned (1535 lines, was 1375)
+- Layout matches QR generator download page design pattern
+- All 9 code formats visible as accordion sections
+- JSON preview box with structured parsed data
+- Logo/image data support with scrollable preview
+- No page-level scroll on both desktop and mobile

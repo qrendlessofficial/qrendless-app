@@ -494,7 +494,6 @@ const QRShowcase = memo(function QRShowcase({ item }: { item: ConverterItem }) {
   const isMobile = useIsMobile();
   const [zoomOpen, setZoomOpen] = useState(false);
   const [zoomDataUrl, setZoomDataUrl] = useState<string | null>(null);
-  const [copyMode, setCopyMode] = useState<'image' | 'raw' | 'svg' | 'base64' | 'embed'>('image');
 
   // Visual scaling — same as QR Generator
   const sizeInfo = useMemo(() => getSizeLabel(downloadSize), [downloadSize]);
@@ -890,6 +889,9 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
 
   const [downloading, setDownloading] = useState(false);
   const [batchDownloading, setBatchDownloading] = useState(false);
+
+  // Copy mode — local state for cycling between copy formats
+  const [copyMode, setCopyMode] = useState<'image' | 'raw' | 'svg' | 'base64' | 'embed'>('image');
 
   // Local state for custom size input — allows free typing without clamping on every keystroke.
   // Debounced commit to store for live preview updates; final clamp on blur.
@@ -1492,26 +1494,33 @@ function useLiveConverterRegeneration() {
   const enhancementType = useConverterStore((s) => s.enhancementType);
   const outputFormat = useConverterStore((s) => s.outputFormat);
 
-  // Subscribe to selected item's decodedContent only (returns primitive — no useShallow needed)
+  // Subscribe to selected item's decodedContent + status (returns primitive — no useShallow needed)
   const decodedContent = useConverterStore((s) => {
     const item = s.items.find(i => i.id === s.selectedItemId);
     return item?.decodedContent ?? null;
   });
 
+  // v11 FIX: Subscribe to item status so we skip regeneration while processing
+  const itemStatus = useConverterStore((s) => {
+    const item = s.items.find(i => i.id === s.selectedItemId);
+    return item?.status ?? null;
+  });
+
   const generationRef = useRef(0);
 
   useEffect(() => {
-    if (!selectedItemId || !decodedContent) return;
+    // v11 FIX: Only regenerate when item is fully done — skip during decoding/converting
+    if (!selectedItemId || !decodedContent || itemStatus !== 'done') return;
 
     const gen = ++generationRef.current;
 
     const timeoutId = setTimeout(async () => {
       if (gen !== generationRef.current) return;
       await regenerateItem(selectedItemId, gen);
-    }, 150); // 150ms debounce — slightly longer than old 80ms for better UX
+    }, 500); // v11 FIX: 500ms debounce — prevents rapid re-processing on setting changes
 
     return () => clearTimeout(timeoutId);
-  }, [selectedItemId, decodedContent, downloadSize, errorCorrection, foregroundColor, backgroundColor, margin, enhancementLevel, enhancementType, outputFormat]);
+  }, [selectedItemId, decodedContent, itemStatus, downloadSize, errorCorrection, foregroundColor, backgroundColor, margin, enhancementLevel, enhancementType, outputFormat]);
 }
 
 // ─── Error Boundary ──────────────────────────────────────────────────────────
