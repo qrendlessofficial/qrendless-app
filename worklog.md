@@ -559,3 +559,27 @@ Stage Summary:
 - Content no longer stuck in "half open" state (opacity:0)
 - The `useInViewViewport` hook provides scroll root context for future Intersection Observer fixes
 - All pages tested: Home, QR Generator, Scanner, Bulk QR, Customize, Enhancer, Decoder, Restyle
+
+---
+Task ID: 2
+Agent: Main Agent
+Task: Fix Bulk QR download page QR preview frame sizing to match QR Generator
+
+Work Log:
+- Identified the root cause: Bulk QR used `w-full` with only `maxWidth` (always fills to max), while QR Generator uses `width: boxPercent%` (scales proportionally from small to large)
+- Added `viewportWidth` state tracking for responsive 2K/4K scaling (mirrors QRPreview.tsx)
+- Added `boxPercent` calculation (25%-88% mobile, 10%-95% desktop — same as QR Generator)
+- Added `sidebarMaxWidth` calculation (viewport-responsive, 100-380px on 1080p — same as QR Generator)
+- Added `mobileMaxWidthPx` calculation (proportional scaling with showcaseHeightMax — same as QR Generator)
+- Removed old `showcaseContainerMaxWidth` and `showcaseEffectiveMaxWidth` calculations
+- Changed white container from `w-full` + `maxWidth: showcaseEffectiveMaxWidth` to `width: boxPercent%` + `maxWidth: sidebarMaxWidth/mobileMaxWidthPx`
+- Added `maxHeight: mobileMaxWidthPx` on mobile for vertical constraint
+- Updated SingleQRCarousel `maxHeight` to use `mobileMaxWidthPx - 20` instead of `showcaseHeightMax - 30`
+- Fixed variable ordering issue (showcaseHeightMax was referenced before declaration)
+- Removed unused `downloadSizeToVisualPercent` import
+
+Stage Summary:
+- Bulk QR preview frame now scales identically to QR Generator when clicking S/M/L/XL/2K/4K buttons
+- Clear visual progression: S is visibly small, 4K is significantly large
+- Desktop and mobile both work correctly without layout breakage
+- VLM verification confirms frames match between QR Generator and Bulk QR at all sizes

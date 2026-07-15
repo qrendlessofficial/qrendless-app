@@ -515,22 +515,47 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
     return 'Ultra HD';
   }, [downloadSize]);
 
-  // ── Dynamic visual sizing for showcase container ──
-  // Uses the SAME piecewise-linear scaling as single QR preview for consistency
-  // (previously used mmToBoxPercent which compressed middle sizes differently)
-  // Now scales with viewport for 2K/4K displays
-  // WIDER ranges for dramatic visual differences between S/M/L/XL/2K/4K
-  const showcaseContainerMaxWidth = useMemo(() => {
+  // ── Viewport width tracking for responsive 2K/4K scaling ──
+  const [viewportWidth, setViewportWidth] = useState(() => typeof window !== 'undefined' ? window.innerWidth : 1920);
+  useEffect(() => {
+    let rafId: number | null = null;
+    const handleResize = () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => setViewportWidth(window.innerWidth));
+    };
+    window.addEventListener('resize', handleResize, { passive: true });
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, []);
+
+  // ── Responsive box scaling (MIRRORS QRPreview.tsx exactly) ──
+  // Uses piecewise-linear anchors so S/M/L/XL/2K/4K each get a visibly
+  // different box size. Mobile uses a wider percentage range (25%-88%)
+  // for clear differentiation on narrow screens.
+  const boxPercent = useMemo(() => {
     const fraction = downloadSizeToVisualFraction(downloadSize);
-    if (typeof window === 'undefined') return `${Math.round(100 + fraction * (380 - 100))}px`;
-    const vw = window.innerWidth;
-    // Responsive ranges with WIDER spread: 1080p→100-380, 2K→130-520, 4K→180-640
+    if (isMobile) {
+      // Mobile: map 0.10–0.95 fraction to 25%–88% — same as QRPreview.tsx
+      const mobileMin = 25;
+      const mobileMax = 88;
+      const t = Math.max(0, Math.min(1, (fraction - 0.10) / (0.95 - 0.10)));
+      return mobileMin + t * (mobileMax - mobileMin);
+    }
+    return fraction * 100;
+  }, [downloadSize, isMobile]);
+
+  // Max-width cap that also scales with viewport for 2K/4K displays
+  // (mirrors QRPreview.tsx sidebarMaxWidth exactly)
+  const sidebarMaxWidth = useMemo(() => {
+    const fraction = downloadSizeToVisualFraction(downloadSize);
     let minPx = 100, maxPx = 380;
-    if (vw >= 3840) { minPx = 180; maxPx = 640; }
-    else if (vw >= 2560) { minPx = 130; maxPx = 520; }
-    else if (vw >= 1920) { minPx = 110; maxPx = 440; }
-    return `${Math.round(minPx + fraction * (maxPx - minPx))}px`;
-  }, [downloadSize]);
+    if (viewportWidth >= 3840) { minPx = 180; maxPx = 640; }
+    else if (viewportWidth >= 2560) { minPx = 130; maxPx = 520; }
+    else if (viewportWidth >= 1920) { minPx = 110; maxPx = 440; }
+    return Math.round(minPx + fraction * (maxPx - minPx));
+  }, [downloadSize, viewportWidth]);
 
   // ── Mobile height constraint for showcase ──
   // On mobile, the showcase area is 40vh which is shorter than it is wide.
@@ -571,27 +596,19 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
     return () => cancelAnimationFrame(timer1);
   }, [showcase, isMobile]);
 
-  // Constrain the showcaseContainerMaxWidth on mobile to also respect available height
-  // Uses PROPORTIONAL scaling so all sizes S→4K show clear visual progression.
-  // Fixed pixel ranges + clamping caused XL/4K to look the same as S/M on mobile.
-  const showcaseEffectiveMaxWidth = useMemo(() => {
-    if (!isMobile) return `min(50vw, ${showcaseContainerMaxWidth})`;
-
-    // Mobile: map fraction proportionally to available space
-    // Uses 0.10-0.95 range (consistent with QRPreview.tsx mobile mapping)
+  // Mobile: dynamic maxWidth that scales with downloadSize (mirrors QRPreview.tsx)
+  const mobileMaxWidthPx = useMemo(() => {
+    if (!isMobile) return 9999;
     const fraction = downloadSizeToVisualFraction(downloadSize);
-    const vw85 = typeof window !== 'undefined' ? window.innerWidth * 0.92 : 320;
-    const heightConstraint = showcaseHeightMax - 10;
-    const availablePx = Math.min(vw85, heightConstraint);
+    const t = Math.max(0, Math.min(1, (fraction - 0.10) / (0.95 - 0.10)));
+    const ratio = 0.25 + t * (0.92 - 0.25);
+    const scaledPx = Math.round(showcaseHeightMax * ratio);
+    const vwCap = typeof window !== 'undefined' ? window.innerWidth * 0.92 : 9999;
+    return Math.min(scaledPx, vwCap);
+  }, [downloadSize, isMobile, showcaseHeightMax]);
 
-    // Map fraction (0.10-0.95) to (25%-92%) of available space
-    // This ensures S is visibly small and 4K nearly fills the space
-    const normalizedFraction = (fraction - 0.10) / (0.95 - 0.10);
-    const ratio = 0.25 + normalizedFraction * (0.92 - 0.25);
-    const resultPx = Math.round(availablePx * ratio);
-
-    return `${Math.max(60, resultPx)}px`;
-  }, [isMobile, showcaseContainerMaxWidth, showcaseHeightMax, downloadSize]);
+  // (showcaseEffectiveMaxWidth removed — now using boxPercent + sidebarMaxWidth
+  //  approach matching QRPreview.tsx for identical frame scaling behavior)
 
   // Close expanded view on Escape
   const handleExpandedKeyDown = useCallback((e: React.KeyboardEvent) => {
@@ -634,10 +651,14 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
         >
           <div
             ref={pulseRef}
-            className="relative w-full rounded-lg sm:rounded-2xl bg-white/[0.97] dark:bg-slate-900/[0.97] shadow-2xl shadow-black/25 overflow-hidden border border-white/20 p-2.5 sm:p-6 transition-all duration-200"
+            className="relative rounded-lg sm:rounded-2xl bg-white/[0.97] dark:bg-slate-900/[0.97] shadow-2xl shadow-black/25 overflow-hidden border border-white/20 p-2.5 sm:p-6"
             style={{
-              maxWidth: showcaseEffectiveMaxWidth,
-              maxHeight: isMobile ? `${showcaseHeightMax}px` : undefined,
+              width: `${boxPercent}%`,
+              maxWidth: isMobile
+                ? `${mobileMaxWidthPx}px`
+                : `${sidebarMaxWidth}px`,
+              maxHeight: isMobile ? `${mobileMaxWidthPx}px` : undefined,
+              transition: 'width 120ms ease-out, max-width 120ms ease-out, max-height 120ms ease-out',
             }}
           >
             {isGenerating ? (
@@ -654,7 +675,7 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
                 qrClassName="w-full h-full object-contain p-0.5 sm:p-1.5"
                 downloadSize={downloadSize}
                 qrMargin={qrMargin}
-                maxHeight={isMobile ? `${showcaseHeightMax - 30}px` : 'auto'}
+                maxHeight={isMobile ? `${mobileMaxWidthPx - 20}px` : 'auto'}
               />
             ) : (
               <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground/40 py-6 sm:py-10">
