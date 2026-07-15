@@ -14,6 +14,41 @@ const nextConfig: NextConfig = {
     // Sandbox preview panel sends requests from these origins
     "preview-chat-73718452-1d9a-4a05-98cc-24e5d01d333c.space-z.ai",
   ],
+
+  // ─── Security Headers ────────────────────────────────────────────────────
+  // Applied to ALL routes globally. These are defense-in-depth alongside
+  // the Cloudflare _headers and the in-app middleware.ts.
+  async headers() {
+    return [
+      {
+        source: '/(.*)',
+        headers: [
+          // 1. Prevent Clickjacking — no framing allowed
+          { key: 'X-Frame-Options', value: 'DENY' },
+          // 2. Prevent MIME-sniffing — browser must respect declared content-type
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          // 3. Referrer policy — only send origin on cross-origin requests
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          // 4. Force HTTPS — 1-year max-age with subdomains and preload
+          { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains; preload' },
+          // 5. Prevent cross-origin resource embedding
+          { key: 'Cross-Origin-Resource-Policy', value: 'same-origin' },
+          // 6. Prevent cross-origin popups from accessing window.opener
+          { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
+          // 7. Require CORP for cross-origin embeds
+          { key: 'Cross-Origin-Embedder-Policy', value: 'require-corp' },
+        ],
+      },
+      // API-specific: no caching, no indexing
+      {
+        source: '/api/(.*)',
+        headers: [
+          { key: 'Cache-Control', value: 'no-store, no-cache, must-revalidate, proxy-revalidate' },
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+        ],
+      },
+    ];
+  },
 };
 
 // ─── PWA Configuration ───────────────────────────────────────────────────────

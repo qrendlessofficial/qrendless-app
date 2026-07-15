@@ -2,51 +2,72 @@
  * POST /api/qr/share
  * ─────────────────────────────────────────────────────────────────────────────
  * Server-side short-link fallback for the Customize QR "Share Design Link"
- * feature (audit edge case 11).
+ * feature.
  *
  * When the LZ-String-compressed design state exceeds the safe URL length
  * (~8KB), the client POSTs it here. We store it in the DB and return a short
  * ID. The client then builds a URL like `/?s=<id>` and the receiver fetches
  * the design state from /api/qr/share/[id].
  *
- * Request body:  { "state": "<compressed-lz-string>" }
- * Response:      { "id": "<short-id>", "url": "/?s=<short-id>" }
+ * Security hardening (v3):
+ * - Zod schema validation (no raw type casts)
+ * - Cryptographically secure IDs via nanoid (not predictable CUIDs)
+ * - 30-day automatic expiry (prevents infinite DB growth)
+ * - Generic error messages (no size leakage)
+ * - Rate limiting + CORS/CSRF via middleware.ts
  *
- * The stored state never expires by default (the audit doesn't require
- * expiry). Size is capped at 256KB to prevent abuse.
+ * Request body:  { "state": "<compressed-lz-string>" }
+ * Response:      { "id": "<nanoid>", "url": "/?s=<nanoid>" }
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+import { nanoid } from 'nanoid';
 import { db } from '@/lib/db';
 
+// ─── Constants ──────────────────────────────────────────────────────────────
 const MAX_STATE_BYTES = 256 * 1024; // 256KB — plenty for any QR design state
+const SHARE_EXPIRY_DAYS = 30; // Auto-expire after 30 days
+
+// ─── Zod Schema ─────────────────────────────────────────────────────────────
+const ShareCreateSchema = z.object({
+  state: z.string()
+    .min(1, 'State must not be empty.')
+    .max(MAX_STATE_BYTES, 'Payload too large.'),
+});
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json().catch(() => null);
-    if (!body || typeof body.state !== 'string') {
+    if (!body) {
       return NextResponse.json(
-        { error: 'Missing "state" field in request body.' },
+        { error: 'Invalid request body.' },
         { status: 400 }
       );
     }
 
-    const state: string = body.state;
-    if (state.length > MAX_STATE_BYTES) {
+    // Strict Zod validation
+    const parsed = ShareCreateSchema.safeParse(body);
+    if (!parsed.success) {
+      const firstError = parsed.error.issues[0];
       return NextResponse.json(
-        { error: `State too large: ${state.length} bytes (max ${MAX_STATE_BYTES}).` },
-        { status: 413 }
-      );
-    }
-    if (state.length === 0) {
-      return NextResponse.json(
-        { error: 'State must not be empty.' },
+        { error: firstError?.message || 'Invalid payload.' },
         { status: 400 }
       );
     }
+
+    // Generate cryptographically secure ID (not predictable CUID)
+    const shareId = nanoid(21);
+
+    // Set 30-day expiry to prevent infinite DB growth
+    const expiresAt = new Date(Date.now() + SHARE_EXPIRY_DAYS * 24 * 60 * 60 * 1000);
 
     const record = await db.qrShareLink.create({
-      data: { state },
+      data: {
+        id: shareId,
+        state: parsed.data.state,
+        expiresAt,
+      },
       select: { id: true },
     });
 
@@ -55,6 +76,7 @@ export async function POST(req: NextRequest) {
       url: `/?s=${record.id}`,
     });
   } catch (err) {
+    // Generic error — no internal details or exact size leaked
     console.error('[api/qr/share] POST failed:', err);
     return NextResponse.json(
       { error: 'Failed to store share state.' },

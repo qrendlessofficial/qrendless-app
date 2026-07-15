@@ -1,8 +1,5 @@
 // This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+// learn more about it in the docs: https://pris.ly/cli/prisma-schema
 
 generator client {
   provider = "prisma-client-js"
@@ -31,15 +28,21 @@ model Post {
   updatedAt DateTime @updatedAt
 }
 
-// ─── Customize QR Share-Design Links (audit edge case 11) ───────────────────
+// ─── Customize QR Share-Design Links ────────────────────────────────────────
 // Stores the LZ-String-compressed design state when the resulting share URL
 // would exceed browser/server URL length limits (~8KB). The browser requests
 // a short ID and the design is fetched separately.
+//
+// Security notes:
+// - ID is generated via nanoid(21) — cryptographically secure, not predictable
+// - expiresAt is always set (30-day TTL) to prevent infinite DB growth
+// - Expired records are lazily cleaned up on read (GET /api/qr/share/[id])
 model QrShareLink {
-  id        String   @id @default(cuid())
-  state     String   // LZ-String-compressed JSON of design state
-  createdAt DateTime @default(now())
-  expiresAt DateTime? // optional expiry; null = never expires
+  id        String    @id // nanoid(21) — set by application, not auto-generated
+  state     String    // LZ-String-compressed JSON of design state
+  createdAt DateTime  @default(now())
+  expiresAt DateTime? // 30-day expiry set on creation; null = never (legacy)
 
   @@index([createdAt])
+  @@index([expiresAt]) // For cleanup queries
 }

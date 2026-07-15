@@ -1,18 +1,30 @@
 /**
  * GET /api/qr/share/[id]
  * ─────────────────────────────────────────────────────────────────────────────
- * Fetches the stored compressed design state for a Customize QR share link
- * (audit edge case 11).
+ * Fetches the stored compressed design state for a Customize QR share link.
+ *
+ * Security hardening (v3):
+ * - ID format validation (nanoid: alphanumeric, 21 chars)
+ * - Lazy cleanup of expired records on read
+ * - Generic error messages (no information leakage)
+ * - Rate limiting via middleware.ts
  *
  * Response:  { "id": "<id>", "state": "<compressed-lz-string>" }
  *   404 if the ID doesn't exist.
- *
- * The receiver decompresses the state on the client with LZ-String and
- * applies it to the customize store.
+ *   410 if the share link has expired.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { db } from '@/lib/db';
+
+// ─── ID Validation ──────────────────────────────────────────────────────────
+// nanoid(21) generates URL-safe alphanumeric strings: A-Za-z0-9_-
+const SHARE_ID_REGEX = /^[A-Za-z0-9_-]{10,30}$/;
+
+const ShareIdSchema = z.object({
+  id: z.string().regex(SHARE_ID_REGEX, 'Invalid share link ID format.'),
+});
 
 export async function GET(
   _req: NextRequest,
@@ -20,12 +32,18 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
-    if (!id || typeof id !== 'string') {
-      return NextResponse.json({ error: 'Missing id.' }, { status: 400 });
+
+    // Validate ID format before hitting the database
+    const parsed = ShareIdSchema.safeParse({ id });
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: 'Invalid share link ID.' },
+        { status: 400 }
+      );
     }
 
     const record = await db.qrShareLink.findUnique({
-      where: { id },
+      where: { id: parsed.data.id },
       select: { id: true, state: true, expiresAt: true },
     });
 
@@ -36,8 +54,15 @@ export async function GET(
       );
     }
 
-    // Honor expiry if set.
+    // Honor expiry if set
     if (record.expiresAt && record.expiresAt.getTime() < Date.now()) {
+      // Lazy cleanup: delete expired record to keep DB small
+      try {
+        await db.qrShareLink.delete({ where: { id: record.id } });
+      } catch {
+        // Ignore delete errors (record may have been deleted by concurrent request)
+      }
+
       return NextResponse.json(
         { error: 'Share link has expired.' },
         { status: 410 }
