@@ -327,6 +327,87 @@ export default function RootLayout({
             }),
           }}
         />
+        {/* Organization schema — Google Knowledge Panel eligibility */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "Organization",
+              name: "QREndless",
+              url: "https://qrendless.pro",
+              logo: "https://qrendless.pro/logo.png",
+              description:
+                "Free QR code generator, scanner, and toolkit. 1,469+ QR types, 8 tools, 7 export formats. 100% browser-based, no sign-up, no watermarks.",
+              sameAs: [],
+              contactPoint: {
+                "@type": "ContactPoint",
+                contactType: "customer support",
+                url: "https://qrendless.pro",
+              },
+            }),
+          }}
+        />
+        {/* FAQPage schema — Google Rich Snippets (FAQs in search results) */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "FAQPage",
+              mainEntity: [
+                {
+                  "@type": "Question",
+                  name: "What is a QR code?",
+                  acceptedAnswer: {
+                    "@type": "Answer",
+                    text: "A QR code (Quick Response code) is a two-dimensional barcode that stores data — URLs, text, WiFi credentials, contact info (vCard), payment details (UPI), and more. When scanned with a smartphone camera or QR reader app, it instantly opens the encoded information. QREndless supports 1,469+ QR code types across 38 categories.",
+                  },
+                },
+                {
+                  "@type": "Question",
+                  name: "Is QREndless free?",
+                  acceptedAnswer: {
+                    "@type": "Answer",
+                    text: "Yes, QREndless is 100% free forever. There are no sign-ups, no subscriptions, no watermarks, and no hidden fees. All 8 tools (Generator, Scanner, Enhancer, Decoder, Customizer, Bulk Generator, Encrypt, and more) work entirely in your browser — your data never leaves your device.",
+                  },
+                },
+                {
+                  "@type": "Question",
+                  name: "What formats does QREndless support?",
+                  acceptedAnswer: {
+                    "@type": "Answer",
+                    text: "QREndless supports 7 export formats: PNG, SVG, PDF, EPS, JPEG, WebP, and Base64. QR codes can be generated in any size from 100px to 4096px, with custom colors, logos, and error correction levels (L, M, Q, H). Bulk QR codes can be exported as print-ready Grid PDFs or ZIP archives.",
+                  },
+                },
+              ],
+            }),
+          }}
+        />
+        {/* BreadcrumbList schema — site hierarchy for search engines */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "BreadcrumbList",
+              itemListElement: [
+                {
+                  "@type": "ListItem",
+                  position: 1,
+                  name: "Home",
+                  item: "https://qrendless.pro",
+                },
+                {
+                  "@type": "ListItem",
+                  position: 2,
+                  name: "Tools",
+                  item: "https://qrendless.pro",
+                },
+              ],
+            }),
+          }}
+        />
       </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased bg-background text-foreground min-h-screen flex flex-col`}

@@ -3,10 +3,9 @@
 # ═══════════════════════════════════════════════════════════════════════════
 # Deploy: `npx wrangler deploy`
 #
-# Before deploying:
 # 1. Create KV namespace: `npx wrangler kv:namespace create API_RATE_LIMITER`
 # 2. Replace <YOUR_KV_NAMESPACE_ID> below with the returned ID
-# 3. Replace <YOUR_DOMAIN> with your actual domain
+# 3. Domain is set to qrendless.pro
 # ═══════════════════════════════════════════════════════════════════════════
 
 name = "qrforge-api-shield"
@@ -17,7 +16,7 @@ compatibility_flags = ["nodejs_compat"]
 # ─── Routes ─────────────────────────────────────────────────────────────────
 # Only intercept API routes — static assets go through Cloudflare CDN directly
 routes = [
-  { pattern = "<YOUR_DOMAIN>/api/*", zone_name = "<YOUR_DOMAIN>" },
+  { pattern = "qrendless.pro/api/*", zone_name = "qrendless.pro" },
 ]
 
 # ─── KV Namespace for Rate Limiting ─────────────────────────────────────────
@@ -39,7 +38,7 @@ cpu_ms = 50  # Maximum CPU time per request (ms)
 [env.staging]
 name = "qrforge-api-shield-staging"
 routes = [
-  { pattern = "staging.<YOUR_DOMAIN>/api/*", zone_name = "<YOUR_DOMAIN>" },
+  { pattern = "staging.qrendless.pro/api/*", zone_name = "qrendless.pro" },
 ]
 kv_namespaces = [
   { binding = "API_RATE_LIMITER", id = "<YOUR_STAGING_KV_NAMESPACE_ID>" },

@@ -1,15 +1,16 @@
 # ═══════════════════════════════════════════════════════════════════════════
-# QRForge PRO — Cloudflare Pages _redirects
+# QREndless — Cloudflare Pages _redirects
 # ═══════════════════════════════════════════════════════════════════════════
 # Place this file in the `public/` folder of your Next.js project.
 # Cloudflare Pages reads this on deploy to set up redirects.
+#
+# NOTE: The SPA fallback (/* → /index.html 200) was removed because
+# @cloudflare/next-on-pages handles all routing natively through the
+# Next.js server. The catch-all redirect would conflict and break API routes.
 # ═══════════════════════════════════════════════════════════════════════════
 
 # Force HTTPS
-http://<YOUR_DOMAIN>/*    https://<YOUR_DOMAIN>/:splat    301
+http://qrendless.pro/*    https://qrendless.pro/:splat    301
 
-# Force www to non-www (or vice versa — choose one)
-https://www.<YOUR_DOMAIN>/*    https://<YOUR_DOMAIN>/:splat    301
-
-# SPA fallback — all routes go to index.html for client-side routing
-/*    /index.html    200
+# Force www to non-www
+https://www.qrendless.pro/*    https://qrendless.pro/:splat    301

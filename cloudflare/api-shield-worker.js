@@ -18,17 +18,30 @@ export default {
     const method = request.method;
 
     // ─── 1. GLOBAL: Block known bad bots / scanners ────────────────────────
+    // Security tools (sqlmap, nikto, etc.) are ALWAYS blocked globally.
+    // HTTP libraries (wget, curl, python-requests) are only blocked on API routes
+    // to avoid blocking SEO audit tools (like Screaming Frog) on public pages.
     const ua = request.headers.get('user-agent') || '';
-    const blockedBots = [
+    const globalBlockedBots = [
       'sqlmap', 'nikto', 'nmap', 'masscan', 'dirbuster',
       'gobuster', 'wfuzz', 'hydra', 'burpsuite', 'zap',
-      'wget/', 'curl/', 'python-requests/', 'go-http',
-      'httpclient/', 'java/', 'scrapy', 'mechanize',
+      'go-http', 'httpclient/', 'java/', 'scrapy', 'mechanize',
+    ];
+    const apiOnlyBlockedBots = [
+      'wget/', 'curl/', 'python-requests/',
     ];
     const uaLower = ua.toLowerCase();
-    for (const bot of blockedBots) {
+    for (const bot of globalBlockedBots) {
       if (uaLower.includes(bot)) {
         return new Response('Forbidden', { status: 403 });
+      }
+    }
+    // Only block HTTP libraries on API routes (not on public pages)
+    if (isAPI) {
+      for (const bot of apiOnlyBlockedBots) {
+        if (uaLower.includes(bot)) {
+          return new Response('Forbidden', { status: 403 });
+        }
       }
     }
 

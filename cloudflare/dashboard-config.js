@@ -6,8 +6,7 @@
  * This file contains ALL Cloudflare Dashboard configurations you need.
  * Apply these manually in the Cloudflare Dashboard or via API.
  *
- * Replace <YOUR_DOMAIN> with your actual domain (e.g., qrendless.pro)
- * Replace <ZONE_ID> with your Cloudflare Zone ID
+ * Replace <YOUR_ZONE_ID> with your Cloudflare Zone ID
  * ═══════════════════════════════════════════════════════════════════════════
  */
 
@@ -17,7 +16,7 @@
 //
 // Rule 1: Bypass cache on API routes (HIGHEST PRIORITY — put first)
 // ──────────────────────────────────────────────────────────────
-//   URL:          <YOUR_DOMAIN>/api/*
+//   URL:          qrendless.pro/api/*
 //   Settings:
 //     - Cache Level: Bypass
 //     - Disable Performance
@@ -26,7 +25,7 @@
 //
 // Rule 2: Never challenge static assets
 // ──────────────────────────────────────
-//   URL:          <YOUR_DOMAIN>/_next/static/*
+//   URL:          qrendless.pro/_next/static/*
 //   Settings:
 //     - Cache Level: Cache Everything
 //     - Edge Cache TTL: 1 month
@@ -35,13 +34,13 @@
 //
 // Rule 3: Service Worker — no cache
 // ─────────────────────────────────
-//   URL:          <YOUR_DOMAIN>/sw.js
+//   URL:          qrendless.pro/sw.js
 //   Settings:
 //     - Cache Level: Bypass
 //
 // Rule 4: Homepage and pages — standard caching
 // ─────────────────────────────────────────────
-//   URL:          <YOUR_DOMAIN>/*
+//   URL:          qrendless.pro/*
 //   Settings:
 //     - Cache Level: Standard
 //     - Browser Cache TTL: 4 hours
@@ -119,7 +118,7 @@
 // Rate Limit 1: Global API Protection
 // ────────────────────────────────────
 //   Name:          "API Global Rate Limit"
-//   URL:           <YOUR_DOMAIN>/api/*
+//   URL:           qrendless.pro/api/*
 //   Method:        GET, POST
 //   Requests:      60
 //   Period:        1 minute
@@ -129,7 +128,7 @@
 // Rate Limit 2: Scan API Protection (stricter)
 // ─────────────────────────────────────────────
 //   Name:          "Scan API Rate Limit"
-//   URL:           <YOUR_DOMAIN>/api/scan
+//   URL:           qrendless.pro/api/scan
 //   Method:        POST
 //   Requests:      20
 //   Period:        1 minute
@@ -139,10 +138,14 @@
 // Rate Limit 3: Global Site Protection
 // ─────────────────────────────────────
 //   Name:          "Global Site Rate Limit"
-//   URL:           <YOUR_DOMAIN>/*
-//   Requests:      200
+//   URL:           qrendless.pro/*
+//   Requests:      600
 //   Period:        1 minute
 //   Action:        Challenge for 60 seconds
+//
+//   NOTE: Raised from 200 → 600 req/min so Googlebot (5-10 req/sec ≈ 300-600/min)
+//   can crawl all pages without triggering a 403 Captcha challenge. Googlebot
+//   cannot solve JS challenges, so any challenge = those pages never get indexed.
 
 // ═══════════════════════════════════════════════════════════════════════════
 // 4. CACHE RULES — Dashboard: Caching → Cache Rules
@@ -185,7 +188,14 @@
 // Super Bot Fight Mode:
 //   - Definitely Automated: Block
 //   - Verified Bots: Allow (Google, Bing crawlers)
-//   - Likely Automated: Challenge
+//   - Likely Automated: Managed Challenge (NOT JS Challenge)
+//
+//   NOTE: "Likely Automated" was changed from "Challenge" (JS Challenge) to
+//   "Managed Challenge". Google's secondary crawlers (Google-InspectionTool,
+//   Googlebot-Image, AdsBot-Google) are sometimes classified as "Likely
+//   Automated" by Cloudflare. A JS Challenge blocks them because they can't
+//   execute JavaScript. Managed Challenge uses a lightweight check that
+//   legitimate crawlers can pass.
 //
 // IMPORTANT: Add _next/static/* to the "Allow" list so JS bundles
 // are never challenged by Bot Management.
@@ -241,7 +251,7 @@ async function createPageRules() {
   // Rule 1: Bypass cache on API
   await cfApi('POST', `/zones/${ZONE_ID}/pagerules`, {
     targets: [
-      { target: 'url', constraint: { operator: 'matches', value: `*<YOUR_DOMAIN>/api/*` } }
+      { target: 'url', constraint: { operator: 'matches', value: `*qrendless.pro/api/*` } }
     ],
     actions: [
       { id: 'cache_level', value: 'bypass' },
@@ -254,7 +264,7 @@ async function createPageRules() {
   // Rule 2: Cache static assets aggressively
   await cfApi('POST', `/zones/${ZONE_ID}/pagerules`, {
     targets: [
-      { target: 'url', constraint: { operator: 'matches', value: `*<YOUR_DOMAIN>/_next/static/*` } }
+      { target: 'url', constraint: { operator: 'matches', value: `*qrendless.pro/_next/static/*` } }
     ],
     actions: [
       { id: 'cache_level', value: 'cache_everything' },

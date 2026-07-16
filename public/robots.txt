@@ -12,3 +12,6 @@ Allow: /
 
 User-agent: *
 Allow: /
+
+# Sitemap — tells search engines where to find all indexable pages
+Sitemap: https://qrendless.pro/sitemap.xml
