@@ -53,7 +53,7 @@ const apiSecurityHeaders = [
       { key: 'X-Content-Type-Options', value: 'nosniff' },
       { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
       { key: 'X-XSS-Protection', value: '1; mode=block' },
-      { key: 'Permissions-Policy', value: 'camera=(), microphone=(), clipboard-write=(self), share=(self)' },
+      { key: 'Permissions-Policy', value: 'camera=(), microphone=(), clipboard-write=(self), web-share=(self)' },
       { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
       { key: 'Cross-Origin-Resource-Policy', value: 'same-origin' },
       {

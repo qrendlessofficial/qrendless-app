@@ -124,8 +124,8 @@
   Referrer-Policy: strict-origin-when-cross-origin
   # XSS filter for legacy browsers
   X-XSS-Protection: 1; mode=block
-  # Permissions — clipboard-write for copy, share for Web Share API
-  Permissions-Policy: camera=(), microphone=(), clipboard-write=(self), share=(self)
+  # Permissions — clipboard-write for copy, web-share for Web Share API
+  Permissions-Policy: camera=(), microphone=(), clipboard-write=(self), web-share=(self)
   # Cross-Origin isolation headers
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Resource-Policy: same-origin

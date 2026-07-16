@@ -41,7 +41,7 @@ const nextConfig: NextConfig = {
           // 8. Permissions-Policy — unified with _headers file
           // camera/microphone: not needed; geolocation: not needed;
           // interest-cohort: opt out of Google FLoC; clipboard-write/share: needed for QR copy & Web Share
-          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), interest-cohort=(), clipboard-write=(self), share=(self)' },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), interest-cohort=(), clipboard-write=(self), web-share=(self)' },
           // 9. Content-Security-Policy
           // NOTE: For PAGE routes, the middleware.ts generates a stricter nonce-based CSP
           // per-request (replacing 'unsafe-inline' with 'nonce-<random>'). This static CSP

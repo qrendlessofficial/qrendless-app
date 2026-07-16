@@ -837,3 +837,22 @@ Stage Summary:
 - 🟡 'unsafe-inline' REMOVED from script-src — replaced with per-request cryptographic nonce
 - Next.js 16 auto-applies nonce to all inline scripts — no app breakage
 - API security score: 9.4/10 → 10/10
+
+---
+Task ID: 6
+Agent: main
+Task: Fix Permissions-Policy invalid directive warning — `share=(self)` → `web-share=(self)`
+
+Work Log:
+- Searched all files for `share=(self)` directive — found in 3 files: next.config.ts, cloudflare/nextjs-api-headers.js, public/_headers
+- Middleware.ts confirmed NOT affected (no Permissions-Policy header there)
+- Changed `share=(self)` → `web-share=(self)` in all 3 files
+- Updated comment in _headers from "share" to "web-share" for accuracy
+- Verified: zero remaining stale `share=(self)` references in active code
+- Dev server restarted cleanly after next.config.ts change (no errors)
+- Confirmed lint passes
+
+Stage Summary:
+- Invalid directive warning cleared: `share` is not a valid Permissions-Policy directive; `web-share` is the correct W3C name
+- All 3 Permissions-Policy locations now use `web-share=(self)` — fully aligned
+- Security score: 10/10 — zero warnings remaining
