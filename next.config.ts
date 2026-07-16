@@ -2,12 +2,13 @@ import type { NextConfig } from "next";
 import withPWAInit from "@ducanh2912/next-pwa";
 
 const nextConfig: NextConfig = {
-  output: "standalone",
-  // TypeScript build errors are ignored because the qr-types.ts data file
-  // exceeds Babel's 500KB limit and generates spurious warnings. Real type
-  // errors are caught by ESLint and IDE checks instead.
+  // NOTE: "output: standalone" was removed — Cloudflare Pages uses @cloudflare/next-on-pages
+  // as its build adapter. The standalone output mode is for Docker/Node.js deployments.
+  // TypeScript strict build — all real type errors are caught by ESLint and IDE checks.
+  // The qr-types.ts data file may generate spurious TS warnings due to Babel's 500KB
+  // limit, but those are not actual type errors.
   typescript: {
-    ignoreBuildErrors: true,
+    ignoreBuildErrors: false,
   },
   reactStrictMode: true,
   allowedDevOrigins: [

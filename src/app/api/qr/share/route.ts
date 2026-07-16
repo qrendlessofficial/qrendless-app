@@ -23,7 +23,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { nanoid } from 'nanoid';
-import { db } from '@/lib/db';
+import { getDb } from '@/lib/db';
+
+// Cloudflare Edge compatibility: Prisma Client requires the Node.js runtime
+// because it uses the libquery native engine. On Cloudflare Pages,
+// @cloudflare/next-on-pages provides a Node.js compatibility layer for
+// routes that use runtime = 'nodejs'. The scan route uses runtime = 'edge'
+// because it only needs WASM-based image processing (no database).
+export const runtime = 'nodejs';
 
 // ─── Constants ──────────────────────────────────────────────────────────────
 const MAX_STATE_BYTES = 256 * 1024; // 256KB — plenty for any QR design state
@@ -62,6 +69,7 @@ export async function POST(req: NextRequest) {
     // Set 30-day expiry to prevent infinite DB growth
     const expiresAt = new Date(Date.now() + SHARE_EXPIRY_DAYS * 24 * 60 * 60 * 1000);
 
+    const db = await getDb();
     const record = await db.qrShareLink.create({
       data: {
         id: shareId,

@@ -856,3 +856,29 @@ Stage Summary:
 - Invalid directive warning cleared: `share` is not a valid Permissions-Policy directive; `web-share` is the correct W3C name
 - All 3 Permissions-Policy locations now use `web-share=(self)` — fully aligned
 - Security score: 10/10 — zero warnings remaining
+
+---
+Task ID: 7
+Agent: main
+Task: Cloudflare Pages Edge compatibility — fix all deployment blockers
+
+Work Log:
+- Read-only audit completed: identified 4 critical blockers for Cloudflare Pages deployment
+- Fix 1: Removed `ignoreBuildErrors: true` and `output: "standalone"` from next.config.ts
+- Fix 2: Installed `@cloudflare/next-on-pages` (devDep), `@cf-wasm/photon`, `@prisma/adapter-d1`
+- Fix 3: Unified `Access-Control-Allow-Headers` to `Content-Type, Authorization, X-CSRF-Token` in `_headers` and `cloudflare/nextjs-api-headers.js`
+- Fix 4: Added `export const runtime = 'edge'` to `/api/route.ts` and `/api/scan/route.ts`
+- Fix 5: Replaced `Buffer.from()` with `atob()` + `Uint8Array` in scan route (Web API compatible)
+- Fix 6: Replaced `sharp` (C++ addon) with `@cf-wasm/photon/edge-light` (WebAssembly) for image resizing on Edge
+- Fix 7: Updated `db.ts` to dual-mode: `getDb()` detects runtime and uses D1 adapter on Edge, Node.js PrismaClient otherwise
+- Fix 8: Set `runtime = 'nodejs'` on share routes (Prisma requires Node.js compat layer via @cloudflare/next-on-pages)
+- Verified: All 4 API routes return correct responses, lint passes (0 errors), page renders with interactive QR tools
+
+Stage Summary:
+- Scan route: Edge-compatible (WASM photon replaces sharp, Web API replaces Buffer)
+- Share routes: Node.js runtime (Prisma needs libquery engine; @cloudflare/next-on-pages provides compat layer on Cloudflare)
+- API info route: Edge-compatible (no database, no native deps)
+- Build config: `ignoreBuildErrors: false`, no `output: "standalone"` — strict build for production
+- `@cloudflare/next-on-pages` installed as devDependency for Cloudflare Pages build adapter
+- Allow-Headers unified across all 3 layers (middleware, _headers, cloudflare JS)
+- All API routes tested and working in dev

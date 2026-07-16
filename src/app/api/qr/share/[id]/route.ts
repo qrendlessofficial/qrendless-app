@@ -16,7 +16,12 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { db } from '@/lib/db';
+import { getDb } from '@/lib/db';
+
+// Cloudflare Edge compatibility: Prisma Client requires the Node.js runtime.
+// On Cloudflare Pages, @cloudflare/next-on-pages provides a Node.js compat
+// layer for routes with runtime = 'nodejs'.
+export const runtime = 'nodejs';
 
 // ─── ID Validation ──────────────────────────────────────────────────────────
 // nanoid(21) generates URL-safe alphanumeric strings: A-Za-z0-9_-
@@ -42,6 +47,7 @@ export async function GET(
       );
     }
 
+    const db = await getDb();
     const record = await db.qrShareLink.findUnique({
       where: { id: parsed.data.id },
       select: { id: true, state: true, expiresAt: true },

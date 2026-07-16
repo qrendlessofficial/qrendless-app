@@ -20,7 +20,7 @@
   # CORS: Only allow same-origin (our frontend calls our API)
   Access-Control-Allow-Origin: https://qrendless.pro
   Access-Control-Allow-Methods: GET, POST, OPTIONS
-  Access-Control-Allow-Headers: Content-Type, X-CSRF-Token
+  Access-Control-Allow-Headers: Content-Type, Authorization, X-CSRF-Token
   Access-Control-Max-Age: 86400
   # Rate limit hint (actual enforcement in Worker)
   X-RateLimit-Policy: 60;w=60;comment="60 requests per minute per IP"
