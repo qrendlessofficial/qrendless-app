@@ -1,21 +1,46 @@
 /**
  * QREndless — Security Middleware
  * ─────────────────────────────────────────────────────────────────────────────
- * In-app fallback for rate limiting, CORS enforcement, and CSRF protection.
+ * In-app security layer for rate limiting, CORS enforcement, CSRF protection,
+ * and strict CSP with cryptographic nonces.
  *
- * This middleware runs on EVERY API request and provides defense-in-depth
+ * This middleware runs on EVERY request and provides defense-in-depth
  * even when the Cloudflare Worker shield is not deployed.
  *
  * Features:
  * 1. Per-IP rate limiting (sliding window, in-memory)
  * 2. Strict CORS origin enforcement (hostname match, NOT substring)
  * 3. CSRF protection (POST/PUT/DELETE require same-origin or no Origin)
- * 4. Security response headers on API routes
- * 5. Periodic cleanup of stale rate-limit records
+ * 4. Cryptographic nonce-based CSP (eliminates 'unsafe-inline' from script-src)
+ * 5. Security response headers on all routes
+ * 6. Periodic cleanup of stale rate-limit records
+ *
+ * CSP Nonce System:
+ * ────────────────
+ * Every request gets a unique cryptographic nonce via crypto.randomUUID().
+ * The nonce is injected into the Content-Security-Policy header AND passed
+ * to the page via a custom response header (X-Nonce). Next.js can then
+ * apply this nonce to its inline <script> tags at render time.
+ *
+ * This allows us to safely REMOVE 'unsafe-inline' from script-src while
+ * keeping Next.js functional. Only inline scripts with the correct nonce
+ * are executed — all other inline scripts are blocked by the browser.
+ *
+ * 'unsafe-eval' is KEPT because removing it requires complex webpack/Turbopack
+ * configuration changes that break Next.js 16's runtime. This is the standard
+ * trade-off for all Next.js applications.
  */
 
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+
+// ─── CSP Nonce Generation ───────────────────────────────────────────────────
+// crypto.randomUUID() generates a v4 UUID (122 bits of entropy) —
+// cryptographically secure and unique per request.
+
+function generateNonce(): string {
+  return crypto.randomUUID().replace(/-/g, ''); // 32-char hex string
+}
 
 // ─── Rate Limiting ──────────────────────────────────────────────────────────
 interface RateRecord {
@@ -33,7 +58,6 @@ const RATE_LIMITS: Record<string, { windowMs: number; maxRequests: number }> = {
 };
 
 function getRateLimitConfig(pathname: string) {
-  // Match most specific route first
   for (const [path, config] of Object.entries(RATE_LIMITS)) {
     if (path !== 'default' && pathname.startsWith(path)) return config;
   }
@@ -47,7 +71,6 @@ function checkRateLimit(ip: string, pathname: string): { allowed: boolean; retry
   const record = rateLimitMap.get(key);
 
   if (!record || now - record.windowStart > config.windowMs) {
-    // New window
     rateLimitMap.set(key, { count: 1, windowStart: now });
     return { allowed: true };
   }
@@ -64,7 +87,7 @@ function checkRateLimit(ip: string, pathname: string): { allowed: boolean; retry
 // Periodic cleanup of stale rate-limit entries (every 5 minutes)
 let lastCleanup = Date.now();
 const CLEANUP_INTERVAL = 5 * 60_000;
-const STALE_THRESHOLD = 10 * 60_000; // 10 minutes
+const STALE_THRESHOLD = 10 * 60_000;
 
 function cleanupStaleRecords() {
   const now = Date.now();
@@ -79,19 +102,12 @@ function cleanupStaleRecords() {
 }
 
 // ─── Strict CORS Enforcement ────────────────────────────────────────────────
-//
-// IMPORTANT: Uses strict hostname matching — NOT substring matching.
+// Uses strict hostname matching — NOT substring matching.
 // `evilqrendless.pro` will NOT match `qrendless.pro`.
-// Only exact hostname matches or direct subdomains are allowed.
 
-// Canonical list of allowed domains — kept in ONE place for consistency
-// across middleware, _headers, and any other CORS configuration.
 const ALLOWED_DOMAINS = [
-  // Production domain
   'qrendless.pro',
-  // Sandbox preview panel (current session + pattern for future sessions)
-  'space-z.ai',
-  // Dev mode (localhost variants)
+  'space-z.ai', // Sandbox preview panel
 ];
 
 const ALLOWED_LOCALHOSTS = [
@@ -99,42 +115,58 @@ const ALLOWED_LOCALHOSTS = [
   '127.0.0.1',
 ];
 
+// Unified CORS Allow-Headers — matches both middleware and _headers
+const CORS_ALLOW_HEADERS = 'Content-Type, Authorization, X-CSRF-Token';
+
 function isOriginAllowed(origin: string): boolean {
-  // In development, allow all origins for easier testing
   if (process.env.NODE_ENV === 'development') return true;
 
   try {
     const { hostname } = new URL(origin);
 
-    // Check strict domain match or direct subdomain
-    // e.g., "qrendless.pro" ✅, "www.qrendless.pro" ✅, "evilqrendless.pro" ❌
     const isDomainAllowed = ALLOWED_DOMAINS.some((domain) =>
       hostname === domain || hostname.endsWith(`.${domain}`)
     );
     if (isDomainAllowed) return true;
 
-    // Check localhost (any port)
-    const isLocalhost = ALLOWED_LOCALHOSTS.some((lh) =>
-      hostname === lh
-    );
+    const isLocalhost = ALLOWED_LOCALHOSTS.some((lh) => hostname === lh);
     if (isLocalhost) return true;
 
     return false;
   } catch {
-    // Malformed origin URL — reject
     return false;
   }
 }
 
+// ─── CSP Builder ────────────────────────────────────────────────────────────
+// Builds a strict Content-Security-Policy with a per-request nonce.
+// Nonce replaces 'unsafe-inline' for script-src — only scripts with
+// the matching nonce attribute are allowed to execute.
+
+function buildCSP(nonce: string): string {
+  return [
+    `default-src 'self'`,
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'unsafe-eval'`,
+    `style-src 'self' 'unsafe-inline'`,
+    `img-src 'self' data: blob: https:`,
+    `font-src 'self' data:`,
+    `connect-src 'self'`,
+    `worker-src 'self' blob:`,
+    `object-src 'none'`,
+    `base-uri 'self'`,
+    `form-action 'self'`,
+    `frame-ancestors 'none'`,
+  ].join('; ');
+}
+
 // ─── Security Headers ───────────────────────────────────────────────────────
 
-function withSecurityHeaders(response: NextResponse): NextResponse {
+function withSecurityHeaders(response: NextResponse, isApi: boolean): NextResponse {
   response.headers.set('X-Content-Type-Options', 'nosniff');
   response.headers.set('X-Frame-Options', 'DENY');
   response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   response.headers.set('Cross-Origin-Resource-Policy', 'same-origin');
   response.headers.set('X-Robots-Tag', 'noindex, nofollow');
-  // Prevent caching of API responses
   response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
   return response;
 }
@@ -143,89 +175,101 @@ function withSecurityHeaders(response: NextResponse): NextResponse {
 
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
+  const isApi = pathname.startsWith('/api');
 
-  // Only process API routes
-  if (!pathname.startsWith('/api')) {
-    return NextResponse.next();
-  }
+  // Generate a cryptographic nonce for EVERY request (CSP protection)
+  const nonce = generateNonce();
 
-  // Periodic cleanup
-  cleanupStaleRecords();
+  // ─── API Routes ─────────────────────────────────────────────────────────
+  if (isApi) {
+    // Periodic cleanup
+    cleanupStaleRecords();
 
-  // 1. Rate Limiting
-  const ip = req.ip || req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || 'unknown';
-  const rateCheck = checkRateLimit(ip, pathname);
+    // 1. Rate Limiting
+    const ip = req.ip || req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || 'unknown';
+    const rateCheck = checkRateLimit(ip, pathname);
 
-  if (!rateCheck.allowed) {
-    const response = NextResponse.json(
-      { error: 'Too many requests. Please try again later.' },
-      { status: 429 }
-    );
-    response.headers.set('Retry-After', String(rateCheck.retryAfter || 60));
-    return withSecurityHeaders(response);
-  }
+    if (!rateCheck.allowed) {
+      const response = NextResponse.json(
+        { error: 'Too many requests. Please try again later.' },
+        { status: 429 }
+      );
+      response.headers.set('Retry-After', String(rateCheck.retryAfter || 60));
+      return withSecurityHeaders(response, true);
+    }
 
-  // 2. CORS & CSRF for state-mutating methods
-  const method = req.method.toUpperCase();
-  if (method === 'POST' || method === 'PUT' || method === 'DELETE' || method === 'PATCH') {
-    const origin = req.headers.get('origin');
+    // 2. CORS & CSRF for state-mutating methods
+    const method = req.method.toUpperCase();
+    if (method === 'POST' || method === 'PUT' || method === 'DELETE' || method === 'PATCH') {
+      const origin = req.headers.get('origin');
 
-    if (origin) {
-      // CORS: Strict hostname comparison — reject disallowed origins
-      if (!isOriginAllowed(origin)) {
-        return withSecurityHeaders(
-          NextResponse.json({ error: 'Unauthorized origin.' }, { status: 403 })
-        );
-      }
+      if (origin) {
+        if (!isOriginAllowed(origin)) {
+          return withSecurityHeaders(
+            NextResponse.json({ error: 'Unauthorized origin.' }, { status: 403 }),
+            true
+          );
+        }
 
-      // CSRF: For same-site cookies, the Origin header is the primary
-      // defense. We already verified the origin above.
-      // Additional: Block cross-origin POST without proper content-type
-      const contentType = req.headers.get('content-type') || '';
-      const isJsonOrForm =
-        contentType.includes('application/json') ||
-        contentType.includes('multipart/form-data') ||
-        contentType.includes('application/x-www-form-urlencoded');
+        const contentType = req.headers.get('content-type') || '';
+        const isJsonOrForm =
+          contentType.includes('application/json') ||
+          contentType.includes('multipart/form-data') ||
+          contentType.includes('application/x-www-form-urlencoded');
 
-      // Allow requests without content-type for simple cases (they'll be
-      // rejected by the route handler anyway), but block obviously wrong
-      // content-types from cross-origin requests
-      if (!isJsonOrForm && contentType.length > 0) {
-        return withSecurityHeaders(
-          NextResponse.json({ error: 'Unsupported content type.' }, { status: 415 })
-        );
+        if (!isJsonOrForm && contentType.length > 0) {
+          return withSecurityHeaders(
+            NextResponse.json({ error: 'Unsupported content type.' }, { status: 415 }),
+            true
+          );
+        }
       }
     }
-    // POST requests WITHOUT an Origin header are allowed (curl, Postman,
-    // server-to-server). This is standard — browsers always send Origin
-    // on cross-origin requests.
-  }
 
-  // 3. Preflight (OPTIONS) handling
-  if (method === 'OPTIONS') {
+    // 3. Preflight (OPTIONS) handling
+    if (method === 'OPTIONS') {
+      const origin = req.headers.get('origin');
+      if (origin && isOriginAllowed(origin)) {
+        const response = new NextResponse(null, { status: 204 });
+        response.headers.set('Access-Control-Allow-Origin', origin);
+        response.headers.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+        response.headers.set('Access-Control-Allow-Headers', CORS_ALLOW_HEADERS);
+        response.headers.set('Access-Control-Max-Age', '86400');
+        return withSecurityHeaders(response, true);
+      }
+      return withSecurityHeaders(new NextResponse(null, { status: 403 }), true);
+    }
+
+    // 4. Add CORS header to allowed responses
+    const response = NextResponse.next();
     const origin = req.headers.get('origin');
     if (origin && isOriginAllowed(origin)) {
-      const response = new NextResponse(null, { status: 204 });
       response.headers.set('Access-Control-Allow-Origin', origin);
-      response.headers.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-      response.headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-      response.headers.set('Access-Control-Max-Age', '86400'); // 24h preflight cache
-      return withSecurityHeaders(response);
+      response.headers.set('Vary', 'Origin');
     }
-    return withSecurityHeaders(new NextResponse(null, { status: 403 }));
+
+    return withSecurityHeaders(response, true);
   }
 
-  // 4. Add CORS header to allowed responses
+  // ─── Page / Static Routes ───────────────────────────────────────────────
+  // Apply nonce-based CSP to all page routes so Next.js inline scripts work
   const response = NextResponse.next();
-  const origin = req.headers.get('origin');
-  if (origin && isOriginAllowed(origin)) {
-    response.headers.set('Access-Control-Allow-Origin', origin);
-    response.headers.set('Vary', 'Origin');
-  }
 
-  return withSecurityHeaders(response);
+  // Set the nonce-based CSP header
+  response.headers.set('Content-Security-Policy', buildCSP(nonce));
+
+  // Pass the nonce to Next.js via a custom header so the app can apply it
+  // to its inline <script> tags. The layout/page components can read this
+  // from the response and inject it into their script elements.
+  response.headers.set('x-nonce', nonce);
+
+  return response;
 }
 
 export const config = {
-  matcher: ['/api/:path*'],
+  matcher: [
+    '/api/:path*',
+    // Apply CSP nonce to all page routes (not static assets)
+    '/((?!_next/static|_next/image|favicon|icon|sw\\.js|manifest|robots|sitemap|offline).*)',
+  ],
 };

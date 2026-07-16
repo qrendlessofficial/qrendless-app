@@ -38,14 +38,23 @@ const nextConfig: NextConfig = {
           // 7. Cross-Origin-Embedder-Policy — credentialless is more practical
           // than require-corp (allows Google Fonts, analytics, etc. without CORP headers)
           { key: 'Cross-Origin-Embedder-Policy', value: 'credentialless' },
-          // 8. Permissions-Policy — restrict browser APIs to minimum needed
-          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), interest-cohort=()' },
-          // 9. Content-Security-Policy — comprehensive XSS/clickjacking/injection protection
-          // Moved from Cloudflare _headers to next.config for defense-in-depth without CF
-          // - unsafe-inline/unsafe-eval required for Next.js runtime
-          // - data:/blob: needed for QR code canvas rendering
-          // - frame-ancestors 'none' blocks all framing (complements X-Frame-Options)
-          { key: 'Content-Security-Policy', value: "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';" },
+          // 8. Permissions-Policy — unified with _headers file
+          // camera/microphone: not needed; geolocation: not needed;
+          // interest-cohort: opt out of Google FLoC; clipboard-write/share: needed for QR copy & Web Share
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), interest-cohort=(), clipboard-write=(self), share=(self)' },
+          // 9. Content-Security-Policy
+          // NOTE: For PAGE routes, the middleware.ts generates a stricter nonce-based CSP
+          // per-request (replacing 'unsafe-inline' with 'nonce-<random>'). This static CSP
+          // in next.config.ts serves as a FALLBACK for routes not matched by the middleware
+          // (e.g., static assets, error pages) and must be kept in sync with buildCSP() in
+          // middleware.ts. The _headers file on Cloudflare overrides both for CDN-served responses.
+          //
+          // Alignments made vs _headers:
+          // - connect-src: 'self' only (no https: wildcard) ✅
+          // - object-src: 'none' (explicit, defense-in-depth) ✅
+          // - form-action: 'self' ✅
+          // - base-uri: 'self' ✅
+          { key: 'Content-Security-Policy', value: "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';" },
         ],
       },
       // API-specific: no caching, no indexing
