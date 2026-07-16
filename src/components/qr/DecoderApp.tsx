@@ -1289,7 +1289,7 @@ function FormatAccordionSection({
   );
 }
 
-// ─── Code Output Panel — All 9 Formats Accordion ──────────────────────────
+// ─── Code Output Panel — Single Viewbox with Format Selector ─────────────
 
 function CodeOutputPanel() {
   const content = useDecoderStore((s) => s.content);
@@ -1299,14 +1299,9 @@ function CodeOutputPanel() {
   const qrSvgString = useDecoderStore((s) => s.qrSvgString);
   const resetAll = useDecoderStore((s) => s.resetAll);
   const [imageCopied, setImageCopied] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [activeFormat, setActiveFormat] = useState<CodeFormat>('json');
   const isMobile = useIsMobile();
-
-  // Accordion state — JSON expanded by default
-  const [expandedFormat, setExpandedFormat] = useState<CodeFormat>('json');
-
-  const handleToggleFormat = useCallback((format: CodeFormat) => {
-    setExpandedFormat(prev => prev === format ? prev : format);
-  }, []);
 
   // Check if ClipboardItem API is supported
   const canCopyImage = typeof navigator !== 'undefined' &&
@@ -1330,21 +1325,61 @@ function CodeOutputPanel() {
     }
   }, [qrDataUrl]);
 
+  // Generate code output for the currently active format
+  const codeOutput = useMemo(
+    () => generateCodeOutput(content, detectedType, activeFormat, qrSvgString, qrDataUrl, barcodeFormat),
+    [content, detectedType, activeFormat, qrSvgString, qrDataUrl, barcodeFormat]
+  );
+
+  const handleCopy = useCallback(async () => {
+    if (!codeOutput) return;
+    const ok = await safeCopyToClipboard(codeOutput);
+    if (ok) {
+      setCopied(true);
+      toast.success(`${getCodeFormatLabel(activeFormat)} copied!`);
+      setTimeout(() => setCopied(false), 2000);
+    } else {
+      toast.error('Copy failed.');
+    }
+  }, [codeOutput, activeFormat]);
+
+  const handleDownload = useCallback(() => {
+    if (!codeOutput) return;
+    const ext = getCodeFormatExtension(activeFormat);
+    const typePart = getTypeLabel(detectedType).toLowerCase();
+    const formatPart = barcodeFormat !== 'UNKNOWN' && barcodeFormat !== 'QR_CODE'
+      ? `-${barcodeFormat.toLowerCase().replace(/_/g, '-')}`
+      : '';
+    const filename = sanitizeFilename(`qr-${typePart}${formatPart}-${Date.now()}`) + ext;
+    const blob = new Blob([codeOutput], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        URL.revokeObjectURL(url);
+        try { document.body.removeChild(link); } catch { /* */ }
+      }, 100);
+    });
+    toast.success(`Downloaded as ${filename}`);
+  }, [codeOutput, activeFormat, detectedType, barcodeFormat]);
+
   if (!content) return null;
 
   const formatLabel = getBarcodeFormatLabel(barcodeFormat);
   const showFormatBadge = barcodeFormat !== 'UNKNOWN' && barcodeFormat !== 'QR_CODE';
+  const activeFormatInfo = FORMAT_CARDS.find(f => f.key === activeFormat);
+  const lineCount = codeOutput.split('\n').length;
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="w-full flex flex-col gap-3"
-    >
-      {/* Header bar */}
+    <div className="h-full flex flex-col min-h-0 gap-2">
+      {/* Header bar — type badge + action buttons */}
       <div className="shrink-0 flex items-center gap-2 flex-wrap">
-        <div className={`h-7 w-7 rounded-md flex items-center justify-center ${getTypeColor(detectedType)}`}>
-          {getTypeIcon(detectedType, 14)}
+        <div className={`h-6 w-6 rounded-md flex items-center justify-center ${getTypeColor(detectedType)}`}>
+          {getTypeIcon(detectedType, 12)}
         </div>
         <Badge variant="secondary" className="text-[10px] h-5">{getTypeLabel(detectedType)}</Badge>
         {showFormatBadge && (
@@ -1359,53 +1394,90 @@ function CodeOutputPanel() {
         )}
         <span className="text-[10px] text-muted-foreground">{content.length} chars</span>
         <div className="flex-1" />
+        {/* Copy + Download for active format */}
+        <button
+          onClick={handleCopy}
+          className="h-7 px-2 rounded-md flex items-center gap-1 text-[10px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors border border-border/30"
+        >
+          {copied ? <Check className="h-3 w-3 text-primary" /> : <Copy className="h-3 w-3" />}
+          {copied ? 'Copied' : 'Copy'}
+        </button>
+        <button
+          onClick={handleDownload}
+          className="h-7 px-2 rounded-md flex items-center gap-1 text-[10px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors border border-border/30"
+        >
+          <Download className="h-3 w-3" />
+          Save
+        </button>
         <button
           onClick={resetAll}
-          className="flex items-center gap-1 text-[10px] text-muted-foreground hover:text-foreground transition-colors px-1.5 py-1 rounded-md hover:bg-muted/50 min-h-[44px] sm:min-h-0"
+          className="h-7 px-2 rounded-md flex items-center gap-1 text-[10px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors border border-border/30"
         >
           <ArrowRight className="h-3 w-3 rotate-180" />
           New
         </button>
       </div>
 
-      {/* JSON Preview Box */}
-      <JSONPreviewBox />
+      {/* 9 Format selector pills — horizontal scrollable row */}
+      <div className="shrink-0 flex items-center gap-1 overflow-x-auto pb-0.5 scrollbar-none">
+        {FORMAT_CARDS.map((f) => {
+          const Icon = f.icon;
+          const isActive = activeFormat === f.key;
+          return (
+            <button
+              key={f.key}
+              onClick={() => setActiveFormat(f.key)}
+              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[10px] font-semibold transition-all whitespace-nowrap shrink-0 border ${
+                isActive
+                  ? 'bg-primary text-primary-foreground shadow-md shadow-primary/20 border-primary'
+                  : 'bg-muted/40 text-muted-foreground hover:text-foreground hover:bg-muted/60 border-border/30 hover:border-border/60'
+              }`}
+            >
+              <Icon className="h-3 w-3" />
+              {f.label}
+            </button>
+          );
+        })}
+      </div>
 
-      {/* All 9 Formats Accordion */}
-      <div className="space-y-1.5">
-        <div className="flex items-center gap-1.5 mb-1">
-          <Code2 className="h-3.5 w-3.5 text-muted-foreground" />
-          <span className="text-[11px] font-bold text-foreground">Code Formats</span>
-          <Badge variant="secondary" className="text-[8px] h-4 ml-1">9 formats</Badge>
+      {/* Single viewbox — fills remaining space, code scrolls inside */}
+      <div className="flex-1 min-h-0 rounded-lg border border-border/20 bg-[#0d1117] dark:bg-[#161b22] overflow-hidden flex flex-col">
+        {/* macOS-style title bar */}
+        <div className="shrink-0 flex items-center justify-between px-3 py-1.5 border-b border-white/5">
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1">
+              <div className="h-2 w-2 rounded-full bg-[#ff5f57]" />
+              <div className="h-2 w-2 rounded-full bg-[#febc2e]" />
+              <div className="h-2 w-2 rounded-full bg-[#28c840]" />
+            </div>
+            {activeFormatInfo && (
+              <>
+                <activeFormatInfo.icon className={`h-3 w-3 ${activeFormatInfo.color}`} />
+                <span className="text-[9px] text-white/40 font-mono">
+                  {activeFormatInfo.label.toLowerCase()}{getCodeFormatExtension(activeFormat)}
+                </span>
+              </>
+            )}
+          </div>
+          <span className="text-[8px] text-white/30 font-mono">{lineCount} lines</span>
         </div>
-        <div className="space-y-1">
-          {FORMATS.map((fmt) => (
-            <FormatAccordionSection
-              key={fmt}
-              formatKey={fmt}
-              content={content}
-              detectedType={detectedType}
-              barcodeFormat={barcodeFormat}
-              qrSvgString={qrSvgString}
-              qrDataUrl={qrDataUrl}
-              isExpanded={expandedFormat === fmt}
-              onToggle={() => handleToggleFormat(fmt)}
-            />
-          ))}
+        {/* Code content — scrolls internally, never the page */}
+        <div className="flex-1 min-h-0 overflow-auto p-3 custom-scrollbar">
+          <pre className="text-[10px] sm:text-[11px] leading-relaxed font-mono whitespace-pre-wrap break-all text-gray-200">
+            <code dangerouslySetInnerHTML={{ __html: highlightCode(codeOutput, activeFormat) }} />
+          </pre>
         </div>
       </div>
 
-      {/* Design file buttons */}
-      <DesignJsonButtons
-        store={useDecoderStore}
-        saveDisabled={!content}
-        filename="qrendless-decoder"
-        label="Decoder"
-        className="grid grid-cols-2 gap-1 sm:gap-1.5"
-      />
-
-      {/* Action buttons — Copy All + Image Copy + Download */}
-      <div className="shrink-0 flex items-center gap-2">
+      {/* Bottom action bar */}
+      <div className="shrink-0 flex items-center gap-1.5">
+        <DesignJsonButtons
+          store={useDecoderStore}
+          saveDisabled={!content}
+          filename="qrendless-decoder"
+          label="Decoder"
+          className="flex-1 grid grid-cols-2 gap-1 sm:gap-1.5"
+        />
         <Button
           onClick={async () => {
             const allOutput = FORMATS.map(fmt => {
@@ -1416,7 +1488,7 @@ function CodeOutputPanel() {
             if (ok) toast.success('All 9 formats copied!');
             else toast.error('Copy failed.');
           }}
-          className="gap-1.5 text-xs min-h-[44px] sm:h-9 flex-1 bg-primary hover:bg-primary/90 text-primary-foreground"
+          className="gap-1 text-xs min-h-[44px] sm:h-9 bg-primary hover:bg-primary/90 text-primary-foreground"
         >
           <Copy className="h-3.5 w-3.5" />
           Copy All
@@ -1425,14 +1497,14 @@ function CodeOutputPanel() {
           <Button
             variant="outline"
             onClick={handleCopyImage}
-            className="gap-1.5 text-xs min-h-[44px] sm:h-9"
+            className="gap-1 text-xs min-h-[44px] sm:h-9"
           >
             {imageCopied ? <Check className="h-3.5 w-3.5" /> : <ImageIcon className="h-3.5 w-3.5" />}
-            {imageCopied ? 'Copied!' : 'Copy Image'}
+            {imageCopied ? 'Copied!' : 'Img'}
           </Button>
         )}
       </div>
-    </motion.div>
+    </div>
   );
 }
 
@@ -1509,21 +1581,20 @@ export function DecoderApp() {
           <div className="hidden md:flex md:w-[45%] xl:w-[43%] flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
             <QRPreviewShowcase />
           </div>
-          {/* Desktop: Right 55% — scrollable white panel with all formats accordion */}
-          <div className="hidden md:flex flex-1 flex-col overflow-y-auto scroll-smooth bg-gradient-to-bl from-slate-50 via-white to-primary-gradient-to/30 dark:from-slate-950 dark:via-background dark:to-primary-gradient-to/10 relative">
-            <div className="px-6 sm:px-8 xl:px-12 py-6">
+          {/* Desktop: Right 55% — fixed panel, no page scroll (viewbox scrolls internally) */}
+          <div className="hidden md:flex flex-1 flex-col bg-gradient-to-bl from-slate-50 via-white to-primary-gradient-to/30 dark:from-slate-950 dark:via-background dark:to-primary-gradient-to/10 relative">
+            <div className="flex-1 min-h-0 px-6 sm:px-8 xl:px-12 py-4">
               <CodeOutputPanel />
             </div>
           </div>
 
-          {/* Mobile: Top 42vh gradient with QR preview, bottom rounded scrollable panel */}
+          {/* Mobile: Top fixed-height gradient with QR preview, bottom code panel fills remaining */}
           <div className="flex-1 min-h-0 flex flex-col md:hidden">
-            <div className="shrink-0 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to relative overflow-hidden" style={{ height: '42vh' }}>
+            <div className="shrink-0 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to relative overflow-hidden" style={{ height: '35vh' }}>
               <QRPreviewShowcase />
             </div>
-            <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain bg-background rounded-t-[28px] sm:rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]"
-              style={{ WebkitOverflowScrolling: 'touch' }}>
-              <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-[max(7rem,env(safe-area-inset-bottom)+6rem)]">
+            <div className="flex-1 min-h-0 bg-background rounded-t-[28px] sm:rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)] overflow-hidden">
+              <div className="h-full px-4 sm:px-5 pt-3 sm:pt-4 pb-2">
                 <CodeOutputPanel />
               </div>
             </div>
