@@ -35,8 +35,17 @@ const nextConfig: NextConfig = {
           { key: 'Cross-Origin-Resource-Policy', value: 'same-origin' },
           // 6. Prevent cross-origin popups from accessing window.opener
           { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
-          // 7. Require CORP for cross-origin embeds
-          { key: 'Cross-Origin-Embedder-Policy', value: 'require-corp' },
+          // 7. Cross-Origin-Embedder-Policy — credentialless is more practical
+          // than require-corp (allows Google Fonts, analytics, etc. without CORP headers)
+          { key: 'Cross-Origin-Embedder-Policy', value: 'credentialless' },
+          // 8. Permissions-Policy — restrict browser APIs to minimum needed
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), interest-cohort=()' },
+          // 9. Content-Security-Policy — comprehensive XSS/clickjacking/injection protection
+          // Moved from Cloudflare _headers to next.config for defense-in-depth without CF
+          // - unsafe-inline/unsafe-eval required for Next.js runtime
+          // - data:/blob: needed for QR code canvas rendering
+          // - frame-ancestors 'none' blocks all framing (complements X-Frame-Options)
+          { key: 'Content-Security-Policy', value: "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';" },
         ],
       },
       // API-specific: no caching, no indexing

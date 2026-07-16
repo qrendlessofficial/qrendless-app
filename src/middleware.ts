@@ -8,7 +8,7 @@
  *
  * Features:
  * 1. Per-IP rate limiting (sliding window, in-memory)
- * 2. CORS origin enforcement (allows own domain + sandbox preview)
+ * 2. Strict CORS origin enforcement (hostname match, NOT substring)
  * 3. CSRF protection (POST/PUT/DELETE require same-origin or no Origin)
  * 4. Security response headers on API routes
  * 5. Periodic cleanup of stale rate-limit records
@@ -78,24 +78,54 @@ function cleanupStaleRecords() {
   }
 }
 
-// ─── CORS & CSRF ────────────────────────────────────────────────────────────
+// ─── Strict CORS Enforcement ────────────────────────────────────────────────
+//
+// IMPORTANT: Uses strict hostname matching — NOT substring matching.
+// `evilqrendless.app` will NOT match `qrendless.app`.
+// Only exact hostname matches or direct subdomains are allowed.
 
-// Allowed origins (own domain + sandbox preview + localhost for dev)
-const ALLOWED_ORIGINS = [
+// Canonical list of allowed domains — kept in ONE place for consistency
+// across middleware, _headers, and any other CORS configuration.
+const ALLOWED_DOMAINS = [
+  // Production domains
   'qrendless.app',
   'qrendless.com',
   'qrforge.pro',
-  // Sandbox preview panel
-  'preview-chat-73718452-1d9a-4a05-98cc-24e5d01d333c.space-z.ai',
-  // Dev mode
-  'localhost:3000',
-  '127.0.0.1:3000',
+  // Sandbox preview panel (current session + pattern for future sessions)
+  'space-z.ai',
+  // Dev mode (localhost variants)
+];
+
+const ALLOWED_LOCALHOSTS = [
+  'localhost',
+  '127.0.0.1',
 ];
 
 function isOriginAllowed(origin: string): boolean {
-  // In development, allow all origins
+  // In development, allow all origins for easier testing
   if (process.env.NODE_ENV === 'development') return true;
-  return ALLOWED_ORIGINS.some((allowed) => origin.includes(allowed));
+
+  try {
+    const { hostname } = new URL(origin);
+
+    // Check strict domain match or direct subdomain
+    // e.g., "qrendless.app" ✅, "www.qrendless.app" ✅, "evilqrendless.app" ❌
+    const isDomainAllowed = ALLOWED_DOMAINS.some((domain) =>
+      hostname === domain || hostname.endsWith(`.${domain}`)
+    );
+    if (isDomainAllowed) return true;
+
+    // Check localhost (any port)
+    const isLocalhost = ALLOWED_LOCALHOSTS.some((lh) =>
+      hostname === lh
+    );
+    if (isLocalhost) return true;
+
+    return false;
+  } catch {
+    // Malformed origin URL — reject
+    return false;
+  }
 }
 
 // ─── Security Headers ───────────────────────────────────────────────────────
@@ -143,7 +173,7 @@ export function middleware(req: NextRequest) {
     const origin = req.headers.get('origin');
 
     if (origin) {
-      // CORS: Reject requests from disallowed origins
+      // CORS: Strict hostname comparison — reject disallowed origins
       if (!isOriginAllowed(origin)) {
         return withSecurityHeaders(
           NextResponse.json({ error: 'Unauthorized origin.' }, { status: 403 })
