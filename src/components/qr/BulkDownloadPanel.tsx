@@ -55,6 +55,7 @@ import {
   Pause,
   Play,
   Info,
+  ArrowLeft,
 } from 'lucide-react';
 import { calculateScanDistance, recommendECC, mmToPx } from '@/lib/qr-visual-utils';
 import {
@@ -171,6 +172,7 @@ export default function BulkDownloadPanel() {
     togglePause,
     retryFailedRows,
     resetAll,
+    goBack,
     // 🟢 NEW: Smart Filename Template
     filenameTemplate,
     setFilenameTemplate,
@@ -1890,8 +1892,9 @@ export default function BulkDownloadPanel() {
         <QrCode className="h-16 w-16 text-muted-foreground/30 mb-4" />
         <h2 className="text-lg font-semibold text-foreground mb-1">No QR Codes Generated</h2>
         <p className="text-sm text-muted-foreground mb-6">Go back and fill in the data to generate your QR codes</p>
-        <Button onClick={resetAll} variant="outline" className="gap-2">
-          Start Over
+        <Button onClick={goBack} variant="outline" className="gap-2">
+          <ArrowLeft className="h-4 w-4" />
+          Go Back
         </Button>
       </div>
     );
@@ -1919,6 +1922,10 @@ export default function BulkDownloadPanel() {
           </div>
         </div>
         <div className="flex items-center gap-1 shrink-0">
+          <Button variant="ghost" size="sm" onClick={goBack} className="h-8 gap-1.5 text-[11px] px-2.5 text-muted-foreground hover:text-foreground">
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Back
+          </Button>
           {/* ─── PATCH 4: Regenerate button with disabled guard ─── */}
           {generationDone && !isGenerating && (
             <Button variant="ghost" size="sm" onClick={() => {
@@ -1941,7 +1948,7 @@ export default function BulkDownloadPanel() {
               Retry
             </Button>
           )}
-          <Button variant="ghost" size="sm" onClick={resetAll} className="h-8 gap-1.5 text-xs px-3 text-muted-foreground hover:text-destructive">
+          <Button variant="ghost" size="sm" onClick={resetAll} className="h-8 gap-1.5 text-[11px] px-2.5 text-muted-foreground hover:text-destructive hover:bg-destructive/10">
             <RotateCcw className="h-3.5 w-3.5" />
             Reset All
           </Button>

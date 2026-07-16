@@ -1005,3 +1005,27 @@ Stage Summary:
 - Blog pages have proper SEO metadata (unique titles, descriptions, canonical URLs, OG tags)
 - Sitemap includes all 6 blog URLs
 - Blog article pages have proper heading structure (h1 for title, h2 for sections)
+
+---
+Task ID: 2
+Agent: Main Agent
+Task: Fix Bulk QR download page — add Back button matching QR Generator + fix default QR preview size to XL 1536px
+
+Work Log:
+- Investigated QR Generator DownloadPanel.tsx: has Back button (ArrowLeft + goBack) in both empty state and header
+- Investigated Bulk QR BulkDownloadPanel.tsx: was MISSING Back button — only had "Start Over" with resetAll in empty state, and no back button in header
+- Found Bulk QR default downloadSize was 21px (bug) vs QR Generator's 1536px (XL)
+- Added ArrowLeft import to BulkDownloadPanel.tsx
+- Added goBack to destructured useBulkStore() values
+- Updated empty state: Changed "Start Over" with resetAll → "Go Back" with goBack + ArrowLeft icon (matching QR Generator)
+- Added Back button in header (ArrowLeft + "Back" text + goBack handler) before Reset All button
+- Updated Reset All button styling to match QR Generator (text-[11px] px-2.5 hover:bg-destructive/10)
+- Fixed bulk-store.ts: Changed downloadSize default from 21 → 1536 (XL, matching QR Generator)
+- Verified with lint: 0 errors, 3 pre-existing warnings
+- Verified with browser: Bulk QR download page now shows Back button, default XL 1536px size, Back button navigates to data entry step preserving rows
+
+Stage Summary:
+- Bulk QR download page now has Back button matching QR Generator style and behavior
+- Default QR preview size fixed from 21px → 1536px (XL) matching QR Generator
+- goBack preserves row data when navigating back from download step
+- Both QR Generator and Bulk QR download pages are now visually and functionally consistent

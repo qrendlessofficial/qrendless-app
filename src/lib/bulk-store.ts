@@ -330,7 +330,7 @@ const initialBulkState = {
   rows: [] as BulkRow[],
   searchQuery: '',
   downloadFormat: 'png' as const,
-  downloadSize: 21, // Default small size — user can set any size from 0+
+  downloadSize: 1536, // Default XL size — best clarity for QR scanning
   errorCorrectionLevel: 'M' as const,
   filename: 'qrendless-bulk',
   includeDate: false,
