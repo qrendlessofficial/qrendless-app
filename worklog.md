@@ -786,3 +786,32 @@ Stage Summary:
 - 🟠 H3 Fixed: next-auth removed from dependencies
 - 🟡 M1 Fixed: uuid removed from dependencies
 - API security score upgraded from 7.5/10 → 9.5/10
+
+---
+Task ID: Domain Migration (qrendless.app → qrendless.pro)
+Agent: Main Agent
+Task: Global domain name migration: replace all references to qrendless.app, qrendless.com, qrforge.pro with qrendless.pro
+
+Work Log:
+- Searched entire codebase for all domain references (qrendless.app, qrendless.com, qrforge.pro)
+- Updated src/middleware.ts: ALLOWED_DOMAINS now ['qrendless.pro', 'space-z.ai'] — removed qrendless.com and qrforge.pro
+- Updated src/app/layout.tsx: metadataBase, alternates.canonical, openGraph.url, all Schema.org URLs (4 instances)
+- Updated src/app/page.tsx: og:url and canonical href (2 instances)
+- Updated src/components/shared/PremiumFooter.tsx: all social share URLs, clipboard copy, Web Share API, email links (8 instances)
+- Updated src/components/qr/LegalPageDialog.tsx: all email addresses (privacy@, legal@, hello@, support@, dmca@) (10 instances)
+- Updated src/components/qr/BulkQRLandingPage.tsx: Schema.org breadcrumb URLs (2 instances)
+- Updated src/components/qr/DecoderLandingPage.tsx: canonical URL, OG image URLs, Schema.org URLs (9 instances)
+- Updated public/_headers: Access-Control-Allow-Origin → https://qrendless.pro (2 instances)
+- Updated public/sitemap.xml: https://qrwave.pro → https://qrendless.pro
+- Updated cloudflare/nextjs-api-headers.js: CORS origin → https://qrendless.pro, title → QREndless
+- Updated cloudflare/dashboard-config.js: domain reference → qrendless.pro, title → QREndless
+- Verified: zero remaining references to qrendless.app, qrendless.com, or qrforge.pro in src/, public/, cloudflare/
+- Lint passes (0 errors), dev server running, rendered page shows qrendless.pro correctly
+
+Stage Summary:
+- All domain references across 10 source files updated to qrendless.pro
+- CORS unified across middleware + _headers + cloudflare configs
+- SEO metadata (canonical, OG, Schema.org) all point to qrendless.pro
+- Legal page emails updated to @qrendless.pro
+- Social share links updated to qrendless.pro
+- Zero old domain references remain in active codebase

@@ -105,7 +105,7 @@ function PrivacyPolicyContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">9. Contact Us</h3>
-        <p>If you have questions about this Privacy Policy, please contact us at <strong className="text-foreground">privacy@qrendless.com</strong></p>
+        <p>If you have questions about this Privacy Policy, please contact us at <strong className="text-foreground">privacy@qrendless.pro</strong></p>
       </section>
     </div>
   );
@@ -183,7 +183,7 @@ function TermsOfServiceContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">11. Contact</h3>
-        <p>For questions about these Terms, please contact us at <strong className="text-foreground">legal@qrendless.com</strong></p>
+        <p>For questions about these Terms, please contact us at <strong className="text-foreground">legal@qrendless.pro</strong></p>
       </section>
     </div>
   );
@@ -241,7 +241,7 @@ function AboutUsContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">Contact Us</h3>
-        <p>Have questions, suggestions, or feedback? We&apos;d love to hear from you at <strong className="text-foreground">hello@qrendless.com</strong></p>
+        <p>Have questions, suggestions, or feedback? We&apos;d love to hear from you at <strong className="text-foreground">hello@qrendless.pro</strong></p>
       </section>
     </div>
   );
@@ -260,19 +260,19 @@ function ContactUsContent() {
         <div className="space-y-3">
           <div className="p-4 rounded-lg bg-muted/50 border border-border/30">
             <p className="text-foreground font-semibold text-sm">General Inquiries</p>
-            <p className="text-sm mt-1">hello@qrendless.com</p>
+            <p className="text-sm mt-1">hello@qrendless.pro</p>
           </div>
           <div className="p-4 rounded-lg bg-muted/50 border border-border/30">
             <p className="text-foreground font-semibold text-sm">Privacy & Data Questions</p>
-            <p className="text-sm mt-1">privacy@qrendless.com</p>
+            <p className="text-sm mt-1">privacy@qrendless.pro</p>
           </div>
           <div className="p-4 rounded-lg bg-muted/50 border border-border/30">
             <p className="text-foreground font-semibold text-sm">Legal & DMCA</p>
-            <p className="text-sm mt-1">legal@qrendless.com</p>
+            <p className="text-sm mt-1">legal@qrendless.pro</p>
           </div>
           <div className="p-4 rounded-lg bg-muted/50 border border-border/30">
             <p className="text-foreground font-semibold text-sm">Bug Reports & Technical Issues</p>
-            <p className="text-sm mt-1">support@qrendless.com</p>
+            <p className="text-sm mt-1">support@qrendless.pro</p>
           </div>
         </div>
       </section>
@@ -373,7 +373,7 @@ function DisclaimerContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">9. Contact</h3>
-        <p>Questions about this Disclaimer? Contact us at <strong className="text-foreground">legal@qrendless.com</strong></p>
+        <p>Questions about this Disclaimer? Contact us at <strong className="text-foreground">legal@qrendless.pro</strong></p>
       </section>
     </div>
   );
@@ -406,7 +406,7 @@ function DMCAContent() {
         <h3 className="text-foreground font-bold text-lg mb-3">3. DMCA Agent Contact</h3>
         <div className="p-4 rounded-lg bg-muted/50 border border-border/30">
           <p className="text-foreground font-semibold text-sm">DMCA Agent</p>
-          <p className="text-sm mt-1">Email: dmca@qrendless.com</p>
+          <p className="text-sm mt-1">Email: dmca@qrendless.pro</p>
           <p className="text-sm">QREndless — Digital Tools Inc.</p>
           <p className="text-sm">123 Innovation Drive, San Francisco, CA 94105</p>
         </div>
@@ -499,7 +499,7 @@ function CookiePolicyContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">6. Contact</h3>
-        <p>For questions about this Cookie Policy, please contact us at <strong className="text-foreground">privacy@qrendless.com</strong></p>
+        <p>For questions about this Cookie Policy, please contact us at <strong className="text-foreground">privacy@qrendless.pro</strong></p>
       </section>
     </div>
   );

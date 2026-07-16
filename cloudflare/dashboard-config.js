@@ -1,12 +1,12 @@
 /**
  * ═══════════════════════════════════════════════════════════════════════════
- * QRForge PRO — Cloudflare Dashboard Configuration
+ * QREndless — Cloudflare Dashboard Configuration
  * ═══════════════════════════════════════════════════════════════════════════
  *
  * This file contains ALL Cloudflare Dashboard configurations you need.
  * Apply these manually in the Cloudflare Dashboard or via API.
  *
- * Replace <YOUR_DOMAIN> with your actual domain (e.g., qrforge.pro)
+ * Replace <YOUR_DOMAIN> with your actual domain (e.g., qrendless.pro)
  * Replace <ZONE_ID> with your Cloudflare Zone ID
  * ═══════════════════════════════════════════════════════════════════════════
  */
@@ -325,7 +325,7 @@ async function createCacheRules() {
 
 // ─── Run All ──────────────────────────────────────────────────────────────
 async function main() {
-  console.log('Configuring QRForge PRO Cloudflare protection...');
+  console.log('Configuring QREndless Cloudflare protection...');
   await createPageRules();
   await createWAFRules();
   await createCacheRules();

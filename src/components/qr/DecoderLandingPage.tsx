@@ -75,7 +75,7 @@ function DecoderMetaTags() {
     const title = 'Free QR Code Decoder — Barcode to Code Converter | QREndless';
     const description =
       'Decode any QR code or barcode image and convert to 9 code formats: JSON, Python, JavaScript, SVG, HTML, CSS, Markdown, Base64, Raw. Deep vCard, WiFi, URL parsing. 14 barcode formats. 100% free, browser-based.';
-    const canonical = 'https://qrendless.com';
+    const canonical = 'https://qrendless.pro';
     const keywords =
       'QR code decoder, barcode to code, QR to JSON, QR to Python, QR to JavaScript, QR to SVG, QR to HTML, QR to CSS, QR to Markdown, QR to Base64, decode QR code from image, free QR decoder, online barcode decoder, vCard QR parser, WiFi QR password, QR code to code converter, barcode reader online, decode Data Matrix, decode Aztec, decode PDF417, EAN-13 decoder, Code 128 decoder, WASM QR decoder, browser-based QR decoder, QR code content extractor, QR code security checker';
 
@@ -124,7 +124,7 @@ function DecoderMetaTags() {
     setMeta('property', 'og:url', canonical);
     setMeta('property', 'og:type', 'website');
     setMeta('property', 'og:site_name', 'QREndless');
-    setMeta('property', 'og:image', 'https://qrendless.com/og-decoder.png');
+    setMeta('property', 'og:image', 'https://qrendless.pro/og-decoder.png');
     setMeta('property', 'og:image:width', '1200');
     setMeta('property', 'og:image:height', '630');
     setMeta('property', 'og:image:alt', 'QREndless QR Code Decoder — Convert Any Barcode to 9 Code Formats');
@@ -134,7 +134,7 @@ function DecoderMetaTags() {
     setMeta('name', 'twitter:card', 'summary_large_image');
     setMeta('name', 'twitter:title', 'Free QR Code Decoder — Barcode to Code Converter');
     setMeta('name', 'twitter:description', description);
-    setMeta('name', 'twitter:image', 'https://qrendless.com/og-decoder.png');
+    setMeta('name', 'twitter:image', 'https://qrendless.pro/og-decoder.png');
     setMeta('name', 'twitter:image:alt', 'QREndless QR Code Decoder — Convert Any Barcode to 9 Code Formats');
 
     // Article meta for freshness signal
@@ -408,7 +408,7 @@ function JsonLdSchemas() {
     name: 'QREndless QR Code Decoder & Barcode to Code Converter',
     applicationCategory: 'UtilitiesApplication',
     operatingSystem: 'Web',
-    url: 'https://qrendless.com',
+    url: 'https://qrendless.pro',
     datePublished: '2024-06-01',
     dateModified: new Date().toISOString().split('T')[0],
     offers: {
@@ -444,7 +444,7 @@ function JsonLdSchemas() {
     name: 'QR Code Decoder — Barcode to Code Converter',
     description:
       'Free online QR code decoder that converts any barcode or QR code image into 9 code formats including JSON, Python, JavaScript, SVG, HTML, CSS, Markdown, Base64, and Raw text. Deep parsing for vCard, WiFi, and URL content. 100% browser-based.',
-    url: 'https://qrendless.com',
+    url: 'https://qrendless.pro',
     applicationCategory: 'UtilitiesApplication',
     operatingSystem: 'Any',
     browserRequirements: 'Requires JavaScript. Requires WebAssembly for ZXing decoding.',
@@ -481,13 +481,13 @@ function JsonLdSchemas() {
         '@type': 'ListItem',
         position: 1,
         name: 'Home',
-        item: 'https://qrendless.com',
+        item: 'https://qrendless.pro',
       },
       {
         '@type': 'ListItem',
         position: 2,
         name: 'QR Code Decoder',
-        item: 'https://qrendless.com',
+        item: 'https://qrendless.pro',
       },
     ],
   };
@@ -553,14 +553,14 @@ function JsonLdSchemas() {
     '@context': 'https://schema.org',
     '@type': 'Organization',
     name: 'QREndless',
-    url: 'https://qrendless.com',
-    logo: 'https://qrendless.com/favicon.svg',
+    url: 'https://qrendless.pro',
+    logo: 'https://qrendless.pro/favicon.svg',
     description: 'QREndless — Free browser-based QR code tools: generator, scanner, decoder, enhancer, customizer, bulk generator, and password protector. No sign-up required.',
     sameAs: [],
     contactPoint: {
       '@type': 'ContactPoint',
       contactType: 'customer support',
-      url: 'https://qrendless.com',
+      url: 'https://qrendless.pro',
     },
   };
 

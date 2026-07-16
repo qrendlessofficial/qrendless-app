@@ -18,7 +18,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://qrendless.com"),
+  metadataBase: new URL("https://qrendless.pro"),
   title: "Free QR Code Generator, Scanner & Toolkit | QREndless",
   description:
     "Free QR code generator with 1,469+ types. Create, customize, scan, enhance, decode, and encrypt QR codes. 100% browser-based, no sign-up, no watermarks.",
@@ -107,7 +107,7 @@ export const metadata: Metadata = {
     ],
   },
   alternates: {
-    canonical: "https://qrendless.com",
+    canonical: "https://qrendless.pro",
   },
   robots: {
     index: true,
@@ -124,7 +124,7 @@ export const metadata: Metadata = {
     title: "Free QR Code Generator, Scanner & Toolkit | QREndless",
     description:
       "Create QR codes for free — 1,469+ types, 8 tools, 7 export formats. Generate, customize, scan, enhance, decode, and encrypt. 100% browser-based.",
-    url: "https://qrendless.com",
+    url: "https://qrendless.pro",
     siteName: "QREndless",
     type: "website",
     images: [
@@ -194,7 +194,7 @@ export default function RootLayout({
               name: "QREndless Bulk QR Generator",
               description:
                 "Generate 5,000+ QR codes instantly. Free Bulk QR Generator with Print-Ready Grid PDFs, Custom Text Labels, UTM Sequencer, and CSV Import. 100% Private & No Watermarks.",
-              url: "https://qrendless.com",
+              url: "https://qrendless.pro",
               applicationCategory: "UtilitiesApplication",
               operatingSystem: "Any",
               offers: {
@@ -238,7 +238,7 @@ export default function RootLayout({
               name: "QREndless QR Generator",
               description:
                 "Free QR code generator with 1469+ types. Create URL, WiFi, UPI, vCard QR codes instantly.",
-              url: "https://qrendless.com",
+              url: "https://qrendless.pro",
               applicationCategory: "UtilitiesApplication",
               operatingSystem: "Any",
               offers: {
@@ -270,7 +270,7 @@ export default function RootLayout({
               name: "QREndless QR Code Enhancer",
               description:
                 "Free online QR code enhancer. Fix blurry QR codes, upscale to 4K/8K resolution, increase error correction. Works 100% in browser.",
-              url: "https://qrendless.com",
+              url: "https://qrendless.pro",
               applicationCategory: "UtilitiesApplication",
               operatingSystem: "Any",
               offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
@@ -296,7 +296,7 @@ export default function RootLayout({
               name: "QREndless QR Code Decoder",
               description:
                 "Free online QR code decoder and barcode to code converter. Upload any barcode or QR code image and convert decoded content to 9 code formats: JSON, Python, JavaScript, SVG, HTML, CSS, Markdown, Base64, Raw. Deep vCard, WiFi, and URL parsing. 14 barcode format support. 100% browser-based.",
-              url: "https://qrendless.com",
+              url: "https://qrendless.pro",
               applicationCategory: "UtilitiesApplication",
               operatingSystem: "Any",
               datePublished: "2024-06-01",

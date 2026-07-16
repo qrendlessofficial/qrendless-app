@@ -81,16 +81,14 @@ function cleanupStaleRecords() {
 // ─── Strict CORS Enforcement ────────────────────────────────────────────────
 //
 // IMPORTANT: Uses strict hostname matching — NOT substring matching.
-// `evilqrendless.app` will NOT match `qrendless.app`.
+// `evilqrendless.pro` will NOT match `qrendless.pro`.
 // Only exact hostname matches or direct subdomains are allowed.
 
 // Canonical list of allowed domains — kept in ONE place for consistency
 // across middleware, _headers, and any other CORS configuration.
 const ALLOWED_DOMAINS = [
-  // Production domains
-  'qrendless.app',
-  'qrendless.com',
-  'qrforge.pro',
+  // Production domain
+  'qrendless.pro',
   // Sandbox preview panel (current session + pattern for future sessions)
   'space-z.ai',
   // Dev mode (localhost variants)
@@ -109,7 +107,7 @@ function isOriginAllowed(origin: string): boolean {
     const { hostname } = new URL(origin);
 
     // Check strict domain match or direct subdomain
-    // e.g., "qrendless.app" ✅, "www.qrendless.app" ✅, "evilqrendless.app" ❌
+    // e.g., "qrendless.pro" ✅, "www.qrendless.pro" ✅, "evilqrendless.pro" ❌
     const isDomainAllowed = ALLOWED_DOMAINS.some((domain) =>
       hostname === domain || hostname.endsWith(`.${domain}`)
     );

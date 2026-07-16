@@ -443,13 +443,13 @@ function JsonLdSchemas() {
         '@type': 'ListItem',
         position: 1,
         name: 'Home',
-        item: 'https://qrendless.com',
+        item: 'https://qrendless.pro',
       },
       {
         '@type': 'ListItem',
         position: 2,
         name: 'Bulk QR Code Generator',
-        item: 'https://qrendless.com',
+        item: 'https://qrendless.pro',
       },
     ],
   };

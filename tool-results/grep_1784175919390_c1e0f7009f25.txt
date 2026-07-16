@@ -1,0 +1,252 @@
+/home/z/my-project/memory.md:14:- **Domain**: qrforge.pro
+/home/z/my-project/cloudflare/nextjs-api-headers.js:26:      { key: 'Access-Control-Allow-Origin', value: 'https://qrforge.pro' },
+/home/z/my-project/cloudflare/dashboard-config.js:9: * Replace <YOUR_DOMAIN> with your actual domain (e.g., qrforge.pro)
+/home/z/my-project/ARCHITECTURE.md:568:- `canonical`: https://qrforge.pro
+/home/z/my-project/tool-results/read_1783937066018_bb4ea1cc6027.txt:680:   680→   680→      'og:url': 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783937066018_bb4ea1cc6027.txt:701:   701→   701→    canonical.setAttribute('href', 'https://qrforge.pro');
+/home/z/my-project/tool-results/read_1783781020824_3ba42687c995.txt:647:   647→   647→      'og:url': 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783781020824_3ba42687c995.txt:668:   668→   668→    canonical.setAttribute('href', 'https://qrforge.pro');
+/home/z/my-project/src/middleware.ts:93:  'qrforge.pro',
+/home/z/my-project/tool-results/read_1783998724913_2ab8f83aa351.txt:24:    24→/home/z/my-project/src/app/page.tsx:673:      'og:url': 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783998724913_2ab8f83aa351.txt:25:    25→/home/z/my-project/src/app/page.tsx:694:    canonical.setAttribute('href', 'https://qrforge.pro');
+/home/z/my-project/tool-results/read_1783998724913_2ab8f83aa351.txt:26:    26→/home/z/my-project/src/app/layout.tsx:21:  metadataBase: new URL("https://qrforge.pro"),
+/home/z/my-project/tool-results/read_1783998724913_2ab8f83aa351.txt:30:    30→/home/z/my-project/src/app/layout.tsx:110:    canonical: "https://qrforge.pro",
+/home/z/my-project/tool-results/read_1783998724913_2ab8f83aa351.txt:32:    32→/home/z/my-project/src/app/layout.tsx:127:    url: "https://qrforge.pro",
+/home/z/my-project/tool-results/read_1783998724913_2ab8f83aa351.txt:39:    39→/home/z/my-project/src/app/layout.tsx:197:              url: "https://qrforge.pro",
+/home/z/my-project/tool-results/read_1783998724913_2ab8f83aa351.txt:41:    41→/home/z/my-project/src/app/layout.tsx:241:              url: "https://qrforge.pro",
+/home/z/my-project/tool-results/read_1783998724913_2ab8f83aa351.txt:43:    43→/home/z/my-project/src/app/layout.tsx:273:              url: "https://qrforge.pro",
+/home/z/my-project/tool-results/read_1783998724913_2ab8f83aa351.txt:45:    45→/home/z/my-project/src/app/layout.tsx:299:              url: "https://qrforge.pro",
+/home/z/my-project/tool-results/read_1783998724913_2ab8f83aa351.txt:150:   150→/home/z/my-project/src/components/shared/PremiumFooter.tsx:67:QRForge PRO ("we," "our," or "us") is committed to protecting your privacy. This Privacy Policy explains how we handle information when you use our website at qrforge.pro (the "Service").
+/home/z/my-project/tool-results/read_1783998724913_2ab8f83aa351.txt:153:   153→/home/z/my-project/src/components/shared/PremiumFooter.tsx:96:If you have questions about this Privacy Policy, please contact us at privacy@qrforge.pro.
+/home/z/my-project/tool-results/read_1783998724913_2ab8f83aa351.txt:155:   155→/home/z/my-project/src/components/shared/PremiumFooter.tsx:104:By accessing and using QRForge PRO at qrforge.pro (the "Service"), you agree to be bound by these Terms of Service. If you do not agree with these terms, please do not use the Service.
+/home/z/my-project/tool-results/read_1783998724913_2ab8f83aa351.txt:159:   159→/home/z/my-project/src/components/shared/PremiumFooter.tsx:137:For questions about these Terms, please contact us at legal@qrforge.pro.
+/home/z/my-project/tool-results/read_1783998724913_2ab8f83aa351.txt:163:   163→/home/z/my-project/src/components/shared/PremiumFooter.tsx:176:For questions about this Cookie Policy, please contact us at privacy@qrforge.pro.
+/home/z/my-project/tool-results/read_1783998724913_2ab8f83aa351.txt:169:   169→/home/z/my-project/src/components/shared/PremiumFooter.tsx:208:For questions about this Disclaimer, please contact us at legal@qrforge.pro.
+/home/z/my-project/tool-results/read_1783998724913_2ab8f83aa351.txt:170:   170→/home/z/my-project/src/components/shared/PremiumFooter.tsx:251:  { name: 'Twitter / X', icon: '𝕏', url: 'https://twitter.com/intent/tweet?text=Check%20out%20QRForge%20PRO%20-%20Free%20QR%20Code%20Toolkit%20with%201%2C469%2B%20types!&url=https://qrforge.pro' },
+/home/z/my-project/tool-results/read_1783998724913_2ab8f83aa351.txt:171:   171→/home/z/my-project/src/components/shared/PremiumFooter.tsx:252:  { name: 'Facebook', icon: 'f', url: 'https://www.facebook.com/sharer/sharer.php?u=https://qrforge.pro' },
+/home/z/my-project/tool-results/read_1783998724913_2ab8f83aa351.txt:172:   172→/home/z/my-project/src/components/shared/PremiumFooter.tsx:253:  { name: 'LinkedIn', icon: 'in', url: 'https://www.linkedin.com/sharing/share-offsite/?url=https://qrforge.pro' },
+/home/z/my-project/tool-results/read_1783998724913_2ab8f83aa351.txt:173:   173→/home/z/my-project/src/components/shared/PremiumFooter.tsx:254:  { name: 'WhatsApp', icon: '💬', url: 'https://wa.me/?text=Check%20out%20QRForge%20PRO%20-%20Free%20QR%20Code%20Toolkit!%20https://qrforge.pro' },
+/home/z/my-project/tool-results/read_1783998724913_2ab8f83aa351.txt:174:   174→/home/z/my-project/src/components/shared/PremiumFooter.tsx:255:  { name: 'Reddit', icon: 'R', url: 'https://reddit.com/submit?url=https://qrforge.pro&title=QRForge%20PRO%20-%20Free%20QR%20Code%20Toolkit' },
+/home/z/my-project/tool-results/read_1783998724913_2ab8f83aa351.txt:175:   175→/home/z/my-project/src/components/shared/PremiumFooter.tsx:375:    navigator.clipboard.writeText('https://qrforge.pro').then(() => {
+/home/z/my-project/tool-results/read_1783998724913_2ab8f83aa351.txt:176:   176→/home/z/my-project/src/components/shared/PremiumFooter.tsx:381:      textarea.value = 'https://qrforge.pro';
+/home/z/my-project/tool-results/read_1783998724913_2ab8f83aa351.txt:178:   178→/home/z/my-project/src/components/shared/PremiumFooter.tsx:396:        url: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783998724913_2ab8f83aa351.txt:180:   180→/home/z/my-project/src/components/shared/PremiumFooter.tsx:643:                  href="mailto:contact@qrforge.pro"
+/home/z/my-project/tool-results/read_1783998724913_2ab8f83aa351.txt:181:   181→/home/z/my-project/src/components/shared/PremiumFooter.tsx:647:                  contact@qrforge.pro
+/home/z/my-project/tool-results/read_1783320931285_74b899255f6c.txt:76:    76→    const canonical = 'https://qrforge.pro';
+/home/z/my-project/tool-results/read_1783320931285_74b899255f6c.txt:125:   125→    setMeta('property', 'og:image', 'https://qrforge.pro/og-decoder.png');
+/home/z/my-project/tool-results/read_1783320931285_74b899255f6c.txt:135:   135→    setMeta('name', 'twitter:image', 'https://qrforge.pro/og-decoder.png');
+/home/z/my-project/tool-results/read_1783320931285_74b899255f6c.txt:408:   408→    url: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783320931285_74b899255f6c.txt:449:   449→    url: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783320931285_74b899255f6c.txt:486:   486→        item: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783320931285_74b899255f6c.txt:492:   492→        item: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783320931285_74b899255f6c.txt:558:   558→    url: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783320931285_74b899255f6c.txt:559:   559→    logo: 'https://qrforge.pro/favicon.svg',
+/home/z/my-project/tool-results/read_1783320931285_74b899255f6c.txt:565:   565→      url: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783312569697_62b9bb2bdc68.txt:448:   448→        item: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783312569697_62b9bb2bdc68.txt:454:   454→        item: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783926353893_c810707af8b7.txt:647:   647→      'og:url': 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783926353893_c810707af8b7.txt:668:   668→    canonical.setAttribute('href', 'https://qrforge.pro');
+/home/z/my-project/tool-results/read_1783939712699_156a41ea3110.txt:685:   685→   685→      'og:url': 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783939712699_156a41ea3110.txt:706:   706→   706→    canonical.setAttribute('href', 'https://qrforge.pro');
+/home/z/my-project/tool-results/read_1783775422553_6f78564f1963.txt:647:   647→      'og:url': 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783775422553_6f78564f1963.txt:668:   668→    canonical.setAttribute('href', 'https://qrforge.pro');
+/home/z/my-project/tool-results/read_1783439199422_d2326c86ec8d.txt:647:   647→      'og:url': 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783439199422_d2326c86ec8d.txt:668:   668→    canonical.setAttribute('href', 'https://qrforge.pro');
+/home/z/my-project/tool-results/read_1783842939561_c810707af8b7.txt:647:   647→      'og:url': 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783842939561_c810707af8b7.txt:668:   668→    canonical.setAttribute('href', 'https://qrforge.pro');
+/home/z/my-project/tool-results/read_1783326889092_081978d93ad8.txt:642:   642→      'og:url': 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783326889092_081978d93ad8.txt:663:   663→    canonical.setAttribute('href', 'https://qrforge.pro');
+/home/z/my-project/tool-results/read_1783324312927_84269054d8f5.txt:448:   448→   448→        item: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783324312927_84269054d8f5.txt:454:   454→   454→        item: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783777318836_27155bd4498b.txt:76:    76→    const canonical = 'https://qrforge.pro';
+/home/z/my-project/tool-results/read_1783777318836_27155bd4498b.txt:125:   125→    setMeta('property', 'og:image', 'https://qrforge.pro/og-decoder.png');
+/home/z/my-project/tool-results/read_1783777318836_27155bd4498b.txt:135:   135→    setMeta('name', 'twitter:image', 'https://qrforge.pro/og-decoder.png');
+/home/z/my-project/tool-results/read_1783777318836_27155bd4498b.txt:408:   408→    url: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783777318836_27155bd4498b.txt:449:   449→    url: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783777318836_27155bd4498b.txt:486:   486→        item: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783777318836_27155bd4498b.txt:492:   492→        item: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783777318836_27155bd4498b.txt:558:   558→    url: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783777318836_27155bd4498b.txt:559:   559→    logo: 'https://qrforge.pro/favicon.svg',
+/home/z/my-project/tool-results/read_1783777318836_27155bd4498b.txt:565:   565→      url: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783781017260_6f78564f1963.txt:647:   647→      'og:url': 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783781017260_6f78564f1963.txt:668:   668→    canonical.setAttribute('href', 'https://qrforge.pro');
+/home/z/my-project/tool-results/read_1783998947076_7144e17d0d9f.txt:67:    67→QRForge PRO ("we," "our," or "us") is committed to protecting your privacy. This Privacy Policy explains how we handle information when you use our website at qrforge.pro (the "Service").
+/home/z/my-project/tool-results/read_1783998947076_7144e17d0d9f.txt:96:    96→If you have questions about this Privacy Policy, please contact us at privacy@qrforge.pro.
+/home/z/my-project/tool-results/read_1783998947076_7144e17d0d9f.txt:104:   104→By accessing and using QRForge PRO at qrforge.pro (the "Service"), you agree to be bound by these Terms of Service. If you do not agree with these terms, please do not use the Service.
+/home/z/my-project/tool-results/read_1783998947076_7144e17d0d9f.txt:137:   137→For questions about these Terms, please contact us at legal@qrforge.pro.
+/home/z/my-project/tool-results/read_1783998947076_7144e17d0d9f.txt:176:   176→For questions about this Cookie Policy, please contact us at privacy@qrforge.pro.
+/home/z/my-project/tool-results/read_1783998947076_7144e17d0d9f.txt:208:   208→For questions about this Disclaimer, please contact us at legal@qrforge.pro.
+/home/z/my-project/tool-results/read_1783998947076_7144e17d0d9f.txt:251:   251→  { name: 'Twitter / X', icon: '𝕏', url: 'https://twitter.com/intent/tweet?text=Check%20out%20QRForge%20PRO%20-%20Free%20QR%20Code%20Toolkit%20with%201%2C469%2B%20types!&url=https://qrforge.pro' },
+/home/z/my-project/tool-results/read_1783998947076_7144e17d0d9f.txt:252:   252→  { name: 'Facebook', icon: 'f', url: 'https://www.facebook.com/sharer/sharer.php?u=https://qrforge.pro' },
+/home/z/my-project/tool-results/read_1783998947076_7144e17d0d9f.txt:253:   253→  { name: 'LinkedIn', icon: 'in', url: 'https://www.linkedin.com/sharing/share-offsite/?url=https://qrforge.pro' },
+/home/z/my-project/tool-results/read_1783998947076_7144e17d0d9f.txt:254:   254→  { name: 'WhatsApp', icon: '💬', url: 'https://wa.me/?text=Check%20out%20QRForge%20PRO%20-%20Free%20QR%20Code%20Toolkit!%20https://qrforge.pro' },
+/home/z/my-project/tool-results/read_1783998947076_7144e17d0d9f.txt:255:   255→  { name: 'Reddit', icon: 'R', url: 'https://reddit.com/submit?url=https://qrforge.pro&title=QRForge%20PRO%20-%20Free%20QR%20Code%20Toolkit' },
+/home/z/my-project/tool-results/read_1783998947076_7144e17d0d9f.txt:375:   375→    navigator.clipboard.writeText('https://qrforge.pro').then(() => {
+/home/z/my-project/tool-results/read_1783998947076_7144e17d0d9f.txt:381:   381→      textarea.value = 'https://qrforge.pro';
+/home/z/my-project/tool-results/read_1783998947076_7144e17d0d9f.txt:396:   396→        url: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783998947076_7144e17d0d9f.txt:643:   643→                  href="mailto:contact@qrforge.pro"
+/home/z/my-project/tool-results/read_1783998947076_7144e17d0d9f.txt:647:   647→                  contact@qrforge.pro
+/home/z/my-project/tool-results/read_1783926719522_c810707af8b7.txt:647:   647→      'og:url': 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783926719522_c810707af8b7.txt:668:   668→    canonical.setAttribute('href', 'https://qrforge.pro');
+/home/z/my-project/tool-results/read_1783999003738_2adaea26a579.txt:76:    76→    const canonical = 'https://qrforge.pro';
+/home/z/my-project/tool-results/read_1783999003738_2adaea26a579.txt:125:   125→    setMeta('property', 'og:image', 'https://qrforge.pro/og-decoder.png');
+/home/z/my-project/tool-results/read_1783999003738_2adaea26a579.txt:135:   135→    setMeta('name', 'twitter:image', 'https://qrforge.pro/og-decoder.png');
+/home/z/my-project/tool-results/read_1783999003738_2adaea26a579.txt:408:   408→    url: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783999003738_2adaea26a579.txt:444:   444→    url: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783999003738_2adaea26a579.txt:481:   481→        item: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783999003738_2adaea26a579.txt:487:   487→        item: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783999003738_2adaea26a579.txt:553:   553→    url: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783999003738_2adaea26a579.txt:554:   554→    logo: 'https://qrforge.pro/favicon.svg',
+/home/z/my-project/tool-results/read_1783999003738_2adaea26a579.txt:560:   560→      url: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783783130528_c810707af8b7.txt:647:   647→      'og:url': 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783783130528_c810707af8b7.txt:668:   668→    canonical.setAttribute('href', 'https://qrforge.pro');
+/home/z/my-project/tool-results/read_1783443989317_5fa24b7b6a32.txt:76:    76→    const canonical = 'https://qrforge.pro';
+/home/z/my-project/tool-results/read_1783443989317_5fa24b7b6a32.txt:125:   125→    setMeta('property', 'og:image', 'https://qrforge.pro/og-decoder.png');
+/home/z/my-project/tool-results/read_1783443989317_5fa24b7b6a32.txt:135:   135→    setMeta('name', 'twitter:image', 'https://qrforge.pro/og-decoder.png');
+/home/z/my-project/tool-results/read_1783443989317_5fa24b7b6a32.txt:408:   408→    url: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783443989317_5fa24b7b6a32.txt:449:   449→    url: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783443989317_5fa24b7b6a32.txt:486:   486→        item: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783443989317_5fa24b7b6a32.txt:492:   492→        item: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783443989317_5fa24b7b6a32.txt:558:   558→    url: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783443989317_5fa24b7b6a32.txt:559:   559→    logo: 'https://qrforge.pro/favicon.svg',
+/home/z/my-project/tool-results/read_1783443989317_5fa24b7b6a32.txt:565:   565→      url: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783329903465_081978d93ad8.txt:642:   642→      'og:url': 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783329903465_081978d93ad8.txt:663:   663→    canonical.setAttribute('href', 'https://qrforge.pro');
+/home/z/my-project/tool-results/read_1783929779170_c810707af8b7.txt:647:   647→      'og:url': 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783929779170_c810707af8b7.txt:668:   668→    canonical.setAttribute('href', 'https://qrforge.pro');
+/home/z/my-project/tool-results/read_1783939700805_d52d84965f63.txt:685:   685→      'og:url': 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783939700805_d52d84965f63.txt:706:   706→    canonical.setAttribute('href', 'https://qrforge.pro');
+/home/z/my-project/tool-results/read_1783320934995_c771769c6bcf.txt:448:   448→        item: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783320934995_c771769c6bcf.txt:454:   454→        item: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783998961498_619501f92027.txt:67:    67→    67→QRForge PRO ("we," "our," or "us") is committed to protecting your privacy. This Privacy Policy explains how we handle information when you use our website at qrforge.pro (the "Service").
+/home/z/my-project/tool-results/read_1783998961498_619501f92027.txt:96:    96→    96→If you have questions about this Privacy Policy, please contact us at privacy@qrforge.pro.
+/home/z/my-project/tool-results/read_1783998961498_619501f92027.txt:104:   104→   104→By accessing and using QRForge PRO at qrforge.pro (the "Service"), you agree to be bound by these Terms of Service. If you do not agree with these terms, please do not use the Service.
+/home/z/my-project/tool-results/read_1783998961498_619501f92027.txt:137:   137→   137→For questions about these Terms, please contact us at legal@qrforge.pro.
+/home/z/my-project/tool-results/read_1783998961498_619501f92027.txt:176:   176→   176→For questions about this Cookie Policy, please contact us at privacy@qrforge.pro.
+/home/z/my-project/tool-results/read_1783998961498_619501f92027.txt:208:   208→   208→For questions about this Disclaimer, please contact us at legal@qrforge.pro.
+/home/z/my-project/tool-results/read_1783998961498_619501f92027.txt:251:   251→   251→  { name: 'Twitter / X', icon: '𝕏', url: 'https://twitter.com/intent/tweet?text=Check%20out%20QRForge%20PRO%20-%20Free%20QR%20Code%20Toolkit%20with%201%2C469%2B%20types!&url=https://qrforge.pro' },
+/home/z/my-project/tool-results/read_1783998961498_619501f92027.txt:252:   252→   252→  { name: 'Facebook', icon: 'f', url: 'https://www.facebook.com/sharer/sharer.php?u=https://qrforge.pro' },
+/home/z/my-project/tool-results/read_1783998961498_619501f92027.txt:253:   253→   253→  { name: 'LinkedIn', icon: 'in', url: 'https://www.linkedin.com/sharing/share-offsite/?url=https://qrforge.pro' },
+/home/z/my-project/tool-results/read_1783998961498_619501f92027.txt:254:   254→   254→  { name: 'WhatsApp', icon: '💬', url: 'https://wa.me/?text=Check%20out%20QRForge%20PRO%20-%20Free%20QR%20Code%20Toolkit!%20https://qrforge.pro' },
+/home/z/my-project/tool-results/read_1783998961498_619501f92027.txt:255:   255→   255→  { name: 'Reddit', icon: 'R', url: 'https://reddit.com/submit?url=https://qrforge.pro&title=QRForge%20PRO%20-%20Free%20QR%20Code%20Toolkit' },
+/home/z/my-project/tool-results/read_1783998961498_619501f92027.txt:375:   375→   375→    navigator.clipboard.writeText('https://qrforge.pro').then(() => {
+/home/z/my-project/tool-results/read_1783998961498_619501f92027.txt:381:   381→   381→      textarea.value = 'https://qrforge.pro';
+/home/z/my-project/tool-results/read_1783998961498_619501f92027.txt:396:   396→   396→        url: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783998961498_619501f92027.txt:643:   643→   643→                  href="mailto:contact@qrforge.pro"
+/home/z/my-project/tool-results/read_1783998961498_619501f92027.txt:647:   647→   647→                  contact@qrforge.pro
+/home/z/my-project/tool-results/read_1783441691370_e1dfb9a8da06.txt:76:    76→    const canonical = 'https://qrforge.pro';
+/home/z/my-project/tool-results/read_1783441691370_e1dfb9a8da06.txt:125:   125→    setMeta('property', 'og:image', 'https://qrforge.pro/og-decoder.png');
+/home/z/my-project/tool-results/read_1783441691370_e1dfb9a8da06.txt:135:   135→    setMeta('name', 'twitter:image', 'https://qrforge.pro/og-decoder.png');
+/home/z/my-project/tool-results/read_1783441691370_e1dfb9a8da06.txt:408:   408→    url: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783441691370_e1dfb9a8da06.txt:449:   449→    url: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783441691370_e1dfb9a8da06.txt:486:   486→        item: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783441691370_e1dfb9a8da06.txt:492:   492→        item: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783441691370_e1dfb9a8da06.txt:558:   558→    url: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783441691370_e1dfb9a8da06.txt:559:   559→    logo: 'https://qrforge.pro/favicon.svg',
+/home/z/my-project/tool-results/read_1783441691370_e1dfb9a8da06.txt:565:   565→      url: 'https://qrforge.pro',
+/home/z/my-project/tool-results/bash_1784086590297_c9f266107076.txt:245:- Replacement rules applied in order: QRForge PRO → QREndless, QRForge Pro → QREndless, qrforge.pro → qrendless.com, QR Forge → QREndless, QRForge → QREndless, qrforge → qrendless, qr-forge → qr-endless
+/home/z/my-project/tool-results/bash_1784086590297_c9f266107076.txt:251:  - qrforge.pro → qrendless.com: privacy policy domain, terms domain, contact@qrendless.com ×2, share URLs ×5, copy link URL ×2, share API URL (12 instances)
+/home/z/my-project/tool-results/bash_1784086590297_c9f266107076.txt:286:- Patterns NOT found: QRForge Pro, qrforge.pro (in QR files), QR Forge, qr-forge
+/home/z/my-project/tool-results/bash_1784086590297_c9f266107076.txt:291:  **DecoderLandingPage.tsx**: QRForge PRO → QREndless, qrforge.pro → qrendless.com, QRForge → QREndless
+/home/z/my-project/tool-results/bash_1784086590297_c9f266107076.txt:292:  **BulkQRLandingPage.tsx**: QRForge PRO → QREndless, qrforge.pro → qrendless.com, QRForge → QREndless, qrforge → qrendless
+/home/z/my-project/tool-results/bash_1784086590297_c9f266107076.txt:326:- Searched for all 7 old patterns (QRForge PRO, QRForge Pro, qrforge.pro, QR Forge, QRForge, qrforge, qr-forge) → ZERO matches remaining
+/home/z/my-project/tool-results/bash_1784086590297_c9f266107076.txt:337:- Replacement rules applied in order: QRForge PRO → QREndless, QRForge Pro → QREndless, qrforge.pro → qrendless.com, QR Forge → QREndless, QRForge → QREndless, qrforge-v4 → qrendless-v5, qrforge-fonts-v4 → qrendless-fonts-v5, qrforge → qrendless, qr-forge → qr-endless
+/home/z/my-project/tool-results/bash_1784086590297_c9f266107076.txt:343:  **_headers**: `QRForge PRO` → `QREndless` (comment), `qrforge.pro` → `qrendless.com` (CORS origin, 2 instances)
+/home/z/my-project/tool-results/bash_1784086590297_c9f266107076.txt:360:- Applied replacements in order: QRForge PRO → QREndless, QRForge Pro → QREndless, qrforge.pro → qrendless.com, QR Forge → QREndless, QRForge → QREndless, qrforge → qrendless, qr-forge → qr-endless
+/home/z/my-project/tool-results/bash_1784086590297_c9f266107076.txt:362:- Patterns NOT found: qrforge.pro, QR Forge, qr-forge
+/home/z/my-project/tool-results/bash_1784086590297_c9f266107076.txt:396:- Verified: grep for `qrforge|QRForge|qr-forge|QR Forge|qrforge.pro` across all 35 .ts files in src/lib/ returns ZERO matches
+/home/z/my-project/tool-results/bash_1784086590297_c9f266107076.txt:406:- Replacement rules applied in order: QRForge PRO → QREndless, qrforge.pro → qrendless.com, QRForge → QREndless, qrforge → qrendless
+/home/z/my-project/tool-results/bash_1784086590297_c9f266107076.txt:412:  - qrforge.pro → qrendless.com: metadataBase, canonical, openGraph.url, schema.org url ×4 (7 instances)
+/home/z/my-project/tool-results/bash_1784086590297_c9f266107076.txt:417:  - qrforge.pro → qrendless.com: og:url, canonical href (2 instances)
+/home/z/my-project/tool-results/bash_1784086590297_c9f266107076.txt:440:- Patterns NOT found: QRForge Pro, qrforge.pro, QR Forge, qr-forge
+/home/z/my-project/tool-results/read_1783870124521_c810707af8b7.txt:647:   647→      'og:url': 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783870124521_c810707af8b7.txt:668:   668→    canonical.setAttribute('href', 'https://qrforge.pro');
+/home/z/my-project/tool-results/read_1783929784447_0603490d4e6b.txt:647:   647→   647→      'og:url': 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783929784447_0603490d4e6b.txt:668:   668→   668→    canonical.setAttribute('href', 'https://qrforge.pro');
+/home/z/my-project/QRFORGE_PRO_BACKUP/components/shared/PremiumFooter.tsx:55:QRForge PRO ("we," "our," or "us") is committed to protecting your privacy. This Privacy Policy explains how we handle information when you use our website at qrforge.pro (the "Service").
+/home/z/my-project/QRFORGE_PRO_BACKUP/components/shared/PremiumFooter.tsx:84:If you have questions about this Privacy Policy, please contact us at privacy@qrforge.pro.
+/home/z/my-project/QRFORGE_PRO_BACKUP/components/shared/PremiumFooter.tsx:92:By accessing and using QRForge PRO at qrforge.pro (the "Service"), you agree to be bound by these Terms of Service. If you do not agree to these terms, please do not use the Service.
+/home/z/my-project/QRFORGE_PRO_BACKUP/components/shared/PremiumFooter.tsx:125:For questions about these Terms, please contact us at legal@qrforge.pro.
+/home/z/my-project/QRFORGE_PRO_BACKUP/components/shared/PremiumFooter.tsx:164:For questions about this Cookie Policy, please contact us at privacy@qrforge.pro.
+/home/z/my-project/QRFORGE_PRO_BACKUP/components/shared/PremiumFooter.tsx:196:For questions about this Disclaimer, please contact us at legal@qrforge.pro.
+/home/z/my-project/QRFORGE_PRO_BACKUP/components/shared/PremiumFooter.tsx:465:                  href="mailto:contact@qrforge.pro"
+/home/z/my-project/QRFORGE_PRO_BACKUP/components/shared/PremiumFooter.tsx:469:                  contact@qrforge.pro
+/home/z/my-project/tool-results/read_1783856531879_c810707af8b7.txt:647:   647→      'og:url': 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783856531879_c810707af8b7.txt:668:   668→    canonical.setAttribute('href', 'https://qrforge.pro');
+/home/z/my-project/tool-results/read_1783998725378_2965f284db7e.txt:24:    24→/home/z/my-project/src/app/page.tsx:673:      'og:url': 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783998725378_2965f284db7e.txt:25:    25→/home/z/my-project/src/app/page.tsx:694:    canonical.setAttribute('href', 'https://qrforge.pro');
+/home/z/my-project/tool-results/read_1783998725378_2965f284db7e.txt:26:    26→/home/z/my-project/src/app/layout.tsx:21:  metadataBase: new URL("https://qrforge.pro"),
+/home/z/my-project/tool-results/read_1783998725378_2965f284db7e.txt:30:    30→/home/z/my-project/src/app/layout.tsx:110:    canonical: "https://qrforge.pro",
+/home/z/my-project/tool-results/read_1783998725378_2965f284db7e.txt:32:    32→/home/z/my-project/src/app/layout.tsx:127:    url: "https://qrforge.pro",
+/home/z/my-project/tool-results/read_1783998725378_2965f284db7e.txt:39:    39→/home/z/my-project/src/app/layout.tsx:197:              url: "https://qrforge.pro",
+/home/z/my-project/tool-results/read_1783998725378_2965f284db7e.txt:41:    41→/home/z/my-project/src/app/layout.tsx:241:              url: "https://qrforge.pro",
+/home/z/my-project/tool-results/read_1783998725378_2965f284db7e.txt:43:    43→/home/z/my-project/src/app/layout.tsx:273:              url: "https://qrforge.pro",
+/home/z/my-project/tool-results/read_1783998725378_2965f284db7e.txt:45:    45→/home/z/my-project/src/app/layout.tsx:299:              url: "https://qrforge.pro",
+/home/z/my-project/tool-results/read_1783998725378_2965f284db7e.txt:146:   146→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:443:        item: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783998725378_2965f284db7e.txt:147:   147→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:449:        item: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783998725378_2965f284db7e.txt:232:   232→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:76:    const canonical = 'https://qrforge.pro';
+/home/z/my-project/tool-results/read_1783998725378_2965f284db7e.txt:234:   234→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:125:    setMeta('property', 'og:image', 'https://qrforge.pro/og-decoder.png');
+/home/z/my-project/tool-results/read_1783998725378_2965f284db7e.txt:236:   236→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:135:    setMeta('name', 'twitter:image', 'https://qrforge.pro/og-decoder.png');
+/home/z/my-project/tool-results/read_1783998725378_2965f284db7e.txt:245:   245→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:408:    url: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783998725378_2965f284db7e.txt:246:   246→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:444:    url: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783998725378_2965f284db7e.txt:247:   247→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:481:        item: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783998725378_2965f284db7e.txt:248:   248→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:487:        item: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783778567183_8bf6fad6317d.txt:448:   448→        item: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783778567183_8bf6fad6317d.txt:454:   454→        item: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783998933892_044976b2f94b.txt:673:   673→      'og:url': 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783998933892_044976b2f94b.txt:694:   694→    canonical.setAttribute('href', 'https://qrforge.pro');
+/home/z/my-project/tool-results/read_1783927992716_c810707af8b7.txt:647:   647→      'og:url': 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783927992716_c810707af8b7.txt:668:   668→    canonical.setAttribute('href', 'https://qrforge.pro');
+/home/z/my-project/tool-results/read_1783937232052_9514726cc207.txt:680:   680→      'og:url': 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783937232052_9514726cc207.txt:701:   701→    canonical.setAttribute('href', 'https://qrforge.pro');
+/home/z/my-project/QRFORGE_PRO_BACKUP/app/layout.tsx:19:  metadataBase: new URL("https://qrforge.pro"),
+/home/z/my-project/QRFORGE_PRO_BACKUP/app/layout.tsx:54:    canonical: "https://qrforge.pro",
+/home/z/my-project/QRFORGE_PRO_BACKUP/app/layout.tsx:71:    url: "https://qrforge.pro",
+/home/z/my-project/QRFORGE_PRO_BACKUP/app/layout.tsx:121:              url: "https://qrforge.pro",
+/home/z/my-project/QRFORGE_PRO_BACKUP/app/layout.tsx:157:              url: "https://qrforge.pro",
+/home/z/my-project/QRFORGE_PRO_BACKUP/app/layout.tsx:189:              url: "https://qrforge.pro",
+/home/z/my-project/tool-results/read_1783148679917_c7f7df539575.txt:76:    76→    const canonical = 'https://qrforge.pro';
+/home/z/my-project/tool-results/read_1783148679917_c7f7df539575.txt:125:   125→    setMeta('property', 'og:image', 'https://qrforge.pro/og-decoder.png');
+/home/z/my-project/tool-results/read_1783148679917_c7f7df539575.txt:135:   135→    setMeta('name', 'twitter:image', 'https://qrforge.pro/og-decoder.png');
+/home/z/my-project/tool-results/read_1783148679917_c7f7df539575.txt:408:   408→    url: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783148679917_c7f7df539575.txt:449:   449→    url: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783148679917_c7f7df539575.txt:486:   486→        item: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783148679917_c7f7df539575.txt:492:   492→        item: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783148679917_c7f7df539575.txt:558:   558→    url: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783148679917_c7f7df539575.txt:559:   559→    logo: 'https://qrforge.pro/favicon.svg',
+/home/z/my-project/tool-results/read_1783148679917_c7f7df539575.txt:565:   565→      url: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783778311091_8bf6fad6317d.txt:448:   448→        item: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783778311091_8bf6fad6317d.txt:454:   454→        item: 'https://qrforge.pro',
+/home/z/my-project/worklog.md:245:- Replacement rules applied in order: QRForge PRO → QREndless, QRForge Pro → QREndless, qrforge.pro → qrendless.com, QR Forge → QREndless, QRForge → QREndless, qrforge → qrendless, qr-forge → qr-endless
+/home/z/my-project/worklog.md:251:  - qrforge.pro → qrendless.com: privacy policy domain, terms domain, contact@qrendless.com ×2, share URLs ×5, copy link URL ×2, share API URL (12 instances)
+/home/z/my-project/worklog.md:286:- Patterns NOT found: QRForge Pro, qrforge.pro (in QR files), QR Forge, qr-forge
+/home/z/my-project/worklog.md:291:  **DecoderLandingPage.tsx**: QRForge PRO → QREndless, qrforge.pro → qrendless.com, QRForge → QREndless
+/home/z/my-project/worklog.md:292:  **BulkQRLandingPage.tsx**: QRForge PRO → QREndless, qrforge.pro → qrendless.com, QRForge → QREndless, qrforge → qrendless
+/home/z/my-project/worklog.md:326:- Searched for all 7 old patterns (QRForge PRO, QRForge Pro, qrforge.pro, QR Forge, QRForge, qrforge, qr-forge) → ZERO matches remaining
+/home/z/my-project/worklog.md:337:- Replacement rules applied in order: QRForge PRO → QREndless, QRForge Pro → QREndless, qrforge.pro → qrendless.com, QR Forge → QREndless, QRForge → QREndless, qrforge-v4 → qrendless-v5, qrforge-fonts-v4 → qrendless-fonts-v5, qrforge → qrendless, qr-forge → qr-endless
+/home/z/my-project/worklog.md:343:  **_headers**: `QRForge PRO` → `QREndless` (comment), `qrforge.pro` → `qrendless.com` (CORS origin, 2 instances)
+/home/z/my-project/worklog.md:360:- Applied replacements in order: QRForge PRO → QREndless, QRForge Pro → QREndless, qrforge.pro → qrendless.com, QR Forge → QREndless, QRForge → QREndless, qrforge → qrendless, qr-forge → qr-endless
+/home/z/my-project/worklog.md:362:- Patterns NOT found: qrforge.pro, QR Forge, qr-forge
+/home/z/my-project/worklog.md:396:- Verified: grep for `qrforge|QRForge|qr-forge|QR Forge|qrforge.pro` across all 35 .ts files in src/lib/ returns ZERO matches
+/home/z/my-project/worklog.md:406:- Replacement rules applied in order: QRForge PRO → QREndless, qrforge.pro → qrendless.com, QRForge → QREndless, qrforge → qrendless
+/home/z/my-project/worklog.md:412:  - qrforge.pro → qrendless.com: metadataBase, canonical, openGraph.url, schema.org url ×4 (7 instances)
+/home/z/my-project/worklog.md:417:  - qrforge.pro → qrendless.com: og:url, canonical href (2 instances)
+/home/z/my-project/worklog.md:440:- Patterns NOT found: QRForge Pro, qrforge.pro, QR Forge, qr-forge
+/home/z/my-project/worklog.md:773:- Unified CORS domain list (C2): Single canonical `ALLOWED_DOMAINS` array in middleware.ts with qrendless.app, qrendless.com, qrforge.pro, space-z.ai. Eliminates inconsistency with _headers file
+/home/z/my-project/tool-results/read_1783433547511_081978d93ad8.txt:642:   642→      'og:url': 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783433547511_081978d93ad8.txt:663:   663→    canonical.setAttribute('href', 'https://qrforge.pro');
+/home/z/my-project/tool-results/read_1783841025187_c810707af8b7.txt:647:   647→      'og:url': 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783841025187_c810707af8b7.txt:668:   668→    canonical.setAttribute('href', 'https://qrforge.pro');
+/home/z/my-project/tool-results/read_1783325233212_74b899255f6c.txt:76:    76→    const canonical = 'https://qrforge.pro';
+/home/z/my-project/tool-results/read_1783325233212_74b899255f6c.txt:125:   125→    setMeta('property', 'og:image', 'https://qrforge.pro/og-decoder.png');
+/home/z/my-project/tool-results/read_1783325233212_74b899255f6c.txt:135:   135→    setMeta('name', 'twitter:image', 'https://qrforge.pro/og-decoder.png');
+/home/z/my-project/tool-results/read_1783325233212_74b899255f6c.txt:408:   408→    url: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783325233212_74b899255f6c.txt:449:   449→    url: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783325233212_74b899255f6c.txt:486:   486→        item: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783325233212_74b899255f6c.txt:492:   492→        item: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783325233212_74b899255f6c.txt:558:   558→    url: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783325233212_74b899255f6c.txt:559:   559→    logo: 'https://qrforge.pro/favicon.svg',
+/home/z/my-project/tool-results/read_1783325233212_74b899255f6c.txt:565:   565→      url: 'https://qrforge.pro',
+/home/z/my-project/tool-results/read_1783999004600_0e841dea6918.txt:443:   443→        item: 'https://qrforge.pro',
+
+[Showing results with pagination = limit: 250]

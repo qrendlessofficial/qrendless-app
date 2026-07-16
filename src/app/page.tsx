@@ -683,7 +683,7 @@ function DynamicSEO() {
     const ogTags: Record<string, string> = {
       'og:title': seo.title,
       'og:description': seo.description,
-      'og:url': 'https://qrendless.com',
+      'og:url': 'https://qrendless.pro',
       'twitter:title': seo.title,
       'twitter:description': seo.description,
     };
@@ -704,7 +704,7 @@ function DynamicSEO() {
       canonical.setAttribute('rel', 'canonical');
       document.head.appendChild(canonical);
     }
-    canonical.setAttribute('href', 'https://qrendless.com');
+    canonical.setAttribute('href', 'https://qrendless.pro');
   }, [mode, seo.title, seo.description, seo.keywords]);
 
   return null; // No visual output

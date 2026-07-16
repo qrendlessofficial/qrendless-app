@@ -18,7 +18,7 @@
   # Don't send referrer from API calls
   Referrer-Policy: no-referrer
   # CORS: Only allow same-origin (our frontend calls our API)
-  Access-Control-Allow-Origin: https://qrendless.com
+  Access-Control-Allow-Origin: https://qrendless.pro
   Access-Control-Allow-Methods: GET, POST, OPTIONS
   Access-Control-Allow-Headers: Content-Type, X-CSRF-Token
   Access-Control-Max-Age: 86400
@@ -31,7 +31,7 @@
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: no-referrer
-  Access-Control-Allow-Origin: https://qrendless.com
+  Access-Control-Allow-Origin: https://qrendless.pro
   Access-Control-Allow-Methods: POST, OPTIONS
   # Stricter rate limit for scan endpoint (heavy processing)
   X-RateLimit-Policy: 20;w=60;comment="20 scan requests per minute per IP"

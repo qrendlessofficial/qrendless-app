@@ -77,11 +77,11 @@ const BLOG_POSTS = [
 ];
 
 const SHARE_PLATFORMS = [
-  { name: 'Twitter / X', icon: '𝕏', url: 'https://twitter.com/intent/tweet?text=Check%20out%20QREndless%20-%20Free%20QR%20Code%20Toolkit%20with%201%2C469%2B%20types!&url=https://qrendless.com' },
-  { name: 'Facebook', icon: 'f', url: 'https://www.facebook.com/sharer/sharer.php?u=https://qrendless.com' },
-  { name: 'LinkedIn', icon: 'in', url: 'https://www.linkedin.com/sharing/share-offsite/?url=https://qrendless.com' },
-  { name: 'WhatsApp', icon: '💬', url: 'https://wa.me/?text=Check%20out%20QREndless%20-%20Free%20QR%20Code%20Toolkit!%20https://qrendless.com' },
-  { name: 'Reddit', icon: 'R', url: 'https://reddit.com/submit?url=https://qrendless.com&title=QREndless%20-%20Free%20QR%20Code%20Toolkit' },
+  { name: 'Twitter / X', icon: '𝕏', url: 'https://twitter.com/intent/tweet?text=Check%20out%20QREndless%20-%20Free%20QR%20Code%20Toolkit%20with%201%2C469%2B%20types!&url=https://qrendless.pro' },
+  { name: 'Facebook', icon: 'f', url: 'https://www.facebook.com/sharer/sharer.php?u=https://qrendless.pro' },
+  { name: 'LinkedIn', icon: 'in', url: 'https://www.linkedin.com/sharing/share-offsite/?url=https://qrendless.pro' },
+  { name: 'WhatsApp', icon: '💬', url: 'https://wa.me/?text=Check%20out%20QREndless%20-%20Free%20QR%20Code%20Toolkit!%20https://qrendless.pro' },
+  { name: 'Reddit', icon: 'R', url: 'https://reddit.com/submit?url=https://qrendless.pro&title=QREndless%20-%20Free%20QR%20Code%20Toolkit' },
 ];
 
 // ─── Main PremiumFooter Component ──────────────────────────────────────────
@@ -131,13 +131,13 @@ export default function PremiumFooter() {
   }, [setMode]);
 
   const handleCopyLink = useCallback(() => {
-    navigator.clipboard.writeText('https://qrendless.com').then(() => {
+    navigator.clipboard.writeText('https://qrendless.pro').then(() => {
       setLinkCopied(true);
       setTimeout(() => setLinkCopied(false), 2000);
     }).catch(() => {
       // Fallback
       const textarea = document.createElement('textarea');
-      textarea.value = 'https://qrendless.com';
+      textarea.value = 'https://qrendless.pro';
       document.body.appendChild(textarea);
       textarea.select();
       document.execCommand('copy');
@@ -152,7 +152,7 @@ export default function PremiumFooter() {
       navigator.share({
         title: 'QREndless — Free QR Code Toolkit',
         text: 'Generate 1,469+ QR types, scan barcodes, decode, enhance, encrypt. 100% browser-based, no sign-up.',
-        url: 'https://qrendless.com',
+        url: 'https://qrendless.pro',
       }).catch(() => {});
     } else {
       handleCopyLink();
@@ -399,11 +399,11 @@ export default function PremiumFooter() {
                   Contact
                 </h4>
                 <a
-                  href="mailto:contact@qrendless.com"
+                  href="mailto:contact@qrendless.pro"
                   className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] break-all sm:break-normal"
                 >
                   <Mail className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
-                  contact@qrendless.com
+                  contact@qrendless.pro
                 </a>
               </div>
             </div>
