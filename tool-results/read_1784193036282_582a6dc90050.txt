@@ -1,0 +1,1598 @@
+     1→'use client';
+     2→
+     3→import { motion } from 'framer-motion';
+     4→import { useInViewViewport } from '@/lib/scroll-root-context';
+     5→import { ScannerApp } from '@/components/qr/ScannerApp';
+     6→import { useScannerStore } from '@/lib/scanner-store';
+     7→import { Badge } from '@/components/ui/badge';
+     8→import { Card, CardContent } from '@/components/ui/card';
+     9→import {
+    10→  Accordion,
+    11→  AccordionItem,
+    12→  AccordionTrigger,
+    13→  AccordionContent,
+    14→} from '@/components/ui/accordion';
+    15→import {
+    16→  Upload,
+    17→  Camera,
+    18→  Zap,
+    19→  Eye,
+    20→  Copy,
+    21→  FileDown,
+    22→  Shield,
+    23→  CheckCircle2,
+    24→  QrCode,
+    25→  Scan,
+    26→  Layers,
+    27→  XCircle,
+    28→  ArrowRight,
+    29→  Lock,
+    30→  Globe,
+    31→  Download,
+    32→  Share2,
+    33→  CreditCard,
+    34→  FileWarning,
+    35→  Flashlight,
+    36→  ZoomIn,
+    37→  Usb,
+    38→  Smartphone,
+    39→  MapPin,
+    40→  Wifi,
+    41→  Mail,
+    42→  Phone,
+    43→  User,
+    44→  Link,
+    45→  Search,
+    46→  ImagePlus,
+    47→  Package,
+    48→  Factory,
+    49→  ShoppingCart,
+    50→  HeartPulse,
+    51→  Ticket,
+    52→  GraduationCap,
+    53→  Building2,
+    54→  Truck,
+    55→  Cpu,
+    56→  BarChart3,
+    57→  FileSpreadsheet,
+    58→  ClipboardCheck,
+    59→  ScanLine,
+    60→  Sparkles,
+    61→} from 'lucide-react';
+    62→import PremiumFooter from '@/components/shared/PremiumFooter';
+    63→
+    64→// ─── Animation Variants ──────────────────────────────────────────────────────
+    65→
+    66→const fadeUp = {
+    67→  hidden: { opacity: 0, y: 24 },
+    68→  visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: 'easeOut' } },
+    69→};
+    70→
+    71→const staggerContainer = {
+    72→  hidden: { opacity: 0 },
+    73→  visible: { opacity: 1, transition: { staggerChildren: 0.08 } },
+    74→};
+    75→
+    76→const staggerChild = {
+    77→  hidden: { opacity: 0, y: 16 },
+    78→  visible: { opacity: 1, y: 0, transition: { duration: 0.4, ease: 'easeOut' } },
+    79→};
+    80→
+    81→// ─── Section Wrapper ─────────────────────────────────────────────────────────
+    82→
+    83→function SectionWrapper({
+    84→  children,
+    85→  className = '',
+    86→  id,
+    87→}: {
+    88→  children: React.ReactNode;
+    89→  className?: string;
+    90→  id?: string;
+    91→}) {
+    92→  const vp = useInViewViewport({ once: true, margin: '-60px' });
+    93→  return (
+    94→    <motion.section
+    95→      id={id}
+    96→      initial="visible"
+    97→      whileInView="visible"
+    98→      viewport={vp}
+    99→      variants={fadeUp}
+   100→      className={`py-16 sm:py-20 lg:py-24 px-4 sm:px-6 ${className}`}
+   101→    >
+   102→      <div className="mx-auto max-w-7xl">{children}</div>
+   103→    </motion.section>
+   104→  );
+   105→}
+   106→
+   107→// ─── Section Header ──────────────────────────────────────────────────────────
+   108→
+   109→function SectionHeader({
+   110→  badge,
+   111→  title,
+   112→  description,
+   113→  badgeColor = 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground',
+   114→}: {
+   115→  badge: string;
+   116→  title: string;
+   117→  description: string;
+   118→  badgeColor?: string;
+   119→}) {
+   120→  return (
+   121→    <div className="text-center mb-12 sm:mb-16">
+   122→      <Badge
+   123→        variant="outline"
+   124→        className={`mb-4 px-3 py-1 text-xs font-medium border-0 ${badgeColor}`}
+   125→      >
+   126→        {badge}
+   127→      </Badge>
+   128→      <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-foreground mb-3">
+   129→        {title}
+   130→      </h2>
+   131→      <p className="text-muted-foreground max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
+   132→        {description}
+   133→      </p>
+   134→    </div>
+   135→  );
+   136→}
+   137→
+   138→// ─── JSON-LD Schemas ─────────────────────────────────────────────────────────
+   139→
+   140→function JsonLdSchemas() {
+   141→  const faqSchema = {
+   142→    '@context': 'https://schema.org',
+   143→    '@type': 'FAQPage',
+   144→    mainEntity: [
+   145→      {
+   146→        '@type': 'Question',
+   147→        name: 'How to scan QR code from image?',
+   148→        acceptedAnswer: {
+   149→          '@type': 'Answer',
+   150→          text: 'Upload any image file (PNG, JPG, WebP, BMP, or GIF) by dragging and dropping it onto the scanner or clicking to select a file. Three parallel decoding engines (BarcodeDetector API, ZXing WASM, and jsQR) race to decode the QR code — the first result wins. You see the decoded content instantly with format detection and auto-link detection.',
+   151→        },
+   152→      },
+   153→      {
+   154→        '@type': 'Question',
+   155→        name: 'How to scan QR code with camera?',
+   156→        acceptedAnswer: {
+   157→          '@type': 'Answer',
+   158→          text: 'Switch to Camera mode and point your device camera at any QR code or barcode. The scanner runs at up to 30fps with live bounding box overlays highlighting detected codes in real-time. Green rectangles appear around each code as it is detected. Torch control, zoom slider, and front/rear camera switching are all available for difficult scanning conditions.',
+   159→        },
+   160→      },
+   161→      {
+   162→        '@type': 'Question',
+   163→        name: 'What barcode formats are supported?',
+   164→        acceptedAnswer: {
+   165→          '@type': 'Answer',
+   166→          text: 'The scanner supports 13+ barcode formats: QR Code, Micro QR, Data Matrix, Aztec Code, PDF417 (2D formats) and Code 128, Code 39, Code 93, EAN-13, EAN-8, UPC-A, UPC-E, ITF, Codabar (1D formats). Auto-detection means no format selection is needed — just scan and the correct format is identified automatically.',
+   167→        },
+   168→      },
+   169→      {
+   170→        '@type': 'Question',
+   171→        name: 'Is this QR scanner free?',
+   172→        acceptedAnswer: {
+   173→          '@type': 'Answer',
+   174→          text: 'Yes, every feature is completely free forever. No premium tiers, no subscriptions, no credit card required, no sign-up needed, no watermarks, no feature limits, and no usage caps. Upload scanning, camera scanning, bulk scanning, CSV export, JSON export — all free.',
+   175→        },
+   176→      },
+   177→      {
+   178→        '@type': 'Question',
+   179→        name: 'Does the scanner work offline?',
+   180→        acceptedAnswer: {
+   181→          '@type': 'Answer',
+   182→          text: 'Yes, the scanner is 100% browser-based. Once the page loads, it works without an internet connection. All decoding happens locally using WebAssembly (ZXing) and JavaScript (jsQR) engines running in your browser. No data is ever uploaded to any server — your images and decoded content never leave your device.',
+   183→        },
+   184→      },
+   185→      {
+   186→        '@type': 'Question',
+   187→        name: 'Is my data safe when scanning QR codes?',
+   188→        acceptedAnswer: {
+   189→          '@type': 'Answer',
+   190→          text: 'Absolutely. All processing happens 100% in your browser — no server uploads, no API calls, no cloud processing. PII masking automatically detects and masks credit card numbers using Luhn validation. Safe URL validation checks decoded URLs before opening them to prevent phishing. CSV injection prevention escapes dangerous formula characters in exports.',
+   191→        },
+   192→      },
+   193→      {
+   194→        '@type': 'Question',
+   195→        name: 'How to scan multiple QR codes at once?',
+   196→        acceptedAnswer: {
+   197→          '@type': 'Answer',
+   198→          text: 'Use the Bulk Scanner mode to process up to 100 images simultaneously. Drag and drop or select multiple files, and a parallel Web Worker pool (using navigator.hardwareConcurrency workers) processes them all at once. A visual progress grid shows per-image thumbnails and status. Results can be exported as CSV or JSON.',
+   199→        },
+   200→      },
+   201→      {
+   202→        '@type': 'Question',
+   203→        name: 'Can I scan barcodes as well as QR codes?',
+   204→        acceptedAnswer: {
+   205→          '@type': 'Answer',
+   206→          text: 'Yes, the scanner automatically detects and decodes 13+ barcode formats including both 2D codes (QR Code, Data Matrix, Aztec Code, PDF417) and 1D barcodes (Code 128, Code 39, EAN-13, UPC-A, ITF, Codabar, and more). No format selection is needed — just scan and the correct format is identified.',
+   207→        },
+   208→      },
+   209→      {
+   210→        '@type': 'Question',
+   211→        name: 'What is the bulk scanner?',
+   212→        acceptedAnswer: {
+   213→          '@type': 'Answer',
+   214→          text: 'The Bulk Scanner lets you process up to 100 images in a single batch. It uses a parallel Web Worker pool sized to your CPU core count for maximum speed. A visual progress grid shows thumbnails and per-image status. When complete, export all results as CSV or JSON with UTF-8 BOM encoding for Excel compatibility.',
+   215→        },
+   216→      },
+   217→      {
+   218→        '@type': 'Question',
+   219→        name: 'How to export scanned results to Excel?',
+   220→        acceptedAnswer: {
+   221→          '@type': 'Answer',
+   222→          text: 'Click the CSV export button to download a CSV file with columns for Content, Type, Format, Method, and Timestamp. The file includes UTF-8 BOM encoding so Excel and Google Sheets display all characters correctly. CSV injection prevention escapes dangerous formula characters (=, +, -, @) to keep your spreadsheets safe.',
+   223→        },
+   224→      },
+   225→      {
+   226→        '@type': 'Question',
+   227→        name: 'How to copy QR code content?',
+   228→        acceptedAnswer: {
+   229→          '@type': 'Answer',
+   230→          text: 'After scanning, click the Copy button to copy the decoded content to your clipboard in one click. The original unmasked content is copied (even if PII masking is shown on screen for display), so you always get the full accurate data.',
+   231→        },
+   232→      },
+   233→      {
+   234→        '@type': 'Question',
+   235→        name: 'Why does this scanner work on blurry images?',
+   236→        acceptedAnswer: {
+   237→          '@type': 'Answer',
+   238→          text: 'The scanner uses three parallel decoding engines that race to decode each image. The ZXing WASM engine and jsQR library both include distortion tolerance algorithms that can handle blurry, rotated, and partially damaged codes. If one engine fails, another may still succeed — giving you the best possible chance of decoding difficult images.',
+   239→        },
+   240→      },
+   241→      {
+   242→        '@type': 'Question',
+   243→        name: 'Can I scan QR code from screenshot?',
+   244→        acceptedAnswer: {
+   245→          '@type': 'Answer',
+   246→          text: 'Yes, simply upload the screenshot image file using the Upload mode. The scanner supports PNG, JPG, WebP, BMP, and GIF images up to 50MB. Screenshots work well because they capture the QR code at screen resolution, which is typically sufficient for reliable decoding.',
+   247→        },
+   248→      },
+   249→      {
+   250→        '@type': 'Question',
+   251→        name: 'What image formats are supported?',
+   252→        acceptedAnswer: {
+   253→          '@type': 'Answer',
+   254→          text: 'The scanner supports PNG, JPEG, WebP, BMP, and GIF image formats. Files up to 50MB are accepted. SVG files are intentionally blocked for security reasons (SVG can contain JavaScript which poses XSS risks). The maximum image dimension is 4096px — larger images are automatically downscaled while preserving QR code detail.',
+   255→        },
+   256→      },
+   257→      {
+   258→        '@type': 'Question',
+   259→        name: 'How does camera torch help scanning?',
+   260→        acceptedAnswer: {
+   261→          '@type': 'Answer',
+   262→          text: 'The torch (flashlight) toggle illuminates QR codes and barcodes in dark environments like warehouses, dimly lit stores, or nighttime events. Simply tap the torch button to turn your device flashlight on or off while scanning. Combined with the hardware zoom slider, you can scan codes that are far away or in poor lighting.',
+   263→        },
+   264→      },
+   265→      {
+   266→        '@type': 'Question',
+   267→        name: 'What is CSV injection prevention?',
+   268→        acceptedAnswer: {
+   269→          '@type': 'Answer',
+   270→          text: 'CSV injection is a security attack where malicious formulas are embedded in CSV data. When opened in Excel, formulas starting with =, +, -, or @ can execute commands. Our scanner prevents this by prefixing dangerous characters with a single quote, forcing Excel to treat them as plain text rather than executable formulas.',
+   271→        },
+   272→      },
+   273→      {
+   274→        '@type': 'Question',
+   275→        name: 'Can I scan QR codes from PDF?',
+   276→        acceptedAnswer: {
+   277→          '@type': 'Answer',
+   278→          text: 'The scanner works with image files (PNG, JPG, WebP, BMP, GIF), not PDF files directly. To scan a QR code from a PDF, take a screenshot of the QR code area and upload the screenshot image. This works reliably because screenshots capture the code at full screen resolution.',
+   279→        },
+   280→      },
+   281→      {
+   282→        '@type': 'Question',
+   283→        name: 'How to scan EAN-13 barcode?',
+   284→        acceptedAnswer: {
+   285→          '@type': 'Answer',
+   286→          text: 'Point your camera at the EAN-13 barcode or upload an image of it. The scanner auto-detects the barcode format — no need to select EAN-13 specifically. EAN-13 barcodes (used on retail products worldwide) are decoded instantly and the 13-digit product number is displayed. Use camera mode with torch for barcodes in low light.',
+   287→        },
+   288→      },
+   289→      {
+   290→        '@type': 'Question',
+   291→        name: 'What is PII masking in scanner?',
+   292→        acceptedAnswer: {
+   293→          '@type': 'Answer',
+   294→          text: 'PII (Personally Identifiable Information) masking automatically detects and hides sensitive data in scan results for display. Credit card numbers that pass Luhn validation are masked as ****-****-****-XXXX, showing only the last four digits. Social Security numbers are also masked. The original unmasked content is preserved for clipboard copy.',
+   295→        },
+   296→      },
+   297→      {
+   298→        '@type': 'Question',
+   299→        name: 'Does scanner work on mobile?',
+   300→        acceptedAnswer: {
+   301→          '@type': 'Answer',
+   302→          text: 'Yes, the scanner is fully mobile-optimized. Camera mode uses your device camera with touch-friendly controls for torch, zoom, and camera switching. Upload mode works with your device photo library and camera roll. The responsive layout adapts to all screen sizes. Web Share API integration lets you share results using native mobile sharing.',
+   303→        },
+   304→      },
+   305→      {
+   306→        '@type': 'Question',
+   307→        name: 'Can I use USB barcode scanner?',
+   308→        acceptedAnswer: {
+   309→          '@type': 'Answer',
+   310→          text: 'The scanner includes USB hot-plug detection that automatically detects USB barcode scanners when they are connected to your device. USB barcode scanners typically act as keyboard input devices, and the scanner can receive and process their input directly without any additional configuration.',
+   311→        },
+   312→      },
+   313→      {
+   314→        '@type': 'Question',
+   315→        name: 'How to scan Data Matrix code?',
+   316→        acceptedAnswer: {
+   317→          '@type': 'Answer',
+   318→          text: 'Data Matrix codes are scanned the same way as QR codes — point your camera or upload an image. The scanner auto-detects Data Matrix format without any manual selection. Data Matrix codes are commonly used in healthcare (medication labels), manufacturing (part marking), and logistics for their small size and high data density.',
+   319→        },
+   320→      },
+   321→      {
+   322→        '@type': 'Question',
+   323→        name: 'What is the maximum image size?',
+   324→        acceptedAnswer: {
+   325→          '@type': 'Answer',
+   326→          text: 'The maximum file size is 50MB per image. Images larger than 4096px in either dimension are automatically downscaled to 4096px while preserving QR code detail for reliable decoding. The absolute maximum dimension is 32768px, with a canvas memory limit of 256MB to prevent decompression bomb attacks.',
+   327→        },
+   328→      },
+   329→      {
+   330→        '@type': 'Question',
+   331→        name: 'How accurate is the QR scanner?',
+   332→        acceptedAnswer: {
+   333→          '@type': 'Answer',
+   334→          text: 'The scanner uses three parallel decoding engines (BarcodeDetector API, ZXing WASM, and jsQR) that race to decode each image. This triple-engine approach maximizes accuracy — if one engine misses a code, another may still find it. For camera mode, the scanner runs at up to 30fps with smart 3-second deduplication to prevent repeated results while ensuring no code is missed.',
+   335→        },
+   336→      },
+   337→    ],
+   338→  };
+   339→
+   340→  const softwareSchema = {
+   341→    '@context': 'https://schema.org',
+   342→    '@type': 'SoftwareApplication',
+   343→    name: 'QREndless QR Code & Barcode Scanner',
+   344→    applicationCategory: 'UtilitiesApplication',
+   345→    operatingSystem: 'Web',
+   346→    offers: {
+   347→      '@type': 'Offer',
+   348→      price: '0',
+   349→      priceCurrency: 'USD',
+   350→    },
+   351→    description:
+   352→      'Free online QR code and barcode scanner with 3 scanning modes (upload, camera, bulk), 13+ barcode format support, live camera scanning with bounding box overlays, PII masking, CSV/JSON export, and 100% browser-based processing. No sign-up required.',
+   353→    featureList: [
+   354→      '3 scanning modes: Upload, Camera, Bulk',
+   355→      '13+ barcode formats: QR Code, Data Matrix, Aztec, PDF417, Code 128, EAN-13, UPC-A, and more',
+   356→      'Live camera scanning at up to 30fps with bounding box overlays',
+   357→      'Torch/flashlight toggle and hardware zoom slider',
+   358→      'Bulk scanner: up to 100 images with parallel Web Worker pool',
+   359→      'PII masking with Luhn credit card validation',
+   360→      'CSV injection prevention in exports',
+   361→      'Safe URL validation before opening decoded links',
+   362→      'CSV and JSON export with UTF-8 BOM for Excel compatibility',
+   363→      'Auto type detection: URLs, emails, phones, WiFi, vCards, geo locations',
+   364→      'One-click actions: open URL, send email, dial phone, connect WiFi',
+   365→      'Smart 3-second deduplication for camera mode',
+   366→      'USB barcode scanner hot-plug detection',
+   367→      'SVG upload blocked for XSS prevention',
+   368→      'Decompression bomb protection with canvas memory limits',
+   369→      '100% browser-based, zero server uploads',
+   370→      '100% free with no usage caps',
+   371→    ],
+   372→  };
+   373→
+   374→  return (
+   375→    <>
+   376→      <script
+   377→        type="application/ld+json"
+   378→        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+   379→      />
+   380→      <script
+   381→        type="application/ld+json"
+   382→        dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareSchema) }}
+   383→      />
+   384→    </>
+   385→  );
+   386→}
+   387→
+   388→// ─── Section 1: How It Works ─────────────────────────────────────────────────
+   389→
+   390→function HowItWorksSection() {
+   391→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+   392→  const steps = [
+   393→    {
+   394→      num: '01',
+   395→      title: 'Upload or Point Camera',
+   396→      description: 'Drag and drop an image, select a file from your device, or point your camera at any QR code or barcode. No format selection needed.',
+   397→      icon: Upload,
+   398→      details: ['Drag & drop images', 'File browser select', 'Live camera scanning', 'Auto format detection'],
+   399→    },
+   400→    {
+   401→      num: '02',
+   402→      title: 'Instant Decoding',
+   403→      description: 'Three parallel engines (BarcodeDetector API, ZXing WASM, jsQR) race to decode — first result wins. Even blurry or damaged codes are handled.',
+   404→      icon: Zap,
+   405→      details: ['Triple-engine decoding', 'BarcodeDetector API', 'ZXing WASM engine', 'jsQR fallback engine'],
+   406→    },
+   407→    {
+   408→      num: '03',
+   409→      title: 'View Results',
+   410→      description: 'See decoded content with format detection, content type icons, and auto-link detection. URLs, emails, phone numbers, and WiFi configs are parsed automatically.',
+   411→      icon: Eye,
+   412→      details: ['Format identification', 'Content type icons', 'Auto-link detection', 'PII masking for display'],
+   413→    },
+   414→    {
+   415→      num: '04',
+   416→      title: 'Copy, Export, or Share',
+   417→      description: 'Copy decoded content to clipboard, export all results as CSV or JSON with UTF-8 BOM, or share via Web Share API on supported devices.',
+   418→      icon: Copy,
+   419→      details: ['One-click copy', 'CSV export for Excel', 'JSON export', 'Web Share API sharing'],
+   420→    },
+   421→  ];
+   422→
+   423→  return (
+   424→    <SectionWrapper className="bg-background" id="how-it-works">
+   425→      <SectionHeader
+   426→        badge="How It Works"
+   427→        title="Scan Any QR Code or Barcode in 4 Simple Steps"
+   428→        description="From uploading an image to copying decoded content — the entire process takes under 2 seconds."
+   429→      />
+   430→      <motion.div
+   431→        variants={staggerContainer}
+   432→        initial="visible"
+   433→        whileInView="visible"
+   434→        viewport={vp}
+   435→        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-4"
+   436→      >
+   437→        {steps.map((step, idx) => {
+   438→          const Icon = step.icon;
+   439→          return (
+   440→            <motion.div key={step.num} variants={staggerChild} className="relative">
+   441→              {idx < steps.length - 1 && (
+   442→                <div className="hidden lg:block absolute top-10 left-[calc(100%)] w-4 h-px bg-gradient-to-r from-primary/40 to-primary/40 dark:from-primary/30 dark:to-primary/30" />
+   443→              )}
+   444→              <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
+   445→                <CardContent className="p-6 flex flex-col items-start gap-4">
+   446→                  <div className="flex items-center gap-3 w-full">
+   447→                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground font-bold text-sm shrink-0 shadow-md">
+   448→                      {step.num}
+   449→                    </div>
+   450→                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-primary/10 dark:from-primary/20 dark:to-primary/20 shrink-0">
+   451→                      <Icon className="h-5 w-5 text-primary" />
+   452→                    </div>
+   453→                  </div>
+   454→                  <h3 className="text-base font-semibold text-foreground leading-snug">
+   455→                    {step.title}
+   456→                  </h3>
+   457→                  <p className="text-sm text-muted-foreground leading-relaxed">
+   458→                    {step.description}
+   459→                  </p>
+   460→                  <ul className="space-y-1.5 w-full">
+   461→                    {step.details.map((detail) => (
+   462→                      <li key={detail} className="flex items-center gap-2 text-sm text-muted-foreground">
+   463→                        <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" />
+   464→                        {detail}
+   465→                      </li>
+   466→                    ))}
+   467→                  </ul>
+   468→                </CardContent>
+   469→              </Card>
+   470→            </motion.div>
+   471→          );
+   472→        })}
+   473→      </motion.div>
+   474→    </SectionWrapper>
+   475→  );
+   476→}
+   477→
+   478→// ─── Section 2: Three Scanning Modes ─────────────────────────────────────────
+   479→
+   480→function ScanningModesSection() {
+   481→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+   482→  const modes = [
+   483→    {
+   484→      icon: Upload,
+   485→      title: 'Upload Mode — Image File Scanning',
+   486→      description:
+   487→        'Drag and drop or select image files from your device. Supports PNG, JPG, WebP, BMP, and GIF images up to 50MB. Perfect for scanning QR codes from screenshots, saved photos, or downloaded images. Three parallel decoding engines work together to maximize the chance of successful decoding, even on blurry or low-quality images.',
+   488→      details: [
+   489→        'Drag & drop or file browser upload',
+   490→        'PNG, JPG, WebP, BMP, GIF supported',
+   491→        'Up to 50MB per image file',
+   492→        'Auto downscale for images over 4096px',
+   493→        'Triple-engine parallel decoding',
+   494→        'Distortion tolerance for blurry images',
+   495→      ],
+   496→      color: 'bg-primary',
+   497→      lightBg: 'from-primary/10',
+   498→      darkBg: 'from-primary/20',
+   499→      badges: ['5 Formats', '50MB Limit', 'Drag & Drop'],
+   500→    },
+   501→    {
+   502→      icon: Camera,
+   503→      title: 'Camera Mode — Live Real-Time Scanning',
+   504→      description:
+   505→        'Point your device camera at any QR code or barcode for instant decoding at up to 30 frames per second. Live green bounding box overlays highlight detected codes in real-time. Torch toggle illuminates codes in dark environments. Hardware zoom slider lets you scan distant or small codes. Front and rear camera switching for maximum flexibility.',
+   506→      details: [
+   507→        'Up to 30fps continuous scanning',
+   508→        'Green bounding box overlays on detected codes',
+   509→        'Torch / flashlight toggle for dark environments',
+   510→        'Hardware zoom slider (1x to 5x)',
+   511→        'Front / rear camera switching',
+   512→        'Smart 3-second deduplication cooldown',
+   513→      ],
+   514→      color: 'bg-primary',
+   515→      lightBg: 'from-primary/10',
+   516→      darkBg: 'from-primary/20',
+   517→      badges: ['30fps', 'Live Overlay', 'Torch + Zoom'],
+   518→    },
+   519→    {
+   520→      icon: Layers,
+   521→      title: 'Bulk Scanner — Batch Image Processing',
+   522→      description:
+   523→        'Process up to 100 images simultaneously with a parallel Web Worker pool sized to your CPU core count. A visual progress grid shows per-image thumbnails and real-time status updates. When complete, export all results as CSV or JSON with UTF-8 BOM encoding for perfect Excel compatibility. Cancel in-progress scans with one click.',
+   524→      details: [
+   525→        'Up to 100 images per batch',
+   526→        'Parallel Web Worker pool (navigator.hardwareConcurrency)',
+   527→        'Visual progress grid with thumbnails',
+   528→        'Per-image status: pending, processing, success, error, no-code',
+   529→        'CSV and JSON export with UTF-8 BOM',
+   530→        'One-click cancellation with AbortController',
+   531→      ],
+   532→      color: 'bg-primary',
+   533→      lightBg: 'from-primary/10',
+   534→      darkBg: 'from-primary/20',
+   535→      badges: ['100 Images', 'Parallel Workers', 'CSV + JSON'],
+   536→    },
+   537→  ];
+   538→
+   539→  return (
+   540→    <SectionWrapper className="bg-muted/30" id="scanning-modes">
+   541→      <SectionHeader
+   542→        badge="Three Scanning Modes"
+   543→        title="Upload, Camera, or Bulk — Choose Your Mode"
+   544→        description="Three powerful scanning modes cover every use case, from a single image to a hundred at once."
+   545→        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   546→      />
+   547→      <motion.div
+   548→        variants={staggerContainer}
+   549→        initial="visible"
+   550→        whileInView="visible"
+   551→        viewport={vp}
+   552→        className="space-y-8"
+   553→      >
+   554→        {modes.map((mode) => {
+   555→          const Icon = mode.icon;
+   556→          return (
+   557→            <motion.div key={mode.title} variants={staggerChild}>
+   558→              <Card className="border-0 shadow-md hover:shadow-lg transition-shadow bg-card overflow-hidden">
+   559→                <CardContent className="p-0">
+   560→                  <div className="flex flex-col lg:flex-row">
+   561→                    <div className={`hidden lg:flex lg:w-2/5 bg-gradient-to-br ${mode.lightBg} dark:${mode.darkBg} items-center justify-center p-8`}>
+   562→                      <div className={`flex h-20 w-20 items-center justify-center rounded-2xl ${mode.color} shadow-lg`}>
+   563→                        <Icon className="h-10 w-10 text-white" />
+   564→                      </div>
+   565→                    </div>
+   566→                    <div className="flex-1 p-6 lg:p-8 space-y-4">
+   567→                      <div className="flex items-start gap-4">
+   568→                        <div className={`lg:hidden flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br ${mode.lightBg} dark:${mode.darkBg} shrink-0`}>
+   569→                          <Icon className="h-6 w-6 text-primary" />
+   570→                        </div>
+   571→                        <div className="space-y-1 flex-1">
+   572→                          <h3 className="text-base sm:text-lg font-semibold text-foreground">{mode.title}</h3>
+   573→                          <div className="flex flex-wrap gap-2">
+   574→                            {mode.badges.map((badge) => (
+   575→                              <Badge key={badge} variant="secondary" className="text-xs font-medium">
+   576→                                {badge}
+   577→                              </Badge>
+   578→                            ))}
+   579→                          </div>
+   580→                        </div>
+   581→                      </div>
+   582→                      <p className="text-sm text-muted-foreground leading-relaxed">
+   583→                        {mode.description}
+   584→                      </p>
+   585→                      <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+   586→                        {mode.details.map((detail) => (
+   587→                          <li key={detail} className="flex items-center gap-2 text-sm text-muted-foreground">
+   588→                            <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" />
+   589→                            {detail}
+   590→                          </li>
+   591→                        ))}
+   592→                      </ul>
+   593→                    </div>
+   594→                  </div>
+   595→                </CardContent>
+   596→              </Card>
+   597→            </motion.div>
+   598→          );
+   599→        })}
+   600→      </motion.div>
+   601→    </SectionWrapper>
+   602→  );
+   603→}
+   604→
+   605→// ─── Section 3: 13+ Barcode Formats ─────────────────────────────────────────
+   606→
+   607→function BarcodeFormatsSection() {
+   608→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+   609→  const formats2D = [
+   610→    { name: 'QR Code', desc: 'The most popular 2D barcode. Used for URLs, WiFi configs, vCards, payments, and more.', use: 'Marketing, payments, WiFi, contact sharing' },
+   611→    { name: 'Micro QR', desc: 'Compact version of QR Code for smaller spaces. Holds less data but takes up less room.', use: 'Small product labels, circuit boards' },
+   612→    { name: 'Data Matrix', desc: 'High-density 2D code that can be very small while holding significant data. Extremely robust against damage.', use: 'Healthcare, pharma, manufacturing part marking' },
+   613→    { name: 'Aztec Code', desc: '2D barcode that does not require a quiet zone, making it ideal for limited space.', use: 'Transport tickets, boarding passes' },
+   614→    { name: 'PDF417', desc: 'Stacked linear barcode format capable of encoding large amounts of data including binary and text.', use: 'ID cards, boarding passes, shipping labels' },
+   615→  ];
+   616→
+   617→  const formats1D = [
+   618→    { name: 'Code 128', desc: 'High-density linear barcode supporting all 128 ASCII characters. The most versatile 1D format.', use: 'Logistics, shipping, supply chain' },
+   619→    { name: 'Code 39', desc: 'Alphanumeric barcode supporting 43 characters. Widely used in non-retail applications.', use: 'Automotive, defense, inventory tracking' },
+   620→    { name: 'Code 93', desc: 'Compact version of Code 39 with improved data density and built-in error checking.', use: 'Postal services, inventory management' },
+   621→    { name: 'EAN-13', desc: '13-digit barcode standard for retail products worldwide. The most common product barcode.', use: 'Retail products, grocery stores, e-commerce' },
+   622→    { name: 'EAN-8', desc: 'Compact 8-digit version of EAN for small products where EAN-13 is too large.', use: 'Small retail items, cigarettes, chewing gum' },
+   623→    { name: 'UPC-A', desc: '12-digit barcode used primarily in the United States and Canada for retail scanning.', use: 'US retail products, point-of-sale systems' },
+   624→    { name: 'UPC-E', desc: 'Compressed 8-digit version of UPC-A for very small packages.', use: 'Small US retail products' },
+   625→    { name: 'ITF', desc: 'Interleaved 2 of 5 barcode for encoding pairs of digits. High density for numeric data.', use: 'Cartons, packaging, warehousing' },
+   626→    { name: 'Codabar', desc: 'Numeric barcode supporting a few special characters. Used in libraries and blood banks.', use: 'Libraries, blood banks, air parcels' },
+   627→  ];
+   628→
+   629→  return (
+   630→    <SectionWrapper className="bg-background" id="barcode-formats">
+   631→      <SectionHeader
+   632→        badge="13+ Formats"
+   633→        title="QR Codes, Barcodes, and More — All Auto-Detected"
+   634→        description="No format selection needed. The scanner automatically identifies and decodes 13+ barcode formats simultaneously."
+   635→        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   636→      />
+   637→      <div className="space-y-10">
+   638→        <div>
+   639→          <h3 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
+   640→            <QrCode className="h-5 w-5 text-primary" />
+   641→            2D Barcode Formats
+   642→          </h3>
+   643→          <motion.div
+   644→            variants={staggerContainer}
+   645→            initial="visible"
+   646→            whileInView="visible"
+   647→            viewport={vp}
+   648→            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+   649→          >
+   650→            {formats2D.map((fmt) => (
+   651→              <motion.div key={fmt.name} variants={staggerChild}>
+   652→                <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
+   653→                  <CardContent className="p-5 space-y-3">
+   654→                    <div className="flex items-center justify-between">
+   655→                      <h4 className="text-sm font-semibold text-foreground">{fmt.name}</h4>
+   656→                      <Badge variant="secondary" className="text-xs font-medium">2D</Badge>
+   657→                    </div>
+   658→                    <p className="text-sm text-muted-foreground leading-relaxed">{fmt.desc}</p>
+   659→                    <div className="flex items-center gap-1.5 text-xs text-primary">
+   660→                      <CheckCircle2 className="h-3 w-3 shrink-0" />
+   661→                      {fmt.use}
+   662→                    </div>
+   663→                  </CardContent>
+   664→                </Card>
+   665→              </motion.div>
+   666→            ))}
+   667→          </motion.div>
+   668→        </div>
+   669→        <div>
+   670→          <h3 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
+   671→            <BarChart3 className="h-5 w-5 text-primary" />
+   672→            1D Barcode Formats
+   673→          </h3>
+   674→          <motion.div
+   675→            variants={staggerContainer}
+   676→            initial="visible"
+   677→            whileInView="visible"
+   678→            viewport={vp}
+   679→            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+   680→          >
+   681→            {formats1D.map((fmt) => (
+   682→              <motion.div key={fmt.name} variants={staggerChild}>
+   683→                <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
+   684→                  <CardContent className="p-5 space-y-3">
+   685→                    <div className="flex items-center justify-between">
+   686→                      <h4 className="text-sm font-semibold text-foreground">{fmt.name}</h4>
+   687→                      <Badge variant="secondary" className="text-xs font-medium">1D</Badge>
+   688→                    </div>
+   689→                    <p className="text-sm text-muted-foreground leading-relaxed">{fmt.desc}</p>
+   690→                    <div className="flex items-center gap-1.5 text-xs text-primary">
+   691→                      <CheckCircle2 className="h-3 w-3 shrink-0" />
+   692→                      {fmt.use}
+   693→                    </div>
+   694→                  </CardContent>
+   695→                </Card>
+   696→              </motion.div>
+   697→            ))}
+   698→          </motion.div>
+   699→        </div>
+   700→        <div className="text-center">
+   701→          <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary/5 dark:bg-primary/10 border border-primary/10 dark:border-primary/20">
+   702→            <ScanLine className="h-5 w-5 text-primary" />
+   703→            <span className="text-sm font-medium text-foreground">Auto-detection — no format selection needed, just scan</span>
+   704→          </div>
+   705→        </div>
+   706→      </div>
+   707→    </SectionWrapper>
+   708→  );
+   709→}
+   710→
+   711→// ─── Section 4: Camera Features ──────────────────────────────────────────────
+   712→
+   713→function CameraFeaturesSection() {
+   714→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+   715→  const features = [
+   716→    {
+   717→      icon: Scan,
+   718→      title: 'Live Bounding Box Overlays',
+   719→      description: 'Green rectangles highlight detected QR codes and barcodes in real-time as you scan. Each detection is visually confirmed so you know exactly which codes have been read. The bounding boxes scale and position correctly even when the camera zooms or the code is at an angle.',
+   720→    },
+   721→    {
+   722→      icon: Flashlight,
+   723→      title: 'Torch / Flashlight Toggle',
+   724→      description: 'Turn your device flashlight on or off while scanning. Essential for dark warehouses, dimly lit retail stores, nighttime events, or any environment with poor lighting. The torch button is always accessible in the camera toolbar for quick toggling.',
+   725→    },
+   726→    {
+   727→      icon: ZoomIn,
+   728→      title: 'Hardware Zoom Slider',
+   729→      description: 'Smooth hardware zoom from 1x to 5x using your device camera native zoom. Zoom in on distant QR codes or small barcodes without losing image quality. The zoom slider provides continuous control for precise framing of the code you want to scan.',
+   730→    },
+   731→    {
+   732→      icon: Smartphone,
+   733→      title: 'Front / Rear Camera Switch',
+   734→      description: 'Toggle between front and rear cameras with one tap. Use the rear camera for standard scanning of printed codes, or switch to the front camera when scanning codes displayed on another screen. The transition is smooth with automatic refocusing.',
+   735→    },
+   736→    {
+   737→      icon: Zap,
+   738→      title: 'Smart Deduplication',
+   739→      description: 'A 3-second cooldown prevents the same QR code or barcode from being reported multiple times during continuous camera scanning. After a code is detected, the same content is ignored for 3 seconds, then the scanner can detect it again. This keeps your scan history clean and accurate.',
+   740→    },
+   741→    {
+   742→      icon: Usb,
+   743→      title: 'USB Hot-Plug Detection',
+   744→      description: 'Automatically detects USB barcode scanners when they are plugged into your device. USB barcode scanners act as keyboard input devices, and the scanner receives and processes their input directly. No additional configuration or driver installation needed.',
+   745→    },
+   746→    {
+   747→      icon: Shield,
+   748→      title: 'Permission Recovery',
+   749→      description: 'Graceful handling if camera permission is revoked mid-stream. If another app or system setting disables camera access while scanning, the scanner detects the permission loss and shows a clear message with instructions to re-enable access, rather than crashing or hanging.',
+   750→    },
+   751→  ];
+   752→
+   753→  return (
+   754→    <SectionWrapper className="bg-muted/30" id="camera-features">
+   755→      <SectionHeader
+   756→        badge="Camera Features"
+   757→        title="Professional Camera Scanning with Live Overlays"
+   758→        description="Live bounding boxes, torch control, hardware zoom, and smart deduplication — everything you need for reliable camera scanning."
+   759→        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   760→      />
+   761→      <motion.div
+   762→        variants={staggerContainer}
+   763→        initial="visible"
+   764→        whileInView="visible"
+   765→        viewport={vp}
+   766→        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
+   767→      >
+   768→        {features.map((feature) => {
+   769→          const Icon = feature.icon;
+   770→          return (
+   771→            <motion.div key={feature.title} variants={staggerChild}>
+   772→              <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
+   773→                <CardContent className="p-6 space-y-3">
+   774→                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-primary/10 dark:from-primary/20 dark:to-primary/20">
+   775→                    <Icon className="h-5 w-5 text-primary" />
+   776→                  </div>
+   777→                  <h3 className="text-base font-semibold text-foreground">{feature.title}</h3>
+   778→                  <p className="text-sm text-muted-foreground leading-relaxed">{feature.description}</p>
+   779→                </CardContent>
+   780→              </Card>
+   781→            </motion.div>
+   782→          );
+   783→        })}
+   784→      </motion.div>
+   785→    </SectionWrapper>
+   786→  );
+   787→}
+   788→
+   789→// ─── Section 5: Bulk Scanner ─────────────────────────────────────────────────
+   790→
+   791→function BulkScannerSection() {
+   792→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+   793→  const features = [
+   794→    {
+   795→      icon: ImagePlus,
+   796→      title: 'Up to 100 Images Per Batch',
+   797→      description: 'Process up to 100 images in a single bulk scanning session. Drag and drop multiple files or use the file browser to select them. Each image gets its own status indicator in the visual progress grid.',
+   798→    },
+   799→    {
+   800→      icon: Cpu,
+   801→      title: 'Parallel Web Worker Pool',
+   802→      description: 'The bulk scanner uses a parallel Web Worker pool sized to your CPU core count (navigator.hardwareConcurrency). Multiple images are decoded simultaneously for maximum throughput, using the same triple-engine approach as single-image scanning.',
+   803→    },
+   804→    {
+   805→      icon: Eye,
+   806→      title: 'Visual Progress Grid',
+   807→      description: 'A real-time progress grid shows thumbnail previews of each uploaded image with its current status: pending, processing, success, error, or no-code-found. You can see exactly which images have been processed and what was found.',
+   808→    },
+   809→    {
+   810→      icon: FileSpreadsheet,
+   811→      title: 'CSV Export with UTF-8 BOM',
+   812→      description: 'Export all bulk scan results as a CSV file with columns for Content, Type, Format, Method, and Timestamp. The UTF-8 BOM encoding ensures that Excel and Google Sheets correctly display all characters, including non-ASCII text.',
+   813→    },
+   814→    {
+   815→      icon: FileDown,
+   816→      title: 'JSON Export for Integration',
+   817→      description: 'Export results as structured JSON for integration with other tools, databases, or custom workflows. The JSON format includes content, type, barcode format, scan method, and ISO timestamp for each result.',
+   818→    },
+   819→    {
+   820→      icon: Shield,
+   821→      title: 'CSV Injection Prevention',
+   822→      description: 'Dangerous formula characters (=, +, -, @, tab, carriage return) at the start of cell values are escaped by prefixing with a single quote. This forces Excel and Google Sheets to treat them as plain text, preventing CSV injection attacks.',
+   823→    },
+   824→  ];
+   825→
+   826→  return (
+   827→    <SectionWrapper className="bg-background" id="bulk-scanner">
+   828→      <SectionHeader
+   829→        badge="Bulk Scanner"
+   830→        title="Scan 100 Images at Once with Parallel Processing"
+   831→        description="Batch process up to 100 images simultaneously with visual progress tracking and complete export options."
+   832→        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   833→      />
+   834→      <motion.div
+   835→        variants={staggerContainer}
+   836→        initial="visible"
+   837→        whileInView="visible"
+   838→        viewport={vp}
+   839→        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
+   840→      >
+   841→        {features.map((feature) => {
+   842→          const Icon = feature.icon;
+   843→          return (
+   844→            <motion.div key={feature.title} variants={staggerChild}>
+   845→              <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
+   846→                <CardContent className="p-6 space-y-3">
+   847→                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary-gradient-from/10 to-primary-gradient-to/10 dark:from-primary-gradient-from/20 dark:to-primary-gradient-to/20">
+   848→                    <Icon className="h-5 w-5 text-primary dark:text-foreground" />
+   849→                  </div>
+   850→                  <h3 className="text-base font-semibold text-foreground">{feature.title}</h3>
+   851→                  <p className="text-sm text-muted-foreground leading-relaxed">{feature.description}</p>
+   852→                </CardContent>
+   853→              </Card>
+   854→            </motion.div>
+   855→          );
+   856→        })}
+   857→      </motion.div>
+   858→    </SectionWrapper>
+   859→  );
+   860→}
+   861→
+   862→// ─── Section 6: Security & Privacy ───────────────────────────────────────────
+   863→
+   864→function SecuritySection() {
+   865→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+   866→  const items = [
+   867→    {
+   868→      icon: Lock,
+   869→      title: '100% Browser-Based Processing',
+   870→      description: 'No server uploads, no API calls, no cloud processing. All image decoding happens locally in your browser using WebAssembly and JavaScript engines. Your images and decoded content never leave your device. There are no network requests containing your data.',
+   871→      badge: 'Zero Uploads',
+   872→    },
+   873→    {
+   874→      icon: CreditCard,
+   875→      title: 'PII Visual Masking',
+   876→      description: 'Credit card numbers are automatically detected using Luhn validation and masked for display as ****-****-****-XXXX, showing only the last four digits. Social Security numbers (XXX-XX-XXXX format) are also masked. The original unmasked content is preserved for clipboard copy so you always get the full data.',
+   877→      badge: 'Auto Masking',
+   878→    },
+   879→    {
+   880→      icon: FileWarning,
+   881→      title: 'CSV Injection Prevention',
+   882→      description: 'Dangerous formula characters (=, +, -, @) at the start of CSV cell values are escaped by prefixing with a single quote. This prevents CSV injection attacks where malicious formulas could execute when the export file is opened in Excel or Google Sheets.',
+   883→      badge: 'Escape Formulas',
+   884→    },
+   885→    {
+   886→      icon: Shield,
+   887→      title: 'SVG Upload Blocked',
+   888→      description: 'SVG image files are intentionally not accepted for upload. SVG files can contain embedded JavaScript which poses XSS (cross-site scripting) attack risks. Blocking SVG uploads prevents this entire class of security vulnerability.',
+   889→      badge: 'XSS Blocked',
+   890→    },
+   891→    {
+   892→      icon: XCircle,
+   893→      title: 'Zero-Byte File Rejection',
+   894→      description: 'Empty files (zero bytes) are rejected immediately before any processing begins. This prevents potential edge-case bugs and errors that could arise from attempting to decode an image with no data content.',
+   895→      badge: 'Empty Files Rejected',
+   896→    },
+   897→    {
+   898→      icon: Cpu,
+   899→      title: 'Decompression Bomb Protection',
+   900→      description: 'A canvas memory limit of 256MB prevents out-of-memory (OOM) crashes from malicious images that use compression to appear small on disk but expand to enormous dimensions when decoded. The maximum image dimension is capped at 4096px for processing, with an absolute limit of 32768px.',
+   901→      badge: 'Memory Safe',
+   902→    },
+   903→    {
+   904→      icon: Link,
+   905→      title: 'Safe URL Validation',
+   906→      description: 'Decoded URLs are validated before they can be opened. The scanner blocks dangerous URL schemes (javascript:, data:, vbscript:, file:) and strips control characters that could be used to bypass scheme checks. Only http: and https: URLs are permitted for opening.',
+   907→      badge: 'Anti-Phishing',
+   908→    },
+   909→  ];
+   910→
+   911→  return (
+   912→    <SectionWrapper className="bg-muted/30" id="security">
+   913→      <SectionHeader
+   914→        badge="Security & Privacy"
+   915→        title="Your Data Never Leaves Your Device"
+   916→        description="Enterprise-grade security built into every scan. Zero uploads, PII masking, and injection prevention — all automatic."
+   917→        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   918→      />
+   919→      <motion.div
+   920→        variants={staggerContainer}
+   921→        initial="visible"
+   922→        whileInView="visible"
+   923→        viewport={vp}
+   924→        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
+   925→      >
+   926→        {items.map((item) => {
+   927→          const Icon = item.icon;
+   928→          return (
+   929→            <motion.div key={item.title} variants={staggerChild}>
+   930→              <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
+   931→                <CardContent className="p-6 space-y-3">
+   932→                  <div className="flex items-center justify-between">
+   933→                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-primary/10 dark:from-primary/20 dark:to-primary/20">
+   934→                      <Icon className="h-5 w-5 text-primary" />
+   935→                    </div>
+   936→                    <Badge variant="secondary" className="text-xs font-medium">{item.badge}</Badge>
+   937→                  </div>
+   938→                  <h3 className="text-base font-semibold text-foreground">{item.title}</h3>
+   939→                  <p className="text-sm text-muted-foreground leading-relaxed">{item.description}</p>
+   940→                </CardContent>
+   941→              </Card>
+   942→            </motion.div>
+   943→          );
+   944→        })}
+   945→      </motion.div>
+   946→    </SectionWrapper>
+   947→  );
+   948→}
+   949→
+   950→// ─── Section 7: Smart Result Handling ────────────────────────────────────────
+   951→
+   952→function SmartResultSection() {
+   953→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+   954→  const vp2 = useInViewViewport({ once: true });
+   955→  const items = [
+   956→    {
+   957→      icon: Search,
+   958→      title: 'Auto Type Detection',
+   959→      description: 'Decoded content is automatically parsed and categorized. URLs (http/https), email addresses (mailto:), phone numbers (tel:), WiFi configurations (WIFI:), vCards (BEGIN:VCARD), SMS messages (smsto:), and geo locations (geo:) are all detected and typed automatically without any manual classification.',
+   960→    },
+   961→    {
+   962→      icon: Zap,
+   963→      title: 'One-Click Actions',
+   964→      description: 'Each detected content type gets a smart action button. Open URLs in a new tab, send emails with your default client, dial phone numbers directly, connect to WiFi networks instantly, or copy any content to your clipboard — all with a single click.',
+   965→    },
+   966→    {
+   967→      icon: Eye,
+   968→      title: 'Content Type Icons',
+   969→      description: 'Visual indicators show the content type at a glance. A globe icon for URLs, envelope for emails, phone for phone numbers, WiFi symbol for network configs, user icon for vCards, and map pin for geo locations. No more guessing what type of data is inside a QR code.',
+   970→    },
+   971→    {
+   972→      icon: Link,
+   973→      title: 'Safe URL Validation',
+   974→      description: 'Before opening any decoded URL, the scanner validates it to prevent phishing attacks. Dangerous URL schemes (javascript:, data:, vbscript:, file:) are blocked. Control characters and whitespace that could bypass scheme detection are stripped. Only safe http: and https: links are opened.',
+   975→    },
+   976→    {
+   977→      icon: MapPin,
+   978→      title: 'Geo Coordinate Parsing',
+   979→      description: 'QR codes containing geo: URIs are automatically parsed and linked to Google Maps. Tap the map pin action to open the latitude and longitude coordinates directly in Google Maps, making it easy to navigate to any location encoded in a QR code.',
+   980→    },
+   981→  ];
+   982→
+   983→  return (
+   984→    <SectionWrapper className="bg-background" id="smart-results">
+   985→      <SectionHeader
+   986→        badge="Smart Results"
+   987→        title="Decoded Content Is Parsed, Typed, and Actionable"
+   988→        description="Auto type detection, one-click actions, and safe URL validation — your scan results are ready to use instantly."
+   989→        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   990→      />
+   991→      <motion.div
+   992→        variants={staggerContainer}
+   993→        initial="visible"
+   994→        whileInView="visible"
+   995→        viewport={vp}
+   996→        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
+   997→      >
+   998→        {items.map((item) => {
+   999→          const Icon = item.icon;
+  1000→          return (
+  1001→            <motion.div key={item.title} variants={staggerChild}>
+  1002→              <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
+  1003→                <CardContent className="p-6 space-y-3">
+  1004→                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-primary/10 dark:from-primary/20 dark:to-primary/20">
+  1005→                    <Icon className="h-5 w-5 text-primary" />
+  1006→                  </div>
+  1007→                  <h3 className="text-base font-semibold text-foreground">{item.title}</h3>
+  1008→                  <p className="text-sm text-muted-foreground leading-relaxed">{item.description}</p>
+  1009→                </CardContent>
+  1010→              </Card>
+  1011→            </motion.div>
+  1012→          );
+  1013→        })}
+  1014→      </motion.div>
+  1015→      <motion.div
+  1016→        initial="visible"
+  1017→        whileInView="visible"
+  1018→        viewport={vp2}
+  1019→        variants={fadeUp}
+  1020→        className="mt-10"
+  1021→      >
+  1022→        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+  1023→          {[
+  1024→            { icon: Globe, label: 'URLs' },
+  1025→            { icon: Mail, label: 'Emails' },
+  1026→            { icon: Phone, label: 'Phones' },
+  1027→            { icon: Wifi, label: 'WiFi' },
+  1028→            { icon: User, label: 'vCards' },
+  1029→            { icon: MapPin, label: 'Geo' },
+  1030→            { icon: Scan, label: 'Other' },
+  1031→          ].map((type) => {
+  1032→            const Icon = type.icon;
+  1033→            return (
+  1034→              <div key={type.label} className="flex flex-col items-center gap-2 p-3 rounded-xl bg-muted/50">
+  1035→                <Icon className="h-5 w-5 text-primary" />
+  1036→                <span className="text-xs font-medium text-muted-foreground">{type.label}</span>
+  1037→              </div>
+  1038→            );
+  1039→          })}
+  1040→        </div>
+  1041→      </motion.div>
+  1042→    </SectionWrapper>
+  1043→  );
+  1044→}
+  1045→
+  1046→// ─── Section 8: Export Options ───────────────────────────────────────────────
+  1047→
+  1048→function ExportOptionsSection() {
+  1049→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+  1050→  const options = [
+  1051→    {
+  1052→      icon: Copy,
+  1053→      title: 'Copy to Clipboard',
+  1054→      description: 'Single click to copy the decoded content to your clipboard. The original unmasked content is copied even when PII masking is shown on screen, so you always get the complete accurate data for pasting into other applications.',
+  1055→    },
+  1056→    {
+  1057→      icon: FileSpreadsheet,
+  1058→      title: 'CSV Export',
+  1059→      description: 'Full results table with columns for Content, Type, Format, Method, and Timestamp. The CSV file includes UTF-8 BOM encoding for correct display in Excel and Google Sheets, and all cells are sanitized against CSV injection attacks.',
+  1060→    },
+  1061→    {
+  1062→      icon: FileDown,
+  1063→      title: 'JSON Export',
+  1064→      description: 'Structured data export for integration with other tools, databases, and custom workflows. The JSON format includes content, type, barcode format, scan method, and ISO 8601 timestamp for each scan result, formatted with proper indentation.',
+  1065→    },
+  1066→    {
+  1067→      icon: Share2,
+  1068→      title: 'Web Share API',
+  1069→      description: 'Share scan results via the native sharing interface on supported devices. On mobile, this opens the system share sheet with options for Messages, Mail, AirDrop, and other installed apps. On desktop, the Web Share API is available in supported browsers.',
+  1070→    },
+  1071→    {
+  1072→      icon: Globe,
+  1073→      title: 'UTF-8 BOM Encoding',
+  1074→      description: 'Both CSV and JSON exports use UTF-8 BOM (Byte Order Mark) encoding. This ensures that Microsoft Excel and Google Sheets correctly identify the character encoding and display all characters properly, including non-ASCII text, accented characters, and emojis.',
+  1075→    },
+  1076→  ];
+  1077→
+  1078→  return (
+  1079→    <SectionWrapper className="bg-muted/30" id="export-options">
+  1080→      <SectionHeader
+  1081→        badge="Export Options"
+  1082→        title="Copy, Export, or Share Your Scan Results"
+  1083→        description="Five ways to get your decoded data where you need it — clipboard, CSV, JSON, native sharing, or direct action."
+  1084→        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+  1085→      />
+  1086→      <motion.div
+  1087→        variants={staggerContainer}
+  1088→        initial="visible"
+  1089→        whileInView="visible"
+  1090→        viewport={vp}
+  1091→        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
+  1092→      >
+  1093→        {options.map((option) => {
+  1094→          const Icon = option.icon;
+  1095→          return (
+  1096→            <motion.div key={option.title} variants={staggerChild}>
+  1097→              <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
+  1098→                <CardContent className="p-6 space-y-3">
+  1099→                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-primary/10 dark:from-primary/20 dark:to-primary/20">
+  1100→                    <Icon className="h-5 w-5 text-primary" />
+  1101→                  </div>
+  1102→                  <h3 className="text-base font-semibold text-foreground">{option.title}</h3>
+  1103→                  <p className="text-sm text-muted-foreground leading-relaxed">{option.description}</p>
+  1104→                </CardContent>
+  1105→              </Card>
+  1106→            </motion.div>
+  1107→          );
+  1108→        })}
+  1109→      </motion.div>
+  1110→    </SectionWrapper>
+  1111→  );
+  1112→}
+  1113→
+  1114→// ─── Section 9: Industry Use Cases ───────────────────────────────────────────
+  1115→
+  1116→function UseCasesSection() {
+  1117→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+  1118→  const cases = [
+  1119→    {
+  1120→      icon: Truck,
+  1121→      title: 'Logistics & Warehousing',
+  1122→      description: 'Scan shipping labels encoded in Code 128 and Code 39 formats for package tracking and inventory management. The torch feature enables scanning in dimly lit warehouses. Bulk scanner processes hundreds of package labels at once with CSV export for integration with warehouse management systems.',
+  1123→      tags: ['Code 128', 'Code 39', 'Bulk Scan', 'Torch Mode'],
+  1124→    },
+  1125→    {
+  1126→      icon: ShoppingCart,
+  1127→      title: 'Retail & E-Commerce',
+  1128→      description: 'Decode product barcodes in EAN-13 and UPC-A formats for price lookup and inventory checks. Camera scanning with auto-deduplication enables high-speed shelf audits. JSON export integrates with product databases and pricing systems for seamless retail operations.',
+  1129→      tags: ['EAN-13', 'UPC-A', 'Price Lookup', 'Shelf Audit'],
+  1130→    },
+  1131→    {
+  1132→      icon: HeartPulse,
+  1133→      title: 'Healthcare & Pharma',
+  1134→      description: 'Scan medication barcodes encoded in Data Matrix format for patient safety verification. Patient wristband scanning with deduplication prevents double-reads. 100% browser-based processing ensures no sensitive health data is ever uploaded to any server, maintaining strict data privacy.',
+  1135→      tags: ['Data Matrix', 'Patient Safety', 'No Uploads', 'Dedup'],
+  1136→    },
+  1137→    {
+  1138→      icon: Ticket,
+  1139→      title: 'Event Management',
+  1140→      description: 'High-speed ticket scanning with camera mode and smart 3-second deduplication prevents duplicate entries. The live bounding box overlays confirm each scan visually. Scan hundreds of tickets per hour with continuous camera mode that never stops between scans.',
+  1141→      tags: ['High Speed', 'Dedup', 'Live Overlay', 'Continuous Scan'],
+  1142→    },
+  1143→    {
+  1144→      icon: GraduationCap,
+  1145→      title: 'Education',
+  1146→      description: 'Scan QR codes on course materials, classroom resources, and attendance tracking sheets. Camera mode makes scanning quick for students and teachers. WiFi QR codes let new students connect to campus networks instantly without typing passwords.',
+  1147→      tags: ['QR Codes', 'WiFi Connect', 'Attendance', 'Quick Scan'],
+  1148→    },
+  1149→    {
+  1150→      icon: Factory,
+  1151→      title: 'Manufacturing',
+  1152→      description: 'Scan ITF and Codabar barcodes on packaging lines for production tracking and quality control. USB barcode scanner hot-plug detection enables plug-and-play hardware scanning. Bulk scanner processes label batches for end-of-line quality checks.',
+  1153→      tags: ['ITF', 'Codabar', 'USB Scanner', 'Bulk Processing'],
+  1154→    },
+  1155→  ];
+  1156→
+  1157→  return (
+  1158→    <section id="use-cases" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
+  1159→      <div className="mx-auto max-w-7xl">
+  1160→        <div className="text-center mb-12 sm:mb-16">
+  1161→          <Badge variant="outline" className="mb-4 px-3 py-1 text-xs font-medium border-0 bg-white/20 text-white">
+  1162→            Use Cases
+  1163→          </Badge>
+  1164→          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white mb-3">
+  1165→            Barcode Scanning for Every Industry
+  1166→          </h2>
+  1167→          <p className="text-white/80 max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
+  1168→            From warehouses to hospitals, see how professionals use QREndless scanner to decode barcodes faster and safer.
+  1169→          </p>
+  1170→        </div>
+  1171→        <motion.div
+  1172→          variants={staggerContainer}
+  1173→          initial="visible"
+  1174→          whileInView="visible"
+  1175→          viewport={vp}
+  1176→          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
+  1177→        >
+  1178→          {cases.map((useCase) => {
+  1179→            const Icon = useCase.icon;
+  1180→            return (
+  1181→              <motion.div key={useCase.title} variants={staggerChild}>
+  1182→                <Card className="h-full border border-primary/30 shadow-lg bg-primary/20 backdrop-blur-sm">
+  1183→                  <CardContent className="p-6 space-y-4">
+  1184→                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/20">
+  1185→                      <Icon className="h-6 w-6 text-emerald-300" />
+  1186→                    </div>
+  1187→                    <h3 className="text-base font-semibold text-white">{useCase.title}</h3>
+  1188→                    <p className="text-sm text-white/85 leading-relaxed">{useCase.description}</p>
+  1189→                    <div className="flex flex-wrap gap-2">
+  1190→                      {useCase.tags.map((tag) => (
+  1191→                        <Badge key={tag} variant="secondary" className="text-xs font-medium bg-white/20 text-white hover:bg-white/30">
+  1192→                          {tag}
+  1193→                        </Badge>
+  1194→                      ))}
+  1195→                    </div>
+  1196→                  </CardContent>
+  1197→                </Card>
+  1198→              </motion.div>
+  1199→            );
+  1200→          })}
+  1201→        </motion.div>
+  1202→      </div>
+  1203→    </section>
+  1204→  );
+  1205→}
+  1206→
+  1207→// ─── Section 10: Problems Solved ─────────────────────────────────────────────
+  1208→
+  1209→function ProblemsSolvedSection() {
+  1210→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+  1211→  const problems = [
+  1212→    {
+  1213→      problem: 'Online scanners upload my images to a server',
+  1214→      solution: '100% browser-based processing with zero uploads. All decoding happens locally using WebAssembly and JavaScript engines. Your images and decoded content never leave your device.',
+  1215→    },
+  1216→    {
+  1217→      problem: 'My QR code is blurry and won\'t scan',
+  1218→      solution: 'Three parallel decoding engines (BarcodeDetector API, ZXing WASM, jsQR) race to decode each image. The engines include distortion tolerance algorithms that handle blurry, rotated, and partially damaged codes.',
+  1219→    },
+  1220→    {
+  1221→      problem: 'Need to scan hundreds of barcodes at once',
+  1222→      solution: 'Bulk scanner mode processes up to 100 images simultaneously with a parallel Web Worker pool sized to your CPU core count. Visual progress grid and CSV/JSON export make batch processing simple.',
+  1223→    },
+  1224→    {
+  1225→      problem: 'Camera scanner keeps finding the same code',
+  1226→      solution: 'Smart 3-second deduplication cooldown prevents duplicate results during continuous camera scanning. The same content is ignored for 3 seconds, then can be detected again.',
+  1227→    },
+  1228→    {
+  1229→      problem: 'Scanning in dark warehouse fails',
+  1230→      solution: 'Torch toggle turns your device flashlight on for illuminating codes in dark environments. Combined with the hardware zoom slider, you can scan distant or small codes in any lighting condition.',
+  1231→    },
+  1232→    {
+  1233→      problem: 'Exported CSV breaks in Excel',
+  1234→      solution: 'UTF-8 BOM encoding ensures Excel and Google Sheets correctly identify the character encoding and display all characters. CSV injection prevention escapes dangerous formula characters for safety.',
+  1235→    },
+  1236→    {
+  1237→      problem: 'Worried about malicious QR codes',
+  1238→      solution: 'Safe URL validation blocks dangerous schemes (javascript:, data:, vbscript:, file:) and strips control characters before opening links. PII masking protects credit card numbers in displayed results.',
+  1239→    },
+  1240→    {
+  1241→      problem: 'Need to scan different barcode formats',
+  1242→      solution: 'Auto-detects 13+ barcode formats simultaneously — no format selection needed. QR Code, Data Matrix, Aztec, PDF417, Code 128, EAN-13, UPC-A, and more are all decoded automatically.',
+  1243→    },
+  1244→  ];
+  1245→
+  1246→  return (
+  1247→    <SectionWrapper className="bg-muted/30" id="problems-solved">
+  1248→      <SectionHeader
+  1249→        badge="Problems Solved"
+  1250→        title="Every Scanning Challenge Has a Solution"
+  1251→        description="Real problems, real solutions — built into every feature of this QR code and barcode scanner."
+  1252→        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+  1253→      />
+  1254→      <motion.div
+  1255→        variants={staggerContainer}
+  1256→        initial="visible"
+  1257→        whileInView="visible"
+  1258→        viewport={vp}
+  1259→        className="space-y-6"
+  1260→      >
+  1261→        {problems.map((item, idx) => (
+  1262→          <motion.div key={idx} variants={staggerChild}>
+  1263→            <Card className="border-0 shadow-md bg-card">
+  1264→              <CardContent className="p-6 flex flex-col sm:flex-row gap-4 sm:gap-6">
+  1265→                <div className="flex-1 space-y-2">
+  1266→                  <div className="flex items-center gap-2">
+  1267→                    <XCircle className="h-4 w-4 text-rose-500 shrink-0" />
+  1268→                    <h4 className="text-sm font-semibold text-rose-600 dark:text-rose-400">Problem</h4>
+  1269→                  </div>
+  1270→                  <p className="text-sm text-muted-foreground leading-relaxed">{item.problem}</p>
+  1271→                </div>
+  1272→                <div className="hidden sm:flex flex-col items-center justify-center">
+  1273→                  <ArrowRight className="h-5 w-5 text-primary" />
+  1274→                </div>
+  1275→                <div className="flex-1 space-y-2">
+  1276→                  <div className="flex items-center gap-2">
+  1277→                    <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
+  1278→                    <h4 className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">Solution</h4>
+  1279→                  </div>
+  1280→                  <p className="text-sm text-muted-foreground leading-relaxed">{item.solution}</p>
+  1281→                </div>
+  1282→              </CardContent>
+  1283→            </Card>
+  1284→          </motion.div>
+  1285→        ))}
+  1286→      </motion.div>
+  1287→    </SectionWrapper>
+  1288→  );
+  1289→}
+  1290→
+  1291→// ─── Section 11: Every Feature Is Free ───────────────────────────────────────
+  1292→
+  1293→function FreeFeaturesSection() {
+  1294→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+  1295→  const vp2 = useInViewViewport({ once: true });
+  1296→  const freeItems = [
+  1297→    'Upload scanning — drag & drop or file select',
+  1298→    'Camera scanning — live at up to 30fps',
+  1299→    'Bulk scanning — up to 100 images at once',
+  1300→    '13+ barcode formats auto-detected',
+  1301→    'Live bounding box overlays',
+  1302→    'Torch / flashlight toggle',
+  1303→    'Hardware zoom slider (1x–5x)',
+  1304→    'Front / rear camera switching',
+  1305→    'Smart 3-second deduplication',
+  1306→    'USB barcode scanner detection',
+  1307→    'PII masking with Luhn validation',
+  1308→    'Safe URL validation',
+  1309→    'CSV export with UTF-8 BOM',
+  1310→    'JSON export for integration',
+  1311→    'CSV injection prevention',
+  1312→    'Auto type detection (URL, email, phone, WiFi, vCard, geo)',
+  1313→    'One-click actions for each type',
+  1314→    'Web Share API sharing',
+  1315→  ];
+  1316→
+  1317→  return (
+  1318→    <SectionWrapper className="bg-background" id="free-features">
+  1319→      <SectionHeader
+  1320→        badge="100% Free"
+  1321→        title="Every Feature Is Free — No Exceptions"
+  1322→        description="No premium tiers, no subscriptions, no credit card, no sign-up, no watermarks, no feature limits, no usage caps."
+  1323→        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+  1324→      />
+  1325→      <motion.div
+  1326→        variants={staggerContainer}
+  1327→        initial="visible"
+  1328→        whileInView="visible"
+  1329→        viewport={vp}
+  1330→        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+  1331→      >
+  1332→        {freeItems.map((item) => (
+  1333→          <motion.div key={item} variants={staggerChild}>
+  1334→            <div className="flex items-center gap-3 p-4 rounded-xl bg-primary/5 dark:bg-primary/10 border border-primary/10 dark:border-primary/20">
+  1335→              <CheckCircle2 className="h-5 w-5 text-primary shrink-0" />
+  1336→              <span className="text-sm font-medium text-foreground">{item}</span>
+  1337→            </div>
+  1338→          </motion.div>
+  1339→        ))}
+  1340→      </motion.div>
+  1341→      <motion.div
+  1342→        initial="visible"
+  1343→        whileInView="visible"
+  1344→        viewport={vp2}
+  1345→        variants={fadeUp}
+  1346→        className="mt-10"
+  1347→      >
+  1348→        <Card className="border-0 shadow-lg bg-primary text-primary-foreground">
+  1349→          <CardContent className="p-8 text-center space-y-3">
+  1350→            <h3 className="text-xl sm:text-2xl font-bold">Free Forever Guarantee</h3>
+  1351→            <p className="text-primary-foreground text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+  1352→              This scanner will never charge you. No premium tiers will ever be added. Every feature you see today will remain free tomorrow, next month, and forever.
+  1353→            </p>
+  1354→            <div className="flex flex-wrap justify-center gap-3 pt-2">
+  1355→              <Badge className="bg-primary-foreground/15 text-primary-foreground border-0 text-xs">No Credit Card</Badge>
+  1356→              <Badge className="bg-primary-foreground/15 text-primary-foreground border-0 text-xs">No Sign-Up</Badge>
+  1357→              <Badge className="bg-primary-foreground/15 text-primary-foreground border-0 text-xs">No Watermarks</Badge>
+  1358→              <Badge className="bg-primary-foreground/15 text-primary-foreground border-0 text-xs">No Limits</Badge>
+  1359→              <Badge className="bg-primary-foreground/15 text-primary-foreground border-0 text-xs">No Expiry</Badge>
+  1360→            </div>
+  1361→          </CardContent>
+  1362→        </Card>
+  1363→      </motion.div>
+  1364→    </SectionWrapper>
+  1365→  );
+  1366→}
+  1367→
+  1368→// ─── Section 12: FAQ ─────────────────────────────────────────────────────────
+  1369→
+  1370→function FAQSection() {
+  1371→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+  1372→  const faqs = [
+  1373→    {
+  1374→      q: 'How to scan QR code from image?',
+  1375→      a: 'Upload any image file (PNG, JPG, WebP, BMP, or GIF) by dragging and dropping it onto the scanner or clicking to select a file. Three parallel decoding engines (BarcodeDetector API, ZXing WASM, and jsQR) race to decode the QR code — the first result wins. You see the decoded content instantly.',
+  1376→    },
+  1377→    {
+  1378→      q: 'How to scan QR code with camera?',
+  1379→      a: 'Switch to Camera mode and point your device camera at any QR code or barcode. The scanner runs at up to 30fps with live bounding box overlays highlighting detected codes in real-time. Torch control, zoom slider, and front/rear camera switching are all available.',
+  1380→    },
+  1381→    {
+  1382→      q: 'What barcode formats are supported?',
+  1383→      a: 'The scanner supports 13+ barcode formats: QR Code, Micro QR, Data Matrix, Aztec Code, PDF417 (2D) and Code 128, Code 39, Code 93, EAN-13, EAN-8, UPC-A, UPC-E, ITF, Codabar (1D). Auto-detection means no format selection is needed.',
+  1384→    },
+  1385→    {
+  1386→      q: 'Is this QR scanner free?',
+  1387→      a: 'Yes, every feature is completely free forever. No premium tiers, no subscriptions, no credit card required, no sign-up needed, no watermarks, no feature limits, and no usage caps.',
+  1388→    },
+  1389→    {
+  1390→      q: 'Does the scanner work offline?',
+  1391→      a: 'Yes, the scanner is 100% browser-based. Once the page loads, it works without an internet connection. All decoding happens locally using WebAssembly and JavaScript engines running in your browser.',
+  1392→    },
+  1393→    {
+  1394→      q: 'Is my data safe when scanning QR codes?',
+  1395→      a: 'Absolutely. All processing happens 100% in your browser — no server uploads, no API calls, no cloud processing. PII masking automatically detects and masks credit card numbers. Safe URL validation prevents phishing.',
+  1396→    },
+  1397→    {
+  1398→      q: 'How to scan multiple QR codes at once?',
+  1399→      a: 'Use the Bulk Scanner mode to process up to 100 images simultaneously. A parallel Web Worker pool processes them all at once with a visual progress grid showing per-image thumbnails and status.',
+  1400→    },
+  1401→    {
+  1402→      q: 'Can I scan barcodes as well as QR codes?',
+  1403→      a: 'Yes, the scanner automatically detects and decodes 13+ barcode formats including both 2D codes (QR Code, Data Matrix, Aztec, PDF417) and 1D barcodes (Code 128, Code 39, EAN-13, UPC-A, and more).',
+  1404→    },
+  1405→    {
+  1406→      q: 'What is the bulk scanner?',
+  1407→      a: 'The Bulk Scanner lets you process up to 100 images in a single batch using a parallel Web Worker pool sized to your CPU core count. When complete, export all results as CSV or JSON.',
+  1408→    },
+  1409→    {
+  1410→      q: 'How to export scanned results to Excel?',
+  1411→      a: 'Click the CSV export button to download a CSV file with columns for Content, Type, Format, Method, and Timestamp. The file includes UTF-8 BOM encoding so Excel and Google Sheets display all characters correctly.',
+  1412→    },
+  1413→    {
+  1414→      q: 'How to copy QR code content?',
+  1415→      a: 'After scanning, click the Copy button to copy the decoded content to your clipboard in one click. The original unmasked content is copied even if PII masking is shown on screen.',
+  1416→    },
+  1417→    {
+  1418→      q: 'Why does this scanner work on blurry images?',
+  1419→      a: 'Three parallel decoding engines race to decode each image. The ZXing WASM engine and jsQR library both include distortion tolerance algorithms that can handle blurry, rotated, and partially damaged codes.',
+  1420→    },
+  1421→    {
+  1422→      q: 'Can I scan QR code from screenshot?',
+  1423→      a: 'Yes, simply upload the screenshot image file using the Upload mode. The scanner supports PNG, JPG, WebP, BMP, and GIF images up to 50MB.',
+  1424→    },
+  1425→    {
+  1426→      q: 'What image formats are supported?',
+  1427→      a: 'The scanner supports PNG, JPEG, WebP, BMP, and GIF image formats. Files up to 50MB are accepted. SVG files are intentionally blocked for security reasons (XSS risk). The maximum image dimension is 4096px.',
+  1428→    },
+  1429→    {
+  1430→      q: 'How does camera torch help scanning?',
+  1431→      a: 'The torch (flashlight) toggle illuminates QR codes and barcodes in dark environments like warehouses, dimly lit stores, or nighttime events. Combined with the hardware zoom slider, you can scan codes in any lighting.',
+  1432→    },
+  1433→    {
+  1434→      q: 'What is CSV injection prevention?',
+  1435→      a: 'CSV injection is a security attack where malicious formulas are embedded in CSV data. Our scanner prevents this by prefixing dangerous characters (=, +, -, @) with a single quote, forcing Excel to treat them as plain text.',
+  1436→    },
+  1437→    {
+  1438→      q: 'Can I scan QR codes from PDF?',
+  1439→      a: 'The scanner works with image files, not PDF files directly. To scan a QR code from a PDF, take a screenshot of the QR code area and upload the screenshot image.',
+  1440→    },
+  1441→    {
+  1442→      q: 'How to scan EAN-13 barcode?',
+  1443→      a: 'Point your camera at the EAN-13 barcode or upload an image. The scanner auto-detects the format — no need to select EAN-13 specifically. The 13-digit product number is decoded and displayed instantly.',
+  1444→    },
+  1445→    {
+  1446→      q: 'What is PII masking in scanner?',
+  1447→      a: 'PII masking automatically detects and hides sensitive data in scan results. Credit card numbers that pass Luhn validation are masked as ****-****-****-XXXX. Social Security numbers are also masked. The original content is preserved for copy.',
+  1448→    },
+  1449→    {
+  1450→      q: 'Does scanner work on mobile?',
+  1451→      a: 'Yes, the scanner is fully mobile-optimized. Camera mode uses your device camera with touch-friendly controls. Upload mode works with your photo library. Web Share API integration enables native mobile sharing.',
+  1452→    },
+  1453→    {
+  1454→      q: 'Can I use USB barcode scanner?',
+  1455→      a: 'The scanner includes USB hot-plug detection that automatically detects USB barcode scanners when connected. USB barcode scanners act as keyboard input devices, and the scanner processes their input directly.',
+  1456→    },
+  1457→    {
+  1458→      q: 'How to scan Data Matrix code?',
+  1459→      a: 'Data Matrix codes are scanned the same way as QR codes — point your camera or upload an image. Auto-detection handles the format. Data Matrix is commonly used in healthcare, manufacturing, and logistics.',
+  1460→    },
+  1461→    {
+  1462→      q: 'What is the maximum image size?',
+  1463→      a: 'The maximum file size is 50MB per image. Images larger than 4096px are automatically downscaled. The absolute maximum dimension is 32768px with a 256MB canvas memory limit to prevent decompression bomb attacks.',
+  1464→    },
+  1465→    {
+  1466→      q: 'How accurate is the QR scanner?',
+  1467→      a: 'The scanner uses three parallel decoding engines that race to decode each image. This triple-engine approach maximizes accuracy — if one engine misses a code, another may still find it. Camera mode runs at up to 30fps with smart deduplication.',
+  1468→    },
+  1469→  ];
+  1470→
+  1471→  return (
+  1472→    <SectionWrapper className="bg-muted/30" id="faq">
+  1473→      <SectionHeader
+  1474→        badge="FAQ"
+  1475→        title="Frequently Asked Questions"
+  1476→        description="Everything you need to know about this free QR code and barcode scanner."
+  1477→        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+  1478→      />
+  1479→      <motion.div
+  1480→        initial="visible"
+  1481→        whileInView="visible"
+  1482→        viewport={vp}
+  1483→        variants={fadeUp}
+  1484→        className="max-w-3xl mx-auto"
+  1485→      >
+  1486→        <Accordion type="single" collapsible className="space-y-3">
+  1487→          {faqs.map((faq, idx) => (
+  1488→            <AccordionItem
+  1489→              key={idx}
+  1490→              value={`faq-${idx}`}
+  1491→              className="bg-card border-0 rounded-xl shadow-sm px-6 data-[state=open]:shadow-md transition-shadow"
+  1492→            >
+  1493→              <AccordionTrigger className="text-left text-sm sm:text-base font-medium text-foreground hover:no-underline py-4">
+  1494→                {faq.q}
+  1495→              </AccordionTrigger>
+  1496→              <AccordionContent className="text-sm text-muted-foreground leading-relaxed pb-4">
+  1497→                {faq.a}
+  1498→              </AccordionContent>
+  1499→            </AccordionItem>
+  1500→          ))}
+  1501→        </Accordion>
+  1502→      </motion.div>
+  1503→    </SectionWrapper>
+  1504→  );
+  1505→}
+  1506→
+  1507→// ─── Section 13: Final CTA ───────────────────────────────────────────────────
+  1508→
+  1509→function FinalCTASection() {
+  1510→  const badges = [
+  1511→    { icon: Lock, text: 'Zero Data Uploads' },
+  1512→    { icon: Globe, text: 'Works Offline' },
+  1513→    { icon: Zap, text: 'No Sign-Up Needed' },
+  1514→    { icon: QrCode, text: '13+ Barcode Formats' },
+  1515→    { icon: Scan, text: '3 Scanning Modes' },
+  1516→    { icon: Shield, text: '100% Browser-Based' },
+  1517→  ];
+  1518→
+  1519→  return (
+  1520→    <section id="cta" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
+  1521→      <div className="mx-auto max-w-4xl text-center space-y-8">
+  1522→        <div className="space-y-4">
+  1523→          <Badge variant="outline" className="mb-2 px-3 py-1 text-xs font-medium border-0 bg-white/20 text-white">
+  1524→            Start Now
+  1525→          </Badge>
+  1526→          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white">
+  1527→            Ready to Scan Your QR Code or Barcode?
+  1528→          </h2>
+  1529→          <p className="text-white/90 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+  1530→            Upload an image, point your camera, or bulk scan 100 images at once. 13+ barcode formats. PII masking. CSV export. All free, forever. No sign-up required.
+  1531→          </p>
+  1532→        </div>
+  1533→        <div className="flex flex-wrap justify-center gap-3">
+  1534→          {badges.map((badge) => {
+  1535→            const Icon = badge.icon;
+  1536→            return (
+  1537→              <div key={badge.text} className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/15 backdrop-blur-sm">
+  1538→                <Icon className="h-4 w-4 text-emerald-300" />
+  1539→                <span className="text-xs sm:text-sm font-medium text-white">{badge.text}</span>
+  1540→              </div>
+  1541→            );
+  1542→          })}
+  1543→        </div>
+  1544→        <p className="text-white/80 text-xs">
+  1545→          QREndless PRO · 100% Browser-Based Scanning · No Server Processing · Your Data Never Leaves Your Device
+  1546→        </p>
+  1547→      </div>
+  1548→    </section>
+  1549→  );
+  1550→}
+  1551→
+  1552→// ─── Main Component ──────────────────────────────────────────────────────────
+  1553→
+  1554→export default function ScannerLandingPage() {
+  1555→  const currentResult = useScannerStore((s) => s.currentResult);
+  1556→  const history = useScannerStore((s) => s.history);
+  1557→
+  1558→  // When the user hasn't scanned anything yet (initial state), let the
+  1559→  // scanner render at natural height so the tool is visible, then show
+  1560→  // comprehensive SEO content below. The entire page scrolls together.
+  1561→  // Once they start scanning, give the scanner full viewport height and
+  1562→  // hide SEO content so they can focus on scanning results.
+  1563→  const isInitialState = history.length === 0 && !currentResult;
+  1564→
+  1565→  return (
+  1566→    <div className="flex flex-col bg-background text-foreground">
+  1567→      <div
+  1568→        className={
+  1569→          isInitialState
+  1570→            ? 'shrink-0 flex flex-col'
+  1571→            : 'h-[calc(100dvh-57px)] shrink-0 flex flex-col'
+  1572→        }
+  1573→      >
+  1574→        <ScannerApp />
+  1575→      </div>
+  1576→      {isInitialState && (
+  1577→        <div className="flex-shrink-0">
+  1578→          <JsonLdSchemas />
+  1579→          <HowItWorksSection />
+  1580→          <ScanningModesSection />
+  1581→          <BarcodeFormatsSection />
+  1582→          <CameraFeaturesSection />
+  1583→          <BulkScannerSection />
+  1584→          <SecuritySection />
+  1585→          <SmartResultSection />
+  1586→          <ExportOptionsSection />
+  1587→          <UseCasesSection />
+  1588→          <ProblemsSolvedSection />
+  1589→          <FreeFeaturesSection />
+  1590→          <FAQSection />
+  1591→          <FinalCTASection />
+  1592→        </div>
+  1593→      )}
+  1594→      {isInitialState && <PremiumFooter />}
+  1595→    </div>
+  1596→  );
+  1597→}
+  1598→

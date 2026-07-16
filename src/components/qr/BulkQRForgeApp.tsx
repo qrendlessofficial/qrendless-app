@@ -143,9 +143,9 @@ function BulkHeroHeader() {
             Bulk · Fast · Secure
           </span>
         </div>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground mb-0.5 sm:mb-1">
+        <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground mb-0.5 sm:mb-1">
           Bulk QR Code Generator
-        </h1>
+        </h2>
         <p className="text-[13px] sm:text-sm text-muted-foreground max-w-md mx-auto">
           Create thousands of QR codes at once. CSV import, print Grid PDFs, and ZIP download.
         </p>

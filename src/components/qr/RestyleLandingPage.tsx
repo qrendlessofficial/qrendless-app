@@ -1,6 +1,5 @@
 'use client';
 
-import { useEffect } from 'react';
 import { useInViewViewport } from '@/lib/scroll-root-context';
 import { motion } from 'framer-motion';
 import { RestyleApp } from '@/components/qr/RestyleApp';
@@ -41,25 +40,9 @@ import {
 import PremiumFooter from '@/components/shared/PremiumFooter';
 
 // ─── SEO Meta Tags ──────────────────────────────────────────────────────────
-
-function RestyleMetaTags() {
-  useEffect(() => {
-    const title = 'Free QR Restyle Tool — Extract Style, Change Data | QREndless PRO';
-    const description =
-      'Upload any styled QR code, automatically extract its colors and data, then generate a new QR with your own content keeping the original style. 100% browser-based, free.';
-
-    document.title = title;
-    let metaDesc = document.querySelector('meta[name="description"]');
-    if (!metaDesc) {
-      metaDesc = document.createElement('meta');
-      metaDesc.setAttribute('name', 'description');
-      document.head.appendChild(metaDesc);
-    }
-    metaDesc.setAttribute('content', description);
-  }, []);
-
-  return null;
-}
+// NOTE: document.title and meta description are now managed by the DynamicSEO
+// component in page.tsx. The RestyleMetaTags component has been removed to avoid
+// conflicts — DynamicSEO is the single source of truth for all tool metadata.
 
 // ─── Animation Variants ─────────────────────────────────────────────────────
 
@@ -535,7 +518,7 @@ export default function RestyleLandingPage() {
 
   return (
     <div className="flex flex-col bg-background text-foreground">
-      <RestyleMetaTags />
+      {/* SEO metadata is handled by DynamicSEO in page.tsx */}
       <div
         className={
           isInitialState

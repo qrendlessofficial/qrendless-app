@@ -1546,6 +1546,17 @@ export default function QRGeneratorLandingPage() {
       {isChoosingType && (
         <div className="flex-shrink-0">
           <JsonLdSchemas />
+          {/* ─── SEO Hero H1 ─── Must be the first heading on the page for Google */}
+          <section className="py-8 sm:py-12 px-4 sm:px-6 bg-gradient-to-b from-background to-muted/30">
+            <div className="mx-auto max-w-7xl text-center">
+              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground mb-3">
+                QR Code Generator
+              </h1>
+              <p className="text-muted-foreground max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
+                Free online QR code generator with 1,469+ types. Create URL, WiFi, vCard, UPI QR codes instantly. PNG, SVG, PDF export. No watermarks, no sign-up.
+              </p>
+            </div>
+          </section>
           <HowItWorksSection />
           <DownloadPanelSection />
           <LivePreviewSection />

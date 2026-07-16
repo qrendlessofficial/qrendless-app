@@ -166,9 +166,9 @@ function HeroHeader() {
             Single · Fast · Secure
           </span>
         </div>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground mb-0.5 sm:mb-1">
+        <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground mb-0.5 sm:mb-1">
           QR Code Generator
-        </h1>
+        </h2>
         <p className="text-[13px] sm:text-sm text-muted-foreground max-w-md mx-auto">
           Choose from 1,469+ QR types across 38 categories. Generate, customize, and download.
         </p>

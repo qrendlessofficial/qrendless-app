@@ -1945,7 +1945,7 @@ export default function QRProtectApp() {
               <CurrentIcon className="h-4 w-4 text-white" />
             </div>
             <div className="min-w-0">
-              <h1 className="text-xs sm:text-sm font-bold text-foreground">QR Password Protect</h1>
+              <h1 className="text-xs sm:text-sm font-bold text-foreground">Encrypt QR Code</h1>
               <p className="text-[10px] sm:text-[9px] text-muted-foreground truncate">Encrypt, decrypt & secure QR codes</p>
             </div>
             <div className="flex-1" />

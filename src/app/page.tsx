@@ -598,6 +598,20 @@ function ToolContentRouter() {
 // current tool mode. This is necessary because the app is a 'use client' SPA
 // with state-based routing — Next.js Metadata API only works in Server Components.
 
+// Map each mode to its canonical URL path — used by DynamicSEO and route pages
+const MODE_CANONICAL: Record<AppMode, string> = {
+  home: 'https://qrendless.pro',
+  single: 'https://qrendless.pro/qr-generator',
+  bulk: 'https://qrendless.pro/bulk-qr',
+  customize: 'https://qrendless.pro/qr-customize',
+  scanner: 'https://qrendless.pro/qr-scanner',
+  converter: 'https://qrendless.pro/qr-enhancer',
+  decoder: 'https://qrendless.pro/qr-decoder',
+  restyle: 'https://qrendless.pro/qr-restyle',
+  protect: 'https://qrendless.pro/qr-encrypt',
+  renamer: 'https://qrendless.pro',
+};
+
 const TOOL_SEO: Record<AppMode, { title: string; description: string; keywords: string }> = {
   home: {
     title: 'Free QR Code Generator, Scanner & Decoder — All-in-One Toolkit | QREndless',
@@ -697,14 +711,15 @@ function DynamicSEO() {
       el.setAttribute('content', content);
     }
 
-    // Update canonical link
+    // Update canonical link — unique per tool mode for SEO
+    const canonicalUrl = MODE_CANONICAL[mode];
     let canonical = document.querySelector('link[rel="canonical"]');
     if (!canonical) {
       canonical = document.createElement('link');
       canonical.setAttribute('rel', 'canonical');
       document.head.appendChild(canonical);
     }
-    canonical.setAttribute('href', 'https://qrendless.pro');
+    canonical.setAttribute('href', canonicalUrl);
   }, [mode, seo.title, seo.description, seo.keywords]);
 
   return null; // No visual output
@@ -712,7 +727,19 @@ function DynamicSEO() {
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
-export default function AppPage() {
+export default function AppPage({ initialMode }: { initialMode?: AppMode }) {
+  // Initialize mode from prop SYNCHRONOUSLY before first render.
+  // This avoids the flash-of-wrong-content that useEffect causes,
+  // because useEffect runs after the browser paint. Zustand's setState
+  // is synchronous, so the correct mode is set before ToolContentRouter
+  // reads it on the very first render.
+  if (initialMode) {
+    const currentMode = useModeStore.getState().mode;
+    if (currentMode !== initialMode) {
+      useModeStore.setState({ mode: initialMode });
+    }
+  }
+
   return (
     <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
       <TooltipProvider delayDuration={300}>

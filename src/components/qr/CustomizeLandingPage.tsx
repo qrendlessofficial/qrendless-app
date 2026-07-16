@@ -1492,6 +1492,17 @@ export default function CustomizeLandingPage() {
       {isChoosingType && (
         <div className="flex-shrink-0">
           <JsonLdSchemas />
+          {/* ─── SEO Hero H1 ─── Must be the first heading on the page for Google */}
+          <section className="py-8 sm:py-12 px-4 sm:px-6 bg-gradient-to-b from-background to-muted/30">
+            <div className="mx-auto max-w-7xl text-center">
+              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground mb-3">
+                Customize QR Code
+              </h1>
+              <p className="text-muted-foreground max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
+                Free QR code customizer with brand colors, logo embedding, gradient fills, custom frames, and 35+ fonts. PNG, SVG, PDF export. No sign-up.
+              </p>
+            </div>
+          </section>
           <HowItWorksSection />
           <StyleCustomizationSection />
           <AdvancedEffectsSection />

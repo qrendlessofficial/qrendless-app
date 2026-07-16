@@ -1332,6 +1332,17 @@ export default function EnhancerLandingPage() {
       {isInitialState && (
         <div className="flex-shrink-0">
           <JsonLdSchemas />
+          {/* ─── SEO Hero H1 ─── Must be the first heading on the page for Google */}
+          <section className="py-8 sm:py-12 px-4 sm:px-6 bg-gradient-to-b from-background to-muted/30">
+            <div className="mx-auto max-w-7xl text-center">
+              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground mb-3">
+                QR Code Enhancer
+              </h1>
+              <p className="text-muted-foreground max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
+                Free online QR code enhancer. Fix blurry QR codes, upscale to 4K/8K resolution, increase error correction. 100% browser-based, no sign-up.
+              </p>
+            </div>
+          </section>
           <HowItWorksSection />
           <EnhancementFeaturesSection />
           <DownloadFormatsSection />

@@ -925,3 +925,52 @@ Stage Summary:
 - frame-ancestors: 'self' https://www.google.com (allows Google to embed site for ad verification)
 - API routes: X-Frame-Options kept as DENY in Cloudflare _headers (Google never frames APIs)
 - All 4 CSP locations aligned: middleware.ts, next.config.ts, _headers, cloudflare JS
+
+---
+Task ID: 2
+Agent: Main Agent
+Task: SEO Architecture overhaul — Create 8 individual route pages, fix H1 tags, fix canonical URLs, update sitemap, remove duplicate document.title setters
+
+Work Log:
+- Explored entire codebase architecture: SPA with Zustand mode-store, single page.tsx, 9 tool components lazy-loaded
+- Created 8 individual route folders with page.tsx files (Server Components with unique Next.js Metadata):
+  - src/app/qr-generator/page.tsx (initialMode="single")
+  - src/app/qr-scanner/page.tsx (initialMode="scanner")
+  - src/app/qr-enhancer/page.tsx (initialMode="converter")
+  - src/app/qr-decoder/page.tsx (initialMode="decoder")
+  - src/app/qr-customize/page.tsx (initialMode="customize")
+  - src/app/bulk-qr/page.tsx (initialMode="bulk")
+  - src/app/qr-encrypt/page.tsx (initialMode="protect")
+  - src/app/qr-restyle/page.tsx (initialMode="restyle")
+- Modified src/app/page.tsx: Added initialMode prop to AppPage, set mode synchronously via useModeStore.setState() before first render to avoid flash-of-wrong-content
+- Added MODE_CANONICAL map to page.tsx: Each mode maps to its unique canonical URL (e.g., scanner → https://qrendless.pro/qr-scanner)
+- Updated DynamicSEO component: Canonical URL now changes per mode (was hardcoded to https://qrendless.pro)
+- Added hero h1 sections to 5 landing pages that were missing h1 tags:
+  - ScannerLandingPage.tsx: Added <h1>QR Code Scanner</h1> hero section
+  - EnhancerLandingPage.tsx: Added <h1>QR Code Enhancer</h1> hero section
+  - QRGeneratorLandingPage.tsx: Added <h1>QR Code Generator</h1> hero section
+  - BulkQRLandingPage.tsx: Added <h1>Bulk QR Code Generator</h1> hero section
+  - CustomizeLandingPage.tsx: Added <h1>Customize QR Code</h1> hero section
+- Changed in-app h1 tags to h2 in 7 tool components (to avoid duplicate h1s):
+  - QREndlessApp.tsx, QRForgeApp.tsx: <h1> → <h2> "QR Code Generator"
+  - BulkQREndlessApp.tsx, BulkQRForgeApp.tsx: <h1> → <h2> "Bulk QR Code Generator"
+  - CustomizeQRApp.tsx: <h1> → <h2> "Customize QR Code"
+  - RenamerApp.tsx: <h1> → <h2> "QR Renamer"
+  - LegalPageDialog.tsx: <h1> → <h2> {title}
+- Fixed QRProtectApp.tsx h1 text: "QR Password Protect" → "Encrypt QR Code" (matches page title)
+- Removed RestyleMetaTags component from RestyleLandingPage.tsx (was setting document.title independently, conflicting with DynamicSEO)
+- Removed unused useEffect import from RestyleLandingPage.tsx
+- Updated sitemap.ts: Added /qr-restyle entry (was missing, now 9 total URLs: home + 8 tools)
+- Verified all 9 routes return 200 with unique page titles, canonical URLs, and exactly one h1 per page
+- Verified sitemap.xml now matches all real routes with zero 404s
+- Lint passes: 0 errors, 3 pre-existing warnings
+- Agent Browser verified: all routes render correctly, proper h1 structure, no console errors
+
+Stage Summary:
+- 8 new route page.tsx files created (Server Components with unique SEO metadata per tool)
+- Each route has unique: <title>, <meta description>, <meta keywords>, <link rel="canonical">, OG tags, Twitter cards
+- Every page now has exactly ONE unique <h1> tag with proper hero-sized Tailwind classes
+- Sitemap now matches all 9 real routes (was 8, added /qr-restyle)
+- DynamicSEO is now the single source of truth for all metadata (removed RestyleLandingPage's independent setter)
+- Canonical URLs are now unique per mode (was hardcoded to homepage)
+- No more duplicate h1 tags on any page (in-app titles demoted to h2)

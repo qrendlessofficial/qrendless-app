@@ -546,7 +546,7 @@ export default function LegalPageOverlay({ page, open, onClose }: LegalPageOverl
                   <div className="flex h-7 w-7 items-center justify-center rounded-md bg-primary/10 shrink-0">
                     <Icon className="h-3.5 w-3.5 text-primary" />
                   </div>
-                  <h1 className="text-sm sm:text-base font-bold text-foreground truncate">{title}</h1>
+                  <h2 className="text-sm sm:text-base font-bold text-foreground truncate">{title}</h2>
                 </div>
               </div>
             </header>

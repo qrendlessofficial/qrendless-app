@@ -136,9 +136,9 @@ function HeroHeader() {
           </span>
           <Sparkles className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-primary dark:text-foreground" />
         </div>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground mb-0.5 sm:mb-1">
+        <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground mb-0.5 sm:mb-1">
           Customize QR Code
-        </h1>
+        </h2>
         <p className="text-[13px] sm:text-sm text-muted-foreground max-w-md mx-auto">
           Choose from {QR_TYPES.length} types, then style with premium colors, logos, frames & effects.
         </p>

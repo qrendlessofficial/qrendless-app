@@ -990,7 +990,7 @@ export function RenamerApp() {
             <Pencil className="h-4 w-4 text-white" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-xs sm:text-sm font-bold text-foreground">QR Renamer</h1>
+            <h2 className="text-xs sm:text-sm font-bold text-foreground">QR Renamer</h2>
             <p className="text-[9px] sm:text-[10px] text-muted-foreground truncate">
               {renameCount > 0 ? `${renameCount} renamed · ` : ''}Edit any QR code content
             </p>
