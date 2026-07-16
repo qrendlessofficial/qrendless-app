@@ -10,6 +10,7 @@
  */
 
 import type { MetadataRoute } from 'next';
+import { BLOG_POSTS } from '@/lib/blog-data';
 
 const BASE_URL = 'https://qrendless.pro';
 
@@ -47,5 +48,21 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: tool.priority,
   }));
 
-  return [...homepage, ...toolPages];
+  // Blog page entries
+  const blogPages: MetadataRoute.Sitemap = [
+    {
+      url: `${BASE_URL}/blog`,
+      lastModified: now,
+      changeFrequency: 'weekly',
+      priority: 0.7,
+    },
+    ...BLOG_POSTS.map((post) => ({
+      url: `${BASE_URL}/blog/${post.slug}`,
+      lastModified: post.publishedAt,
+      changeFrequency: 'monthly' as const,
+      priority: 0.6,
+    })),
+  ];
+
+  return [...homepage, ...toolPages, ...blogPages];
 }

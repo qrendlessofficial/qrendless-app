@@ -69,11 +69,11 @@ const TOOLS_LIST = [
 const FOOTER_CATEGORIES = CATEGORIES.filter((c) => c.id !== 39 && c.active).slice(0, 8);
 
 const BLOG_POSTS = [
-  { icon: Lightbulb, title: 'How QR Codes Work', desc: 'Learn the science behind QR code scanning and generation' },
-  { icon: Zap, title: '10 Ways to Use QR for Business', desc: 'Boost engagement with smart QR strategies' },
-  { icon: BookOpen, title: 'QR Code Error Correction', desc: 'Understand L, M, Q, H levels for reliable scanning' },
-  { icon: Shield, title: 'Is Your QR Code Secure?', desc: 'Best practices for safe QR code sharing' },
-  { icon: Heart, title: 'Creative QR Code Designs', desc: 'Stand out with branded QR codes that get scanned' },
+  { icon: Lightbulb, title: 'How QR Codes Work', desc: 'Learn the science behind QR code scanning and generation', slug: 'how-qr-codes-work' },
+  { icon: Zap, title: '10 Ways to Use QR for Business', desc: 'Boost engagement with smart QR strategies', slug: '10-ways-qr-for-business' },
+  { icon: BookOpen, title: 'QR Code Error Correction', desc: 'Understand L, M, Q, H levels for reliable scanning', slug: 'qr-code-error-correction' },
+  { icon: Shield, title: 'Is Your QR Code Secure?', desc: 'Best practices for safe QR code sharing', slug: 'is-your-qr-code-secure' },
+  { icon: Heart, title: 'Creative QR Code Designs', desc: 'Stand out with branded QR codes that get scanned', slug: 'creative-qr-code-designs' },
 ];
 
 const SHARE_PLATFORMS = [
@@ -324,10 +324,9 @@ export default function PremiumFooter() {
               </h4>
               <ul className="space-y-2.5 sm:space-y-3" role="list">
                 {BLOG_POSTS.map((post) => (
-                  <li key={post.title}>
+                  <li key={post.slug}>
                     <a
-                      href="#"
-                      onClick={(e) => e.preventDefault()}
+                      href={`/blog/${post.slug}`}
                       className="group block"
                     >
                       <div className="flex items-start gap-2">
