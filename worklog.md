@@ -882,3 +882,22 @@ Stage Summary:
 - `@cloudflare/next-on-pages` installed as devDependency for Cloudflare Pages build adapter
 - Allow-Headers unified across all 3 layers (middleware, _headers, cloudflare JS)
 - All API routes tested and working in dev
+
+---
+Task ID: 8
+Agent: main
+Task: Fix Decoder tool layout — viewport-constrained scroll, match QR Generator download page pattern
+
+Work Log:
+- Analyzed Decoder layout vs QR Generator (Customize) layout patterns
+- Fix 1: DecoderLandingPage line 1824 — changed `flex-1 min-h-0 overflow-hidden` to `h-[calc(100dvh-57px)] shrink-0 flex flex-col overflow-hidden` when content decoded (matches CustomizeLandingPage pattern)
+- Fix 2: DecoderApp empty state — changed from simple padding wrapper to `h-full overflow-y-auto scroll-smooth overscroll-contain` with inner padding container
+- Fix 3: DecoderApp loaded state desktop right panel — removed `flex-1 flex flex-col justify-center` from inner div, leaving just `px-6 sm:px-8 xl:px-12 py-6` for natural-height content with outer scroll
+- Verified via agent browser: empty state fits viewport, loaded state has zero page scroll, code output scrolls internally on both desktop and mobile
+- Lint passes (0 errors)
+
+Stage Summary:
+- Decoder tool now matches QR Generator download page layout pattern
+- No page-level scrolling when QR is decoded — content panel scrolls internally
+- QR preview stays fixed (desktop: left panel, mobile: top 42vh) while code output scrolls
+- Both desktop split layout and mobile stacked layout work correctly

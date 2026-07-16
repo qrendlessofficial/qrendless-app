@@ -1447,8 +1447,8 @@ export function DecoderApp() {
     <div className="h-full flex flex-col min-h-0 relative">
       {!content ? (
         /* ── Empty State — Premium Landing ── */
-        <div className="px-4 sm:px-6 pt-4 sm:pt-6 pb-4">
-          <div className="max-w-lg mx-auto">
+        <div className="h-full overflow-y-auto scroll-smooth overscroll-contain" style={{ WebkitOverflowScrolling: 'touch' }}>
+          <div className="mx-auto max-w-lg px-4 sm:px-6 pt-4 sm:pt-6 pb-4">
 
             {/* Header — Trust & Clarity */}
             <div className="text-center mb-4">
@@ -1511,7 +1511,7 @@ export function DecoderApp() {
           </div>
           {/* Desktop: Right 55% — scrollable white panel with all formats accordion */}
           <div className="hidden md:flex flex-1 flex-col overflow-y-auto scroll-smooth bg-gradient-to-bl from-slate-50 via-white to-primary-gradient-to/30 dark:from-slate-950 dark:via-background dark:to-primary-gradient-to/10 relative">
-            <div className="flex-1 flex flex-col justify-center px-6 sm:px-8 xl:px-12 py-6">
+            <div className="px-6 sm:px-8 xl:px-12 py-6">
               <CodeOutputPanel />
             </div>
           </div>
