@@ -117,7 +117,7 @@
 # Cloudflare merges these with any Page Rules.
 /*
   # Prevent clickjacking — our app is standalone, not an iframe widget
-  X-Frame-Options: DENY
+  X-Frame-Options: SAMEORIGIN
   # Prevent MIME-type sniffing
   X-Content-Type-Options: nosniff
   # Only send referrer to same-origin and on downgrades
@@ -132,13 +132,14 @@
   Cross-Origin-Embedder-Policy: credentialless
   # Content Security Policy
   # - default-src: only same-origin by default
-  # - script-src: allow Next.js inline + eval (needed for Next.js runtime)
+  # - script-src: allow Next.js inline + eval + Google tracking (GTM, GA4, Ads)
   # - style-src: allow inline styles (Tailwind CSS generates inline styles)
-  # - img-src: allow data: URIs (QR code data URLs) and blob: URIs (canvas exports)
+  # - img-src: allow data: URIs (QR code data URLs), blob: URIs (canvas exports), Google tracking pixels
   # - font-src: allow same-origin fonts and data: URIs
-  # - connect-src: same-origin only (pure client-side app + our own API)
+  # - connect-src: same-origin + Google Analytics/Ads endpoints
   # - worker-src: allow service worker + Web Workers from same-origin
-  # - frame-ancestors: none (= X-Frame-Options: DENY for CSP)
+  # - frame-src: allow Google iframes (GTM, Ads conversion tracking)
+  # - frame-ancestors: self + www.google.com (Google Ads conversion tracking)
   # - form-action: same-origin only
   # - base-uri: same-origin only (prevent base tag hijacking)
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; frame-ancestors 'none'; form-action 'self'; base-uri 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://www.google-analytics.com https://ssl.google-analytics.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://www.google-analytics.com https://www.googletagmanager.com https://www.google.com https://googleads.g.doubleclick.net https://www.googleadservices.com; font-src 'self' data:; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.googleadservices.com https://googleads.g.doubleclick.net; worker-src 'self' blob:; frame-src 'self' https://www.googletagmanager.com https://googleads.g.doubleclick.net https://www.google.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' https://www.google.com

@@ -901,3 +901,27 @@ Stage Summary:
 - No page-level scrolling when QR is decoded — content panel scrolls internally
 - QR preview stays fixed (desktop: left panel, mobile: top 42vh) while code output scrolls
 - Both desktop split layout and mobile stacked layout work correctly
+
+---
+Task ID: 9
+Agent: main
+Task: Update security headers for Google Ads, GA4, and GTM compatibility
+
+Work Log:
+- Updated CSP in middleware.ts buildCSP(): added Google domains to script-src, img-src, connect-src, added frame-src directive, changed frame-ancestors from 'none' to 'self' https://www.google.com
+- Updated X-Frame-Options in middleware.ts: DENY → SAMEORIGIN (allows Google Ads iframes)
+- Updated CSP in next.config.ts: same Google domain additions (static fallback CSP)
+- Updated X-Frame-Options in next.config.ts: DENY → SAMEORIGIN
+- Updated CSP in public/_headers: same Google domain additions + updated comments
+- Updated X-Frame-Options in public/_headers global section: DENY → SAMEORIGIN (API routes kept as DENY)
+- Updated CSP in cloudflare/nextjs-api-headers.js: same Google domain additions for global section
+- Updated X-Frame-Options in cloudflare/nextjs-api-headers.js global section: DENY → SAMEORIGIN (API routes kept as DENY)
+- Verified: curl headers show X-Frame-Options: SAMEORIGIN and CSP with all Google domains on page routes
+- Lint passes (0 errors)
+
+Stage Summary:
+- Google Ads/GA4/GTM fully compatible: script-src, img-src, connect-src, frame-src allow Google tracking domains
+- X-Frame-Options: SAMEORIGIN on page routes (allows Google Ads conversion iframes)
+- frame-ancestors: 'self' https://www.google.com (allows Google to embed site for ad verification)
+- API routes: X-Frame-Options kept as DENY in Cloudflare _headers (Google never frames APIs)
+- All 4 CSP locations aligned: middleware.ts, next.config.ts, _headers, cloudflare JS

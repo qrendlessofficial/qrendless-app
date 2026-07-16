@@ -24,8 +24,8 @@ const nextConfig: NextConfig = {
       {
         source: '/(.*)',
         headers: [
-          // 1. Prevent Clickjacking — no framing allowed
-          { key: 'X-Frame-Options', value: 'DENY' },
+          // 1. Prevent Clickjacking — SAMEORIGIN allows Google Ads iframes for conversion tracking
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
           // 2. Prevent MIME-sniffing — browser must respect declared content-type
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           // 3. Referrer policy — only send origin on cross-origin requests
@@ -55,7 +55,7 @@ const nextConfig: NextConfig = {
           // - object-src: 'none' (explicit, defense-in-depth) ✅
           // - form-action: 'self' ✅
           // - base-uri: 'self' ✅
-          { key: 'Content-Security-Policy', value: "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';" },
+          { key: 'Content-Security-Policy', value: "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://www.google-analytics.com https://ssl.google-analytics.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://www.google-analytics.com https://www.googletagmanager.com https://www.google.com https://googleads.g.doubleclick.net https://www.googleadservices.com; font-src 'self' data:; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.googleadservices.com https://googleads.g.doubleclick.net; worker-src 'self' blob:; frame-src 'self' https://www.googletagmanager.com https://googleads.g.doubleclick.net https://www.google.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' https://www.google.com;" },
         ],
       },
       // API-specific: no caching, no indexing
