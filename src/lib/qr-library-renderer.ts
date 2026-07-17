@@ -15,6 +15,7 @@
 
 import type { DotType as LibDotType, CornerSquareType as LibCornerSquareType, CornerDotType as LibCornerDotType } from 'qr-code-styling';
 import type { CornerSquareType, CornerDotType } from './customize-store';
+import { logger } from '@/lib/logger';
 
 // Re-export library dot type for use in components
 export type { DotType as LibDotType } from 'qr-code-styling';
@@ -1573,7 +1574,7 @@ export async function generateLibraryQR(options: LibraryQROptions): Promise<Libr
       svgString,
     };
   } catch (error: any) {
-    console.error('[LibraryRenderer] Error:', error);
+    logger.error('[LibraryRenderer] Error:', error);
     return {
       success: false,
       error: error?.message || 'Unknown error generating QR with library',
@@ -1718,7 +1719,7 @@ export async function generateLibraryQRForExport(
 
     return { success: true, dataUrl, svgString: '' };
   } catch (error: any) {
-    console.error('[LibraryRenderer] Export error:', error);
+    logger.error('[LibraryRenderer] Export error:', error);
     return {
       success: false,
       error: error?.message || 'Unknown error exporting QR with library',
@@ -1847,7 +1848,7 @@ export async function downloadLibraryQR(
       extension: extension as any,
     });
   } catch (error: any) {
-    console.error('[LibraryRenderer] Download error:', error);
+    logger.error('[LibraryRenderer] Download error:', error);
     throw error;
   }
 }

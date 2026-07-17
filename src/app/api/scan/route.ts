@@ -21,6 +21,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import jsQR from 'jsqr';
 import { PhotonImage, SamplingFilter, resize } from '@cf-wasm/photon/edge-light';
+import { logger } from '@/lib/logger';
 
 export const runtime = 'edge';
 export const dynamic = 'force-dynamic';
@@ -215,7 +216,7 @@ export async function POST(request: NextRequest) {
 
   } catch (err: unknown) {
     // Sanitized error — don't leak internal details
-    console.error('QR scan API error:', err);
+    logger.error('QR scan API error:', err);
     return NextResponse.json(
       { success: false, error: 'Failed to process image. Please try with a different image format.' },
       { status: 500 }

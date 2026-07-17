@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
+import { logger } from '@/lib/logger';
 
 const FORMAT_OPTIONS: { id: ExportFormat; label: string; icon: React.ElementType; desc: string }[] = [
   { id: 'png', label: 'PNG', icon: Image, desc: 'Raster, transparent' },
@@ -70,7 +71,7 @@ export function QRPreviewPanel() {
         });
         setPreviewDataUrl(url);
       } catch (err) {
-        console.error('Preview generation failed:', err);
+        logger.error('Preview generation failed:', err);
       } finally {
         setIsGeneratingPreview(false);
       }

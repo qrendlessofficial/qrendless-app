@@ -34,6 +34,7 @@ import QRPreview from '@/components/qr/QRPreview';
 import DownloadPanel from '@/components/qr/DownloadPanel';
 import SingleCategoryGrid from '@/components/qr/SingleCategoryGrid';
 import { UploadJsonButton } from '@/components/shared/UploadJsonButton';
+import { logger } from '@/lib/logger';
 
 // ─── Haptic Feedback ────────────────────────────────────────────────────────
 
@@ -66,7 +67,7 @@ class QRErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> 
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    console.error('[QRForge ErrorBoundary]', error, errorInfo);
+    logger.error('[QRForge ErrorBoundary]', error, errorInfo);
   }
 
   render() {

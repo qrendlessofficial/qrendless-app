@@ -1310,3 +1310,28 @@ Stage Summary:
 - All 9 tool heroes now match: Generator, Bulk, Customize, Scanner, Enhancer (already matched), Decoder, Restyle (fixed), Protect (added), Converter (already matched via EnhancerLandingPage)
 - Zero design harm, zero color harm, zero feature removal
 - Consistent compact SEO hero across all tools = enterprise-grade uniformity
+---
+Task ID: eslint-safety-net
+Agent: Main Agent
+Task: Enable ESLint safety net and fix violations — internal hardening only
+
+Work Log:
+- Rewrote eslint.config.mjs: enabled 15 previously-off rules as "warn" or "error"
+  - Error (blocks): no-debugger, no-unreachable, no-irregular-whitespace, no-mixed-spaces-and-tabs
+  - Warn (surfaces): no-explicit-any, no-unused-vars (with _ prefix exemption), exhaustive-deps, no-non-null-assertion, ban-ts-comment, prefer-as-const, prefer-const, no-console, no-empty (allowEmptyCatch), no-useless-escape
+- Created src/lib/logger.ts: production-safe console wrapper (dev: logs normally, prod: silently discards)
+- Replaced 68 console.* calls with logger.* across 23 files (subagent task)
+- Removed unused AnimatePresence imports from 5 category grid files
+- Added QRFORGE_PRO_BACKUP, cloudflare, fix-encode.mjs, persistence, mini-services, public to ESLint ignores
+- Kept noImplicitAny: false in tsconfig (396 pre-existing type errors — too many to fix at once, will address incrementally)
+- Fixed QR Protect H1→H2 semantic issue (hero has the H1, title bar should be H2)
+- Verified dev server compiles and all routes return 200
+- Verified hero sections via browser: Decoder, Protect both show compact heroes matching QR Generator
+
+Stage Summary:
+- ESLint now catches bugs instead of ignoring them (15 rules enabled)
+- 68 console.log calls no longer leak to production
+- 5 unused imports removed
+- Logger utility created for safe development logging
+- No visual changes, no feature changes, no color changes
+- Warning counts: ~60 no-explicit-any, ~57 no-unused-vars, ~25 no-non-null-assertion, ~17 exhaustive-deps remaining (all as "warn", not blocking)

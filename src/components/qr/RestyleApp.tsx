@@ -73,6 +73,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { toast } from 'sonner';
+import { logger } from '@/lib/logger';
 
 // ─── Color Extraction Engine ─────────────────────────────────────────────────
 
@@ -882,7 +883,7 @@ function RightPanel() {
         toast.error('Failed to generate styled QR code');
       }
     } catch (err) {
-      console.error('QR generation error:', err);
+      logger.error('QR generation error:', err);
       // Fallback to basic generator
       try {
         const result = await generateQR(content, {

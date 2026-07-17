@@ -6,6 +6,7 @@
  */
 
 import QRCode from 'qrcode';
+import { logger } from '@/lib/logger';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -919,13 +920,13 @@ export async function copyToClipboard(
   try {
     // Check if the ClipboardItem API is available
     if (typeof ClipboardItem === 'undefined') {
-      console.warn('ClipboardItem API not available in this browser');
+      logger.warn('ClipboardItem API not available in this browser');
       return false;
     }
 
     // Check if navigator.clipboard.write is available (requires secure context)
     if (!navigator.clipboard?.write) {
-      console.warn('navigator.clipboard.write not available (insecure context?)');
+      logger.warn('navigator.clipboard.write not available (insecure context?)');
       return false;
     }
 
@@ -956,7 +957,7 @@ export async function copyToClipboard(
     if (err instanceof Error) {
       // Permission denied
       if (err.name === 'NotAllowedError') {
-        console.warn('Clipboard permission denied:', err.message);
+        logger.warn('Clipboard permission denied:', err.message);
       }
     }
     return false;
@@ -1063,12 +1064,12 @@ export async function shareQR(
   try {
     // Check if Web Share API is available and supports files
     if (!navigator.share) {
-      console.warn('Web Share API not available in this browser');
+      logger.warn('Web Share API not available in this browser');
       return false;
     }
 
     if (!navigator.canShare) {
-      console.warn('navigator.canShare not available');
+      logger.warn('navigator.canShare not available');
       return false;
     }
 
@@ -1100,7 +1101,7 @@ export async function shareQR(
 
     // Verify the share data is supported
     if (!navigator.canShare(shareData)) {
-      console.warn('Sharing files is not supported in this browser');
+      logger.warn('Sharing files is not supported in this browser');
       return false;
     }
 
@@ -1111,7 +1112,7 @@ export async function shareQR(
     if (err instanceof Error && err.name === 'AbortError') {
       return false;
     }
-    console.warn('Share failed:', err);
+    logger.warn('Share failed:', err);
     return false;
   }
 }
@@ -1144,7 +1145,7 @@ export function printQR(dataUrl: string, svgString?: string, sizeMM?: number): v
   try {
     const printWindow = window.open('', '_blank');
     if (!printWindow) {
-      console.warn('Failed to open print window. Pop-up may be blocked.');
+      logger.warn('Failed to open print window. Pop-up may be blocked.');
       return;
     }
 
@@ -1212,7 +1213,7 @@ export function printQR(dataUrl: string, svgString?: string, sizeMM?: number): v
     `);
     printWindow.document.close();
   } catch (err) {
-    console.error('Print failed:', err);
+    logger.error('Print failed:', err);
   }
 }
 

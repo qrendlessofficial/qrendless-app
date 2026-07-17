@@ -50,6 +50,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
+import { logger } from '@/lib/logger';
 
 // ─── Validation ──────────────────────────────────────────────────────────────
 
@@ -729,7 +730,7 @@ export default function CustomizeDynamicForm() {
             }
           } catch (frameErr) {
             // If frame rendering fails, fall through to raw QR display
-            console.warn('SVG frame rendering failed, showing raw QR:', frameErr);
+            logger.warn('SVG frame rendering failed, showing raw QR:', frameErr);
           }
         }
 

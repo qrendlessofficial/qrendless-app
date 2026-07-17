@@ -56,6 +56,7 @@ import {
   readDesignFile,
   type DesignStoreLike,
 } from '@/lib/design-file';
+import { logger } from '@/lib/logger';
 
 export interface UploadJsonButtonProps {
   /** The Zustand store API (e.g. `useQRStore`). Used for getState/setState. */
@@ -128,7 +129,7 @@ export function UploadJsonButton({
         try {
           onBeforeApply(storeState);
         } catch (hookErr) {
-          console.warn('[UploadJsonButton] onBeforeApply threw (ignored):', hookErr);
+          logger.warn('[UploadJsonButton] onBeforeApply threw (ignored):', hookErr);
         }
       }
 
@@ -149,7 +150,7 @@ export function UploadJsonButton({
         try {
           onAfterApply(storeState, parsed, result);
         } catch (hookErr) {
-          console.warn('[UploadJsonButton] onAfterApply threw (ignored):', hookErr);
+          logger.warn('[UploadJsonButton] onAfterApply threw (ignored):', hookErr);
         }
       }
 
@@ -184,7 +185,7 @@ export function UploadJsonButton({
         duration: 4000,
       });
     } catch (err) {
-      console.error('[UploadJsonButton] Load design failed:', err);
+      logger.error('[UploadJsonButton] Load design failed:', err);
       toast.error('Could not load design', {
         description:
           err instanceof Error ? err.message : 'Invalid design file.',

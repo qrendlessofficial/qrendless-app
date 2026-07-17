@@ -44,6 +44,7 @@ import { QR_FRAME_TEMPLATES, FRAME_FONTS, resolveFontFamily, framePreviewHtml } 
 import { LOGO_PRESETS, LOGO_PRESET_CATEGORIES, svgToDataUrl, textToLogoDataUrl, LOGO_TEXT_FONTS, LOGO_TEXT_FONT_CATEGORIES, getLogoTextFont, preloadLogoFont, GRADIENT_PRESETS, loadCustomFont, parseCustomFontInput, sanitizeFontFamilyName, validateCssColor, isValidCssColor, colorToHex } from '@/lib/logo-presets';
 import type { LogoPresetCategory, LogoTextFontCategory, TextGradientType, TextGradientStop } from '@/lib/logo-presets';
 import { toast } from 'sonner';
+import { logger } from '@/lib/logger';
 import { dotPreviewSvg, finderPreviewSvg, finderInnerPreviewSvg } from '@/lib/qr-preview-svg';
 
 // ─── 67 Premium Dot Styles (8 curated categories: 37 originals + 24 new + 6 latest) ──
@@ -679,7 +680,7 @@ export default function CustomizeDownloadPanel() {
     try {
       ({ downloadCustomFormat } = await import('@/lib/qr-custom-renderer'));
     } catch (e) {
-      console.error('[CustomizeQR] Failed to load qr-custom-renderer module:', e);
+      logger.error('[CustomizeQR] Failed to load qr-custom-renderer module:', e);
       toast.error('Download failed', { description: 'Could not load export module. Check your connection, ad-blocker, or browser extensions.' });
       return;
     }
@@ -1008,7 +1009,7 @@ export default function CustomizeDownloadPanel() {
           setErrorCorrectionLevel('H');
         }
       }).catch((err) => {
-        console.error('[TextLogo] regeneration failed:', err);
+        logger.error('[TextLogo] regeneration failed:', err);
       });
     }, 80);
     return () => { cancelled = true; clearTimeout(timer); };
@@ -1032,7 +1033,7 @@ export default function CustomizeDownloadPanel() {
     try {
       ({ extractColorsFromImage } = await import('@/lib/qr-custom-renderer'));
     } catch (e) {
-      console.error('[CustomizeQR] Failed to load color-extraction module:', e);
+      logger.error('[CustomizeQR] Failed to load color-extraction module:', e);
       toast.error('Color extraction failed', { description: 'Could not load module.' });
       return;
     }
@@ -1041,7 +1042,7 @@ export default function CustomizeDownloadPanel() {
       applySmartPalette(colors);
       toast.success(`Applied ${colors.length} brand colors from logo`);
     } catch (err) {
-      console.error('[CustomizeQR] Color extraction failed:', err);
+      logger.error('[CustomizeQR] Color extraction failed:', err);
       toast.error('Color extraction failed');
     }
   }, [logoDataUrl, applySmartPalette]);

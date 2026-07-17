@@ -23,6 +23,7 @@ import { UploadJsonButton } from '@/components/shared/UploadJsonButton';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
+import { logger } from '@/lib/logger';
 
 import CustomizeCategoryGrid from '@/components/qr/CustomizeCategoryGrid';
 import CustomizeTypeList from '@/components/qr/CustomizeTypeList';
@@ -54,7 +55,7 @@ class QRErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> 
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    console.error('[CustomizeQR ErrorBoundary]', error, errorInfo);
+    logger.error('[CustomizeQR ErrorBoundary]', error, errorInfo);
   }
 
   render() {
@@ -413,7 +414,7 @@ function BottomActionBar() {
     try {
       qrGenerator = await import('@/lib/qr-generator');
     } catch (e) {
-      console.error('[CustomizeQR] Failed to load qr-generator module:', e);
+      logger.error('[CustomizeQR] Failed to load qr-generator module:', e);
       toast.error('Download failed', { description: 'Could not load export module. Check your connection or browser extensions.' });
       return;
     }
@@ -437,7 +438,7 @@ function BottomActionBar() {
         }
       }
     } catch (e) {
-      console.error('[CustomizeQR] Download failed:', e);
+      logger.error('[CustomizeQR] Download failed:', e);
       toast.error('Download failed', { description: 'Please try a different format or refresh the page.' });
     }
   }, [encodedContent, downloadFormat, downloadSize, errorCorrectionLevel]);
@@ -448,14 +449,14 @@ function BottomActionBar() {
     try {
       ({ copyToClipboard } = await import('@/lib/qr-generator'));
     } catch (e) {
-      console.error('[CustomizeQR] Failed to load qr-generator module:', e);
+      logger.error('[CustomizeQR] Failed to load qr-generator module:', e);
       toast.error('Copy failed', { description: 'Could not load clipboard module.' });
       return;
     }
     try {
       await copyToClipboard(encodedContent, { errorCorrectionLevel });
     } catch (e) {
-      console.error('[CustomizeQR] Copy failed:', e);
+      logger.error('[CustomizeQR] Copy failed:', e);
       toast.error('Copy failed', { description: 'Clipboard permission denied or unavailable.' });
     }
   }, [encodedContent, errorCorrectionLevel]);
@@ -693,7 +694,7 @@ function useSessionPersistence() {
             // future writes for this tab session so the UI stays responsive.
             const errName = (e as { name?: string })?.name || '';
             if (errName === 'QuotaExceededError' || errName === 'NS_ERROR_DOM_QUOTA_REACHED' || errName === 'QuotaExceeded') {
-              console.warn('[CustomizeQR] sessionStorage quota exceeded — disabling session persistence for this tab.');
+              logger.warn('[CustomizeQR] sessionStorage quota exceeded — disabling session persistence for this tab.');
               try { sessionStorage.removeItem('qrendless-customize-session'); } catch { /* ignore */ }
               persistenceDisabledRef.current = true;
               // Item 3.2 — one-time toast warning so the user knows their
@@ -863,7 +864,7 @@ function useSessionPersistence() {
     } catch (e) {
       // Corrupted JSON (e.g., browser crashed mid-write, or partial string).
       // Purge the poison so the next reload starts clean instead of crashing again.
-      console.warn('[CustomizeQR] Corrupted session data detected, clearing.', e);
+      logger.warn('[CustomizeQR] Corrupted session data detected, clearing.', e);
       try { sessionStorage.removeItem('qrendless-customize-session'); } catch { /* ignore */ }
     }
   }, []);
@@ -1031,7 +1032,7 @@ function useShareLinkRestore() {
           }
         }
       } catch (err) {
-        console.warn('[CustomizeQR] Share-link restore failed:', err);
+        logger.warn('[CustomizeQR] Share-link restore failed:', err);
       }
     })();
 
@@ -1353,7 +1354,7 @@ function useLiveQRRegeneration() {
               }
             } catch (frameErr) {
               // If frame rendering fails, fall through to raw QR display
-              console.warn('SVG frame rendering failed, showing raw QR:', frameErr);
+              logger.warn('SVG frame rendering failed, showing raw QR:', frameErr);
             }
           }
 
@@ -1376,7 +1377,7 @@ function useLiveQRRegeneration() {
           // last QR visible. The preview UI shows a retry banner.
           if (!isCancelledRef.current) {
             const msg = err instanceof Error ? err.message : 'Unknown render error';
-            console.warn('[CustomizeQR] Preview render failed:', msg);
+            logger.warn('[CustomizeQR] Preview render failed:', msg);
             startTransition(() => {
               setPreviewError(
                 msg.includes('logo')

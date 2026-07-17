@@ -72,6 +72,7 @@ import {
 } from '@/components/ui/tooltip';
 import { recommendECC, mmToPx } from '@/lib/qr-visual-utils';
 import { toast } from 'sonner';
+import { logger } from '@/lib/logger';
 import { ShareButton } from '@/components/shared/ShareButton';
 import { DesignJsonButtons } from '@/components/shared/DesignJsonButtons';
 
@@ -311,7 +312,7 @@ export default function CustomizeDownloadPage() {
     try {
       ({ downloadCustomFormat } = await import('@/lib/qr-custom-renderer'));
     } catch (e) {
-      console.error('[CustomizeQR] Failed to load qr-custom-renderer module:', e);
+      logger.error('[CustomizeQR] Failed to load qr-custom-renderer module:', e);
       toast.error('Download failed', { description: 'Could not load export module. Check your connection, ad-blocker, or browser extensions.' });
       setDownloading(false);
       return;
@@ -462,7 +463,7 @@ export default function CustomizeDownloadPage() {
     try {
       ({ generatePrintReadyPNG } = await import('@/lib/qr-custom-renderer'));
     } catch (e) {
-      console.error('[CustomizeQR] Failed to load print-ready module:', e);
+      logger.error('[CustomizeQR] Failed to load print-ready module:', e);
       toast.error('Print export failed', { description: 'Could not load export module.' });
       setDownloading(false);
       return;
@@ -485,7 +486,7 @@ export default function CustomizeDownloadPage() {
         description: `${exportDPI} DPI${printBleedEnabled ? ` · ${printBleedSize}mm bleed` : ''}${printCropMarks ? ' · crop marks' : ''}`,
       });
     } catch (err) {
-      console.error('[CustomizeQR] Print export failed:', err);
+      logger.error('[CustomizeQR] Print export failed:', err);
       toast.error('Print export failed');
     } finally {
       setDownloading(false);
@@ -502,7 +503,7 @@ export default function CustomizeDownloadPage() {
     try {
       ({ generateCustomSVG } = await import('@/lib/qr-custom-renderer'));
     } catch (e) {
-      console.error('[CustomizeQR] Failed to load SVG module:', e);
+      logger.error('[CustomizeQR] Failed to load SVG module:', e);
       toast.error('SVG export failed', { description: 'Could not load export module.' });
       setDownloading(false);
       return;
@@ -542,7 +543,7 @@ export default function CustomizeDownloadPage() {
       URL.revokeObjectURL(url);
       toast.success('SVG downloaded!', { description: 'Opens in Illustrator/Figma at any size' });
     } catch (err) {
-      console.error('[CustomizeQR] SVG export failed:', err);
+      logger.error('[CustomizeQR] SVG export failed:', err);
       toast.error('SVG export failed');
     } finally {
       setDownloading(false);
@@ -688,7 +689,7 @@ export default function CustomizeDownloadPage() {
             files['logo.png'] = bytes;
           } catch {
             // Logo decode failed — skip it but still produce the JSON-only zip.
-            console.warn('[CustomizeQR] Could not decode logo for design package; skipping logo.');
+            logger.warn('[CustomizeQR] Could not decode logo for design package; skipping logo.');
           }
         }
       }
@@ -714,7 +715,7 @@ export default function CustomizeDownloadPage() {
         duration: 4000,
       });
     } catch (e) {
-      console.error('[CustomizeQR] Design package download failed:', e);
+      logger.error('[CustomizeQR] Design package download failed:', e);
       toast.error('Could not create design package', {
         description: 'Please try downloading individual formats instead.',
       });
@@ -749,7 +750,7 @@ export default function CustomizeDownloadPage() {
     try {
       ({ generateAnimatedGIF } = await import('@/lib/qr-custom-renderer'));
     } catch (e) {
-      console.error('[CustomizeQR] Failed to load GIF module:', e);
+      logger.error('[CustomizeQR] Failed to load GIF module:', e);
       toast.error('Animated GIF generation failed', {
         description: 'Could not load the GIF encoder module.',
       });
@@ -790,7 +791,7 @@ export default function CustomizeDownloadPage() {
     } catch (e) {
       // Item 5.1 — surface the error with the spec'd toast message + full console log.
       const msg = e instanceof Error ? e.message : String(e);
-      console.error('[CustomizeQR] Animated GIF generation failed:', e);
+      logger.error('[CustomizeQR] Animated GIF generation failed:', e);
       toast.error('Animated GIF generation failed', {
         description: msg,
         duration: 8000,

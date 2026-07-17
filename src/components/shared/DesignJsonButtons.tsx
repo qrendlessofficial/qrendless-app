@@ -68,6 +68,7 @@ import {
   readDesignFile,
   type DesignStoreLike,
 } from '@/lib/design-file';
+import { logger } from '@/lib/logger';
 
 // ─── Store API type ─────────────────────────────────────────────────────────
 // Minimal structural type matching Zustand's store hook object. Both
@@ -132,7 +133,7 @@ export function DesignJsonButtons({
         duration: 4000,
       });
     } catch (e) {
-      console.error('[DesignJsonButtons] Save design failed:', e);
+      logger.error('[DesignJsonButtons] Save design failed:', e);
       toast.error('Could not save design', { description: 'Please try again.' });
     }
   }, [store, filename]);
@@ -169,7 +170,7 @@ export function DesignJsonButtons({
         try {
           onBeforeApply(storeState);
         } catch (hookErr) {
-          console.warn('[DesignJsonButtons] onBeforeApply threw (ignored):', hookErr);
+          logger.warn('[DesignJsonButtons] onBeforeApply threw (ignored):', hookErr);
         }
       }
 
@@ -190,7 +191,7 @@ export function DesignJsonButtons({
         try {
           onAfterApply(storeState, parsed, result);
         } catch (hookErr) {
-          console.warn('[DesignJsonButtons] onAfterApply threw (ignored):', hookErr);
+          logger.warn('[DesignJsonButtons] onAfterApply threw (ignored):', hookErr);
         }
       }
 
@@ -225,7 +226,7 @@ export function DesignJsonButtons({
         duration: 4000,
       });
     } catch (err) {
-      console.error('[DesignJsonButtons] Load design failed:', err);
+      logger.error('[DesignJsonButtons] Load design failed:', err);
       toast.error('Could not load design', {
         description:
           err instanceof Error ? err.message : 'Invalid design file.',

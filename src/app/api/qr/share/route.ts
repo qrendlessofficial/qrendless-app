@@ -24,6 +24,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { nanoid } from 'nanoid';
 import { getDb } from '@/lib/db';
+import { logger } from '@/lib/logger';
 
 // Cloudflare Edge compatibility: Prisma Client requires the Node.js runtime
 // because it uses the libquery native engine. On Cloudflare Pages,
@@ -85,7 +86,7 @@ export async function POST(req: NextRequest) {
     });
   } catch (err) {
     // Generic error — no internal details or exact size leaked
-    console.error('[api/qr/share] POST failed:', err);
+    logger.error('[api/qr/share] POST failed:', err);
     return NextResponse.json(
       { error: 'Failed to store share state.' },
       { status: 500 }

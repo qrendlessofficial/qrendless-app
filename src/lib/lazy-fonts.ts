@@ -7,6 +7,8 @@
 let fontsLoaded = false;
 let fontsLoading = false;
 
+import { logger } from '@/lib/logger';
+
 export function loadCustomizeFonts(): void {
   if (fontsLoaded || fontsLoading) return;
   fontsLoading = true;
@@ -21,7 +23,7 @@ export function loadCustomizeFonts(): void {
   };
   link.onerror = () => {
     fontsLoading = false;
-    console.warn('[lazy-fonts] Failed to load Google Fonts');
+    logger.warn('[lazy-fonts] Failed to load Google Fonts');
   };
   document.head.appendChild(link);
 }

@@ -12,6 +12,7 @@ import LZString from 'lz-string';
 import type { DotStyle, FinderStyle, FinderInnerStyle, GradientType, FrameStyle, StyleTemplate, LogoBgShape, BackgroundPattern, DotArrangement } from './customize-store';
 import type { QRFrameTemplate } from './qr-frame-templates';
 import { getFrameTemplateById, QR_FRAME_TEMPLATES, resolveFontFamily } from './qr-frame-templates';
+import { logger } from '@/lib/logger';
 
 // ─── SVG Template Frame Detection ─────────────────────────────────────────────
 // SVG template frames (like 'rounded-pill-frame', 'badge-circle-frame') are
@@ -5573,7 +5574,7 @@ export async function generateCustomQR(
           `${NOISE_MAX_DIMENSION}px safe limit. Your QR was exported without the grain overlay ` +
           `to prevent a memory crash on low-RAM devices.`;
         warnings.push(warnMsg);
-        console.warn(`[qr-custom-renderer] ${warnMsg}`);
+        logger.warn(`[qr-custom-renderer] ${warnMsg}`);
       } else {
         ctx.save();
         ctx.globalCompositeOperation = 'overlay';
@@ -5681,7 +5682,7 @@ export async function generateCustomQR(
 
         ctx.restore();
       } catch (logoErr) {
-        console.warn('Logo rendering failed:', logoErr);
+        logger.warn('Logo rendering failed:', logoErr);
       }
     }
 
@@ -5694,7 +5695,7 @@ export async function generateCustomQR(
     try {
       dataUrl = canvas.toDataURL('image/png', 1.0);
     } catch (e) {
-      console.warn('[QREndless] canvas.toDataURL threw on first attempt; retrying after 100ms.', e);
+      logger.warn('[QREndless] canvas.toDataURL threw on first attempt; retrying after 100ms.', e);
     }
     if (!dataUrl) {
       // Wait 100ms then retry. Firefox sometimes needs a tick to flush the
@@ -8638,7 +8639,7 @@ export async function generatePrintReadyPNG(
   // ends up with no bleed at all.
   if (bleedSize > 0) {
     if (totalW <= baseW) {
-      console.warn(
+      logger.warn(
         '[QREndless] Print bleed may not have been applied correctly: ' +
         `canvas width ${totalW}px is not larger than base QR width ${baseW}px. ` +
         'The bleed area is missing from the output.'
@@ -8651,7 +8652,7 @@ export async function generatePrintReadyPNG(
         const sample = ctx.getImageData(0, 0, 1, 1).data;
         const cornerAlpha = sample[3];
         if (cornerAlpha === 0) {
-          console.warn(
+          logger.warn(
             '[QREndless] Print bleed may not have been applied correctly: ' +
             'bleed area is transparent (expected a white fill). ' +
             'The bleed fill step may have been skipped.'
@@ -8983,7 +8984,7 @@ async function ensureFrameFontLoaded(fontFamilyStack: string): Promise<void> {
     // Font failed to load (offline, CDN unreachable, bad name). The CSS
     // stack's fallback (Georgia/Arial) will be used by the browser when
     // rasterizing the SVG. Log once per font so the console isn't spammed.
-    console.info(`[QREndless] font unavailable, using fallback: ${fontName}`);
+    logger.info(`[QREndless] font unavailable, using fallback: ${fontName}`);
     _loadedFontCache.add(fontName); // don't retry this session
   }
 }

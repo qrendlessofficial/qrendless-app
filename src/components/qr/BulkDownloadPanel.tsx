@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 
 // ─── Enterprise: Yield to main thread to prevent UI freezing ────────────────────
 const yieldToMainThread = () => new Promise<void>(resolve => setTimeout(resolve, 0));

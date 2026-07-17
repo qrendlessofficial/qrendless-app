@@ -16,6 +16,7 @@
  */
 
 import { useEffect } from 'react';
+import { logger } from '@/lib/logger';
 
 export function ServiceWorkerRegister() {
   useEffect(() => {
@@ -32,7 +33,7 @@ export function ServiceWorkerRegister() {
         .catch((err) => {
           // Silent — SW registration failure is non-fatal. The app still works
           // online; it just won't have offline support.
-          console.warn('[SW] registration failed:', err);
+          logger.warn('[SW] registration failed:', err);
         });
     };
 

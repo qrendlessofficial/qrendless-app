@@ -17,6 +17,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getDb } from '@/lib/db';
+import { logger } from '@/lib/logger';
 
 // Cloudflare Edge compatibility: Prisma Client requires the Node.js runtime.
 // On Cloudflare Pages, @cloudflare/next-on-pages provides a Node.js compat
@@ -80,7 +81,7 @@ export async function GET(
       state: record.state,
     });
   } catch (err) {
-    console.error('[api/qr/share/[id]] GET failed:', err);
+    logger.error('[api/qr/share/[id]] GET failed:', err);
     return NextResponse.json(
       { error: 'Failed to fetch share state.' },
       { status: 500 }

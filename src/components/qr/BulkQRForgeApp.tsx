@@ -18,6 +18,7 @@ import { Badge } from '@/components/ui/badge';
 import { UploadJsonButton } from '@/components/shared/UploadJsonButton';
 import { get, set, del } from 'idb-keyval';
 import { toast } from 'sonner';
+import { logger } from '@/lib/logger';
 
 import BulkCategoryGrid from '@/components/qr/BulkCategoryGrid';
 // ✅ Performance: Lazy-load BulkTypeList — it depends on the 800KB QR_TYPES dictionary.
@@ -59,7 +60,7 @@ class BulkErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    console.error('[BulkQR ErrorBoundary]', error, errorInfo);
+    logger.error('[BulkQR ErrorBoundary]', error, errorInfo);
   }
 
   render() {
@@ -521,7 +522,7 @@ function useSessionPersistence() {
 
           await set(IDB_KEY, toSave);
         } catch (e) {
-          console.error('[BulkQR] Failed to save session to IndexedDB:', e);
+          logger.error('[BulkQR] Failed to save session to IndexedDB:', e);
           // 🔴 FIX L3: Add a recovery action button to the quota-exceeded toast.
           // Previously the user saw a warning but had no way to clear old session data,
           // reduce saved rows, or retry. Now they can clear the saved session directly.

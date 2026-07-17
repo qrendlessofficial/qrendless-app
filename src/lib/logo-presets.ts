@@ -11,6 +11,8 @@
 
 export type LogoPresetCategory = 'social' | 'tech' | 'utility' | 'lifestyle' | 'emoji';
 
+import { logger } from '@/lib/logger';
+
 export interface LogoPreset {
   /** Stable identifier (also used as the persisted `logoPresetKey`). */
   key: string;
@@ -1166,7 +1168,7 @@ export async function textToLogoDataUrl(text: string, opts: TextLogoOptions): Pr
     const canvasUrl = await buildTextLogoCanvas(text, opts);
     if (canvasUrl) return canvasUrl;
   } catch (e) {
-    console.warn('[TextLogo] Canvas render failed, falling back to SVG:', e);
+    logger.warn('[TextLogo] Canvas render failed, falling back to SVG:', e);
   }
   // Fallback: SVG with system font stacks.
   const svg = buildTextLogoSvg(text, opts);

@@ -71,6 +71,7 @@ import { Badge } from '@/components/ui/badge';
 
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
+import { logger } from '@/lib/logger';
 
 // ─── Format Label Helper ───────────────────────────────────────────────────
 
@@ -892,7 +893,7 @@ function CameraScanner() {
           droppedFrameCountRef.current++;
           const devNow = performance.now();
           if (devNow - lastDroppedFrameLogRef.current > 5000) {
-            console.warn(
+            logger.warn(
               `[QREndless Camera] ${droppedFrameCountRef.current} frames skipped — worker pool queue depth: ${getScannerPool().queueDepth}, busy: ${getScannerPool().busyCount}/${getScannerPool().workerCount}`
             );
             lastDroppedFrameLogRef.current = devNow;

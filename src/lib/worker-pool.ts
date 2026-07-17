@@ -18,6 +18,7 @@
  */
 
 import type { DecodedResult } from '@/workers/zxing-worker';
+import { logger } from '@/lib/logger';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -89,7 +90,7 @@ class ScannerWorkerPool {
           worker.onmessage = (e) => this.handleResult(worker, e.data);
           worker.onerror = (err) => {
             if (process.env.NODE_ENV === 'development') {
-              console.warn('[QREndless] Worker runtime error:', err);
+              logger.warn('[QREndless] Worker runtime error:', err);
             }
             this.busyWorkers.delete(worker);
             this.processQueue();
@@ -98,11 +99,11 @@ class ScannerWorkerPool {
         }
 
         if (process.env.NODE_ENV === 'development') {
-          console.log(`[QREndless] Scanner Worker Pool: ${workerCount} workers spawned`);
+          logger.log(`[QREndless] Scanner Worker Pool: ${workerCount} workers spawned`);
         }
       } catch (err) {
         if (process.env.NODE_ENV === 'development') {
-          console.warn('[QREndless] Worker Pool init failed:', err);
+          logger.warn('[QREndless] Worker Pool init failed:', err);
         }
       }
 
@@ -163,7 +164,7 @@ class ScannerWorkerPool {
     // Queue overflow protection
     if (this.taskQueue.length >= MAX_QUEUE_SIZE) {
       if (process.env.NODE_ENV === 'development') {
-        console.warn('[QREndless] Worker pool queue overflow, dropping scan');
+        logger.warn('[QREndless] Worker pool queue overflow, dropping scan');
       }
       return [];
     }
@@ -222,7 +223,7 @@ class ScannerWorkerPool {
     // VECTOR 2: Validate buffer before transfer — catch neutered buffers
     if (task.imageBuffer.byteLength === 0) {
       if (process.env.NODE_ENV === 'development') {
-        console.warn(
+        logger.warn(
           `[QREndless Worker Pool] VECTOR 2: Neutered buffer detected for task ${task.id.slice(0, 8)}. Buffer is 0 bytes — skipping.`
         );
       }
@@ -238,7 +239,7 @@ class ScannerWorkerPool {
 
     // VECTOR 4: Dev-mode queue depth warning
     if (process.env.NODE_ENV === 'development' && this.taskQueue.length > 10) {
-      console.warn(
+      logger.warn(
         `[QREndless Worker Pool] VECTOR 4: Queue depth ${this.taskQueue.length} — pool may be falling behind camera scan rate. Workers: ${this.workers.length}, busy: ${this.busyWorkers.size}`
       );
     }
