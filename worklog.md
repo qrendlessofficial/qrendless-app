@@ -1217,3 +1217,32 @@ Stage Summary:
 - Debounced hamburger clicks prevent double-tap jank
 - touch-action: manipulation eliminates 300ms tap delay
 - All existing functionality preserved — app compiles and serves 200 OK
+
+---
+Task ID: mobile-nav-optimization
+Agent: Main Agent
+Task: Optimize mobile hamburger menu and navigation drawer for butter-smooth 60fps performance
+
+Work Log:
+- Diagnosed root cause of mobile lag: Radix Dialog (Sheet) uses Portal, focus trap, scroll lock, and CSS keyframe animations (animate-in/animate-out) that cause paint storms on mobile GPUs
+- Removed 180ms debounce from hamburger — was making clicks feel unresponsive/delayed
+- Built custom `MobileNavDrawer` component replacing Radix Sheet entirely
+- Drawer uses pure `transform: translateX()` for slide animation (GPU-composited, zero layout thrashing)
+- Overlay uses pure `opacity` transition (GPU-composited)
+- No Portal, no focus trap, no scroll lock — eliminates all Radix Dialog overhead
+- Uses `prevOpenRef` pattern to track open/close transitions without dependency array size changes
+- Drawer unmounts after close animation via `onTransitionEnd` callback
+- Tool clicks apply mode switch INSTANTLY — no waiting for drawer animation
+- Hamburger animation tuned: 180ms cubic-bezier for line rotation, 150ms/120ms for middle line collapse
+- `active:scale-[0.93]` with `duration-75` for instant tap feedback
+- All drawer buttons use inline styles for minimal CSS overhead + `touchAction: manipulation`
+- `will-change: transform` + `backfaceVisibility: hidden` on all animated elements
+- Removed Sheet imports from page.tsx
+- Verified with Agent Browser: open, close, toggle, rapid clicks, tool navigation all work flawlessly
+- Zero React errors in console after fix
+
+Stage Summary:
+- Custom GPU-accelerated mobile drawer replaces laggy Radix Sheet
+- Hamburger is instant (no debounce), butter-smooth 3-line → X animation
+- Tool navigation is instant — mode switches on click, drawer slides away in parallel
+- All interactions tested and verified on mobile viewport (375x812)

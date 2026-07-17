@@ -36,13 +36,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetDescription,
-} from '@/components/ui/sheet';
+
 import { useState, useCallback, useEffect, useMemo, memo, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { ScrollRootProvider } from '@/lib/scroll-root-context';
@@ -150,64 +144,48 @@ const MORE_TOOLS: AppMode[] = TOOL_NAV_ITEMS.filter((t) => !QUICK_TOOLS.includes
 
 // ─── App Header (always visible) ──────────────────────────────────────────────
 
-// ─── Animated Hamburger ─────────────────────────────────────────────────────
-// Pure CSS/transform-based 3-line hamburger → X animation.
-// Uses ONLY transform + opacity (GPU-composited, zero layout thrashing).
-// 200ms cubic-bezier for buttery-smooth feel on mobile.
+// ─── Animated Hamburger (3-line → X) ────────────────────────────────────
+// Pure CSS/transform animation. GPU-composited, zero layout thrashing.
+// No debounce — instant response for buttery feel.
 
 function AnimatedHamburger({ isOpen, onClick }: { isOpen: boolean; onClick: () => void }) {
-  // Debounce clicks to prevent double-tap jank
-  const lastClickRef = useRef(0);
-
-  const handleClick = useCallback(() => {
-    const now = Date.now();
-    if (now - lastClickRef.current < 180) return; // 180ms debounce
-    lastClickRef.current = now;
-    onClick();
-  }, [onClick]);
-
   return (
     <button
       type="button"
-      onClick={handleClick}
-      className="lg:hidden h-11 w-11 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent flex items-center justify-center active:scale-[0.97] transition-transform duration-100 touch-manipulation"
+      onClick={onClick}
+      className="lg:hidden h-11 w-11 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent flex items-center justify-center active:scale-[0.93] transition-transform duration-75 touch-manipulation"
       style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}
       aria-label={isOpen ? 'Close navigation menu' : 'Open navigation menu'}
       aria-expanded={isOpen}
     >
-      <span className="relative h-5 w-5" style={{ willChange: 'transform' }}>
-        {/* Line 1 — rotates 45deg + translates down to center */}
+      <span className="relative h-[18px] w-5" style={{ willChange: 'transform' }}>
         <span
           className="absolute left-0 h-[2px] w-full rounded-full bg-current origin-center"
           style={{
-            top: '2px',
-            transform: isOpen ? 'translateY(7px) rotate(45deg)' : 'translateY(0) rotate(0deg)',
-            opacity: 1,
-            transition: 'transform 200ms cubic-bezier(0.4, 0, 0.2, 1), opacity 200ms cubic-bezier(0.4, 0, 0.2, 1)',
+            top: '1px',
+            transform: isOpen ? 'translateY(8px) rotate(45deg)' : 'translateY(0) rotate(0deg)',
+            transition: 'transform 180ms cubic-bezier(0.4, 0, 0.2, 1)',
             willChange: 'transform',
             backfaceVisibility: 'hidden',
           }}
         />
-        {/* Line 2 — fades out + scales X to 0 */}
         <span
           className="absolute left-0 h-[2px] w-full rounded-full bg-current origin-center"
           style={{
-            top: '9px',
+            top: '8px',
             transform: isOpen ? 'scaleX(0)' : 'scaleX(1)',
             opacity: isOpen ? 0 : 1,
-            transition: 'transform 200ms cubic-bezier(0.4, 0, 0.2, 1), opacity 200ms cubic-bezier(0.4, 0, 0.2, 1)',
+            transition: 'transform 150ms cubic-bezier(0.4, 0, 0.2, 1), opacity 120ms cubic-bezier(0.4, 0, 0.2, 1)',
             willChange: 'transform, opacity',
             backfaceVisibility: 'hidden',
           }}
         />
-        {/* Line 3 — rotates -45deg + translates up to center */}
         <span
           className="absolute left-0 h-[2px] w-full rounded-full bg-current origin-center"
           style={{
-            top: '16px',
-            transform: isOpen ? 'translateY(-7px) rotate(-45deg)' : 'translateY(0) rotate(0deg)',
-            opacity: 1,
-            transition: 'transform 200ms cubic-bezier(0.4, 0, 0.2, 1), opacity 200ms cubic-bezier(0.4, 0, 0.2, 1)',
+            top: '15px',
+            transform: isOpen ? 'translateY(-8px) rotate(-45deg)' : 'translateY(0) rotate(0deg)',
+            transition: 'transform 180ms cubic-bezier(0.4, 0, 0.2, 1)',
             willChange: 'transform',
             backfaceVisibility: 'hidden',
           }}
@@ -217,11 +195,200 @@ function AnimatedHamburger({ isOpen, onClick }: { isOpen: boolean; onClick: () =
   );
 }
 
+// ─── GPU-Accelerated Mobile Navigation Drawer ────────────────────────────
+// Custom replacement for Radix Sheet. Uses pure transform + opacity (GPU-composited)
+// for buttery 60fps animation on mobile. No focus trap, no scroll lock, no Portal —
+// those are what make Radix Dialog feel laggy/stuttery.
+
+function MobileNavDrawer({
+  isOpen,
+  onClose,
+  mode,
+  onNavClick,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  mode: AppMode;
+  onNavClick: (toolMode: AppMode) => void;
+}) {
+  const isHome = mode === 'home';
+  // Track animation state to prevent premature DOM removal
+  const [isVisible, setIsVisible] = useState(false);
+  const [isAnimating, setIsAnimating] = useState(false);
+  const prevOpenRef = useRef(false);
+
+  useEffect(() => {
+    const wasOpen = prevOpenRef.current;
+    prevOpenRef.current = isOpen;
+
+    if (isOpen && !wasOpen) {
+      // Opening: mount immediately, then animate in on next frame
+      setIsVisible(true);
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => setIsAnimating(true));
+      });
+    } else if (!isOpen && wasOpen) {
+      // Closing: animate out, then unmount after animation completes
+      setIsAnimating(false);
+    }
+  }, [isOpen]);
+
+  // Unmount after close animation finishes
+  const handleTransitionEnd = useCallback(() => {
+    if (!isAnimating && !isOpen) {
+      setIsVisible(false);
+    }
+  }, [isAnimating, isOpen]);
+
+  const handleNavClick = useCallback((toolMode: AppMode) => {
+    // Apply mode switch INSTANTLY — no waiting for drawer animation
+    onNavClick(toolMode);
+    // Just close — the useEffect will handle isAnimating=false
+    onClose();
+  }, [onNavClick, onClose]);
+
+  if (!isVisible) return null;
+
+  return (
+    <>
+      {/* Overlay — pure opacity transition (GPU-composited) */}
+      <div
+        onClick={handleNavClick.bind(null, mode)}
+        style={{
+          position: 'fixed',
+          inset: 0,
+          zIndex: 40,
+          backgroundColor: 'rgba(0,0,0,0.4)',
+          opacity: isAnimating ? 1 : 0,
+          transition: 'opacity 160ms cubic-bezier(0.4, 0, 0.2, 1)',
+          willChange: 'opacity',
+          backfaceVisibility: 'hidden',
+        }}
+        aria-hidden="true"
+      />
+      {/* Drawer panel — pure translateX (GPU-composited) */}
+      <nav
+        onTransitionEnd={handleTransitionEnd}
+        style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          bottom: 0,
+          width: '288px',
+          maxWidth: '85vw',
+          zIndex: 50,
+          backgroundColor: 'var(--background)',
+          borderRight: '1px solid var(--border)',
+          boxShadow: isAnimating ? '4px 0 24px rgba(0,0,0,0.15)' : 'none',
+          transform: isAnimating ? 'translateX(0)' : 'translateX(-100%)',
+          transition: 'transform 200ms cubic-bezier(0.32, 0.72, 0, 1), box-shadow 200ms ease',
+          willChange: 'transform',
+          backfaceVisibility: 'hidden',
+          overflowY: 'auto',
+          WebkitOverflowScrolling: 'touch',
+          display: 'flex',
+          flexDirection: 'column',
+        }}
+        aria-label="Mobile navigation"
+      >
+        {/* Header */}
+        <div style={{ padding: '16px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+          <div style={{ display: 'flex', height: '32px', width: '32px', alignItems: 'center', justifyContent: 'center', borderRadius: '8px', backgroundColor: 'var(--primary)', flexShrink: 0 }}>
+            <QrCode style={{ height: '16px', width: '16px', color: 'var(--primary-foreground)' }} />
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <span style={{ fontSize: '14px', fontWeight: 800, letterSpacing: '-0.01em', color: 'var(--foreground)', lineHeight: 1 }}>
+              QREndless{' '}
+              <span style={{ fontSize: '10px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--primary)' }}>PRO</span>
+            </span>
+            <span style={{ fontSize: '10px', color: 'var(--muted-foreground)', fontWeight: 500, lineHeight: '1.2' }}>Free QR Code Toolkit</span>
+          </div>
+        </div>
+
+        {/* Home link */}
+        <div style={{ padding: '12px' }}>
+          <button
+            onClick={() => handleNavClick('home')}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '12px',
+              width: '100%',
+              borderRadius: '12px',
+              padding: '12px',
+              fontSize: '14px',
+              fontWeight: 500,
+              backgroundColor: isHome ? 'var(--primary)' : 'transparent',
+              color: isHome ? 'var(--primary-foreground)' : 'var(--muted-foreground)',
+              border: 'none',
+              cursor: 'pointer',
+              touchAction: 'manipulation',
+              WebkitTapHighlightColor: 'transparent',
+              transition: 'background-color 100ms ease',
+            }}
+          >
+            <HomeIcon style={{ height: '20px', width: '20px' }} />
+            <span>Home</span>
+          </button>
+        </div>
+
+        {/* Tools section */}
+        <div style={{ padding: '0 12px 4px' }}>
+          <p style={{ padding: '0 12px', fontSize: '10px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--muted-foreground)', margin: 0 }}>Tools</p>
+        </div>
+        <div style={{ padding: '0 12px 12px', display: 'flex', flexDirection: 'column', gap: '2px', flex: 1, overflowY: 'auto' }}>
+          {TOOL_NAV_ITEMS.map((toolMode) => {
+            const toolMeta = TOOL_META[toolMode];
+            const ToolIcon = toolMeta.icon;
+            const isActive = mode === toolMode;
+            return (
+              <button
+                key={toolMode}
+                onClick={() => handleNavClick(toolMode)}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '12px',
+                  width: '100%',
+                  borderRadius: '12px',
+                  padding: '12px',
+                  fontSize: '14px',
+                  fontWeight: 500,
+                  backgroundColor: isActive ? 'var(--primary)' : 'transparent',
+                  color: isActive ? 'var(--primary-foreground)' : 'var(--muted-foreground)',
+                  border: 'none',
+                  cursor: 'pointer',
+                  touchAction: 'manipulation',
+                  WebkitTapHighlightColor: 'transparent',
+                  transition: 'background-color 100ms ease',
+                }}
+              >
+                <div style={{
+                  display: 'flex',
+                  height: '32px',
+                  width: '32px',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  borderRadius: '8px',
+                  flexShrink: 0,
+                  backgroundColor: isActive ? 'rgba(255,255,255,0.2)' : 'var(--accent)',
+                }}>
+                  <ToolIcon style={{ height: '16px', width: '16px' }} />
+                </div>
+                <span>{toolMeta.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+    </>
+  );
+}
+
 function AppHeader() {
   const mode = useModeStore((s) => s.mode);
   const setMode = useModeStore((s) => s.setMode);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const isHome = mode === 'home';
 
   // ── Global persistence buttons (My Designs / History / Share) ──
   // These dispatch window CustomEvents that <GlobalPersistenceUI> (mounted
@@ -255,12 +422,9 @@ function AppHeader() {
     });
   }, [setMode]);
 
-  // Mobile: close Sheet AND switch mode simultaneously.
-  // Previously we deferred setMode until after Sheet finished closing,
-  // which caused a visible "dual reflect": old content → Sheet closing → old
-  // content still → spinner → new tool. Now we apply mode IMMEDIATELY on
-  // click so the new tool starts loading while the Sheet is still animating
-  // closed. By the time Sheet finishes its 150ms exit, new content is ready.
+  // Mobile: INSTANT mode switch + close drawer simultaneously.
+  // No animation blocking — mode applies on click, drawer slides away in parallel.
+  // By the time the 200ms drawer exit finishes, the new tool is already rendered.
   const handleMobileNavClick = useCallback((toolMode: AppMode) => {
     setMobileMenuOpen(false);
     setMode(toolMode);
@@ -412,7 +576,6 @@ function AppHeader() {
           <div className="w-px h-5 bg-border/50 mx-0.5 hidden sm:block" />
 
           <ThemeToggle />
-          {/* Mobile hamburger menu — animated 3-line → X */}
           <AnimatedHamburger
             isOpen={mobileMenuOpen}
             onClick={() => setMobileMenuOpen((prev) => !prev)}
@@ -420,76 +583,13 @@ function AppHeader() {
         </div>
       </div>
 
-      {/* ── Mobile Sheet Menu ── */}
-      <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
-        <SheetContent side="left" className="w-72 p-0">
-          <SheetHeader className="p-4 pb-2 border-b border-border/40">
-            <SheetTitle className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary shrink-0 shadow-sm shadow-primary/20">
-                <QrCode className="h-4 w-4 text-primary-foreground" />
-              </div>
-              <div className="flex flex-col">
-                <span className="text-sm font-extrabold tracking-tight text-foreground leading-none">
-                  QREndless{' '}
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-primary dark:text-foreground">
-                    PRO
-                  </span>
-                </span>
-                <span className="text-[10px] text-muted-foreground font-medium leading-tight">
-                  Free QR Code Toolkit
-                </span>
-              </div>
-            </SheetTitle>
-            <SheetDescription className="sr-only">Navigation menu for QREndless tools</SheetDescription>
-          </SheetHeader>
-
-          {/* Home link */}
-          <div className="p-3">
-            <button
-              onClick={() => handleMobileNavClick('home')}
-              className={`flex items-center gap-3 w-full rounded-xl px-3 py-3 text-sm font-medium transition-transform duration-100 active:scale-[0.97] touch-manipulation ${
-                isHome
-                  ? 'bg-primary/10 text-primary'
-                  : 'text-muted-foreground hover:text-foreground hover:bg-accent'
-              }`}
-            >
-              <HomeIcon className="h-5 w-5" />
-              <span>Home</span>
-            </button>
-          </div>
-
-          {/* Tools section */}
-          <div className="px-3 pb-1">
-            <p className="px-3 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Tools</p>
-          </div>
-          <div className="px-3 pb-3 flex flex-col gap-0.5">
-            {TOOL_NAV_ITEMS.map((toolMode) => {
-              const toolMeta = TOOL_META[toolMode];
-              const ToolIcon = toolMeta.icon;
-              const isActive = mode === toolMode;
-
-              return (
-                <button
-                  key={toolMode}
-                  onClick={() => handleMobileNavClick(toolMode)}
-                  className={`flex items-center gap-3 w-full rounded-xl px-3 py-3 text-sm font-medium transition-transform duration-100 active:scale-[0.97] touch-manipulation ${
-                    isActive
-                      ? `bg-primary text-primary-foreground shadow-sm`
-                      : 'text-muted-foreground hover:text-foreground hover:bg-accent'
-                  }`}
-                >
-                  <div className={`flex h-8 w-8 items-center justify-center rounded-lg shrink-0 ${
-                    isActive ? 'bg-white/20' : 'bg-accent/60'
-                  }`}>
-                    <ToolIcon className="h-4 w-4" />
-                  </div>
-                  <span>{toolMeta.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </SheetContent>
-      </Sheet>
+      {/* ── GPU-Accelerated Mobile Navigation Drawer ── */}
+      <MobileNavDrawer
+        isOpen={mobileMenuOpen}
+        onClose={() => setMobileMenuOpen(false)}
+        mode={mode}
+        onNavClick={handleMobileNavClick}
+      />
     </header>
   );
 }
