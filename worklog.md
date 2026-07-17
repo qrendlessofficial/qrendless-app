@@ -1185,3 +1185,35 @@ Stage Summary:
 - Landing page messaging updated throughout to reflect "keep style, replace data" concept
 - Bug fix: non-standard QR data no longer triggers resetAll() which wiped the style DNA
 - Browser-verified end-to-end: Upload → Data Entry → Generate → Download (PNG/SVG) works correctly
+
+---
+Task ID: 1
+Agent: full-stack-developer
+Task: Optimize header & hamburger menu for mobile smoothness
+
+Work Log:
+- Created AnimatedHamburger component with pure CSS/transform-based 3-line → X animation (GPU-composited, zero layout thrashing)
+- Line 1: rotates 45deg + translateY to center; Line 2: fades + scaleX to 0; Line 3: rotates -45deg + translateY to center
+- All transitions 200ms cubic-bezier(0.4, 0, 0.2, 1) with will-change and backface-visibility: hidden
+- Replaced static lucide Menu icon with AnimatedHamburger
+- Hamburger now toggles (open/close) instead of only opening
+- Added 180ms debounce on hamburger click to prevent double-tap jank
+- Added touch-action: manipulation and WebkitTapHighlightColor: transparent to hamburger
+- Removed backdrop-blur-md from header (replaced with bg-background/95 only)
+- Added contain: layout style paint to header for GPU isolation
+- Replaced all active:scale-95 and active:scale-[0.98] with active:scale-[0.97] + transition-transform duration-100
+- Changed transition-all to transition-transform duration-100 on all interactive buttons
+- Added touch-manipulation class to mobile Sheet nav buttons
+- Optimized Sheet component: reduced durations from 200ms→150ms for snappier feel
+- Wrapped AppHeader in React.memo as AppHeaderMemo
+- Removed unused Menu import from lucide-react
+
+Stage Summary:
+- Custom animated hamburger with GPU-composited CSS transforms replaces static Menu icon
+- Header no longer uses backdrop-blur (major mobile GPU savings)
+- All interactive elements use transform-only transitions (no layout thrashing)
+- Sheet animations 150ms for snappier mobile feel
+- AppHeader memoized to prevent unnecessary re-renders
+- Debounced hamburger clicks prevent double-tap jank
+- touch-action: manipulation eliminates 300ms tap delay
+- All existing functionality preserved — app compiles and serves 200 OK

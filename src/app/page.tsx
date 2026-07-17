@@ -18,7 +18,6 @@ import {
   Home as HomeIcon,
   Zap,
   Shield,
-  Menu,
   Bookmark,
   History as HistoryIcon,
   Share2,
@@ -151,6 +150,73 @@ const MORE_TOOLS: AppMode[] = TOOL_NAV_ITEMS.filter((t) => !QUICK_TOOLS.includes
 
 // ─── App Header (always visible) ──────────────────────────────────────────────
 
+// ─── Animated Hamburger ─────────────────────────────────────────────────────
+// Pure CSS/transform-based 3-line hamburger → X animation.
+// Uses ONLY transform + opacity (GPU-composited, zero layout thrashing).
+// 200ms cubic-bezier for buttery-smooth feel on mobile.
+
+function AnimatedHamburger({ isOpen, onClick }: { isOpen: boolean; onClick: () => void }) {
+  // Debounce clicks to prevent double-tap jank
+  const lastClickRef = useRef(0);
+
+  const handleClick = useCallback(() => {
+    const now = Date.now();
+    if (now - lastClickRef.current < 180) return; // 180ms debounce
+    lastClickRef.current = now;
+    onClick();
+  }, [onClick]);
+
+  return (
+    <button
+      type="button"
+      onClick={handleClick}
+      className="lg:hidden h-11 w-11 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent flex items-center justify-center active:scale-[0.97] transition-transform duration-100 touch-manipulation"
+      style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}
+      aria-label={isOpen ? 'Close navigation menu' : 'Open navigation menu'}
+      aria-expanded={isOpen}
+    >
+      <span className="relative h-5 w-5" style={{ willChange: 'transform' }}>
+        {/* Line 1 — rotates 45deg + translates down to center */}
+        <span
+          className="absolute left-0 h-[2px] w-full rounded-full bg-current origin-center"
+          style={{
+            top: '2px',
+            transform: isOpen ? 'translateY(7px) rotate(45deg)' : 'translateY(0) rotate(0deg)',
+            opacity: 1,
+            transition: 'transform 200ms cubic-bezier(0.4, 0, 0.2, 1), opacity 200ms cubic-bezier(0.4, 0, 0.2, 1)',
+            willChange: 'transform',
+            backfaceVisibility: 'hidden',
+          }}
+        />
+        {/* Line 2 — fades out + scales X to 0 */}
+        <span
+          className="absolute left-0 h-[2px] w-full rounded-full bg-current origin-center"
+          style={{
+            top: '9px',
+            transform: isOpen ? 'scaleX(0)' : 'scaleX(1)',
+            opacity: isOpen ? 0 : 1,
+            transition: 'transform 200ms cubic-bezier(0.4, 0, 0.2, 1), opacity 200ms cubic-bezier(0.4, 0, 0.2, 1)',
+            willChange: 'transform, opacity',
+            backfaceVisibility: 'hidden',
+          }}
+        />
+        {/* Line 3 — rotates -45deg + translates up to center */}
+        <span
+          className="absolute left-0 h-[2px] w-full rounded-full bg-current origin-center"
+          style={{
+            top: '16px',
+            transform: isOpen ? 'translateY(-7px) rotate(-45deg)' : 'translateY(0) rotate(0deg)',
+            opacity: 1,
+            transition: 'transform 200ms cubic-bezier(0.4, 0, 0.2, 1), opacity 200ms cubic-bezier(0.4, 0, 0.2, 1)',
+            willChange: 'transform',
+            backfaceVisibility: 'hidden',
+          }}
+        />
+      </span>
+    </button>
+  );
+}
+
 function AppHeader() {
   const mode = useModeStore((s) => s.mode);
   const setMode = useModeStore((s) => s.setMode);
@@ -212,12 +278,12 @@ function AppHeader() {
   }, [setMode]);
 
   return (
-    <header className="shrink-0 w-full bg-background/95 backdrop-blur-md border-b border-border/40 supports-[backdrop-filter]:bg-background/80 z-50">
+    <header className="shrink-0 w-full bg-background/95 border-b border-border/40 z-50" style={{ contain: 'layout style paint' }}>
       <div className="mx-auto flex h-14 sm:h-14 max-w-7xl items-center px-2 sm:px-4 gap-1 sm:gap-3">
         {/* Brand / Home link — always visible */}
         <button
           onClick={() => handleDesktopNavClick('home')}
-          className="flex items-center gap-2 sm:gap-2.5 shrink-0 rounded-lg px-1.5 sm:px-2 py-1.5 sm:py-1 hover:bg-accent/50 active:scale-95 transition-all min-h-[44px] sm:min-h-[36px]"
+          className="flex items-center gap-2 sm:gap-2.5 shrink-0 rounded-lg px-1.5 sm:px-2 py-1.5 sm:py-1 hover:bg-accent/50 active:scale-[0.97] transition-transform duration-100 touch-manipulation min-h-[44px] sm:min-h-[36px]"
         >
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary shrink-0 shadow-sm shadow-primary/20">
             <QrCode className="h-4 w-4 text-primary-foreground" />
@@ -247,7 +313,7 @@ function AppHeader() {
               <button
                 key={toolMode}
                 onClick={() => handleDesktopNavClick(toolMode)}
-                className={`flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-all active:scale-95 ${
+                className={`flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-transform duration-100 active:scale-[0.97] ${
                   isActive
                     ? `bg-primary text-primary-foreground shadow-sm`
                     : 'text-muted-foreground hover:text-foreground hover:bg-accent'
@@ -263,7 +329,7 @@ function AppHeader() {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
-                className={`flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-all active:scale-95 ${
+                className={`flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-transform duration-100 active:scale-[0.97] ${
                   MORE_TOOLS.includes(mode)
                     ? 'bg-primary text-primary-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground hover:bg-accent'
@@ -305,7 +371,7 @@ function AppHeader() {
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-11 w-11 sm:h-8 sm:w-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent active:scale-95 transition-all"
+                className="h-11 w-11 sm:h-8 sm:w-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent active:scale-[0.97] transition-transform duration-100"
                 onClick={handleOpenMyDesigns}
                 aria-label="My Designs"
               >
@@ -319,7 +385,7 @@ function AppHeader() {
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-11 w-11 sm:h-8 sm:w-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent active:scale-95 transition-all"
+                className="h-11 w-11 sm:h-8 sm:w-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent active:scale-[0.97] transition-transform duration-100"
                 onClick={handleOpenHistory}
                 aria-label="History"
               >
@@ -333,7 +399,7 @@ function AppHeader() {
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-11 w-11 sm:h-8 sm:w-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent active:scale-95 transition-all"
+                className="h-11 w-11 sm:h-8 sm:w-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent active:scale-[0.97] transition-transform duration-100"
                 onClick={handleOpenShare}
                 aria-label="Share"
               >
@@ -346,16 +412,11 @@ function AppHeader() {
           <div className="w-px h-5 bg-border/50 mx-0.5 hidden sm:block" />
 
           <ThemeToggle />
-          {/* Mobile hamburger menu */}
-          <Button
-            variant="ghost"
-            size="icon"
-            className="lg:hidden h-11 w-11 sm:h-8 sm:w-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent active:scale-95 transition-all"
-            onClick={() => setMobileMenuOpen(true)}
-            aria-label="Open navigation menu"
-          >
-            <Menu className="h-5 w-5" />
-          </Button>
+          {/* Mobile hamburger menu — animated 3-line → X */}
+          <AnimatedHamburger
+            isOpen={mobileMenuOpen}
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+          />
         </div>
       </div>
 
@@ -386,7 +447,7 @@ function AppHeader() {
           <div className="p-3">
             <button
               onClick={() => handleMobileNavClick('home')}
-              className={`flex items-center gap-3 w-full rounded-xl px-3 py-3 text-sm font-medium transition-all active:scale-[0.98] ${
+              className={`flex items-center gap-3 w-full rounded-xl px-3 py-3 text-sm font-medium transition-transform duration-100 active:scale-[0.97] touch-manipulation ${
                 isHome
                   ? 'bg-primary/10 text-primary'
                   : 'text-muted-foreground hover:text-foreground hover:bg-accent'
@@ -411,7 +472,7 @@ function AppHeader() {
                 <button
                   key={toolMode}
                   onClick={() => handleMobileNavClick(toolMode)}
-                  className={`flex items-center gap-3 w-full rounded-xl px-3 py-3 text-sm font-medium transition-all active:scale-[0.98] ${
+                  className={`flex items-center gap-3 w-full rounded-xl px-3 py-3 text-sm font-medium transition-transform duration-100 active:scale-[0.97] touch-manipulation ${
                     isActive
                       ? `bg-primary text-primary-foreground shadow-sm`
                       : 'text-muted-foreground hover:text-foreground hover:bg-accent'
@@ -432,6 +493,10 @@ function AppHeader() {
     </header>
   );
 }
+
+// Memoize AppHeader — mode and mobileMenuOpen are the only reactive deps,
+// and both are already read via Zustand/useState so re-renders are minimal.
+const AppHeaderMemo = memo(AppHeader);
 
 // ─── Persistent Tool Wrapper ─────────────────────────────────────────────────
 // Connects a tool's store to the 5 persistence UI features (draft age banner,
@@ -751,7 +816,7 @@ export default function AppPage({ initialMode }: { initialMode?: AppMode }) {
             Skip to main content
           </a>
           <DynamicSEO />
-          <AppHeader />
+          <AppHeaderMemo />
           <div id="main-content" className="flex-1 min-h-0 flex flex-col">
             <ToolContentRouter />
           </div>
