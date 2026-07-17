@@ -1048,3 +1048,22 @@ Stage Summary:
 - Removed "Img" copy-image button from Decoder tool bottom action bar
 - Bottom bar now shows: Save JSON | Load JSON | Copy All (clean, no image copy)
 - All other Decoder features preserved (image preview, Verify Scan, code formats, etc.)
+
+---
+Task ID: 4
+Agent: Main Agent
+Task: Fix Decoder preview section — push LIVE/DECODED/URL/QR_CODE badges down from top edge
+
+Work Log:
+- Analyzed user screenshot showing badges too close to top of gradient preview panel
+- VLM confirmed badges were "very close to the top edge" with minimal breathing room
+- Added pt-8 sm:pt-14 to QRPreviewShowcase outer div (was no top padding before)
+- Verified desktop: VLM confirmed ~24-28px gap from top, "better visual breathing room"
+- Verified mobile: VLM confirmed "sufficient and properly positioned" spacing
+- Lint: 0 errors, 3 pre-existing warnings
+
+Stage Summary:
+- Decoder preview badges (LIVE, DECODED, URL, QR_CODE) now have proper top spacing
+- Desktop: pt-14 (56px) top padding for comfortable visual balance
+- Mobile: pt-8 (32px) top padding for appropriate mobile spacing
+- Content remains vertically centered with improved top clearance

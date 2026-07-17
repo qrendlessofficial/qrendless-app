@@ -788,7 +788,7 @@ function QRPreviewShowcase() {
   }, [qrDataUrl, content]);
 
   return (
-    <div className="flex flex-col items-center justify-center w-full h-full relative overflow-hidden" aria-label="Decoded QR code preview">
+    <div className="flex flex-col items-center justify-center w-full h-full relative overflow-hidden pt-8 sm:pt-14" aria-label="Decoded QR code preview">
       {/* Background glow — uses primary theme color */}
       {!isMobile && (
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
