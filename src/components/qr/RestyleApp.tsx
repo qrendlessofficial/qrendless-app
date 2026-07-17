@@ -14,7 +14,6 @@ import { motion } from 'framer-motion';
 import {
   useRestyleStore,
   compileContent,
-  parseToCustomSchema,
   type DotStyle,
   type CornerStyle,
   type CornerSquareStyle,
@@ -55,11 +54,12 @@ import {
   Phone,
   MessageSquare,
   Shield,
-  Sparkles,
   CheckCircle2,
   Braces,
   Info,
   Eye,
+  Lock,
+  Trash2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -431,11 +431,8 @@ function UploadZone() {
   const setOriginalImageUrl = useRestyleStore((s) => s.setOriginalImageUrl);
   const setExtractedData = useRestyleStore((s) => s.setExtractedData);
   const setEntryMode = useRestyleStore((s) => s.setEntryMode);
-  const addCustomField = useRestyleStore((s) => s.addCustomField);
-  const updateCustomFormData = useRestyleStore((s) => s.updateCustomFormData);
   const processing = useRestyleStore((s) => s.processing);
   const setProcessing = useRestyleStore((s) => s.setProcessing);
-  const resetAll = useRestyleStore((s) => s.resetAll);
   const setOriginalStyleMap = useRestyleStore((s) => s.setOriginalStyleMap);
   const setFgColor = useRestyleStore((s) => s.setFgColor);
   const setBgColor = useRestyleStore((s) => s.setBgColor);
@@ -552,27 +549,15 @@ function UploadZone() {
           /^smsto:/i.test(decodedText);
 
         if (!isStandardFormat) {
-          // Auto-switch to custom mode and parse the data
+          // Auto-switch to custom mode — original data shown in "Removed" section
+          // Form stays empty for user to enter their new data
           setEntryMode('custom');
-          const { schema, formData } = parseToCustomSchema(decodedText);
-          // Clear default schema and set parsed one
-          const store = useRestyleStore.getState();
-          store.resetAll();
-          setExtractedData(decodedText, fg, bg);
-          setOriginalImageUrl(useRestyleStore.getState().originalImageUrl);
-          // Re-apply parsed schema
-          schema.forEach((field) => {
-            addCustomField(field.label, field.key);
-          });
-          Object.entries(formData).forEach(([key, value]) => {
-            updateCustomFormData(key, value);
-          });
         }
       }
 
       if (decodedText) {
-        toast.success('QR decoded & style extracted!', {
-          description: 'Colors and data detected. Customize your new QR on the right.',
+        toast.success('QR decoded & style locked!', {
+          description: 'Style preserved. Enter your new data on the right.',
           duration: 3000,
         });
       } else {
@@ -586,7 +571,7 @@ function UploadZone() {
     } finally {
       setProcessing(false);
     }
-  }, [setExtractedData, setOriginalImageUrl, setEntryMode, setProcessing, addCustomField, updateCustomFormData, resetAll, setOriginalStyleMap, setFgColor, setBgColor, setDotStyle, setCornerStyle, setCornerSquareStyle, setCornerDotStyle]);
+  }, [setExtractedData, setOriginalImageUrl, setEntryMode, setProcessing, setOriginalStyleMap, setFgColor, setBgColor, setDotStyle, setCornerStyle, setCornerSquareStyle, setCornerDotStyle]);
 
   // Paste support
   useEffect(() => {
@@ -741,8 +726,8 @@ function QRShowcase() {
       {/* Top badges */}
       <div className="relative z-10 flex items-center gap-1.5 sm:gap-2 mb-2 sm:mb-3">
         <Badge className="bg-white/15 text-white border-white/20 backdrop-blur-sm text-[10px] sm:text-[10px]">
-          <Sparkles className="h-3 w-3 mr-1" />
-          RESTYLED
+          <Lock className="h-3 w-3 mr-1" />
+          STYLE LOCKED
         </Badge>
         {generatedQrDataUrl && (
           <Badge className="bg-emerald-400/20 text-emerald-100 border-emerald-400/30 backdrop-blur-sm text-[10px] sm:text-[10px]">
@@ -823,21 +808,15 @@ function RightPanel() {
   const setQuickType = useRestyleStore((s) => s.setQuickType);
   const fgColor = useRestyleStore((s) => s.fgColor);
   const bgColor = useRestyleStore((s) => s.bgColor);
-  const setFgColor = useRestyleStore((s) => s.setFgColor);
-  const setBgColor = useRestyleStore((s) => s.setBgColor);
   const dotStyle = useRestyleStore((s) => s.dotStyle);
-  const setDotStyle = useRestyleStore((s) => s.setDotStyle);
-  const cornerStyle = useRestyleStore((s) => s.cornerStyle);
-  const setCornerStyle = useRestyleStore((s) => s.setCornerStyle);
   const cornerSquareStyle = useRestyleStore((s) => s.cornerSquareStyle);
-  const setCornerSquareStyle = useRestyleStore((s) => s.setCornerSquareStyle);
   const cornerDotStyle = useRestyleStore((s) => s.cornerDotStyle);
-  const setCornerDotStyle = useRestyleStore((s) => s.setCornerDotStyle);
   const errorCorrection = useRestyleStore((s) => s.errorCorrection);
   const setErrorCorrection = useRestyleStore((s) => s.setErrorCorrection);
   const generatedQrDataUrl = useRestyleStore((s) => s.generatedQrDataUrl);
   const setGeneratedQR = useRestyleStore((s) => s.setGeneratedQR);
   const processing = useRestyleStore((s) => s.processing);
+  const extractedData = useRestyleStore((s) => s.extractedData);
 
   const [generating, setGenerating] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -853,7 +832,7 @@ function RightPanel() {
 
     setGenerating(true);
     try {
-      // Pull styles strictly from the extracted style map if it exists
+      // ALWAYS use originalStyleMap — the user's original style is locked/preserved
       const styleMap = store.originalStyleMap;
 
       const qrStyling = new QRCodeStyling({
@@ -898,7 +877,7 @@ function RightPanel() {
 
       if (dataUrl) {
         setGeneratedQR(dataUrl, svgString);
-        toast.success('QR generated with extracted style!', { duration: 2000 });
+        toast.success('QR generated with original style!', { duration: 2000 });
       } else {
         toast.error('Failed to generate styled QR code');
       }
@@ -951,16 +930,71 @@ function RightPanel() {
 
   return (
     <div className="space-y-5">
-      {/* Title */}
+      {/* Title — Data Replacement Focus */}
       <div>
         <div className="flex items-center gap-2 mb-1">
           <div className="h-6 w-6 rounded-md bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-sm">
             <Palette className="h-3 w-3 text-primary-foreground" />
           </div>
-          <h3 className="text-sm font-bold text-foreground">Customize Your New QR</h3>
+          <h3 className="text-sm font-bold text-foreground">Replace QR Data</h3>
         </div>
-        <p className="text-[11px] sm:text-[10px] text-muted-foreground">Change the data while keeping the detected style</p>
+        <p className="text-[11px] sm:text-[10px] text-muted-foreground">Same style, new data — your QR design stays untouched</p>
       </div>
+
+      {/* Locked Style Info (Read-Only) */}
+      <div className="space-y-2">
+        <div className="flex items-center gap-1.5">
+          <p className="text-[11px] sm:text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Original Style (Locked)</p>
+          <Lock className="h-3 w-3 text-primary" />
+        </div>
+        <div className="p-3 rounded-lg bg-muted/30 border border-border/30 space-y-2">
+          {/* Colors */}
+          <div className="flex gap-3">
+            <div className="flex items-center gap-2 flex-1">
+              <div className="h-6 w-6 rounded-md border border-border/40 shrink-0" style={{ backgroundColor: fgColor }} />
+              <div className="min-w-0">
+                <p className="text-[10px] font-medium text-muted-foreground">Foreground</p>
+                <p className="text-[10px] font-mono text-foreground">{fgColor}</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 flex-1">
+              <div className="h-6 w-6 rounded-md border border-border/40 shrink-0" style={{ backgroundColor: bgColor }} />
+              <div className="min-w-0">
+                <p className="text-[10px] font-medium text-muted-foreground">Background</p>
+                <p className="text-[10px] font-mono text-foreground">{bgColor}</p>
+              </div>
+            </div>
+          </div>
+          {/* Dot & Corner Styles */}
+          <div className="flex gap-3">
+            <div className="flex-1">
+              <p className="text-[10px] font-medium text-muted-foreground">Dot Style</p>
+              <p className="text-[10px] font-semibold text-foreground capitalize">{dotStyle.replace('-', ' ')}</p>
+            </div>
+            <div className="flex-1">
+              <p className="text-[10px] font-medium text-muted-foreground">Corner Square</p>
+              <p className="text-[10px] font-semibold text-foreground capitalize">{cornerSquareStyle.replace('-', ' ')}</p>
+            </div>
+            <div className="flex-1">
+              <p className="text-[10px] font-medium text-muted-foreground">Corner Dot</p>
+              <p className="text-[10px] font-semibold text-foreground capitalize">{cornerDotStyle.replace('-', ' ')}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Original Data Info */}
+      {extractedData && (
+        <div className="space-y-1.5">
+          <p className="text-[11px] sm:text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Original Data (Removed)</p>
+          <div className="p-2.5 rounded-lg bg-orange-500/5 dark:bg-orange-500/10 border border-orange-500/15 dark:border-orange-500/20">
+            <pre className="text-[10px] sm:text-[11px] font-mono text-orange-600/80 dark:text-orange-400/70 whitespace-pre-wrap break-all max-h-[60px] overflow-y-auto line-through">{extractedData.length > 200 ? extractedData.slice(0, 200) + '...' : extractedData}</pre>
+          </div>
+        </div>
+      )}
+
+      {/* Divider */}
+      <div className="border-t border-border/30" />
 
       {/* Entry Mode Toggle */}
       <div className="flex gap-1.5 p-1 bg-muted/50 rounded-lg border border-border/30">
@@ -988,107 +1022,34 @@ function RightPanel() {
         </button>
       </div>
 
-      {/* Color & Style Settings */}
-      <div className="space-y-3">
-        <p className="text-[11px] sm:text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Style Settings</p>
-
-        {/* Colors */}
-        <div className="flex gap-3">
-          <div className="flex-1 space-y-1.5">
-            <Label className="text-[11px] sm:text-[10px] font-medium text-muted-foreground">Foreground</Label>
-            <div className="flex items-center gap-2">
-              <input
-                type="color"
-                value={fgColor}
-                onChange={(e) => setFgColor(e.target.value)}
-                className="h-10 w-10 sm:h-8 sm:w-8 rounded-md border border-border/40 cursor-pointer shrink-0"
-              />
-              <Input
-                value={fgColor}
-                onChange={(e) => setFgColor(e.target.value)}
-                className="h-10 sm:h-8 text-[11px] font-mono"
-                maxLength={7}
-              />
-            </div>
-          </div>
-          <div className="flex-1 space-y-1.5">
-            <Label className="text-[11px] sm:text-[10px] font-medium text-muted-foreground">Background</Label>
-            <div className="flex items-center gap-2">
-              <input
-                type="color"
-                value={bgColor}
-                onChange={(e) => setBgColor(e.target.value)}
-                className="h-10 w-10 sm:h-8 sm:w-8 rounded-md border border-border/40 cursor-pointer shrink-0"
-              />
-              <Input
-                value={bgColor}
-                onChange={(e) => setBgColor(e.target.value)}
-                className="h-10 sm:h-8 text-[11px] font-mono"
-                maxLength={7}
-              />
-            </div>
-          </div>
+      {/* New Data Input */}
+      <div className="space-y-2">
+        <div className="flex items-center gap-1.5">
+          <p className="text-[11px] sm:text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">New Data</p>
+          <Trash2 className="h-3 w-3 text-orange-500/60" />
         </div>
-
-        {/* Dot & Corner Style */}
-        <div className="flex gap-3">
-          <div className="flex-1 space-y-1.5">
-            <Label className="text-[11px] sm:text-[10px] font-medium text-muted-foreground">Dot Style</Label>
-            <Select value={dotStyle} onValueChange={(v) => setDotStyle(v as DotStyle)}>
-              <SelectTrigger className="h-10 sm:h-8 text-[11px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="square">Square</SelectItem>
-                <SelectItem value="rounded">Rounded</SelectItem>
-                <SelectItem value="dots">Dots</SelectItem>
-                <SelectItem value="classy">Classy</SelectItem>
-                <SelectItem value="classy-rounded">Classy Rounded</SelectItem>
-                <SelectItem value="extra-rounded">Extra Rounded</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="flex-1 space-y-1.5">
-            <Label className="text-[11px] sm:text-[10px] font-medium text-muted-foreground">Corner Square</Label>
-            <Select value={cornerSquareStyle} onValueChange={(v) => setCornerSquareStyle(v as CornerSquareStyle)}>
-              <SelectTrigger className="h-10 sm:h-8 text-[11px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="square">Square</SelectItem>
-                <SelectItem value="dot">Dot</SelectItem>
-                <SelectItem value="extra-rounded">Extra Rounded</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-
-        {/* Error Correction */}
-        <div className="space-y-1.5">
-          <Label className="text-[11px] sm:text-[10px] font-medium text-muted-foreground">Error Correction</Label>
-          <Select value={errorCorrection} onValueChange={(v) => setErrorCorrection(v as ErrorCorrection)}>
-            <SelectTrigger className="h-10 sm:h-8 text-[11px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="L">Low (7%)</SelectItem>
-              <SelectItem value="M">Medium (15%)</SelectItem>
-              <SelectItem value="Q">Quartile (25%)</SelectItem>
-              <SelectItem value="H">High (30%)</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+        {entryMode === 'quick' ? (
+          <QuickModeForm />
+        ) : (
+          <CustomSchemaForm />
+        )}
       </div>
 
-      {/* Divider */}
-      <div className="border-t border-border/30" />
-
-      {/* Form Area */}
-      {entryMode === 'quick' ? (
-        <QuickModeForm />
-      ) : (
-        <CustomSchemaForm />
-      )}
+      {/* Error Correction */}
+      <div className="space-y-1.5">
+        <Label className="text-[11px] sm:text-[10px] font-medium text-muted-foreground">Error Correction</Label>
+        <Select value={errorCorrection} onValueChange={(v) => setErrorCorrection(v as ErrorCorrection)}>
+          <SelectTrigger className="h-10 sm:h-8 text-[11px]">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="L">Low (7%)</SelectItem>
+            <SelectItem value="M">Medium (15%)</SelectItem>
+            <SelectItem value="Q">Quartile (25%)</SelectItem>
+            <SelectItem value="H">High (30%)</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
 
       {/* Generate Button */}
       <Button
@@ -1104,7 +1065,7 @@ function RightPanel() {
         ) : (
           <>
             <QrCode className="h-4 w-4" />
-            Generate Styled QR
+            Generate Same Style QR
           </>
         )}
       </Button>
@@ -1538,7 +1499,7 @@ export function RestyleApp() {
                 <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-md shadow-primary/20"><Palette className="h-3.5 w-3.5 text-white" /></div>
                 <h2 className="text-base sm:text-lg font-extrabold text-foreground tracking-tight">QR Restyle</h2>
               </div>
-              <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto leading-relaxed">Upload any styled QR code, extract its style & data, generate a new one.</p>
+              <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto leading-relaxed">Upload any QR code — keep the style, replace the data. Same design, new content.</p>
               <div className="flex items-center justify-center gap-2 mt-2.5">
                 <span className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:py-0.5 rounded-full bg-primary/10 dark:bg-primary/20 text-[11px] sm:text-[10px] font-medium text-primary border border-primary/20 dark:border-primary/30"><Shield className="h-3 w-3 sm:h-2.5 sm:w-2.5" />100% Secure</span>
                 <span className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:py-0.5 rounded-full bg-primary/10 dark:bg-primary/20 text-[11px] sm:text-[10px] font-medium text-primary border border-primary/20 dark:border-primary/30"><Zap className="h-3 w-3 sm:h-2.5 sm:w-2.5" />Instant</span>
@@ -1552,7 +1513,32 @@ export function RestyleApp() {
             {/* Upload Zone */}
             <UploadZone />
 
-            {/* Supported QR Types — Social Proof */}
+            {/* How It Works — 3 Steps */}
+            <div className="mt-3 space-y-2">
+              <div className="flex items-center gap-2.5 p-2.5 rounded-lg bg-primary/5 dark:bg-primary/10 border border-primary/10 dark:border-primary/20">
+                <div className="h-7 w-7 shrink-0 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-[11px] font-bold">1</div>
+                <div>
+                  <p className="text-[11px] font-semibold text-foreground">Upload QR Code</p>
+                  <p className="text-[10px] text-muted-foreground">Any QR — styled, colored, or plain</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2.5 p-2.5 rounded-lg bg-muted/30 border border-border/20">
+                <div className="h-7 w-7 shrink-0 rounded-full bg-muted-foreground/15 text-muted-foreground flex items-center justify-center text-[11px] font-bold">2</div>
+                <div>
+                  <p className="text-[11px] font-semibold text-foreground">Style Auto-Locked</p>
+                  <p className="text-[10px] text-muted-foreground">Colors, dot style, corners — all preserved</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2.5 p-2.5 rounded-lg bg-muted/30 border border-border/20">
+                <div className="h-7 w-7 shrink-0 rounded-full bg-muted-foreground/15 text-muted-foreground flex items-center justify-center text-[11px] font-bold">3</div>
+                <div>
+                  <p className="text-[11px] font-semibold text-foreground">Enter New Data & Download</p>
+                  <p className="text-[10px] text-muted-foreground">Same look, different data — ready in seconds</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Supported QR Types */}
             <div className="grid grid-cols-2 gap-2 mt-3">
               <div className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-primary/5 dark:bg-primary/10 border border-primary/10 dark:border-primary/20">
                 <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-sm shadow-primary/20">
@@ -1570,12 +1556,12 @@ export function RestyleApp() {
               </div>
             </div>
 
-            {/* Info Box — What gets extracted */}
+            {/* Info Box — Style is preserved */}
             <div className="mt-3 p-2.5 sm:p-3 rounded-lg bg-primary/5 dark:bg-primary/10 border border-primary/15 dark:border-primary/20">
               <div className="flex items-start gap-2">
-                <Info className="h-3.5 w-3.5 text-primary shrink-0 mt-0.5" />
+                <Lock className="h-3.5 w-3.5 text-primary shrink-0 mt-0.5" />
                 <p className="text-[10px] sm:text-[11px] text-primary/80 dark:text-primary/70 leading-relaxed">
-                  Upload any styled QR code. We auto-extract <strong>foreground & background colors</strong>, decode the data, and let you generate a new QR with your own content using the detected style.
+                  Your QR style is <strong>100% locked</strong> — colors, dot shapes, corner styles all stay the same. Only the data inside gets replaced. Works with <strong>any QR type</strong>: URLs, vCards, WiFi, and more.
                 </p>
               </div>
             </div>

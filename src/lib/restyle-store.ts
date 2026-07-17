@@ -197,14 +197,14 @@ export const useRestyleStore = create<RestyleState>((set, get) => ({
       // Sync colors immediately
       fgColor: fg,
       bgColor: bg,
-      // Auto-detect quick type
+      // Auto-detect quick type (so correct form is shown)
       quickType: data ? detectQuickType(data) : state.quickType,
     });
 
-    // Auto-fill quick mode data based on content
-    if (data) {
-      autoFillData(data, get().quickType, set);
-    }
+    // Do NOT auto-fill form fields — the original data is shown as "Removed"
+    // and the form is left empty for the user to enter their new data.
+    // This is the core "data replacement" workflow:
+    // Upload QR → see original data → enter NEW data → generate with same style
   },
 
   setEntryMode: (mode) => set({ entryMode: mode }),

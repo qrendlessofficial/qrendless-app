@@ -1150,3 +1150,38 @@ Stage Summary:
 - 4 new free features added, 3 new FAQ items added
 - All JSON-LD schemas updated with "all types" language
 - Lint: 0 errors, browser verification: scroll works, SEO tags correct
+
+---
+Task ID: 8-10
+Agent: Main Agent
+Task: Modify QR Restyle tool to focus on data replacement only — lock style, replace data, download same-looking QR
+
+Work Log:
+- Read and analyzed RestyleApp.tsx (1621 lines), restyle-store.ts (530 lines), and RestyleLandingPage.tsx (546 lines)
+- Understood the full architecture: Upload → extractColors → extractStyleDNA → decodeData → generateWithSameStyle
+- Key insight: originalStyleMap already existed as immutable style DNA, but the UI allowed overriding it with color/style pickers
+- Changed RightPanel to remove all style editing controls (color pickers, dot style dropdowns, corner style dropdowns)
+- Added "Original Style (Locked)" read-only display showing: foreground color, background color, dot style, corner square, corner dot
+- Added "Original Data (Removed)" section showing decoded data with strikethrough styling
+- Added "New Data" section with Entry Mode toggle (Quick Modes / Custom Schema) for entering replacement data
+- Changed generate button text from "Generate Styled QR" to "Generate Same Style QR"
+- Updated QRShowcase badge from "RESTYLED" to "STYLE LOCKED" with Lock icon
+- Updated toast messages: "QR decoded & style locked!" and "QR generated with original style!"
+- Fixed critical bug in processImage: non-standard format path called resetAll() which wiped originalStyleMap. Simplified to just setEntryMode('custom')
+- Changed restyle-store.ts setExtractedData: removed autoFillData() call — form fields are now empty for user to enter new data (original data shown in "Removed" section)
+- Updated RestyleLandingPage.tsx hero tagline: "Keep the Style · Replace the Data"
+- Updated How It Works step 3: "Enter New Data & Download" instead of "Customize & Generate"
+- Changed "Automatic Color Extraction" section to "Style Auto-Locked" with updated bullet points
+- Updated FAQ: "How does the style extraction work?" and "Can I change the style?" answers
+- Updated Final CTA: "Replace QR Data — Keep the Style"
+- Added Lock and Trash2 icons to imports
+- Removed unused imports: Sparkles, parseToCustomSchema
+- Cleaned up UploadZone: removed addCustomField, updateCustomFormData, resetAll from deps
+
+Stage Summary:
+- Restyle tool now focuses purely on data replacement — style is 100% locked
+- Upload any QR → see original data (marked as "Removed") → enter new data → generate with identical style → download
+- All style editing controls removed from RightPanel, replaced with read-only "Original Style (Locked)" display
+- Landing page messaging updated throughout to reflect "keep style, replace data" concept
+- Bug fix: non-standard QR data no longer triggers resetAll() which wiped the style DNA
+- Browser-verified end-to-end: Upload → Data Entry → Generate → Download (PNG/SVG) works correctly

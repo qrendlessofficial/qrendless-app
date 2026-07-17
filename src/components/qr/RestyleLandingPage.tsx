@@ -94,7 +94,7 @@ function HeroSection() {
           >
             QR Restyle
             <span className="block text-lg sm:text-xl lg:text-2xl font-semibold text-white/80 mt-2">
-              Extract Style · Change Data · Keep the Look
+              Keep the Style · Replace the Data
             </span>
           </motion.h1>
 
@@ -103,13 +103,13 @@ function HeroSection() {
             custom={2}
             className="text-sm sm:text-base text-white/85 max-w-2xl mx-auto leading-relaxed mb-6"
           >
-            Upload any styled or branded QR code. We automatically detect its colors and decode its data.
-            Then generate a new QR with your own content — keeping the original visual style.
+            Upload any styled or branded QR code. We automatically lock its colors and design, decode the data,
+            and let you generate a new QR with your own content — the original style stays untouched.
           </motion.p>
 
           <motion.div variants={fadeUp} custom={3} className="flex flex-wrap items-center justify-center gap-2 mb-6">
             {[
-              { icon: Pipette, label: 'Auto Color Extract' },
+              { icon: Pipette, label: 'Style Auto-Lock' },
               { icon: Zap, label: 'Quick Modes' },
               { icon: Wrench, label: 'Custom Schema' },
               { icon: Shield, label: '100% Private' },
@@ -163,8 +163,8 @@ function HowItWorksSection() {
     {
       num: '3',
       icon: Palette,
-      title: 'Customize & Generate',
-      desc: 'Change the data, tweak colors, pick dot styles, and generate a new QR.',
+      title: 'Enter New Data & Download',
+      desc: 'Original style is locked — just enter your new data and download. Same look, different content.',
     },
   ];
 
@@ -219,19 +219,19 @@ function ColorExtractionSection() {
           <div>
             <Badge className="bg-primary/10 text-primary border-primary/20 gap-1 mb-3">
               <Pipette className="h-3 w-3" />
-              Smart Detection
+              Style Lock
             </Badge>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-foreground mb-4">Automatic Color Extraction</h2>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-foreground mb-4">Style Auto-Locked</h2>
             <p className="text-sm text-muted-foreground leading-relaxed mb-4">
-              Our engine samples the QR code image to detect foreground and background colors with high accuracy.
-              No manual color picking needed — just upload and go.
+              Our engine analyzes the QR code image to detect foreground color, background color, dot shapes, and corner styles with high accuracy.
+              All detected styles are automatically locked — your new QR will look identical to the original.
             </p>
             <ul className="space-y-2">
               {[
-                'Detects foreground (dark module) color',
-                'Detects background (quiet zone) color',
-                'Auto-syncs detected colors to the new QR',
-                'Override detected colors anytime',
+                'Locks foreground (dark module) color',
+                'Locks background (quiet zone) color',
+                'Locks dot style (square, rounded, dots, classy, etc.)',
+                'Locks corner square and corner dot styles',
               ].map((item) => (
                 <li key={item} className="flex items-start gap-2">
                   <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0 mt-0.5" />
@@ -261,8 +261,8 @@ function ColorExtractionSection() {
                   <div className="h-8 w-8 rounded-lg border-2 border-background shadow-sm" style={{ backgroundColor: '#f0fdf4' }} />
                 </div>
                 <div>
-                  <p className="text-sm font-bold text-foreground">Colors Detected</p>
-                  <p className="text-[11px] sm:text-[10px] text-muted-foreground">FG: #1e7a4e · BG: #f0fdf4</p>
+                  <p className="text-sm font-bold text-foreground">Style Locked</p>
+                  <p className="text-[11px] sm:text-[10px] text-muted-foreground">Colors · Dots · Corners preserved</p>
                 </div>
               </div>
               <div className="flex items-center justify-center">
@@ -273,8 +273,8 @@ function ColorExtractionSection() {
                   <QrCode className="h-5 w-5 text-white" />
                 </div>
                 <div>
-                  <p className="text-sm font-bold text-foreground">New QR Generated</p>
-                  <p className="text-[11px] sm:text-[10px] text-muted-foreground">Same style, your data</p>
+                  <p className="text-sm font-bold text-foreground">New QR — Same Style</p>
+                  <p className="text-[11px] sm:text-[10px] text-muted-foreground">Only data changed, design untouched</p>
                 </div>
               </div>
             </CardContent>
@@ -315,7 +315,7 @@ function ModesSection() {
                   <h3 className="text-base font-bold text-foreground">Quick Modes</h3>
                 </div>
                 <p className="text-xs text-muted-foreground mb-4 leading-relaxed">
-                  Pre-built forms for the most common QR types. Auto-filled from the uploaded QR data.
+                    Pre-built forms for the most common QR types. Auto-detects the type from the uploaded QR data.
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {[
@@ -428,16 +428,16 @@ function UseCasesSection() {
 function FAQSection() {
   const faqs = [
     {
-      q: 'How does the color extraction work?',
-      a: 'We sample pixels from the QR code image — specifically from the quiet zone (background) and the finder pattern area (foreground). The average colors are converted to HEX and applied to your new QR automatically.',
+      q: 'How does the style extraction work?',
+      a: 'We analyze pixels from the QR code image — sampling the quiet zone (background), finder patterns (foreground), and data modules (dot shapes). All colors and styles are automatically locked so your new QR looks identical to the original.',
     },
     {
-      q: 'Can I override the detected colors?',
-      a: 'Yes! The detected colors are just a starting point. You can change the foreground, background, dot style, corner style, and error correction level before generating your new QR.',
+      q: 'Can I change the style of the new QR?',
+      a: 'The restyle tool preserves the original style 100% — colors, dot shapes, and corner styles stay the same. Only the data inside the QR gets replaced. If you want to change the style, use the QR Customize tool instead.',
     },
     {
       q: 'What is the Custom Schema mode?',
-      a: 'If your QR data doesn\'t match a standard format (URL, vCard, WiFi, etc.), the tool auto-switches to Custom Schema mode. It splits the data into labeled fields that you can edit individually, then recompiles into a QR string.',
+      a: 'If your QR data doesn\'t match a standard format (URL, vCard, WiFi, etc.), the tool auto-switches to Custom Schema mode. You can add your own labeled fields, fill in new data, and the QR content is auto-compiled for you.',
     },
     {
       q: 'Does it work with non-QR barcodes?',
@@ -485,9 +485,9 @@ function FinalCTASection() {
   return (
     <section className="py-12 sm:py-16 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to">
       <div className="mx-auto max-w-3xl px-4 sm:px-6 text-center">
-        <h2 className="text-2xl sm:text-3xl font-extrabold text-white mb-3">Ready to Restyle Your QR Codes?</h2>
+        <h2 className="text-2xl sm:text-3xl font-extrabold text-white mb-3">Replace QR Data — Keep the Style</h2>
         <p className="text-sm text-white/85 mb-6 leading-relaxed">
-          Upload any QR, extract its style, and generate a new one with your data. Free, instant, and 100% browser-based.
+          Upload any QR, lock its style, and generate a new one with your data. Free, instant, and 100% browser-based.
         </p>
         <button
           onClick={() => {
