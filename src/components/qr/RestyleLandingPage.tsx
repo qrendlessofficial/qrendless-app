@@ -63,81 +63,15 @@ const staggerContainer = {
 // ─── Hero Section ───────────────────────────────────────────────────────────
 
 function HeroSection() {
-  const setMode = useModeStore((s) => s.setMode);
-  const vp = useInViewViewport({ once: true });
-
   return (
-    <section className="relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to py-16 sm:py-20 lg:py-24">
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-white/5 blur-3xl" />
-        <div className="absolute bottom-0 left-0 w-72 h-72 rounded-full bg-primary/10 blur-3xl" />
-      </div>
-
-      <div className="relative z-10 mx-auto max-w-4xl px-4 sm:px-6 text-center">
-        <motion.div
-          initial="visible"
-          whileInView="visible"
-          viewport={vp}
-          variants={staggerContainer}
-        >
-          <motion.div variants={fadeUp} custom={0} className="mb-4">
-            <Badge className="bg-white/15 text-white border-white/25 gap-1 backdrop-blur-sm">
-              <Sparkles className="h-3 w-3" />
-              New Tool
-            </Badge>
-          </motion.div>
-
-          <motion.h1
-            variants={fadeUp}
-            custom={1}
-            className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight leading-tight mb-4"
-          >
-            QR Restyle
-            <span className="block text-lg sm:text-xl lg:text-2xl font-semibold text-white/80 mt-2">
-              Keep the Style · Replace the Data
-            </span>
-          </motion.h1>
-
-          <motion.p
-            variants={fadeUp}
-            custom={2}
-            className="text-sm sm:text-base text-white/85 max-w-2xl mx-auto leading-relaxed mb-6"
-          >
-            Upload any styled or branded QR code. We automatically lock its colors and design, decode the data,
-            and let you generate a new QR with your own content — the original style stays untouched.
-          </motion.p>
-
-          <motion.div variants={fadeUp} custom={3} className="flex flex-wrap items-center justify-center gap-2 mb-6">
-            {[
-              { icon: Pipette, label: 'Style Auto-Lock' },
-              { icon: Zap, label: 'Quick Modes' },
-              { icon: Wrench, label: 'Custom Schema' },
-              { icon: Shield, label: '100% Private' },
-            ].map(({ icon: Icon, label }) => (
-              <span key={label} className="inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-full text-[11px] sm:text-[11px] font-medium bg-white/10 text-white/90 border border-white/15 backdrop-blur-sm">
-                <Icon className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
-                {label}
-              </span>
-            ))}
-          </motion.div>
-
-          <motion.div variants={fadeUp} custom={4}>
-            <button
-              onClick={() => {
-                setMode('restyle');
-                requestAnimationFrame(() => {
-                  const scrollable = document.querySelector('.overflow-y-auto');
-                  if (scrollable) scrollable.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-                });
-              }}
-              className="inline-flex items-center gap-2 px-6 py-3.5 sm:py-3 rounded-xl bg-white text-primary font-bold text-sm shadow-lg shadow-black/10 hover:bg-white/90 transition-all active:scale-95 min-h-[44px]"
-            >
-              <Palette className="h-4 w-4" />
-              Start Restyling
-              <ArrowRight className="h-4 w-4" />
-            </button>
-          </motion.div>
-        </motion.div>
+    <section className="py-8 sm:py-12 px-4 sm:px-6 bg-gradient-to-b from-background to-muted/30">
+      <div className="mx-auto max-w-7xl text-center">
+        <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground mb-3">
+          QR Code Restyle
+        </h1>
+        <p className="text-muted-foreground max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
+          Upload any styled QR code. We lock its colors and design, decode the data, and let you generate a new QR with your own content — the original style stays untouched. 100% browser-based, no sign-up.
+        </p>
       </div>
     </section>
   );

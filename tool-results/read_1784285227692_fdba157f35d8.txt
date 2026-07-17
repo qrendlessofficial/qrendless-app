@@ -1,0 +1,502 @@
+     1→   501→   501→  const mmSize = useMemo(() => pxToMm(downloadSize), [downloadSize]);
+     2→   502→   502→  const scanDist = useMemo(() => calculateScanDistance(downloadSize), [downloadSize]);
+     3→   503→   503→  const printCategory = useMemo(() => getPrintSizeCategory(mmSize), [mmSize]);
+     4→   504→   504→
+     5→   505→   505→  const boxPercent = useMemo(() => {
+     6→   506→   506→    const fraction = downloadSizeToVisualFraction(downloadSize);
+     7→   507→   507→    if (isMobile) {
+     8→   508→   508→      // Consistent with QRPreview.tsx / CustomizeQRPreview.tsx mobile mapping
+     9→   509→   509→      const mobileMin = 25;
+    10→   510→   510→      const mobileMax = 88;
+    11→   511→   511→      const t = Math.max(0, Math.min(1, (fraction - 0.10) / (0.95 - 0.10)));
+    12→   512→   512→      return mobileMin + t * (mobileMax - mobileMin);
+    13→   513→   513→    }
+    14→   514→   514→    return fraction * 100;
+    15→   515→   515→  }, [downloadSize, isMobile]);
+    16→   516→   516→
+    17→   517→   517→  const [heightMaxPx, setHeightMaxPx] = useState(() => {
+    18→   518→   518→    if (typeof window === 'undefined') return 9999;
+    19→   519→   519→    return Math.max(100, window.innerHeight * 0.4 - 60);
+    20→   520→   520→  });
+    21→   521→   521→
+    22→   522→   522→  // ── Mobile: dynamic maxWidth that scales with downloadSize ──
+    23→   523→   523→  // Mirrors QRPreview.tsx: scales proportionally so 2K/4K are visibly larger.
+    24→   524→   524→  const mobileMaxWidthPx = useMemo(() => {
+    25→   525→   525→    if (!isMobile) return 9999;
+    26→   526→   526→    const fraction = downloadSizeToVisualFraction(downloadSize);
+    27→   527→   527→    const t = Math.max(0, Math.min(1, (fraction - 0.10) / (0.95 - 0.10)));
+    28→   528→   528→    const ratio = 0.25 + t * (0.92 - 0.25);
+    29→   529→   529→    const scaledPx = Math.round(heightMaxPx * ratio);
+    30→   530→   530→    const vwCap = typeof window !== 'undefined' ? window.innerWidth * 0.92 : 9999;
+    31→   531→   531→    return Math.min(scaledPx, vwCap);
+    32→   532→   532→  }, [downloadSize, isMobile, heightMaxPx]);
+    33→   533→   533→
+    34→   534→   534→  const containerRef = useRef<HTMLDivElement>(null);
+    35→   535→   535→
+    36→   536→   536→  useEffect(() => {
+    37→   537→   537→    if (!isMobile) return;
+    38→   538→   538→    let rafId = 0;
+    39→   539→   539→    let debounceTimer = 0;
+    40→   540→   540→    const measure = () => {
+    41→   541→   541→      cancelAnimationFrame(rafId);
+    42→   542→   542→      rafId = requestAnimationFrame(() => {
+    43→   543→   543→        const el = containerRef.current;
+    44→   544→   544→        if (!el) return;
+    45→   545→   545→        const { height } = el.getBoundingClientRect();
+    46→   546→   546→        if (height > 0) {
+    47→   547→   547→          setHeightMaxPx((prev) => {
+    48→   548→   548→            const newMax = Math.floor(height * 0.95);
+    49→   549→   549→            return Math.abs(newMax - prev) > 2 ? newMax : prev;
+    50→   550→   550→          });
+    51→   551→   551→        }
+    52→   552→   552→      });
+    53→   553→   553→    };
+    54→   554→   554→    const debouncedMeasure = () => { clearTimeout(debounceTimer); debounceTimer = window.setTimeout(measure, 150); };
+    55→   555→   555→    let ro: ResizeObserver | null = null;
+    56→   556→   556→    const timer2 = requestAnimationFrame(() => {
+    57→   557→   557→      measure();
+    58→   558→   558→      const el = containerRef.current;
+    59→   559→   559→      if (el) { ro = new ResizeObserver(debouncedMeasure); ro.observe(el); }
+    60→   560→   560→    });
+    61→   561→   561→    return () => { cancelAnimationFrame(rafId); clearTimeout(debounceTimer); cancelAnimationFrame(timer2); if (ro) ro.disconnect(); };
+    62→   562→   562→  }, [isMobile]);
+    63→   563→   563→
+    64→   564→   564→  const displayImageUrl = item.status === 'done' && item.previewDataUrl
+    65→   565→   565→    ? item.previewDataUrl
+    66→   566→   566→    : item.originalDataUrl;
+    67→   567→   567→
+    68→   568→   568→  const isValid = item.status === 'done' && item.decodedContent;
+    69→   569→   569→
+    70→   570→   570→  // Handle zoom — need to materialize from BlobCache
+    71→   571→   571→  const handleZoom = useCallback(async () => {
+    72→   572→   572→    if (!item.hqBlobKey) return;
+    73→   573→   573→    const dataUrl = await blobCache.getDataUrl(item.hqBlobKey);
+    74→   574→   574→    if (dataUrl) {
+    75→   575→   575→      setZoomDataUrl(dataUrl);
+    76→   576→   576→      setZoomOpen(true);
+    77→   577→   577→    }
+    78→   578→   578→  }, [item.hqBlobKey]);
+    79→   579→   579→
+    80→   580→   580→  return (
+    81→   581→   581→    <div className="flex flex-col items-center justify-center w-full h-full relative overflow-hidden py-0 sm:py-4" aria-label="Enhanced QR code showcase preview">
+    82→   582→   582→      {!isMobile && (
+    83→   583→   583→        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+    84→   584→   584→          <div className="absolute -top-24 -left-24 w-72 h-72 rounded-full bg-white/8 blur-3xl" />
+    85→   585→   585→          <div className="absolute -bottom-20 -right-20 w-64 h-64 rounded-full bg-primary/5 blur-3xl" />
+    86→   586→   586→          <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] rounded-full bg-primary/5 blur-3xl" />
+    87→   587→   587→        </div>
+    88→   588→   588→      )}
+    89→   589→   589→
+    90→   590→   590→      {/* Top badges */}
+    91→   591→   591→      <div className={`relative z-10 flex items-center ${isMobile ? 'gap-1 mb-0.5' : 'gap-1.5 sm:gap-2 mb-2 sm:mb-3'}`}>
+    92→   592→   592→        <Badge className={`bg-white/15 text-white border-white/20 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}><Zap className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />LIVE</Badge>
+    93→   593→   593→        {isValid ? (
+    94→   594→   594→          <Badge className={`bg-emerald-400/20 text-emerald-100 border-emerald-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}><CheckCircle2 className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />VALID</Badge>
+    95→   595→   595→        ) : item.status === 'error' ? (
+    96→   596→   596→          <Badge className={`bg-red-400/20 text-red-100 border-red-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}><AlertTriangle className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />!!</Badge>
+    97→   597→   597→        ) : (
+    98→   598→   598→          <Badge className={`bg-amber-400/20 text-amber-100 border-amber-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}><Loader2 className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'} animate-spin`} />{item.status === 'decoding' ? 'DECODING' : 'ENHANCING'}</Badge>
+    99→   599→   599→        )}
+   100→   600→   600→        <Badge className={`bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground border-primary/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}><FileOutput className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />{outputFormat.toUpperCase()}</Badge>
+   101→   601→   601→      </div>
+   102→   602→   602→
+   103→   603→   603→      {/* Multi-item selector — horizontal on mobile */}
+   104→   604→   604→      {hasMultiple && isMobile && (
+   105→   605→   605→        <div className="shrink-0 relative z-10 flex items-center gap-1 w-full max-w-[280px] overflow-x-auto scrollbar-none pb-1 px-4">
+   106→   606→   606→          {useConverterStore.getState().items.filter(i => i.status === 'done').map((i) => (
+   107→   607→   607→            <button key={i.id} onClick={() => setSelectedItemId(i.id)} aria-label={`Select ${i.fileName}`}
+   108→   608→   608→              className={`shrink-0 h-8 w-8 rounded-lg border-2 overflow-hidden transition-all ${selectedItemId === i.id ? 'border-primary/40 shadow-md shadow-primary/20' : 'border-white/20 hover:border-primary/30/40'}`}>
+   109→   609→   609→              {i.previewDataUrl && <img src={i.previewDataUrl} alt={i.fileName} className="w-full h-full object-contain" />}
+   110→   610→   610→            </button>
+   111→   611→   611→          ))}
+   112→   612→   612→        </div>
+   113→   613→   613→      )}
+   114→   614→   614→
+   115→   615→   615→      {/* QR Code Box */}
+   116→   616→   616→      <div ref={containerRef} className={`relative z-10 flex items-center justify-center w-full flex-1 min-h-0 ${isMobile ? 'px-3' : 'px-3 sm:px-6'} ${hasMultiple && !isMobile ? 'gap-2' : ''}`}>
+   117→   617→   617→        {/* Left sidebar — vertical bulk selector (desktop) */}
+   118→   618→   618→        {hasMultiple && !isMobile && (
+   119→   619→   619→          <div className="shrink-0 flex flex-col gap-1.5 max-h-full overflow-y-auto scrollbar-thin py-1 w-[52px]">
+   120→   620→   620→            {useConverterStore.getState().items.filter(i => i.status === 'done').map((i) => (
+   121→   621→   621→              <button key={i.id} onClick={() => setSelectedItemId(i.id)} aria-label={`Select ${i.fileName}`}
+   122→   622→   622→                className={`shrink-0 w-11 h-11 rounded-lg border-2 overflow-hidden transition-all hover:scale-105 ${selectedItemId === i.id ? 'border-primary/40 shadow-md shadow-primary/20 ring-1 ring-primary/50' : 'border-white/15 hover:border-primary/30/40'}`}
+   123→   623→   623→                title={i.fileName}>
+   124→   624→   624→                {i.previewDataUrl && <img src={i.previewDataUrl} alt={i.fileName} className="w-full h-full object-contain p-0.5" />}
+   125→   625→   625→              </button>
+   126→   626→   626→            ))}
+   127→   627→   627→          </div>
+   128→   628→   628→        )}
+   129→   629→   629→
+   130→   630→   630→        <div className="relative flex items-center justify-center overflow-hidden" style={{
+   131→   631→   631→          width: `${boxPercent}%`,
+   132→   632→   632→          maxWidth: isMobile ? `${mobileMaxWidthPx}px` : '380px',
+   133→   633→   633→          maxHeight: isMobile ? `${mobileMaxWidthPx}px` : undefined,
+   134→   634→   634→          aspectRatio: '1',
+   135→   635→   635→          transition: 'width 120ms ease-out, max-width 120ms ease-out, max-height 120ms ease-out',
+   136→   636→   636→        }}>
+   137→   637→   637→          <div className="absolute inset-0 rounded-2xl backdrop-blur-sm transition-colors duration-200" style={{
+   138→   638→   638→            border: '2px dashed rgba(255,255,255,0.22)',
+   139→   639→   639→            backgroundColor: outputFormat === 'png-transparent'
+   140→   640→   640→              ? 'repeating-conic-gradient(rgba(255,255,255,0.06) 0% 25%, transparent 0% 50%) 50% / 16px 16px'
+   141→   641→   641→              : 'rgba(255,255,255,0.04)',
+   142→   642→   642→          }} />
+   143→   643→   643→
+   144→   644→   644→          {compareMode && item.status === 'done' && item.previewDataUrl && item.originalDataUrl ? (
+   145→   645→   645→            <div className="relative w-[88%] h-[88%]">
+   146→   646→   646→              <ComparisonSlider originalUrl={item.originalDataUrl} enhancedUrl={item.previewDataUrl} />
+   147→   647→   647→            </div>
+   148→   648→   648→          ) : (
+   149→   649→   649→            <div className="relative flex items-center justify-center" style={{ width: '88%', height: '88%', transition: 'width 120ms ease-out, height 120ms ease-out' }}>
+   150→   650→   650→              {item.status === 'done' && item.previewDataUrl && !isMobile && (
+   151→   651→   651→                <div className="absolute inset-[-6px] rounded-2xl bg-white/5 blur-lg pointer-events-none" />
+   152→   652→   652→              )}
+   153→   653→   653→              <div className="relative w-full h-full rounded-xl shadow-2xl shadow-black/20 overflow-hidden border border-white/20" style={{ backgroundColor: outputFormat === 'png-transparent' ? 'transparent' : backgroundColor }}>
+   154→   654→   654→                {displayImageUrl ? (
+   155→   655→   655→                  <img key={item.id} src={displayImageUrl} alt={item.status === 'done' ? 'Enhanced QR code' : 'Original QR code'} className="w-full h-full object-contain p-1.5 sm:p-2.5" style={{ imageRendering: 'crisp-edges', opacity: item.status === 'decoding' ? 0.5 : item.status === 'converting' ? 0.7 : 1, transition: 'opacity 200ms ease-out' }} draggable={false} />
+   156→   656→   656→                ) : item.status === 'error' ? (
+   157→   657→   657→                  <div className="flex flex-col items-center justify-center gap-2 h-full"><AlertCircle className="h-8 w-8 text-red-300" /><span className="text-xs text-red-300">Failed</span></div>
+   158→   658→   658→                ) : (
+   159→   659→   659→                  <div className="flex flex-col items-center justify-center gap-1.5 text-white/30 h-full p-2" role="status" aria-live="polite"><QrCode className="h-8 w-8" /><span className="text-[9px] text-center">Processing...</span></div>
+   160→   660→   660→                )}
+   161→   661→   661→                {(item.status === 'decoding' || item.status === 'converting') && displayImageUrl && (
+   162→   662→   662→                  <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none">
+   163→   663→   663→                    <div className="flex items-center gap-1.5 bg-black/50 backdrop-blur-sm rounded-full px-3 py-1.5">
+   164→   664→   664→                      <Loader2 className="h-3.5 w-3.5 text-primary animate-spin" />
+   165→   665→   665→                      <span className="text-[10px] font-medium text-white/90">{item.status === 'decoding' ? 'Decoding' : 'Enhancing'}</span>
+   166→   666→   666→                    </div>
+   167→   667→   667→                  </div>
+   168→   668→   668→                )}
+   169→   669→   669→              </div>
+   170→   670→   670→              {item.status === 'done' && item.previewDataUrl && (
+   171→   671→   671→                <div className="absolute -bottom-1 -right-1 sm:-bottom-2 sm:-right-2 flex items-center gap-0.5 sm:gap-1 bg-white/95 dark:bg-slate-800/95 backdrop-blur-sm border border-white/50 rounded-lg px-1 sm:px-2 py-0 sm:py-1 shadow-lg z-10">
+   172→   672→   672→                  <span className="text-[9px] sm:text-[10px] font-bold text-primary dark:text-foreground tabular-nums">{sizeInfo.label}</span>
+   173→   673→   673→                  <span className="text-[7px] sm:text-[8px] text-muted-foreground tabular-nums hidden sm:inline">{downloadSize}px</span>
+   174→   674→   674→                </div>
+   175→   675→   675→              )}
+   176→   676→   676→            </div>
+   177→   677→   677→          )}
+   178→   678→   678→
+   179→   679→   679→          <div className={`bg-black/25 backdrop-blur-sm border border-white/10 rounded-md z-10 flex items-center gap-0.5 ${isMobile ? 'absolute top-0.5 left-0.5 px-1 py-0' : 'absolute top-1 sm:top-1.5 left-1 sm:left-2 px-1 sm:px-1.5 py-0.5'}`}>
+   180→   680→   680→            <span className={`${isMobile ? 'text-[8px]' : 'text-[10px]'}`}>{printCategory.emoji}</span>
+   181→   681→   681→            <span className={`${isMobile ? 'text-[6px]' : 'text-[8px]'} font-semibold text-white/75`}>{printCategory.label}</span>
+   182→   682→   682→          </div>
+   183→   683→   683→
+   184→   684→   684→          {item.status === 'done' && item.previewDataUrl && (
+   185→   685→   685→            <button onClick={handleZoom} className="absolute top-2 right-2 z-20 h-7 w-7 rounded-lg bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center hover:bg-white/30 transition-colors" aria-label="Zoom in">
+   186→   686→   686→              <ZoomIn className="h-3.5 w-3.5 text-white" />
+   187→   687→   687→            </button>
+   188→   688→   688→          )}
+   189→   689→   689→        </div>
+   190→   690→   690→      </div>
+   191→   691→   691→
+   192→   692→   692→      {/* Bottom info strip (desktop only) */}
+   193→   693→   693→      {item.status === 'done' && !isMobile && (
+   194→   694→   694→        <div className="relative z-10 flex flex-col items-center gap-1.5 sm:gap-2 w-full px-3 sm:px-6 mt-2 sm:mt-3">
+   195→   695→   695→          <div className="w-full max-w-[280px] sm:max-w-[300px]">
+   196→   696→   696→            <div className="flex items-center justify-between mb-0.5 sm:mb-1">
+   197→   697→   697→              <span className="text-[10px] font-semibold text-white/60 uppercase tracking-wider flex items-center gap-0.5 sm:gap-1"><Ruler className="h-2.5 w-2.5 sm:h-3 sm:w-3" />{sizeInfo.desc}</span>
+   198→   698→   698→              <span className="text-[10px] text-white/50 tabular-nums">{downloadSize}&times;{downloadSize}px &middot; {mmSize}&times;{mmSize}mm</span>
+   199→   699→   699→            </div>
+   200→   700→   700→            <div className="h-1 sm:h-1.5 bg-white/10 rounded-full overflow-hidden">
+   201→   701→   701→              <div className="h-full rounded-full bg-gradient-to-r from-white/60 to-white/40" style={{ width: `${Math.max(5, visualPercent)}%`, transition: 'width 120ms ease-out' }} />
+   202→   702→   702→            </div>
+   203→   703→   703→          </div>
+   204→   704→   704→          <div className="flex items-center justify-center gap-1.5 sm:gap-2.5 text-[10px] text-white/50 flex-wrap">
+   205→   705→   705→            <span className="flex items-center gap-0.5"><QrCode className="h-2.5 w-2.5 text-white/40" />Enhanced</span>
+   206→   706→   706→            <span className="text-white/20">|</span>
+   207→   707→   707→            <span className="flex items-center gap-0.5"><ScanLine className="h-2.5 w-2.5 text-white/40" />{scanDist}</span>
+   208→   708→   708→            <span className="text-white/20">|</span>
+   209→   709→   709→            <span>{item.moduleCount ? `${item.moduleCount}&times;${item.moduleCount}` : 'QR'}</span>
+   210→   710→   710→            <span className="text-white/20">|</span>
+   211→   711→   711→            <span>ECC {errorCorrection}</span>
+   212→   712→   712→            <span className="text-white/20">|</span>
+   213→   713→   713→            <span className="uppercase font-medium">{outputFormat}</span>
+   214→   714→   714→          </div>
+   215→   715→   715→          <div className="flex items-center gap-0.5 sm:gap-1">
+   216→   716→   716→            <Shield className="h-2.5 w-2.5 text-emerald-400/50" />
+   217→   717→   717→            <span className="text-[9px] text-white/30">100% browser-based &middot; Zero server processing</span>
+   218→   718→   718→          </div>
+   219→   719→   719→        </div>
+   220→   720→   720→      )}
+   221→   721→   721→
+   222→   722→   722→      {/* Zoom Modal */}
+   223→   723→   723→      <AnimatePresence>
+   224→   724→   724→        {zoomOpen && zoomDataUrl && (
+   225→   725→   725→          <ZoomModal dataUrl={zoomDataUrl} onClose={() => { setZoomOpen(false); setZoomDataUrl(null); }} />
+   226→   726→   726→        )}
+   227→   727→   727→      </AnimatePresence>
+   228→   728→   728→    </div>
+   229→   729→   729→  );
+   230→   730→   730→});
+   231→   731→   731→
+   232→   732→   732→// ─── Error Item ───────────────────────────────────────────────────────────────
+   233→   733→   733→
+   234→   734→   734→const ErrorItem = memo(function ErrorItem({ item }: { item: ConverterItem }) {
+   235→   735→   735→  const removeItem = useConverterStore((s) => s.removeItem);
+   236→   736→   736→
+   237→   737→   737→  const handleRemove = useCallback(() => {
+   238→   738→   738→    removeItem(item.id);
+   239→   739→   739→  }, [removeItem, item.id]);
+   240→   740→   740→
+   241→   741→   741→  return (
+   242→   742→   742→    <div className="p-4 rounded-xl bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800/30">
+   243→   743→   743→      <div className="flex items-center gap-2 mb-2">
+   244→   744→   744→        <XCircle className="h-4 w-4 text-red-500" />
+   245→   745→   745→        <span className="text-xs font-semibold text-red-600 dark:text-red-400">QR Decode Failed</span>
+   246→   746→   746→        <div className="flex-1" />
+   247→   747→   747→        <button onClick={handleRemove} className="h-6 w-6 rounded flex items-center justify-center text-muted-foreground/40 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 transition-colors"><Trash2 className="h-3 w-3" /></button>
+   248→   748→   748→      </div>
+   249→   749→   749→      <p className="text-[10px] text-red-600 dark:text-red-400 mb-2">{item.error || 'No QR code found in this image.'}</p>
+   250→   750→   750→      <p className="text-[9px] text-muted-foreground">File: {item.fileName}</p>
+   251→   751→   751→    </div>
+   252→   752→   752→  );
+   253→   753→   753→});
+   254→   754→   754→
+   255→   755→   755→// ─── Add More Bar ─────────────────────────────────────────────────────────────
+   256→   756→   756→
+   257→   757→   757→const AddMoreBar = memo(function AddMoreBar() {
+   258→   758→   758→  const fileInputRef = useRef<HTMLInputElement>(null);
+   259→   759→   759→  const clearItems = useConverterStore((s) => s.clearItems);
+   260→   760→   760→  const isBulkProcessing = useConverterStore((s) => s.isBulkProcessing);
+   261→   761→   761→
+   262→   762→   762→  // Stable primitive selectors — avoid creating new arrays/objects
+   263→   763→   763→  const doneCount = useConverterStore((s) => s.items.reduce((acc, i) => i.status === 'done' ? acc + 1 : acc, 0));
+   264→   764→   764→  const totalCount = useConverterStore((s) => s.items.length);
+   265→   765→   765→  const selectedItemId = useConverterStore((s) => s.selectedItemId);
+   266→   766→   766→  const compareMode = useConverterStore((s) => s.compareMode);
+   267→   767→   767→  const setCompareMode = useConverterStore((s) => s.setCompareMode);
+   268→   768→   768→
+   269→   769→   769→  // Check if current selected item can compare (returns boolean primitive — stable)
+   270→   770→   770→  const canCompare = useConverterStore((s) => {
+   271→   771→   771→    const item = s.items.find(i => i.id === s.selectedItemId);
+   272→   772→   772→    return !!item && item.status === 'done' && !!item.previewDataUrl && !!item.originalDataUrl;
+   273→   773→   773→  });
+   274→   774→   774→
+   275→   775→   775→  const handleAdd = useCallback((files: File[]) => {
+   276→   776→   776→    if (isBulkProcessing) {
+   277→   777→   777→      toast.warning('Please wait for current batch to finish');
+   278→   778→   778→      return;
+   279→   779→   779→    }
+   280→   780→   780→    processFilesForConversion(files);
+   281→   781→   781→  }, [isBulkProcessing]);
+   282→   782→   782→
+   283→   783→   783→  return (
+   284→   784→   784→    <div className="shrink-0 flex items-center gap-2">
+   285→   785→   785→      {totalCount > 1 && (
+   286→   786→   786→        <Badge variant="outline" className="text-[9px] gap-0.5 px-1.5 py-0 shrink-0 h-9">
+   287→   787→   787→          <Layers className="h-2.5 w-2.5" />{doneCount}/{totalCount}
+   288→   788→   788→        </Badge>
+   289→   789→   789→      )}
+   290→   790→   790→      <div className={`flex-1 h-9 rounded-lg border border-dashed border-border/30 bg-muted/5 flex items-center justify-center cursor-pointer hover:border-primary/40/40 hover:bg-muted/10 transition-all gap-1.5 ${isBulkProcessing ? 'pointer-events-none opacity-50' : ''}`}
+   291→   791→   791→        onClick={() => { if (!isBulkProcessing) fileInputRef.current?.click(); }}>
+   292→   792→   792→        <Plus className="h-3 w-3 text-muted-foreground" />
+   293→   793→   793→        <span className="text-[10px] font-semibold text-muted-foreground">Add more</span>
+   294→   794→   794→        <input ref={fileInputRef} type="file" accept=".png,.jpg,.jpeg,.webp,.gif,.bmp" multiple className="hidden" onChange={(e) => { const files = Array.from(e.target.files ?? []); if (files.length > 0) handleAdd(files); e.target.value = ''; }} />
+   295→   795→   795→      </div>
+   296→   796→   796→      {canCompare && (
+   297→   797→   797→        <label className="flex items-center gap-1 cursor-pointer shrink-0 h-9 px-1.5 rounded-lg hover:bg-muted/40 transition-colors">
+   298→   798→   798→          <Switch checked={compareMode} onCheckedChange={setCompareMode} className="scale-[0.7]" />
+   299→   799→   799→          <span className="text-[10px] font-medium text-muted-foreground">Compare</span>
+   300→   800→   800→        </label>
+   301→   801→   801→      )}
+   302→   802→   802→      <Button variant="ghost" size="sm" onClick={clearItems} disabled={isBulkProcessing} className="h-9 gap-1 text-[10px] text-muted-foreground hover:text-destructive shrink-0">
+   303→   803→   803→        <Trash2 className="h-3 w-3" />Clear
+   304→   804→   804→      </Button>
+   305→   805→   805→    </div>
+   306→   806→   806→  );
+   307→   807→   807→});
+   308→   808→   808→
+   309→   809→   809→// ─── Bulk Progress Overlay ────────────────────────────────────────────────────
+   310→   810→   810→
+   311→   811→   811→const BulkProgressOverlay = memo(function BulkProgressOverlay() {
+   312→   812→   812→  const isBulkProcessing = useConverterStore((s) => s.isBulkProcessing);
+   313→   813→   813→  const bulkProgress = useConverterStore((s) => s.bulkProgress);
+   314→   814→   814→  const bulkCurrentFile = useConverterStore((s) => s.bulkCurrentFile);
+   315→   815→   815→  const bulkTotalFiles = useConverterStore((s) => s.bulkTotalFiles);
+   316→   816→   816→  const currentChunk = useConverterStore((s) => s.currentChunk);
+   317→   817→   817→  const totalChunks = useConverterStore((s) => s.totalChunks);
+   318→   818→   818→
+   319→   819→   819→  const handleCancel = useCallback(() => {
+   320→   820→   820→    cancelBulkProcessing();
+   321→   821→   821→  }, []);
+   322→   822→   822→
+   323→   823→   823→  if (!isBulkProcessing) return null;
+   324→   824→   824→
+   325→   825→   825→  return (
+   326→   826→   826→    <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-md">
+   327→   827→   827→      <div className="bg-background/95 backdrop-blur-md border border-border shadow-2xl rounded-xl p-4">
+   328→   828→   828→        <div className="flex items-center gap-3 mb-3">
+   329→   829→   829→          <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-primary-gradient-from to-primary-gradient-to flex items-center justify-center shadow-md">
+   330→   830→   830→            <Loader2 className="h-4 w-4 text-white animate-spin" />
+   331→   831→   831→          </div>
+   332→   832→   832→          <div className="flex-1 min-w-0">
+   333→   833→   833→            <p className="text-xs font-bold text-foreground">Bulk Enhancement</p>
+   334→   834→   834→            <p className="text-[10px] text-muted-foreground">Enhancing image {bulkCurrentFile}/{bulkTotalFiles}...</p>
+   335→   835→   835→          </div>
+   336→   836→   836→          <span className="text-xs font-bold text-primary dark:text-foreground tabular-nums">{bulkProgress}%</span>
+   337→   837→   837→          <Button variant="ghost" size="sm" onClick={handleCancel} className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive shrink-0">
+   338→   838→   838→            <Square className="h-3 w-3" />
+   339→   839→   839→          </Button>
+   340→   840→   840→        </div>
+   341→   841→   841→        <div className="h-2 rounded-full bg-muted overflow-hidden">
+   342→   842→   842→          <motion.div className="h-full rounded-full bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to" initial={{ width: 0 }} animate={{ width: `${bulkProgress}%` }} transition={{ duration: 0.3 }} />
+   343→   843→   843→        </div>
+   344→   844→   844→        <div className="flex items-center justify-between mt-2">
+   345→   845→   845→          <span className="text-[9px] text-muted-foreground">Chunk {currentChunk}/{totalChunks}</span>
+   346→   846→   846→          <span className="text-[9px] text-muted-foreground">Press square to cancel</span>
+   347→   847→   847→        </div>
+   348→   848→   848→        <div className="flex items-center gap-0.5 mt-2">
+   349→   849→   849→          {Array.from({ length: Math.min(totalChunks, 20) }, (_, i) => (
+   350→   850→   850→            <div key={i} className={`flex-1 h-1.5 rounded-full transition-colors duration-300 ${i < currentChunk - 1 ? 'bg-emerald-400' : i === currentChunk - 1 ? 'bg-primary animate-pulse' : 'bg-muted'}`} />
+   351→   851→   851→          ))}
+   352→   852→   852→        </div>
+   353→   853→   853→      </div>
+   354→   854→   854→    </motion.div>
+   355→   855→   855→  );
+   356→   856→   856→});
+   357→   857→   857→
+   358→   858→   858→// ─── Settings Panel (Right side — all controls) ──────────────────────────────
+   359→   859→   859→
+   360→   860→   860→const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterItem }) {
+   361→   861→   861→  // Individual selectors — avoids useShallow object instability
+   362→   862→   862→  const outputFormat = useConverterStore((s) => s.outputFormat);
+   363→   863→   863→  const setOutputFormat = useConverterStore((s) => s.setOutputFormat);
+   364→   864→   864→  const errorCorrection = useConverterStore((s) => s.errorCorrection);
+   365→   865→   865→  const setErrorCorrection = useConverterStore((s) => s.setErrorCorrection);
+   366→   866→   866→  const downloadSize = useConverterStore((s) => s.downloadSize);
+   367→   867→   867→  const setDownloadSize = useConverterStore((s) => s.setDownloadSize);
+   368→   868→   868→  const foregroundColor = useConverterStore((s) => s.foregroundColor);
+   369→   869→   869→  const setForegroundColor = useConverterStore((s) => s.setForegroundColor);
+   370→   870→   870→  const backgroundColor = useConverterStore((s) => s.backgroundColor);
+   371→   871→   871→  const setBackgroundColor = useConverterStore((s) => s.setBackgroundColor);
+   372→   872→   872→  const margin = useConverterStore((s) => s.margin);
+   373→   873→   873→  const filename = useConverterStore((s) => s.filename);
+   374→   874→   874→  const setFilename = useConverterStore((s) => s.setFilename);
+   375→   875→   875→  const includeDate = useConverterStore((s) => s.includeDate);
+   376→   876→   876→  const setIncludeDate = useConverterStore((s) => s.setIncludeDate);
+   377→   877→   877→  const clearItems = useConverterStore((s) => s.clearItems);
+   378→   878→   878→  const enhancementLevel = useConverterStore((s) => s.enhancementLevel);
+   379→   879→   879→  const setEnhancementLevel = useConverterStore((s) => s.setEnhancementLevel);
+   380→   880→   880→  const enhancementType = useConverterStore((s) => s.enhancementType);
+   381→   881→   881→  const setEnhancementType = useConverterStore((s) => s.setEnhancementType);
+   382→   882→   882→  const enhanceHistory = useConverterStore((s) => s.enhanceHistory);
+   383→   883→   883→  const updateItem = useConverterStore((s) => s.updateItem);
+   384→   884→   884→
+   385→   885→   885→  // Stable primitive selectors — no useShallow needed for primitives
+   386→   886→   886→  const doneItemsCount = useConverterStore((s) => s.items.reduce((acc, i) => i.status === 'done' ? acc + 1 : acc, 0));
+   387→   887→   887→  const totalItemsCount = useConverterStore((s) => s.items.length);
+   388→   888→   888→  const isBulkProcessing = useConverterStore((s) => s.isBulkProcessing);
+   389→   889→   889→
+   390→   890→   890→  const [downloading, setDownloading] = useState(false);
+   391→   891→   891→  const [batchDownloading, setBatchDownloading] = useState(false);
+   392→   892→   892→
+   393→   893→   893→  // Copy mode — local state for cycling between copy formats
+   394→   894→   894→  const [copyMode, setCopyMode] = useState<'image' | 'raw' | 'svg' | 'base64' | 'embed'>('image');
+   395→   895→   895→
+   396→   896→   896→  // Local state for custom size input — allows free typing without clamping on every keystroke.
+   397→   897→   897→  // Debounced commit to store for live preview updates; final clamp on blur.
+   398→   898→   898→  const [sizeInput, setSizeInput] = useState(String(downloadSize));
+   399→   899→   899→  const prevDownloadSize = useRef(downloadSize);
+   400→   900→   900→  const sizeDebounceRef = useRef<NodeJS.Timeout | null>(null);
+   401→   901→   901→  if (prevDownloadSize.current !== downloadSize) {
+   402→   902→   902→    prevDownloadSize.current = downloadSize;
+   403→   903→   903→    setSizeInput(String(downloadSize));
+   404→   904→   904→  }
+   405→   905→   905→
+   406→   906→   906→  // Helper: parse and commit size to store with clamping
+   407→   907→   907→  const commitSize = useCallback((raw: string) => {
+   408→   908→   908→    const trimmed = raw.trim();
+   409→   909→   909→    if (trimmed === '' || trimmed === '0') {
+   410→   910→   910→      setDownloadSize(0);
+   411→   911→   911→      setSizeInput('0');
+   412→   912→   912→      return;
+   413→   913→   913→    }
+   414→   914→   914→    const val = parseInt(trimmed, 10);
+   415→   915→   915→    if (isNaN(val) || val < 0) {
+   416→   916→   916→      setDownloadSize(0);
+   417→   917→   917→      setSizeInput('0');
+   418→   918→   918→    } else if (val > 4096) {
+   419→   919→   919→      setDownloadSize(4096);
+   420→   920→   920→      setSizeInput('4096');
+   421→   921→   921→    } else {
+   422→   922→   922→      setDownloadSize(val);
+   423→   923→   923→      setSizeInput(String(val));
+   424→   924→   924→    }
+   425→   925→   925→  }, [setDownloadSize]);
+   426→   926→   926→
+   427→   927→   927→  // Cleanup debounce timer on unmount
+   428→   928→   928→  useEffect(() => {
+   429→   929→   929→    return () => {
+   430→   930→   930→      if (sizeDebounceRef.current) clearTimeout(sizeDebounceRef.current);
+   431→   931→   931→    };
+   432→   932→   932→  }, []);
+   433→   933→   933→
+   434→   934→   934→  const mmDisplay = useMemo(() => pxToMm(downloadSize), [downloadSize]);
+   435→   935→   935→  const info = FORMAT_INFO[outputFormat];
+   436→   936→   936→  const emoji = useMemo(() => getTypeEmoji(item.decodedType), [item.decodedType]);
+   437→   937→   937→
+   438→   938→   938→  // Download handler — uses BlobCache for streaming
+   439→   939→   939→  const handleDownload = useCallback(async () => {
+   440→   940→   940→    if (!item.decodedContent) return;
+   441→   941→   941→    setDownloading(true);
+   442→   942→   942→    const dateSuffix = includeDate ? `-${new Date().toISOString().slice(0, 10)}` : '';
+   443→   943→   943→    const finalFilename = sanitizeFilename(filename + dateSuffix);
+   444→   944→   944→    try {
+   445→   945→   945→      await downloadInFormat(outputFormat, item.decodedContent, {
+   446→   946→   946→        errorCorrectionLevel: errorCorrection, margin,
+   447→   947→   947→        foregroundColor, backgroundColor, filename: finalFilename, size: downloadSize,
+   448→   948→   948→      });
+   449→   949→   949→      toast.success(`Downloaded ${info.label} (${mmDisplay})`);
+   450→   950→   950→    } catch (err) {
+   451→   951→   951→      toast.error('Download failed', { description: err instanceof Error ? err.message : 'Unknown error' });
+   452→   952→   952→    }
+   453→   953→   953→    setDownloading(false);
+   454→   954→   954→  }, [item.decodedContent, outputFormat, errorCorrection, margin, foregroundColor, backgroundColor, filename, includeDate, downloadSize, info.label, mmDisplay]);
+   455→   955→   955→
+   456→   956→   956→  // Download All — handles all 7 output formats
+   457→   957→   957→  const handleDownloadAll = useCallback(async () => {
+   458→   958→   958→    const allItems = useConverterStore.getState().items;
+   459→   959→   959→    const doneItems = allItems.filter(i => i.status === 'done' && i.decodedContent);
+   460→   960→   960→    if (doneItems.length === 0) return;
+   461→   961→   961→
+   462→   962→   962→    setBatchDownloading(true);
+   463→   963→   963→    toast.info('Generating batch file...');
+   464→   964→   964→
+   465→   965→   965→    try {
+   466→   966→   966→      const dateSuffix = includeDate ? `-${new Date().toISOString().slice(0, 10)}` : '';
+   467→   967→   967→      const format = outputFormat;
+   468→   968→   968→      const ext = info.extension;
+   469→   969→   969→      let skippedCount = 0;
+   470→   970→   970→
+   471→   971→   971→      if (format === 'pdf') {
+   472→   972→   972→        // ── Multi-page PDF ──
+   473→   973→   973→        const { default: jsPDF } = await import('jspdf');
+   474→   974→   974→        const doc = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
+   475→   975→   975→        doc.setProperties({
+   476→   976→   976→          title: 'QREndless - Batch QR Codes',
+   477→   977→   977→          subject: 'Batch Generated QR Codes',
+   478→   978→   978→          author: 'QREndless',
+   479→   979→   979→          creator: 'QREndless',
+   480→   980→   980→        });
+   481→   981→   981→        const pageWidth = doc.internal.pageSize.getWidth();
+   482→   982→   982→        const pageHeight = doc.internal.pageSize.getHeight();
+   483→   983→   983→        const marginH = 20;
+   484→   984→   984→        const marginTop = 20;
+   485→   985→   985→        const marginBottom = 25;
+   486→   986→   986→        const maxQRSize = Math.min(pageWidth - marginH * 2, pageHeight - marginTop - marginBottom);
+   487→   987→   987→        const qrSizeMM = Math.min(80, maxQRSize);
+   488→   988→   988→        const paddingMM = qrSizeMM < 50 ? 5 : 2;
+   489→   989→   989→        const totalSizeMM = qrSizeMM + paddingMM * 2;
+   490→   990→   990→
+   491→   991→   991→        for (let idx = 0; idx < doneItems.length; idx++) {
+   492→   992→   992→          const di = doneItems[idx];
+   493→   993→   993→          try {
+   494→   994→   994→            if (idx > 0) doc.addPage();
+   495→   995→   995→
+   496→   996→   996→            // Draw white background behind QR with padding
+   497→   997→   997→            const totalX = (pageWidth - totalSizeMM) / 2;
+   498→   998→   998→            const totalY = (pageHeight - totalSizeMM) / 2 - 5;
+   499→   999→   999→            doc.setFillColor(255, 255, 255);
+   500→  1000→  1000→            doc.rect(totalX, totalY, totalSizeMM, totalSizeMM, 'F');
+
+[showing lines 1-500 of 502; use offset=501 with limit to continue reading]

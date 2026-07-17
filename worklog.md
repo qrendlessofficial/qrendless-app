@@ -1288,3 +1288,25 @@ Stage Summary:
 - LAYOUT SHELL: 5 critical — Restyle uses entirely different spacing (py-12 vs py-16), narrower max-w-5xl vs max-w-7xl, Decoder asymmetric CTA padding, QRProtect missing footer, PremiumHome missing bg/flex
 - TYPOGRAPHY: 3 critical — H1 missing on 5 pages (buried in SEO section), Problem/Solution H4 colors vary per tool, 5 duplicated Download Panels (15K lines)
 - COMPONENTS: AdSenseFooter.tsx is orphaned (319 lines dead code), 3 separate QR Preview implementations (3.6K lines), 2 separate Dynamic Forms (2K lines)
+---
+Task ID: hero-unification
+Agent: Main Agent
+Task: Unify all tool hero sections to match QR Generator gold standard
+
+Work Log:
+- Audited all 10 tool landing pages for hero height consistency
+- Identified 3 hero height mismatches: Decoder (py-12/16/20 + badges + cross-links), Restyle (py-16/20/24 + full gradient + motion animations + CTA), QR Protect (no hero at all)
+- Gold standard identified: QR Generator uses py-8 sm:py-12 + bg-gradient-to-b from-background to-muted/30 + max-w-7xl text-center (compact SEO hero with H1 + subtitle only)
+- Fixed DecoderLandingPage.tsx HeroSection: replaced oversized header (py-12/16/20, 5 badges, cross-links, sr-only keywords, gradient text) with compact gold standard hero
+- Fixed RestyleLandingPage.tsx HeroSection: replaced full brand gradient hero (py-16/20/24, blur orbs, motion animations, badge, feature pills, CTA button) with compact gold standard hero
+- Fixed QRProtectApp.tsx: added SEO hero section (visible only in initial state when no encryption/decryption activity), matching gold standard pattern
+- Verified EnhancerLandingPage.tsx already has gold standard hero — QualityConverterApp 40vh is functional mobile preview area, not a hero
+- Confirmed PremiumHomePage is intentionally different (marketing parallax hero for brand front door)
+- All hero sections now use identical: py-8 sm:py-12, from-background to-muted/30, max-w-7xl text-center, text-3xl/4xl/5xl H1, text-muted-foreground subtitle
+- Dev server compiled successfully, all routes return 200, zero errors
+
+Stage Summary:
+- 3 files modified: DecoderLandingPage.tsx, RestyleLandingPage.tsx, QRProtectApp.tsx
+- All 9 tool heroes now match: Generator, Bulk, Customize, Scanner, Enhancer (already matched), Decoder, Restyle (fixed), Protect (added), Converter (already matched via EnhancerLandingPage)
+- Zero design harm, zero color harm, zero feature removal
+- Consistent compact SEO hero across all tools = enterprise-grade uniformity

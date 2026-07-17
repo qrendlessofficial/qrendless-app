@@ -1925,10 +1925,16 @@ export default function QRProtectApp() {
   const activeTab = useProtectStore((s) => s.activeTab);
   const setActiveTab = useProtectStore((s) => s.setActiveTab);
   const resetAll = useProtectStore((s) => s.resetAll);
+  const encryptedPayload = useProtectStore((s) => s.encryptedPayload);
+  const decryptedText = useProtectStore((s) => s.decryptedText);
+  const bulkItems = useProtectStore((s) => s.bulkItems);
   const [showReset, setShowReset] = useState(false);
 
   const currentTab = TABS.find((t) => t.id === activeTab) ?? TABS[0];
   const CurrentIcon = currentTab.icon;
+
+  // Show SEO hero only in initial state — no encryption/decryption activity yet
+  const isInitialState = !encryptedPayload && !decryptedText && bulkItems.length === 0;
 
   const handleReset = useCallback(() => {
     resetAll();
@@ -1938,6 +1944,20 @@ export default function QRProtectApp() {
   return (
     <PageErrorBoundary>
       <div className="flex-1 min-h-0 flex flex-col bg-background text-foreground overflow-hidden">
+        {/* ─── SEO Hero H1 (initial state only) ─── */}
+        {isInitialState && (
+          <section className="py-8 sm:py-12 px-4 sm:px-6 bg-gradient-to-b from-background to-muted/30">
+            <div className="mx-auto max-w-7xl text-center">
+              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground mb-3">
+                QR Code Password Protect
+              </h1>
+              <p className="text-muted-foreground max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
+                Encrypt QR codes with AES-256 password protection. Only authorized viewers can scan. Bulk encryption, password generator, and decrypt tool included. 100% browser-based, no sign-up.
+              </p>
+            </div>
+          </section>
+        )}
+
         {/* ─── Tool Title Bar ─── */}
         <div className="shrink-0 px-3 sm:px-4 lg:px-5 pt-2 sm:pt-3 pb-1">
           <div className="flex items-center gap-2 sm:gap-3">

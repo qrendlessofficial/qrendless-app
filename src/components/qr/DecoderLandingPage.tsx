@@ -669,72 +669,20 @@ function TableOfContents() {
   );
 }
 
-// ─── Hero Section (SEO: H1 tag with primary keyword + intro paragraph + sr-only keywords) ──
+// ─── Hero Section (SEO: H1 tag with primary keyword + intro paragraph) ──
 
 function HeroSection() {
-  const setMode = useModeStore((s) => s.setMode);
-
   return (
-    <header className="py-12 sm:py-16 lg:py-20 px-4 sm:px-6 bg-gradient-to-b from-primary/5 to-background dark:from-primary/10 dark:to-background">
-      <div className="mx-auto max-w-4xl text-center space-y-6">
-        {/* H1 — Primary keyword for SEO */}
-        <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground leading-tight">
-          Free QR Code & Barcode Decoder —{' '}
-          <span className="bg-gradient-to-r from-primary to-primary/80 bg-clip-text text-transparent">
-            Read All Types, Free & Unlimited
-          </span>
+    <section className="py-8 sm:py-12 px-4 sm:px-6 bg-gradient-to-b from-background to-muted/30">
+      <div className="mx-auto max-w-7xl text-center">
+        <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground mb-3">
+          QR Code & Barcode Decoder
         </h1>
-
-        {/* Keyword-rich intro paragraph — primary SEO content */}
-        <p className="text-muted-foreground text-sm sm:text-base lg:text-lg leading-relaxed max-w-3xl mx-auto">
-          Decode <strong className="text-foreground">all types of QR codes and barcodes</strong> for free, unlimited. Upload any image and get the data in{' '}
-          <strong className="text-foreground">9 ready-to-use formats</strong>: JSON, Python, JavaScript,
-          SVG, HTML, CSS, Markdown, Base64, and plain text. Automatically reads contact cards
-          (<strong className="text-foreground">vCard</strong>),{' '}
-          <strong className="text-foreground">WiFi</strong> passwords, and{' '}
-          <strong className="text-foreground">web links</strong>. Supports{' '}
-          <strong className="text-foreground">all 14 barcode types</strong> — QR, Data Matrix, Aztec, PDF417, EAN, UPC, Code 128, and more. No sign up, no limits, works offline.
-        </p>
-
-        {/* Quick stats — trust signals for users and search engines */}
-        <div className="flex flex-wrap justify-center gap-3 pt-2" role="list" aria-label="Key features">
-          <Badge variant="secondary" role="listitem" className="gap-1.5 px-3 py-1.5 text-xs font-medium bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground border-0">
-            <Code2 className="h-3.5 w-3.5" aria-hidden="true" /> 9 Code Formats
-          </Badge>
-          <Badge variant="secondary" role="listitem" className="gap-1.5 px-3 py-1.5 text-xs font-medium bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground border-0">
-            <QrCode className="h-3.5 w-3.5" aria-hidden="true" /> All 14 Barcode Types
-          </Badge>
-          <Badge variant="secondary" role="listitem" className="gap-1.5 px-3 py-1.5 text-xs font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300 border-0">
-            <Shield className="h-3.5 w-3.5" aria-hidden="true" /> 100% Free
-          </Badge>
-          <Badge variant="secondary" role="listitem" className="gap-1.5 px-3 py-1.5 text-xs font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300 border-0">
-            <Zap className="h-3.5 w-3.5" aria-hidden="true" /> Unlimited
-          </Badge>
-          <Badge variant="secondary" role="listitem" className="gap-1.5 px-3 py-1.5 text-xs font-medium bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground border-0">
-            <Lock className="h-3.5 w-3.5" aria-hidden="true" /> No Sign Up
-          </Badge>
-        </div>
-
-        {/* Internal cross-links — helps Google discover related tools */}
-        <p className="text-xs text-muted-foreground pt-2">
-          Need to <button onClick={() => setMode('scanner')} className="underline underline-offset-2 hover:text-foreground transition-colors">scan a QR code</button> or{' '}
-          <button onClick={() => setMode('converter')} className="underline underline-offset-2 hover:text-foreground transition-colors">enhance QR code quality</button>?
-          Try our free <button onClick={() => setMode('single')} className="underline underline-offset-2 hover:text-foreground transition-colors">QR code generator</button> or{' '}
-          <button onClick={() => setMode('customize')} className="underline underline-offset-2 hover:text-foreground transition-colors">QR code customizer</button>.
-        </p>
-
-        {/* SEO: sr-only hidden keywords for search engines — not visible to users */}
-        <p className="sr-only">
-          QR code decoder online free. Barcode reader free unlimited. Decode QR code from image. All types of QR barcode decoder.
-          Convert QR to JSON, QR to Python, QR to JavaScript, QR to SVG, QR to HTML, QR to CSS, QR to Markdown, QR to Base64.
-          Read vCard QR code. Get WiFi password from QR code. Read URL from QR code. Decode Data Matrix,
-          Aztec, PDF417, Code 128, Code 39, Code 93, EAN-13, EAN-8, UPC-A, UPC-E, ITF, Codabar.
-          Free online barcode reader. QR code content reader free. Safe QR decoder. Decode any QR code free.
-          No sign up QR decoder. Offline QR decoder. Mobile QR decoder. Unlimited free QR decoding.
-          Read all types of QR codes and barcodes. Free unlimited barcode decoder. Decode barcode free online.
+        <p className="text-muted-foreground max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
+          Free online QR code and barcode decoder. Decode all 14 barcode types into 9 formats: JSON, Python, JavaScript, SVG, HTML, CSS, Markdown, Base64. Reads vCard, WiFi, URLs. No sign-up, no limits, works offline.
         </p>
       </div>
-    </header>
+    </section>
   );
 }
 
