@@ -1,0 +1,252 @@
+/home/z/my-project/src/components/qr/PrintSizeSelector.tsx:222:              className={`px-2.5 py-1.5 sm:py-1 rounded-full text-[10px] sm:text-[9px] font-bold transition-all duration-100 min-h-[36px] sm:min-h-0 ${
+/home/z/my-project/src/components/qr/PrintSizeSelector.tsx:236:        <p className="text-[9px] sm:text-[8px] font-semibold text-muted-foreground uppercase tracking-wider mb-1 flex items-center gap-1">
+/home/z/my-project/src/components/qr/PrintSizeSelector.tsx:249:                className={`flex flex-col items-center py-1 sm:py-1.5 px-0 sm:px-0.5 rounded-md border transition-all duration-100 text-center min-h-[40px] sm:min-h-[44px] ${
+/home/z/my-project/src/components/qr/PrintSizeSelector.tsx:256:                <span className={`text-[8px] sm:text-[7px] font-bold leading-tight mt-0.5 ${isActive ? s.textStrong : 'text-foreground'}`}>
+/home/z/my-project/src/components/qr/PrintSizeSelector.tsx:267:      <div className={`flex items-center justify-between gap-2 rounded-lg border border-border/50 ${s.lightBg} px-2.5 py-1.5`}>
+/home/z/my-project/src/components/qr/PrintSizeSelector.tsx:283:            className={`text-[9px] sm:text-[8px] font-bold px-2.5 py-1 sm:py-0.5 rounded-full border ${s.border} ${s.text} ${s.bg} hover:opacity-80 transition-opacity duration-100 shrink-0`}
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:545:          readoutRef.current.innerHTML = `<span class="text-[11px] font-bold text-white tabular-nums">${newPx}px</span><span class="text-[9px] text-white/60 tabular-nums ml-1.5">${newMmRounded}mm</span>`;
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:721:      <div className={`flex flex-col items-center w-full h-full relative overflow-hidden ${isMobile ? 'justify-start pt-1' : 'justify-center py-0 sm:py-4'}`}>
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:733:          <div className="relative z-20 flex items-center gap-1.5 mb-1 sm:mb-2">
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:741:          <div className={`relative z-10 flex items-center ${isMobile ? 'gap-1 mb-0.5' : 'gap-1.5 sm:gap-2 mb-2 sm:mb-3'}`}>
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:742:            <Badge className={`bg-white/15 text-white border-white/20 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[9px] px-1.5 py-0.5' : 'text-[10px]'}`}>
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:749:                <Badge className={`bg-emerald-400/20 text-emerald-100 border-emerald-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[9px] px-1.5 py-0.5' : 'text-[10px]'}`}>
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:755:                <Badge className={`bg-amber-400/20 text-amber-100 border-amber-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[9px] px-1.5 py-0.5' : 'text-[10px]'}`}>
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:761:                <Badge className={`bg-red-400/20 text-red-100 border-red-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[9px] px-1.5 py-0.5' : 'text-[10px]'}`}>
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:767:            <Badge className={`bg-white/15 text-white dark:bg-primary/10 dark:text-foreground border-white/20 dark:border-primary/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[9px] px-1.5 py-0.5' : 'text-[10px]'}`}>
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:773:              <Badge className={`${scanBadge.className} gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[9px] px-1.5 py-0.5' : 'text-[10px]'}`}>
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:784:          className={`relative z-10 flex items-center justify-center w-full flex-1 min-h-0 ${isMobile ? 'px-3' : 'px-3 sm:px-6'}`}
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:855:                <div className="absolute -top-0.5 left-1/2 -translate-x-1/2 -translate-y-full mb-0.5 sm:mb-1">
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:863:                <div className="absolute top-1/2 -right-0.5 translate-x-full -translate-y-1/2 ml-0.5 sm:ml-1">
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:876:              <div className="absolute top-0.5 left-1/2 -translate-x-1/2 z-10 bg-black/30 backdrop-blur-sm rounded px-1.5 py-0">
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:914:                  <div className="flex flex-col items-center justify-center gap-3 h-full p-4 text-center">
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:929:                    className="w-full h-full object-contain p-1.5 sm:p-2.5"
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:934:                  <div className="flex flex-col items-center justify-center gap-1.5 text-white/30 h-full p-2">
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:943:                <div className="absolute -bottom-1 -right-1 sm:-bottom-2 sm:-right-2 flex items-center gap-0.5 sm:gap-1 bg-white/95 dark:bg-slate-800/95 backdrop-blur-sm border border-white/50 rounded-lg px-1 sm:px-2 py-0 sm:py-1 shadow-lg z-10">
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:969:            <div className={`bg-black/25 backdrop-blur-sm border border-white/10 rounded-md z-10 flex items-center gap-0.5 ${isMobile ? 'absolute top-0.5 left-0.5 px-1.5 py-0.5' : 'absolute top-1 sm:top-1.5 left-1 sm:left-2 px-1 sm:px-1.5 py-0.5'}`}>
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:978:                className={`bg-black/35 backdrop-blur-sm border border-white/15 rounded-md z-10 flex items-center ${isMobile ? 'absolute bottom-0.5 left-0.5 px-1.5 py-0' : 'absolute bottom-1 sm:bottom-1.5 left-1 sm:left-2 px-1.5 sm:px-2 py-0.5 sm:py-1'}`}
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:981:                <span className="text-[8px] sm:text-[9px] text-white/60 tabular-nums ml-1">{mmSize}mm</span>
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:989:          <div className={`relative z-10 flex flex-col items-center gap-0.5 ${isMobile ? 'px-3 mt-0.5' : 'px-6 mt-1'}`}>
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:1003:              <div className="relative z-10 flex flex-col items-center gap-1 w-full px-3 mt-1.5">
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:1039:              <div className="relative z-10 flex flex-col items-center gap-1.5 sm:gap-2 w-full px-3 sm:px-6 mt-2 sm:mt-3">
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:1042:                  <div className="flex items-center justify-between mb-0.5 sm:mb-1">
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:1104:            <div className="flex flex-col items-center justify-center gap-1 p-1 text-center">
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:1106:              <Button size="sm" variant="ghost" onClick={retryPreview} className="h-5 px-1.5 text-[8px] gap-1">
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:1112:            <img src={qrDataUrl} alt="QR Code" className="w-full h-full object-contain p-1.5" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:1118:            <div className="absolute -bottom-0.5 -right-0.5 flex items-center gap-0.5 bg-white dark:bg-slate-800 rounded-md px-1 py-0 shadow-sm border border-border/50">
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:1132:                <Badge className="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/30 gap-0.5 text-[9px] sm:text-[9px] px-1.5 py-0">
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:1138:                    <Badge className="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/30 gap-0.5 text-[9px] sm:text-[9px] px-1.5 py-0">
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:1143:                    <Badge className="bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400 border-amber-200 dark:border-amber-800/30 gap-0.5 text-[9px] sm:text-[9px] px-1.5 py-0">
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:1148:                    <Badge className="bg-red-50 text-red-700 dark:bg-red-950/30 dark:text-red-400 border-red-200 dark:border-red-800/30 gap-0.5 text-[9px] sm:text-[9px] px-1.5 py-0">
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:1153:                <Badge className="bg-teal-50 text-teal-700 dark:bg-teal-950/30 dark:text-teal-400 border-teal-200 dark:border-teal-800/30 gap-0.5 text-[9px] sm:text-[9px] px-1.5 py-0">
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:1157:                <Badge className={`${compactScanBadge.className} gap-0.5 text-[9px] sm:text-[9px] px-1.5 py-0`}>
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:1228:        <CardContent className="p-2 sm:p-3 flex flex-col items-center gap-2">
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:1240:              <div className="flex flex-col items-center gap-3 text-center p-4">
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:1252:              <img src={qrDataUrl} alt="Generated QR Code" className="w-full h-full object-contain p-3" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:1254:              <div className="flex flex-col items-center gap-2 text-muted-foreground/50 p-4">
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:1266:              <div className="absolute -bottom-1 -right-1 flex items-center gap-0.5 bg-white/95 dark:bg-slate-800/95 backdrop-blur-sm border border-white/50 rounded-lg px-1.5 py-0 shadow-lg z-10">
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:1294:          <CardContent className="p-2 sm:p-3 space-y-1.5">
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:1321:              <div className="mt-2 pt-2 border-t border-border/40 flex flex-col gap-0.5">
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:1335:          <CardContent className="p-2 sm:p-3">
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:1336:            <h3 className="text-xs font-semibold text-foreground mb-1">Tips</h3>
+/home/z/my-project/src/components/qr/CreationHub.tsx:183:      <div className="sticky top-0 z-10 bg-background/95 sm:backdrop-blur-md border-b border-border/40 px-3 sm:px-4 py-2.5 sm:py-3">
+/home/z/my-project/src/components/qr/CreationHub.tsx:189:            className="shrink-0 gap-1 text-muted-foreground hover:text-foreground -ml-1 sm:-ml-2 min-h-[40px] text-[13px] sm:text-sm"
+/home/z/my-project/src/components/qr/CreationHub.tsx:203:              className="w-full h-9 sm:h-10 pl-8 pr-8 rounded-lg border border-border/60 bg-muted/30 text-sm text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all"
+/home/z/my-project/src/components/qr/CreationHub.tsx:220:      <div className="mx-auto max-w-5xl px-3 sm:px-4 py-4 sm:py-5">
+/home/z/my-project/src/components/qr/CreationHub.tsx:233:                  <p className="text-[11px] text-muted-foreground mb-1">
+/home/z/my-project/src/components/qr/CreationHub.tsx:245:                        className="group flex items-center gap-2.5 sm:gap-3 rounded-lg border bg-background p-3 text-left shadow-xs transition-all hover:border-primary/40 hover:bg-primary/5 active:scale-[0.98] dark:hover:bg-primary/10"
+/home/z/my-project/src/components/qr/CreationHub.tsx:255:                              <Badge variant="outline" className="shrink-0 text-[9px] px-1 py-0">
+/home/z/my-project/src/components/qr/CreationHub.tsx:260:                          <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+/home/z/my-project/src/components/qr/CreationHub.tsx:270:                <div className="flex flex-col items-center justify-center py-10 text-center">
+/home/z/my-project/src/components/qr/CreationHub.tsx:272:                  <p className="mt-2 text-sm font-medium text-foreground">No results found</p>
+/home/z/my-project/src/components/qr/CreationHub.tsx:273:                  <p className="mt-0.5 text-xs text-muted-foreground">Try a different search term</p>
+/home/z/my-project/src/components/qr/CreationHub.tsx:287:              <div className="mb-5 sm:mb-6">
+/home/z/my-project/src/components/qr/CreationHub.tsx:288:                <div className="flex items-center gap-2 mb-3">
+/home/z/my-project/src/components/qr/CreationHub.tsx:293:                  <Badge variant="secondary" className="text-[9px] px-1.5 py-0">6 tools</Badge>
+/home/z/my-project/src/components/qr/CreationHub.tsx:307:                        className={`group flex flex-col items-center gap-1.5 sm:gap-2 p-3 sm:p-3.5 rounded-xl border ${tool.border} ${tool.bg} hover:shadow-md transition-all active:scale-95`}
+/home/z/my-project/src/components/qr/CreationHub.tsx:322:              <div className="mb-5 sm:mb-6">
+/home/z/my-project/src/components/qr/CreationHub.tsx:323:                <div className="flex items-center gap-2 mb-3">
+/home/z/my-project/src/components/qr/CreationHub.tsx:332:                      className="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-full border border-border/50 bg-card hover:bg-accent/50 hover:border-border transition-all active:scale-95"
+/home/z/my-project/src/components/qr/CreationHub.tsx:344:                <div className="flex items-center gap-2 mb-3">
+/home/z/my-project/src/components/qr/CreationHub.tsx:347:                  <Badge variant="secondary" className="text-[9px] px-1.5 py-0">
+/home/z/my-project/src/components/qr/CreationHub.tsx:364:                      className="group flex items-center gap-2 sm:gap-2.5 p-2.5 sm:p-3 rounded-xl border border-border/40 bg-card hover:bg-accent/40 hover:border-border/80 transition-all text-left active:scale-[0.98]"
+/home/z/my-project/src/components/qr/RenamerApp.tsx:245:      <div className="shrink-0 flex items-center gap-0.5 p-0.5 rounded-xl bg-muted/50 border border-border/30 mx-auto mb-4">
+/home/z/my-project/src/components/qr/RenamerApp.tsx:248:          className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-[11px] font-semibold transition-all ${
+/home/z/my-project/src/components/qr/RenamerApp.tsx:259:          className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-[11px] font-semibold transition-all ${
+/home/z/my-project/src/components/qr/RenamerApp.tsx:309:              <div className="flex flex-col items-center gap-3 px-6 text-center">
+/home/z/my-project/src/components/qr/RenamerApp.tsx:314:                  <p className="text-sm font-bold text-foreground mb-0.5">
+/home/z/my-project/src/components/qr/RenamerApp.tsx:318:                  <p className="text-[10px] text-muted-foreground/60 mt-1">PNG, JPG, WebP, GIF, BMP</p>
+/home/z/my-project/src/components/qr/RenamerApp.tsx:346:            <label className="text-xs font-bold text-foreground mb-1.5 flex items-center gap-1.5">
+/home/z/my-project/src/components/qr/RenamerApp.tsx:354:              className="flex-1 min-h-[120px] w-full rounded-xl border border-border/50 bg-muted/20 px-4 py-3 text-sm font-mono text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-rose-500/30 focus:border-rose-400/50 resize-none transition-all"
+/home/z/my-project/src/components/qr/RenamerApp.tsx:378:            className="mt-3"
+/home/z/my-project/src/components/qr/RenamerApp.tsx:381:            <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800/30 flex items-start gap-2.5">
+/home/z/my-project/src/components/qr/RenamerApp.tsx:382:              <XCircle className="h-4 w-4 text-red-500 shrink-0 mt-0.5" />
+/home/z/my-project/src/components/qr/RenamerApp.tsx:408:        <label className="text-[11px] font-semibold text-muted-foreground mb-1 block">Network Name (SSID)</label>
+/home/z/my-project/src/components/qr/RenamerApp.tsx:413:          className="w-full h-9 rounded-lg border border-border/50 bg-muted/20 px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-rose-500/30 focus:border-rose-400/50 transition-all"
+/home/z/my-project/src/components/qr/RenamerApp.tsx:418:        <label className="text-[11px] font-semibold text-muted-foreground mb-1 block">Password</label>
+/home/z/my-project/src/components/qr/RenamerApp.tsx:423:          className="w-full h-9 rounded-lg border border-border/50 bg-muted/20 px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-rose-500/30 focus:border-rose-400/50 transition-all"
+/home/z/my-project/src/components/qr/RenamerApp.tsx:429:          <label className="text-[11px] font-semibold text-muted-foreground mb-1 block">Encryption</label>
+/home/z/my-project/src/components/qr/RenamerApp.tsx:433:            className="w-full h-9 rounded-lg border border-border/50 bg-muted/20 px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-rose-500/30 focus:border-rose-400/50 transition-all"
+/home/z/my-project/src/components/qr/RenamerApp.tsx:440:        <div className="flex items-end gap-2 pb-0.5">
+/home/z/my-project/src/components/qr/RenamerApp.tsx:470:        <label className="text-[11px] font-semibold text-muted-foreground mb-1 block">To</label>
+/home/z/my-project/src/components/qr/RenamerApp.tsx:475:          className="w-full h-9 rounded-lg border border-border/50 bg-muted/20 px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-rose-500/30 focus:border-rose-400/50 transition-all"
+/home/z/my-project/src/components/qr/RenamerApp.tsx:480:        <label className="text-[11px] font-semibold text-muted-foreground mb-1 block">Subject</label>
+/home/z/my-project/src/components/qr/RenamerApp.tsx:485:          className="w-full h-9 rounded-lg border border-border/50 bg-muted/20 px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-rose-500/30 focus:border-rose-400/50 transition-all"
+/home/z/my-project/src/components/qr/RenamerApp.tsx:490:        <label className="text-[11px] font-semibold text-muted-foreground mb-1 block">Body</label>
+/home/z/my-project/src/components/qr/RenamerApp.tsx:494:          className="w-full h-20 rounded-lg border border-border/50 bg-muted/20 px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-rose-500/30 focus:border-rose-400/50 resize-none transition-all"
+/home/z/my-project/src/components/qr/RenamerApp.tsx:516:        <label className="text-[11px] font-semibold text-muted-foreground mb-1 block">Phone Number</label>
+/home/z/my-project/src/components/qr/RenamerApp.tsx:521:          className="w-full h-9 rounded-lg border border-border/50 bg-muted/20 px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-rose-500/30 focus:border-rose-400/50 transition-all"
+/home/z/my-project/src/components/qr/RenamerApp.tsx:526:        <label className="text-[11px] font-semibold text-muted-foreground mb-1 block">Message</label>
+/home/z/my-project/src/components/qr/RenamerApp.tsx:530:          className="w-full h-20 rounded-lg border border-border/50 bg-muted/20 px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-rose-500/30 focus:border-rose-400/50 resize-none transition-all"
+/home/z/my-project/src/components/qr/RenamerApp.tsx:545:      <label className="text-[11px] font-semibold text-muted-foreground mb-1 block">{label}</label>
+/home/z/my-project/src/components/qr/RenamerApp.tsx:553:        className="w-full h-9 rounded-lg border border-border/50 bg-muted/20 px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-rose-500/30 focus:border-rose-400/50 transition-all"
+/home/z/my-project/src/components/qr/RenamerApp.tsx:566:      <label className="text-[11px] font-semibold text-muted-foreground mb-1 block">Content</label>
+/home/z/my-project/src/components/qr/RenamerApp.tsx:570:        className="w-full h-28 rounded-lg border border-border/50 bg-muted/20 px-3 py-2 text-sm font-mono text-foreground focus:outline-none focus:ring-2 focus:ring-rose-500/30 focus:border-rose-400/50 resize-none transition-all"
+/home/z/my-project/src/components/qr/RenamerApp.tsx:733:          <label className="text-[11px] font-semibold text-muted-foreground mb-1 flex items-center gap-1.5">
+/home/z/my-project/src/components/qr/RenamerApp.tsx:742:            className="w-full h-9 rounded-lg border border-border/50 bg-muted/20 px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-rose-500/30 focus:border-rose-400/50 transition-all"
+/home/z/my-project/src/components/qr/RenamerApp.tsx:755:          <div className="mt-1.5 p-2.5 rounded-lg bg-muted/20 border border-border/20">
+/home/z/my-project/src/components/qr/RenamerApp.tsx:768:          <div className="mt-2 space-y-3 p-3 rounded-xl bg-muted/10 border border-border/20">
+/home/z/my-project/src/components/qr/RenamerApp.tsx:772:                <label className="text-[10px] font-semibold text-muted-foreground mb-1 block">Foreground</label>
+/home/z/my-project/src/components/qr/RenamerApp.tsx:779:                <label className="text-[10px] font-semibold text-muted-foreground mb-1 block">Background</label>
+/home/z/my-project/src/components/qr/RenamerApp.tsx:788:              <label className="text-[10px] font-semibold text-muted-foreground mb-1 block">Error Correction</label>
+/home/z/my-project/src/components/qr/RenamerApp.tsx:794:                    className={`flex-1 py-1.5 rounded-md text-[10px] font-semibold transition-all ${
+/home/z/my-project/src/components/qr/RenamerApp.tsx:808:                <label className="text-[10px] font-semibold text-muted-foreground mb-1 block">Size</label>
+/home/z/my-project/src/components/qr/RenamerApp.tsx:812:                  className="w-full h-7 rounded-md border border-border/50 bg-muted/20 px-2 text-[11px] text-foreground"
+/home/z/my-project/src/components/qr/RenamerApp.tsx:823:                <label className="text-[10px] font-semibold text-muted-foreground mb-1 block">Format</label>
+/home/z/my-project/src/components/qr/RenamerApp.tsx:827:                  className="w-full h-7 rounded-md border border-border/50 bg-muted/20 px-2 text-[11px] text-foreground"
+/home/z/my-project/src/components/qr/RenamerApp.tsx:837:              <label className="text-[10px] font-semibold text-muted-foreground mb-1 block">Filename</label>
+/home/z/my-project/src/components/qr/RenamerApp.tsx:842:                className="w-full h-7 rounded-md border border-border/50 bg-muted/20 px-2 text-[11px] text-foreground focus:outline-none focus:ring-1 focus:ring-rose-500/30"
+/home/z/my-project/src/components/qr/RenamerApp.tsx:853:            className="flex flex-col items-center gap-3 p-4 rounded-xl bg-muted/10 border border-border/20"
+/home/z/my-project/src/components/qr/RenamerApp.tsx:875:      <div className="shrink-0 pt-3 flex items-center gap-2 border-t border-border/20">
+/home/z/my-project/src/components/qr/RenamerApp.tsx:927:            <Badge variant="secondary" className="text-[9px] px-1.5 py-0">{renameCount}</Badge>
+/home/z/my-project/src/components/qr/RenamerApp.tsx:934:            className="flex items-center gap-1 text-[10px] text-muted-foreground hover:text-destructive transition-colors px-1.5 py-0.5 rounded hover:bg-destructive/10"
+/home/z/my-project/src/components/qr/RenamerApp.tsx:948:            <div className="space-y-0.5 mt-2 max-h-32 overflow-y-auto">
+/home/z/my-project/src/components/qr/RenamerApp.tsx:950:                <div key={entry.id} className="flex items-center gap-2 p-1.5 rounded-lg hover:bg-muted/50 transition-colors group">
+/home/z/my-project/src/components/qr/RenamerApp.tsx:986:      <div className="flex-1 min-h-0 flex flex-col px-3 sm:px-4 pt-2 sm:pt-3">
+/home/z/my-project/src/components/qr/RenamerApp.tsx:988:        <div className="shrink-0 flex items-center gap-2 sm:gap-3 mb-2 sm:mb-3">
+/home/z/my-project/src/components/qr/RenamerApp.tsx:1000:            <Badge variant="secondary" className="text-[9px] gap-0.5 px-1.5">
+/home/z/my-project/src/components/qr/RenamerApp.tsx:1003:            <Badge variant="secondary" className="text-[9px] gap-0.5 px-1.5">
+/home/z/my-project/src/components/qr/RenamerApp.tsx:1006:            <Badge variant="secondary" className="text-[9px] gap-0.5 px-1.5">
+/home/z/my-project/src/components/qr/RenamerApp.tsx:1013:        <div className="shrink-0 flex items-center gap-1 mb-4">
+/home/z/my-project/src/components/qr/RenamerApp.tsx:1025:                <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold transition-all ${
+/home/z/my-project/src/components/qr/RenamerApp.tsx:1049:      <div className="shrink-0 px-4 pb-3 pt-2 space-y-2">
+/home/z/my-project/src/components/qr/TypeList.tsx:62:      className="group flex w-full items-center gap-2.5 sm:gap-3 rounded-lg border bg-background p-3 sm:p-3 text-left shadow-xs transition-all min-h-[56px] sm:min-h-[48px] hover:border-primary/40 hover:bg-primary/5 active:scale-[0.98] dark:hover:bg-primary/10"
+/home/z/my-project/src/components/qr/TypeList.tsx:73:            <Badge className="shrink-0 bg-primary/10 text-primary text-[9px] sm:text-[9px] px-1 sm:px-1.5 py-0 dark:bg-primary/15 dark:text-foreground">
+/home/z/my-project/src/components/qr/TypeList.tsx:78:        <p className="mt-0.5 truncate text-[11px] sm:text-xs text-muted-foreground">
+/home/z/my-project/src/components/qr/TypeList.tsx:106:      className="group flex w-full items-center gap-2.5 sm:gap-3 rounded-lg border bg-background p-3 sm:p-3 text-left shadow-xs transition-all min-h-[52px] hover:border-primary/40 hover:bg-primary/5 active:scale-[0.98] dark:hover:bg-primary/10"
+/home/z/my-project/src/components/qr/TypeList.tsx:115:            <Badge variant="outline" className="shrink-0 text-[10px] sm:text-[10px] px-1 py-0">
+/home/z/my-project/src/components/qr/TypeList.tsx:120:        <p className="mt-0.5 truncate text-[11px] sm:text-xs text-muted-foreground">
+/home/z/my-project/src/components/qr/TypeList.tsx:202:          <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-amber-300 bg-amber-50/50 p-5 sm:p-6 text-center dark:border-amber-700 dark:bg-amber-950/20">
+/home/z/my-project/src/components/qr/TypeList.tsx:245:            <div className="flex flex-col items-center justify-center py-10 sm:py-12 text-center">
+/home/z/my-project/src/components/qr/TypeList.tsx:247:              <p className="mt-2 sm:mt-3 text-sm font-medium text-foreground">
+/home/z/my-project/src/components/qr/TypeList.tsx:250:              <p className="mt-0.5 sm:mt-1 text-xs text-muted-foreground">
+/home/z/my-project/src/components/qr/TypeList.tsx:276:          className="w-fit gap-1 sm:gap-1.5 text-muted-foreground hover:text-foreground -ml-2 min-h-[44px] text-[13px] sm:text-sm"
+/home/z/my-project/src/components/qr/TypeList.tsx:292:                <div className="flex items-center gap-2 mb-2">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:100:      className={`py-16 sm:py-20 lg:py-24 px-4 sm:px-6 ${className}`}
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:121:    <div className="text-center mb-12 sm:mb-16">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:124:        className={`mb-4 px-3 py-1 text-xs font-medium border-0 ${badgeColor}`}
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:128:      <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-foreground mb-3">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:445:                <CardContent className="p-6 flex flex-col items-start gap-4">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:559:                <CardContent className="p-0">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:561:                    <div className={`hidden lg:flex lg:w-2/5 bg-gradient-to-br ${mode.lightBg} dark:${mode.darkBg} items-center justify-center p-8`}>
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:566:                    <div className="flex-1 p-6 lg:p-8 space-y-4">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:639:          <h3 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:653:                  <CardContent className="p-5 space-y-3">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:670:          <h3 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:684:                  <CardContent className="p-5 space-y-3">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:701:          <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary/5 dark:bg-primary/10 border border-primary/10 dark:border-primary/20">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:773:                <CardContent className="p-6 space-y-3">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:846:                <CardContent className="p-6 space-y-3">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:931:                <CardContent className="p-6 space-y-3">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1003:                <CardContent className="p-6 space-y-3">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1020:        className="mt-10"
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1034:              <div key={type.label} className="flex flex-col items-center gap-2 p-3 rounded-xl bg-muted/50">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1098:                <CardContent className="p-6 space-y-3">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1158:    <section id="use-cases" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1160:        <div className="text-center mb-12 sm:mb-16">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1161:          <Badge variant="outline" className="mb-4 px-3 py-1 text-xs font-medium border-0 bg-white/20 text-white">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1164:          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white mb-3">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1183:                  <CardContent className="p-6 space-y-4">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1264:              <CardContent className="p-6 flex flex-col sm:flex-row gap-4 sm:gap-6">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1334:            <div className="flex items-center gap-3 p-4 rounded-xl bg-primary/5 dark:bg-primary/10 border border-primary/10 dark:border-primary/20">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1346:        className="mt-10"
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1349:          <CardContent className="p-8 text-center space-y-3">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1354:            <div className="flex flex-wrap justify-center gap-3 pt-2">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1491:              className="bg-card border-0 rounded-xl shadow-sm px-6 data-[state=open]:shadow-md transition-shadow"
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1493:              <AccordionTrigger className="text-left text-sm sm:text-base font-medium text-foreground hover:no-underline py-4">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1496:              <AccordionContent className="text-sm text-muted-foreground leading-relaxed pb-4">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1520:    <section id="cta" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1523:          <Badge variant="outline" className="mb-2 px-3 py-1 text-xs font-medium border-0 bg-white/20 text-white">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1537:              <div key={badge.text} className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/15 backdrop-blur-sm">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1580:          <section className="py-8 sm:py-12 px-4 sm:px-6 bg-gradient-to-b from-background to-muted/30">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1582:              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground mb-3">
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1093:      <div className="flex flex-col items-center justify-center py-20 text-center">
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1094:        <QrCode className="h-16 w-16 text-muted-foreground/30 mb-4" />
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1095:        <h2 className="text-lg font-semibold text-foreground mb-1">No QR Code Generated</h2>
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1096:        <p className="text-sm text-muted-foreground mb-6">Go back and fill in the form to generate your QR code</p>
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1125:          <Button variant="ghost" size="sm" onClick={goBack} className="h-8 gap-1.5 text-[11px] px-2.5 text-muted-foreground hover:text-foreground">
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1129:          <Button variant="ghost" size="sm" onClick={resetAll} className="h-8 gap-1.5 text-[11px] px-2.5 text-muted-foreground hover:text-destructive hover:bg-destructive/10">
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1138:        <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📐 Size</Label>
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1149:                className={`flex flex-col items-center justify-center py-2 sm:py-1.5 rounded-lg border transition-all duration-100 min-h-[44px] sm:min-h-0 ${
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1163:        <div className="flex items-center gap-2 mt-1.5">
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1202:              className="text-[9px] font-bold px-2 py-0.5 rounded-full border border-primary text-primary dark:text-foreground bg-primary/5 dark:bg-primary/10 hover:opacity-80 transition-opacity shrink-0"
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1209:        <div className="mt-1.5">
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1210:          <Label className="text-[9px] sm:text-[9px] font-semibold text-muted-foreground mb-0.5 block uppercase tracking-wider">🖨️ Print Sizes</Label>
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1223:                  className={`flex flex-col items-center justify-center py-1 sm:py-1.5 rounded-md border transition-all duration-100 min-h-[40px] sm:min-h-[44px] ${
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1230:                  <span className={`text-[8px] sm:text-[7px] font-bold leading-tight mt-0.5`}>{preset.name}</span>
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1241:        <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">🛡️ Quality</Label>
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1251:                className={`flex flex-col items-center justify-center py-2.5 sm:py-1.5 rounded-lg border transition-all duration-100 min-h-[44px] sm:min-h-0 ${
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1271:          className="rounded-md bg-primary/5 dark:bg-primary/10 border border-primary/20 dark:border-primary/30 px-2.5 py-1.5"
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1281:        <div className="flex items-center justify-between mb-1">
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1318:              <span className="text-[9px] text-primary dark:text-foreground font-medium ml-0.5">None</span>
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1324:        <div className="mt-2">
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1325:          <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 flex items-center gap-1 uppercase tracking-wider">
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1366:                          <span className="ml-1 text-amber-500">⚠️ Low contrast ({presetRatio.toFixed(1)}:1)</span>
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1379:          <div className="mt-1 rounded-md bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800 px-2.5 py-1.5 flex items-center gap-1.5">
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1387:          <div className="mt-1 rounded-md bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 px-2.5 py-1.5 flex items-center gap-1.5">
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1395:          <div className="mt-1 rounded-md bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 px-2.5 py-1.5 flex items-center gap-1.5">
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1406:        <div className="flex items-center justify-between mb-1">
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1434:            className="flex items-center justify-center gap-2 w-full py-2.5 sm:py-2 rounded-md border border-dashed border-border hover:border-primary/40 hover:bg-primary/5/50 dark:hover:bg-primary/10 transition-all duration-150 text-muted-foreground hover:text-primary dark:hover:text-foreground"
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1440:          <div className="flex items-start gap-2.5 rounded-md border border-primary/20 dark:border-primary/30 bg-primary/10 dark:bg-primary/15 px-2.5 py-2">
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1453:              <p className="text-[10px] sm:text-[9px] font-medium text-foreground mb-0.5">Logo added</p>
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1470:              <p className="text-[8px] text-amber-600 dark:text-amber-400 mt-0.5">
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1474:              <div className="flex items-center gap-1.5 mt-1">
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1489:              <div className="flex items-center gap-1.5 mt-1">
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1522:        <Label className="text-[11px] sm:text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📥 Format</Label>
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1533:                className={`flex flex-col items-center justify-center gap-0.5 py-2.5 sm:py-1.5 rounded-md border transition-all duration-100 min-h-[44px] sm:min-h-0 ${
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1555:        <div className="rounded-md bg-primary/5 dark:bg-primary/10 border border-primary/20 dark:border-primary/30 px-2.5 py-1.5">
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1560:        <div className="rounded-md bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/30 px-2.5 py-1.5">
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1565:        <div className="rounded-md bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/30 px-2.5 py-1.5">
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1570:        <div className="rounded-md bg-primary/5 dark:bg-primary/10 border border-primary/20 dark:border-primary/30 px-2.5 py-1.5">
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1576:      <div className="flex items-center gap-2 my-1.5">
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1633:                className="h-10 sm:h-11 px-3 rounded-lg border-primary/20 dark:border-primary/30 text-primary dark:text-foreground hover:bg-primary/5 dark:hover:bg-primary/20 transition-all duration-200 disabled:opacity-50"
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1658:            <PopoverContent className="w-52 p-1.5" align="start" sideOffset={4}>
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1671:                      className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-left transition-colors ${
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1755:        <summary className="text-[10px] sm:text-[9px] font-semibold text-muted-foreground/60 uppercase tracking-wider cursor-pointer hover:text-muted-foreground transition-colors flex items-center gap-1 py-1 select-none">
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1759:        <div className="mt-1 grid grid-cols-2 gap-x-4 gap-y-0.5 text-[10px] sm:text-[9px] bg-muted/30 rounded-md px-2.5 py-1.5">
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1793:            className="min-h-[44px] sm:min-h-0 sm:h-7 gap-1 text-[11px] sm:text-[10px] px-3 sm:px-2.5 border-dashed hover:border-solid hover:bg-emerald-50 dark:hover:bg-emerald-950/30 hover:text-emerald-700 dark:hover:text-emerald-300"
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1803:            className="min-h-[44px] sm:min-h-0 sm:h-7 gap-1 text-[11px] sm:text-[10px] px-3 sm:px-2.5 border-dashed hover:border-solid hover:bg-amber-50 dark:hover:bg-amber-950/30 hover:text-amber-700 dark:hover:text-amber-300"
+/home/z/my-project/src/components/qr/PremiumHomePage.tsx:318:        <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 py-12 sm:py-16 md:py-20 lg:py-24">
+/home/z/my-project/src/components/qr/PremiumHomePage.tsx:325:              className="mb-3"
+/home/z/my-project/src/components/qr/PremiumHomePage.tsx:327:              <div className="flex items-center gap-3 bg-white/[0.06] backdrop-blur-sm rounded-full px-4 py-1.5">
+/home/z/my-project/src/components/qr/PremiumHomePage.tsx:345:              className="mb-5 sm:mb-7"
+/home/z/my-project/src/components/qr/PremiumHomePage.tsx:347:              <Badge className="bg-white/10 text-white/80 border-white/20 gap-1.5 backdrop-blur-sm px-4 py-1.5 text-[11px] sm:text-xs font-medium">
+/home/z/my-project/src/components/qr/PremiumHomePage.tsx:372:              className="mt-3 sm:mt-4 text-sm sm:text-base md:text-lg text-white/80 max-w-xl sm:max-w-2xl leading-relaxed"
+/home/z/my-project/src/components/qr/PremiumHomePage.tsx:384:              className="mt-6 sm:mt-8 flex flex-col sm:flex-row items-center gap-3 sm:gap-4"
+/home/z/my-project/src/components/qr/PremiumHomePage.tsx:389:                className="h-12 sm:h-13 px-6 sm:px-8 text-sm sm:text-base font-semibold bg-primary text-primary-foreground shadow-lg shadow-primary/25 rounded-xl active:scale-95 transition-transform"
+/home/z/my-project/src/components/qr/PremiumHomePage.tsx:391:                <QrCode className="h-4.5 w-4.5 sm:h-5 sm:w-5 mr-2" />
+/home/z/my-project/src/components/qr/PremiumHomePage.tsx:393:                <ArrowRight className="h-4 w-4 sm:h-4.5 sm:w-4.5 ml-1.5" />
+/home/z/my-project/src/components/qr/PremiumHomePage.tsx:398:                className="h-12 sm:h-13 px-6 sm:px-8 text-sm sm:text-base font-semibold bg-white/10 border-2 border-white/30 text-white hover:bg-white/20 hover:border-white/50 rounded-xl active:scale-95 transition-all backdrop-blur-sm"
+/home/z/my-project/src/components/qr/PremiumHomePage.tsx:400:                <Palette className="h-4.5 w-4.5 sm:h-5 sm:w-5 mr-2" />
+/home/z/my-project/src/components/qr/PremiumHomePage.tsx:410:              className="mt-6 sm:mt-8 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 max-w-lg sm:max-w-2xl"
+/home/z/my-project/src/components/qr/PremiumHomePage.tsx:412:              <span className="text-[10px] sm:text-[11px] text-white/70 font-medium mr-1 hidden sm:inline">Quick:</span>
+/home/z/my-project/src/components/qr/PremiumHomePage.tsx:417:                  className="flex items-center gap-1 px-2.5 sm:px-2.5 py-2 sm:py-1.5 rounded-full bg-white/[0.08] border border-white/[0.15] text-[10px] sm:text-[11px] text-white/90 hover:bg-white/[0.15] hover:text-white transition-all active:scale-95 min-h-[36px]"
+/home/z/my-project/src/components/qr/PremiumHomePage.tsx:431:              className="mt-8 sm:mt-10 grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6 w-full max-w-xs sm:max-w-lg md:max-w-xl"
+/home/z/my-project/src/components/qr/PremiumHomePage.tsx:450:                <div className="w-28 h-28 rounded-2xl bg-white/10 backdrop-blur-sm border border-white/20 p-3 flex items-center justify-center">
+/home/z/my-project/src/components/qr/PremiumHomePage.tsx:482:        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-10 sm:py-14">
+/home/z/my-project/src/components/qr/PremiumHomePage.tsx:494:            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-2 sm:gap-3 mt-6 sm:mt-8"
+/home/z/my-project/src/components/qr/PremiumHomePage.tsx:504:                  className="group flex flex-col items-center gap-2 sm:gap-2.5 p-3 sm:p-4 rounded-xl border border-border/50 bg-card hover:bg-accent/50 hover:border-border transition-all active:scale-95 min-h-[80px] sm:min-h-0"
+/home/z/my-project/src/components/qr/PremiumHomePage.tsx:523:        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-10 sm:py-14">
+/home/z/my-project/src/components/qr/PremiumHomePage.tsx:535:            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 mt-6 sm:mt-8 max-w-full"
+/home/z/my-project/src/components/qr/PremiumHomePage.tsx:542:                    <CardContent className="p-4 sm:p-5">
+
+[Showing results with pagination = limit: 250]

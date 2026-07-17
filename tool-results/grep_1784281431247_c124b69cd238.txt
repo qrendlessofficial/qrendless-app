@@ -1,0 +1,252 @@
+/home/z/my-project/src/components/shared/PremiumFooter.tsx:198:                <div className="flex items-center gap-1.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 rounded-full px-2.5 py-1.5 sm:py-1 border border-emerald-200/50 dark:border-emerald-800/50 min-h-[28px]">
+/home/z/my-project/src/components/shared/PremiumFooter.tsx:202:                <div className="flex items-center gap-1.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 rounded-full px-2.5 py-1.5 sm:py-1 border border-emerald-200/50 dark:border-emerald-800/50 min-h-[28px]">
+/home/z/my-project/src/components/shared/PremiumFooter.tsx:206:                <div className="flex items-center gap-1.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 rounded-full px-2.5 py-1.5 sm:py-1 border border-emerald-200/50 dark:border-emerald-800/50 min-h-[28px]">
+/home/z/my-project/src/components/shared/PremiumFooter.tsx:226:                      <Check className="h-3 w-3 text-emerald-500" />
+/home/z/my-project/src/components/shared/PremiumFooter.tsx:227:                      <span className="text-emerald-600 dark:text-emerald-400">Copied!</span>
+/home/z/my-project/src/components/shared/ToolPersistenceUI.tsx:169:              <div className="bg-amber-400 text-amber-950 px-3 sm:px-4 py-2 flex items-center gap-2 sm:gap-3 text-xs sm:text-sm">
+/home/z/my-project/src/components/shared/ToolPersistenceUI.tsx:186:                    className="h-8 text-xs px-2.5 text-amber-950 hover:bg-amber-500/40"
+/home/z/my-project/src/components/shared/ToolPersistenceUI.tsx:195:                    className="h-8 text-xs px-2.5 text-amber-950 hover:bg-amber-500/40"
+/home/z/my-project/src/components/shared/OfflineBanner.tsx:96:      className="fixed top-0 left-0 right-0 z-[60] bg-amber-400 text-amber-950 px-4 py-2 flex items-center justify-between gap-2 text-sm font-medium shadow-md"
+/home/z/my-project/src/components/shared/OfflineBanner.tsx:172:      className="fixed top-0 left-0 right-0 z-[55] bg-orange-100 dark:bg-orange-950/80 border-b border-orange-300 dark:border-orange-800 text-orange-900 dark:text-orange-100 px-4 py-2.5 flex items-start sm:items-center justify-between gap-3 text-sm"
+/home/z/my-project/src/components/ui/toast.tsx:80:      "absolute right-1 top-1 rounded-md p-1 text-foreground/50 opacity-0 transition-opacity hover:text-foreground focus:opacity-100 focus:outline-none focus:ring-1 group-hover:opacity-100 group-[.destructive]:text-red-300 group-[.destructive]:hover:text-red-50 group-[.destructive]:focus:ring-red-400 group-[.destructive]:focus:ring-offset-red-600",
+/home/z/my-project/src/components/qr-protect/BulkEncryptPanel.tsx:322:          <Layers className="h-3.5 w-3.5 text-amber-500" />
+/home/z/my-project/src/components/qr-protect/BulkEncryptPanel.tsx:386:                  <RefreshCw className="h-8 w-8 text-amber-500" />
+/home/z/my-project/src/components/qr-protect/BulkEncryptPanel.tsx:401:                  <FileImage className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+/home/z/my-project/src/components/qr-protect/BulkEncryptPanel.tsx:481:                        <Badge className="bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border-0 text-[9px] gap-0.5">
+/home/z/my-project/src/components/qr-protect/BulkEncryptPanel.tsx:491:                        <Badge className="bg-red-100 text-red-700 dark:bg-red-950/40 dark:text-red-300 border-0 text-[9px] gap-0.5">
+/home/z/my-project/src/components/qr-protect/BulkEncryptPanel.tsx:525:                    <p className="text-[10px] text-red-600 dark:text-red-400">{item.error}</p>
+/home/z/my-project/src/components/qr-protect/DecryptPanel.tsx:174:            <p className="text-[11px] sm:text-[10px] text-amber-600 dark:text-amber-400 flex items-center gap-1">
+/home/z/my-project/src/components/qr-protect/DecryptPanel.tsx:180:            <p className="text-[11px] sm:text-[10px] text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+/home/z/my-project/src/components/qr-protect/DecryptPanel.tsx:191:          <Unlock className="h-3.5 w-3.5 text-amber-500" />
+/home/z/my-project/src/components/qr-protect/DecryptPanel.tsx:249:            <p className="text-xs text-red-700 dark:text-red-400 flex items-center gap-2">
+/home/z/my-project/src/components/qr-protect/DecryptPanel.tsx:271:                <span className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">
+/home/z/my-project/src/components/qr-protect/QRPreviewPanel.tsx:201:          <Lock className="h-3.5 w-3.5 text-emerald-500" />
+/home/z/my-project/src/components/qr-protect/QRPreviewPanel.tsx:246:                  ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300'
+/home/z/my-project/src/components/qr/PrintSizeSelector.tsx:62:    text: accent === 'primary' ? 'text-primary dark:text-foreground' : 'text-emerald-600 dark:text-emerald-400',
+/home/z/my-project/src/components/qr/PrintSizeSelector.tsx:63:    textStrong: accent === 'primary' ? 'text-primary dark:text-foreground' : 'text-emerald-700 dark:text-emerald-300',
+/home/z/my-project/src/components/qr/PrintSizeSelector.tsx:270:            <span className="text-[11px] sm:text-[10px] text-emerald-600 dark:text-emerald-400 font-medium shrink-0">✅ Good</span>
+/home/z/my-project/src/components/qr/PrintSizeSelector.tsx:272:            <span className="text-[11px] sm:text-[10px] text-amber-500 font-medium shrink-0">⚠ Small</span>
+/home/z/my-project/src/components/qr-protect/QRCustomizationPanel.tsx:38:        <Palette className="h-3.5 w-3.5 text-pink-500" />
+/home/z/my-project/src/components/qr-protect/QRCustomizationPanel.tsx:57:                    ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300'
+/home/z/my-project/src/components/qr-protect/QRCustomizationPanel.tsx:84:                      ? 'text-emerald-700 dark:text-emerald-300'
+/home/z/my-project/src/components/qr-protect/QRCustomizationPanel.tsx:95:          <p className="text-[10px] sm:text-[9px] text-amber-600 dark:text-amber-400">
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:705:    if (scannabilityScore >= 90) return { text: `${scannabilityScore}% Scannable`, className: 'bg-emerald-400/20 text-emerald-100 border-emerald-400/30', icon: '✓', dotClass: 'bg-emerald-400' };
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:706:    if (scannabilityScore >= 70) return { text: `${scannabilityScore}% Risky`, className: 'bg-amber-400/20 text-amber-100 border-amber-400/30', icon: '⚠', dotClass: 'bg-amber-400' };
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:707:    return { text: `${scannabilityScore}% Won't Scan`, className: 'bg-red-400/20 text-red-100 border-red-400/30', icon: '✗', dotClass: 'bg-red-400' };
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:711:    if (scannabilityScore >= 90) return { className: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/30', dotClass: 'bg-emerald-500' };
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:712:    if (scannabilityScore >= 70) return { className: 'bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400 border-amber-200 dark:border-amber-800/30', dotClass: 'bg-amber-500' };
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:713:    return { className: 'bg-red-50 text-red-700 dark:bg-red-950/30 dark:text-red-400 border-red-200 dark:border-red-800/30', dotClass: 'bg-red-500' };
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:749:                <Badge className={`bg-emerald-400/20 text-emerald-100 border-emerald-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[9px] px-1.5 py-0.5' : 'text-[10px]'}`}>
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:755:                <Badge className={`bg-amber-400/20 text-amber-100 border-amber-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[9px] px-1.5 py-0.5' : 'text-[10px]'}`}>
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:761:                <Badge className={`bg-red-400/20 text-red-100 border-red-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[9px] px-1.5 py-0.5' : 'text-[10px]'}`}>
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:915:                    <AlertTriangle className="h-7 w-7 text-amber-500" />
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:944:                  <span className="text-[9px] sm:text-[10px] font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">{sizeInfo.label}</span>
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:963:                  <ZoomIn className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-emerald-600 dark:text-emerald-400" />
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:991:              <span key={i} className="text-[8px] sm:text-[9px] text-amber-200/80 font-medium text-center">
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:1032:                  <Shield className="h-2 w-2 text-emerald-400/50" />
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:1080:                  <Shield className="h-2.5 w-2.5 2xl:h-3.5 2xl:w-3.5 text-emerald-400/50" />
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:1105:              <AlertTriangle className="h-4 w-4 text-amber-500" />
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:1119:              <span className="text-[7px] font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">{sizeInfo.label}</span>
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:1132:                <Badge className="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/30 gap-0.5 text-[9px] sm:text-[9px] px-1.5 py-0">
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:1138:                    <Badge className="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/30 gap-0.5 text-[9px] sm:text-[9px] px-1.5 py-0">
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:1143:                    <Badge className="bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400 border-amber-200 dark:border-amber-800/30 gap-0.5 text-[9px] sm:text-[9px] px-1.5 py-0">
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:1148:                    <Badge className="bg-red-50 text-red-700 dark:bg-red-950/30 dark:text-red-400 border-red-200 dark:border-red-800/30 gap-0.5 text-[9px] sm:text-[9px] px-1.5 py-0">
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:1153:                <Badge className="bg-teal-50 text-teal-700 dark:bg-teal-950/30 dark:text-teal-400 border-teal-200 dark:border-teal-800/30 gap-0.5 text-[9px] sm:text-[9px] px-1.5 py-0">
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:1170:                <span className="tabular-nums font-medium text-emerald-600 dark:text-emerald-400">{downloadSize}px</span>
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:1195:                    <span key={i} className="text-[8px] text-amber-600 dark:text-amber-400 font-medium">
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:1220:    ? 'text-emerald-600 dark:text-emerald-400'
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:1222:      ? 'text-amber-600 dark:text-amber-400'
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:1223:      : 'text-red-600 dark:text-red-400';
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:1241:                <AlertTriangle className="h-8 w-8 text-amber-500" />
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:1274:              <Badge className="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/30 gap-1 text-[11px] animate-pulse">
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:1277:              <Badge className="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/30 gap-1 text-[11px]">
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:1314:                  <span className="text-[9px] text-amber-500 font-normal">(estimated)</span>
+/home/z/my-project/src/components/qr/CustomizeQRPreview.tsx:1323:                  <span key={i} className="text-[10px] text-amber-600 dark:text-amber-400 font-medium flex items-center gap-1">
+/home/z/my-project/src/components/qr-protect/PasswordGenerator.tsx:127:                {copied ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
+/home/z/my-project/src/components/qr-protect/PasswordGenerator.tsx:214:                      ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300'
+/home/z/my-project/src/components/qr-protect/PasswordGenerator.tsx:255:                <Zap className="h-3 w-3 text-amber-500 shrink-0" />
+/home/z/my-project/src/components/qr-protect/QRProtectApp.tsx:252:            <AlertTriangle className="h-8 w-8 text-red-500" />
+/home/z/my-project/src/components/qr-protect/QRProtectApp.tsx:427:          <KeyRound className="h-3.5 w-3.5 text-emerald-500" />
+/home/z/my-project/src/components/qr-protect/QRProtectApp.tsx:469:                      <RefreshCw className="h-8 w-8 text-emerald-500" />
+/home/z/my-project/src/components/qr-protect/QRProtectApp.tsx:494:                      <Upload className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+/home/z/my-project/src/components/qr-protect/QRProtectApp.tsx:511:                  <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+/home/z/my-project/src/components/qr-protect/QRProtectApp.tsx:513:                    <p className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+/home/z/my-project/src/components/qr-protect/QRProtectApp.tsx:516:                    <p className="text-[11px] sm:text-[10px] text-emerald-600/70 dark:text-emerald-400/70 truncate">
+/home/z/my-project/src/components/qr-protect/QRProtectApp.tsx:550:          <Lock className="h-3.5 w-3.5 text-amber-500" />
+/home/z/my-project/src/components/qr-protect/QRProtectApp.tsx:586:                      <p key={i} className="text-[11px] sm:text-[10px] text-amber-600 dark:text-amber-400">⚡ {s}</p>
+/home/z/my-project/src/components/qr-protect/QRProtectApp.tsx:596:            <Zap className="h-3.5 w-3.5 text-amber-500" />
+/home/z/my-project/src/components/qr-protect/QRProtectApp.tsx:634:            <p className="text-xs text-red-700 dark:text-red-400 flex items-center gap-2">
+/home/z/my-project/src/components/qr-protect/QRProtectApp.tsx:650:              <span className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">Encrypted Successfully</span>
+/home/z/my-project/src/components/qr-protect/QRProtectApp.tsx:839:            <p className="text-[11px] sm:text-[10px] text-amber-600 dark:text-amber-400 flex items-center gap-1">
+/home/z/my-project/src/components/qr-protect/QRProtectApp.tsx:844:            <p className="text-[11px] sm:text-[10px] text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+/home/z/my-project/src/components/qr-protect/QRProtectApp.tsx:854:          <Unlock className="h-3.5 w-3.5 text-amber-500" />
+/home/z/my-project/src/components/qr-protect/QRProtectApp.tsx:900:            <p className="text-xs text-red-700 dark:text-red-400 flex items-center gap-2">
+/home/z/my-project/src/components/qr-protect/QRProtectApp.tsx:917:                <span className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">Decrypted Content</span>
+/home/z/my-project/src/components/qr-protect/QRProtectApp.tsx:1017:                {copied ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
+/home/z/my-project/src/components/qr-protect/QRProtectApp.tsx:1073:                      ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300'
+/home/z/my-project/src/components/qr-protect/QRProtectApp.tsx:1110:                <Zap className="h-3 w-3 text-amber-500 shrink-0" />
+/home/z/my-project/src/components/qr-protect/QRProtectApp.tsx:1303:          <Layers className="h-3.5 w-3.5 text-amber-500" />
+/home/z/my-project/src/components/qr-protect/QRProtectApp.tsx:1339:                  <RefreshCw className="h-8 w-8 text-amber-500" />
+/home/z/my-project/src/components/qr-protect/QRProtectApp.tsx:1349:                  <FileImageLucide className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+/home/z/my-project/src/components/qr-protect/QRProtectApp.tsx:1396:                      {item.status === 'done' && <Badge className="bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border-0 text-[10px] sm:text-[9px] gap-0.5"><Check className="h-2.5 w-2.5" /> Done</Badge>}
+/home/z/my-project/src/components/qr-protect/QRProtectApp.tsx:1398:                      {item.status === 'error' && <Badge className="bg-red-100 text-red-700 dark:bg-red-950/40 dark:text-red-300 border-0 text-[10px] sm:text-[9px] gap-0.5"><AlertTriangle className="h-2.5 w-2.5" /> Error</Badge>}
+/home/z/my-project/src/components/qr-protect/QRProtectApp.tsx:1408:                  {item.error && <p className="text-[10px] text-red-600 dark:text-red-400">{item.error}</p>}
+/home/z/my-project/src/components/qr-protect/QRProtectApp.tsx:1571:          <Lock className="h-3.5 w-3.5 text-emerald-500" />
+/home/z/my-project/src/components/qr-protect/QRProtectApp.tsx:1605:                  ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300'
+/home/z/my-project/src/components/qr-protect/QRProtectApp.tsx:1655:        <Palette className="h-3.5 w-3.5 text-pink-500" />
+/home/z/my-project/src/components/qr-protect/QRProtectApp.tsx:1670:                    ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300'
+/home/z/my-project/src/components/qr-protect/QRProtectApp.tsx:1691:                  <span className={`text-[11px] sm:text-[10px] font-bold ${qrCustomization.errorCorrection === opt.level ? 'text-emerald-700 dark:text-emerald-300' : 'text-muted-foreground'}`}>{opt.level}</span>
+/home/z/my-project/src/components/qr-protect/QRProtectApp.tsx:1698:          <p className="text-[10px] sm:text-[9px] text-amber-600 dark:text-amber-400">⚡ Use H (High) for password-protected QRs — better scan reliability after encryption</p>
+/home/z/my-project/src/components/qr-protect/QRProtectApp.tsx:1771:        <div className="h-[80px] flex items-center justify-center text-xs text-red-500">Failed</div>
+/home/z/my-project/src/components/qr-protect/QRProtectApp.tsx:1837:        <p className="text-[11px] sm:text-[10px] text-amber-700 dark:text-amber-400 flex items-start gap-1.5">
+/home/z/my-project/src/components/qr-protect/QRProtectApp.tsx:1866:            <Shield className="h-3 w-3 text-emerald-500 shrink-0 mt-0.5" />
+/home/z/my-project/src/components/qr-protect/QRProtectApp.tsx:1954:                <Shield className="h-2.5 w-2.5 text-emerald-500" /> AES-256
+/home/z/my-project/src/components/qr-protect/QRProtectApp.tsx:1957:                <Zap className="h-2.5 w-2.5 text-amber-500" /> Zero Server
+/home/z/my-project/src/components/qr/RenamerApp.tsx:106:    case 'url': return 'bg-blue-100 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300';
+/home/z/my-project/src/components/qr/RenamerApp.tsx:107:    case 'email': return 'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300';
+/home/z/my-project/src/components/qr/RenamerApp.tsx:108:    case 'phone': return 'bg-green-100 text-green-700 dark:bg-green-950/40 dark:text-green-300';
+/home/z/my-project/src/components/qr/RenamerApp.tsx:110:    case 'vcard': return 'bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300';
+/home/z/my-project/src/components/qr/RenamerApp.tsx:111:    case 'sms': return 'bg-cyan-100 text-cyan-700 dark:bg-cyan-950/40 dark:text-cyan-300';
+/home/z/my-project/src/components/qr/RenamerApp.tsx:112:    case 'geo': return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300';
+/home/z/my-project/src/components/qr/RenamerApp.tsx:113:    case 'other': return 'bg-orange-100 text-orange-700 dark:bg-orange-950/40 dark:text-orange-300';
+/home/z/my-project/src/components/qr/RenamerApp.tsx:311:                  <Upload className={`h-7 w-7 ${dragActive ? 'text-rose-500' : 'text-muted-foreground'}`} />
+/home/z/my-project/src/components/qr/RenamerApp.tsx:347:              <ClipboardPaste className="h-3.5 w-3.5 text-rose-500" />
+/home/z/my-project/src/components/qr/RenamerApp.tsx:382:              <XCircle className="h-4 w-4 text-red-500 shrink-0 mt-0.5" />
+/home/z/my-project/src/components/qr/RenamerApp.tsx:383:              <p className="text-xs font-medium text-red-600 dark:text-red-400">{error}</p>
+/home/z/my-project/src/components/qr/RenamerApp.tsx:725:            <Badge className="bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 border-0 text-[9px] gap-0.5">
+/home/z/my-project/src/components/qr/RenamerApp.tsx:734:            <Tag className="h-3 w-3 text-rose-500" />
+/home/z/my-project/src/components/qr/RenamerApp.tsx:862:                {copied ? <Check className="h-3 w-3 text-emerald-500" /> : <Copy className="h-3 w-3" />}
+/home/z/my-project/src/components/qr/RenamerApp.tsx:1001:              <Zap className="h-2.5 w-2.5 text-amber-500" /> Fast
+/home/z/my-project/src/components/qr/RenamerApp.tsx:1004:              <Shield className="h-2.5 w-2.5 text-emerald-500" /> Secure
+/home/z/my-project/src/components/qr/RenamerApp.tsx:1007:              <Infinity className="h-2.5 w-2.5 text-blue-500" /> Unlimited
+/home/z/my-project/src/components/qr/RenamerApp.tsx:1027:                  isDone ? 'bg-rose-100 text-rose-600 dark:bg-rose-950/40 dark:text-rose-300' :
+/home/z/my-project/src/components/qr/RenamerApp.tsx:1053:            { icon: Link2, label: 'URL', color: 'text-blue-500' },
+/home/z/my-project/src/components/qr/RenamerApp.tsx:1055:            { icon: Mail, label: 'Email', color: 'text-amber-500' },
+/home/z/my-project/src/components/qr/RenamerApp.tsx:1056:            { icon: Phone, label: 'Phone', color: 'text-green-500' },
+/home/z/my-project/src/components/qr/RenamerApp.tsx:1057:            { icon: User, label: 'vCard', color: 'text-rose-500' },
+/home/z/my-project/src/components/qr/RenamerApp.tsx:1058:            { icon: MessageSquare, label: 'SMS', color: 'text-cyan-500' },
+/home/z/my-project/src/components/qr/RenamerApp.tsx:1059:            { icon: MapPin, label: 'Location', color: 'text-emerald-500' },
+/home/z/my-project/src/components/qr-protect/EncryptPanel.tsx:254:          <KeyRound className="h-3.5 w-3.5 text-emerald-500" />
+/home/z/my-project/src/components/qr-protect/EncryptPanel.tsx:301:                      <RefreshCw className="h-8 w-8 text-emerald-500" />
+/home/z/my-project/src/components/qr-protect/EncryptPanel.tsx:333:                      <Upload className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+/home/z/my-project/src/components/qr-protect/EncryptPanel.tsx:354:                  <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+/home/z/my-project/src/components/qr-protect/EncryptPanel.tsx:356:                    <p className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+/home/z/my-project/src/components/qr-protect/EncryptPanel.tsx:359:                    <p className="text-[11px] sm:text-[10px] text-emerald-600/70 dark:text-emerald-400/70 truncate">
+/home/z/my-project/src/components/qr-protect/EncryptPanel.tsx:398:          <Lock className="h-3.5 w-3.5 text-amber-500" />
+/home/z/my-project/src/components/qr-protect/EncryptPanel.tsx:460:                      <p key={i} className="text-[11px] sm:text-[10px] text-amber-600 dark:text-amber-400">
+/home/z/my-project/src/components/qr-protect/EncryptPanel.tsx:477:            <Zap className="h-3.5 w-3.5 text-amber-500" />
+/home/z/my-project/src/components/qr-protect/EncryptPanel.tsx:522:            <p className="text-xs text-red-700 dark:text-red-400 flex items-center gap-2">
+/home/z/my-project/src/components/qr-protect/EncryptPanel.tsx:542:              <span className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">
+/home/z/my-project/src/components/qr/ScannerApp.tsx:1183:                <AlertTriangle className="h-4 w-4 sm:h-4.5 sm:w-4.5 text-red-500 dark:text-red-400" />
+/home/z/my-project/src/components/qr/ScannerApp.tsx:1571:              <XCircle className="h-4 w-4 text-red-500 shrink-0 mt-0.5" />
+/home/z/my-project/src/components/qr/ScannerApp.tsx:1573:                <p className="text-xs font-medium text-red-600 dark:text-red-400">{error}</p>
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1185:                      <Icon className="h-6 w-6 text-emerald-300" />
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1267:                    <XCircle className="h-4 w-4 text-rose-500 shrink-0" />
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1268:                    <h4 className="text-sm font-semibold text-rose-600 dark:text-rose-400">Problem</h4>
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1277:                    <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1278:                    <h4 className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">Solution</h4>
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1538:                <Icon className="h-4 w-4 text-emerald-300" />
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:79:  { key: 'png' as const, label: 'PNG', icon: Image, desc: 'Raster', color: 'text-blue-500' },
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:80:  { key: 'jpg' as const, label: 'JPG', icon: Image, desc: 'Social', color: 'text-amber-600' },
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:81:  { key: 'webp' as const, label: 'WebP', icon: Globe, desc: 'Modern', color: 'text-emerald-500' },
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:83:  { key: 'svg' as const, label: 'SVG', icon: FileCode2, desc: 'Vector', color: 'text-orange-500' },
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:84:  { key: 'pdf' as const, label: 'PDF', icon: FileText, desc: 'Print', color: 'text-red-500' },
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1115:            <CheckCircle2 className="h-4 w-4 sm:h-4.5 sm:w-4.5 text-emerald-600 dark:text-emerald-400" />
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1193:              <span className="text-[9px] text-emerald-600 dark:text-emerald-400 shrink-0">✓</span>
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1195:              <span className="text-[9px] text-amber-500 shrink-0">⚠</span>
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1366:                          <span className="ml-1 text-amber-500">⚠️ Low contrast ({presetRatio.toFixed(1)}:1)</span>
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1380:            <AlertTriangle className="h-3.5 w-3.5 text-red-500 shrink-0" />
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1381:            <p className="text-[10px] sm:text-[9px] text-red-600 dark:text-red-400 font-medium">
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1388:            <AlertTriangle className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1389:            <p className="text-[10px] sm:text-[9px] text-amber-600 dark:text-amber-400 font-medium">
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1396:            <AlertTriangle className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1397:            <p className="text-[10px] sm:text-[9px] text-amber-600 dark:text-amber-400 font-medium">
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1412:              className="flex items-center gap-1 text-[10px] sm:text-[9px] font-medium text-red-500 hover:text-red-600 transition-colors"
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1470:              <p className="text-[8px] text-amber-600 dark:text-amber-400 mt-0.5">
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1561:          <p className="text-[10px] sm:text-[9px] text-amber-700 dark:text-amber-300 font-medium">📱 JPG = Best for WhatsApp, Social Media & Email sharing</p>
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1566:          <p className="text-[10px] sm:text-[9px] text-emerald-700 dark:text-emerald-300 font-medium">🌐 WebP = Modern web format, smaller file size</p>
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1698:              <Button variant="outline" size="sm" onClick={handleWhatsAppShare} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30">
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1793:            className="min-h-[44px] sm:min-h-0 sm:h-7 gap-1 text-[11px] sm:text-[10px] px-3 sm:px-2.5 border-dashed hover:border-solid hover:bg-emerald-50 dark:hover:bg-emerald-950/30 hover:text-emerald-700 dark:hover:text-emerald-300"
+/home/z/my-project/src/components/qr/DownloadPanel.tsx:1803:            className="min-h-[44px] sm:min-h-0 sm:h-7 gap-1 text-[11px] sm:text-[10px] px-3 sm:px-2.5 border-dashed hover:border-solid hover:bg-amber-50 dark:hover:bg-amber-950/30 hover:text-amber-700 dark:hover:text-amber-300"
+/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:82:  { key: 'jpg' as const, label: 'JPG', icon: Image, desc: 'Social', color: 'text-amber-600' },
+/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:85:  { key: 'svg' as const, label: 'SVG', icon: FileCode2, desc: 'Vector', color: 'text-orange-500' },
+/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:86:  { key: 'pdf' as const, label: 'PDF', icon: FileText, desc: 'Print', color: 'text-red-500' },
+/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:874:              <span className="text-xs text-emerald-600 dark:text-emerald-400 shrink-0">✓</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:876:              <span className="text-xs text-amber-500 shrink-0">⚠</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:995:          <AlertTriangle className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
+/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:996:          <p className="text-xs sm:text-xs text-amber-700 dark:text-amber-300 font-medium leading-snug">
+/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:1076:          <p className="text-xs text-amber-600 dark:text-amber-400 mt-1 flex items-center gap-1">
+/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:1165:              <Button variant="outline" size="sm" onClick={handleWhatsAppShare} disabled={!qrGenerated} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30">
+/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:1231:              className="w-full h-9 gap-1.5 text-[11px] sm:text-[11px] font-medium border-fuchsia-300 dark:border-fuchsia-800 text-fuchsia-700 dark:text-fuchsia-400 hover:bg-fuchsia-50 dark:hover:bg-fuchsia-950/30"
+/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:1251:        className="h-9 gap-2 text-[11px] font-medium border-fuchsia-300 dark:border-fuchsia-800 text-fuchsia-700 dark:text-fuchsia-400 hover:bg-fuchsia-50 dark:hover:bg-fuchsia-950/30 w-full"
+/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:1322:            <FileCode2 className="h-3.5 w-3.5 text-orange-600 dark:text-orange-400" />
+/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:1323:            <span className="text-xs font-bold uppercase tracking-wide text-orange-700 dark:text-orange-300">Export Settings</span>
+/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:1335:                  exportScale === s ? 'border-orange-500 bg-orange-50 dark:bg-orange-950/30 text-orange-700 dark:text-orange-300' : 'border-border hover:bg-muted/50'
+/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:1358:                  exportDPI === preset.value ? 'border-orange-500 bg-orange-50 dark:bg-orange-950/30 text-orange-700 dark:text-orange-300' : 'border-border hover:bg-muted/50'
+/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:1377:          className="w-full gap-2 rounded-lg border-2 border-orange-300 dark:border-orange-800 bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 hover:bg-orange-100 dark:hover:bg-orange-900/40 h-9"
+/home/z/my-project/src/components/qr/PremiumHomePage.tsx:329:                  <Users className="h-3 w-3 text-indigo-300/80" />
+/home/z/my-project/src/components/qr/PremiumHomePage.tsx:334:                  <Star className="h-3 w-3 text-amber-400" />
+/home/z/my-project/src/components/qr/PremiumHomePage.tsx:348:                <Shield className="h-3 w-3 text-indigo-300" />
+/home/z/my-project/src/components/qr/PremiumHomePage.tsx:437:                    <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-emerald-300/70" />
+/home/z/my-project/src/components/qr/PremiumHomePage.tsx:841:                    <CheckCircle2 className="h-3 w-3 text-emerald-300/70" />
+/home/z/my-project/src/components/qr/PremiumHomePage.tsx:845:                    <CheckCircle2 className="h-3 w-3 text-emerald-300/70" />
+/home/z/my-project/src/components/qr/PremiumHomePage.tsx:849:                    <CheckCircle2 className="h-3 w-3 text-emerald-300/70" />
+/home/z/my-project/src/components/qr/BulkQREndlessApp.tsx:71:            <AlertTriangle className="h-8 w-8 text-red-500" />
+/home/z/my-project/src/components/qr/BulkQREndlessApp.tsx:94:            <pre className="mt-4 max-w-lg overflow-auto rounded-lg bg-muted p-3 text-xs text-left text-red-600 dark:text-red-400">
+/home/z/my-project/src/components/qr/BulkQREndlessApp.tsx:262:            <Shield className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-emerald-500/70" />
+/home/z/my-project/src/components/qr/BulkQREndlessApp.tsx:278:            className="h-5 sm:h-6 gap-1 px-2 sm:px-2.5 text-xs sm:text-xs font-medium text-emerald-600 dark:text-emerald-400 border-emerald-200/50 dark:border-emerald-800/30 bg-emerald-50/50 dark:bg-emerald-950/20"
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:613:                            <CheckCircle2 className="h-5 w-5 text-emerald-500 shrink-0 mt-0.5" />
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:828:                <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:832:                <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:836:                <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:840:                <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:971:          <Badge variant="outline" className="mb-4 px-3 py-1 text-xs font-medium border-0 bg-primary/10 text-emerald-300">
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:977:          <p className="text-emerald-300/80 max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:995:                      <Icon className="h-6 w-6 text-emerald-300" />
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:998:                    <p className="text-sm text-emerald-300/70 leading-relaxed">{useCase.description}</p>
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:1001:                        <Badge key={tag} variant="secondary" className="text-xs font-medium bg-primary/10 text-emerald-300 hover:bg-primary/60">
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:1078:        badgeColor="bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-400"
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:1093:                    <XCircle className="h-4 w-4 text-rose-500 shrink-0" />
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:1094:                    <h4 className="text-sm font-semibold text-rose-600 dark:text-rose-400">Problem</h4>
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:1103:                    <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:1104:                    <h4 className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">Solution</h4>
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:1177:            <p className="text-emerald-300 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:1286:          <p className="text-emerald-300 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:1295:                <Icon className="h-4 w-4 text-emerald-300" />
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:1301:        <p className="text-emerald-300/60 text-xs">
+/home/z/my-project/src/components/qr/BulkCategoryGrid.tsx:133:                  className="bg-amber-100 text-amber-700 text-[9px] px-1 py-0 dark:bg-amber-900/50 dark:text-amber-300"
+/home/z/my-project/src/components/qr/CustomizeCategoryGrid.tsx:118:                  className="bg-amber-100 text-amber-700 text-[9px] px-1 py-0 dark:bg-amber-900/50 dark:text-amber-300"
+/home/z/my-project/src/components/qr/SingleCategoryGrid.tsx:120:                  className="bg-amber-100 text-amber-700 text-[9px] px-1 py-0 dark:bg-amber-900/50 dark:text-amber-300"
+/home/z/my-project/src/components/qr/BulkQRForgeApp.tsx:71:            <AlertTriangle className="h-8 w-8 text-red-500" />
+/home/z/my-project/src/components/qr/BulkQRForgeApp.tsx:94:            <pre className="mt-4 max-w-lg overflow-auto rounded-lg bg-muted p-3 text-xs text-left text-red-600 dark:text-red-400">
+/home/z/my-project/src/components/qr/BulkQRForgeApp.tsx:262:            <Shield className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-emerald-500/70" />
+/home/z/my-project/src/components/qr/BulkQRForgeApp.tsx:278:            className="h-5 sm:h-6 gap-1 px-2 sm:px-2.5 text-xs sm:text-xs font-medium text-emerald-600 dark:text-emerald-400 border-emerald-200/50 dark:border-emerald-800/30 bg-emerald-50/50 dark:bg-emerald-950/20"
+/home/z/my-project/src/components/qr/CustomizeQRApp.tsx:66:            <AlertTriangle className="h-8 w-8 text-red-500" />
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:136:  { key: 'png' as const, label: 'PNG', icon: FileImage, desc: 'Raster', color: 'text-blue-500' },
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:137:  { key: 'jpg' as const, label: 'JPG', icon: ImageIcon, desc: 'Social', color: 'text-amber-600' },
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:138:  { key: 'webp' as const, label: 'WebP', icon: Globe, desc: 'Modern', color: 'text-emerald-500' },
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:140:  { key: 'svg' as const, label: 'SVG', icon: FileCode, desc: 'Vector', color: 'text-orange-500' },
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:141:  { key: 'pdf' as const, label: 'PDF', icon: FileText, desc: 'Print', color: 'text-red-500' },
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:142:  { key: 'eps' as const, label: 'EPS', icon: PenTool, desc: 'Pro', color: 'text-pink-500' },
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:594:          <Badge className={`bg-emerald-400/20 text-emerald-100 border-emerald-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}><CheckCircle2 className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />VALID</Badge>
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:596:          <Badge className={`bg-red-400/20 text-red-100 border-red-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}><AlertTriangle className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />!!</Badge>
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:598:          <Badge className={`bg-amber-400/20 text-amber-100 border-amber-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}><Loader2 className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'} animate-spin`} />{item.status === 'decoding' ? 'DECODING' : 'ENHANCING'}</Badge>
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:657:                  <div className="flex flex-col items-center justify-center gap-2 h-full"><AlertCircle className="h-8 w-8 text-red-300" /><span className="text-xs text-red-300">Failed</span></div>
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:716:            <Shield className="h-2.5 w-2.5 text-emerald-400/50" />
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:744:        <XCircle className="h-4 w-4 text-red-500" />
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:745:        <span className="text-xs font-semibold text-red-600 dark:text-red-400">QR Decode Failed</span>
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:747:        <button onClick={handleRemove} className="h-6 w-6 rounded flex items-center justify-center text-muted-foreground/40 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 transition-colors"><Trash2 className="h-3 w-3" /></button>
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:749:      <p className="text-[10px] text-red-600 dark:text-red-400 mb-2">{item.error || 'No QR code found in this image.'}</p>
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:1205:            <CheckCircle2 className="h-4 w-4 sm:h-4.5 sm:w-4.5 text-emerald-600 dark:text-emerald-400" />
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:1266:            {Math.round((downloadSize / 300) * 25.4) >= 25 ? <span className="text-[9px] text-emerald-600 dark:text-emerald-400 shrink-0">✓</span> : <span className="text-[9px] text-amber-500 shrink-0">⚠</span>}
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:1369:      {outputFormat === 'eps' && <div className="rounded-lg bg-pink-50 dark:bg-pink-950/20 border border-pink-200 dark:border-pink-800/30 px-3 py-2"><p className="text-[11px] sm:text-[10px] text-pink-700 dark:text-pink-300 font-medium">🎨 EPS = Professional Print (Illustrator, CorelDRAW)</p></div>}
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:1370:      {outputFormat === 'jpg' && <div className="rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/30 px-3 py-2"><p className="text-[11px] sm:text-[10px] text-amber-700 dark:text-amber-300 font-medium">📱 JPG = Best for WhatsApp, Social Media & Email sharing</p></div>}
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:1371:      {outputFormat === 'webp' && <div className="rounded-lg bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/30 px-3 py-2"><p className="text-[11px] sm:text-[10px] text-emerald-700 dark:text-emerald-300 font-medium">🌐 WebP = Modern web format, smaller file size</p></div>}
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:1434:          <Tooltip><TooltipTrigger asChild><Button variant="outline" size="sm" onClick={handleWhatsAppShare} disabled={item.status !== 'done'} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30"><MessageCircle className="h-4 w-4 sm:h-3.5 sm:w-3.5" /><span className="sm:hidden">WA</span><span className="hidden sm:inline">WhatsApp</span></Button></TooltipTrigger><TooltipContent><p className="text-xs">Share via WhatsApp</p></TooltipContent></Tooltip>
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:1537:          <AlertCircle className="h-8 w-8 text-red-500 mb-2" />
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:1538:          <p className="text-sm font-bold text-red-600 dark:text-red-400">Something went wrong</p>
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:1617:                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/30 text-[10px] font-medium text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/50"><QrCode className="h-2.5 w-2.5" />Up to 4K</span>
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:1618:                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/30 text-[10px] font-medium text-amber-600 dark:text-amber-400 border border-amber-100 dark:border-amber-900/50"><Layers className="h-2.5 w-2.5" />500 Batch</span>
+/home/z/my-project/src/components/qr/QualityConverterApp.tsx:1651:                  <Info className="h-3.5 w-3.5 text-blue-500 dark:text-blue-400 shrink-0 mt-0.5" />
+
+[Showing results with pagination = limit: 250]

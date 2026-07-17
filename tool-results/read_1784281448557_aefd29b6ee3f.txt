@@ -1,0 +1,1268 @@
+     1→'use client';
+     2→
+     3→import { useRef, useCallback, useMemo, useState, useEffect } from 'react';
+     4→import { motion, AnimatePresence } from 'framer-motion';
+     5→import QRCode from 'qrcode';
+     6→import { useBulkStore } from '@/lib/bulk-store';
+     7→import { getTypeById } from '@/lib/qr-types';
+     8→import { downloadSizeToVisualFraction } from '@/lib/qr-visual-utils';
+     9→import { useIsMobile } from '@/hooks/use-mobile';
+    10→import { Card, CardContent } from '@/components/ui/card';
+    11→import { Badge } from '@/components/ui/badge';
+    12→import { QrCode, CheckCircle2, Info, Zap, Package, XCircle, X, Shield, Ruler, Maximize2, Eye, ChevronLeft, ChevronRight } from 'lucide-react';
+    13→import {
+    14→  Tooltip,
+    15→  TooltipContent,
+    16→  TooltipProvider,
+    17→  TooltipTrigger,
+    18→} from '@/components/ui/tooltip';
+    19→
+    20→// ─── Enterprise: Just-in-time preview image generation ────────────────────────
+    21→
+    22→function usePreviewImages(rows: Array<{ id: string; encodedContent: string; status: string }>, maxImages: number = 50) {
+    23→  const [imageMap, setImageMap] = useState<Record<string, string>>({});
+    24→  // Track what encodedContent each image was generated from, so we can detect
+    25→  // when a row's content changed and invalidate the stale cached image.
+    26→  const contentVersionRef = useRef<Record<string, string>>({});
+    27→  const generatingRef = useRef<Set<string>>(new Set());
+    28→  const lastSettingsRef = useRef<string>('');
+    29→
+    30→  const fg = useBulkStore((s) => s.foregroundColor);
+    31→  const bg = useBulkStore((s) => s.backgroundColor);
+    32→  const ecc = useBulkStore((s) => s.errorCorrectionLevel);
+    33→  const downloadSize = useBulkStore((s) => s.downloadSize);
+    34→  const qrMargin = useBulkStore((s) => s.qrMargin);
+    35→
+    36→  const rowsToPreview = rows.filter(r => r.encodedContent).slice(0, maxImages);
+    37→  // ✅ Quiet Zone Visual: Generate preview with margin=0 so quiet zone is NOT baked into image.
+    38→  // Instead, the quiet zone is shown as a CSS-based visual indicator (tinted area + dashed border)
+    39→  // so users can clearly see how much area the quiet zone occupies.
+    40→  const settingsKey = `${ecc}|${fg}|${bg}|${downloadSize}|0`;
+    41→
+    42→  // Preview raster width — scales with downloadSize so the generated preview
+    43→  // image reflects the user's selected size. Previously capped at 128–512px,
+    44→  // which made L/2K/4K selections look identical. Now scales 256–1024px so
+    45→  // larger sizes produce visibly sharper preview rasters.
+    46→  const previewWidth = useMemo(() => {
+    47→    const min = 256, max = 4096;
+    48→    const normalized = Math.max(0, Math.min(1, (downloadSize - min) / (max - min)));
+    49→    const curved = Math.pow(normalized, 0.6);
+    50→    return Math.round(256 + curved * (1024 - 256));
+    51→  }, [downloadSize]);
+    52→
+    53→  // Content key includes encodedContent so the effect re-fires when data changes.
+    54→  const contentKey = rowsToPreview.map(r => `${r.id}:${r.encodedContent.slice(0, 50)}`).join('|');
+    55→
+    56→  useEffect(() => {
+    57→    let cancelled = false;
+    58→    const settingsChanged = lastSettingsRef.current !== '' && lastSettingsRef.current !== settingsKey;
+    59→    lastSettingsRef.current = settingsKey;
+    60→
+    61→    // 🔴 FIX: Live Preview Bug — Clear generatingRef when a new effect fires.
+    62→    // The previous effect was cancelled (React cleanup), so any in-flight generation
+    63→    // is stale. Without this, the new effect sees rows as "already generating" and
+    64→    // skips them, causing the preview to never update when data changes rapidly.
+    65→    generatingRef.current.clear();
+    66→
+    67→    // Build a quick lookup of current content per row
+    68→    const currentContent = new Map<string, string>();
+    69→    for (const row of rowsToPreview) {
+    70→      currentContent.set(row.id, row.encodedContent);
+    71→    }
+    72→
+    73→    // Invalidate stale images: if a row's encodedContent changed since we last
+    74→    // generated its image, remove the old entry so it gets regenerated.
+    75→    const staleIds: string[] = [];
+    76→    for (const [rowId, prevContent] of Object.entries(contentVersionRef.current)) {
+    77→      const newContent = currentContent.get(rowId);
+    78→      if (newContent !== undefined && newContent !== prevContent) {
+    79→        staleIds.push(rowId);
+    80→      }
+    81→    }
+    82→    if (staleIds.length > 0 || settingsChanged) {
+    83→      setImageMap(prev => {
+    84→        const next = { ...prev };
+    85→        // Remove stale images for rows whose content changed
+    86→        for (const id of staleIds) {
+    87→          delete next[id];
+    88→        }
+    89→        // NOTE: When settings changed (colors, size, ECC), we do NOT wipe all
+    90→        // cached images. Instead, generateMissing() below regenerates every
+    91→        // row and overwrites each old image one at a time. This keeps old
+    92→        // images visible during regeneration — no "flash to placeholder".
+    93→        return next;
+    94→      });
+    95→      // Clean up content version tracking for stale rows
+    96→      for (const id of staleIds) {
+    97→        delete contentVersionRef.current[id];
+    98→      }
+    99→    }
+   100→
+   101→    const generateMissing = async () => {
+   102→      for (const row of rowsToPreview) {
+   103→        if (cancelled) break;
+   104→        // Skip if already generating this row (in THIS effect invocation)
+   105→        if (generatingRef.current.has(row.id)) continue;
+   106→
+   107→        generatingRef.current.add(row.id);
+   108→        try {
+   109→          // ✅ margin: 0 — quiet zone shown via CSS instead of baked into image
+   110→          const dataUrl = await QRCode.toDataURL(row.encodedContent, {
+   111→            errorCorrectionLevel: ecc,
+   112→            width: previewWidth,
+   113→            margin: 0,
+   114→            color: { dark: fg, light: bg },
+   115→          });
+   116→          if (!cancelled) {
+   117→            // Track the content this image was generated from
+   118→            contentVersionRef.current[row.id] = row.encodedContent;
+   119→            setImageMap(prev => ({ ...prev, [row.id]: dataUrl }));
+   120→          }
+   121→        } catch {
+   122→          // Skip failed generations
+   123→        } finally {
+   124→          generatingRef.current.delete(row.id);
+   125→        }
+   126→      }
+   127→    };
+   128→
+   129→    generateMissing();
+   130→    return () => { cancelled = true; };
+   131→  }, [contentKey, settingsKey, previewWidth]);
+   132→
+   133→  useEffect(() => {
+   134→    const currentRowIds = new Set(rowsToPreview.map(r => r.id));
+   135→    const staleKeys = Object.keys(imageMap).filter(k => !currentRowIds.has(k));
+   136→    if (staleKeys.length > 0) {
+   137→      setImageMap(prev => {
+   138→        const next: Record<string, string> = {};
+   139→        for (const [k, v] of Object.entries(prev)) {
+   140→          if (currentRowIds.has(k)) next[k] = v;
+   141→        }
+   142→        return next;
+   143→      });
+   144→      // 🔴 FIX M1/M2: Clean up ALL tracking refs for deleted rows — imageMap entries,
+   145→      // contentVersionRef, AND generatingRef. Previously generatingRef retained deleted
+   146→      // row IDs forever within a session, and on many add/delete cycles imageMap could
+   147→      // grow unbounded if this effect didn't fire (e.g. when the deleted row was beyond
+   148→      // the 50-row preview cap). Now all three structures are cleaned together.
+   149→      for (const key of staleKeys) {
+   150→        delete contentVersionRef.current[key];
+   151→        generatingRef.current.delete(key);
+   152→      }
+   153→    }
+   154→  }, [contentKey]);
+   155→
+   156→  const getImage = useCallback((rowId: string) => {
+   157→    return imageMap[rowId];
+   158→  }, [imageMap]);
+   159→
+   160→  return { getImage, imageMap };
+   161→}
+   162→
+   163→// ─── Quiet Zone Visual Wrapper ────────────────────────────────────────────────
+   164→// Shows the quiet zone as a visually distinct area around the QR code so users
+   165→// can clearly see how much space the quiet zone occupies. PREVIEW ONLY — this
+   166→// visual indicator is CSS-based and does NOT appear in downloaded QR codes.
+   167→// Downloads use the actual qrMargin baked into the image via the qrcode library.
+   168→
+   169→function QuietZoneWrapper({
+   170→  children,
+   171→  qrMargin,
+   172→}: {
+   173→  children: React.ReactNode;
+   174→  qrMargin: number;
+   175→}) {
+   176→  // If margin is 0, no quiet zone to show — just render the QR directly
+   177→  if (qrMargin <= 0) return <>{children}</>;
+   178→
+   179→  // Map qrMargin (0-5 modules) to a proportional padding percentage.
+   180→  // QR spec: quiet zone = 4 modules (standard). We scale proportionally.
+   181→  const paddingPercent = Math.min(15, qrMargin * 2.2 + 1);
+   182→
+   183→  return (
+   184→    <div className="w-full aspect-square relative rounded-md sm:rounded-lg overflow-hidden">
+   185→      {/* Quiet zone background — light tint to show occupied area */}
+   186→      <div
+   187→        className="absolute inset-0 bg-slate-100 dark:bg-slate-800/40"
+   188→      />
+   189→
+   190→      {/* QR content boundary — clean thin solid line */}
+   191→      <div
+   192→        className="absolute rounded-sm border border-slate-300/80 dark:border-slate-600/60 bg-white dark:bg-slate-900"
+   193→        style={{
+   194→          top: `${paddingPercent}%`,
+   195→          left: `${paddingPercent}%`,
+   196→          right: `${paddingPercent}%`,
+   197→          bottom: `${paddingPercent}%`,
+   198→        }}
+   199→      >
+   200→        {/* QR code content */}
+   201→        {children}
+   202→      </div>
+   203→
+   204→      {/* Quiet zone label — bottom-right corner, compact on mobile */}
+   205→      <div className="absolute bottom-0.5 right-0.5 sm:bottom-1 sm:right-1 z-10">
+   206→        <div className="flex items-center gap-0.5 px-1 py-px sm:px-1.5 sm:py-0.5 rounded bg-white/90 dark:bg-slate-800/90 backdrop-blur-sm border border-slate-200/50 dark:border-slate-700/50 shadow-sm">
+   207→          <Ruler className="h-2 w-2 sm:h-2.5 sm:w-2.5 text-slate-400 dark:text-slate-500" />
+   208→          <span className="text-[6px] sm:text-[8px] font-bold text-slate-400 dark:text-slate-500 leading-none uppercase tracking-wide">
+   209→            QZ {qrMargin}
+   210→          </span>
+   211→        </div>
+   212→      </div>
+   213→    </div>
+   214→  );
+   215→}
+   216→
+   217→// ─── Single QR Carousel with horizontal scroll ───────────────────────────────
+   218→// Shows ONE QR at a time. Left/right arrows + dot indicators + horizontal scroll.
+   219→
+   220→function SingleQRCarousel({
+   221→  validRows,
+   222→  getImage,
+   223→  onExpand,
+   224→  containerClassName = '',
+   225→  qrClassName = 'w-full h-full object-contain p-1',
+   226→  showNavigation = true,
+   227→  maxHeight = 'auto',
+   228→  downloadSize = 512,
+   229→  qrMargin = 4,
+   230→  fillParent = false,
+   231→}: {
+   232→  validRows: Array<{ id: string; encodedContent: string }>;
+   233→  getImage: (id: string) => string | undefined;
+   234→  onExpand: (idx: number) => void;
+   235→  containerClassName?: string;
+   236→  qrClassName?: string;
+   237→  showNavigation?: boolean;
+   238→  maxHeight?: string;
+   239→  downloadSize?: number;
+   240→  qrMargin?: number;
+   241→  /** When true, the carousel fills its square parent container without
+   242→   *  applying its own maxWidth/maxHeight to inner cards. Used when the
+   243→   *  parent already enforces a square (showcase mode). */
+   244→  fillParent?: boolean;
+   245→}) {
+   246→  const [activeIdx, setActiveIdx] = useState(0);
+   247→  const scrollRef = useRef<HTMLDivElement>(null);
+   248→  const isDragging = useRef(false);
+   249→  const startX = useRef(0);
+   250→
+   251→  const total = validRows.length;
+   252→
+   253→  // ── Dynamic QR visual size based on downloadSize ──
+   254→  // Maps downloadSize (64-4096) to a visual max-width for the QR card.
+   255→  // S (256) → small, M (512) → medium, L (1024) → large, XL (2048) → extra large, 4K (4096) → max
+   256→  //
+   257→  // ── STRUCTURAL FIX (mirrors QRPreview.tsx / CustomizeQRPreview.tsx) ──
+   258→  // Previously the white card had `maxWidth: qrMaxWidthPx` but NO aspect-ratio,
+   259→  // so the inner `aspect-square` QuietZoneWrapper could grow taller than the
+   260→  // parent's available height — breaking the page structure on mobile showcase
+   261→  // (40vh area is shorter than it is wide, so a 320px-wide square overflowed
+   262→  // vertically).
+   263→  //
+   264→  // Fix: cap maxWidth with `min(92vw, heightMaxPx)` on mobile AND apply
+   265→  // `aspectRatio: '1'` + `maxHeight` to the white card itself. This keeps the
+   266→  // box a true square that never exceeds either viewport width or available
+   267→  // height, exactly like the single QR Generator.
+   268→  const heightMaxPx = useMemo(() => {
+   269→    if (!maxHeight || maxHeight === 'auto') return 9999;
+   270→    const parsed = parseInt(maxHeight, 10);
+   271→    return isNaN(parsed) || parsed <= 0 ? 9999 : parsed;
+   272→  }, [maxHeight]);
+   273→
+   274→  // ── Mobile: dynamic maxWidth that scales with downloadSize ──
+   275→  // Mirrors QRPreview.tsx / CustomizeQRPreview.tsx: instead of using a fixed
+   276→  // heightMaxPx cap (which makes 2K/4K look identical to S/XL), we scale
+   277→  // proportionally so each size preset produces a visibly different box size.
+   278→  const mobileMaxWidthPx = useMemo(() => {
+   279→    if (!maxHeight || maxHeight === 'auto') return 9999;
+   280→    const fraction = downloadSizeToVisualFraction(downloadSize);
+   281→    const t = Math.max(0, Math.min(1, (fraction - 0.10) / (0.95 - 0.10)));
+   282→    const ratio = 0.25 + t * (0.92 - 0.25);
+   283→    const scaledPx = Math.round(heightMaxPx * ratio);
+   284→    const vwCap = typeof window !== 'undefined' ? window.innerWidth * 0.92 : 9999;
+   285→    return Math.min(scaledPx, vwCap);
+   286→  }, [downloadSize, maxHeight, heightMaxPx]);
+   287→
+   288→  const qrMaxWidthPx = useMemo(() => {
+   289→    const fraction = downloadSizeToVisualFraction(downloadSize);
+   290→
+   291→    // When maxHeight is constrained (mobile showcase), use PROPORTIONAL scaling
+   292→    // so all sizes S→4K show clear visual progression within available space.
+   293→    // Fixed pixel ranges get clamped to the same value for XL/4K, destroying the effect.
+   294→    if (maxHeight && maxHeight !== 'auto') {
+   295→      const maxH = parseInt(maxHeight, 10);
+   296→      if (!isNaN(maxH) && maxH > 0) {
+   297→        // fraction ranges 0.10-0.95, map to 25%-92% of available height
+   298→        // Consistent with QRPreview.tsx / CustomizeQRPreview.tsx mobile range
+   299→        const normalizedFraction = (fraction - 0.10) / (0.95 - 0.10);
+   300→        const ratio = 0.25 + normalizedFraction * (0.92 - 0.25);
+   301→        return Math.max(50, Math.round(maxH * ratio));
+   302→      }
+   303→    }
+   304→
+   305→    // Desktop: wider range for dramatic visual differences (100-380px)
+   306→    // so 2K/4K are visibly larger than S/M
+   307→    return Math.round(100 + fraction * (380 - 100));
+   308→  }, [downloadSize, maxHeight]);
+   309→
+   310→  const goTo = useCallback((idx: number) => {
+   311→    const clamped = Math.max(0, Math.min(total - 1, idx));
+   312→    setActiveIdx(clamped);
+   313→    if (scrollRef.current) {
+   314→      const child = scrollRef.current.children[clamped] as HTMLElement;
+   315→      if (child) {
+   316→        scrollRef.current.scrollTo({ left: child.offsetLeft, behavior: 'smooth' });
+   317→      }
+   318→    }
+   319→  }, [total]);
+   320→
+   321→  const goPrev = useCallback(() => goTo(activeIdx - 1), [activeIdx, goTo]);
+   322→  const goNext = useCallback(() => goTo(activeIdx + 1), [activeIdx, goTo]);
+   323→
+   324→  // Sync active index from scroll position
+   325→  const handleScroll = useCallback(() => {
+   326→    if (!scrollRef.current) return;
+   327→    const container = scrollRef.current;
+   328→    const scrollLeft = container.scrollLeft;
+   329→    const childWidth = container.children[0]?.clientWidth || container.clientWidth;
+   330→    const newIdx = Math.round(scrollLeft / childWidth);
+   331→    if (newIdx !== activeIdx && newIdx >= 0 && newIdx < total) {
+   332→      setActiveIdx(newIdx);
+   333→    }
+   334→  }, [activeIdx, total]);
+   335→
+   336→  // Swipe support
+   337→  const handlePointerDown = useCallback((e: React.PointerEvent) => {
+   338→    isDragging.current = true;
+   339→    startX.current = e.clientX;
+   340→  }, []);
+   341→
+   342→  const handlePointerUp = useCallback((e: React.PointerEvent) => {
+   343→    if (!isDragging.current) return;
+   344→    isDragging.current = false;
+   345→    const diff = e.clientX - startX.current;
+   346→    if (Math.abs(diff) > 40) {
+   347→      if (diff < 0) goNext();
+   348→      else goPrev();
+   349→    }
+   350→  }, [goNext, goPrev]);
+   351→
+   352→  if (total === 0) return null;
+   353→
+   354→  // ── fillParent mode: carousel fills its square parent container ──
+   355→  // When the parent already enforces a square (showcase mode), we skip the
+   356→  // inner card's maxWidth/maxHeight and just let it fill the available width.
+   357→  // The parent's aspectRatio: '1' keeps everything square.
+   358→  if (fillParent) {
+   359→
+   360→    return (
+   361→      <div className={`w-full h-full flex flex-col ${containerClassName}`}>
+   362→        {/* QR display — fills the square parent */}
+   363→        <div className="relative flex-1 min-h-0 flex items-center justify-center w-full">
+   364→          {/* Left arrow */}
+   365→          {showNavigation && total > 1 && activeIdx > 0 && (
+   366→            <button
+   367→              onClick={goPrev}
+   368→              className="absolute left-0 z-10 h-6 w-6 sm:h-8 sm:w-8 rounded-full bg-black/20 dark:bg-white/10 backdrop-blur-sm flex items-center justify-center text-white/80 hover:bg-black/30 dark:hover:bg-white/20 transition-all shadow-md"
+   369→              aria-label="Previous QR"
+   370→            >
+   371→              <ChevronLeft className="h-3 w-3 sm:h-4 sm:w-4" />
+   372→            </button>
+   373→          )}
+   374→
+   375→          {/* Scroll container */}
+   376→          <div
+   377→            className="w-full h-full overflow-hidden"
+   378→            ref={scrollRef}
+   379→            onScroll={handleScroll}
+   380→            onPointerDown={handlePointerDown}
+   381→            onPointerUp={handlePointerUp}
+   382→            style={{ touchAction: 'pan-y' }}
+   383→          >
+   384→            <div className="flex h-full" style={{ width: `${total * 100}%` }}>
+   385→              {validRows.map((row, idx) => {
+   386→                const src = getImage(row.id);
+   387→                return (
+   388→                  <div
+   389→                    key={row.id}
+   390→                    className="flex-shrink-0 flex items-center justify-center h-full"
+   391→                    style={{ width: `${100 / total}%` }}
+   392→                  >
+   393→                    <div
+   394→                      className="w-full h-full overflow-hidden cursor-pointer"
+   395→                      onClick={() => onExpand(idx)}
+   396→                      role="button"
+   397→                      tabIndex={0}
+   398→                      aria-label={`QR Code ${idx + 1} of ${total}. Click to expand.`}
+   399→                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onExpand(idx); } }}
+   400→                    >
+   401→                      <QuietZoneWrapper qrMargin={qrMargin}>
+   402→                        {src ? (
+   403→                          <img src={src} alt={`QR Code ${idx + 1}`} className={qrClassName} />
+   404→                        ) : (
+   405→                          <div className="w-full h-full flex items-center justify-center">
+   406→                            <QrCode className="h-12 w-12 text-muted-foreground/20" />
+   407→                          </div>
+   408→                        )}
+   409→                      </QuietZoneWrapper>
+   410→                    </div>
+   411→                  </div>
+   412→                );
+   413→              })}
+   414→            </div>
+   415→          </div>
+   416→
+   417→          {/* Right arrow */}
+   418→          {showNavigation && total > 1 && activeIdx < total - 1 && (
+   419→            <button
+   420→              onClick={goNext}
+   421→              className="absolute right-0 z-10 h-6 w-6 sm:h-8 sm:w-8 rounded-full bg-black/20 dark:bg-white/10 backdrop-blur-sm flex items-center justify-center text-white/80 hover:bg-black/30 dark:hover:bg-white/20 transition-all shadow-md"
+   422→              aria-label="Next QR"
+   423→            >
+   424→              <ChevronRight className="h-3 w-3 sm:h-4 sm:w-4" />
+   425→            </button>
+   426→          )}
+   427→        </div>
+   428→
+   429→        {/* Dot indicators + counter — compact at bottom */}
+   430→        {total > 1 && (
+   431→          <div className="flex items-center justify-center gap-1 sm:gap-2 py-0.5 sm:py-1 shrink-0">
+   432→            <div className="flex items-center gap-0.5 sm:gap-1">
+   433→              {validRows.map((_, idx) => (
+   434→                <button
+   435→                  key={idx}
+   436→                  onClick={() => goTo(idx)}
+   437→                  className={`h-1 sm:h-1.5 rounded-full transition-all duration-300 ${
+   438→                    idx === activeIdx
+   439→                      ? 'w-4 sm:w-5 bg-primary'
+   440→                      : 'w-1 sm:w-1.5 bg-muted-foreground/20 hover:bg-muted-foreground/40'
+   441→                  }`}
+   442→                  aria-label={`Go to QR ${idx + 1}`}
+   443→                />
+   444→              ))}
+   445→            </div>
+   446→            <span className="text-[8px] sm:text-[10px] text-muted-foreground/60 font-medium tabular-nums ml-0.5 sm:ml-1">
+   447→              {activeIdx + 1}/{total}
+   448→            </span>
+   449→          </div>
+   450→        )}
+   451→      </div>
+   452→    );
+   453→  }
+   454→
+   455→  return (
+   456→    <div className={`flex flex-col items-center gap-1 sm:gap-2 ${containerClassName}`}>
+   457→      {/* Single QR display with arrows */}
+   458→      <div className="relative w-full flex items-center justify-center" style={{ maxHeight }}>
+   459→        {/* Left arrow */}
+   460→        {showNavigation && total > 1 && activeIdx > 0 && (
+   461→          <button
+   462→            onClick={goPrev}
+   463→            className="absolute left-0 z-10 h-6 w-6 sm:h-8 sm:w-8 rounded-full bg-black/20 dark:bg-white/10 backdrop-blur-sm flex items-center justify-center text-white/80 hover:bg-black/30 dark:hover:bg-white/20 transition-all shadow-md"
+   464→            aria-label="Previous QR"
+   465→          >
+   466→            <ChevronLeft className="h-3 w-3 sm:h-4 sm:w-4" />
+   467→          </button>
+   468→        )}
+   469→
+   470→        {/* QR Image — single visible */}
+   471→        <div
+   472→          className="w-full overflow-hidden"
+   473→          ref={scrollRef}
+   474→          onScroll={handleScroll}
+   475→          onPointerDown={handlePointerDown}
+   476→          onPointerUp={handlePointerUp}
+   477→          style={{ touchAction: 'pan-y' }}
+   478→        >
+   479→          <div className="flex" style={{ width: `${total * 100}%` }}>
+   480→            {validRows.map((row, idx) => {
+   481→              const src = getImage(row.id);
+   482→              return (
+   483→                <div
+   484→                  key={row.id}
+   485→                  className="flex-shrink-0 flex items-center justify-center"
+   486→                  style={{ width: `${100 / total}%` }}
+   487→                >
+   488→                  <div
+   489→                    className="w-full rounded-md sm:rounded-lg border border-slate-200/60 dark:border-slate-700/40 bg-white dark:bg-slate-900 overflow-hidden cursor-pointer hover:border-primary/40 hover:shadow-md hover:shadow-primary/10 transition-all"
+   490→                    style={{
+   491→                      // ── Structural fix (mirrors QRPreview.tsx) ──
+   492→                      // aspectRatio: 1 keeps the card a true square. Combined
+   493→                      // with maxWidth capped by both viewport width AND available
+   494→                      // height (via min(92vw, heightMaxPx) on mobile), the card
+   495→                      // can NEVER overflow vertically and break the layout —
+   496→                      // even when the QR size is set to XL/2K/4K and the
+   497→                      // showcase area is shorter than wide (mobile 40vh).
+   498→                      aspectRatio: '1',
+   499→                      maxWidth: maxHeight && maxHeight !== 'auto'
+   500→                        ? `${mobileMaxWidthPx}px`
+   501→                        : `${qrMaxWidthPx}px`,
+   502→                      maxHeight: maxHeight && maxHeight !== 'auto' ? `${mobileMaxWidthPx}px` : undefined,
+   503→                      transition: 'max-width 200ms ease-out, max-height 200ms ease-out',
+   504→                    }}
+   505→                    onClick={() => onExpand(idx)}
+   506→                    role="button"
+   507→                    tabIndex={0}
+   508→                    aria-label={`QR Code ${idx + 1} of ${total}. Click to expand.`}
+   509→                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onExpand(idx); } }}
+   510→                  >
+   511→                    <QuietZoneWrapper qrMargin={qrMargin}>
+   512→                      {src ? (
+   513→                        <img src={src} alt={`QR Code ${idx + 1}`} className={qrClassName} />
+   514→                      ) : (
+   515→                        <div className="w-full h-full flex items-center justify-center">
+   516→                          <QrCode className="h-12 w-12 text-muted-foreground/20" />
+   517→                        </div>
+   518→                      )}
+   519→                    </QuietZoneWrapper>
+   520→                  </div>
+   521→                </div>
+   522→              );
+   523→            })}
+   524→          </div>
+   525→        </div>
+   526→
+   527→        {/* Right arrow */}
+   528→        {showNavigation && total > 1 && activeIdx < total - 1 && (
+   529→          <button
+   530→            onClick={goNext}
+   531→            className="absolute right-0 z-10 h-6 w-6 sm:h-8 sm:w-8 rounded-full bg-black/20 dark:bg-white/10 backdrop-blur-sm flex items-center justify-center text-white/80 hover:bg-black/30 dark:hover:bg-white/20 transition-all shadow-md"
+   532→            aria-label="Next QR"
+   533→          >
+   534→            <ChevronRight className="h-3 w-3 sm:h-4 sm:w-4" />
+   535→          </button>
+   536→        )}
+   537→      </div>
+   538→
+   539→      {/* Dot indicators + counter */}
+   540→      {total > 1 && (
+   541→        <div className="flex items-center gap-1.5 sm:gap-2">
+   542→          <div className="flex items-center gap-0.5 sm:gap-1">
+   543→            {validRows.map((_, idx) => (
+   544→              <button
+   545→                key={idx}
+   546→                onClick={() => goTo(idx)}
+   547→                className={`h-1 sm:h-1.5 rounded-full transition-all duration-300 ${
+   548→                  idx === activeIdx
+   549→                    ? 'w-4 sm:w-5 bg-primary'
+   550→                    : 'w-1 sm:w-1.5 bg-muted-foreground/20 hover:bg-muted-foreground/40'
+   551→                }`}
+   552→                aria-label={`Go to QR ${idx + 1}`}
+   553→              />
+   554→            ))}
+   555→          </div>
+   556→          <span className="text-[8px] sm:text-[10px] text-muted-foreground/60 font-medium tabular-nums ml-0.5 sm:ml-1">
+   557→            {activeIdx + 1}/{total}
+   558→          </span>
+   559→        </div>
+   560→      )}
+   561→    </div>
+   562→  );
+   563→}
+   564→
+   565→// ─── Main Component ──────────────────────────────────────────────────────────
+   566→
+   567→export default function BulkQRPreview({ compact = false, showcase = false }: { compact?: boolean; showcase?: boolean }) {
+   568→  const {
+   569→    rows,
+   570→    isGenerating,
+   571→    selectedTypeId,
+   572→    errorCorrectionLevel,
+   573→    downloadSize,
+   574→    foregroundColor,
+   575→    backgroundColor,
+   576→    qrMargin,
+   577→  } = useBulkStore();
+   578→
+   579→  const isMobile = useIsMobile();
+   580→  const selectedType = selectedTypeId ? getTypeById(selectedTypeId) : null;
+   581→  const pulseRef = useRef<HTMLDivElement>(null);
+   582→  const [expandedIdx, setExpandedIdx] = useState<number | null>(null);
+   583→  const [showViewAll, setShowViewAll] = useState(false);
+   584→
+   585→  // Close view-all modal on Escape
+   586→  useEffect(() => {
+   587→    if (!showViewAll) return;
+   588→    const handleKey = (e: KeyboardEvent) => {
+   589→      if (e.key === 'Escape') setShowViewAll(false);
+   590→    };
+   591→    window.addEventListener('keydown', handleKey);
+   592→    return () => window.removeEventListener('keydown', handleKey);
+   593→  }, [showViewAll]);
+   594→
+   595→  const validRows = useMemo(() => rows.filter((r) => r.encodedContent), [rows]);
+   596→  const errorRows = useMemo(() => rows.filter((r) => r.status === 'error'), [rows]);
+   597→
+   598→  const { getImage } = usePreviewImages(rows, 50);
+   599→
+   600→  const hasGenerated = validRows.length > 0;
+   601→  const mmSize = Math.round((downloadSize / 300) * 25.4);
+   602→
+   603→  const sizeLabel = useMemo(() => {
+   604→    if (downloadSize <= 256) return 'S';
+   605→    if (downloadSize <= 512) return 'M';
+   606→    if (downloadSize <= 1024) return 'L';
+   607→    if (downloadSize <= 1536) return 'XL';
+   608→    if (downloadSize <= 2048) return '2K';
+   609→    return '4K';
+   610→  }, [downloadSize]);
+   611→
+   612→  const sizeDescription = useMemo(() => {
+   613→    if (downloadSize <= 256) return 'Small';
+   614→    if (downloadSize <= 512) return 'Medium';
+   615→    if (downloadSize <= 1024) return 'Large';
+   616→    if (downloadSize <= 1536) return 'Extra Large';
+   617→    if (downloadSize <= 2048) return 'Full HD';
+   618→    return 'Ultra HD';
+   619→  }, [downloadSize]);
+   620→
+   621→  // ── Viewport width tracking for responsive 2K/4K scaling ──
+   622→  const [viewportWidth, setViewportWidth] = useState(() => typeof window !== 'undefined' ? window.innerWidth : 1920);
+   623→  useEffect(() => {
+   624→    let rafId: number | null = null;
+   625→    const handleResize = () => {
+   626→      if (rafId) cancelAnimationFrame(rafId);
+   627→      rafId = requestAnimationFrame(() => setViewportWidth(window.innerWidth));
+   628→    };
+   629→    window.addEventListener('resize', handleResize, { passive: true });
+   630→    return () => {
+   631→      window.removeEventListener('resize', handleResize);
+   632→      if (rafId) cancelAnimationFrame(rafId);
+   633→    };
+   634→  }, []);
+   635→
+   636→  // ── Responsive box scaling (MIRRORS QRPreview.tsx exactly) ──
+   637→  // Uses piecewise-linear anchors so S/M/L/XL/2K/4K each get a visibly
+   638→  // different box size. Mobile uses a wider percentage range (25%-88%)
+   639→  // for clear differentiation on narrow screens.
+   640→  const boxPercent = useMemo(() => {
+   641→    const fraction = downloadSizeToVisualFraction(downloadSize);
+   642→    if (isMobile) {
+   643→      // Mobile: map 0.10–0.95 fraction to 25%–88% — same as QRPreview.tsx
+   644→      const mobileMin = 25;
+   645→      const mobileMax = 88;
+   646→      const t = Math.max(0, Math.min(1, (fraction - 0.10) / (0.95 - 0.10)));
+   647→      return mobileMin + t * (mobileMax - mobileMin);
+   648→    }
+   649→    return fraction * 100;
+   650→  }, [downloadSize, isMobile]);
+   651→
+   652→  // Max-width cap that also scales with viewport for 2K/4K displays
+   653→  // (mirrors QRPreview.tsx sidebarMaxWidth exactly)
+   654→  const sidebarMaxWidth = useMemo(() => {
+   655→    const fraction = downloadSizeToVisualFraction(downloadSize);
+   656→    let minPx = 100, maxPx = 380;
+   657→    if (viewportWidth >= 3840) { minPx = 180; maxPx = 640; }
+   658→    else if (viewportWidth >= 2560) { minPx = 130; maxPx = 520; }
+   659→    else if (viewportWidth >= 1920) { minPx = 110; maxPx = 440; }
+   660→    return Math.round(minPx + fraction * (maxPx - minPx));
+   661→  }, [downloadSize, viewportWidth]);
+   662→
+   663→  // ── Mobile height constraint for showcase ──
+   664→  // On mobile, the showcase area is 40vh which is shorter than it is wide.
+   665→  // The white container + QR must fit within this height to avoid overflow.
+   666→  const showcaseContainerRef = useRef<HTMLDivElement>(null);
+   667→  const [showcaseHeightMax, setShowcaseHeightMax] = useState(() => {
+   668→    if (typeof window === 'undefined') return 9999;
+   669→    return Math.max(100, window.innerHeight * 0.42 - 100);
+   670→  });
+   671→
+   672→  useEffect(() => {
+   673→    if (!showcase || !isMobile) return;
+   674→
+   675→    const measure = () => {
+   676→      const el = showcaseContainerRef.current;
+   677→      if (!el) return;
+   678→      const { height } = el.getBoundingClientRect();
+   679→      if (height > 0) {
+   680→        setShowcaseHeightMax((prev) => {
+   681→          // Reserve ~8px for padding, leave 92% for the white container
+   682→          const newMax = Math.floor(height * 0.92);
+   683→          return Math.abs(newMax - prev) > 2 ? newMax : prev;
+   684→        });
+   685→      }
+   686→    };
+   687→
+   688→    const timer1 = requestAnimationFrame(() => {
+   689→      const timer2 = requestAnimationFrame(() => {
+   690→        measure();
+   691→        const el = showcaseContainerRef.current;
+   692→        if (el) {
+   693→          const ro = new ResizeObserver(measure);
+   694→          ro.observe(el);
+   695→        }
+   696→      });
+   697→    });
+   698→
+   699→    return () => cancelAnimationFrame(timer1);
+   700→  }, [showcase, isMobile]);
+   701→
+   702→  // Mobile: dynamic maxWidth that scales with downloadSize (mirrors QRPreview.tsx)
+   703→  const mobileMaxWidthPx = useMemo(() => {
+   704→    if (!isMobile) return 9999;
+   705→    const fraction = downloadSizeToVisualFraction(downloadSize);
+   706→    const t = Math.max(0, Math.min(1, (fraction - 0.10) / (0.95 - 0.10)));
+   707→    const ratio = 0.25 + t * (0.92 - 0.25);
+   708→    const scaledPx = Math.round(showcaseHeightMax * ratio);
+   709→    const vwCap = typeof window !== 'undefined' ? window.innerWidth * 0.92 : 9999;
+   710→    return Math.min(scaledPx, vwCap);
+   711→  }, [downloadSize, isMobile, showcaseHeightMax]);
+   712→
+   713→  // (showcaseEffectiveMaxWidth removed — now using boxPercent + sidebarMaxWidth
+   714→  //  approach matching QRPreview.tsx for identical frame scaling behavior)
+   715→
+   716→  // Close expanded view on Escape
+   717→  const handleExpandedKeyDown = useCallback((e: React.KeyboardEvent) => {
+   718→    if (e.key === 'Escape') {
+   719→      setExpandedIdx(null);
+   720→    }
+   721→  }, []);
+   722→
+   723→  // ── Showcase Mode (Download step — premium hero, single QR with scroll) ──
+   724→  if (showcase) {
+   725→    return (
+   726→      <div className="flex flex-col items-center justify-center w-full h-full relative overflow-hidden py-2 sm:py-5">
+   727→        {/* Decorative glow orbs */}
+   728→        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+   729→          <div className="absolute -top-16 -left-16 w-48 sm:w-72 h-48 sm:h-72 rounded-full bg-white/8 blur-3xl" />
+   730→          <div className="absolute -bottom-12 -right-12 w-40 sm:w-64 h-40 sm:h-64 rounded-full bg-primary/5 blur-3xl" />
+   731→          <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[280px] sm:w-[500px] h-[280px] sm:h-[500px] rounded-full bg-primary/5 blur-3xl" />
+   732→        </div>
+   733→
+   734→        {/* Status badges — top (mirrors QRPreview.tsx badge styling) */}
+   735→        <div className="relative z-10 flex items-center gap-1 sm:gap-2 mb-0.5 sm:mb-3 shrink-0">
+   736→          <Badge className={`bg-white/15 text-white border-white/20 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[9px] px-1.5 py-0.5' : 'text-[10px] px-2 py-0.5'} font-semibold tracking-wide`}>
+   737→            <Zap className={`${isMobile ? 'h-2 w-2' : 'h-2.5 w-2.5'}`} />
+   738→            LIVE
+   739→          </Badge>
+   740→          <Badge className={`bg-emerald-400/20 text-emerald-100 border-emerald-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[9px] px-1.5 py-0.5' : 'text-[10px] px-2 py-0.5'} font-semibold`}>
+   741→            <CheckCircle2 className={`${isMobile ? 'h-2 w-2' : 'h-2.5 w-2.5'}`} />
+   742→            {validRows.length} OK
+   743→          </Badge>
+   744→          <Badge className={`bg-white/15 text-white border-white/20 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[9px] px-1.5 py-0.5' : 'text-[10px] px-2 py-0.5'}`}>
+   745→            <Ruler className={`${isMobile ? 'h-2 w-2' : 'h-2.5 w-2.5'}`} />
+   746→            {sizeLabel}
+   747→          </Badge>
+   748→        </div>
+   749→
+   750→        {/* Single QR Carousel — white container */}
+   751→        <div
+   752→          ref={showcaseContainerRef}
+   753→          className="relative z-10 flex items-center justify-center w-full flex-1 min-h-0 px-3 sm:px-8"
+   754→        >
+   755→          <div
+   756→            ref={pulseRef}
+   757→            className="relative rounded-lg sm:rounded-2xl bg-white/[0.97] dark:bg-slate-900/[0.97] shadow-2xl shadow-black/25 overflow-hidden border border-white/20 p-2 sm:p-5"
+   758→            style={{
+   759→              width: `${boxPercent}%`,
+   760→              // ── STRUCTURAL FIX (mirrors QRPreview.tsx) ──
+   761→              // aspectRatio: 1 keeps the container a true square. Without this,
+   762→              // the container becomes wider than tall on mobile (the showcase
+   763→              // area is 42vh which is shorter than it is wide), resulting in
+   764→              // rectangular QR display. Combined with maxWidth + maxHeight caps,
+   765→              // the box NEVER overflows vertically.
+   766→              aspectRatio: '1',
+   767→              maxWidth: isMobile
+   768→                ? `${mobileMaxWidthPx}px`
+   769→                : `${sidebarMaxWidth}px`,
+   770→              maxHeight: isMobile ? `${mobileMaxWidthPx}px` : undefined,
+   771→              transition: 'width 120ms ease-out, max-width 120ms ease-out, max-height 120ms ease-out',
+   772→            }}
+   773→          >
+   774→            {isGenerating ? (
+   775→              <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground py-6 sm:py-10">
+   776→                <div className="h-8 w-8 sm:h-12 sm:w-12 animate-spin rounded-full border-[3px] border-primary border-t-transparent" />
+   777→                <span className="text-[10px] sm:text-sm font-medium">Generating {validRows.length}/{rows.length}...</span>
+   778→              </div>
+   779→            ) : hasGenerated ? (
+   780→              <SingleQRCarousel
+   781→                key={validRows.map(r => r.id).join(',')}
+   782→                validRows={validRows}
+   783→                getImage={getImage}
+   784→                onExpand={setExpandedIdx}
+   785→                qrClassName="w-full h-full object-contain p-0.5 sm:p-1"
+   786→                downloadSize={downloadSize}
+   787→                qrMargin={qrMargin}
+   788→                fillParent
+   789→              />
+   790→            ) : (
+   791→              <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground/40 py-6 sm:py-10">
+   792→                <Package className="h-8 w-8 sm:h-14 sm:w-14" />
+   793→                <span className="text-[10px] sm:text-sm text-center">Your QR codes will appear here</span>
+   794→              </div>
+   795→            )}
+   796→          </div>
+   797→        </div>
+   798→
+   799→        {/* Expanded QR overlay */}
+   800→        {expandedIdx !== null && validRows[expandedIdx] && (
+   801→          <ExpandedQROverlay
+   802→            row={validRows[expandedIdx]}
+   803→            idx={expandedIdx}
+   804→            total={validRows.length}
+   805→            imageSrc={getImage(validRows[expandedIdx].id)}
+   806→            onClose={() => setExpandedIdx(null)}
+   807→            onKeyDown={handleExpandedKeyDown}
+   808→            qrMargin={qrMargin}
+   809→          />
+   810→        )}
+   811→
+   812→        {/* Bottom info strip — mirrors QRPreview.tsx layout */}
+   813→        {hasGenerated && (
+   814→          <>
+   815→            {/* Mobile: compact info strip */}
+   816→            {isMobile && (
+   817→              <div className="relative z-10 flex flex-col items-center gap-1 w-full px-3 mt-1.5 shrink-0">
+   818→                {/* Size + dimensions */}
+   819→                <div className="flex items-center justify-center gap-1.5 text-[9px] text-white/80 flex-wrap">
+   820→                  <span className="font-semibold uppercase tracking-wider">{sizeDescription}</span>
+   821→                  <span className="text-white/30">·</span>
+   822→                  <span className="tabular-nums">{downloadSize}px</span>
+   823→                  <span className="text-white/30">·</span>
+   824→                  <span className="tabular-nums">{mmSize}mm</span>
+   825→                </div>
+   826→                {/* Detail pills row */}
+   827→                <div className="flex items-center justify-center gap-1 text-[8px] text-white/70 flex-wrap">
+   828→                  <span className="flex items-center gap-0.5">
+   829→                    <span>{selectedType?.icon}</span>
+   830→                    <span>{selectedType?.name}</span>
+   831→                  </span>
+   832→                  <span className="text-white/25">|</span>
+   833→                  <span className="tabular-nums">{validRows.length}/{rows.length}</span>
+   834→                  <span className="text-white/25">|</span>
+   835→                  <span>ECC {errorCorrectionLevel}</span>
+   836→                </div>
+   837→                {/* Privacy */}
+   838→                <div className="flex items-center gap-0.5">
+   839→                  <Shield className="h-2 w-2 text-emerald-400/60" />
+   840→                  <span className="text-[7px] text-white/50">100% browser-based · Zero server processing</span>
+   841→                </div>
+   842→              </div>
+   843→            )}
+   844→            {/* Desktop: full info strip with progress bar */}
+   845→            {!isMobile && (
+   846→              <div className="relative z-10 flex flex-col items-center gap-1.5 sm:gap-2 w-full px-3 sm:px-6 mt-2 sm:mt-3 shrink-0">
+   847→                {/* Size progress bar */}
+   848→                <div className="w-full max-w-[280px] sm:max-w-[300px]">
+   849→                  <div className="flex items-center justify-between mb-0.5 sm:mb-1">
+   850→                    <span className="text-[10px] sm:text-[11px] font-semibold text-white/80 uppercase tracking-wider flex items-center gap-0.5 sm:gap-1">
+   851→                      <Ruler className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
+   852→                      {sizeDescription}
+   853→                    </span>
+   854→                    <span className="text-[10px] sm:text-[11px] text-white/70 tabular-nums font-medium">
+   855→                      {downloadSize}px · {mmSize}mm
+   856→                    </span>
+   857→                  </div>
+   858→                  <div className="h-1 sm:h-1.5 bg-white/15 rounded-full overflow-hidden">
+   859→                    <div
+   860→                      className="h-full rounded-full bg-gradient-to-r from-white/60 to-white/40"
+   861→                      style={{ width: `${Math.max(5, ((downloadSize - 200) / (4000 - 200)) * 100)}%`, transition: 'width 120ms ease-out' }}
+   862→                    />
+   863→                  </div>
+   864→                </div>
+   865→
+   866→                {/* Detail pills row */}
+   867→                <div className="flex items-center justify-center gap-1.5 sm:gap-2.5 text-[10px] text-white/70 flex-wrap">
+   868→                  <span className="flex items-center gap-0.5">
+   869→                    <span>{selectedType?.icon}</span>
+   870→                    <span>{selectedType?.name}</span>
+   871→                  </span>
+   872→                  <span className="text-white/25">|</span>
+   873→                  <span className="tabular-nums">{validRows.length}/{rows.length}</span>
+   874→                  <span className="text-white/25">|</span>
+   875→                  <span>ECC {errorCorrectionLevel}</span>
+   876→                </div>
+   877→
+   878→                {/* Privacy footer */}
+   879→                <div className="flex items-center gap-0.5 sm:gap-1">
+   880→                  <Shield className="h-2.5 w-2.5 text-emerald-400/60" />
+   881→                  <span className="text-[9px] text-white/50">100% browser-based · Zero server processing</span>
+   882→                </div>
+   883→              </div>
+   884→            )}
+   885→          </>
+   886→        )}
+   887→      </div>
+   888→    );
+   889→  }
+   890→
+   891→  // ── Compact Mode (Mobile bottom bar — single QR thumbnail) ──
+   892→  if (compact) {
+   893→    const firstImage = validRows[0] ? getImage(validRows[0].id) : null;
+   894→    return (
+   895→      <div className="flex items-center gap-3">
+   896→        <div
+   897→          ref={pulseRef}
+   898→          className="w-14 h-14 sm:w-[68px] sm:h-[68px] shrink-0 rounded-lg border border-primary/20 dark:border-primary/30 flex items-center justify-center bg-white dark:bg-slate-900 overflow-hidden shadow-sm"
+   899→        >
+   900→          {isGenerating ? (
+   901→            <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+   902→          ) : hasGenerated && firstImage ? (
+   903→            <img src={firstImage} alt="QR Code 1" className="w-full h-full object-contain p-0.5" />
+   904→          ) : hasGenerated ? (
+   905→            <QrCode className="h-5 w-5 text-primary/60" />
+   906→          ) : (
+   907→            <QrCode className="h-5 w-5 text-muted-foreground/30" />
+   908→          )}
+   909→        </div>
+   910→        <div className="flex-1 min-w-0">
+   911→          {hasGenerated ? (
+   912→            <>
+   913→              <div className="flex items-center gap-1.5 mb-1">
+   914→                <Badge className="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground border-primary/20 dark:border-primary/30 gap-0.5 text-[8px] sm:text-[9px] px-1.5 py-0 font-semibold">
+   915→                  <Zap className="h-2.5 w-2.5" />
+   916→                  LIVE
+   917→                </Badge>
+   918→                <Badge className="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground border-primary/20 dark:border-primary/30 gap-0.5 text-[8px] sm:text-[9px] px-1.5 py-0 font-semibold">
+   919→                  <CheckCircle2 className="h-2.5 w-2.5" />
+   920→                  {validRows.length} OK
+   921→                </Badge>
+   922→                <Badge className="bg-slate-100 text-slate-600 dark:bg-slate-800/50 dark:text-slate-300 border-slate-200 dark:border-slate-700/50 gap-0.5 text-[8px] sm:text-[9px] px-1.5 py-0 font-medium">
+   923→                  {sizeLabel}
+   924→                </Badge>
+   925→              </div>
+   926→              <p className="text-[10px] sm:text-[11px] text-muted-foreground truncate font-medium">
+   927→                {selectedType?.icon} {selectedType?.name} · ECC {errorCorrectionLevel}
+   928→              </p>
+   929→            </>
+   930→          ) : (
+   931→            <p className="text-[10px] sm:text-[11px] text-muted-foreground">
+   932→              {isGenerating ? 'Generating...' : 'Fill the form to see preview'}
+   933→            </p>
+   934→          )}
+   935→        </div>
+   936→      </div>
+   937→    );
+   938→  }
+   939→
+   940→  // ── Full Mode (Desktop sidebar — single QR with horizontal scroll) ──
+   941→  const eccDescriptions: Record<string, string> = {
+   942→    L: '7%',
+   943→    M: '15%',
+   944→    Q: '25%',
+   945→    H: '30%',
+   946→  };
+   947→
+   948→  return (
+   949→    <div className="space-y-3">
+   950→      {/* ── QR Code Display Card ── */}
+   951→      <Card className="border-border/40 overflow-hidden shadow-sm">
+   952→        <CardContent className="p-3 sm:p-4 flex flex-col items-center gap-3">
+   953→          {/* Single QR Carousel Container */}
+   954→          <div
+   955→            ref={pulseRef}
+   956→            className="w-full rounded-xl border border-border/30 bg-white dark:bg-slate-900 overflow-hidden relative transition-all duration-500 shadow-sm"
+   957→          >
+   958→            {isGenerating ? (
+   959→              <div className="flex flex-col items-center gap-3 text-muted-foreground p-6">
+   960→                <div className="h-10 w-10 animate-spin rounded-full border-3 border-primary border-t-transparent" />
+   961→                <span className="text-xs font-medium">Generating {validRows.length}/{rows.length}...</span>
+   962→              </div>
+   963→            ) : hasGenerated ? (
+   964→              <div className="w-full p-3 sm:p-4">
+   965→                <SingleQRCarousel
+   966→                  key={validRows.slice(0, 50).map(r => r.id).join(',')}
+   967→                  validRows={validRows.slice(0, 50)}
+   968→                  getImage={getImage}
+   969→                  onExpand={setExpandedIdx}
+   970→                  qrClassName="w-full h-full object-contain p-1.5"
+   971→                  showNavigation={true}
+   972→                  downloadSize={downloadSize}
+   973→                  qrMargin={qrMargin}
+   974→                />
+   975→                {validRows.length > 50 && (
+   976→                  <div className="flex flex-col items-center gap-1 mt-3">
+   977→                    <button
+   978→                      onClick={() => setShowViewAll(true)}
+   979→                      className="text-[10px] sm:text-[11px] text-primary dark:text-foreground hover:text-primary dark:hover:text-foreground font-semibold hover:underline transition-colors"
+   980→                    >
+   981→                      View All {validRows.length} Codes
+   982→                    </button>
+   983→                  </div>
+   984→                )}
+   985→                {/* ✅ Fix: Show preview count so users don't think app is broken for rows 51+ */}
+   986→                {validRows.length > 50 && (
+   987→                  <p className="text-[10px] text-muted-foreground text-center mt-1">
+   988→                    Previewing first 50 of {validRows.length} rows
+   989→                  </p>
+   990→                )}
+   991→              </div>
+   992→            ) : (
+   993→              <div className="flex flex-col items-center gap-3 text-muted-foreground/40 p-6">
+   994→                <Package className="h-12 w-12" />
+   995→                <span className="text-xs text-center leading-relaxed">
+   996→                  {selectedType
+   997→                    ? `Fill in the data to generate your bulk ${selectedType.name} QR codes`
+   998→                    : 'Your QR codes will appear here'}
+   999→                </span>
+  1000→              </div>
+  1001→            )}
+  1002→          </div>
+  1003→
+  1004→          {/* Expanded QR overlay */}
+  1005→          {expandedIdx !== null && validRows[expandedIdx] && (
+  1006→            <ExpandedQROverlay
+  1007→              row={validRows[expandedIdx]}
+  1008→              idx={expandedIdx}
+  1009→              total={validRows.length}
+  1010→              imageSrc={getImage(validRows[expandedIdx].id)}
+  1011→              onClose={() => setExpandedIdx(null)}
+  1012→              onKeyDown={handleExpandedKeyDown}
+  1013→              qrMargin={qrMargin}
+  1014→            />
+  1015→          )}
+  1016→
+  1017→          {/* ── Status Bar ── */}
+  1018→          {hasGenerated && (
+  1019→            <div className="flex items-center gap-1.5 sm:gap-2 w-full flex-wrap">
+  1020→              <Badge className="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground border-primary/20 dark:border-primary/30 gap-1 text-[10px] sm:text-[11px] animate-pulse font-semibold px-2 py-0.5">
+  1021→                <Zap className="h-3 w-3" />
+  1022→                LIVE
+  1023→              </Badge>
+  1024→              <Badge className="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground border-primary/20 dark:border-primary/30 gap-1 text-[10px] sm:text-[11px] font-semibold px-2 py-0.5">
+  1025→                <CheckCircle2 className="h-3 w-3" />
+  1026→                Scan OK
+  1027→              </Badge>
+  1028→              <Badge className="bg-slate-100 text-slate-600 dark:bg-slate-800/50 dark:text-slate-300 border-slate-200 dark:border-slate-700/50 gap-1 text-[10px] sm:text-[11px] font-medium px-2 py-0.5">
+  1029→                <Ruler className="h-3 w-3" />
+  1030→                {sizeLabel} · {downloadSize}px
+  1031→              </Badge>
+  1032→              <Badge className="bg-slate-100 text-slate-600 dark:bg-slate-800/50 dark:text-slate-300 border-slate-200 dark:border-slate-700/50 gap-1 text-[10px] sm:text-[11px] font-medium px-2 py-0.5">
+  1033→                <Eye className="h-3 w-3" />
+  1034→                {validRows.length}/{rows.length}
+  1035→              </Badge>
+  1036→              <TooltipProvider>
+  1037→                <Tooltip>
+  1038→                  <TooltipTrigger asChild>
+  1039→                    <Info className="h-3.5 w-3.5 text-muted-foreground/40 cursor-help" />
+  1040→                  </TooltipTrigger>
+  1041→                  <TooltipContent className="text-xs max-w-48">
+  1042→                    {validRows.length} QR code{validRows.length !== 1 ? 's' : ''} validated and ready to scan
+  1043→                  </TooltipContent>
+  1044→                </Tooltip>
+  1045→              </TooltipProvider>
+  1046→            </div>
+  1047→          )}
+  1048→        </CardContent>
+  1049→      </Card>
+  1050→
+  1051→      {/* ── QR Info Card ── */}
+  1052→      {hasGenerated && (
+  1053→        <Card className="border-border/40 shadow-sm">
+  1054→          <CardContent className="p-3 space-y-2">
+  1055→            <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
+  1056→              <span className="text-muted-foreground">Type</span>
+  1057→              <span className="font-medium text-foreground truncate">
+  1058→                {selectedType?.icon} {selectedType?.name}
+  1059→              </span>
+  1060→              <span className="text-muted-foreground">Total Codes</span>
+  1061→              <span className="font-medium text-foreground">{validRows.length}</span>
+  1062→              <span className="text-muted-foreground">Errors</span>
+  1063→              <span className="font-medium text-foreground">
+  1064→                {errorRows.length > 0 ? (
+  1065→                  <span className="text-red-600 dark:text-red-400">{errorRows.length} failed</span>
+  1066→                ) : (
+  1067→                  <span className="text-primary dark:text-foreground">None</span>
+  1068→                )}
+  1069→              </span>
+  1070→              <span className="text-muted-foreground">Error Correction</span>
+  1071→              <span className="font-medium text-foreground">
+  1072→                Level {errorCorrectionLevel} ({eccDescriptions[errorCorrectionLevel] ?? ''})
+  1073→              </span>
+  1074→              <span className="text-muted-foreground">Data Rows</span>
+  1075→              <span className="font-medium text-foreground tabular-nums">{rows.length}</span>
+  1076→            </div>
+  1077→          </CardContent>
+  1078→        </Card>
+  1079→      )}
+  1080→
+  1081→      {/* ── Error rows info ── */}
+  1082→      {errorRows.length > 0 && (
+  1083→        <Card className="border-red-200 dark:border-red-800/30 bg-red-50/50 dark:bg-red-950/10">
+  1084→          <CardContent className="p-3 space-y-1">
+  1085→            <div className="flex items-center gap-1.5">
+  1086→              <XCircle className="h-3.5 w-3.5 text-red-500" />
+  1087→              <span className="text-xs font-medium text-red-700 dark:text-red-400">
+  1088→                {errorRows.length} Error{errorRows.length !== 1 ? 's' : ''}
+  1089→              </span>
+  1090→            </div>
+  1091→            <div className="max-h-20 overflow-y-auto space-y-0.5">
+  1092→              {errorRows.map((row) => {
+  1093→                const idx = rows.indexOf(row);
+  1094→                return (
+  1095→                  <p key={row.id} className="text-[10px] text-red-600 dark:text-red-300">
+  1096→                    Row #{idx + 1}: {row.error || 'Unknown error'}
+  1097→                  </p>
+  1098→                );
+  1099→              })}
+  1100→            </div>
+  1101→          </CardContent>
+  1102→        </Card>
+  1103→      )}
+  1104→
+  1105→      {/* ── Quick Tips ── */}
+  1106→      {!hasGenerated && !isGenerating && (
+  1107→        <Card className="border-border/40 bg-muted/30">
+  1108→          <CardContent className="p-3">
+  1109→            <h3 className="text-xs font-semibold text-foreground mb-1.5">💡 Tips</h3>
+  1110→            <ul className="space-y-1 text-[10px] text-muted-foreground leading-relaxed">
+  1111→              <li>• Fill in data for each row to generate QR codes</li>
+  1112→              <li>• Higher error correction = more scannable, but denser QR</li>
+  1113→              <li>• Customize colors in the download panel</li>
+  1114→              <li>• All data stays in your browser - nothing sent to servers</li>
+  1115→            </ul>
+  1116→          </CardContent>
+  1117→        </Card>
+  1118→      )}
+  1119→
+  1120→      {/* ── View All Grid Modal ── */}
+  1121→      <AnimatePresence>
+  1122→        {showViewAll && (
+  1123→          <motion.div
+  1124→            initial={{ opacity: 0 }}
+  1125→            animate={{ opacity: 1 }}
+  1126→            exit={{ opacity: 0 }}
+  1127→            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+  1128→            onClick={() => setShowViewAll(false)}
+  1129→            role="dialog"
+  1130→            aria-modal="true"
+  1131→            aria-label="View all QR codes"
+  1132→          >
+  1133→            <motion.div
+  1134→              initial={{ scale: 0.9, opacity: 0 }}
+  1135→              animate={{ scale: 1, opacity: 1 }}
+  1136→              exit={{ scale: 0.9, opacity: 0 }}
+  1137→              transition={{ duration: 0.2 }}
+  1138→              className="relative bg-background rounded-xl border border-border/60 shadow-2xl p-4 max-w-3xl w-full max-h-[85vh] flex flex-col"
+  1139→              onClick={(e) => e.stopPropagation()}
+  1140→            >
+  1141→              <div className="flex items-center justify-between mb-3">
+  1142→                <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+  1143→                  <Maximize2 className="h-4 w-4 text-primary" />
+  1144→                  All QR Codes ({validRows.length})
+  1145→                </h3>
+  1146→                <button
+  1147→                  onClick={() => setShowViewAll(false)}
+  1148→                  className="h-8 w-8 rounded-full bg-muted/80 hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
+  1149→                  aria-label="Close view all"
+  1150→                >
+  1151→                  <X className="h-4 w-4" />
+  1152→                </button>
+  1153→              </div>
+  1154→              <div className="flex-1 overflow-y-auto scroll-smooth min-h-0">
+  1155→                <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
+  1156→                  {validRows.map((row, idx) => (
+  1157→                    <div
+  1158→                      key={row.id}
+  1159→                      className="aspect-square rounded-lg border border-slate-200/60 dark:border-slate-700/40 bg-white dark:bg-slate-900 overflow-hidden cursor-pointer hover:border-primary/40 hover:shadow-md hover:shadow-primary/10 transition-all"
+  1160→                      onClick={() => { setExpandedIdx(idx); setShowViewAll(false); }}
+  1161→                      role="button"
+  1162→                      tabIndex={0}
+  1163→                      aria-label={`QR Code ${idx + 1}`}
+  1164→                    >
+  1165→                      {(() => {
+  1166→                        const src = getImage(row.id);
+  1167→                        return src ? (
+  1168→                          <img src={src} alt={`QR Code ${idx + 1}`} className="w-full h-full object-contain p-1" />
+  1169→                        ) : (
+  1170→                          <QrCode className="w-full h-full text-muted-foreground/20 p-3" />
+  1171→                        );
+  1172→                      })()}
+  1173→                    </div>
+  1174→                  ))}
+  1175→                </div>
+  1176→              </div>
+  1177→              <div className="flex items-center justify-center mt-3 pt-2 border-t border-border/40">
+  1178→                <p className="text-[10px] text-muted-foreground">
+  1179→                  {selectedType?.icon} {selectedType?.name} · {validRows.length} codes · Click to expand
+  1180→                </p>
+  1181→              </div>
+  1182→            </motion.div>
+  1183→          </motion.div>
+  1184→        )}
+  1185→      </AnimatePresence>
+  1186→
+  1187→    </div>
+  1188→  );
+  1189→}
+  1190→
+  1191→// ─── Expanded QR Overlay Component ──────────────────────────────────────────
+  1192→
+  1193→function ExpandedQROverlay({
+  1194→  row,
+  1195→  idx,
+  1196→  total,
+  1197→  imageSrc,
+  1198→  onClose,
+  1199→  onKeyDown,
+  1200→  qrMargin = 4,
+  1201→}: {
+  1202→  row: { id: string; encodedContent: string };
+  1203→  idx: number;
+  1204→  total: number;
+  1205→  imageSrc: string | undefined;
+  1206→  onClose: () => void;
+  1207→  onKeyDown: (e: React.KeyboardEvent) => void;
+  1208→  qrMargin?: number;
+  1209→}) {
+  1210→  return (
+  1211→    <motion.div
+  1212→      initial={{ opacity: 0 }}
+  1213→      animate={{ opacity: 1 }}
+  1214→      exit={{ opacity: 0 }}
+  1215→      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+  1216→      onClick={onClose}
+  1217→      onKeyDown={onKeyDown}
+  1218→      role="dialog"
+  1219→      aria-modal="true"
+  1220→      aria-label={`QR Code ${idx + 1} expanded view`}
+  1221→    >
+  1222→      <motion.div
+  1223→        initial={{ scale: 0.85, opacity: 0 }}
+  1224→        animate={{ scale: 1, opacity: 1 }}
+  1225→        exit={{ scale: 0.85, opacity: 0 }}
+  1226→        transition={{ duration: 0.2 }}
+  1227→        className="relative bg-background rounded-xl border border-border/60 shadow-2xl p-5 max-w-sm w-full"
+  1228→        onClick={(e) => e.stopPropagation()}
+  1229→      >
+  1230→        <button
+  1231→          onClick={onClose}
+  1232→          className="absolute top-2.5 right-2.5 h-7 w-7 rounded-full bg-muted/80 hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
+  1233→          aria-label="Close expanded QR"
+  1234→        >
+  1235→          <X className="h-4 w-4" />
+  1236→        </button>
+  1237→        <div className="flex flex-col items-center gap-3">
+  1238→          {imageSrc ? (
+  1239→            <div className="w-full max-w-[280px] rounded-lg border border-border/30 bg-white dark:bg-slate-900 overflow-hidden">
+  1240→              <QuietZoneWrapper qrMargin={qrMargin}>
+  1241→                <img
+  1242→                  src={imageSrc}
+  1243→                  alt={`QR Code ${idx + 1}: ${row.encodedContent?.slice(0, 50)}`}
+  1244→                  className="w-full h-full object-contain"
+  1245→                />
+  1246→              </QuietZoneWrapper>
+  1247→            </div>
+  1248→          ) : (
+  1249→            <div className="w-full max-w-[280px] aspect-square rounded-lg border border-border/30 bg-white dark:bg-slate-900 p-2 flex items-center justify-center">
+  1250→              <QrCode className="h-16 w-16 text-muted-foreground/40" />
+  1251→            </div>
+  1252→          )}
+  1253→          <div className="text-center w-full">
+  1254→            <p className="text-xs font-semibold text-foreground">
+  1255→              QR #{idx + 1} of {total}
+  1256→            </p>
+  1257→            {row.encodedContent && (
+  1258→              <p className="text-[10px] text-muted-foreground truncate mt-0.5 max-w-[260px] mx-auto">
+  1259→                {row.encodedContent}
+  1260→              </p>
+  1261→            )}
+  1262→          </div>
+  1263→        </div>
+  1264→      </motion.div>
+  1265→    </motion.div>
+  1266→  );
+  1267→}
+  1268→

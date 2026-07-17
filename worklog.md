@@ -1271,3 +1271,20 @@ Stage Summary:
 - MobileNavDrawer moved outside header to escape CSS containment clipping
 - Drawer now renders at full viewport height correctly
 - All mobile navigation flows working: open, close, tool click, overlay click
+
+---
+Task ID: enterprise-audit
+Agent: Main Agent
+Task: Comprehensive enterprise-level audit of QREndless application — Design Tokens, Layout Shell, Typography, Component Consistency
+
+Work Log:
+- Launched 3 parallel audit agents: Design Token Audit, Layout Shell Audit, Typography & Component Audit
+- Each agent read ALL 30+ component files and compared patterns across 9 tool pages
+- Identified 7 critical, 19 warning, 22 good patterns across the entire application
+- Key findings documented in detailed comparison tables with file:line references
+
+Stage Summary:
+- DESIGN TOKENS: 7 critical issues — hardcoded status colors (emerald/amber/red ~400 instances), bg-white vs bg-card (~30 instances), hardcoded keyframe animation colors, hero height varies (35-42vh), shadow inconsistency (/25 vs /30)
+- LAYOUT SHELL: 5 critical — Restyle uses entirely different spacing (py-12 vs py-16), narrower max-w-5xl vs max-w-7xl, Decoder asymmetric CTA padding, QRProtect missing footer, PremiumHome missing bg/flex
+- TYPOGRAPHY: 3 critical — H1 missing on 5 pages (buried in SEO section), Problem/Solution H4 colors vary per tool, 5 duplicated Download Panels (15K lines)
+- COMPONENTS: AdSenseFooter.tsx is orphaned (319 lines dead code), 3 separate QR Preview implementations (3.6K lines), 2 separate Dynamic Forms (2K lines)
