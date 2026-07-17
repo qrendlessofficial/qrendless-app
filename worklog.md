@@ -1029,3 +1029,22 @@ Stage Summary:
 - Default QR preview size fixed from 21px → 1536px (XL) matching QR Generator
 - goBack preserves row data when navigating back from download step
 - Both QR Generator and Bulk QR download pages are now visually and functionally consistent
+
+---
+Task ID: 3
+Agent: Main Agent
+Task: Remove "Img" button from Decoder tool bottom action bar
+
+Work Log:
+- Analyzed user screenshot showing "Img" button at bottom of Decoder tool
+- Found the "Img" button in CodeOutputPanel (BulkDownloadPanel.tsx lines 1496-1505)
+- The button copied the regenerated QR image to clipboard using ClipboardItem API
+- Removed: imageCopied state, canCopyImage check, handleCopyImage callback, and the Img button JSX
+- Kept: codeOutput useMemo (was accidentally removed, added back), all other features intact
+- Verified lint: 0 errors, 3 pre-existing warnings
+- Verified no remaining references to handleCopyImage, imageCopied, canCopyImage
+
+Stage Summary:
+- Removed "Img" copy-image button from Decoder tool bottom action bar
+- Bottom bar now shows: Save JSON | Load JSON | Copy All (clean, no image copy)
+- All other Decoder features preserved (image preview, Verify Scan, code formats, etc.)

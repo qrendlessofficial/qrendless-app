@@ -1298,32 +1298,9 @@ function CodeOutputPanel() {
   const qrDataUrl = useDecoderStore((s) => s.qrDataUrl);
   const qrSvgString = useDecoderStore((s) => s.qrSvgString);
   const resetAll = useDecoderStore((s) => s.resetAll);
-  const [imageCopied, setImageCopied] = useState(false);
   const [copied, setCopied] = useState(false);
   const [activeFormat, setActiveFormat] = useState<CodeFormat>('json');
   const isMobile = useIsMobile();
-
-  // Check if ClipboardItem API is supported
-  const canCopyImage = typeof navigator !== 'undefined' &&
-    typeof navigator.clipboard !== 'undefined' &&
-    typeof navigator.clipboard.write === 'function' &&
-    typeof ClipboardItem !== 'undefined';
-
-  const handleCopyImage = useCallback(async () => {
-    if (!qrDataUrl) return;
-    try {
-      const res = await fetch(qrDataUrl);
-      const blob = await res.blob();
-      await navigator.clipboard.write([
-        new ClipboardItem({ [blob.type]: blob }),
-      ]);
-      setImageCopied(true);
-      toast.success('Image copied to clipboard!');
-      setTimeout(() => setImageCopied(false), 2000);
-    } catch {
-      toast.error('Failed to copy image. Try downloading instead.');
-    }
-  }, [qrDataUrl]);
 
   // Generate code output for the currently active format
   const codeOutput = useMemo(
@@ -1493,16 +1470,6 @@ function CodeOutputPanel() {
           <Copy className="h-3.5 w-3.5" />
           Copy All
         </Button>
-        {qrDataUrl && canCopyImage && (
-          <Button
-            variant="outline"
-            onClick={handleCopyImage}
-            className="gap-1 text-xs min-h-[44px] sm:h-9"
-          >
-            {imageCopied ? <Check className="h-3.5 w-3.5" /> : <ImageIcon className="h-3.5 w-3.5" />}
-            {imageCopied ? 'Copied!' : 'Img'}
-          </Button>
-        )}
       </div>
     </div>
   );
