@@ -644,9 +644,9 @@ const TOOL_SEO: Record<AppMode, { title: string; description: string; keywords: 
     keywords: 'QR code enhancer, fix blurry QR code, upscale QR code, QR code quality, improve QR code',
   },
   decoder: {
-    title: 'Free QR Code Decoder & Barcode Reader — Unlimited, No Sign Up | QREndless',
-    description: 'Decode any QR code or barcode for free. Upload an image and get the data in 9 formats — JSON, Python, JavaScript, SVG, HTML, CSS, Markdown, Base64, and raw text. Reads 14 barcode types including QR, EAN, UPC, Code 128. 100% free, unlimited use, no sign up, works offline.',
-    keywords: 'free QR code decoder, barcode reader online free, decode QR code free unlimited, QR code to JSON free, online barcode decoder no sign up, QR code decoder, QR to Python, QR to JavaScript, vCard QR decoder, WiFi QR decoder',
+    title: 'Free QR Code & Barcode Decoder — Read All Types Free & Unlimited | QREndless',
+    description: 'Decode any QR code or barcode for free, unlimited. Upload an image and get the data in 9 formats — JSON, Python, JavaScript, SVG, HTML, CSS, Markdown, Base64, and raw text. Reads all types of QR codes and barcodes: QR Code, Data Matrix, Aztec, PDF417, Code 128, EAN-13, UPC-A, and 8 more. 100% free, no sign up, unlimited use, works offline.',
+    keywords: 'free QR code decoder, barcode reader online free, decode QR code free unlimited, all types of QR barcode decoder, QR code to JSON free, online barcode decoder no sign up, QR to Python, QR to JavaScript, vCard QR decoder, WiFi QR decoder, read all barcode types free, decode any QR code free, free unlimited QR code reader',
   },
   restyle: {
     title: 'Free QR Restyle Tool — Extract Style, Change Data | QREndless',

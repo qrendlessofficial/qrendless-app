@@ -1101,3 +1101,52 @@ Stage Summary:
 - Container padding, badge sizing, badge spacing, and bottom info strip all aligned
 - Added mobile bottom info strip that was previously missing
 - All badge styling now consistent between the two tools
+---
+Task ID: 7
+Agent: Main Agent
+Task: Fix Decoder tool landing page — scroll fix, SEO upgrade, content upgrade, AdSense support
+
+Work Log:
+- Read and analyzed DecoderLandingPage.tsx (1850 lines), DecoderApp.tsx, page.tsx, ToolPersistenceUI.tsx, scroll-root-context.tsx
+- Identified scroll issue: DecoderApp empty state had `overflow-y-auto` creating nested scroll container that blocked parent scroll
+- Fixed scroll by removing `overflow-y-auto` and `overscroll-contain` from DecoderApp empty state div, leaving just `scroll-smooth`
+- Fixed canonical URL in DecoderMetaTags (was 'https://qrendless.pro', now 'https://qrendless.pro/qr-decoder')
+- Updated SEO meta title to: "Free QR Code & Barcode Decoder — Read All Types Free & Unlimited | QREndless"
+- Updated SEO description with "all types of QR codes and barcodes", "free, unlimited", "9 formats", "14 barcode types"
+- Added new keywords: "all types of QR barcode decoder", "decode barcode free", "read all barcode types free", "free unlimited QR code reader", "decode any QR code free"
+- Updated all 3 SEO locations: DecoderLandingPage.tsx (DecoderMetaTags), qr-decoder/page.tsx (route metadata), page.tsx (DynamicSEO TOOL_SEO)
+- Updated Hero Section H1 to "Free QR Code & Barcode Decoder — Read All Types, Free & Unlimited"
+- Added "Unlimited" badge to Hero section badges
+- Updated sr-only keywords with "all types" phrases
+- Updated HowItWorks section with simpler language, "all 14 types" mention
+- Updated CodeFormatsSection header to "Convert Any QR Code or Barcode to the Code You Need"
+- Updated ContentDetectionSection header with "Free" suffix
+- Updated DeepParsingSection header to "Get Organized Data from QR Codes — Not Just Raw Text"
+- Updated BarcodeFormatsSection badge to "All 14 Formats", title to "Read ALL Types of QR Codes & Barcodes — Free & Unlimited"
+- Added prominent "ALL types" banner with FREE badge in BarcodeFormatsSection
+- Added new "Why Choose This Decoder" (WhyChooseSection) comparison table with 8 features
+- Updated Table of Contents with new section "Why QREndless" and renamed "14 Barcode Formats" to "All 14 Barcode Formats", "Free Features" to "Free & Unlimited"
+- Added WhyChooseSection to main component render between BarcodeFormats and UseCases
+- Updated UseCasesSection header with "Free & Unlimited"
+- Updated ProblemsSolvedSection header to "Every Decoding Problem Has a Free Solution"
+- Added 4 new items to FreeFeaturesSection (unlimited decodes, all types, mobile-friendly, paste from clipboard)
+- Updated FreeFeaturesSection badge to "100% Free & Unlimited", title to "Every Feature Is Free & Unlimited — No Exceptions"
+- Added 3 new FAQ items: "all types", "unlimited decodes", "paste from clipboard"
+- Updated FAQ header with "Free & Unlimited QR Decoder"
+- Updated FinalCTASection with stronger "all types" messaging
+- Updated JSON-LD schemas (SoftwareApplication, WebApplication, HowTo) with "all types" keywords
+- Fixed EAN-8 description apostrophe issue (won't → does not fit)
+- Fixed FAQ apostrophe issue (can't → cannot)
+- Fixed free items unicode apostrophe (\u2019 → "do not")
+- Ran lint — 0 errors, 3 pre-existing warnings
+- Verified with Agent Browser: page loads, scroll works, SEO tags correct, no console errors
+
+Stage Summary:
+- Scroll fix: Removed nested overflow-y-auto from DecoderApp empty state
+- Canonical URL fix: Changed from 'https://qrendless.pro' to 'https://qrendless.pro/qr-decoder'
+- SEO upgrade: Title, description, keywords updated across all 3 locations with "all types", "free", "unlimited", "decode" keywords
+- Content upgrade: Hero, HowItWorks, CodeFormats, ContentDetection, DeepParsing, BarcodeFormats, UseCases, ProblemsSolved, FreeFeatures, FAQ, FinalCTA sections all updated
+- New section: "Why Choose This Decoder" comparison table (8 features: price, limits, types, formats, privacy, signup, smart reading, safety)
+- 4 new free features added, 3 new FAQ items added
+- All JSON-LD schemas updated with "all types" language
+- Lint: 0 errors, browser verification: scroll works, SEO tags correct

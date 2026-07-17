@@ -72,12 +72,12 @@ import PremiumFooter from '@/components/shared/PremiumFooter';
 
 function DecoderMetaTags() {
   useEffect(() => {
-    const title = 'Free QR Code Decoder & Barcode Reader — Unlimited, No Sign Up | QREndless';
+    const title = 'Free QR Code & Barcode Decoder — Read All Types Free & Unlimited | QREndless';
     const description =
-      'Decode any QR code or barcode for free. Upload an image and get the data in 9 formats — JSON, Python, JavaScript, SVG, HTML, CSS, Markdown, Base64, and raw text. Reads 14 barcode types including QR, EAN, UPC, Code 128. 100% free, unlimited use, no sign up, works offline in your browser.';
-    const canonical = 'https://qrendless.pro';
+      'Decode any QR code or barcode for free, unlimited. Upload an image and get the data in 9 formats — JSON, Python, JavaScript, SVG, HTML, CSS, Markdown, Base64, and raw text. Reads all types of QR codes and barcodes: QR Code, Data Matrix, Aztec, PDF417, Code 128, EAN-13, UPC-A, and 8 more formats. 100% free, no sign up, unlimited use, works offline in your browser. Extract WiFi passwords, vCard contacts, and web links from QR codes instantly.';
+    const canonical = 'https://qrendless.pro/qr-decoder';
     const keywords =
-      'free QR code decoder, barcode reader online free, decode QR code free unlimited, QR code to JSON free, online barcode decoder no sign up, QR to Python, QR to JavaScript, QR to SVG, QR to HTML, QR to CSS, QR to Markdown, QR to Base64, decode QR code from image, free QR decoder, online barcode decoder, vCard QR parser, WiFi QR password, QR code to code converter, barcode reader online, decode Data Matrix, decode Aztec, decode PDF417, EAN-13 decoder, Code 128 decoder, free barcode scanner online, read QR code online free, unlimited QR decoder';
+      'free QR code decoder, barcode reader online free, decode QR code free unlimited, all types of QR barcode decoder, QR code to JSON free, online barcode decoder no sign up, QR to Python, QR to JavaScript, QR to SVG, QR to HTML, QR to CSS, QR to Markdown, QR to Base64, decode QR code from image, free QR decoder, online barcode decoder, vCard QR parser, WiFi QR password, QR code to code converter, barcode reader online, decode Data Matrix, decode Aztec, decode PDF417, EAN-13 decoder, Code 128 decoder, free barcode scanner online, read QR code online free, unlimited QR decoder, decode barcode free, QR code content reader, barcode to code converter, read all barcode types free, free unlimited QR code reader, decode any QR code free';
 
     // Title
     let el = document.querySelector('title');
@@ -132,7 +132,7 @@ function DecoderMetaTags() {
 
     // Twitter Card
     setMeta('name', 'twitter:card', 'summary_large_image');
-    setMeta('name', 'twitter:title', 'Free QR Code Decoder — Barcode to Code Converter');
+    setMeta('name', 'twitter:title', 'Free QR Code & Barcode Decoder — Read All Types Free & Unlimited');
     setMeta('name', 'twitter:description', description);
     setMeta('name', 'twitter:image', 'https://qrendless.pro/og-decoder.png');
     setMeta('name', 'twitter:image:alt', 'QREndless QR Code Decoder — Convert Any Barcode to 9 Code Formats');
@@ -417,7 +417,7 @@ function JsonLdSchemas() {
       priceCurrency: 'USD',
     },
     description:
-      'Free online QR code decoder and barcode to code converter. Upload any barcode or QR code image and convert decoded content to 9 code formats: Raw, JSON, SVG, HTML, Base64, CSS, Markdown, Python, JavaScript. Supports 14 barcode formats with deep vCard, WiFi, and URL parsing. 100% browser-based with WASM-powered decoding.',
+      'Free online QR code decoder and barcode to code converter. Decode all types of QR codes and barcodes and convert decoded content to 9 code formats: Raw, JSON, SVG, HTML, Base64, CSS, Markdown, Python, JavaScript. Supports all 14 barcode formats with deep vCard, WiFi, and URL parsing. 100% browser-based with WASM-powered decoding. Free, unlimited, no sign up.',
     featureList: [
       '9 code output formats: Raw, JSON, SVG, HTML, Base64, CSS, Markdown, Python, JavaScript',
       '14 barcode formats: QR Code, Data Matrix, Aztec, PDF417, Code 128, Code 39, Code 93, EAN-13, EAN-8, UPC-A, UPC-E, ITF, Codabar',
@@ -443,7 +443,7 @@ function JsonLdSchemas() {
     '@type': 'WebApplication',
     name: 'QR Code Decoder — Barcode to Code Converter',
     description:
-      'Free online QR code decoder that converts any barcode or QR code image into 9 code formats including JSON, Python, JavaScript, SVG, HTML, CSS, Markdown, Base64, and Raw text. Deep parsing for vCard, WiFi, and URL content. 100% browser-based.',
+      'Free online QR code decoder that converts all types of QR codes and barcodes into 9 code formats including JSON, Python, JavaScript, SVG, HTML, CSS, Markdown, Base64, and Raw text. Deep parsing for vCard, WiFi, and URL content. 100% browser-based. Free, unlimited, no sign up.',
     url: 'https://qrendless.pro',
     applicationCategory: 'UtilitiesApplication',
     operatingSystem: 'Any',
@@ -498,7 +498,7 @@ function JsonLdSchemas() {
     '@type': 'HowTo',
     name: 'How to Decode a QR Code and Convert to Code',
     description:
-      'Upload any barcode or QR code image and convert the decoded content to 9 code formats including JSON, Python, JavaScript, SVG, and HTML. Free and browser-based.',
+      'Upload any barcode or QR code image and convert the decoded content to 9 code formats including JSON, Python, JavaScript, SVG, and HTML. Free, unlimited, and browser-based. Reads all types of QR codes and barcodes.',
     totalTime: 'PT2S',
     step: [
       {
@@ -511,7 +511,7 @@ function JsonLdSchemas() {
         '@type': 'HowToStep',
         position: 2,
         name: 'Instant Decoding',
-        text: 'The WASM-powered ZXing engine decodes your barcode instantly. 14 barcode formats are auto-detected including QR Code, Data Matrix, Aztec, EAN-13, and more.',
+        text: 'The WASM-powered ZXing engine decodes your barcode instantly. All 14 barcode types are auto-detected including QR Code, Data Matrix, Aztec, EAN-13, and more. Free and unlimited.',
       },
       {
         '@type': 'HowToStep',
@@ -635,10 +635,11 @@ function TableOfContents() {
     { id: 'content-detection', label: 'Smart Detection' },
     { id: 'deep-parsing', label: 'Deep Parsing' },
     { id: 'security', label: 'Security' },
-    { id: 'barcode-formats', label: '14 Barcode Formats' },
+    { id: 'barcode-formats', label: 'All 14 Barcode Formats' },
+    { id: 'why-choose', label: 'Why QREndless' },
     { id: 'use-cases', label: 'Industry Use Cases' },
     { id: 'problems-solved', label: 'Problems Solved' },
-    { id: 'free-features', label: 'Free Features' },
+    { id: 'free-features', label: 'Free & Unlimited' },
     { id: 'faq', label: 'FAQ' },
     { id: 'related-tools', label: 'Related Tools' },
   ];
@@ -678,21 +679,21 @@ function HeroSection() {
       <div className="mx-auto max-w-4xl text-center space-y-6">
         {/* H1 — Primary keyword for SEO */}
         <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground leading-tight">
-          Free QR Code Decoder —{' '}
+          Free QR Code & Barcode Decoder —{' '}
           <span className="bg-gradient-to-r from-primary to-primary/80 bg-clip-text text-transparent">
-            Read Any Barcode Free & Unlimited
+            Read All Types, Free & Unlimited
           </span>
         </h1>
 
         {/* Keyword-rich intro paragraph — primary SEO content */}
         <p className="text-muted-foreground text-sm sm:text-base lg:text-lg leading-relaxed max-w-3xl mx-auto">
-          Upload any QR code or barcode image and get the data right away in{' '}
+          Decode <strong className="text-foreground">all types of QR codes and barcodes</strong> for free, unlimited. Upload any image and get the data in{' '}
           <strong className="text-foreground">9 ready-to-use formats</strong>: JSON, Python, JavaScript,
-          SVG, HTML, CSS, Markdown, Base64, and plain text. It automatically reads contact cards
-          (<strong className="text-foreground">vCard</strong> — name, phone, email),{' '}
+          SVG, HTML, CSS, Markdown, Base64, and plain text. Automatically reads contact cards
+          (<strong className="text-foreground">vCard</strong>),{' '}
           <strong className="text-foreground">WiFi</strong> passwords, and{' '}
-          <strong className="text-foreground">web links</strong> from QR codes.
-          Works with <strong className="text-foreground">14 barcode types</strong>. Free, unlimited, no sign up.
+          <strong className="text-foreground">web links</strong>. Supports{' '}
+          <strong className="text-foreground">all 14 barcode types</strong> — QR, Data Matrix, Aztec, PDF417, EAN, UPC, Code 128, and more. No sign up, no limits, works offline.
         </p>
 
         {/* Quick stats — trust signals for users and search engines */}
@@ -701,10 +702,13 @@ function HeroSection() {
             <Code2 className="h-3.5 w-3.5" aria-hidden="true" /> 9 Code Formats
           </Badge>
           <Badge variant="secondary" role="listitem" className="gap-1.5 px-3 py-1.5 text-xs font-medium bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground border-0">
-            <QrCode className="h-3.5 w-3.5" aria-hidden="true" /> 14 Barcode Formats
+            <QrCode className="h-3.5 w-3.5" aria-hidden="true" /> All 14 Barcode Types
           </Badge>
           <Badge variant="secondary" role="listitem" className="gap-1.5 px-3 py-1.5 text-xs font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300 border-0">
             <Shield className="h-3.5 w-3.5" aria-hidden="true" /> 100% Free
+          </Badge>
+          <Badge variant="secondary" role="listitem" className="gap-1.5 px-3 py-1.5 text-xs font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300 border-0">
+            <Zap className="h-3.5 w-3.5" aria-hidden="true" /> Unlimited
           </Badge>
           <Badge variant="secondary" role="listitem" className="gap-1.5 px-3 py-1.5 text-xs font-medium bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground border-0">
             <Lock className="h-3.5 w-3.5" aria-hidden="true" /> No Sign Up
@@ -721,12 +725,13 @@ function HeroSection() {
 
         {/* SEO: sr-only hidden keywords for search engines — not visible to users */}
         <p className="sr-only">
-          QR code decoder online free. Barcode reader free unlimited. Decode QR code from image. Convert QR to JSON,
-          QR to Python, QR to JavaScript, QR to SVG, QR to HTML, QR to CSS, QR to Markdown, QR to Base64.
+          QR code decoder online free. Barcode reader free unlimited. Decode QR code from image. All types of QR barcode decoder.
+          Convert QR to JSON, QR to Python, QR to JavaScript, QR to SVG, QR to HTML, QR to CSS, QR to Markdown, QR to Base64.
           Read vCard QR code. Get WiFi password from QR code. Read URL from QR code. Decode Data Matrix,
           Aztec, PDF417, Code 128, Code 39, Code 93, EAN-13, EAN-8, UPC-A, UPC-E, ITF, Codabar.
-          Free online barcode reader. QR code content reader free. Safe QR decoder.
+          Free online barcode reader. QR code content reader free. Safe QR decoder. Decode any QR code free.
           No sign up QR decoder. Offline QR decoder. Mobile QR decoder. Unlimited free QR decoding.
+          Read all types of QR codes and barcodes. Free unlimited barcode decoder. Decode barcode free online.
         </p>
       </div>
     </header>
@@ -741,30 +746,30 @@ function HowItWorksSection() {
     {
       num: '01',
       title: 'Upload Your Image',
-      description: 'Drag and drop any QR code or barcode image onto the decoder, or click to pick a file from your device. Works with PNG, JPG, WebP, BMP, and GIF.',
+      description: 'Drag and drop any QR code or barcode image, or click to pick a file. Works with PNG, JPG, WebP, BMP, and GIF — all free.',
       icon: Upload,
-      details: ['Drag & drop any image', 'Click to browse files', '5 image formats supported', 'Auto-detects barcode type'],
+      details: ['Drag & drop any image', 'Click to browse files', '5 image formats supported', 'Free and unlimited uploads'],
     },
     {
       num: '02',
       title: 'Instant Decode',
-      description: 'Your barcode is read instantly right in your browser. No waiting, no uploads to any server. Free and works every time.',
+      description: 'Your barcode is read instantly in your browser. All 14 types are auto-detected — QR, EAN, UPC, Code 128, and more. No waiting, free every time.',
       icon: Zap,
-      details: ['Reads in under 2 seconds', '14 barcode types supported', 'Auto-detects the format', 'Can read slightly damaged codes'],
+      details: ['Reads in under 2 seconds', 'All 14 barcode types auto-detected', 'No server uploads — stays on your device', 'Can read slightly damaged codes'],
     },
     {
       num: '03',
       title: 'Pick Your Format',
-      description: 'Choose from 9 code formats: plain text, JSON, Python, JavaScript, SVG, HTML, Base64, CSS, or Markdown. Contact cards, WiFi info, and web links are automatically organized for you.',
+      description: 'Choose from 9 code formats: plain text, JSON, Python, JavaScript, SVG, HTML, Base64, CSS, or Markdown. Contact cards and WiFi info are organized for you — free.',
       icon: Code2,
-      details: ['9 output code formats', 'Auto-reads contacts & WiFi', 'Smart content detection', 'Organized data for you'],
+      details: ['9 output code formats', 'Auto-reads contacts & WiFi', 'Smart content detection', 'All formats free and unlimited'],
     },
     {
       num: '04',
       title: 'Copy or Download',
-      description: 'Copy the code to your clipboard or download it as a file. Ready to paste into your project. Completely free.',
+      description: 'Copy the code with one click or download it as a file. Ready to use in your project. Completely free, no limits.',
       icon: Copy,
-      details: ['One-click copy', 'Download as file', 'Correct file extensions', 'Free and unlimited'],
+      details: ['One-click copy', 'Download as file', 'Correct file extensions', 'Free and unlimited forever'],
     },
   ];
 
@@ -772,8 +777,8 @@ function HowItWorksSection() {
     <SectionWrapper className="bg-background" id="how-it-works">
       <SectionHeader
         badge="How It Works"
-        title="Decode Any Barcode to Code in 4 Simple Steps"
-        description="From uploading an image to copying ready-to-use code — the whole process takes under 2 seconds. Free and unlimited."
+        title="Decode Any QR Code or Barcode to Code in 4 Easy Steps"
+        description="Upload an image, get the data in your chosen format — done in under 2 seconds. Free and unlimited."
       />
       <motion.div
         variants={staggerContainer}
@@ -888,8 +893,8 @@ function CodeFormatsSection() {
     <SectionWrapper className="bg-muted/30" id="code-formats">
       <SectionHeader
         badge="9 Code Formats"
-        title="Convert Any Barcode to the Code Format You Need"
-        description="9 ready-to-use output formats — from plain text to full Python and JavaScript scripts. All free."
+        title="Convert Any QR Code or Barcode to the Code You Need"
+        description="9 output formats — from plain text to full Python and JavaScript code. All free and unlimited."
       />
       <motion.div
         variants={staggerContainer}
@@ -973,8 +978,8 @@ function ContentDetectionSection() {
     <SectionWrapper className="bg-background" id="content-detection">
       <SectionHeader
         badge="Smart Detection"
-        title="Auto-Detect What Your QR Code Contains"
-        description="8 content types are found and read automatically — no manual selection needed. Free and unlimited."
+        title="Auto-Detect What Your QR Code Contains — Free"
+        description="8 content types are found and read automatically — no manual selection needed. Free, unlimited, and instant."
       />
       <motion.div
         variants={staggerContainer}
@@ -1062,8 +1067,8 @@ function DeepParsingSection() {
     <SectionWrapper className="bg-muted/30" id="deep-parsing">
       <SectionHeader
         badge="Smart Reading"
-        title="Organized Data from QR Codes, Not Just Raw Text"
-        description="Contact cards, WiFi info, and web links are automatically pulled apart into named fields you can use right away. Free."
+        title="Get Organized Data from QR Codes — Not Just Raw Text"
+        description="Contact cards, WiFi info, and web links are pulled apart into named fields you can use right away. Free and unlimited."
       />
       <motion.div
         variants={staggerContainer}
@@ -1202,7 +1207,7 @@ function BarcodeFormatsSection() {
     { name: 'Code 39', desc: 'Older barcode that holds letters and numbers. Still used in many industries.', use: 'Automotive, defense, inventory tracking' },
     { name: 'Code 93', desc: 'A more compact version of Code 39. Fits more data in less space.', use: 'Postal services, inventory management' },
     { name: 'EAN-13', desc: 'The barcode on almost every product you buy. 13 digits that identify the product worldwide.', use: 'Retail products, grocery stores, shopping' },
-    { name: 'EAN-8', desc: 'A smaller version of the product barcode for tiny items where the full one won't fit.', use: 'Small retail items, compact packaging' },
+    { name: 'EAN-8', desc: 'A smaller version of the product barcode for tiny items where the full one does not fit.', use: 'Small retail items, compact packaging' },
     { name: 'UPC-A', desc: 'The product barcode used in the US and Canada. You see it on everything in stores.', use: 'US retail products, store checkout' },
     { name: 'UPC-E', desc: 'Compressed version of the US product barcode for very small packages.', use: 'Small US retail products' },
     { name: 'ITF', desc: 'A barcode for boxes and shipping cartons. Good for numbers-only data.', use: 'Cartons, packaging, warehousing' },
@@ -1212,11 +1217,19 @@ function BarcodeFormatsSection() {
   return (
     <SectionWrapper className="bg-muted/30" id="barcode-formats">
       <SectionHeader
-        badge="14 Formats"
-        title="QR Codes, Product Barcodes, and More — All Free"
-        description="No format selection needed. The decoder finds and reads 14 barcode types automatically. Free and unlimited."
+        badge="All 14 Formats"
+        title="Read ALL Types of QR Codes & Barcodes — Free & Unlimited"
+        description="No format selection needed. The decoder finds and reads all 14 barcode types automatically. Free, unlimited, and instant."
         badgeColor="bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground"
       />
+      {/* Prominent "ALL types" banner for SEO and user clarity */}
+      <div className="text-center mb-8">
+        <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary/10 dark:bg-primary/20 border border-primary/20 dark:border-primary/30">
+          <QrCode className="h-5 w-5 text-primary" />
+          <span className="text-sm font-semibold text-foreground">Reads ALL types of QR codes and barcodes — free and unlimited</span>
+          <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300 border-0 text-xs">FREE</Badge>
+        </div>
+      </div>
       <div className="space-y-10">
         <div>
           <h3 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
@@ -1283,7 +1296,7 @@ function BarcodeFormatsSection() {
         <div className="text-center">
           <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary/5 dark:bg-primary/15 border border-primary/10 dark:border-primary/20">
             <Zap className="h-5 w-5 text-primary" />
-            <span className="text-sm font-medium text-foreground">Fast and free — auto-detects the type, no selection needed</span>
+            <span className="text-sm font-medium text-foreground">Auto-detects all types — free, unlimited, no selection needed</span>
           </div>
         </div>
       </div>
@@ -1291,7 +1304,70 @@ function BarcodeFormatsSection() {
   );
 }
 
-// ─── Section 7: Industry Use Cases ───────────────────────────────────────────
+// ─── Section 7: Why Choose This Decoder ──────────────────────────────────────
+
+function WhyChooseSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
+  const comparisons = [
+    { feature: 'Price', other: 'Paid or limited free', ours: '100% free, forever' },
+    { feature: 'Usage limits', other: 'Daily or monthly caps', ours: 'Unlimited decodes' },
+    { feature: 'Barcode types', other: '1–3 types only', ours: 'All 14 types auto-detected' },
+    { feature: 'Output formats', other: 'Plain text only', ours: '9 code formats (JSON, Python, JS, SVG…)' },
+    { feature: 'Privacy', other: 'Uploads images to servers', ours: '100% browser-based, zero uploads' },
+    { feature: 'Sign up', other: 'Account required', ours: 'No sign up, no email, no card' },
+    { feature: 'Smart reading', other: 'Raw text output only', ours: 'Auto-parses contacts, WiFi, URLs' },
+    { feature: 'Safety', other: 'No link checking', ours: 'Blocks dangerous links automatically' },
+  ];
+
+  return (
+    <SectionWrapper className="bg-background" id="why-choose">
+      <SectionHeader
+        badge="Why QREndless"
+        title="Why Choose This Free QR Code & Barcode Decoder?"
+        description="See how QREndless compares to other decoders. Every feature is free and unlimited — no catch."
+        badgeColor="bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground"
+      />
+      <motion.div
+        variants={staggerContainer}
+        initial="visible"
+        whileInView="visible"
+        viewport={vp}
+        className="max-w-3xl mx-auto"
+      >
+        <div className="grid grid-cols-3 gap-0 rounded-2xl overflow-hidden border border-border/30 shadow-lg">
+          {/* Header row */}
+          <div className="bg-muted/50 p-3 sm:p-4 text-center">
+            <span className="text-xs sm:text-sm font-semibold text-muted-foreground">Feature</span>
+          </div>
+          <div className="bg-muted/50 p-3 sm:p-4 text-center border-l border-border/20">
+            <span className="text-xs sm:text-sm font-semibold text-muted-foreground">Other Decoders</span>
+          </div>
+          <div className="bg-primary/10 dark:bg-primary/20 p-3 sm:p-4 text-center border-l border-primary/20">
+            <span className="text-xs sm:text-sm font-bold text-primary dark:text-foreground">QREndless</span>
+          </div>
+          {/* Data rows */}
+          {comparisons.map((row, idx) => (
+            <motion.div key={row.feature} variants={staggerChild} className="contents">
+              <div className={`p-3 sm:p-4 flex items-center ${idx % 2 === 0 ? 'bg-card' : 'bg-muted/20'}`}>
+                <span className="text-xs sm:text-sm font-medium text-foreground">{row.feature}</span>
+              </div>
+              <div className={`p-3 sm:p-4 flex items-center gap-2 border-l border-border/10 ${idx % 2 === 0 ? 'bg-card' : 'bg-muted/20'}`}>
+                <XCircle className="h-3.5 w-3.5 text-rose-400 shrink-0" />
+                <span className="text-xs sm:text-sm text-muted-foreground">{row.other}</span>
+              </div>
+              <div className={`p-3 sm:p-4 flex items-center gap-2 border-l border-primary/10 ${idx % 2 === 0 ? 'bg-primary/5 dark:bg-primary/10' : 'bg-primary/10 dark:bg-primary/15'}`}>
+                <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" />
+                <span className="text-xs sm:text-sm font-medium text-foreground">{row.ours}</span>
+              </div>
+            </motion.div>
+          ))}
+        </div>
+      </motion.div>
+    </SectionWrapper>
+  );
+}
+
+// ─── Section 8: Industry Use Cases ───────────────────────────────────────────
 
 function UseCasesSection() {
   const vp = useInViewViewport({ once: true, margin: '-40px' });
@@ -1342,10 +1418,10 @@ function UseCasesSection() {
             Use Cases
           </Badge>
           <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white mb-3">
-            Barcode-to-Code Conversion for Everyone — Free
+            Barcode-to-Code Conversion for Everyone — Free & Unlimited
           </h2>
           <p className="text-white/80 max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
-            From developers to marketers — see how people use this free decoder to turn barcodes into ready-to-use code.
+            From developers to marketers — see how people use this free, unlimited decoder to turn any QR code or barcode into ready-to-use code.
           </p>
         </div>
         <motion.div
@@ -1427,8 +1503,8 @@ function ProblemsSolvedSection() {
     <SectionWrapper className="bg-muted/30" id="problems-solved">
       <SectionHeader
         badge="Problems Solved"
-        title="Every Decoding Challenge Has a Solution"
-        description="Real problems, real solutions — built into every feature of this barcode-to-code decoder."
+        title="Every Decoding Problem Has a Free Solution"
+        description="Real problems, real solutions — built into every feature of this free, unlimited barcode-to-code decoder."
         badgeColor="bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-400"
       />
       <motion.div
@@ -1475,7 +1551,7 @@ function FreeFeaturesSection() {
   const vp2 = useInViewViewport({ once: true });
   const freeItems = [
     '9 code output formats — all free, no limits',
-    '14 barcode types auto-detected — QR, EAN, UPC, Code 128, and more',
+    'All 14 barcode types auto-detected — QR, EAN, UPC, Code 128, and more',
     'Contact card reading — name, phone, email, company, all free',
     'WiFi password reading — network name, password, security type',
     'Web link reading — domain, path, and all details shown',
@@ -1484,7 +1560,7 @@ function FreeFeaturesSection() {
     'Safe HTML output — made safe for any website',
     'Safe code output — Python and JavaScript always work correctly',
     'Fast decoding that runs right in your browser',
-    'Can read slightly damaged codes — tries harder so you don't have to',
+    'Can read slightly damaged codes — tries harder so you do not have to',
     'SVG image output — make any size without getting blurry',
     'Image code (Base64) output — paste directly into your code',
     'One-click copy to clipboard — free and unlimited',
@@ -1492,14 +1568,18 @@ function FreeFeaturesSection() {
     '100% private — nothing leaves your device, ever',
     'Works offline after the page loads — no internet needed',
     'No sign up, no account, no email, no credit card — just use it',
+    'Unlimited decodes — no daily cap, no monthly limit, forever',
+    'All types of QR codes and barcodes — every format supported free',
+    'Mobile-friendly — works on any device, any screen size',
+    'Paste from clipboard — decode without saving a file first',
   ];
 
   return (
     <SectionWrapper className="bg-background" id="free-features">
       <SectionHeader
-        badge="100% Free"
-        title="Every Feature Is Free — No Exceptions"
-        description="No premium tiers, no subscriptions, no credit card, no sign-up, no watermarks, no feature limits, no usage caps."
+        badge="100% Free & Unlimited"
+        title="Every Feature Is Free & Unlimited — No Exceptions"
+        description="No premium tiers, no subscriptions, no credit card, no sign-up, no watermarks, no feature limits, no usage caps. Free and unlimited forever."
         badgeColor="bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground"
       />
       <motion.div
@@ -1588,7 +1668,7 @@ function FAQSection() {
     },
     {
       q: 'How does the decoder keep me safe?',
-      a: 'Three ways: (1) Dangerous links are blocked — bad QR codes can't run harmful code on your device. (2) HTML output is made safe for any website. (3) Python and JavaScript code always works correctly. Plus, nothing leaves your device — no uploads, no servers.',
+      a: 'Three ways: (1) Dangerous links are blocked — bad QR codes cannot run harmful code on your device. (2) HTML output is made safe for any website. (3) Python and JavaScript code always works correctly. Plus, nothing leaves your device — no uploads, no servers.',
     },
     {
       q: 'How to convert QR code to SVG?',
@@ -1630,14 +1710,26 @@ function FAQSection() {
       q: 'How does auto content detection work?',
       a: 'The decoder figures out what type of data is in the QR code automatically: web links, emails, phone numbers, WiFi settings, contact cards, text messages, locations, or plain text. The type is shown and used to organize the data for you.',
     },
+    {
+      q: 'Does this decoder read all types of QR codes and barcodes?',
+      a: 'Yes! It reads all 14 types — QR Code, Data Matrix, Aztec, PDF417 (2D codes), plus Code 128, Code 39, Code 93, EAN-13, EAN-8, UPC-A, UPC-E, ITF, and Codabar (1D barcodes). Every type is auto-detected and decoded for free, unlimited.',
+    },
+    {
+      q: 'Is there a limit on how many QR codes I can decode?',
+      a: 'No. You can decode as many QR codes and barcodes as you want — unlimited, free, forever. No daily cap, no monthly limit, no usage counter. Just upload and decode, as many times as you need.',
+    },
+    {
+      q: 'Can I decode a QR code by pasting from clipboard?',
+      a: 'Yes! You can paste an image directly from your clipboard without saving it as a file first. Just copy the image (screenshot, right-click copy, etc.) and paste it into the decoder. Quick, free, and easy.',
+    },
   ];
 
   return (
     <SectionWrapper className="bg-muted/30" id="faq">
       <SectionHeader
         badge="FAQ"
-        title="Frequently Asked Questions"
-        description="Everything you need to know about this free QR code decoder and barcode-to-code converter."
+        title="Frequently Asked Questions — Free & Unlimited QR Decoder"
+        description="Everything you need to know about this free, unlimited QR code decoder and barcode-to-code converter. All features are free."
         badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
       <motion.div
@@ -1688,10 +1780,10 @@ function FinalCTASection() {
             Start Now
           </Badge>
           <h2 id="cta-heading" className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white">
-            Ready to Decode Your QR Code or Barcode?
+            Ready to Decode Any QR Code or Barcode — Free & Unlimited?
           </h2>
           <p className="text-white/90 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
-            Upload any barcode image and get the data in 9 formats. Reads contacts, WiFi passwords, and web links automatically. Built-in safety. All free, forever. No sign up needed.
+            Upload any barcode image and get the data in 9 formats. Reads all types of QR codes and barcodes — contacts, WiFi passwords, and web links automatically. Built-in safety. Free forever, unlimited. No sign up.
           </p>
         </div>
         <div className="flex flex-wrap justify-center gap-3" role="list" aria-label="Key benefits">
@@ -1836,6 +1928,7 @@ export default function DecoderLandingPage() {
           <DeepParsingSection />
           <SecuritySection />
           <BarcodeFormatsSection />
+          <WhyChooseSection />
           <UseCasesSection />
           <ProblemsSolvedSection />
           <FreeFeaturesSection />

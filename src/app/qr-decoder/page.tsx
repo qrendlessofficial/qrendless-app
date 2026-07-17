@@ -10,13 +10,14 @@ import type { Metadata } from 'next';
 import AppPage from '../page';
 
 export const metadata: Metadata = {
-  title: 'Free QR Code Decoder & Barcode Reader — Unlimited, No Sign Up | QREndless',
+  title: 'Free QR Code & Barcode Decoder — Read All Types Free & Unlimited | QREndless',
   description:
-    'Decode any QR code or barcode for free. Upload an image and get the data in 9 formats — JSON, Python, JavaScript, SVG, HTML, CSS, Markdown, Base64, and raw text. Reads 14 barcode types including QR, EAN, UPC, Code 128. 100% free, unlimited use, no sign up, works offline.',
+    'Decode any QR code or barcode for free, unlimited. Upload an image and get the data in 9 formats — JSON, Python, JavaScript, SVG, HTML, CSS, Markdown, Base64, and raw text. Reads all types of QR codes and barcodes: QR Code, Data Matrix, Aztec, PDF417, Code 128, EAN-13, UPC-A, and 8 more. 100% free, no sign up, unlimited use, works offline. Extract WiFi passwords, vCard contacts, and web links from QR codes instantly.',
   keywords: [
     'free QR code decoder',
     'barcode reader online free',
     'decode QR code free unlimited',
+    'all types of QR barcode decoder',
     'QR code to JSON free',
     'online barcode decoder no sign up',
     'QR code decoder',
@@ -30,23 +31,30 @@ export const metadata: Metadata = {
     'WiFi QR decoder',
     'free barcode scanner online',
     'read QR code online free',
+    'decode barcode free',
+    'QR code content reader',
+    'barcode to code converter',
+    'read all barcode types free',
+    'free unlimited QR code reader',
+    'decode any QR code free',
+    'QR code reader free unlimited',
   ],
   alternates: {
     canonical: 'https://qrendless.pro/qr-decoder',
   },
   openGraph: {
-    title: 'Free QR Code Decoder & Barcode Reader — Unlimited | QREndless',
+    title: 'Free QR Code & Barcode Decoder — Read All Types Free & Unlimited | QREndless',
     description:
-      'Decode any QR code or barcode for free. Get data in 9 formats — JSON, Python, JS, SVG, HTML. Reads 14 barcode types. Free, unlimited, no sign up.',
+      'Decode any QR code or barcode for free, unlimited. Get data in 9 formats — JSON, Python, JS, SVG, HTML. Reads all types of QR codes and barcodes. Free, no sign up.',
     url: 'https://qrendless.pro/qr-decoder',
     siteName: 'QREndless',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free QR Code Decoder & Barcode Reader | QREndless',
+    title: 'Free QR Code & Barcode Decoder — Read All Types Free & Unlimited',
     description:
-      'Decode any QR code or barcode for free. Get data in JSON, Python, JS, SVG, HTML. Free, unlimited, no sign up.',
+      'Decode any QR code or barcode for free. Get data in JSON, Python, JS, SVG, HTML. All types of QR and barcode. Free, unlimited, no sign up.',
   },
 };
 
