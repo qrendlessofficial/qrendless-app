@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useInViewViewport } from '@/lib/scroll-root-context';
 import { DecoderApp } from '@/components/qr/DecoderApp';
@@ -64,7 +64,7 @@ import {
   List,
   Layers,
 } from 'lucide-react';
-import PremiumFooter from '@/components/shared/PremiumFooter';
+import AdSenseFooter from '@/components/qr/AdSenseFooter';
 
 // ─── SEO: Dynamic Meta Tags (title, description, canonical, OG, Twitter) ──────
 // Since this is a client component, we inject meta tags via useEffect.
@@ -1852,11 +1852,31 @@ function RelatedToolsSection() {
 
 export default function DecoderLandingPage() {
   const content = useDecoderStore((s) => s.content);
+  const [prevHadContent, setPrevHadContent] = useState(false);
 
   // When no content decoded yet, show tool at natural height + full SEO content below.
   // When content exists, give tool full viewport height and hide SEO content
   // so the user can focus on the decoded results and code output.
   const isInitialState = !content;
+
+  // Scroll to top when decoded content appears (user was browsing SEO content,
+  // now needs to see the tool results at the top of the viewport)
+  useEffect(() => {
+    if (content && !prevHadContent) {
+      setPrevHadContent(true);
+      // Find the scroll container — either window or the main-content wrapper
+      const mainEl = document.getElementById('main-content');
+      if (mainEl) {
+        const scrollables = mainEl.querySelectorAll('.overflow-y-auto');
+        scrollables.forEach((el) => {
+          (el as HTMLElement).scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+        });
+      }
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    } else if (!content && prevHadContent) {
+      setPrevHadContent(false);
+    }
+  }, [content, prevHadContent]);
 
   return (
     <div className="flex flex-col bg-background text-foreground">
@@ -1866,7 +1886,7 @@ export default function DecoderLandingPage() {
         <DecoderApp />
       </div>
       {isInitialState && (
-        <main>
+        <main className="flex-shrink-0">
           <JsonLdSchemas />
           <HeroSection />
           <TableOfContents />
@@ -1884,7 +1904,7 @@ export default function DecoderLandingPage() {
           <RelatedToolsSection />
         </main>
       )}
-      {isInitialState && <PremiumFooter />}
+      {isInitialState && <AdSenseFooter />}
     </div>
   );
 }

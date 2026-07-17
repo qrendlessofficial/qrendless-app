@@ -1335,3 +1335,22 @@ Stage Summary:
 - Logger utility created for safe development logging
 - No visual changes, no feature changes, no color changes
 - Warning counts: ~60 no-explicit-any, ~57 no-unused-vars, ~25 no-non-null-assertion, ~17 exhaustive-deps remaining (all as "warn", not blocking)
+
+---
+Task ID: 7
+Agent: Main Agent
+Task: Fix Decoder tool landing page — scroll fix, AdSense support, flex-shrink-0
+
+Work Log:
+- Replaced PremiumFooter with AdSenseFooter in DecoderLandingPage.tsx for AdSense compliance
+- Added scroll-to-top mechanism when decoded content appears (user browsing SEO content gets scrolled back to tool results)
+- Added useState + useEffect to track content state transitions and trigger scroll-to-top on first decode
+- Added flex-shrink-0 class to <main> SEO content wrapper (matching Scanner pattern)
+- Changed import from { useEffect } to { useEffect, useState } to support state tracking
+- Verified with Agent Browser: all 12 SEO sections render, AdSenseFooter has 4 columns (Products, QR Categories, Legal, Resources), upload zone works, page scrolls naturally
+
+Stage Summary:
+- Decoder landing page now uses AdSenseFooter (not PremiumFooter) for AdSense approval compliance
+- Scroll-to-top fires when content is decoded (prevents user being stuck scrolled down in SEO content)
+- Main SEO wrapper has flex-shrink-0 matching the Scanner landing page pattern
+- No visual changes to existing content, no feature changes, no color changes
