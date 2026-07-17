@@ -1507,10 +1507,10 @@ export function DecoderApp() {
   const barcodeFormat = useDecoderStore((s) => s.barcodeFormat);
 
   return (
-    <div className="h-full flex flex-col min-h-0 relative">
+    <div className={`${content ? 'h-full' : ''} flex flex-col min-h-0 relative`}>
       {!content ? (
         /* ── Empty State — Premium Landing ── */
-        <div className="h-full overflow-y-auto scroll-smooth overscroll-contain" style={{ WebkitOverflowScrolling: 'touch' }}>
+        <div className="overflow-y-auto scroll-smooth overscroll-contain" style={{ WebkitOverflowScrolling: 'touch' }}>
           <div className="mx-auto max-w-lg px-4 sm:px-6 pt-4 sm:pt-6 pb-4">
 
             {/* Header — Trust & Clarity */}

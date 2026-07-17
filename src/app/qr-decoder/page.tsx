@@ -10,10 +10,15 @@ import type { Metadata } from 'next';
 import AppPage from '../page';
 
 export const metadata: Metadata = {
-  title: 'Free QR Code Decoder — Convert Barcode to JSON, Python, JS & 9 Formats | QREndless',
+  title: 'Free QR Code Decoder & Barcode Reader — Unlimited, No Sign Up | QREndless',
   description:
-    'Decode any QR code or barcode image and convert to 9 code formats: JSON, Python, JavaScript, SVG, HTML, CSS, Markdown, Base64, Raw. Deep vCard, WiFi, URL parsing. 14 barcode formats. 100% browser-based, free.',
+    'Decode any QR code or barcode for free. Upload an image and get the data in 9 formats — JSON, Python, JavaScript, SVG, HTML, CSS, Markdown, Base64, and raw text. Reads 14 barcode types including QR, EAN, UPC, Code 128. 100% free, unlimited use, no sign up, works offline.',
   keywords: [
+    'free QR code decoder',
+    'barcode reader online free',
+    'decode QR code free unlimited',
+    'QR code to JSON free',
+    'online barcode decoder no sign up',
     'QR code decoder',
     'decode QR code to JSON',
     'QR code to Python',
@@ -23,23 +28,25 @@ export const metadata: Metadata = {
     'QR code to code',
     'vCard QR decoder',
     'WiFi QR decoder',
+    'free barcode scanner online',
+    'read QR code online free',
   ],
   alternates: {
     canonical: 'https://qrendless.pro/qr-decoder',
   },
   openGraph: {
-    title: 'Free QR Code Decoder — Convert Barcode to JSON, Python, JS | QREndless',
+    title: 'Free QR Code Decoder & Barcode Reader — Unlimited | QREndless',
     description:
-      'Decode any QR code or barcode and convert to 9 code formats. Deep vCard, WiFi, URL parsing. Free, no sign-up.',
+      'Decode any QR code or barcode for free. Get data in 9 formats — JSON, Python, JS, SVG, HTML. Reads 14 barcode types. Free, unlimited, no sign up.',
     url: 'https://qrendless.pro/qr-decoder',
     siteName: 'QREndless',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free QR Code Decoder — Barcode to Code | QREndless',
+    title: 'Free QR Code Decoder & Barcode Reader | QREndless',
     description:
-      'Decode any QR code or barcode and convert to JSON, Python, JS, SVG, HTML. Free, no sign-up.',
+      'Decode any QR code or barcode for free. Get data in JSON, Python, JS, SVG, HTML. Free, unlimited, no sign up.',
   },
 };
 

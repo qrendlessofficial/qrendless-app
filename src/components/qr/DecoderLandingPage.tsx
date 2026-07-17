@@ -72,12 +72,12 @@ import PremiumFooter from '@/components/shared/PremiumFooter';
 
 function DecoderMetaTags() {
   useEffect(() => {
-    const title = 'Free QR Code Decoder — Barcode to Code Converter | QREndless';
+    const title = 'Free QR Code Decoder & Barcode Reader — Unlimited, No Sign Up | QREndless';
     const description =
-      'Decode any QR code or barcode image and convert to 9 code formats: JSON, Python, JavaScript, SVG, HTML, CSS, Markdown, Base64, Raw. Deep vCard, WiFi, URL parsing. 14 barcode formats. 100% free, browser-based.';
+      'Decode any QR code or barcode for free. Upload an image and get the data in 9 formats — JSON, Python, JavaScript, SVG, HTML, CSS, Markdown, Base64, and raw text. Reads 14 barcode types including QR, EAN, UPC, Code 128. 100% free, unlimited use, no sign up, works offline in your browser.';
     const canonical = 'https://qrendless.pro';
     const keywords =
-      'QR code decoder, barcode to code, QR to JSON, QR to Python, QR to JavaScript, QR to SVG, QR to HTML, QR to CSS, QR to Markdown, QR to Base64, decode QR code from image, free QR decoder, online barcode decoder, vCard QR parser, WiFi QR password, QR code to code converter, barcode reader online, decode Data Matrix, decode Aztec, decode PDF417, EAN-13 decoder, Code 128 decoder, WASM QR decoder, browser-based QR decoder, QR code content extractor, QR code security checker';
+      'free QR code decoder, barcode reader online free, decode QR code free unlimited, QR code to JSON free, online barcode decoder no sign up, QR to Python, QR to JavaScript, QR to SVG, QR to HTML, QR to CSS, QR to Markdown, QR to Base64, decode QR code from image, free QR decoder, online barcode decoder, vCard QR parser, WiFi QR password, QR code to code converter, barcode reader online, decode Data Matrix, decode Aztec, decode PDF417, EAN-13 decoder, Code 128 decoder, free barcode scanner online, read QR code online free, unlimited QR decoder';
 
     // Title
     let el = document.querySelector('title');
@@ -680,19 +680,19 @@ function HeroSection() {
         <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground leading-tight">
           Free QR Code Decoder —{' '}
           <span className="bg-gradient-to-r from-primary to-primary/80 bg-clip-text text-transparent">
-            Convert Any Barcode to Code
+            Read Any Barcode Free & Unlimited
           </span>
         </h1>
 
         {/* Keyword-rich intro paragraph — primary SEO content */}
         <p className="text-muted-foreground text-sm sm:text-base lg:text-lg leading-relaxed max-w-3xl mx-auto">
-          Upload any QR code or barcode image and instantly convert the decoded content into{' '}
-          <strong className="text-foreground">9 production-ready code formats</strong>: JSON, Python, JavaScript,
-          SVG, HTML, CSS, Markdown, Base64, and Raw text. Deep parsing automatically extracts structured data
-          from <strong className="text-foreground">vCard</strong> (name, phone, email),{' '}
-          <strong className="text-foreground">WiFi</strong> (SSID, password), and{' '}
-          <strong className="text-foreground">URL</strong> (protocol, domain, path) QR codes.
-          Supports <strong className="text-foreground">14 barcode formats</strong>. 100% browser-based, free, no sign-up.
+          Upload any QR code or barcode image and get the data right away in{' '}
+          <strong className="text-foreground">9 ready-to-use formats</strong>: JSON, Python, JavaScript,
+          SVG, HTML, CSS, Markdown, Base64, and plain text. It automatically reads contact cards
+          (<strong className="text-foreground">vCard</strong> — name, phone, email),{' '}
+          <strong className="text-foreground">WiFi</strong> passwords, and{' '}
+          <strong className="text-foreground">web links</strong> from QR codes.
+          Works with <strong className="text-foreground">14 barcode types</strong>. Free, unlimited, no sign up.
         </p>
 
         {/* Quick stats — trust signals for users and search engines */}
@@ -704,10 +704,10 @@ function HeroSection() {
             <QrCode className="h-3.5 w-3.5" aria-hidden="true" /> 14 Barcode Formats
           </Badge>
           <Badge variant="secondary" role="listitem" className="gap-1.5 px-3 py-1.5 text-xs font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300 border-0">
-            <Shield className="h-3.5 w-3.5" aria-hidden="true" /> XSS Protection
+            <Shield className="h-3.5 w-3.5" aria-hidden="true" /> 100% Free
           </Badge>
           <Badge variant="secondary" role="listitem" className="gap-1.5 px-3 py-1.5 text-xs font-medium bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground border-0">
-            <Lock className="h-3.5 w-3.5" aria-hidden="true" /> Zero Uploads
+            <Lock className="h-3.5 w-3.5" aria-hidden="true" /> No Sign Up
           </Badge>
         </div>
 
@@ -721,12 +721,12 @@ function HeroSection() {
 
         {/* SEO: sr-only hidden keywords for search engines — not visible to users */}
         <p className="sr-only">
-          QR code decoder online free. Barcode to code converter. Decode QR code from image. Convert QR to JSON,
+          QR code decoder online free. Barcode reader free unlimited. Decode QR code from image. Convert QR to JSON,
           QR to Python, QR to JavaScript, QR to SVG, QR to HTML, QR to CSS, QR to Markdown, QR to Base64.
-          vCard QR code parser. WiFi QR code password extractor. URL QR code deep parsing. Decode Data Matrix,
-          Aztec, PDF417, Code 128, Code 39, Code 93, EAN-13, EAN-8, UPC-A, UPC-E, ITF, Codabar. WASM QR decoder.
-          Browser-based barcode reader. Free online QR code content extractor. QR code security checker.
-          XSS-safe QR decoder. No signup QR decoder. Offline QR decoder. Mobile QR decoder.
+          Read vCard QR code. Get WiFi password from QR code. Read URL from QR code. Decode Data Matrix,
+          Aztec, PDF417, Code 128, Code 39, Code 93, EAN-13, EAN-8, UPC-A, UPC-E, ITF, Codabar.
+          Free online barcode reader. QR code content reader free. Safe QR decoder.
+          No sign up QR decoder. Offline QR decoder. Mobile QR decoder. Unlimited free QR decoding.
         </p>
       </div>
     </header>
@@ -740,31 +740,31 @@ function HowItWorksSection() {
   const steps = [
     {
       num: '01',
-      title: 'Upload Barcode Image',
-      description: 'Drag and drop any barcode or QR code image onto the decoder, or click to select a file from your device. Supports PNG, JPG, WebP, BMP, and GIF formats.',
+      title: 'Upload Your Image',
+      description: 'Drag and drop any QR code or barcode image onto the decoder, or click to pick a file from your device. Works with PNG, JPG, WebP, BMP, and GIF.',
       icon: Upload,
-      details: ['Drag & drop images', 'File browser select', '5 image formats supported', 'Auto barcode format detection'],
+      details: ['Drag & drop any image', 'Click to browse files', '5 image formats supported', 'Auto-detects barcode type'],
     },
     {
       num: '02',
-      title: 'Instant Decoding',
-      description: 'The WASM-powered ZXing engine decodes your barcode instantly. 14 barcode formats are auto-detected including QR Code, Data Matrix, Aztec, EAN-13, and more.',
+      title: 'Instant Decode',
+      description: 'Your barcode is read instantly right in your browser. No waiting, no uploads to any server. Free and works every time.',
       icon: Zap,
-      details: ['WASM-powered ZXing engine', '14 barcode formats', 'Auto format detection', 'ECC fallback handling'],
+      details: ['Reads in under 2 seconds', '14 barcode types supported', 'Auto-detects the format', 'Can read slightly damaged codes'],
     },
     {
       num: '03',
-      title: 'Choose Code Format',
-      description: 'Select from 9 code output formats: Raw, JSON, SVG, HTML, Base64, CSS, Markdown, Python, or JavaScript. Deep parsing automatically extracts structured data from vCard, WiFi, and URL content.',
+      title: 'Pick Your Format',
+      description: 'Choose from 9 code formats: plain text, JSON, Python, JavaScript, SVG, HTML, Base64, CSS, or Markdown. Contact cards, WiFi info, and web links are automatically organized for you.',
       icon: Code2,
-      details: ['9 output code formats', 'Deep vCard/WiFi/URL parsing', 'Auto content type detection', 'Structured data extraction'],
+      details: ['9 output code formats', 'Auto-reads contacts & WiFi', 'Smart content detection', 'Organized data for you'],
     },
     {
       num: '04',
-      title: 'Copy or Download Code',
-      description: 'Copy the generated code to your clipboard or download it as a file with the correct extension (.json, .py, .js, .svg, .html, .css, .md, .txt). Ready to paste into your project.',
+      title: 'Copy or Download',
+      description: 'Copy the code to your clipboard or download it as a file. Ready to paste into your project. Completely free.',
       icon: Copy,
-      details: ['One-click copy to clipboard', 'Download as formatted file', 'Correct file extensions', 'Paste-ready code output'],
+      details: ['One-click copy', 'Download as file', 'Correct file extensions', 'Free and unlimited'],
     },
   ];
 
@@ -773,7 +773,7 @@ function HowItWorksSection() {
       <SectionHeader
         badge="How It Works"
         title="Decode Any Barcode to Code in 4 Simple Steps"
-        description="From uploading an image to copying production-ready code — the entire process takes under 2 seconds."
+        description="From uploading an image to copying ready-to-use code — the whole process takes under 2 seconds. Free and unlimited."
       />
       <motion.div
         variants={staggerContainer}
@@ -831,55 +831,55 @@ function CodeFormatsSection() {
     {
       icon: FileText,
       title: 'Raw',
-      description: 'The decoded text exactly as-is, with no formatting or wrapping. Perfect when you just need the plain decoded content from a QR code or barcode.',
+      description: 'The decoded text exactly as-is, no changes. Just the plain content from the QR code or barcode. Perfect when you need the simple answer.',
       ext: '.txt',
     },
     {
       icon: Braces,
       title: 'JSON',
-      description: 'Structured JSON object with the decoded content, detected type, barcode format, and deep-parsed fields for vCard (name, phone, email), WiFi (SSID, password), and URL (protocol, domain, path) data.',
+      description: 'Organized data with the decoded content, type, and format. Contact cards show name, phone, and email. WiFi shows network name and password. Web links show domain and path.',
       ext: '.json',
     },
     {
       icon: FileImage,
       title: 'SVG',
-      description: 'Re-generated QR code as a clean SVG vector graphic. Scale to any size without quality loss. Perfect for print materials, design tools, and websites that need vector graphics.',
+      description: 'A clean image you can make any size without getting blurry. Great for print materials, design tools, and websites that need sharp graphics.',
       ext: '.svg',
     },
     {
       icon: Code2,
       title: 'HTML',
-      description: 'Complete HTML document with the decoded content and an embedded QR code image using a Base64 data URL. URL-type content includes a safe clickable link. All text is escaped to prevent XSS.',
+      description: 'A ready-made web page with the decoded content and QR image. Web links become clickable. All text is made safe for any website.',
       ext: '.html',
     },
     {
       icon: Database,
       title: 'Base64',
-      description: 'Base64 data URL string of the re-generated QR code image. Use directly in HTML img src attributes, CSS background-image properties, or any system that accepts Base64-encoded images.',
+      description: 'An image code you can paste directly into HTML img tags, CSS, or any app that takes image codes. No separate image file needed.',
       ext: '.txt',
     },
     {
       icon: Palette,
       title: 'CSS',
-      description: 'CSS class with background-image property set to the Base64 QR code data URL. Apply the class to any HTML element to display the QR code as a background image. Includes content comment.',
+      description: 'A CSS class that shows the QR code as a background image. Just copy and add the class to any HTML element. Includes a comment with the content details.',
       ext: '.css',
     },
     {
       icon: FileCode2,
       title: 'Markdown',
-      description: 'Markdown snippet with an embedded QR code image link and a blockquote showing content type, barcode format, and decoded text. Perfect for documenting QR code contents in README files.',
+      description: 'A Markdown snippet with the QR image and content details. Perfect for adding to README files, docs, and wikis.',
       ext: '.md',
     },
     {
       icon: Terminal,
       title: 'Python',
-      description: 'Ready-to-run Python script with the decoded content, auto-detected type, and deep parsing for vCard, WiFi, and URL data. Proper string escaping handles quotes, newlines, and backslashes.',
+      description: 'A ready-to-run Python script with the decoded content. Handles special characters safely. Contact cards, WiFi, and web links are auto-organized for you.',
       ext: '.py',
     },
     {
       icon: Webhook,
       title: 'JavaScript',
-      description: 'Ready-to-run JavaScript code with the decoded content, type detection, and deep parsing for structured data. URL sanitization blocks dangerous protocols. escapeForCode ensures valid syntax.',
+      description: 'Ready-to-run JavaScript code with the decoded content. Blocks dangerous links automatically. Safe string handling for all special characters.',
       ext: '.js',
     },
   ];
@@ -889,7 +889,7 @@ function CodeFormatsSection() {
       <SectionHeader
         badge="9 Code Formats"
         title="Convert Any Barcode to the Code Format You Need"
-        description="9 production-ready output formats — from raw text to complete Python and JavaScript scripts with deep parsing."
+        description="9 ready-to-use output formats — from plain text to full Python and JavaScript scripts. All free."
       />
       <motion.div
         variants={staggerContainer}
@@ -930,42 +930,42 @@ function ContentDetectionSection() {
     {
       icon: Globe,
       title: 'URL',
-      description: 'Detects http:// and https:// links. Deep parsing extracts protocol, hostname, pathname, query string, and hash fragment for structured code output.',
+      description: 'Reads web links (http:// and https://). Shows you the domain, path, and query details so you can see where the link goes.',
     },
     {
       icon: User,
       title: 'vCard',
-      description: 'Detects BEGIN:VCARD contact cards. Deep parsing extracts name, phone numbers, emails, organization, job title, URLs, addresses, and notes into structured fields.',
+      description: 'Reads contact cards. Shows you name, phone numbers, emails, company, job title, and addresses — all organized for you.',
     },
     {
       icon: Wifi,
       title: 'WiFi',
-      description: 'Detects WIFI: network configurations. Deep parsing extracts SSID (network name), password, encryption type (WPA/WEP/nopass), and hidden network flag.',
+      description: 'Reads WiFi settings. Shows you the network name, password, and security type. No more typing long passwords by hand.',
     },
     {
       icon: Mail,
       title: 'Email',
-      description: 'Detects mailto: email links. Parses the recipient address, subject line, and body text from the URI parameters for structured email data.',
+      description: 'Reads email links. Shows you the email address, subject line, and message text from the link.',
     },
     {
       icon: Phone,
       title: 'Phone',
-      description: 'Detects tel: phone number links. Extracts the phone number for easy dialing or inclusion in structured code output formats.',
+      description: 'Reads phone number links. Gets the number so you can dial it or save it to your contacts.',
     },
     {
       icon: Smartphone,
       title: 'SMS',
-      description: 'Detects smsto: SMS message links. Parses both the recipient phone number and the pre-written message text.',
+      description: 'Reads text message links. Shows you the phone number and the pre-written message text.',
     },
     {
       icon: MapPin,
       title: 'Geo',
-      description: 'Detects geo: geographic coordinates. Extracts latitude and longitude values for mapping and location-based applications.',
+      description: 'Reads location links. Shows you the latitude and longitude for opening in maps.',
     },
     {
       icon: FileText,
       title: 'Text',
-      description: 'Plain text content that does not match any special URI scheme. Displayed as-is in raw format, or wrapped in appropriate code structures for other formats.',
+      description: 'Any other text that does not match a special type. Shows it as-is in plain text format, ready to use.',
     },
   ];
 
@@ -974,7 +974,7 @@ function ContentDetectionSection() {
       <SectionHeader
         badge="Smart Detection"
         title="Auto-Detect What Your QR Code Contains"
-        description="8 content types are automatically detected and deep-parsed — no manual classification needed."
+        description="8 content types are found and read automatically — no manual selection needed. Free and unlimited."
       />
       <motion.div
         variants={staggerContainer}
@@ -1011,17 +1011,17 @@ function DeepParsingSection() {
   const parsers = [
     {
       icon: User,
-      title: 'vCard Deep Parsing',
-      description: 'When a vCard (BEGIN:VCARD) QR code is decoded, the decoder automatically extracts all contact fields into structured data for JSON, Python, and JavaScript outputs.',
+      title: 'Contact Card Smart Reading',
+      description: 'When a contact card (vCard) QR code is read, the decoder automatically pulls out all the contact details for you — organized and ready to use.',
       fields: [
-        'Name (FN — Formatted Name)',
-        'Phone numbers (TEL — all types)',
-        'Email addresses (EMAIL — all types)',
-        'Organization (ORG — company name)',
-        'Job title (TITLE — position)',
-        'URLs (URL — websites, social profiles)',
-        'Addresses (ADR — full postal addresses)',
-        'Notes (NOTE — custom notes)',
+        'Name',
+        'Phone numbers (all types)',
+        'Email addresses',
+        'Company / Organization',
+        'Job title',
+        'Websites and social profiles',
+        'Full postal addresses',
+        'Notes',
       ],
       color: 'from-primary to-primary/80',
       lightBg: 'from-primary/10 to-primary/5',
@@ -1029,13 +1029,13 @@ function DeepParsingSection() {
     },
     {
       icon: Wifi,
-      title: 'WiFi Deep Parsing',
-      description: 'WiFi QR codes (WIFI: format) are automatically parsed to extract all network configuration details. No more typing passwords from QR codes — just decode and read.',
+      title: 'WiFi Smart Reading',
+      description: 'WiFi QR codes are automatically read to show you all the network details. No more typing long passwords by hand — just decode and connect.',
       fields: [
-        'SSID — Network name',
-        'Password — Network password',
-        'Encryption — WPA, WEP, or nopass',
-        'Hidden — Whether the network is hidden',
+        'Network name (SSID)',
+        'Password',
+        'Security type (WPA, WEP, or open)',
+        'Hidden network flag',
       ],
       color: 'from-primary to-primary/70',
       lightBg: 'from-primary/10 to-primary/5',
@@ -1043,14 +1043,14 @@ function DeepParsingSection() {
     },
     {
       icon: Globe,
-      title: 'URL Deep Parsing',
-      description: 'URL QR codes are broken down into their component parts using the URL API. Each part is available as a separate field in JSON, Python, and JavaScript outputs.',
+      title: 'Web Link Smart Reading',
+      description: 'Web link QR codes are broken down into parts so you can see where the link goes. Each part shows up as a separate field in your chosen code format.',
       fields: [
-        'Protocol — http or https',
-        'Hostname — Domain name',
-        'Pathname — URL path',
-        'Query — Query string parameters',
-        'Hash — Fragment identifier',
+        'Protocol (http or https)',
+        'Domain name',
+        'URL path',
+        'Query string parameters',
+        'Fragment / anchor',
       ],
       color: 'from-primary to-primary/80',
       lightBg: 'from-primary/10 to-primary/5',
@@ -1061,9 +1061,9 @@ function DeepParsingSection() {
   return (
     <SectionWrapper className="bg-muted/30" id="deep-parsing">
       <SectionHeader
-        badge="Deep Parsing"
-        title="Structured Data from QR Codes, Not Just Raw Text"
-        description="vCard, WiFi, and URL content is deep-parsed into named fields you can use directly in your code."
+        badge="Smart Reading"
+        title="Organized Data from QR Codes, Not Just Raw Text"
+        description="Contact cards, WiFi info, and web links are automatically pulled apart into named fields you can use right away. Free."
       />
       <motion.div
         variants={staggerContainer}
@@ -1123,26 +1123,26 @@ function SecuritySection() {
   const items = [
     {
       icon: Shield,
-      title: 'sanitizeHref() — Blocks Dangerous Protocols',
-      description: 'URLs decoded from QR codes are checked for dangerous protocol schemes. javascript:, data:, and vbscript: URLs are blocked and replaced with a safe placeholder. This prevents XSS (cross-site scripting) attacks from malicious QR codes that try to execute scripts when opened.',
-      badge: 'Anti-XSS',
+      title: 'Blocks Dangerous Links',
+      description: 'Web links from QR codes are checked for safety. Links that try to run harmful code (like javascript: links) are blocked and replaced with a safe notice. This stops bad QR codes from running scripts on your device.',
+      badge: 'Safe Links',
     },
     {
       icon: Lock,
-      title: 'escapeHtml() — Prevents Script Injection',
-      description: 'All text injected into HTML output is escaped using HTML entity encoding. Characters like <, >, &, and " are converted to their safe HTML entities (&lt;, &gt;, &amp;, &quot;). This guarantees no script execution is possible in the generated HTML code.',
-      badge: 'XSS Safe',
+      title: 'Safe HTML Output',
+      description: 'All text in HTML output is made safe for websites. Special characters that could run harmful code are converted to safe versions. The HTML you get is always safe to use.',
+      badge: 'Safe HTML',
     },
     {
       icon: Code2,
-      title: 'escapeForCode() — Valid Python & JavaScript',
-      description: 'Decoded content embedded in Python and JavaScript string literals is properly escaped. Backslashes, double quotes, single quotes, newlines, carriage returns, and tabs are all handled. This ensures the generated code is syntactically valid and safe to run.',
-      badge: 'Syntax Safe',
+      title: 'Safe Code Output',
+      description: 'Decoded content in Python and JavaScript code is handled safely. Special characters like quotes, newlines, and backslashes are all taken care of. The code you get always works correctly.',
+      badge: 'Valid Code',
     },
     {
       icon: Globe,
-      title: '100% Browser-Based — Zero Data Uploads',
-      description: 'All processing happens locally in your browser using the WASM-powered ZXing engine. Your images and decoded content never leave your device. There are no server uploads, no API calls, and no cloud processing. Your data stays private.',
+      title: '100% Private — Nothing Leaves Your Device',
+      description: 'All decoding happens right in your browser. Your images and decoded content never leave your device. No uploads, no servers, no cloud processing. Your data stays completely private.',
       badge: 'Zero Uploads',
     },
   ];
@@ -1151,8 +1151,8 @@ function SecuritySection() {
     <SectionWrapper className="bg-background" id="security">
       <SectionHeader
         badge="Security"
-        title="Built-In Security That Protects You Automatically"
-        description="Three security functions and zero server uploads — your decoded data is safe from malicious QR codes and data leaks."
+        title="Built-In Safety That Protects You Automatically"
+        description="Dangerous links are blocked, code is made safe, and nothing leaves your device. Free and private."
         badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
       <motion.div
@@ -1191,37 +1191,37 @@ function SecuritySection() {
 function BarcodeFormatsSection() {
   const vp = useInViewViewport({ once: true, margin: '-40px' });
   const formats2D = [
-    { name: 'QR Code', desc: 'The most popular 2D barcode. Used for URLs, WiFi configs, vCards, payments, and more.', use: 'Marketing, payments, WiFi, contact sharing' },
-    { name: 'Data Matrix', desc: 'High-density 2D code that can be very small while holding significant data. Extremely robust against damage.', use: 'Healthcare, pharma, manufacturing part marking' },
-    { name: 'Aztec Code', desc: '2D barcode that does not require a quiet zone, making it ideal for limited space applications.', use: 'Transport tickets, boarding passes' },
-    { name: 'PDF417', desc: 'Stacked linear barcode format capable of encoding large amounts of data including binary and text.', use: 'ID cards, boarding passes, shipping labels' },
+    { name: 'QR Code', desc: 'The square codes you see everywhere — on ads, products, and tickets. Reads web links, WiFi info, contacts, and more.', use: 'Marketing, payments, WiFi, contact sharing' },
+    { name: 'Data Matrix', desc: 'Small square codes used on tiny items. Very strong — can still be read even if partly damaged.', use: 'Healthcare, medicine labels, small parts' },
+    { name: 'Aztec Code', desc: 'Square code that works even in tight spaces. No quiet zone needed around the code.', use: 'Transport tickets, boarding passes' },
+    { name: 'PDF417', desc: 'Tall stacked code that holds a lot of data — even photos and documents.', use: 'ID cards, boarding passes, shipping labels' },
   ];
 
   const formats1D = [
-    { name: 'Code 128', desc: 'High-density linear barcode supporting all 128 ASCII characters. The most versatile 1D format.', use: 'Logistics, shipping, supply chain' },
-    { name: 'Code 39', desc: 'Alphanumeric barcode supporting 43 characters. Widely used in non-retail applications.', use: 'Automotive, defense, inventory tracking' },
-    { name: 'Code 93', desc: 'Compact version of Code 39 with improved data density and built-in error checking.', use: 'Postal services, inventory management' },
-    { name: 'EAN-13', desc: '13-digit barcode standard for retail products worldwide. The most common product barcode.', use: 'Retail products, grocery stores, e-commerce' },
-    { name: 'EAN-8', desc: 'Compact 8-digit version of EAN for small products where EAN-13 is too large.', use: 'Small retail items, compact packaging' },
-    { name: 'UPC-A', desc: '12-digit barcode used primarily in the United States and Canada for retail scanning.', use: 'US retail products, point-of-sale systems' },
-    { name: 'UPC-E', desc: 'Compressed 8-digit version of UPC-A for very small packages.', use: 'Small US retail products' },
-    { name: 'ITF', desc: 'Interleaved 2 of 5 barcode for encoding pairs of digits. High density for numeric data.', use: 'Cartons, packaging, warehousing' },
-    { name: 'Codabar', desc: 'Numeric barcode supporting a few special characters. Used in libraries and blood banks.', use: 'Libraries, blood banks, air parcels' },
+    { name: 'Code 128', desc: 'The most common barcode for shipping labels and packages. Can hold letters, numbers, and symbols.', use: 'Shipping, logistics, warehouse labels' },
+    { name: 'Code 39', desc: 'Older barcode that holds letters and numbers. Still used in many industries.', use: 'Automotive, defense, inventory tracking' },
+    { name: 'Code 93', desc: 'A more compact version of Code 39. Fits more data in less space.', use: 'Postal services, inventory management' },
+    { name: 'EAN-13', desc: 'The barcode on almost every product you buy. 13 digits that identify the product worldwide.', use: 'Retail products, grocery stores, shopping' },
+    { name: 'EAN-8', desc: 'A smaller version of the product barcode for tiny items where the full one won't fit.', use: 'Small retail items, compact packaging' },
+    { name: 'UPC-A', desc: 'The product barcode used in the US and Canada. You see it on everything in stores.', use: 'US retail products, store checkout' },
+    { name: 'UPC-E', desc: 'Compressed version of the US product barcode for very small packages.', use: 'Small US retail products' },
+    { name: 'ITF', desc: 'A barcode for boxes and shipping cartons. Good for numbers-only data.', use: 'Cartons, packaging, warehousing' },
+    { name: 'Codabar', desc: 'A simple barcode used by libraries, blood banks, and shipping companies.', use: 'Libraries, blood banks, air parcels' },
   ];
 
   return (
     <SectionWrapper className="bg-muted/30" id="barcode-formats">
       <SectionHeader
         badge="14 Formats"
-        title="QR Codes, Barcodes, and More — All Auto-Detected"
-        description="No format selection needed. The decoder automatically identifies and decodes 14 barcode formats."
+        title="QR Codes, Product Barcodes, and More — All Free"
+        description="No format selection needed. The decoder finds and reads 14 barcode types automatically. Free and unlimited."
         badgeColor="bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground"
       />
       <div className="space-y-10">
         <div>
           <h3 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
             <QrCode className="h-5 w-5 text-primary" />
-            2D Barcode Formats
+            2D Codes (Square Codes)
           </h3>
           <motion.div
             variants={staggerContainer}
@@ -1252,7 +1252,7 @@ function BarcodeFormatsSection() {
         <div>
           <h3 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
             <BarChart3 className="h-5 w-5 text-primary" />
-            1D Barcode Formats
+            1D Barcodes (Product & Shipping Codes)
           </h3>
           <motion.div
             variants={staggerContainer}
@@ -1283,7 +1283,7 @@ function BarcodeFormatsSection() {
         <div className="text-center">
           <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary/5 dark:bg-primary/15 border border-primary/10 dark:border-primary/20">
             <Zap className="h-5 w-5 text-primary" />
-            <span className="text-sm font-medium text-foreground">WASM-powered — auto-detection, no format selection needed</span>
+            <span className="text-sm font-medium text-foreground">Fast and free — auto-detects the type, no selection needed</span>
           </div>
         </div>
       </div>
@@ -1299,37 +1299,37 @@ function UseCasesSection() {
     {
       icon: Terminal,
       title: 'Developers & Programmers',
-      description: 'Convert decoded QR code data directly into Python or JavaScript code that you can paste into your projects. JSON output provides structured data for APIs and databases. SVG output gives you vector graphics for web and mobile apps.',
+      description: 'Turn QR code data into Python or JavaScript code you can paste right into your projects. JSON output gives you organized data for APIs and databases. SVG output gives you sharp images for web and mobile apps. All free.',
       tags: ['Python Output', 'JavaScript Output', 'JSON API', 'SVG Embed'],
     },
     {
       icon: BarChart3,
       title: 'Data Analysis & Reporting',
-      description: 'Decode barcode data and export as JSON for data pipelines and analysis workflows. Convert batch QR scans to structured data that feeds directly into reporting tools. Raw and Markdown formats are perfect for documentation.',
+      description: 'Decode barcode data and save as JSON for data tools. Turn QR scans into organized data for reports. Plain text and Markdown formats are great for writing docs. Free.',
       tags: ['JSON Export', 'Data Pipelines', 'Raw Text', 'Markdown Docs'],
     },
     {
       icon: GraduationCap,
       title: 'Education & Learning',
-      description: 'Teach students about QR code encoding and data formats by decoding real QR codes into multiple code formats. See how the same data looks in JSON, Python, JavaScript, and HTML. Great for computer science and programming courses.',
+      description: 'Show students how QR codes work by decoding real ones into different code formats. See the same data in JSON, Python, JavaScript, and HTML. Great for programming classes. Free tool for schools.',
       tags: ['Multi-Format', 'Code Examples', 'Visual Learning', 'Free Tool'],
     },
     {
       icon: Palette,
       title: 'Digital Marketing',
-      description: 'Decode marketing QR codes to verify they point to the correct URLs. Extract UTM parameters from campaign QR codes using URL deep parsing. Generate HTML and CSS code to embed QR codes in marketing emails and landing pages.',
+      description: 'Decode marketing QR codes to check they point to the right web pages. Pull out campaign details from QR codes. Get HTML and CSS code to add QR codes to marketing emails and web pages — free.',
       tags: ['URL Parsing', 'UTM Tracking', 'HTML Embed', 'CSS Output'],
     },
     {
       icon: Network,
       title: 'IT & Network Setup',
-      description: 'Decode WiFi QR codes to extract SSID and password for network documentation. WiFi deep parsing gives you the network name, password, and encryption type in a structured format. No more typing passwords from QR codes.',
+      description: 'Decode WiFi QR codes to get the network name and password for your records. Shows you the network name, password, and security type in a clear format. No more typing passwords by hand.',
       tags: ['WiFi Parsing', 'SSID + Password', 'Network Docs', 'Python Script'],
     },
     {
       icon: Briefcase,
       title: 'Business Cards & Networking',
-      description: 'Decode vCard QR codes from business cards to extract contact details in structured JSON format. Deep parsing gives you name, phone, email, organization, and title as separate fields. Export to Python or JavaScript for CRM integration.',
+      description: 'Read business card QR codes and get all the contact details in organized JSON format. Shows you name, phone, email, company, and job title as separate fields. Easy to save to your contacts or CRM. Free.',
       tags: ['vCard Parsing', 'Contact Data', 'CRM Integration', 'JSON Export'],
     },
   ];
@@ -1342,10 +1342,10 @@ function UseCasesSection() {
             Use Cases
           </Badge>
           <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white mb-3">
-            Barcode-to-Code Conversion for Every Industry
+            Barcode-to-Code Conversion for Everyone — Free
           </h2>
           <p className="text-white/80 max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
-            From developers to marketers, see how professionals use QREndless decoder to convert barcodes into production-ready code.
+            From developers to marketers — see how people use this free decoder to turn barcodes into ready-to-use code.
           </p>
         </div>
         <motion.div
@@ -1391,35 +1391,35 @@ function ProblemsSolvedSection() {
   const problems = [
     {
       problem: 'Need QR data in my Python script',
-      solution: 'Direct Python code output generates a ready-to-run script with the decoded content, auto-detected type, and deep parsing for vCard, WiFi, and URL data. Proper string escaping handles quotes, newlines, and backslashes.',
+      solution: 'Pick the Python format and get a ready-to-run script with the decoded content. Contact cards, WiFi info, and web links are organized for you. Special characters are handled safely. Free.',
     },
     {
-      problem: 'QR codes contain dangerous URLs',
-      solution: 'sanitizeHref() automatically blocks javascript:, data:, and vbscript: protocol schemes. Dangerous URLs are replaced with a safe placeholder, preventing XSS attacks from malicious QR codes.',
+      problem: 'QR codes might have dangerous links',
+      solution: 'Dangerous links are blocked automatically. Links that try to run harmful code are replaced with a safe notice. This stops bad QR codes from hurting your device.',
     },
     {
-      problem: 'Need to embed QR code in my website',
-      solution: 'HTML and CSS format outputs generate ready-to-use code with the QR code embedded as a Base64 data URL. HTML includes a safe link for URL content. CSS provides a background-image class. Both are copy-paste ready.',
+      problem: 'Need to add a QR code to my website',
+      solution: 'Pick the HTML or CSS format. You get ready-to-use code with the QR image included. HTML has a clickable link for web addresses. CSS gives you a background image class. Just copy and paste.',
     },
     {
-      problem: 'Want structured data from vCard QR codes',
-      solution: 'Deep vCard parsing extracts name, phone numbers, emails, organization, job title, URLs, addresses, and notes into structured fields. Available in JSON, Python, and JavaScript outputs with named properties.',
+      problem: 'Want organized data from contact QR codes',
+      solution: 'Contact card QR codes are automatically read into separate fields: name, phone numbers, emails, company, job title, websites, and addresses. Available in JSON, Python, and JavaScript.',
     },
     {
       problem: 'My decoded text has special characters',
-      solution: 'escapeForCode() handles backslashes, double quotes, single quotes, newlines, carriage returns, and tabs in Python and JavaScript outputs. The generated code is always syntactically valid and safe to run.',
+      solution: 'Special characters like quotes, newlines, and backslashes are handled safely in Python and JavaScript code. The code you get always works correctly — no syntax errors.',
     },
     {
-      problem: 'Need to document QR code contents',
-      solution: 'Markdown format generates a snippet with an embedded QR code image link and a blockquote showing content type, barcode format, and decoded text. Perfect for README files, wikis, and technical documentation.',
+      problem: 'Need to write about QR code contents',
+      solution: 'Pick the Markdown format. You get a snippet with the QR image and content details. Perfect for adding to README files, docs, and wikis. Free download.',
     },
     {
-      problem: 'QR content too large for standard codes',
-      solution: 'ECC fallback first tries M level error correction, then L level for reduced error correction overhead, and finally provides a graceful capacity-exceeded state. This maximizes the chance of successful encoding.',
+      problem: 'QR code content is very long',
+      solution: 'The decoder tries multiple settings to read even large codes. If the content is too long for a standard QR, you still get all the code format outputs for the text data.',
     },
     {
-      problem: 'Need WiFi password from QR code',
-      solution: 'Deep WiFi parsing automatically extracts the SSID (network name), password, encryption type (WPA/WEP/nopass), and hidden network flag. Available in JSON, Python, and JavaScript formats with named fields.',
+      problem: 'Need WiFi password from a QR code',
+      solution: 'Upload a WiFi QR code and the decoder shows you the network name, password, and security type right away. Available in JSON, Python, and JavaScript formats. Free.',
     },
   ];
 
@@ -1474,23 +1474,24 @@ function FreeFeaturesSection() {
   const vp = useInViewViewport({ once: true, margin: '-40px' });
   const vp2 = useInViewViewport({ once: true });
   const freeItems = [
-    '9 code output formats — Raw, JSON, SVG, HTML, Base64, CSS, Markdown, Python, JavaScript',
-    '14 barcode formats auto-detected — QR, Data Matrix, Aztec, PDF417, Code 128, EAN-13, and more',
-    'Deep vCard parsing — name, phone, email, org, title, URLs, addresses, notes',
-    'Deep WiFi parsing — SSID, password, encryption, hidden',
-    'Deep URL parsing — protocol, hostname, pathname, query, hash',
-    'Auto content type detection — URL, email, phone, WiFi, vCard, SMS, geo, text',
-    'sanitizeHref() — blocks javascript:/data:/vbscript: protocols',
-    'escapeHtml() — prevents XSS in HTML output',
-    'escapeForCode() — valid Python and JavaScript syntax',
-    'WASM-powered ZXing decoding engine',
-    'ECC fallback — M level, L level, graceful capacity handling',
-    'SVG re-generation from decoded content',
-    'Base64 data URL generation for embedded images',
-    'One-click copy to clipboard',
-    'Download as formatted file with correct extension',
-    '100% browser-based — zero server uploads',
-    'Works offline after page loads',
+    '9 code output formats — all free, no limits',
+    '14 barcode types auto-detected — QR, EAN, UPC, Code 128, and more',
+    'Contact card reading — name, phone, email, company, all free',
+    'WiFi password reading — network name, password, security type',
+    'Web link reading — domain, path, and all details shown',
+    'Smart content detection — finds the type automatically',
+    'Dangerous link blocking — keeps you safe from bad QR codes',
+    'Safe HTML output — made safe for any website',
+    'Safe code output — Python and JavaScript always work correctly',
+    'Fast decoding that runs right in your browser',
+    'Can read slightly damaged codes — tries harder so you don't have to',
+    'SVG image output — make any size without getting blurry',
+    'Image code (Base64) output — paste directly into your code',
+    'One-click copy to clipboard — free and unlimited',
+    'Download as file with the right extension — always free',
+    '100% private — nothing leaves your device, ever',
+    'Works offline after the page loads — no internet needed',
+    'No sign up, no account, no email, no credit card — just use it',
   ];
 
   return (
@@ -1551,83 +1552,83 @@ function FAQSection() {
   const faqs = [
     {
       q: 'How to decode QR code from image?',
-      a: 'Upload any barcode or QR code image (PNG, JPG, WebP, BMP, GIF) by dragging and dropping or clicking to select. The WASM-powered ZXing engine decodes it instantly. You then see the decoded content and can convert it to 9 different code formats.',
+      a: 'Upload any QR code or barcode image (PNG, JPG, WebP, BMP, GIF) by dragging and dropping or clicking to pick a file. It decodes instantly right in your browser. Then you can convert it to 9 different code formats — all free.',
     },
     {
       q: 'What code formats can I convert a QR code to?',
-      a: 'QREndless converts decoded QR code content into 9 code formats: Raw (plain text), JSON (structured data), SVG (vector graphic), HTML (web page), Base64 (data URL), CSS (background image), Markdown (documentation), Python (script), and JavaScript (code).',
+      a: '9 formats: plain text (Raw), organized data (JSON), sharp image (SVG), web page (HTML), image code (Base64), style code (CSS), documentation (Markdown), Python script, and JavaScript code. All free and unlimited.',
     },
     {
       q: 'How to convert QR code to Python code?',
-      a: 'Upload a QR code image and select the Python format. QREndless generates a complete Python script with the decoded content, auto-detected type, and deep parsing for vCard, WiFi, and URL data. The script includes proper string escaping for special characters.',
+      a: 'Upload a QR code image and pick the Python format. You get a ready-to-run Python script with the decoded content. Contact cards, WiFi info, and web links are automatically organized for you. Special characters are handled safely.',
     },
     {
       q: 'How to convert QR code to JavaScript code?',
-      a: 'Upload a QR code image and select the JavaScript format. QREndless generates ready-to-run JavaScript code with decoded content, type detection, and deep parsing for vCard, WiFi, and URL data. URL sanitization blocks dangerous protocols for security.',
+      a: 'Upload a QR code image and pick the JavaScript format. You get ready-to-run JavaScript code with the decoded content. Dangerous links are blocked automatically. Safe for all special characters.',
     },
     {
       q: 'Can I decode a vCard QR code to JSON?',
-      a: 'Yes. When you upload a vCard QR code, the JSON format automatically deep-parses the vCard into structured fields: name, phones, emails, organization, title, URLs, addresses, and notes. Each field is extracted into a clean JSON object.',
+      a: 'Yes! When you upload a contact card (vCard) QR code, the JSON format automatically shows you all the details: name, phones, emails, company, job title, websites, addresses, and notes. All organized and ready to use.',
     },
     {
       q: 'How to get WiFi password from QR code?',
-      a: 'Upload a WiFi QR code image and select the JSON or Python format. The decoder deep-parses the WiFi string to extract the SSID (network name), password, encryption type (WPA/WEP/nopass), and hidden flag.',
+      a: 'Upload a WiFi QR code and pick JSON or Python format. The decoder shows you the network name, password, and security type right away. No more typing long passwords by hand. Free and unlimited.',
     },
     {
       q: 'What barcode formats are supported?',
-      a: 'The decoder supports 14 barcode formats: QR Code, Data Matrix, Aztec, PDF417 (2D) and Code 128, Code 39, Code 93, EAN-13, EAN-8, UPC-A, UPC-E, ITF, Codabar (1D). All are auto-detected — no manual selection needed.',
+      a: '14 types — all auto-detected, no manual selection needed. Square codes: QR Code, Data Matrix, Aztec, PDF417. Product/shipping barcodes: Code 128, Code 39, Code 93, EAN-13, EAN-8, UPC-A, UPC-E, ITF, Codabar.',
     },
     {
       q: 'Is this QR code decoder free?',
-      a: 'Yes, every feature is completely free forever. No premium tiers, no subscriptions, no credit card required, no sign-up needed, no watermarks, no feature limits, and no usage caps. All 9 code formats and 14 barcode formats are free.',
+      a: 'Yes, everything is 100% free forever. No paid plans, no subscriptions, no credit card, no sign up, no watermarks, no limits, and no usage caps. All 9 code formats and 14 barcode types are completely free.',
     },
     {
       q: 'Does the decoder work offline?',
-      a: 'Yes, the decoder is 100% browser-based. Once the page loads, it works without an internet connection. All decoding happens locally using the WASM-powered ZXing engine. No data is ever uploaded to any server.',
+      a: 'Yes! Once the page loads, it works without internet. All decoding happens right in your browser. No data is ever uploaded to any server. Your images and decoded content stay on your device.',
     },
     {
-      q: 'How does the decoder handle security?',
-      a: 'Three security functions protect you: sanitizeHref() blocks dangerous URL protocols (javascript:, data:, vbscript:), escapeHtml() prevents XSS in HTML output, and escapeForCode() ensures valid Python/JavaScript syntax. All processing is browser-based with zero uploads.',
+      q: 'How does the decoder keep me safe?',
+      a: 'Three ways: (1) Dangerous links are blocked — bad QR codes can't run harmful code on your device. (2) HTML output is made safe for any website. (3) Python and JavaScript code always works correctly. Plus, nothing leaves your device — no uploads, no servers.',
     },
     {
       q: 'How to convert QR code to SVG?',
-      a: 'Upload a QR code image and select the SVG format. The decoder re-generates the QR code as a clean SVG vector graphic that scales to any size without quality loss. You can edit it in design tools or embed it in websites.',
+      a: 'Upload a QR code image and pick the SVG format. You get a clean image you can make any size without getting blurry. Great for print, websites, and design tools. Free download.',
     },
     {
       q: 'How to embed QR code in HTML website?',
-      a: 'Upload a QR code image and select the HTML format. QREndless generates a complete HTML document with the decoded content and an embedded QR code image using a Base64 data URL. All text is HTML-escaped to prevent XSS.',
+      a: 'Upload a QR code and pick the HTML format. You get a ready-made web page with the decoded content and QR image included. Web links become clickable. All text is safe for any website.',
     },
     {
-      q: 'What is deep parsing in the decoder?',
-      a: 'Deep parsing automatically extracts structured fields from special QR code types. vCard codes are parsed into name, phone, email, org, title, URLs, addresses, and notes. WiFi codes into SSID, password, encryption, and hidden. URL codes into protocol, domain, path, query, and hash.',
+      q: 'What is smart reading in the decoder?',
+      a: 'Smart reading automatically pulls out details from special QR codes. Contact cards show name, phone, email, company. WiFi codes show network name, password, security. Web links show domain, path, and all details. You get organized data, not just raw text.',
     },
     {
       q: 'Can I decode barcodes as well as QR codes?',
-      a: 'Yes, the decoder auto-detects and decodes 14 barcode formats including 2D codes (QR Code, Data Matrix, Aztec, PDF417) and 1D barcodes (Code 128, Code 39, Code 93, EAN-13, EAN-8, UPC-A, UPC-E, ITF, Codabar).',
+      a: 'Yes! The decoder reads 14 barcode types automatically — square codes (QR, Data Matrix, Aztec, PDF417) and product/shipping barcodes (EAN-13, UPC-A, Code 128, and more). No selection needed.',
     },
     {
       q: 'How to convert QR code to Markdown?',
-      a: 'Upload a QR code image and select the Markdown format. QREndless generates a Markdown snippet with an embedded QR code image link and a blockquote showing content type, barcode format, and decoded text. Perfect for README files.',
+      a: 'Upload a QR code and pick the Markdown format. You get a Markdown snippet with the QR image and content details. Perfect for adding to README files, docs, and wikis.',
     },
     {
       q: 'What is the Base64 format output?',
-      a: 'The Base64 format outputs a data URL string of the re-generated QR code image encoded in Base64. You can use this directly in HTML img src attributes, CSS background-image properties, or any application that accepts Base64 images.',
+      a: 'An image code you can paste directly into HTML, CSS, or any app that takes image codes. No need for a separate image file. Just copy and paste.',
     },
     {
       q: 'How to use QR code as CSS background?',
-      a: 'Upload a QR code image and select the CSS format. QREndless generates a CSS class with background-image set to the Base64 data URL of the QR code. Apply the class to any HTML element to display the QR code as a background.',
+      a: 'Upload a QR code and pick the CSS format. You get a CSS class that shows the QR code as a background image. Just copy the CSS and add the class to any HTML element.',
     },
     {
-      q: 'What is ECC fallback in the decoder?',
-      a: 'ECC (Error Correction Capacity) fallback handles QR codes with reduced error correction. The decoder first tries M level, then L level if M fails, then provides a graceful capacity-exceeded state. This maximizes decoding success.',
+      q: 'Can the decoder read damaged QR codes?',
+      a: 'Yes, the decoder tries harder when a code is slightly damaged. It uses multiple attempts with different settings to maximize the chance of reading the code. Free and automatic.',
     },
     {
       q: 'Does the decoder work on mobile?',
-      a: 'Yes, the decoder is fully mobile-optimized. Upload images from your photo library or camera roll. The responsive layout adapts to all screen sizes. All 9 code format outputs are accessible and copyable on mobile devices.',
+      a: 'Yes, fully mobile-friendly. Upload images from your photo library or camera. The layout adapts to all screen sizes. All 9 code formats work and can be copied on mobile. Free on any device.',
     },
     {
       q: 'How does auto content detection work?',
-      a: 'The decoder identifies content type by checking URI prefixes: URLs (http/https), emails (mailto:), phones (tel:), WiFi (WIFI:), vCards (BEGIN:VCARD), SMS (smsto:), geo (geo:), and plain text. The type is shown in the UI and used for deep parsing.',
+      a: 'The decoder figures out what type of data is in the QR code automatically: web links, emails, phone numbers, WiFi settings, contact cards, text messages, locations, or plain text. The type is shown and used to organize the data for you.',
     },
   ];
 
@@ -1676,7 +1677,7 @@ function FinalCTASection() {
     { icon: Zap, text: 'No Sign-Up Needed' },
     { icon: QrCode, text: '14 Barcode Formats' },
     { icon: Shield, text: '100% Browser-Based' },
-    { icon: Sparkles, text: 'Deep Parsing' },
+    { icon: Sparkles, text: 'Smart Reading' },
   ];
 
   return (
@@ -1690,7 +1691,7 @@ function FinalCTASection() {
             Ready to Decode Your QR Code or Barcode?
           </h2>
           <p className="text-white/90 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
-            Upload any barcode image and convert decoded content to 9 code formats. Deep vCard, WiFi, and URL parsing. Security built in. All free, forever. No sign-up required.
+            Upload any barcode image and get the data in 9 formats. Reads contacts, WiFi passwords, and web links automatically. Built-in safety. All free, forever. No sign up needed.
           </p>
         </div>
         <div className="flex flex-wrap justify-center gap-3" role="list" aria-label="Key benefits">
@@ -1705,7 +1706,7 @@ function FinalCTASection() {
           })}
         </div>
         <p className="text-white/60 text-xs">
-          QREndless · 100% Browser-Based Decoding · No Server Processing · Your Data Never Leaves Your Device
+          QREndless · 100% Free · No Sign Up · Your Data Stays on Your Device
         </p>
       </div>
     </section>
@@ -1722,37 +1723,37 @@ function RelatedToolsSection() {
     {
       icon: ScanLine,
       name: 'QR Code Scanner',
-      description: 'Scan QR codes from images or camera with 13+ barcode format support, PII masking, and CSV export.',
+      description: 'Scan QR codes from images or camera. Reads 13+ barcode types. Free, with privacy masking and CSV export.',
       mode: 'scanner' as AppMode,
     },
     {
       icon: Sparkles,
       name: 'QR Code Enhancer',
-      description: 'Fix blurry QR codes, upscale to 4K/8K resolution, and increase error correction levels.',
+      description: 'Fix blurry QR codes and make them sharp again. Upscale to 4K/8K size. Free and easy.',
       mode: 'converter' as AppMode,
     },
     {
       icon: QrCode,
       name: 'QR Code Generator',
-      description: 'Create QR codes for 1,469+ types: URLs, WiFi, vCard, UPI, email, phone, SMS, and more.',
+      description: 'Make QR codes for 1,469+ types: web links, WiFi, contacts, payments, email, phone, and more. Free.',
       mode: 'single' as AppMode,
     },
     {
       icon: Palette,
       name: 'QR Code Customizer',
-      description: 'Customize QR codes with brand colors, logo embedding, gradients, frames, and 35+ fonts.',
+      description: 'Add your brand colors, logo, gradients, and frames to QR codes. 35+ fonts. Free.',
       mode: 'customize' as AppMode,
     },
     {
       icon: Lock,
       name: 'QR Code Password Protect',
-      description: 'Encrypt QR codes with AES-256 password protection. Only authorized viewers can scan.',
+      description: 'Add password protection to QR codes. Only people with the password can read them. Free.',
       mode: 'protect' as AppMode,
     },
     {
       icon: Layers,
       name: 'Bulk QR Generator',
-      description: 'Generate up to 5,000 QR codes at once with print-ready grid PDFs, labels, and CSV import.',
+      description: 'Make up to 5,000 QR codes at once. Print-ready PDFs and labels. Import from CSV. Free.',
       mode: 'bulk' as AppMode,
     },
   ];
