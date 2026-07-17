@@ -1246,3 +1246,28 @@ Stage Summary:
 - Hamburger is instant (no debounce), butter-smooth 3-line → X animation
 - Tool navigation is instant — mode switches on click, drawer slides away in parallel
 - All interactions tested and verified on mobile viewport (375x812)
+
+---
+Task ID: mobile-drawer-fix
+Agent: Main Agent
+Task: Fix mobile navigation drawer not showing full screen - clipped to header height
+
+Work Log:
+- Diagnosed issue: MobileNavDrawer was rendered inside <header> which has `contain: layout style paint`
+- CSS containment `contain: paint` creates a new containing block that clips position:fixed children to the parent's bounds
+- Drawer was only 56px tall (header height) instead of full screen (812px)
+- Overlay was also only 56px tall
+- Fix: Moved MobileNavDrawer OUTSIDE the <header> element using React.Fragment
+- Changed AppHeader return from <header>...</header> to <Fragment><header>...</header><MobileNavDrawer/></Fragment>
+- Added Fragment import from React
+- Verified drawer now renders at full screen height (812px on mobile)
+- Verified overlay also renders full screen
+- Verified tool navigation works (click Scanner → title changes, drawer closes)
+- Verified hamburger toggle open/close works
+- Verified desktop header unchanged (no hamburger, 3 quick tools + dropdown)
+- Zero console errors
+
+Stage Summary:
+- MobileNavDrawer moved outside header to escape CSS containment clipping
+- Drawer now renders at full viewport height correctly
+- All mobile navigation flows working: open, close, tool click, overlay click

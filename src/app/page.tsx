@@ -37,7 +37,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 
-import { useState, useCallback, useEffect, useMemo, memo, useRef } from 'react';
+import { useState, useCallback, useEffect, useMemo, memo, useRef, Fragment } from 'react';
 import dynamic from 'next/dynamic';
 import { ScrollRootProvider } from '@/lib/scroll-root-context';
 
@@ -442,6 +442,7 @@ function AppHeader() {
   }, [setMode]);
 
   return (
+    <Fragment>
     <header className="shrink-0 w-full bg-background/95 border-b border-border/40 z-50" style={{ contain: 'layout style paint' }}>
       <div className="mx-auto flex h-14 sm:h-14 max-w-7xl items-center px-2 sm:px-4 gap-1 sm:gap-3">
         {/* Brand / Home link — always visible */}
@@ -582,15 +583,17 @@ function AppHeader() {
           />
         </div>
       </div>
-
-      {/* ── GPU-Accelerated Mobile Navigation Drawer ── */}
-      <MobileNavDrawer
-        isOpen={mobileMenuOpen}
-        onClose={() => setMobileMenuOpen(false)}
-        mode={mode}
-        onNavClick={handleMobileNavClick}
-      />
     </header>
+    {/* ── GPU-Accelerated Mobile Navigation Drawer ── */}
+    {/* Rendered OUTSIDE <header> because header has `contain: layout style paint` 
+        which clips position:fixed children to the header's bounds. */}
+    <MobileNavDrawer
+      isOpen={mobileMenuOpen}
+      onClose={() => setMobileMenuOpen(false)}
+      mode={mode}
+      onNavClick={handleMobileNavClick}
+    />
+    </Fragment>
   );
 }
 
