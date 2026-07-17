@@ -1067,3 +1067,37 @@ Stage Summary:
 - Desktop: pt-14 (56px) top padding for comfortable visual balance
 - Mobile: pt-8 (32px) top padding for appropriate mobile spacing
 - Content remains vertically centered with improved top clearance
+
+---
+Task ID: 5
+Agent: Main Agent
+Task: Fix Decoder QR preview section text (badges/bottom info) to match QR Generator layout
+
+Work Log:
+- Analyzed two uploaded screenshots using VLM to compare QR Generator vs Decoder preview layouts
+- Read QRPreview.tsx (QR Generator showcase mode) and QRPreviewShowcase in DecoderApp.tsx
+- Identified key layout differences:
+  1. Container: Decoder had `pt-8 sm:pt-14` (too much top padding) vs QR Generator's `justify-start pt-1` / `justify-center py-0 sm:py-4`
+  2. Top badges: Decoder mobile `text-[7px] px-1 py-0 h-1.5` vs QR Generator `text-[9px] px-1.5 py-0.5 h-2`
+  3. Top badges margin: Decoder `mb-3 sm:mb-4` vs QR Generator `mb-2 sm:mb-3`
+  4. Bottom info strip: Decoder only showed on desktop, missing mobile version
+  5. QR image container: Missing `px-3` on mobile for Decoder
+  6. Top-left badge inside QR image: Mobile styling mismatch (text-[6px] vs text-[10px])
+  7. Bottom-right badge: Used `text-primary` instead of `text-foreground` matching QR Generator
+- Applied fixes to DecoderApp.tsx QRPreviewShowcase function:
+  - Changed container to match QR Generator: `justify-start pt-1` (mobile) / `justify-center py-0 sm:py-4` (desktop)
+  - Updated top badges mobile styling: `text-[9px] px-1.5 py-0.5` with `h-2 w-2` icons (was `text-[7px] px-1 py-0` with `h-1.5 w-1.5`)
+  - Adjusted top badges margin-bottom: `mb-2 sm:mb-3` (was `mb-3 sm:mb-4`)
+  - Added `px-3` padding to mobile QR image container
+  - Fixed top-left badge inside QR: mobile `px-1.5 py-0.5 text-[10px]` (was `px-1 py-0 text-[6px]`), desktop `top-1 sm:top-1.5 left-1 sm:left-2` (was `top-1 left-1`)
+  - Changed bottom-right badge text color from `text-primary` to `text-foreground`
+  - Added mobile bottom info strip (was missing — only desktop was shown), matching QR Generator's mobile layout
+  - Updated desktop bottom info strip to use `text-emerald-400/50` for Shield icon (was `text-primary/40`), matching QR Generator
+- Ran lint: 0 errors, 3 pre-existing warnings
+- Verified with agent-browser: Decoder preview layout now matches QR Generator showcase mode
+
+Stage Summary:
+- Decoder QR preview section now matches QR Generator's layout pattern
+- Container padding, badge sizing, badge spacing, and bottom info strip all aligned
+- Added mobile bottom info strip that was previously missing
+- All badge styling now consistent between the two tools

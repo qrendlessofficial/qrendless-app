@@ -788,7 +788,7 @@ function QRPreviewShowcase() {
   }, [qrDataUrl, content]);
 
   return (
-    <div className="flex flex-col items-center justify-center w-full h-full relative overflow-hidden pt-8 sm:pt-14" aria-label="Decoded QR code preview">
+    <div className={`flex flex-col items-center w-full h-full relative overflow-hidden ${isMobile ? 'justify-start pt-1' : 'justify-center py-0 sm:py-4'}`} aria-label="Decoded QR code preview">
       {/* Background glow — uses primary theme color */}
       {!isMobile && (
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
@@ -799,18 +799,18 @@ function QRPreviewShowcase() {
       )}
 
       {/* Top badges */}
-      <div className={`relative z-10 flex items-center ${isMobile ? 'gap-1 mb-1' : 'gap-1.5 sm:gap-2 mb-3 sm:mb-4'}`}>
-        <Badge className={`bg-white/15 text-white border-white/20 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}><Zap className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />LIVE</Badge>
-        <Badge className={`bg-white/20 text-white border-white/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}><CheckCircle2 className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />DECODED</Badge>
-        <Badge className={`bg-white/20 text-white border-white/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}><Code2 className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />{typeLabel.toUpperCase()}</Badge>
-        <Badge className={`bg-primary/20 text-white border-primary/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}>
-          {barcodeFormat === 'QR_CODE' ? <QrCode className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} /> : <Barcode className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />}
+      <div className={`relative z-10 flex items-center ${isMobile ? 'gap-1 mb-0.5' : 'gap-1.5 sm:gap-2 mb-2 sm:mb-3'}`}>
+        <Badge className={`bg-white/15 text-white border-white/20 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[9px] px-1.5 py-0.5' : 'text-[10px]'}`}><Zap className={`${isMobile ? 'h-2 w-2' : 'h-2.5 w-2.5'}`} />LIVE</Badge>
+        <Badge className={`bg-white/20 text-white border-white/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[9px] px-1.5 py-0.5' : 'text-[10px]'}`}><CheckCircle2 className={`${isMobile ? 'h-2 w-2' : 'h-2.5 w-2.5'}`} />DECODED</Badge>
+        <Badge className={`bg-white/20 text-white border-white/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[9px] px-1.5 py-0.5' : 'text-[10px]'}`}><Code2 className={`${isMobile ? 'h-2 w-2' : 'h-2.5 w-2.5'}`} />{typeLabel.toUpperCase()}</Badge>
+        <Badge className={`bg-primary/20 text-white border-primary/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[9px] px-1.5 py-0.5' : 'text-[10px]'}`}>
+          {barcodeFormat === 'QR_CODE' ? <QrCode className={`${isMobile ? 'h-2 w-2' : 'h-2.5 w-2.5'}`} /> : <Barcode className={`${isMobile ? 'h-2 w-2' : 'h-2.5 w-2.5'}`} />}
           {formatLabel.toUpperCase()}
         </Badge>
       </div>
 
       {/* Decoded Image Preview — square aspect ratio matching QR Generator */}
-      <div className={`relative z-10 flex items-center justify-center ${isMobile ? '' : 'flex-1 min-h-0 w-full px-3 sm:px-6'}`}>
+      <div className={`relative z-10 flex items-center justify-center ${isMobile ? 'px-3' : 'flex-1 min-h-0 w-full px-3 sm:px-6'}`}>
         {previewImage ? (
           <div className="relative" style={{
             width: isMobile ? '62%' : '58%',
@@ -837,11 +837,11 @@ function QRPreviewShowcase() {
                 {/* Format badge — bottom right */}
                 <div className={`absolute -bottom-1 -right-1 flex items-center gap-0.5 bg-white/95 dark:bg-slate-800/95 backdrop-blur-sm border border-white/50 rounded-lg shadow-lg z-10 ${isMobile ? 'px-1 py-0' : 'px-1.5 py-0.5'}`}>
                   {barcodeFormat === 'QR_CODE' ? <QrCode className={`text-primary ${isMobile ? 'h-2 w-2' : 'h-2.5 w-2.5'}`} /> : <Barcode className={`text-primary ${isMobile ? 'h-2 w-2' : 'h-2.5 w-2.5'}`} />}
-                  <span className={`text-[9px] sm:text-[10px] font-bold text-primary tabular-nums`}>{formatLabel}</span>
+                  <span className={`text-[9px] sm:text-[10px] font-bold text-foreground tabular-nums`}>{formatLabel}</span>
                 </div>
                 {/* Content type badge — top left */}
-                <div className={`bg-black/25 backdrop-blur-sm border border-white/10 rounded-md z-10 flex items-center gap-0.5 ${isMobile ? 'absolute top-0.5 left-0.5 px-1 py-0' : 'absolute top-1 left-1 px-1.5 py-0.5'}`}>
-                  <span className={`${isMobile ? 'text-[6px]' : 'text-[8px]'} font-semibold text-white/75`}>{barcodeFormat === 'QR_CODE' ? typeLabel.toUpperCase() : formatLabel.toUpperCase()}</span>
+                <div className={`bg-black/25 backdrop-blur-sm border border-white/10 rounded-md z-10 flex items-center gap-0.5 ${isMobile ? 'absolute top-0.5 left-0.5 px-1.5 py-0.5' : 'absolute top-1 sm:top-1.5 left-1 sm:left-2 px-1 sm:px-1.5 py-0.5'}`}>
+                  <span className={`${isMobile ? 'text-[10px]' : 'text-[8px]'} font-semibold text-white/75`}>{barcodeFormat === 'QR_CODE' ? typeLabel.toUpperCase() : formatLabel.toUpperCase()}</span>
                 </div>
               </div>
             </div>
@@ -900,9 +900,32 @@ function QRPreviewShowcase() {
         </div>
       )}
 
-      {/* Bottom info strip — desktop only */}
-      {!isMobile && (
-        <div className="relative z-10 flex flex-col items-center gap-1.5 w-full px-3 sm:px-6 mt-2 sm:mt-3">
+      {/* Bottom info strip — mobile + desktop */}
+      {isMobile ? (
+        <div className="relative z-10 flex flex-col items-center gap-1 w-full px-3 mt-1.5">
+          {/* Detail pills row — compact for mobile */}
+          <div className="flex items-center justify-center gap-1 text-[8px] text-white/50 flex-wrap">
+            <span className="flex items-center gap-0.5">
+              <Code2 className="h-2 w-2 text-white/40" />
+              <span>{typeLabel}</span>
+            </span>
+            <span className="text-white/20">|</span>
+            <span className="flex items-center gap-0.5">
+              <QrCode className="h-2 w-2 text-white/40" />
+              <span>{formatLabel}</span>
+            </span>
+            <span className="text-white/20">|</span>
+            <span className="uppercase font-medium">{content?.length ?? 0} chars</span>
+          </div>
+          {/* Privacy */}
+          <div className="flex items-center gap-0.5">
+            <Shield className="h-2 w-2 text-emerald-400/50" />
+            <span className="text-[7px] text-white/30">100% browser-based · Zero server processing</span>
+          </div>
+        </div>
+      ) : (
+        <div className="relative z-10 flex flex-col items-center gap-1.5 sm:gap-2 w-full px-3 sm:px-6 mt-2 sm:mt-3">
+          {/* Detail pills row */}
           <div className="flex items-center justify-center gap-1.5 sm:gap-2.5 text-[10px] text-white/50 flex-wrap">
             <span className="flex items-center gap-0.5">
               <Code2 className="h-2.5 w-2.5 text-white/40" />
@@ -916,8 +939,9 @@ function QRPreviewShowcase() {
             <span className="text-white/20">|</span>
             <span className="uppercase font-medium">{content?.length ?? 0} chars</span>
           </div>
+          {/* Privacy footer */}
           <div className="flex items-center gap-0.5 sm:gap-1">
-            <Shield className="h-2.5 w-2.5 text-primary/40" />
+            <Shield className="h-2.5 w-2.5 text-emerald-400/50" />
             <span className="text-[9px] text-white/30">100% browser-based · Zero server processing</span>
           </div>
         </div>
