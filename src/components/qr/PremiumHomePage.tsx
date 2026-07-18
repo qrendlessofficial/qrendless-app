@@ -30,6 +30,7 @@ import {
   Pencil,
   Code2,
 } from 'lucide-react';
+import { fadeUp, staggerContainer } from '@/lib/animation-variants';
 import PremiumFooter from '@/components/shared/PremiumFooter';
 
 // ─── Constants ──────────────────────────────────────────────────────────────
@@ -123,22 +124,6 @@ const TOOLS = [
 ] as const;
 
 const POPULAR_TYPES = getActivePopularTypes();
-
-// ─── Animation Variants ──────────────────────────────────────────────────────
-
-const fadeUp = {
-  hidden: { opacity: 0, y: 24 },
-  visible: (i: number) => ({
-    opacity: 1,
-    y: 0,
-    transition: { delay: i * 0.06, duration: 0.5, ease: [0.25, 0.4, 0.25, 1] },
-  }),
-};
-
-const staggerContainer = {
-  hidden: {},
-  visible: { transition: { staggerChildren: 0.06 } },
-};
 
 const scaleIn = {
   hidden: { opacity: 0, scale: 0.9 },

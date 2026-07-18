@@ -131,58 +131,72 @@ const defaultQRCustomization: QRCustomization = {
   margin: 4,
 };
 
+// ─── Initial State ───────────────────────────────────────────────────────────
+
+const initialProtectState = {
+  activeTab: 'encrypt' as ProtectTab,
+  plaintext: '',
+  encryptPassword: '',
+  encryptedPayload: null as string | null,
+  isEncrypting: false,
+  encryptError: null as string | null,
+  previewDataUrl: null as string | null,
+  isGeneratingPreview: false,
+  qrCustomization: defaultQRCustomization,
+  decryptInput: '',
+  decryptPassword: '',
+  decryptedText: null as string | null,
+  isDecrypting: false,
+  decryptError: null as string | null,
+  generatedPassword: '',
+  pwLength: 16,
+  pwCharsets: { lowercase: true, uppercase: true, numbers: true, symbols: true } as Record<string, boolean>,
+  bulkItems: [] as BulkItem[],
+  bulkPassword: '',
+  useSamePassword: true,
+  isBulkProcessing: false,
+  bulkProgress: 0,
+  downloadFormat: 'png' as ExportFormat,
+  isDownloading: false,
+  encryptHistory: [] as EncryptHistoryEntry[],
+};
+
 // ─── Store ─────────────────────────────────────────────────────────────────────
 
 export const useProtectStore = create<ProtectState>((set) => ({
+  ...initialProtectState,
+
   // Active tab
-  activeTab: 'encrypt',
   setActiveTab: (tab) => set({ activeTab: tab }),
 
   // Encrypt mode
-  plaintext: '',
   setPlaintext: (text) => set({ plaintext: text, encryptError: null }),
-  encryptPassword: '',
   setEncryptPassword: (pw) => set({ encryptPassword: pw, encryptError: null }),
-  encryptedPayload: null,
   setEncryptedPayload: (payload) => set({ encryptedPayload: payload }),
-  isEncrypting: false,
   setIsEncrypting: (v) => set({ isEncrypting: v }),
-  encryptError: null,
   setEncryptError: (err) => set({ encryptError: err }),
 
   // QR customization
-  qrCustomization: defaultQRCustomization,
   setQRCustomization: (opts) =>
     set((s) => ({ qrCustomization: { ...s.qrCustomization, ...opts } })),
 
   // QR preview
-  previewDataUrl: null,
   setPreviewDataUrl: (url) => set({ previewDataUrl: url }),
-  isGeneratingPreview: false,
   setIsGeneratingPreview: (v) => set({ isGeneratingPreview: v }),
 
   // Decrypt mode
-  decryptInput: '',
   setDecryptInput: (input) => set({ decryptInput: input, decryptError: null }),
-  decryptPassword: '',
   setDecryptPassword: (pw) => set({ decryptPassword: pw, decryptError: null }),
-  decryptedText: null,
   setDecryptedText: (text) => set({ decryptedText: text }),
-  isDecrypting: false,
   setIsDecrypting: (v) => set({ isDecrypting: v }),
-  decryptError: null,
   setDecryptError: (err) => set({ decryptError: err }),
 
   // Password generator
-  generatedPassword: '',
   setGeneratedPassword: (pw) => set({ generatedPassword: pw }),
-  pwLength: 16,
   setPwLength: (len) => set({ pwLength: len }),
-  pwCharsets: { lowercase: true, uppercase: true, numbers: true, symbols: true },
   setPwCharsets: (cs) => set({ pwCharsets: cs }),
 
   // Bulk mode
-  bulkItems: [],
   setBulkItems: (items) => set({ bulkItems: items }),
   addBulkItem: (item) => set((s) => ({ bulkItems: [...s.bulkItems, item] })),
   removeBulkItem: (id) => set((s) => ({ bulkItems: s.bulkItems.filter((i) => i.id !== id) })),
@@ -190,23 +204,16 @@ export const useProtectStore = create<ProtectState>((set) => ({
     set((s) => ({
       bulkItems: s.bulkItems.map((i) => (i.id === id ? { ...i, ...updates } : i)),
     })),
-  bulkPassword: '',
   setBulkPassword: (pw) => set({ bulkPassword: pw }),
-  useSamePassword: true,
   setUseSamePassword: (v) => set({ useSamePassword: v }),
-  isBulkProcessing: false,
   setIsBulkProcessing: (v) => set({ isBulkProcessing: v }),
-  bulkProgress: 0,
   setBulkProgress: (n) => set({ bulkProgress: n }),
 
   // Download
-  downloadFormat: 'png',
   setDownloadFormat: (f) => set({ downloadFormat: f }),
-  isDownloading: false,
   setIsDownloading: (v) => set({ isDownloading: v }),
 
   // History
-  encryptHistory: [],
   addEncryptHistory: (entry) =>
     set((s) => ({ encryptHistory: [entry, ...s.encryptHistory].slice(0, 50) })),
   clearHistory: () => set({ encryptHistory: [] }),
@@ -236,38 +243,13 @@ export const useProtectStore = create<ProtectState>((set) => ({
       isBulkProcessing: false,
       bulkProgress: 0,
     }),
-  resetAll: () =>
-    set({
-      activeTab: 'encrypt',
-      plaintext: '',
-      encryptPassword: '',
-      encryptedPayload: null,
-      isEncrypting: false,
-      encryptError: null,
-      previewDataUrl: null,
-      isGeneratingPreview: false,
-      qrCustomization: defaultQRCustomization,
-      decryptInput: '',
-      decryptPassword: '',
-      decryptedText: null,
-      isDecrypting: false,
-      decryptError: null,
-      generatedPassword: '',
-      pwLength: 16,
-      pwCharsets: { lowercase: true, uppercase: true, numbers: true, symbols: true },
-      bulkItems: [],
-      bulkPassword: '',
-      useSamePassword: true,
-      isBulkProcessing: false,
-      bulkProgress: 0,
-      downloadFormat: 'png',
-      isDownloading: false,
-    }),
+  resetAll: () => set(initialProtectState),
 }));
 
 // ─── Auto-Save (draft persistence) ──────────────────────────────────────────
 // One-line auto-save. Restore on app load happens in QRProtectApp via
-// restoreAutoSave(). Transient operation flags are excluded.
+// restoreAutoSave(). Transient operation flags and security-sensitive fields
+// (encryptPassword, previewDataUrl) are excluded from localStorage.
 createAutoSave(useProtectStore, 'qrendless-autosave-protect', {
-  exclude: ['isEncrypting', 'isDecrypting', 'isDownloading', 'isGeneratingPreview', 'isBulkProcessing'],
+  exclude: ['isEncrypting', 'isDecrypting', 'isDownloading', 'isGeneratingPreview', 'isBulkProcessing', 'encryptPassword', 'previewDataUrl'],
 });

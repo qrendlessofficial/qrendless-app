@@ -1,14 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, Component, type ReactNode, type ErrorInfo } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Shield,
   Download,
   Copy,
-  AlertTriangle,
-  RotateCcw,
   Layers,
 } from 'lucide-react';
 import { useBulkStore, type BulkRow } from '@/lib/bulk-store';
@@ -16,6 +14,7 @@ import { getTypeById } from '@/lib/qr-types';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { UploadJsonButton } from '@/components/shared/UploadJsonButton';
+import { QRErrorBoundary } from '@/components/shared/QRErrorBoundary';
 import { get, set, del } from 'idb-keyval';
 import { toast } from 'sonner';
 import { logger } from '@/lib/logger';
@@ -36,73 +35,6 @@ const BulkTypeList = dynamic(() => import('@/components/qr/BulkTypeList'), {
 import BulkDataEntry from '@/components/qr/BulkDataEntry';
 import BulkQRPreview from '@/components/qr/BulkQRPreview';
 import BulkDownloadPanel from '@/components/qr/BulkDownloadPanel';
-
-// ─── Error Boundary ──────────────────────────────────────────────────────────
-
-interface ErrorBoundaryProps {
-  children: ReactNode;
-  fallback?: ReactNode;
-}
-
-interface ErrorBoundaryState {
-  hasError: boolean;
-  error: Error | null;
-}
-
-class BulkErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
-  constructor(props: ErrorBoundaryProps) {
-    super(props);
-    this.state = { hasError: false, error: null };
-  }
-
-  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
-    return { hasError: true, error };
-  }
-
-  componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    logger.error('[BulkQR ErrorBoundary]', error, errorInfo);
-  }
-
-  render() {
-    if (this.state.hasError) {
-      if (this.props.fallback) return this.props.fallback;
-      return (
-        <div className="flex flex-col items-center justify-center py-20 text-center gap-4 px-4">
-          <div className="h-16 w-16 rounded-full bg-red-100 dark:bg-red-950/30 flex items-center justify-center">
-            <AlertTriangle className="h-8 w-8 text-red-500" />
-          </div>
-          <h2 className="text-lg font-bold text-foreground">Something went wrong</h2>
-          <p className="text-sm text-muted-foreground max-w-md">
-            The bulk QR generator encountered an error. Your data may not be lost — try refreshing or going back.
-          </p>
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              onClick={() => this.setState({ hasError: false, error: null })}
-              className="gap-2"
-            >
-              <RotateCcw className="h-4 w-4" />
-              Try Again
-            </Button>
-            <Button
-              onClick={() => useBulkStore.getState().resetAll()}
-              className="gap-2"
-            >
-              Start Over
-            </Button>
-          </div>
-          {process.env.NODE_ENV === 'development' && this.state.error && (
-            <pre className="mt-4 max-w-lg overflow-auto rounded-lg bg-muted p-3 text-xs text-left text-red-600 dark:text-red-400">
-              {this.state.error.message}
-              {this.state.error.stack}
-            </pre>
-          )}
-        </div>
-      );
-    }
-    return this.props.children;
-  }
-}
 
 // ─── Hero Header (matches QR Generator style) ────────────────────────────
 
@@ -562,7 +494,7 @@ function useSessionPersistence() {
 
     (async () => {
       try {
-        const data: any = await get(IDB_KEY);
+        const data: Record<string, unknown> = await get(IDB_KEY) as Record<string, unknown>;
         if (!data || !data.selectedTypeId) return;
 
         const store = useBulkStore.getState();
@@ -598,7 +530,7 @@ function useSessionPersistence() {
           // FIX: Keep original IDs but add a tab-session prefix to prevent collisions across tabs.
           if (data.rows && Array.isArray(data.rows)) {
             const tabPrefix = `t${Date.now().toString(36)}-`;
-            const restoredRows: BulkRow[] = data.rows.map((r: any) => ({
+            const restoredRows: BulkRow[] = (data.rows as BulkRow[]).map((r) => ({
               ...r,
               id: tabPrefix + r.id, // Prefix original ID with tab session to prevent multi-tab collisions
               data: r.data || {},
@@ -653,7 +585,7 @@ export function BulkQRForgeApp() {
   const isLanding = step === 'choose-type' && selectedCategoryId === null;
 
   return (
-    <BulkErrorBoundary>
+    <QRErrorBoundary toolLabel="Bulk QR Generator" logPrefix="[BulkQR ErrorBoundary]" onReset={() => useBulkStore.getState().resetAll()}>
       <div className={isLanding ? 'flex flex-col' : 'flex-1 min-h-0 overflow-hidden flex flex-col'}>
         <BulkHeroHeader />
 
@@ -682,7 +614,7 @@ export function BulkQRForgeApp() {
           <BulkBottomActionBar />
         </AnimatePresence>
       </div>
-    </BulkErrorBoundary>
+    </QRErrorBoundary>
   );
 }
 

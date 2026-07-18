@@ -2033,7 +2033,7 @@ export default function QRProtectApp() {
         </main>
 
         {/* ─── Footer ─── */}
-        <div className="shrink-0 px-3 sm:px-4 py-2 border-t border-border/20">
+        <div className="shrink-0 px-3 sm:px-4 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] border-t border-border/20">
           <div className="flex items-center justify-center gap-1.5 text-muted-foreground/40">
             <Shield className="h-2.5 w-2.5" />
             <p className="text-[10px] sm:text-[9px]">AES-256-GCM · PBKDF2 600K · 100% Client-Side · Zero Data Leaves Browser</p>

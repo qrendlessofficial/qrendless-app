@@ -18,67 +18,19 @@
 
 import { create } from 'zustand';
 import { createAutoSave } from './auto-save';
+import {
+  type BarcodeFormat,
+  type QRContentType,
+  detectQRType,
+  getBarcodeFormatLabel,
+} from './barcode-types';
 
-export type QRContentType = 'url' | 'email' | 'phone' | 'wifi' | 'vcard' | 'text' | 'sms' | 'geo' | 'other';
 export type CodeFormat = 'raw' | 'json' | 'svg' | 'html' | 'base64' | 'css' | 'markdown' | 'python' | 'javascript';
 
-// ─── Barcode Format Type ──────────────────────────────────────────────────────
-
-export type BarcodeFormat =
-  | 'QR_CODE'
-  | 'DATA_MATRIX'
-  | 'AZTEC'
-  | 'PDF_417'
-  | 'CODE_128'
-  | 'CODE_39'
-  | 'CODE_93'
-  | 'EAN_13'
-  | 'EAN_8'
-  | 'UPC_A'
-  | 'UPC_E'
-  | 'ITF'
-  | 'CODABAR'
-  | 'UNKNOWN';
-
-/** Human-readable label for barcode formats */
-export function getBarcodeFormatLabel(format: BarcodeFormat): string {
-  switch (format) {
-    case 'QR_CODE': return 'QR Code';
-    case 'DATA_MATRIX': return 'Data Matrix';
-    case 'AZTEC': return 'Aztec';
-    case 'PDF_417': return 'PDF417';
-    case 'CODE_128': return 'Code 128';
-    case 'CODE_39': return 'Code 39';
-    case 'CODE_93': return 'Code 93';
-    case 'EAN_13': return 'EAN-13';
-    case 'EAN_8': return 'EAN-8';
-    case 'UPC_A': return 'UPC-A';
-    case 'UPC_E': return 'UPC-E';
-    case 'ITF': return 'ITF';
-    case 'CODABAR': return 'Codabar';
-    default: return 'Unknown';
-  }
-}
-
-/** Check if barcode format is a 1D barcode (linear) */
-export function is1DBarcode(format: BarcodeFormat): boolean {
-  return ['CODE_128', 'CODE_39', 'CODE_93', 'EAN_13', 'EAN_8', 'UPC_A', 'UPC_E', 'ITF', 'CODABAR'].includes(format);
-}
-
-// ─── Type Detection ──────────────────────────────────────────────────────────
-
-export function detectQRType(content: string): QRContentType {
-  const trimmed = content.trim();
-  if (/^https?:\/\//i.test(trimmed)) return 'url';
-  if (/^mailto:/i.test(trimmed)) return 'email';
-  if (/^tel:/i.test(trimmed)) return 'phone';
-  if (/^WIFI:/i.test(trimmed)) return 'wifi';
-  if (/BEGIN:VCARD/i.test(trimmed)) return 'vcard';
-  if (/BEGIN:VEVENT/i.test(trimmed)) return 'other';
-  if (/^smsto:/i.test(trimmed)) return 'sms';
-  if (/^geo:/i.test(trimmed)) return 'geo';
-  return 'text';
-}
+// Re-export from shared module for backward compatibility
+export type { BarcodeFormat, QRContentType } from './barcode-types';
+export { getBarcodeFormatLabel } from './barcode-types';
+export { is1DBarcode } from './barcode-types';
 
 // ─── Deep vCard Parser ───────────────────────────────────────────────────────
 

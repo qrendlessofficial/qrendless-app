@@ -1318,7 +1318,7 @@ export const useCustomizeStore = create<CustomizeState>((set, get) => ({
     const snapshot: Record<string, unknown> = {};
     for (const key of UNDO_TRACKED_KEYS) {
       if (BINARY_EXCLUSIONS.has(key)) continue;  // never snapshot heavy blobs
-      (snapshot as any)[key] = (state as any)[key];
+      (snapshot as Record<string, unknown>)[key] = (state as Record<string, unknown>)[key];
     }
     const entry: HistoryEntry = { timestamp: Date.now(), snapshot };
     const undoStack = [...state.undoStack, entry];
@@ -1334,7 +1334,7 @@ export const useCustomizeStore = create<CustomizeState>((set, get) => ({
     const currentSnapshot: Record<string, unknown> = {};
     for (const key of UNDO_TRACKED_KEYS) {
       if (BINARY_EXCLUSIONS.has(key)) continue;
-      (currentSnapshot as any)[key] = (state as any)[key];
+      (currentSnapshot as Record<string, unknown>)[key] = (state as Record<string, unknown>)[key];
     }
     const redoEntry: HistoryEntry = { timestamp: Date.now(), snapshot: currentSnapshot };
 
@@ -1344,8 +1344,8 @@ export const useCustomizeStore = create<CustomizeState>((set, get) => ({
     const updates: Record<string, unknown> = {};
     for (const key of UNDO_TRACKED_KEYS) {
       if (BINARY_EXCLUSIONS.has(key)) continue;
-      if ((entry.snapshot as any)[key] !== undefined) {
-        updates[key] = (entry.snapshot as any)[key];
+      if ((entry.snapshot as Record<string, unknown>)[key] !== undefined) {
+        updates[key] = (entry.snapshot as Record<string, unknown>)[key];
       }
     }
 
@@ -1360,7 +1360,7 @@ export const useCustomizeStore = create<CustomizeState>((set, get) => ({
     const currentSnapshot: Record<string, unknown> = {};
     for (const key of UNDO_TRACKED_KEYS) {
       if (BINARY_EXCLUSIONS.has(key)) continue;
-      (currentSnapshot as any)[key] = (state as any)[key];
+      (currentSnapshot as Record<string, unknown>)[key] = (state as Record<string, unknown>)[key];
     }
     const undoEntry: HistoryEntry = { timestamp: Date.now(), snapshot: currentSnapshot };
 
@@ -1370,8 +1370,8 @@ export const useCustomizeStore = create<CustomizeState>((set, get) => ({
     const updates: Record<string, unknown> = {};
     for (const key of UNDO_TRACKED_KEYS) {
       if (BINARY_EXCLUSIONS.has(key)) continue;
-      if ((entry.snapshot as any)[key] !== undefined) {
-        updates[key] = (entry.snapshot as any)[key];
+      if ((entry.snapshot as Record<string, unknown>)[key] !== undefined) {
+        updates[key] = (entry.snapshot as Record<string, unknown>)[key];
       }
     }
 
@@ -1408,7 +1408,7 @@ export const useCustomizeStore = create<CustomizeState>((set, get) => ({
     const style: Record<string, unknown> = {};
     for (const key of UNDO_TRACKED_KEYS) {
       if (BINARY_EXCLUSIONS.has(key)) continue;
-      (style as any)[key] = (state as any)[key];
+      (style as Record<string, unknown>)[key] = (state as Record<string, unknown>)[key];
     }
     set({ copiedStyle: style });
   },
@@ -1421,15 +1421,15 @@ export const useCustomizeStore = create<CustomizeState>((set, get) => ({
     const currentSnapshot: Record<string, unknown> = {};
     for (const key of UNDO_TRACKED_KEYS) {
       if (BINARY_EXCLUSIONS.has(key)) continue;
-      (currentSnapshot as any)[key] = (state as any)[key];
+      (currentSnapshot as Record<string, unknown>)[key] = (state as Record<string, unknown>)[key];
     }
     const undoEntry: HistoryEntry = { timestamp: Date.now(), snapshot: currentSnapshot };
 
     const updates: Record<string, unknown> = {};
     for (const key of UNDO_TRACKED_KEYS) {
       if (BINARY_EXCLUSIONS.has(key)) continue;
-      if ((state.copiedStyle as any)[key] !== undefined) {
-        updates[key] = (state.copiedStyle as any)[key];
+      if ((state.copiedStyle as Record<string, unknown>)[key] !== undefined) {
+        updates[key] = (state.copiedStyle as Record<string, unknown>)[key];
       }
     }
 

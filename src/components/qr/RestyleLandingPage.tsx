@@ -37,30 +37,10 @@ import {
   Braces,
   Plus,
 } from 'lucide-react';
+import { fadeUp, staggerContainer } from '@/lib/animation-variants';
 import PremiumFooter from '@/components/shared/PremiumFooter';
 
 // ─── SEO Meta Tags ──────────────────────────────────────────────────────────
-// NOTE: document.title and meta description are now managed by the DynamicSEO
-// component in page.tsx. The RestyleMetaTags component has been removed to avoid
-// conflicts — DynamicSEO is the single source of truth for all tool metadata.
-
-// ─── Animation Variants ─────────────────────────────────────────────────────
-
-const fadeUp = {
-  hidden: { opacity: 0, y: 24 },
-  visible: (i: number) => ({
-    opacity: 1,
-    y: 0,
-    transition: { delay: i * 0.06, duration: 0.5, ease: [0.25, 0.4, 0.25, 1] },
-  }),
-};
-
-const staggerContainer = {
-  hidden: {},
-  visible: { transition: { staggerChildren: 0.06 } },
-};
-
-// ─── Hero Section ───────────────────────────────────────────────────────────
 
 function HeroSection() {
   return (
@@ -103,8 +83,8 @@ function HowItWorksSection() {
   ];
 
   return (
-    <section className="py-12 sm:py-16 bg-background">
-      <div className="mx-auto max-w-5xl px-4 sm:px-6">
+    <section className="py-16 sm:py-20 lg:py-24 bg-background">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="text-center mb-8">
           <Badge className="bg-primary/10 text-primary border-primary/20 gap-1 mb-3">
             <Zap className="h-3 w-3" />
@@ -147,8 +127,8 @@ function HowItWorksSection() {
 
 function ColorExtractionSection() {
   return (
-    <section className="py-12 sm:py-16 bg-muted/20">
-      <div className="mx-auto max-w-5xl px-4 sm:px-6">
+    <section className="py-16 sm:py-20 lg:py-24 bg-muted/20">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="grid md:grid-cols-2 gap-6 items-center">
           <div>
             <Badge className="bg-primary/10 text-primary border-primary/20 gap-1 mb-3">
@@ -224,8 +204,8 @@ function ColorExtractionSection() {
 function ModesSection() {
   const vp = useInViewViewport({ once: true });
   return (
-    <section className="py-12 sm:py-16 bg-background">
-      <div className="mx-auto max-w-5xl px-4 sm:px-6">
+    <section className="py-16 sm:py-20 lg:py-24 bg-background">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="text-center mb-8">
           <Badge className="bg-primary/10 text-primary border-primary/20 gap-1 mb-3">
             <Layers className="h-3 w-3" />
@@ -320,8 +300,8 @@ function UseCasesSection() {
   ];
 
   return (
-    <section className="py-12 sm:py-16 bg-muted/20">
-      <div className="mx-auto max-w-5xl px-4 sm:px-6">
+    <section className="py-16 sm:py-20 lg:py-24 bg-muted/20">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="text-center mb-8">
           <Badge className="bg-primary/10 text-primary border-primary/20 gap-1 mb-3">
             <Sparkles className="h-3 w-3" />
@@ -388,7 +368,7 @@ function FAQSection() {
   ];
 
   return (
-    <section className="py-12 sm:py-16 bg-background">
+    <section className="py-16 sm:py-20 lg:py-24 bg-background">
       <div className="mx-auto max-w-3xl px-4 sm:px-6">
         <div className="text-center mb-8">
           <h2 className="text-2xl sm:text-3xl font-extrabold text-foreground">Frequently Asked Questions</h2>
@@ -417,7 +397,7 @@ function FinalCTASection() {
   const setMode = useModeStore((s) => s.setMode);
 
   return (
-    <section className="py-12 sm:py-16 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to">
+    <section className="py-16 sm:py-20 lg:py-24 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to">
       <div className="mx-auto max-w-3xl px-4 sm:px-6 text-center">
         <h2 className="text-2xl sm:text-3xl font-extrabold text-white mb-3">Replace QR Data — Keep the Style</h2>
         <p className="text-sm text-white/85 mb-6 leading-relaxed">

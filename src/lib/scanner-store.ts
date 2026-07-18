@@ -13,32 +13,17 @@
 import { create } from 'zustand';
 import { createAutoSave } from './auto-save';
 import type { DecodedResult } from '@/lib/worker-pool';
+import { type BarcodeFormat, type QRContentType, detectQRType as sharedDetectQRType } from './barcode-types';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
 export type ScanMethod = 'upload' | 'camera' | 'bulk';
 export type ScanStatus = 'idle' | 'scanning' | 'success' | 'error';
 
-export type BarcodeFormat =
-  | 'QR_CODE'
-  | 'DATA_MATRIX'
-  | 'AZTEC'
-  | 'PDF_417'
-  | 'CODE_128'
-  | 'CODE_39'
-  | 'CODE_93'
-  | 'EAN_13'
-  | 'EAN_8'
-  | 'UPC_A'
-  | 'UPC_E'
-  | 'ITF'
-  | 'CODABAR'
-  | 'UNKNOWN';
-
 export interface ScanResult {
   id: string;
   content: string;
-  type: 'url' | 'email' | 'phone' | 'wifi' | 'vcard' | 'text' | 'sms' | 'geo' | 'other';
+  type: QRContentType;
   format: BarcodeFormat;
   timestamp: number;
   method: ScanMethod;
@@ -98,17 +83,8 @@ function toBarcodeFormat(formatStr: string): BarcodeFormat {
 
 // ─── Type Detection ──────────────────────────────────────────────────────────
 
-function detectQRType(content: string): ScanResult['type'] {
-  const trimmed = content.trim();
-  if (/^https?:\/\//i.test(trimmed)) return 'url';
-  if (/^mailto:/i.test(trimmed)) return 'email';
-  if (/^tel:/i.test(trimmed)) return 'phone';
-  if (/^WIFI:/i.test(trimmed)) return 'wifi';
-  if (/^BEGIN:VCARD/i.test(trimmed)) return 'vcard';
-  if (/^BEGIN:VEVENT/i.test(trimmed)) return 'other';
-  if (/^smsto:/i.test(trimmed)) return 'sms';
-  if (/^geo:/i.test(trimmed)) return 'geo';
-  return 'text';
+function detectQRType(content: string): QRContentType {
+  return sharedDetectQRType(content);
 }
 
 // ─── ID Generation ───────────────────────────────────────────────────────────

@@ -404,7 +404,7 @@ function getMainThreadDetector(): MainThreadBarcodeDetector | null {
   if (typeof window === 'undefined') return null;
   if (!('BarcodeDetector' in window)) return null;
   try {
-    const DetectorClass = (window as any).BarcodeDetector;
+    const DetectorClass = BarcodeDetector;
     _mainDetector = new DetectorClass({
       formats: ['qr_code', 'aztec', 'data_matrix', 'pdf417',
         'code_128', 'code_39', 'code_93',

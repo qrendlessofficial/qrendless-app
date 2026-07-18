@@ -1149,7 +1149,7 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
 // ─── Dev/Testing: Expose store on window for console injection ──────────
 // Kept for debugging — stripped in production by tree-shaking
 if (typeof window !== 'undefined' && process.env.NODE_ENV === 'development') {
-  (window as any).__BULK_STORE__ = useBulkStore;
+  (window as unknown as Record<string, unknown>).__BULK_STORE__ = useBulkStore;
 }
 
 // ─── Auto-Save (draft persistence) ──────────────────────────────────────────

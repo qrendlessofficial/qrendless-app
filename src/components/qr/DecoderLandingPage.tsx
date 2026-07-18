@@ -64,9 +64,8 @@ import {
   List,
   Layers,
 } from 'lucide-react';
-import AdSenseFooter from '@/components/qr/AdSenseFooter';
-
-// ─── SEO: Dynamic Meta Tags (title, description, canonical, OG, Twitter) ──────
+import { fadeUp, staggerContainer, staggerChild } from '@/lib/animation-variants';
+import PremiumFooter from '@/components/shared/PremiumFooter';
 // Since this is a client component, we inject meta tags via useEffect.
 // The root layout.tsx already provides base metadata; this overrides for decoder mode.
 
@@ -154,23 +153,6 @@ function DecoderMetaTags() {
 
   return null;
 }
-
-// ─── Animation Variants ──────────────────────────────────────────────────────
-
-const fadeUp = {
-  hidden: { opacity: 0, y: 24 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: 'easeOut' } },
-};
-
-const staggerContainer = {
-  hidden: { opacity: 0 },
-  visible: { opacity: 1, transition: { staggerChildren: 0.08 } },
-};
-
-const staggerChild = {
-  hidden: { opacity: 0, y: 16 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.4, ease: 'easeOut' } },
-};
 
 // ─── Section Wrapper ─────────────────────────────────────────────────────────
 
@@ -1863,7 +1845,8 @@ export default function DecoderLandingPage() {
   // now needs to see the tool results at the top of the viewport)
   useEffect(() => {
     if (content && !prevHadContent) {
-      setPrevHadContent(true);
+      // Use microtask to avoid synchronous setState in effect
+      queueMicrotask(() => setPrevHadContent(true));
       // Find the scroll container — either window or the main-content wrapper
       const mainEl = document.getElementById('main-content');
       if (mainEl) {
@@ -1874,7 +1857,7 @@ export default function DecoderLandingPage() {
       }
       window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     } else if (!content && prevHadContent) {
-      setPrevHadContent(false);
+      queueMicrotask(() => setPrevHadContent(false));
     }
   }, [content, prevHadContent]);
 
@@ -1904,7 +1887,7 @@ export default function DecoderLandingPage() {
           <RelatedToolsSection />
         </main>
       )}
-      {isInitialState && <AdSenseFooter />}
+      {isInitialState && <PremiumFooter />}
     </div>
   );
 }

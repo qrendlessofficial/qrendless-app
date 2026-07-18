@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { useQRStore } from '@/lib/qr-store';
+import { searchResultVariants } from '@/lib/animation-variants';
 import {
   CATEGORIES,
   getActivePopularTypes,
@@ -16,35 +17,6 @@ import {
   searchTypes,
   type QRType,
 } from '@/lib/qr-types';
-
-// Lightweight variants optimized for mobile performance.
-// Stagger removed — on mobile, animating 38+ items with stagger causes
-// significant jank. Using a single opacity+transform tween on the
-// container instead of per-item animations.
-
-const gridContainerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: { duration: 0.2 },
-  },
-};
-
-const gridItemVariants = {
-  hidden: { opacity: 1, y: 0 },
-  visible: {
-    opacity: 1,
-    y: 0,
-  },
-};
-
-const searchResultVariants = {
-  hidden: { opacity: 0 },
-  visible: (i: number) => ({
-    opacity: 1,
-    transition: { delay: Math.min(i * 0.02, 0.2), duration: 0.12, ease: 'easeOut' },
-  }),
-};
 
 // ─── Popular Type Pill ──────────────────────────────────────────────────────
 

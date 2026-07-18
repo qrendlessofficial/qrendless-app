@@ -458,10 +458,9 @@ function UploadZone() {
       const scanImageData = ctx.getImageData(0, 0, width, height);
 
       const bdPromise = (async () => {
-        if (!('BarcodeDetector' in window)) return [] as any[];
+        if (!('BarcodeDetector' in window)) return [] as Array<{ content: string; format: string; bounds: { x: number; y: number }[] }>;
         try {
-          const BDClass = (window as any).BarcodeDetector;
-          const bd = new BDClass({
+          const bd = new BarcodeDetector({
             formats: ['qr_code', 'aztec', 'data_matrix', 'pdf417',
               'code_128', 'code_39', 'code_93',
               'ean_13', 'ean_8', 'upc_a', 'upc_e', 'itf', 'codabar'],
@@ -473,11 +472,11 @@ function UploadZone() {
             'code_93': 'CODE_93', 'ean_13': 'EAN_13', 'ean_8': 'EAN_8',
             'upc_a': 'UPC_A', 'upc_e': 'UPC_E', 'itf': 'ITF', 'codabar': 'CODABAR',
           };
-          return detected.filter((b: any) => b.rawValue).map((b: any) => ({
+          return detected.filter((b) => b.rawValue).map((b) => ({
             content: b.rawValue,
             format: formatMap[b.format] || b.format.toUpperCase(),
             bounds: b.cornerPoints?.length >= 4
-              ? b.cornerPoints.map((pt: any) => ({ x: Math.round(pt.x * 100) / 100, y: Math.round(pt.y * 100) / 100 }))
+              ? b.cornerPoints.map((pt) => ({ x: Math.round(pt.x * 100) / 100, y: Math.round(pt.y * 100) / 100 }))
               : [
                   { x: b.boundingBox.x, y: b.boundingBox.y },
                   { x: b.boundingBox.x + b.boundingBox.width, y: b.boundingBox.y },
@@ -485,11 +484,11 @@ function UploadZone() {
                   { x: b.boundingBox.x, y: b.boundingBox.y + b.boundingBox.height },
                 ],
           }));
-        } catch { return []; }
+        } catch { return [] as Array<{ content: string; format: string; bounds: { x: number; y: number }[] }>; }
       })();
 
       const workerPromise = getScannerPool().scan(scanImageData, width, height, false)
-        .then(r => r.map((d: any) => ({ content: d.content, format: d.format, bounds: d.bounds })));
+        .then(r => r.map((d) => ({ content: d.content, format: d.format, bounds: d.bounds })));
 
       // Race: first to find codes wins
       const raceResult = await Promise.race([
@@ -497,7 +496,7 @@ function UploadZone() {
         workerPromise.then(r => ({ source: 'worker' as const, results: r })),
       ]);
 
-      let results: any[] = raceResult.results;
+      let results: Array<{ content: string; format: string; bounds: { x: number; y: number }[] }> = raceResult.results;
       if (results.length === 0) {
         // Wait for the other engine briefly
         const otherResult = raceResult.source === 'bd'

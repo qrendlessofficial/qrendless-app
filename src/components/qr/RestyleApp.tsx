@@ -491,7 +491,7 @@ function UploadZone() {
         // Worker pool might not be available, try BarcodeDetector
         try {
           if ('BarcodeDetector' in window) {
-            const bd = new (window as any).BarcodeDetector({ formats: ['qr_code'] });
+            const bd = new BarcodeDetector({ formats: ['qr_code'] });
             const detected = await bd.detect(canvas);
             if (detected.length > 0 && detected[0].rawValue) {
               decodedText = detected[0].rawValue;

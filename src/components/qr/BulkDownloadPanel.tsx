@@ -1279,8 +1279,9 @@ export default function BulkDownloadPanel() {
             setDownloadProgress(Math.min(zipProgress, 99));
           },
         );
-      } catch (error: any) {
-        if (error?.message?.includes('memory') || error instanceof RangeError) {
+      } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : '';
+        if (message.includes('memory') || error instanceof RangeError) {
           toast.error('Device out of memory! Try a smaller batch or use a lower resolution.', { duration: 8000 });
         } else {
           toast.error('Download failed to compile. Please try again.', { duration: 5000 });
@@ -1798,8 +1799,9 @@ export default function BulkDownloadPanel() {
       let blob: Blob;
       try {
         blob = await zip.generateAsync({ type: 'blob', streamFiles: true });
-      } catch (error: any) {
-        if (error?.message?.includes('memory') || error instanceof RangeError) {
+      } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : '';
+        if (message.includes('memory') || error instanceof RangeError) {
           toast.error('Device out of memory! Try a smaller batch or use a lower resolution.', { duration: 8000 });
         } else {
           toast.error('Download failed to compile. Please try again.', { duration: 5000 });

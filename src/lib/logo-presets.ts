@@ -725,10 +725,10 @@ export function loadCustomFont(family: string, src: string): Promise<void> {
       // Trigger the actual font file download + wait for readiness.
       // document.fonts.load() resolves once the font binary is available.
       try {
-        await (document as any).fonts.load(`400 48px ${cleanFamily}`);
-        await (document as any).fonts.load(`700 48px ${cleanFamily}`);
+        await (document as unknown as { fonts: { load: (s: string) => Promise<FontFace[]> } }).fonts.load(`400 48px ${cleanFamily}`);
+        await (document as unknown as { fonts: { load: (s: string) => Promise<FontFace[]> } }).fonts.load(`700 48px ${cleanFamily}`);
       } catch { /* font may still be loading; canvas will use fallback */ }
-      try { await (document as any).fonts.ready; } catch { /* ignore */ }
+      try { await (document as unknown as { fonts: { ready: Promise<void> } }).fonts.ready; } catch { /* ignore */ }
     } else {
       // ── Direct Font File URL or data: URL — use FontFace API ──
       if (!('FontFace' in window)) {
@@ -736,9 +736,9 @@ export function loadCustomFont(family: string, src: string): Promise<void> {
       }
       const ff = new FontFace(cleanFamily, `url(${JSON.stringify(src)})`);
       await ff.load();
-      (document as any).fonts.add(ff);
+      (document as unknown as { fonts: { add: (f: FontFace) => void } }).fonts.add(ff);
       // Trigger a style recalc so any DOM elements using this font update.
-      try { await (document as any).fonts.ready; } catch { /* ignore */ }
+      try { await (document as unknown as { fonts: { ready: Promise<void> } }).fonts.ready; } catch { /* ignore */ }
     }
   })();
 
@@ -972,8 +972,8 @@ export async function buildTextLogoCanvas(text: string, opts: TextLogoOptions): 
     // the family is registered+loaded here via document.fonts.load().
     const cleanFam = sanitizeFontFamilyName(opts.customFontFamily!);
     try {
-      await (document as any).fonts.load(`${style} ${weight} 48px ${cleanFam}`);
-      await (document as any).fonts.load(`${style} ${weight === 700 ? 400 : 700} 48px ${cleanFam}`);
+      await (document as unknown as { fonts: { load: (s: string) => Promise<FontFace[]> } }).fonts.load(`${style} ${weight} 48px ${cleanFam}`);
+      await (document as unknown as { fonts: { load: (s: string) => Promise<FontFace[]> } }).fonts.load(`${style} ${weight === 700 ? 400 : 700} 48px ${cleanFam}`);
     } catch { /* fall back to system font */ }
   } else {
     await ensureFontLoaded(fontDef.googleName, weight, opts.italic);
@@ -1017,7 +1017,7 @@ export async function buildTextLogoCanvas(text: string, opts: TextLogoOptions): 
   ctx.textBaseline = 'middle';
   // Letter spacing (modern browsers). The per-char fallback below handles
   // browsers without this property.
-  try { (ctx as any).letterSpacing = `${letterSpacing}px`; } catch { /* ignore */ }
+  try { (ctx as unknown as { letterSpacing?: string }).letterSpacing = `${letterSpacing}px`; } catch { /* ignore */ }
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
 
@@ -1028,7 +1028,7 @@ export async function buildTextLogoCanvas(text: string, opts: TextLogoOptions): 
   }
 
   // ── Helper: draw one line of text, honoring letter spacing on old browsers ─
-  const supportsLetterSpacing = typeof (ctx as any).letterSpacing === 'string';
+  const supportsLetterSpacing = typeof (ctx as unknown as { letterSpacing?: string }).letterSpacing === 'string';
   const drawLine = (line: string, x: number, y: number, mode: 'fill' | 'stroke') => {
     if (supportsLetterSpacing || letterSpacing === 0) {
       // Modern path: single call, ctx.letterSpacing handles spacing.
@@ -1130,9 +1130,9 @@ function buildCanvasGradient(ctx: CanvasRenderingContext2D, opts: TextLogoOption
   let grad: CanvasGradient;
   if (type === 'radial') {
     grad = ctx.createRadialGradient(size / 2, size / 2, Math.max(4, size * 0.1), size / 2, size / 2, size / 2);
-  } else if (type === 'conic' && typeof (ctx as any).createConicGradient === 'function') {
+  } else if (type === 'conic' && typeof (ctx as unknown as { createConicGradient?: (...args: number[]) => CanvasGradient }).createConicGradient === 'function') {
     // Conic gradient support (Chrome 69+, Safari 12.1+, FF 83+). Angle in radians.
-    grad = (ctx as any).createConicGradient((angle * Math.PI) / 180, size / 2, size / 2);
+    grad = (ctx as unknown as { createConicGradient: (...args: number[]) => CanvasGradient }).createConicGradient((angle * Math.PI) / 180, size / 2, size / 2);
   } else {
     // Linear (fallback for conic if unsupported).
     const rad = (angle - 90) * Math.PI / 180; // 0° = top→bottom

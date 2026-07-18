@@ -437,7 +437,7 @@ function getBulkDetector(): BulkBarcodeDetector | null {
   if (typeof window === 'undefined') return null;
   if (!('BarcodeDetector' in window)) return null;
   try {
-    const BDClass = (window as any).BarcodeDetector;
+    const BDClass = BarcodeDetector;
     _bulkDetector = new BDClass({
       formats: ['qr_code', 'aztec', 'data_matrix', 'pdf417',
         'code_128', 'code_39', 'code_93',
@@ -702,9 +702,9 @@ export default function BulkScanner({ onMethodChange }: { onMethodChange?: (meth
         try {
           const detected = await detector.detect(canvas);
           if (detected.length > 0) {
-            return detected.filter((b: any) => b.rawValue).map((b: any) => {
+            return detected.filter((b) => b.rawValue).map((b) => {
               const corners = b.cornerPoints && b.cornerPoints.length >= 4
-                ? b.cornerPoints.map((pt: any) => ({ x: Math.round(pt.x * 100) / 100, y: Math.round(pt.y * 100) / 100 }))
+                ? b.cornerPoints.map((pt) => ({ x: Math.round(pt.x * 100) / 100, y: Math.round(pt.y * 100) / 100 }))
                 : [
                     { x: b.boundingBox.x, y: b.boundingBox.y },
                     { x: b.boundingBox.x + b.boundingBox.width, y: b.boundingBox.y },

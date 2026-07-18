@@ -1,0 +1,1348 @@
+     1→'use client';
+     2→
+     3→import { motion } from 'framer-motion';
+     4→import { QualityConverterApp } from '@/components/qr/QualityConverterApp';
+     5→import { useConverterStore } from '@/lib/converter-store';
+     6→import { Badge } from '@/components/ui/badge';
+     7→import { Card, CardContent } from '@/components/ui/card';
+     8→import {
+     9→  Accordion,
+    10→  AccordionItem,
+    11→  AccordionTrigger,
+    12→  AccordionContent,
+    13→} from '@/components/ui/accordion';
+    14→import {
+    15→  Upload,
+    16→  Zap,
+    17→  Eye,
+    18→  Download,
+    19→  Shield,
+    20→  CheckCircle2,
+    21→  QrCode,
+    22→  ArrowRight,
+    23→  Lock,
+    24→  Globe,
+    25→  Image as ImageIcon,
+    26→  ScanLine,
+    27→  Sparkles,
+    28→  Maximize2,
+    29→  Wrench,
+    30→  FileDown,
+    31→  Palette,
+    32→  Ruler,
+    33→  Layers,
+    34→  FileImage,
+    35→  Cpu,
+    36→  Smartphone,
+    37→  Printer,
+    38→  Monitor,
+    39→  ZoomIn,
+    40→  RefreshCw,
+    41→  ToggleLeft,
+    42→  Grid3x3,
+    43→  Share2,
+    44→  PenTool,
+    45→  CircleDot,
+    46→  FileCode2,
+    47→  XCircle,
+    48→  Package,
+    49→  Factory,
+    50→  ShoppingCart,
+    51→  Truck,
+    52→  HeartPulse,
+    53→  Ticket,
+    54→  GraduationCap,
+    55→  Building2,
+    56→  FolderArchive,
+    57→} from 'lucide-react';
+    58→import { fadeUp, staggerContainer, staggerChild } from '@/lib/animation-variants';
+    59→import PremiumFooter from '@/components/shared/PremiumFooter';
+    60→import { useInViewViewport } from '@/lib/scroll-root-context';
+    61→
+    62→// ─── Section Wrapper ─────────────────────────────────────────────────────────
+    63→
+    64→function SectionWrapper({
+    65→  children,
+    66→  className = '',
+    67→  id,
+    68→}: {
+    69→  children: React.ReactNode;
+    70→  className?: string;
+    71→  id?: string;
+    72→}) {
+    73→  const vp = useInViewViewport({ once: true, margin: '-60px' });
+    74→  return (
+    75→    <motion.section
+    76→      id={id}
+    77→      initial="visible"
+    78→      whileInView="visible"
+    79→      viewport={vp}
+    80→      variants={fadeUp}
+    81→      className={`py-16 sm:py-20 lg:py-24 px-4 sm:px-6 ${className}`}
+    82→    >
+    83→      <div className="mx-auto max-w-7xl">{children}</div>
+    84→    </motion.section>
+    85→  );
+    86→}
+    87→
+    88→// ─── Section Header ──────────────────────────────────────────────────────────
+    89→
+    90→function SectionHeader({
+    91→  badge,
+    92→  title,
+    93→  description,
+    94→  badgeColor = 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground',
+    95→}: {
+    96→  badge: string;
+    97→  title: string;
+    98→  description: string;
+    99→  badgeColor?: string;
+   100→}) {
+   101→  return (
+   102→    <div className="text-center mb-12 sm:mb-16">
+   103→      <Badge
+   104→        variant="outline"
+   105→        className={`mb-4 px-3 py-1 text-xs font-medium border-0 ${badgeColor}`}
+   106→      >
+   107→        {badge}
+   108→      </Badge>
+   109→      <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-foreground mb-3">
+   110→        {title}
+   111→      </h2>
+   112→      <p className="text-muted-foreground max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
+   113→        {description}
+   114→      </p>
+   115→    </div>
+   116→  );
+   117→}
+   118→
+   119→// ─── JSON-LD Schemas ─────────────────────────────────────────────────────────
+   120→
+   121→function JsonLdSchemas() {
+   122→  const faqSchema = {
+   123→    '@context': 'https://schema.org',
+   124→    '@type': 'FAQPage',
+   125→    mainEntity: [
+   126→      {
+   127→        '@type': 'Question',
+   128→        name: 'How to enhance QR code quality?',
+   129→        acceptedAnswer: {
+   130→          '@type': 'Answer',
+   131→          text: 'Upload any QR code image (PNG, JPG, WebP, BMP, or GIF) to the enhancer tool. It automatically decodes the QR data, regenerates a crisp new QR code at your chosen resolution (up to 4K/3840px), applies black and white contrast forcing to remove JPEG artifacts, and adds a proper quiet zone border for reliable scanning. The entire process takes under 3 seconds.',
+   132→        },
+   133→      },
+   134→      {
+   135→        '@type': 'Question',
+   136→        name: 'How to fix blurry QR code?',
+   137→        acceptedAnswer: {
+   138→          '@type': 'Answer',
+   139→          text: 'Upload your blurry QR code image to the enhancer. The tool decodes the QR data from even blurry images using jsQR with dual inversion scanning, then regenerates a brand new crisp QR code at high resolution. Black and white contrast forcing strips all gray pixels, JPEG artifacts, and anti-aliasing, producing a razor-sharp QR code that scans instantly on any phone camera.',
+   140→        },
+   141→      },
+   142→      {
+   143→        '@type': 'Question',
+   144→        name: 'How to upscale QR code to higher resolution?',
+   145→        acceptedAnswer: {
+   146→          '@type': 'Answer',
+   147→          text: 'Upload your QR code image and select your target size from 6 presets: Small (256px), Medium (512px), Large (1024px), Extra Large (1536px), 2K Full HD (2048px), or 4K Ultra (3840px). The enhancer regenerates the QR code at your chosen resolution with enhancement multipliers up to 8x. For print, 4K resolution produces a QR code that is 325mm wide at 300 DPI.',
+   148→        },
+   149→      },
+   150→      {
+   151→        '@type': 'Question',
+   152→        name: 'Can I download QR code as PNG, SVG, or PDF?',
+   153→        acceptedAnswer: {
+   154→          '@type': 'Answer',
+   155→          text: 'Yes, the enhancer supports 7 download formats: PNG (standard raster), JPG (for social media and email), WebP (modern web format), Transparent PNG (no white background), SVG (vector for infinite scaling), PDF (print-ready document), and EPS (professional print format). SVG and PDF formats are ideal for printing because they scale without any quality loss.',
+   156→        },
+   157→      },
+   158→      {
+   159→        '@type': 'Question',
+   160→        name: 'Is this QR code enhancer free?',
+   161→        acceptedAnswer: {
+   162→          '@type': 'Answer',
+   163→          text: 'Yes, every feature is completely free forever. No premium tiers, no subscriptions, no credit card required, no sign-up needed, no watermarks, no resolution limits, and no usage caps. Upload enhancement, bulk processing, Download All bulk export, all 7 download formats, live regeneration, and compare mode are all free.',
+   164→        },
+   165→      },
+   166→      {
+   167→        '@type': 'Question',
+   168→        name: 'How does the QR code enhancer work?',
+   169→        acceptedAnswer: {
+   170→          '@type': 'Answer',
+   171→          text: 'The enhancer works in 3 steps: First, it decodes the QR data from your uploaded image using jsQR with dual inversion scanning. Second, it regenerates a brand new QR code at your chosen resolution with your selected error correction level. Third, it applies post-processing including black and white contrast forcing (removes all gray pixels and JPEG artifacts) and quiet zone injection (adds the required white border for reliable scanning). The result is a crisp, high-resolution QR code that scans perfectly every time.',
+   172→        },
+   173→      },
+   174→      {
+   175→        '@type': 'Question',
+   176→        name: 'What is black and white contrast forcing?',
+   177→        acceptedAnswer: {
+   178→          '@type': 'Answer',
+   179→          text: 'Black and white contrast forcing is a pixel processing technique that converts every pixel in the QR code to either pure black or pure white. It removes all gray pixels, JPEG compression artifacts, anti-aliasing blur, and color variations. This is important because phone cameras need strong contrast between the black modules and white background to scan reliably. Without contrast forcing, blurry or compressed QR codes often fail to scan.',
+   180→        },
+   181→      },
+   182→      {
+   183→        '@type': 'Question',
+   184→        name: 'What is a quiet zone in QR codes?',
+   185→        acceptedAnswer: {
+   186→          '@type': 'Answer',
+   187→          text: 'A quiet zone is the mandatory white border around a QR code, at least 4 modules wide on all sides, as required by the QR code specification. Without a quiet zone, phone cameras cannot distinguish where the QR code starts and ends, causing scan failures. The enhancer automatically detects if your QR code is missing a quiet zone and adds one. This is especially helpful for QR codes that were cropped too closely.',
+   188→        },
+   189→      },
+   190→      {
+   191→        '@type': 'Question',
+   192→        name: 'Does the enhancer work offline?',
+   193→        acceptedAnswer: {
+   194→          '@type': 'Answer',
+   195→          text: 'Yes, the enhancer is 100% browser-based. All decoding, QR code generation, and image processing happen locally in your browser using JavaScript and OffscreenCanvas Web Workers. No data is uploaded to any server. The only exception is a server-side fallback for QR decoding if the browser-based jsQR engine fails, but this is rarely needed.',
+   196→        },
+   197→      },
+   198→      {
+   199→        '@type': 'Question',
+   200→        name: 'Can I enhance multiple QR codes at once?',
+   201→        acceptedAnswer: {
+   202→          '@type': 'Answer',
+   203→          text: 'Yes, upload multiple QR code images at once by selecting multiple files or dragging and dropping a batch. The enhancer processes them one at a time with yield points between each file to keep the user interface responsive. A progress overlay shows current file and completion percentage. Each enhanced QR code is available for individual download, or use the Download All button to export them all at once as a ZIP or multi-page PDF.',
+   204→        },
+   205→      },
+   206→      {
+   207→        '@type': 'Question',
+   208→        name: 'How to make QR code scan better on printed materials?',
+   209→        acceptedAnswer: {
+   210→          '@type': 'Answer',
+   211→          text: 'For print, use these settings: Select 2K Full HD (2048px) or 4K Ultra (3840px) resolution. Choose High or Ultra enhancement level. Set error correction to H (High, 30% recovery). Enable the Repair enhancement type which forces maximum error correction. Download as SVG or PDF for vector quality that never gets pixelated no matter how much you enlarge it. These settings produce QR codes that scan reliably even on low-quality prints.',
+   212→        },
+   213→      },
+   214→      {
+   215→        '@type': 'Question',
+   216→        name: 'What image formats can I upload?',
+   217→        acceptedAnswer: {
+   218→          '@type': 'Answer',
+   219→          text: 'The enhancer accepts PNG, JPEG, WebP, BMP, and GIF image files up to 50MB each. Screenshots, camera photos, scanned documents, and downloaded QR code images all work. SVG files are not accepted for security reasons. The maximum processing dimension is 4096 pixels, with larger images automatically downscaled while preserving QR code detail.',
+   220→        },
+   221→      },
+   222→      {
+   223→        '@type': 'Question',
+   224→        name: 'Can I change QR code colors after enhancing?',
+   225→        acceptedAnswer: {
+   226→          '@type': 'Answer',
+   227→          text: 'Yes, the enhancer lets you customize the foreground (module) color and background color of the regenerated QR code. You can choose any color combination. The tool applies black and white contrast forcing by default for maximum scan reliability, but custom colors are preserved if you change them. Keep in mind that high contrast between foreground and background is important for reliable scanning.',
+   228→        },
+   229→      },
+   230→      {
+   231→        '@type': 'Question',
+   232→        name: 'What is error correction in QR codes?',
+   233→        acceptedAnswer: {
+   234→          '@type': 'Answer',
+   235→          text: 'Error correction allows a QR code to be read even when part of it is damaged, dirty, or covered. There are 4 levels: L (7% recovery), M (15% recovery), Q (25% recovery), and H (30% recovery). Higher error correction makes the QR code more durable but also more dense. For printed materials and outdoor use, H level is recommended. The enhancer lets you choose any error correction level, and the Repair mode automatically sets it to H.',
+   236→        },
+   237→      },
+   238→      {
+   239→        '@type': 'Question',
+   240→        name: 'How to compare original and enhanced QR code?',
+   241→        acceptedAnswer: {
+   242→          '@type': 'Answer',
+   243→          text: 'After enhancing a QR code, toggle the Compare switch in the toolbar. This shows a side-by-side comparison of your original uploaded image and the enhanced version. The original appears on the left and the enhanced high-resolution version appears on the right. This lets you see exactly how much quality improvement the enhancer achieved.',
+   244→        },
+   245→      },
+   246→      {
+   247→        '@type': 'Question',
+   248→        name: 'Does the enhancer change my QR code data?',
+   249→        acceptedAnswer: {
+   250→          '@type': 'Answer',
+   251→          text: 'No, the enhancer never changes the data encoded in your QR code. It reads the exact data (URL, text, WiFi config, email, phone number, etc.) and regenerates a new QR code with the identical data. Only the visual quality changes: higher resolution, cleaner pixels, better contrast, and proper quiet zone. The decoded content is displayed so you can verify it matches your original.',
+   252→        },
+   253→      },
+   254→      {
+   255→        '@type': 'Question',
+   256→        name: 'Can I download all enhanced QR codes at once?',
+   257→        acceptedAnswer: {
+   258→          '@type': 'Answer',
+   259→          text: 'Yes, when you have 2 or more enhanced QR codes, the Download All button exports them all in one click. Raster formats (PNG, JPG, WebP) are bundled into a ZIP file. SVG and EPS formats are bundled into a ZIP. PDF format creates a multi-page PDF with one QR code per page. This makes batch export fast — no need to download each file individually.',
+   260→        },
+   261→      },
+   262→      {
+   263→        '@type': 'Question',
+   264→        name: 'How to download multiple QR codes as one PDF?',
+   265→        acceptedAnswer: {
+   266→          '@type': 'Answer',
+   267→          text: 'Enhance your QR codes, select PDF as the download format, then click the Download All button. This creates a single multi-page PDF document with one enhanced QR code on each page. Each page is properly sized for printing. This is ideal for print shops, product packaging, or any project that needs multiple QR codes in one document.',
+   268→        },
+   269→      },
+   270→      {
+   271→        '@type': 'Question',
+   272→        name: 'What is batch export for QR codes?',
+   273→        acceptedAnswer: {
+   274→          '@type': 'Answer',
+   275→          text: 'Batch export (Download All) lets you export all enhanced QR codes at once instead of downloading them one by one. Raster image formats (PNG, JPG, WebP) are bundled into a single ZIP file. Vector formats (SVG, EPS) are bundled into a ZIP. PDF format creates a multi-page PDF with one QR code per page. The Download All button appears when you have 2 or more enhanced QR codes.',
+   276→        },
+   277→      },
+   278→      {
+   279→        '@type': 'Question',
+   280→        name: 'How to export QR codes as ZIP file?',
+   281→        acceptedAnswer: {
+   282→          '@type': 'Answer',
+   283→          text: 'When you have multiple enhanced QR codes, click the Download All button. If your selected format is PNG, JPG, or WebP, all files are bundled into a single ZIP archive. If your format is SVG or EPS, they are also bundled into a ZIP. Each file in the ZIP is named with a numbered suffix so you can identify them easily. Extract the ZIP to get all individual image files.',
+   284→        },
+   285→      },
+   286→      {
+   287→        '@type': 'Question',
+   288→        name: 'How to fix cropped QR code?',
+   289→        acceptedAnswer: {
+   290→          '@type': 'Answer',
+   291→          text: 'A cropped QR code is missing the quiet zone — the white border required around the code for reliable scanning. The enhancer automatically detects when a quiet zone is missing and adds the mandatory 4-module white border on all sides. Upload your cropped QR code image and the enhancer fixes it instantly. No manual adjustment needed — the quiet zone injection is applied automatically.',
+   292→        },
+   293→      },
+   294→      {
+   295→        '@type': 'Question',
+   296→        name: 'How to fix QR code that will not scan?',
+   297→        acceptedAnswer: {
+   298→          '@type': 'Answer',
+   299→          text: 'Upload the QR code image to the enhancer. It decodes the data from even blurry, compressed, or low-contrast images. Then it regenerates a brand new crisp QR code with pure black and white pixels, proper quiet zone border, and your chosen error correction level. The enhanced QR code will scan instantly on any phone camera. For the best results, use the All enhancement type which applies sharpening, upscaling, and maximum error correction together.',
+   300→        },
+   301→      },
+   302→      {
+   303→        '@type': 'Question',
+   304→        name: 'Why did my QR code logo or colors disappear after enhancing?',
+   305→        acceptedAnswer: {
+   306→          '@type': 'Answer',
+   307→          text: 'The enhancer extracts the hidden data from your QR code and regenerates a brand new clean QR code. Logos, custom colors, decorative frames, and background images are automatically removed. This is intentional — it guarantees 100% reliable scanning on all devices. A QR code with a logo or frame in the center may look nice but can fail to scan on many phones, especially in low light or at a distance. The enhanced version focuses on what matters most: scanning instantly every time.',
+   308→        },
+   309→      },
+   310→      {
+   311→        '@type': 'Question',
+   312→        name: 'How many QR codes can I enhance at once?',
+   313→        acceptedAnswer: {
+   314→          '@type': 'Answer',
+   315→          text: 'You can enhance up to 500 QR codes in a single batch. Upload multiple images by selecting or dragging a group of files. Each QR code is processed one at a time with progress tracking. The browser stays responsive during batch processing. When all QR codes are enhanced, use the Download All button to export them all at once as a ZIP file or multi-page PDF. No other free browser-based QR tool supports 500 QR codes in one batch.',
+   316→        },
+   317→      },
+   318→      {
+   319→        '@type': 'Question',
+   320→        name: 'What is the maximum batch size for QR code enhancement?',
+   321→        acceptedAnswer: {
+   322→          '@type': 'Answer',
+   323→          text: 'The maximum batch size is 500 QR codes per session. This limit is carefully chosen for optimal browser performance. At 500 items, the browser uses about 130MB of RAM (well within safe limits even on mobile devices). The processing engine keeps the user interface smooth at 60fps during batch enhancement using background Web Workers and main thread yielding. For most users, enhancing 10-50 QR codes at a time is typical and completes in seconds.',
+   324→        },
+   325→      },
+   326→    ],
+   327→  };
+   328→
+   329→  const softwareSchema = {
+   330→    '@context': 'https://schema.org',
+   331→    '@type': 'SoftwareApplication',
+   332→    name: 'QREndless QR Code Enhancer',
+   333→    applicationCategory: 'UtilitiesApplication',
+   334→    operatingSystem: 'Web',
+   335→    offers: {
+   336→      '@type': 'Offer',
+   337→      price: '0',
+   338→      priceCurrency: 'USD',
+   339→    },
+   340→    description:
+   341→      'Free online QR code enhancer that fixes blurry QR codes, upscales to 4K resolution, applies black and white contrast forcing, adds quiet zone borders, and exports in 7 formats (PNG, JPG, WebP, SVG, PDF, EPS, Transparent PNG). Download All bulk export as ZIP or multi-page PDF. Process up to 500 QR codes in one batch. Logos and frames automatically removed for 100% scanning reliability. 100% browser-based processing with no server uploads. No sign-up required.',
+   342→    featureList: [
+   343→      'Fix blurry and low-quality QR codes instantly',
+   344→      'Upscale QR codes to 4K (3840px) resolution',
+   345→      '6 size presets: Small, Medium, Large, XL, 2K, 4K',
+   346→      '7 download formats: PNG, JPG, WebP, Transparent PNG, SVG, PDF, EPS',
+   347→      'Download All bulk export as ZIP or multi-page PDF',
+   348→      'Batch export as ZIP (PNG/JPG/WebP/SVG/EPS) or multi-page PDF',
+   349→      'Process up to 500 QR codes in a single batch',
+   350→      'Logos, colors, and frames automatically removed for 100% scanning',
+   351→      'Black and white contrast forcing removes JPEG artifacts',
+   352→      'Quiet zone auto-detection and injection',
+   353→      '4 enhancement types: Sharpen, Upscale, Repair, All',
+   354→      '4 error correction levels: L, M, Q, H',
+   355→      'Custom foreground and background colors',
+   356→      'Adjustable margin (quiet zone width)',
+   357→      'Compare mode: original vs enhanced side by side',
+   358→      'Live regeneration when settings change',
+   359→      'Bulk enhancement for up to 500 QR codes at once',
+   360→      '100% browser-based, zero server uploads',
+   361→      '100% free with no usage caps',
+   362→    ],
+   363→  };
+   364→
+   365→  return (
+   366→    <>
+   367→      <script
+   368→        type="application/ld+json"
+   369→        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+   370→      />
+   371→      <script
+   372→        type="application/ld+json"
+   373→        dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareSchema) }}
+   374→      />
+   375→    </>
+   376→  );
+   377→}
+   378→
+   379→// ─── Section 1: How It Works ─────────────────────────────────────────────────
+   380→
+   381→function HowItWorksSection() {
+   382→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+   383→  const steps = [
+   384→    {
+   385→      num: '01',
+   386→      title: 'Upload QR Code Image',
+   387→      description: 'Drag and drop, paste from clipboard, or browse to select any QR code image. Screenshots, photos, and downloaded images all work.',
+   388→      icon: Upload,
+   389→      details: ['Drag & drop images', 'Paste from clipboard (Ctrl+V)', 'File browser select', 'PNG, JPG, WebP, BMP, GIF supported'],
+   390→    },
+   391→    {
+   392→      num: '02',
+   393→      title: 'Auto Decode & Enhance',
+   394→      description: 'The QR data is decoded instantly, then a new crisp QR code is generated at your chosen resolution. Logos and frames are removed. B&W contrast forcing cleans all artifacts.',
+   395→      icon: Zap,
+   396→      details: ['Instant QR data decoding', 'Regenerate at up to 4K resolution', 'Logos & frames auto-removed', 'Black & white contrast forcing', 'Quiet zone auto-injection'],
+   397→    },
+   398→    {
+   399→      num: '03',
+   400→      title: 'Customize Settings',
+   401→      description: 'Adjust size, format, error correction, colors, and enhancement level. Changes apply instantly with live regeneration — no re-upload needed.',
+   402→      icon: PenTool,
+   403→      details: ['6 size presets up to 4K', '7 output formats', 'Custom colors & margins', '4 enhancement types'],
+   404→    },
+   405→    {
+   406→      num: '04',
+   407→      title: 'Download Enhanced QR',
+   408→      description: 'Download your enhanced QR code in your chosen format. PNG for web, SVG for print, PDF for documents — every format is free. Download All for bulk export.',
+   409→      icon: Download,
+   410→      details: ['PNG, JPG, WebP raster', 'SVG, EPS vector formats', 'PDF print-ready output', 'Download All as ZIP or multi-page PDF'],
+   411→    },
+   412→  ];
+   413→
+   414→  return (
+   415→    <SectionWrapper className="bg-background" id="how-it-works">
+   416→      <SectionHeader
+   417→        badge="How It Works"
+   418→        title="Enhance Any QR Code in 4 Simple Steps"
+   419→        description="From uploading a blurry image to downloading a crisp 4K QR code — the entire process takes under 3 seconds."
+   420→      />
+   421→      <motion.div
+   422→        variants={staggerContainer}
+   423→        initial="visible"
+   424→        whileInView="visible"
+   425→        viewport={vp}
+   426→        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-4"
+   427→      >
+   428→        {steps.map((step, idx) => {
+   429→          const Icon = step.icon;
+   430→          return (
+   431→            <motion.div key={step.num} variants={staggerChild} className="relative">
+   432→              {idx < steps.length - 1 && (
+   433→                <div className="hidden lg:block absolute top-10 left-[calc(100%)] w-4 h-px bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to dark:from-primary-gradient-from dark:to-primary-gradient-to" />
+   434→              )}
+   435→              <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
+   436→                <CardContent className="p-6 flex flex-col items-start gap-4">
+   437→                  <div className="flex items-center gap-3 w-full">
+   438→                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-primary-gradient-from to-primary-gradient-to text-white font-bold text-sm shrink-0 shadow-md">
+   439→                      {step.num}
+   440→                    </div>
+   441→                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary-gradient-from/10 to-primary-gradient-to/10 dark:from-primary-gradient-from/20 dark:to-primary-gradient-to/20 shrink-0">
+   442→                      <Icon className="h-5 w-5 text-primary dark:text-foreground" />
+   443→                    </div>
+   444→                  </div>
+   445→                  <h3 className="text-base font-semibold text-foreground leading-snug">
+   446→                    {step.title}
+   447→                  </h3>
+   448→                  <p className="text-sm text-muted-foreground leading-relaxed">
+   449→                    {step.description}
+   450→                  </p>
+   451→                  <ul className="space-y-1.5 w-full">
+   452→                    {step.details.map((detail) => (
+   453→                      <li key={detail} className="flex items-center gap-2 text-sm text-muted-foreground">
+   454→                        <CheckCircle2 className="h-3.5 w-3.5 text-primary dark:text-foreground shrink-0" />
+   455→                        {detail}
+   456→                      </li>
+   457→                    ))}
+   458→                  </ul>
+   459→                </CardContent>
+   460→              </Card>
+   461→            </motion.div>
+   462→          );
+   463→        })}
+   464→      </motion.div>
+   465→    </SectionWrapper>
+   466→  );
+   467→}
+   468→
+   469→// ─── Section 2: Enhancement Features ─────────────────────────────────────────
+   470→
+   471→function EnhancementFeaturesSection() {
+   472→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+   473→  const features = [
+   474→    {
+   475→      icon: Maximize2,
+   476→      title: 'Upscale to 4K Resolution',
+   477→      description:
+   478→        'Regenerate your QR code at up to 3840 pixels (4K Ultra). At 300 DPI, that produces a QR code 325mm wide — large enough for any print material, billboard, or packaging. Six presets from 256px to 3840px cover every use case.',
+   479→      details: [
+   480→        '6 size presets: S(256px) to 4K(3840px)',
+   481→        'Enhancement multipliers up to 8x',
+   482→        'Safe canvas dimension limits for memory',
+   483→        'Print size guide: 22mm to 325mm at 300 DPI',
+   484→      ],
+   485→      color: 'from-primary-gradient-from to-primary-gradient-to',
+   486→      lightBg: 'from-primary-gradient-from/10 to-primary-gradient-to/10',
+   487→      darkBg: 'from-primary-gradient-from/20 to-primary-gradient-to/20',
+   488→      badges: ['6 Presets', '4K Max', 'Print Ready'],
+   489→    },
+   490→    {
+   491→      icon: ScanLine,
+   492→      title: 'Black & White Contrast Forcing',
+   493→      description:
+   494→        'Every pixel in the enhanced QR code is forced to pure black or pure white. This removes JPEG compression artifacts, anti-aliasing blur, gray sub-pixels, and color variations. The result is a razor-sharp QR code that phone cameras read instantly, even in low light or at a distance.',
+   495→      details: [
+   496→        'Removes all JPEG artifacts',
+   497→        'Eliminates anti-aliasing and gray pixels',
+   498→        'Pure black/white for maximum contrast',
+   499→        'Guaranteed reliable phone scanning',
+   500→      ],
+   501→      color: 'bg-primary',
+   502→      lightBg: 'from-primary/10',
+   503→      darkBg: 'from-primary/20',
+   504→      badges: ['Artifact Removal', 'Pure B&W', 'Scan Fix'],
+   505→    },
+   506→    {
+   507→      icon: Grid3x3,
+   508→      title: 'Quiet Zone Auto-Injection',
+   509→      description:
+   510→        'The QR code specification requires a white border (quiet zone) at least 4 modules wide on all sides. Without it, phone cameras cannot detect where the QR code starts. The enhancer automatically checks if a quiet zone exists and adds one if missing — especially helpful for closely cropped QR codes.',
+   511→      details: [
+   512→        'Auto-detects missing quiet zone',
+   513→        'Adds 4-module white border automatically',
+   514→        'Checks all 4 sides of the QR code',
+   515→        'Fixes cropped QR codes instantly',
+   516→      ],
+   517→      color: 'bg-primary',
+   518→      lightBg: 'from-primary/10',
+   519→      darkBg: 'from-primary/20',
+   520→      badges: ['Auto Detect', '4-Module Border', 'Spec Compliant'],
+   521→    },
+   522→    {
+   523→      icon: Eye,
+   524→      title: 'Logos & Frames Auto-Removed',
+   525→      description:
+   526→        'The enhancer extracts only the encoded data and regenerates a clean QR code. Logos, custom colors, decorative frames, and background images are automatically removed. This is intentional — a QR code with a logo or frame may look nice but can fail to scan on many phones. The enhanced version guarantees 100% instant scanning on every device, every time.',
+   527→      details: [
+   528→        'Logos in the center are automatically removed',
+   529→        'Decorative frames and borders are stripped',
+   530→        'Custom background images are replaced with solid white',
+   531→        'Guaranteed 100% scan reliability on all devices',
+   532→      ],
+   533→      color: 'bg-primary',
+   534→      lightBg: 'from-primary/10',
+   535→      darkBg: 'from-primary/20',
+   536→      badges: ['Auto Clean', '100% Scan Rate', 'No Surprises'],
+   537→    },
+   538→    {
+   539→      icon: Layers,
+   540→      title: '500 QR Codes in One Batch',
+   541→      description:
+   542→        'Upload up to 500 QR code images at once and the enhancer processes them all without crashing your browser. The processing engine uses background Web Workers and smart main thread yielding to keep the user interface smooth at 60fps during batch enhancement. Download all enhanced QR codes in one click as a ZIP or multi-page PDF.',
+   543→      details: [
+   544→        'Up to 500 QR codes per batch',
+   545→        'Browser stays responsive during processing',
+   546→        'Progress overlay with file count and percentage',
+   547→        'Download All as ZIP or multi-page PDF',
+   548→      ],
+   549→      color: 'bg-primary',
+   550→      lightBg: 'from-primary/10',
+   551→      darkBg: 'from-primary/20',
+   552→      badges: ['500 Max', 'Smooth UI', 'One-Click Export'],
+   553→    },
+   554→  ];
+   555→
+   556→  return (
+   557→    <SectionWrapper className="bg-muted/30" id="enhancement-features">
+   558→      <SectionHeader
+   559→        badge="Enhancement Features"
+   560→        title="Powerful Enhancements That Fix Any QR Code"
+   561→        description="Every enhancement is applied automatically. No configuration needed — just upload and get a perfect QR code."
+   562→      />
+   563→      <div className="space-y-8">
+   564→        {features.map((feature, idx) => {
+   565→          const Icon = feature.icon;
+   566→          return (
+   567→            <motion.div
+   568→              key={feature.title}
+   569→              variants={fadeUp}
+   570→              initial="visible"
+   571→              whileInView="visible"
+   572→              viewport={vp}
+   573→            >
+   574→              <Card className="overflow-hidden border-0 shadow-lg bg-card">
+   575→                <CardContent className="p-0">
+   576→                  <div className={`grid grid-cols-1 lg:grid-cols-5 gap-0`}>
+   577→                    <div className={`lg:col-span-2 bg-gradient-to-br ${feature.lightBg} dark:bg-gradient-to-br ${feature.darkBg} p-8 lg:p-10 flex flex-col justify-center`}>
+   578→                      <div className="flex items-center gap-3 mb-4">
+   579→                        <div className={`flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br ${feature.color} text-white shadow-lg`}>
+   580→                          <Icon className="h-6 w-6" />
+   581→                        </div>
+   582→                        <div className="flex flex-wrap gap-2">
+   583→                          {feature.badges.map((badge) => (
+   584→                            <Badge key={badge} variant="outline" className="text-[10px] px-2 py-0.5 border-border/50 bg-background/50">
+   585→                              {badge}
+   586→                            </Badge>
+   587→                          ))}
+   588→                        </div>
+   589→                      </div>
+   590→                      <h3 className="text-lg font-bold text-foreground mb-3">{feature.title}</h3>
+   591→                      <p className="text-sm text-muted-foreground leading-relaxed">{feature.description}</p>
+   592→                    </div>
+   593→                    <div className="lg:col-span-3 p-8 lg:p-10">
+   594→                      <ul className="space-y-3">
+   595→                        {feature.details.map((detail) => (
+   596→                          <li key={detail} className="flex items-start gap-3">
+   597→                            <CheckCircle2 className="h-5 w-5 text-emerald-500 shrink-0 mt-0.5" />
+   598→                            <span className="text-sm text-foreground leading-relaxed">{detail}</span>
+   599→                          </li>
+   600→                        ))}
+   601→                      </ul>
+   602→                    </div>
+   603→                  </div>
+   604→                </CardContent>
+   605→              </Card>
+   606→            </motion.div>
+   607→          );
+   608→        })}
+   609→      </div>
+   610→    </SectionWrapper>
+   611→  );
+   612→}
+   613→
+   614→// ─── Section 3: Download Formats ─────────────────────────────────────────────
+   615→
+   616→function DownloadFormatsSection() {
+   617→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+   618→  const formats = [
+   619→    { icon: FileImage, name: 'PNG', label: 'Standard Raster', description: 'Universal image format for web, email, and digital use. Lossless quality with every pixel sharp.', color: 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground' },
+   620→    { icon: FileImage, name: 'JPG', label: 'Social & Email', description: 'Compressed format ideal for sharing on social media, email attachments, and messaging apps.', color: 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground' },
+   621→    { icon: FileImage, name: 'WebP', label: 'Modern Web', description: 'Next-gen web format with smaller file sizes. Perfect for websites and web applications.', color: 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground' },
+   622→    { icon: CircleDot, name: 'Transparent PNG', label: 'No Background', description: 'PNG with transparent background. Place your QR code on any colored surface, poster, or design.', color: 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground' },
+   623→    { icon: FileCode2, name: 'SVG', label: 'Vector', description: 'Scalable vector format that never pixelates. Ideal for large prints, signs, and any size display.', color: 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground' },
+   624→    { icon: FileDown, name: 'PDF', label: 'Print Ready', description: 'Document format ready for professional printing. Embed in reports, flyers, and business cards.', color: 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground' },
+   625→    { icon: FileDown, name: 'EPS', label: 'Pro Print', description: 'Professional print format used by designers and print shops. Maximum quality for commercial printing.', color: 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground' },
+   626→  ];
+   627→
+   628→  return (
+   629→    <SectionWrapper className="bg-background" id="download-formats">
+   630→      <SectionHeader
+   631→        badge="Download Formats"
+   632→        title="7 Download Formats for Every Use Case"
+   633→        description="From web images to professional print — download your enhanced QR code in the exact format you need. All formats are free."
+   634→      />
+   635→      <motion.div
+   636→        variants={staggerContainer}
+   637→        initial="visible"
+   638→        whileInView="visible"
+   639→        viewport={vp}
+   640→        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"
+   641→      >
+   642→        {formats.map((format) => {
+   643→          const Icon = format.icon;
+   644→          return (
+   645→            <motion.div key={format.name} variants={staggerChild}>
+   646→              <Card className="h-full border-0 shadow-sm hover:shadow-md transition-shadow bg-card">
+   647→                <CardContent className="p-5 flex flex-col gap-3">
+   648→                  <div className="flex items-center gap-3">
+   649→                    <div className={`flex h-10 w-10 items-center justify-center rounded-lg ${format.color}`}>
+   650→                      <Icon className="h-5 w-5" />
+   651→                    </div>
+   652→                    <div>
+   653→                      <h3 className="text-sm font-bold text-foreground">{format.name}</h3>
+   654→                      <p className="text-[10px] text-muted-foreground">{format.label}</p>
+   655→                    </div>
+   656→                  </div>
+   657→                  <p className="text-xs text-muted-foreground leading-relaxed">{format.description}</p>
+   658→                </CardContent>
+   659→              </Card>
+   660→            </motion.div>
+   661→          );
+   662→        })}
+   663→      </motion.div>
+   664→    </SectionWrapper>
+   665→  );
+   666→}
+   667→
+   668→// ─── Section 4: Enhancement Types ────────────────────────────────────────────
+   669→
+   670→function EnhancementTypesSection() {
+   671→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+   672→  const types = [
+   673→    {
+   674→      icon: ZoomIn,
+   675→      title: 'Sharpen — Maximum Resolution',
+   676→      description: 'Forces pure black and white pixels with a minimum 2048px resolution. Strips all JPEG artifacts, anti-aliasing, and gray sub-pixels. Best for fixing blurry QR codes that fail to scan.',
+   677→      when: 'QR code looks blurry, has gray edges, or fails to scan',
+   678→      color: 'bg-primary',
+   679→    },
+   680→    {
+   681→      icon: Maximize2,
+   682→      title: 'Upscale — Size Boost',
+   683→      description: 'Regenerates the QR code at 2x to 8x the base resolution without changing error correction. Produces a larger, sharper QR code ideal for printing on posters, signs, and packaging.',
+   684→      when: 'QR code is too small for printing or looks pixelated when enlarged',
+   685→      color: 'bg-primary',
+   686→    },
+   687→    {
+   688→      icon: Wrench,
+   689→      title: 'Repair — High Error Correction',
+   690→      description: 'Forces the highest error correction level (H = 30% recovery) so the QR code can survive damage, dirt, partial covering, or poor print quality. Best for outdoor and industrial use.',
+   691→      when: 'QR code will be printed on materials that get damaged or dirty',
+   692→      color: 'bg-primary',
+   693→    },
+   694→    {
+   695→      icon: Sparkles,
+   696→      title: 'All — Full Enhancement',
+   697→      description: 'Applies all three enhancements at once: sharpening, upscaling, and maximum error correction. The ultimate fix for any QR code problem. Recommended for most situations.',
+   698→      when: 'You want the best possible QR code quality — this is the default',
+   699→      color: 'from-primary-gradient-from to-primary-gradient-to',
+   700→    },
+   701→  ];
+   702→
+   703→  return (
+   704→    <SectionWrapper className="bg-muted/30" id="enhancement-types">
+   705→      <SectionHeader
+   706→        badge="Enhancement Types"
+   707→        title="4 Enhancement Types for Every QR Code Problem"
+   708→        description="Choose the right enhancement for your situation, or use 'All' for the best result."
+   709→      />
+   710→      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+   711→        {types.map((type) => {
+   712→          const Icon = type.icon;
+   713→          return (
+   714→            <motion.div
+   715→              key={type.title}
+   716→              variants={fadeUp}
+   717→              initial="visible"
+   718→              whileInView="visible"
+   719→              viewport={vp}
+   720→            >
+   721→              <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
+   722→                <CardContent className="p-6 flex flex-col gap-4">
+   723→                  <div className="flex items-center gap-3">
+   724→                    <div className={`flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br ${type.color} text-white shadow-md`}>
+   725→                      <Icon className="h-5 w-5" />
+   726→                    </div>
+   727→                    <h3 className="text-base font-bold text-foreground">{type.title}</h3>
+   728→                  </div>
+   729→                  <p className="text-sm text-muted-foreground leading-relaxed">{type.description}</p>
+   730→                  <div className="flex items-start gap-2 p-3 rounded-lg bg-muted/50 border border-border/30">
+   731→                    <ArrowRight className="h-4 w-4 text-primary dark:text-foreground shrink-0 mt-0.5" />
+   732→                    <div>
+   733→                      <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">When to use</span>
+   734→                      <p className="text-xs text-foreground leading-relaxed mt-0.5">{type.when}</p>
+   735→                    </div>
+   736→                  </div>
+   737→                </CardContent>
+   738→              </Card>
+   739→            </motion.div>
+   740→          );
+   741→        })}
+   742→      </div>
+   743→    </SectionWrapper>
+   744→  );
+   745→}
+   746→
+   747→// ─── Section 5: Live Regeneration ────────────────────────────────────────────
+   748→
+   749→function LiveRegenerationSection() {
+   750→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+   751→  const controls = [
+   752→    { icon: Maximize2, title: 'Size Presets', description: '6 presets from Small (256px) to 4K Ultra (3840px). Each preset shows the exact print size at 300 DPI.' },
+   753→    { icon: Shield, title: 'Error Correction', description: '4 levels from L (7% recovery) to H (30% recovery). Higher levels make the QR code more durable against damage.' },
+   754→    { icon: Palette, title: 'Custom Colors', description: 'Set custom foreground and background colors. High contrast between colors ensures reliable scanning.' },
+   755→    { icon: Ruler, title: 'Margin Control', description: 'Adjust the quiet zone width (white border) around the QR code. More margin means easier scanning from a distance.' },
+   756→  ];
+   757→
+   758→  return (
+   759→    <SectionWrapper className="bg-background" id="live-regeneration">
+   760→      <SectionHeader
+   761→        badge="Live Controls"
+   762→        title="Change Any Setting and See Results Instantly"
+   763→        description="No need to re-upload your image. Adjust any setting and the enhanced QR code regenerates automatically in real time."
+   764→      />
+   765→      <motion.div
+   766→        variants={staggerContainer}
+   767→        initial="visible"
+   768→        whileInView="visible"
+   769→        viewport={vp}
+   770→        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
+   771→      >
+   772→        {controls.map((control) => {
+   773→          const Icon = control.icon;
+   774→          return (
+   775→            <motion.div key={control.title} variants={staggerChild}>
+   776→              <Card className="h-full border-0 shadow-sm hover:shadow-md transition-shadow bg-card text-center">
+   777→                <CardContent className="p-6 flex flex-col items-center gap-3">
+   778→                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/15">
+   779→                    <Icon className="h-6 w-6 text-primary dark:text-foreground" />
+   780→                  </div>
+   781→                  <h3 className="text-sm font-bold text-foreground">{control.title}</h3>
+   782→                  <p className="text-xs text-muted-foreground leading-relaxed">{control.description}</p>
+   783→                </CardContent>
+   784→              </Card>
+   785→            </motion.div>
+   786→          );
+   787→        })}
+   788→      </motion.div>
+   789→    </SectionWrapper>
+   790→  );
+   791→}
+   792→
+   793→// ─── Section 6: Compare Mode ─────────────────────────────────────────────────
+   794→
+   795→function CompareModeSection() {
+   796→  return (
+   797→    <SectionWrapper className="bg-muted/30" id="compare-mode">
+   798→      <div className="max-w-4xl mx-auto">
+   799→        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
+   800→          <div className="space-y-4">
+   801→            <Badge variant="outline" className="px-3 py-1 text-xs font-medium border-0 bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground">
+   802→              Compare Mode
+   803→            </Badge>
+   804→            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+   805→              See the Difference Side by Side
+   806→            </h2>
+   807→            <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+   808→              Toggle Compare mode to see your original blurry QR code next to the enhanced version. The difference is dramatic — gray artifacts disappear, pixels become razor sharp, and the quiet zone border ensures reliable scanning.
+   809→            </p>
+   810→            <ul className="space-y-2 pt-2">
+   811→              <li className="flex items-center gap-2 text-sm text-muted-foreground">
+   812→                <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
+   813→                Original image on the left, enhanced on the right
+   814→              </li>
+   815→              <li className="flex items-center gap-2 text-sm text-muted-foreground">
+   816→                <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
+   817→                One toggle switch to turn compare mode on and off
+   818→              </li>
+   819→              <li className="flex items-center gap-2 text-sm text-muted-foreground">
+   820→                <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
+   821→                Zoom in on both images to see pixel-level detail
+   822→              </li>
+   823→              <li className="flex items-center gap-2 text-sm text-muted-foreground">
+   824→                <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
+   825→                Works with any enhancement setting and format
+   826→              </li>
+   827→            </ul>
+   828→          </div>
+   829→          <div className="flex items-center justify-center">
+   830→            <Card className="w-full max-w-sm border-0 shadow-xl bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
+   831→              <CardContent className="p-6 flex flex-col items-center gap-4">
+   832→                <div className="flex items-center gap-4 w-full">
+   833→                  <div className="flex-1 bg-white/10 rounded-lg p-3 text-center">
+   834→                    <p className="text-[10px] sm:text-xs font-medium text-white/80 mb-2">BEFORE</p>
+   835→                    <div className="w-16 h-16 mx-auto rounded bg-white/20 flex items-center justify-center">
+   836→                      <QrCode className="h-8 w-8 text-white/40" />
+   837→                    </div>
+   838→                    <p className="text-[10px] sm:text-xs text-white/50 mt-1">Blurry, artifacts</p>
+   839→                  </div>
+   840→                  <ArrowRight className="h-5 w-5 text-white/40 shrink-0" />
+   841→                  <div className="flex-1 bg-white/10 rounded-lg p-3 text-center">
+   842→                    <p className="text-[10px] sm:text-xs font-medium text-white/80 mb-2">AFTER</p>
+   843→                    <div className="w-16 h-16 mx-auto rounded bg-white flex items-center justify-center p-2">
+   844→                      <QrCode className="h-10 w-10 text-primary" />
+   845→                    </div>
+   846→                    <p className="text-[10px] sm:text-xs text-white/50 mt-1">Sharp, 4K, clean</p>
+   847→                  </div>
+   848→                </div>
+   849→                <p className="text-xs text-white/85 text-center">Side-by-side comparison</p>
+   850→              </CardContent>
+   851→            </Card>
+   852→          </div>
+   853→        </div>
+   854→      </div>
+   855→    </SectionWrapper>
+   856→  );
+   857→}
+   858→
+   859→// ─── Section 7: Security & Privacy ──────────────────────────────────────────
+   860→
+   861→function SecuritySection() {
+   862→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+   863→  const points = [
+   864→    { icon: Lock, title: '100% Browser-Based', description: 'All QR code decoding, enhancement, and generation happens in your browser. No images are uploaded to any server.' },
+   865→    { icon: Shield, title: 'Zero Data Uploads', description: 'Your QR code images and decoded content never leave your device. No server processing, no API calls for enhancement.' },
+   866→    { icon: Globe, title: 'Works Offline', description: 'Once the page loads, the enhancer works without an internet connection. QR generation and enhancement are fully local.' },
+   867→    { icon: Cpu, title: 'Web Worker Processing', description: 'Heavy pixel processing runs in a background Web Worker using OffscreenCanvas, keeping the main thread smooth at 60fps.' },
+   868→  ];
+   869→
+   870→  return (
+   871→    <SectionWrapper className="bg-background" id="security">
+   872→      <SectionHeader
+   873→        badge="Security & Privacy"
+   874→        title="Your QR Code Images Never Leave Your Device"
+   875→        description="No server uploads. No cloud processing. No data collection. Everything runs locally in your browser."
+   876→        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   877→      />
+   878→      <motion.div
+   879→        variants={staggerContainer}
+   880→        initial="visible"
+   881→        whileInView="visible"
+   882→        viewport={vp}
+   883→        className="grid grid-cols-1 sm:grid-cols-2 gap-6"
+   884→      >
+   885→        {points.map((point) => {
+   886→          const Icon = point.icon;
+   887→          return (
+   888→            <motion.div key={point.title} variants={staggerChild}>
+   889→              <Card className="h-full border-0 shadow-sm bg-card">
+   890→                <CardContent className="p-6 flex items-start gap-4">
+   891→                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 dark:bg-primary/15 shrink-0">
+   892→                    <Icon className="h-5 w-5 text-primary dark:text-foreground" />
+   893→                  </div>
+   894→                  <div>
+   895→                    <h3 className="text-sm font-bold text-foreground mb-1">{point.title}</h3>
+   896→                    <p className="text-xs text-muted-foreground leading-relaxed">{point.description}</p>
+   897→                  </div>
+   898→                </CardContent>
+   899→              </Card>
+   900→            </motion.div>
+   901→          );
+   902→        })}
+   903→      </motion.div>
+   904→    </SectionWrapper>
+   905→  );
+   906→}
+   907→
+   908→// ─── Section 8: Industry Use Cases (UPGRADED — dark gradient, tags) ──────────
+   909→
+   910→function UseCasesSection() {
+   911→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+   912→  const cases = [
+   913→    {
+   914→      icon: Printer,
+   915→      title: 'Print & Packaging',
+   916→      description: 'Enhance QR codes for product packaging, business cards, flyers, and brochures. Download as SVG or PDF for perfect print quality at any size. 4K resolution produces a 325mm QR code at 300 DPI — large enough for any packaging. Download All exports multiple product QR codes as one multi-page PDF for your print shop.',
+   917→      tags: ['SVG', 'PDF', '4K', 'Print Ready'],
+   918→    },
+   919→    {
+   920→      icon: Monitor,
+   921→      title: 'Digital Marketing',
+   922→      description: 'Create high-resolution QR codes for websites, digital ads, email signatures, and social media posts. PNG and WebP formats are optimized for screens and fast loading. Transparent PNG lets you overlay QR codes on any background. Batch export all your campaign QR codes as a ZIP file for quick distribution.',
+   923→      tags: ['PNG', 'WebP', 'Social Media', 'Email'],
+   924→    },
+   925→    {
+   926→      icon: Factory,
+   927→      title: 'Manufacturing & Industrial',
+   928→      description: 'Use Repair mode with H error correction (30% recovery) to create QR codes that survive harsh environments — dirt, scratches, chemicals, and UV exposure. Download as SVG or EPS for laser engraving and industrial marking. Quiet zone injection ensures reliable scanning even on rough surfaces.',
+   929→      tags: ['Repair Mode', 'H ECC', 'Durable', 'Outdoor'],
+   930→    },
+   931→    {
+   932→      icon: ShoppingCart,
+   933→      title: 'Retail & E-Commerce',
+   934→      description: 'Enhance product label QR codes in bulk and download all at once with the Download All button. PNG files are bundled into a ZIP for quick import into product management systems. Multi-page PDF export sends all QR codes to your label printer in one document. Fast batch processing handles hundreds of product codes.',
+   935→      tags: ['Batch Download', 'ZIP', 'Product Labels', 'Fast'],
+   936→    },
+   937→    {
+   938→      icon: GraduationCap,
+   939→      title: 'Education & Events',
+   940→      description: 'Bulk enhance QR codes for event tickets, course materials, and attendance sheets. The Download All button exports all enhanced QR codes in one click — as ZIP or multi-page PDF. Free with no limits, perfect for schools and event organizers on a budget. Each QR code scans reliably even from a distance.',
+   941→      tags: ['Bulk Enhance', 'Multi-Page PDF', 'Quick', 'Free'],
+   942→    },
+   943→    {
+   944→      icon: Palette,
+   945→      title: 'Design & Branding',
+   946→      description: 'Set custom foreground and background colors to match your brand identity. Download transparent PNG for overlaying on any design. SVG format integrates with Adobe Illustrator and Figma. Save your color settings as a JSON design file and apply the same brand look to every QR code you enhance.',
+   947→      tags: ['Custom Colors', 'Transparent PNG', 'SVG', 'Brand Match'],
+   948→    },
+   949→  ];
+   950→
+   951→  return (
+   952→    <section id="use-cases" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
+   953→      <div className="mx-auto max-w-7xl">
+   954→        <div className="text-center mb-12 sm:mb-16">
+   955→          <Badge variant="outline" className="mb-4 px-3 py-1 text-xs font-medium border-0 bg-primary/10 text-emerald-300">
+   956→            Use Cases
+   957→          </Badge>
+   958→          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white mb-3">
+   959→            QR Code Enhancement for Every Industry
+   960→          </h2>
+   961→          <p className="text-emerald-300/80 max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
+   962→            From print shops to factories, see how professionals use QREndless enhancer to fix, upscale, and export QR codes faster.
+   963→          </p>
+   964→        </div>
+   965→        <motion.div
+   966→          variants={staggerContainer}
+   967→          initial="visible"
+   968→          whileInView="visible"
+   969→          viewport={vp}
+   970→          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
+   971→        >
+   972→          {cases.map((useCase) => {
+   973→            const Icon = useCase.icon;
+   974→            return (
+   975→              <motion.div key={useCase.title} variants={staggerChild}>
+   976→                <Card className="h-full border border-primary/30 shadow-lg bg-primary/10 backdrop-blur-sm">
+   977→                  <CardContent className="p-6 space-y-4">
+   978→                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
+   979→                      <Icon className="h-6 w-6 text-emerald-300" />
+   980→                    </div>
+   981→                    <h3 className="text-base font-semibold text-white">{useCase.title}</h3>
+   982→                    <p className="text-sm text-emerald-300/70 leading-relaxed">{useCase.description}</p>
+   983→                    <div className="flex flex-wrap gap-2">
+   984→                      {useCase.tags.map((tag) => (
+   985→                        <Badge key={tag} variant="secondary" className="text-xs font-medium bg-primary/10 text-emerald-300 hover:bg-primary/60">
+   986→                          {tag}
+   987→                        </Badge>
+   988→                      ))}
+   989→                    </div>
+   990→                  </CardContent>
+   991→                </Card>
+   992→              </motion.div>
+   993→            );
+   994→          })}
+   995→        </motion.div>
+   996→      </div>
+   997→    </section>
+   998→  );
+   999→}
+  1000→
+  1001→// ─── Section 9: Problems Solved (UPGRADED — problem → solution arrow layout) ─
+  1002→
+  1003→function ProblemsSolvedSection() {
+  1004→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+  1005→  const problems = [
+  1006→    {
+  1007→      problem: 'QR code is blurry and phones cannot scan it',
+  1008→      solution: 'Black and white contrast forcing strips all gray pixels and artifacts, producing a razor-sharp QR code that scans instantly on any phone camera.',
+  1009→    },
+  1010→    {
+  1011→      problem: 'QR code is too small for printing',
+  1012→      solution: 'Upscale to 4K resolution (3840px) — produces a 325mm QR code at 300 DPI for any print size, from business cards to billboards.',
+  1013→    },
+  1014→    {
+  1015→      problem: 'QR code has no white border (quiet zone)',
+  1016→      solution: 'Auto-detects missing quiet zone and adds the required 4-module white border for reliable scanning on all devices.',
+  1017→    },
+  1018→    {
+  1019→      problem: 'QR code gets damaged or dirty in real use',
+  1020→      solution: 'Repair mode forces highest error correction (H = 30% recovery) so the code survives damage, dirt, and partial covering.',
+  1021→    },
+  1022→    {
+  1023→      problem: 'QR code has JPEG compression artifacts',
+  1024→      solution: 'Contrast forcing converts every pixel to pure black or white, removing all compression artifacts and anti-aliasing blur.',
+  1025→    },
+  1026→    {
+  1027→      problem: 'Need QR code in SVG or PDF for print',
+  1028→      solution: '7 download formats including SVG, PDF, and EPS for professional print production with infinite scaling quality.',
+  1029→    },
+  1030→    {
+  1031→      problem: 'QR code was cropped too closely',
+  1032→      solution: 'Quiet zone injection adds the mandatory white border that scanning apps need to detect the code — automatic, no manual adjustment.',
+  1033→    },
+  1034→    {
+  1035→      problem: 'Need to match brand colors',
+  1036→      solution: 'Custom foreground and background colors with transparent PNG support for any design overlay or brand requirement.',
+  1037→    },
+  1038→    {
+  1039→      problem: 'Need to download all enhanced QR codes at once',
+  1040→      solution: 'Download All button exports all enhanced QR codes in one click — raster formats (PNG, JPG, WebP) as ZIP, SVG/EPS as ZIP, or all as a multi-page PDF.',
+  1041→    },
+  1042→    {
+  1043→      problem: 'Downloading QR codes one by one takes too long',
+  1044→      solution: 'Batch export with Download All bundles all enhanced QR codes into a single ZIP or multi-page PDF. No more clicking download on each file individually.',
+  1045→    },
+  1046→    {
+  1047→      problem: 'My QR code has a logo and now it will not scan',
+  1048→      solution: 'The enhancer automatically removes logos, frames, and decorations from the center of your QR code. This guarantees 100% scanning reliability on all devices. Your encoded data (URL, text, etc.) stays exactly the same.',
+  1049→    },
+  1050→    {
+  1051→      problem: 'Need to enhance hundreds of QR codes at once',
+  1052→      solution: 'Upload up to 500 QR codes in one batch. The browser stays smooth during processing using background Web Workers. Download All exports them as one ZIP or multi-page PDF when done.',
+  1053→    },
+  1054→  ];
+  1055→
+  1056→  return (
+  1057→    <SectionWrapper className="bg-muted/30" id="problems-solved">
+  1058→      <SectionHeader
+  1059→        badge="Problems Solved"
+  1060→        title="Every QR Code Quality Problem — Fixed"
+  1061→        description="Real problems that real people have with QR codes, and exactly how the enhancer solves each one."
+  1062→        badgeColor="bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-400"
+  1063→      />
+  1064→      <motion.div
+  1065→        variants={staggerContainer}
+  1066→        initial="visible"
+  1067→        whileInView="visible"
+  1068→        viewport={vp}
+  1069→        className="space-y-6"
+  1070→      >
+  1071→        {problems.map((item, idx) => (
+  1072→          <motion.div key={idx} variants={staggerChild}>
+  1073→            <Card className="border-0 shadow-md bg-card">
+  1074→              <CardContent className="p-6 flex flex-col sm:flex-row gap-4 sm:gap-6">
+  1075→                <div className="flex-1 space-y-2">
+  1076→                  <div className="flex items-center gap-2">
+  1077→                    <XCircle className="h-4 w-4 text-rose-500 shrink-0" />
+  1078→                    <h4 className="text-sm font-semibold text-rose-600 dark:text-rose-400">Problem</h4>
+  1079→                  </div>
+  1080→                  <p className="text-sm text-muted-foreground leading-relaxed">{item.problem}</p>
+  1081→                </div>
+  1082→                <div className="hidden sm:flex flex-col items-center justify-center">
+  1083→                  <ArrowRight className="h-5 w-5 text-primary dark:text-foreground" />
+  1084→                </div>
+  1085→                <div className="flex-1 space-y-2">
+  1086→                  <div className="flex items-center gap-2">
+  1087→                    <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
+  1088→                    <h4 className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">Solution</h4>
+  1089→                  </div>
+  1090→                  <p className="text-sm text-muted-foreground leading-relaxed">{item.solution}</p>
+  1091→                </div>
+  1092→              </CardContent>
+  1093→            </Card>
+  1094→          </motion.div>
+  1095→        ))}
+  1096→      </motion.div>
+  1097→    </SectionWrapper>
+  1098→  );
+  1099→}
+  1100→
+  1101→// ─── Section 10: Free Features (UPGRADED — checklist + Free Forever Guarantee) ─
+  1102→
+  1103→function FreeFeaturesSection() {
+  1104→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+  1105→  const vp2 = useInViewViewport({ once: true });
+  1106→  const freeItems = [
+  1107→    'QR code quality enhancement — upload and enhance instantly',
+  1108→    'Upscale to 4K (3840px) resolution — 6 size presets',
+  1109→    'Black and white contrast forcing — removes JPEG artifacts',
+  1110→    'Quiet zone auto-detection and injection',
+  1111→    'Logos and frames auto-removed for 100% scanning',
+  1112→    '7 download formats: PNG, JPG, WebP, Transparent PNG, SVG, PDF, EPS',
+  1113→    'Download All bulk export — ZIP or multi-page PDF',
+  1114→    'Up to 500 QR codes in one batch',
+  1115→    '4 enhancement types: Sharpen, Upscale, Repair, All',
+  1116→    '4 error correction levels: L, M, Q, H',
+  1117→    'Custom foreground and background colors',
+  1118→    'Adjustable margin (quiet zone width)',
+  1119→    'Compare mode: original vs enhanced side by side',
+  1120→    'Live regeneration when settings change',
+  1121→    'Bulk enhancement for multiple QR codes',
+  1122→    'Save and restore enhancement settings as JSON',
+  1123→    'Works offline — 100% browser-based processing',
+  1124→    'Zero data uploads — your images never leave your device',
+  1125→  ];
+  1126→
+  1127→  return (
+  1128→    <SectionWrapper className="bg-background" id="free-features">
+  1129→      <SectionHeader
+  1130→        badge="100% Free"
+  1131→        title="Every Feature Is Free — No Exceptions"
+  1132→        description="No premium tiers, no subscriptions, no credit card, no sign-up, no watermarks, no resolution limits, no usage caps."
+  1133→        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+  1134→      />
+  1135→      <motion.div
+  1136→        variants={staggerContainer}
+  1137→        initial="visible"
+  1138→        whileInView="visible"
+  1139→        viewport={vp}
+  1140→        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+  1141→      >
+  1142→        {freeItems.map((item) => (
+  1143→          <motion.div key={item} variants={staggerChild}>
+  1144→            <div className="flex items-center gap-3 p-4 rounded-xl bg-primary/10 dark:bg-primary/15 border border-primary/20 dark:border-primary/30">
+  1145→              <CheckCircle2 className="h-5 w-5 text-primary dark:text-foreground shrink-0" />
+  1146→              <span className="text-sm font-medium text-foreground">{item}</span>
+  1147→            </div>
+  1148→          </motion.div>
+  1149→        ))}
+  1150→      </motion.div>
+  1151→      <motion.div
+  1152→        initial="visible"
+  1153→        whileInView="visible"
+  1154→        viewport={vp2}
+  1155→        variants={fadeUp}
+  1156→        className="mt-10"
+  1157→      >
+  1158→        <Card className="border-0 shadow-lg bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to text-white">
+  1159→          <CardContent className="p-8 text-center space-y-3">
+  1160→            <h3 className="text-xl sm:text-2xl font-bold">Free Forever Guarantee</h3>
+  1161→            <p className="text-emerald-300 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+  1162→              This enhancer will never charge you. No premium tiers will ever be added. Every feature you see today — including Download All bulk export, 4K upscaling, and all 7 formats — will remain free tomorrow, next month, and forever.
+  1163→            </p>
+  1164→            <div className="flex flex-wrap justify-center gap-3 pt-2">
+  1165→              <Badge className="bg-white/20 text-white border-0 text-xs">No Credit Card</Badge>
+  1166→              <Badge className="bg-white/20 text-white border-0 text-xs">No Sign-Up</Badge>
+  1167→              <Badge className="bg-white/20 text-white border-0 text-xs">No Watermarks</Badge>
+  1168→              <Badge className="bg-white/20 text-white border-0 text-xs">No Limits</Badge>
+  1169→              <Badge className="bg-white/20 text-white border-0 text-xs">No Expiry</Badge>
+  1170→            </div>
+  1171→          </CardContent>
+  1172→        </Card>
+  1173→      </motion.div>
+  1174→    </SectionWrapper>
+  1175→  );
+  1176→}
+  1177→
+  1178→// ─── Section 11: FAQ (UPGRADED — 22 items) ───────────────────────────────────
+  1179→
+  1180→function FAQSection() {
+  1181→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+  1182→  const faqs = [
+  1183→    { q: 'How to enhance QR code quality?', a: 'Upload any QR code image to the enhancer. It decodes the QR data, regenerates a crisp new QR code at your chosen resolution (up to 4K), applies contrast forcing to remove artifacts, and adds a quiet zone border. The process takes under 3 seconds.' },
+  1184→    { q: 'How to fix blurry QR code?', a: 'Upload your blurry QR code. The enhancer decodes the data even from blurry images, then regenerates a brand new crisp QR code. Black and white contrast forcing strips all gray pixels, JPEG artifacts, and anti-aliasing, producing a sharp QR code that scans instantly.' },
+  1185→    { q: 'How to upscale QR code resolution?', a: 'Upload your QR code and select your target size from 6 presets: Small (256px) to 4K Ultra (3840px). The enhancer regenerates the QR code at your chosen resolution with enhancement multipliers up to 8x.' },
+  1186→    { q: 'Can I download QR code as PNG, SVG, or PDF?', a: 'Yes, 7 formats are supported: PNG, JPG, WebP, Transparent PNG, SVG, PDF, and EPS. SVG and PDF are ideal for printing because they scale without quality loss.' },
+  1187→    { q: 'Is this QR code enhancer free?', a: 'Yes, every feature is completely free forever. No premium tiers, no subscriptions, no sign-up needed, no watermarks, no resolution limits, and no usage caps. Download All bulk export is also free.' },
+  1188→    { q: 'What is black and white contrast forcing?', a: 'It converts every pixel to pure black or pure white, removing all JPEG artifacts, anti-aliasing blur, and gray sub-pixels. This guarantees maximum contrast for reliable phone scanning.' },
+  1189→    { q: 'What is a quiet zone in QR codes?', a: 'The quiet zone is the mandatory white border (at least 4 modules wide) around a QR code. Without it, phone cameras cannot detect the QR code. The enhancer auto-detects and adds missing quiet zones.' },
+  1190→    { q: 'Does the enhancer work offline?', a: 'Yes, all processing happens locally in your browser using JavaScript and Web Workers. No data is uploaded to any server. The only server call is a fallback for QR decoding if the browser engine fails.' },
+  1191→    { q: 'Can I enhance multiple QR codes at once?', a: 'Yes, upload multiple images by selecting or dragging a batch. Each is processed with progress tracking, and all enhanced QR codes are available for individual download or bulk export with Download All.' },
+  1192→    { q: 'How to make QR code scan better when printed?', a: 'Use 2K or 4K resolution, High or Ultra enhancement, H error correction, and download as SVG or PDF for vector print quality. These settings produce QR codes that scan reliably even on low-quality prints.' },
+  1193→    { q: 'What image formats can I upload?', a: 'PNG, JPEG, WebP, BMP, and GIF up to 50MB each. Screenshots, camera photos, and downloaded images all work. SVG is not accepted for security reasons.' },
+  1194→    { q: 'Can I change QR code colors?', a: 'Yes, set custom foreground and background colors. High contrast is important for reliable scanning. Black and white is recommended for maximum compatibility.' },
+  1195→    { q: 'What is error correction in QR codes?', a: 'Error correction allows a QR code to be read even when partially damaged. Levels range from L (7% recovery) to H (30% recovery). Higher levels make the QR code more durable but denser.' },
+  1196→    { q: 'Does the enhancer change my QR code data?', a: 'No, it reads the exact encoded data and regenerates a new QR code with identical data. Only the visual quality changes. The decoded content is displayed so you can verify it matches.' },
+  1197→    { q: 'How to compare original and enhanced QR code?', a: 'Toggle the Compare switch to see a side-by-side view of your original image and the enhanced version. You can also zoom in on both images for pixel-level detail.' },
+  1198→    { q: 'Can I download all enhanced QR codes at once?', a: 'Yes, when you have 2 or more enhanced QR codes, the Download All button exports them all in one click. Raster formats (PNG, JPG, WebP) are bundled into a ZIP. SVG and EPS are bundled into a ZIP. PDF creates a multi-page PDF with one QR code per page.' },
+  1199→    { q: 'How to download multiple QR codes as one PDF?', a: 'Enhance your QR codes, select PDF as the download format, then click Download All. This creates a single multi-page PDF with one enhanced QR code on each page, ready for your print shop or label printer.' },
+  1200→    { q: 'What is batch export for QR codes?', a: 'Batch export (Download All) lets you export all enhanced QR codes at once instead of downloading them one by one. Raster formats are bundled into a ZIP. Vector formats are bundled into a ZIP. PDF creates a multi-page document. The button appears when you have 2 or more enhanced QR codes.' },
+  1201→    { q: 'How to export QR codes as ZIP file?', a: 'When you have multiple enhanced QR codes, click Download All. If your selected format is PNG, JPG, or WebP, all files are bundled into a single ZIP archive. SVG and EPS formats are also bundled into a ZIP. Each file is named with a numbered suffix.' },
+  1202→    { q: 'How to fix cropped QR code?', a: 'A cropped QR code is missing the quiet zone — the white border required for scanning. The enhancer automatically detects and adds the mandatory 4-module white border. Upload your cropped QR code and it is fixed instantly, no manual adjustment needed.' },
+  1203→    { q: 'How to fix QR code that will not scan?', a: 'Upload the QR code to the enhancer. It decodes the data from even blurry or low-contrast images, then regenerates a brand new crisp QR code with pure black and white pixels, proper quiet zone, and high error correction. Use the All enhancement type for the best result.' },
+  1204→    { q: 'What is the maximum image size I can upload?', a: 'The maximum file size is 50MB per image. Images larger than 4096px are automatically downscaled. The absolute maximum dimension is 32768px with a 256MB canvas memory limit to prevent crashes from very large images.' },
+  1205→    { q: 'Why did my QR code logo or colors disappear after enhancing?', a: 'The enhancer extracts the hidden data from your QR code and regenerates a brand new clean QR code. Logos, custom colors, decorative frames, and background images are automatically removed. This is intentional — it guarantees 100% reliable scanning on all devices. A QR code with a logo or frame in the center may look nice but can fail to scan on many phones, especially in low light or at a distance. The enhanced version focuses on what matters most: scanning instantly every time.' },
+  1206→    { q: 'How many QR codes can I enhance at once?', a: 'You can enhance up to 500 QR codes in a single batch. Upload multiple images by selecting or dragging a group of files. Each QR code is processed one at a time with progress tracking. The browser stays responsive during batch processing. When done, use the Download All button to export them all at once as a ZIP or multi-page PDF.' },
+  1207→    { q: 'What is the maximum batch size for QR code enhancement?', a: 'The maximum batch size is 500 QR codes per session. This limit is chosen for optimal browser performance. At 500 items, the browser uses about 130MB of RAM which is safe even on mobile devices. The processing engine keeps the user interface smooth at 60fps using background Web Workers. For most users, enhancing 10-50 QR codes at a time is typical and completes in seconds.' },
+  1208→    { q: 'Will my QR code still work after logos are removed?', a: 'Yes, your QR code will work even better. The enhancer reads the exact data encoded in your original QR code (URL, text, WiFi config, etc.) and regenerates a new QR code with the same data — but without the logo. QR codes without logos scan faster and more reliably on all devices, especially in low light or at a distance.' },
+  1209→  ];
+  1210→
+  1211→  return (
+  1212→    <SectionWrapper className="bg-muted/30" id="faq">
+  1213→      <SectionHeader
+  1214→        badge="FAQ"
+  1215→        title="Frequently Asked Questions"
+  1216→        description="Everything you need to know about this free QR code enhancer."
+  1217→        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+  1218→      />
+  1219→      <motion.div
+  1220→        initial="visible"
+  1221→        whileInView="visible"
+  1222→        viewport={vp}
+  1223→        variants={fadeUp}
+  1224→        className="max-w-3xl mx-auto"
+  1225→      >
+  1226→        <Accordion type="single" collapsible className="space-y-3">
+  1227→          {faqs.map((faq, idx) => (
+  1228→            <AccordionItem
+  1229→              key={idx}
+  1230→              value={`faq-${idx}`}
+  1231→              className="bg-card border-0 rounded-xl shadow-sm px-6 data-[state=open]:shadow-md transition-shadow"
+  1232→            >
+  1233→              <AccordionTrigger className="text-left text-sm sm:text-base font-medium text-foreground hover:no-underline py-4">
+  1234→                {faq.q}
+  1235→              </AccordionTrigger>
+  1236→              <AccordionContent className="text-sm text-muted-foreground leading-relaxed pb-4">
+  1237→                {faq.a}
+  1238→              </AccordionContent>
+  1239→            </AccordionItem>
+  1240→          ))}
+  1241→        </Accordion>
+  1242→      </motion.div>
+  1243→    </SectionWrapper>
+  1244→  );
+  1245→}
+  1246→
+  1247→// ─── Section 12: Final CTA ───────────────────────────────────────────────────
+  1248→
+  1249→function FinalCTASection() {
+  1250→  const badges = [
+  1251→    { icon: Lock, text: 'Zero Data Uploads' },
+  1252→    { icon: Globe, text: 'Works Offline' },
+  1253→    { icon: Zap, text: 'No Sign-Up Needed' },
+  1254→    { icon: QrCode, text: '7 Download Formats' },
+  1255→    { icon: Maximize2, text: 'Up to 4K Resolution' },
+  1256→    { icon: Layers, text: '500 QR Batch' },
+  1257→    { icon: Shield, text: '100% Browser-Based' },
+  1258→  ];
+  1259→
+  1260→  return (
+  1261→    <section id="cta" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
+  1262→      <div className="mx-auto max-w-4xl text-center space-y-8">
+  1263→        <div className="space-y-4">
+  1264→          <Badge variant="outline" className="mb-2 px-3 py-1 text-xs font-medium border-0 bg-white/20 text-white">
+  1265→            Enhance Now
+  1266→          </Badge>
+  1267→          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white">
+  1268→            Ready to Fix Your Blurry QR Code?
+  1269→          </h2>
+  1270→          <p className="text-emerald-300 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+  1271→            Upload any QR code image and get a crisp, high-resolution, scan-ready QR code in seconds. Up to 4K resolution, 7 formats, logos auto-removed, 500 batch, Download All bulk export. All free, forever. No sign-up required.
+  1272→          </p>
+  1273→        </div>
+  1274→        <div className="flex flex-wrap justify-center gap-3">
+  1275→          {badges.map((badge) => {
+  1276→            const Icon = badge.icon;
+  1277→            return (
+  1278→              <div key={badge.text} className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/15 backdrop-blur-sm">
+  1279→                <Icon className="h-4 w-4 text-emerald-300" />
+  1280→                <span className="text-xs sm:text-sm font-medium text-white">{badge.text}</span>
+  1281→              </div>
+  1282→            );
+  1283→          })}
+  1284→        </div>
+  1285→        <p className="text-emerald-300/60 text-xs">
+  1286→          QREndless PRO · 100% Browser-Based Enhancement · No Server Processing · Your Data Never Leaves Your Device
+  1287→        </p>
+  1288→      </div>
+  1289→    </section>
+  1290→  );
+  1291→}
+  1292→
+  1293→// ─── Main Component ──────────────────────────────────────────────────────────
+  1294→
+  1295→export default function EnhancerLandingPage() {
+  1296→  const itemCount = useConverterStore((s) => s.items.length);
+  1297→
+  1298→  // When the user hasn't uploaded anything yet (initial state), render the
+  1299→  // enhancer at natural height so the tool is visible, then show comprehensive
+  1300→  // SEO content below. The entire page scrolls together.
+  1301→  // Once they start enhancing, give the enhancer full viewport height and
+  1302→  // hide SEO content so they can focus on results.
+  1303→  const isInitialState = itemCount === 0;
+  1304→
+  1305→  return (
+  1306→    <div className="flex flex-col bg-background text-foreground">
+  1307→      <div
+  1308→        className={
+  1309→          isInitialState
+  1310→            ? 'shrink-0 flex flex-col'
+  1311→            : 'h-[calc(100dvh-57px)] shrink-0 flex flex-col'
+  1312→        }
+  1313→      >
+  1314→        <QualityConverterApp />
+  1315→      </div>
+  1316→      {isInitialState && (
+  1317→        <div className="flex-shrink-0">
+  1318→          <JsonLdSchemas />
+  1319→          {/* ─── SEO Hero H1 ─── Must be the first heading on the page for Google */}
+  1320→          <section className="py-8 sm:py-12 px-4 sm:px-6 bg-gradient-to-b from-background to-muted/30">
+  1321→            <div className="mx-auto max-w-7xl text-center">
+  1322→              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground mb-3">
+  1323→                QR Code Enhancer
+  1324→              </h1>
+  1325→              <p className="text-muted-foreground max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
+  1326→                Free online QR code enhancer. Fix blurry QR codes, upscale to 4K/8K resolution, increase error correction. 100% browser-based, no sign-up.
+  1327→              </p>
+  1328→            </div>
+  1329→          </section>
+  1330→          <HowItWorksSection />
+  1331→          <EnhancementFeaturesSection />
+  1332→          <DownloadFormatsSection />
+  1333→          <EnhancementTypesSection />
+  1334→          <LiveRegenerationSection />
+  1335→          <CompareModeSection />
+  1336→          <SecuritySection />
+  1337→          <UseCasesSection />
+  1338→          <ProblemsSolvedSection />
+  1339→          <FreeFeaturesSection />
+  1340→          <FAQSection />
+  1341→          <FinalCTASection />
+  1342→        </div>
+  1343→      )}
+  1344→      {isInitialState && <PremiumFooter />}
+  1345→    </div>
+  1346→  );
+  1347→}
+  1348→

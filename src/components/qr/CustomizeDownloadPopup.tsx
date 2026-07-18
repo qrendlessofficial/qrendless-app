@@ -285,7 +285,7 @@ export default function CustomizeDownloadPage({ onBack }: CustomizeDownloadPageP
       await downloadCustomFormat({
         ...buildCustomOptions(),
         filename: getFilename(),
-        format: downloadFormat as any,
+        format: downloadFormat,
       });
 
       clearInterval(progressInterval);
@@ -635,9 +635,9 @@ function DownloadPageContent({
   foregroundColor, backgroundColor,
 }: {
   selectedType: ReturnType<typeof getTypeById>;
-  downloadFormat: string; setDownloadFormat: (f: any) => void;
+  downloadFormat: 'png' | 'svg' | 'pdf' | 'eps' | 'jpg' | 'webp' | 'png-transparent'; setDownloadFormat: (f: 'png' | 'svg' | 'pdf' | 'eps' | 'jpg' | 'webp' | 'png-transparent') => void;
   downloadSize: number; setDownloadSize: (s: number) => void;
-  errorCorrectionLevel: string; setErrorCorrectionLevel: (l: any) => void;
+  errorCorrectionLevel: 'L' | 'M' | 'Q' | 'H'; setErrorCorrectionLevel: (l: 'L' | 'M' | 'Q' | 'H') => void;
   qrMargin: number; setQrMargin: (m: number) => void;
   filename: string; setFilename: (n: string) => void;
   includeDate: boolean; setIncludeDate: (d: boolean) => void;
@@ -649,7 +649,7 @@ function DownloadPageContent({
   handleWhatsAppShare: () => void;
   handlePrint: () => void;
   handleSaveToHistory: () => void;
-  copyMode: string; setCopyMode: (m: any) => void;
+  copyMode: 'image' | 'raw' | 'svg' | 'base64' | 'embed'; setCopyMode: (m: 'image' | 'raw' | 'svg' | 'base64' | 'embed') => void;
   showSizeEditor: boolean; setShowSizeEditor: (s: boolean) => void;
   estimatedFileSize: string; getFormatExtension: () => string;
   qrVersion: number | null; qrModuleCount: number | null;
@@ -904,7 +904,7 @@ function DownloadPageContent({
             <Button variant="outline" size="sm"
               onClick={() => {
                 const modes: typeof copyMode[] = ['image', 'raw', 'svg', 'base64', 'embed'];
-                const nextIdx = (modes.indexOf(copyMode as any) + 1) % modes.length;
+                const nextIdx = (modes.indexOf(copyMode) + 1) % modes.length;
                 setCopyMode(modes[nextIdx]);
                 toast.info(`Copy: ${modes[nextIdx]}`, { duration: 1500 });
               }}

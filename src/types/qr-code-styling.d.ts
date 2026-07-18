@@ -7,6 +7,7 @@ declare module 'qr-code-styling' {
       rotation?: number;
       colorStops: Array<{ offset: number; color: string }>;
     };
+    roundSize?: boolean;
   }
 
   interface CornerSquareOptions {
@@ -31,6 +32,7 @@ declare module 'qr-code-styling' {
 
   interface BackgroundOptions {
     color?: string;
+    round?: number;
     gradient?: {
       type: 'linear' | 'radial';
       rotation?: number;
@@ -44,13 +46,17 @@ declare module 'qr-code-styling' {
     hideBackgroundDots?: boolean;
     imageSize?: number;
     src?: string;
+    saveAsBlob?: boolean;
   }
 
   interface QROptions {
+    typeNumber?: number;
     errorCorrectionLevel?: 'L' | 'M' | 'Q' | 'H';
   }
 
   interface Options {
+    type?: 'canvas' | 'svg';
+    shape?: 'square' | 'circle';
     width?: number;
     height?: number;
     data?: string;
@@ -64,12 +70,14 @@ declare module 'qr-code-styling' {
     image?: string;
   }
 
+  type Extension = 'png' | 'svg' | 'jpeg' | 'webp';
+
   class QRCodeStyling {
     constructor(options?: Options);
     update(options: Options): void;
     append(container: HTMLElement): void;
-    getRawData(type?: 'png' | 'svg' | 'jpeg' | 'webp'): Promise<Blob | null>;
-    download(downloadOptions?: { name?: string; extension?: 'png' | 'svg' | 'jpeg' | 'webp' }): Promise<void>;
+    getRawData(type?: Extension): Promise<Blob | null>;
+    download(downloadOptions?: { name?: string; extension?: Extension }): Promise<void>;
   }
 
   export default QRCodeStyling;

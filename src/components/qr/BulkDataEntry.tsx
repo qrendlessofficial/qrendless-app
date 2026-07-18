@@ -7,7 +7,7 @@ import { useBulkStore, MAX_BULK_ROWS, MAX_CSV_FILE_SIZE, MAX_FIELD_LENGTH, parse
 // ✅ Performance: Import lightweight CATEGORIES from qr-categories (5KB).
 // getTypeById needs the full QR_TYPES array — acceptable since BulkDataEntry
 // only renders in Step 2 (after BulkTypeList already loaded the 800KB).
-import { CATEGORIES } from '@/lib/qr-categories';
+import { CATEGORIES, type QRType } from '@/lib/qr-categories';
 import { getTypeById } from '@/lib/qr-types';
 import type { FormField } from '@/lib/qr-types';
 import { Button } from '@/components/ui/button';
@@ -531,12 +531,12 @@ function DesktopVirtualizedTable({
   getFieldErrorId,
   handleSmartAutoAdd,
 }: {
-  displayRows: Array<any>;
+  displayRows: BulkRow[];
   formFields: FormField[];
   selectedRowIds: Set<string>;
   toggleRowSelection: (id: string) => void;
   validationErrors: Record<string, Record<string, string | null>>;
-  hasRowRequiredMissing: (row: any) => boolean;
+  hasRowRequiredMissing: (row: BulkRow) => boolean;
   handleFieldChange: (rowId: string, fieldName: string, value: string) => void;
   handleFieldKeyDown: (e: React.KeyboardEvent, rowId: string, fieldName: string) => void;
   duplicateRow: (id: string) => void;
@@ -549,9 +549,9 @@ function DesktopVirtualizedTable({
   filenameColumn: string | null;
   mixedMode: boolean;
   selectedTypeId: number | null;
-  selectedType: any;
+  selectedType: QRType | null;
   setRowType: (rowId: string, typeId: number) => void;
-  rows: Array<any>;
+  rows: BulkRow[];
   getFieldErrorId: (rowId: string, fieldName: string) => string;
   handleSmartAutoAdd: (rowId: string, fieldName: string) => void;
 }) {

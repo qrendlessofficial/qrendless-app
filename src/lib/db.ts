@@ -31,7 +31,7 @@ const logLevel = process.env.NODE_ENV === 'development' ? ['query'] : []
 const nodeClient =
   globalForPrisma.prisma ??
   new PrismaClient({
-    log: logLevel as any,
+    log: logLevel as Array<'query'>,
   })
 
 if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = nodeClient

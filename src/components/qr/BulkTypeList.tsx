@@ -6,6 +6,7 @@ import { ChevronRight, ArrowLeft } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useBulkStore } from '@/lib/bulk-store';
+import { listContainerVariants, listItemVariants, searchResultVariants } from '@/lib/animation-variants';
 // ✅ Performance: Import ONLY lightweight types/categories from qr-categories (5KB).
 // NEVER import from qr-types at top level — it bundles the 800KB dictionary.
 import {
@@ -16,34 +17,6 @@ import {
 // ✅ Lazy access: getQRTypes() is a Proxy that only loads the 800KB array on first call.
 // By wrapping it in useMemo, the heavy import is deferred until the component renders.
 import { getQRTypes } from '@/lib/qr-types';
-
-// ─── Animation Variants ─────────────────────────────────────────────────────
-
-const listContainerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: { staggerChildren: 0.04 },
-  },
-};
-
-const listItemVariants = {
-  hidden: { opacity: 0, x: -12 },
-  visible: {
-    opacity: 1,
-    x: 0,
-    transition: { type: 'spring', stiffness: 400, damping: 28 },
-  },
-};
-
-const searchResultVariants = {
-  hidden: { opacity: 0, x: -8 },
-  visible: (i: number) => ({
-    opacity: 1,
-    x: 0,
-    transition: { delay: i * 0.03, type: 'spring', stiffness: 400, damping: 30 },
-  }),
-};
 
 // ─── Type Card ──────────────────────────────────────────────────────────────
 

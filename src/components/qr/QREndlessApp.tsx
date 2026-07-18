@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, Component, type ReactNode, type ErrorInfo } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import dynamic from 'next/dynamic';
 import {
@@ -9,8 +9,6 @@ import {
   Zap,
   Download,
   Copy,
-  AlertTriangle,
-  RotateCcw,
 } from 'lucide-react';
 import { useQRStore } from '@/lib/qr-store';
 import { getTypeById } from '@/lib/qr-types';
@@ -34,74 +32,13 @@ import QRPreview from '@/components/qr/QRPreview';
 import DownloadPanel from '@/components/qr/DownloadPanel';
 import SingleCategoryGrid from '@/components/qr/SingleCategoryGrid';
 import { UploadJsonButton } from '@/components/shared/UploadJsonButton';
-import { logger } from '@/lib/logger';
+import { QRErrorBoundary } from '@/components/shared/QRErrorBoundary';
 
 // ─── Haptic Feedback ────────────────────────────────────────────────────────
 
 function haptic(ms: number = 10) {
   if (typeof navigator !== 'undefined' && navigator.vibrate) {
     navigator.vibrate(ms);
-  }
-}
-
-// ─── Error Boundary ──────────────────────────────────────────────────────────
-
-interface ErrorBoundaryProps {
-  children: ReactNode;
-  fallback?: ReactNode;
-}
-
-interface ErrorBoundaryState {
-  hasError: boolean;
-  error: Error | null;
-}
-
-class QRErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
-  constructor(props: ErrorBoundaryProps) {
-    super(props);
-    this.state = { hasError: false, error: null };
-  }
-
-  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
-    return { hasError: true, error };
-  }
-
-  componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    logger.error('[QREndless ErrorBoundary]', error, errorInfo);
-  }
-
-  render() {
-    if (this.state.hasError) {
-      if (this.props.fallback) return this.props.fallback;
-      return (
-        <div className="flex flex-col items-center justify-center py-20 text-center gap-4 px-4">
-          <div className="h-16 w-16 rounded-full bg-red-100 dark:bg-red-950/30 flex items-center justify-center">
-            <AlertTriangle className="h-8 w-8 text-red-500" />
-          </div>
-          <h2 className="text-lg font-bold text-foreground">Something went wrong</h2>
-          <p className="text-sm text-muted-foreground max-w-md">
-            The QR generator encountered an error. Try refreshing or starting over.
-          </p>
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              onClick={() => this.setState({ hasError: false, error: null })}
-              className="gap-2"
-            >
-              <RotateCcw className="h-4 w-4" />
-              Try Again
-            </Button>
-            <Button
-              onClick={() => useQRStore.getState().resetAll()}
-              className="gap-2"
-            >
-              Start Over
-            </Button>
-          </div>
-        </div>
-      );
-    }
-    return this.props.children;
   }
 }
 
@@ -702,7 +639,7 @@ export function QREndlessApp() {
   const isChoosingType = step === 'choose-type';
 
   return (
-    <QRErrorBoundary>
+    <QRErrorBoundary toolLabel="QR Generator" logPrefix="[QREndless ErrorBoundary]" onReset={() => useQRStore.getState().resetAll()}>
       <div className={isChoosingType ? 'flex flex-col' : 'flex-1 min-h-0 overflow-hidden flex flex-col'}>
         {step === 'choose-type' && (
           <div>

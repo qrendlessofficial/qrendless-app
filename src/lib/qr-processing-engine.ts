@@ -221,9 +221,9 @@ function getSafeCanvasDimension(requested: number): number {
   // Check Chrome's performance.memory first (most reliable)
   if (isMemoryTight()) {
     maxDim = 2048;
-  } else if (typeof (performance as any).memory !== 'undefined') {
+  } else if (typeof (performance as unknown as { memory?: { jsHeapSizeLimit?: number } }).memory !== 'undefined') {
     // Chrome with available memory API — trust it
-    const heapLimit = (performance as any).memory?.jsHeapSizeLimit ?? 0;
+    const heapLimit = (performance as unknown as { memory?: { jsHeapSizeLimit?: number } }).memory?.jsHeapSizeLimit ?? 0;
     maxDim = heapLimit > 2_000_000_000 ? 4096 : 2048; // 2GB+ heap → 4096, else 2048
   } else if (estimateMemoryPressure()) {
     // Non-Chrome with pressure detected

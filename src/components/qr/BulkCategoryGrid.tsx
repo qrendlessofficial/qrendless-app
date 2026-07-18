@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { useBulkStore } from '@/lib/bulk-store';
+import { searchResultVariants } from '@/lib/animation-variants';
 // ✅ Performance: Import ONLY lightweight types/categories from qr-categories (5KB).
 // NEVER import from qr-types at top level — it bundles the 800KB dictionary.
 import {
@@ -18,33 +19,6 @@ import {
 // ✅ Lazy access: getQRTypes() is a Proxy that only loads the 800KB array on first call.
 // By wrapping it in useMemo, the heavy import is deferred until the component renders.
 import { getQRTypes, POPULAR_TYPE_IDS } from '@/lib/qr-types';
-
-// Lightweight variants optimized for mobile performance.
-// Stagger removed — on mobile, animating 38+ items with stagger causes jank.
-
-const gridContainerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: { duration: 0.2 },
-  },
-};
-
-const gridItemVariants = {
-  hidden: { opacity: 1, y: 0 },
-  visible: {
-    opacity: 1,
-    y: 0,
-  },
-};
-
-const searchResultVariants = {
-  hidden: { opacity: 0 },
-  visible: (i: number) => ({
-    opacity: 1,
-    transition: { delay: Math.min(i * 0.02, 0.2), duration: 0.12, ease: 'easeOut' },
-  }),
-};
 
 // ─── Debounce Hook ──────────────────────────────────────────────────────────
 

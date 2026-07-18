@@ -12,9 +12,10 @@
  */
 
 import { create } from 'zustand';
+import { createAutoSave } from './auto-save';
+import { type QRContentType, detectQRType } from './barcode-types';
 
 export type RenamerStep = 'import' | 'edit' | 'download';
-export type QRContentType = 'url' | 'email' | 'phone' | 'wifi' | 'vcard' | 'text' | 'sms' | 'geo' | 'other';
 
 export interface RenamerEntry {
   id: string;
@@ -25,21 +26,6 @@ export interface RenamerEntry {
   timestamp: number;
   qrDataUrl: string | null;
   qrSvgString: string | null;
-}
-
-// ─── Type Detection ──────────────────────────────────────────────────────────
-
-export function detectQRType(content: string): QRContentType {
-  const trimmed = content.trim();
-  if (/^https?:\/\//i.test(trimmed)) return 'url';
-  if (/^mailto:/i.test(trimmed)) return 'email';
-  if (/^tel:/i.test(trimmed)) return 'phone';
-  if (/^WIFI:/i.test(trimmed)) return 'wifi';
-  if (/^BEGIN:VCARD/i.test(trimmed)) return 'vcard';
-  if (/^BEGIN:VEVENT/i.test(trimmed)) return 'other';
-  if (/^smsto:/i.test(trimmed)) return 'sms';
-  if (/^geo:/i.test(trimmed)) return 'geo';
-  return 'text';
 }
 
 function generateId(): string {
@@ -264,3 +250,15 @@ export const useRenamerStore = create<RenamerState>((set, get) => ({
 
   resetAll: () => set(initialState),
 }));
+
+// Re-export from shared module for backward compatibility
+export type { QRContentType } from './barcode-types';
+export { detectQRType } from './barcode-types';
+
+// ─── Auto-Save (draft persistence) ──────────────────────────────────────────
+// One-line auto-save: subscribes to the store, debounces 500ms, saves the
+// serializable state to localStorage. Restore on app load happens in RenamerApp
+// via restoreAutoSave(). Previously missing — user work was lost on refresh.
+createAutoSave(useRenamerStore, 'qrendless-autosave-renamer', {
+  exclude: ['qrGenerating', 'isImporting', 'isGenerating'],
+});

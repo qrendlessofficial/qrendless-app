@@ -48,6 +48,22 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  /* ─── Semantic Color Tokens (enterprise design system) ─── */
+  /* These map to the exact same visual colors used across the app,
+     providing named tokens for success/warning/error/info states.
+     Currently resolves to the same hardcoded colors — zero visual change.
+     Future: adjust these tokens to re-theme the entire app from one place. */
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-error: var(--error);
+  --color-error-foreground: var(--error-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  /* ─── Layout Tokens ─── */
+  --color-header-bg: var(--header-bg);
+  --color-header-border: var(--header-border);
 }
 
 :root {
@@ -87,6 +103,24 @@
   --sidebar-accent-foreground: oklch(0.20 0.02 269);
   --sidebar-border: oklch(0.915 0.012 269);
   --sidebar-ring: oklch(0.42 0.251 269);
+
+  /* ─── Semantic Color Tokens (Light Mode) ─── */
+  /* Success: Emerald 600 (#059669) — matches existing emerald-600 usage across tools */
+  --success: oklch(0.596 0.145 163.225);
+  --success-foreground: oklch(0.99 0 0);
+  /* Warning: Amber 500 (#f59e0b) — matches existing amber-500 usage */
+  --warning: oklch(0.769 0.159 79.874);
+  --warning-foreground: oklch(0.14 0.015 269);
+  /* Error: Red 500 (#ef4444) — matches existing red-500 usage */
+  --error: oklch(0.637 0.237 25.331);
+  --error-foreground: oklch(0.99 0 0);
+  /* Info: Sky 500 (#0ea5e9) — matches existing sky-500 usage */
+  --info: oklch(0.693 0.167 233.138);
+  --info-foreground: oklch(0.99 0 0);
+  /* ─── Layout Tokens ─── */
+  --header-bg: oklch(0.995 0.002 269);
+  --header-border: oklch(0.915 0.012 269);
+  --header-height: 57px; /* h-14 (56px) + 1px border-b */
 }
 
 .dark {
@@ -126,6 +160,24 @@
   --sidebar-accent-foreground: oklch(0.96 0.01 269);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.65 0.20 269);
+
+  /* ─── Semantic Color Tokens (Dark Mode) ─── */
+  /* Success: Emerald 400 (#34d399) — lighter for dark bg visibility */
+  --success: oklch(0.765 0.163 163.225);
+  --success-foreground: oklch(0.13 0.015 269);
+  /* Warning: Amber 400 (#fbbf24) — lighter for dark bg */
+  --warning: oklch(0.85 0.159 79.874);
+  --warning-foreground: oklch(0.13 0.015 269);
+  /* Error: Red 400 (#f87171) — lighter for dark bg */
+  --error: oklch(0.704 0.191 22.216);
+  --error-foreground: oklch(0.13 0.015 269);
+  /* Info: Sky 400 (#38bdf8) — lighter for dark bg */
+  --info: oklch(0.746 0.167 233.138);
+  --info-foreground: oklch(0.13 0.015 269);
+  /* ─── Layout Tokens (Dark Mode) ─── */
+  --header-bg: oklch(0.13 0.015 269);
+  --header-border: oklch(1 0 0 / 10%);
+  --header-height: 57px;
 }
 
 @layer base {
@@ -277,17 +329,17 @@
 /* Bulk QR pulse animation — replaces styled-jsx */
 .bulk-qr-pulse-active { animation: bulkQrPulse 0.6s ease-out; }
 @keyframes bulkQrPulse {
-  0% { box-shadow: 0 0 0 0 rgba(16,185,129,0.4); }
-  50% { box-shadow: 0 0 0 8px rgba(16,185,129,0); }
-  100% { box-shadow: 0 0 0 0 rgba(16,185,129,0); }
+  0% { box-shadow: 0 0 0 0 oklch(0.596 0.145 163.225 / 40%); }
+  50% { box-shadow: 0 0 0 8px oklch(0.596 0.145 163.225 / 0%); }
+  100% { box-shadow: 0 0 0 0 oklch(0.596 0.145 163.225 / 0%); }
 }
 
 /* Customize QR pulse animation — replaces styled-jsx */
 .qr-pulse-active-customize { animation: qrPulseCustomize 0.6s ease-out; }
 @keyframes qrPulseCustomize {
-  0% { box-shadow: 0 0 0 0 rgba(16,185,129,0.4); }
-  50% { box-shadow: 0 0 0 8px rgba(16,185,129,0); }
-  100% { box-shadow: 0 0 0 0 rgba(16,185,129,0); }
+  0% { box-shadow: 0 0 0 0 oklch(0.596 0.145 163.225 / 40%); }
+  50% { box-shadow: 0 0 0 8px oklch(0.596 0.145 163.225 / 0%); }
+  100% { box-shadow: 0 0 0 0 oklch(0.596 0.145 163.225 / 0%); }
 }
 
 /* Prevent double-tap zoom on interactive elements — mobile only */
@@ -319,30 +371,30 @@
   animation: successFlash 0.5s ease-out;
 }
 @keyframes successFlash {
-  0% { box-shadow: 0 0 0 0 rgba(34,197,94,0.5); }
-  50% { box-shadow: 0 0 12px 4px rgba(34,197,94,0.3); }
-  100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); }
+  0% { box-shadow: 0 0 0 0 oklch(0.637 0.237 25.331 / 50%); }
+  50% { box-shadow: 0 0 12px 4px oklch(0.637 0.237 25.331 / 30%); }
+  100% { box-shadow: 0 0 0 0 oklch(0.637 0.237 25.331 / 0%); }
 }
 
 /* Encrypt success pulse — emerald */
 .encrypt-success-pulse { animation: encryptPulse 0.6s ease-out; }
 @keyframes encryptPulse {
-  0% { box-shadow: 0 0 0 0 rgba(16,185,129,0.4); }
-  50% { box-shadow: 0 0 0 12px rgba(16,185,129,0); }
-  100% { box-shadow: 0 0 0 0 rgba(16,185,129,0); }
+  0% { box-shadow: 0 0 0 0 oklch(0.596 0.145 163.225 / 40%); }
+  50% { box-shadow: 0 0 0 12px oklch(0.596 0.145 163.225 / 0%); }
+  100% { box-shadow: 0 0 0 0 oklch(0.596 0.145 163.225 / 0%); }
 }
 
 /* Decrypt success pulse — sky */
 .decrypt-success-pulse { animation: decryptPulse 0.6s ease-out; }
 @keyframes decryptPulse {
-  0% { box-shadow: 0 0 0 0 rgba(14,165,233,0.4); }
-  50% { box-shadow: 0 0 0 12px rgba(14,165,233,0); }
-  100% { box-shadow: 0 0 0 0 rgba(14,165,233,0); }
+  0% { box-shadow: 0 0 0 0 oklch(0.693 0.167 233.138 / 40%); }
+  50% { box-shadow: 0 0 0 12px oklch(0.693 0.167 233.138 / 0%); }
+  100% { box-shadow: 0 0 0 0 oklch(0.693 0.167 233.138 / 0%); }
 }
 
 /* Shield shimmer animation for security badges */
 .shield-shimmer {
-  background: linear-gradient(135deg, rgba(16,185,129,0.1) 0%, rgba(16,185,129,0.05) 50%, rgba(16,185,129,0.1) 100%);
+  background: linear-gradient(135deg, oklch(0.596 0.145 163.225 / 10%) 0%, oklch(0.596 0.145 163.225 / 5%) 50%, oklch(0.596 0.145 163.225 / 10%) 100%);
   background-size: 200% 200%;
   animation: shieldShimmer 3s ease-in-out infinite;
 }

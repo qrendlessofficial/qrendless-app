@@ -4,7 +4,7 @@ import nextTypescript from "eslint-config-next/typescript";
 const eslintConfig = [...nextCoreWebVitals, ...nextTypescript, {
   rules: {
     // ─── TypeScript rules (SAFETY NET — catches type errors at build time) ───
-    "@typescript-eslint/no-explicit-any": "warn",           // any = hole in type system
+    "@typescript-eslint/no-explicit-any": "error",           // any = hole in type system
     "@typescript-eslint/no-unused-vars": ["warn", {         // dead code detection
       argsIgnorePattern: "^_",                              // _prefixed params are OK (intentional)
       varsIgnorePattern: "^_",                              // _prefixed vars are OK (destructuring leftovers)
@@ -13,7 +13,6 @@ const eslintConfig = [...nextCoreWebVitals, ...nextTypescript, {
     "@typescript-eslint/no-non-null-assertion": "warn",     // ! operator can crash at runtime
     "@typescript-eslint/ban-ts-comment": "warn",            // @ts-ignore hides bugs
     "@typescript-eslint/prefer-as-const": "warn",           // auto-fixable, more accurate
-    "@typescript-eslint/no-unused-disable-directive": "off",
 
     // ─── React rules (SAFETY NET — catches stale closure bugs) ───
     "react-hooks/exhaustive-deps": "warn",                  // #1 React bug source

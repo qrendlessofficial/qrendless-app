@@ -6,6 +6,7 @@ import { ChevronRight, ArrowLeft } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useQRStore } from '@/lib/qr-store';
+import { listContainerVariants, listItemVariants, searchResultVariants } from '@/lib/animation-variants';
 import {
   CATEGORIES,
   getCategoryTypeCount,
@@ -14,36 +15,6 @@ import {
   searchTypes,
   type QRType,
 } from '@/lib/qr-types';
-
-// ─── Animation Variants ─────────────────────────────────────────────────────
-// Lightweight variants — spring physics removed for mobile performance.
-// Using simple opacity+transform tweens instead of spring calculations
-// which cause significant frame drops when animating many items on mobile.
-
-const listContainerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: { staggerChildren: 0.01, delayChildren: 0.03 },
-  },
-};
-
-const listItemVariants = {
-  hidden: { opacity: 0, x: -6 },
-  visible: {
-    opacity: 1,
-    x: 0,
-    transition: { duration: 0.15, ease: 'easeOut' },
-  },
-};
-
-const searchResultVariants = {
-  hidden: { opacity: 0 },
-  visible: (i: number) => ({
-    opacity: 1,
-    transition: { delay: Math.min(i * 0.02, 0.3), duration: 0.15, ease: 'easeOut' },
-  }),
-};
 
 // ─── Type Card ──────────────────────────────────────────────────────────────
 

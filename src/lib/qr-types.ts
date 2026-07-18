@@ -13728,7 +13728,7 @@ export function getQR_TYPES(): QRType[] {
 export const QR_TYPES = new Proxy([] as QRType[], {
   get(_target, prop) {
     const arr = getQRTypes();
-    const value = (arr as any)[prop];
+    const value = (arr as QRType[])[prop as keyof QRType[]];
     if (typeof value === 'function') {
       return value.bind(arr);
     }

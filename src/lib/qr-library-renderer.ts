@@ -13,7 +13,7 @@
  * - SVG and Canvas export
  */
 
-import type { DotType as LibDotType, CornerSquareType as LibCornerSquareType, CornerDotType as LibCornerDotType } from 'qr-code-styling';
+import type { DotType as LibDotType, CornerSquareType as LibCornerSquareType, CornerDotType as LibCornerDotType, Options as LibOptions, Extension as LibExtension } from 'qr-code-styling';
 import type { CornerSquareType, CornerDotType } from './customize-store';
 import { logger } from '@/lib/logger';
 
@@ -1433,7 +1433,7 @@ export async function generateLibraryQR(options: LibraryQROptions): Promise<Libr
     
     const renderSize = options.previewMode ? Math.min(options.size, 400) : options.size;
     
-    const qrOptions: any = {
+    const qrOptions: LibOptions = {
       type: 'canvas',
       shape: options.shape,
       width: renderSize,
@@ -1573,11 +1573,12 @@ export async function generateLibraryQR(options: LibraryQROptions): Promise<Libr
       dataUrl,
       svgString,
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Unknown error generating QR with library';
     logger.error('[LibraryRenderer] Error:', error);
     return {
       success: false,
-      error: error?.message || 'Unknown error generating QR with library',
+      error: message,
     };
   }
 }
@@ -1593,8 +1594,8 @@ export async function generateLibraryQRForExport(
   try {
     const QRCodeStyling = (await import('qr-code-styling')).default;
     
-    const qrOptions: any = {
-      type: format === 'svg' ? 'svg' : 'canvas',
+    const qrOptions: LibOptions = {
+      type: format === 'svg' ? 'svg' : 'canvas' as const,
       shape: options.shape,
       width: options.size,
       height: options.size,
@@ -1701,8 +1702,8 @@ export async function generateLibraryQRForExport(
     }
 
     // For raster formats, get blob from the rendered canvas
-    const extension = format === 'jpg' ? 'jpeg' : format;
-    const blob = await qrCode.getRawData(extension as any);
+    const extension: LibExtension = format === 'jpg' ? 'jpeg' : format;
+    const blob = await qrCode.getRawData(extension);
 
     try { document.body.removeChild(rasterContainer); } catch {}
 
@@ -1718,11 +1719,12 @@ export async function generateLibraryQRForExport(
     });
 
     return { success: true, dataUrl, svgString: '' };
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Unknown error exporting QR with library';
     logger.error('[LibraryRenderer] Export error:', error);
     return {
       success: false,
-      error: error?.message || 'Unknown error exporting QR with library',
+      error: message,
     };
   }
 }
@@ -1738,8 +1740,8 @@ export async function downloadLibraryQR(
   try {
     const QRCodeStyling = (await import('qr-code-styling')).default;
     
-    const qrOptions: any = {
-      type: format === 'svg' ? 'svg' : 'canvas',
+    const qrOptions: LibOptions = {
+      type: format === 'svg' ? 'svg' : 'canvas' as const,
       shape: options.shape,
       width: options.size,
       height: options.size,
@@ -1842,12 +1844,12 @@ export async function downloadLibraryQR(
       try { document.body.removeChild(dlContainer); } catch {}
     }
 
-    const extension = format === 'jpg' ? 'jpeg' : format;
+    const extension: LibExtension = format === 'jpg' ? 'jpeg' : format;
     await qrCode.download({
       name: filename,
-      extension: extension as any,
+      extension,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     logger.error('[LibraryRenderer] Download error:', error);
     throw error;
   }
