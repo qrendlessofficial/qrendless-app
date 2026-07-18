@@ -604,7 +604,7 @@ function useSessionPersistence() {
                   savedFormData[typeId] = parsed as Record<string, string>;
                 }
               }
-            } catch { /* skip corrupt entry */ }
+            } catch (error) { console.warn('[CustomizeQRApp] corrupt entry skipped:', error); }
           }
           // Cap to 10 typeIds (keep the lowest numeric IDs for determinism —
           // we don't have timestamps, and numeric order is stable across saves).
@@ -613,7 +613,8 @@ function useSessionPersistence() {
             for (const id of ids.slice(10)) delete savedFormData[id];
           }
           (toSave as Record<string, unknown>).savedFormData = savedFormData;
-        } catch {
+        } catch (error) {
+          console.warn('[CustomizeQRApp] sessionStorage formData read failed:', error);
           // sessionStorage access can throw in private mode — skip the map.
         }
 
@@ -634,7 +635,7 @@ function useSessionPersistence() {
             const errName = (e as { name?: string })?.name || '';
             if (errName === 'QuotaExceededError' || errName === 'NS_ERROR_DOM_QUOTA_REACHED' || errName === 'QuotaExceeded') {
               logger.warn('[CustomizeQR] sessionStorage quota exceeded — disabling session persistence for this tab.');
-              try { sessionStorage.removeItem('qrendless-customize-session'); } catch { /* ignore */ }
+              try { sessionStorage.removeItem('qrendless-customize-session'); } catch (error) { console.warn('[CustomizeQRApp] sessionStorage removeItem failed:', error); }
               persistenceDisabledRef.current = true;
               // Item 3.2 — one-time toast warning so the user knows their
               // work won't be auto-restored and they should Save JSON.
@@ -651,7 +652,8 @@ function useSessionPersistence() {
             }
           }
         }, 300);
-      } catch {
+      } catch (error) {
+        console.warn('[CustomizeQRApp] session serialization failed:', error);
         // Serialization failed (shouldn't happen for plain objects) — ignore.
       }
     });
@@ -735,7 +737,7 @@ function useSessionPersistence() {
                   `qrendless-customize-formdata-${typeId}`,
                   JSON.stringify(formData)
                 );
-              } catch { /* sessionStorage full — skip */ }
+              } catch (error) { console.warn('[CustomizeQRApp] sessionStorage write full, skipped:', error); }
             }
           }
         }
@@ -804,7 +806,7 @@ function useSessionPersistence() {
       // Corrupted JSON (e.g., browser crashed mid-write, or partial string).
       // Purge the poison so the next reload starts clean instead of crashing again.
       logger.warn('[CustomizeQR] Corrupted session data detected, clearing.', e);
-      try { sessionStorage.removeItem('qrendless-customize-session'); } catch { /* ignore */ }
+      try { sessionStorage.removeItem('qrendless-customize-session'); } catch (error) { console.warn('[CustomizeQRApp] sessionStorage removeItem failed:', error); }
     }
   }, []);
 }
@@ -925,7 +927,7 @@ function useShareLinkRestore() {
       };
       for (const [key, setter] of Object.entries(setters)) {
         if (key in state && state[key] !== undefined) {
-          try { setter(state[key]); } catch { /* skip invalid values */ }
+          try { setter(state[key]); } catch (error) { console.warn('[CustomizeQRApp] state setter skipped invalid value:', error); }
         }
       }
     }

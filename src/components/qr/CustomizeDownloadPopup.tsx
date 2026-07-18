@@ -376,7 +376,7 @@ export default function CustomizeDownloadPage({ onBack }: CustomizeDownloadPageP
           };
           img.onerror = () => resolve(result.dataUrl!);
           img.src = result.dataUrl;
-        } catch { resolve(result.dataUrl!); }  // Canvas toBlob failed — use dataUrl directly
+        } catch (error) { console.warn('[CustomizeDownloadPopup] canvas toBlob failed:', error); resolve(result.dataUrl!); }  // Canvas toBlob failed — use dataUrl directly
       });
       const historyItem = {
         id: Date.now().toString(), typeId: selectedType.id, typeName: selectedType.name,

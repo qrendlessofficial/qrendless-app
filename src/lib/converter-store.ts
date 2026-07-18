@@ -273,7 +273,8 @@ export function benchmarkDeviceSpeed(): DeviceSpeed {
     if (elapsed < 10) return 'fast';
     if (elapsed < 30) return 'average';
     return 'slow';
-  } catch {
+  } catch (error) {
+    console.warn('[ConverterStore] performance benchmark failed:', error);
     return 'slow';
   }
 }

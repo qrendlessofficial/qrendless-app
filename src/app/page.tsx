@@ -23,6 +23,8 @@ import {
   Share2,
   ChevronDown,
   LayoutGrid,
+  Info,
+  BookOpen,
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -74,6 +76,8 @@ import { useAutoSaveRestore } from '@/hooks/use-auto-save-restore';
 import { loadCustomizeFonts } from '@/lib/lazy-fonts';
 import { ToolPersistenceUI } from '@/components/shared/ToolPersistenceUI';
 import { GlobalPersistenceUI } from '@/components/shared/GlobalPersistenceUI';
+import { CookieConsentProvider } from '@/components/shared/CookieConsentProvider';
+import CookieConsentBanner from '@/components/shared/CookieConsentBanner';
 import type { AutoSaveStoreApi } from '@/lib/auto-save';
 
 // ─── Tool Meta ────────────────────────────────────────────────────────────────
@@ -380,6 +384,77 @@ function MobileNavDrawer({
             );
           })}
         </div>
+
+        {/* Divider */}
+        <div style={{ margin: '0 24px', borderTop: '1px solid var(--border)', flexShrink: 0 }} />
+
+        {/* Blog & About links */}
+        <div style={{ padding: '4px 12px 12px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+          <a
+            href="/blog"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '12px',
+              width: '100%',
+              borderRadius: '12px',
+              padding: '12px',
+              fontSize: '14px',
+              fontWeight: 500,
+              color: 'var(--muted-foreground)',
+              textDecoration: 'none',
+              touchAction: 'manipulation',
+              WebkitTapHighlightColor: 'transparent',
+              transition: 'background-color 100ms ease',
+            }}
+          >
+            <div style={{
+              display: 'flex',
+              height: '32px',
+              width: '32px',
+              alignItems: 'center',
+              justifyContent: 'center',
+              borderRadius: '8px',
+              flexShrink: 0,
+              backgroundColor: 'var(--accent)',
+            }}>
+              <BookOpen style={{ height: '16px', width: '16px' }} />
+            </div>
+            <span>Blog</span>
+          </a>
+          <a
+            href="/about"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '12px',
+              width: '100%',
+              borderRadius: '12px',
+              padding: '12px',
+              fontSize: '14px',
+              fontWeight: 500,
+              color: 'var(--muted-foreground)',
+              textDecoration: 'none',
+              touchAction: 'manipulation',
+              WebkitTapHighlightColor: 'transparent',
+              transition: 'background-color 100ms ease',
+            }}
+          >
+            <div style={{
+              display: 'flex',
+              height: '32px',
+              width: '32px',
+              alignItems: 'center',
+              justifyContent: 'center',
+              borderRadius: '8px',
+              flexShrink: 0,
+              backgroundColor: 'var(--accent)',
+            }}>
+              <Info style={{ height: '16px', width: '16px' }} />
+            </div>
+            <span>About</span>
+          </a>
+        </div>
       </nav>
     </>
   );
@@ -524,6 +599,22 @@ function AppHeader() {
               })}
             </DropdownMenuContent>
           </DropdownMenu>
+
+          {/* Blog & About — simple text links for AdSense reviewers */}
+          <a
+            href="/blog"
+            className="flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-transform duration-100 active:scale-[0.97]"
+          >
+            <BookOpen className="h-3.5 w-3.5" />
+            <span className="whitespace-nowrap">Blog</span>
+          </a>
+          <a
+            href="/about"
+            className="flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-transform duration-100 active:scale-[0.97]"
+          >
+            <Info className="h-3.5 w-3.5" />
+            <span className="whitespace-nowrap">About</span>
+          </a>
         </nav>
 
         <div className="flex-1" />
@@ -910,24 +1001,28 @@ export default function AppPage({ initialMode }: { initialMode?: AppMode }) {
 
   return (
     <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-      <TooltipProvider delayDuration={300}>
-        <div className="h-[100dvh] overflow-hidden flex flex-col bg-background text-foreground">
-          <a
-            href="#main-content"
-            className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground focus:text-sm focus:font-semibold focus:shadow-lg"
-          >
-            Skip to main content
-          </a>
-          <DynamicSEO />
-          <AppHeaderMemo />
-          <div id="main-content" className="flex-1 min-h-0 flex flex-col">
-            <ToolContentRouter />
+      <CookieConsentProvider>
+        <TooltipProvider delayDuration={300}>
+          <div className="h-[100dvh] overflow-hidden flex flex-col bg-background text-foreground">
+            <a
+              href="#main-content"
+              className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground focus:text-sm focus:font-semibold focus:shadow-lg"
+            >
+              Skip to main content
+            </a>
+            <DynamicSEO />
+            <AppHeaderMemo />
+            <div id="main-content" className="flex-1 min-h-0 flex flex-col">
+              <ToolContentRouter />
+            </div>
+            {/* Global persistence drawers (My Designs / History) — always mounted
+                so any page can open them via window CustomEvents. */}
+            <GlobalPersistenceUI />
+            {/* GDPR cookie consent banner — shows on first visit only */}
+            <CookieConsentBanner />
           </div>
-          {/* Global persistence drawers (My Designs / History) — always mounted
-              so any page can open them via window CustomEvents. */}
-          <GlobalPersistenceUI />
-        </div>
-      </TooltipProvider>
+        </TooltipProvider>
+      </CookieConsentProvider>
     </ThemeProvider>
   );
 }

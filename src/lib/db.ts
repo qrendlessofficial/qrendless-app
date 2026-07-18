@@ -92,7 +92,8 @@ export async function getDb(): Promise<PrismaClient> {
   try {
     edgeClient = await createEdgeD1Client()
     return edgeClient
-  } catch {
+  } catch (error) {
+    console.warn('[DB] D1 client init failed, falling back to Node.js client:', error);
     // No D1 binding (local dev with edge runtime) → fall back to Node.js client
     // This works because Next.js dev server runs edge routes in Node.js workers
     return nodeClient

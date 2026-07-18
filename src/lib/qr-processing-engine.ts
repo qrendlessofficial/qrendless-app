@@ -168,7 +168,7 @@ function isMemoryTight(): boolean {
     if (perf.memory) {
       return (perf.memory.usedJSHeapSize / perf.memory.jsHeapSizeLimit) > 0.8;
     }
-  } catch { /* not available in all browsers */ }
+  } catch (error) { console.warn('[QRProcessingEngine] performance.memory check failed:', error); /* not available in all browsers */ }
   return false;
 }
 
@@ -190,7 +190,8 @@ function estimateMemoryPressure(): boolean {
     canvas.width = 0;
     canvas.height = 0;
     return (performance.now() - start) > 100;
-  } catch {
+  } catch (error) {
+    console.warn('[QRProcessingEngine] canvas performance test failed:', error);
     return true;
   }
 }
@@ -254,7 +255,8 @@ function getEnhanceWorker(): Worker | null {
       { type: 'module' }
     );
     return _enhanceWorker;
-  } catch {
+  } catch (error) {
+    console.warn('[QRProcessingEngine] worker creation failed:', error);
     return null;
   }
 }
@@ -339,7 +341,8 @@ async function processImageThroughWorker(
       objectUrl = null;
 
       return { dataUrl: processedDataUrl, width: result.width, height: result.height, quietZoneAdded: result.quietZoneAdded };
-    } catch {
+    } catch (error) {
+      console.warn('[QRProcessingEngine] worker enhance failed:', error);
       // v10 FIX: Ensure object URLs are always revoked on error
       if (objectUrl) URL.revokeObjectURL(objectUrl);
       if (finalObjectUrl) URL.revokeObjectURL(finalObjectUrl);

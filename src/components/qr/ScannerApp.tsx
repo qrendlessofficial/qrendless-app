@@ -151,7 +151,8 @@ function parseContent(result: ScanResult): { label: string; detail: string; link
         try {
           const url = new URL(safeUrl);
           return { label: url.hostname + url.pathname, detail: content, link: safeUrl };
-        } catch {
+        } catch (error) {
+          console.warn('[ScannerApp] URL parse failed:', error);
           return { label: content, detail: content };
         }
       }
@@ -199,14 +200,16 @@ async function safeCopyToClipboard(text: string): Promise<boolean> {
       document.execCommand('copy');
       document.body.removeChild(textarea);
       return true;
-    } catch {
+    } catch (error) {
+      console.warn('[ScannerApp] clipboard execCommand fallback failed:', error);
       return false;
     }
   }
   try {
     await navigator.clipboard.writeText(text);
     return true;
-  } catch {
+  } catch (error) {
+    console.warn('[ScannerApp] clipboard writeText failed:', error);
     return false;
   }
 }
@@ -410,7 +413,8 @@ function getMainThreadDetector(): MainThreadBarcodeDetector | null {
         'code_128', 'code_39', 'code_93',
         'ean_13', 'ean_8', 'upc_a', 'upc_e', 'itf', 'codabar'],
     }) as MainThreadBarcodeDetector;
-  } catch {
+  } catch (error) {
+    console.warn('[ScannerApp] BarcodeDetector init failed:', error);
     _mainDetector = null;
   }
   return _mainDetector;
@@ -451,7 +455,8 @@ async function tryMainThreadBarcodeDetector(
       });
     }
     return results;
-  } catch {
+  } catch (error) {
+    console.warn('[ScannerApp] BarcodeDetector scan failed:', error);
     return [];
   }
 }
@@ -586,7 +591,8 @@ function CameraScanner() {
           const capabilities = videoTrack.getCapabilities?.();
           setTorchCapable(!!capabilities?.torch);
           setZoomRange(capabilities?.zoom ? { min: capabilities.zoom.min, max: capabilities.zoom.max } : null);
-        } catch {
+        } catch (error) {
+          console.warn('[ScannerApp] camera capabilities query failed:', error);
           setTorchCapable(false);
           setZoomRange(null);
         }
@@ -666,7 +672,8 @@ function CameraScanner() {
       const newState = !useScannerStore.getState().torchActive;
       await track.applyConstraints({ advanced: [{ torch: newState }] });
       useScannerStore.getState().setTorchActive(newState);
-    } catch {
+    } catch (error) {
+      console.warn('[ScannerApp] torch toggle failed:', error);
       toast.error('Failed to toggle torch');
     }
   }, []);
@@ -681,7 +688,8 @@ function CameraScanner() {
       const clamped = Math.max(1, Math.min(level, maxZoom));
       await track.applyConstraints({ advanced: [{ zoom: clamped }] });
       useScannerStore.getState().setZoom(clamped);
-    } catch {
+    } catch (error) {
+      console.warn('[ScannerApp] zoom change failed:', error);
       toast.error('Failed to adjust zoom');
     }
   }, [zoomRange]);
@@ -1618,8 +1626,9 @@ function ScanResultPanel({ result, onScanAgain }: { result: ScanResult; onScanAg
           text: result.content,
           ...(parsed.link ? { url: parsed.link } : {}),
         });
-      } catch {
+      } catch (error) {
         // User cancelled share — not an error
+        console.warn('[ScannerApp] share cancelled or failed:', error);
       }
     } else {
       handleCopy();

@@ -1,0 +1,535 @@
+     1→'use client';
+     2→
+     3→import {
+     4→  QrCode,
+     5→  Shield,
+     6→  Mail,
+     7→  Lock,
+     8→  Scale,
+     9→  Cookie,
+    10→} from 'lucide-react';
+    11→
+    12→// ─── Types & Constants ───────────────────────────────────────────────────
+    13→
+    14→export type LegalPage =
+    15→  | 'privacy'
+    16→  | 'terms'
+    17→  | 'about'
+    18→  | 'contact'
+    19→  | 'disclaimer'
+    20→  | 'dmca'
+    21→  | 'cookies';
+    22→
+    23→export const LEGAL_TITLES: Record<LegalPage, string> = {
+    24→  privacy: 'Privacy Policy',
+    25→  terms: 'Terms of Service',
+    26→  about: 'About Us',
+    27→  contact: 'Contact Us',
+    28→  disclaimer: 'Disclaimer',
+    29→  dmca: 'DMCA / Copyright',
+    30→  cookies: 'Cookie Policy',
+    31→};
+    32→
+    33→export const LEGAL_ICONS: Record<LegalPage, React.ElementType> = {
+    34→  privacy: Lock,
+    35→  terms: Shield,
+    36→  about: QrCode,
+    37→  contact: Mail,
+    38→  disclaimer: Shield,
+    39→  dmca: Scale,
+    40→  cookies: Cookie,
+    41→};
+    42→
+    43→// ─── Legal Page Content Components ───────────────────────────────────────
+    44→
+    45→export function PrivacyPolicyContent() {
+    46→  return (
+    47→    <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
+    48→      <p className="text-foreground font-semibold">Last updated: {new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
+    49→
+    50→      <section>
+    51→        <h3 className="text-foreground font-bold text-lg mb-3">1. Introduction</h3>
+    52→        <p>Welcome to QREndless (&quot;we,&quot; &quot;our,&quot; or &quot;us&quot;). We are committed to protecting your privacy. This Privacy Policy explains how we handle information when you use our website and services at QREndless (the &quot;Service&quot;).</p>
+    53→      </section>
+    54→
+    55→      <section>
+    56→        <h3 className="text-foreground font-bold text-lg mb-3">2. Data Collection — We Don&apos;t</h3>
+    57→        <p>QREndless is a 100% browser-based application. All QR code generation, customization, scanning, and processing happens entirely within your web browser. We do <strong className="text-foreground">not</strong> collect, store, transmit, or process any of your data on our servers.</p>
+    58→        <ul className="list-disc pl-5 mt-3 space-y-2">
+    59→          <li>We do not collect personal information (names, emails, phone numbers)</li>
+    60→          <li>We do not collect QR code content or data you enter</li>
+    61→          <li>We do not track your usage patterns or behavior</li>
+    62→          <li>We use essential local storage for site functionality, and with your consent, we may use advertising cookies to support our free service</li>
+    63→          <li>We may share anonymized data with advertising partners as described in our Cookie Policy</li>
+    64→        </ul>
+    65→      </section>
+    66→
+    67→      <section>
+    68→        <h3 className="text-foreground font-bold text-lg mb-3">3. Browser-Only Processing</h3>
+    69→        <p>Our Service operates entirely client-side. This means:</p>
+    70→        <ul className="list-disc pl-5 mt-3 space-y-2">
+    71→          <li>All QR codes are generated in your browser using JavaScript</li>
+    72→          <li>Uploaded images for scanning are processed locally and never sent to a server</li>
+    73→          <li>CSV files for bulk generation stay on your device</li>
+    74→          <li>Downloaded QR codes are created locally and never pass through our servers</li>
+    75→          <li>Session data is stored only in your browser&apos;s memory and cleared when you leave</li>
+    76→        </ul>
+    77→      </section>
+    78→
+    79→      <section>
+    80→        <h3 className="text-foreground font-bold text-lg mb-3">4. Local Storage</h3>
+    81→        <p>We use your browser&apos;s local storage and session storage solely to maintain your preferences and session state (such as theme preference and current work state). This data never leaves your device and can be cleared at any time through your browser settings.</p>
+    82→      </section>
+    83→
+    84→      <section>
+    85→        <h3 className="text-foreground font-bold text-lg mb-3">5. Third-Party Services</h3>
+    86→        <p>Our website may contain links to third-party websites or services. We are not responsible for the privacy practices of these external sites. We encourage you to review their privacy policies before providing any personal information.</p>
+    87→      </section>
+    88→
+    89→      <section>
+    90→        <h3 className="text-foreground font-bold text-lg mb-3">6. Advertising &amp; Google AdSense</h3>
+    91→        <p>To support our free service, we may display advertisements through Google AdSense. When you consent to advertising cookies:</p>
+    92→        <ul className="list-disc pl-5 mt-3 space-y-2">
+    93→          <li>Google may serve personalized ads based on your browsing activity</li>
+    94→          <li>Google uses cookies to serve ads based on your prior visits to this or other websites</li>
+    95→          <li>Google&apos;s use of advertising cookies enables it and its partners to serve ads based on your visit and/or visits to other websites</li>
+    96→          <li>You may opt out of personalized advertising by visiting Google&apos;s Ads Settings (<a href="https://www.google.com/settings/ads" className="text-primary underline" target="_blank" rel="noopener noreferrer">https://www.google.com/settings/ads</a>)</li>
+    97→          <li>You can also opt out of personalized advertising through the Network Advertising Initiative opt-out page (<a href="http://www.networkadvertising.org/choices/" className="text-primary underline" target="_blank" rel="noopener noreferrer">http://www.networkadvertising.org/choices/</a>) or the Digital Advertising Alliance opt-out page (<a href="http://www.aboutads.info/choices/" className="text-primary underline" target="_blank" rel="noopener noreferrer">http://www.aboutads.info/choices/</a>)</li>
+    98→        </ul>
+    99→        <p className="mt-3">We do not control Google&apos;s ad targeting. AdSense ads are served by Google based on their own policies. For more information, see Google&apos;s Privacy Policy: <a href="https://policies.google.com/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">https://policies.google.com/privacy</a></p>
+   100→      </section>
+   101→
+   102→      <section>
+   103→        <h3 className="text-foreground font-bold text-lg mb-3">7. Children&apos;s Privacy</h3>
+   104→        <p>Our Service is suitable for users of all ages. Since we do not collect personal information, we do not knowingly collect data from children under 13. No parental consent is required to use our Service.</p>
+   105→      </section>
+   106→
+   107→      <section>
+   108→        <h3 className="text-foreground font-bold text-lg mb-3">8. Security</h3>
+   109→        <p>While no method of transmission over the Internet is 100% secure, we take pride in our zero-data architecture. Since we never receive or store your data, there is nothing to breach, leak, or hack on our end. Your data remains on your device at all times.</p>
+   110→      </section>
+   111→
+   112→      <section>
+   113→        <h3 className="text-foreground font-bold text-lg mb-3">9. Changes to This Policy</h3>
+   114→        <p>We may update this Privacy Policy from time to time. Changes will be posted on this page with an updated revision date. Your continued use of the Service after changes constitutes acceptance of the updated policy.</p>
+   115→      </section>
+   116→
+   117→      <section>
+   118→        <h3 className="text-foreground font-bold text-lg mb-3">10. Contact Us</h3>
+   119→        <p>If you have questions about this Privacy Policy, please contact us at <strong className="text-foreground">privacy@qrendless.pro</strong></p>
+   120→      </section>
+   121→    </div>
+   122→  );
+   123→}
+   124→
+   125→export function TermsOfServiceContent() {
+   126→  return (
+   127→    <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
+   128→      <p className="text-foreground font-semibold">Last updated: {new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
+   129→
+   130→      <section>
+   131→        <h3 className="text-foreground font-bold text-lg mb-3">1. Acceptance of Terms</h3>
+   132→        <p>By accessing and using QREndless (the &quot;Service&quot;), you agree to be bound by these Terms of Service. If you do not agree with any part of these terms, please do not use the Service.</p>
+   133→      </section>
+   134→
+   135→      <section>
+   136→        <h3 className="text-foreground font-bold text-lg mb-3">2. Description of Service</h3>
+   137→        <p>QREndless is a free, browser-based QR code generation platform that allows users to create, customize, scan, and manage QR codes entirely within their web browser. The Service supports 1,469+ QR code types across multiple categories including URL, WiFi, Payment, vCard, and many more.</p>
+   138→      </section>
+   139→
+   140→      <section>
+   141→        <h3 className="text-foreground font-bold text-lg mb-3">3. Free to Use</h3>
+   142→        <p>QREndless is completely free to use. There are no hidden charges, premium tiers, or subscription requirements. All features are available to all users at no cost.</p>
+   143→      </section>
+   144→
+   145→      <section>
+   146→        <h3 className="text-foreground font-bold text-lg mb-3">4. User Responsibilities</h3>
+   147→        <p>When using our Service, you agree to:</p>
+   148→        <ul className="list-disc pl-5 mt-3 space-y-2">
+   149→          <li>Not use the Service for any illegal or unauthorized purpose</li>
+   150→          <li>Not generate QR codes that contain malware, phishing links, or harmful content</li>
+   151→          <li>Not attempt to interfere with or disrupt the Service&apos;s functionality</li>
+   152→          <li>Comply with all applicable local, state, national, and international laws</li>
+   153→          <li>Not use QR codes generated to mislead, defraud, or harm others</li>
+   154→          <li>Respect intellectual property rights of others</li>
+   155→        </ul>
+   156→      </section>
+   157→
+   158→      <section>
+   159→        <h3 className="text-foreground font-bold text-lg mb-3">5. Intellectual Property</h3>
+   160→        <p>QR codes you generate using our Service belong to you. You retain full ownership and rights to all QR codes you create. QREndless does not claim any ownership over your generated QR codes or the data they contain.</p>
+   161→        <p className="mt-2">The QREndless name, logo, website design, and source code are protected by intellectual property laws and belong to QREndless.</p>
+   162→      </section>
+   163→
+   164→      <section>
+   165→        <h3 className="text-foreground font-bold text-lg mb-3">6. No Warranty</h3>
+   166→        <p>The Service is provided &quot;as is&quot; and &quot;as available&quot; without warranties of any kind, either express or implied. We do not guarantee that:</p>
+   167→        <ul className="list-disc pl-5 mt-3 space-y-2">
+   168→          <li>The Service will be uninterrupted or error-free</li>
+   169→          <li>Generated QR codes will be scannable by all devices</li>
+   170→          <li>The results obtained from the Service will be accurate or reliable</li>
+   171→          <li>Any defects in the Service will be corrected</li>
+   172→        </ul>
+   173→      </section>
+   174→
+   175→      <section>
+   176→        <h3 className="text-foreground font-bold text-lg mb-3">7. Limitation of Liability</h3>
+   177→        <p>In no event shall QREndless be liable for any indirect, incidental, special, consequential, or punitive damages arising out of your use of the Service. This includes, but is not limited to, damages for loss of profits, data, or other intangible losses.</p>
+   178→      </section>
+   179→
+   180→      <section>
+   181→        <h3 className="text-foreground font-bold text-lg mb-3">8. Modifications</h3>
+   182→        <p>We reserve the right to modify these Terms at any time. Changes will be effective immediately upon posting. Your continued use of the Service after modifications constitutes acceptance of the revised Terms.</p>
+   183→      </section>
+   184→
+   185→      <section>
+   186→        <h3 className="text-foreground font-bold text-lg mb-3">9. Termination</h3>
+   187→        <p>You may stop using the Service at any time. We reserve the right to modify or discontinue the Service at any time without notice. Since no accounts are required, there is nothing to terminate.</p>
+   188→      </section>
+   189→
+   190→      <section>
+   191→        <h3 className="text-foreground font-bold text-lg mb-3">10. Governing Law</h3>
+   192→        <p>These Terms shall be governed by and construed in accordance with applicable laws. Any disputes arising from these Terms or the Service shall be resolved through appropriate legal channels.</p>
+   193→      </section>
+   194→
+   195→      <section>
+   196→        <h3 className="text-foreground font-bold text-lg mb-3">11. Contact</h3>
+   197→        <p>For questions about these Terms, please contact us at <strong className="text-foreground">legal@qrendless.pro</strong></p>
+   198→      </section>
+   199→    </div>
+   200→  );
+   201→}
+   202→
+   203→export function AboutUsContent() {
+   204→  return (
+   205→    <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
+   206→      <section>
+   207→        <h3 className="text-foreground font-bold text-lg mb-3">Who We Are</h3>
+   208→        <p>QREndless is a free, open-platform QR code generation tool designed for individuals, businesses, and developers who need a reliable, privacy-respecting way to create QR codes.</p>
+   209→      </section>
+   210→
+   211→      <section>
+   212→        <h3 className="text-foreground font-bold text-lg mb-3">Our Mission</h3>
+   213→        <p>We believe powerful tools should be free and accessible to everyone. Our mission is to provide the most comprehensive, privacy-first QR code generation platform on the web — without compromises.</p>
+   214→      </section>
+   215→
+   216→      <section>
+   217→        <h3 className="text-foreground font-bold text-lg mb-3">What Makes Us Different</h3>
+   218→        <ul className="list-disc pl-5 space-y-2">
+   219→          <li><strong className="text-foreground">1,469+ QR Types:</strong> The largest QR code type library available, covering everything from URLs and WiFi to UPI payments, vCards, and 38 specialized categories.</li>
+   220→          <li><strong className="text-foreground">100% Browser-Based:</strong> All processing happens in your browser. No data ever leaves your device. Zero server processing means zero privacy risks.</li>
+   221→          <li><strong className="text-foreground">Premium Customization:</strong> Custom colors, gradients, dot styles, embedded logos, frames, shadows, and glow effects — all free.</li>
+   222→          <li><strong className="text-foreground">Bulk Generation:</strong> Create hundreds of QR codes at once with CSV import and batch ZIP export.</li>
+   223→          <li><strong className="text-foreground">No Signup Required:</strong> Just visit and start creating. No accounts, no emails, no tracking.</li>
+   224→          <li><strong className="text-foreground">Free Forever:</strong> No premium tiers, no hidden charges, no feature gates. Everything is free.</li>
+   225→        </ul>
+   226→      </section>
+   227→
+   228→      <section>
+   229→        <h3 className="text-foreground font-bold text-lg mb-3">Our Tools</h3>
+   230→        <div className="grid grid-cols-2 gap-3">
+   231→          {[
+   232→            { name: 'QR Generator', desc: 'Create any of 1,469+ QR code types' },
+   233→            { name: 'Customize', desc: 'Design QR codes with custom styles' },
+   234→            { name: 'Bulk QR', desc: 'Generate hundreds at once' },
+   235→            { name: 'Scanner', desc: 'Scan & decode QR codes' },
+   236→            { name: 'Enhancer', desc: 'Upgrade quality & resolution' },
+   237→            { name: 'Decoder', desc: 'Decode QR to raw data' },
+   238→            { name: 'Renamer', desc: 'Batch rename QR files' },
+   239→          ].map((tool) => (
+   240→            <div key={tool.name} className="p-3 rounded-lg bg-muted/50 border border-border/30">
+   241→              <p className="text-foreground font-semibold text-xs">{tool.name}</p>
+   242→              <p className="text-[10px] text-muted-foreground/70 mt-0.5">{tool.desc}</p>
+   243→            </div>
+   244→          ))}
+   245→        </div>
+   246→      </section>
+   247→
+   248→      <section>
+   249→        <h3 className="text-foreground font-bold text-lg mb-3">Privacy Commitment</h3>
+   250→        <p>We built QREndless with a privacy-first architecture. Unlike other QR code generators that process data on their servers, our entire application runs in your browser. We literally cannot see your data — and that&apos;s by design.</p>
+   251→      </section>
+   252→
+   253→      <section>
+   254→        <h3 className="text-foreground font-bold text-lg mb-3">Contact Us</h3>
+   255→        <p>Have questions, suggestions, or feedback? We&apos;d love to hear from you at <strong className="text-foreground">hello@qrendless.pro</strong></p>
+   256→      </section>
+   257→    </div>
+   258→  );
+   259→}
+   260→
+   261→export function ContactUsContent() {
+   262→  return (
+   263→    <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
+   264→      <section>
+   265→        <h3 className="text-foreground font-bold text-lg mb-3">Get in Touch</h3>
+   266→        <p>We value your feedback and are here to help. Choose the appropriate channel below to reach us.</p>
+   267→      </section>
+   268→
+   269→      <section>
+   270→        <h3 className="text-foreground font-bold text-lg mb-3">Contact Channels</h3>
+   271→        <div className="space-y-3">
+   272→          <div className="p-4 rounded-lg bg-muted/50 border border-border/30">
+   273→            <p className="text-foreground font-semibold text-sm">General Inquiries</p>
+   274→            <p className="text-sm mt-1">hello@qrendless.pro</p>
+   275→          </div>
+   276→          <div className="p-4 rounded-lg bg-muted/50 border border-border/30">
+   277→            <p className="text-foreground font-semibold text-sm">Privacy & Data Questions</p>
+   278→            <p className="text-sm mt-1">privacy@qrendless.pro</p>
+   279→          </div>
+   280→          <div className="p-4 rounded-lg bg-muted/50 border border-border/30">
+   281→            <p className="text-foreground font-semibold text-sm">Legal & DMCA</p>
+   282→            <p className="text-sm mt-1">legal@qrendless.pro</p>
+   283→          </div>
+   284→          <div className="p-4 rounded-lg bg-muted/50 border border-border/30">
+   285→            <p className="text-foreground font-semibold text-sm">Bug Reports & Technical Issues</p>
+   286→            <p className="text-sm mt-1">support@qrendless.pro</p>
+   287→          </div>
+   288→        </div>
+   289→      </section>
+   290→
+   291→      <section>
+   292→        <h3 className="text-foreground font-bold text-lg mb-3">Response Time</h3>
+   293→        <p>We aim to respond to all inquiries within 48 hours during business days. For urgent matters, please include &quot;URGENT&quot; in your email subject line.</p>
+   294→      </section>
+   295→
+   296→      <section>
+   297→        <h3 className="text-foreground font-bold text-lg mb-3">Frequently Asked Questions</h3>
+   298→        <div className="space-y-4">
+   299→          <div>
+   300→            <p className="text-foreground font-semibold text-sm">Is QREndless really free?</p>
+   301→            <p className="text-sm mt-1">Yes, 100% free. No hidden charges, no premium plans, no feature gates.</p>
+   302→          </div>
+   303→          <div>
+   304→            <p className="text-foreground font-semibold text-sm">Is my data safe?</p>
+   305→            <p className="text-sm mt-1">Absolutely. All processing happens in your browser. We never see, store, or transmit your data.</p>
+   306→          </div>
+   307→          <div>
+   308→            <p className="text-foreground font-semibold text-sm">Do I need to create an account?</p>
+   309→            <p className="text-sm mt-1">No. Just visit the website and start creating QR codes immediately.</p>
+   310→          </div>
+   311→          <div>
+   312→            <p className="text-foreground font-semibold text-sm">Can I use QR codes commercially?</p>
+   313→            <p className="text-sm mt-1">Yes. QR codes you generate belong to you. Use them however you like.</p>
+   314→          </div>
+   315→        </div>
+   316→      </section>
+   317→
+   318→      <section>
+   319→        <h3 className="text-foreground font-bold text-lg mb-3">Business Address</h3>
+   320→        <p>QREndless<br />Digital Tools Inc.<br />123 Innovation Drive<br />San Francisco, CA 94105<br />United States</p>
+   321→      </section>
+   322→    </div>
+   323→  );
+   324→}
+   325→
+   326→export function DisclaimerContent() {
+   327→  return (
+   328→    <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
+   329→      <p className="text-foreground font-semibold">Last updated: {new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
+   330→
+   331→      <section>
+   332→        <h3 className="text-foreground font-bold text-lg mb-3">1. General Disclaimer</h3>
+   333→        <p>The information and tools provided by QREndless are for general informational and utility purposes only. While we strive to provide accurate and functional QR code generation services, we make no representations or warranties of any kind, express or implied, about the completeness, accuracy, reliability, or suitability of the Service.</p>
+   334→      </section>
+   335→
+   336→      <section>
+   337→        <h3 className="text-foreground font-bold text-lg mb-3">2. QR Code Scannability</h3>
+   338→        <p>While we use industry-standard QR code generation algorithms, the scannability of generated QR codes may vary depending on:</p>
+   339→        <ul className="list-disc pl-5 mt-3 space-y-2">
+   340→          <li>The scanning device and application used</li>
+   341→          <li>Customization level (highly customized QR codes may scan less reliably)</li>
+   342→          <li>Print quality and size</li>
+   343→          <li>Environmental conditions (lighting, angle, etc.)</li>
+   344→          <li>The amount of data encoded</li>
+   345→        </ul>
+   346→        <p className="mt-3">We recommend always testing your QR codes before distributing them.</p>
+   347→      </section>
+   348→
+   349→      <section>
+   350→        <h3 className="text-foreground font-bold text-lg mb-3">3. Content Responsibility</h3>
+   351→        <p>Users are solely responsible for the content encoded in QR codes generated using our Service. QREndless does not endorse, verify, or take responsibility for any content encoded in QR codes. Users must ensure their QR codes comply with applicable laws and do not contain harmful, misleading, or illegal content.</p>
+   352→      </section>
+   353→
+   354→      <section>
+   355→        <h3 className="text-foreground font-bold text-lg mb-3">4. No Professional Advice</h3>
+   356→        <p>The Service does not provide professional advice of any kind. Information related to QR code best practices, use cases, or technical specifications is provided for informational purposes only and should not be relied upon as professional advice.</p>
+   357→      </section>
+   358→
+   359→      <section>
+   360→        <h3 className="text-foreground font-bold text-lg mb-3">5. Third-Party Links</h3>
+   361→        <p>Our Service may contain links to third-party websites or resources. We do not endorse and are not responsible for the availability, accuracy, or content of any third-party services. Accessing third-party links is at your own risk.</p>
+   362→      </section>
+   363→
+   364→      <section>
+   365→        <h3 className="text-foreground font-bold text-lg mb-3">6. Service Availability</h3>
+   366→        <p>We do not guarantee uninterrupted or error-free operation of the Service. We reserve the right to modify, suspend, or discontinue any part of the Service at any time without notice.</p>
+   367→      </section>
+   368→
+   369→      <section>
+   370→        <h3 className="text-foreground font-bold text-lg mb-3">7. Limitation of Liability</h3>
+   371→        <p>To the fullest extent permitted by law, QREndless shall not be liable for any direct, indirect, incidental, special, consequential, or punitive damages arising from your use of the Service, including but not limited to:</p>
+   372→        <ul className="list-disc pl-5 mt-3 space-y-2">
+   373→          <li>Loss of data or profits</li>
+   374→          <li>Business interruption</li>
+   375→          <li>Failure of QR codes to function as expected</li>
+   376→          <li>Any unauthorized access to or alteration of your data</li>
+   377→        </ul>
+   378→      </section>
+   379→
+   380→      <section>
+   381→        <h3 className="text-foreground font-bold text-lg mb-3">8. Changes</h3>
+   382→        <p>We may update this Disclaimer at any time. Continued use of the Service after changes constitutes acceptance of the updated Disclaimer.</p>
+   383→      </section>
+   384→
+   385→      <section>
+   386→        <h3 className="text-foreground font-bold text-lg mb-3">9. Contact</h3>
+   387→        <p>Questions about this Disclaimer? Contact us at <strong className="text-foreground">legal@qrendless.pro</strong></p>
+   388→      </section>
+   389→    </div>
+   390→  );
+   391→}
+   392→
+   393→export function DMCAContent() {
+   394→  return (
+   395→    <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
+   396→      <p className="text-foreground font-semibold">Last updated: {new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
+   397→
+   398→      <section>
+   399→        <h3 className="text-foreground font-bold text-lg mb-3">1. Copyright Notice</h3>
+   400→        <p>QREndless respects the intellectual property rights of others and expects its users to do the same. We take copyright infringement seriously and will respond to notices of alleged copyright infringement that comply with the Digital Millennium Copyright Act (&quot;DMCA&quot;).</p>
+   401→      </section>
+   402→
+   403→      <section>
+   404→        <h3 className="text-foreground font-bold text-lg mb-3">2. Reporting Copyright Infringement</h3>
+   405→        <p>If you believe that your copyrighted work has been copied in a way that constitutes copyright infringement and is accessible through our Service, please notify our copyright agent with the following information:</p>
+   406→        <ul className="list-disc pl-5 mt-3 space-y-2">
+   407→          <li>A physical or electronic signature of a person authorized to act on behalf of the owner of the copyright</li>
+   408→          <li>Identification of the copyrighted work claimed to have been infringed</li>
+   409→          <li>Identification of the material that is claimed to be infringing and that is to be removed, and information reasonably sufficient to permit us to locate the material</li>
+   410→          <li>Your address, telephone number, and email address</li>
+   411→          <li>A statement that you have a good faith belief that the use of the material in the manner complained of is not authorized by the copyright owner, its agent, or the law</li>
+   412→          <li>A statement, under penalty of perjury, that the information in the notification is accurate and that you are authorized to act on behalf of the owner of the exclusive right that is allegedly infringed</li>
+   413→        </ul>
+   414→      </section>
+   415→
+   416→      <section>
+   417→        <h3 className="text-foreground font-bold text-lg mb-3">3. DMCA Agent Contact</h3>
+   418→        <div className="p-4 rounded-lg bg-muted/50 border border-border/30">
+   419→          <p className="text-foreground font-semibold text-sm">DMCA Agent</p>
+   420→          <p className="text-sm mt-1">Email: dmca@qrendless.pro</p>
+   421→          <p className="text-sm">QREndless — Digital Tools Inc.</p>
+   422→          <p className="text-sm">123 Innovation Drive, San Francisco, CA 94105</p>
+   423→        </div>
+   424→      </section>
+   425→
+   426→      <section>
+   427→        <h3 className="text-foreground font-bold text-lg mb-3">4. Counter-Notification</h3>
+   428→        <p>If you believe that your content was removed or disabled as a result of a mistake or misidentification, you may send a counter-notification. The counter-notification must include:</p>
+   429→        <ul className="list-disc pl-5 mt-3 space-y-2">
+   430→          <li>Your physical or electronic signature</li>
+   431→          <li>Identification of the material that has been removed or to which access has been disabled</li>
+   432→          <li>A statement under penalty of perjury that you have a good faith belief that the material was removed as a result of mistake or misidentification</li>
+   433→          <li>Your name, address, telephone number, and a statement consenting to jurisdiction</li>
+   434→        </ul>
+   435→      </section>
+   436→
+   437→      <section>
+   438→        <h3 className="text-foreground font-bold text-lg mb-3">5. Repeat Infringers</h3>
+   439→        <p>In accordance with the DMCA, we will terminate access for users who are repeat infringers of copyright. Since our Service does not require accounts, we may block IP addresses associated with repeated copyright violations.</p>
+   440→      </section>
+   441→
+   442→      <section>
+   443→        <h3 className="text-foreground font-bold text-lg mb-3">6. User-Generated Content</h3>
+   444→        <p>QREndless does not store, host, or distribute QR codes or their content. Since all QR code generation happens in the user&apos;s browser, we have no access to or control over the content users encode. Users are solely responsible for ensuring their use of the Service does not infringe on any copyright.</p>
+   445→      </section>
+   446→
+   447→      <section>
+   448→        <h3 className="text-foreground font-bold text-lg mb-3">7. Fair Use</h3>
+   449→        <p>We acknowledge the doctrine of fair use and will consider it when evaluating DMCA notifications. Uses such as criticism, comment, news reporting, teaching, scholarship, or research may qualify as fair use.</p>
+   450→      </section>
+   451→    </div>
+   452→  );
+   453→}
+   454→
+   455→export function CookiePolicyContent() {
+   456→  return (
+   457→    <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
+   458→      <p className="text-foreground font-semibold">Last updated: {new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
+   459→
+   460→      <section>
+   461→        <h3 className="text-foreground font-bold text-lg mb-3">1. What Are Cookies?</h3>
+   462→        <p>Cookies are small text files stored on your device when you visit a website. They are widely used to make websites work more efficiently and to provide information to website owners.</p>
+   463→      </section>
+   464→
+   465→      <section>
+   466→        <h3 className="text-foreground font-bold text-lg mb-3">2. Our Cookie Usage</h3>
+   467→        <p>QREndless has a minimal cookie footprint. We believe in privacy by design.</p>
+   468→        <div className="mt-3 space-y-3">
+   469→          <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
+   470→            <p className="text-foreground font-semibold text-xs mb-2">Essential Local Storage (Not Cookies):</p>
+   471→            <ul className="list-disc pl-5 space-y-1">
+   472→              <li>Theme Preference: Stores your light/dark mode preference</li>
+   473→              <li>Tool State: Remembers your last-used tool and settings</li>
+   474→              <li>Session Data: Maintains your current session state</li>
+   475→            </ul>
+   476→          </div>
+   477→          <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
+   478→            <p className="text-foreground font-semibold text-xs mb-2">We DO NOT Use Cookies For:</p>
+   479→            <ul className="list-disc pl-5 space-y-1">
+   480→              <li>Tracking or analytics</li>
+   481→              <li>Advertising or marketing (unless you consent via our cookie banner)</li>
+   482→              <li>Third-party data sharing (advertising partners only with your consent)</li>
+   483→              <li>Behavioral profiling (unless you consent to personalized ads)</li>
+   484→              <li>Cross-site tracking</li>
+   485→            </ul>
+   486→          </div>
+   487→        </div>
+   488→      </section>
+   489→
+   490→      <section>
+   491→        <h3 className="text-foreground font-bold text-lg mb-3">3. Third-Party Cookies</h3>
+   492→        <p>When you consent to advertising cookies, Google AdSense may set third-party cookies to serve personalized advertisements. These cookies are set by Google&apos;s ad serving system and are subject to Google&apos;s privacy policy (<a href="https://policies.google.com/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">https://policies.google.com/privacy</a>).</p>
+   493→        <p className="mt-2">Types of third-party cookies that may be set with your consent:</p>
+   494→        <ul className="list-disc pl-5 mt-2 space-y-1">
+   495→          <li><strong className="text-foreground">Google AdSense cookies:</strong> Used to serve relevant ads and measure ad effectiveness</li>
+   496→          <li><strong className="text-foreground">Google DoubleClick cookies:</strong> Used for ad targeting and frequency capping</li>
+   497→        </ul>
+   498→        <p className="mt-2">We do not use Google Analytics, Facebook Pixel, or other third-party tracking services beyond ad-serving.</p>
+   499→      </section>
+   500→
+   501→      <section>
+   502→        <h3 className="text-foreground font-bold text-lg mb-3">4. Your Consent Choices</h3>
+   503→        <p>When you first visit our site, you will see a cookie consent banner. You can:</p>
+   504→        <ul className="list-disc pl-5 mt-3 space-y-2">
+   505→          <li><strong className="text-foreground">Accept All:</strong> Consent to essential, analytics, and advertising cookies</li>
+   506→          <li><strong className="text-foreground">Essential Only:</strong> Only allow essential cookies needed for site functionality</li>
+   507→          <li><strong className="text-foreground">Manage Preferences:</strong> Choose which cookie categories to accept individually</li>
+   508→        </ul>
+   509→        <p className="mt-3">You can change your consent at any time by clearing your browser&apos;s local storage and refreshing the page, which will show the consent banner again.</p>
+   510→      </section>
+   511→
+   512→      <section>
+   513→        <h3 className="text-foreground font-bold text-lg mb-3">5. Managing Local Storage</h3>
+   514→        <p>You can clear local storage data at any time through your browser settings:</p>
+   515→        <ul className="list-disc pl-5 mt-3 space-y-2">
+   516→          <li><strong className="text-foreground">Chrome:</strong> Settings → Privacy → Clear browsing data</li>
+   517→          <li><strong className="text-foreground">Firefox:</strong> Settings → Privacy & Security → Clear Data</li>
+   518→          <li><strong className="text-foreground">Safari:</strong> Preferences → Privacy → Manage Website Data</li>
+   519→          <li><strong className="text-foreground">Edge:</strong> Settings → Privacy → Clear browsing data</li>
+   520→        </ul>
+   521→      </section>
+   522→
+   523→      <section>
+   524→        <h3 className="text-foreground font-bold text-lg mb-3">6. Changes to This Policy</h3>
+   525→        <p>We may update this Cookie Policy from time to time. Any changes will be reflected on this page with an updated revision date.</p>
+   526→      </section>
+   527→
+   528→      <section>
+   529→        <h3 className="text-foreground font-bold text-lg mb-3">7. Contact</h3>
+   530→        <p>For questions about this Cookie Policy, please contact us at <strong className="text-foreground">privacy@qrendless.pro</strong></p>
+   531→      </section>
+   532→    </div>
+   533→  );
+   534→}
+   535→

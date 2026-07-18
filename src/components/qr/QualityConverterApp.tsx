@@ -184,7 +184,8 @@ async function safeCopyToClipboard(text: string): Promise<boolean> {
     document.execCommand('copy');
     document.body.removeChild(textarea);
     return true;
-  } catch {
+  } catch (error) {
+    console.warn('[QualityConverterApp] clipboard fallback failed:', error);
     return false;
   }
 }
@@ -1014,7 +1015,8 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
             doc.setFontSize(8);
             doc.setTextColor(150, 150, 150);
             doc.text(footerText, pageWidth / 2, pageHeight - 10, { align: 'center' });
-          } catch {
+          } catch (error) {
+            console.warn('[QualityConverterApp] PDF page generation failed:', error);
             skippedCount++;
             // Remove the failed page if it was just added
             if (idx > 0) {
@@ -1039,7 +1041,8 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
             });
             const fname = sanitizeFilename(filename + dateSuffix + '-' + di.fileName.replace(/\.[^.]+$/, ''));
             zip.file(`${fname}${ext}`, svgStr);
-          } catch {
+          } catch (error) {
+            console.warn('[QualityConverterApp] SVG generation failed:', error);
             skippedCount++;
           }
         }
@@ -1066,7 +1069,8 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
             });
             const fname = sanitizeFilename(filename + dateSuffix + '-' + di.fileName.replace(/\.[^.]+$/, ''));
             zip.file(`${fname}${ext}`, epsStr);
-          } catch {
+          } catch (error) {
+            console.warn('[QualityConverterApp] EPS generation failed:', error);
             skippedCount++;
           }
         }
@@ -1161,7 +1165,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
         if (ok) toast.success('Copied!', { description: 'QR content copied (text mode)' });
         else toast.error('Copy failed', { description: 'Please check clipboard permissions' });
       }
-    } catch { toast.error('Copy failed'); }
+    } catch (error) { console.warn('[QualityConverterApp] copy failed:', error); toast.error('Copy failed'); }
   }, [item.decodedContent, copyMode, errorCorrection, foregroundColor, backgroundColor, margin]);
 
   // WhatsApp share

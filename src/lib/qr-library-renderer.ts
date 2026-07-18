@@ -1536,7 +1536,7 @@ export async function generateLibraryQR(options: LibraryQROptions): Promise<Libr
     const blob = await qrCode.getRawData('png');
 
     // Clean up the temporary container
-    try { document.body.removeChild(container); } catch {}
+    try { document.body.removeChild(container); } catch (error) { console.warn('[LibraryRenderer] removeChild failed:', error); }
     if (!blob) {
       return { success: false, error: 'Failed to generate QR code' };
     }
@@ -1564,7 +1564,7 @@ export async function generateLibraryQR(options: LibraryQROptions): Promise<Libr
         const serializer = new XMLSerializer();
         svgString = serializer.serializeToString(svgEl);
       }
-      try { document.body.removeChild(svgContainer); } catch {}
+      try { document.body.removeChild(svgContainer); } catch (error) { console.warn('[LibraryRenderer] removeChild failed:', error); }
     } catch (err) {
       // SVG export failed, that's ok
       logger.warn('qr-library', 'SVG export failed', err);
@@ -1707,7 +1707,7 @@ export async function generateLibraryQRForExport(
     const extension: LibExtension = format === 'jpg' ? 'jpeg' : format;
     const blob = await qrCode.getRawData(extension);
 
-    try { document.body.removeChild(rasterContainer); } catch {}
+    try { document.body.removeChild(rasterContainer); } catch (error) { console.warn('[LibraryRenderer] removeChild failed:', error); }
 
     if (!blob) {
       return { success: false, error: 'Failed to generate QR code for export' };

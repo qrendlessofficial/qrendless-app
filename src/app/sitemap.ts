@@ -27,6 +27,17 @@ const tools: { path: string; changefreq: 'weekly' | 'monthly'; priority: number 
   { path: '/qr-restyle', changefreq: 'weekly', priority: 0.8 },
 ];
 
+// Legal pages — required for AdSense approval, each gets priority 0.5
+const legalPages: { path: string; changefreq: 'monthly'; priority: number }[] = [
+  { path: '/privacy', changefreq: 'monthly', priority: 0.5 },
+  { path: '/terms', changefreq: 'monthly', priority: 0.5 },
+  { path: '/about', changefreq: 'monthly', priority: 0.5 },
+  { path: '/contact', changefreq: 'monthly', priority: 0.5 },
+  { path: '/disclaimer', changefreq: 'monthly', priority: 0.5 },
+  { path: '/dmca', changefreq: 'monthly', priority: 0.5 },
+  { path: '/cookies', changefreq: 'monthly', priority: 0.5 },
+];
+
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
 
@@ -64,5 +75,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     })),
   ];
 
-  return [...homepage, ...toolPages, ...blogPages];
+  // Legal page entries
+  const legalPageEntries: MetadataRoute.Sitemap = legalPages.map((legal) => ({
+    url: `${BASE_URL}${legal.path}`,
+    lastModified: now,
+    changeFrequency: legal.changefreq,
+    priority: legal.priority,
+  }));
+
+  return [...homepage, ...toolPages, ...legalPageEntries, ...blogPages];
 }

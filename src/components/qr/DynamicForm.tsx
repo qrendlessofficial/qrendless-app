@@ -59,7 +59,8 @@ function validateField(field: FormField, value: string): string | null {
     case 'url': {
       try {
         new URL(value.startsWith('http') ? value : `https://${value}`);
-      } catch {
+      } catch (error) {
+        console.warn('[DynamicForm] URL validation failed:', error);
         return 'Please enter a valid URL';
       }
       break;
@@ -593,7 +594,8 @@ export default function DynamicForm() {
       const processed = smartEncodeContent(raw, selectedType, formData);
       // Truncate if content exceeds maximum safe QR data length
       return processed.length > MAX_QR_CONTENT_LENGTH ? processed.slice(0, MAX_QR_CONTENT_LENGTH) : processed;
-    } catch {
+    } catch (error) {
+      console.warn('[DynamicForm] encode failed:', error);
       return '';
     }
   }, [selectedType, formData, smartEncodeContent]);
@@ -609,7 +611,7 @@ export default function DynamicForm() {
   // ── Memoized capacity warning (replaces IIFE in JSX) ──
   const capacityWarning = useMemo(() => {
     if (!encodedContent || !allRequiredFilled || !selectedType) return null;
-    const rawContent = (() => { try { return selectedType.encodeData(formData); } catch { return ''; } })();
+    const rawContent = (() => { try { return selectedType.encodeData(formData); } catch (error) { console.warn('[DynamicForm] encode for capacity check failed:', error); return ''; } })();
     const dataBytes = new TextEncoder().encode(rawContent).length;
     const isTruncated = rawContent.length > MAX_QR_CONTENT_LENGTH;
     const limits = { L: 2953, M: 2331, Q: 1663, H: 1273 } as const;
@@ -701,7 +703,8 @@ export default function DynamicForm() {
     let content: string;
     try {
       content = selectedType.encodeData(formData);
-    } catch {
+    } catch (error) {
+      console.warn('[DynamicForm] encode form data failed:', error);
       setErrors((prev) => ({ ...prev, _general: 'Failed to encode form data. Please check your inputs.' }));
       return;
     }
@@ -805,7 +808,8 @@ export default function DynamicForm() {
           });
           setEncodedContent(encodedContent);
         }
-      } catch {
+      } catch (error) {
+        console.warn('[DynamicForm] preview generation failed:', error);
         // Silently fail for preview - don't show errors
       }
     }, 200);

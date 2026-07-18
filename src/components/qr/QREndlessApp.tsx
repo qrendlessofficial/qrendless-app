@@ -498,11 +498,13 @@ function useSessionPersistence() {
           saveTimeoutRef.current = setTimeout(() => {
             try {
               sessionStorage.setItem(`${BRAND.prefix}-single-session`, serialized);
-            } catch {
+            } catch (error) {
+              console.warn('[QREndlessApp] sessionStorage write failed:', error);
               // Storage full or unavailable
             }
           }, 300);
-        } catch {
+        } catch (error) {
+          console.warn('[QREndlessApp] session serialization failed:', error);
           // Serialization failed
         }
       }
@@ -551,7 +553,8 @@ function useSessionPersistence() {
         if (data.includeDate !== undefined) store.setIncludeDate(data.includeDate);
         if (data.encodedContent) store.setEncodedContent(data.encodedContent);
       }
-    } catch {
+    } catch (error) {
+      console.warn('[QREndlessApp] session restore failed:', error);
       // Invalid JSON
     }
   }, []);
@@ -618,7 +621,8 @@ function useLiveQRRegeneration() {
             dataLength: result.dataLength ?? 0,
           });
         }
-      } catch {
+      } catch (error) {
+        console.warn('[QREndlessApp] QR preview generation failed:', error);
         // Silently fail — keep existing QR visible
       }
     }, 150);

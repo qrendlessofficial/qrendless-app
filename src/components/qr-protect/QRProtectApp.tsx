@@ -304,7 +304,8 @@ function EncryptPanel() {
     try {
       await navigator.clipboard.writeText(encryptPassword);
       toast.success('Password copied to clipboard');
-    } catch {
+    } catch (error) {
+      console.warn('[QRProtectApp] copy password failed:', error);
       toast.error('Failed to copy');
     }
   }, [encryptPassword]);
@@ -756,7 +757,8 @@ function DecryptPanel() {
     try {
       await navigator.clipboard.writeText(decryptedText);
       toast.success('Decrypted content copied');
-    } catch {
+    } catch (error) {
+      console.warn('[QRProtectApp] copy decrypted text failed:', error);
       toast.error('Failed to copy');
     }
   }, [decryptedText]);
@@ -947,7 +949,8 @@ function PassGenPanel() {
       setCopied(true);
       toast.success('Password copied');
       setTimeout(() => setCopied(false), 2000);
-    } catch {
+    } catch (error) {
+      console.warn('[QRProtectApp] copy generated password failed:', error);
       toast.error('Failed to copy');
     }
   }, [generatedPassword]);
@@ -1176,7 +1179,8 @@ function BulkEncryptPanel() {
           } else {
             failCount++;
           }
-        } catch {
+        } catch (error) {
+          console.warn('[QRProtectApp] bulk decode entry failed:', error);
           failCount++;
         }
       }
@@ -1472,7 +1476,8 @@ function QRPreviewPanel() {
           },
         });
         setPreviewDataUrl(url);
-      } catch {
+      } catch (error) {
+        console.warn('[QRProtectApp] preview generation failed:', error);
         // Preview generation failed silently
       } finally {
         setIsGeneratingPreview(false);

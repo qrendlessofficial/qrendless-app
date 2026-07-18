@@ -434,7 +434,8 @@ function getBulkDetector(): BulkBarcodeDetector | null {
         'code_128', 'code_39', 'code_93',
         'ean_13', 'ean_8', 'upc_a', 'upc_e', 'itf', 'codabar'],
     }) as BulkBarcodeDetector;
-  } catch {
+  } catch (error) {
+    console.warn('[BulkScanner] BarcodeDetector init failed:', error);
     _bulkDetector = null;
   }
   return _bulkDetector;
@@ -710,7 +711,8 @@ export default function BulkScanner({ onMethodChange }: { onMethodChange?: (meth
             });
           }
           return [];
-        } catch {
+        } catch (error) {
+          console.warn('[BulkScanner] BarcodeDetector scan failed:', error);
           return [];
         }
       })();
@@ -909,7 +911,8 @@ export default function BulkScanner({ onMethodChange }: { onMethodChange?: (meth
         document.body.removeChild(textarea);
       }
       toast.success('Copied to clipboard');
-    } catch {
+    } catch (error) {
+      console.warn('[BulkScanner] copy to clipboard failed:', error);
       toast.error('Failed to copy');
     }
   }, []);

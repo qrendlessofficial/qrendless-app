@@ -64,7 +64,8 @@ export function PasswordGenerator() {
       setCopied(true);
       toast.success('Password copied');
       setTimeout(() => setCopied(false), 2000);
-    } catch {
+    } catch (error) {
+      console.warn('[PasswordGenerator] copy failed:', error);
       toast.error('Failed to copy');
     }
   }, [generatedPassword]);

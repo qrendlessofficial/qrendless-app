@@ -80,7 +80,8 @@ function fallbackCopyTextToClipboard(text: string): boolean {
     const success = document.execCommand('copy');
     document.body.removeChild(textarea);
     return success;
-  } catch {
+  } catch (error) {
+    console.warn('[QRGenerator] clipboard fallback failed:', error);
     return false;
   }
 }
@@ -146,7 +147,8 @@ function triggerDownload(blob: Blob, filename: string): void {
       URL.revokeObjectURL(url);
       try {
         document.body.removeChild(link);
-      } catch {
+      } catch (error) {
+        console.warn('[QRGenerator] removeChild failed:', error);
         // Link may have already been removed if the page navigated away
       }
     }, 100);
@@ -167,7 +169,8 @@ function triggerDownloadFromDataUrl(dataUrl: string, filename: string): void {
     setTimeout(() => {
       try {
         document.body.removeChild(link);
-      } catch {
+      } catch (error) {
+        console.warn('[QRGenerator] removeChild failed:', error);
         // Link may have already been removed if the page navigated away
       }
     }, 100);
@@ -700,7 +703,8 @@ export function parseHexColor(hex: string, defaultR: number, defaultG: number, d
         return [r, g, b];
       }
     }
-  } catch { /* fallback */ }
+  } catch (error) {
+    console.warn('[QRGenerator] color parse failed:', error); /* fallback */ }
   return [defaultR / 255, defaultG / 255, defaultB / 255];
 }
 

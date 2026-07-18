@@ -127,7 +127,8 @@ export function EncryptPanel() {
     try {
       await navigator.clipboard.writeText(encryptPassword);
       toast.success('Password copied to clipboard');
-    } catch {
+    } catch (error) {
+      console.warn('[EncryptPanel] copy password failed:', error);
       toast.error('Failed to copy');
     }
   }, [encryptPassword]);

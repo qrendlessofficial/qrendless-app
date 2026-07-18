@@ -153,7 +153,8 @@ export function BulkEncryptPanel() {
           } else {
             failCount++;
           }
-        } catch {
+        } catch (error) {
+          console.warn('[BulkEncryptPanel] bulk decode entry failed:', error);
           failCount++;
         }
       }

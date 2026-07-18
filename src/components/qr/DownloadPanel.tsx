@@ -254,7 +254,8 @@ function downloadDataUrl(dataUrl: string, filename: string) {
     setTimeout(() => {
       try {
         document.body.removeChild(a);
-      } catch {
+      } catch (error) {
+        console.warn('[DownloadPanel] removeChild failed:', error);
         // Element may have already been removed
       }
     }, 100);

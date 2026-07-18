@@ -128,7 +128,8 @@ export function DecryptPanel() {
     try {
       await navigator.clipboard.writeText(decryptedText);
       toast.success('Decrypted content copied');
-    } catch {
+    } catch (error) {
+      console.warn('[DecryptPanel] copy decrypted text failed:', error);
       toast.error('Failed to copy');
     }
   }, [decryptedText]);

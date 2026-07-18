@@ -295,7 +295,8 @@ async function safeCopyToClipboard(text: string): Promise<boolean> {
     document.execCommand('copy');
     document.body.removeChild(textarea);
     return true;
-  } catch {
+  } catch (error) {
+    console.warn('[DecoderApp] clipboard fallback failed:', error);
     return false;
   }
 }
@@ -484,7 +485,7 @@ function UploadZone() {
                   { x: b.boundingBox.x, y: b.boundingBox.y + b.boundingBox.height },
                 ],
           }));
-        } catch { return [] as Array<{ content: string; format: string; bounds: { x: number; y: number }[] }>; }
+        } catch (error) { console.warn('[DecoderApp] BarcodeDetector scan failed:', error); return [] as Array<{ content: string; format: string; bounds: { x: number; y: number }[] }>; }
       })();
 
       const workerPromise = getScannerPool().scan(scanImageData, width, height, false)
@@ -514,7 +515,7 @@ function UploadZone() {
         try {
           const origDataUrl = canvas.toDataURL('image/png');
           setOriginalImage(origDataUrl);
-        } catch { /* non-critical */ }
+        } catch (error) { console.warn('[DecoderApp] originalImage extraction failed:', error); }
 
         // Re-generate QR from decoded content — ONLY for QR codes.
         if (barcodeFormat === 'QR_CODE' || barcodeFormat === 'DATA_MATRIX' || barcodeFormat === 'AZTEC' || barcodeFormat === 'PDF_417') {
@@ -542,7 +543,8 @@ function UploadZone() {
                 `Text too long for QR standard (max ~2,953 bytes, current: ${dataBytes.toLocaleString()} bytes). Code formats are still available below.`
               );
             }
-          } catch {
+          } catch (error) {
+            console.warn('[DecoderApp] QR regeneration failed:', error);
             setQROutput(null, null);
           }
         } else {
@@ -778,7 +780,8 @@ function QRPreviewShowcase() {
           toast.error('Failed to load QR image for verification');
         };
         img.src = qrDataUrl;
-      } catch {
+      } catch (error) {
+        console.warn('[DecoderApp] verification failed:', error);
         setVerified('fail');
         setVerifying(false);
         toast.error('Verification failed unexpectedly');
@@ -970,7 +973,8 @@ function parseDecodedData(content: string, type: QRContentType): ParsedField[] {
         if (url.search) fields.push({ label: 'Query', value: url.search, icon: Code2 });
         if (url.hash) fields.push({ label: 'Fragment', value: url.hash, icon: Hash });
         return fields;
-      } catch {
+      } catch (error) {
+        console.warn('[DecoderApp] URL parse failed:', error);
         return [{ label: 'URL', value: content, icon: Link2 }];
       }
     }
@@ -1216,7 +1220,7 @@ function FormatAccordionSection({
     requestAnimationFrame(() => {
       setTimeout(() => {
         URL.revokeObjectURL(url);
-        try { document.body.removeChild(link); } catch { /* */ }
+        try { document.body.removeChild(link); } catch (error) { console.warn('[DecoderApp] removeChild cleanup failed:', error); }
       }, 100);
     });
     toast.success(`Downloaded as ${filename}`);
@@ -1361,7 +1365,7 @@ function CodeOutputPanel() {
     requestAnimationFrame(() => {
       setTimeout(() => {
         URL.revokeObjectURL(url);
-        try { document.body.removeChild(link); } catch { /* */ }
+        try { document.body.removeChild(link); } catch (error) { console.warn('[DecoderApp] removeChild cleanup failed:', error); }
       }, 100);
     });
     toast.success(`Downloaded as ${filename}`);

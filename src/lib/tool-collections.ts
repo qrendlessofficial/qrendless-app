@@ -340,7 +340,8 @@ export function parseShareLink(): Record<string, unknown> | null {
     url.searchParams.delete('d');
     window.history.replaceState({}, '', url.toString());
     return state as Record<string, unknown>;
-  } catch {
+  } catch (error) {
+    console.warn('[ToolCollections] URL state parse failed:', error);
     return null;
   }
 }

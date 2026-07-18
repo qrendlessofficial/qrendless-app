@@ -487,8 +487,9 @@ function UploadZone() {
         if (results.length > 0) {
           decodedText = results[0].content;
         }
-      } catch {
+      } catch (error) {
         // Worker pool might not be available, try BarcodeDetector
+        console.warn('[RestyleApp] worker pool scan failed:', error);
         try {
           if ('BarcodeDetector' in window) {
             const bd = new BarcodeDetector({ formats: ['qr_code'] });
@@ -504,9 +505,7 @@ function UploadZone() {
       let imageUrlForDNA: string;
       try {
         imageUrlForDNA = canvas.toDataURL('image/png');
-      } catch {
-        imageUrlForDNA = objectUrl;
-      }
+      } catch (error) { console.warn('[RestyleApp] canvas toDataURL failed:', error); imageUrlForDNA = objectUrl; }
       const styleDNA = await extractStyleDNA(imageUrlForDNA, fg, bg);
 
       // 4. Push extracted data + DNA to store (overrides basic color extraction)
@@ -900,7 +899,8 @@ function RightPanel() {
         } else {
           toast.error(result.error || 'Failed to generate QR code');
         }
-      } catch {
+      } catch (error) {
+        console.warn('[RestyleApp] QR generation failed:', error);
         toast.error('QR generation failed unexpectedly');
       }
     } finally {
@@ -924,7 +924,8 @@ function RightPanel() {
       setCopied(true);
       toast.success('SVG copied to clipboard');
       setTimeout(() => setCopied(false), 2000);
-    } catch {
+    } catch (error) {
+      console.warn('[RestyleApp] copy SVG failed:', error);
       toast.error('Failed to copy SVG');
     }
   }, []);
