@@ -1,0 +1,578 @@
+   900→   900→  bgPattern: 'none' as BackgroundPattern,
+   901→   901→  bgPatternColor: '#e5e7eb',
+   902→   902→  bgPatternOpacity: 0.15,
+   903→   903→  bgPatternScale: 1.0,
+   904→   904→
+   905→   905→  logoEnabled: false,
+   906→   906→  logoDataUrl: null as string | null,
+   907→   907→  logoSize: 20,
+   908→   908→  logoPadding: 6,
+   909→   909→  logoBgColor: '#ffffff',
+   910→   910→  logoRounded: true,
+   911→   911→  logoBgShape: 'rounded' as LogoBgShape,
+   912→   912→  logoBorderEnabled: false,
+   913→   913→  logoBorderColor: '#e5e7eb',
+   914→   914→  logoBorderWidth: 2,
+   915→   915→  logoOpacity: 1.0,
+   916→   916→  logoShadowEnabled: false,
+   917→   917→  logoMode: 'image' as 'image' | 'text',
+   918→   918→  logoText: '',
+   919→   919→  // Default to 'poppins' (first font in LOGO_TEXT_FONTS). Old sessions that
+   920→   920→  // stored 'sans'/'serif'/'mono'/'rounded'/'condensed' from the legacy 5-font
+   921→   921→  // catalog will fall back to Poppins via getLogoTextFont() — safe.
+   922→   922→  logoTextFont: 'poppins' as LogoTextFont,
+   923→   923→  logoTextColor: '#111827',
+   924→   924→  logoTextBold: true,
+   925→   925→  logoTextItalic: false,
+   926→   926→  logoTextSize: 1.0,
+   927→   927→
+   928→   928→  // Premium Text Logo: Custom Font (null = use built-in catalog font)
+   929→   929→  logoCustomFontFamily: null,
+   930→   930→  logoCustomFontSrc: null,
+   931→   931→  logoCustomFontLabel: null,
+   932→   932→
+   933→   933→  // Premium Text Logo: Gradient (disabled by default; solid color is the default)
+   934→   934→  logoTextGradientEnabled: false,
+   935→   935→  logoTextGradientType: 'linear' as TextGradientType,
+   936→   936→  logoTextGradientStops: [
+   937→   937→    { color: '#8E2DE2', offset: 0 },
+   938→   938→    { color: '#4A00E0', offset: 1 },
+   939→   939→  ] as TextGradientStop[],
+   940→   940→  logoTextGradientAngle: 135,
+   941→   941→
+   942→   942→  // Premium Text Logo: Outline
+   943→   943→  logoTextOutlineEnabled: false,
+   944→   944→  logoTextOutlineColor: '#ffffff',
+   945→   945→  logoTextOutlineWidth: 2,
+   946→   946→
+   947→   947→  // Premium Text Logo: Shadow
+   948→   948→  logoTextShadowEnabled: false,
+   949→   949→  logoTextShadowColor: '#000000',
+   950→   950→  logoTextShadowBlur: 6,
+   951→   951→  logoTextShadowOffsetX: 2,
+   952→   952→  logoTextShadowOffsetY: 2,
+   953→   953→
+   954→   954→  // Premium Text Logo: Glow
+   955→   955→  logoTextGlowEnabled: false,
+   956→   956→  logoTextGlowColor: '#a855f7',
+   957→   957→  logoTextGlowSize: 12,
+   958→   958→
+   959→   959→  // Premium Text Logo: Letter Spacing (0 = normal)
+   960→   960→  logoTextLetterSpacing: 0,
+   961→   961→
+   962→   962→  frameEnabled: false,
+   963→   963→  // Default to a Premium Script frame (the only category exposed in the UI now).
+   964→   964→  frameStyle: 'calligraphy-frame' as FrameStyle,
+   965→   965→  frameColor: '#1f2937',
+   966→   966→  frameTextColor: '#ffffff',
+   967→   967→  frameText: '',
+   968→   968→  framePadding: 16,
+   969→   969→  frameBorderWidth: 3,
+   970→   970→  frameCornerRadius: 12,
+   971→   971→  // Frame text advanced styling defaults
+   972→   972→  frameTextFont: 'Inter',
+   973→   973→  frameTextSize: 1.0,
+   974→   974→  frameTextBold: true,
+   975→   975→  frameTextItalic: false,
+   976→   976→  frameTextUppercase: false,
+   977→   977→  frameTextCurve: false,
+   978→   978→  frameTextArc: 180,
+   979→   979→  frameTextPosition: 'bottom' as FrameTextPosition,
+   980→   980→  frameTextLetterSpacing: 0.5,
+   981→   981→
+   982→   982→  shadowEnabled: false,
+   983→   983→  shadowColor: 'rgba(0,0,0,0.25)',
+   984→   984→  shadowBlur: 10,
+   985→   985→  shadowOffsetX: 4,
+   986→   986→  shadowOffsetY: 4,
+   987→   987→
+   988→   988→  glowEnabled: false,
+   989→   989→  glowColor: '#10b981',
+   990→   990→  glowIntensity: 15,
+   991→   991→  glowSpread: 4,
+   992→   992→
+   993→   993→  embossEnabled: false,
+   994→   994→  embossDepth: 2,
+   995→   995→
+   996→   996→  noiseEnabled: false,
+   997→   997→  noiseIntensity: 0.05,
+   998→   998→
+   999→   999→  activeTemplate: null as StyleTemplate | null,
+  1000→  1000→  showSizeEditor: false,
+  1001→  1001→  customizeTab: 'dots' as CustomizeTab,
+  1002→  1002→  downloadView: 'customize' as DownloadView,
+  1003→  1003→
+  1004→  1004→  // World Class defaults
+  1005→  1005→  scannabilityScore: 100,
+  1006→  1006→  scannabilityResult: null as ScannabilityResult | null,
+  1007→  1007→  environmentMode: 'normal' as EnvironmentMode,
+  1008→  1008→
+  1009→  1009→  exportScale: 4,
+  1010→  1010→  exportDPI: 300,
+  1011→  1011→  exportTransparentBg: false,
+  1012→  1012→  exportAntiAlias: true,
+  1013→  1013→
+  1014→  1014→  printBleedEnabled: false,
+  1015→  1015→  printBleedSize: 3,
+  1016→  1016→  printCropMarks: false,
+  1017→  1017→  printSafeZone: false,
+  1018→  1018→  printColorProfile: 'rgb' as ColorProfile,
+  1019→  1019→  printCmykWarning: false,
+  1020→  1020→  printWhiteInkOpacity: 0,
+  1021→  1021→  printEmbossPreview: false,
+  1022→  1022→
+  1023→  1023→  animateEnabled: false,
+  1024→  1024→  animateGradientRotation: false,
+  1025→  1025→  animateGlowPulse: false,
+  1026→  1026→  animateLogoBounce: false,
+  1027→  1027→  animateSpeed: 3,
+  1028→  1028→  animateFrames: 30,
+  1029→  1029→  animateGenerating: false,
+  1030→  1030→
+  1031→  1031→  undoStack: [] as HistoryEntry[],
+  1032→  1032→  redoStack: [] as HistoryEntry[],
+  1033→  1033→
+  1034→  1034→  extractedColors: [] as string[],
+  1035→  1035→  copiedStyle: null as Record<string, unknown> | null,
+  1036→  1036→  shortcutsEnabled: true,
+  1037→  1037→  previewZoom: 1.0,
+  1038→  1038→  previewError: null as string | null,
+  1039→  1039→  previewRetryNonce: 0,
+  1040→  1040→};
+  1041→  1041→
+  1042→  1042→export const useCustomizeStore = create<CustomizeState>((set, get) => ({
+  1043→  1043→  ...initialCustomizeState,
+  1044→  1044→
+  1045→  1045→  setStep: (step) => set({ step }),
+  1046→  1046→
+  1047→  1047→  setSelectedCategory: (id) => set({
+  1048→  1048→    selectedCategoryId: id,
+  1049→  1049→    selectedTypeId: null,
+  1050→  1050→  }),
+  1051→  1051→
+  1052→  1052→  setSelectedType: (id) => {
+  1053→  1053→    const state = get();
+  1054→  1054→    const typeData = id ? getTypeById(id) : null;
+  1055→  1055→
+  1056→  1056→    // ── Per-typeId formData persistence (audit edge case 9) ──────────────────
+  1057→  1057→    // Before switching away from the current type, snapshot its formData to
+  1058→  1058→    // sessionStorage so the user can switch back without losing their typed
+  1059→  1059→    // input. Then load any previously-saved formData for the NEW type.
+  1060→  1060→    const prevTypeId = state.selectedTypeId;
+  1061→  1061→    if (prevTypeId !== null && prevTypeId !== id) {
+  1062→  1062→      const prevFormData = state.formData;
+  1063→  1063→      if (prevFormData && Object.keys(prevFormData).length > 0) {
+  1064→  1064→        try {
+  1065→  1065→          sessionStorage.setItem(
+  1066→  1066→            `qrendless-customize-formdata-${prevTypeId}`,
+  1067→  1067→            JSON.stringify(prevFormData)
+  1068→  1068→          );
+  1069→  1069→        } catch {
+  1070→  1070→          // sessionStorage may be full (large base64 logo, private mode, etc.)
+  1071→  1071→          // — fail silently. The form just won't be restored.
+  1072→  1072→        }
+  1073→  1073→      }
+  1074→  1074→    }
+  1075→  1075→
+  1076→  1076→    let restoredFormData: Record<string, string> = {};
+  1077→  1077→    if (id !== null) {
+  1078→  1078→      try {
+  1079→  1079→        const saved = sessionStorage.getItem(`qrendless-customize-formdata-${id}`);
+  1080→  1080→        if (saved) {
+  1081→  1081→          const parsed = JSON.parse(saved);
+  1082→  1082→          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+  1083→  1083→            restoredFormData = parsed as Record<string, string>;
+  1084→  1084→          }
+  1085→  1085→        }
+  1086→  1086→      } catch {
+  1087→  1087→        // Corrupted JSON — purge and start fresh.
+  1088→  1088→        try { sessionStorage.removeItem(`qrendless-customize-formdata-${id}`); } catch { /* ignore */ }
+  1089→  1089→      }
+  1090→  1090→    }
+  1091→  1091→
+  1092→  1092→    set({
+  1093→  1093→      selectedTypeId: id,
+  1094→  1094→      selectedCategoryId: typeData ? typeData.categoryId : null,
+  1095→  1095→      formData: restoredFormData,
+  1096→  1096→      qrGenerated: false,
+  1097→  1097→      qrDataUrl: null,
+  1098→  1098→      qrSvgString: null,
+  1099→  1099→      encodedContent: '',
+  1100→  1100→    });
+  1101→  1101→  },
+  1102→  1102→
+  1103→  1103→  setFormData: (data) => set((state) => ({ formData: { ...state.formData, ...data } })),
+  1104→  1104→  resetFormData: () => set({ formData: {} }),
+  1105→  1105→  updateFormField: (name, value) => set((state) => ({
+  1106→  1106→    formData: { ...state.formData, [name]: value },
+  1107→  1107→  })),
+  1108→  1108→
+  1109→  1109→  setQRGenerating: (generating) => set({ qrGenerating: generating }),
+  1110→  1110→
+  1111→  1111→  setQRResult: (result) => set({
+  1112→  1112→    qrDataUrl: result.dataUrl,
+  1113→  1113→    qrSvgString: result.svgString,
+  1114→  1114→    qrGenerated: result.generated,
+  1115→  1115→    qrGenerating: false,
+  1116→  1116→    qrGenerationTime: result.generationTime,
+  1117→  1117→    qrVersion: result.version,
+  1118→  1118→    qrModuleCount: result.moduleCount,
+  1119→  1119→    qrDataLength: result.dataLength,
+  1120→  1120→  }),
+  1121→  1121→
+  1122→  1122→  clearQRResult: () => set({
+  1123→  1123→    qrDataUrl: null,
+  1124→  1124→    qrSvgString: null,
+  1125→  1125→    qrGenerated: false,
+  1126→  1126→    qrGenerating: false,
+  1127→  1127→    qrGenerationTime: null,
+  1128→  1128→    qrVersion: null,
+  1129→  1129→    qrModuleCount: null,
+  1130→  1130→    qrDataLength: null,
+  1131→  1131→    encodedContent: '',
+  1132→  1132→  }),
+  1133→  1133→
+  1134→  1134→  setDownloadView: (view) => set({ downloadView: view }),
+  1135→  1135→
+  1136→  1136→  setDownloadFormat: (format) => set({ downloadFormat: format }),
+  1137→  1137→  setDownloadSize: (size) => set({ downloadSize: Math.max(0, size) }),
+  1138→  1138→  setErrorCorrectionLevel: (level) => set({ errorCorrectionLevel: level }),
+  1139→  1139→  setFilename: (name) => set({ filename: name }),
+  1140→  1140→  setIncludeDate: (include) => set({ includeDate: include }),
+  1141→  1141→  setQrMargin: (margin) => set({ qrMargin: clamp(margin, 0, 5) }),
+  1142→  1142→  setSearchQuery: (query) => set({ searchQuery: query }),
+  1143→  1143→  setEncodedContent: (content) => set({ encodedContent: content }),
+  1144→  1144→  setForegroundColor: (color) => set({ foregroundColor: color }),
+  1145→  1145→  setBackgroundColor: (color) => set({ backgroundColor: color }),
+  1146→  1146→
+  1147→  1147→  // Premium setters
+  1148→  1148→  setDotStyle: (dotStyle) => set({ dotStyle }),
+  1149→  1149→  setDotSizeRatio: (dotSizeRatio) => set({ dotSizeRatio: clamp(dotSizeRatio, 0.3, 1.0) }),
+  1150→  1150→  setDotGapSize: (dotGapSize) => set({ dotGapSize: clamp(dotGapSize, 0, 0.3) }),
+  1151→  1151→  setDotCornerRadius: (dotCornerRadius) => set({ dotCornerRadius: clamp(dotCornerRadius, 0, 0.5) }),
+  1152→  1152→
+  1153→  1153→  setFinderStyle: (finderStyle) => set({ finderStyle }),
+  1154→  1154→  setFinderInnerStyle: (finderInnerStyle) => set({ finderInnerStyle }),
+  1155→  1155→  setFinderScale: (finderScale) => set({ finderScale: clamp(finderScale, 0.8, 1.3) }),
+  1156→  1156→
+  1157→  1157→  setFinderColorEnabled: (finderColorEnabled) => set({ finderColorEnabled }),
+  1158→  1158→  setFinderColor: (finderColor) => set({ finderColor }),
+  1159→  1159→  setInnerEyeColorEnabled: (innerEyeColorEnabled) => set({ innerEyeColorEnabled }),
+  1160→  1160→  setInnerEyeColor: (innerEyeColor) => set({ innerEyeColor }),
+  1161→  1161→  setDotColorEnabled: (dotColorEnabled) => set({ dotColorEnabled }),
+  1162→  1162→  setDotColor: (dotColor) => set({ dotColor }),
+  1163→  1163→  setDotArrangementEnabled: (dotArrangementEnabled) => set({ dotArrangementEnabled }),
+  1164→  1164→  setDotArrangement: (dotArrangement) => set({ dotArrangement }),
+  1165→  1165→  setDotArrangementStyle1: (dotArrangementStyle1) => set({ dotArrangementStyle1 }),
+  1166→  1166→  setDotArrangementStyle2: (dotArrangementStyle2) => set({ dotArrangementStyle2 }),
+  1167→  1167→  setSingleDotPatternEnabled: (singleDotPatternEnabled) => set({ singleDotPatternEnabled }),
+  1168→  1168→  setSingleDotPattern: (singleDotPattern) => set({ singleDotPattern }),
+  1169→  1169→  setSingleDotPatternRatio: (singleDotPatternRatio) => set({ singleDotPatternRatio: clamp(singleDotPatternRatio, 0, 1) }),
+  1170→  1170→  setFinderGradientEnabled: (finderGradientEnabled) => set({ finderGradientEnabled }),
+  1171→  1171→  setFinderGradientType: (finderGradientType) => set({ finderGradientType }),
+  1172→  1172→  setFinderGradientStartColor: (finderGradientStartColor) => set({ finderGradientStartColor }),
+  1173→  1173→  setFinderGradientEndColor: (finderGradientEndColor) => set({ finderGradientEndColor }),
+  1174→  1174→  setFinderGradientAngle: (finderGradientAngle) => set({ finderGradientAngle: clamp(finderGradientAngle, 0, 360) }),
+  1175→  1175→  setFinderGradientMidColor: (finderGradientMidColor) => set({ finderGradientMidColor }),
+  1176→  1176→
+  1177→  1177→  setFgGradientEnabled: (fgGradientEnabled) => set({ fgGradientEnabled }),
+  1178→  1178→  setFgGradientType: (fgGradientType) => set({ fgGradientType }),
+  1179→  1179→  setFgGradientStartColor: (fgGradientStartColor) => set({ fgGradientStartColor }),
+  1180→  1180→  setFgGradientEndColor: (fgGradientEndColor) => set({ fgGradientEndColor }),
+  1181→  1181→  setFgGradientAngle: (fgGradientAngle) => set({ fgGradientAngle: clamp(fgGradientAngle, 0, 360) }),
+  1182→  1182→  setFgGradientMidColor: (fgGradientMidColor) => set({ fgGradientMidColor }),
+  1183→  1183→
+  1184→  1184→  setBgGradientEnabled: (bgGradientEnabled) => set({ bgGradientEnabled }),
+  1185→  1185→  setBgGradientType: (bgGradientType) => set({ bgGradientType }),
+  1186→  1186→  setBgGradientStartColor: (bgGradientStartColor) => set({ bgGradientStartColor }),
+  1187→  1187→  setBgGradientEndColor: (bgGradientEndColor) => set({ bgGradientEndColor }),
+  1188→  1188→
+  1189→  1189→  setBgPattern: (bgPattern) => set({ bgPattern }),
+  1190→  1190→  setBgPatternColor: (bgPatternColor) => set({ bgPatternColor }),
+  1191→  1191→  setBgPatternOpacity: (bgPatternOpacity) => set({ bgPatternOpacity: clamp(bgPatternOpacity, 0, 1) }),
+  1192→  1192→  setBgPatternScale: (bgPatternScale) => set({ bgPatternScale: clamp(bgPatternScale, 0.1, 10) }),
+  1193→  1193→
+  1194→  1194→  setLogoEnabled: (logoEnabled) => set({ logoEnabled }),
+  1195→  1195→  setLogoDataUrl: (logoDataUrl) => set({ logoDataUrl }),
+  1196→  1196→  setLogoSize: (logoSize) => set({ logoSize: clamp(logoSize, 5, 50) }),
+  1197→  1197→  setLogoPadding: (logoPadding) => set({ logoPadding: clamp(logoPadding, 0, 50) }),
+  1198→  1198→  setLogoBgColor: (logoBgColor) => set({ logoBgColor }),
+  1199→  1199→  setLogoRounded: (logoRounded) => set({ logoRounded }),
+  1200→  1200→  setLogoBgShape: (logoBgShape) => set({ logoBgShape }),
+  1201→  1201→  setLogoBorderEnabled: (logoBorderEnabled) => set({ logoBorderEnabled }),
+  1202→  1202→  setLogoBorderColor: (logoBorderColor) => set({ logoBorderColor }),
+  1203→  1203→  setLogoBorderWidth: (logoBorderWidth) => set({ logoBorderWidth: clamp(logoBorderWidth, 0, 20) }),
+  1204→  1204→  setLogoOpacity: (logoOpacity) => set({ logoOpacity: clamp(logoOpacity, 0, 1) }),
+  1205→  1205→  setLogoShadowEnabled: (logoShadowEnabled) => set({ logoShadowEnabled }),
+  1206→  1206→  setLogoMode: (logoMode) => set({ logoMode }),
+  1207→  1207→  setLogoText: (logoText) => set({ logoText }),
+  1208→  1208→  setLogoTextFont: (logoTextFont) => set({ logoTextFont }),
+  1209→  1209→  setLogoTextColor: (logoTextColor) => set({ logoTextColor }),
+  1210→  1210→  setLogoTextBold: (logoTextBold) => set({ logoTextBold }),
+  1211→  1211→  setLogoTextItalic: (logoTextItalic) => set({ logoTextItalic }),
+  1212→  1212→  setLogoTextSize: (logoTextSize) => set({ logoTextSize: clamp(logoTextSize, 0.5, 1.5) }),
+  1213→  1213→
+  1214→  1214→  // ─── Premium Text Logo setters ─────────────────────────────────────────────
+  1215→  1215→  setLogoCustomFontFamily: (logoCustomFontFamily) => set({ logoCustomFontFamily }),
+  1216→  1216→  setLogoCustomFontSrc: (logoCustomFontSrc) => set({ logoCustomFontSrc }),
+  1217→  1217→  setLogoCustomFontLabel: (logoCustomFontLabel) => set({ logoCustomFontLabel }),
+  1218→  1218→
+  1219→  1219→  setLogoTextGradientEnabled: (logoTextGradientEnabled) => set({ logoTextGradientEnabled }),
+  1220→  1220→  setLogoTextGradientType: (logoTextGradientType) => set({ logoTextGradientType }),
+  1221→  1221→  setLogoTextGradientStops: (logoTextGradientStops) => set({ logoTextGradientStops }),
+  1222→  1222→  setLogoTextGradientAngle: (logoTextGradientAngle) => set({ logoTextGradientAngle: clamp(logoTextGradientAngle, 0, 360) }),
+  1223→  1223→
+  1224→  1224→  setLogoTextOutlineEnabled: (logoTextOutlineEnabled) => set({ logoTextOutlineEnabled }),
+  1225→  1225→  setLogoTextOutlineColor: (logoTextOutlineColor) => set({ logoTextOutlineColor }),
+  1226→  1226→  setLogoTextOutlineWidth: (logoTextOutlineWidth) => set({ logoTextOutlineWidth: clamp(logoTextOutlineWidth, 0, 8) }),
+  1227→  1227→
+  1228→  1228→  setLogoTextShadowEnabled: (logoTextShadowEnabled) => set({ logoTextShadowEnabled }),
+  1229→  1229→  setLogoTextShadowColor: (logoTextShadowColor) => set({ logoTextShadowColor }),
+  1230→  1230→  setLogoTextShadowBlur: (logoTextShadowBlur) => set({ logoTextShadowBlur: clamp(logoTextShadowBlur, 0, 20) }),
+  1231→  1231→  setLogoTextShadowOffsetX: (logoTextShadowOffsetX) => set({ logoTextShadowOffsetX: clamp(logoTextShadowOffsetX, -10, 10) }),
+  1232→  1232→  setLogoTextShadowOffsetY: (logoTextShadowOffsetY) => set({ logoTextShadowOffsetY: clamp(logoTextShadowOffsetY, -10, 10) }),
+  1233→  1233→
+  1234→  1234→  setLogoTextGlowEnabled: (logoTextGlowEnabled) => set({ logoTextGlowEnabled }),
+  1235→  1235→  setLogoTextGlowColor: (logoTextGlowColor) => set({ logoTextGlowColor }),
+  1236→  1236→  setLogoTextGlowSize: (logoTextGlowSize) => set({ logoTextGlowSize: clamp(logoTextGlowSize, 0, 30) }),
+  1237→  1237→
+  1238→  1238→  setLogoTextLetterSpacing: (logoTextLetterSpacing) => set({ logoTextLetterSpacing: clamp(logoTextLetterSpacing, -3, 12) }),
+  1239→  1239→
+  1240→  1240→  setFrameEnabled: (frameEnabled) => set({ frameEnabled }),
+  1241→  1241→  setFrameStyle: (frameStyle) => set({ frameStyle }),
+  1242→  1242→  setFrameColor: (frameColor) => set({ frameColor }),
+  1243→  1243→  setFrameTextColor: (frameTextColor) => set({ frameTextColor }),
+  1244→  1244→  setFrameText: (frameText) => set({ frameText }),
+  1245→  1245→  setFramePadding: (framePadding) => set({ framePadding: clamp(framePadding, 0, 100) }),
+  1246→  1246→  setFrameBorderWidth: (frameBorderWidth) => set({ frameBorderWidth: clamp(frameBorderWidth, 0, 20) }),
+  1247→  1247→  setFrameCornerRadius: (frameCornerRadius) => set({ frameCornerRadius: clamp(frameCornerRadius, 0, 100) }),
+  1248→  1248→  setFrameTextFont: (frameTextFont) => set({ frameTextFont }),
+  1249→  1249→  setFrameTextSize: (frameTextSize) => set({ frameTextSize: clamp(frameTextSize, 0.3, 1.5) }),
+  1250→  1250→  setFrameTextBold: (frameTextBold) => set({ frameTextBold }),
+  1251→  1251→  setFrameTextItalic: (frameTextItalic) => set({ frameTextItalic }),
+  1252→  1252→  setFrameTextUppercase: (frameTextUppercase) => set({ frameTextUppercase }),
+  1253→  1253→  setFrameTextCurve: (frameTextCurve) => set({ frameTextCurve }),
+  1254→  1254→  setFrameTextArc: (frameTextArc) => set({ frameTextArc: clamp(frameTextArc, 80, 360) }),
+  1255→  1255→  setFrameTextPosition: (frameTextPosition) => set({ frameTextPosition }),
+  1256→  1256→  setFrameTextLetterSpacing: (frameTextLetterSpacing) => set({ frameTextLetterSpacing: clamp(frameTextLetterSpacing, -2, 10) }),
+  1257→  1257→
+  1258→  1258→  setShadowEnabled: (shadowEnabled) => set({ shadowEnabled }),
+  1259→  1259→  setShadowColor: (shadowColor) => set({ shadowColor }),
+  1260→  1260→  setShadowBlur: (shadowBlur) => set({ shadowBlur: clamp(shadowBlur, 0, 100) }),
+  1261→  1261→  setShadowOffsetX: (shadowOffsetX) => set({ shadowOffsetX: clamp(shadowOffsetX, -50, 50) }),
+  1262→  1262→  setShadowOffsetY: (shadowOffsetY) => set({ shadowOffsetY: clamp(shadowOffsetY, -50, 50) }),
+  1263→  1263→
+  1264→  1264→  setGlowEnabled: (glowEnabled) => set({ glowEnabled }),
+  1265→  1265→  setGlowColor: (glowColor) => set({ glowColor }),
+  1266→  1266→  setGlowIntensity: (glowIntensity) => set({ glowIntensity: clamp(glowIntensity, 0, 100) }),
+  1267→  1267→  setGlowSpread: (glowSpread) => set({ glowSpread: clamp(glowSpread, 0, 50) }),
+  1268→  1268→
+  1269→  1269→  setEmbossEnabled: (embossEnabled) => set({ embossEnabled }),
+  1270→  1270→  setEmbossDepth: (embossDepth) => set({ embossDepth: clamp(embossDepth, 0, 10) }),
+  1271→  1271→
+  1272→  1272→  setNoiseEnabled: (noiseEnabled) => set({ noiseEnabled }),
+  1273→  1273→  setNoiseIntensity: (noiseIntensity) => set({ noiseIntensity: clamp(noiseIntensity, 0, 0.5) }),
+  1274→  1274→
+  1275→  1275→  setActiveTemplate: (activeTemplate) => set({ activeTemplate }),
+  1276→  1276→  setShowSizeEditor: (showSizeEditor) => set({ showSizeEditor }),
+  1277→  1277→  setCustomizeTab: (customizeTab) => set({ customizeTab }),
+  1278→  1278→
+  1279→  1279→  // ─── World Class Setters ───
+  1280→  1280→
+  1281→  1281→  setScannabilityScore: (scannabilityScore) => set({ scannabilityScore }),
+  1282→  1282→  setScannabilityResult: (scannabilityResult) => set({ scannabilityResult }),
+  1283→  1283→  setEnvironmentMode: (environmentMode) => set({ environmentMode }),
+  1284→  1284→
+  1285→  1285→  setExportScale: (exportScale) => set({ exportScale: clamp(exportScale, 1, 10) }),
+  1286→  1286→  setExportDPI: (exportDPI) => set({ exportDPI: [72, 150, 300, 600].includes(exportDPI) ? exportDPI : 300 }),
+  1287→  1287→  setExportTransparentBg: (exportTransparentBg) => set({ exportTransparentBg }),
+  1288→  1288→  setExportAntiAlias: (exportAntiAlias) => set({ exportAntiAlias }),
+  1289→  1289→
+  1290→  1290→  setPrintBleedEnabled: (printBleedEnabled) => set({ printBleedEnabled }),
+  1291→  1291→  setPrintBleedSize: (printBleedSize) => set({ printBleedSize: clamp(printBleedSize, 0, 10) }),
+  1292→  1292→  setPrintCropMarks: (printCropMarks) => set({ printCropMarks }),
+  1293→  1293→  setPrintSafeZone: (printSafeZone) => set({ printSafeZone }),
+  1294→  1294→  setPrintColorProfile: (printColorProfile) => set({ printColorProfile }),
+  1295→  1295→  setPrintCmykWarning: (printCmykWarning) => set({ printCmykWarning }),
+  1296→  1296→  setPrintWhiteInkOpacity: (printWhiteInkOpacity) => set({ printWhiteInkOpacity: clamp(printWhiteInkOpacity, 0, 1) }),
+  1297→  1297→  setPrintEmbossPreview: (printEmbossPreview) => set({ printEmbossPreview }),
+  1298→  1298→
+  1299→  1299→  setAnimateEnabled: (animateEnabled) => set({ animateEnabled }),
+  1300→  1300→  setAnimateGradientRotation: (animateGradientRotation) => set({ animateGradientRotation }),
+  1301→  1301→  setAnimateGlowPulse: (animateGlowPulse) => set({ animateGlowPulse }),
+  1302→  1302→  setAnimateLogoBounce: (animateLogoBounce) => set({ animateLogoBounce }),
+  1303→  1303→  setAnimateSpeed: (animateSpeed) => set({ animateSpeed: clamp(animateSpeed, 1, 5) }),
+  1304→  1304→  setAnimateFrames: (animateFrames) => set({ animateFrames: clamp(animateFrames, 10, 60) }),
+  1305→  1305→  setAnimateGenerating: (animateGenerating) => set({ animateGenerating }),
+  1306→  1306→
+  1307→  1307→  setExtractedColors: (extractedColors) => set({ extractedColors }),
+  1308→  1308→
+  1309→  1309→  setShortcutsEnabled: (shortcutsEnabled) => set({ shortcutsEnabled }),
+  1310→  1310→  setPreviewZoom: (previewZoom) => set({ previewZoom: clamp(previewZoom, 0.5, 3) }),
+  1311→  1311→  setPreviewError: (previewError) => set({ previewError }),
+  1312→  1312→  retryPreview: () => set((state) => ({ previewRetryNonce: state.previewRetryNonce + 1, previewError: null })),
+  1313→  1313→
+  1314→  1314→  // ─── Undo/Redo System ───
+  1315→  1315→
+  1316→  1316→  pushUndo: () => {
+  1317→  1317→    const state = get();
+  1318→  1318→    const snapshot: Record<string, unknown> = {};
+  1319→  1319→    for (const key of UNDO_TRACKED_KEYS) {
+  1320→  1320→      if (BINARY_EXCLUSIONS.has(key)) continue;  // never snapshot heavy blobs
+  1321→  1321→      (snapshot as Record<string, unknown>)[key] = (state as Record<string, unknown>)[key];
+  1322→  1322→    }
+  1323→  1323→    const entry: HistoryEntry = { timestamp: Date.now(), snapshot };
+  1324→  1324→    const undoStack = [...state.undoStack, entry];
+  1325→  1325→    if (undoStack.length > MAX_UNDO_HISTORY) undoStack.shift();
+  1326→  1326→    set({ undoStack, redoStack: [] });
+  1327→  1327→  },
+  1328→  1328→
+  1329→  1329→  undo: () => {
+  1330→  1330→    const state = get();
+  1331→  1331→    if (state.undoStack.length === 0) return;
+  1332→  1332→
+  1333→  1333→    // Save current state to redo stack
+  1334→  1334→    const currentSnapshot: Record<string, unknown> = {};
+  1335→  1335→    for (const key of UNDO_TRACKED_KEYS) {
+  1336→  1336→      if (BINARY_EXCLUSIONS.has(key)) continue;
+  1337→  1337→      (currentSnapshot as Record<string, unknown>)[key] = (state as Record<string, unknown>)[key];
+  1338→  1338→    }
+  1339→  1339→    const redoEntry: HistoryEntry = { timestamp: Date.now(), snapshot: currentSnapshot };
+  1340→  1340→
+  1341→  1341→    // Pop from undo stack and apply
+  1342→  1342→    const undoStack = [...state.undoStack];
+  1343→  1343→    const entry = undoStack.pop()!;
+  1344→  1344→    const updates: Record<string, unknown> = {};
+  1345→  1345→    for (const key of UNDO_TRACKED_KEYS) {
+  1346→  1346→      if (BINARY_EXCLUSIONS.has(key)) continue;
+  1347→  1347→      if ((entry.snapshot as Record<string, unknown>)[key] !== undefined) {
+  1348→  1348→        updates[key] = (entry.snapshot as Record<string, unknown>)[key];
+  1349→  1349→      }
+  1350→  1350→    }
+  1351→  1351→
+  1352→  1352→    set({ ...updates, undoStack, redoStack: [...state.redoStack, redoEntry] });
+  1353→  1353→  },
+  1354→  1354→
+  1355→  1355→  redo: () => {
+  1356→  1356→    const state = get();
+  1357→  1357→    if (state.redoStack.length === 0) return;
+  1358→  1358→
+  1359→  1359→    // Save current state to undo stack
+  1360→  1360→    const currentSnapshot: Record<string, unknown> = {};
+  1361→  1361→    for (const key of UNDO_TRACKED_KEYS) {
+  1362→  1362→      if (BINARY_EXCLUSIONS.has(key)) continue;
+  1363→  1363→      (currentSnapshot as Record<string, unknown>)[key] = (state as Record<string, unknown>)[key];
+  1364→  1364→    }
+  1365→  1365→    const undoEntry: HistoryEntry = { timestamp: Date.now(), snapshot: currentSnapshot };
+  1366→  1366→
+  1367→  1367→    // Pop from redo stack and apply
+  1368→  1368→    const redoStack = [...state.redoStack];
+  1369→  1369→    const entry = redoStack.pop()!;
+  1370→  1370→    const updates: Record<string, unknown> = {};
+  1371→  1371→    for (const key of UNDO_TRACKED_KEYS) {
+  1372→  1372→      if (BINARY_EXCLUSIONS.has(key)) continue;
+  1373→  1373→      if ((entry.snapshot as Record<string, unknown>)[key] !== undefined) {
+  1374→  1374→        updates[key] = (entry.snapshot as Record<string, unknown>)[key];
+  1375→  1375→      }
+  1376→  1376→    }
+  1377→  1377→
+  1378→  1378→    set({ ...updates, undoStack: [...state.undoStack, undoEntry], redoStack });
+  1379→  1379→  },
+  1380→  1380→
+  1381→  1381→  canUndo: () => get().undoStack.length > 0,
+  1382→  1382→  canRedo: () => get().redoStack.length > 0,
+  1383→  1383→
+  1384→  1384→  // ─── Smart Palette ───
+  1385→  1385→
+  1386→  1386→  applySmartPalette: (colors: string[]) => {
+  1387→  1387→    if (colors.length >= 2) {
+  1388→  1388→      set({
+  1389→  1389→        foregroundColor: colors[0],
+  1390→  1390→        backgroundColor: colors[1],
+  1391→  1391→        fgGradientStartColor: colors[0],
+  1392→  1392→        fgGradientEndColor: colors[colors.length > 2 ? 2 : 0],
+  1393→  1393→        fgGradientEnabled: true,
+  1394→  1394→        extractedColors: colors,
+  1395→  1395→      });
+  1396→  1396→    } else if (colors.length === 1) {
+  1397→  1397→      set({
+  1398→  1398→        foregroundColor: colors[0],
+  1399→  1399→        extractedColors: colors,
+  1400→  1400→      });
+  1401→  1401→    }
+  1402→  1402→  },
+  1403→  1403→
+  1404→  1404→  // ─── Copy/Paste Style ───
+  1405→  1405→
+  1406→  1406→  copyStyle: () => {
+  1407→  1407→    const state = get();
+  1408→  1408→    const style: Record<string, unknown> = {};
+  1409→  1409→    for (const key of UNDO_TRACKED_KEYS) {
+  1410→  1410→      if (BINARY_EXCLUSIONS.has(key)) continue;
+  1411→  1411→      (style as Record<string, unknown>)[key] = (state as Record<string, unknown>)[key];
+  1412→  1412→    }
+  1413→  1413→    set({ copiedStyle: style });
+  1414→  1414→  },
+  1415→  1415→
+  1416→  1416→  pasteStyle: () => {
+  1417→  1417→    const state = get();
+  1418→  1418→    if (!state.copiedStyle) return;
+  1419→  1419→
+  1420→  1420→    // Push current state to undo before pasting
+  1421→  1421→    const currentSnapshot: Record<string, unknown> = {};
+  1422→  1422→    for (const key of UNDO_TRACKED_KEYS) {
+  1423→  1423→      if (BINARY_EXCLUSIONS.has(key)) continue;
+  1424→  1424→      (currentSnapshot as Record<string, unknown>)[key] = (state as Record<string, unknown>)[key];
+  1425→  1425→    }
+  1426→  1426→    const undoEntry: HistoryEntry = { timestamp: Date.now(), snapshot: currentSnapshot };
+  1427→  1427→
+  1428→  1428→    const updates: Record<string, unknown> = {};
+  1429→  1429→    for (const key of UNDO_TRACKED_KEYS) {
+  1430→  1430→      if (BINARY_EXCLUSIONS.has(key)) continue;
+  1431→  1431→      if ((state.copiedStyle as Record<string, unknown>)[key] !== undefined) {
+  1432→  1432→        updates[key] = (state.copiedStyle as Record<string, unknown>)[key];
+  1433→  1433→      }
+  1434→  1434→    }
+  1435→  1435→
+  1436→  1436→    set({
+  1437→  1437→      ...updates,
+  1438→  1438→      undoStack: [...state.undoStack, undoEntry].slice(-MAX_UNDO_HISTORY),
+  1439→  1439→      redoStack: [],
+  1440→  1440→    });
+  1441→  1441→  },
+  1442→  1442→
+  1443→  1443→  resetAll: () => set(initialCustomizeState),
+  1444→  1444→
+  1445→  1445→  goBack: () => {
+  1446→  1446→    const state = get();
+  1447→  1447→    const { step, selectedTypeId, selectedCategoryId, formData } = state;
+  1448→  1448→    if (step === 'download') {
+  1449→  1449→      set({ step: 'enter-data' });
+  1450→  1450→    } else if (step === 'enter-data') {
+  1451→  1451→      // Before clearing, snapshot this type's formData so the user can come
+  1452→  1452→      // back to it (audit edge case 9 — partial form recovery).
+  1453→  1453→      if (selectedTypeId !== null && formData && Object.keys(formData).length > 0) {
+  1454→  1454→        try {
+  1455→  1455→          sessionStorage.setItem(
+  1456→  1456→            `qrendless-customize-formdata-${selectedTypeId}`,
+  1457→  1457→            JSON.stringify(formData)
+  1458→  1458→          );
+  1459→  1459→        } catch {
+  1460→  1460→          // sessionStorage full / private mode — fail silently.
+  1461→  1461→        }
+  1462→  1462→      }
+  1463→  1463→      set({ step: 'choose-type', selectedTypeId: null, formData: {}, qrGenerated: false, qrDataUrl: null, qrSvgString: null, encodedContent: '', searchQuery: '' });
+  1464→  1464→    } else if (step === 'choose-type' && selectedCategoryId) {
+  1465→  1465→      set({ selectedCategoryId: null });
+  1466→  1466→    }
+  1467→  1467→  },
+  1468→  1468→}));
+  1469→  1469→
+  1470→  1470→// ─── Auto-Save (draft persistence) ──────────────────────────────────────────
+  1471→  1471→// One-line auto-save. Restore on app load happens in CustomizeQRApp via
+  1472→  1472→// restoreAutoSave(). Coexists with the per-typeId sessionStorage formData
+  1473→  1473→// cache above — this saves the full design state (colors, logo, frame, etc.).
+  1474→  1474→createAutoSave(useCustomizeStore, 'qrendless-autosave-customize', {
+  1475→  1475→  exclude: ['qrGenerating', 'animateGenerating'],
+  1476→  1476→});
+  1477→  1477→
