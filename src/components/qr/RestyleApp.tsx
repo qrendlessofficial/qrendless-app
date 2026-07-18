@@ -23,6 +23,7 @@ import {
   type EntryMode,
   type OriginalStyleMap,
 } from '@/lib/restyle-store';
+import type { RestyleGradientType } from '@/lib/shared-types';
 import QRCodeStyling from 'qr-code-styling';
 import { generateQR } from '@/lib/qr-generator';
 import { getScannerPool } from '@/lib/worker-pool';
@@ -60,6 +61,9 @@ import {
   Eye,
   Lock,
   Trash2,
+  ChevronDown,
+  ImageIcon,
+  Edit3,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -180,6 +184,11 @@ interface StyleDNA {
   cornerDotStyle: CornerDotStyle;
   fgColor: string;
   bgColor: string;
+  gradientType: RestyleGradientType;
+  gradientStartColor: string;
+  gradientEndColor: string;
+  gradientRotation: number;
+  finderColor: string;
 }
 
 /**
@@ -206,6 +215,11 @@ function extractStyleDNA(imageUrl: string, existingFg: string, existingBg: strin
           cornerDotStyle: 'square',
           fgColor: existingFg,
           bgColor: existingBg,
+          gradientType: 'none',
+          gradientStartColor: existingFg,
+          gradientEndColor: existingFg,
+          gradientRotation: 0,
+          finderColor: existingFg,
         });
         return;
       }
@@ -267,6 +281,101 @@ function extractStyleDNA(imageUrl: string, existingFg: string, existingBg: strin
       // ── 4. Dot Style Detection (Data area modules) ──
       const dotStyle = detectDotStyleFromPixels(pixels, w, h, moduleSize, finalFg, finalBg);
 
+      // ── 5. Gradient Detection ──
+      // Sample foreground color at different positions to detect gradients
+      const sampleFgAt = (cx: number, cy: number, sampleRadius: number): [number, number, number] => {
+        const samples: number[][] = [];
+        for (let dy = -sampleRadius; dy <= sampleRadius; dy += 2) {
+          for (let dx = -sampleRadius; dx <= sampleRadius; dx += 2) {
+            const px = cx + dx;
+            const py = cy + dy;
+            if (px >= 0 && px < w && py >= 0 && py < h) {
+              const idx = (py * w + px) * 4;
+              const r = pixels[idx], g = pixels[idx + 1], b = pixels[idx + 2];
+              // Only consider dark (foreground) pixels
+              const lum = r * 0.299 + g * 0.587 + b * 0.114;
+              const bgLum = bgR / bgCount * 0.299 + bgG / bgCount * 0.587 + bgB / bgCount * 0.114;
+              if (Math.abs(lum - bgLum) > 40) {
+                samples.push([r, g, b]);
+              }
+            }
+          }
+        }
+        if (samples.length === 0) return [0, 0, 0];
+        let sr = 0, sg = 0, sb = 0;
+        samples.forEach(([r, g, b]) => { sr += r; sg += g; sb += b; });
+        const sc = samples.length;
+        return [Math.round(sr / sc), Math.round(sg / sc), Math.round(sb / sc)];
+      };
+
+      // Sample at key positions: top-left finder, top-right finder, bottom-left finder, center data
+      const finderSampleRadius = Math.max(2, moduleSize);
+      const tlColor = sampleFgAt(Math.floor(moduleSize * 3.5), Math.floor(moduleSize * 3.5), finderSampleRadius);
+      const trColor = sampleFgAt(Math.floor(w - moduleSize * 3.5), Math.floor(moduleSize * 3.5), finderSampleRadius);
+      const blColor = sampleFgAt(Math.floor(moduleSize * 3.5), Math.floor(h - moduleSize * 3.5), finderSampleRadius);
+      const centerColor = sampleFgAt(Math.floor(w / 2), Math.floor(h / 2), finderSampleRadius);
+
+      // Delta-E (simplified) between colors
+      const colorDist = (a: [number, number, number], b: [number, number, number]): number => {
+        const dR = a[0] - b[0], dG = a[1] - b[1], dB = a[2] - b[2];
+        return Math.sqrt(dR * dR + dG * dG + dB * dB);
+      };
+
+      const topBottomDist = colorDist(tlColor, blColor) + colorDist(trColor, blColor);
+      const leftRightDist = colorDist(tlColor, trColor) + colorDist(blColor, trColor);
+      const cornersVsCenterDist = colorDist(tlColor, centerColor) + colorDist(trColor, centerColor) + colorDist(blColor, centerColor);
+
+      let gradientType: RestyleGradientType = 'none';
+      let gradientStartColor = finalFg;
+      let gradientEndColor = finalFg;
+      let gradientRotation = 0;
+
+      // If any significant color variation is detected (Delta-E > 30), determine gradient type
+      if (topBottomDist > 60 || leftRightDist > 60 || cornersVsCenterDist > 90) {
+        if (cornersVsCenterDist > Math.max(topBottomDist, leftRightDist) * 0.8) {
+          // Radial gradient — corners differ from center
+          gradientType = 'radial';
+          gradientStartColor = rgbToHex(...centerColor);
+          gradientEndColor = rgbToHex(
+            Math.round((tlColor[0] + trColor[0] + blColor[0]) / 3),
+            Math.round((tlColor[1] + trColor[1] + blColor[1]) / 3),
+            Math.round((tlColor[2] + trColor[2] + blColor[2]) / 3)
+          );
+          gradientRotation = 0;
+        } else if (topBottomDist > leftRightDist) {
+          // Linear vertical gradient
+          gradientType = 'linear';
+          gradientStartColor = rgbToHex(
+            Math.round((tlColor[0] + trColor[0]) / 2),
+            Math.round((tlColor[1] + trColor[1]) / 2),
+            Math.round((tlColor[2] + trColor[2]) / 2)
+          );
+          gradientEndColor = rgbToHex(...blColor);
+          gradientRotation = 180;
+        } else {
+          // Linear horizontal gradient
+          gradientType = 'linear';
+          gradientStartColor = rgbToHex(
+            Math.round((tlColor[0] + blColor[0]) / 2),
+            Math.round((tlColor[1] + blColor[1]) / 2),
+            Math.round((tlColor[2] + blColor[2]) / 2)
+          );
+          gradientEndColor = rgbToHex(...trColor);
+          gradientRotation = 0;
+        }
+      }
+
+      // ── 6. Separate Finder Color Detection ──
+      // Compare finder pattern area color vs data area color
+      const finderAvgColor = sampleFgAt(Math.floor(moduleSize * 3.5), Math.floor(moduleSize * 3.5), finderSampleRadius);
+      const dataAreaColor = sampleFgAt(Math.floor(w / 2), Math.floor(h / 2), finderSampleRadius);
+      const finderDataDist = colorDist(finderAvgColor, dataAreaColor);
+      let finderColor = finalFg;
+      if (finderDataDist > 30) {
+        // Finder patterns have a different color than data area
+        finderColor = rgbToHex(...finderAvgColor);
+      }
+
       resolve({
         dotStyle,
         cornerStyle,
@@ -274,6 +383,11 @@ function extractStyleDNA(imageUrl: string, existingFg: string, existingBg: strin
         cornerDotStyle,
         fgColor: finalFg,
         bgColor: finalBg,
+        gradientType,
+        gradientStartColor,
+        gradientEndColor,
+        gradientRotation,
+        finderColor,
       });
     };
     img.onerror = () => {
@@ -284,6 +398,11 @@ function extractStyleDNA(imageUrl: string, existingFg: string, existingBg: strin
         cornerDotStyle: 'square',
         fgColor: existingFg,
         bgColor: existingBg,
+        gradientType: 'none',
+        gradientStartColor: existingFg,
+        gradientEndColor: existingFg,
+        gradientRotation: 0,
+        finderColor: existingFg,
       });
     };
     img.src = imageUrl;
@@ -441,6 +560,11 @@ function UploadZone() {
   const setCornerStyle = useRestyleStore((s) => s.setCornerStyle);
   const setCornerSquareStyle = useRestyleStore((s) => s.setCornerSquareStyle);
   const setCornerDotStyle = useRestyleStore((s) => s.setCornerDotStyle);
+  const setGradientType = useRestyleStore((s) => s.setGradientType);
+  const setGradientStartColor = useRestyleStore((s) => s.setGradientStartColor);
+  const setGradientEndColor = useRestyleStore((s) => s.setGradientEndColor);
+  const setGradientRotation = useRestyleStore((s) => s.setGradientRotation);
+  const setFinderColor = useRestyleStore((s) => s.setFinderColor);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [dragActive, setDragActive] = useState(false);
@@ -516,6 +640,11 @@ function UploadZone() {
       setCornerStyle(styleDNA.cornerStyle);
       setCornerSquareStyle(styleDNA.cornerSquareStyle);
       setCornerDotStyle(styleDNA.cornerDotStyle);
+      setGradientType(styleDNA.gradientType);
+      setGradientStartColor(styleDNA.gradientStartColor);
+      setGradientEndColor(styleDNA.gradientEndColor);
+      setGradientRotation(styleDNA.gradientRotation);
+      setFinderColor(styleDNA.finderColor);
 
       // Save the DNA map globally — immune to user typing or re-renders
       setOriginalStyleMap({
@@ -523,10 +652,10 @@ function UploadZone() {
         cornerStyle: styleDNA.cornerStyle,
         cornerSquareStyle: styleDNA.cornerSquareStyle,
         cornerDotStyle: styleDNA.cornerDotStyle,
-        gradientType: 'none',
-        gradientStartColor: styleDNA.fgColor,
-        gradientEndColor: styleDNA.fgColor,
-        gradientRotation: 0,
+        gradientType: styleDNA.gradientType,
+        gradientStartColor: styleDNA.gradientStartColor,
+        gradientEndColor: styleDNA.gradientEndColor,
+        gradientRotation: styleDNA.gradientRotation,
         logoUrl: null,
         logoScale: 0.4,
         logoPadding: 0.1,
@@ -571,7 +700,7 @@ function UploadZone() {
     } finally {
       setProcessing(false);
     }
-  }, [setExtractedData, setOriginalImageUrl, setEntryMode, setProcessing, setOriginalStyleMap, setFgColor, setBgColor, setDotStyle, setCornerStyle, setCornerSquareStyle, setCornerDotStyle]);
+  }, [setExtractedData, setOriginalImageUrl, setEntryMode, setProcessing, setOriginalStyleMap, setFgColor, setBgColor, setDotStyle, setCornerStyle, setCornerSquareStyle, setCornerDotStyle, setGradientType, setGradientStartColor, setGradientEndColor, setGradientRotation, setFinderColor]);
 
   // Paste support
   useEffect(() => {
@@ -726,8 +855,8 @@ function QRShowcase() {
       {/* Top badges */}
       <div className="relative z-10 flex items-center gap-1.5 sm:gap-2 mb-2 sm:mb-3">
         <Badge className="bg-white/15 text-white border-white/20 backdrop-blur-sm text-[10px] sm:text-[10px]">
-          <Lock className="h-3 w-3 mr-1" />
-          STYLE LOCKED
+          <Edit3 className="h-3 w-3 mr-1" />
+          STYLE EXTRACTED
         </Badge>
         {generatedQrDataUrl && (
           <Badge className="bg-emerald-400/20 text-emerald-100 border-emerald-400/30 backdrop-blur-sm text-[10px] sm:text-[10px]">
@@ -807,10 +936,31 @@ function RightPanel() {
   const quickType = useRestyleStore((s) => s.quickType);
   const setQuickType = useRestyleStore((s) => s.setQuickType);
   const fgColor = useRestyleStore((s) => s.fgColor);
+  const setFgColor = useRestyleStore((s) => s.setFgColor);
   const bgColor = useRestyleStore((s) => s.bgColor);
+  const setBgColor = useRestyleStore((s) => s.setBgColor);
   const dotStyle = useRestyleStore((s) => s.dotStyle);
+  const setDotStyle = useRestyleStore((s) => s.setDotStyle);
   const cornerSquareStyle = useRestyleStore((s) => s.cornerSquareStyle);
+  const setCornerSquareStyle = useRestyleStore((s) => s.setCornerSquareStyle);
   const cornerDotStyle = useRestyleStore((s) => s.cornerDotStyle);
+  const setCornerDotStyle = useRestyleStore((s) => s.setCornerDotStyle);
+  const gradientType = useRestyleStore((s) => s.gradientType);
+  const setGradientType = useRestyleStore((s) => s.setGradientType);
+  const gradientStartColor = useRestyleStore((s) => s.gradientStartColor);
+  const setGradientStartColor = useRestyleStore((s) => s.setGradientStartColor);
+  const gradientEndColor = useRestyleStore((s) => s.gradientEndColor);
+  const setGradientEndColor = useRestyleStore((s) => s.setGradientEndColor);
+  const gradientRotation = useRestyleStore((s) => s.gradientRotation);
+  const setGradientRotation = useRestyleStore((s) => s.setGradientRotation);
+  const finderColor = useRestyleStore((s) => s.finderColor);
+  const setFinderColor = useRestyleStore((s) => s.setFinderColor);
+  const logoUrl = useRestyleStore((s) => s.logoUrl);
+  const setLogoUrl = useRestyleStore((s) => s.setLogoUrl);
+  const logoScale = useRestyleStore((s) => s.logoScale);
+  const setLogoScale = useRestyleStore((s) => s.setLogoScale);
+  const logoPadding = useRestyleStore((s) => s.logoPadding);
+  const setLogoPadding = useRestyleStore((s) => s.setLogoPadding);
   const errorCorrection = useRestyleStore((s) => s.errorCorrection);
   const setErrorCorrection = useRestyleStore((s) => s.setErrorCorrection);
   const generatedQrDataUrl = useRestyleStore((s) => s.generatedQrDataUrl);
@@ -820,6 +970,16 @@ function RightPanel() {
 
   const [generating, setGenerating] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [gradientOpen, setGradientOpen] = useState(false);
+  const [logoOpen, setLogoOpen] = useState(false);
+  const logoInputRef = useRef<HTMLInputElement>(null);
+
+  // Auto-open gradient section when a gradient is detected from DNA extraction
+  useEffect(() => {
+    if (gradientType !== 'none') {
+      setGradientOpen(true);
+    }
+  }, [gradientType]);
 
   const handleGenerate = useCallback(async () => {
     const store = useRestyleStore.getState();
@@ -832,8 +992,17 @@ function RightPanel() {
 
     setGenerating(true);
     try {
-      // ALWAYS use originalStyleMap — the user's original style is locked/preserved
+      // Use store values (user-editable) as primary source,
+      // fall back to originalStyleMap only for fields the user hasn't changed
       const styleMap = store.originalStyleMap;
+
+      const dotType = store.dotStyle || styleMap?.dotStyle || 'rounded';
+      const cornerSquareType = store.cornerSquareStyle || styleMap?.cornerSquareStyle || 'square';
+      const cornerDotType = store.cornerDotStyle || styleMap?.cornerDotStyle || 'square';
+      const useGradient = store.gradientType !== 'none';
+      const activeFgColor = store.fgColor || styleMap?.gradientStartColor || '#000000';
+      const activeBgColor = store.bgColor || styleMap?.bgGradientStartColor || '#ffffff';
+      const activeFinderColor = store.finderColor || activeFgColor;
 
       const qrStyling = new QRCodeStyling({
         width: 1024,
@@ -844,19 +1013,33 @@ function RightPanel() {
           errorCorrectionLevel: store.errorCorrection,
         },
         dotsOptions: {
-          type: (styleMap?.dotStyle || store.dotStyle) as string,
-          color: styleMap?.gradientStartColor || store.fgColor,
+          type: dotType as string,
+          color: useGradient ? undefined : activeFgColor,
+          gradient: useGradient ? {
+            type: store.gradientType,
+            rotation: store.gradientRotation * (Math.PI / 180),
+            colorStops: [
+              { offset: 0, color: store.gradientStartColor },
+              { offset: 1, color: store.gradientEndColor },
+            ],
+          } : undefined,
         },
         backgroundOptions: {
-          color: styleMap?.bgGradientStartColor || store.bgColor,
+          color: activeBgColor,
         },
         cornersSquareOptions: {
-          type: (styleMap?.cornerSquareStyle || store.cornerSquareStyle) as string,
-          color: styleMap?.gradientStartColor || store.fgColor,
+          type: cornerSquareType as string,
+          color: activeFinderColor,
         },
         cornersDotOptions: {
-          type: (styleMap?.cornerDotStyle || store.cornerDotStyle) as string,
-          color: styleMap?.gradientStartColor || store.fgColor,
+          type: cornerDotType as string,
+          color: activeFinderColor,
+        },
+        image: store.logoUrl || undefined,
+        imageOptions: {
+          hideBackgroundDots: true,
+          imageSize: store.logoScale,
+          margin: store.logoPadding,
         },
       });
 
@@ -906,7 +1089,7 @@ function RightPanel() {
     } finally {
       setGenerating(false);
     }
-  }, [fgColor, bgColor, errorCorrection, setGeneratedQR]);
+  }, [fgColor, bgColor, errorCorrection, setGeneratedQR, gradientType, gradientStartColor, gradientEndColor, gradientRotation, finderColor, logoUrl, logoScale, logoPadding, dotStyle, cornerSquareStyle, cornerDotStyle]);
 
   const handleDownload = useCallback(() => {
     if (!generatedQrDataUrl) return;
@@ -943,44 +1126,290 @@ function RightPanel() {
         <p className="text-[11px] sm:text-[10px] text-muted-foreground">Same style, new data — your QR design stays untouched</p>
       </div>
 
-      {/* Locked Style Info (Read-Only) */}
+      {/* Editable Style Panel */}
       <div className="space-y-2">
         <div className="flex items-center gap-1.5">
-          <p className="text-[11px] sm:text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Original Style (Locked)</p>
-          <Lock className="h-3 w-3 text-primary" />
+          <p className="text-[11px] sm:text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Extracted Style</p>
+          <Edit3 className="h-3 w-3 text-primary" />
         </div>
-        <div className="p-3 rounded-lg bg-muted/30 border border-border/30 space-y-2">
+        <div className="p-3 rounded-lg bg-muted/30 border border-border/30 space-y-3">
           {/* Colors */}
-          <div className="flex gap-3">
-            <div className="flex items-center gap-2 flex-1">
-              <div className="h-6 w-6 rounded-md border border-border/40 shrink-0" style={{ backgroundColor: fgColor }} />
-              <div className="min-w-0">
-                <p className="text-[10px] font-medium text-muted-foreground">Foreground</p>
-                <p className="text-[10px] font-mono text-foreground">{fgColor}</p>
+          <div className="space-y-1.5">
+            <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">Colors</p>
+            <div className="flex gap-3">
+              <div className="flex items-center gap-2 flex-1">
+                <label className="relative cursor-pointer">
+                  <div className="h-6 w-6 rounded-md border border-border/40 shrink-0" style={{ backgroundColor: fgColor }} />
+                  <input
+                    type="color"
+                    value={fgColor}
+                    onChange={(e) => setFgColor(e.target.value)}
+                    className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+                    aria-label="Foreground color"
+                  />
+                </label>
+                <div className="min-w-0">
+                  <p className="text-[10px] font-medium text-muted-foreground">Foreground</p>
+                  <p className="text-[10px] font-mono text-foreground">{fgColor}</p>
+                </div>
               </div>
-            </div>
-            <div className="flex items-center gap-2 flex-1">
-              <div className="h-6 w-6 rounded-md border border-border/40 shrink-0" style={{ backgroundColor: bgColor }} />
-              <div className="min-w-0">
-                <p className="text-[10px] font-medium text-muted-foreground">Background</p>
-                <p className="text-[10px] font-mono text-foreground">{bgColor}</p>
+              <div className="flex items-center gap-2 flex-1">
+                <label className="relative cursor-pointer">
+                  <div className="h-6 w-6 rounded-md border border-border/40 shrink-0" style={{ backgroundColor: bgColor }} />
+                  <input
+                    type="color"
+                    value={bgColor}
+                    onChange={(e) => setBgColor(e.target.value)}
+                    className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+                    aria-label="Background color"
+                  />
+                </label>
+                <div className="min-w-0">
+                  <p className="text-[10px] font-medium text-muted-foreground">Background</p>
+                  <p className="text-[10px] font-mono text-foreground">{bgColor}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 flex-1">
+                <label className="relative cursor-pointer">
+                  <div className="h-6 w-6 rounded-md border border-border/40 shrink-0" style={{ backgroundColor: finderColor }} />
+                  <input
+                    type="color"
+                    value={finderColor}
+                    onChange={(e) => setFinderColor(e.target.value)}
+                    className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+                    aria-label="Finder pattern color"
+                  />
+                </label>
+                <div className="min-w-0">
+                  <p className="text-[10px] font-medium text-muted-foreground">Finder</p>
+                  <p className="text-[9px] text-muted-foreground/70">Corner squares &amp; dots</p>
+                </div>
               </div>
             </div>
           </div>
-          {/* Dot & Corner Styles */}
-          <div className="flex gap-3">
-            <div className="flex-1">
-              <p className="text-[10px] font-medium text-muted-foreground">Dot Style</p>
-              <p className="text-[10px] font-semibold text-foreground capitalize">{dotStyle.replace('-', ' ')}</p>
+
+          {/* Gradient Section (collapsible) */}
+          <div className="space-y-1.5">
+            <button
+              type="button"
+              onClick={() => setGradientOpen(!gradientOpen)}
+              className="flex items-center gap-1.5 w-full text-left"
+            >
+              <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">Gradient</p>
+              <ChevronDown className={`h-3 w-3 text-muted-foreground/50 transition-transform ${gradientOpen ? 'rotate-180' : ''}`} />
+              {gradientType !== 'none' && (
+                <Badge className="h-4 text-[8px] px-1.5 bg-primary/10 text-primary border-primary/20">{gradientType}</Badge>
+              )}
+            </button>
+            {gradientOpen && (
+              <div className="space-y-2 pl-0">
+                <Select value={gradientType} onValueChange={(v) => setGradientType(v as RestyleGradientType)}>
+                  <SelectTrigger className="h-8 text-[11px]">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">None (Flat)</SelectItem>
+                    <SelectItem value="linear">Linear</SelectItem>
+                    <SelectItem value="radial">Radial</SelectItem>
+                  </SelectContent>
+                </Select>
+                {gradientType !== 'none' && (
+                  <>
+                    <div className="flex gap-3">
+                      <div className="flex items-center gap-2 flex-1">
+                        <label className="relative cursor-pointer">
+                          <div className="h-6 w-6 rounded-md border border-border/40 shrink-0" style={{ backgroundColor: gradientStartColor }} />
+                          <input
+                            type="color"
+                            value={gradientStartColor}
+                            onChange={(e) => setGradientStartColor(e.target.value)}
+                            className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+                            aria-label="Gradient start color"
+                          />
+                        </label>
+                        <div className="min-w-0">
+                          <p className="text-[10px] font-medium text-muted-foreground">Start</p>
+                          <p className="text-[10px] font-mono text-foreground">{gradientStartColor}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 flex-1">
+                        <label className="relative cursor-pointer">
+                          <div className="h-6 w-6 rounded-md border border-border/40 shrink-0" style={{ backgroundColor: gradientEndColor }} />
+                          <input
+                            type="color"
+                            value={gradientEndColor}
+                            onChange={(e) => setGradientEndColor(e.target.value)}
+                            className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+                            aria-label="Gradient end color"
+                          />
+                        </label>
+                        <div className="min-w-0">
+                          <p className="text-[10px] font-medium text-muted-foreground">End</p>
+                          <p className="text-[10px] font-mono text-foreground">{gradientEndColor}</p>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between">
+                        <Label className="text-[10px] font-medium text-muted-foreground">Rotation</Label>
+                        <span className="text-[10px] font-mono text-muted-foreground">{gradientRotation}°</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={0}
+                        max={360}
+                        step={5}
+                        value={gradientRotation}
+                        onChange={(e) => setGradientRotation(Number(e.target.value))}
+                        className="w-full h-1.5 bg-muted-foreground/15 rounded-full appearance-none cursor-pointer accent-primary"
+                        aria-label="Gradient rotation"
+                      />
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Dot & Corner styles (editable) */}
+          <div className="space-y-1.5">
+            <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">Dot &amp; Corner Styles</p>
+            <div className="flex gap-3">
+              <div className="flex-1 space-y-0.5">
+                <Label className="text-[9px] font-medium text-muted-foreground">Dot Style</Label>
+                <Select value={dotStyle} onValueChange={(v) => setDotStyle(v as DotStyle)}>
+                  <SelectTrigger className="h-7 text-[10px]">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="square">Square</SelectItem>
+                    <SelectItem value="rounded">Rounded</SelectItem>
+                    <SelectItem value="dots">Dots</SelectItem>
+                    <SelectItem value="classy">Classy</SelectItem>
+                    <SelectItem value="classy-rounded">Classy Rounded</SelectItem>
+                    <SelectItem value="extra-rounded">Extra Rounded</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex-1 space-y-0.5">
+                <Label className="text-[9px] font-medium text-muted-foreground">Corner Square</Label>
+                <Select value={cornerSquareStyle} onValueChange={(v) => setCornerSquareStyle(v as CornerSquareStyle)}>
+                  <SelectTrigger className="h-7 text-[10px]">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="square">Square</SelectItem>
+                    <SelectItem value="dot">Dot</SelectItem>
+                    <SelectItem value="extra-rounded">Extra Rounded</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex-1 space-y-0.5">
+                <Label className="text-[9px] font-medium text-muted-foreground">Corner Dot</Label>
+                <Select value={cornerDotStyle} onValueChange={(v) => setCornerDotStyle(v as CornerDotStyle)}>
+                  <SelectTrigger className="h-7 text-[10px]">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="square">Square</SelectItem>
+                    <SelectItem value="dot">Dot</SelectItem>
+                    <SelectItem value="extra-rounded">Extra Rounded</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
-            <div className="flex-1">
-              <p className="text-[10px] font-medium text-muted-foreground">Corner Square</p>
-              <p className="text-[10px] font-semibold text-foreground capitalize">{cornerSquareStyle.replace('-', ' ')}</p>
-            </div>
-            <div className="flex-1">
-              <p className="text-[10px] font-medium text-muted-foreground">Corner Dot</p>
-              <p className="text-[10px] font-semibold text-foreground capitalize">{cornerDotStyle.replace('-', ' ')}</p>
-            </div>
+          </div>
+
+          {/* Logo Section (collapsible) */}
+          <div className="space-y-1.5">
+            <button
+              type="button"
+              onClick={() => setLogoOpen(!logoOpen)}
+              className="flex items-center gap-1.5 w-full text-left"
+            >
+              <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">Logo</p>
+              <ChevronDown className={`h-3 w-3 text-muted-foreground/50 transition-transform ${logoOpen ? 'rotate-180' : ''}`} />
+              {logoUrl && (
+                <Badge className="h-4 text-[8px] px-1.5 bg-emerald-500/10 text-emerald-600 border-emerald-500/20">Active</Badge>
+              )}
+            </button>
+            {logoOpen && (
+              <div className="space-y-2 pl-0">
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => logoInputRef.current?.click()}
+                    className="h-7 text-[10px] gap-1 flex-1"
+                  >
+                    <ImageIcon className="h-3 w-3" />
+                    Upload Logo
+                  </Button>
+                  {logoUrl && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setLogoUrl(null)}
+                      className="h-7 text-[10px] gap-1 text-destructive hover:bg-destructive/10"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                      Remove
+                    </Button>
+                  )}
+                  <input
+                    ref={logoInputRef}
+                    type="file"
+                    accept=".png,.jpg,.jpeg,.webp,.svg"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        const url = URL.createObjectURL(file);
+                        setLogoUrl(url);
+                      }
+                      e.target.value = '';
+                    }}
+                    className="hidden"
+                    aria-hidden="true"
+                  />
+                </div>
+                {logoUrl && (
+                  <>
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between">
+                        <Label className="text-[10px] font-medium text-muted-foreground">Scale</Label>
+                        <span className="text-[10px] font-mono text-muted-foreground">{logoScale.toFixed(2)}</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={0.1}
+                        max={0.5}
+                        step={0.05}
+                        value={logoScale}
+                        onChange={(e) => setLogoScale(Number(e.target.value))}
+                        className="w-full h-1.5 bg-muted-foreground/15 rounded-full appearance-none cursor-pointer accent-primary"
+                        aria-label="Logo scale"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between">
+                        <Label className="text-[10px] font-medium text-muted-foreground">Padding</Label>
+                        <span className="text-[10px] font-mono text-muted-foreground">{logoPadding.toFixed(2)}</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={0}
+                        max={0.5}
+                        step={0.05}
+                        value={logoPadding}
+                        onChange={(e) => setLogoPadding(Number(e.target.value))}
+                        className="w-full h-1.5 bg-muted-foreground/15 rounded-full appearance-none cursor-pointer accent-primary"
+                        aria-label="Logo padding"
+                      />
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </div>

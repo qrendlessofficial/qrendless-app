@@ -1,0 +1,781 @@
+     1→'use client';
+     2→
+     3→import { useInViewViewport } from '@/lib/scroll-root-context';
+     4→import { motion } from 'framer-motion';
+     5→import { RestyleApp } from '@/components/qr/RestyleApp';
+     6→import { useRestyleStore } from '@/lib/restyle-store';
+     7→import { useModeStore } from '@/lib/mode-store';
+     8→import { Badge } from '@/components/ui/badge';
+     9→import { Card, CardContent } from '@/components/ui/card';
+    10→import {
+    11→  Accordion,
+    12→  AccordionItem,
+    13→  AccordionTrigger,
+    14→  AccordionContent,
+    15→} from '@/components/ui/accordion';
+    16→import {
+    17→  Palette,
+    18→  Upload,
+    19→  Pipette,
+    20→  Zap,
+    21→  Wrench,
+    22→  QrCode,
+    23→  Shield,
+    24→  CheckCircle2,
+    25→  Type,
+    26→  Link2,
+    27→  User,
+    28→  Wifi,
+    29→  ArrowRight,
+    30→  Copy,
+    31→  Download,
+    32→  Lock,
+    33→  Globe,
+    34→  ScanLine,
+    35→  Layers,
+    36→  Braces,
+    37→  Plus,
+    38→  Eye,
+    39→  PenTool,
+    40→  SplitSquareHorizontal,
+    41→} from 'lucide-react';
+    42→import { fadeUp, staggerContainer, staggerChild } from '@/lib/animation-variants';
+    43→import PremiumFooter from '@/components/shared/PremiumFooter';
+    44→import { SectionWrapper } from '@/components/shared/SectionWrapper';
+    45→
+    46→// ─── Section Header ──────────────────────────────────────────────────────────
+    47→
+    48→function SectionHeader({
+    49→  badge,
+    50→  title,
+    51→  description,
+    52→  badgeColor = 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground',
+    53→}: {
+    54→  badge: string;
+    55→  title: string;
+    56→  description: string;
+    57→  badgeColor?: string;
+    58→}) {
+    59→  return (
+    60→    <div className="text-center mb-12 sm:mb-16">
+    61→      <Badge
+    62→        variant="outline"
+    63→        className={`mb-4 px-3 py-1 text-xs font-medium border-0 ${badgeColor}`}
+    64→      >
+    65→        {badge}
+    66→      </Badge>
+    67→      <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-foreground mb-3">
+    68→        {title}
+    69→      </h2>
+    70→      <p className="text-muted-foreground max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
+    71→        {description}
+    72→      </p>
+    73→    </div>
+    74→  );
+    75→}
+    76→
+    77→// ─── JSON-LD Schemas ─────────────────────────────────────────────────────────
+    78→
+    79→function JsonLdSchemas() {
+    80→  const faqSchema = {
+    81→    '@context': 'https://schema.org',
+    82→    '@type': 'FAQPage',
+    83→    mainEntity: [
+    84→      {
+    85→        '@type': 'Question',
+    86→        name: 'How does QR code style extraction work?',
+    87→        acceptedAnswer: {
+    88→          '@type': 'Answer',
+    89→          text: 'The tool analyzes pixels from your uploaded QR code image — sampling the quiet zone (background color), finder patterns (foreground color), and data modules (dot shapes and corner styles). All detected colors and styles are automatically locked so your new QR code looks identical to the original.',
+    90→        },
+    91→      },
+    92→      {
+    93→        '@type': 'Question',
+    94→        name: 'Can I change the style of the new QR code?',
+    95→        acceptedAnswer: {
+    96→          '@type': 'Answer',
+    97→          text: 'The restyle tool preserves the original style 100% — colors, dot shapes, and corner styles stay the same. Only the data inside the QR code gets replaced. If you want to change the style, use the QR Customize tool instead which offers 61 dot styles, 46 finder styles, and more.',
+    98→        },
+    99→      },
+   100→      {
+   101→        '@type': 'Question',
+   102→        name: 'What is the Custom Schema mode?',
+   103→        acceptedAnswer: {
+   104→          '@type': 'Answer',
+   105→          text: 'If your QR data doesn\'t match a standard format (URL, vCard, WiFi, etc.), the tool auto-switches to Custom Schema mode. You can add your own labeled fields, fill in new data, and the QR content is auto-compiled for you. Smart auto-parse handles non-standard formats automatically.',
+   106→        },
+   107→      },
+   108→      {
+   109→        '@type': 'Question',
+   110→        name: 'Does QR Restyle work with non-QR barcodes?',
+   111→        acceptedAnswer: {
+   112→          '@type': 'Answer',
+   113→          text: 'The tool is optimized for QR codes. It may work with other 2D barcodes (Data Matrix, Aztec) but the color extraction is designed for QR code layouts. Standard 1D barcodes (Code 128, EAN) are not supported.',
+   114→        },
+   115→      },
+   116→      {
+   117→        '@type': 'Question',
+   118→        name: 'Is my data safe when using QR Restyle?',
+   119→        acceptedAnswer: {
+   120→          '@type': 'Answer',
+   121→          text: 'Absolutely. All processing happens in your browser — zero server uploads, zero tracking. Your images and data never leave your device. The tool uses client-side JavaScript for all decoding and generation.',
+   122→        },
+   123→      },
+   124→      {
+   125→        '@type': 'Question',
+   126→        name: 'Can I download the restyled QR code as SVG?',
+   127→        acceptedAnswer: {
+   128→          '@type': 'Answer',
+   129→          text: 'Yes! You can download as PNG or copy the SVG markup to clipboard for use in design tools like Figma, Illustrator, or Inkscape.',
+   130→        },
+   131→      },
+   132→      {
+   133→        '@type': 'Question',
+   134→        name: 'How to restyle a branded QR code?',
+   135→        acceptedAnswer: {
+   136→          '@type': 'Answer',
+   137→          text: 'Upload the branded QR code image. The tool auto-detects the brand colors, dot styles, and corner patterns. Enter your new data (URL, text, WiFi, vCard, etc.) and download. The new QR code will have the same brand colors and style but contain your updated data.',
+   138→        },
+   139→      },
+   140→      {
+   141→        '@type': 'Question',
+   142→        name: 'What QR data types does the restyle tool support?',
+   143→        acceptedAnswer: {
+   144→          '@type': 'Answer',
+   145→          text: 'The tool auto-detects and supports 7 Quick Mode types: URL, Text, vCard (contact), WiFi, Email, Phone, and SMS. For any other data format, Custom Schema mode lets you define your own fields with unlimited flexibility.',
+   146→        },
+   147→      },
+   148→      {
+   149→        '@type': 'Question',
+   150→        name: 'How to update a WiFi QR code password?',
+   151→        acceptedAnswer: {
+   152→          '@type': 'Answer',
+   153→          text: 'Upload the existing WiFi QR code. The tool decodes the SSID, encryption type, and password. Change the password field to the new one and download. The new QR code keeps the same visual style as the original but connects to WiFi with the updated password.',
+   154→        },
+   155→      },
+   156→      {
+   157→        '@type': 'Question',
+   158→        name: 'Can I restyle multiple QR codes at once?',
+   159→        acceptedAnswer: {
+   160→          '@type': 'Answer',
+   161→          text: 'Currently, the restyle tool processes one QR code at a time. However, since the style is locked from the first upload, you can quickly change the data and download again for each new QR code you need — the style stays the same without re-uploading.',
+   162→        },
+   163→      },
+   164→      {
+   165→        '@type': 'Question',
+   166→        name: 'How accurate is the color extraction?',
+   167→        acceptedAnswer: {
+   168→          '@type': 'Answer',
+   169→          text: 'The color extraction engine samples multiple regions of the QR code image — the quiet zone for background color, the finder patterns for foreground color, and data modules for dot shapes. It handles JPEG compression artifacts, slight color variations, and anti-aliasing to produce accurate results even from low-quality images.',
+   170→        },
+   171→      },
+   172→      {
+   173→        '@type': 'Question',
+   174→        name: 'What image formats can I upload?',
+   175→        acceptedAnswer: {
+   176→          '@type': 'Answer',
+   177→          text: 'You can upload PNG, JPEG, WebP, BMP, and GIF images. Screenshots, camera photos, and downloaded QR code images all work. The tool decodes the QR data from even blurry or low-quality images using dual-inversion scanning.',
+   178→        },
+   179→      },
+   180→      {
+   181→        '@type': 'Question',
+   182→        name: 'Does the restyle tool change the QR code error correction level?',
+   183→        acceptedAnswer: {
+   184→          '@type': 'Answer',
+   185→          text: 'The restyled QR code is generated with the same error correction level as the original when possible. If the new data requires a different level for proper encoding, the tool automatically adjusts while maintaining the visual style.',
+   186→        },
+   187→      },
+   188→      {
+   189→        '@type': 'Question',
+   190→        name: 'How to replace a URL in a styled QR code?',
+   191→        acceptedAnswer: {
+   192→          '@type': 'Answer',
+   193→          text: 'Upload the styled QR code. The tool decodes the current URL and displays it. Change the URL to your new destination and download. The new QR code has the same colors, dot styles, and corner patterns but points to your new URL.',
+   194→        },
+   195→      },
+   196→      {
+   197→        '@type': 'Question',
+   198→        name: 'Can I restyle a QR code with a logo in the center?',
+   199→        acceptedAnswer: {
+   200→          '@type': 'Answer',
+   201→          text: 'Yes, you can upload a QR code with a logo. The tool decodes the data from the QR code (ignoring the logo area) and locks the visual style. However, the restyled QR code will not include the original logo — it generates a clean QR code with the same color scheme and dot style. To add a logo to the new QR, use the Customize tool.',
+   202→        },
+   203→      },
+   204→      {
+   205→        '@type': 'Question',
+   206→        name: 'What dot styles can the restyle tool detect?',
+   207→        acceptedAnswer: {
+   208→          '@type': 'Answer',
+   209→          text: 'The restyle tool can detect and replicate common dot styles including square, rounded, circle (dots), classy, and diamond. It also detects corner square and corner dot styles. The detected styles are locked automatically for the new QR code.',
+   210→        },
+   211→      },
+   212→      {
+   213→        '@type': 'Question',
+   214→        name: 'Is QR code restyling free?',
+   215→        acceptedAnswer: {
+   216→          '@type': 'Answer',
+   217→          text: 'Yes, every feature is completely free forever. No premium tiers, no subscriptions, no credit card, no sign-up, no watermarks, and no usage caps. Style extraction, color detection, data decoding, and all download formats are free.',
+   218→        },
+   219→      },
+   220→      {
+   221→        '@type': 'Question',
+   222→        name: 'How to clone a vCard QR code?',
+   223→        acceptedAnswer: {
+   224→          '@type': 'Answer',
+   225→          text: 'Upload the vCard QR code. The tool decodes the contact information and switches to vCard Quick Mode. Update the name, phone, email, and other fields with your own details, then download. The new QR code keeps the same visual style as the original.',
+   226→        },
+   227→      },
+   228→      {
+   229→        '@type': 'Question',
+   230→        name: 'Does the restyled QR code scan reliably?',
+   231→        acceptedAnswer: {
+   232→          '@type': 'Answer',
+   233→          text: 'Yes, the restyled QR code is generated fresh using the QR code generation library with proper error correction. Unlike the original uploaded image which may have been blurry or compressed, the new QR code has clean, sharp modules that scan reliably on all devices.',
+   234→        },
+   235→      },
+   236→      {
+   237→        '@type': 'Question',
+   238→        name: 'Can I use the restyled QR code for print?',
+   239→        acceptedAnswer: {
+   240→          '@type': 'Answer',
+   241→          text: 'Yes, you can download the restyled QR code as PNG at high resolution or copy the SVG markup for vector quality. SVG is ideal for print because it scales to any size without pixelation. The clean generation ensures reliable scanning even on printed materials.',
+   242→        },
+   243→      },
+   244→    ],
+   245→  };
+   246→
+   247→  const softwareSchema = {
+   248→    '@context': 'https://schema.org',
+   249→    '@type': 'SoftwareApplication',
+   250→    name: 'QREndless QR Code Restyler',
+   251→    applicationCategory: 'UtilitiesApplication',
+   252→    operatingSystem: 'Web',
+   253→    offers: {
+   254→      '@type': 'Offer',
+   255→      price: '0',
+   256→      priceCurrency: 'USD',
+   257→    },
+   258→    description:
+   259→      'Free online QR code restyler that uploads any styled QR code, auto-extracts colors and dot styles, decodes the data, and generates a new QR code with your own content while preserving the original visual style. Supports 7 Quick Mode types (URL, Text, vCard, WiFi, Email, Phone, SMS) and Custom Schema for unlimited flexibility. PNG and SVG export. 100% browser-based, no sign-up required.',
+   260→    featureList: [
+   261→      'Auto-extract foreground and background colors from any QR code',
+   262→      'Auto-detect dot styles (square, rounded, circle, classy, diamond)',
+   263→      'Auto-detect corner square and corner dot styles',
+   264→      'Decode QR data from any image (PNG, JPG, WebP, BMP, GIF)',
+   265→      '7 Quick Mode types: URL, Text, vCard, WiFi, Email, Phone, SMS',
+   266→      'Custom Schema mode with unlimited user-defined fields',
+   267→      'Smart auto-parse for non-standard QR data formats',
+   268→      'Style Lock technology preserves original visual identity',
+   269→      'PNG download at high resolution',
+   270→      'SVG markup copy to clipboard for vector use',
+   271→      'Replace URLs while keeping brand colors and style',
+   272→      'Update WiFi passwords without redesigning QR codes',
+   273→      'Clone vCard QR codes with new contact details',
+   274→      'Multi-language QR campaigns with consistent style',
+   275→      'Batch template workflow — one style, multiple data sets',
+   276→      '100% browser-based, zero server uploads',
+   277→      '100% free with no watermarks or usage caps',
+   278→    ],
+   279→  };
+   280→
+   281→  return (
+   282→    <>
+   283→      <script
+   284→        type="application/ld+json"
+   285→        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+   286→      />
+   287→      <script
+   288→        type="application/ld+json"
+   289→        dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareSchema) }}
+   290→      />
+   291→    </>
+   292→  );
+   293→}
+   294→
+   295→// ─── Hero Section ──────────────────────────────────────────────────────────
+   296→
+   297→function HeroSection() {
+   298→  return (
+   299→    <section className="py-8 sm:py-12 px-4 sm:px-6 bg-gradient-to-b from-background to-muted/30">
+   300→      <div className="mx-auto max-w-7xl text-center">
+   301→        <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground mb-3">
+   302→          QR Code Restyle
+   303→        </h1>
+   304→        <p className="text-muted-foreground max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
+   305→          Upload any styled QR code. We lock its colors and design, decode the data, and let you generate a new QR with your own content — the original style stays untouched. 100% browser-based, no sign-up.
+   306→        </p>
+   307→      </div>
+   308→    </section>
+   309→  );
+   310→}
+   311→
+   312→// ─── How It Works ───────────────────────────────────────────────────────────
+   313→
+   314→function HowItWorksSection() {
+   315→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+   316→  const steps = [
+   317→    {
+   318→      num: '01',
+   319→      title: 'Upload Any QR',
+   320→      description: 'Drag & drop or paste any QR code image — colored, branded, or styled. All common image formats supported.',
+   321→      icon: Upload,
+   322→      details: ['Drag & drop images', 'Paste from clipboard', 'PNG, JPG, WebP, BMP, GIF', 'Any style or brand colors'],
+   323→    },
+   324→    {
+   325→      num: '02',
+   326→      title: 'Auto-Extract Style',
+   327→      description: 'We detect foreground/background colors, dot shapes, and corner styles instantly. All styles are automatically locked.',
+   328→      icon: Pipette,
+   329→      details: ['Foreground color detected', 'Background color detected', 'Dot style identified', 'Corner styles preserved'],
+   330→    },
+   331→    {
+   332→      num: '03',
+   333→      title: 'Enter New Data',
+   334→      description: 'Replace the data with your own content — URL, text, WiFi, vCard, or custom schema. Quick modes auto-detect the type.',
+   335→      icon: Type,
+   336→      details: ['7 Quick Mode types', 'Custom Schema flexibility', 'Auto-type detection', 'Smart form validation'],
+   337→    },
+   338→    {
+   339→      num: '04',
+   340→      title: 'Download Restyled QR',
+   341→      description: 'Download as PNG or copy SVG markup. Same visual style as the original, but with your new data inside. Scans perfectly every time.',
+   342→      icon: Download,
+   343→      details: ['PNG high-resolution', 'SVG markup to clipboard', 'Same style, new data', 'Reliable scanning guaranteed'],
+   344→    },
+   345→  ];
+   346→
+   347→  return (
+   348→    <SectionWrapper className="bg-background" id="how-it-works">
+   349→      <SectionHeader
+   350→        badge="How It Works"
+   351→        title="Restyle Your QR Code in 4 Simple Steps"
+   352→        description="From uploading a styled QR to downloading a restyled version with new data — the entire process takes under 10 seconds."
+   353→      />
+   354→      <motion.div
+   355→        variants={staggerContainer}
+   356→        initial="visible"
+   357→        whileInView="visible"
+   358→        viewport={vp}
+   359→        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-4"
+   360→      >
+   361→        {steps.map((step, idx) => {
+   362→          const Icon = step.icon;
+   363→          return (
+   364→            <motion.div key={step.num} variants={staggerChild} className="relative">
+   365→              {idx < steps.length - 1 && (
+   366→                <div className="hidden lg:block absolute top-10 left-[calc(100%)] w-4 h-px bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to dark:from-primary-gradient-from dark:to-primary-gradient-to" />
+   367→              )}
+   368→              <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
+   369→                <CardContent className="p-6 flex flex-col items-start gap-4">
+   370→                  <div className="flex items-center gap-3 w-full">
+   371→                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-primary-gradient-from to-primary-gradient-to text-white font-bold text-sm shrink-0 shadow-md">
+   372→                      {step.num}
+   373→                    </div>
+   374→                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary-gradient-from/10 to-primary-gradient-to/10 dark:from-primary-gradient-from/20 dark:to-primary-gradient-to/20 shrink-0">
+   375→                      <Icon className="h-5 w-5 text-primary dark:text-foreground" />
+   376→                    </div>
+   377→                  </div>
+   378→                  <h3 className="text-base font-semibold text-foreground leading-snug">
+   379→                    {step.title}
+   380→                  </h3>
+   381→                  <p className="text-sm text-muted-foreground leading-relaxed">
+   382→                    {step.description}
+   383→                  </p>
+   384→                  <ul className="space-y-1.5 w-full">
+   385→                    {step.details.map((detail) => (
+   386→                      <li key={detail} className="flex items-center gap-2 text-sm text-muted-foreground">
+   387→                        <CheckCircle2 className="h-3.5 w-3.5 text-primary dark:text-foreground shrink-0" />
+   388→                        {detail}
+   389→                      </li>
+   390→                    ))}
+   391→                  </ul>
+   392→                </CardContent>
+   393→              </Card>
+   394→            </motion.div>
+   395→          );
+   396→        })}
+   397→      </motion.div>
+   398→    </SectionWrapper>
+   399→  );
+   400→}
+   401→
+   402→// ─── Smart Color Extraction ─────────────────────────────────────────────────
+   403→
+   404→function ColorExtractionSection() {
+   405→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+   406→
+   407→  return (
+   408→    <SectionWrapper className="bg-muted/30" id="style-lock">
+   409→      <SectionHeader
+   410→        badge="Style Lock"
+   411→        title="Style Auto-Locked — Colors, Dots, Corners Preserved"
+   412→        description="Our engine analyzes the QR code image to detect foreground color, background color, dot shapes, and corner styles with high accuracy. All detected styles are automatically locked."
+   413→      />
+   414→      <motion.div
+   415→        variants={staggerContainer}
+   416→        initial="visible"
+   417→        whileInView="visible"
+   418→        viewport={vp}
+   419→        className="grid md:grid-cols-2 gap-6 items-center"
+   420→      >
+   421→        <motion.div variants={staggerChild}>
+   422→          <ul className="space-y-3">
+   423→            {[
+   424→              { icon: Pipette, text: 'Locks foreground (dark module) color', detail: 'Auto-sampled from finder patterns' },
+   425→              { icon: Eye, text: 'Locks background (quiet zone) color', detail: 'Detected from border regions' },
+   426→              { icon: PenTool, text: 'Locks dot style (square, rounded, dots, classy, etc.)', detail: 'Shape analysis of data modules' },
+   427→              { icon: SplitSquareHorizontal, text: 'Locks corner square and corner dot styles', detail: 'Pattern matching on finder patterns' },
+   428→            ].map((item) => (
+   429→              <li key={item.text} className="flex items-start gap-3">
+   430→                <div className="h-8 w-8 rounded-lg bg-primary/10 dark:bg-primary/20 flex items-center justify-center shrink-0">
+   431→                  <item.icon className="h-4 w-4 text-primary" />
+   432→                </div>
+   433→                <div>
+   434→                  <span className="text-sm font-medium text-foreground">{item.text}</span>
+   435→                  <p className="text-xs text-muted-foreground mt-0.5">{item.detail}</p>
+   436→                </div>
+   437→              </li>
+   438→            ))}
+   439→          </ul>
+   440→        </motion.div>
+   441→
+   442→        <motion.div variants={staggerChild}>
+   443→          <Card className="border-0 shadow-lg bg-card">
+   444→            <CardContent className="p-6 space-y-4">
+   445→              <div className="flex items-center gap-3">
+   446→                <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-sm">
+   447→                  <QrCode className="h-5 w-5 text-white" />
+   448→                </div>
+   449→                <div>
+   450→                  <p className="text-sm font-bold text-foreground">Uploaded QR</p>
+   451→                  <p className="text-[11px] sm:text-[10px] text-muted-foreground">Any style or brand colors</p>
+   452→                </div>
+   453→              </div>
+   454→              <div className="flex items-center justify-center">
+   455→                <ArrowRight className="h-5 w-5 text-primary/40" />
+   456→              </div>
+   457→              <div className="flex items-center gap-3">
+   458→                <div className="flex -space-x-1">
+   459→                  <div className="h-8 w-8 rounded-lg border-2 border-background shadow-sm" style={{ backgroundColor: '#1e7a4e' }} />
+   460→                  <div className="h-8 w-8 rounded-lg border-2 border-background shadow-sm" style={{ backgroundColor: '#f0fdf4' }} />
+   461→                </div>
+   462→                <div>
+   463→                  <p className="text-sm font-bold text-foreground">Style Locked</p>
+   464→                  <p className="text-[11px] sm:text-[10px] text-muted-foreground">Colors · Dots · Corners preserved</p>
+   465→                </div>
+   466→              </div>
+   467→              <div className="flex items-center justify-center">
+   468→                <ArrowRight className="h-5 w-5 text-primary/40" />
+   469→              </div>
+   470→              <div className="flex items-center gap-3">
+   471→                <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-sm">
+   472→                  <QrCode className="h-5 w-5 text-white" />
+   473→                </div>
+   474→                <div>
+   475→                  <p className="text-sm font-bold text-foreground">New QR — Same Style</p>
+   476→                  <p className="text-[11px] sm:text-[10px] text-muted-foreground">Only data changed, design untouched</p>
+   477→                </div>
+   478→              </div>
+   479→            </CardContent>
+   480→          </Card>
+   481→        </motion.div>
+   482→      </motion.div>
+   483→    </SectionWrapper>
+   484→  );
+   485→}
+   486→
+   487→// ─── Quick Modes vs Custom Schema ───────────────────────────────────────────
+   488→
+   489→function ModesSection() {
+   490→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+   491→  return (
+   492→    <SectionWrapper className="bg-background" id="modes">
+   493→      <SectionHeader
+   494→        badge="80/20 Design"
+   495→        title="Two Modes for Every User"
+   496→        description="Quick Modes handle 80% of use cases with pre-built forms. Custom Schema handles the remaining 20% with infinite flexibility."
+   497→      />
+   498→      <motion.div
+   499→        variants={staggerContainer}
+   500→        initial="visible"
+   501→        whileInView="visible"
+   502→        viewport={vp}
+   503→        className="grid md:grid-cols-2 gap-4 sm:gap-6"
+   504→      >
+   505→        {/* Quick Modes */}
+   506→        <motion.div variants={staggerChild}>
+   507→          <Card className="border-0 shadow-md bg-card h-full">
+   508→            <CardContent className="p-6">
+   509→              <div className="flex items-center gap-2 mb-4">
+   510→                <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-sm">
+   511→                  <Zap className="h-4 w-4 text-white" />
+   512→                </div>
+   513→                <h3 className="text-base font-bold text-foreground">Quick Modes</h3>
+   514→              </div>
+   515→              <p className="text-xs text-muted-foreground mb-4 leading-relaxed">
+   516→                  Pre-built forms for the most common QR types. Auto-detects the type from the uploaded QR data.
+   517→              </p>
+   518→              <div className="flex flex-wrap gap-1.5">
+   519→                {[
+   520→                  { icon: Link2, label: 'URL' },
+   521→                  { icon: Type, label: 'Text' },
+   522→                  { icon: User, label: 'vCard' },
+   523→                  { icon: Wifi, label: 'WiFi' },
+   524→                  { icon: Globe, label: 'Email' },
+   525→                  { icon: ScanLine, label: 'Phone' },
+   526→                  { icon: Braces, label: 'SMS' },
+   527→                ].map(({ icon: Icon, label }) => (
+   528→                  <span key={label} className="inline-flex items-center gap-1 px-2 py-1.5 sm:py-1 rounded-full text-[11px] sm:text-[10px] font-medium bg-primary/10 text-primary border border-primary/15">
+   529→                    <Icon className="h-3 w-3 sm:h-2.5 sm:w-2.5" />
+   530→                    {label}
+   531→                  </span>
+   532→                ))}
+   533→              </div>
+   534→            </CardContent>
+   535→          </Card>
+   536→        </motion.div>
+   537→
+   538→        {/* Custom Schema */}
+   539→        <motion.div variants={staggerChild}>
+   540→          <Card className="border-0 shadow-md bg-card h-full">
+   541→            <CardContent className="p-6">
+   542→              <div className="flex items-center gap-2 mb-4">
+   543→                <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-sm">
+   544→                  <Wrench className="h-4 w-4 text-white" />
+   545→                </div>
+   546→                <h3 className="text-base font-bold text-foreground">Custom Schema</h3>
+   547→              </div>
+   548→              <p className="text-xs text-muted-foreground mb-4 leading-relaxed">
+   549→                Define your own field structure. Add labels and keys, fill in data, and the QR content is auto-compiled. Smart auto-parse for non-standard formats.
+   550→              </p>
+   551→              <div className="space-y-2">
+   552→                <div className="flex items-center gap-2 px-2.5 py-2 sm:py-1.5 rounded-md bg-muted/30 border border-border/20">
+   553→                  <span className="text-[11px] sm:text-[10px] font-semibold text-foreground">Name</span>
+   554→                  <span className="text-[11px] sm:text-[9px] font-mono text-muted-foreground/50">name</span>
+   555→                </div>
+   556→                <div className="flex items-center gap-2 px-2.5 py-2 sm:py-1.5 rounded-md bg-muted/30 border border-border/20">
+   557→                  <span className="text-[11px] sm:text-[10px] font-semibold text-foreground">VIN</span>
+   558→                  <span className="text-[11px] sm:text-[9px] font-mono text-muted-foreground/50">vin</span>
+   559→                </div>
+   560→                <div className="flex items-center gap-1.5 text-[11px] sm:text-[9px] text-primary font-medium">
+   561→                  <Plus className="h-3.5 w-3.5 sm:h-3 sm:w-3" /> Add unlimited fields
+   562→                </div>
+   563→              </div>
+   564→            </CardContent>
+   565→          </Card>
+   566→        </motion.div>
+   567→      </motion.div>
+   568→    </SectionWrapper>
+   569→  );
+   570→}
+   571→
+   572→// ─── Use Cases ──────────────────────────────────────────────────────────────
+   573→
+   574→function UseCasesSection() {
+   575→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+   576→  const useCases = [
+   577→    { icon: Lock, title: 'Re-brand Company QRs', desc: 'Replace outdated URLs in branded QR codes while keeping company colors and style.' },
+   578→    { icon: Wifi, title: 'Update WiFi Credentials', desc: 'Change the password in a WiFi QR without redesigning the whole code.' },
+   579→    { icon: User, title: 'Clone vCard QRs', desc: 'Copy a colleague\'s styled vCard QR and update it with your own contact details.' },
+   580→    { icon: Globe, title: 'Multi-language QR Campaigns', desc: 'Generate QR codes in different languages using the same visual identity.' },
+   581→    { icon: Palette, title: 'Style Match Across Assets', desc: 'Ensure all QR codes in a campaign share the exact same color palette.' },
+   582→    { icon: Copy, title: 'Batch Template Workflow', desc: 'Use one styled QR as a template, then change the data for each use case.' },
+   583→  ];
+   584→
+   585→  return (
+   586→    <SectionWrapper className="bg-muted/30" id="use-cases">
+   587→      <SectionHeader
+   588→        badge="Real-World Uses"
+   589→        title="Who Uses QR Restyle?"
+   590→        description="From marketing teams updating campaign URLs to IT departments changing WiFi passwords — QR Restyle handles every scenario where you need new data in the same visual style."
+   591→      />
+   592→      <motion.div
+   593→        variants={staggerContainer}
+   594→        initial="visible"
+   595→        whileInView="visible"
+   596→        viewport={vp}
+   597→        className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4"
+   598→      >
+   599→        {useCases.map((uc) => {
+   600→          const Icon = uc.icon;
+   601→          return (
+   602→            <motion.div key={uc.title} variants={staggerChild}>
+   603→              <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
+   604→                <CardContent className="p-6 flex items-start gap-4">
+   605→                  <div className="h-12 w-12 rounded-xl bg-primary/10 dark:bg-primary/20 flex items-center justify-center shrink-0">
+   606→                    <Icon className="h-6 w-6 text-primary" />
+   607→                  </div>
+   608→                  <div className="flex-1 min-w-0">
+   609→                    <h3 className="text-base font-semibold text-foreground mb-1.5">{uc.title}</h3>
+   610→                    <p className="text-sm text-muted-foreground leading-relaxed">{uc.desc}</p>
+   611→                  </div>
+   612→                </CardContent>
+   613→              </Card>
+   614→            </motion.div>
+   615→          );
+   616→        })}
+   617→      </motion.div>
+   618→    </SectionWrapper>
+   619→  );
+   620→}
+   621→
+   622→// ─── FAQ Section (20 items) ─────────────────────────────────────────────────
+   623→
+   624→function FAQSection() {
+   625→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+   626→  const faqs = [
+   627→    { q: 'How does QR code style extraction work?', a: 'The tool analyzes pixels from your uploaded QR code image — sampling the quiet zone (background color), finder patterns (foreground color), and data modules (dot shapes and corner styles). All detected colors and styles are automatically locked so your new QR code looks identical to the original.' },
+   628→    { q: 'Can I change the style of the new QR code?', a: 'The restyle tool preserves the original style 100% — colors, dot shapes, and corner styles stay the same. Only the data inside the QR code gets replaced. If you want to change the style, use the QR Customize tool instead which offers 61 dot styles, 46 finder styles, and more.' },
+   629→    { q: 'What is the Custom Schema mode?', a: 'If your QR data doesn\'t match a standard format (URL, vCard, WiFi, etc.), the tool auto-switches to Custom Schema mode. You can add your own labeled fields, fill in new data, and the QR content is auto-compiled for you. Smart auto-parse handles non-standard formats automatically.' },
+   630→    { q: 'Does QR Restyle work with non-QR barcodes?', a: 'The tool is optimized for QR codes. It may work with other 2D barcodes (Data Matrix, Aztec) but the color extraction is designed for QR code layouts. Standard 1D barcodes (Code 128, EAN) are not supported.' },
+   631→    { q: 'Is my data safe when using QR Restyle?', a: 'Absolutely. All processing happens in your browser — zero server uploads, zero tracking. Your images and data never leave your device. The tool uses client-side JavaScript for all decoding and generation.' },
+   632→    { q: 'Can I download the restyled QR code as SVG?', a: 'Yes! You can download as PNG or copy the SVG markup to clipboard for use in design tools like Figma, Illustrator, or Inkscape.' },
+   633→    { q: 'How to restyle a branded QR code?', a: 'Upload the branded QR code image. The tool auto-detects the brand colors, dot styles, and corner patterns. Enter your new data (URL, text, WiFi, vCard, etc.) and download. The new QR code will have the same brand colors and style but contain your updated data.' },
+   634→    { q: 'What QR data types does the restyle tool support?', a: 'The tool auto-detects and supports 7 Quick Mode types: URL, Text, vCard (contact), WiFi, Email, Phone, and SMS. For any other data format, Custom Schema mode lets you define your own fields with unlimited flexibility.' },
+   635→    { q: 'How to update a WiFi QR code password?', a: 'Upload the existing WiFi QR code. The tool decodes the SSID, encryption type, and password. Change the password field to the new one and download. The new QR code keeps the same visual style as the original but connects to WiFi with the updated password.' },
+   636→    { q: 'Can I restyle multiple QR codes at once?', a: 'Currently, the restyle tool processes one QR code at a time. However, since the style is locked from the first upload, you can quickly change the data and download again for each new QR code you need — the style stays the same without re-uploading.' },
+   637→    { q: 'How accurate is the color extraction?', a: 'The color extraction engine samples multiple regions of the QR code image — the quiet zone for background color, the finder patterns for foreground color, and data modules for dot shapes. It handles JPEG compression artifacts, slight color variations, and anti-aliasing to produce accurate results even from low-quality images.' },
+   638→    { q: 'What image formats can I upload?', a: 'You can upload PNG, JPEG, WebP, BMP, and GIF images. Screenshots, camera photos, and downloaded QR code images all work. The tool decodes the QR data from even blurry or low-quality images using dual-inversion scanning.' },
+   639→    { q: 'Does the restyle tool change the QR code error correction level?', a: 'The restyled QR code is generated with the same error correction level as the original when possible. If the new data requires a different level for proper encoding, the tool automatically adjusts while maintaining the visual style.' },
+   640→    { q: 'How to replace a URL in a styled QR code?', a: 'Upload the styled QR code. The tool decodes the current URL and displays it. Change the URL to your new destination and download. The new QR code has the same colors, dot styles, and corner patterns but points to your new URL.' },
+   641→    { q: 'Can I restyle a QR code with a logo in the center?', a: 'Yes, you can upload a QR code with a logo. The tool decodes the data from the QR code (ignoring the logo area) and locks the visual style. However, the restyled QR code will not include the original logo — it generates a clean QR code with the same color scheme and dot style. To add a logo to the new QR, use the Customize tool.' },
+   642→    { q: 'What dot styles can the restyle tool detect?', a: 'The restyle tool can detect and replicate common dot styles including square, rounded, circle (dots), classy, and diamond. It also detects corner square and corner dot styles. The detected styles are locked automatically for the new QR code.' },
+   643→    { q: 'Is QR code restyling free?', a: 'Yes, every feature is completely free forever. No premium tiers, no subscriptions, no credit card, no sign-up, no watermarks, and no usage caps. Style extraction, color detection, data decoding, and all download formats are free.' },
+   644→    { q: 'How to clone a vCard QR code?', a: 'Upload the vCard QR code. The tool decodes the contact information and switches to vCard Quick Mode. Update the name, phone, email, and other fields with your own details, then download. The new QR code keeps the same visual style as the original.' },
+   645→    { q: 'Does the restyled QR code scan reliably?', a: 'Yes, the restyled QR code is generated fresh using the QR code generation library with proper error correction. Unlike the original uploaded image which may have been blurry or compressed, the new QR code has clean, sharp modules that scan reliably on all devices.' },
+   646→    { q: 'Can I use the restyled QR code for print?', a: 'Yes, you can download the restyled QR code as PNG at high resolution or copy the SVG markup for vector quality. SVG is ideal for print because it scales to any size without pixelation. The clean generation ensures reliable scanning even on printed materials.' },
+   647→  ];
+   648→
+   649→  return (
+   650→    <SectionWrapper className="bg-muted/30" id="faq">
+   651→      <SectionHeader
+   652→        badge="FAQ"
+   653→        title="Frequently Asked Questions"
+   654→        description="Everything you need to know about restyling QR codes with this free tool."
+   655→        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   656→      />
+   657→      <motion.div
+   658→        initial="visible"
+   659→        whileInView="visible"
+   660→        viewport={vp}
+   661→        variants={fadeUp}
+   662→        className="max-w-3xl mx-auto"
+   663→      >
+   664→        <Accordion type="single" collapsible className="space-y-3">
+   665→          {faqs.map((faq, idx) => (
+   666→            <AccordionItem
+   667→              key={idx}
+   668→              value={`faq-${idx}`}
+   669→              className="bg-card border-0 rounded-xl shadow-sm px-6 data-[state=open]:shadow-md transition-shadow"
+   670→            >
+   671→              <AccordionTrigger className="text-left text-sm sm:text-base font-medium text-foreground hover:no-underline py-4">
+   672→                {faq.q}
+   673→              </AccordionTrigger>
+   674→              <AccordionContent className="text-sm text-muted-foreground leading-relaxed pb-4">
+   675→                {faq.a}
+   676→              </AccordionContent>
+   677→            </AccordionItem>
+   678→          ))}
+   679→        </Accordion>
+   680→      </motion.div>
+   681→    </SectionWrapper>
+   682→  );
+   683→}
+   684→
+   685→// ─── Final CTA ──────────────────────────────────────────────────────────────
+   686→
+   687→function FinalCTASection() {
+   688→  const setMode = useModeStore((s) => s.setMode);
+   689→
+   690→  const badges = [
+   691→    { icon: Lock, text: 'Zero Data Collection' },
+   692→    { icon: Globe, text: 'Works Offline' },
+   693→    { icon: Zap, text: 'No Sign-Up Needed' },
+   694→    { icon: Pipette, text: 'Auto Style Lock' },
+   695→    { icon: Layers, text: '7 Quick Modes' },
+   696→    { icon: Shield, text: '100% Browser-Based' },
+   697→  ];
+   698→
+   699→  return (
+   700→    <section id="cta" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
+   701→      <div className="mx-auto max-w-4xl text-center space-y-8">
+   702→        <div className="space-y-4">
+   703→          <Badge variant="outline" className="mb-2 px-3 py-1 text-xs font-medium border-0 bg-white/20 text-white">
+   704→            Start Restyling
+   705→          </Badge>
+   706→          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white">
+   707→            Replace QR Data — Keep the Style
+   708→          </h2>
+   709→          <p className="text-white/70 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+   710→            Upload any QR, lock its style, and generate a new one with your data. Auto color detection, 7 Quick Modes, Custom Schema, PNG & SVG export. Free, instant, and 100% browser-based.
+   711→          </p>
+   712→        </div>
+   713→        <div className="flex flex-wrap justify-center gap-3">
+   714→          {badges.map((badge) => {
+   715→            const Icon = badge.icon;
+   716→            return (
+   717→              <div key={badge.text} className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/15 backdrop-blur-sm">
+   718→                <Icon className="h-4 w-4 text-white/70" />
+   719→                <span className="text-xs sm:text-sm font-medium text-white">{badge.text}</span>
+   720→              </div>
+   721→            );
+   722→          })}
+   723→        </div>
+   724→        <button
+   725→          onClick={() => {
+   726→            setMode('restyle');
+   727→            requestAnimationFrame(() => {
+   728→              const scrollable = document.querySelector('.overflow-y-auto');
+   729→              if (scrollable) scrollable.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+   730→            });
+   731→          }}
+   732→          className="inline-flex items-center gap-2 px-6 py-3.5 sm:py-3 rounded-xl bg-white text-primary font-bold text-sm shadow-lg shadow-black/10 hover:bg-white/90 transition-all active:scale-95 min-h-[44px]"
+   733→        >
+   734→          <Palette className="h-4 w-4" />
+   735→          Try QR Restyle Now
+   736→          <ArrowRight className="h-4 w-4" />
+   737→        </button>
+   738→        <p className="text-white/40 text-xs">
+   739→          QREndless PRO · 100% Browser-Based QR Restyling · No Server Processing · Your Data Never Leaves Your Device
+   740→        </p>
+   741→      </div>
+   742→    </section>
+   743→  );
+   744→}
+   745→
+   746→// ─── Main Component ─────────────────────────────────────────────────────────
+   747→
+   748→export default function RestyleLandingPage() {
+   749→  const originalImageUrl = useRestyleStore((s) => s.originalImageUrl);
+   750→  const generatedQrDataUrl = useRestyleStore((s) => s.generatedQrDataUrl);
+   751→
+   752→  const isInitialState = !originalImageUrl && !generatedQrDataUrl;
+   753→
+   754→  return (
+   755→    <div className="flex flex-col bg-background text-foreground">
+   756→      <div
+   757→        className={
+   758→          isInitialState
+   759→            ? 'shrink-0 flex flex-col'
+   760→            : 'h-[calc(100dvh-var(--header-height))] shrink-0 flex flex-col'
+   761→        }
+   762→      >
+   763→        <RestyleApp />
+   764→      </div>
+   765→      {isInitialState && (
+   766→        <div className="flex-shrink-0">
+   767→          <JsonLdSchemas />
+   768→          <HeroSection />
+   769→          <HowItWorksSection />
+   770→          <ColorExtractionSection />
+   771→          <ModesSection />
+   772→          <UseCasesSection />
+   773→          <FAQSection />
+   774→          <FinalCTASection />
+   775→        </div>
+   776→      )}
+   777→      {isInitialState && <PremiumFooter />}
+   778→    </div>
+   779→  );
+   780→}
+   781→

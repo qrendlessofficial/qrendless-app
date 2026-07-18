@@ -101,6 +101,14 @@ interface RestyleState {
   cornerStyle: RestyleCornerStyle;
   cornerSquareStyle: RestyleCornerStyle;
   cornerDotStyle: RestyleCornerStyle;
+  gradientType: RestyleGradientType;
+  gradientStartColor: string;
+  gradientEndColor: string;
+  gradientRotation: number;
+  logoUrl: string | null;
+  logoScale: number;
+  logoPadding: number;
+  finderColor: string;
   errorCorrection: ErrorCorrection;
   generatedQrDataUrl: string | null;
   generatedQrSvgString: string | null;
@@ -120,6 +128,14 @@ interface RestyleState {
   setCornerStyle: (style: RestyleCornerStyle) => void;
   setCornerSquareStyle: (style: RestyleCornerStyle) => void;
   setCornerDotStyle: (style: RestyleCornerStyle) => void;
+  setGradientType: (type: RestyleGradientType) => void;
+  setGradientStartColor: (color: string) => void;
+  setGradientEndColor: (color: string) => void;
+  setGradientRotation: (rotation: number) => void;
+  setLogoUrl: (url: string | null) => void;
+  setLogoScale: (scale: number) => void;
+  setLogoPadding: (padding: number) => void;
+  setFinderColor: (color: string) => void;
   setErrorCorrection: (level: ErrorCorrection) => void;
   setGeneratedQR: (dataUrl: string | null, svgString: string | null) => void;
   setUrlData: (data: string) => void;
@@ -181,6 +197,14 @@ const initialState = {
   cornerStyle: 'square' as RestyleCornerStyle,
   cornerSquareStyle: 'square' as RestyleCornerStyle,
   cornerDotStyle: 'square' as RestyleCornerStyle,
+  gradientType: 'none' as RestyleGradientType,
+  gradientStartColor: '#000000',
+  gradientEndColor: '#000000',
+  gradientRotation: 0,
+  logoUrl: null as string | null,
+  logoScale: 0.4,
+  logoPadding: 0.1,
+  finderColor: '#000000',
   errorCorrection: 'M' as ErrorCorrection,
   generatedQrDataUrl: null as string | null,
   generatedQrSvgString: null as string | null,
@@ -240,6 +264,14 @@ export const useRestyleStore = create<RestyleState>((set, get) => ({
   setCornerStyle: (style) => set({ cornerStyle: style }),
   setCornerSquareStyle: (style) => set({ cornerSquareStyle: style }),
   setCornerDotStyle: (style) => set({ cornerDotStyle: style }),
+  setGradientType: (type) => set({ gradientType: type }),
+  setGradientStartColor: (color) => set({ gradientStartColor: color }),
+  setGradientEndColor: (color) => set({ gradientEndColor: color }),
+  setGradientRotation: (rotation) => set({ gradientRotation: rotation }),
+  setLogoUrl: (url) => set({ logoUrl: url }),
+  setLogoScale: (scale) => set({ logoScale: scale }),
+  setLogoPadding: (padding) => set({ logoPadding: padding }),
+  setFinderColor: (color) => set({ finderColor: color }),
   setErrorCorrection: (level) => set({ errorCorrection: level }),
   setGeneratedQR: (dataUrl, svgString) => set({
     generatedQrDataUrl: dataUrl,

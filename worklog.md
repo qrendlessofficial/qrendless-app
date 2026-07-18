@@ -2311,3 +2311,27 @@ Stage Summary:
 - Zero design/colour/tool harm confirmed
 - Dev server stable and serving all pages correctly
 - Minor non-critical hydration warning on cookie consent banner (animation-related)
+---
+Task ID: restyle-fix
+Agent: Main Agent
+Task: Fix QR Restyle tool accuracy — preserve original QR design when replacing data
+
+Work Log:
+- Deep-analyzed the QR Restyle tool's decode→regenerate pipeline
+- Identified 5 root problems: locked styles, no gradient support, no logo support, no separate finder colors, immutable DNA
+- Updated restyle-store.ts: Added gradientType, gradientStartColor, gradientEndColor, gradientRotation, logoUrl, logoScale, logoPadding, finderColor fields with setters
+- Updated RestyleApp.tsx extractStyleDNA: Added gradient detection (samples at 4 finder positions, Delta-E color distance), finder color detection (finder vs data area comparison)
+- Updated processImage: Sets all new store fields from styleDNA extraction
+- Updated handleGenerate: Uses store values (user-editable) instead of immutable originalStyleMap, added gradient support with QRCodeStyling gradient options, finder color for corners, logo/image support
+- Replaced "Original Style (Locked)" panel with editable "Extracted Style" panel with color pickers, gradient controls, dot/corner Select dropdowns, logo section
+- Changed "STYLE LOCKED" badge to "STYLE EXTRACTED" with Edit3 icon
+- Added auto-open gradient section when gradient is detected from DNA extraction
+- All changes verified via browser: all controls visible, editable, and functional
+
+Stage Summary:
+- QR Restyle tool now preserves original design: gradient, colors, dot/corner styles, finder pattern colors, and logo
+- Style panel is fully editable — users can fine-tune DNA extraction results
+- Gradient detection from pixel analysis (linear/radial) with rotation
+- Separate finder pattern color for styled QRs with different eye colors
+- Logo upload with scale/padding controls
+- Auto-opens gradient section when gradient is detected

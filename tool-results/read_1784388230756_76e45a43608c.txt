@@ -1,0 +1,602 @@
+  1000→
+  1001→      {/* Entry Mode Toggle */}
+  1002→      <div className="flex gap-1.5 p-1 bg-muted/50 rounded-lg border border-border/30">
+  1003→        <button
+  1004→          onClick={() => setEntryMode('quick')}
+  1005→          className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-md text-xs font-semibold transition-all ${
+  1006→            entryMode === 'quick'
+  1007→              ? 'bg-primary text-primary-foreground shadow-sm'
+  1008→              : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
+  1009→          }`}
+  1010→        >
+  1011→          <Zap className="h-3.5 w-3.5" />
+  1012→          Quick Modes
+  1013→        </button>
+  1014→        <button
+  1015→          onClick={() => setEntryMode('custom')}
+  1016→          className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-md text-xs font-semibold transition-all ${
+  1017→            entryMode === 'custom'
+  1018→              ? 'bg-primary text-primary-foreground shadow-sm'
+  1019→              : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
+  1020→          }`}
+  1021→        >
+  1022→          <Wrench className="h-3.5 w-3.5" />
+  1023→          Custom Schema
+  1024→        </button>
+  1025→      </div>
+  1026→
+  1027→      {/* New Data Input */}
+  1028→      <div className="space-y-2">
+  1029→        <div className="flex items-center gap-1.5">
+  1030→          <p className="text-[11px] sm:text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">New Data</p>
+  1031→          <Trash2 className="h-3 w-3 text-orange-500/60" />
+  1032→        </div>
+  1033→        {entryMode === 'quick' ? (
+  1034→          <QuickModeForm />
+  1035→        ) : (
+  1036→          <CustomSchemaForm />
+  1037→        )}
+  1038→      </div>
+  1039→
+  1040→      {/* Error Correction */}
+  1041→      <div className="space-y-1.5">
+  1042→        <Label className="text-[11px] sm:text-[10px] font-medium text-muted-foreground">Error Correction</Label>
+  1043→        <Select value={errorCorrection} onValueChange={(v) => setErrorCorrection(v as ErrorCorrection)}>
+  1044→          <SelectTrigger className="h-10 sm:h-8 text-[11px]">
+  1045→            <SelectValue />
+  1046→          </SelectTrigger>
+  1047→          <SelectContent>
+  1048→            <SelectItem value="L">Low (7%)</SelectItem>
+  1049→            <SelectItem value="M">Medium (15%)</SelectItem>
+  1050→            <SelectItem value="Q">Quartile (25%)</SelectItem>
+  1051→            <SelectItem value="H">High (30%)</SelectItem>
+  1052→          </SelectContent>
+  1053→        </Select>
+  1054→      </div>
+  1055→
+  1056→      {/* Generate Button */}
+  1057→      <Button
+  1058→        onClick={handleGenerate}
+  1059→        disabled={generating || processing}
+  1060→        className="w-full h-11 gap-2 bg-primary text-primary-foreground shadow-md shadow-primary/20 text-sm font-semibold"
+  1061→      >
+  1062→        {generating ? (
+  1063→          <>
+  1064→            <div className="h-4 w-4 rounded-full border-2 border-primary-foreground border-t-transparent animate-spin" />
+  1065→            Generating...
+  1066→          </>
+  1067→        ) : (
+  1068→          <>
+  1069→            <QrCode className="h-4 w-4" />
+  1070→            Generate Same Style QR
+  1071→          </>
+  1072→        )}
+  1073→      </Button>
+  1074→
+  1075→      {/* Download & Actions (shown after generation) */}
+  1076→      {generatedQrDataUrl && (
+  1077→        <div className="space-y-3">
+  1078→          <div className="border-t border-border/30" />
+  1079→          <p className="text-[11px] sm:text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Download & Export</p>
+  1080→          <div className="flex gap-2">
+  1081→            <Button
+  1082→              onClick={handleDownload}
+  1083→              className="flex-1 gap-1.5 h-11 sm:h-9 text-xs font-semibold bg-primary text-primary-foreground min-h-[44px] sm:min-h-0"
+  1084→            >
+  1085→              <Download className="h-4 w-4" />
+  1086→              PNG
+  1087→            </Button>
+  1088→            <Button
+  1089→              onClick={handleCopySvg}
+  1090→              variant="outline"
+  1091→              className="flex-1 gap-1.5 h-11 sm:h-9 text-xs font-semibold min-h-[44px] sm:min-h-0"
+  1092→            >
+  1093→              {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+  1094→              SVG
+  1095→            </Button>
+  1096→            <DesignJsonButtons store={useRestyleStore} size="sm" className="h-11 sm:h-9 text-xs min-h-[44px] sm:min-h-0" />
+  1097→          </div>
+  1098→        </div>
+  1099→      )}
+  1100→
+  1101→      {/* Security notice */}
+  1102→      <div className="flex items-center justify-center gap-1.5 pt-2">
+  1103→        <Shield className="h-3 w-3 text-muted-foreground/40" />
+  1104→        <span className="text-[10px] sm:text-[9px] text-muted-foreground/40 font-medium">100% browser-based · Zero server processing</span>
+  1105→      </div>
+  1106→    </div>
+  1107→  );
+  1108→}
+  1109→
+  1110→// ─── Quick Mode Form ─────────────────────────────────────────────────────────
+  1111→
+  1112→const QUICK_TYPES: Array<{ type: QuickType; icon: React.ElementType; label: string }> = [
+  1113→  { type: 'url', icon: Link2, label: 'URL' },
+  1114→  { type: 'text', icon: Type, label: 'Text' },
+  1115→  { type: 'vcard', icon: User, label: 'vCard' },
+  1116→  { type: 'wifi', icon: Wifi, label: 'WiFi' },
+  1117→  { type: 'email', icon: Mail, label: 'Email' },
+  1118→  { type: 'phone', icon: Phone, label: 'Phone' },
+  1119→  { type: 'sms', icon: MessageSquare, label: 'SMS' },
+  1120→];
+  1121→
+  1122→function QuickModeForm() {
+  1123→  const quickType = useRestyleStore((s) => s.quickType);
+  1124→  const setQuickType = useRestyleStore((s) => s.setQuickType);
+  1125→
+  1126→  return (
+  1127→    <div className="space-y-3">
+  1128→      <p className="text-[11px] sm:text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Data Type</p>
+  1129→
+  1130→      {/* Type Pills */}
+  1131→      <div className="flex flex-wrap gap-1.5">
+  1132→        {QUICK_TYPES.map(({ type, icon: Icon, label }) => (
+  1133→          <button
+  1134→            key={type}
+  1135→            onClick={() => setQuickType(type)}
+  1136→            className={`
+  1137→              inline-flex items-center gap-1 px-3 py-2 sm:px-2.5 sm:py-1.5 rounded-full text-[11px] sm:text-[10px] font-semibold transition-all
+  1138→              ${quickType === type
+  1139→                ? 'bg-primary text-primary-foreground shadow-sm shadow-primary/20'
+  1140→                : 'bg-muted/50 text-muted-foreground hover:text-foreground hover:bg-muted border border-border/30'
+  1141→              }
+  1142→            `}
+  1143→          >
+  1144→            <Icon className="h-3 w-3" />
+  1145→            {label}
+  1146→          </button>
+  1147→        ))}
+  1148→      </div>
+  1149→
+  1150→      {/* Form Fields */}
+  1151→      <div className="space-y-2.5">
+  1152→        <QuickTypeFields type={quickType} />
+  1153→      </div>
+  1154→    </div>
+  1155→  );
+  1156→}
+  1157→
+  1158→function QuickTypeFields({ type }: { type: QuickType }) {
+  1159→  const urlData = useRestyleStore((s) => s.urlData);
+  1160→  const setUrlData = useRestyleStore((s) => s.setUrlData);
+  1161→  const textData = useRestyleStore((s) => s.textData);
+  1162→  const setTextData = useRestyleStore((s) => s.setTextData);
+  1163→  const vcardData = useRestyleStore((s) => s.vcardData);
+  1164→  const setVcardData = useRestyleStore((s) => s.setVcardData);
+  1165→  const wifiData = useRestyleStore((s) => s.wifiData);
+  1166→  const setWifiData = useRestyleStore((s) => s.setWifiData);
+  1167→  const emailData = useRestyleStore((s) => s.emailData);
+  1168→  const setEmailData = useRestyleStore((s) => s.setEmailData);
+  1169→  const phoneData = useRestyleStore((s) => s.phoneData);
+  1170→  const setPhoneData = useRestyleStore((s) => s.setPhoneData);
+  1171→  const smsData = useRestyleStore((s) => s.smsData);
+  1172→  const setSmsData = useRestyleStore((s) => s.setSmsData);
+  1173→
+  1174→  const fieldClass = 'h-8 text-[11px]';
+  1175→
+  1176→  switch (type) {
+  1177→    case 'url':
+  1178→      return (
+  1179→        <div className="space-y-1.5">
+  1180→          <Label className="text-[11px] sm:text-[10px] font-medium text-muted-foreground">Website URL</Label>
+  1181→          <div className="relative">
+  1182→            <Link2 className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground/50" />
+  1183→            <Input
+  1184→              value={urlData}
+  1185→              onChange={(e) => setUrlData(e.target.value)}
+  1186→              placeholder="https://example.com"
+  1187→              className={`${fieldClass} pl-8`}
+  1188→            />
+  1189→          </div>
+  1190→        </div>
+  1191→      );
+  1192→
+  1193→    case 'text':
+  1194→      return (
+  1195→        <div className="space-y-1.5">
+  1196→          <Label className="text-[11px] sm:text-[10px] font-medium text-muted-foreground">Text Content</Label>
+  1197→          <textarea
+  1198→            value={textData}
+  1199→            onChange={(e) => setTextData(e.target.value)}
+  1200→            placeholder="Enter any text..."
+  1201→            className="w-full min-h-[80px] rounded-md border border-input bg-background px-3 py-2 text-[11px] placeholder:text-muted-foreground/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring resize-none"
+  1202→          />
+  1203→        </div>
+  1204→      );
+  1205→
+  1206→    case 'vcard':
+  1207→      return (
+  1208→        <div className="space-y-2">
+  1209→          <div className="grid grid-cols-2 gap-2">
+  1210→            <div className="space-y-1">
+  1211→              <Label className="text-[10px] font-medium text-muted-foreground">First Name</Label>
+  1212→              <Input value={vcardData.firstName} onChange={(e) => setVcardData({ firstName: e.target.value })} className={fieldClass} placeholder="John" />
+  1213→            </div>
+  1214→            <div className="space-y-1">
+  1215→              <Label className="text-[10px] font-medium text-muted-foreground">Last Name</Label>
+  1216→              <Input value={vcardData.lastName} onChange={(e) => setVcardData({ lastName: e.target.value })} className={fieldClass} placeholder="Doe" />
+  1217→            </div>
+  1218→          </div>
+  1219→          <div className="grid grid-cols-2 gap-2">
+  1220→            <div className="space-y-1">
+  1221→              <Label className="text-[10px] font-medium text-muted-foreground">Phone</Label>
+  1222→              <Input value={vcardData.phone} onChange={(e) => setVcardData({ phone: e.target.value })} className={fieldClass} placeholder="+1234567890" />
+  1223→            </div>
+  1224→            <div className="space-y-1">
+  1225→              <Label className="text-[10px] font-medium text-muted-foreground">Email</Label>
+  1226→              <Input value={vcardData.email} onChange={(e) => setVcardData({ email: e.target.value })} className={fieldClass} placeholder="john@example.com" />
+  1227→            </div>
+  1228→          </div>
+  1229→          <div className="grid grid-cols-2 gap-2">
+  1230→            <div className="space-y-1">
+  1231→              <Label className="text-[10px] font-medium text-muted-foreground">Organization</Label>
+  1232→              <Input value={vcardData.org} onChange={(e) => setVcardData({ org: e.target.value })} className={fieldClass} placeholder="Company" />
+  1233→            </div>
+  1234→            <div className="space-y-1">
+  1235→              <Label className="text-[10px] font-medium text-muted-foreground">Website</Label>
+  1236→              <Input value={vcardData.website} onChange={(e) => setVcardData({ website: e.target.value })} className={fieldClass} placeholder="https://..." />
+  1237→            </div>
+  1238→          </div>
+  1239→        </div>
+  1240→      );
+  1241→
+  1242→    case 'wifi':
+  1243→      return (
+  1244→        <div className="space-y-2">
+  1245→          <div className="space-y-1">
+  1246→            <Label className="text-[10px] font-medium text-muted-foreground">Network Name (SSID)</Label>
+  1247→            <Input value={wifiData.ssid} onChange={(e) => setWifiData({ ssid: e.target.value })} className={fieldClass} placeholder="MyNetwork" />
+  1248→          </div>
+  1249→          <div className="space-y-1">
+  1250→            <Label className="text-[10px] font-medium text-muted-foreground">Password</Label>
+  1251→            <Input value={wifiData.password} onChange={(e) => setWifiData({ password: e.target.value })} className={fieldClass} placeholder="Password" type="password" />
+  1252→          </div>
+  1253→          <div className="space-y-1">
+  1254→            <Label className="text-[10px] font-medium text-muted-foreground">Encryption</Label>
+  1255→            <Select value={wifiData.encryption} onValueChange={(v) => setWifiData({ encryption: v })}>
+  1256→              <SelectTrigger className={`${fieldClass}`}>
+  1257→                <SelectValue />
+  1258→              </SelectTrigger>
+  1259→              <SelectContent>
+  1260→                <SelectItem value="WPA">WPA/WPA2</SelectItem>
+  1261→                <SelectItem value="WEP">WEP</SelectItem>
+  1262→                <SelectItem value="nopass">None</SelectItem>
+  1263→              </SelectContent>
+  1264→            </Select>
+  1265→          </div>
+  1266→        </div>
+  1267→      );
+  1268→
+  1269→    case 'email':
+  1270→      return (
+  1271→        <div className="space-y-2">
+  1272→          <div className="space-y-1">
+  1273→            <Label className="text-[10px] font-medium text-muted-foreground">Email Address</Label>
+  1274→            <Input value={emailData.email} onChange={(e) => setEmailData({ email: e.target.value })} className={fieldClass} placeholder="user@example.com" />
+  1275→          </div>
+  1276→          <div className="space-y-1">
+  1277→            <Label className="text-[10px] font-medium text-muted-foreground">Subject</Label>
+  1278→            <Input value={emailData.subject} onChange={(e) => setEmailData({ subject: e.target.value })} className={fieldClass} placeholder="Hello" />
+  1279→          </div>
+  1280→        </div>
+  1281→      );
+  1282→
+  1283→    case 'phone':
+  1284→      return (
+  1285→        <div className="space-y-1.5">
+  1286→          <Label className="text-[10px] font-medium text-muted-foreground">Phone Number</Label>
+  1287→          <Input value={phoneData} onChange={(e) => setPhoneData(e.target.value)} className={fieldClass} placeholder="+1234567890" />
+  1288→        </div>
+  1289→      );
+  1290→
+  1291→    case 'sms':
+  1292→      return (
+  1293→        <div className="space-y-2">
+  1294→          <div className="space-y-1">
+  1295→            <Label className="text-[10px] font-medium text-muted-foreground">Phone Number</Label>
+  1296→            <Input value={smsData.phone} onChange={(e) => setSmsData({ phone: e.target.value })} className={fieldClass} placeholder="+1234567890" />
+  1297→          </div>
+  1298→          <div className="space-y-1">
+  1299→            <Label className="text-[10px] font-medium text-muted-foreground">Message</Label>
+  1300→            <Input value={smsData.message} onChange={(e) => setSmsData({ message: e.target.value })} className={fieldClass} placeholder="Hello!" />
+  1301→          </div>
+  1302→        </div>
+  1303→      );
+  1304→
+  1305→    default:
+  1306→      return null;
+  1307→  }
+  1308→}
+  1309→
+  1310→// ─── Custom Schema Form ──────────────────────────────────────────────────────
+  1311→
+  1312→function CustomSchemaForm() {
+  1313→  const customSchema = useRestyleStore((s) => s.customSchema);
+  1314→  const customFormData = useRestyleStore((s) => s.customFormData);
+  1315→  const removeCustomField = useRestyleStore((s) => s.removeCustomField);
+  1316→  const updateCustomFormData = useRestyleStore((s) => s.updateCustomFormData);
+  1317→
+  1318→  const [newLabel, setNewLabel] = useState('');
+  1319→
+  1320→  // Pre-built quick-add templates (5 presets)
+  1321→  const PRESET_FIELDS = [
+  1322→    { label: 'URL', key: 'url', icon: Link2, placeholder: 'https://example.com' },
+  1323→    { label: 'Email', key: 'email', icon: Mail, placeholder: 'user@gmail.com' },
+  1324→    { label: 'Phone', key: 'phone', icon: Phone, placeholder: '+1234567890' },
+  1325→    { label: 'Name', key: 'name', icon: User, placeholder: 'John Doe' },
+  1326→    { label: 'ID', key: 'id', icon: Braces, placeholder: 'Enter ID...' },
+  1327→  ] as const;
+  1328→
+  1329→  function handleAddField() {
+  1330→    const label = newLabel.trim();
+  1331→    if (!label) return;
+  1332→    const key = label.toLowerCase().replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_');
+  1333→    const store = useRestyleStore.getState();
+  1334→    if (store.customSchema.some((f) => f.key === key)) return;
+  1335→    store.addCustomField(label, key);
+  1336→    // Initialize empty form data so the row renders immediately
+  1337→    store.updateCustomFormData(key, '');
+  1338→    setNewLabel('');
+  1339→  }
+  1340→
+  1341→  function handleAddPreset(preset: { label: string; key: string }) {
+  1342→    const store = useRestyleStore.getState();
+  1343→    if (store.customSchema.some((f) => f.key === preset.key)) return;
+  1344→    store.addCustomField(preset.label, preset.key);
+  1345→    // Initialize empty form data so the row renders immediately
+  1346→    store.updateCustomFormData(preset.key, '');
+  1347→  }
+  1348→
+  1349→  // Compute preview string - show what will actually be encoded in the QR
+  1350→  const entryMode = useRestyleStore((s) => s.entryMode);
+  1351→  const previewStr = useMemo(() => {
+  1352→    if (entryMode !== 'custom') return '';
+  1353→    return compileContent(useRestyleStore.getState());
+  1354→  }, [entryMode, customSchema, customFormData]);
+  1355→
+  1356→  return (
+  1357→    <div className="space-y-3">
+  1358→      <p className="text-[11px] sm:text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Custom Schema</p>
+  1359→
+  1360→      {/* Quick Add Presets */}
+  1361→      <div className="space-y-1.5">
+  1362→        <p className="text-[10px] sm:text-[9px] font-medium text-muted-foreground/60 uppercase tracking-wider">Quick Add</p>
+  1363→        {/* Row 1: URL, Email, Phone */}
+  1364→        <div className="flex flex-wrap gap-1.5">
+  1365→          {PRESET_FIELDS.slice(0, 3).map((preset) => {
+  1366→            const Icon = preset.icon;
+  1367→            const alreadyAdded = customSchema.some((f) => f.key === preset.key);
+  1368→            return (
+  1369→              <button
+  1370→                key={preset.key}
+  1371→                type="button"
+  1372→                onClick={() => !alreadyAdded && handleAddPreset(preset)}
+  1373→                disabled={alreadyAdded}
+  1374→                className={`
+  1375→                  inline-flex items-center gap-1 px-3 py-2 sm:px-2.5 sm:py-1.5 rounded-full text-[11px] sm:text-[10px] font-semibold transition-all
+  1376→                  ${alreadyAdded
+  1377→                    ? 'bg-primary/10 text-primary/40 border border-primary/10 cursor-default'
+  1378→                    : 'bg-primary/10 text-primary border border-primary/20 hover:bg-primary hover:text-primary-foreground shadow-sm shadow-primary/10 cursor-pointer active:scale-95'
+  1379→                  }
+  1380→                `}
+  1381→              >
+  1382→                <Icon className="h-3 w-3" />
+  1383→                {preset.label}
+  1384→                {alreadyAdded && <Check className="h-2.5 w-2.5 ml-0.5" />}
+  1385→              </button>
+  1386→            );
+  1387→          })}
+  1388→        </div>
+  1389→        {/* Row 2: Name, ID */}
+  1390→        <div className="flex flex-wrap gap-1.5">
+  1391→          {PRESET_FIELDS.slice(3).map((preset) => {
+  1392→            const Icon = preset.icon;
+  1393→            const alreadyAdded = customSchema.some((f) => f.key === preset.key);
+  1394→            return (
+  1395→              <button
+  1396→                key={preset.key}
+  1397→                type="button"
+  1398→                onClick={() => !alreadyAdded && handleAddPreset(preset)}
+  1399→                disabled={alreadyAdded}
+  1400→                className={`
+  1401→                  inline-flex items-center gap-1 px-3 py-2 sm:px-2.5 sm:py-1.5 rounded-full text-[11px] sm:text-[10px] font-semibold transition-all
+  1402→                  ${alreadyAdded
+  1403→                    ? 'bg-primary/10 text-primary/40 border border-primary/10 cursor-default'
+  1404→                    : 'bg-primary/10 text-primary border border-primary/20 hover:bg-primary hover:text-primary-foreground shadow-sm shadow-primary/10 cursor-pointer active:scale-95'
+  1405→                  }
+  1406→                `}
+  1407→              >
+  1408→                <Icon className="h-3 w-3" />
+  1409→                {preset.label}
+  1410→                {alreadyAdded && <Check className="h-2.5 w-2.5 ml-0.5" />}
+  1411→              </button>
+  1412→            );
+  1413→          })}
+  1414→        </div>
+  1415→      </div>
+  1416→
+  1417→      {/* Custom Field Input */}
+  1418→      <div className="space-y-1.5">
+  1419→        <p className="text-[10px] sm:text-[9px] font-medium text-muted-foreground/60 uppercase tracking-wider">Custom Field</p>
+  1420→        <div className="flex gap-1.5">
+  1421→          <Input
+  1422→            value={newLabel}
+  1423→            onChange={(e) => setNewLabel(e.target.value)}
+  1424→            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddField(); } }}
+  1425→            placeholder="Enter field name (e.g. Company, Address)"
+  1426→            className="h-8 text-[11px] flex-1"
+  1427→          />
+  1428→          <button
+  1429→            type="button"
+  1430→            onClick={handleAddField}
+  1431→            className="h-8 w-8 shrink-0 rounded-md flex items-center justify-center border border-input bg-background hover:bg-accent hover:text-accent-foreground transition-colors"
+  1432→          >
+  1433→            <Plus className="h-3.5 w-3.5" />
+  1434→          </button>
+  1435→        </div>
+  1436→      </div>
+  1437→
+  1438→      {/* Field Entries — each with label, input, and remove button */}
+  1439→      {customSchema.length > 0 && (
+  1440→      <div className="space-y-2">
+  1441→        <p className="text-[10px] sm:text-[9px] font-medium text-muted-foreground/60 uppercase tracking-wider">Fields</p>
+  1442→        {customSchema.map((field) => {
+  1443→          // Find matching preset for smart placeholder
+  1444→          const preset = PRESET_FIELDS.find((p) => p.key === field.key);
+  1445→          return (
+  1446→            <div key={field.key} className="flex items-end gap-1.5">
+  1447→              <div className="flex-1 space-y-0.5">
+  1448→                <Label className="text-[11px] sm:text-[10px] font-medium text-muted-foreground">{field.label}</Label>
+  1449→                <Input
+  1450→                  value={customFormData[field.key] || ''}
+  1451→                  onChange={(e) => updateCustomFormData(field.key, e.target.value)}
+  1452→                  placeholder={preset?.placeholder || `Enter ${field.label.toLowerCase()}...`}
+  1453→                  className="h-8 text-[11px]"
+  1454→                />
+  1455→              </div>
+  1456→              <button
+  1457→                onClick={() => removeCustomField(field.key)}
+  1458→                className="h-8 w-8 shrink-0 rounded-md flex items-center justify-center text-muted-foreground/50 hover:bg-destructive/10 hover:text-destructive transition-colors border border-border/30"
+  1459→                title={`Remove ${field.label}`}
+  1460→              >
+  1461→                <X className="h-3.5 w-3.5" />
+  1462→              </button>
+  1463→            </div>
+  1464→          );
+  1465→        })}
+  1466→      </div>
+  1467→      )}
+  1468→
+  1469→      {/* Auto-Preview — only show when there's actual data */}
+  1470→      {previewStr && previewStr.trim() && (
+  1471→        <div className="space-y-1">
+  1472→          <p className="text-[10px] sm:text-[9px] font-medium text-muted-foreground/60 uppercase tracking-wider">QR Content Preview</p>
+  1473→          <pre className="p-2.5 rounded-lg bg-muted/40 border border-border/30 text-[11px] sm:text-[10px] font-mono text-foreground/70 whitespace-pre-wrap break-all max-h-[80px] overflow-y-auto">
+  1474→            {previewStr}
+  1475→          </pre>
+  1476→        </div>
+  1477→      )}
+  1478→    </div>
+  1479→  );
+  1480→}
+  1481→
+  1482→// ─── Main App Component ──────────────────────────────────────────────────────
+  1483→
+  1484→export function RestyleApp() {
+  1485→  const originalImageUrl = useRestyleStore((s) => s.originalImageUrl);
+  1486→
+  1487→  // Pre-warm scanner pool on mount
+  1488→  useEffect(() => {
+  1489→    getScannerPool().preWarm();
+  1490→  }, []);
+  1491→
+  1492→  // No image uploaded: Full-page upload layout
+  1493→  if (!originalImageUrl) {
+  1494→    return (
+  1495→      <div className="flex-1 flex flex-col min-h-0 relative">
+  1496→        <div className="px-4 sm:px-6 pt-4 sm:pt-6 pb-4 overflow-y-auto scroll-smooth">
+  1497→          <div className="max-w-lg mx-auto">
+  1498→            {/* Header — Trust & Clarity */}
+  1499→            <div className="text-center mb-4">
+  1500→              <div className="inline-flex items-center gap-1.5 mb-2">
+  1501→                <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-md shadow-primary/20"><Palette className="h-3.5 w-3.5 text-white" /></div>
+  1502→                <h2 className="text-base sm:text-lg font-extrabold text-foreground tracking-tight">QR Restyle</h2>
+  1503→              </div>
+  1504→              <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto leading-relaxed">Upload any QR code — keep the style, replace the data. Same design, new content.</p>
+  1505→              <div className="flex items-center justify-center gap-2 mt-2.5">
+  1506→                <span className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:py-0.5 rounded-full bg-primary/10 dark:bg-primary/20 text-[11px] sm:text-[10px] font-medium text-primary border border-primary/20 dark:border-primary/30"><Shield className="h-3 w-3 sm:h-2.5 sm:w-2.5" />100% Secure</span>
+  1507→                <span className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:py-0.5 rounded-full bg-primary/10 dark:bg-primary/20 text-[11px] sm:text-[10px] font-medium text-primary border border-primary/20 dark:border-primary/30"><Zap className="h-3 w-3 sm:h-2.5 sm:w-2.5" />Instant</span>
+  1508→                <span className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:py-0.5 rounded-full bg-primary/10 dark:bg-primary/20 text-[11px] sm:text-[10px] font-medium text-primary border border-primary/20 dark:border-primary/30"><Pipette className="h-3 w-3 sm:h-2.5 sm:w-2.5" />Style Extract</span>
+  1509→              </div>
+  1510→              <div className="flex justify-center mt-2">
+  1511→                <UploadJsonButton store={useRestyleStore} label="Restyle" size="sm" className="text-[11px] sm:text-xs" />
+  1512→              </div>
+  1513→            </div>
+  1514→
+  1515→            {/* Upload Zone */}
+  1516→            <UploadZone />
+  1517→
+  1518→            {/* How It Works — 3 Steps */}
+  1519→            <div className="mt-3 space-y-2">
+  1520→              <div className="flex items-center gap-2.5 p-2.5 rounded-lg bg-primary/5 dark:bg-primary/10 border border-primary/10 dark:border-primary/20">
+  1521→                <div className="h-7 w-7 shrink-0 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-[11px] font-bold">1</div>
+  1522→                <div>
+  1523→                  <p className="text-[11px] font-semibold text-foreground">Upload QR Code</p>
+  1524→                  <p className="text-[10px] text-muted-foreground">Any QR — styled, colored, or plain</p>
+  1525→                </div>
+  1526→              </div>
+  1527→              <div className="flex items-center gap-2.5 p-2.5 rounded-lg bg-muted/30 border border-border/20">
+  1528→                <div className="h-7 w-7 shrink-0 rounded-full bg-muted-foreground/15 text-muted-foreground flex items-center justify-center text-[11px] font-bold">2</div>
+  1529→                <div>
+  1530→                  <p className="text-[11px] font-semibold text-foreground">Style Auto-Locked</p>
+  1531→                  <p className="text-[10px] text-muted-foreground">Colors, dot style, corners — all preserved</p>
+  1532→                </div>
+  1533→              </div>
+  1534→              <div className="flex items-center gap-2.5 p-2.5 rounded-lg bg-muted/30 border border-border/20">
+  1535→                <div className="h-7 w-7 shrink-0 rounded-full bg-muted-foreground/15 text-muted-foreground flex items-center justify-center text-[11px] font-bold">3</div>
+  1536→                <div>
+  1537→                  <p className="text-[11px] font-semibold text-foreground">Enter New Data & Download</p>
+  1538→                  <p className="text-[10px] text-muted-foreground">Same look, different data — ready in seconds</p>
+  1539→                </div>
+  1540→              </div>
+  1541→            </div>
+  1542→
+  1543→            {/* Supported QR Types */}
+  1544→            <div className="grid grid-cols-2 gap-2 mt-3">
+  1545→              <div className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-primary/5 dark:bg-primary/10 border border-primary/10 dark:border-primary/20">
+  1546→                <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-sm shadow-primary/20">
+  1547→                  <QrCode className="h-5 w-5 text-white" />
+  1548→                </div>
+  1549→                <span className="text-[11px] sm:text-[10px] font-bold text-primary dark:text-foreground uppercase tracking-wider">Quick Modes</span>
+  1550→                <span className="text-[10px] sm:text-[9px] text-primary/60 dark:text-primary/50 text-center leading-tight">URL · Text · vCard · WiFi</span>
+  1551→              </div>
+  1552→              <div className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-muted/40 border border-muted-foreground/10">
+  1553→                <div className="h-10 w-10 rounded-lg bg-muted-foreground/10 flex items-center justify-center">
+  1554→                  <Eye className="h-5 w-5 text-muted-foreground/40" />
+  1555→                </div>
+  1556→                <span className="text-[11px] sm:text-[10px] font-bold text-muted-foreground/60 uppercase tracking-wider">Custom Schema</span>
+  1557→                <span className="text-[10px] sm:text-[9px] text-muted-foreground/50 text-center leading-tight">Email · Phone · SMS · Any</span>
+  1558→              </div>
+  1559→            </div>
+  1560→
+  1561→            {/* Info Box — Style is preserved */}
+  1562→            <div className="mt-3 p-2.5 sm:p-3 rounded-lg bg-primary/5 dark:bg-primary/10 border border-primary/15 dark:border-primary/20">
+  1563→              <div className="flex items-start gap-2">
+  1564→                <Lock className="h-3.5 w-3.5 text-primary shrink-0 mt-0.5" />
+  1565→                <p className="text-[10px] sm:text-[11px] text-primary/80 dark:text-primary/70 leading-relaxed">
+  1566→                  Your QR style is <strong>100% locked</strong> — colors, dot shapes, corner styles all stay the same. Only the data inside gets replaced. Works with <strong>any QR type</strong>: URLs, vCards, WiFi, and more.
+  1567→                </p>
+  1568→              </div>
+  1569→            </div>
+  1570→          </div>
+  1571→        </div>
+  1572→      </div>
+  1573→    );
+  1574→  }
+  1575→
+  1576→  // Image uploaded: Split layout (matching QR Generator download page exactly)
+  1577→  // Desktop: 45/43% left (QR showcase, gradient, no scroll) + flex-1 right (controls, scrollable)
+  1578→  // Mobile: 40vh QR top (no scroll) + rounded card overlay controls (scrollable)
+  1579→  return (
+  1580→    <div className="h-full flex flex-col lg:flex-row">
+  1581→      {/* Left Panel — QR Showcase (gradient background, no scroll, overflow-hidden) */}
+  1582→      <div className="hidden lg:flex lg:w-[45%] xl:w-[43%] flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
+  1583→        <QRShowcase />
+  1584→      </div>
+  1585→      {/* Right Panel — Form Controls (subtle gradient, scrollable) */}
+  1586→      <div className="hidden lg:flex flex-1 flex-col overflow-y-auto scroll-smooth bg-gradient-to-bl from-slate-50 via-white to-primary-gradient-to/30 dark:from-slate-950 dark:via-background dark:to-primary-gradient-to/10 relative">
+  1587→        <div className="flex-1 flex flex-col justify-center px-8 xl:px-12 py-6">
+  1588→          <RightPanel />
+  1589→        </div>
+  1590→      </div>
+  1591→      {/* Mobile: QR stays visible at top, controls scroll below */}
+  1592→      <div className="flex-1 min-h-0 flex flex-col lg:hidden">
+  1593→        {/* QR area — 40% of viewport (consistent with QR Generator) */}
+  1594→        <div className="shrink-0 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to relative overflow-hidden" style={{ height: '40vh' }}>
+  1595→          <QRShowcase />
+  1596→        </div>
+  1597→        {/* Controls area — scrolls within remaining space */}
+  1598→        <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain bg-background rounded-t-[28px] sm:rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]"
+  1599→          style={{ WebkitOverflowScrolling: 'touch' }}
+
+[showing lines 1000-1599 of 1609; use offset=1600 with limit to continue reading]
