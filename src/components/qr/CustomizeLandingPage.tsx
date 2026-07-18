@@ -80,32 +80,7 @@ import {
 } from 'lucide-react';
 import { fadeUp, staggerContainer, staggerChild } from '@/lib/animation-variants';
 import PremiumFooter from '@/components/shared/PremiumFooter';
-
-// ─── Section Wrapper ─────────────────────────────────────────────────────────
-
-function SectionWrapper({
-  children,
-  className = '',
-  id,
-}: {
-  children: React.ReactNode;
-  className?: string;
-  id?: string;
-}) {
-  const vp = useInViewViewport({ once: true, margin: '-60px' });
-  return (
-    <motion.section
-      id={id}
-      initial="visible"
-      whileInView="visible"
-      viewport={vp}
-      variants={fadeUp}
-      className={`py-16 sm:py-20 lg:py-24 px-4 sm:px-6 ${className}`}
-    >
-      <div className="mx-auto max-w-7xl">{children}</div>
-    </motion.section>
-  );
-}
+import { SectionWrapper } from '@/components/shared/SectionWrapper';
 
 // ─── Section Header ──────────────────────────────────────────────────────────
 
@@ -1468,7 +1443,7 @@ export default function CustomizeLandingPage() {
         className={
           isChoosingType
             ? 'shrink-0 flex flex-col'
-            : 'h-[calc(100dvh-57px)] shrink-0 flex flex-col'
+            : 'h-[calc(100dvh-var(--header-height))] shrink-0 flex flex-col'
         }
       >
         <CustomizeQRApp />

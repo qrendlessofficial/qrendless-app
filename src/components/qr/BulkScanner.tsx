@@ -30,6 +30,7 @@ import {
   type BarcodeFormat,
 } from '@/lib/scanner-store';
 import { getScannerPool, resetScannerPoolSingleton, type DecodedResult } from '@/lib/worker-pool';
+import { downloadString } from '@/lib/download-utils';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
@@ -249,17 +250,7 @@ function bulkResultsToJSON(jobs: BulkJob[]): string {
   return JSON.stringify(data, null, 2);
 }
 
-function downloadBlob(content: string, filename: string, mimeType: string): void {
-  const blob = new Blob([content], { type: mimeType });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-}
+
 
 // ─── Format Display Helper ──────────────────────────────────────────────────
 
@@ -885,7 +876,7 @@ export default function BulkScanner({ onMethodChange }: { onMethodChange?: (meth
       return;
     }
     const csv = bulkResultsToCSV(completed);
-    downloadBlob(csv, `qrendless-bulk-scan-${Date.now()}.csv`, 'text/csv;charset=utf-8');
+    downloadString(csv, `qrendless-bulk-scan-${Date.now()}.csv`, 'text/csv;charset=utf-8');
     toast.success('CSV exported successfully');
   }, []);
 
@@ -897,7 +888,7 @@ export default function BulkScanner({ onMethodChange }: { onMethodChange?: (meth
       return;
     }
     const json = bulkResultsToJSON(completed);
-    downloadBlob(json, `qrendless-bulk-scan-${Date.now()}.json`, 'application/json');
+    downloadString(json, `qrendless-bulk-scan-${Date.now()}.json`, 'application/json');
     toast.success('JSON exported successfully');
   }, []);
 

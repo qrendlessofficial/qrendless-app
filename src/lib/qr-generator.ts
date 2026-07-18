@@ -975,8 +975,9 @@ export async function copyRawData(data: string): Promise<boolean> {
     }
     // Fallback for insecure contexts (HTTP) where navigator.clipboard is undefined
     return fallbackCopyTextToClipboard(data);
-  } catch {
+  } catch (err) {
     // Try fallback if the modern API fails
+    logger.warn('qr-generate', 'Clipboard API failed, trying fallback', err);
     return fallbackCopyTextToClipboard(data);
   }
 }
@@ -1000,7 +1001,8 @@ export async function copySVGCode(
     }
     // Fallback for insecure contexts
     return fallbackCopyTextToClipboard(svgString);
-  } catch {
+  } catch (err) {
+    logger.warn('qr-generate', 'Failed to copy SVG code', err);
     return false;
   }
 }
@@ -1021,7 +1023,8 @@ export async function copyBase64(
     }
     // Fallback for insecure contexts
     return fallbackCopyTextToClipboard(dataUrl);
-  } catch {
+  } catch (err) {
+    logger.warn('qr-generate', 'Failed to copy Base64 data', err);
     return false;
   }
 }
@@ -1044,7 +1047,8 @@ export async function copyEmbedCode(
     }
     // Fallback for insecure contexts
     return fallbackCopyTextToClipboard(embedCode);
-  } catch {
+  } catch (err) {
+    logger.warn('qr-generate', 'Failed to copy embed code', err);
     return false;
   }
 }
@@ -1233,7 +1237,8 @@ export async function getQRMatrix(
     const createOpts = toCreateOptions(options ?? {});
     const qrObj = QRCode.create(data, createOpts);
     return extractMatrix(qrObj);
-  } catch {
+  } catch (err) {
+    logger.warn('qr-generate', 'Failed to extract QR matrix', err);
     return null;
   }
 }

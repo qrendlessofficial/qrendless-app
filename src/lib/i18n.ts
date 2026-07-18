@@ -28,6 +28,8 @@
  */
 
 import { create } from 'zustand';
+import { createAutoSave, armAutoSave, peekAutoSave } from '@/lib/auto-save';
+import { logger } from '@/lib/logger';
 
 export type LocaleCode = 'en' | 'es' | 'fr' | 'de' | 'hi' | 'zh' | 'ja' | 'pt';
 
@@ -363,18 +365,34 @@ export const LOCALES: Record<LocaleCode, { name: string; dict: Dictionary }> = {
 };
 
 // ─── Locale Store ────────────────────────────────────────────────────────────
-const STORAGE_KEY = 'qrendless-locale';
+const AUTOSAVE_KEY = 'qrendless-autosave-locale';
+const LEGACY_KEY = 'qrendless-locale';
 
 function detectInitialLocale(): LocaleCode {
   // Server-side render: default to English.
   if (typeof window === 'undefined') return 'en';
 
-  // 1. Explicit user preference wins.
+  // 1. Explicit user preference wins — check auto-save draft.
   try {
-    const saved = localStorage.getItem(STORAGE_KEY) as LocaleCode | null;
-    if (saved && LOCALES[saved]) return saved;
-  } catch {
+    const peek = peekAutoSave(AUTOSAVE_KEY);
+    if (peek.hasData) {
+      const raw = localStorage.getItem(AUTOSAVE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        const state: Record<string, unknown> =
+          parsed.v && parsed.state && typeof parsed.state === 'object'
+            ? parsed.state
+            : parsed;
+        const saved = state.locale as LocaleCode | undefined;
+        if (saved && LOCALES[saved]) return saved;
+      }
+    }
+    // Backward compat: if no auto-save data, check the legacy key.
+    const legacy = localStorage.getItem(LEGACY_KEY) as LocaleCode | null;
+    if (legacy && LOCALES[legacy]) return legacy;
+  } catch (err) {
     // localStorage may be disabled (private mode, cookies blocked) — fall through.
+    logger.warn('i18n', 'Failed to read saved locale from localStorage', err);
   }
 
   // 2. Browser language.
@@ -394,14 +412,13 @@ interface I18nState {
 export const useI18n = create<I18nState>((set) => ({
   locale: detectInitialLocale(),
   setLocale: (locale) => {
-    try {
-      localStorage.setItem(STORAGE_KEY, locale);
-    } catch {
-      // Storage unavailable — keep locale in memory only.
-    }
     set({ locale });
   },
 }));
+
+createAutoSave(useI18n, AUTOSAVE_KEY);
+// Arm auto-save since detectInitialLocale may have already read from saved data.
+armAutoSave(AUTOSAVE_KEY);
 
 // ─── Translation Function ────────────────────────────────────────────────────
 /**

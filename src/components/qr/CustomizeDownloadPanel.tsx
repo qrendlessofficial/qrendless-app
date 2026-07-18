@@ -782,9 +782,10 @@ export default function CustomizeDownloadPanel() {
             ? canvas.toDataURL('image/png')
             : canvas.toDataURL('image/jpeg', 0.85);
           finalize(compressed);
-        } catch {
+        } catch (err) {
           // Canvas tainted / OOM — fall back to original (which will itself be
           // validated by the probe in finalize()).
+          logger.warn('customize-download', 'Canvas resize failed, falling back to original', err);
           finalize(ev.target?.result as string);
         }
       };
@@ -840,10 +841,11 @@ export default function CustomizeDownloadPanel() {
       setLogoCustomFontSrc(parsed.src);
       setLogoCustomFontLabel(parsed.family.replace(/['"]/g, ''));
       toast.success('Custom font loaded', { description: parsed.family });
-    } catch {
+    } catch (err) {
       toast.error('Font failed to load', {
         description: 'The URL may be invalid, cross-origin blocked, or the file is corrupted. For uploaded files, try a different format (.woff2 recommended).',
       });
+      logger.warn('customize-download', 'Custom font URL load failed', err);
     }
   }, [pushUndo, setLogoCustomFontFamily, setLogoCustomFontSrc, setLogoCustomFontLabel]);
 
@@ -867,8 +869,9 @@ export default function CustomizeDownloadPanel() {
         setLogoCustomFontSrc(dataUrl);
         setLogoCustomFontLabel(baseName);
         toast.success('Font uploaded', { description: baseName });
-      } catch {
+      } catch (err) {
         toast.error('Font upload failed', { description: 'Try a .woff2, .woff, .ttf, or .otf file.' });
+        logger.warn('customize-download', 'Custom font file upload failed', err);
       }
     };
     reader.onerror = () => toast.error('Could not read font file');

@@ -17,6 +17,8 @@
  */
 
 // ─── Store Type ────────────────────────────────────────────────────────────
+
+import { logger } from '@/lib/logger';
 // A minimal structural type representing any Zustand store that holds design
 // fields + `setXxx` setters + a `set()` merge method. Both `useQRStore` (QR
 // Generator) and `useCustomizeStore` (Customize tool) satisfy this, so the same
@@ -310,9 +312,10 @@ export function applyDesignState(
         (setter as (v: unknown) => void)(value);
         appliedCount++;
         continue;
-      } catch {
+      } catch (err) {
         // Setter rejected the value (e.g. a malformed enum). Fall through to
         // direct setState() as a last resort.
+        logger.warn('design-file', `Setter rejected value for key "${key}"`, err);
       }
     }
 
@@ -323,8 +326,9 @@ export function applyDesignState(
     try {
       storeApi.setState({ [key]: value });
       appliedCount++;
-    } catch {
+    } catch (err) {
       // Skip silently — a single bad field shouldn't abort the whole load.
+      logger.warn('design-file', `Failed to apply field "${key}" via setState`, err);
     }
   }
 

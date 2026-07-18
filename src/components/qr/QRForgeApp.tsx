@@ -42,6 +42,13 @@ function haptic(ms: number = 10) {
   }
 }
 
+// ─── Brand Configuration ────────────────────────────────────────────────────
+
+const BRAND = {
+  prefix: 'qrforge' as const,
+  displayName: 'QRForge' as const,
+};
+
 // ─── Content Area ────────────────────────────────────────────────────────────
 
 // ─── Hero Header (matches Bulk/Customize style) ────────────────────────────
@@ -249,7 +256,7 @@ function Footer() {
             🔒 Zero-knowledge · No server processing · Your data never leaves your device
           </p>
           <p className="text-[10px] sm:text-[10px] text-muted-foreground/40">
-            QRForge PRO · 100% Browser-Based QR Generation
+            {BRAND.displayName} PRO · 100% Browser-Based QR Generation
           </p>
         </div>
       </div>
@@ -318,7 +325,7 @@ function BottomActionBar() {
   const handleQuickDownload = useCallback(async () => {
     if (!encodedContent) return;
     const qrGenerator = await import('@/lib/qr-generator');
-    const fname = `qrforge-${downloadFormat}`;
+    const fname = `${BRAND.prefix}-${downloadFormat}`;
     const colorOpts = { errorCorrectionLevel, color: { dark: foregroundColor, light: backgroundColor } };
     switch (downloadFormat) {
       case 'png':
@@ -490,7 +497,7 @@ function useSessionPersistence() {
           if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
           saveTimeoutRef.current = setTimeout(() => {
             try {
-              sessionStorage.setItem('qrforge-single-session', serialized);
+              sessionStorage.setItem(`${BRAND.prefix}-single-session`, serialized);
             } catch {
               // Storage full or unavailable
             }
@@ -513,7 +520,7 @@ function useSessionPersistence() {
     hasRestored.current = true;
 
     try {
-      const saved = sessionStorage.getItem('qrforge-single-session');
+      const saved = sessionStorage.getItem(`${BRAND.prefix}-single-session`);
       if (!saved) return;
 
       const data = JSON.parse(saved);
@@ -639,7 +646,7 @@ export function QRForgeApp() {
   const isChoosingType = step === 'choose-type';
 
   return (
-    <QRErrorBoundary toolLabel="QR Generator" logPrefix="[QRForge ErrorBoundary]" onReset={() => useQRStore.getState().resetAll()}>
+    <QRErrorBoundary toolLabel="QR Generator" logPrefix={`[${BRAND.displayName} ErrorBoundary]`} onReset={() => useQRStore.getState().resetAll()}>
       <div className={isChoosingType ? 'flex flex-col' : 'flex-1 min-h-0 overflow-hidden flex flex-col'}>
         {step === 'choose-type' && (
           <div>

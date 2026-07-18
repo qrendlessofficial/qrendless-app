@@ -52,6 +52,8 @@
  *   disk — the tool keeps working, it just won't persist.
  */
 
+import { logger } from '@/lib/logger';
+
 // ─── Types ──────────────────────────────────────────────────────────────────
 export interface AutoSaveStoreApi<T = Record<string, unknown>> {
   getState: () => T;
@@ -68,6 +70,8 @@ export interface AutoSaveOptions {
   debounceMs?: number;
   /** Tool key — used by the hook for history tracking (ignored by save/restore). */
   toolKey?: string;
+  /** Migration function: transform state from an older envelope version to the current one. */
+  migrate?: (state: Record<string, unknown>, fromVersion: number) => Record<string, unknown>;
 }
 
 // ─── Envelope Format ────────────────────────────────────────────────────────
@@ -143,8 +147,9 @@ export function createAutoSave<T extends Record<string, unknown>>(
       const json = JSON.stringify(envelope);
       if (json.length > maxBytes) return; // silent skip if too big
       localStorage.setItem(key, json);
-    } catch {
+    } catch (err) {
       // QuotaExceededError, private mode, circular ref — swallowed silently.
+      logger.warn('auto-save', 'Failed to save draft to localStorage', err);
     }
   };
 
@@ -155,7 +160,7 @@ export function createAutoSave<T extends Record<string, unknown>>(
 
   return () => {
     if (timer) clearTimeout(timer);
-    try { unsub(); } catch { /* already unsubscribed */ }
+    try { unsub(); } catch (err) { /* already unsubscribed */ logger.warn('auto-save', 'Unsubscribe failed', err); }
   };
 }
 
@@ -192,11 +197,16 @@ export function restoreAutoSave<T extends Record<string, unknown>>(
       const envelope = parseEnvelope(parsed);
       if (envelope) {
         timestamp = envelope.ts;
+        // Migrate if envelope is older than current version and a migrate fn is provided.
+        const migratedState =
+          envelope.v < ENVELOPE_VERSION && options?.migrate
+            ? options.migrate(envelope.state, envelope.v)
+            : envelope.state;
         const excludeSet = new Set(options?.exclude ?? []);
         const toApply: Record<string, unknown> = {};
-        for (const k of Object.keys(envelope.state)) {
+        for (const k of Object.keys(migratedState)) {
           if (excludeSet.has(k)) continue;
-          const v = envelope.state[k];
+          const v = migratedState[k];
           if (typeof v === 'function') continue;
           toApply[k] = v;
         }
@@ -206,7 +216,8 @@ export function restoreAutoSave<T extends Record<string, unknown>>(
         }
       }
     }
-  } catch {
+  } catch (err) {
+    logger.warn('auto-save', 'Failed to restore draft from localStorage', err);
     restored = false;
     timestamp = null;
   } finally {
@@ -238,7 +249,8 @@ export function peekAutoSave(key: string): PeekResult {
     const envelope = parseEnvelope(parsed);
     if (envelope) return { hasData: true, timestamp: envelope.ts };
     return { hasData: false, timestamp: null };
-  } catch {
+  } catch (err) {
+    logger.warn('auto-save', 'Failed to peek at saved draft', err);
     return { hasData: false, timestamp: null };
   }
 }
@@ -261,8 +273,9 @@ export function clearAutoSave(key: string): void {
   if (typeof window === 'undefined') return;
   try {
     localStorage.removeItem(key);
-  } catch {
+  } catch (err) {
     /* ignore */
+    logger.warn('auto-save', 'Failed to clear draft from localStorage', err);
   }
 }
 

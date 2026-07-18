@@ -35,6 +35,7 @@ import {
 import { generateQR } from '@/lib/qr-generator';
 import { forceBWContrast, injectQuietZone } from '@/lib/enhance-utils';
 import { toast } from 'sonner';
+import { logger } from '@/lib/logger';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -475,8 +476,9 @@ async function convertItemToHQ(id: string, content: string, signal?: AbortSignal
           finalDataUrl = processed.dataUrl;
           quietZoneAdded = processed.quietZoneAdded;
         }
-      } catch {
+      } catch (err) {
         // Fall back to raw QR output — still valid, just no B&W/QZ
+        logger.warn('qr-processing', 'Worker enhancement failed, falling back to raw output', err);
       }
     }
 
@@ -697,8 +699,9 @@ export async function processFilesForConversion(files: File[]): Promise<void> {
               decodedContent = result.data.content;
             }
           }
-        } catch {
+        } catch (err) {
           // Server fallback failed — will be caught as "no QR found"
+          logger.warn('qr-processing', 'Server decode fallback failed', err);
         }
       }
 
@@ -824,8 +827,9 @@ export async function processFilesForConversion(files: File[]): Promise<void> {
                 decodedContent = result.data.content;
               }
             }
-          } catch {
+          } catch (err) {
             // Server fallback failed
+            logger.warn('qr-processing', 'Server decode fallback failed (batch)', err);
           }
         }
 
@@ -940,8 +944,9 @@ export async function regenerateItem(id: string, generation: number): Promise<nu
           finalDataUrl = processed.dataUrl;
           quietZoneAdded = processed.quietZoneAdded;
         }
-      } catch {
+      } catch (err) {
         // Fall back to raw QR output
+        logger.warn('qr-processing', 'Worker enhancement failed during regeneration', err);
       }
     }
 
@@ -974,8 +979,9 @@ export async function regenerateItem(id: string, generation: number): Promise<nu
       hqSvgString: result.svgString ?? null,
       quietZoneAdded,
     });
-  } catch {
+  } catch (err) {
     // Non-critical — existing preview remains
+    logger.warn('qr-processing', 'Regeneration preview update failed', err);
   }
 
   return gen;

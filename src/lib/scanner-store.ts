@@ -12,6 +12,8 @@
 
 import { create } from 'zustand';
 import { createAutoSave } from './auto-save';
+import { downloadString } from '@/lib/download-utils';
+import { logger } from '@/lib/logger';
 import type { DecodedResult } from '@/lib/worker-pool';
 import { type BarcodeFormat, type QRContentType, detectQRType as sharedDetectQRType } from './barcode-types';
 
@@ -108,7 +110,8 @@ export function getSafeUrl(content: string): string | null {
     const url = new URL(trimmed);
     if (!['http:', 'https:'].includes(url.protocol)) return null;
     return url.href;
-  } catch {
+  } catch (err) {
+    logger.warn('scanner', 'Invalid URL format', err);
     return null;
   }
 }
@@ -120,7 +123,8 @@ export function getSafeGeoUrl(content: string): string | null {
     const url = new URL(trimmed);
     if (url.protocol !== 'geo:') return null;
     return url.href;
-  } catch {
+  } catch (err) {
+    logger.warn('scanner', 'Invalid geo URL format', err);
     return null;
   }
 }
@@ -244,15 +248,7 @@ function resultsToJSON(results: ScanResult[]): string {
   );
 }
 
-function downloadBlob(content: string, filename: string, mimeType: string): void {
-  const blob = new Blob([content], { type: mimeType });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
-}
+
 
 // ─── Store-Free Scan Result Factory ─────────────────────────────────────────
 
@@ -518,13 +514,13 @@ export const useScannerStore = create<ScannerState>((set, get) => ({
     const results = get().history;
     if (results.length === 0) return;
     const csv = resultsToCSV(results);
-    downloadBlob(csv, `qrendless-scan-${Date.now()}.csv`, 'text/csv;charset=utf-8');
+    downloadString(csv, `qrendless-scan-${Date.now()}.csv`, 'text/csv;charset=utf-8');
   },
   exportToJSON: () => {
     const results = get().history;
     if (results.length === 0) return;
     const json = resultsToJSON(results);
-    downloadBlob(json, `qrendless-scan-${Date.now()}.json`, 'application/json');
+    downloadString(json, `qrendless-scan-${Date.now()}.json`, 'application/json');
   },
 
   // ── Reset ──

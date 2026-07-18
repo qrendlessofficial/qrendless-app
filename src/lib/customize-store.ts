@@ -21,6 +21,8 @@ import { create } from 'zustand';
 import { createAutoSave } from './auto-save';
 import { getTypeById } from '@/lib/qr-types';
 import type { LogoTextFont, TextGradientType, TextGradientStop } from '@/lib/logo-presets';
+import type { AppStep } from '@/lib/shared-types';
+import { logger } from '@/lib/logger';
 
 // ─── Numeric value clamping helper ───────────────────────────────────────────
 // Every numeric store field is clamped to a sane range at the setter level.
@@ -37,7 +39,8 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
 }
 
-export type AppStep = 'choose-type' | 'enter-data' | 'download';
+// Re-export for backward compatibility — other files may import AppStep from this store
+export type { AppStep };
 
 // ─── Download Step View Toggle ───────────────────────────────────────────────
 // On the `download` step, the right panel can show either the full customization
@@ -1066,9 +1069,10 @@ export const useCustomizeStore = create<CustomizeState>((set, get) => ({
             `qrendless-customize-formdata-${prevTypeId}`,
             JSON.stringify(prevFormData)
           );
-        } catch {
+        } catch (err) {
           // sessionStorage may be full (large base64 logo, private mode, etc.)
           // — fail silently. The form just won't be restored.
+          logger.warn('customize-store', 'Failed to save formData to sessionStorage', err);
         }
       }
     }
@@ -1083,9 +1087,10 @@ export const useCustomizeStore = create<CustomizeState>((set, get) => ({
             restoredFormData = parsed as Record<string, string>;
           }
         }
-      } catch {
+      } catch (err) {
         // Corrupted JSON — purge and start fresh.
-        try { sessionStorage.removeItem(`qrendless-customize-formdata-${id}`); } catch { /* ignore */ }
+        logger.warn('customize-store', 'Corrupted formData in sessionStorage, purging', err);
+        try { sessionStorage.removeItem(`qrendless-customize-formdata-${id}`); } catch (err) { logger.warn('customize', 'Failed to remove formdata from session storage', err); }
       }
     }
 
@@ -1456,8 +1461,9 @@ export const useCustomizeStore = create<CustomizeState>((set, get) => ({
             `qrendless-customize-formdata-${selectedTypeId}`,
             JSON.stringify(formData)
           );
-        } catch {
+        } catch (err) {
           // sessionStorage full / private mode — fail silently.
+          logger.warn('customize-store', 'Failed to save formData to sessionStorage on step back', err);
         }
       }
       set({ step: 'choose-type', selectedTypeId: null, formData: {}, qrGenerated: false, qrDataUrl: null, qrSvgString: null, encodedContent: '', searchQuery: '' });

@@ -20,6 +20,7 @@ import {
 } from 'react';
 import { useProtectStore, type ProtectTab, type ExportFormat, type BulkItem, type QRCustomization } from '@/lib/qr-protect-store';
 import { encrypt, decrypt, isEncryptedPayload, getMaxPlaintextLength } from '@/lib/qr-crypto';
+import { downloadBlob } from '@/lib/download-utils';
 import { DesignJsonButtons } from '@/components/shared/DesignJsonButtons';
 import { UploadJsonButton } from '@/components/shared/UploadJsonButton';
 import {
@@ -148,21 +149,6 @@ function downloadDataUrl(dataUrl: string, filename: string) {
   link.click();
   requestAnimationFrame(() => {
     setTimeout(() => {
-      try { document.body.removeChild(link); } catch {}
-    }, 100);
-  });
-}
-
-function downloadBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  requestAnimationFrame(() => {
-    setTimeout(() => {
-      URL.revokeObjectURL(url);
       try { document.body.removeChild(link); } catch {}
     }, 100);
   });

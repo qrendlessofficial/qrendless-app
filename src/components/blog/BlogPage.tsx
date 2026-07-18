@@ -12,6 +12,7 @@ import Link from 'next/link';
 import { BLOG_POSTS, BLOG_CATEGORIES } from '@/lib/blog-data';
 import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, Clock, Calendar, Tag } from 'lucide-react';
+import PremiumFooter from '@/components/shared/PremiumFooter';
 
 export default function BlogPage() {
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
@@ -119,6 +120,7 @@ export default function BlogPage() {
           </div>
         )}
       </div>
+      <PremiumFooter />
     </div>
   );
 }

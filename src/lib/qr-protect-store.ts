@@ -8,16 +8,18 @@
 
 import { create } from 'zustand';
 import { createAutoSave } from './auto-save';
+import type { DownloadFormat, ErrorCorrection } from '@/lib/shared-types';
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
 export type ProtectTab = 'encrypt' | 'decrypt' | 'password' | 'bulk';
 
-export type ExportFormat = 'png' | 'svg' | 'pdf' | 'jpg' | 'webp' | 'eps';
+export type ExportFormat = DownloadFormat; // Backward-compatible alias
+export type { DownloadFormat };
 
 export interface QRCustomization {
   size: number;           // pixel size (256-4096)
-  errorCorrection: 'L' | 'M' | 'Q' | 'H';
+  errorCorrection: ErrorCorrection;
   fgColor: string;        // foreground hex
   bgColor: string;        // background hex or 'transparent'
   margin: number;         // quiet zone modules

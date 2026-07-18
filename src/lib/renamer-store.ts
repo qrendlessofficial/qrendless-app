@@ -257,7 +257,7 @@ export { detectQRType } from './barcode-types';
 
 // ─── Auto-Save (draft persistence) ──────────────────────────────────────────
 // One-line auto-save: subscribes to the store, debounces 500ms, saves the
-// serializable state to localStorage. Restore on app load happens in RenamerApp
+// serializable state to localStorage. Restore on app load happens in the Renamer component
 // via restoreAutoSave(). Previously missing — user work was lost on refresh.
 createAutoSave(useRenamerStore, 'qrendless-autosave-renamer', {
   exclude: ['qrGenerating', 'isImporting', 'isGenerating'],

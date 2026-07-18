@@ -437,7 +437,7 @@ export default function RestyleLandingPage() {
         className={
           isInitialState
             ? 'shrink-0 flex flex-col'
-            : 'h-[calc(100dvh-57px)] shrink-0 flex flex-col'
+            : 'h-[calc(100dvh-var(--header-height))] shrink-0 flex flex-col'
         }
       >
         <RestyleApp />

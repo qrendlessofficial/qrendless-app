@@ -17,6 +17,7 @@
 
 import LZString from 'lz-string';
 import { getTypeById } from '@/lib/qr-types';
+import { logger } from '@/lib/logger';
 
 // ─── Constants ──────────────────────────────────────────────────────────────
 const DESIGNS_KEY = 'qrendless-my-designs';
@@ -42,7 +43,8 @@ function readArray(storageKey: string): StoredItem[] {
     if (!json) return [];
     const parsed = JSON.parse(json);
     return Array.isArray(parsed) ? (parsed as StoredItem[]) : [];
-  } catch {
+  } catch (err) {
+    logger.warn('tool-collections', 'Failed to read from localStorage', err);
     return [];
   }
 }
@@ -51,8 +53,9 @@ function writeArray(storageKey: string, items: StoredItem[]): void {
   if (typeof window === 'undefined') return;
   try {
     localStorage.setItem(storageKey, JSON.stringify(items));
-  } catch {
+  } catch (err) {
     // QuotaExceededError / private mode — silent fail.
+    logger.warn('tool-collections', 'Failed to write to localStorage (quota/private mode)', err);
   }
 }
 

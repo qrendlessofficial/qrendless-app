@@ -5,32 +5,41 @@
 
 import { create } from 'zustand';
 import { createAutoSave } from './auto-save';
+import type {
+  RestyleDotStyle,
+  RestyleCornerStyle,
+  RestyleGradientType,
+  ErrorCorrection,
+} from '@/lib/shared-types';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
 export type EntryMode = 'quick' | 'custom';
 export type QuickType = 'url' | 'text' | 'vcard' | 'wifi' | 'email' | 'phone' | 'sms';
-export type DotStyle = 'square' | 'rounded' | 'dots' | 'classy' | 'classy-rounded' | 'extra-rounded';
-export type CornerStyle = 'square' | 'dot' | 'extra-rounded';
-export type CornerSquareStyle = 'square' | 'dot' | 'extra-rounded';
-export type CornerDotStyle = 'square' | 'dot' | 'extra-rounded';
-export type ErrorCorrection = 'L' | 'M' | 'Q' | 'H';
-export type GradientType = 'none' | 'linear' | 'radial';
+
+// Re-export shared types under original names for backward compatibility
+// Other files may import DotStyle, CornerStyle, etc. from this store
+export type { RestyleDotStyle as DotStyle };
+export type { RestyleCornerStyle as CornerStyle };
+export type { RestyleCornerStyle as CornerSquareStyle };
+export type { RestyleCornerStyle as CornerDotStyle };
+export type { RestyleGradientType as GradientType };
+export type { ErrorCorrection };
 
 /** The visual DNA extracted from the original uploaded QR — preserved across data changes */
 export interface OriginalStyleMap {
-  dotStyle: DotStyle;
-  cornerStyle: CornerStyle;
-  cornerSquareStyle: CornerSquareStyle;
-  cornerDotStyle: CornerDotStyle;
-  gradientType: GradientType;
+  dotStyle: RestyleDotStyle;
+  cornerStyle: RestyleCornerStyle;
+  cornerSquareStyle: RestyleCornerStyle;
+  cornerDotStyle: RestyleCornerStyle;
+  gradientType: RestyleGradientType;
   gradientStartColor: string;
   gradientEndColor: string;
   gradientRotation: number;
   logoUrl: string | null;
   logoScale: number;
   logoPadding: number;
-  bgGradientType: GradientType;
+  bgGradientType: RestyleGradientType;
   bgGradientStartColor: string;
   bgGradientEndColor: string;
 }
@@ -88,10 +97,10 @@ interface RestyleState {
   // QR Generation State
   fgColor: string;
   bgColor: string;
-  dotStyle: DotStyle;
-  cornerStyle: CornerStyle;
-  cornerSquareStyle: CornerSquareStyle;
-  cornerDotStyle: CornerDotStyle;
+  dotStyle: RestyleDotStyle;
+  cornerStyle: RestyleCornerStyle;
+  cornerSquareStyle: RestyleCornerStyle;
+  cornerDotStyle: RestyleCornerStyle;
   errorCorrection: ErrorCorrection;
   generatedQrDataUrl: string | null;
   generatedQrSvgString: string | null;
@@ -107,10 +116,10 @@ interface RestyleState {
   updateCustomFormData: (key: string, value: string) => void;
   setFgColor: (color: string) => void;
   setBgColor: (color: string) => void;
-  setDotStyle: (style: DotStyle) => void;
-  setCornerStyle: (style: CornerStyle) => void;
-  setCornerSquareStyle: (style: CornerSquareStyle) => void;
-  setCornerDotStyle: (style: CornerDotStyle) => void;
+  setDotStyle: (style: RestyleDotStyle) => void;
+  setCornerStyle: (style: RestyleCornerStyle) => void;
+  setCornerSquareStyle: (style: RestyleCornerStyle) => void;
+  setCornerDotStyle: (style: RestyleCornerStyle) => void;
   setErrorCorrection: (level: ErrorCorrection) => void;
   setGeneratedQR: (dataUrl: string | null, svgString: string | null) => void;
   setUrlData: (data: string) => void;
@@ -168,10 +177,10 @@ const initialState = {
 
   fgColor: '#000000',
   bgColor: '#ffffff',
-  dotStyle: 'rounded' as DotStyle,
-  cornerStyle: 'square' as CornerStyle,
-  cornerSquareStyle: 'square' as CornerSquareStyle,
-  cornerDotStyle: 'square' as CornerDotStyle,
+  dotStyle: 'rounded' as RestyleDotStyle,
+  cornerStyle: 'square' as RestyleCornerStyle,
+  cornerSquareStyle: 'square' as RestyleCornerStyle,
+  cornerDotStyle: 'square' as RestyleCornerStyle,
   errorCorrection: 'M' as ErrorCorrection,
   generatedQrDataUrl: null as string | null,
   generatedQrSvgString: null as string | null,

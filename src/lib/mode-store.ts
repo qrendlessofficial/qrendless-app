@@ -4,6 +4,7 @@
  */
 
 import { create } from 'zustand';
+import { createAutoSave } from '@/lib/auto-save';
 
 export type AppMode = 'home' | 'single' | 'bulk' | 'customize' | 'scanner' | 'renamer' | 'decoder' | 'converter' | 'protect' | 'restyle';
 
@@ -16,3 +17,5 @@ export const useModeStore = create<ModeState>((set) => ({
   mode: 'home',
   setMode: (mode) => set({ mode }),
 }));
+
+createAutoSave(useModeStore, 'qrendless-autosave-mode');

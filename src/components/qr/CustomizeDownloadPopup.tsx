@@ -32,6 +32,7 @@ import PrintSizeSelector from '@/components/qr/PrintSizeSelector';
 import CustomizeQRPreview from '@/components/qr/CustomizeQRPreview';
 import CustomizeDownloadPanel from '@/components/qr/CustomizeDownloadPanel';
 import { toast } from 'sonner';
+import { logger } from '@/lib/logger';
 
 // ─── Format Config (matching bulk) ────────────────────────────────────────────
 
@@ -309,7 +310,7 @@ export default function CustomizeDownloadPage({ onBack }: CustomizeDownloadPageP
       const success = await copyCustomToClipboard(buildCustomOptions());
       if (success) toast.success('Copied to clipboard!');
       else toast.error('Copy failed', { description: 'Check clipboard permissions' });
-    } catch { toast.error('Copy failed'); }
+    } catch (err) { toast.error('Copy failed'); logger.warn('customize-download', 'Copy to clipboard failed', err); }
   }, [encodedContent, buildCustomOptions]);
 
   // ─── Share ──────────────────────────────────────────────────────────────────
@@ -329,7 +330,7 @@ export default function CustomizeDownloadPage({ onBack }: CustomizeDownloadPageP
         if (success) toast.success('QR copied to clipboard!');
         else toast.info('Share not available');
       }
-    } catch { /* cancelled */ }
+    } catch { /* cancelled — user dismissed share sheet */ }
   }, [encodedContent, buildCustomOptions, getFilename, selectedType]);
 
   // ─── WhatsApp Share ─────────────────────────────────────────────────────────
@@ -352,7 +353,7 @@ export default function CustomizeDownloadPage({ onBack }: CustomizeDownloadPageP
       printWindow.document.close();
       printWindow.focus();
       printWindow.print();
-    } catch { toast.error('Print failed'); }
+    } catch (err) { toast.error('Print failed'); logger.warn('customize-download', 'Print failed', err); }
   }, [encodedContent, buildCustomOptions]);
 
   // ─── Save to History ────────────────────────────────────────────────────────
@@ -375,7 +376,7 @@ export default function CustomizeDownloadPage({ onBack }: CustomizeDownloadPageP
           };
           img.onerror = () => resolve(result.dataUrl!);
           img.src = result.dataUrl;
-        } catch { resolve(result.dataUrl!); }
+        } catch { resolve(result.dataUrl!); }  // Canvas toBlob failed — use dataUrl directly
       });
       const historyItem = {
         id: Date.now().toString(), typeId: selectedType.id, typeName: selectedType.name,
@@ -389,8 +390,9 @@ export default function CustomizeDownloadPage({ onBack }: CustomizeDownloadPageP
       if (existing.length > 50) existing.splice(50);
       localStorage.setItem('qrendless-history', JSON.stringify(existing));
       toast.success('Saved to history!', { description: 'Find it in your QR History' });
-    } catch {
+    } catch (err) {
       toast.error('Save failed', { description: 'Could not save to local storage' });
+      logger.warn('customize-download', 'Save to history failed', err);
     }
   }, [encodedContent, selectedType, buildCustomOptions, downloadSize, foregroundColor, backgroundColor, errorCorrectionLevel, downloadFormat, dotStyle, finderStyle]);
 

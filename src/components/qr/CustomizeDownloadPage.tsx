@@ -417,7 +417,7 @@ export default function CustomizeDownloadPage() {
       } else {
         toast.error('Copy failed', { description: 'Please check clipboard permissions' });
       }
-    } catch { toast.error('Copy failed'); }
+    } catch (err) { toast.error('Copy failed'); logger.warn('customize-download', 'Copy to clipboard failed', err); }
   }, [encodedContent, copyMode, buildCustomOptions]);
 
   // ─── WhatsApp Share ────────────────────────────────────────────────────────
@@ -448,7 +448,7 @@ export default function CustomizeDownloadPage() {
       printWindow.document.close();
       printWindow.focus();
       printWindow.print();
-    } catch { toast.error('Print failed'); }
+    } catch (err) { toast.error('Print failed'); logger.warn('customize-download', 'Print failed', err); }
   }, [encodedContent, buildCustomOptions]);
 
   // ─── Print-Ready PNG (specialized: bleed + crop marks + safe zone + DPI) ────
@@ -624,12 +624,14 @@ export default function CustomizeDownloadPage() {
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const data = await res.json() as { id: string; url: string };
           if (!cancelled) setShareLink(`${window.location.origin}${data.url}`);
-        } catch {
+        } catch (err) {
           // Server unavailable — fall back to the long URL (may break in some
           // browsers, but at least the user has a link).
+          logger.warn('customize-download', 'Share link server unavailable, using inline URL', err);
           if (!cancelled) setShareLink(inlineUrl);
         }
-      } catch {
+      } catch (err) {
+        logger.warn('customize-download', 'Share link generation failed', err);
         if (!cancelled) setShareLink('');
       }
     })();
@@ -687,9 +689,9 @@ export default function CustomizeDownloadPage() {
             const bytes = new Uint8Array(bin.length);
             for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
             files['logo.png'] = bytes;
-          } catch {
+          } catch (err) {
             // Logo decode failed — skip it but still produce the JSON-only zip.
-            logger.warn('[CustomizeQR] Could not decode logo for design package; skipping logo.');
+            logger.warn('[CustomizeQR] Could not decode logo for design package; skipping logo.', err);
           }
         }
       }

@@ -65,6 +65,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { toast } from 'sonner';
+import { logger } from '@/lib/logger';
 
 // ─── Format Config ───────────────────────────────────────────────────────────
 
@@ -262,7 +263,8 @@ export default function BulkDownloadPanel() {
       const c = document.createElement('canvas');
       c.width = 1; c.height = 1;
       isWebPSupportedRef.current = c.toDataURL('image/webp').startsWith('data:image/webp');
-    } catch {
+    } catch (err) {
+      logger.warn('bulk-download', 'WebP support detection failed, defaulting to false', err);
       isWebPSupportedRef.current = false;
     }
   }, []);
@@ -295,7 +297,8 @@ export default function BulkDownloadPanel() {
       if (elapsed < 30) return 20;  // Good laptop
       if (elapsed < 60) return 10;  // Average device
       return 5;                      // Slow / budget device
-    } catch {
+    } catch (err) {
+      logger.warn('bulk-download', 'Device performance estimation failed, using default batch size', err);
       return 10; // Default fallback
     }
   }, []);
@@ -312,7 +315,7 @@ export default function BulkDownloadPanel() {
   const forceGCHint = useCallback(async () => {
     await new Promise(resolve => setTimeout(resolve, 0)); // Yield to main thread & GC
     if (typeof window !== 'undefined' && 'gc' in window) {
-      try { (window as unknown as { gc: () => void }).gc(); } catch { /* noop */ }
+      try { (window as unknown as { gc: () => void }).gc(); } catch { /* gc not available — expected */ }
     }
   }, []);
 
@@ -521,8 +524,9 @@ export default function BulkDownloadPanel() {
         try {
           QRCode.create(row.encodedContent, { errorCorrectionLevel: ecc });
           scanResults[row.id] = true;
-        } catch {
+        } catch (err) {
           scanResults[row.id] = false;
+          logger.warn('bulk-download', 'Scannability check failed for row', err);
         }
       }
       // Yield to main thread between batches so UI stays responsive
@@ -1063,7 +1067,7 @@ export default function BulkDownloadPanel() {
             // 🔴 FIX M3: Use toBlob (binary ArrayBuffer) instead of toDataURL (base64 string).
             // Base64 is 33% larger than binary, inflating ZIP assembly memory for large batches.
             const blob = await new Promise<Blob>((resolve, reject) => {
-              canvas.toBlob((b) => b ? resolve(b) : reject(new Error('PNG blob failed')), 'image/png', 1.0);
+              canvas.toBlob((b: Blob | null) => b ? resolve(b) : reject(new Error('PNG blob failed')), 'image/png', 1.0);
             });
             const arrayBuf = await blob.arrayBuffer();
             // ─── Step 6: Aggressive RAM Cleanup — free canvas + blob after data extraction ──
@@ -1075,7 +1079,7 @@ export default function BulkDownloadPanel() {
               canvas = addLabelToCanvas(canvas, getLabelText(row, i), qrOpts.color.dark, '#ffffff');
             }
             const blob = await new Promise<Blob>((resolve, reject) => {
-              canvas.toBlob((b) => b ? resolve(b) : reject(new Error('JPG blob failed')), 'image/jpeg', 0.92);
+              canvas.toBlob((b: Blob | null) => b ? resolve(b) : reject(new Error('JPG blob failed')), 'image/jpeg', 0.92);
             });
             const arrayBuf = await blob.arrayBuffer();
             // ─── Step 6: Aggressive RAM Cleanup — free canvas + blob after data extraction ──
@@ -1097,14 +1101,14 @@ export default function BulkDownloadPanel() {
                 });
               }
               const fbBlob = await new Promise<Blob>((resolve, reject) => {
-                canvas.toBlob((b) => b ? resolve(b) : reject(new Error('JPG fallback blob failed')), 'image/jpeg', 0.92);
+                canvas.toBlob((b: Blob | null) => b ? resolve(b) : reject(new Error('JPG fallback blob failed')), 'image/jpeg', 0.92);
               });
               const fbBuf = await fbBlob.arrayBuffer();
               canvas.width = 0; canvas.height = 0; canvas = null as unknown as HTMLCanvasElement;
               return { name: `${fileName}.jpg`, data: fbBuf, base64: false } as const;
             }
             const blob = await new Promise<Blob>((resolve, reject) => {
-              canvas.toBlob((b) => b ? resolve(b) : reject(new Error('WebP blob failed')), 'image/webp', 0.90);
+              canvas.toBlob((b: Blob | null) => b ? resolve(b) : reject(new Error('WebP blob failed')), 'image/webp', 0.90);
             });
             const arrayBuf = await blob.arrayBuffer();
             // ─── Step 6: Aggressive RAM Cleanup — free canvas + blob after data extraction ──
@@ -1351,7 +1355,7 @@ export default function BulkDownloadPanel() {
           canvas = addLabelToCanvas(canvas, getLabelText(row, idx), fg, '#ffffff');
         }
         const blob = await new Promise<Blob>((resolve, reject) => {
-          canvas.toBlob((b) => b ? resolve(b) : reject(new Error('JPG blob failed')), 'image/jpeg', 0.92);
+          canvas.toBlob((b: Blob | null) => b ? resolve(b) : reject(new Error('JPG blob failed')), 'image/jpeg', 0.92);
         });
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
@@ -1372,7 +1376,7 @@ export default function BulkDownloadPanel() {
           canvas = addLabelToCanvas(canvas, getLabelText(row, idx), fg, bg);
         }
         const blob = await new Promise<Blob>((resolve, reject) => {
-          canvas.toBlob((b) => b ? resolve(b) : reject(new Error('WebP blob failed')), 'image/webp', 0.90);
+          canvas.toBlob((b: Blob | null) => b ? resolve(b) : reject(new Error('WebP blob failed')), 'image/webp', 0.90);
         });
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
@@ -1474,8 +1478,9 @@ export default function BulkDownloadPanel() {
         setTimeout(() => URL.revokeObjectURL(url), 100);
       }
       toast.success(`Downloaded QR #${idx + 1}`);
-    } catch {
+    } catch (err) {
       toast.error('Download failed');
+      logger.warn('bulk-download', 'Single QR download failed', err);
     } finally {
       setDownloadingSingle(null);
     }
@@ -1521,8 +1526,9 @@ export default function BulkDownloadPanel() {
       } else {
         toast.error('Copy failed', { description: 'Please check clipboard permissions' });
       }
-    } catch {
+    } catch (err) {
       toast.error('Copy failed');
+      logger.warn('bulk-download', 'Bulk copy failed', err);
     }
   }, [validRows, copyMode, errorCorrectionLevel, foregroundColor, backgroundColor]);
 
@@ -1537,8 +1543,9 @@ export default function BulkDownloadPanel() {
           color: { dark: foregroundColor, light: backgroundColor },
         });
         printQR(dataUrl);
-      } catch {
+      } catch (err) {
         toast.error('Failed to generate QR for printing');
+        logger.warn('bulk-download', 'Print generation failed', err);
       }
     }
   }, [validRows, errorCorrectionLevel, foregroundColor, backgroundColor]);
@@ -1640,7 +1647,7 @@ export default function BulkDownloadPanel() {
           try {
             const pngBase64 = (await QRCode.toDataURL(row.encodedContent, { ...qrOpts, width: downloadSize, margin: qrMargin })).split(',')[1];
             folder.file(`${folderName}.png`, pngBase64, { base64: true });
-          } catch { /* skip */ }
+          } catch (err) { logger.warn('bulk-download', 'Failed to generate PNG for ZIP', err); }
 
           // 2. JPG
           try {
@@ -1651,9 +1658,7 @@ export default function BulkDownloadPanel() {
             folder.file(`${folderName}.jpg`, jpgBlob);
             // ─── Step 6: Aggressive RAM Cleanup — free canvas + blob after ZIP add ──
             jpgCanvas.width = 0; jpgCanvas.height = 0; jpgCanvas = null as unknown as HTMLCanvasElement;
-          } catch { /* skip */ }
-
-          // 3. WebP
+          } catch (err) { logger.warn('bulk-download', 'Failed to generate JPG for ZIP', err); }
           try {
             let webpCanvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: downloadSize, margin: qrMargin });
             const webpBlob = await new Promise<Blob>((resolve, reject) => {
@@ -1662,9 +1667,7 @@ export default function BulkDownloadPanel() {
             folder.file(`${folderName}.webp`, webpBlob);
             // ─── Step 6: Aggressive RAM Cleanup — free canvas + blob after ZIP add ──
             webpCanvas.width = 0; webpCanvas.height = 0; webpCanvas = null as unknown as HTMLCanvasElement;
-          } catch { /* skip */ }
-
-          // 4. Transparent PNG
+          } catch (err) { logger.warn('bulk-download', 'Failed to generate WebP for ZIP', err); }
           try {
             let tCanvas = document.createElement('canvas');
             const srcCanvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: downloadSize, margin: qrMargin, color: { ...qrOpts.color, light: '#ffffff' } });
@@ -1696,7 +1699,7 @@ export default function BulkDownloadPanel() {
             folder.file(`${folderName}-transparent.png`, tBlob);
             // ─── Step 6: Aggressive RAM Cleanup — free canvases after ZIP add ──
             tCanvas.width = 0; tCanvas.height = 0; tCanvas = null as unknown as HTMLCanvasElement;
-          } catch { /* skip */ }
+          } catch (err) { logger.warn('bulk-download', 'Failed to generate transparent PNG for ZIP', err); }
         }));
 
         // ─── Enterprise: Collect verification data for each row in this batch ──
@@ -1748,20 +1751,20 @@ export default function BulkDownloadPanel() {
           try {
             const svgString = await QRCode.toString(row.encodedContent, { ...qrOpts, type: 'svg', margin: qrMargin });
             folder.file(`${folderName}.svg`, svgString);
-          } catch { /* skip */ }
+          } catch (err) { logger.warn('bulk-download', 'Failed to generate SVG for ZIP', err); }
 
           // 6. PDF — heavy: dynamic jsPDF import + canvas rendering
           try {
             const pdfBlob = await generatePdfBlob(row.encodedContent, i, includeLabel ? getLabelText(row, i) : undefined);
             folder.file(`${folderName}.pdf`, pdfBlob);
             // ─── Step 6: Aggressive RAM Cleanup — free PDF blob after ZIP add ──
-          } catch { /* skip */ }
+          } catch (err) { logger.warn('bulk-download', 'Failed to generate PDF for ZIP', err); }
 
           // 7. EPS — heavy: PostScript rectangle string concatenation
           try {
             const epsString = generateEpsString(row.encodedContent, i);
             folder.file(`${folderName}.eps`, epsString);
-          } catch { /* skip */ }
+          } catch (err) { logger.warn('bulk-download', 'Failed to generate EPS for ZIP', err); }
         }));
 
         // Yield to main thread between heavy batches — critical for preventing UI freeze

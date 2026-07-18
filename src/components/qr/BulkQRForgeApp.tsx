@@ -36,6 +36,13 @@ import BulkDataEntry from '@/components/qr/BulkDataEntry';
 import BulkQRPreview from '@/components/qr/BulkQRPreview';
 import BulkDownloadPanel from '@/components/qr/BulkDownloadPanel';
 
+// ─── Brand Configuration ────────────────────────────────────────────────────
+
+const BRAND = {
+  prefix: 'qrforge' as const,
+  displayName: 'QRForge' as const,
+};
+
 // ─── Hero Header (matches QR Generator style) ────────────────────────────
 
 function BulkHeroHeader() {
@@ -160,8 +167,8 @@ function BulkStepContent() {
           </div>
           {/* Mobile: QR stays visible at top, controls scroll below */}
           <div className="flex-1 min-h-0 flex flex-col md:hidden">
-            {/* QR area — 40% of viewport (consistent with Single QR) */}
-            <div className="shrink-0 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to relative overflow-hidden" style={{ height: '40vh' }}>
+            {/* QR area — 42% of viewport (consistent with Bulk QR) */}
+            <div className="shrink-0 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to relative overflow-hidden" style={{ height: '42vh' }}>
               <BulkQRPreview showcase />
             </div>
             {/* Controls area — scrolls within remaining space */}
@@ -217,7 +224,7 @@ function BulkFooter() {
             🔒 Zero-knowledge · No server processing · Your data never leaves your device
           </p>
           <p className="text-xs sm:text-xs text-muted-foreground/40">
-            QRForge BULK &middot; Free Bulk QR Code Generator &middot; No Watermarks &middot; 100% Browser-Based
+            {BRAND.displayName} BULK &middot; Free Bulk QR Code Generator &middot; No Watermarks &middot; 100% Browser-Based
           </p>
         </div>
       </div>
@@ -376,7 +383,7 @@ function useBulkKeyboardShortcuts() {
 
 // ─── Session Persistence (Auto-save to IndexedDB — Enterprise Grade) ──────────
 
-const IDB_KEY = 'qrforge-bulk-session';
+const IDB_KEY = `${BRAND.prefix}-bulk-session`;
 
 function useSessionPersistence() {
   const hasRestored = useRef(false);
@@ -506,7 +513,7 @@ function useSessionPersistence() {
           store.setDownloadFormat(data.downloadFormat || 'png');
           store.setDownloadSize(data.downloadSize || 512);
           store.setErrorCorrectionLevel(data.errorCorrectionLevel || 'M');
-          store.setFilename(data.filename || 'qrforge-bulk');
+          store.setFilename(data.filename || `${BRAND.prefix}-bulk`);
           store.setIncludeDate(data.includeDate || false);
           store.setForegroundColor(data.foregroundColor || '#000000');
           store.setBackgroundColor(data.backgroundColor || '#ffffff');

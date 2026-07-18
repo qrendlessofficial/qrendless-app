@@ -10,6 +10,7 @@ import { create } from 'zustand';
 import { createAutoSave } from './auto-save';
 import { toast } from 'sonner';
 import { getTypeById } from '@/lib/qr-types';
+import { logger } from '@/lib/logger';
 
 export type BulkStep = 'choose-type' | 'bulk-data' | 'download';
 
@@ -1097,8 +1098,9 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
           changed = true;
           return { ...row, encodedContent, status: 'done' as const, dataUrl: null, error: undefined };
         }
-      } catch {
+      } catch (err) {
         // Encoding failed — leave as pending
+        logger.warn('bulk-store', 'Failed to encode row data', err);
       }
       return row;
     });

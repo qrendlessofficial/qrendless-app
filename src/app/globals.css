@@ -61,6 +61,51 @@
   --color-error-foreground: var(--error-foreground);
   --color-info: var(--info);
   --color-info-foreground: var(--info-foreground);
+  /* ─── Semantic Shade Scales ─── */
+  --color-success-50: var(--success-50);
+  --color-success-100: var(--success-100);
+  --color-success-200: var(--success-200);
+  --color-success-300: var(--success-300);
+  --color-success-400: var(--success-400);
+  --color-success-500: var(--success-500);
+  --color-success-600: var(--success-600);
+  --color-success-700: var(--success-700);
+  --color-success-800: var(--success-800);
+  --color-success-900: var(--success-900);
+  --color-success-950: var(--success-950);
+  --color-warning-50: var(--warning-50);
+  --color-warning-100: var(--warning-100);
+  --color-warning-200: var(--warning-200);
+  --color-warning-300: var(--warning-300);
+  --color-warning-400: var(--warning-400);
+  --color-warning-500: var(--warning-500);
+  --color-warning-600: var(--warning-600);
+  --color-warning-700: var(--warning-700);
+  --color-warning-800: var(--warning-800);
+  --color-warning-900: var(--warning-900);
+  --color-warning-950: var(--warning-950);
+  --color-error-50: var(--error-50);
+  --color-error-100: var(--error-100);
+  --color-error-200: var(--error-200);
+  --color-error-300: var(--error-300);
+  --color-error-400: var(--error-400);
+  --color-error-500: var(--error-500);
+  --color-error-600: var(--error-600);
+  --color-error-700: var(--error-700);
+  --color-error-800: var(--error-800);
+  --color-error-900: var(--error-900);
+  --color-error-950: var(--error-950);
+  --color-info-50: var(--info-50);
+  --color-info-100: var(--info-100);
+  --color-info-200: var(--info-200);
+  --color-info-300: var(--info-300);
+  --color-info-400: var(--info-400);
+  --color-info-500: var(--info-500);
+  --color-info-600: var(--info-600);
+  --color-info-700: var(--info-700);
+  --color-info-800: var(--info-800);
+  --color-info-900: var(--info-900);
+  --color-info-950: var(--info-950);
   /* ─── Layout Tokens ─── */
   --color-header-bg: var(--header-bg);
   --color-header-border: var(--header-border);
@@ -117,10 +162,61 @@
   /* Info: Sky 500 (#0ea5e9) — matches existing sky-500 usage */
   --info: oklch(0.693 0.167 233.138);
   --info-foreground: oklch(0.99 0 0);
+  /* ─── Semantic Shade Scales (Light Mode) ─── */
+  /* These provide the same granular shade control that raw Tailwind colors offer,
+     but through named semantic tokens. Currently maps 1:1 to Tailwind defaults.
+     Future: adjust these scales to re-theme success/warning/error/info from one place. */
+  --success-50: oklch(0.979 0.021 166.113);
+  --success-100: oklch(0.950 0.052 163.051);
+  --success-200: oklch(0.905 0.093 164.150);
+  --success-300: oklch(0.845 0.143 164.978);
+  --success-400: oklch(0.765 0.163 163.225);
+  --success-500: oklch(0.596 0.145 163.225);
+  --success-600: oklch(0.508 0.118 165.612);
+  --success-700: oklch(0.418 0.095 163.225);
+  --success-800: oklch(0.323 0.078 163.225);
+  --success-900: oklch(0.242 0.059 163.225);
+  --success-950: oklch(0.147 0.049 163.225);
+  --warning-50: oklch(0.987 0.022 95.277);
+  --warning-100: oklch(0.973 0.071 103.193);
+  --warning-200: oklch(0.945 0.129 101.437);
+  --warning-300: oklch(0.908 0.179 98.852);
+  --warning-400: oklch(0.85 0.159 79.874);
+  --warning-500: oklch(0.769 0.159 79.874);
+  --warning-600: oklch(0.666 0.143 58.235);
+  --warning-700: oklch(0.555 0.124 55.808);
+  --warning-800: oklch(0.448 0.104 48.415);
+  --warning-900: oklch(0.361 0.083 48.415);
+  --warning-950: oklch(0.261 0.064 48.415);
+  --error-50: oklch(0.971 0.014 25.426);
+  --error-100: oklch(0.937 0.035 23.960);
+  --error-200: oklch(0.881 0.079 21.150);
+  --error-300: oklch(0.813 0.140 22.016);
+  --error-400: oklch(0.704 0.191 22.216);
+  --error-500: oklch(0.637 0.237 25.331);
+  --error-600: oklch(0.553 0.215 24.891);
+  --error-700: oklch(0.472 0.185 23.960);
+  --error-800: oklch(0.391 0.149 22.016);
+  --error-900: oklch(0.322 0.115 21.150);
+  --error-950: oklch(0.229 0.083 21.150);
+  --info-50: oklch(0.977 0.018 220.924);
+  --info-100: oklch(0.951 0.041 228.863);
+  --info-200: oklch(0.901 0.076 228.057);
+  --info-300: oklch(0.841 0.119 227.759);
+  --info-400: oklch(0.746 0.167 233.138);
+  --info-500: oklch(0.693 0.167 233.138);
+  --info-600: oklch(0.588 0.148 233.138);
+  --info-700: oklch(0.494 0.130 233.138);
+  --info-800: oklch(0.408 0.109 233.138);
+  --info-900: oklch(0.341 0.090 233.138);
+  --info-950: oklch(0.239 0.068 233.138);
   /* ─── Layout Tokens ─── */
   --header-bg: oklch(0.995 0.002 269);
   --header-border: oklch(0.915 0.012 269);
   --header-height: 57px; /* h-14 (56px) + 1px border-b */
+  /* ─── Checker Tokens (Light Mode) ─── */
+  --checker-light: oklch(0.915 0.002 269);
+  --checker-dark: oklch(0.30 0.01 269);
 }
 
 .dark {
@@ -174,10 +270,58 @@
   /* Info: Sky 400 (#38bdf8) — lighter for dark bg */
   --info: oklch(0.746 0.167 233.138);
   --info-foreground: oklch(0.13 0.015 269);
+  /* ─── Semantic Shade Scales (Dark Mode) ─── */
+  --success-50: oklch(0.147 0.049 163.225);
+  --success-100: oklch(0.242 0.059 163.225);
+  --success-200: oklch(0.323 0.078 163.225);
+  --success-300: oklch(0.418 0.095 163.225);
+  --success-400: oklch(0.765 0.163 163.225);
+  --success-500: oklch(0.639 0.157 163.225);
+  --success-600: oklch(0.508 0.118 165.612);
+  --success-700: oklch(0.418 0.095 163.225);
+  --success-800: oklch(0.323 0.078 163.225);
+  --success-900: oklch(0.242 0.059 163.225);
+  --success-950: oklch(0.147 0.049 163.225);
+  --warning-50: oklch(0.261 0.064 48.415);
+  --warning-100: oklch(0.361 0.083 48.415);
+  --warning-200: oklch(0.448 0.104 48.415);
+  --warning-300: oklch(0.555 0.124 55.808);
+  --warning-400: oklch(0.85 0.159 79.874);
+  --warning-500: oklch(0.796 0.143 48.415);
+  --warning-600: oklch(0.666 0.143 58.235);
+  --warning-700: oklch(0.555 0.124 55.808);
+  --warning-800: oklch(0.448 0.104 48.415);
+  --warning-900: oklch(0.361 0.083 48.415);
+  --warning-950: oklch(0.261 0.064 48.415);
+  --error-50: oklch(0.229 0.083 21.150);
+  --error-100: oklch(0.322 0.115 21.150);
+  --error-200: oklch(0.391 0.149 22.016);
+  --error-300: oklch(0.472 0.185 23.960);
+  --error-400: oklch(0.704 0.191 22.216);
+  --error-500: oklch(0.622 0.215 22.016);
+  --error-600: oklch(0.553 0.215 24.891);
+  --error-700: oklch(0.472 0.185 23.960);
+  --error-800: oklch(0.391 0.149 22.016);
+  --error-900: oklch(0.322 0.115 21.150);
+  --error-950: oklch(0.229 0.083 21.150);
+  --info-50: oklch(0.239 0.068 233.138);
+  --info-100: oklch(0.341 0.090 233.138);
+  --info-200: oklch(0.408 0.109 233.138);
+  --info-300: oklch(0.494 0.130 233.138);
+  --info-400: oklch(0.746 0.167 233.138);
+  --info-500: oklch(0.686 0.162 233.138);
+  --info-600: oklch(0.588 0.148 233.138);
+  --info-700: oklch(0.494 0.130 233.138);
+  --info-800: oklch(0.408 0.109 233.138);
+  --info-900: oklch(0.341 0.090 233.138);
+  --info-950: oklch(0.239 0.068 233.138);
   /* ─── Layout Tokens (Dark Mode) ─── */
   --header-bg: oklch(0.13 0.015 269);
   --header-border: oklch(1 0 0 / 10%);
   --header-height: 57px;
+  /* ─── Checker Tokens (Dark Mode) ─── */
+  --checker-light: oklch(0.30 0.01 269);
+  --checker-dark: oklch(0.20 0.01 269);
 }
 
 @layer base {
@@ -302,20 +446,20 @@
 /* Checkered background for transparent PNG preview */
 .bg-checkered {
   background-image:
-    linear-gradient(45deg, #e0e0e0 25%, transparent 25%),
-    linear-gradient(-45deg, #e0e0e0 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, #e0e0e0 75%),
-    linear-gradient(-45deg, transparent 75%, #e0e0e0 75%);
+    linear-gradient(45deg, var(--checker-light) 25%, transparent 25%),
+    linear-gradient(-45deg, var(--checker-light) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, var(--checker-light) 75%),
+    linear-gradient(-45deg, transparent 75%, var(--checker-light) 75%);
   background-size: 12px 12px;
   background-position: 0 0, 0 6px, 6px -6px, -6px 0px;
 }
 
 .dark .bg-checkered {
   background-image:
-    linear-gradient(45deg, #3a3a3a 25%, transparent 25%),
-    linear-gradient(-45deg, #3a3a3a 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, #3a3a3a 75%),
-    linear-gradient(-45deg, transparent 75%, #3a3a3a 75%);
+    linear-gradient(45deg, var(--checker-dark) 25%, transparent 25%),
+    linear-gradient(-45deg, var(--checker-dark) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, var(--checker-dark) 75%),
+    linear-gradient(-45deg, transparent 75%, var(--checker-dark) 75%);
 }
 
 /* QR pulse animation — moved from inline style for performance */
@@ -357,7 +501,7 @@
 
 /* Skeleton shimmer animation for loading states */
 .skeleton-shimmer {
-  background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.08) 50%, transparent 100%);
+  background: linear-gradient(90deg, transparent 0%, oklch(1 0 0 / 8%) 50%, transparent 100%);
   background-size: 200% 100%;
   animation: shimmer 1.5s ease-in-out infinite;
 }

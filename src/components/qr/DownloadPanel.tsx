@@ -68,6 +68,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { toast } from 'sonner';
+import { logger } from '@/lib/logger';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
 import JSZip from 'jszip';
@@ -557,7 +558,7 @@ export default function DownloadPanel() {
 
   // ── Memoized computed values (avoid IIFEs in JSX) ──
   const contrastRatio = useMemo(() => {
-    try { return getContrastRatio(foregroundColor, backgroundColor); } catch { return 21; }
+    try { return getContrastRatio(foregroundColor, backgroundColor); } catch (err) { logger.warn('download', 'Contrast ratio calculation failed', err); return 21; }
   }, [foregroundColor, backgroundColor]);
   const recommendedECCLevel = useMemo(() => recommendECC(downloadSize), [downloadSize]);
   const printSizeMm = useMemo(() => Math.round((downloadSize / 300) * 25.4), [downloadSize]);
@@ -815,8 +816,9 @@ export default function DownloadPanel() {
           );
           const suffix = fmt === 'png-transparent' ? 'transparent' : fmt;
           zip.file(`${safeName}_${suffix}.${ext}`, blob);
-        } catch {
+        } catch (err) {
           // Skip failed formats silently
+          logger.warn('download', 'ZIP: failed to generate format', err);
         }
       }
 
@@ -902,8 +904,9 @@ export default function DownloadPanel() {
       } else {
         toast.error('Copy failed', { description: 'Please check clipboard permissions' });
       }
-    } catch {
+    } catch (err) {
       toast.error('Copy failed');
+      logger.warn('download', 'Copy to clipboard failed', err);
     } finally {
       setCopying(false);
       setCopyPopoverOpen(false);

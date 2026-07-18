@@ -18,12 +18,14 @@
 
 import { create } from 'zustand';
 import { createAutoSave } from './auto-save';
+import type { ErrorCorrection, DownloadFormat } from '@/lib/shared-types';
+import { logger } from '@/lib/logger';
 
 // ─── Types ──────────────────────────────────────────────────────────────────────
 
 export type QualityLevel = 's' | 'm' | 'l' | 'xl' | '2k' | '4k';
-export type OutputFormat = 'png' | 'jpg' | 'webp' | 'png-transparent' | 'svg' | 'pdf' | 'eps';
-export type ErrorCorrection = 'L' | 'M' | 'Q' | 'H';
+export type OutputFormat = DownloadFormat; // Backward-compatible alias
+export type { ErrorCorrection };
 export type EnhancementLevel = 'low' | 'medium' | 'high' | 'ultra';
 export type EnhancementType = 'sharpen' | 'upscale' | 'repair' | 'all';
 export type DeviceSpeed = 'fast' | 'average' | 'slow';
@@ -189,8 +191,9 @@ class BlobCache {
       }
       const blob = new Blob([ab], { type: mime });
       this.set(key, blob);
-    } catch {
+    } catch (err) {
       // If conversion fails, don't cache — the key will return null on get()
+      logger.warn('converter-store', 'Failed to cache data URL as blob', err);
     }
     return key;
   }

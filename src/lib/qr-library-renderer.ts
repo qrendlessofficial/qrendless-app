@@ -1524,8 +1524,9 @@ export async function generateLibraryQR(options: LibraryQROptions): Promise<Libr
             // Bottom-left
             drawPremiumCornerOverlay(ctx, options.cornerSquareType, options.cornerDotType,
               0, (moduleCount - FINDER_SIZE) * moduleSize, moduleSize, cornerSqColor, cornerDtColor, options.backgroundColor);
-          } catch {
+          } catch (err) {
             // If module count calculation fails, skip premium overlay
+            logger.warn('qr-library', 'Module count calculation failed, skipping premium overlay', err);
           }
         }
       }
@@ -1564,8 +1565,9 @@ export async function generateLibraryQR(options: LibraryQROptions): Promise<Libr
         svgString = serializer.serializeToString(svgEl);
       }
       try { document.body.removeChild(svgContainer); } catch {}
-    } catch {
+    } catch (err) {
       // SVG export failed, that's ok
+      logger.warn('qr-library', 'SVG export failed', err);
     }
 
     return {
@@ -1694,14 +1696,14 @@ export async function generateLibraryQRForExport(
               (moduleCount - FINDER_SIZE) * moduleSize, 0, moduleSize, cornerSqColor, cornerDtColor, options.backgroundColor);
             drawPremiumCornerOverlay(ctx, options.cornerSquareType, options.cornerDotType,
               0, (moduleCount - FINDER_SIZE) * moduleSize, moduleSize, cornerSqColor, cornerDtColor, options.backgroundColor);
-          } catch {
+          } catch (err) {
             // If module count calculation fails, skip premium overlay
+            logger.warn('qr-library', 'Module count calculation failed in export, skipping overlay', err);
           }
         }
       }
     }
 
-    // For raster formats, get blob from the rendered canvas
     const extension: LibExtension = format === 'jpg' ? 'jpeg' : format;
     const blob = await qrCode.getRawData(extension);
 
@@ -1818,14 +1820,17 @@ export async function downloadLibraryQR(
               (moduleCount - FINDER_SIZE) * moduleSize, 0, moduleSize, cornerSqColor, cornerDtColor, options.backgroundColor);
             drawPremiumCornerOverlay(ctx, options.cornerSquareType, options.cornerDotType,
               0, (moduleCount - FINDER_SIZE) * moduleSize, moduleSize, cornerSqColor, cornerDtColor, options.backgroundColor);
-          } catch {
+          } catch (err) {
             // If module count calculation fails, skip premium overlay
+            logger.warn('qr-library', 'Module count calculation failed in download, skipping overlay', err);
           }
         }
+      }
 
-        // Download the modified canvas
-        const mimeType = format === 'jpg' ? 'image/jpeg' : format === 'webp' ? 'image/webp' : 'image/png';
-        const ext = format === 'jpg' ? 'jpg' : format;
+      // Download the modified canvas
+      const mimeType = format === 'jpg' ? 'image/jpeg' : format === 'webp' ? 'image/webp' : 'image/png';
+      const ext = format === 'jpg' ? 'jpg' : format;
+      if (canvas) {
         canvas.toBlob((blob) => {
           if (blob) {
             const url = URL.createObjectURL(blob);
@@ -1839,10 +1844,10 @@ export async function downloadLibraryQR(
           }
           try { document.body.removeChild(dlContainer); } catch {}
         }, mimeType);
-        return;
       }
-      try { document.body.removeChild(dlContainer); } catch {}
+      return;
     }
+    try { document.body.removeChild(dlContainer); } catch {}
 
     const extension: LibExtension = format === 'jpg' ? 'jpeg' : format;
     await qrCode.download({

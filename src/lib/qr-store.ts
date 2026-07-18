@@ -6,8 +6,10 @@
 import { create } from 'zustand';
 import { createAutoSave } from './auto-save';
 import { getTypeById } from '@/lib/qr-types';
+import type { AppStep, ErrorCorrection as ErrorCorrectionType, DownloadFormat } from '@/lib/shared-types';
 
-export type AppStep = 'choose-type' | 'enter-data' | 'download';
+// Re-export for backward compatibility — other files may import AppStep from this store
+export type { AppStep };
 
 interface QRState {
   // Current step in the flow
@@ -50,12 +52,12 @@ interface QRState {
   clearQRResult: () => void;
 
   // Download settings
-  downloadFormat: 'png' | 'svg' | 'pdf' | 'eps' | 'jpg' | 'webp' | 'png-transparent';
-  setDownloadFormat: (format: 'png' | 'svg' | 'pdf' | 'eps' | 'jpg' | 'webp' | 'png-transparent') => void;
+  downloadFormat: DownloadFormat;
+  setDownloadFormat: (format: DownloadFormat) => void;
   downloadSize: number;
   setDownloadSize: (size: number) => void;
-  errorCorrectionLevel: 'L' | 'M' | 'Q' | 'H';
-  setErrorCorrectionLevel: (level: 'L' | 'M' | 'Q' | 'H') => void;
+  errorCorrectionLevel: ErrorCorrectionType;
+  setErrorCorrectionLevel: (level: ErrorCorrectionType) => void;
   filename: string;
   setFilename: (name: string) => void;
   includeDate: boolean;

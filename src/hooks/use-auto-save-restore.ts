@@ -37,6 +37,7 @@ import {
   type AutoSaveOptions,
 } from '@/lib/auto-save';
 import { parseShareLink, addHistory, generateToolPreview } from '@/lib/tool-collections';
+import { logger } from '@/lib/logger';
 
 export interface PersistenceApi {
   /** Human-readable age of the saved draft, or null if no draft. */
@@ -116,14 +117,16 @@ export function useAutoSaveRestore<T extends Record<string, unknown>>(
               sharedState,
               generateToolPreview(optionsRef.current.toolKey, sharedState)
             );
-          } catch {
+          } catch (err) {
             /* history is best-effort */
+            logger.warn('state-restore', 'Failed to add shared design to history', err);
           }
         }
         return; // skip draft peek — share link wins
       }
-    } catch {
+    } catch (err) {
       /* share-link parse failure — fall through to draft peek */
+      logger.warn('state-restore', 'Failed to parse share link', err);
     }
 
     // ── 2. Peek at saved draft (read metadata, DON'T apply, DON'T arm) ──
@@ -138,7 +141,8 @@ export function useAutoSaveRestore<T extends Record<string, unknown>>(
         // No draft — arm immediately so new work saves.
         armAutoSave(key);
       }
-    } catch {
+    } catch (err) {
+      logger.warn('state-restore', 'Failed to peek at saved draft', err);
       armAutoSave(key); // arm on error to be safe
     }
   }, []);
@@ -149,7 +153,8 @@ export function useAutoSaveRestore<T extends Record<string, unknown>>(
       const result = restoreAutoSave(store, key, optionsRef.current);
       setDraftAge(null); // banner dismissed — draft is now applied
       return result.restored;
-    } catch {
+    } catch (err) {
+      logger.warn('state-restore', 'Failed to restore draft', err);
       armAutoSave(key);
       setDraftAge(null);
       return false;

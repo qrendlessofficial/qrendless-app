@@ -18,6 +18,7 @@ import {
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import { logger } from '@/lib/logger';
+import { downloadBlob } from '@/lib/download-utils';
 
 const FORMAT_OPTIONS: { id: ExportFormat; label: string; icon: React.ElementType; desc: string }[] = [
   { id: 'png', label: 'PNG', icon: Image, desc: 'Raster, transparent' },
@@ -322,17 +323,4 @@ function downloadDataUrl(dataUrl: string, filename: string) {
   });
 }
 
-function downloadBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  requestAnimationFrame(() => {
-    setTimeout(() => {
-      URL.revokeObjectURL(url);
-      try { document.body.removeChild(link); } catch {}
-    }, 100);
-  });
-}
+

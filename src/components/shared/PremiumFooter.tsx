@@ -161,7 +161,7 @@ export default function PremiumFooter() {
 
   return (
     <>
-      <footer className="bg-muted/40 border-t border-border/50 mt-auto" role="contentinfo">
+      <footer className="bg-muted/40 border-t border-border/50 mt-auto pb-[max(1.5rem,env(safe-area-inset-bottom))]" role="contentinfo">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
           {/* ═══════════════════════════════════════════════════════════════════
