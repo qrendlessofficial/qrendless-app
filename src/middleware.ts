@@ -53,6 +53,7 @@ const rateLimitMap = new Map<string, RateRecord>();
 // Per-route rate limit configuration (requests per minute per IP)
 const RATE_LIMITS: Record<string, { windowMs: number; maxRequests: number }> = {
   '/api/scan': { windowMs: 60_000, maxRequests: 15 }, // CPU-intensive: 15/min
+  '/api/contact': { windowMs: 60_000, maxRequests: 3 }, // Form submissions: 3/min (spam protection)
   '/api/qr/share': { windowMs: 60_000, maxRequests: 10 }, // DB writes: 10/min
   default: { windowMs: 60_000, maxRequests: 30 }, // General API: 30/min
 };
