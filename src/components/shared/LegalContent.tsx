@@ -83,7 +83,22 @@ export function PrivacyPolicyContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">5. Third-Party Services</h3>
-        <p>Our website may contain links to third-party websites or services. We are not responsible for the privacy practices of these external sites. We encourage you to review their privacy policies before providing any personal information.</p>
+        <p>Our website uses certain Google services to operate, analyze traffic, and display advertisements. These services may collect information sent by your browser as part of a web page request, such as cookies or your IP address. We do not control the data collected by these third-party services.</p>
+        <div className="mt-3 space-y-3">
+          <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
+            <p className="text-foreground font-semibold text-xs">Google Search Console</p>
+            <p className="text-xs mt-1">We use Google Search Console to monitor and maintain our site&apos;s presence in Google Search results. It helps us understand how Google indexes our pages and identify technical issues. Google may collect your IP address and browser data when you visit our site for this purpose. <a href="https://policies.google.com/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a></p>
+          </div>
+          <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
+            <p className="text-foreground font-semibold text-xs">Google Analytics</p>
+            <p className="text-xs mt-1">We use Google Analytics to understand how visitors interact with our website. It collects data such as pages visited, time spent on site, and traffic sources. This data is aggregated and anonymized — we cannot identify individual users. Google Analytics uses cookies to collect this data. <a href="https://policies.google.com/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a> | <a href="https://tools.google.com/dlpage/gaoptout" className="text-primary underline" target="_blank" rel="noopener noreferrer">Opt Out of Google Analytics</a></p>
+          </div>
+          <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
+            <p className="text-foreground font-semibold text-xs">Google Tag Manager</p>
+            <p className="text-xs mt-1">We use Google Tag Manager to manage the deployment of tracking and analytics scripts on our website. Tag Manager itself does not collect personal data — it only delivers tags (like Google Analytics and AdSense) to your browser. The data collection is governed by the individual services. <a href="https://policies.google.com/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a></p>
+          </div>
+        </div>
+        <p className="mt-3">Our website may also contain links to other third-party websites or services. We are not responsible for the privacy practices of these external sites. We encourage you to review their privacy policies before providing any personal information.</p>
       </section>
 
       <section>
@@ -100,23 +115,42 @@ export function PrivacyPolicyContent() {
       </section>
 
       <section>
-        <h3 className="text-foreground font-bold text-lg mb-3">7. Children&apos;s Privacy</h3>
-        <p>Our Service is suitable for users of all ages. Since we do not collect personal information, we do not knowingly collect data from children under 13. No parental consent is required to use our Service.</p>
+        <h3 className="text-foreground font-bold text-lg mb-3">7. Google Services &amp; Your Rights</h3>
+        <p>The Google services we use (Search Console, Analytics, Tag Manager, AdSense) are provided by Google LLC and are subject to Google&apos;s Privacy Policy. Under applicable data protection laws (including GDPR), you have the following rights:</p>
+        <ul className="list-disc pl-5 mt-3 space-y-2">
+          <li><strong className="text-foreground">Right to Access:</strong> You can request information about the personal data Google processes about you</li>
+          <li><strong className="text-foreground">Right to Erasure:</strong> You can request Google to delete your personal data</li>
+          <li><strong className="text-foreground">Right to Object:</strong> You can object to Google&apos;s processing of your data for advertising purposes</li>
+          <li><strong className="text-foreground">Right to Data Portability:</strong> You can request a copy of your data in a machine-readable format</li>
+        </ul>
+        <p className="mt-3">To exercise these rights, visit <a href="https://myaccount.google.com/" className="text-primary underline" target="_blank" rel="noopener noreferrer">your Google Account settings</a> or Google&apos;s <a href="https://policies.google.com/privacy/partners" className="text-primary underline" target="_blank" rel="noopener noreferrer">Privacy Controls</a>. You can also opt out of Google Analytics by installing the <a href="https://tools.google.com/dlpage/gaoptout" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Analytics Opt-out Browser Add-on</a>.</p>
       </section>
 
       <section>
-        <h3 className="text-foreground font-bold text-lg mb-3">8. Security</h3>
-        <p>While no method of transmission over the Internet is 100% secure, we take pride in our zero-data architecture. Since we never receive or store your data, there is nothing to breach, leak, or hack on our end. Your data remains on your device at all times.</p>
+        <h3 className="text-foreground font-bold text-lg mb-3">8. Children&apos;s Privacy</h3>
+        <p>Our Service is suitable for users of all ages. We do not knowingly collect personal information from children under 13. Google&apos;s advertising services are not directed at children under 13, and we do not allow Google to personalize ads for users we know are under 13. No parental consent is required to use our Service.</p>
       </section>
 
       <section>
-        <h3 className="text-foreground font-bold text-lg mb-3">9. Changes to This Policy</h3>
+        <h3 className="text-foreground font-bold text-lg mb-3">9. Data Retention &amp; Transfers</h3>
+        <p>Google services may store data on servers located outside your country of residence. Google adheres to appropriate data transfer frameworks (such as EU-US Data Privacy Framework). For details on how Google handles data transfers, see <a href="https://policies.google.com/privacy/frameworks" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google&apos;s Data Transfer Frameworks</a>.</p>
+        <p className="mt-2">Our own database (contact form submissions) is stored locally and deleted after 90 days. We do not transfer your personal data internationally.</p>
+      </section>
+
+      <section>
+        <h3 className="text-foreground font-bold text-lg mb-3">10. Security</h3>
+        <p>While no method of transmission over the Internet is 100% secure, we take pride in our zero-data architecture. Your QR code data never leaves your device. Contact form submissions are stored in our secure database and protected by industry-standard access controls. Google services use encryption and security measures as described in their respective policies.</p>
+      </section>
+
+      <section>
+        <h3 className="text-foreground font-bold text-lg mb-3">11. Changes to This Policy</h3>
         <p>We may update this Privacy Policy from time to time. Changes will be posted on this page with an updated revision date. Your continued use of the Service after changes constitutes acceptance of the updated policy.</p>
       </section>
 
       <section>
-        <h3 className="text-foreground font-bold text-lg mb-3">10. Contact Us</h3>
-        <p>If you have questions about this Privacy Policy, please contact us at <strong className="text-foreground">privacy@qrendless.pro</strong></p>
+        <h3 className="text-foreground font-bold text-lg mb-3">12. Contact Us</h3>
+        <p>If you have questions about this Privacy Policy or your data rights, please contact us at <strong className="text-foreground">privacy@qrendless.pro</strong></p>
+        <p className="mt-2">For Google-specific privacy concerns, you can also contact Google directly at <a href="https://support.google.com/policies/" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Privacy Support</a>.</p>
       </section>
     </div>
   );
@@ -178,22 +212,34 @@ export function TermsOfServiceContent() {
       </section>
 
       <section>
-        <h3 className="text-foreground font-bold text-lg mb-3">8. Modifications</h3>
+        <h3 className="text-foreground font-bold text-lg mb-3">8. Third-Party Services &amp; Google</h3>
+        <p>Our Service uses the following Google services to operate and improve:</p>
+        <ul className="list-disc pl-5 mt-3 space-y-2">
+          <li><strong className="text-foreground">Google Search Console:</strong> To monitor our site&apos;s indexing and search performance</li>
+          <li><strong className="text-foreground">Google Analytics:</strong> To understand how visitors use our site (data is anonymized and aggregated)</li>
+          <li><strong className="text-foreground">Google Tag Manager:</strong> To manage analytics and advertising script deployment</li>
+          <li><strong className="text-foreground">Google AdSense:</strong> To display advertisements that support our free service</li>
+        </ul>
+        <p className="mt-3">These services are governed by Google&apos;s Terms of Service and Privacy Policy (<a href="https://policies.google.com/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">https://policies.google.com/privacy</a>). By using our Service, you also agree to Google&apos;s applicable terms for these services. You can manage your Google privacy settings at <a href="https://myaccount.google.com/" className="text-primary underline" target="_blank" rel="noopener noreferrer">your Google Account</a>.</p>
+      </section>
+
+      <section>
+        <h3 className="text-foreground font-bold text-lg mb-3">9. Modifications</h3>
         <p>We reserve the right to modify these Terms at any time. Changes will be effective immediately upon posting. Your continued use of the Service after modifications constitutes acceptance of the revised Terms.</p>
       </section>
 
       <section>
-        <h3 className="text-foreground font-bold text-lg mb-3">9. Termination</h3>
+        <h3 className="text-foreground font-bold text-lg mb-3">10. Termination</h3>
         <p>You may stop using the Service at any time. We reserve the right to modify or discontinue the Service at any time without notice. Since no accounts are required, there is nothing to terminate.</p>
       </section>
 
       <section>
-        <h3 className="text-foreground font-bold text-lg mb-3">10. Governing Law</h3>
+        <h3 className="text-foreground font-bold text-lg mb-3">11. Governing Law</h3>
         <p>These Terms shall be governed by and construed in accordance with applicable laws. Any disputes arising from these Terms or the Service shall be resolved through appropriate legal channels.</p>
       </section>
 
       <section>
-        <h3 className="text-foreground font-bold text-lg mb-3">11. Contact</h3>
+        <h3 className="text-foreground font-bold text-lg mb-3">12. Contact</h3>
         <p>For questions about these Terms, please contact us at <strong className="text-foreground">legal@qrendless.pro</strong></p>
       </section>
     </div>
@@ -359,8 +405,14 @@ export function DisclaimerContent() {
       </section>
 
       <section>
-        <h3 className="text-foreground font-bold text-lg mb-3">5. Third-Party Links</h3>
-        <p>Our Service may contain links to third-party websites or resources. We do not endorse and are not responsible for the availability, accuracy, or content of any third-party services. Accessing third-party links is at your own risk.</p>
+        <h3 className="text-foreground font-bold text-lg mb-3">5. Third-Party Services &amp; Google</h3>
+        <p>Our website uses Google services (Search Console, Analytics, Tag Manager, AdSense) to operate and improve. We do not control these third-party services and are not responsible for their availability, accuracy, or content. Your use of these services is governed by Google&apos;s respective policies:</p>
+        <ul className="list-disc pl-5 mt-3 space-y-2">
+          <li><a href="https://policies.google.com/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a></li>
+          <li><a href="https://policies.google.com/terms" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Terms of Service</a></li>
+          <li><a href="https://policies.google.com/technologies/cookies" className="text-primary underline" target="_blank" rel="noopener noreferrer">How Google Uses Cookies</a></li>
+        </ul>
+        <p className="mt-3">Accessing and using Google services through our site is at your own risk. Google may collect data as described in their policies.</p>
       </section>
 
       <section>
@@ -474,30 +526,57 @@ export function CookiePolicyContent() {
               <li>Theme Preference: Stores your light/dark mode preference</li>
               <li>Tool State: Remembers your last-used tool and settings</li>
               <li>Session Data: Maintains your current session state</li>
+              <li>Cookie Consent: Remembers your cookie preferences</li>
+            </ul>
+          </div>
+          <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
+            <p className="text-foreground font-semibold text-xs mb-2">Analytics Cookies (with your consent):</p>
+            <ul className="list-disc pl-5 space-y-1">
+              <li><strong className="text-foreground">Google Analytics (_ga, _ga_*):</strong> Used to distinguish users and measure site interaction. Expires after 2 years.</li>
+              <li><strong className="text-foreground">Google Tag Manager:</strong> Manages the loading of Analytics and AdSense tags. Does not set its own cookies.</li>
+            </ul>
+          </div>
+          <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
+            <p className="text-foreground font-semibold text-xs mb-2">Advertising Cookies (with your consent):</p>
+            <ul className="list-disc pl-5 space-y-1">
+              <li><strong className="text-foreground">Google AdSense (__gads, __gpi):</strong> Used to serve relevant ads based on your visits. Expires after 13 months.</li>
+              <li><strong className="text-foreground">Google DoubleClick (IDE, DSID):</strong> Used for ad targeting, frequency capping, and measurement. Expires after 1-2 weeks.</li>
+              <li><strong className="text-foreground">Google Ads Preferences (NID):</strong> Stores your ad preferences and settings. Expires after 6 months.</li>
             </ul>
           </div>
           <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
             <p className="text-foreground font-semibold text-xs mb-2">We DO NOT Use Cookies For:</p>
             <ul className="list-disc pl-5 space-y-1">
-              <li>Tracking or analytics</li>
-              <li>Advertising or marketing (unless you consent via our cookie banner)</li>
-              <li>Third-party data sharing (advertising partners only with your consent)</li>
-              <li>Behavioral profiling (unless you consent to personalized ads)</li>
-              <li>Cross-site tracking</li>
+              <li>Cross-site tracking without your consent</li>
+              <li>Behavioral profiling beyond ad personalization (with consent)</li>
+              <li>Social media tracking (no Facebook Pixel, Twitter Pixel, etc.)</li>
             </ul>
           </div>
         </div>
       </section>
 
       <section>
-        <h3 className="text-foreground font-bold text-lg mb-3">3. Third-Party Cookies</h3>
-        <p>When you consent to advertising cookies, Google AdSense may set third-party cookies to serve personalized advertisements. These cookies are set by Google&apos;s ad serving system and are subject to Google&apos;s privacy policy (<a href="https://policies.google.com/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">https://policies.google.com/privacy</a>).</p>
-        <p className="mt-2">Types of third-party cookies that may be set with your consent:</p>
-        <ul className="list-disc pl-5 mt-2 space-y-1">
-          <li><strong className="text-foreground">Google AdSense cookies:</strong> Used to serve relevant ads and measure ad effectiveness</li>
-          <li><strong className="text-foreground">Google DoubleClick cookies:</strong> Used for ad targeting and frequency capping</li>
-        </ul>
-        <p className="mt-2">We do not use Google Analytics, Facebook Pixel, or other third-party tracking services beyond ad-serving.</p>
+        <h3 className="text-foreground font-bold text-lg mb-3">3. Google Services &amp; Cookies</h3>
+        <p>We use the following Google services, each of which may set cookies as described above:</p>
+        <div className="mt-3 space-y-3">
+          <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
+            <p className="text-foreground font-semibold text-xs">Google Search Console</p>
+            <p className="text-xs mt-1">Does not set cookies on your browser. It uses server-side data from Google&apos;s crawl of our site. We use it to monitor indexing, search performance, and technical issues. No personal data is collected from you through Search Console.</p>
+          </div>
+          <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
+            <p className="text-foreground font-semibold text-xs">Google Analytics</p>
+            <p className="text-xs mt-1">Sets first-party cookies (_ga, _ga_*) on your browser to collect anonymized usage data (pages visited, session duration, traffic source). We use this data in aggregate to improve our site. We have enabled IP anonymization. <a href="https://policies.google.com/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a> | <a href="https://tools.google.com/dlpage/gaoptout" className="text-primary underline" target="_blank" rel="noopener noreferrer">Download Opt-out Add-on</a></p>
+          </div>
+          <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
+            <p className="text-foreground font-semibold text-xs">Google Tag Manager</p>
+            <p className="text-xs mt-1">Does not set its own cookies. It is a tag management system that loads other Google scripts (Analytics, AdSense) on our pages. The cookies are set by the individual services, not by Tag Manager itself.</p>
+          </div>
+          <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
+            <p className="text-foreground font-semibold text-xs">Google AdSense</p>
+            <p className="text-xs mt-1">Sets third-party cookies (__gads, __gpi, IDE, DSID, NID) to serve relevant advertisements and measure ad effectiveness. These cookies enable Google and its partners to serve ads based on your visits to this and other websites. <a href="https://policies.google.com/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a> | <a href="https://www.google.com/settings/ads" className="text-primary underline" target="_blank" rel="noopener noreferrer">Ad Settings</a></p>
+          </div>
+        </div>
+        <p className="mt-3">All Google cookies are subject to Google&apos;s Privacy Policy: <a href="https://policies.google.com/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">https://policies.google.com/privacy</a></p>
       </section>
 
       <section>
@@ -509,17 +588,19 @@ export function CookiePolicyContent() {
           <li><strong className="text-foreground">Manage Preferences:</strong> Choose which cookie categories to accept individually</li>
         </ul>
         <p className="mt-3">You can change your consent at any time by clearing your browser&apos;s local storage and refreshing the page, which will show the consent banner again.</p>
+        <p className="mt-2">You can also opt out of Google Analytics specifically by installing the <a href="https://tools.google.com/dlpage/gaoptout" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Analytics Opt-out Browser Add-on</a>, or opt out of personalized ads via <a href="https://www.google.com/settings/ads" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Ads Settings</a>.</p>
       </section>
 
       <section>
-        <h3 className="text-foreground font-bold text-lg mb-3">5. Managing Local Storage</h3>
-        <p>You can clear local storage data at any time through your browser settings:</p>
+        <h3 className="text-foreground font-bold text-lg mb-3">5. Managing Cookies &amp; Local Storage</h3>
+        <p>You can manage or delete cookies and local storage data through your browser settings:</p>
         <ul className="list-disc pl-5 mt-3 space-y-2">
           <li><strong className="text-foreground">Chrome:</strong> Settings → Privacy → Clear browsing data</li>
           <li><strong className="text-foreground">Firefox:</strong> Settings → Privacy & Security → Clear Data</li>
           <li><strong className="text-foreground">Safari:</strong> Preferences → Privacy → Manage Website Data</li>
           <li><strong className="text-foreground">Edge:</strong> Settings → Privacy → Clear browsing data</li>
         </ul>
+        <p className="mt-3">Note: Blocking all cookies may affect the functionality of our site and the Google services we use.</p>
       </section>
 
       <section>
@@ -529,7 +610,8 @@ export function CookiePolicyContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">7. Contact</h3>
-        <p>For questions about this Cookie Policy, please contact us at <strong className="text-foreground">privacy@qrendless.pro</strong></p>
+        <p>For questions about this Cookie Policy or how Google services use cookies, please contact us at <strong className="text-foreground">privacy@qrendless.pro</strong></p>
+        <p className="mt-2">For Google-specific cookie questions, visit <a href="https://policies.google.com/technologies/cookies" className="text-primary underline" target="_blank" rel="noopener noreferrer">How Google Uses Cookies</a>.</p>
       </section>
     </div>
   );
