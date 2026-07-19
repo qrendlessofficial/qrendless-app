@@ -217,7 +217,7 @@ function StepContent() {
           </div>
           {/* Desktop: Right — Download Controls */}
           <div className="hidden md:flex flex-1 flex-col overflow-y-auto scroll-smooth bg-gradient-to-bl from-slate-50 via-white to-primary-gradient-to/30 dark:from-slate-950 dark:via-background dark:to-primary-gradient-to/10 relative">
-            <div className="flex-1 flex flex-col justify-center px-6 sm:px-8 xl:px-12 py-6">
+            <div className="flex-1 flex flex-col justify-start px-6 sm:px-8 xl:px-12 pt-2 pb-6">
               <DownloadViewToggle />
               <div className="mt-2">
                 {downloadView === 'customize' ? <CustomizeDownloadPanel /> : <CustomizeDownloadPage />}
