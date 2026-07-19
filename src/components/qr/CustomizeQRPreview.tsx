@@ -210,6 +210,13 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
     previewError,
     retryPreview,
     frameEnabled,
+    shadowEnabled,
+    shadowBlur,
+    shadowOffsetX,
+    shadowOffsetY,
+    glowEnabled,
+    glowIntensity,
+    glowSpread,
   } = useCustomizeStore(
     useShallow((s) => ({
       qrDataUrl: s.qrDataUrl,
@@ -245,12 +252,47 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
       previewError: s.previewError,
       retryPreview: s.retryPreview,
       frameEnabled: s.frameEnabled,
+      shadowEnabled: s.shadowEnabled,
+      shadowBlur: s.shadowBlur,
+      shadowOffsetX: s.shadowOffsetX,
+      shadowOffsetY: s.shadowOffsetY,
+      glowEnabled: s.glowEnabled,
+      glowIntensity: s.glowIntensity,
+      glowSpread: s.glowSpread,
     }))
   );
 
   const isMobile = useIsMobile();
   const selectedType = selectedTypeId ? getTypeById(selectedTypeId) : null;
   const [t] = useT();
+
+  // ── Shadow/Glow effect compensation ──────────────────────────────────────
+  // When shadow or glow is enabled, the canvas renderer adds padding around
+  // the QR code so the shadow/glow has room to render. This padding makes the
+  // actual QR code appear smaller within the data URL image. We compensate by
+  // increasing the inner container size and allowing overflow so the shadow
+  // bleeds out naturally.
+  const hasShadowOrGlow = shadowEnabled || glowEnabled;
+  // Shadow pad mirrors the renderer's formula:
+  //   min(ceil(blur + max(abs(offsetX), abs(offsetY))), floor(size * 0.15))
+  // As fraction of canvas: pad / (size + 2*pad)
+  const shadowPadFraction = useMemo(() => {
+    if (!hasShadowOrGlow) return 0;
+    // Use a representative size (512) for the fraction calc
+    const renderSize = 512;
+    let pad = 0;
+    if (shadowEnabled) {
+      pad = Math.min(Math.ceil(shadowBlur + Math.max(Math.abs(shadowOffsetX), Math.abs(shadowOffsetY))), Math.floor(renderSize * 0.15));
+    }
+    if (glowEnabled) {
+      const glowPad = Math.min(Math.ceil(glowIntensity), Math.floor(renderSize * 0.15));
+      pad = Math.max(pad, glowPad);
+    }
+    return pad / (renderSize + 2 * pad);
+  }, [hasShadowOrGlow, shadowEnabled, shadowBlur, shadowOffsetX, shadowOffsetY, glowEnabled, glowIntensity]);
+  // When shadow/glow is active, increase the inner QR container from 88% to fill more,
+  // and allow the shadow to bleed outward
+  const innerSizePercent = hasShadowOrGlow ? `${88 + 12 * (shadowPadFraction / 0.13)}%` : '88%';
 
   // ── Visual downloadSize — RAF-batched for smooth layout updates ────────────
   // When the user clicks size presets rapidly, downloadSize changes fire multiple
@@ -785,7 +827,7 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
         >
           <div
             ref={boxRef}
-            className="relative flex items-center justify-center overflow-hidden"
+            className={`relative flex items-center justify-center ${hasShadowOrGlow && !isEditMode ? 'overflow-visible' : 'overflow-hidden'}`}
             style={{
               // Width follows the SAME piecewise-linear mapping as the QR
               // Generator (no previewZoom multiplication — that could push
@@ -878,12 +920,12 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
               </div>
             )}
 
-            {/* QR Code — 88% of box */}
+            {/* QR Code — 88% of box (expands when shadow/glow to compensate for canvas padding) */}
             <div
               className="relative flex items-center justify-center"
               style={{
-                width: '88%',
-                height: '88%',
+                width: innerSizePercent,
+                height: innerSizePercent,
                 // previewZoom is applied here via transform: scale() instead of
                 // multiplying the box width. This keeps the outer box constrained
                 // to the container (no structural break) while still allowing the
@@ -902,7 +944,7 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
 
               <div
                 ref={pulseRef}
-                className="relative w-full h-full rounded-xl shadow-2xl shadow-black/20 overflow-hidden border border-white/20"
+                className={`relative w-full h-full rounded-xl shadow-2xl shadow-black/20 border border-white/20 ${hasShadowOrGlow ? 'overflow-visible' : 'overflow-hidden'}`}
                 style={{ backgroundColor }}
               >
                 {qrGenerating ? (
@@ -928,7 +970,7 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
                     alt="Generated QR Code"
                     width={512}
                     height={512}
-                    className="w-full h-full object-contain p-1.5 sm:p-2.5"
+                    className={`w-full h-full object-contain ${hasShadowOrGlow ? 'p-0.5 sm:p-1' : 'p-1.5 sm:p-2.5'}`}
                     style={{ imageRendering: 'crisp-edges' }}
                     draggable={false}
                   />
@@ -1097,7 +1139,7 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
         {/* QR Image — large enough to see clearly on mobile */}
         <div
           ref={pulseRef}
-          className="w-24 h-24 sm:w-28 sm:h-28 shrink-0 rounded-xl border border-dashed border-border/60 flex items-center justify-center overflow-hidden relative"
+          className={`w-24 h-24 sm:w-28 sm:h-28 shrink-0 rounded-xl border border-dashed border-border/60 flex items-center justify-center ${hasShadowOrGlow ? 'overflow-visible' : 'overflow-hidden'} relative`}
           style={{ backgroundColor }}
         >
           {qrGenerating ? (
@@ -1111,7 +1153,7 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
               </Button>
             </div>
           ) : qrGenerated && qrDataUrl ? (
-            <img src={qrDataUrl} alt="QR Code" width={512} height={512} className="w-full h-full object-contain p-1.5" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
+            <img src={qrDataUrl} alt="QR Code" width={512} height={512} className={`w-full h-full object-contain ${hasShadowOrGlow ? 'p-0' : 'p-1.5'}`} style={{ imageRendering: 'crisp-edges' }} draggable={false} />
           ) : (
             <QrCode className="h-8 w-8 sm:h-8 sm:w-8 text-muted-foreground/30" />
           )}
@@ -1226,11 +1268,11 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
 
   return (
     <div className="space-y-2">
-      <Card className="border-border/50 overflow-hidden">
+      <Card className={`border-border/50 ${hasShadowOrGlow ? 'overflow-visible' : 'overflow-hidden'}`}>
         <CardContent className="p-2 sm:p-3 flex flex-col items-center gap-2">
           <div
             ref={pulseRef}
-            className="w-full aspect-square rounded-xl border-2 border-dashed border-border/60 flex items-center justify-center overflow-hidden relative transition-all duration-300 ease-out"
+            className={`w-full aspect-square rounded-xl border-2 border-dashed border-border/60 flex items-center justify-center ${hasShadowOrGlow ? 'overflow-visible' : 'overflow-hidden'} relative transition-all duration-300 ease-out`}
             style={{ backgroundColor, maxWidth: `${sidebarMaxWidth}px` }}
           >
             {qrGenerating ? (
@@ -1251,7 +1293,7 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
                 </Button>
               </div>
             ) : qrGenerated && qrDataUrl ? (
-              <img src={qrDataUrl} alt="Generated QR Code" width={512} height={512} className="w-full h-full object-contain p-3" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
+              <img src={qrDataUrl} alt="Generated QR Code" width={512} height={512} className={`w-full h-full object-contain ${hasShadowOrGlow ? 'p-0.5' : 'p-3'}`} style={{ imageRendering: 'crisp-edges' }} draggable={false} />
             ) : (
               <div className="flex flex-col items-center gap-2 text-muted-foreground/50 p-4">
                 <QrCode className="h-12 w-12" />

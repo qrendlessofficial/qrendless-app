@@ -217,7 +217,7 @@ function StepContent() {
           </div>
           {/* Desktop: Right — Download Controls */}
           <div className="hidden md:flex flex-1 flex-col overflow-y-auto scroll-smooth bg-gradient-to-bl from-slate-50 via-white to-primary-gradient-to/30 dark:from-slate-950 dark:via-background dark:to-primary-gradient-to/10 relative">
-            <div className="flex-1 flex flex-col justify-center px-6 sm:px-8 xl:px-12 py-6">
+            <div className="flex-1 flex flex-col justify-start px-6 sm:px-8 xl:px-12 py-6 sm:py-8">
               <DownloadViewToggle />
               <div className="mt-2">
                 {downloadView === 'customize' ? <CustomizeDownloadPanel /> : <CustomizeDownloadPage />}
@@ -234,7 +234,7 @@ function StepContent() {
             <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain bg-background rounded-t-[28px] sm:rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]"
               style={{ WebkitOverflowScrolling: 'touch' }}
             >
-              <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-[max(7rem,env(safe-area-inset-bottom)+6rem)]">
+              <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-[max(2rem,env(safe-area-inset-bottom)+1.5rem)]">
                 <DownloadViewToggle />
                 <div className="mt-2">
                   {downloadView === 'customize' ? <CustomizeDownloadPanel /> : <CustomizeDownloadPage />}
