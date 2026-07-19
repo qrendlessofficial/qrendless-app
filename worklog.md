@@ -38,3 +38,30 @@ Each style was fixed in all 3 renderers (canvas, SVG, preview SVG):
 ## Lint Results
 
 All modified files pass lint with no new errors (only pre-existing warnings remain).
+
+---
+Task ID: 2
+Agent: Main Agent
+Task: Separate Decrypt & PassGen from Password Protect, fix upload section with Single/Bulk toggle
+
+Work Log:
+- Analyzed the entire QRProtectApp.tsx (2042 lines) with 4 tabs: Encrypt, Decrypt, PassGen, Bulk
+- Created standalone decrypt-tool-store.ts with independent state management
+- Created standalone passgen-tool-store.ts with independent state management
+- Created DecryptToolApp.tsx as a fully standalone decrypt tool with Decoder-style upload zone
+- Created PassGenToolApp.tsx as a fully standalone password generator tool
+- Updated mode-store.ts to add 'decrypt-tool' and 'passgen' AppMode types
+- Rewrote QRProtectApp.tsx to only have Encrypt + Bulk tabs, removed Decrypt/PassGen panels
+- Added Single/Bulk upload mode toggle to EncryptPanel with Decoder-style drag & drop zone
+- Updated page.tsx with new tool imports, store imports, navigation items, rendering, and SEO data
+- Updated tool-collections.ts with badge metadata for new tools
+- Updated qr-protect-store.ts ProtectTab type from 4 tabs to 2 tabs
+- Fixed lint warnings (removed unused CharsetKey import in passgen-store)
+- Verified all 3 tools work in browser: Password Protect (Encrypt+Bulk), Decrypt (standalone), PassGen (standalone)
+
+Stage Summary:
+- Decrypt and PassGen are now completely separated standalone tools with their own stores
+- Password Protect only has Encrypt + Bulk tabs with Single/Bulk upload mode selector
+- Upload section in Password Protect matches Decoder style with drag & drop, keyboard shortcut hints
+- All tools verified working in browser with no errors
+- 0 new lint errors, only pre-existing warnings

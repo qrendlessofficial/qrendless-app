@@ -119,6 +119,16 @@ export const TOOL_DISPLAY_MAP: Record<string, ToolBadgeMeta> = {
     badgeClass:
       'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border-amber-200 dark:border-amber-900',
   },
+  'decrypt-tool': {
+    label: 'Decrypt',
+    badgeClass:
+      'bg-sky-100 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300 border-sky-200 dark:border-sky-900',
+  },
+  passgen: {
+    label: 'PassGen',
+    badgeClass:
+      'bg-primary/10 text-primary dark:bg-primary/15 dark:text-foreground border-primary/20 dark:border-primary/30',
+  },
 };
 
 const DEFAULT_BADGE: ToolBadgeMeta = {

@@ -12,7 +12,7 @@ import type { DownloadFormat, ErrorCorrection } from '@/lib/shared-types';
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
-export type ProtectTab = 'encrypt' | 'decrypt' | 'password' | 'bulk';
+export type ProtectTab = 'encrypt' | 'bulk';
 
 export type ExportFormat = DownloadFormat; // Backward-compatible alias
 export type { DownloadFormat };
