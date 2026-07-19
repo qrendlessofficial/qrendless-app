@@ -115,10 +115,10 @@ export type FinderStyle =
   | 'trapezoid-finder' | 'bars-vertical' | 'bars-horizontal' | 'dotted-square-finder'
   // ── NEW: clover finder style (Task 7)
   | 'clover'
-  // ── NEW: 14 premium finder styles (Task 8)
-  | 'crown-eye' | 'scallop' | 'gear-eye' | 'sun-eye'
+  // ── NEW: 10 premium finder styles (Task 8)
+  | 'scallop' | 'gear-eye' | 'sun-eye'
   | 'starburst-ring' | 'dot-matrix'
-  | 'wave-frame' | 'chevron-eye' | 'star-8-ring' | 'drop-eye'
+  | 'chevron-eye'
   | 'cross-rounded' | 'morse-frame';
 
 // ─── Finder Inner Eye Styles (24 options) ────────────────────────────────────

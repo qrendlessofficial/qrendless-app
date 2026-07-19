@@ -201,17 +201,13 @@ const FINDER_STYLES: { key: FinderStyle; label: string; icon: string; previewSvg
   { key: 'square-ring', label: 'Square Ring', icon: '▣', previewSvg: finderPreviewSvg('square-ring') },
   { key: 'diamond-ring', label: 'Diamond Ring', icon: '◈◈', previewSvg: finderPreviewSvg('diamond-ring') },
   { key: 'hexagon-ring', label: 'Hexagon Ring', icon: '⬡⬡', previewSvg: finderPreviewSvg('hexagon-ring') },
-  // ── NEW: 12 premium outer-eye styles ──
-  { key: 'crown-eye', label: 'Crown', icon: '👑', previewSvg: finderPreviewSvg('crown-eye') },
+  // ── NEW: 8 premium outer-eye styles ──
   { key: 'scallop', label: 'Scallop', icon: '🐚', previewSvg: finderPreviewSvg('scallop') },
   { key: 'gear-eye', label: 'Gear', icon: '⚙', previewSvg: finderPreviewSvg('gear-eye') },
   { key: 'sun-eye', label: 'Sun', icon: '☀', previewSvg: finderPreviewSvg('sun-eye') },
   { key: 'starburst-ring', label: 'Starburst', icon: '✴', previewSvg: finderPreviewSvg('starburst-ring') },
   { key: 'dot-matrix', label: 'Dot Matrix', icon: '⋰', previewSvg: finderPreviewSvg('dot-matrix') },
-  { key: 'wave-frame', label: 'Wave', icon: '〰', previewSvg: finderPreviewSvg('wave-frame') },
   { key: 'chevron-eye', label: 'Chevron', icon: '⌃', previewSvg: finderPreviewSvg('chevron-eye') },
-  { key: 'star-8-ring', label: 'Star 8', icon: '✳', previewSvg: finderPreviewSvg('star-8-ring') },
-  { key: 'drop-eye', label: 'Drop', icon: '💧', previewSvg: finderPreviewSvg('drop-eye') },
   { key: 'cross-rounded', label: 'R. Cross', icon: '✚', previewSvg: finderPreviewSvg('cross-rounded') },
   { key: 'morse-frame', label: 'Morse', icon: '···', previewSvg: finderPreviewSvg('morse-frame') },
 ];
