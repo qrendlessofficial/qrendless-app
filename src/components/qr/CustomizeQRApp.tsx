@@ -193,12 +193,12 @@ function StepContent() {
           <div className="flex-1 min-h-0 md:max-w-[55%] xl:max-w-[58%] overflow-y-auto scroll-smooth overscroll-contain"
             style={{ WebkitOverflowScrolling: 'touch' }}
           >
-            <div className="mx-auto max-w-2xl px-4 sm:px-6 py-4 sm:py-5">
+            <div className="mx-auto max-w-2xl px-4 sm:px-6 py-4 sm:py-5 pb-4 sm:pb-6">
               <CustomizeDynamicForm />
             </div>
           </div>
           <div className="hidden md:flex md:w-[45%] xl:w-[42%] border-l border-border/40 bg-muted/20 flex-col">
-            <div className="flex-1 overflow-y-auto p-3 sm:p-4">
+            <div className="flex-1 overflow-y-auto p-5 sm:p-6">
               <CustomizeQRPreview />
             </div>
           </div>
@@ -217,7 +217,7 @@ function StepContent() {
           </div>
           {/* Desktop: Right — Download Controls */}
           <div className="hidden md:flex flex-1 flex-col overflow-y-auto scroll-smooth bg-gradient-to-bl from-slate-50 via-white to-primary-gradient-to/30 dark:from-slate-950 dark:via-background dark:to-primary-gradient-to/10 relative">
-            <div className="flex-1 flex flex-col justify-start px-6 sm:px-8 xl:px-12 py-6 sm:py-8">
+            <div className="flex-1 flex flex-col justify-center px-6 sm:px-8 xl:px-12 py-6">
               <DownloadViewToggle />
               <div className="mt-2">
                 {downloadView === 'customize' ? <CustomizeDownloadPanel /> : <CustomizeDownloadPage />}
@@ -234,7 +234,7 @@ function StepContent() {
             <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain bg-background rounded-t-[28px] sm:rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]"
               style={{ WebkitOverflowScrolling: 'touch' }}
             >
-              <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-[max(2rem,env(safe-area-inset-bottom)+1.5rem)]">
+              <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-[max(7rem,env(safe-area-inset-bottom)+6rem)]">
                 <DownloadViewToggle />
                 <div className="mt-2">
                   {downloadView === 'customize' ? <CustomizeDownloadPanel /> : <CustomizeDownloadPage />}

@@ -1135,15 +1135,15 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
   // ── Compact Mode (Mobile data entry preview) ──
   if (compact) {
     return (
-      <div className="flex items-stretch gap-3 sm:gap-3">
-        {/* QR Image — large enough to see clearly on mobile */}
+      <div className="flex items-center gap-3 sm:gap-3" aria-label="QR code compact preview">
+        {/* QR Image — sized for the sticky bottom bar */}
         <div
           ref={pulseRef}
-          className={`w-24 h-24 sm:w-28 sm:h-28 shrink-0 rounded-xl border border-dashed border-border/60 flex items-center justify-center ${hasShadowOrGlow ? 'overflow-visible' : 'overflow-hidden'} relative`}
+          className={`w-16 h-16 sm:w-20 sm:h-20 shrink-0 rounded-lg border border-border/50 flex items-center justify-center ${hasShadowOrGlow ? 'overflow-visible' : 'overflow-hidden'} relative bg-white dark:bg-slate-900`}
           style={{ backgroundColor }}
         >
           {qrGenerating ? (
-            <div className="h-5 w-5 sm:h-5 sm:w-5 animate-spin rounded-full border-2 border-emerald-500 border-t-transparent" />
+            <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" role="status" aria-label="Generating QR code" />
           ) : previewError ? (
             <div className="flex flex-col items-center justify-center gap-1 p-1 text-center">
               <AlertTriangle className="h-4 w-4 text-amber-500" />
@@ -1153,9 +1153,9 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
               </Button>
             </div>
           ) : qrGenerated && qrDataUrl ? (
-            <img src={qrDataUrl} alt="QR Code" width={512} height={512} className={`w-full h-full object-contain ${hasShadowOrGlow ? 'p-0' : 'p-1.5'}`} style={{ imageRendering: 'crisp-edges' }} draggable={false} />
+            <img src={qrDataUrl} alt="QR Code" width={512} height={512} className={`w-full h-full object-contain ${hasShadowOrGlow ? 'p-0' : 'p-1'}`} style={{ imageRendering: 'crisp-edges' }} draggable={false} />
           ) : (
-            <QrCode className="h-8 w-8 sm:h-8 sm:w-8 text-muted-foreground/30" />
+            <QrCode className="h-6 w-6 text-muted-foreground/25" aria-hidden="true" />
           )}
           {/* Size badge overlay */}
           {qrGenerated && qrDataUrl && (
@@ -1167,69 +1167,49 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
           )}
         </div>
 
-        {/* Info panel */}
-        <div className="flex-1 min-w-0 flex flex-col justify-center gap-1">
+        {/* Info panel — compact */}
+        <div className="flex-1 min-w-0 flex flex-col justify-center gap-0.5">
           {qrGenerated ? (
             <>
-              {/* Status badges */}
-              <div className="flex items-center gap-0.5 sm:gap-1 flex-wrap">
-                <Badge className="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/30 gap-0.5 text-[9px] sm:text-[9px] px-1.5 py-0">
+              {/* Status badges — single row */}
+              <div className="flex items-center gap-1 flex-wrap">
+                <Badge className="bg-primary/10 text-primary dark:bg-primary/10 dark:text-foreground border-primary/20 dark:border-primary/30 gap-0.5 text-[8px] px-1 py-0">
                   <Zap className="h-2 w-2" />LIVE
                 </Badge>
                 {(() => {
                   const validity = validateQRContent(encodedContent, qrDataUrl, qrGenerated, errorCorrectionLevel);
                   if (validity === 'valid') return (
-                    <Badge className="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/30 gap-0.5 text-[9px] sm:text-[9px] px-1.5 py-0">
-                      <CheckCircle2 className="h-2 w-2" />VALID
+                    <Badge className="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/30 gap-0.5 text-[8px] px-1 py-0">
+                      <CheckCircle2 className="h-2 w-2" />✓
                     </Badge>
                   );
                   if (validity === 'near-capacity') return (
-                    <Badge className="bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400 border-amber-200 dark:border-amber-800/30 gap-0.5 text-[9px] sm:text-[9px] px-1.5 py-0">
-                      <AlertTriangle className="h-2 w-2" />VALID ⚠
+                    <Badge className="bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400 border-amber-200 dark:border-amber-800/30 gap-0.5 text-[8px] px-1 py-0">
+                      <AlertTriangle className="h-2 w-2" />⚠
                     </Badge>
                   );
-                  return (
-                    <Badge className="bg-red-50 text-red-700 dark:bg-red-950/30 dark:text-red-400 border-red-200 dark:border-red-800/30 gap-0.5 text-[9px] sm:text-[9px] px-1.5 py-0">
-                      <AlertTriangle className="h-2 w-2" />INVALID
-                    </Badge>
-                  );
+                  return null;
                 })()}
-                <Badge className="bg-teal-50 text-teal-700 dark:bg-teal-950/30 dark:text-teal-400 border-teal-200 dark:border-teal-800/30 gap-0.5 text-[9px] sm:text-[9px] px-1.5 py-0">
+                <Badge className="bg-primary/10 text-primary dark:bg-primary/10 dark:text-foreground border-primary/20 dark:border-primary/30 gap-0.5 text-[8px] px-1 py-0">
                   {downloadFormat.toUpperCase()}
                 </Badge>
-                {/* Scannability badge — compact */}
-                <Badge className={`${compactScanBadge.className} gap-0.5 text-[9px] sm:text-[9px] px-1.5 py-0`}>
-                  <span className={`inline-block w-1.5 h-1.5 rounded-full ${compactScanBadge.dotClass}`} />
-                  {scannabilityScore}%
+                <Badge className="bg-slate-50 text-slate-600 dark:bg-slate-900/30 dark:text-slate-400 border-slate-200 dark:border-slate-800/30 text-[8px] px-1 py-0 tabular-nums font-bold">
+                  {downloadSize}px
                 </Badge>
               </div>
 
-              {/* Type info */}
-              <p className="text-[11px] sm:text-[11px] text-foreground font-medium truncate">
+              {/* Type + size info in one line */}
+              <p className="text-[11px] text-foreground font-medium truncate">
                 {selectedType?.icon} {selectedType?.name}
               </p>
 
-              {/* Size & quality info */}
-              <div className="flex items-center gap-2 text-[10px] sm:text-[10px] text-muted-foreground">
-                <span className="tabular-nums font-medium text-emerald-600 dark:text-emerald-400">{downloadSize}px</span>
-                <span className="tabular-nums">{mmSize}mm</span>
+              {/* Print medium + ECC */}
+              <div className="flex items-center gap-1.5 text-[9px] text-muted-foreground">
+                <span>{printCategory.emoji} {printCategory.label}</span>
                 <span>&middot;</span>
                 <span>ECC {errorCorrectionLevel}</span>
-              </div>
-
-              {/* Print medium */}
-              <div className="flex items-center gap-1 text-[10px] sm:text-[10px] text-muted-foreground/70">
-                <span>{printCategory.emoji}</span>
-                <span>{printCategory.label}</span>
-                {scanDist && (
-                  <>
-                    <span>&middot;</span>
-                    <span className="flex items-center gap-0.5">
-                      <ScanLine className="h-2 w-2" />
-                      Scan {scanDist}
-                    </span>
-                  </>
-                )}
+                <span>&middot;</span>
+                <span className="tabular-nums">{mmSize}mm</span>
               </div>
 
               {/* Scannability warnings — compact mode */}
@@ -1245,11 +1225,11 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
             </>
           ) : qrGenerating ? (
             <div className="flex items-center gap-2">
-              <div className="h-3 w-3 animate-spin rounded-full border-2 border-emerald-500 border-t-transparent" />
-              <p className="text-[9px] sm:text-[10px] text-muted-foreground">Generating...</p>
+              <div className="h-3 w-3 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+              <p className="text-[10px] text-muted-foreground">Generating preview...</p>
             </div>
           ) : (
-            <p className="text-[10px] sm:text-[10px] text-muted-foreground">Fill the form to see preview</p>
+            <p className="text-[10px] text-muted-foreground">Fill the form to see live preview</p>
           )}
         </div>
       </div>
@@ -1267,9 +1247,9 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
       : 'text-red-600 dark:text-red-400';
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       <Card className={`border-border/50 ${hasShadowOrGlow ? 'overflow-visible' : 'overflow-hidden'}`}>
-        <CardContent className="p-2 sm:p-3 flex flex-col items-center gap-2">
+        <CardContent className="p-3 sm:p-4 flex flex-col items-center gap-3">
           <div
             ref={pulseRef}
             className={`w-full aspect-square rounded-xl border-2 border-dashed border-border/60 flex items-center justify-center ${hasShadowOrGlow ? 'overflow-visible' : 'overflow-hidden'} relative transition-all duration-300 ease-out`}
@@ -1314,7 +1294,7 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
             )}
           </div>
           {qrGenerated && (
-            <div className="flex items-center gap-1.5 w-full flex-wrap">
+            <div className="flex items-center gap-2 w-full flex-wrap">
               <Badge className="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/30 gap-1 text-[11px] animate-pulse">
                 <Zap className="h-3 w-3" />LIVE
               </Badge>
@@ -1335,7 +1315,7 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
       </Card>
       {qrGenerated && (
         <Card className="border-border/50">
-          <CardContent className="p-2 sm:p-3 space-y-1.5">
+          <CardContent className="p-3 2xl:p-4 space-y-2">
             <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs 2xl:text-sm">
               <span className="text-muted-foreground">Type</span>
               <span className="font-medium text-foreground truncate">{selectedType?.icon} {selectedType?.name}</span>
