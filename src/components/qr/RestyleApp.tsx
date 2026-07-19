@@ -9,7 +9,6 @@
  * Mobile: 40vh QR top (no scroll) + rounded card overlay controls (scrollable)
  */
 
-import Image from 'next/image';
 import { useRef, useState, useCallback, useEffect, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import {
@@ -898,12 +897,11 @@ function QRShowcase() {
             <div className="relative w-full h-full rounded-xl shadow-2xl shadow-black/20 overflow-hidden border border-white/20"
               style={{ backgroundColor: displayBgColor }}>
               {displayUrl ? (
-                <Image
+                <img
                   src={displayUrl}
                   alt={generatedQrDataUrl ? 'Restyled QR code' : 'Original QR code'}
                   width={512}
                   height={512}
-                  unoptimized={true}
                   className="w-full h-full object-contain p-2 sm:p-3"
                   style={{ imageRendering: 'crisp-edges' }}
                   draggable={false}

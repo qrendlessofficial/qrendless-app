@@ -15,7 +15,6 @@
  *   - Worker pool termination: terminates pool on unmount for clean cleanup
  */
 
-import Image from 'next/image';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   useScannerStore,
@@ -343,12 +342,11 @@ const JobResultCard = React.memo(function JobResultCard({ job, onCopy }: { job: 
       {/* Thumbnail */}
       <div className="relative aspect-square bg-muted/30 overflow-hidden">
         {job.previewUrl ? (
-          <Image
+          <img
             src={job.previewUrl}
             alt={`Preview of ${job.fileName}`}
             width={512}
             height={512}
-            unoptimized={true}
             className="w-full h-full object-cover"
             loading="lazy"
           />

@@ -1,6 +1,5 @@
 'use client';
 
-import Image from 'next/image';
 import { useRef, useCallback, useMemo, useEffect, useState, startTransition, useTransition } from 'react';
 import { useCustomizeStore } from '@/lib/customize-store';
 import { useShallow } from 'zustand/react/shallow';
@@ -924,12 +923,11 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
                     </Button>
                   </div>
                 ) : qrGenerated && qrDataUrl ? (
-                  <Image
+                  <img
                     src={qrDataUrl}
                     alt="Generated QR Code"
                     width={512}
                     height={512}
-                    unoptimized={true}
                     className="w-full h-full object-contain p-1.5 sm:p-2.5"
                     style={{ imageRendering: 'crisp-edges' }}
                     draggable={false}
@@ -1113,7 +1111,7 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
               </Button>
             </div>
           ) : qrGenerated && qrDataUrl ? (
-            <Image src={qrDataUrl} alt="QR Code" width={512} height={512} unoptimized={true} className="w-full h-full object-contain p-1.5" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
+            <img src={qrDataUrl} alt="QR Code" width={512} height={512} className="w-full h-full object-contain p-1.5" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
           ) : (
             <QrCode className="h-8 w-8 sm:h-8 sm:w-8 text-muted-foreground/30" />
           )}
@@ -1253,7 +1251,7 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
                 </Button>
               </div>
             ) : qrGenerated && qrDataUrl ? (
-              <Image src={qrDataUrl} alt="Generated QR Code" width={512} height={512} unoptimized={true} className="w-full h-full object-contain p-3" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
+              <img src={qrDataUrl} alt="Generated QR Code" width={512} height={512} className="w-full h-full object-contain p-3" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
             ) : (
               <div className="flex flex-col items-center gap-2 text-muted-foreground/50 p-4">
                 <QrCode className="h-12 w-12" />

@@ -13,7 +13,6 @@
  *   - No server fallback needed — WASM ZXing is superior
  */
 
-import Image from 'next/image';
 import { useRef, useState, useCallback, useEffect, useMemo } from 'react';
 import {
   useDecoderStore,
@@ -829,12 +828,11 @@ function QRPreviewShowcase() {
                   <div className="absolute inset-[-6px] rounded-2xl bg-white/5 blur-lg pointer-events-none" />
                 )}
                 <div className="relative w-full h-full rounded-xl shadow-2xl shadow-black/20 overflow-hidden border border-white/20 bg-white">
-                  <Image
+                  <img
                     src={previewImage}
                     alt={previewAlt}
                     width={512}
                     height={512}
-                    unoptimized={true}
                     className={`w-full h-full object-contain ${isBarcode ? 'p-1 sm:p-2' : 'p-2 sm:p-3'}`}
                     style={isBarcode ? {} : { imageRendering: 'crisp-edges' }}
                     draggable={false}
@@ -1105,12 +1103,11 @@ function JSONPreviewBox() {
             <div className="flex items-start gap-2.5">
               {originalImage && (
                 <div className="shrink-0 w-12 h-12 rounded-lg border border-border/30 overflow-hidden bg-muted/30">
-                  <Image
+                  <img
                     src={originalImage}
                     alt="Original uploaded barcode/QR"
                     width={48}
                     height={48}
-                    unoptimized={true}
                     className="w-full h-full object-contain p-0.5"
                     draggable={false}
                   />
@@ -1118,12 +1115,11 @@ function JSONPreviewBox() {
               )}
               {isBase64Image && (
                 <div className="shrink-0 w-12 h-12 rounded-lg border border-border/30 overflow-hidden bg-muted/30">
-                  <Image
+                  <img
                     src={content.slice(0, 200)}
                     alt="Decoded base64 image"
                     width={48}
                     height={48}
-                    unoptimized={true}
                     className="w-full h-full object-contain p-0.5"
                     draggable={false}
                   />

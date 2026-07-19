@@ -1,6 +1,5 @@
 'use client';
 
-import Image from 'next/image';
 import { useRef, useCallback, useMemo, useEffect, useState } from 'react';
 import { useQRStore } from '@/lib/qr-store';
 import { getTypeById } from '@/lib/qr-types';
@@ -676,12 +675,11 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
                     <span className="text-[10px] font-medium">Generating...</span>
                   </div>
                 ) : qrGenerated && qrDataUrl ? (
-                  <Image
+                  <img
                     src={displayUrl}
                     alt={selectedType ? `Generated QR code for ${selectedType.name}` : 'Generated QR Code'}
                     width={512}
                     height={512}
-                    unoptimized={true}
                     className="w-full h-full object-contain p-1.5 sm:p-2.5"
                     style={{ imageRendering: 'crisp-edges' }}
                     draggable={false}
@@ -829,7 +827,7 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
           {qrGenerating ? (
             <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" role="status" aria-label="Generating QR code" />
           ) : qrGenerated && qrDataUrl ? (
-            <Image src={displayUrl} alt={selectedType ? `Generated QR code for ${selectedType.name}` : 'Generated QR Code'} width={512} height={512} unoptimized={true} className="w-full h-full object-contain p-1" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
+            <img src={displayUrl} alt={selectedType ? `Generated QR code for ${selectedType.name}` : 'Generated QR Code'} width={512} height={512} className="w-full h-full object-contain p-1" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
           ) : (
             <QrCode className="h-6 w-6 text-muted-foreground/25" aria-hidden="true" />
           )}
@@ -911,7 +909,7 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
                 <span className="text-xs font-medium">Generating...</span>
               </div>
             ) : qrGenerated && qrDataUrl ? (
-              <Image src={displayUrl} alt={selectedType ? `Generated QR code for ${selectedType.name}` : 'Generated QR Code'} width={512} height={512} unoptimized={true} className="w-full h-full object-contain p-3" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
+              <img src={displayUrl} alt={selectedType ? `Generated QR code for ${selectedType.name}` : 'Generated QR Code'} width={512} height={512} className="w-full h-full object-contain p-3" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
             ) : (
               <div className="flex flex-col items-center gap-2 text-muted-foreground/50 p-4" role="status" aria-live="polite">
                 <QrCode className="h-12 w-12" aria-hidden="true" />

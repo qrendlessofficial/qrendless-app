@@ -10,7 +10,6 @@
  * are defined in this single file as per project requirements.
  */
 
-import Image from 'next/image';
 import {
   useState,
   useCallback,
@@ -460,7 +459,7 @@ function EncryptPanel() {
                 ) : uploadedPreview ? (
                   <div className="flex flex-col items-center gap-3">
                     <div className="relative group">
-                      <Image src={uploadedPreview} alt="Uploaded QR code" width={96} height={96} unoptimized={true} className="h-24 w-24 rounded-lg object-cover border border-border/50 shadow-sm" />
+                      <img src={uploadedPreview} alt="Uploaded QR code" width={96} height={96} className="h-24 w-24 rounded-lg object-cover border border-border/50 shadow-sm" />
                       <Button
                         variant="destructive"
                         size="icon"
@@ -1763,7 +1762,7 @@ function BulkQRCard({ item, qrCustomization }: { item: { id: string; label: stri
           <div className="h-4 w-4 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-emerald-500" />
         </div>
       ) : dataUrl ? (
-        <Image src={dataUrl} alt={`QR: ${item.label}`} width={512} height={512} unoptimized={true} className="w-full aspect-square rounded-md" />
+        <img src={dataUrl} alt={`QR: ${item.label}`} width={512} height={512} className="w-full aspect-square rounded-md" />
       ) : (
         <div className="h-[80px] flex items-center justify-center text-xs text-red-500">Failed</div>
       )}
