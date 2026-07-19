@@ -4,7 +4,7 @@
  * Separate from qr-store — fully independent Customize mode
  *
  * Features:
- * - 42 Dot Styles, 40 Finder Styles, 25 Premium SVG Frame Styles
+ * - 42 Dot Styles, 38 Finder Styles, 25 Premium SVG Frame Styles
  * - Brand-inspired Style Templates (Follow Grad, Linkus Blue), Advanced Logo, Effects, Patterns
  * - Undo/Redo History System
  * - Real-time Scannability Score
@@ -117,7 +117,7 @@ export type FinderStyle =
   | 'clover'
   // ── NEW: 14 premium finder styles (Task 8)
   | 'crown-eye' | 'scallop' | 'gear-eye' | 'sun-eye'
-  | 'starburst-ring' | 'rounded-diamond' | 'shield-rounded' | 'dot-matrix'
+  | 'starburst-ring' | 'dot-matrix'
   | 'wave-frame' | 'chevron-eye' | 'star-8-ring' | 'drop-eye'
   | 'cross-rounded' | 'morse-frame';
 

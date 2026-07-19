@@ -201,14 +201,12 @@ const FINDER_STYLES: { key: FinderStyle; label: string; icon: string; previewSvg
   { key: 'square-ring', label: 'Square Ring', icon: '▣', previewSvg: finderPreviewSvg('square-ring') },
   { key: 'diamond-ring', label: 'Diamond Ring', icon: '◈◈', previewSvg: finderPreviewSvg('diamond-ring') },
   { key: 'hexagon-ring', label: 'Hexagon Ring', icon: '⬡⬡', previewSvg: finderPreviewSvg('hexagon-ring') },
-  // ── NEW: 14 premium outer-eye styles ──
+  // ── NEW: 12 premium outer-eye styles ──
   { key: 'crown-eye', label: 'Crown', icon: '👑', previewSvg: finderPreviewSvg('crown-eye') },
   { key: 'scallop', label: 'Scallop', icon: '🐚', previewSvg: finderPreviewSvg('scallop') },
   { key: 'gear-eye', label: 'Gear', icon: '⚙', previewSvg: finderPreviewSvg('gear-eye') },
   { key: 'sun-eye', label: 'Sun', icon: '☀', previewSvg: finderPreviewSvg('sun-eye') },
   { key: 'starburst-ring', label: 'Starburst', icon: '✴', previewSvg: finderPreviewSvg('starburst-ring') },
-  { key: 'rounded-diamond', label: 'R. Diamond', icon: '◈', previewSvg: finderPreviewSvg('rounded-diamond') },
-  { key: 'shield-rounded', label: 'R. Shield', icon: '🛡', previewSvg: finderPreviewSvg('shield-rounded') },
   { key: 'dot-matrix', label: 'Dot Matrix', icon: '⋰', previewSvg: finderPreviewSvg('dot-matrix') },
   { key: 'wave-frame', label: 'Wave', icon: '〰', previewSvg: finderPreviewSvg('wave-frame') },
   { key: 'chevron-eye', label: 'Chevron', icon: '⌃', previewSvg: finderPreviewSvg('chevron-eye') },
@@ -1264,7 +1262,7 @@ export default function CustomizeDownloadPanel() {
   const renderFinderTab = () => (
     <motion.div key="finder" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
       <div>
-        <SectionLabel icon={<Eye className="h-3 w-3 text-primary" />}>Outer Eye Ring — 40 styles</SectionLabel>
+        <SectionLabel icon={<Eye className="h-3 w-3 text-primary" />}>Outer Eye Ring — 38 styles</SectionLabel>
         <p className="text-xs text-muted-foreground mb-2 leading-relaxed">
           The <strong>outer ring</strong> frames each corner finder pattern. Clean, scan-safe ring shapes only.
         </p>

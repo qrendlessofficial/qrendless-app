@@ -1,0 +1,652 @@
+  3485→    }
+  3486→
+  3487→    // ─── NEW: 14 premium finder styles (Task 8) ─────────────────────────────────
+  3488→
+  3489→    case 'crown-eye': {
+  3490→      // Crown-shaped top with 3 peaks, square base ring + bg-cutout + inner eye
+  3491→      const cx = px + fullSize / 2;
+  3492→      const expand = moduleSize * 0.015;
+  3493→      const peakH = moduleSize * 2.2;
+  3494→      const peakW = moduleSize * 1.2;
+  3495→      const valleyW = moduleSize * 0.8;
+  3496→      ctx.fillStyle = fgStyle;
+  3497→      ctx.beginPath();
+  3498→      // Start at bottom-left, go clockwise
+  3499→      ctx.moveTo(px - expand, py + fullSize + expand);
+  3500→      // Left side up
+  3501→      ctx.lineTo(px - expand, py + moduleSize);
+  3502→      // Crown top: 3 peaks and 2 valleys
+  3503→      ctx.lineTo(px - expand, py - expand);
+  3504→      ctx.lineTo(px + peakW * 0.5, py - expand);
+  3505→      ctx.lineTo(px + peakW, py + moduleSize * 0.6);  // valley 1
+  3506→      ctx.lineTo(px + peakW + valleyW * 0.3, py - expand + peakH * 0.1);  // peak approach
+  3507→      // Peak 1 (center-left)
+  3508→      ctx.lineTo(cx - peakW * 0.15, py - expand - peakH * 0.35);
+  3509→      // Valley 2 (center)
+  3510→      ctx.lineTo(cx, py + moduleSize * 0.4);
+  3511→      // Peak 2 (center) — tallest
+  3512→      ctx.lineTo(cx, py - expand - peakH * 0.5);
+  3513→      // Valley 3 (center-right)
+  3514→      ctx.lineTo(cx + peakW * 0.15, py - expand - peakH * 0.35);
+  3515→      // Peak 3 (center-right)
+  3516→      ctx.lineTo(cx + peakW * 0.15, py - expand - peakH * 0.35);
+  3517→      ctx.lineTo(px + fullSize - peakW - valleyW * 0.3, py - expand + peakH * 0.1);
+  3518→      ctx.lineTo(px + fullSize - peakW, py + moduleSize * 0.6);
+  3519→      ctx.lineTo(px + fullSize - peakW * 0.5, py - expand);
+  3520→      ctx.lineTo(px + fullSize + expand, py - expand);
+  3521→      // Right side down
+  3522→      ctx.lineTo(px + fullSize + expand, py + moduleSize);
+  3523→      ctx.lineTo(px + fullSize + expand, py + fullSize + expand);
+  3524→      ctx.closePath();
+  3525→      // Inner cutout (square)
+  3526→      ctx.moveTo(px + moduleSize, py + moduleSize);
+  3527→      ctx.lineTo(px + fullSize - moduleSize, py + moduleSize);
+  3528→      ctx.lineTo(px + fullSize - moduleSize, py + fullSize - moduleSize);
+  3529→      ctx.lineTo(px + moduleSize, py + fullSize - moduleSize);
+  3530→      ctx.closePath();
+  3531→      ctx.fill('evenodd');
+  3532→      // Defensive bg-clear
+  3533→      ctx.fillStyle = bgColor;
+  3534→      ctx.fillRect(px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize);
+  3535→      // Inner eye
+  3536→      ctx.fillStyle = innerFill;
+  3537→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  3538→      break;
+  3539→    }
+  3540→
+  3541→    case 'scallop': {
+  3542→      // Scalloped/wavy circle — flower-like with many rounded petals + bg-cutout + inner eye
+  3543→      const cx = px + fullSize / 2;
+  3544→      const cy = py + fullSize / 2;
+  3545→      const outerR = fullSize / 2 * 1.03;
+  3546→      const gapR = (fullSize - 2 * moduleSize) / 2;
+  3547→      const petals = 12;
+  3548→      ctx.fillStyle = fgStyle;
+  3549→      ctx.beginPath();
+  3550→      for (let i = 0; i < petals; i++) {
+  3551→        const a1 = (i / petals) * Math.PI * 2 - Math.PI / 2;
+  3552→        const a2 = ((i + 1) / petals) * Math.PI * 2 - Math.PI / 2;
+  3553→        const aMid = (a1 + a2) / 2;
+  3554→        // Outer point (petal tip)
+  3555→        const ox = cx + Math.cos(aMid) * outerR;
+  3556→        const oy = cy + Math.sin(aMid) * outerR;
+  3557→        // Inner control points (valley between petals)
+  3558→        const cpR = outerR * 0.82;
+  3559→        const cp1x = cx + Math.cos(a1) * cpR;
+  3560→        const cp1y = cy + Math.sin(a1) * cpR;
+  3561→        const cp2x = cx + Math.cos(a2) * cpR;
+  3562→        const cp2y = cy + Math.sin(a2) * cpR;
+  3563→        if (i === 0) {
+  3564→          ctx.moveTo(cp1x, cp1y);
+  3565→        }
+  3566→        ctx.quadraticCurveTo(ox, oy, cp2x, cp2y);
+  3567→      }
+  3568→      ctx.closePath();
+  3569→      // Inner cutout (scalloped, smaller)
+  3570→      for (let i = 0; i < petals; i++) {
+  3571→        const a1 = (i / petals) * Math.PI * 2 - Math.PI / 2;
+  3572→        const a2 = ((i + 1) / petals) * Math.PI * 2 - Math.PI / 2;
+  3573→        const aMid = (a1 + a2) / 2;
+  3574→        const ox = cx + Math.cos(aMid) * gapR;
+  3575→        const oy = cy + Math.sin(aMid) * gapR;
+  3576→        const cpR = gapR * 0.82;
+  3577→        const cp1x = cx + Math.cos(a1) * cpR;
+  3578→        const cp1y = cy + Math.sin(a1) * cpR;
+  3579→        const cp2x = cx + Math.cos(a2) * cpR;
+  3580→        const cp2y = cy + Math.sin(a2) * cpR;
+  3581→        if (i === 0) {
+  3582→          ctx.moveTo(cp1x, cp1y);
+  3583→        }
+  3584→        ctx.quadraticCurveTo(ox, oy, cp2x, cp2y);
+  3585→      }
+  3586→      ctx.closePath();
+  3587→      ctx.fill('evenodd');
+  3588→      // Defensive bg-clear
+  3589→      ctx.fillStyle = bgColor;
+  3590→      ctx.beginPath();
+  3591→      ctx.arc(cx, cy, gapR, 0, Math.PI * 2);
+  3592→      ctx.fill();
+  3593→      // Inner eye
+  3594→      ctx.fillStyle = innerFill;
+  3595→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  3596→      break;
+  3597→    }
+  3598→
+  3599→    case 'gear-eye': {
+  3600→      // Gear/cog with teeth + inner circle cutout + inner eye
+  3601→      const cx = px + fullSize / 2;
+  3602→      const cy = py + fullSize / 2;
+  3603→      const outerR = fullSize / 2 * 1.03;
+  3604→      const gapR = (fullSize - 2 * moduleSize) / 2;
+  3605→      const teeth = 8;
+  3606→      const toothDepth = moduleSize * 0.7;
+  3607→      ctx.fillStyle = fgStyle;
+  3608→      ctx.beginPath();
+  3609→      for (let i = 0; i < teeth; i++) {
+  3610→        const a1 = (i / teeth) * Math.PI * 2 - Math.PI / 2;
+  3611→        const a2 = ((i + 0.35) / teeth) * Math.PI * 2 - Math.PI / 2;
+  3612→        const a3 = ((i + 0.65) / teeth) * Math.PI * 2 - Math.PI / 2;
+  3613→        const a4 = ((i + 1) / teeth) * Math.PI * 2 - Math.PI / 2;
+  3614→        // Tooth outer edge
+  3615→        const r1 = outerR + toothDepth * 0.3;
+  3616→        const r2 = outerR - toothDepth * 0.3;
+  3617→        const x1 = cx + Math.cos(a1) * outerR;
+  3618→        const y1 = cy + Math.sin(a1) * outerR;
+  3619→        const x2 = cx + Math.cos(a2) * r1;
+  3620→        const y2 = cy + Math.sin(a2) * r1;
+  3621→        const x3 = cx + Math.cos(a3) * r1;
+  3622→        const y3 = cy + Math.sin(a3) * r1;
+  3623→        const x4 = cx + Math.cos(a4) * outerR;
+  3624→        const y4 = cy + Math.sin(a4) * outerR;
+  3625→        if (i === 0) ctx.moveTo(x1, y1);
+  3626→        ctx.lineTo(x2, y2);
+  3627→        ctx.lineTo(x3, y3);
+  3628→        ctx.lineTo(x4, y4);
+  3629→      }
+  3630→      ctx.closePath();
+  3631→      // Inner cutout circle
+  3632→      ctx.moveTo(cx + gapR, cy);
+  3633→      ctx.arc(cx, cy, gapR, 0, Math.PI * 2, true);
+  3634→      ctx.closePath();
+  3635→      ctx.fill('evenodd');
+  3636→      // Defensive bg-clear
+  3637→      ctx.fillStyle = bgColor;
+  3638→      ctx.beginPath();
+  3639→      ctx.arc(cx, cy, gapR, 0, Math.PI * 2);
+  3640→      ctx.fill();
+  3641→      // Inner eye
+  3642→      ctx.fillStyle = innerFill;
+  3643→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  3644→      break;
+  3645→    }
+  3646→
+  3647→    case 'sun-eye': {
+  3648→      // Sun disc with radiating triangular rays + bg-cutout + inner eye
+  3649→      const cx = px + fullSize / 2;
+  3650→      const cy = py + fullSize / 2;
+  3651→      const outerR = fullSize / 2 * 1.03;
+  3652→      const gapR = (fullSize - 2 * moduleSize) / 2;
+  3653→      const rays = 12;
+  3654→      const rayOuterR = outerR + moduleSize * 0.8;
+  3655→      ctx.fillStyle = fgStyle;
+  3656→      ctx.beginPath();
+  3657→      for (let i = 0; i < rays; i++) {
+  3658→        const a1 = (i / rays) * Math.PI * 2 - Math.PI / 2;
+  3659→        const a1b = ((i + 0.15) / rays) * Math.PI * 2 - Math.PI / 2;
+  3660→        const a2 = ((i + 0.5) / rays) * Math.PI * 2 - Math.PI / 2;
+  3661→        const a3 = ((i + 0.35) / rays) * Math.PI * 2 - Math.PI / 2;
+  3662→        const a4 = ((i + 0.65) / rays) * Math.PI * 2 - Math.PI / 2;
+  3663→        // Sun disc edge
+  3664→        const dx1 = cx + Math.cos(a1) * outerR;
+  3665→        const dy1 = cy + Math.sin(a1) * outerR;
+  3666→        // Ray tip
+  3667→        const rx1 = cx + Math.cos(a1b) * rayOuterR;
+  3668→        const ry1 = cy + Math.sin(a1b) * rayOuterR;
+  3669→        const rx2 = cx + Math.cos(a3) * rayOuterR;
+  3670→        const ry2 = cy + Math.sin(a3) * rayOuterR;
+  3671→        // Back to disc
+  3672→        const dx2 = cx + Math.cos(a2) * outerR;
+  3673→        const dy2 = cy + Math.sin(a2) * outerR;
+  3674→        if (i === 0) ctx.moveTo(dx1, dy1);
+  3675→        ctx.lineTo(rx1, ry1);
+  3676→        ctx.lineTo(dx2, dy2);
+  3677→      }
+  3678→      ctx.closePath();
+  3679→      // Inner cutout
+  3680→      ctx.moveTo(cx + gapR, cy);
+  3681→      ctx.arc(cx, cy, gapR, 0, Math.PI * 2, true);
+  3682→      ctx.closePath();
+  3683→      ctx.fill('evenodd');
+  3684→      // Defensive bg-clear
+  3685→      ctx.fillStyle = bgColor;
+  3686→      ctx.beginPath();
+  3687→      ctx.arc(cx, cy, gapR, 0, Math.PI * 2);
+  3688→      ctx.fill();
+  3689→      // Inner eye
+  3690→      ctx.fillStyle = innerFill;
+  3691→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  3692→      break;
+  3693→    }
+  3694→
+  3695→    case 'starburst-ring': {
+  3696→      // 8-point starburst (sharp star) ring with circle inner cutout + inner eye
+  3697→      const cx = px + fullSize / 2;
+  3698→      const cy = py + fullSize / 2;
+  3699→      const outerR = fullSize / 2 * 1.03;
+  3700→      const gapR = (fullSize - 2 * moduleSize) / 2;
+  3701→      const innerStarR = gapR * 0.85;
+  3702→      const points = 8;
+  3703→      ctx.fillStyle = fgStyle;
+  3704→      ctx.beginPath();
+  3705→      for (let i = 0; i < points * 2; i++) {
+  3706→        const r = i % 2 === 0 ? outerR : outerR * 0.65;
+  3707→        const angle = (i * Math.PI) / points - Math.PI / 2;
+  3708→        const x = cx + Math.cos(angle) * r;
+  3709→        const y = cy + Math.sin(angle) * r;
+  3710→        if (i === 0) ctx.moveTo(x, y);
+  3711→        else ctx.lineTo(x, y);
+  3712→      }
+  3713→      ctx.closePath();
+  3714→      // Inner cutout (circle)
+  3715→      ctx.moveTo(cx + gapR, cy);
+  3716→      ctx.arc(cx, cy, gapR, 0, Math.PI * 2, true);
+  3717→      ctx.closePath();
+  3718→      ctx.fill('evenodd');
+  3719→      // Defensive bg-clear
+  3720→      ctx.fillStyle = bgColor;
+  3721→      ctx.beginPath();
+  3722→      ctx.arc(cx, cy, gapR, 0, Math.PI * 2);
+  3723→      ctx.fill();
+  3724→      // Inner eye
+  3725→      ctx.fillStyle = innerFill;
+  3726→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  3727→      break;
+  3728→    }
+  3729→
+  3730→    case 'rounded-diamond': {
+  3731→      // Diamond with rounded corners (squircle-rotated 45°) + bg-cutout + inner eye
+  3732→      const cx = px + fullSize / 2;
+  3733→      const cy = py + fullSize / 2;
+  3734→      const outerR = fullSize / 2 * 1.03;
+  3735→      const gapR = (fullSize - 2 * moduleSize) / 2;
+  3736→      const cornerR = moduleSize * 0.8;
+  3737→      ctx.fillStyle = fgStyle;
+  3738→      ctx.beginPath();
+  3739→      // Top
+  3740→      ctx.moveTo(cx, py - moduleSize * 0.015 + cornerR);
+  3741→      ctx.quadraticCurveTo(cx, py - moduleSize * 0.015, cx + cornerR, py - moduleSize * 0.015 + cornerR * 0.5);
+  3742→      // Right
+  3743→      ctx.lineTo(px + fullSize + moduleSize * 0.015 - cornerR, cy - cornerR * 0.5);
+  3744→      ctx.quadraticCurveTo(px + fullSize + moduleSize * 0.015, cy, px + fullSize + moduleSize * 0.015 - cornerR, cy + cornerR * 0.5);
+  3745→      // Bottom
+  3746→      ctx.lineTo(cx + cornerR, py + fullSize + moduleSize * 0.015 - cornerR * 0.5);
+  3747→      ctx.quadraticCurveTo(cx, py + fullSize + moduleSize * 0.015, cx - cornerR, py + fullSize + moduleSize * 0.015 - cornerR * 0.5);
+  3748→      // Left
+  3749→      ctx.lineTo(px - moduleSize * 0.015 + cornerR, cy + cornerR * 0.5);
+  3750→      ctx.quadraticCurveTo(px - moduleSize * 0.015, cy, px - moduleSize * 0.015 + cornerR, cy - cornerR * 0.5);
+  3751→      ctx.closePath();
+  3752→      // Inner cutout (rounded diamond)
+  3753→      const innerCornerR = moduleSize * 0.4;
+  3754→      ctx.moveTo(cx, py + 2 * moduleSize + innerCornerR);
+  3755→      ctx.quadraticCurveTo(cx, py + 2 * moduleSize, cx + innerCornerR, py + 2 * moduleSize + innerCornerR * 0.5);
+  3756→      ctx.lineTo(px + fullSize - 2 * moduleSize - innerCornerR, cy - innerCornerR * 0.5);
+  3757→      ctx.quadraticCurveTo(px + fullSize - 2 * moduleSize, cy, px + fullSize - 2 * moduleSize - innerCornerR, cy + innerCornerR * 0.5);
+  3758→      ctx.lineTo(cx + innerCornerR, py + fullSize - 2 * moduleSize - innerCornerR * 0.5);
+  3759→      ctx.quadraticCurveTo(cx, py + fullSize - 2 * moduleSize, cx - innerCornerR, py + fullSize - 2 * moduleSize - innerCornerR * 0.5);
+  3760→      ctx.lineTo(px + 2 * moduleSize + innerCornerR, cy + innerCornerR * 0.5);
+  3761→      ctx.quadraticCurveTo(px + 2 * moduleSize, cy, px + 2 * moduleSize + innerCornerR, cy - innerCornerR * 0.5);
+  3762→      ctx.closePath();
+  3763→      ctx.fill('evenodd');
+  3764→      // Defensive bg-clear
+  3765→      ctx.fillStyle = bgColor;
+  3766→      ctx.beginPath();
+  3767→      ctx.moveTo(cx, py + 2 * moduleSize);
+  3768→      ctx.lineTo(px + fullSize - 2 * moduleSize, cy);
+  3769→      ctx.lineTo(cx, py + fullSize - 2 * moduleSize);
+  3770→      ctx.lineTo(px + 2 * moduleSize, cy);
+  3771→      ctx.closePath();
+  3772→      ctx.fill();
+  3773→      // Inner eye
+  3774→      ctx.fillStyle = innerFill;
+  3775→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  3776→      break;
+  3777→    }
+  3778→
+  3779→    case 'shield-rounded': {
+  3780→      // Rounded shield (U-shape with rounded top) + bg-cutout + inner eye
+  3781→      const cx = px + fullSize / 2;
+  3782→      const expand = moduleSize * 0.015;
+  3783→      const topR = moduleSize * 1.8;
+  3784→      ctx.fillStyle = fgStyle;
+  3785→      ctx.beginPath();
+  3786→      // Start top-left, go clockwise
+  3787→      ctx.moveTo(px + topR, py - expand);
+  3788→      ctx.lineTo(px + fullSize - topR, py - expand);
+  3789→      ctx.quadraticCurveTo(px + fullSize + expand, py - expand, px + fullSize + expand, py + topR);
+  3790→      ctx.lineTo(px + fullSize + expand, py + fullSize * 0.55);
+  3791→      // Rounded bottom point
+  3792→      ctx.quadraticCurveTo(px + fullSize + expand, py + fullSize * 0.85, cx, py + fullSize + expand);
+  3793→      ctx.quadraticCurveTo(px - expand, py + fullSize * 0.85, px - expand, py + fullSize * 0.55);
+  3794→      ctx.lineTo(px - expand, py + topR);
+  3795→      ctx.quadraticCurveTo(px - expand, py - expand, px + topR, py - expand);
+  3796→      ctx.closePath();
+  3797→      // Inner cutout (smaller shield)
+  3798→      const innerTopR = moduleSize * 0.8;
+  3799→      const innerExpand = 0;
+  3800→      ctx.moveTo(px + moduleSize + innerTopR, py + moduleSize);
+  3801→      ctx.lineTo(px + fullSize - moduleSize - innerTopR, py + moduleSize);
+  3802→      ctx.quadraticCurveTo(px + fullSize - moduleSize, py + moduleSize, px + fullSize - moduleSize, py + moduleSize + innerTopR);
+  3803→      ctx.lineTo(px + fullSize - moduleSize, py + fullSize * 0.55);
+  3804→      ctx.quadraticCurveTo(px + fullSize - moduleSize, py + fullSize * 0.78, cx, py + fullSize - moduleSize);
+  3805→      ctx.quadraticCurveTo(px + moduleSize, py + fullSize * 0.78, px + moduleSize, py + fullSize * 0.55);
+  3806→      ctx.lineTo(px + moduleSize, py + moduleSize + innerTopR);
+  3807→      ctx.quadraticCurveTo(px + moduleSize, py + moduleSize, px + moduleSize + innerTopR, py + moduleSize);
+  3808→      ctx.closePath();
+  3809→      ctx.fill('evenodd');
+  3810→      // Defensive bg-clear
+  3811→      ctx.fillStyle = bgColor;
+  3812→      ctx.fillRect(px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize);
+  3813→      // Inner eye
+  3814→      ctx.fillStyle = innerFill;
+  3815→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  3816→      break;
+  3817→    }
+  3818→
+  3819→    case 'dot-matrix': {
+  3820→      // Dense matrix of small dots forming the square ring + bg-cutout + inner eye
+  3821→      const dotR = moduleSize * 0.2;
+  3822→      const spacing = moduleSize * 0.35;
+  3823→      ctx.fillStyle = fgStyle;
+  3824→      // Top and bottom rows
+  3825→      for (let x = px + spacing; x <= px + fullSize - spacing; x += spacing) {
+  3826→        for (let row = 0; row < 2; row++) {
+  3827→          const y = row === 0 ? py + moduleSize * 0.5 : py + fullSize - moduleSize * 0.5;
+  3828→          ctx.beginPath();
+  3829→          ctx.arc(x, y, dotR, 0, Math.PI * 2);
+  3830→          ctx.fill();
+  3831→        }
+  3832→      }
+  3833→      // Left and right columns
+  3834→      for (let y = py + spacing * 1.5; y <= py + fullSize - spacing * 1.5; y += spacing) {
+  3835→        for (let col = 0; col < 2; col++) {
+  3836→          const x = col === 0 ? px + moduleSize * 0.5 : px + fullSize - moduleSize * 0.5;
+  3837→          ctx.beginPath();
+  3838→          ctx.arc(x, y, dotR, 0, Math.PI * 2);
+  3839→          ctx.fill();
+  3840→        }
+  3841→      }
+  3842→      // Extra dots on ring band (second row from edge)
+  3843→      for (let x = px + spacing * 2; x <= px + fullSize - spacing * 2; x += spacing) {
+  3844→        for (let row = 0; row < 2; row++) {
+  3845→          const y = row === 0 ? py + moduleSize * 0.5 + spacing : py + fullSize - moduleSize * 0.5 - spacing;
+  3846→          ctx.beginPath();
+  3847→          ctx.arc(x, y, dotR * 0.7, 0, Math.PI * 2);
+  3848→          ctx.fill();
+  3849→        }
+  3850→      }
+  3851→      for (let y = py + spacing * 2.5; y <= py + fullSize - spacing * 2.5; y += spacing) {
+  3852→        for (let col = 0; col < 2; col++) {
+  3853→          const x = col === 0 ? px + moduleSize * 0.5 + spacing : px + fullSize - moduleSize * 0.5 - spacing;
+  3854→          ctx.beginPath();
+  3855→          ctx.arc(x, y, dotR * 0.7, 0, Math.PI * 2);
+  3856→          ctx.fill();
+  3857→        }
+  3858→      }
+  3859→      // Clear 5×5 SQUARE hole
+  3860→      ctx.fillStyle = bgColor;
+  3861→      ctx.fillRect(px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize);
+  3862→      // Inner eye
+  3863→      ctx.fillStyle = innerFill;
+  3864→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  3865→      break;
+  3866→    }
+  3867→
+  3868→    case 'wave-frame': {
+  3869→      // Wavy/undulating square frame with sine-wave edges + bg-cutout + inner eye
+  3870→      const expand = moduleSize * 0.015;
+  3871→      const waveAmp = moduleSize * 0.35;
+  3872→      const waveFreq = 3; // waves per side
+  3873→      ctx.fillStyle = fgStyle;
+  3874→      ctx.beginPath();
+  3875→      // Top edge (left to right with waves)
+  3876→      ctx.moveTo(px - expand, py + moduleSize * 0.5);
+  3877→      for (let x = px; x <= px + fullSize; x += moduleSize * 0.2) {
+  3878→        const t = (x - px) / fullSize;
+  3879→        const wave = Math.sin(t * waveFreq * Math.PI * 2) * waveAmp;
+  3880→        ctx.lineTo(x, py + moduleSize * 0.5 + wave);
+  3881→      }
+  3882→      // Right edge (top to bottom with waves)
+  3883→      for (let y = py; y <= py + fullSize; y += moduleSize * 0.2) {
+  3884→        const t = (y - py) / fullSize;
+  3885→        const wave = Math.sin(t * waveFreq * Math.PI * 2) * waveAmp;
+  3886→        ctx.lineTo(px + fullSize - moduleSize * 0.5 + wave, y);
+  3887→      }
+  3888→      // Bottom edge (right to left with waves)
+  3889→      for (let x = px + fullSize; x >= px; x -= moduleSize * 0.2) {
+  3890→        const t = (x - px) / fullSize;
+  3891→        const wave = Math.sin(t * waveFreq * Math.PI * 2) * waveAmp;
+  3892→        ctx.lineTo(x, py + fullSize - moduleSize * 0.5 + wave);
+  3893→      }
+  3894→      // Left edge (bottom to top with waves)
+  3895→      for (let y = py + fullSize; y >= py; y -= moduleSize * 0.2) {
+  3896→        const t = (y - py) / fullSize;
+  3897→        const wave = Math.sin(t * waveFreq * Math.PI * 2) * waveAmp;
+  3898→        ctx.lineTo(px + moduleSize * 0.5 + wave, y);
+  3899→      }
+  3900→      ctx.closePath();
+  3901→      // Inner cutout (square)
+  3902→      ctx.moveTo(px + moduleSize, py + moduleSize);
+  3903→      ctx.lineTo(px + fullSize - moduleSize, py + moduleSize);
+  3904→      ctx.lineTo(px + fullSize - moduleSize, py + fullSize - moduleSize);
+  3905→      ctx.lineTo(px + moduleSize, py + fullSize - moduleSize);
+  3906→      ctx.closePath();
+  3907→      ctx.fill('evenodd');
+  3908→      // Defensive bg-clear
+  3909→      ctx.fillStyle = bgColor;
+  3910→      ctx.fillRect(px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize);
+  3911→      // Inner eye
+  3912→      ctx.fillStyle = innerFill;
+  3913→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  3914→      break;
+  3915→    }
+  3916→
+  3917→    case 'chevron-eye': {
+  3918→      // Chevron/V-pattern frame — nested V shapes pointing inward + bg-cutout + inner eye
+  3919→      const cx = px + fullSize / 2;
+  3920→      const cy = py + fullSize / 2;
+  3921→      const expand = moduleSize * 0.015;
+  3922→      const chevronInset = moduleSize * 1.5;
+  3923→      ctx.fillStyle = fgStyle;
+  3924→      // Outer square ring
+  3925→      ctx.beginPath();
+  3926→      ctx.rect(px - expand, py - expand, fullSize + 2 * expand, fullSize + 2 * expand);
+  3927→      ctx.fill();
+  3928→      // Cut inner square
+  3929→      ctx.fillStyle = bgColor;
+  3930→      ctx.fillRect(px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize);
+  3931→      // 4 chevron/V marks on the ring band (top, bottom, left, right)
+  3932→      ctx.fillStyle = bgColor;
+  3933→      // Top chevron (V pointing up = inverted, cutting into ring)
+  3934→      ctx.beginPath();
+  3935→      ctx.moveTo(cx - chevronInset, py);
+  3936→      ctx.lineTo(cx, py + moduleSize);
+  3937→      ctx.lineTo(cx + chevronInset, py);
+  3938→      ctx.closePath();
+  3939→      ctx.fill();
+  3940→      // Bottom chevron
+  3941→      ctx.beginPath();
+  3942→      ctx.moveTo(cx - chevronInset, py + fullSize);
+  3943→      ctx.lineTo(cx, py + fullSize - moduleSize);
+  3944→      ctx.lineTo(cx + chevronInset, py + fullSize);
+  3945→      ctx.closePath();
+  3946→      ctx.fill();
+  3947→      // Left chevron
+  3948→      ctx.beginPath();
+  3949→      ctx.moveTo(px, cy - chevronInset);
+  3950→      ctx.lineTo(px + moduleSize, cy);
+  3951→      ctx.lineTo(px, cy + chevronInset);
+  3952→      ctx.closePath();
+  3953→      ctx.fill();
+  3954→      // Right chevron
+  3955→      ctx.beginPath();
+  3956→      ctx.moveTo(px + fullSize, cy - chevronInset);
+  3957→      ctx.lineTo(px + fullSize - moduleSize, cy);
+  3958→      ctx.lineTo(px + fullSize, cy + chevronInset);
+  3959→      ctx.closePath();
+  3960→      ctx.fill();
+  3961→      // Inner eye
+  3962→      ctx.fillStyle = innerFill;
+  3963→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  3964→      break;
+  3965→    }
+  3966→
+  3967→    case 'star-8-ring': {
+  3968→      // 8-pointed star ring (two overlapping squares rotated 45°) + bg-cutout + inner eye
+  3969→      const cx = px + fullSize / 2;
+  3970→      const cy = py + fullSize / 2;
+  3971→      const outerR = fullSize / 2 * 1.03;
+  3972→      const gapR = (fullSize - 2 * moduleSize) / 2;
+  3973→      const points = 8;
+  3974→      ctx.fillStyle = fgStyle;
+  3975→      ctx.beginPath();
+  3976→      for (let i = 0; i < points * 2; i++) {
+  3977→        const r = i % 2 === 0 ? outerR : outerR * 0.7;
+  3978→        const angle = (i * Math.PI) / points - Math.PI / 2;
+  3979→        const x = cx + Math.cos(angle) * r;
+  3980→        const y = cy + Math.sin(angle) * r;
+  3981→        if (i === 0) ctx.moveTo(x, y);
+  3982→        else ctx.lineTo(x, y);
+  3983→      }
+  3984→      ctx.closePath();
+  3985→      // Inner cutout (8-pointed star, smaller)
+  3986→      ctx.moveTo(cx + gapR, cy);
+  3987→      for (let i = 1; i < points * 2; i++) {
+  3988→        const r = i % 2 === 0 ? gapR : gapR * 0.7;
+  3989→        const angle = (i * Math.PI) / points - Math.PI / 2;
+  3990→        const x = cx + Math.cos(angle) * r;
+  3991→        const y = cy + Math.sin(angle) * r;
+  3992→        ctx.lineTo(x, y);
+  3993→      }
+  3994→      ctx.closePath();
+  3995→      ctx.fill('evenodd');
+  3996→      // Defensive bg-clear
+  3997→      ctx.fillStyle = bgColor;
+  3998→      ctx.beginPath();
+  3999→      ctx.arc(cx, cy, gapR, 0, Math.PI * 2);
+  4000→      ctx.fill();
+  4001→      // Inner eye
+  4002→      ctx.fillStyle = innerFill;
+  4003→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  4004→      break;
+  4005→    }
+  4006→
+  4007→    case 'drop-eye': {
+  4008→      // Teardrop/water-drop shape (circle top, pointed bottom) + bg-cutout + inner eye
+  4009→      const cx = px + fullSize / 2;
+  4010→      const expand = moduleSize * 0.015;
+  4011→      const outerR = fullSize / 2 * 1.03;
+  4012→      ctx.fillStyle = fgStyle;
+  4013→      ctx.beginPath();
+  4014→      // Start at the bottom point
+  4015→      ctx.moveTo(cx, py + fullSize + expand);
+  4016→      // Left curve up to the circle
+  4017→      ctx.quadraticCurveTo(px - expand, py + fullSize * 0.5, px - expand, cy);
+  4018→      // Top semicircle
+  4019→      ctx.arc(cx, cy, fullSize / 2 + expand, Math.PI, 0, false);
+  4020→      // Right curve down to the bottom point
+  4021→      ctx.quadraticCurveTo(px + fullSize + expand, py + fullSize * 0.5, cx, py + fullSize + expand);
+  4022→      ctx.closePath();
+  4023→      // Inner cutout (smaller teardrop)
+  4024→      const gapR = (fullSize - 2 * moduleSize) / 2;
+  4025→      ctx.moveTo(cx, py + fullSize - moduleSize);
+  4026→      ctx.quadraticCurveTo(px + moduleSize, py + fullSize * 0.5, px + moduleSize, cy);
+  4027→      ctx.arc(cx, cy, gapR, Math.PI, 0, false);
+  4028→      ctx.quadraticCurveTo(px + fullSize - moduleSize, py + fullSize * 0.5, cx, py + fullSize - moduleSize);
+  4029→      ctx.closePath();
+  4030→      ctx.fill('evenodd');
+  4031→      // Defensive bg-clear
+  4032→      ctx.fillStyle = bgColor;
+  4033→      ctx.beginPath();
+  4034→      ctx.arc(cx, cy, gapR, 0, Math.PI * 2);
+  4035→      ctx.fill();
+  4036→      // Inner eye
+  4037→      ctx.fillStyle = innerFill;
+  4038→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  4039→      break;
+  4040→    }
+  4041→
+  4042→    case 'cross-rounded': {
+  4043→      // Rounded cross/plus shape + bg-cutout + inner eye
+  4044→      const cx = px + fullSize / 2;
+  4045→      const cy = py + fullSize / 2;
+  4046→      const expand = moduleSize * 0.015;
+  4047→      const armWidth = moduleSize * 2.5;
+  4048→      const cornerR = moduleSize * 0.9;
+  4049→      ctx.fillStyle = fgStyle;
+  4050→      ctx.beginPath();
+  4051→      // Draw rounded cross using rounded rect approach
+  4052→      // Top arm
+  4053→      const leftArm = cx - armWidth / 2;
+  4054→      const rightArm = cx + armWidth / 2;
+  4055→      const topArmTop = py - expand;
+  4056→      const topArmBottom = cy + armWidth / 2;
+  4057→      const botArmTop = cy - armWidth / 2;
+  4058→      const botArmBottom = py + fullSize + expand;
+  4059→      // Start at top-left of top arm
+  4060→      ctx.moveTo(leftArm + cornerR, topArmTop);
+  4061→      ctx.lineTo(rightArm - cornerR, topArmTop);
+  4062→      ctx.quadraticCurveTo(rightArm, topArmTop, rightArm, topArmTop + cornerR);
+  4063→      // Right side of top arm to right arm
+  4064→      ctx.lineTo(rightArm, cy - armWidth / 2);
+  4065→      ctx.lineTo(px + fullSize + expand - cornerR, cy - armWidth / 2);
+  4066→      ctx.quadraticCurveTo(px + fullSize + expand, cy - armWidth / 2, px + fullSize + expand, cy - armWidth / 2 + cornerR);
+  4067→      // Right arm down
+  4068→      ctx.lineTo(px + fullSize + expand, cy + armWidth / 2 - cornerR);
+  4069→      ctx.quadraticCurveTo(px + fullSize + expand, cy + armWidth / 2, px + fullSize + expand - cornerR, cy + armWidth / 2);
+  4070→      // Back to center
+  4071→      ctx.lineTo(rightArm, cy + armWidth / 2);
+  4072→      ctx.lineTo(rightArm, botArmBottom - cornerR);
+  4073→      ctx.quadraticCurveTo(rightArm, botArmBottom, rightArm - cornerR, botArmBottom);
+  4074→      // Bottom arm left
+  4075→      ctx.lineTo(leftArm + cornerR, botArmBottom);
+  4076→      ctx.quadraticCurveTo(leftArm, botArmBottom, leftArm, botArmBottom - cornerR);
+  4077→      // Left side up to left arm
+  4078→      ctx.lineTo(leftArm, cy + armWidth / 2);
+  4079→      ctx.lineTo(px - expand + cornerR, cy + armWidth / 2);
+  4080→      ctx.quadraticCurveTo(px - expand, cy + armWidth / 2, px - expand, cy + armWidth / 2 - cornerR);
+  4081→      // Left arm up
+  4082→      ctx.lineTo(px - expand, cy - armWidth / 2 + cornerR);
+  4083→      ctx.quadraticCurveTo(px - expand, cy - armWidth / 2, px - expand + cornerR, cy - armWidth / 2);
+  4084→      // Back to top arm
+  4085→      ctx.lineTo(leftArm, cy - armWidth / 2);
+  4086→      ctx.lineTo(leftArm, topArmTop + cornerR);
+  4087→      ctx.quadraticCurveTo(leftArm, topArmTop, leftArm + cornerR, topArmTop);
+  4088→      ctx.closePath();
+  4089→      // Inner cutout (rounded square)
+  4090→      const innerR = moduleSize * 0.5;
+  4091→      addRoundedRectSubpath(ctx, px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize, innerR);
+  4092→      ctx.fill('evenodd');
+  4093→      // Defensive bg-clear
+  4094→      ctx.fillStyle = bgColor;
+  4095→      ctx.fillRect(px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize);
+  4096→      // Inner eye
+  4097→      ctx.fillStyle = innerFill;
+  4098→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  4099→      break;
+  4100→    }
+  4101→
+  4102→    case 'morse-frame': {
+  4103→      // Morse-code-style frame — alternating long and short bars on each side + bg-cutout + inner eye
+  4104→      const barH = moduleSize;  // bar height (ring width)
+  4105→      const longBar = moduleSize * 1.6;
+  4106→      const shortBar = moduleSize * 0.7;
+  4107→      const gapW = moduleSize * 0.5;
+  4108→      ctx.fillStyle = fgStyle;
+  4109→      // Top edge: long-short-long-short pattern
+  4110→      let x = px;
+  4111→      const pattern = [longBar, gapW, shortBar, gapW, longBar, gapW, shortBar, gapW, longBar];
+  4112→      // Top
+  4113→      for (const w of pattern) {
+  4114→        if (w >= moduleSize) {
+  4115→          ctx.fillRect(x, py, w, barH);
+  4116→        }
+  4117→        x += w;
+  4118→      }
+  4119→      // Bottom
+  4120→      x = px;
+  4121→      for (const w of pattern) {
+  4122→        if (w >= moduleSize) {
+  4123→          ctx.fillRect(x, py + fullSize - barH, w, barH);
+  4124→        }
+  4125→        x += w;
+  4126→      }
+  4127→      // Left
+  4128→      let y = py;
+  4129→      for (const h of pattern) {
+  4130→        if (h >= moduleSize) {
+  4131→          ctx.fillRect(px, y, barH, h);
+  4132→        }
+  4133→        y += h;
+  4134→      }
+
+[showing lines 3485-4134 of 10581; use offset=4135 with limit to continue reading]

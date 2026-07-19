@@ -1,32 +1,31 @@
-# Task 1 - Main Agent Work Record
+# Task 1 - Fix 14 Premium Outer Eye Styles
 
-## Task: Upgrade QR Custom Renderer with Neighbor-Aware Dot Styles
+## Agent: Main Agent
 
-### Summary
-Successfully upgraded `qr-custom-renderer.ts` with neighbor-aware rendering for connected dot styles, matching the quality of the qr-code-styling library.
+## Work Completed
 
-### Changes Made
+### Removals
+- Removed `rounded-diamond` and `shield-rounded` from:
+  - `customize-store.ts` (FinderStyle type + doc comment)
+  - `CustomizeDownloadPanel.tsx` (FINDER_STYLES array + section label 40→38)
+  - `qr-custom-renderer.ts` (canvas drawFinderPattern + SVG svgFinderPattern)
+  - `qr-preview-svg.ts` (finderContent function)
 
-1. **qr-custom-renderer.ts** (~230 lines added):
-   - Added `GetNeighbor` type and `createGetNeighbor` factory function
-   - Added 4 shape primitive path functions: `basicSideRoundedPath`, `basicCornerRoundedPath`, `basicCornerExtraRoundedPath`, `basicCornersRoundedPath`
-   - Added `drawModuleConnected` function (the KEY upgrade) with neighbor-aware logic for 4 styles
-   - Added `extra-rounded` and `dots` cases to `drawModule` switch (standalone fallback)
-   - Updated data modules drawing loop to detect connected styles and use `drawModuleConnected`
+### Fixes Applied (12 styles × 3 renderers each = 36 code blocks)
 
-2. **customize-store.ts** (2 new type values):
-   - Added `'extra-rounded'` and `'dots'` to `DotStyle` type union
+| Style | Key Fix |
+|-------|---------|
+| crown-eye | Symmetric 3-peak layout, proportional peakH=0.7×ms |
+| scallop | Kept as-is (already good) |
+| gear-eye | Pronounced tooth profile, toothDepth=0.55×ms |
+| sun-eye | Wider rays (10 rays, 0.25 angular width) |
+| starburst-ring | Matching star inner cutout (not circle) |
+| dot-matrix | Larger dots (0.35×ms), wider spacing, corner dots |
+| wave-frame | Higher amplitude (0.5×ms), 4 waves, wavy inner cutout |
+| chevron-eye | Wider (2.5×ms) and deeper (0.8×ms) V-cuts |
+| star-8-ring | Matching star inner cutout |
+| drop-eye | Contained within bounds, centered properly |
+| cross-rounded | Wider arms (3×ms) |
+| morse-frame | Pattern scaled to fill fullSize exactly |
 
-3. **CustomizeDownloadPanel.tsx** (2 new UI entries):
-   - Added `'extra-rounded'` and `'dots'` to `DOT_STYLES` picker array
-
-### Key Design Decisions
-- Neighbor-aware styles: `['rounded', 'extra-rounded', 'classy', 'classy-rounded']`
-- Other styles (including `rounded-extra`) continue using standalone `drawModule`
-- `rounded-extra` kept for backwards compatibility (existing sessions)
-- `extra-rounded` uses neighbor-aware rendering (library naming convention)
-- All shapes use rotation around module center for proper orientation
-
-### Lint & Dev Server
-- 0 errors, 2 pre-existing warnings
-- Dev server compiles successfully, GET / 200
+### Lint: No new errors introduced
