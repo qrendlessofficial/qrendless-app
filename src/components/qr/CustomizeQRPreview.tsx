@@ -291,8 +291,12 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
     return pad / (renderSize + 2 * pad);
   }, [hasShadowOrGlow, shadowEnabled, shadowBlur, shadowOffsetX, shadowOffsetY, glowEnabled, glowIntensity]);
   // When shadow/glow is active, increase the inner QR container from 88% to fill more,
-  // and allow the shadow to bleed outward
-  const innerSizePercent = hasShadowOrGlow ? `${88 + 12 * (shadowPadFraction / 0.13)}%` : '88%';
+  // and allow the shadow to bleed outward.
+  // For framed QR, the inner container uses width:100% + height:auto in the showcase
+  // mode (see style below), so innerSizePercent is only used for non-framed showcases.
+  const innerSizePercent = hasShadowOrGlow
+    ? `${88 + 12 * (shadowPadFraction / 0.13)}%`
+    : '88%';
 
   // ── Visual downloadSize — RAF-batched for smooth layout updates ────────────
   // When the user clicks size presets rapidly, downloadSize changes fire multiple
@@ -342,17 +346,17 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
   const visualPercent = useMemo(() => downloadSizeToVisualPercent(visualDownloadSize), [visualDownloadSize]);
 
   // ── Dynamic showcase QR size based on downloadSize ──
-  // Mirrors QRPreview.tsx: maps S→smaller preview, 4K→larger preview.
-  // The maxWidth scales with downloadSize so 2K/4K previews are visibly larger.
+  // Mirrors QRPreview.tsx exactly: maps S→smaller preview, 4K→larger preview.
+  // Uses the SAME responsive ranges as QR Generator to prevent XL/4K overflow.
   // Uses visualDownloadSize for smooth RAF-batched layout updates.
   const sidebarMaxWidth = useMemo(() => {
     const fraction = downloadSizeToVisualFraction(visualDownloadSize);
-    // Responsive ranges — larger than showcase to fill the sidebar:
-    // 1080p→120-540, 2K→160-700, 4K→200-860
-    let minPx = 120, maxPx = 540;
-    if (viewportWidth >= 3840) { minPx = 200; maxPx = 860; }
-    else if (viewportWidth >= 2560) { minPx = 160; maxPx = 700; }
-    else if (viewportWidth >= 1920) { minPx = 140; maxPx = 580; }
+    // Responsive ranges — SAME as QRPreview.tsx (no overflow at XL/4K):
+    // 1080p→100-380, 2K→130-520, 4K→180-640
+    let minPx = 100, maxPx = 380;
+    if (viewportWidth >= 3840) { minPx = 180; maxPx = 640; }
+    else if (viewportWidth >= 2560) { minPx = 130; maxPx = 520; }
+    else if (viewportWidth >= 1920) { minPx = 110; maxPx = 440; }
     return Math.round(minPx + fraction * (maxPx - minPx));
   }, [visualDownloadSize, viewportWidth]);
 
@@ -840,10 +844,15 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
               maxWidth: isMobile
                 ? `${mobileMaxWidthPx}px`
                 : `${sidebarMaxWidth}px`,
-              maxHeight: isMobile ? `${mobileMaxWidthPx}px` : undefined,
-              // Square aspect for plain QR; when a frame is active the image
-              // may be non-square (taller due to frame text), so we drop the
-              // constraint to avoid letterboxing that makes the QR look tiny.
+              // When a frame is active, the image is taller (non-square).
+              // Drop aspect-ratio so the box can grow to show the full frame,
+              // but keep maxHeight to prevent unbounded growth at XL/4K.
+              // Without frame, keep aspect-ratio:1 (same as QR Generator).
+              maxHeight: isMobile
+                ? `${mobileMaxWidthPx}px`
+                : frameEnabled
+                  ? `${sidebarMaxWidth * 1.35}px` // Allow ~35% taller for frame text
+                  : undefined,
               aspectRatio: frameEnabled ? undefined : '1',
               transition: isEditMode
                 ? 'none'
@@ -920,17 +929,21 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
               </div>
             )}
 
-            {/* QR Code — 88% of box (expands when shadow/glow to compensate for canvas padding) */}
+            {/* QR Code — 88% of box (expands when shadow/glow/frame to compensate for canvas padding / non-square frame) */}
             <div
               className="relative flex items-center justify-center"
               style={{
-                width: innerSizePercent,
-                height: innerSizePercent,
+                width: frameEnabled ? '100%' : innerSizePercent,
+                // When a frame is active, the rendered image is non-square (taller
+                // due to frame text). The outer box now allows auto-height (no
+                // aspect-ratio:1), so the inner container can fill the width and
+                // let the image drive the height via h-auto on the img tag.
+                // Without frame, keep 88% square container (same as QR Generator).
+                height: frameEnabled ? 'auto' : innerSizePercent,
                 // previewZoom is applied here via transform: scale() instead of
                 // multiplying the box width. This keeps the outer box constrained
                 // to the container (no structural break) while still allowing the
-                // QR image to be zoomed in for detail inspection. The box has
-                // overflow: hidden so the zoomed image is cleanly clipped.
+                // QR image to be zoomed in for detail inspection.
                 transform: previewZoom !== 1 ? `scale(${previewZoom})` : undefined,
                 transformOrigin: 'center center',
                 transition: isEditMode
@@ -944,8 +957,8 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
 
               <div
                 ref={pulseRef}
-                className={`relative w-full h-full rounded-xl shadow-2xl shadow-black/20 border border-white/20 ${hasShadowOrGlow ? 'overflow-visible' : 'overflow-hidden'}`}
-                style={{ backgroundColor }}
+                className={`relative w-full ${frameEnabled ? '' : 'h-full'} rounded-xl shadow-2xl shadow-black/20 border border-white/20 ${hasShadowOrGlow ? 'overflow-visible' : 'overflow-hidden'}`}
+                style={{ backgroundColor, ...(frameEnabled ? { aspectRatio: 'auto' } : {}) }}
               >
                 {qrGenerating ? (
                   <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground h-full">
@@ -970,7 +983,7 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
                     alt="Generated QR Code"
                     width={512}
                     height={512}
-                    className={`w-full h-full object-contain ${hasShadowOrGlow ? 'p-0.5 sm:p-1' : 'p-1.5 sm:p-2.5'}`}
+                    className={`${frameEnabled ? 'w-full h-auto' : 'w-full h-full object-contain'} ${hasShadowOrGlow || frameEnabled ? 'p-0.5 sm:p-1' : 'p-1.5 sm:p-2.5'}`}
                     style={{ imageRendering: 'crisp-edges' }}
                     draggable={false}
                   />
@@ -1153,7 +1166,7 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
               </Button>
             </div>
           ) : qrGenerated && qrDataUrl ? (
-            <img src={qrDataUrl} alt="QR Code" width={512} height={512} className={`w-full h-full object-contain ${hasShadowOrGlow ? 'p-0' : 'p-1'}`} style={{ imageRendering: 'crisp-edges' }} draggable={false} />
+            <img src={qrDataUrl} alt="QR Code" width={512} height={512} className={`w-full h-full object-contain ${hasShadowOrGlow || frameEnabled ? 'p-0' : 'p-1'}`} style={{ imageRendering: 'crisp-edges' }} draggable={false} />
           ) : (
             <QrCode className="h-6 w-6 text-muted-foreground/25" aria-hidden="true" />
           )}
@@ -1248,11 +1261,11 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
 
   return (
     <div className="space-y-3">
-      <Card className={`border-border/50 ${hasShadowOrGlow ? 'overflow-visible' : 'overflow-hidden'}`}>
+      <Card className={`border-border/50 ${hasShadowOrGlow || frameEnabled ? 'overflow-visible' : 'overflow-hidden'}`}>
         <CardContent className="p-3 sm:p-4 flex flex-col items-center gap-3">
           <div
             ref={pulseRef}
-            className={`w-full aspect-square rounded-xl border-2 border-dashed border-border/60 flex items-center justify-center ${hasShadowOrGlow ? 'overflow-visible' : 'overflow-hidden'} relative transition-all duration-300 ease-out`}
+            className={`w-full ${frameEnabled ? '' : 'aspect-square'} rounded-xl border-2 border-dashed border-border/60 flex items-center justify-center ${hasShadowOrGlow ? 'overflow-visible' : 'overflow-hidden'} relative transition-all duration-300 ease-out`}
             style={{ backgroundColor, maxWidth: `${sidebarMaxWidth}px` }}
           >
             {qrGenerating ? (
@@ -1273,7 +1286,7 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
                 </Button>
               </div>
             ) : qrGenerated && qrDataUrl ? (
-              <img src={qrDataUrl} alt="Generated QR Code" width={512} height={512} className={`w-full h-full object-contain ${hasShadowOrGlow ? 'p-0.5' : 'p-3'}`} style={{ imageRendering: 'crisp-edges' }} draggable={false} />
+              <img src={qrDataUrl} alt="Generated QR Code" width={512} height={512} className={`${frameEnabled ? 'w-full h-auto' : 'w-full h-full object-contain'} ${hasShadowOrGlow || frameEnabled ? 'p-0.5' : 'p-3'}`} style={{ imageRendering: 'crisp-edges' }} draggable={false} />
             ) : (
               <div className="flex flex-col items-center gap-2 text-muted-foreground/50 p-4">
                 <QrCode className="h-12 w-12" />

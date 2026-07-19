@@ -234,7 +234,7 @@ function StepContent() {
             <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain bg-background rounded-t-[28px] sm:rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]"
               style={{ WebkitOverflowScrolling: 'touch' }}
             >
-              <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-[max(7rem,env(safe-area-inset-bottom)+6rem)]">
+              <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-[max(2rem,env(safe-area-inset-bottom)+1.5rem)]">
                 <DownloadViewToggle />
                 <div className="mt-2">
                   {downloadView === 'customize' ? <CustomizeDownloadPanel /> : <CustomizeDownloadPage />}

@@ -2362,3 +2362,28 @@ Stage Summary:
 - Font CLS eliminated with size-adjust fallback
 - 7 legal pages now server-rendered (zero client JS for static content)
 - Dev server running clean, all pages compiling 200, no console errors
+---
+Task ID: customize-qr-preview-fix
+Agent: Main Agent
+Task: Fix Customize QR preview structure breakage at XL/4K, frame rendering issues, and white space
+
+Work Log:
+- Deep analyzed CustomizeQRPreview.tsx vs QRPreview.tsx (reference QR Generator layout)
+- Identified 3 root causes:
+  1. sidebarMaxWidth ranges too wide (120-540 vs QR Generator's 100-380 at 1080p) causing overflow at XL/4K
+  2. aspectRatio: undefined when frameEnabled caused unbounded box growth at large sizes
+  3. Frame rendering made QR look tiny due to object-contain letterboxing in square box
+- Fix 1: Matched sidebarMaxWidth to QRPreview.tsx exact values (1080p→100-380, 2K→130-520, 4K→180-640)
+- Fix 2: Showcase box now drops aspectRatio when frame active BUT adds maxHeight constraint (sidebarMaxWidth * 1.35) to prevent unbounded growth
+- Fix 3: When frame active: inner container uses width:100% + height:auto (image drives height), img uses w-full h-auto (natural aspect ratio)
+- Fix 4: Reduced image padding for framed QR (p-0.5 instead of p-3 in sidebar, p-0.5 sm:p-1 in showcase)
+- Fix 5: Full mode sidebar card drops aspect-square when frame enabled, uses overflow-visible
+- Fix 6: Reduced mobile download section bottom padding from pb-[max(7rem,...)] → pb-[max(2rem,...)]
+- Browser verified: Frame fully visible (not clipped), QR properly sized, no white space, 4K no breakage, mobile correct
+
+Stage Summary:
+- sidebarMaxWidth now matches QR Generator exactly — no overflow at XL/4K
+- Frames render fully visible with natural aspect ratio, constrained by maxHeight
+- Showcase/compact/full modes all handle frames properly
+- Download step has reduced bottom padding (2rem vs 7rem)
+- All viewport sizes verified (mobile 390x844, desktop, 4K 3840x2160)
