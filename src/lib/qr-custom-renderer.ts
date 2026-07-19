@@ -3483,6 +3483,671 @@ function drawFinderPattern(
       drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
       break;
     }
+
+    // ─── NEW: 14 premium finder styles (Task 8) ─────────────────────────────────
+
+    case 'crown-eye': {
+      // Crown-shaped top with 3 peaks, square base ring + bg-cutout + inner eye
+      const cx = px + fullSize / 2;
+      const expand = moduleSize * 0.015;
+      const peakH = moduleSize * 2.2;
+      const peakW = moduleSize * 1.2;
+      const valleyW = moduleSize * 0.8;
+      ctx.fillStyle = fgStyle;
+      ctx.beginPath();
+      // Start at bottom-left, go clockwise
+      ctx.moveTo(px - expand, py + fullSize + expand);
+      // Left side up
+      ctx.lineTo(px - expand, py + moduleSize);
+      // Crown top: 3 peaks and 2 valleys
+      ctx.lineTo(px - expand, py - expand);
+      ctx.lineTo(px + peakW * 0.5, py - expand);
+      ctx.lineTo(px + peakW, py + moduleSize * 0.6);  // valley 1
+      ctx.lineTo(px + peakW + valleyW * 0.3, py - expand + peakH * 0.1);  // peak approach
+      // Peak 1 (center-left)
+      ctx.lineTo(cx - peakW * 0.15, py - expand - peakH * 0.35);
+      // Valley 2 (center)
+      ctx.lineTo(cx, py + moduleSize * 0.4);
+      // Peak 2 (center) — tallest
+      ctx.lineTo(cx, py - expand - peakH * 0.5);
+      // Valley 3 (center-right)
+      ctx.lineTo(cx + peakW * 0.15, py - expand - peakH * 0.35);
+      // Peak 3 (center-right)
+      ctx.lineTo(cx + peakW * 0.15, py - expand - peakH * 0.35);
+      ctx.lineTo(px + fullSize - peakW - valleyW * 0.3, py - expand + peakH * 0.1);
+      ctx.lineTo(px + fullSize - peakW, py + moduleSize * 0.6);
+      ctx.lineTo(px + fullSize - peakW * 0.5, py - expand);
+      ctx.lineTo(px + fullSize + expand, py - expand);
+      // Right side down
+      ctx.lineTo(px + fullSize + expand, py + moduleSize);
+      ctx.lineTo(px + fullSize + expand, py + fullSize + expand);
+      ctx.closePath();
+      // Inner cutout (square)
+      ctx.moveTo(px + moduleSize, py + moduleSize);
+      ctx.lineTo(px + fullSize - moduleSize, py + moduleSize);
+      ctx.lineTo(px + fullSize - moduleSize, py + fullSize - moduleSize);
+      ctx.lineTo(px + moduleSize, py + fullSize - moduleSize);
+      ctx.closePath();
+      ctx.fill('evenodd');
+      // Defensive bg-clear
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize);
+      // Inner eye
+      ctx.fillStyle = innerFill;
+      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+      break;
+    }
+
+    case 'scallop': {
+      // Scalloped/wavy circle — flower-like with many rounded petals + bg-cutout + inner eye
+      const cx = px + fullSize / 2;
+      const cy = py + fullSize / 2;
+      const outerR = fullSize / 2 * 1.03;
+      const gapR = (fullSize - 2 * moduleSize) / 2;
+      const petals = 12;
+      ctx.fillStyle = fgStyle;
+      ctx.beginPath();
+      for (let i = 0; i < petals; i++) {
+        const a1 = (i / petals) * Math.PI * 2 - Math.PI / 2;
+        const a2 = ((i + 1) / petals) * Math.PI * 2 - Math.PI / 2;
+        const aMid = (a1 + a2) / 2;
+        // Outer point (petal tip)
+        const ox = cx + Math.cos(aMid) * outerR;
+        const oy = cy + Math.sin(aMid) * outerR;
+        // Inner control points (valley between petals)
+        const cpR = outerR * 0.82;
+        const cp1x = cx + Math.cos(a1) * cpR;
+        const cp1y = cy + Math.sin(a1) * cpR;
+        const cp2x = cx + Math.cos(a2) * cpR;
+        const cp2y = cy + Math.sin(a2) * cpR;
+        if (i === 0) {
+          ctx.moveTo(cp1x, cp1y);
+        }
+        ctx.quadraticCurveTo(ox, oy, cp2x, cp2y);
+      }
+      ctx.closePath();
+      // Inner cutout (scalloped, smaller)
+      for (let i = 0; i < petals; i++) {
+        const a1 = (i / petals) * Math.PI * 2 - Math.PI / 2;
+        const a2 = ((i + 1) / petals) * Math.PI * 2 - Math.PI / 2;
+        const aMid = (a1 + a2) / 2;
+        const ox = cx + Math.cos(aMid) * gapR;
+        const oy = cy + Math.sin(aMid) * gapR;
+        const cpR = gapR * 0.82;
+        const cp1x = cx + Math.cos(a1) * cpR;
+        const cp1y = cy + Math.sin(a1) * cpR;
+        const cp2x = cx + Math.cos(a2) * cpR;
+        const cp2y = cy + Math.sin(a2) * cpR;
+        if (i === 0) {
+          ctx.moveTo(cp1x, cp1y);
+        }
+        ctx.quadraticCurveTo(ox, oy, cp2x, cp2y);
+      }
+      ctx.closePath();
+      ctx.fill('evenodd');
+      // Defensive bg-clear
+      ctx.fillStyle = bgColor;
+      ctx.beginPath();
+      ctx.arc(cx, cy, gapR, 0, Math.PI * 2);
+      ctx.fill();
+      // Inner eye
+      ctx.fillStyle = innerFill;
+      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+      break;
+    }
+
+    case 'gear-eye': {
+      // Gear/cog with teeth + inner circle cutout + inner eye
+      const cx = px + fullSize / 2;
+      const cy = py + fullSize / 2;
+      const outerR = fullSize / 2 * 1.03;
+      const gapR = (fullSize - 2 * moduleSize) / 2;
+      const teeth = 8;
+      const toothDepth = moduleSize * 0.7;
+      ctx.fillStyle = fgStyle;
+      ctx.beginPath();
+      for (let i = 0; i < teeth; i++) {
+        const a1 = (i / teeth) * Math.PI * 2 - Math.PI / 2;
+        const a2 = ((i + 0.35) / teeth) * Math.PI * 2 - Math.PI / 2;
+        const a3 = ((i + 0.65) / teeth) * Math.PI * 2 - Math.PI / 2;
+        const a4 = ((i + 1) / teeth) * Math.PI * 2 - Math.PI / 2;
+        // Tooth outer edge
+        const r1 = outerR + toothDepth * 0.3;
+        const r2 = outerR - toothDepth * 0.3;
+        const x1 = cx + Math.cos(a1) * outerR;
+        const y1 = cy + Math.sin(a1) * outerR;
+        const x2 = cx + Math.cos(a2) * r1;
+        const y2 = cy + Math.sin(a2) * r1;
+        const x3 = cx + Math.cos(a3) * r1;
+        const y3 = cy + Math.sin(a3) * r1;
+        const x4 = cx + Math.cos(a4) * outerR;
+        const y4 = cy + Math.sin(a4) * outerR;
+        if (i === 0) ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.lineTo(x3, y3);
+        ctx.lineTo(x4, y4);
+      }
+      ctx.closePath();
+      // Inner cutout circle
+      ctx.moveTo(cx + gapR, cy);
+      ctx.arc(cx, cy, gapR, 0, Math.PI * 2, true);
+      ctx.closePath();
+      ctx.fill('evenodd');
+      // Defensive bg-clear
+      ctx.fillStyle = bgColor;
+      ctx.beginPath();
+      ctx.arc(cx, cy, gapR, 0, Math.PI * 2);
+      ctx.fill();
+      // Inner eye
+      ctx.fillStyle = innerFill;
+      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+      break;
+    }
+
+    case 'sun-eye': {
+      // Sun disc with radiating triangular rays + bg-cutout + inner eye
+      const cx = px + fullSize / 2;
+      const cy = py + fullSize / 2;
+      const outerR = fullSize / 2 * 1.03;
+      const gapR = (fullSize - 2 * moduleSize) / 2;
+      const rays = 12;
+      const rayOuterR = outerR + moduleSize * 0.8;
+      ctx.fillStyle = fgStyle;
+      ctx.beginPath();
+      for (let i = 0; i < rays; i++) {
+        const a1 = (i / rays) * Math.PI * 2 - Math.PI / 2;
+        const a1b = ((i + 0.15) / rays) * Math.PI * 2 - Math.PI / 2;
+        const a2 = ((i + 0.5) / rays) * Math.PI * 2 - Math.PI / 2;
+        const a3 = ((i + 0.35) / rays) * Math.PI * 2 - Math.PI / 2;
+        const a4 = ((i + 0.65) / rays) * Math.PI * 2 - Math.PI / 2;
+        // Sun disc edge
+        const dx1 = cx + Math.cos(a1) * outerR;
+        const dy1 = cy + Math.sin(a1) * outerR;
+        // Ray tip
+        const rx1 = cx + Math.cos(a1b) * rayOuterR;
+        const ry1 = cy + Math.sin(a1b) * rayOuterR;
+        const rx2 = cx + Math.cos(a3) * rayOuterR;
+        const ry2 = cy + Math.sin(a3) * rayOuterR;
+        // Back to disc
+        const dx2 = cx + Math.cos(a2) * outerR;
+        const dy2 = cy + Math.sin(a2) * outerR;
+        if (i === 0) ctx.moveTo(dx1, dy1);
+        ctx.lineTo(rx1, ry1);
+        ctx.lineTo(dx2, dy2);
+      }
+      ctx.closePath();
+      // Inner cutout
+      ctx.moveTo(cx + gapR, cy);
+      ctx.arc(cx, cy, gapR, 0, Math.PI * 2, true);
+      ctx.closePath();
+      ctx.fill('evenodd');
+      // Defensive bg-clear
+      ctx.fillStyle = bgColor;
+      ctx.beginPath();
+      ctx.arc(cx, cy, gapR, 0, Math.PI * 2);
+      ctx.fill();
+      // Inner eye
+      ctx.fillStyle = innerFill;
+      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+      break;
+    }
+
+    case 'starburst-ring': {
+      // 8-point starburst (sharp star) ring with circle inner cutout + inner eye
+      const cx = px + fullSize / 2;
+      const cy = py + fullSize / 2;
+      const outerR = fullSize / 2 * 1.03;
+      const gapR = (fullSize - 2 * moduleSize) / 2;
+      const innerStarR = gapR * 0.85;
+      const points = 8;
+      ctx.fillStyle = fgStyle;
+      ctx.beginPath();
+      for (let i = 0; i < points * 2; i++) {
+        const r = i % 2 === 0 ? outerR : outerR * 0.65;
+        const angle = (i * Math.PI) / points - Math.PI / 2;
+        const x = cx + Math.cos(angle) * r;
+        const y = cy + Math.sin(angle) * r;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      // Inner cutout (circle)
+      ctx.moveTo(cx + gapR, cy);
+      ctx.arc(cx, cy, gapR, 0, Math.PI * 2, true);
+      ctx.closePath();
+      ctx.fill('evenodd');
+      // Defensive bg-clear
+      ctx.fillStyle = bgColor;
+      ctx.beginPath();
+      ctx.arc(cx, cy, gapR, 0, Math.PI * 2);
+      ctx.fill();
+      // Inner eye
+      ctx.fillStyle = innerFill;
+      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+      break;
+    }
+
+    case 'rounded-diamond': {
+      // Diamond with rounded corners (squircle-rotated 45°) + bg-cutout + inner eye
+      const cx = px + fullSize / 2;
+      const cy = py + fullSize / 2;
+      const outerR = fullSize / 2 * 1.03;
+      const gapR = (fullSize - 2 * moduleSize) / 2;
+      const cornerR = moduleSize * 0.8;
+      ctx.fillStyle = fgStyle;
+      ctx.beginPath();
+      // Top
+      ctx.moveTo(cx, py - moduleSize * 0.015 + cornerR);
+      ctx.quadraticCurveTo(cx, py - moduleSize * 0.015, cx + cornerR, py - moduleSize * 0.015 + cornerR * 0.5);
+      // Right
+      ctx.lineTo(px + fullSize + moduleSize * 0.015 - cornerR, cy - cornerR * 0.5);
+      ctx.quadraticCurveTo(px + fullSize + moduleSize * 0.015, cy, px + fullSize + moduleSize * 0.015 - cornerR, cy + cornerR * 0.5);
+      // Bottom
+      ctx.lineTo(cx + cornerR, py + fullSize + moduleSize * 0.015 - cornerR * 0.5);
+      ctx.quadraticCurveTo(cx, py + fullSize + moduleSize * 0.015, cx - cornerR, py + fullSize + moduleSize * 0.015 - cornerR * 0.5);
+      // Left
+      ctx.lineTo(px - moduleSize * 0.015 + cornerR, cy + cornerR * 0.5);
+      ctx.quadraticCurveTo(px - moduleSize * 0.015, cy, px - moduleSize * 0.015 + cornerR, cy - cornerR * 0.5);
+      ctx.closePath();
+      // Inner cutout (rounded diamond)
+      const innerCornerR = moduleSize * 0.4;
+      ctx.moveTo(cx, py + 2 * moduleSize + innerCornerR);
+      ctx.quadraticCurveTo(cx, py + 2 * moduleSize, cx + innerCornerR, py + 2 * moduleSize + innerCornerR * 0.5);
+      ctx.lineTo(px + fullSize - 2 * moduleSize - innerCornerR, cy - innerCornerR * 0.5);
+      ctx.quadraticCurveTo(px + fullSize - 2 * moduleSize, cy, px + fullSize - 2 * moduleSize - innerCornerR, cy + innerCornerR * 0.5);
+      ctx.lineTo(cx + innerCornerR, py + fullSize - 2 * moduleSize - innerCornerR * 0.5);
+      ctx.quadraticCurveTo(cx, py + fullSize - 2 * moduleSize, cx - innerCornerR, py + fullSize - 2 * moduleSize - innerCornerR * 0.5);
+      ctx.lineTo(px + 2 * moduleSize + innerCornerR, cy + innerCornerR * 0.5);
+      ctx.quadraticCurveTo(px + 2 * moduleSize, cy, px + 2 * moduleSize + innerCornerR, cy - innerCornerR * 0.5);
+      ctx.closePath();
+      ctx.fill('evenodd');
+      // Defensive bg-clear
+      ctx.fillStyle = bgColor;
+      ctx.beginPath();
+      ctx.moveTo(cx, py + 2 * moduleSize);
+      ctx.lineTo(px + fullSize - 2 * moduleSize, cy);
+      ctx.lineTo(cx, py + fullSize - 2 * moduleSize);
+      ctx.lineTo(px + 2 * moduleSize, cy);
+      ctx.closePath();
+      ctx.fill();
+      // Inner eye
+      ctx.fillStyle = innerFill;
+      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+      break;
+    }
+
+    case 'shield-rounded': {
+      // Rounded shield (U-shape with rounded top) + bg-cutout + inner eye
+      const cx = px + fullSize / 2;
+      const expand = moduleSize * 0.015;
+      const topR = moduleSize * 1.8;
+      ctx.fillStyle = fgStyle;
+      ctx.beginPath();
+      // Start top-left, go clockwise
+      ctx.moveTo(px + topR, py - expand);
+      ctx.lineTo(px + fullSize - topR, py - expand);
+      ctx.quadraticCurveTo(px + fullSize + expand, py - expand, px + fullSize + expand, py + topR);
+      ctx.lineTo(px + fullSize + expand, py + fullSize * 0.55);
+      // Rounded bottom point
+      ctx.quadraticCurveTo(px + fullSize + expand, py + fullSize * 0.85, cx, py + fullSize + expand);
+      ctx.quadraticCurveTo(px - expand, py + fullSize * 0.85, px - expand, py + fullSize * 0.55);
+      ctx.lineTo(px - expand, py + topR);
+      ctx.quadraticCurveTo(px - expand, py - expand, px + topR, py - expand);
+      ctx.closePath();
+      // Inner cutout (smaller shield)
+      const innerTopR = moduleSize * 0.8;
+      const innerExpand = 0;
+      ctx.moveTo(px + moduleSize + innerTopR, py + moduleSize);
+      ctx.lineTo(px + fullSize - moduleSize - innerTopR, py + moduleSize);
+      ctx.quadraticCurveTo(px + fullSize - moduleSize, py + moduleSize, px + fullSize - moduleSize, py + moduleSize + innerTopR);
+      ctx.lineTo(px + fullSize - moduleSize, py + fullSize * 0.55);
+      ctx.quadraticCurveTo(px + fullSize - moduleSize, py + fullSize * 0.78, cx, py + fullSize - moduleSize);
+      ctx.quadraticCurveTo(px + moduleSize, py + fullSize * 0.78, px + moduleSize, py + fullSize * 0.55);
+      ctx.lineTo(px + moduleSize, py + moduleSize + innerTopR);
+      ctx.quadraticCurveTo(px + moduleSize, py + moduleSize, px + moduleSize + innerTopR, py + moduleSize);
+      ctx.closePath();
+      ctx.fill('evenodd');
+      // Defensive bg-clear
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize);
+      // Inner eye
+      ctx.fillStyle = innerFill;
+      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+      break;
+    }
+
+    case 'dot-matrix': {
+      // Dense matrix of small dots forming the square ring + bg-cutout + inner eye
+      const dotR = moduleSize * 0.2;
+      const spacing = moduleSize * 0.35;
+      ctx.fillStyle = fgStyle;
+      // Top and bottom rows
+      for (let x = px + spacing; x <= px + fullSize - spacing; x += spacing) {
+        for (let row = 0; row < 2; row++) {
+          const y = row === 0 ? py + moduleSize * 0.5 : py + fullSize - moduleSize * 0.5;
+          ctx.beginPath();
+          ctx.arc(x, y, dotR, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      // Left and right columns
+      for (let y = py + spacing * 1.5; y <= py + fullSize - spacing * 1.5; y += spacing) {
+        for (let col = 0; col < 2; col++) {
+          const x = col === 0 ? px + moduleSize * 0.5 : px + fullSize - moduleSize * 0.5;
+          ctx.beginPath();
+          ctx.arc(x, y, dotR, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      // Extra dots on ring band (second row from edge)
+      for (let x = px + spacing * 2; x <= px + fullSize - spacing * 2; x += spacing) {
+        for (let row = 0; row < 2; row++) {
+          const y = row === 0 ? py + moduleSize * 0.5 + spacing : py + fullSize - moduleSize * 0.5 - spacing;
+          ctx.beginPath();
+          ctx.arc(x, y, dotR * 0.7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      for (let y = py + spacing * 2.5; y <= py + fullSize - spacing * 2.5; y += spacing) {
+        for (let col = 0; col < 2; col++) {
+          const x = col === 0 ? px + moduleSize * 0.5 + spacing : px + fullSize - moduleSize * 0.5 - spacing;
+          ctx.beginPath();
+          ctx.arc(x, y, dotR * 0.7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      // Clear 5×5 SQUARE hole
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize);
+      // Inner eye
+      ctx.fillStyle = innerFill;
+      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+      break;
+    }
+
+    case 'wave-frame': {
+      // Wavy/undulating square frame with sine-wave edges + bg-cutout + inner eye
+      const expand = moduleSize * 0.015;
+      const waveAmp = moduleSize * 0.35;
+      const waveFreq = 3; // waves per side
+      ctx.fillStyle = fgStyle;
+      ctx.beginPath();
+      // Top edge (left to right with waves)
+      ctx.moveTo(px - expand, py + moduleSize * 0.5);
+      for (let x = px; x <= px + fullSize; x += moduleSize * 0.2) {
+        const t = (x - px) / fullSize;
+        const wave = Math.sin(t * waveFreq * Math.PI * 2) * waveAmp;
+        ctx.lineTo(x, py + moduleSize * 0.5 + wave);
+      }
+      // Right edge (top to bottom with waves)
+      for (let y = py; y <= py + fullSize; y += moduleSize * 0.2) {
+        const t = (y - py) / fullSize;
+        const wave = Math.sin(t * waveFreq * Math.PI * 2) * waveAmp;
+        ctx.lineTo(px + fullSize - moduleSize * 0.5 + wave, y);
+      }
+      // Bottom edge (right to left with waves)
+      for (let x = px + fullSize; x >= px; x -= moduleSize * 0.2) {
+        const t = (x - px) / fullSize;
+        const wave = Math.sin(t * waveFreq * Math.PI * 2) * waveAmp;
+        ctx.lineTo(x, py + fullSize - moduleSize * 0.5 + wave);
+      }
+      // Left edge (bottom to top with waves)
+      for (let y = py + fullSize; y >= py; y -= moduleSize * 0.2) {
+        const t = (y - py) / fullSize;
+        const wave = Math.sin(t * waveFreq * Math.PI * 2) * waveAmp;
+        ctx.lineTo(px + moduleSize * 0.5 + wave, y);
+      }
+      ctx.closePath();
+      // Inner cutout (square)
+      ctx.moveTo(px + moduleSize, py + moduleSize);
+      ctx.lineTo(px + fullSize - moduleSize, py + moduleSize);
+      ctx.lineTo(px + fullSize - moduleSize, py + fullSize - moduleSize);
+      ctx.lineTo(px + moduleSize, py + fullSize - moduleSize);
+      ctx.closePath();
+      ctx.fill('evenodd');
+      // Defensive bg-clear
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize);
+      // Inner eye
+      ctx.fillStyle = innerFill;
+      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+      break;
+    }
+
+    case 'chevron-eye': {
+      // Chevron/V-pattern frame — nested V shapes pointing inward + bg-cutout + inner eye
+      const cx = px + fullSize / 2;
+      const cy = py + fullSize / 2;
+      const expand = moduleSize * 0.015;
+      const chevronInset = moduleSize * 1.5;
+      ctx.fillStyle = fgStyle;
+      // Outer square ring
+      ctx.beginPath();
+      ctx.rect(px - expand, py - expand, fullSize + 2 * expand, fullSize + 2 * expand);
+      ctx.fill();
+      // Cut inner square
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize);
+      // 4 chevron/V marks on the ring band (top, bottom, left, right)
+      ctx.fillStyle = bgColor;
+      // Top chevron (V pointing up = inverted, cutting into ring)
+      ctx.beginPath();
+      ctx.moveTo(cx - chevronInset, py);
+      ctx.lineTo(cx, py + moduleSize);
+      ctx.lineTo(cx + chevronInset, py);
+      ctx.closePath();
+      ctx.fill();
+      // Bottom chevron
+      ctx.beginPath();
+      ctx.moveTo(cx - chevronInset, py + fullSize);
+      ctx.lineTo(cx, py + fullSize - moduleSize);
+      ctx.lineTo(cx + chevronInset, py + fullSize);
+      ctx.closePath();
+      ctx.fill();
+      // Left chevron
+      ctx.beginPath();
+      ctx.moveTo(px, cy - chevronInset);
+      ctx.lineTo(px + moduleSize, cy);
+      ctx.lineTo(px, cy + chevronInset);
+      ctx.closePath();
+      ctx.fill();
+      // Right chevron
+      ctx.beginPath();
+      ctx.moveTo(px + fullSize, cy - chevronInset);
+      ctx.lineTo(px + fullSize - moduleSize, cy);
+      ctx.lineTo(px + fullSize, cy + chevronInset);
+      ctx.closePath();
+      ctx.fill();
+      // Inner eye
+      ctx.fillStyle = innerFill;
+      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+      break;
+    }
+
+    case 'star-8-ring': {
+      // 8-pointed star ring (two overlapping squares rotated 45°) + bg-cutout + inner eye
+      const cx = px + fullSize / 2;
+      const cy = py + fullSize / 2;
+      const outerR = fullSize / 2 * 1.03;
+      const gapR = (fullSize - 2 * moduleSize) / 2;
+      const points = 8;
+      ctx.fillStyle = fgStyle;
+      ctx.beginPath();
+      for (let i = 0; i < points * 2; i++) {
+        const r = i % 2 === 0 ? outerR : outerR * 0.7;
+        const angle = (i * Math.PI) / points - Math.PI / 2;
+        const x = cx + Math.cos(angle) * r;
+        const y = cy + Math.sin(angle) * r;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      // Inner cutout (8-pointed star, smaller)
+      ctx.moveTo(cx + gapR, cy);
+      for (let i = 1; i < points * 2; i++) {
+        const r = i % 2 === 0 ? gapR : gapR * 0.7;
+        const angle = (i * Math.PI) / points - Math.PI / 2;
+        const x = cx + Math.cos(angle) * r;
+        const y = cy + Math.sin(angle) * r;
+        ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.fill('evenodd');
+      // Defensive bg-clear
+      ctx.fillStyle = bgColor;
+      ctx.beginPath();
+      ctx.arc(cx, cy, gapR, 0, Math.PI * 2);
+      ctx.fill();
+      // Inner eye
+      ctx.fillStyle = innerFill;
+      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+      break;
+    }
+
+    case 'drop-eye': {
+      // Teardrop/water-drop shape (circle top, pointed bottom) + bg-cutout + inner eye
+      const cx = px + fullSize / 2;
+      const expand = moduleSize * 0.015;
+      const outerR = fullSize / 2 * 1.03;
+      ctx.fillStyle = fgStyle;
+      ctx.beginPath();
+      // Start at the bottom point
+      ctx.moveTo(cx, py + fullSize + expand);
+      // Left curve up to the circle
+      ctx.quadraticCurveTo(px - expand, py + fullSize * 0.5, px - expand, cy);
+      // Top semicircle
+      ctx.arc(cx, cy, fullSize / 2 + expand, Math.PI, 0, false);
+      // Right curve down to the bottom point
+      ctx.quadraticCurveTo(px + fullSize + expand, py + fullSize * 0.5, cx, py + fullSize + expand);
+      ctx.closePath();
+      // Inner cutout (smaller teardrop)
+      const gapR = (fullSize - 2 * moduleSize) / 2;
+      ctx.moveTo(cx, py + fullSize - moduleSize);
+      ctx.quadraticCurveTo(px + moduleSize, py + fullSize * 0.5, px + moduleSize, cy);
+      ctx.arc(cx, cy, gapR, Math.PI, 0, false);
+      ctx.quadraticCurveTo(px + fullSize - moduleSize, py + fullSize * 0.5, cx, py + fullSize - moduleSize);
+      ctx.closePath();
+      ctx.fill('evenodd');
+      // Defensive bg-clear
+      ctx.fillStyle = bgColor;
+      ctx.beginPath();
+      ctx.arc(cx, cy, gapR, 0, Math.PI * 2);
+      ctx.fill();
+      // Inner eye
+      ctx.fillStyle = innerFill;
+      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+      break;
+    }
+
+    case 'cross-rounded': {
+      // Rounded cross/plus shape + bg-cutout + inner eye
+      const cx = px + fullSize / 2;
+      const cy = py + fullSize / 2;
+      const expand = moduleSize * 0.015;
+      const armWidth = moduleSize * 2.5;
+      const cornerR = moduleSize * 0.9;
+      ctx.fillStyle = fgStyle;
+      ctx.beginPath();
+      // Draw rounded cross using rounded rect approach
+      // Top arm
+      const leftArm = cx - armWidth / 2;
+      const rightArm = cx + armWidth / 2;
+      const topArmTop = py - expand;
+      const topArmBottom = cy + armWidth / 2;
+      const botArmTop = cy - armWidth / 2;
+      const botArmBottom = py + fullSize + expand;
+      // Start at top-left of top arm
+      ctx.moveTo(leftArm + cornerR, topArmTop);
+      ctx.lineTo(rightArm - cornerR, topArmTop);
+      ctx.quadraticCurveTo(rightArm, topArmTop, rightArm, topArmTop + cornerR);
+      // Right side of top arm to right arm
+      ctx.lineTo(rightArm, cy - armWidth / 2);
+      ctx.lineTo(px + fullSize + expand - cornerR, cy - armWidth / 2);
+      ctx.quadraticCurveTo(px + fullSize + expand, cy - armWidth / 2, px + fullSize + expand, cy - armWidth / 2 + cornerR);
+      // Right arm down
+      ctx.lineTo(px + fullSize + expand, cy + armWidth / 2 - cornerR);
+      ctx.quadraticCurveTo(px + fullSize + expand, cy + armWidth / 2, px + fullSize + expand - cornerR, cy + armWidth / 2);
+      // Back to center
+      ctx.lineTo(rightArm, cy + armWidth / 2);
+      ctx.lineTo(rightArm, botArmBottom - cornerR);
+      ctx.quadraticCurveTo(rightArm, botArmBottom, rightArm - cornerR, botArmBottom);
+      // Bottom arm left
+      ctx.lineTo(leftArm + cornerR, botArmBottom);
+      ctx.quadraticCurveTo(leftArm, botArmBottom, leftArm, botArmBottom - cornerR);
+      // Left side up to left arm
+      ctx.lineTo(leftArm, cy + armWidth / 2);
+      ctx.lineTo(px - expand + cornerR, cy + armWidth / 2);
+      ctx.quadraticCurveTo(px - expand, cy + armWidth / 2, px - expand, cy + armWidth / 2 - cornerR);
+      // Left arm up
+      ctx.lineTo(px - expand, cy - armWidth / 2 + cornerR);
+      ctx.quadraticCurveTo(px - expand, cy - armWidth / 2, px - expand + cornerR, cy - armWidth / 2);
+      // Back to top arm
+      ctx.lineTo(leftArm, cy - armWidth / 2);
+      ctx.lineTo(leftArm, topArmTop + cornerR);
+      ctx.quadraticCurveTo(leftArm, topArmTop, leftArm + cornerR, topArmTop);
+      ctx.closePath();
+      // Inner cutout (rounded square)
+      const innerR = moduleSize * 0.5;
+      addRoundedRectSubpath(ctx, px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize, innerR);
+      ctx.fill('evenodd');
+      // Defensive bg-clear
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize);
+      // Inner eye
+      ctx.fillStyle = innerFill;
+      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+      break;
+    }
+
+    case 'morse-frame': {
+      // Morse-code-style frame — alternating long and short bars on each side + bg-cutout + inner eye
+      const barH = moduleSize;  // bar height (ring width)
+      const longBar = moduleSize * 1.6;
+      const shortBar = moduleSize * 0.7;
+      const gapW = moduleSize * 0.5;
+      ctx.fillStyle = fgStyle;
+      // Top edge: long-short-long-short pattern
+      let x = px;
+      const pattern = [longBar, gapW, shortBar, gapW, longBar, gapW, shortBar, gapW, longBar];
+      // Top
+      for (const w of pattern) {
+        if (w >= moduleSize) {
+          ctx.fillRect(x, py, w, barH);
+        }
+        x += w;
+      }
+      // Bottom
+      x = px;
+      for (const w of pattern) {
+        if (w >= moduleSize) {
+          ctx.fillRect(x, py + fullSize - barH, w, barH);
+        }
+        x += w;
+      }
+      // Left
+      let y = py;
+      for (const h of pattern) {
+        if (h >= moduleSize) {
+          ctx.fillRect(px, y, barH, h);
+        }
+        y += h;
+      }
+      // Right
+      y = py;
+      for (const h of pattern) {
+        if (h >= moduleSize) {
+          ctx.fillRect(px + fullSize - barH, y, barH, h);
+        }
+        y += h;
+      }
+      // Clear 5×5 hole
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize);
+      // Inner eye
+      ctx.fillStyle = innerFill;
+      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+      break;
+    }
   }
 }
 
@@ -7796,6 +8461,309 @@ function svgFinderPattern(
       const outerR = fullSize / 2 * 1.03;
       const gapR = (fullSize - 2 * moduleSize) / 2;
       parts.push(`<path fill-rule="evenodd" d="${svgFlowerPath(cx, cy, outerR, 4)} ${svgFlowerPath(cx, cy, gapR, 4)}" fill="${fgFill}"/>`);
+      parts.push(svgFinderInner(innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFg));
+      break;
+    }
+    // ─── NEW: 14 premium finder styles (Task 8) ─────────────────────────────────
+    case 'crown-eye': {
+      const cx = px + fullSize / 2;
+      const expand = moduleSize * 0.015;
+      const peakH = moduleSize * 2.2;
+      const peakW = moduleSize * 1.2;
+      const crownPath = `M${px - expand},${(py + fullSize + expand).toFixed(2)} L${px - expand},${(py + moduleSize).toFixed(2)} L${px - expand},${(py - expand).toFixed(2)} ` +
+        `L${(px + peakW * 0.5).toFixed(2)},${(py - expand).toFixed(2)} L${(px + peakW).toFixed(2)},${(py + moduleSize * 0.6).toFixed(2)} ` +
+        `L${(cx - peakW * 0.15).toFixed(2)},${(py - expand - peakH * 0.35).toFixed(2)} ` +
+        `L${cx},${(py + moduleSize * 0.4).toFixed(2)} ` +
+        `L${cx},${(py - expand - peakH * 0.5).toFixed(2)} ` +
+        `L${(cx + peakW * 0.15).toFixed(2)},${(py - expand - peakH * 0.35).toFixed(2)} ` +
+        `L${(px + fullSize - peakW).toFixed(2)},${(py + moduleSize * 0.6).toFixed(2)} ` +
+        `L${(px + fullSize - peakW * 0.5).toFixed(2)},${(py - expand).toFixed(2)} ` +
+        `L${(px + fullSize + expand).toFixed(2)},${(py - expand).toFixed(2)} L${(px + fullSize + expand).toFixed(2)},${(py + moduleSize).toFixed(2)} L${(px + fullSize + expand).toFixed(2)},${(py + fullSize + expand).toFixed(2)} Z`;
+      const innerCut = `M${(px + moduleSize).toFixed(2)},${(py + moduleSize).toFixed(2)} L${(px + fullSize - moduleSize).toFixed(2)},${(py + moduleSize).toFixed(2)} L${(px + fullSize - moduleSize).toFixed(2)},${(py + fullSize - moduleSize).toFixed(2)} L${(px + moduleSize).toFixed(2)},${(py + fullSize - moduleSize).toFixed(2)} Z`;
+      parts.push(`<path fill-rule="evenodd" d="${crownPath} ${innerCut}" fill="${fgFill}"/>`);
+      parts.push(`<rect x="${(px + moduleSize).toFixed(2)}" y="${(py + moduleSize).toFixed(2)}" width="${(fullSize - 2 * moduleSize).toFixed(2)}" height="${(fullSize - 2 * moduleSize).toFixed(2)}" fill="${bgColor}"/>`);
+      parts.push(svgFinderInner(innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFg));
+      break;
+    }
+    case 'scallop': {
+      const cx = px + fullSize / 2;
+      const cy = py + fullSize / 2;
+      const outerR = fullSize / 2 * 1.03;
+      const gapR = (fullSize - 2 * moduleSize) / 2;
+      const petals = 12;
+      let outerD = '';
+      let innerD = '';
+      for (let i = 0; i < petals; i++) {
+        const a1 = (i / petals) * Math.PI * 2 - Math.PI / 2;
+        const a2 = ((i + 1) / petals) * Math.PI * 2 - Math.PI / 2;
+        const aMid = (a1 + a2) / 2;
+        const cpR = outerR * 0.82;
+        const cpR2 = gapR * 0.82;
+        if (i === 0) {
+          outerD += `M${(cx + Math.cos(a1) * cpR).toFixed(2)},${(cy + Math.sin(a1) * cpR).toFixed(2)} `;
+          innerD += `M${(cx + Math.cos(a1) * cpR2).toFixed(2)},${(cy + Math.sin(a1) * cpR2).toFixed(2)} `;
+        }
+        outerD += `Q${(cx + Math.cos(aMid) * outerR).toFixed(2)},${(cy + Math.sin(aMid) * outerR).toFixed(2)} ${(cx + Math.cos(a2) * cpR).toFixed(2)},${(cy + Math.sin(a2) * cpR).toFixed(2)} `;
+        innerD += `Q${(cx + Math.cos(aMid) * gapR).toFixed(2)},${(cy + Math.sin(aMid) * gapR).toFixed(2)} ${(cx + Math.cos(a2) * cpR2).toFixed(2)},${(cy + Math.sin(a2) * cpR2).toFixed(2)} `;
+      }
+      parts.push(`<path fill-rule="evenodd" d="${outerD} Z ${innerD} Z" fill="${fgFill}"/>`);
+      parts.push(`<circle cx="${cx}" cy="${cy}" r="${gapR}" fill="${bgColor}"/>`);
+      parts.push(svgFinderInner(innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFg));
+      break;
+    }
+    case 'gear-eye': {
+      const cx = px + fullSize / 2;
+      const cy = py + fullSize / 2;
+      const outerR = fullSize / 2 * 1.03;
+      const gapR = (fullSize - 2 * moduleSize) / 2;
+      const teeth = 8;
+      const toothDepth = moduleSize * 0.7;
+      let d = '';
+      for (let i = 0; i < teeth; i++) {
+        const a1 = (i / teeth) * Math.PI * 2 - Math.PI / 2;
+        const a2 = ((i + 0.35) / teeth) * Math.PI * 2 - Math.PI / 2;
+        const a3 = ((i + 0.65) / teeth) * Math.PI * 2 - Math.PI / 2;
+        const a4 = ((i + 1) / teeth) * Math.PI * 2 - Math.PI / 2;
+        const r1 = outerR + toothDepth * 0.3;
+        if (i === 0) d += `M${(cx + Math.cos(a1) * outerR).toFixed(2)},${(cy + Math.sin(a1) * outerR).toFixed(2)} `;
+        d += `L${(cx + Math.cos(a2) * r1).toFixed(2)},${(cy + Math.sin(a2) * r1).toFixed(2)} `;
+        d += `L${(cx + Math.cos(a3) * r1).toFixed(2)},${(cy + Math.sin(a3) * r1).toFixed(2)} `;
+        d += `L${(cx + Math.cos(a4) * outerR).toFixed(2)},${(cy + Math.sin(a4) * outerR).toFixed(2)} `;
+      }
+      d += 'Z';
+      const innerD = `M${(cx + gapR).toFixed(2)},${cy} A${gapR},${gapR} 0 1 0 ${(cx - gapR).toFixed(2)},${cy} A${gapR},${gapR} 0 1 0 ${(cx + gapR).toFixed(2)},${cy} Z`;
+      parts.push(`<path fill-rule="evenodd" d="${d} ${innerD}" fill="${fgFill}"/>`);
+      parts.push(`<circle cx="${cx}" cy="${cy}" r="${gapR}" fill="${bgColor}"/>`);
+      parts.push(svgFinderInner(innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFg));
+      break;
+    }
+    case 'sun-eye': {
+      const cx = px + fullSize / 2;
+      const cy = py + fullSize / 2;
+      const outerR = fullSize / 2 * 1.03;
+      const gapR = (fullSize - 2 * moduleSize) / 2;
+      const rays = 12;
+      const rayOuterR = outerR + moduleSize * 0.8;
+      let d = '';
+      for (let i = 0; i < rays; i++) {
+        const a1 = (i / rays) * Math.PI * 2 - Math.PI / 2;
+        const a1b = ((i + 0.15) / rays) * Math.PI * 2 - Math.PI / 2;
+        const a2 = ((i + 0.5) / rays) * Math.PI * 2 - Math.PI / 2;
+        if (i === 0) d += `M${(cx + Math.cos(a1) * outerR).toFixed(2)},${(cy + Math.sin(a1) * outerR).toFixed(2)} `;
+        d += `L${(cx + Math.cos(a1b) * rayOuterR).toFixed(2)},${(cy + Math.sin(a1b) * rayOuterR).toFixed(2)} `;
+        d += `L${(cx + Math.cos(a2) * outerR).toFixed(2)},${(cy + Math.sin(a2) * outerR).toFixed(2)} `;
+      }
+      d += 'Z';
+      const innerD = `M${(cx + gapR).toFixed(2)},${cy} A${gapR},${gapR} 0 1 0 ${(cx - gapR).toFixed(2)},${cy} A${gapR},${gapR} 0 1 0 ${(cx + gapR).toFixed(2)},${cy} Z`;
+      parts.push(`<path fill-rule="evenodd" d="${d} ${innerD}" fill="${fgFill}"/>`);
+      parts.push(`<circle cx="${cx}" cy="${cy}" r="${gapR}" fill="${bgColor}"/>`);
+      parts.push(svgFinderInner(innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFg));
+      break;
+    }
+    case 'starburst-ring': {
+      const cx = px + fullSize / 2;
+      const cy = py + fullSize / 2;
+      const outerR = fullSize / 2 * 1.03;
+      const gapR = (fullSize - 2 * moduleSize) / 2;
+      const points = 8;
+      let d = '';
+      for (let i = 0; i < points * 2; i++) {
+        const r = i % 2 === 0 ? outerR : outerR * 0.65;
+        const angle = (i * Math.PI) / points - Math.PI / 2;
+        d += (i === 0 ? 'M' : 'L') + `${(cx + Math.cos(angle) * r).toFixed(2)},${(cy + Math.sin(angle) * r).toFixed(2)} `;
+      }
+      d += 'Z';
+      const innerD = `M${(cx + gapR).toFixed(2)},${cy} A${gapR},${gapR} 0 1 0 ${(cx - gapR).toFixed(2)},${cy} A${gapR},${gapR} 0 1 0 ${(cx + gapR).toFixed(2)},${cy} Z`;
+      parts.push(`<path fill-rule="evenodd" d="${d} ${innerD}" fill="${fgFill}"/>`);
+      parts.push(`<circle cx="${cx}" cy="${cy}" r="${gapR}" fill="${bgColor}"/>`);
+      parts.push(svgFinderInner(innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFg));
+      break;
+    }
+    case 'rounded-diamond': {
+      const cx = px + fullSize / 2;
+      const cy = py + fullSize / 2;
+      const cornerR = moduleSize * 0.8;
+      const icR = moduleSize * 0.4;
+      const d = `M${cx},${(py + cornerR).toFixed(2)} Q${cx},${py} ${(cx + cornerR).toFixed(2)},${(py + cornerR * 0.5).toFixed(2)} ` +
+        `L${(px + fullSize - cornerR).toFixed(2)},${(cy - cornerR * 0.5).toFixed(2)} Q${(px + fullSize).toFixed(2)},${cy} ${(px + fullSize - cornerR).toFixed(2)},${(cy + cornerR * 0.5).toFixed(2)} ` +
+        `L${(cx + cornerR).toFixed(2)},${(py + fullSize - cornerR * 0.5).toFixed(2)} Q${cx},${(py + fullSize).toFixed(2)} ${(cx - cornerR).toFixed(2)},${(py + fullSize - cornerR * 0.5).toFixed(2)} ` +
+        `L${(px + cornerR).toFixed(2)},${(cy + cornerR * 0.5).toFixed(2)} Q${px},${cy} ${(px + cornerR).toFixed(2)},${(cy - cornerR * 0.5).toFixed(2)} Z`;
+      const gapR = (fullSize - 2 * moduleSize) / 2;
+      const id = `M${cx},${(py + 2 * moduleSize + icR).toFixed(2)} Q${cx},${(py + 2 * moduleSize).toFixed(2)} ${(cx + icR).toFixed(2)},${(py + 2 * moduleSize + icR * 0.5).toFixed(2)} ` +
+        `L${(px + fullSize - 2 * moduleSize - icR).toFixed(2)},${(cy - icR * 0.5).toFixed(2)} Q${(px + fullSize - 2 * moduleSize).toFixed(2)},${cy} ${(px + fullSize - 2 * moduleSize - icR).toFixed(2)},${(cy + icR * 0.5).toFixed(2)} ` +
+        `L${(cx + icR).toFixed(2)},${(py + fullSize - 2 * moduleSize - icR * 0.5).toFixed(2)} Q${cx},${(py + fullSize - 2 * moduleSize).toFixed(2)} ${(cx - icR).toFixed(2)},${(py + fullSize - 2 * moduleSize - icR * 0.5).toFixed(2)} ` +
+        `L${(px + 2 * moduleSize + icR).toFixed(2)},${(cy + icR * 0.5).toFixed(2)} Q${(px + 2 * moduleSize).toFixed(2)},${cy} ${(px + 2 * moduleSize + icR).toFixed(2)},${(cy - icR * 0.5).toFixed(2)} Z`;
+      parts.push(`<path fill-rule="evenodd" d="${d} ${id}" fill="${fgFill}"/>`);
+      parts.push(`<path d="M${cx},${(py + 2 * moduleSize).toFixed(2)} L${(px + fullSize - 2 * moduleSize).toFixed(2)},${cy} L${cx},${(py + fullSize - 2 * moduleSize).toFixed(2)} L${(px + 2 * moduleSize).toFixed(2)},${cy} Z" fill="${bgColor}"/>`);
+      parts.push(svgFinderInner(innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFg));
+      break;
+    }
+    case 'shield-rounded': {
+      const cx = px + fullSize / 2;
+      const topR = moduleSize * 1.8;
+      const itR = moduleSize * 0.8;
+      const expand = moduleSize * 0.015;
+      const outerD = `M${(px + topR).toFixed(2)},${(py - expand).toFixed(2)} L${(px + fullSize - topR).toFixed(2)},${(py - expand).toFixed(2)} Q${(px + fullSize + expand).toFixed(2)},${(py - expand).toFixed(2)} ${(px + fullSize + expand).toFixed(2)},${(py + topR).toFixed(2)} ` +
+        `L${(px + fullSize + expand).toFixed(2)},${(py + fullSize * 0.55).toFixed(2)} Q${(px + fullSize + expand).toFixed(2)},${(py + fullSize * 0.85).toFixed(2)} ${cx},${(py + fullSize + expand).toFixed(2)} ` +
+        `Q${(px - expand).toFixed(2)},${(py + fullSize * 0.85).toFixed(2)} ${(px - expand).toFixed(2)},${(py + fullSize * 0.55).toFixed(2)} ` +
+        `L${(px - expand).toFixed(2)},${(py + topR).toFixed(2)} Q${(px - expand).toFixed(2)},${(py - expand).toFixed(2)} ${(px + topR).toFixed(2)},${(py - expand).toFixed(2)} Z`;
+      const innerD = `M${(px + moduleSize + itR).toFixed(2)},${(py + moduleSize).toFixed(2)} L${(px + fullSize - moduleSize - itR).toFixed(2)},${(py + moduleSize).toFixed(2)} ` +
+        `Q${(px + fullSize - moduleSize).toFixed(2)},${(py + moduleSize).toFixed(2)} ${(px + fullSize - moduleSize).toFixed(2)},${(py + moduleSize + itR).toFixed(2)} ` +
+        `L${(px + fullSize - moduleSize).toFixed(2)},${(py + fullSize * 0.55).toFixed(2)} Q${(px + fullSize - moduleSize).toFixed(2)},${(py + fullSize * 0.78).toFixed(2)} ${cx},${(py + fullSize - moduleSize).toFixed(2)} ` +
+        `Q${(px + moduleSize).toFixed(2)},${(py + fullSize * 0.78).toFixed(2)} ${(px + moduleSize).toFixed(2)},${(py + fullSize * 0.55).toFixed(2)} ` +
+        `L${(px + moduleSize).toFixed(2)},${(py + moduleSize + itR).toFixed(2)} Q${(px + moduleSize).toFixed(2)},${(py + moduleSize).toFixed(2)} ${(px + moduleSize + itR).toFixed(2)},${(py + moduleSize).toFixed(2)} Z`;
+      parts.push(`<path fill-rule="evenodd" d="${outerD} ${innerD}" fill="${fgFill}"/>`);
+      parts.push(`<rect x="${(px + moduleSize).toFixed(2)}" y="${(py + moduleSize).toFixed(2)}" width="${(fullSize - 2 * moduleSize).toFixed(2)}" height="${(fullSize - 2 * moduleSize).toFixed(2)}" fill="${bgColor}"/>`);
+      parts.push(svgFinderInner(innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFg));
+      break;
+    }
+    case 'dot-matrix': {
+      const dotR = moduleSize * 0.2;
+      const spacing = moduleSize * 0.35;
+      const dotParts: string[] = [];
+      for (let xi = px + spacing; xi <= px + fullSize - spacing; xi += spacing) {
+        dotParts.push(`<circle cx="${xi.toFixed(2)}" cy="${(py + moduleSize * 0.5).toFixed(2)}" r="${dotR.toFixed(2)}" fill="${fgFill}"/>`);
+        dotParts.push(`<circle cx="${xi.toFixed(2)}" cy="${(py + fullSize - moduleSize * 0.5).toFixed(2)}" r="${dotR.toFixed(2)}" fill="${fgFill}"/>`);
+      }
+      for (let yi = py + spacing * 1.5; yi <= py + fullSize - spacing * 1.5; yi += spacing) {
+        dotParts.push(`<circle cx="${(px + moduleSize * 0.5).toFixed(2)}" cy="${yi.toFixed(2)}" r="${dotR.toFixed(2)}" fill="${fgFill}"/>`);
+        dotParts.push(`<circle cx="${(px + fullSize - moduleSize * 0.5).toFixed(2)}" cy="${yi.toFixed(2)}" r="${dotR.toFixed(2)}" fill="${fgFill}"/>`);
+      }
+      parts.push(dotParts.join(''));
+      parts.push(`<rect x="${(px + moduleSize).toFixed(2)}" y="${(py + moduleSize).toFixed(2)}" width="${(fullSize - 2 * moduleSize).toFixed(2)}" height="${(fullSize - 2 * moduleSize).toFixed(2)}" fill="${bgColor}"/>`);
+      parts.push(svgFinderInner(innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFg));
+      break;
+    }
+    case 'wave-frame': {
+      const waveAmp = moduleSize * 0.35;
+      const waveFreq = 3;
+      let d = '';
+      for (let xi = 0; xi <= 20; xi++) {
+        const t = xi / 20;
+        const x = px + t * fullSize;
+        const wave = Math.sin(t * waveFreq * Math.PI * 2) * waveAmp;
+        d += (xi === 0 ? 'M' : 'L') + `${x.toFixed(2)},${(py + moduleSize * 0.5 + wave).toFixed(2)} `;
+      }
+      for (let yi = 0; yi <= 20; yi++) {
+        const t = yi / 20;
+        const y = py + t * fullSize;
+        const wave = Math.sin(t * waveFreq * Math.PI * 2) * waveAmp;
+        d += `L${(px + fullSize - moduleSize * 0.5 + wave).toFixed(2)},${y.toFixed(2)} `;
+      }
+      for (let xi = 20; xi >= 0; xi--) {
+        const t = xi / 20;
+        const x = px + t * fullSize;
+        const wave = Math.sin(t * waveFreq * Math.PI * 2) * waveAmp;
+        d += `L${x.toFixed(2)},${(py + fullSize - moduleSize * 0.5 + wave).toFixed(2)} `;
+      }
+      for (let yi = 20; yi >= 0; yi--) {
+        const t = yi / 20;
+        const y = py + t * fullSize;
+        const wave = Math.sin(t * waveFreq * Math.PI * 2) * waveAmp;
+        d += `L${(px + moduleSize * 0.5 + wave).toFixed(2)},${y.toFixed(2)} `;
+      }
+      d += 'Z';
+      const innerD = `M${(px + moduleSize).toFixed(2)},${(py + moduleSize).toFixed(2)} h${(fullSize - 2 * moduleSize).toFixed(2)} v${(fullSize - 2 * moduleSize).toFixed(2)} h${-(fullSize - 2 * moduleSize).toFixed(2)} Z`;
+      parts.push(`<path fill-rule="evenodd" d="${d} ${innerD}" fill="${fgFill}"/>`);
+      parts.push(`<rect x="${(px + moduleSize).toFixed(2)}" y="${(py + moduleSize).toFixed(2)}" width="${(fullSize - 2 * moduleSize).toFixed(2)}" height="${(fullSize - 2 * moduleSize).toFixed(2)}" fill="${bgColor}"/>`);
+      parts.push(svgFinderInner(innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFg));
+      break;
+    }
+    case 'chevron-eye': {
+      const cx = px + fullSize / 2;
+      const cy = py + fullSize / 2;
+      const expand = moduleSize * 0.015;
+      const ci = moduleSize * 1.5;
+      parts.push(`<path fill-rule="evenodd" d="M${(px - expand).toFixed(2)},${(py - expand).toFixed(2)} h${(fullSize + 2 * expand).toFixed(2)} v${(fullSize + 2 * expand).toFixed(2)} h${-(fullSize + 2 * expand).toFixed(2)} z M${(px + moduleSize).toFixed(2)},${(py + moduleSize).toFixed(2)} h${(fullSize - 2 * moduleSize).toFixed(2)} v${(fullSize - 2 * moduleSize).toFixed(2)} h${-(fullSize - 2 * moduleSize).toFixed(2)} z" fill="${fgFill}"/>`);
+      parts.push(`<polygon points="${(cx - ci).toFixed(2)},${py} ${cx},${(py + moduleSize).toFixed(2)} ${(cx + ci).toFixed(2)},${py}" fill="${bgColor}"/>`);
+      parts.push(`<polygon points="${(cx - ci).toFixed(2)},${(py + fullSize).toFixed(2)} ${cx},${(py + fullSize - moduleSize).toFixed(2)} ${(cx + ci).toFixed(2)},${(py + fullSize).toFixed(2)}" fill="${bgColor}"/>`);
+      parts.push(`<polygon points="${px},${(cy - ci).toFixed(2)} ${(px + moduleSize).toFixed(2)},${cy} ${px},${(cy + ci).toFixed(2)}" fill="${bgColor}"/>`);
+      parts.push(`<polygon points="${(px + fullSize).toFixed(2)},${(cy - ci).toFixed(2)} ${(px + fullSize - moduleSize).toFixed(2)},${cy} ${(px + fullSize).toFixed(2)},${(cy + ci).toFixed(2)}" fill="${bgColor}"/>`);
+      parts.push(svgFinderInner(innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFg));
+      break;
+    }
+    case 'star-8-ring': {
+      const cx = px + fullSize / 2;
+      const cy = py + fullSize / 2;
+      const outerR = fullSize / 2 * 1.03;
+      const gapR = (fullSize - 2 * moduleSize) / 2;
+      const points = 8;
+      let outerD = '';
+      let innerD = '';
+      for (let i = 0; i < points * 2; i++) {
+        const r1 = i % 2 === 0 ? outerR : outerR * 0.7;
+        const r2 = i % 2 === 0 ? gapR : gapR * 0.7;
+        const angle = (i * Math.PI) / points - Math.PI / 2;
+        outerD += (i === 0 ? 'M' : 'L') + `${(cx + Math.cos(angle) * r1).toFixed(2)},${(cy + Math.sin(angle) * r1).toFixed(2)} `;
+        innerD += (i === 0 ? 'M' : 'L') + `${(cx + Math.cos(angle) * r2).toFixed(2)},${(cy + Math.sin(angle) * r2).toFixed(2)} `;
+      }
+      parts.push(`<path fill-rule="evenodd" d="${outerD} Z ${innerD} Z" fill="${fgFill}"/>`);
+      parts.push(`<circle cx="${cx}" cy="${cy}" r="${gapR}" fill="${bgColor}"/>`);
+      parts.push(svgFinderInner(innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFg));
+      break;
+    }
+    case 'drop-eye': {
+      const cx = px + fullSize / 2;
+      const cy = py + fullSize / 2;
+      const expand = moduleSize * 0.015;
+      const gapR = (fullSize - 2 * moduleSize) / 2;
+      const outerD = `M${cx},${(py + fullSize + expand).toFixed(2)} Q${(px - expand).toFixed(2)},${(py + fullSize * 0.5).toFixed(2)} ${(px - expand).toFixed(2)},${cy} A${fullSize / 2 + expand},${fullSize / 2 + expand} 0 0 1 ${(px + fullSize + expand).toFixed(2)},${cy} Q${(px + fullSize + expand).toFixed(2)},${(py + fullSize * 0.5).toFixed(2)} ${cx},${(py + fullSize + expand).toFixed(2)} Z`;
+      const innerD = `M${cx},${(py + fullSize - moduleSize).toFixed(2)} Q${(px + moduleSize).toFixed(2)},${(py + fullSize * 0.5).toFixed(2)} ${(px + moduleSize).toFixed(2)},${cy} A${gapR},${gapR} 0 0 1 ${(px + fullSize - moduleSize).toFixed(2)},${cy} Q${(px + fullSize - moduleSize).toFixed(2)},${(py + fullSize * 0.5).toFixed(2)} ${cx},${(py + fullSize - moduleSize).toFixed(2)} Z`;
+      parts.push(`<path fill-rule="evenodd" d="${outerD} ${innerD}" fill="${fgFill}"/>`);
+      parts.push(`<circle cx="${cx}" cy="${cy}" r="${gapR}" fill="${bgColor}"/>`);
+      parts.push(svgFinderInner(innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFg));
+      break;
+    }
+    case 'cross-rounded': {
+      const cx = px + fullSize / 2;
+      const cy = py + fullSize / 2;
+      const expand = moduleSize * 0.015;
+      const aw = moduleSize * 2.5;
+      const cr = moduleSize * 0.9;
+      const la = cx - aw / 2;
+      const ra = cx + aw / 2;
+      const d = `M${(la + cr).toFixed(2)},${(py - expand).toFixed(2)} L${(ra - cr).toFixed(2)},${(py - expand).toFixed(2)} Q${ra},${(py - expand).toFixed(2)} ${ra},${(py - expand + cr).toFixed(2)} ` +
+        `L${ra},${(cy - aw / 2).toFixed(2)} L${(px + fullSize + expand - cr).toFixed(2)},${(cy - aw / 2).toFixed(2)} Q${(px + fullSize + expand).toFixed(2)},${(cy - aw / 2).toFixed(2)} ${(px + fullSize + expand).toFixed(2)},${(cy - aw / 2 + cr).toFixed(2)} ` +
+        `L${(px + fullSize + expand).toFixed(2)},${(cy + aw / 2 - cr).toFixed(2)} Q${(px + fullSize + expand).toFixed(2)},${(cy + aw / 2).toFixed(2)} ${(px + fullSize + expand - cr).toFixed(2)},${(cy + aw / 2).toFixed(2)} ` +
+        `L${ra},${(cy + aw / 2).toFixed(2)} L${ra},${(py + fullSize + expand - cr).toFixed(2)} Q${ra},${(py + fullSize + expand).toFixed(2)} ${(ra - cr).toFixed(2)},${(py + fullSize + expand).toFixed(2)} ` +
+        `L${(la + cr).toFixed(2)},${(py + fullSize + expand).toFixed(2)} Q${la},${(py + fullSize + expand).toFixed(2)} ${la},${(py + fullSize + expand - cr).toFixed(2)} ` +
+        `L${la},${(cy + aw / 2).toFixed(2)} L${(px - expand + cr).toFixed(2)},${(cy + aw / 2).toFixed(2)} Q${(px - expand).toFixed(2)},${(cy + aw / 2).toFixed(2)} ${(px - expand).toFixed(2)},${(cy + aw / 2 - cr).toFixed(2)} ` +
+        `L${(px - expand).toFixed(2)},${(cy - aw / 2 + cr).toFixed(2)} Q${(px - expand).toFixed(2)},${(cy - aw / 2).toFixed(2)} ${(px - expand + cr).toFixed(2)},${(cy - aw / 2).toFixed(2)} ` +
+        `L${la},${(cy - aw / 2).toFixed(2)} L${la},${(py - expand + cr).toFixed(2)} Q${la},${(py - expand).toFixed(2)} ${(la + cr).toFixed(2)},${(py - expand).toFixed(2)} Z`;
+      const innerD = `M${(px + moduleSize + moduleSize * 0.5).toFixed(2)},${(py + moduleSize).toFixed(2)} h${(fullSize - 2 * moduleSize - moduleSize).toFixed(2)} v${(fullSize - 2 * moduleSize).toFixed(2)} h${-(fullSize - 2 * moduleSize - moduleSize).toFixed(2)} Z`;
+      parts.push(`<path fill-rule="evenodd" d="${d} ${innerD}" fill="${fgFill}"/>`);
+      parts.push(`<rect x="${(px + moduleSize).toFixed(2)}" y="${(py + moduleSize).toFixed(2)}" width="${(fullSize - 2 * moduleSize).toFixed(2)}" height="${(fullSize - 2 * moduleSize).toFixed(2)}" fill="${bgColor}"/>`);
+      parts.push(svgFinderInner(innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFg));
+      break;
+    }
+    case 'morse-frame': {
+      const longBar = moduleSize * 1.6;
+      const shortBar = moduleSize * 0.7;
+      const gapW = moduleSize * 0.5;
+      const pattern = [longBar, gapW, shortBar, gapW, longBar, gapW, shortBar, gapW, longBar];
+      const barParts: string[] = [];
+      let x = px;
+      for (const w of pattern) {
+        if (w >= moduleSize) barParts.push(`<rect x="${x.toFixed(2)}" y="${py}" width="${w.toFixed(2)}" height="${moduleSize}" fill="${fgFill}"/>`);
+        x += w;
+      }
+      x = px;
+      for (const w of pattern) {
+        if (w >= moduleSize) barParts.push(`<rect x="${x.toFixed(2)}" y="${(py + fullSize - moduleSize).toFixed(2)}" width="${w.toFixed(2)}" height="${moduleSize}" fill="${fgFill}"/>`);
+        x += w;
+      }
+      let y = py;
+      for (const h of pattern) {
+        if (h >= moduleSize) barParts.push(`<rect x="${px}" y="${y.toFixed(2)}" width="${moduleSize}" height="${h.toFixed(2)}" fill="${fgFill}"/>`);
+        y += h;
+      }
+      y = py;
+      for (const h of pattern) {
+        if (h >= moduleSize) barParts.push(`<rect x="${(px + fullSize - moduleSize).toFixed(2)}" y="${y.toFixed(2)}" width="${moduleSize}" height="${h.toFixed(2)}" fill="${fgFill}"/>`);
+        y += h;
+      }
+      parts.push(barParts.join(''));
+      parts.push(`<rect x="${(px + moduleSize).toFixed(2)}" y="${(py + moduleSize).toFixed(2)}" width="${(fullSize - 2 * moduleSize).toFixed(2)}" height="${(fullSize - 2 * moduleSize).toFixed(2)}" fill="${bgColor}"/>`);
       parts.push(svgFinderInner(innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFg));
       break;
     }

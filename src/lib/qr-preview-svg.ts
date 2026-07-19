@@ -1082,6 +1082,252 @@ function finderContent(style: FinderStyle): string {
     case 'clover':
       return `<path fill-rule="evenodd" d="${flowerPath(cx, cy, outerR, 4)} ${flowerPath(cx, cy, gapR, 4)}" fill="${FG}"/>` +
              `<path d="${flowerPath(innerCx, innerCy, innerR, 4)}" fill="${FG}"/>`;
+    // ── NEW: 14 premium finder styles (Task 8) ──
+    case 'crown-eye': {
+      // Crown shape with 3 peaks
+      const peakH = moduleSize * 2.2;
+      const peakW = moduleSize * 1.2;
+      const crownPath = `M${px},${py + fullSize} L${px},${py + moduleSize} L${px},${py} ` +
+        `L${px + peakW * 0.5},${py} L${px + peakW},${py + moduleSize * 0.6} ` +
+        `L${cx - peakW * 0.15},${py - peakH * 0.35} ` +
+        `L${cx},${py + moduleSize * 0.4} ` +
+        `L${cx},${py - peakH * 0.5} ` +
+        `L${cx + peakW * 0.15},${py - peakH * 0.35} ` +
+        `L${px + fullSize - peakW},${py + moduleSize * 0.6} ` +
+        `L${px + fullSize - peakW * 0.5},${py} ` +
+        `L${px + fullSize},${py} L${px + fullSize},${py + moduleSize} L${px + fullSize},${py + fullSize} Z`;
+      const innerCut = `M${px + moduleSize},${py + moduleSize} L${px + fullSize - moduleSize},${py + moduleSize} L${px + fullSize - moduleSize},${py + fullSize - moduleSize} L${px + moduleSize},${py + fullSize - moduleSize} Z`;
+      return `<path fill-rule="evenodd" d="${crownPath} ${innerCut}" fill="${FG}"/>${innerSquare}`;
+    }
+    case 'scallop': {
+      const petals = 12;
+      let outerD = '';
+      let innerD = '';
+      for (let i = 0; i < petals; i++) {
+        const a1 = (i / petals) * Math.PI * 2 - Math.PI / 2;
+        const a2 = ((i + 1) / petals) * Math.PI * 2 - Math.PI / 2;
+        const aMid = (a1 + a2) / 2;
+        const cpR = outerR * 0.82;
+        const cpR2 = gapR * 0.82;
+        if (i === 0) {
+          outerD += `M${(cx + Math.cos(a1) * cpR).toFixed(2)},${(cy + Math.sin(a1) * cpR).toFixed(2)} `;
+          innerD += `M${(cx + Math.cos(a1) * cpR2).toFixed(2)},${(cy + Math.sin(a1) * cpR2).toFixed(2)} `;
+        }
+        outerD += `Q${(cx + Math.cos(aMid) * outerR).toFixed(2)},${(cy + Math.sin(aMid) * outerR).toFixed(2)} ${(cx + Math.cos(a2) * cpR).toFixed(2)},${(cy + Math.sin(a2) * cpR).toFixed(2)} `;
+        innerD += `Q${(cx + Math.cos(aMid) * gapR).toFixed(2)},${(cy + Math.sin(aMid) * gapR).toFixed(2)} ${(cx + Math.cos(a2) * cpR2).toFixed(2)},${(cy + Math.sin(a2) * cpR2).toFixed(2)} `;
+      }
+      return `<path fill-rule="evenodd" d="${outerD} Z ${innerD} Z" fill="${FG}"/>` +
+             `<circle cx="${innerCx.toFixed(2)}" cy="${innerCy.toFixed(2)}" r="${(innerR * 0.85).toFixed(2)}" fill="${FG}"/>`;
+    }
+    case 'gear-eye': {
+      const teeth = 8;
+      const toothDepth = moduleSize * 0.7;
+      let d = '';
+      for (let i = 0; i < teeth; i++) {
+        const a1 = (i / teeth) * Math.PI * 2 - Math.PI / 2;
+        const a2 = ((i + 0.35) / teeth) * Math.PI * 2 - Math.PI / 2;
+        const a3 = ((i + 0.65) / teeth) * Math.PI * 2 - Math.PI / 2;
+        const a4 = ((i + 1) / teeth) * Math.PI * 2 - Math.PI / 2;
+        const r1 = outerR + toothDepth * 0.3;
+        if (i === 0) d += `M${(cx + Math.cos(a1) * outerR).toFixed(2)},${(cy + Math.sin(a1) * outerR).toFixed(2)} `;
+        d += `L${(cx + Math.cos(a2) * r1).toFixed(2)},${(cy + Math.sin(a2) * r1).toFixed(2)} `;
+        d += `L${(cx + Math.cos(a3) * r1).toFixed(2)},${(cy + Math.sin(a3) * r1).toFixed(2)} `;
+        d += `L${(cx + Math.cos(a4) * outerR).toFixed(2)},${(cy + Math.sin(a4) * outerR).toFixed(2)} `;
+      }
+      d += 'Z';
+      const innerD = `M${(cx + gapR).toFixed(2)},${cy} A${gapR},${gapR} 0 1 0 ${(cx - gapR).toFixed(2)},${cy} A${gapR},${gapR} 0 1 0 ${(cx + gapR).toFixed(2)},${cy} Z`;
+      return `<path fill-rule="evenodd" d="${d} ${innerD}" fill="${FG}"/>` +
+             `<circle cx="${innerCx.toFixed(2)}" cy="${innerCy.toFixed(2)}" r="${(innerR * 0.85).toFixed(2)}" fill="${FG}"/>`;
+    }
+    case 'sun-eye': {
+      const rays = 12;
+      const rayOuterR = outerR + moduleSize * 0.8;
+      let d = '';
+      for (let i = 0; i < rays; i++) {
+        const a1 = (i / rays) * Math.PI * 2 - Math.PI / 2;
+        const a1b = ((i + 0.15) / rays) * Math.PI * 2 - Math.PI / 2;
+        const a2 = ((i + 0.5) / rays) * Math.PI * 2 - Math.PI / 2;
+        if (i === 0) d += `M${(cx + Math.cos(a1) * outerR).toFixed(2)},${(cy + Math.sin(a1) * outerR).toFixed(2)} `;
+        d += `L${(cx + Math.cos(a1b) * rayOuterR).toFixed(2)},${(cy + Math.sin(a1b) * rayOuterR).toFixed(2)} `;
+        d += `L${(cx + Math.cos(a2) * outerR).toFixed(2)},${(cy + Math.sin(a2) * outerR).toFixed(2)} `;
+      }
+      d += 'Z';
+      const innerD = `M${(cx + gapR).toFixed(2)},${cy} A${gapR},${gapR} 0 1 0 ${(cx - gapR).toFixed(2)},${cy} A${gapR},${gapR} 0 1 0 ${(cx + gapR).toFixed(2)},${cy} Z`;
+      return `<path fill-rule="evenodd" d="${d} ${innerD}" fill="${FG}"/>` +
+             `<circle cx="${innerCx.toFixed(2)}" cy="${innerCy.toFixed(2)}" r="${(innerR * 0.85).toFixed(2)}" fill="${FG}"/>`;
+    }
+    case 'starburst-ring': {
+      const points = 8;
+      let d = '';
+      for (let i = 0; i < points * 2; i++) {
+        const r = i % 2 === 0 ? outerR : outerR * 0.65;
+        const angle = (i * Math.PI) / points - Math.PI / 2;
+        d += (i === 0 ? 'M' : 'L') + `${(cx + Math.cos(angle) * r).toFixed(2)},${(cy + Math.sin(angle) * r).toFixed(2)} `;
+      }
+      d += 'Z';
+      const innerD = `M${(cx + gapR).toFixed(2)},${cy} A${gapR},${gapR} 0 1 0 ${(cx - gapR).toFixed(2)},${cy} A${gapR},${gapR} 0 1 0 ${(cx + gapR).toFixed(2)},${cy} Z`;
+      return `<path fill-rule="evenodd" d="${d} ${innerD}" fill="${FG}"/>` +
+             `<circle cx="${innerCx.toFixed(2)}" cy="${innerCy.toFixed(2)}" r="${(innerR * 0.85).toFixed(2)}" fill="${FG}"/>`;
+    }
+    case 'rounded-diamond': {
+      const cornerR = moduleSize * 0.8;
+      const icR = moduleSize * 0.4;
+      const d = `M${cx},${(py + cornerR).toFixed(2)} Q${cx},${py} ${(cx + cornerR).toFixed(2)},${(py + cornerR * 0.5).toFixed(2)} ` +
+        `L${(px + fullSize - cornerR).toFixed(2)},${(cy - cornerR * 0.5).toFixed(2)} Q${(px + fullSize).toFixed(2)},${cy} ${(px + fullSize - cornerR).toFixed(2)},${(cy + cornerR * 0.5).toFixed(2)} ` +
+        `L${(cx + cornerR).toFixed(2)},${(py + fullSize - cornerR * 0.5).toFixed(2)} Q${cx},${(py + fullSize).toFixed(2)} ${(cx - cornerR).toFixed(2)},${(py + fullSize - cornerR * 0.5).toFixed(2)} ` +
+        `L${(px + cornerR).toFixed(2)},${(cy + cornerR * 0.5).toFixed(2)} Q${px},${cy} ${(px + cornerR).toFixed(2)},${(cy - cornerR * 0.5).toFixed(2)} Z`;
+      const id = `M${cx},${(py + 2 * moduleSize + icR).toFixed(2)} Q${cx},${(py + 2 * moduleSize).toFixed(2)} ${(cx + icR).toFixed(2)},${(py + 2 * moduleSize + icR * 0.5).toFixed(2)} ` +
+        `L${(px + fullSize - 2 * moduleSize - icR).toFixed(2)},${(cy - icR * 0.5).toFixed(2)} Q${(px + fullSize - 2 * moduleSize).toFixed(2)},${cy} ${(px + fullSize - 2 * moduleSize - icR).toFixed(2)},${(cy + icR * 0.5).toFixed(2)} ` +
+        `L${(cx + icR).toFixed(2)},${(py + fullSize - 2 * moduleSize - icR * 0.5).toFixed(2)} Q${cx},${(py + fullSize - 2 * moduleSize).toFixed(2)} ${(cx - icR).toFixed(2)},${(py + fullSize - 2 * moduleSize - icR * 0.5).toFixed(2)} ` +
+        `L${(px + 2 * moduleSize + icR).toFixed(2)},${(cy + icR * 0.5).toFixed(2)} Q${(px + 2 * moduleSize).toFixed(2)},${cy} ${(px + 2 * moduleSize + icR).toFixed(2)},${(cy - icR * 0.5).toFixed(2)} Z`;
+      return `<path fill-rule="evenodd" d="${d} ${id}" fill="${FG}"/>` +
+             `<circle cx="${innerCx.toFixed(2)}" cy="${innerCy.toFixed(2)}" r="${(innerR * 0.85).toFixed(2)}" fill="${FG}"/>`;
+    }
+    case 'shield-rounded': {
+      const topR = moduleSize * 1.8;
+      const itR = moduleSize * 0.8;
+      const outerD = `M${(px + topR).toFixed(2)},${py} L${(px + fullSize - topR).toFixed(2)},${py} Q${(px + fullSize).toFixed(2)},${py} ${(px + fullSize).toFixed(2)},${(py + topR).toFixed(2)} ` +
+        `L${(px + fullSize).toFixed(2)},${(py + fullSize * 0.55).toFixed(2)} Q${(px + fullSize).toFixed(2)},${(py + fullSize * 0.85).toFixed(2)} ${cx},${(py + fullSize).toFixed(2)} ` +
+        `Q${px},${(py + fullSize * 0.85).toFixed(2)} ${px},${(py + fullSize * 0.55).toFixed(2)} ` +
+        `L${px},${(py + topR).toFixed(2)} Q${px},${py} ${(px + topR).toFixed(2)},${py} Z`;
+      const innerD = `M${(px + moduleSize + itR).toFixed(2)},${(py + moduleSize).toFixed(2)} L${(px + fullSize - moduleSize - itR).toFixed(2)},${(py + moduleSize).toFixed(2)} ` +
+        `Q${(px + fullSize - moduleSize).toFixed(2)},${(py + moduleSize).toFixed(2)} ${(px + fullSize - moduleSize).toFixed(2)},${(py + moduleSize + itR).toFixed(2)} ` +
+        `L${(px + fullSize - moduleSize).toFixed(2)},${(py + fullSize * 0.55).toFixed(2)} Q${(px + fullSize - moduleSize).toFixed(2)},${(py + fullSize * 0.78).toFixed(2)} ${cx},${(py + fullSize - moduleSize).toFixed(2)} ` +
+        `Q${(px + moduleSize).toFixed(2)},${(py + fullSize * 0.78).toFixed(2)} ${(px + moduleSize).toFixed(2)},${(py + fullSize * 0.55).toFixed(2)} ` +
+        `L${(px + moduleSize).toFixed(2)},${(py + moduleSize + itR).toFixed(2)} Q${(px + moduleSize).toFixed(2)},${(py + moduleSize).toFixed(2)} ${(px + moduleSize + itR).toFixed(2)},${(py + moduleSize).toFixed(2)} Z`;
+      return `<path fill-rule="evenodd" d="${outerD} ${innerD}" fill="${FG}"/>${innerSquare}`;
+    }
+    case 'dot-matrix': {
+      const dotR = moduleSize * 0.2;
+      const spacing = moduleSize * 0.35;
+      const parts: string[] = [];
+      for (let xi = px + spacing; xi <= px + fullSize - spacing; xi += spacing) {
+        parts.push(`<circle cx="${xi.toFixed(2)}" cy="${(py + moduleSize * 0.5).toFixed(2)}" r="${dotR.toFixed(2)}" fill="${FG}"/>`);
+        parts.push(`<circle cx="${xi.toFixed(2)}" cy="${(py + fullSize - moduleSize * 0.5).toFixed(2)}" r="${dotR.toFixed(2)}" fill="${FG}"/>`);
+      }
+      for (let yi = py + spacing * 1.5; yi <= py + fullSize - spacing * 1.5; yi += spacing) {
+        parts.push(`<circle cx="${(px + moduleSize * 0.5).toFixed(2)}" cy="${yi.toFixed(2)}" r="${dotR.toFixed(2)}" fill="${FG}"/>`);
+        parts.push(`<circle cx="${(px + fullSize - moduleSize * 0.5).toFixed(2)}" cy="${yi.toFixed(2)}" r="${dotR.toFixed(2)}" fill="${FG}"/>`);
+      }
+      parts.push(innerSquare);
+      return parts.join('');
+    }
+    case 'wave-frame': {
+      const waveAmp = moduleSize * 0.35;
+      const waveFreq = 3;
+      let d = '';
+      // Top
+      for (let xi = 0; xi <= 20; xi++) {
+        const t = xi / 20;
+        const x = px + t * fullSize;
+        const wave = Math.sin(t * waveFreq * Math.PI * 2) * waveAmp;
+        d += (xi === 0 ? 'M' : 'L') + `${x.toFixed(2)},${(py + moduleSize * 0.5 + wave).toFixed(2)} `;
+      }
+      // Right
+      for (let yi = 0; yi <= 20; yi++) {
+        const t = yi / 20;
+        const y = py + t * fullSize;
+        const wave = Math.sin(t * waveFreq * Math.PI * 2) * waveAmp;
+        d += `L${(px + fullSize - moduleSize * 0.5 + wave).toFixed(2)},${y.toFixed(2)} `;
+      }
+      // Bottom
+      for (let xi = 20; xi >= 0; xi--) {
+        const t = xi / 20;
+        const x = px + t * fullSize;
+        const wave = Math.sin(t * waveFreq * Math.PI * 2) * waveAmp;
+        d += `L${x.toFixed(2)},${(py + fullSize - moduleSize * 0.5 + wave).toFixed(2)} `;
+      }
+      // Left
+      for (let yi = 20; yi >= 0; yi--) {
+        const t = yi / 20;
+        const y = py + t * fullSize;
+        const wave = Math.sin(t * waveFreq * Math.PI * 2) * waveAmp;
+        d += `L${(px + moduleSize * 0.5 + wave).toFixed(2)},${y.toFixed(2)} `;
+      }
+      d += 'Z';
+      const innerD = `M${(px + moduleSize).toFixed(2)},${(py + moduleSize).toFixed(2)} h${(fullSize - 2 * moduleSize).toFixed(2)} v${(fullSize - 2 * moduleSize).toFixed(2)} h${-(fullSize - 2 * moduleSize).toFixed(2)} Z`;
+      return `<path fill-rule="evenodd" d="${d} ${innerD}" fill="${FG}"/>${innerSquare}`;
+    }
+    case 'chevron-eye': {
+      const ci = moduleSize * 1.5;
+      // Square ring + 4 chevron cutouts
+      const ringD = `M${px},${py} h${fullSize} v${fullSize} h${-fullSize} Z M${(px + moduleSize).toFixed(2)},${(py + moduleSize).toFixed(2)} h${(fullSize - 2 * moduleSize).toFixed(2)} v${(fullSize - 2 * moduleSize).toFixed(2)} h${-(fullSize - 2 * moduleSize).toFixed(2)} Z`;
+      // 4 chevron V-cuts
+      const chevrons = `<polygon points="${(cx - ci).toFixed(2)},${py} ${cx},${(py + moduleSize).toFixed(2)} ${(cx + ci).toFixed(2)},${py}" fill="${BG}"/>` +
+        `<polygon points="${(cx - ci).toFixed(2)},${(py + fullSize).toFixed(2)} ${cx},${(py + fullSize - moduleSize).toFixed(2)} ${(cx + ci).toFixed(2)},${(py + fullSize).toFixed(2)}" fill="${BG}"/>` +
+        `<polygon points="${px},${(cy - ci).toFixed(2)} ${(px + moduleSize).toFixed(2)},${cy} ${px},${(cy + ci).toFixed(2)}" fill="${BG}"/>` +
+        `<polygon points="${(px + fullSize).toFixed(2)},${(cy - ci).toFixed(2)} ${(px + fullSize - moduleSize).toFixed(2)},${cy} ${(px + fullSize).toFixed(2)},${(cy + ci).toFixed(2)}" fill="${BG}"/>`;
+      return `<path fill-rule="evenodd" d="${ringD}" fill="${FG}"/>${chevrons}${innerSquare}`;
+    }
+    case 'star-8-ring': {
+      const points = 8;
+      let outerD = '';
+      let innerD = '';
+      for (let i = 0; i < points * 2; i++) {
+        const r1 = i % 2 === 0 ? outerR : outerR * 0.7;
+        const r2 = i % 2 === 0 ? gapR : gapR * 0.7;
+        const angle = (i * Math.PI) / points - Math.PI / 2;
+        outerD += (i === 0 ? 'M' : 'L') + `${(cx + Math.cos(angle) * r1).toFixed(2)},${(cy + Math.sin(angle) * r1).toFixed(2)} `;
+        innerD += (i === 0 ? 'M' : 'L') + `${(cx + Math.cos(angle) * r2).toFixed(2)},${(cy + Math.sin(angle) * r2).toFixed(2)} `;
+      }
+      return `<path fill-rule="evenodd" d="${outerD} Z ${innerD} Z" fill="${FG}"/>` +
+             `<circle cx="${innerCx.toFixed(2)}" cy="${innerCy.toFixed(2)}" r="${(innerR * 0.85).toFixed(2)}" fill="${FG}"/>`;
+    }
+    case 'drop-eye': {
+      const outerD = `M${cx},${(py + fullSize).toFixed(2)} Q${px},${(py + fullSize * 0.5).toFixed(2)} ${px},${cy} A${fullSize / 2},${fullSize / 2} 0 0 1 ${(px + fullSize).toFixed(2)},${cy} Q${(px + fullSize).toFixed(2)},${(py + fullSize * 0.5).toFixed(2)} ${cx},${(py + fullSize).toFixed(2)} Z`;
+      const innerD = `M${cx},${(py + fullSize - moduleSize).toFixed(2)} Q${(px + moduleSize).toFixed(2)},${(py + fullSize * 0.5).toFixed(2)} ${(px + moduleSize).toFixed(2)},${cy} A${gapR},${gapR} 0 0 1 ${(px + fullSize - moduleSize).toFixed(2)},${cy} Q${(px + fullSize - moduleSize).toFixed(2)},${(py + fullSize * 0.5).toFixed(2)} ${cx},${(py + fullSize - moduleSize).toFixed(2)} Z`;
+      return `<path fill-rule="evenodd" d="${outerD} ${innerD}" fill="${FG}"/>` +
+             `<circle cx="${innerCx.toFixed(2)}" cy="${innerCy.toFixed(2)}" r="${(innerR * 0.85).toFixed(2)}" fill="${FG}"/>`;
+    }
+    case 'cross-rounded': {
+      const aw = moduleSize * 2.5;
+      const cr = moduleSize * 0.9;
+      const la = cx - aw / 2;
+      const ra = cx + aw / 2;
+      const d = `M${(la + cr).toFixed(2)},${py} L${(ra - cr).toFixed(2)},${py} Q${ra},${py} ${ra},${(py + cr).toFixed(2)} ` +
+        `L${ra},${(cy - aw / 2).toFixed(2)} L${(px + fullSize - cr).toFixed(2)},${(cy - aw / 2).toFixed(2)} Q${(px + fullSize).toFixed(2)},${(cy - aw / 2).toFixed(2)} ${(px + fullSize).toFixed(2)},${(cy - aw / 2 + cr).toFixed(2)} ` +
+        `L${(px + fullSize).toFixed(2)},${(cy + aw / 2 - cr).toFixed(2)} Q${(px + fullSize).toFixed(2)},${(cy + aw / 2).toFixed(2)} ${(px + fullSize - cr).toFixed(2)},${(cy + aw / 2).toFixed(2)} ` +
+        `L${ra},${(cy + aw / 2).toFixed(2)} L${ra},${(py + fullSize - cr).toFixed(2)} Q${ra},${(py + fullSize).toFixed(2)} ${(ra - cr).toFixed(2)},${(py + fullSize).toFixed(2)} ` +
+        `L${(la + cr).toFixed(2)},${(py + fullSize).toFixed(2)} Q${la},${(py + fullSize).toFixed(2)} ${la},${(py + fullSize - cr).toFixed(2)} ` +
+        `L${la},${(cy + aw / 2).toFixed(2)} L${(px + cr).toFixed(2)},${(cy + aw / 2).toFixed(2)} Q${px},${(cy + aw / 2).toFixed(2)} ${px},${(cy + aw / 2 - cr).toFixed(2)} ` +
+        `L${px},${(cy - aw / 2 + cr).toFixed(2)} Q${px},${(cy - aw / 2).toFixed(2)} ${(px + cr).toFixed(2)},${(cy - aw / 2).toFixed(2)} ` +
+        `L${la},${(cy - aw / 2).toFixed(2)} L${la},${(py + cr).toFixed(2)} Q${la},${py} ${(la + cr).toFixed(2)},${py} Z`;
+      const innerD = `M${(px + moduleSize + moduleSize * 0.5).toFixed(2)},${(py + moduleSize).toFixed(2)} h${(fullSize - 2 * moduleSize - moduleSize).toFixed(2)} v${(fullSize - 2 * moduleSize).toFixed(2)} h${-(fullSize - 2 * moduleSize - moduleSize).toFixed(2)} Z`;
+      return `<path fill-rule="evenodd" d="${d} ${innerD}" fill="${FG}"/>${innerSquare}`;
+    }
+    case 'morse-frame': {
+      const longBar = moduleSize * 1.6;
+      const shortBar = moduleSize * 0.7;
+      const gapW = moduleSize * 0.5;
+      const pattern = [longBar, gapW, shortBar, gapW, longBar, gapW, shortBar, gapW, longBar];
+      const parts: string[] = [];
+      // Top
+      let x = px;
+      for (const w of pattern) {
+        if (w >= moduleSize) parts.push(`<rect x="${x.toFixed(2)}" y="${py}" width="${w.toFixed(2)}" height="${moduleSize.toFixed(2)}" fill="${FG}"/>`);
+        x += w;
+      }
+      // Bottom
+      x = px;
+      for (const w of pattern) {
+        if (w >= moduleSize) parts.push(`<rect x="${x.toFixed(2)}" y="${(py + fullSize - moduleSize).toFixed(2)}" width="${w.toFixed(2)}" height="${moduleSize.toFixed(2)}" fill="${FG}"/>`);
+        x += w;
+      }
+      // Left
+      let y = py;
+      for (const h of pattern) {
+        if (h >= moduleSize) parts.push(`<rect x="${px}" y="${y.toFixed(2)}" width="${moduleSize.toFixed(2)}" height="${h.toFixed(2)}" fill="${FG}"/>`);
+        y += h;
+      }
+      // Right
+      y = py;
+      for (const h of pattern) {
+        if (h >= moduleSize) parts.push(`<rect x="${(px + fullSize - moduleSize).toFixed(2)}" y="${y.toFixed(2)}" width="${moduleSize.toFixed(2)}" height="${h.toFixed(2)}" fill="${FG}"/>`);
+        y += h;
+      }
+      parts.push(innerSquare);
+      return parts.join('');
+    }
     default:
       return `<path fill-rule="evenodd" d="${rectRing(px, py, fullSize, moduleSize)}" fill="${FG}"/>${innerSquare}`;
   }
