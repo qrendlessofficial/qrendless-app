@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useCallback, useMemo, useEffect, useState, startTransition, useTransition } from 'react';
+import { useRef, useCallback, useMemo, useEffect, useState, startTransition } from 'react';
 import { useCustomizeStore } from '@/lib/customize-store';
 import { useShallow } from 'zustand/react/shallow';
 import { useT } from '@/lib/use-t';
@@ -23,7 +23,6 @@ import {
   visualFractionToDownloadSize,
   getSizeLabel,
   pxToMm,
-  mmToPx,
   getPrintSizeCategory,
   calculateScanDistance,
   SIZE_MIN,
@@ -209,14 +208,6 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
     step,
     previewError,
     retryPreview,
-    frameEnabled,
-    shadowEnabled,
-    shadowBlur,
-    shadowOffsetX,
-    shadowOffsetY,
-    glowEnabled,
-    glowIntensity,
-    glowSpread,
   } = useCustomizeStore(
     useShallow((s) => ({
       qrDataUrl: s.qrDataUrl,
@@ -251,52 +242,12 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
       step: s.step,
       previewError: s.previewError,
       retryPreview: s.retryPreview,
-      frameEnabled: s.frameEnabled,
-      shadowEnabled: s.shadowEnabled,
-      shadowBlur: s.shadowBlur,
-      shadowOffsetX: s.shadowOffsetX,
-      shadowOffsetY: s.shadowOffsetY,
-      glowEnabled: s.glowEnabled,
-      glowIntensity: s.glowIntensity,
-      glowSpread: s.glowSpread,
     }))
   );
 
   const isMobile = useIsMobile();
   const selectedType = selectedTypeId ? getTypeById(selectedTypeId) : null;
   const [t] = useT();
-
-  // ── Shadow/Glow effect compensation ──────────────────────────────────────
-  // When shadow or glow is enabled, the canvas renderer adds padding around
-  // the QR code so the shadow/glow has room to render. This padding makes the
-  // actual QR code appear smaller within the data URL image. We compensate by
-  // increasing the inner container size and allowing overflow so the shadow
-  // bleeds out naturally.
-  const hasShadowOrGlow = shadowEnabled || glowEnabled;
-  // Shadow pad mirrors the renderer's formula:
-  //   min(ceil(blur + max(abs(offsetX), abs(offsetY))), floor(size * 0.15))
-  // As fraction of canvas: pad / (size + 2*pad)
-  const shadowPadFraction = useMemo(() => {
-    if (!hasShadowOrGlow) return 0;
-    // Use a representative size (512) for the fraction calc
-    const renderSize = 512;
-    let pad = 0;
-    if (shadowEnabled) {
-      pad = Math.min(Math.ceil(shadowBlur + Math.max(Math.abs(shadowOffsetX), Math.abs(shadowOffsetY))), Math.floor(renderSize * 0.15));
-    }
-    if (glowEnabled) {
-      const glowPad = Math.min(Math.ceil(glowIntensity), Math.floor(renderSize * 0.15));
-      pad = Math.max(pad, glowPad);
-    }
-    return pad / (renderSize + 2 * pad);
-  }, [hasShadowOrGlow, shadowEnabled, shadowBlur, shadowOffsetX, shadowOffsetY, glowEnabled, glowIntensity]);
-  // When shadow/glow is active, increase the inner QR container from 88% to fill more,
-  // and allow the shadow to bleed outward.
-  // For framed QR, the inner container uses width:100% + height:auto in the showcase
-  // mode (see style below), so innerSizePercent is only used for non-framed showcases.
-  const innerSizePercent = hasShadowOrGlow
-    ? `${88 + 12 * (shadowPadFraction / 0.13)}%`
-    : '88%';
 
   // ── Visual downloadSize — RAF-batched for smooth layout updates ────────────
   // When the user clicks size presets rapidly, downloadSize changes fire multiple
@@ -831,7 +782,7 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
         >
           <div
             ref={boxRef}
-            className={`relative flex items-center justify-center ${hasShadowOrGlow && !isEditMode ? 'overflow-visible' : 'overflow-hidden'}`}
+            className="relative flex items-center justify-center overflow-hidden"
             style={{
               // Width follows the SAME piecewise-linear mapping as the QR
               // Generator. previewZoom is applied to the inner QR image via
@@ -926,13 +877,14 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
             <div
               className="relative flex items-center justify-center"
               style={{
-                // ALWAYS use innerSizePercent for both width and height (same as
+                // ALWAYS use fixed 88% for both width and height (same as
                 // QR Generator). The container stays square regardless of frame
-                // state — object-contain on the img handles non-square framed images.
-                // Previously toggling width/height for frames caused the preview to
-                // jump between "small page" and "full page" when switching tabs.
-                width: innerSizePercent,
-                height: innerSizePercent,
+                // or shadow/glow state — object-contain on the img handles
+                // non-square framed images naturally. Previously toggling
+                // width/height for frames caused the preview to jump between
+                // "small page" and "full page" when switching tabs.
+                width: '88%',
+                height: '88%',
                 // previewZoom is applied here via transform: scale() instead of
                 // multiplying the box width. This keeps the outer box constrained
                 // to the container (no structural break) while still allowing the
@@ -950,7 +902,7 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
 
               <div
                 ref={pulseRef}
-                className={`relative w-full h-full rounded-xl shadow-2xl shadow-black/20 border border-white/20 ${hasShadowOrGlow ? 'overflow-visible' : 'overflow-hidden'}`}
+                className={`relative w-full h-full rounded-xl shadow-2xl shadow-black/20 border border-white/20 overflow-hidden`}
                 style={{ backgroundColor }}
               >
                 {qrGenerating ? (
@@ -976,7 +928,7 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
                     alt="Generated QR Code"
                     width={512}
                     height={512}
-                    className={`w-full h-full object-contain ${hasShadowOrGlow || frameEnabled ? 'p-0.5 sm:p-1' : 'p-1.5 sm:p-2.5'}`}
+                    className="w-full h-full object-contain p-1.5 sm:p-2.5"
                     style={{ imageRendering: 'crisp-edges' }}
                     draggable={false}
                   />
@@ -1145,7 +1097,7 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
         {/* QR Image — sized for the sticky bottom bar */}
         <div
           ref={pulseRef}
-          className={`w-16 h-16 sm:w-20 sm:h-20 shrink-0 rounded-lg border border-border/50 flex items-center justify-center ${hasShadowOrGlow ? 'overflow-visible' : 'overflow-hidden'} relative bg-white dark:bg-slate-900`}
+          className="w-16 h-16 sm:w-20 sm:h-20 shrink-0 rounded-lg border border-border/50 flex items-center justify-center overflow-hidden relative bg-white dark:bg-slate-900"
           style={{ backgroundColor }}
         >
           {qrGenerating ? (
@@ -1159,7 +1111,7 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
               </Button>
             </div>
           ) : qrGenerated && qrDataUrl ? (
-            <img src={qrDataUrl} alt="QR Code" width={512} height={512} className={`w-full h-full object-contain ${hasShadowOrGlow || frameEnabled ? 'p-0' : 'p-1'}`} style={{ imageRendering: 'crisp-edges' }} draggable={false} />
+            <img src={qrDataUrl} alt="QR Code" width={512} height={512} className="w-full h-full object-contain p-1" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
           ) : (
             <QrCode className="h-6 w-6 text-muted-foreground/25" aria-hidden="true" />
           )}
@@ -1279,7 +1231,7 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
                 </Button>
               </div>
             ) : qrGenerated && qrDataUrl ? (
-              <img src={qrDataUrl} alt="Generated QR Code" width={512} height={512} className={`w-full h-full object-contain ${hasShadowOrGlow || frameEnabled ? 'p-0.5' : 'p-3'}`} style={{ imageRendering: 'crisp-edges' }} draggable={false} />
+              <img src={qrDataUrl} alt="Generated QR Code" width={512} height={512} className="w-full h-full object-contain p-3" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
             ) : (
               <div className="flex flex-col items-center gap-2 text-muted-foreground/50 p-4">
                 <QrCode className="h-12 w-12" />

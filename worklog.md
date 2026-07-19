@@ -2387,3 +2387,35 @@ Stage Summary:
 - Showcase/compact/full modes all handle frames properly
 - Download step has reduced bottom padding (2rem vs 7rem)
 - All viewport sizes verified (mobile 390x844, desktop, 4K 3840x2160)
+---
+Task ID: 2
+Agent: Main Agent
+Task: Fix layout jumps in CustomizeQRPreview when toggling Frame/Shadow/Glow/Logo tabs
+
+Work Log:
+- Analyzed both screenshots showing the layout jump issue (Frame tab → full page, Dots/Eyes → small page)
+- Read CustomizeQRPreview.tsx and QRPreview.tsx to identify the root cause
+- Found 6 conditional layout styles causing jumps:
+  1. Outer box: `overflow-visible`/`overflow-hidden` based on `hasShadowOrGlow`
+  2. Inner container: `innerSizePercent` changing from 88% → up to 100% based on shadow/glow
+  3. Inner QR div: conditional `overflow-visible`/`overflow-hidden`
+  4. Image: conditional padding changes based on `hasShadowOrGlow`/`frameEnabled`
+  5. Compact mode image: conditional padding changes
+  6. Full mode image: conditional padding changes
+- Removed ALL conditional layout styles, matching QRPreview.tsx's constant approach:
+  - Outer box: always `overflow-hidden`
+  - Inner container: always `width: '88%', height: '88%'`
+  - Inner QR div: always `overflow-hidden`
+  - Showcase image: always `p-1.5 sm:p-2.5`
+  - Compact image: always `p-1`
+  - Full mode image: always `p-3`
+- Removed unused store values: `frameEnabled`, `shadowEnabled`, `shadowBlur`, `shadowOffsetX`, `shadowOffsetY`, `glowEnabled`, `glowIntensity`, `glowSpread`
+- Removed `shadowPadFraction` and `innerSizePercent` computed values
+- Removed unused imports: `useTransition`, `mmToPx`
+- Verified with agent browser: preview dimensions stay pixel-identical (233.83×233.83) across ALL tabs and toggle states
+
+Stage Summary:
+- Layout jump bug FIXED - preview stays stable regardless of which tab is active
+- All tabs (Dots, Eyes, Colors, Logo, Frame, Shadow, Glow) now show consistent preview size
+- Toggling Frame/Shadow/Glow ON/OFF no longer causes preview size changes
+- Removed ~30 lines of conditional layout code and 8 unused store subscriptions
