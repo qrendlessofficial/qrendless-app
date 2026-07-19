@@ -2419,3 +2419,22 @@ Stage Summary:
 - All tabs (Dots, Eyes, Colors, Logo, Frame, Shadow, Glow) now show consistent preview size
 - Toggling Frame/Shadow/Glow ON/OFF no longer causes preview size changes
 - Removed ~30 lines of conditional layout code and 8 unused store subscriptions
+---
+Task ID: 3
+Agent: Main Agent
+Task: Fix Customize QR right panel layout inconsistency between tabs (Dots looks full, Shadow/Frame/Glow look small/empty)
+
+Work Log:
+- Analyzed user screenshots: Dots tab looks "full/perfect" while Shadow/Frame/Glow tabs look "small"
+- Agent browser measurement revealed QR preview was STABLE (identical dimensions across all tabs)
+- Root cause: Right-side options panel had `min-h-[200px] sm:min-h-[250px]` forcing minimum height
+- When Dots/Eyes tabs have 67+ options → content fills the panel naturally
+- When Shadow/Frame/Glow/Logo have sparse content (toggles OFF) → panel was forced to 250px minimum, creating empty gap
+- Fix: Removed `min-h-[200px] sm:min-h-[250px]` from tab content scroll area in CustomizeDownloadPanel.tsx line 2674
+- Verified with agent browser: Panel now shrinks naturally (93px for sparse tabs, 497px for content-rich tabs)
+
+Stage Summary:
+- Removed forced minimum height from tab content area
+- Panel now adjusts naturally to content size
+- Dots/Eyes: 497px (content-rich with scroll), Shadow: 227px, Frame/Glow/Logo (toggle off): 93px
+- No more "empty gap" visual inconsistency between tabs
