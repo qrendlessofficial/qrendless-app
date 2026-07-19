@@ -545,21 +545,35 @@ function EncryptPanel() {
                 )}
               </div>
             ) : uploadedPreview ? (
-              <div className="flex flex-col items-center gap-3 relative z-10">
-                <div className="relative group">
-                  <img src={uploadedPreview} alt="Uploaded QR code" width={96} height={96} className="h-24 w-24 rounded-lg object-cover border border-border/50 shadow-sm" />
+              <div className="flex items-center gap-4 relative z-10 w-full">
+                <div className="relative group shrink-0">
+                  <img src={uploadedPreview} alt="Uploaded QR code" width={120} height={120} className="h-28 w-28 sm:h-32 sm:w-32 rounded-xl object-cover border border-border/50 shadow-md" />
                   <Button
                     variant="destructive"
                     size="icon"
-                    className="absolute -top-2 -right-2 h-5 w-5 opacity-0 group-hover:opacity-100 transition-opacity"
+                    className="absolute -top-2 -right-2 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity shadow-sm"
                     onClick={(e) => { e.stopPropagation(); clearUpload(); }}
                   >
                     <X className="h-3 w-3" />
                   </Button>
                 </div>
-                <div className="space-y-0.5">
-                  <p className="text-xs font-medium text-foreground">{uploadedFileName}</p>
-                  <p className="text-[11px] sm:text-[10px] text-muted-foreground">QR decoded ✓ — Content filled below</p>
+                <div className="flex-1 min-w-0 space-y-2">
+                  <div className="flex items-center gap-1.5">
+                    <div className="h-5 w-5 rounded-full bg-emerald-100 dark:bg-emerald-950/30 flex items-center justify-center shrink-0">
+                      <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+                    </div>
+                    <p className="text-xs font-bold text-foreground">QR Decoded</p>
+                  </div>
+                  <p className="text-[11px] text-muted-foreground truncate">{uploadedFileName}</p>
+                  {plaintext && (
+                    <div className="flex items-center gap-2">
+                      <Badge variant="secondary" className="text-[10px] gap-0.5 px-1.5">
+                        {detectContentType(plaintext).icon} {detectContentType(plaintext).label}
+                      </Badge>
+                      <Badge variant="outline" className="text-[10px] px-1.5">{plaintext.length} chars</Badge>
+                    </div>
+                  )}
+                  <p className="text-[11px] text-emerald-600 dark:text-emerald-400">Content filled below ✓</p>
                 </div>
               </div>
             ) : (
@@ -588,7 +602,7 @@ function EncryptPanel() {
 
                 <div className="text-center">
                   <p className="text-xs sm:text-sm font-bold text-foreground leading-snug">
-                    {isDragOver ? 'Drop QR image here' : 'Drop QR image here, or browse'}
+                    {isDragOver ? 'Drop QR image here' : uploadMode === 'bulk' ? 'Drop QR images here, or browse' : 'Drop QR image here, or browse'}
                   </p>
                   <div className="flex items-center justify-center gap-1 mt-1 text-[10px] sm:text-[11px] text-muted-foreground">
                     <span>or paste</span>
@@ -599,32 +613,12 @@ function EncryptPanel() {
                     <kbd className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">V</kbd>
                   </div>
                   <p className="text-[8px] sm:text-[9px] text-muted-foreground/70 mt-1">
-                    PNG, JPG, WebP, GIF, BMP — QR decoded automatically
+                    {uploadMode === 'bulk' ? 'Multiple images — QR codes decoded & added to Bulk tab' : 'PNG, JPG, WebP, GIF, BMP — QR decoded automatically'}
                   </p>
                 </div>
               </div>
             )}
           </motion.div>
-
-          {/* Show decoded content info */}
-          {uploadedPreview && plaintext && (
-            <motion.div
-              initial={{ opacity: 0, y: -5 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="flex items-center gap-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200/50 dark:border-emerald-900/30 p-2.5"
-            >
-              <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              <div className="flex-1 min-w-0">
-                <p className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
-                  {detectContentType(plaintext).icon} {detectContentType(plaintext).label} detected
-                </p>
-                <p className="text-[11px] sm:text-[10px] text-emerald-600/70 dark:text-emerald-400/70 truncate">
-                  {plaintext.length > 80 ? plaintext.slice(0, 80) + '...' : plaintext}
-                </p>
-              </div>
-              <Badge variant="secondary" className="text-[10px] sm:text-[9px] shrink-0">{plaintext.length} chars</Badge>
-            </motion.div>
-          )}
 
           {/* Textarea for typing content — always visible */}
           <Textarea
@@ -644,36 +638,36 @@ function EncryptPanel() {
             )}
           </div>
 
-          {/* Upload Mode Selector — Single / Bulk toggle pills */}
-          <div className="flex items-center gap-2 pt-1">
-            <span className="text-[11px] text-muted-foreground shrink-0">Upload mode:</span>
-            <div className="flex items-center rounded-lg border border-border/50 bg-muted/30 p-0.5">
-              <button
-                onClick={() => setUploadMode('single')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[11px] font-semibold transition-all whitespace-nowrap ${
-                  uploadMode === 'single'
-                    ? 'bg-background text-foreground shadow-sm border border-border/40'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                <Lock className="h-3 w-3" />
-                Single
-              </button>
-              <button
-                onClick={() => setUploadMode('bulk')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[11px] font-semibold transition-all whitespace-nowrap ${
-                  uploadMode === 'bulk'
-                    ? 'bg-background text-foreground shadow-sm border border-border/40'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                <Layers className="h-3 w-3" />
-                Bulk
-              </button>
-            </div>
-            {uploadMode === 'bulk' && (
-              <span className="text-[10px] text-amber-600 dark:text-amber-400">→ adds to Bulk tab</span>
-            )}
+          {/* Upload Mode Selector — Scanner style rounded-full pill buttons below upload zone */}
+          <div className="flex items-center justify-center gap-1.5 pt-1">
+            <Button
+              variant={uploadMode === 'single' ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => setUploadMode('single')}
+              className={`gap-1.5 rounded-full px-3 min-h-[44px] sm:h-8 text-xs ${
+                uploadMode === 'single'
+                  ? 'bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm shadow-primary/30'
+                  : 'hover:bg-muted'
+              }`}
+              aria-label="Single upload mode"
+            >
+              <Lock className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Single QR</span><span className="sm:hidden">Single</span>
+            </Button>
+            <Button
+              variant={uploadMode === 'bulk' ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => setUploadMode('bulk')}
+              className={`gap-1.5 rounded-full px-3 min-h-[44px] sm:h-8 text-xs ${
+                uploadMode === 'bulk'
+                  ? 'bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm shadow-primary/30'
+                  : 'hover:bg-muted'
+              }`}
+              aria-label="Bulk upload mode"
+            >
+              <Layers className="h-3.5 w-3.5" />
+              <span>Bulk Encrypt</span>
+            </Button>
           </div>
         </div>
       </div>

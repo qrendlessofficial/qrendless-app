@@ -65,3 +65,30 @@ Stage Summary:
 - Upload section in Password Protect matches Decoder style with drag & drop, keyboard shortcut hints
 - All tools verified working in browser with no errors
 - 0 new lint errors, only pre-existing warnings
+
+---
+Task ID: 3
+Agent: Main Agent
+Task: Update Password Protect upload section to match Scanner tool's mode button design
+
+Work Log:
+- Analyzed Scanner tool's 3-mode button design (Upload/Camera/Bulk Scan) - rounded-full pill buttons with active/inactive styling
+- Read full QRProtectApp.tsx EncryptPanel code to understand current upload section
+- Replaced inline "Upload mode:" segmented control (small toggle buttons) with Scanner-style rounded-full pill buttons (Single QR / Bulk Encrypt)
+- Styled buttons identically to Scanner: rounded-full, bg-primary with shadow-sm shadow-primary/30 when active, outline variant when inactive
+- Added responsive labels: "Single QR" on desktop / "Single" on mobile, "Bulk Encrypt" always visible
+- Updated upload zone text to be context-aware based on mode:
+  - Single: "Drop QR image here, or browse" + "PNG, JPG, WebP, GIF, BMP — QR decoded automatically"
+  - Bulk: "Drop QR images here, or browse" + "Multiple images — QR codes decoded & added to Bulk tab"
+- Enhanced QR preview section when a file is uploaded in Single mode:
+  - Larger image preview (h-28/h-32 instead of h-24)
+  - Side-by-side layout (image left, info right) instead of centered vertical stack
+  - Shows green check icon, filename, content type badges (URL/WiFi/etc), char count
+  - Removed redundant decoded content info section below upload zone (now integrated into preview)
+- Verified with Agent Browser: Single/Bulk buttons work, mode switching changes upload text, visual design matches Scanner
+
+Stage Summary:
+- Password Protect upload section now uses Scanner-style rounded-full pill buttons for Single/Bulk mode
+- Upload zone text is context-aware based on selected mode
+- QR preview is more prominent with side-by-side layout and content type badges
+- Lint: 0 new errors, only pre-existing warnings
