@@ -2406,29 +2406,6 @@ function drawFinderPattern(
       break;
     }
 
-    case 'diamond': {
-      const cx = px + fullSize / 2;
-      const cy = py + fullSize / 2;
-      const outerR = fullSize / 2 * 1.03;
-      const gapR = (fullSize - 2 * moduleSize) / 2;
-      ctx.fillStyle = fgStyle;
-      ctx.beginPath();
-      addDiamondSubpath(ctx, cx, cy, outerR);
-      addDiamondSubpath(ctx, cx, cy, gapR);
-      ctx.fill('evenodd');
-      ctx.fillStyle = bgColor;
-      ctx.beginPath();
-      ctx.moveTo(cx, cy - gapR);
-      ctx.lineTo(cx + gapR, cy);
-      ctx.lineTo(cx, cy + gapR);
-      ctx.lineTo(cx - gapR, cy);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = fgStyle;
-      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
-      break;
-    }
-
     case 'star': {
       const cx = px + fullSize / 2;
       const cy = py + fullSize / 2;
@@ -2558,21 +2535,6 @@ function drawFinderPattern(
       break;
     }
 
-    case 'shield': {
-      ctx.fillStyle = fgStyle;
-      ctx.beginPath();
-      addShieldOuterSubpath(ctx, px, py, fullSize, moduleSize);
-      addShieldInnerSubpath(ctx, px, py, fullSize, moduleSize);
-      ctx.fill('evenodd');
-      ctx.fillStyle = bgColor;
-      ctx.beginPath();
-      addShieldInnerSubpath(ctx, px, py, fullSize, moduleSize);
-      ctx.fill();
-      ctx.fillStyle = fgStyle;
-      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
-      break;
-    }
-
     case 'corner-cut': {
       const cut = moduleSize * 1.5;
       const cut2 = moduleSize * 0.8;
@@ -2620,20 +2582,6 @@ function drawFinderPattern(
       ctx.fillStyle = bgColor;
       ctx.fillRect(px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize);
       // User-selected inner eye in the 3×3 center
-      ctx.fillStyle = innerFill;
-      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
-      break;
-    }
-
-    case 'square-ring': {
-      ctx.fillStyle = fgStyle;
-      ctx.beginPath();
-      addRectSubpath(ctx, px - moduleSize * 0.015, py - moduleSize * 0.015, fullSize + moduleSize * 0.03, fullSize + moduleSize * 0.03);
-      addRectSubpath(ctx, px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize);
-      ctx.fill('evenodd');
-      ctx.fillStyle = bgColor;
-      ctx.fillRect(px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize);
-      // User-selected inner eye replaces the hardcoded nested squares
       ctx.fillStyle = innerFill;
       drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
       break;
@@ -3572,57 +3520,6 @@ function drawFinderPattern(
       }
       ctx.closePath();
       // Inner cutout circle
-      ctx.moveTo(cx + gapR, cy);
-      ctx.arc(cx, cy, gapR, 0, Math.PI * 2, true);
-      ctx.closePath();
-      ctx.fill('evenodd');
-      // Defensive bg-clear
-      ctx.fillStyle = bgColor;
-      ctx.beginPath();
-      ctx.arc(cx, cy, gapR, 0, Math.PI * 2);
-      ctx.fill();
-      // Inner eye
-      ctx.fillStyle = innerFill;
-      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
-      break;
-    }
-
-    case 'sun-eye': {
-      // Sun disc with wide radiating rectangular rays + inner cutout + inner eye
-      const cx = px + fullSize / 2;
-      const cy = py + fullSize / 2;
-      const outerR = fullSize / 2;
-      const gapR = (fullSize - 2 * moduleSize) / 2;
-      const rays = 12;
-      const rayOuterR = outerR + moduleSize * 0.4;
-      ctx.fillStyle = fgStyle;
-      ctx.beginPath();
-      for (let i = 0; i < rays; i++) {
-        const a1 = (i / rays) * Math.PI * 2 - Math.PI / 2;
-        const a2 = ((i + 0.3) / rays) * Math.PI * 2 - Math.PI / 2;
-        const a3 = ((i + 0.5) / rays) * Math.PI * 2 - Math.PI / 2;
-        // Sun disc edge (start)
-        const dx1 = cx + Math.cos(a1) * outerR;
-        const dy1 = cy + Math.sin(a1) * outerR;
-        // Ray tip
-        const rx1 = cx + Math.cos(a1) * rayOuterR;
-        const ry1 = cy + Math.sin(a1) * rayOuterR;
-        const rx2 = cx + Math.cos(a2) * rayOuterR;
-        const ry2 = cy + Math.sin(a2) * rayOuterR;
-        // Back to disc
-        const dx2 = cx + Math.cos(a2) * outerR;
-        const dy2 = cy + Math.sin(a2) * outerR;
-        // Arc along disc to next ray
-        const dx3 = cx + Math.cos(a3) * outerR;
-        const dy3 = cy + Math.sin(a3) * outerR;
-        if (i === 0) ctx.moveTo(dx1, dy1);
-        ctx.lineTo(rx1, ry1);
-        ctx.lineTo(rx2, ry2);
-        ctx.lineTo(dx2, dy2);
-        ctx.arc(cx, cy, outerR, a2, a3);
-      }
-      ctx.closePath();
-      // Inner cutout
       ctx.moveTo(cx + gapR, cy);
       ctx.arc(cx, cy, gapR, 0, Math.PI * 2, true);
       ctx.closePath();
@@ -7573,16 +7470,6 @@ function svgFinderPattern(
       parts.push(svgFinderInner(innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFg));
       break;
     }
-    case 'diamond': {
-      // Seamless diamond ring using evenodd single path
-      const cx = px + fullSize / 2;
-      const cy = py + fullSize / 2;
-      const outerR = fullSize / 2 * 1.03;
-      const gapR = (fullSize - 2 * moduleSize) / 2;
-      parts.push(`<path fill-rule="evenodd" d="${svgDiamondPath(cx, cy, outerR)} ${svgDiamondPath(cx, cy, gapR)}" fill="${fgFill}"/>`);
-      parts.push(svgFinderInner(innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFg));
-      break;
-    }
     case 'square': {
       // Seamless square ring using evenodd single path
       parts.push(`<path fill-rule="evenodd" d="M${px - moduleSize * 0.015},${py - moduleSize * 0.015} h${fullSize + moduleSize * 0.03} v${fullSize + moduleSize * 0.03} h${-(fullSize + moduleSize * 0.03)} z M${px + moduleSize},${py + moduleSize} h${fullSize - 2 * moduleSize} v${fullSize - 2 * moduleSize} h${-(fullSize - 2 * moduleSize)} z" fill="${fgFill}"/>`);
@@ -7801,13 +7688,6 @@ function svgFinderPattern(
       parts.push(svgFinderInner(innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFg));
       break;
     }
-    case 'shield': {
-      // Shield outer ring (evenodd) + bg + inner eye
-      const cx = px + fullSize / 2;
-      parts.push(`<path fill-rule="evenodd" d="M${px + moduleSize},${py} L${px + fullSize - moduleSize},${py} L${px + fullSize},${py + moduleSize} L${px + fullSize},${py + fullSize - moduleSize * 2} Q${cx},${py + fullSize + moduleSize} ${px},${py + fullSize - moduleSize * 2} L${px},${py + moduleSize} Z M${px + 2 * moduleSize},${py + moduleSize} L${px + fullSize - 2 * moduleSize},${py + moduleSize} L${px + fullSize - moduleSize},${py + 2 * moduleSize} L${px + fullSize - moduleSize},${py + fullSize - 2 * moduleSize} Q${cx},${py + fullSize} ${px + moduleSize},${py + fullSize - 2 * moduleSize} L${px + moduleSize},${py + 2 * moduleSize} Z" fill="${fgFill}"/>`);
-      parts.push(svgFinderInner(innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFg));
-      break;
-    }
     case 'corner-cut': {
       // Corner-cut outer ring (evenodd) + bg + inner eye
       const cut = moduleSize * 1.5;
@@ -7852,12 +7732,6 @@ function svgFinderPattern(
       for (const [mx, my] of positions) dotParts += drawDot(mx, my);
       parts.push(dotParts);
       parts.push(`<rect x="${px + moduleSize}" y="${py + moduleSize}" width="${fullSize - 2 * moduleSize}" height="${fullSize - 2 * moduleSize}" fill="${bgColor}"/>`);
-      parts.push(svgFinderInner(innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFg));
-      break;
-    }
-    case 'square-ring': {
-      // Seamless square outer ring (evenodd) + inner eye
-      parts.push(`<path fill-rule="evenodd" d="M${px - moduleSize * 0.015},${py - moduleSize * 0.015} h${fullSize + moduleSize * 0.03} v${fullSize + moduleSize * 0.03} h${-(fullSize + moduleSize * 0.03)} z M${px + moduleSize},${py + moduleSize} h${fullSize - 2 * moduleSize} v${fullSize - 2 * moduleSize} h${-(fullSize - 2 * moduleSize)} z" fill="${fgFill}"/>`);
       parts.push(svgFinderInner(innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFg));
       break;
     }
@@ -8245,33 +8119,6 @@ function svgFinderPattern(
         d += `L${(cx + Math.cos(a4) * (outerR + toothDepth)).toFixed(2)},${(cy + Math.sin(a4) * (outerR + toothDepth)).toFixed(2)} `;
         d += `L${(cx + Math.cos(a5) * (outerR + toothDepth)).toFixed(2)},${(cy + Math.sin(a5) * (outerR + toothDepth)).toFixed(2)} `;
         d += `L${(cx + Math.cos(a6) * (outerR - toothDepth * 0.3)).toFixed(2)},${(cy + Math.sin(a6) * (outerR - toothDepth * 0.3)).toFixed(2)} `;
-      }
-      d += 'Z';
-      const innerD = `M${(cx + gapR).toFixed(2)},${cy} A${gapR},${gapR} 0 1 0 ${(cx - gapR).toFixed(2)},${cy} A${gapR},${gapR} 0 1 0 ${(cx + gapR).toFixed(2)},${cy} Z`;
-      parts.push(`<path fill-rule="evenodd" d="${d} ${innerD}" fill="${fgFill}"/>`);
-      parts.push(`<circle cx="${cx}" cy="${cy}" r="${gapR}" fill="${bgColor}"/>`);
-      parts.push(svgFinderInner(innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFg));
-      break;
-    }
-    case 'sun-eye': {
-      const cx = px + fullSize / 2;
-      const cy = py + fullSize / 2;
-      const outerR = fullSize / 2;
-      const gapR = (fullSize - 2 * moduleSize) / 2;
-      const rays = 12;
-      const rayOuterR = outerR + moduleSize * 0.4;
-      let d = '';
-      for (let i = 0; i < rays; i++) {
-        const a1 = (i / rays) * Math.PI * 2 - Math.PI / 2;
-        const a2 = ((i + 0.3) / rays) * Math.PI * 2 - Math.PI / 2;
-        const a3 = ((i + 0.5) / rays) * Math.PI * 2 - Math.PI / 2;
-        if (i === 0) d += `M${(cx + Math.cos(a1) * outerR).toFixed(2)},${(cy + Math.sin(a1) * outerR).toFixed(2)} `;
-        d += `L${(cx + Math.cos(a1) * rayOuterR).toFixed(2)},${(cy + Math.sin(a1) * rayOuterR).toFixed(2)} `;
-        d += `L${(cx + Math.cos(a2) * rayOuterR).toFixed(2)},${(cy + Math.sin(a2) * rayOuterR).toFixed(2)} `;
-        d += `L${(cx + Math.cos(a2) * outerR).toFixed(2)},${(cy + Math.sin(a2) * outerR).toFixed(2)} `;
-        const endX = cx + Math.cos(a3) * outerR;
-        const endY = cy + Math.sin(a3) * outerR;
-        d += `A${outerR.toFixed(2)},${outerR.toFixed(2)} 0 0 1 ${endX.toFixed(2)},${endY.toFixed(2)} `;
       }
       d += 'Z';
       const innerD = `M${(cx + gapR).toFixed(2)},${cy} A${gapR},${gapR} 0 1 0 ${(cx - gapR).toFixed(2)},${cy} A${gapR},${gapR} 0 1 0 ${(cx + gapR).toFixed(2)},${cy} Z`;

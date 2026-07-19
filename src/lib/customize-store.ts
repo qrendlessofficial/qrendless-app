@@ -98,9 +98,9 @@ export type DotStyle =
 // ─── Premium Finder/Eye Styles (46 options) ─────────────────────────────────
 export type FinderStyle =
   | 'square' | 'rounded' | 'circle' | 'leaf' | 'dot'
-  | 'diamond' | 'star' | 'cross' | 'heart' | 'hexagon'
-  | 'frame-only' | 'bullseye' | 'eye' | 'shield'
-  | 'corner-cut' | 'inverted' | 'dots-ring' | 'square-ring'
+  | 'star' | 'cross' | 'heart' | 'hexagon'
+  | 'frame-only' | 'bullseye' | 'eye'
+  | 'corner-cut' | 'inverted' | 'dots-ring'
   | 'octagon' | 'pentagon'
   // New finder styles (20 more)
   | 'square-circle' | 'circle-square' | 'rounded-circle' | 'rounded-square'
@@ -116,7 +116,7 @@ export type FinderStyle =
   // ── NEW: clover finder style (Task 7)
   | 'clover'
   // ── NEW: 10 premium finder styles (Task 8)
-  | 'scallop' | 'gear-eye' | 'sun-eye'
+  | 'scallop' | 'gear-eye'
   | 'starburst-ring' | 'dot-matrix'
   | 'chevron-eye'
   | 'cross-rounded' | 'morse-frame';

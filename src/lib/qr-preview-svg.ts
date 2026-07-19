@@ -756,9 +756,6 @@ function finderContent(style: FinderStyle): string {
       parts.push(innerSquare);
       return parts.join('');
     }
-    case 'diamond':
-      return `<path fill-rule="evenodd" d="M${cx},${py} L${(px + fullSize).toFixed(2)},${cy} L${cx},${(py + fullSize).toFixed(2)} L${px},${cy} z M${cx},${(py + 2 * moduleSize).toFixed(2)} L${(px + fullSize - 2 * moduleSize).toFixed(2)},${cy} L${cx},${(py + fullSize - 2 * moduleSize).toFixed(2)} L${(px + 2 * moduleSize).toFixed(2)},${cy} z" fill="${FG}"/>` +
-             `<polygon points="${cx},${innerY.toFixed(2)} ${(innerX + innerSize).toFixed(2)},${innerCy} ${cx},${(innerY + innerSize).toFixed(2)} ${innerX.toFixed(2)},${innerCy}" fill="${FG}"/>`;
     case 'star': {
       const outerStar = starPoints(cx, cy, outerR, gapR, 6);
       const innerStar = starPoints(cx, cy, gapR, innerR * 0.7, 6);
@@ -798,13 +795,6 @@ function finderContent(style: FinderStyle): string {
              `<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${gapR.toFixed(2)}" fill="${BG}"/>` +
              `<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${innerR.toFixed(2)}" fill="${FG}"/>`;
     }
-    case 'shield': {
-      const sOuter = shieldPath(px + moduleSize, py, fullSize - 2 * moduleSize);
-      // Approximate shield ring
-      return `<path d="${sOuter}" fill="${FG}"/>` +
-             `<path d="${shieldPath(px + 2 * moduleSize, py + moduleSize, fullSize - 4 * moduleSize)}" fill="${BG}"/>` +
-             `<path d="${shieldPath(innerX, innerY, innerSize)}" fill="${FG}"/>`;
-    }
     case 'corner-cut': {
       const cut = moduleSize * 1.5;
       const cut2 = moduleSize * 0.8;
@@ -831,9 +821,6 @@ function finderContent(style: FinderStyle): string {
       parts.push(innerSquare);
       return parts.join('');
     }
-    case 'square-ring':
-      return `<path fill-rule="evenodd" d="${rectRing(px, py, fullSize, moduleSize)}" fill="${FG}"/>` +
-             `<circle cx="${innerCx.toFixed(2)}" cy="${innerCy.toFixed(2)}" r="${(innerR * 0.85).toFixed(2)}" fill="${FG}"/>`;
     case 'octagon':
       return `<path fill-rule="evenodd" d="M${octPoints(cx, cy, outerR).split(' ').map(p => `L${p}`).join(' ').substring(1)} z M${octPoints(cx, cy, gapR).split(' ').map(p => `L${p}`).join(' ').substring(1)} z" fill="${FG}"/>` +
              `<polygon points="${octPoints(innerCx, innerCy, innerR)}" fill="${FG}"/>`;
@@ -1117,28 +1104,6 @@ function finderContent(style: FinderStyle): string {
         d += `L${(cx + Math.cos(a4) * (outerR + toothDepth)).toFixed(2)},${(cy + Math.sin(a4) * (outerR + toothDepth)).toFixed(2)} `;
         d += `L${(cx + Math.cos(a5) * (outerR + toothDepth)).toFixed(2)},${(cy + Math.sin(a5) * (outerR + toothDepth)).toFixed(2)} `;
         d += `L${(cx + Math.cos(a6) * (outerR - toothDepth * 0.3)).toFixed(2)},${(cy + Math.sin(a6) * (outerR - toothDepth * 0.3)).toFixed(2)} `;
-      }
-      d += 'Z';
-      const innerD = `M${(cx + gapR).toFixed(2)},${cy} A${gapR},${gapR} 0 1 0 ${(cx - gapR).toFixed(2)},${cy} A${gapR},${gapR} 0 1 0 ${(cx + gapR).toFixed(2)},${cy} Z`;
-      return `<path fill-rule="evenodd" d="${d} ${innerD}" fill="${FG}"/>` +
-             `<circle cx="${innerCx.toFixed(2)}" cy="${innerCy.toFixed(2)}" r="${(innerR * 0.85).toFixed(2)}" fill="${FG}"/>`;
-    }
-    case 'sun-eye': {
-      const rays = 12;
-      const rayOuterR = outerR + moduleSize * 0.4;
-      let d = '';
-      for (let i = 0; i < rays; i++) {
-        const a1 = (i / rays) * Math.PI * 2 - Math.PI / 2;
-        const a2 = ((i + 0.3) / rays) * Math.PI * 2 - Math.PI / 2;
-        const a3 = ((i + 0.5) / rays) * Math.PI * 2 - Math.PI / 2;
-        if (i === 0) d += `M${(cx + Math.cos(a1) * outerR).toFixed(2)},${(cy + Math.sin(a1) * outerR).toFixed(2)} `;
-        d += `L${(cx + Math.cos(a1) * rayOuterR).toFixed(2)},${(cy + Math.sin(a1) * rayOuterR).toFixed(2)} `;
-        d += `L${(cx + Math.cos(a2) * rayOuterR).toFixed(2)},${(cy + Math.sin(a2) * rayOuterR).toFixed(2)} `;
-        d += `L${(cx + Math.cos(a2) * outerR).toFixed(2)},${(cy + Math.sin(a2) * outerR).toFixed(2)} `;
-        // Arc to next ray
-        const endX = cx + Math.cos(a3) * outerR;
-        const endY = cy + Math.sin(a3) * outerR;
-        d += `A${outerR.toFixed(2)},${outerR.toFixed(2)} 0 0 1 ${endX.toFixed(2)},${endY.toFixed(2)} `;
       }
       d += 'Z';
       const innerD = `M${(cx + gapR).toFixed(2)},${cy} A${gapR},${gapR} 0 1 0 ${(cx - gapR).toFixed(2)},${cy} A${gapR},${gapR} 0 1 0 ${(cx + gapR).toFixed(2)},${cy} Z`;
