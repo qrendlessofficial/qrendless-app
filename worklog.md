@@ -2438,3 +2438,20 @@ Stage Summary:
 - Panel now adjusts naturally to content size
 - Dots/Eyes: 497px (content-rich with scroll), Shadow: 227px, Frame/Glow/Logo (toggle off): 93px
 - No more "empty gap" visual inconsistency between tabs
+---
+Task ID: 4
+Agent: Main Agent
+Task: Fix Customize QR panel shrinking when clicking Logo/Frame/Shadow/Glow tabs
+
+Work Log:
+- User reported: panel shrinks when clicking Logo/Frame/Shadow/Glow tabs — unprofessional and disturbing
+- Previous fix (removing min-h) caused panel to collapse to ~93px on sparse tabs
+- Solution: Changed `max-h-[55vh] sm:max-h-[450px]` to `h-[55vh] sm:h-[450px]` (fixed height instead of max-height)
+- This keeps the panel at a constant 497px regardless of which tab is active
+- Dense tabs (Dots/Eyes) still scroll when content overflows
+- Sparse tabs (Frame/Shadow/Glow/Logo) stay full height — no shrinking
+
+Stage Summary:
+- Panel height now FIXED at 497px across all 9 tabs (zero variation)
+- No more unprofessional shrinking when switching tabs
+- Consistent, stable layout matching the "Dots page" look for all tabs
