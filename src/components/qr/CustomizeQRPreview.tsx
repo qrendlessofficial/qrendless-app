@@ -1,7 +1,7 @@
 'use client';
 
+import Image from 'next/image';
 import { useRef, useCallback, useMemo, useEffect, useState, startTransition, useTransition } from 'react';
-import jsQR from 'jsqr';
 import { useCustomizeStore } from '@/lib/customize-store';
 import { useShallow } from 'zustand/react/shallow';
 import { useT } from '@/lib/use-t';
@@ -641,9 +641,9 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
   useEffect(() => {
     if (!qrDataUrl || !qrGenerated) return;
 
-    const timer = setTimeout(() => {
+    const timer = setTimeout(async () => {
       const img = new Image();
-      img.onload = () => {
+      img.onload = async () => {
         try {
           // Downscale to max 400px for jsQR — much faster than full-res scan
           const maxScanSize = 400;
@@ -657,6 +657,7 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
           if (!ctx) return;
           ctx.drawImage(img, 0, 0, scanW, scanH);
           const imageData = ctx.getImageData(0, 0, scanW, scanH);
+          const jsQR = (await import('jsqr')).default;
           const code = jsQR(imageData.data, imageData.width, imageData.height);
 
           if (code) {
@@ -923,9 +924,12 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
                     </Button>
                   </div>
                 ) : qrGenerated && qrDataUrl ? (
-                  <img
+                  <Image
                     src={qrDataUrl}
                     alt="Generated QR Code"
+                    width={512}
+                    height={512}
+                    unoptimized={true}
                     className="w-full h-full object-contain p-1.5 sm:p-2.5"
                     style={{ imageRendering: 'crisp-edges' }}
                     draggable={false}
@@ -1109,7 +1113,7 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
               </Button>
             </div>
           ) : qrGenerated && qrDataUrl ? (
-            <img src={qrDataUrl} alt="QR Code" className="w-full h-full object-contain p-1.5" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
+            <Image src={qrDataUrl} alt="QR Code" width={512} height={512} unoptimized={true} className="w-full h-full object-contain p-1.5" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
           ) : (
             <QrCode className="h-8 w-8 sm:h-8 sm:w-8 text-muted-foreground/30" />
           )}
@@ -1249,7 +1253,7 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
                 </Button>
               </div>
             ) : qrGenerated && qrDataUrl ? (
-              <img src={qrDataUrl} alt="Generated QR Code" className="w-full h-full object-contain p-3" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
+              <Image src={qrDataUrl} alt="Generated QR Code" width={512} height={512} unoptimized={true} className="w-full h-full object-contain p-3" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
             ) : (
               <div className="flex flex-col items-center gap-2 text-muted-foreground/50 p-4">
                 <QrCode className="h-12 w-12" />

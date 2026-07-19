@@ -28,12 +28,12 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
-import jsQR from 'jsqr';
 
 const ACCEPTED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/gif', 'image/bmp'];
 const ACCEPTED_EXTENSIONS = '.png,.jpg,.jpeg,.webp,.gif,.bmp';
 
-function decodeQRFromFile(file: File): Promise<string | null> {
+async function decodeQRFromFile(file: File): Promise<string | null> {
+  const jsQR = (await import('jsqr')).default;
   return new Promise((resolve, reject) => {
     const img = new Image();
     const url = URL.createObjectURL(file);

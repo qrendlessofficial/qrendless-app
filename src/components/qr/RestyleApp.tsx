@@ -9,6 +9,7 @@
  * Mobile: 40vh QR top (no scroll) + rounded card overlay controls (scrollable)
  */
 
+import Image from 'next/image';
 import { useRef, useState, useCallback, useEffect, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import {
@@ -24,7 +25,8 @@ import {
   type OriginalStyleMap,
 } from '@/lib/restyle-store';
 import type { RestyleGradientType } from '@/lib/shared-types';
-import QRCodeStyling from 'qr-code-styling';
+let _qrCodeStyling: typeof import('qr-code-styling').default | null = null;
+async function getQRCodeStyling() { if (!_qrCodeStyling) _qrCodeStyling = (await import('qr-code-styling')).default; return _qrCodeStyling; }
 import { generateQR } from '@/lib/qr-generator';
 import { getScannerPool } from '@/lib/worker-pool';
 import { DesignJsonButtons } from '@/components/shared/DesignJsonButtons';
@@ -896,9 +898,12 @@ function QRShowcase() {
             <div className="relative w-full h-full rounded-xl shadow-2xl shadow-black/20 overflow-hidden border border-white/20"
               style={{ backgroundColor: displayBgColor }}>
               {displayUrl ? (
-                <img
+                <Image
                   src={displayUrl}
                   alt={generatedQrDataUrl ? 'Restyled QR code' : 'Original QR code'}
+                  width={512}
+                  height={512}
+                  unoptimized={true}
                   className="w-full h-full object-contain p-2 sm:p-3"
                   style={{ imageRendering: 'crisp-edges' }}
                   draggable={false}
@@ -992,6 +997,7 @@ function RightPanel() {
 
     setGenerating(true);
     try {
+      const QRCodeStyling = await getQRCodeStyling();
       // Use store values (user-editable) as primary source,
       // fall back to originalStyleMap only for fields the user hasn't changed
       const styleMap = store.originalStyleMap;

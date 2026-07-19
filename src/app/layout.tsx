@@ -9,6 +9,7 @@ const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
   display: "swap",
+  fallback: ["'Geist Sans Fallback'", "Arial", "sans-serif"],
 });
 
 const geistMono = Geist_Mono({

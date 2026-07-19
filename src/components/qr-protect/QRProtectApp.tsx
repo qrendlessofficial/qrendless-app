@@ -10,6 +10,7 @@
  * are defined in this single file as per project requirements.
  */
 
+import Image from 'next/image';
 import {
   useState,
   useCallback,
@@ -81,8 +82,6 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
-import QRCode from 'qrcode';
-import jsQR from 'jsqr';
 
 // ─── Constants ─────────────────────────────────────────────────────────────────
 
@@ -156,7 +155,8 @@ function downloadDataUrl(dataUrl: string, filename: string) {
 
 // ─── QR Decode Helper ──────────────────────────────────────────────────────────
 
-function decodeQRFromFile(file: File): Promise<string | null> {
+async function decodeQRFromFile(file: File): Promise<string | null> {
+  const jsQR = (await import('jsqr')).default;
   return new Promise((resolve, reject) => {
     const img = new Image();
     const url = URL.createObjectURL(file);
@@ -460,7 +460,7 @@ function EncryptPanel() {
                 ) : uploadedPreview ? (
                   <div className="flex flex-col items-center gap-3">
                     <div className="relative group">
-                      <img src={uploadedPreview} alt="Uploaded QR code" className="h-24 w-24 rounded-lg object-cover border border-border/50 shadow-sm" />
+                      <Image src={uploadedPreview} alt="Uploaded QR code" width={96} height={96} unoptimized={true} className="h-24 w-24 rounded-lg object-cover border border-border/50 shadow-sm" />
                       <Button
                         variant="destructive"
                         size="icon"
@@ -1466,6 +1466,7 @@ function QRPreviewPanel() {
     debounceRef.current = setTimeout(async () => {
       setIsGeneratingPreview(true);
       try {
+        const QRCode = (await import('qrcode')).default;
         const url = await QRCode.toDataURL(encryptedPayload, {
           width: Math.min(qrCustomization.size, 1024),
           margin: qrCustomization.margin,
@@ -1490,6 +1491,7 @@ function QRPreviewPanel() {
     if (!encryptedPayload) return;
     setIsDownloading(true);
     try {
+      const QRCode = (await import('qrcode')).default;
       const filename = `qr-protected-${Date.now()}`;
       const opts = {
         errorCorrectionLevel: qrCustomization.errorCorrection as 'L' | 'M' | 'Q' | 'H',
@@ -1732,16 +1734,20 @@ function BulkQRCard({ item, qrCustomization }: { item: { id: string; label: stri
   useEffect(() => {
     if (!item.encryptedPayload) return;
     let cancelled = false;
-    QRCode.toDataURL(item.encryptedPayload, {
-      width: 256,
-      margin: qrCustomization.margin,
-      errorCorrectionLevel: qrCustomization.errorCorrection,
-      color: { dark: qrCustomization.fgColor, light: qrCustomization.bgColor === 'transparent' ? '#ffffff' : qrCustomization.bgColor },
-    }).then((url) => {
-      if (!cancelled) { setDataUrl(url); setLoading(false); }
-    }).catch(() => {
-      if (!cancelled) setLoading(false);
-    });
+    (async () => {
+      try {
+        const QRCode = (await import('qrcode')).default;
+        const url = await QRCode.toDataURL(item.encryptedPayload, {
+          width: 256,
+          margin: qrCustomization.margin,
+          errorCorrectionLevel: qrCustomization.errorCorrection,
+          color: { dark: qrCustomization.fgColor, light: qrCustomization.bgColor === 'transparent' ? '#ffffff' : qrCustomization.bgColor },
+        });
+        if (!cancelled) { setDataUrl(url); setLoading(false); }
+      } catch {
+        if (!cancelled) setLoading(false);
+      }
+    })();
     return () => { cancelled = true; };
   }, [item.encryptedPayload, qrCustomization]);
 
@@ -1757,7 +1763,7 @@ function BulkQRCard({ item, qrCustomization }: { item: { id: string; label: stri
           <div className="h-4 w-4 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-emerald-500" />
         </div>
       ) : dataUrl ? (
-        <img src={dataUrl} alt={`QR: ${item.label}`} className="w-full aspect-square rounded-md" />
+        <Image src={dataUrl} alt={`QR: ${item.label}`} width={512} height={512} unoptimized={true} className="w-full aspect-square rounded-md" />
       ) : (
         <div className="h-[80px] flex items-center justify-center text-xs text-red-500">Failed</div>
       )}

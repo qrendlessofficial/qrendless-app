@@ -1,0 +1,1726 @@
+     1→'use client';
+     2→
+     3→/**
+     4→ * QREndless — QR Quality Converter / Enhancer (v9 — Infinite Scale)
+     5→ *
+     6→ * PHASE 4 HARDENING:
+     7→ * - React.memo on ALL sub-components
+     8→ * - useCallback on ALL handlers
+     9→ * - Granular Zustand selectors (no full items[] subscription in parent)
+    10→ * - BlobCache integration (hqDataUrl → on-demand retrieval)
+    11→ * - Stress test function built-in
+    12→ * - Proper bulk layout: left panel has small QR preview + scrollable item list
+    13→ * - Disable guards: upload/settings locked during bulk processing
+    14→ * - Bulletproof download: streaming Blob from BlobCache
+    15→ * - Progress accuracy: completedItems/totalItems with smooth animation
+    16→ */
+    17→
+    18→import Image from 'next/image';
+    19→import React, { useRef, useState, useCallback, useEffect, useMemo, memo, Component } from 'react';
+    20→import { useShallow } from 'zustand/react/shallow';
+    21→import {
+    22→  useConverterStore,
+    23→  QUALITY_PRESETS,
+    24→  FORMAT_INFO,
+    25→  ENHANCEMENT_LEVEL_INFO,
+    26→  ENHANCEMENT_TYPE_INFO,
+    27→  CHUNK_SIZES,
+    28→  blobCache,
+    29→  THUMBNAIL_MAX_PX,
+    30→  THUMBNAIL_JPEG_QUALITY,
+    31→  PREVIEW_MAX_PX,
+    32→  PREVIEW_JPEG_QUALITY,
+    33→  benchmarkDeviceSpeed,
+    34→  type OutputFormat,
+    35→  type ErrorCorrection,
+    36→  type EnhancementLevel,
+    37→  type EnhancementType,
+    38→  type ConverterItem,
+    39→  type EnhanceHistoryItem,
+    40→  type DeviceSpeed,
+    41→  type ItemStatus,
+    42→} from '@/lib/converter-store';
+    43→import {
+    44→  processFilesForConversion,
+    45→  regenerateItem,
+    46→  nextRegenerationGeneration,
+    47→  cancelBulkProcessing,
+    48→  isBulkProcessingActive,
+    49→  detectType,
+    50→  getTypeEmoji,
+    51→} from '@/lib/qr-processing-engine';
+    52→import { DesignJsonButtons } from '@/components/shared/DesignJsonButtons';
+    53→import { ShareButton } from '@/components/shared/ShareButton';
+    54→import { UploadJsonButton } from '@/components/shared/UploadJsonButton';
+    55→import {
+    56→  generateQR,
+    57→  sanitizeFilename,
+    58→  downloadPNG,
+    59→  downloadSVG,
+    60→  downloadJPG,
+    61→  downloadWebP,
+    62→  downloadTransparentPNG,
+    63→  downloadPDF,
+    64→  downloadEPS,
+    65→  generateSVGString,
+    66→  generateEPSString,
+    67→  printQR as printQRUtil,
+    68→  copyToClipboard as copyQRImageToClipboard,
+    69→  copyRawData,
+    70→  copySVGCode,
+    71→  copyBase64,
+    72→  copyEmbedCode,
+    73→} from '@/lib/qr-generator';
+    74→import QRCode from 'qrcode';
+    75→import {
+    76→  ALLOWED_IMAGE_TYPES,
+    77→  MAX_FILE_SIZE,
+    78→} from '@/lib/scanner-store';
+    79→import JSZip from 'jszip';
+    80→import {
+    81→  Upload, Download, Zap, Shield, QrCode, Sparkles, Trash2, XCircle,
+    82→  Loader2, FileImage, FileCode, FileCode2, Code, AlertCircle,
+    83→  Image as ImageIcon, Globe, Eye, FileText, PenTool, Copy, Printer,
+    84→  Plus, CheckCircle2, ChevronDown, ZoomIn, MessageCircle, Archive,
+    85→  ChevronLeft, ChevronRight, X, Wrench, ArrowUpRight, Layers,
+    86→  History as HistoryIcon, Ruler, ScanLine, FileOutput, AlertTriangle,
+    87→  Square, Info, ImageOff, ArrowRight,
+    88→} from 'lucide-react';
+    89→import { Button } from '@/components/ui/button';
+    90→import { Badge } from '@/components/ui/badge';
+    91→import { Switch } from '@/components/ui/switch';
+    92→import { Input } from '@/components/ui/input';
+    93→import { Label } from '@/components/ui/label';
+    94→import { Checkbox } from '@/components/ui/checkbox';
+    95→import {
+    96→  Tooltip, TooltipContent, TooltipProvider, TooltipTrigger,
+    97→} from '@/components/ui/tooltip';
+    98→import { motion, AnimatePresence } from 'framer-motion';
+    99→import { toast } from 'sonner';
+   100→import {
+   101→  calculateScanDistance,
+   102→  downloadSizeToVisualFraction,
+   103→  downloadSizeToVisualPercent,
+   104→  getSizeLabel,
+   105→  pxToMm,
+   106→  mmToPx,
+   107→  getPrintSizeCategory,
+   108→  recommendECC,
+   109→} from '@/lib/qr-visual-utils';
+   110→import { useIsMobile } from '@/hooks/use-mobile';
+   111→
+   112→// ─── Size Presets (same as QR Generator) ──────────────────────────────────────
+   113→
+   114→const SIZE_PRESETS = [
+   115→  { value: 256, label: 'S', desc: 'Small' },
+   116→  { value: 512, label: 'M', desc: 'Medium \u2605' },
+   117→  { value: 1024, label: 'L', desc: 'Large' },
+   118→  { value: 1536, label: 'XL', desc: 'Extra Large' },
+   119→  { value: 2048, label: '2K', desc: 'Full HD' },
+   120→  { value: 3840, label: '4K', desc: 'Ultra HD' },
+   121→];
+   122→
+   123→const PRINT_PRESETS = [
+   124→  { id: 'gpay', name: 'GPay', mm: 20, emoji: '\uD83D\uDCB3' },
+   125→  { id: 'business-card', name: 'Card', mm: 25, emoji: '\uD83D\uDEAA' },
+   126→  { id: 'badge', name: 'Badge', mm: 35, emoji: '\uD83C\uDF96\uFE0F' },
+   127→  { id: 'sticker', name: 'Sticker', mm: 51, emoji: '\uD83C\uDFF7\uFE0F' },
+   128→  { id: 'phone-screen', name: 'Phone', mm: 70, emoji: '\uD83D\uDCF1' },
+   129→  { id: 'a6-postcard', name: 'Post', mm: 105, emoji: '\uD83D\uDCAC' },
+   130→  { id: 'a5-flyer', name: 'Flyer', mm: 148, emoji: '\uD83D\uDCC4' },
+   131→  { id: 'tshirt', name: 'Tee', mm: 152, emoji: '\uD83D\uDC55' },
+   132→  { id: 'door-sign', name: 'Door', mm: 200, emoji: '\uD83D\uDEAA' },
+   133→  { id: 'a4-poster', name: 'A4', mm: 210, emoji: '\uD83D\uDDBC\uFE0F' },
+   134→];
+   135→
+   136→const FORMATS = [
+   137→  { key: 'png' as const, label: 'PNG', icon: FileImage, desc: 'Raster', color: 'text-blue-500' },
+   138→  { key: 'jpg' as const, label: 'JPG', icon: ImageIcon, desc: 'Social', color: 'text-amber-600' },
+   139→  { key: 'webp' as const, label: 'WebP', icon: Globe, desc: 'Modern', color: 'text-emerald-500' },
+   140→  { key: 'png-transparent' as const, label: 'Trans.', icon: Eye, desc: 'No BG', color: 'text-primary' },
+   141→  { key: 'svg' as const, label: 'SVG', icon: FileCode, desc: 'Vector', color: 'text-orange-500' },
+   142→  { key: 'pdf' as const, label: 'PDF', icon: FileText, desc: 'Print', color: 'text-red-500' },
+   143→  { key: 'eps' as const, label: 'EPS', icon: PenTool, desc: 'Pro', color: 'text-pink-500' },
+   144→];
+   145→
+   146→const ECC_LEVELS = [
+   147→  { value: 'L' as const, label: 'L', percent: '~7%', desc: 'Low' },
+   148→  { value: 'M' as const, label: 'M', percent: '~15%', desc: 'Med \u2605' },
+   149→  { value: 'Q' as const, label: 'Q', percent: '~25%', desc: 'Quartile' },
+   150→  { value: 'H' as const, label: 'H', percent: '~30%', desc: 'High' },
+   151→];
+   152→
+   153→const ENHANCEMENT_LEVELS: { value: EnhancementLevel; label: string; desc: string }[] = [
+   154→  { value: 'low', label: 'Low', desc: '1x' },
+   155→  { value: 'medium', label: 'Medium', desc: '2x' },
+   156→  { value: 'high', label: 'High', desc: '4x' },
+   157→  { value: 'ultra', label: 'Ultra', desc: '8x' },
+   158→];
+   159→
+   160→const ENHANCEMENT_TYPES: { value: EnhancementType; label: string; icon: typeof Sparkles; desc: string }[] = [
+   161→  { value: 'sharpen', label: 'Sharpen', icon: ZoomIn, desc: 'Max res' },
+   162→  { value: 'upscale', label: 'Upscale', icon: ArrowUpRight, desc: 'Size+' },
+   163→  { value: 'repair', label: 'Repair', icon: Wrench, desc: 'High ECC' },
+   164→  { value: 'all', label: 'All', icon: Sparkles, desc: 'Full' },
+   165→];
+   166→
+   167→// ─── Helpers ─────────────────────────────────────────────────────────────────
+   168→
+   169→function pxToMmNum(px: number): number {
+   170→  return Math.round((px / 300) * 25.4);
+   171→}
+   172→
+   173→async function safeCopyToClipboard(text: string): Promise<boolean> {
+   174→  try {
+   175→    if (navigator.clipboard?.writeText) {
+   176→      await navigator.clipboard.writeText(text);
+   177→      return true;
+   178→    }
+   179→    const textarea = document.createElement('textarea');
+   180→    textarea.value = text;
+   181→    textarea.style.position = 'fixed';
+   182→    textarea.style.opacity = '0';
+   183→    document.body.appendChild(textarea);
+   184→    textarea.select();
+   185→    document.execCommand('copy');
+   186→    document.body.removeChild(textarea);
+   187→    return true;
+   188→  } catch (error) {
+   189→    console.warn('[QualityConverterApp] clipboard fallback failed:', error);
+   190→    return false;
+   191→  }
+   192→}
+   193→
+   194→/** Download helper — uses BlobCache for streaming, no base64 in memory */
+   195→async function downloadInFormat(
+   196→  format: OutputFormat,
+   197→  content: string,
+   198→  options: {
+   199→    errorCorrectionLevel: ErrorCorrection;
+   200→    margin: number;
+   201→    foregroundColor: string;
+   202→    backgroundColor: string;
+   203→    filename: string;
+   204→    size: number;
+   205→  }
+   206→): Promise<void> {
+   207→  const qrOpts = {
+   208→    errorCorrectionLevel: options.errorCorrectionLevel,
+   209→    margin: options.margin,
+   210→    color: { dark: options.foregroundColor, light: options.backgroundColor },
+   211→  };
+   212→
+   213→  switch (format) {
+   214→    case 'png':
+   215→      await downloadPNG(content, { ...qrOpts, size: options.size, filename: options.filename });
+   216→      break;
+   217→    case 'jpg':
+   218→      await downloadJPG(content, { ...qrOpts, size: options.size, filename: options.filename });
+   219→      break;
+   220→    case 'webp':
+   221→      await downloadWebP(content, { ...qrOpts, size: options.size, filename: options.filename });
+   222→      break;
+   223→    case 'png-transparent':
+   224→      await downloadTransparentPNG(content, { ...qrOpts, size: options.size, filename: options.filename });
+   225→      break;
+   226→    case 'svg':
+   227→      await downloadSVG(content, { ...qrOpts, filename: options.filename });
+   228→      break;
+   229→    case 'pdf': {
+   230→      const sizeMM = Math.max(10, Math.round((options.size / 300) * 25.4));
+   231→      await downloadPDF(content, { ...qrOpts, filename: options.filename, qrSizeMM: sizeMM });
+   232→      break;
+   233→    }
+   234→    case 'eps': {
+   235→      const sizeMM = Math.max(10, Math.round((options.size / 300) * 25.4));
+   236→      await downloadEPS(content, { ...qrOpts, filename: options.filename, sizeMM });
+   237→      break;
+   238→    }
+   239→  }
+   240→}
+   241→
+   242→// ─── Upload Zone ──────────────────────────────────────────────────────────────
+   243→
+   244→const UploadZone = memo(function UploadZone() {
+   245→  const fileInputRef = useRef<HTMLInputElement>(null);
+   246→  const [dragActive, setDragActive] = useState(false);
+   247→  const isBulkProcessing = useConverterStore((s) => s.isBulkProcessing);
+   248→
+   249→  const handleFiles = useCallback((files: File[]) => {
+   250→    if (isBulkProcessing) {
+   251→      toast.warning('Please wait for current batch to finish');
+   252→      return;
+   253→    }
+   254→    processFilesForConversion(files);
+   255→  }, [isBulkProcessing]);
+   256→
+   257→  useEffect(() => {
+   258→    const handlePaste = (e: ClipboardEvent) => {
+   259→      const items = e.clipboardData?.items;
+   260→      if (!items) return;
+   261→      for (const item of Array.from(items)) {
+   262→        if (item.type.startsWith('image/')) {
+   263→          e.preventDefault();
+   264→          const file = item.getAsFile();
+   265→          if (file) handleFiles([file]);
+   266→          return;
+   267→        }
+   268→      }
+   269→    };
+   270→    document.addEventListener('paste', handlePaste);
+   271→    return () => document.removeEventListener('paste', handlePaste);
+   272→  }, [handleFiles]);
+   273→
+   274→  return (
+   275→    <div className="w-full h-full flex flex-col items-center justify-center relative">
+   276→      <div
+   277→        onDragOver={(e) => { e.preventDefault(); setDragActive(true); }}
+   278→        onDragLeave={() => setDragActive(false)}
+   279→        onDrop={(e) => {
+   280→          e.preventDefault();
+   281→          setDragActive(false);
+   282→          const files = Array.from(e.dataTransfer.files);
+   283→          if (files.length > 0) handleFiles(files);
+   284→        }}
+   285→        onClick={() => !isBulkProcessing && fileInputRef.current?.click()}
+   286→        className={`
+   287→          absolute inset-0 flex flex-col items-center justify-center gap-2
+   288→          cursor-pointer transition-all duration-300 p-3 sm:p-5
+   289→          rounded-2xl border-2 border-dashed
+   290→          ${isBulkProcessing ? 'pointer-events-none cursor-wait' : ''}
+   291→          ${dragActive
+   292→            ? 'border-primary bg-primary/5 dark:bg-primary/10'
+   293→            : 'border-muted-foreground/25 bg-muted/20 hover:border-primary/60 hover:bg-primary/5 dark:bg-muted/10 dark:hover:border-primary/40 dark:hover:bg-primary/5'
+   294→          }
+   295→        `}
+   296→        role="button"
+   297→        tabIndex={0}
+   298→        aria-label="Upload QR code images"
+   299→        onKeyDown={(e) => {
+   300→          if (e.key === 'Enter' || e.key === ' ') {
+   301→            e.preventDefault();
+   302→            fileInputRef.current?.click();
+   303→          }
+   304→        }}
+   305→      >
+   306→        {isBulkProcessing ? (
+   307→          <div className="flex flex-col items-center gap-3 relative z-10">
+   308→            <div className="h-8 w-8 rounded-lg border-[2px] border-muted-foreground/15 border-t-primary animate-spin" />
+   309→            <div className="text-center">
+   310→              <p className="text-[11px] font-bold text-foreground">Enhancing...</p>
+   311→              <p className="text-[8px] text-muted-foreground mt-0.5">Processing QR codes</p>
+   312→            </div>
+   313→          </div>
+   314→        ) : (
+   315→          <div className="flex flex-col items-center gap-1.5 relative z-10">
+   316→            <motion.div
+   317→              animate={dragActive ? { y: [0, -3, 0], scale: 1.05 } : { y: 0, scale: 1 }}
+   318→              transition={dragActive ? { duration: 0.6, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.2 }}
+   319→              className="relative"
+   320→            >
+   321→              <div className={`h-8 w-10 sm:h-9 sm:w-11 rounded-md flex items-center justify-center transition-all duration-200 ${
+   322→                dragActive
+   323→                  ? 'bg-primary shadow-lg shadow-primary/30'
+   324→                  : 'bg-primary/10 dark:bg-primary/20 border border-primary/20 dark:border-primary/30'
+   325→              }`}>
+   326→                <svg width="18" height="14" viewBox="0 0 28 24" fill="none" className="sm:w-5 sm:h-4">
+   327→                  <path d="M2 4C2 2.89543 2.89543 2 4 2H10L12 5H24C25.1046 5 26 5.89543 26 7V20C26 21.1046 25.1046 22 24 22H4C2.89543 22 2 21.1046 2 20V4Z" className={dragActive ? 'fill-primary' : 'fill-primary/60 dark:fill-primary/70'} />
+   328→                  <path d="M2 8H26V20C26 21.1046 25.1046 22 24 22H4C2.89543 22 2 21.1046 2 20V8Z" className={dragActive ? 'fill-primary/80' : 'fill-primary/30 dark:fill-primary/50'} />
+   329→                </svg>
+   330→              </div>
+   331→              <div className={`absolute -top-1 -right-1 h-4 w-4 sm:h-[18px] sm:w-[18px] rounded-full flex items-center justify-center shadow-sm transition-colors duration-200 ${
+   332→                dragActive ? 'bg-primary shadow-primary/40' : 'bg-primary shadow-primary/20'
+   333→              }`}>
+   334→                <Upload className="h-2 w-2 sm:h-2.5 sm:w-2.5 text-primary-foreground" />
+   335→              </div>
+   336→            </motion.div>
+   337→
+   338→            <div className="text-center">
+   339→              <p className="text-xs sm:text-sm font-bold text-foreground leading-snug">
+   340→                {dragActive ? 'Drop QR image here' : 'Drop QR image here, or browse'}
+   341→              </p>
+   342→              <div className="flex items-center justify-center gap-1 mt-1 text-[10px] sm:text-[11px] text-muted-foreground">
+   343→                <span>or paste</span>
+   344→                <kbd className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">Ctrl</kbd>
+   345→                <span className="text-muted-foreground/60">/</span>
+   346→                <kbd className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">\u2318</kbd>
+   347→                <span className="text-muted-foreground/60">+</span>
+   348→                <kbd className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">V</kbd>
+   349→              </div>
+   350→              <p className="text-[8px] sm:text-[9px] text-muted-foreground/70 mt-1">
+   351→                Screenshots, photos & QR images
+   352→              </p>
+   353→            </div>
+   354→          </div>
+   355→        )}
+   356→
+   357→        <input
+   358→          ref={fileInputRef}
+   359→          type="file"
+   360→          accept=".png,.jpg,.jpeg,.webp,.gif,.bmp"
+   361→          multiple
+   362→          onChange={(e) => {
+   363→            const files = Array.from(e.target.files ?? []);
+   364→            if (files.length > 0) handleFiles(files);
+   365→            e.target.value = '';
+   366→          }}
+   367→          className="hidden"
+   368→          aria-hidden="true"
+   369→        />
+   370→      </div>
+   371→    </div>
+   372→  );
+   373→});
+   374→
+   375→// ─── Zoom Modal ───────────────────────────────────────────────────────────────
+   376→
+   377→const ZoomModal = memo(function ZoomModal({ dataUrl, onClose }: { dataUrl: string; onClose: () => void }) {
+   378→  const [zoom, setZoom] = useState(1);
+   379→  const [pan, setPan] = useState({ x: 0, y: 0 });
+   380→  const [dragging, setDragging] = useState(false);
+   381→  const dragStart = useRef({ x: 0, y: 0, panX: 0, panY: 0 });
+   382→
+   383→  useEffect(() => {
+   384→    const handleKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+   385→    window.addEventListener('keydown', handleKey);
+   386→    return () => window.removeEventListener('keydown', handleKey);
+   387→  }, [onClose]);
+   388→
+   389→  const handleWheel = useCallback((e: React.WheelEvent) => {
+   390→    e.preventDefault();
+   391→    setZoom((z) => Math.max(0.5, Math.min(10, z - e.deltaY * 0.001)));
+   392→  }, []);
+   393→
+   394→  const handleMouseDown = useCallback((e: React.MouseEvent) => {
+   395→    setDragging(true);
+   396→    dragStart.current = { x: e.clientX, y: e.clientY, panX: pan.x, panY: pan.y };
+   397→  }, [pan]);
+   398→
+   399→  const handleMouseMove = useCallback((e: React.MouseEvent) => {
+   400→    if (!dragging) return;
+   401→    setPan({
+   402→      x: dragStart.current.panX + (e.clientX - dragStart.current.x),
+   403→      y: dragStart.current.panY + (e.clientY - dragStart.current.y),
+   404→    });
+   405→  }, [dragging]);
+   406→
+   407→  const handleMouseUp = useCallback(() => setDragging(false), []);
+   408→
+   409→  return (
+   410→    <motion.div
+   411→      initial={{ opacity: 0 }}
+   412→      animate={{ opacity: 1 }}
+   413→      exit={{ opacity: 0 }}
+   414→      className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center"
+   415→      onClick={onClose}
+   416→    >
+   417→      <div className="absolute top-4 right-4 z-10 flex items-center gap-2">
+   418→        <span className="text-white/60 text-xs font-mono tabular-nums">{Math.round(zoom * 100)}%</span>
+   419→        <Button variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); setZoom(1); setPan({ x: 0, y: 0 }); }} className="h-8 text-[11px] bg-white/10 border-white/20 text-white hover:bg-white/20">Reset</Button>
+   420→        <Button variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); onClose(); }} className="h-8 bg-white/10 border-white/20 text-white hover:bg-white/20"><X className="h-4 w-4" /></Button>
+   421→      </div>
+   422→      <div
+   423→        className="cursor-grab active:cursor-grabbing select-none"
+   424→        onClick={(e) => e.stopPropagation()}
+   425→        onWheel={handleWheel}
+   426→        onMouseDown={handleMouseDown}
+   427→        onMouseMove={handleMouseMove}
+   428→        onMouseUp={handleMouseUp}
+   429→        onMouseLeave={handleMouseUp}
+   430→      >
+   431→        <Image src={dataUrl} alt="Enhanced QR Zoom" width={512} height={512} unoptimized={true} className="max-w-none" style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`, transformOrigin: 'center center', transition: dragging ? 'none' : 'transform 0.1s ease-out' }} draggable={false} />
+   432→      </div>
+   433→      <p className="absolute bottom-4 text-white/30 text-[10px]">Scroll to zoom · Drag to pan · ESC to close</p>
+   434→    </motion.div>
+   435→  );
+   436→});
+   437→
+   438→// ─── Comparison Slider ────────────────────────────────────────────────────────
+   439→
+   440→const ComparisonSlider = memo(function ComparisonSlider({ originalUrl, enhancedUrl }: { originalUrl: string; enhancedUrl: string }) {
+   441→  const [position, setPosition] = useState(50);
+   442→  const [dragging, setDragging] = useState(false);
+   443→  const containerRef = useRef<HTMLDivElement>(null);
+   444→
+   445→  const updatePosition = useCallback((clientX: number) => {
+   446→    if (!containerRef.current) return;
+   447→    const rect = containerRef.current.getBoundingClientRect();
+   448→    const x = clientX - rect.left;
+   449→    setPosition(Math.max(0, Math.min(100, (x / rect.width) * 100)));
+   450→  }, []);
+   451→
+   452→  const handleMouseDown = useCallback((e: React.MouseEvent) => { setDragging(true); updatePosition(e.clientX); }, [updatePosition]);
+   453→  const handleMouseMove = useCallback((e: React.MouseEvent) => { if (dragging) updatePosition(e.clientX); }, [dragging, updatePosition]);
+   454→  const handleMouseUp = useCallback(() => setDragging(false), []);
+   455→
+   456→  return (
+   457→    <div ref={containerRef} className="relative w-full aspect-square rounded-xl overflow-hidden cursor-col-resize select-none border border-white/20" onMouseDown={handleMouseDown} onMouseMove={handleMouseMove} onMouseUp={handleMouseUp} onMouseLeave={handleMouseUp}
+   458→      onTouchStart={(e) => { setDragging(true); updatePosition(e.touches[0].clientX); }}
+   459→      onTouchMove={(e) => { if (dragging && e.touches.length === 1) updatePosition(e.touches[0].clientX); }}
+   460→      onTouchEnd={() => setDragging(false)}
+   461→    >
+   462→      <Image src={enhancedUrl} alt="Enhanced" width={512} height={512} unoptimized={true} className="absolute inset-0 w-full h-full object-contain p-1.5 sm:p-2.5" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
+   463→      <div className="absolute inset-0" style={{ clipPath: `inset(0 ${100 - position}% 0 0)` }}>
+   464→        <Image src={originalUrl} alt="Original" width={512} height={512} unoptimized={true} className="w-full h-full object-contain p-1.5 sm:p-2.5" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
+   465→      </div>
+   466→      <div className="absolute top-0 bottom-0 w-0.5 bg-white/80 z-10 pointer-events-none" style={{ left: `${position}%` }} />
+   467→      <div className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 z-20 pointer-events-none flex items-center justify-center" style={{ left: `${position}%` }}>
+   468→        <div className="h-11 w-11 min-h-[44px] min-w-[44px] rounded-full bg-white/90 shadow-lg flex items-center justify-center gap-0 border-2 border-white">
+   469→          <ChevronLeft className="h-3 w-3 text-gray-700 -mr-1" />
+   470→          <ChevronRight className="h-3 w-3 text-gray-700 -ml-1" />
+   471→        </div>
+   472→      </div>
+   473→      <div className="absolute top-2 left-2 bg-black/50 text-white/80 text-[8px] font-bold px-1.5 py-0.5 rounded z-10 pointer-events-none">BEFORE</div>
+   474→      <div className="absolute top-2 right-2 bg-primary/10 text-white text-[8px] font-bold px-1.5 py-0.5 rounded z-10 pointer-events-none">AFTER</div>
+   475→    </div>
+   476→  );
+   477→});
+   478→
+   479→// ─── QR Showcase (Left Panel — gradient background) ──────────────────────────
+   480→
+   481→const QRShowcase = memo(function QRShowcase({ item }: { item: ConverterItem }) {
+   482→  // Individual primitive selectors — avoids useShallow with object returns
+   483→  // which causes "getSnapshot should be cached" infinite loop error
+   484→  const outputFormat = useConverterStore((s) => s.outputFormat);
+   485→  const backgroundColor = useConverterStore((s) => s.backgroundColor);
+   486→  const downloadSize = useConverterStore((s) => s.downloadSize);
+   487→  const selectedItemId = useConverterStore((s) => s.selectedItemId);
+   488→  const setSelectedItemId = useConverterStore((s) => s.setSelectedItemId);
+   489→  const compareMode = useConverterStore((s) => s.compareMode);
+   490→  const errorCorrection = useConverterStore((s) => s.errorCorrection);
+   491→
+   492→  // Stable selectors — only primitive values
+   493→  const doneItemCount = useConverterStore((s) => s.items.reduce((acc, i) => i.status === 'done' ? acc + 1 : acc, 0));
+   494→  const hasMultiple = doneItemCount > 1;
+   495→
+   496→  const isMobile = useIsMobile();
+   497→  const [zoomOpen, setZoomOpen] = useState(false);
+   498→  const [zoomDataUrl, setZoomDataUrl] = useState<string | null>(null);
+   499→
+   500→  // Visual scaling — same as QR Generator
+   501→  const sizeInfo = useMemo(() => getSizeLabel(downloadSize), [downloadSize]);
+   502→  const visualPercent = useMemo(() => downloadSizeToVisualPercent(downloadSize), [downloadSize]);
+   503→  const mmSize = useMemo(() => pxToMm(downloadSize), [downloadSize]);
+   504→  const scanDist = useMemo(() => calculateScanDistance(downloadSize), [downloadSize]);
+   505→  const printCategory = useMemo(() => getPrintSizeCategory(mmSize), [mmSize]);
+   506→
+   507→  const boxPercent = useMemo(() => {
+   508→    const fraction = downloadSizeToVisualFraction(downloadSize);
+   509→    if (isMobile) {
+   510→      // Consistent with QRPreview.tsx / CustomizeQRPreview.tsx mobile mapping
+   511→      const mobileMin = 25;
+   512→      const mobileMax = 88;
+   513→      const t = Math.max(0, Math.min(1, (fraction - 0.10) / (0.95 - 0.10)));
+   514→      return mobileMin + t * (mobileMax - mobileMin);
+   515→    }
+   516→    return fraction * 100;
+   517→  }, [downloadSize, isMobile]);
+   518→
+   519→  const [heightMaxPx, setHeightMaxPx] = useState(() => {
+   520→    if (typeof window === 'undefined') return 9999;
+   521→    return Math.max(100, window.innerHeight * 0.4 - 60);
+   522→  });
+   523→
+   524→  // ── Mobile: dynamic maxWidth that scales with downloadSize ──
+   525→  // Mirrors QRPreview.tsx: scales proportionally so 2K/4K are visibly larger.
+   526→  const mobileMaxWidthPx = useMemo(() => {
+   527→    if (!isMobile) return 9999;
+   528→    const fraction = downloadSizeToVisualFraction(downloadSize);
+   529→    const t = Math.max(0, Math.min(1, (fraction - 0.10) / (0.95 - 0.10)));
+   530→    const ratio = 0.25 + t * (0.92 - 0.25);
+   531→    const scaledPx = Math.round(heightMaxPx * ratio);
+   532→    const vwCap = typeof window !== 'undefined' ? window.innerWidth * 0.92 : 9999;
+   533→    return Math.min(scaledPx, vwCap);
+   534→  }, [downloadSize, isMobile, heightMaxPx]);
+   535→
+   536→  const containerRef = useRef<HTMLDivElement>(null);
+   537→
+   538→  useEffect(() => {
+   539→    if (!isMobile) return;
+   540→    let rafId = 0;
+   541→    let debounceTimer = 0;
+   542→    const measure = () => {
+   543→      cancelAnimationFrame(rafId);
+   544→      rafId = requestAnimationFrame(() => {
+   545→        const el = containerRef.current;
+   546→        if (!el) return;
+   547→        const { height } = el.getBoundingClientRect();
+   548→        if (height > 0) {
+   549→          setHeightMaxPx((prev) => {
+   550→            const newMax = Math.floor(height * 0.95);
+   551→            return Math.abs(newMax - prev) > 2 ? newMax : prev;
+   552→          });
+   553→        }
+   554→      });
+   555→    };
+   556→    const debouncedMeasure = () => { clearTimeout(debounceTimer); debounceTimer = window.setTimeout(measure, 150); };
+   557→    let ro: ResizeObserver | null = null;
+   558→    const timer2 = requestAnimationFrame(() => {
+   559→      measure();
+   560→      const el = containerRef.current;
+   561→      if (el) { ro = new ResizeObserver(debouncedMeasure); ro.observe(el); }
+   562→    });
+   563→    return () => { cancelAnimationFrame(rafId); clearTimeout(debounceTimer); cancelAnimationFrame(timer2); if (ro) ro.disconnect(); };
+   564→  }, [isMobile]);
+   565→
+   566→  const displayImageUrl = item.status === 'done' && item.previewDataUrl
+   567→    ? item.previewDataUrl
+   568→    : item.originalDataUrl;
+   569→
+   570→  const isValid = item.status === 'done' && item.decodedContent;
+   571→
+   572→  // Handle zoom — need to materialize from BlobCache
+   573→  const handleZoom = useCallback(async () => {
+   574→    if (!item.hqBlobKey) return;
+   575→    const dataUrl = await blobCache.getDataUrl(item.hqBlobKey);
+   576→    if (dataUrl) {
+   577→      setZoomDataUrl(dataUrl);
+   578→      setZoomOpen(true);
+   579→    }
+   580→  }, [item.hqBlobKey]);
+   581→
+   582→  return (
+   583→    <div className="flex flex-col items-center justify-center w-full h-full relative overflow-hidden py-0 sm:py-4" aria-label="Enhanced QR code showcase preview">
+   584→      {!isMobile && (
+   585→        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+   586→          <div className="absolute -top-24 -left-24 w-72 h-72 rounded-full bg-white/8 blur-3xl" />
+   587→          <div className="absolute -bottom-20 -right-20 w-64 h-64 rounded-full bg-primary/5 blur-3xl" />
+   588→          <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] rounded-full bg-primary/5 blur-3xl" />
+   589→        </div>
+   590→      )}
+   591→
+   592→      {/* Top badges */}
+   593→      <div className={`relative z-10 flex items-center ${isMobile ? 'gap-1 mb-0.5' : 'gap-1.5 sm:gap-2 mb-2 sm:mb-3'}`}>
+   594→        <Badge className={`bg-white/15 text-white border-white/20 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}><Zap className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />LIVE</Badge>
+   595→        {isValid ? (
+   596→          <Badge className={`bg-emerald-400/20 text-emerald-100 border-emerald-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}><CheckCircle2 className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />VALID</Badge>
+   597→        ) : item.status === 'error' ? (
+   598→          <Badge className={`bg-red-400/20 text-red-100 border-red-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}><AlertTriangle className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />!!</Badge>
+   599→        ) : (
+   600→          <Badge className={`bg-amber-400/20 text-amber-100 border-amber-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}><Loader2 className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'} animate-spin`} />{item.status === 'decoding' ? 'DECODING' : 'ENHANCING'}</Badge>
+   601→        )}
+   602→        <Badge className={`bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground border-primary/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}><FileOutput className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />{outputFormat.toUpperCase()}</Badge>
+   603→      </div>
+   604→
+   605→      {/* Multi-item selector — horizontal on mobile */}
+   606→      {hasMultiple && isMobile && (
+   607→        <div className="shrink-0 relative z-10 flex items-center gap-1 w-full max-w-[280px] overflow-x-auto scrollbar-none pb-1 px-4">
+   608→          {useConverterStore.getState().items.filter(i => i.status === 'done').map((i) => (
+   609→            <button key={i.id} onClick={() => setSelectedItemId(i.id)} aria-label={`Select ${i.fileName}`}
+   610→              className={`shrink-0 h-8 w-8 rounded-lg border-2 overflow-hidden transition-all ${selectedItemId === i.id ? 'border-primary/40 shadow-md shadow-primary/20' : 'border-white/20 hover:border-primary/30/40'}`}>
+   611→              {i.previewDataUrl && <Image src={i.previewDataUrl} alt={i.fileName} width={32} height={32} unoptimized={true} className="w-full h-full object-contain" />}
+   612→            </button>
+   613→          ))}
+   614→        </div>
+   615→      )}
+   616→
+   617→      {/* QR Code Box */}
+   618→      <div ref={containerRef} className={`relative z-10 flex items-center justify-center w-full flex-1 min-h-0 ${isMobile ? 'px-3' : 'px-3 sm:px-6'} ${hasMultiple && !isMobile ? 'gap-2' : ''}`}>
+   619→        {/* Left sidebar — vertical bulk selector (desktop) */}
+   620→        {hasMultiple && !isMobile && (
+   621→          <div className="shrink-0 flex flex-col gap-1.5 max-h-full overflow-y-auto scrollbar-thin py-1 w-[52px]">
+   622→            {useConverterStore.getState().items.filter(i => i.status === 'done').map((i) => (
+   623→              <button key={i.id} onClick={() => setSelectedItemId(i.id)} aria-label={`Select ${i.fileName}`}
+   624→                className={`shrink-0 w-11 h-11 rounded-lg border-2 overflow-hidden transition-all hover:scale-105 ${selectedItemId === i.id ? 'border-primary/40 shadow-md shadow-primary/20 ring-1 ring-primary/50' : 'border-white/15 hover:border-primary/30/40'}`}
+   625→                title={i.fileName}>
+   626→                {i.previewDataUrl && <Image src={i.previewDataUrl} alt={i.fileName} width={44} height={44} unoptimized={true} className="w-full h-full object-contain p-0.5" />}
+   627→              </button>
+   628→            ))}
+   629→          </div>
+   630→        )}
+   631→
+   632→        <div className="relative flex items-center justify-center overflow-hidden" style={{
+   633→          width: `${boxPercent}%`,
+   634→          maxWidth: isMobile ? `${mobileMaxWidthPx}px` : '380px',
+   635→          maxHeight: isMobile ? `${mobileMaxWidthPx}px` : undefined,
+   636→          aspectRatio: '1',
+   637→          transition: 'width 120ms ease-out, max-width 120ms ease-out, max-height 120ms ease-out',
+   638→        }}>
+   639→          <div className="absolute inset-0 rounded-2xl backdrop-blur-sm transition-colors duration-200" style={{
+   640→            border: '2px dashed rgba(255,255,255,0.22)',
+   641→            backgroundColor: outputFormat === 'png-transparent'
+   642→              ? 'repeating-conic-gradient(rgba(255,255,255,0.06) 0% 25%, transparent 0% 50%) 50% / 16px 16px'
+   643→              : 'rgba(255,255,255,0.04)',
+   644→          }} />
+   645→
+   646→          {compareMode && item.status === 'done' && item.previewDataUrl && item.originalDataUrl ? (
+   647→            <div className="relative w-[88%] h-[88%]">
+   648→              <ComparisonSlider originalUrl={item.originalDataUrl} enhancedUrl={item.previewDataUrl} />
+   649→            </div>
+   650→          ) : (
+   651→            <div className="relative flex items-center justify-center" style={{ width: '88%', height: '88%', transition: 'width 120ms ease-out, height 120ms ease-out' }}>
+   652→              {item.status === 'done' && item.previewDataUrl && !isMobile && (
+   653→                <div className="absolute inset-[-6px] rounded-2xl bg-white/5 blur-lg pointer-events-none" />
+   654→              )}
+   655→              <div className="relative w-full h-full rounded-xl shadow-2xl shadow-black/20 overflow-hidden border border-white/20" style={{ backgroundColor: outputFormat === 'png-transparent' ? 'transparent' : backgroundColor }}>
+   656→                {displayImageUrl ? (
+   657→                  <Image key={item.id} src={displayImageUrl} alt={item.status === 'done' ? 'Enhanced QR code' : 'Original QR code'} width={512} height={512} unoptimized={true} className="w-full h-full object-contain p-1.5 sm:p-2.5" style={{ imageRendering: 'crisp-edges', opacity: item.status === 'decoding' ? 0.5 : item.status === 'converting' ? 0.7 : 1, transition: 'opacity 200ms ease-out' }} draggable={false} />
+   658→                ) : item.status === 'error' ? (
+   659→                  <div className="flex flex-col items-center justify-center gap-2 h-full"><AlertCircle className="h-8 w-8 text-red-300" /><span className="text-xs text-red-300">Failed</span></div>
+   660→                ) : (
+   661→                  <div className="flex flex-col items-center justify-center gap-1.5 text-white/30 h-full p-2" role="status" aria-live="polite"><QrCode className="h-8 w-8" /><span className="text-[9px] text-center">Processing...</span></div>
+   662→                )}
+   663→                {(item.status === 'decoding' || item.status === 'converting') && displayImageUrl && (
+   664→                  <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none">
+   665→                    <div className="flex items-center gap-1.5 bg-black/50 backdrop-blur-sm rounded-full px-3 py-1.5">
+   666→                      <Loader2 className="h-3.5 w-3.5 text-primary animate-spin" />
+   667→                      <span className="text-[10px] font-medium text-white/90">{item.status === 'decoding' ? 'Decoding' : 'Enhancing'}</span>
+   668→                    </div>
+   669→                  </div>
+   670→                )}
+   671→              </div>
+   672→              {item.status === 'done' && item.previewDataUrl && (
+   673→                <div className="absolute -bottom-1 -right-1 sm:-bottom-2 sm:-right-2 flex items-center gap-0.5 sm:gap-1 bg-white/95 dark:bg-slate-800/95 backdrop-blur-sm border border-white/50 rounded-lg px-1 sm:px-2 py-0 sm:py-1 shadow-lg z-10">
+   674→                  <span className="text-[9px] sm:text-[10px] font-bold text-primary dark:text-foreground tabular-nums">{sizeInfo.label}</span>
+   675→                  <span className="text-[7px] sm:text-[8px] text-muted-foreground tabular-nums hidden sm:inline">{downloadSize}px</span>
+   676→                </div>
+   677→              )}
+   678→            </div>
+   679→          )}
+   680→
+   681→          <div className={`bg-black/25 backdrop-blur-sm border border-white/10 rounded-md z-10 flex items-center gap-0.5 ${isMobile ? 'absolute top-0.5 left-0.5 px-1 py-0' : 'absolute top-1 sm:top-1.5 left-1 sm:left-2 px-1 sm:px-1.5 py-0.5'}`}>
+   682→            <span className={`${isMobile ? 'text-[8px]' : 'text-[10px]'}`}>{printCategory.emoji}</span>
+   683→            <span className={`${isMobile ? 'text-[6px]' : 'text-[8px]'} font-semibold text-white/75`}>{printCategory.label}</span>
+   684→          </div>
+   685→
+   686→          {item.status === 'done' && item.previewDataUrl && (
+   687→            <button onClick={handleZoom} className="absolute top-2 right-2 z-20 h-7 w-7 rounded-lg bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center hover:bg-white/30 transition-colors" aria-label="Zoom in">
+   688→              <ZoomIn className="h-3.5 w-3.5 text-white" />
+   689→            </button>
+   690→          )}
+   691→        </div>
+   692→      </div>
+   693→
+   694→      {/* Bottom info strip (desktop only) */}
+   695→      {item.status === 'done' && !isMobile && (
+   696→        <div className="relative z-10 flex flex-col items-center gap-1.5 sm:gap-2 w-full px-3 sm:px-6 mt-2 sm:mt-3">
+   697→          <div className="w-full max-w-[280px] sm:max-w-[300px]">
+   698→            <div className="flex items-center justify-between mb-0.5 sm:mb-1">
+   699→              <span className="text-[10px] font-semibold text-white/60 uppercase tracking-wider flex items-center gap-0.5 sm:gap-1"><Ruler className="h-2.5 w-2.5 sm:h-3 sm:w-3" />{sizeInfo.desc}</span>
+   700→              <span className="text-[10px] text-white/50 tabular-nums">{downloadSize}&times;{downloadSize}px &middot; {mmSize}&times;{mmSize}mm</span>
+   701→            </div>
+   702→            <div className="h-1 sm:h-1.5 bg-white/10 rounded-full overflow-hidden">
+   703→              <div className="h-full rounded-full bg-gradient-to-r from-white/60 to-white/40" style={{ width: `${Math.max(5, visualPercent)}%`, transition: 'width 120ms ease-out' }} />
+   704→            </div>
+   705→          </div>
+   706→          <div className="flex items-center justify-center gap-1.5 sm:gap-2.5 text-[10px] text-white/50 flex-wrap">
+   707→            <span className="flex items-center gap-0.5"><QrCode className="h-2.5 w-2.5 text-white/40" />Enhanced</span>
+   708→            <span className="text-white/20">|</span>
+   709→            <span className="flex items-center gap-0.5"><ScanLine className="h-2.5 w-2.5 text-white/40" />{scanDist}</span>
+   710→            <span className="text-white/20">|</span>
+   711→            <span>{item.moduleCount ? `${item.moduleCount}&times;${item.moduleCount}` : 'QR'}</span>
+   712→            <span className="text-white/20">|</span>
+   713→            <span>ECC {errorCorrection}</span>
+   714→            <span className="text-white/20">|</span>
+   715→            <span className="uppercase font-medium">{outputFormat}</span>
+   716→          </div>
+   717→          <div className="flex items-center gap-0.5 sm:gap-1">
+   718→            <Shield className="h-2.5 w-2.5 text-emerald-400/50" />
+   719→            <span className="text-[9px] text-white/30">100% browser-based &middot; Zero server processing</span>
+   720→          </div>
+   721→        </div>
+   722→      )}
+   723→
+   724→      {/* Zoom Modal */}
+   725→      <AnimatePresence>
+   726→        {zoomOpen && zoomDataUrl && (
+   727→          <ZoomModal dataUrl={zoomDataUrl} onClose={() => { setZoomOpen(false); setZoomDataUrl(null); }} />
+   728→        )}
+   729→      </AnimatePresence>
+   730→    </div>
+   731→  );
+   732→});
+   733→
+   734→// ─── Error Item ───────────────────────────────────────────────────────────────
+   735→
+   736→const ErrorItem = memo(function ErrorItem({ item }: { item: ConverterItem }) {
+   737→  const removeItem = useConverterStore((s) => s.removeItem);
+   738→
+   739→  const handleRemove = useCallback(() => {
+   740→    removeItem(item.id);
+   741→  }, [removeItem, item.id]);
+   742→
+   743→  return (
+   744→    <div className="p-4 rounded-xl bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800/30">
+   745→      <div className="flex items-center gap-2 mb-2">
+   746→        <XCircle className="h-4 w-4 text-red-500" />
+   747→        <span className="text-xs font-semibold text-red-600 dark:text-red-400">QR Decode Failed</span>
+   748→        <div className="flex-1" />
+   749→        <button onClick={handleRemove} className="h-6 w-6 rounded flex items-center justify-center text-muted-foreground/40 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 transition-colors"><Trash2 className="h-3 w-3" /></button>
+   750→      </div>
+   751→      <p className="text-[10px] text-red-600 dark:text-red-400 mb-2">{item.error || 'No QR code found in this image.'}</p>
+   752→      <p className="text-[9px] text-muted-foreground">File: {item.fileName}</p>
+   753→    </div>
+   754→  );
+   755→});
+   756→
+   757→// ─── Add More Bar ─────────────────────────────────────────────────────────────
+   758→
+   759→const AddMoreBar = memo(function AddMoreBar() {
+   760→  const fileInputRef = useRef<HTMLInputElement>(null);
+   761→  const clearItems = useConverterStore((s) => s.clearItems);
+   762→  const isBulkProcessing = useConverterStore((s) => s.isBulkProcessing);
+   763→
+   764→  // Stable primitive selectors — avoid creating new arrays/objects
+   765→  const doneCount = useConverterStore((s) => s.items.reduce((acc, i) => i.status === 'done' ? acc + 1 : acc, 0));
+   766→  const totalCount = useConverterStore((s) => s.items.length);
+   767→  const selectedItemId = useConverterStore((s) => s.selectedItemId);
+   768→  const compareMode = useConverterStore((s) => s.compareMode);
+   769→  const setCompareMode = useConverterStore((s) => s.setCompareMode);
+   770→
+   771→  // Check if current selected item can compare (returns boolean primitive — stable)
+   772→  const canCompare = useConverterStore((s) => {
+   773→    const item = s.items.find(i => i.id === s.selectedItemId);
+   774→    return !!item && item.status === 'done' && !!item.previewDataUrl && !!item.originalDataUrl;
+   775→  });
+   776→
+   777→  const handleAdd = useCallback((files: File[]) => {
+   778→    if (isBulkProcessing) {
+   779→      toast.warning('Please wait for current batch to finish');
+   780→      return;
+   781→    }
+   782→    processFilesForConversion(files);
+   783→  }, [isBulkProcessing]);
+   784→
+   785→  return (
+   786→    <div className="shrink-0 flex items-center gap-2">
+   787→      {totalCount > 1 && (
+   788→        <Badge variant="outline" className="text-[9px] gap-0.5 px-1.5 py-0 shrink-0 h-9">
+   789→          <Layers className="h-2.5 w-2.5" />{doneCount}/{totalCount}
+   790→        </Badge>
+   791→      )}
+   792→      <div className={`flex-1 h-9 rounded-lg border border-dashed border-border/30 bg-muted/5 flex items-center justify-center cursor-pointer hover:border-primary/40/40 hover:bg-muted/10 transition-all gap-1.5 ${isBulkProcessing ? 'pointer-events-none opacity-50' : ''}`}
+   793→        onClick={() => { if (!isBulkProcessing) fileInputRef.current?.click(); }}>
+   794→        <Plus className="h-3 w-3 text-muted-foreground" />
+   795→        <span className="text-[10px] font-semibold text-muted-foreground">Add more</span>
+   796→        <input ref={fileInputRef} type="file" accept=".png,.jpg,.jpeg,.webp,.gif,.bmp" multiple className="hidden" onChange={(e) => { const files = Array.from(e.target.files ?? []); if (files.length > 0) handleAdd(files); e.target.value = ''; }} />
+   797→      </div>
+   798→      {canCompare && (
+   799→        <label className="flex items-center gap-1 cursor-pointer shrink-0 h-9 px-1.5 rounded-lg hover:bg-muted/40 transition-colors">
+   800→          <Switch checked={compareMode} onCheckedChange={setCompareMode} className="scale-[0.7]" />
+   801→          <span className="text-[10px] font-medium text-muted-foreground">Compare</span>
+   802→        </label>
+   803→      )}
+   804→      <Button variant="ghost" size="sm" onClick={clearItems} disabled={isBulkProcessing} className="h-9 gap-1 text-[10px] text-muted-foreground hover:text-destructive shrink-0">
+   805→        <Trash2 className="h-3 w-3" />Clear
+   806→      </Button>
+   807→    </div>
+   808→  );
+   809→});
+   810→
+   811→// ─── Bulk Progress Overlay ────────────────────────────────────────────────────
+   812→
+   813→const BulkProgressOverlay = memo(function BulkProgressOverlay() {
+   814→  const isBulkProcessing = useConverterStore((s) => s.isBulkProcessing);
+   815→  const bulkProgress = useConverterStore((s) => s.bulkProgress);
+   816→  const bulkCurrentFile = useConverterStore((s) => s.bulkCurrentFile);
+   817→  const bulkTotalFiles = useConverterStore((s) => s.bulkTotalFiles);
+   818→  const currentChunk = useConverterStore((s) => s.currentChunk);
+   819→  const totalChunks = useConverterStore((s) => s.totalChunks);
+   820→
+   821→  const handleCancel = useCallback(() => {
+   822→    cancelBulkProcessing();
+   823→  }, []);
+   824→
+   825→  if (!isBulkProcessing) return null;
+   826→
+   827→  return (
+   828→    <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-md">
+   829→      <div className="bg-background/95 backdrop-blur-md border border-border shadow-2xl rounded-xl p-4">
+   830→        <div className="flex items-center gap-3 mb-3">
+   831→          <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-primary-gradient-from to-primary-gradient-to flex items-center justify-center shadow-md">
+   832→            <Loader2 className="h-4 w-4 text-white animate-spin" />
+   833→          </div>
+   834→          <div className="flex-1 min-w-0">
+   835→            <p className="text-xs font-bold text-foreground">Bulk Enhancement</p>
+   836→            <p className="text-[10px] text-muted-foreground">Enhancing image {bulkCurrentFile}/{bulkTotalFiles}...</p>
+   837→          </div>
+   838→          <span className="text-xs font-bold text-primary dark:text-foreground tabular-nums">{bulkProgress}%</span>
+   839→          <Button variant="ghost" size="sm" onClick={handleCancel} className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive shrink-0">
+   840→            <Square className="h-3 w-3" />
+   841→          </Button>
+   842→        </div>
+   843→        <div className="h-2 rounded-full bg-muted overflow-hidden">
+   844→          <motion.div className="h-full rounded-full bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to" initial={{ width: 0 }} animate={{ width: `${bulkProgress}%` }} transition={{ duration: 0.3 }} />
+   845→        </div>
+   846→        <div className="flex items-center justify-between mt-2">
+   847→          <span className="text-[9px] text-muted-foreground">Chunk {currentChunk}/{totalChunks}</span>
+   848→          <span className="text-[9px] text-muted-foreground">Press square to cancel</span>
+   849→        </div>
+   850→        <div className="flex items-center gap-0.5 mt-2">
+   851→          {Array.from({ length: Math.min(totalChunks, 20) }, (_, i) => (
+   852→            <div key={i} className={`flex-1 h-1.5 rounded-full transition-colors duration-300 ${i < currentChunk - 1 ? 'bg-emerald-400' : i === currentChunk - 1 ? 'bg-primary animate-pulse' : 'bg-muted'}`} />
+   853→          ))}
+   854→        </div>
+   855→      </div>
+   856→    </motion.div>
+   857→  );
+   858→});
+   859→
+   860→// ─── Settings Panel (Right side — all controls) ──────────────────────────────
+   861→
+   862→const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterItem }) {
+   863→  // Individual selectors — avoids useShallow object instability
+   864→  const outputFormat = useConverterStore((s) => s.outputFormat);
+   865→  const setOutputFormat = useConverterStore((s) => s.setOutputFormat);
+   866→  const errorCorrection = useConverterStore((s) => s.errorCorrection);
+   867→  const setErrorCorrection = useConverterStore((s) => s.setErrorCorrection);
+   868→  const downloadSize = useConverterStore((s) => s.downloadSize);
+   869→  const setDownloadSize = useConverterStore((s) => s.setDownloadSize);
+   870→  const foregroundColor = useConverterStore((s) => s.foregroundColor);
+   871→  const setForegroundColor = useConverterStore((s) => s.setForegroundColor);
+   872→  const backgroundColor = useConverterStore((s) => s.backgroundColor);
+   873→  const setBackgroundColor = useConverterStore((s) => s.setBackgroundColor);
+   874→  const margin = useConverterStore((s) => s.margin);
+   875→  const filename = useConverterStore((s) => s.filename);
+   876→  const setFilename = useConverterStore((s) => s.setFilename);
+   877→  const includeDate = useConverterStore((s) => s.includeDate);
+   878→  const setIncludeDate = useConverterStore((s) => s.setIncludeDate);
+   879→  const clearItems = useConverterStore((s) => s.clearItems);
+   880→  const enhancementLevel = useConverterStore((s) => s.enhancementLevel);
+   881→  const setEnhancementLevel = useConverterStore((s) => s.setEnhancementLevel);
+   882→  const enhancementType = useConverterStore((s) => s.enhancementType);
+   883→  const setEnhancementType = useConverterStore((s) => s.setEnhancementType);
+   884→  const enhanceHistory = useConverterStore((s) => s.enhanceHistory);
+   885→  const updateItem = useConverterStore((s) => s.updateItem);
+   886→
+   887→  // Stable primitive selectors — no useShallow needed for primitives
+   888→  const doneItemsCount = useConverterStore((s) => s.items.reduce((acc, i) => i.status === 'done' ? acc + 1 : acc, 0));
+   889→  const totalItemsCount = useConverterStore((s) => s.items.length);
+   890→  const isBulkProcessing = useConverterStore((s) => s.isBulkProcessing);
+   891→
+   892→  const [downloading, setDownloading] = useState(false);
+   893→  const [batchDownloading, setBatchDownloading] = useState(false);
+   894→
+   895→  // Copy mode — local state for cycling between copy formats
+   896→  const [copyMode, setCopyMode] = useState<'image' | 'raw' | 'svg' | 'base64' | 'embed'>('image');
+   897→
+   898→  // Local state for custom size input — allows free typing without clamping on every keystroke.
+   899→  // Debounced commit to store for live preview updates; final clamp on blur.
+   900→  const [sizeInput, setSizeInput] = useState(String(downloadSize));
+   901→  const prevDownloadSize = useRef(downloadSize);
+   902→  const sizeDebounceRef = useRef<NodeJS.Timeout | null>(null);
+   903→  if (prevDownloadSize.current !== downloadSize) {
+   904→    prevDownloadSize.current = downloadSize;
+   905→    setSizeInput(String(downloadSize));
+   906→  }
+   907→
+   908→  // Helper: parse and commit size to store with clamping
+   909→  const commitSize = useCallback((raw: string) => {
+   910→    const trimmed = raw.trim();
+   911→    if (trimmed === '' || trimmed === '0') {
+   912→      setDownloadSize(0);
+   913→      setSizeInput('0');
+   914→      return;
+   915→    }
+   916→    const val = parseInt(trimmed, 10);
+   917→    if (isNaN(val) || val < 0) {
+   918→      setDownloadSize(0);
+   919→      setSizeInput('0');
+   920→    } else if (val > 4096) {
+   921→      setDownloadSize(4096);
+   922→      setSizeInput('4096');
+   923→    } else {
+   924→      setDownloadSize(val);
+   925→      setSizeInput(String(val));
+   926→    }
+   927→  }, [setDownloadSize]);
+   928→
+   929→  // Cleanup debounce timer on unmount
+   930→  useEffect(() => {
+   931→    return () => {
+   932→      if (sizeDebounceRef.current) clearTimeout(sizeDebounceRef.current);
+   933→    };
+   934→  }, []);
+   935→
+   936→  const mmDisplay = useMemo(() => pxToMm(downloadSize), [downloadSize]);
+   937→  const info = FORMAT_INFO[outputFormat];
+   938→  const emoji = useMemo(() => getTypeEmoji(item.decodedType), [item.decodedType]);
+   939→
+   940→  // Download handler — uses BlobCache for streaming
+   941→  const handleDownload = useCallback(async () => {
+   942→    if (!item.decodedContent) return;
+   943→    setDownloading(true);
+   944→    const dateSuffix = includeDate ? `-${new Date().toISOString().slice(0, 10)}` : '';
+   945→    const finalFilename = sanitizeFilename(filename + dateSuffix);
+   946→    try {
+   947→      await downloadInFormat(outputFormat, item.decodedContent, {
+   948→        errorCorrectionLevel: errorCorrection, margin,
+   949→        foregroundColor, backgroundColor, filename: finalFilename, size: downloadSize,
+   950→      });
+   951→      toast.success(`Downloaded ${info.label} (${mmDisplay})`);
+   952→    } catch (err) {
+   953→      toast.error('Download failed', { description: err instanceof Error ? err.message : 'Unknown error' });
+   954→    }
+   955→    setDownloading(false);
+   956→  }, [item.decodedContent, outputFormat, errorCorrection, margin, foregroundColor, backgroundColor, filename, includeDate, downloadSize, info.label, mmDisplay]);
+   957→
+   958→  // Download All — handles all 7 output formats
+   959→  const handleDownloadAll = useCallback(async () => {
+   960→    const allItems = useConverterStore.getState().items;
+   961→    const doneItems = allItems.filter(i => i.status === 'done' && i.decodedContent);
+   962→    if (doneItems.length === 0) return;
+   963→
+   964→    setBatchDownloading(true);
+   965→    toast.info('Generating batch file...');
+   966→
+   967→    try {
+   968→      const dateSuffix = includeDate ? `-${new Date().toISOString().slice(0, 10)}` : '';
+   969→      const format = outputFormat;
+   970→      const ext = info.extension;
+   971→      let skippedCount = 0;
+   972→
+   973→      if (format === 'pdf') {
+   974→        // ── Multi-page PDF ──
+   975→        const { default: jsPDF } = await import('jspdf');
+   976→        const doc = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
+   977→        doc.setProperties({
+   978→          title: 'QREndless - Batch QR Codes',
+   979→          subject: 'Batch Generated QR Codes',
+   980→          author: 'QREndless',
+   981→          creator: 'QREndless',
+   982→        });
+   983→        const pageWidth = doc.internal.pageSize.getWidth();
+   984→        const pageHeight = doc.internal.pageSize.getHeight();
+   985→        const marginH = 20;
+   986→        const marginTop = 20;
+   987→        const marginBottom = 25;
+   988→        const maxQRSize = Math.min(pageWidth - marginH * 2, pageHeight - marginTop - marginBottom);
+   989→        const qrSizeMM = Math.min(80, maxQRSize);
+   990→        const paddingMM = qrSizeMM < 50 ? 5 : 2;
+   991→        const totalSizeMM = qrSizeMM + paddingMM * 2;
+   992→
+   993→        for (let idx = 0; idx < doneItems.length; idx++) {
+   994→          const di = doneItems[idx];
+   995→          try {
+   996→            if (idx > 0) doc.addPage();
+   997→
+   998→            // Draw white background behind QR with padding
+   999→            const totalX = (pageWidth - totalSizeMM) / 2;
+  1000→            const totalY = (pageHeight - totalSizeMM) / 2 - 5;
+  1001→            doc.setFillColor(255, 255, 255);
+  1002→            doc.rect(totalX, totalY, totalSizeMM, totalSizeMM, 'F');
+  1003→
+  1004→            // Generate QR data URL for embedding
+  1005→            const renderWidth = Math.max(1024, Math.round(qrSizeMM * 300 / 25.4));
+  1006→            const dataUrl = await QRCode.toDataURL(di.decodedContent, {
+  1007→              errorCorrectionLevel: errorCorrection,
+  1008→              margin,
+  1009→              width: renderWidth,
+  1010→              color: { dark: foregroundColor, light: backgroundColor },
+  1011→            });
+  1012→            doc.addImage(dataUrl, 'PNG', totalX + paddingMM, totalY + paddingMM, qrSizeMM, qrSizeMM);
+  1013→
+  1014→            // Footer
+  1015→            const footerText = `QR ${idx + 1}/${doneItems.length} — ${di.fileName} | QREndless | ${new Date().toLocaleString()}`;
+  1016→            doc.setFontSize(8);
+  1017→            doc.setTextColor(150, 150, 150);
+  1018→            doc.text(footerText, pageWidth / 2, pageHeight - 10, { align: 'center' });
+  1019→          } catch (error) {
+  1020→            console.warn('[QualityConverterApp] PDF page generation failed:', error);
+  1021→            skippedCount++;
+  1022→            // Remove the failed page if it was just added
+  1023→            if (idx > 0) {
+  1024→              doc.deletePage(doc.getNumberOfPages());
+  1025→            } else if (doneItems.length > 1) {
+  1026→              // Can't delete first page, but will be overwritten by next addPage
+  1027→            }
+  1028→          }
+  1029→        }
+  1030→        doc.save('qrendless-enhanced-batch.pdf');
+  1031→        toast.success(`Downloaded ${doneItems.length - skippedCount} QR codes as PDF`);
+  1032→
+  1033→      } else if (format === 'svg') {
+  1034→        // ── SVG ZIP ──
+  1035→        const zip = new JSZip();
+  1036→        for (const di of doneItems) {
+  1037→          try {
+  1038→            const svgStr = await generateSVGString(di.decodedContent, {
+  1039→              errorCorrectionLevel: errorCorrection,
+  1040→              margin,
+  1041→              color: { dark: foregroundColor, light: backgroundColor },
+  1042→            });
+  1043→            const fname = sanitizeFilename(filename + dateSuffix + '-' + di.fileName.replace(/\.[^.]+$/, ''));
+  1044→            zip.file(`${fname}${ext}`, svgStr);
+  1045→          } catch (error) {
+  1046→            console.warn('[QualityConverterApp] SVG generation failed:', error);
+  1047→            skippedCount++;
+  1048→          }
+  1049→        }
+  1050→        const content = await zip.generateAsync({ type: 'blob' });
+  1051→        const url = URL.createObjectURL(content);
+  1052→        const a = document.createElement('a');
+  1053→        a.href = url;
+  1054→        a.download = 'qrendless-enhanced-batch.zip';
+  1055→        a.click();
+  1056→        URL.revokeObjectURL(url);
+  1057→        toast.success(`Downloaded ${doneItems.length - skippedCount} QR codes as ZIP`);
+  1058→
+  1059→      } else if (format === 'eps') {
+  1060→        // ── EPS ZIP ──
+  1061→        const zip = new JSZip();
+  1062→        const sizeMM = Math.max(10, Math.round((downloadSize / 300) * 25.4));
+  1063→        for (const di of doneItems) {
+  1064→          try {
+  1065→            const epsStr = generateEPSString(di.decodedContent, {
+  1066→              errorCorrectionLevel: errorCorrection,
+  1067→              margin,
+  1068→              color: { dark: foregroundColor, light: backgroundColor },
+  1069→              sizeMM,
+  1070→            });
+  1071→            const fname = sanitizeFilename(filename + dateSuffix + '-' + di.fileName.replace(/\.[^.]+$/, ''));
+  1072→            zip.file(`${fname}${ext}`, epsStr);
+  1073→          } catch (error) {
+  1074→            console.warn('[QualityConverterApp] EPS generation failed:', error);
+  1075→            skippedCount++;
+  1076→          }
+  1077→        }
+  1078→        const content = await zip.generateAsync({ type: 'blob' });
+  1079→        const url = URL.createObjectURL(content);
+  1080→        const a = document.createElement('a');
+  1081→        a.href = url;
+  1082→        a.download = 'qrendless-enhanced-batch.zip';
+  1083→        a.click();
+  1084→        URL.revokeObjectURL(url);
+  1085→        toast.success(`Downloaded ${doneItems.length - skippedCount} QR codes as ZIP`);
+  1086→
+  1087→      } else {
+  1088→        // ── Raster formats (PNG / JPG / WebP / Transparent PNG) — ZIP from BlobCache ──
+  1089→        const zip = new JSZip();
+  1090→        for (const di of doneItems) {
+  1091→          const blob = di.hqBlobKey ? blobCache.getBlob(di.hqBlobKey) : null;
+  1092→          if (blob) {
+  1093→            const fname = sanitizeFilename(filename + dateSuffix + '-' + di.fileName.replace(/\.[^.]+$/, ''));
+  1094→            zip.file(`${fname}${ext}`, blob);
+  1095→          } else {
+  1096→            skippedCount++;
+  1097→          }
+  1098→        }
+  1099→        const content = await zip.generateAsync({ type: 'blob' });
+  1100→        const url = URL.createObjectURL(content);
+  1101→        const a = document.createElement('a');
+  1102→        a.href = url;
+  1103→        a.download = 'qrendless-enhanced-batch.zip';
+  1104→        a.click();
+  1105→        URL.revokeObjectURL(url);
+  1106→        toast.success(`Downloaded ${doneItems.length - skippedCount} QR codes as ZIP`);
+  1107→      }
+  1108→
+  1109→      // Show warning if any items were skipped
+  1110→      if (skippedCount > 0) {
+  1111→        toast.warning(`Skipped ${skippedCount} QR code${skippedCount > 1 ? 's' : ''} (data unavailable)`);
+  1112→      }
+  1113→    } catch (err) {
+  1114→      toast.error('Batch download failed', { description: err instanceof Error ? err.message : 'Unknown error' });
+  1115→    }
+  1116→    setBatchDownloading(false);
+  1117→  }, [outputFormat, info.extension, filename, includeDate, errorCorrection, margin, foregroundColor, backgroundColor, downloadSize]);
+  1118→
+  1119→  // Download Both
+  1120→  const handleDownloadBoth = useCallback(async () => {
+  1121→    if (!item.hqBlobKey || !item.originalDataUrl) return;
+  1122→    setDownloading(true);
+  1123→    try {
+  1124→      const zip = new JSZip();
+  1125→      const dateSuffix = includeDate ? `-${new Date().toISOString().slice(0, 10)}` : '';
+  1126→      const fname = sanitizeFilename(filename + dateSuffix);
+  1127→
+  1128→      const hqBlob = blobCache.getBlob(item.hqBlobKey);
+  1129→      if (hqBlob) zip.file(`enhanced/${fname}${info.extension}`, hqBlob);
+  1130→
+  1131→      const origRes = await fetch(item.originalDataUrl);
+  1132→      const origBlob = await origRes.blob();
+  1133→      zip.file(`original/${fname}-original.png`, origBlob);
+  1134→
+  1135→      const content = await zip.generateAsync({ type: 'blob' });
+  1136→      const url = URL.createObjectURL(content);
+  1137→      const a = document.createElement('a');
+  1138→      a.href = url;
+  1139→      a.download = `${fname}-both.zip`;
+  1140→      a.click();
+  1141→      URL.revokeObjectURL(url);
+  1142→      toast.success('Downloaded original + enhanced');
+  1143→    } catch (err) {
+  1144→      toast.error('Download failed', { description: err instanceof Error ? err.message : 'Unknown error' });
+  1145→    }
+  1146→    setDownloading(false);
+  1147→  }, [item.hqBlobKey, item.originalDataUrl, filename, includeDate, info.extension]);
+  1148→
+  1149→  // Copy handler
+  1150→  const handleCopy = useCallback(async () => {
+  1151→    if (!item.decodedContent) return;
+  1152→    try {
+  1153→      const opts = { errorCorrectionLevel: errorCorrection, color: { dark: foregroundColor, light: backgroundColor }, margin };
+  1154→      let success = false;
+  1155→      let description = '';
+  1156→      switch (copyMode) {
+  1157→        case 'image': success = await copyQRImageToClipboard(item.decodedContent, opts); description = 'QR image copied'; break;
+  1158→        case 'raw': success = await copyRawData(item.decodedContent); description = 'QR data copied'; break;
+  1159→        case 'svg': success = await copySVGCode(item.decodedContent, opts); description = 'SVG code copied'; break;
+  1160→        case 'base64': success = await copyBase64(item.decodedContent, opts); description = 'Base64 string copied'; break;
+  1161→        case 'embed': success = await copyEmbedCode(item.decodedContent, opts); description = 'HTML embed code copied'; break;
+  1162→      }
+  1163→      if (success) { toast.success('Copied to clipboard!', { description }); }
+  1164→      else {
+  1165→        const ok = await safeCopyToClipboard(item.decodedContent);
+  1166→        if (ok) toast.success('Copied!', { description: 'QR content copied (text mode)' });
+  1167→        else toast.error('Copy failed', { description: 'Please check clipboard permissions' });
+  1168→      }
+  1169→    } catch (error) { console.warn('[QualityConverterApp] copy failed:', error); toast.error('Copy failed'); }
+  1170→  }, [item.decodedContent, copyMode, errorCorrection, foregroundColor, backgroundColor, margin]);
+  1171→
+  1172→  // WhatsApp share
+  1173→  const handleWhatsAppShare = useCallback(() => {
+  1174→    if (!item.decodedContent) return;
+  1175→    window.open(`https://wa.me/?text=${encodeURIComponent(item.decodedContent)}`, '_blank');
+  1176→  }, [item.decodedContent]);
+  1177→
+  1178→  // Print handler
+  1179→  const handlePrint = useCallback(async () => {
+  1180→    if (!item.hqBlobKey || !item.decodedContent) return;
+  1181→    const hqDataUrl = await blobCache.getDataUrl(item.hqBlobKey);
+  1182→    if (hqDataUrl) {
+  1183→      printQRUtil(hqDataUrl, item.hqSvgString ?? undefined, pxToMmNum(downloadSize));
+  1184→    }
+  1185→  }, [item.hqBlobKey, item.hqSvgString, item.decodedContent, downloadSize]);
+  1186→
+  1187→  // Copy mode cycle
+  1188→  const handleCycleCopyMode = useCallback(() => {
+  1189→    const modes: typeof copyMode[] = ['image', 'raw', 'svg', 'base64', 'embed'];
+  1190→    const nextIdx = (modes.indexOf(copyMode) + 1) % modes.length;
+  1191→    setCopyMode(modes[nextIdx]);
+  1192→    toast.info(`Copy: ${modes[nextIdx]}`, { duration: 1500 });
+  1193→  }, [copyMode]);
+  1194→
+  1195→  // Content edit handler
+  1196→  const handleContentEdit = useCallback((e: React.ChangeEvent<HTMLTextAreaElement>) => {
+  1197→    const newContent = e.target.value;
+  1198→    updateItem(item.id, {
+  1199→      decodedContent: newContent,
+  1200→      decodedType: detectType(newContent),
+  1201→    });
+  1202→  }, [updateItem, item.id]);
+  1203→
+  1204→  return (
+  1205→    <div className="flex flex-col gap-2.5 sm:gap-4 max-w-2xl mx-auto w-full">
+  1206→      {/* Premium Header */}
+  1207→      <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="flex items-center justify-between gap-3">
+  1208→        <div className="flex items-center gap-2.5">
+  1209→          <div className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl bg-emerald-100 dark:bg-emerald-900/30">
+  1210→            <CheckCircle2 className="h-4 w-4 sm:h-4.5 sm:w-4.5 text-emerald-600 dark:text-emerald-400" />
+  1211→          </div>
+  1212→          <div className="min-w-0">
+  1213→            <h2 className="text-[13px] sm:text-sm font-bold text-foreground leading-tight">QR Code Ready</h2>
+  1214→            <p className="text-[10px] text-muted-foreground truncate">{emoji} {item.decodedType} · {item.moduleCount || '?'}&times;{item.moduleCount || '?'} · ECC {errorCorrection}</p>
+  1215→          </div>
+  1216→        </div>
+  1217→        <div className="flex items-center gap-1 shrink-0">
+  1218→          {totalItemsCount > 1 && (
+  1219→            <Badge variant="outline" className="text-[9px] gap-1 px-1.5 py-0.5"><Layers className="h-2.5 w-2.5" />{doneItemsCount}/{totalItemsCount}</Badge>
+  1220→          )}
+  1221→          <Button variant="ghost" size="sm" onClick={clearItems} disabled={isBulkProcessing} className="h-8 gap-1.5 text-[11px] px-2.5 text-muted-foreground hover:text-destructive"><Trash2 className="h-3.5 w-3.5" /></Button>
+  1222→        </div>
+  1223→      </motion.div>
+  1224→
+  1225→      {/* Batch Progress */}
+  1226→      {totalItemsCount > 1 && (
+  1227→        <div className="space-y-1">
+  1228→          <div className="flex items-center justify-between">
+  1229→            <span className="text-[10px] font-semibold text-primary dark:text-foreground">Batch Mode</span>
+  1230→            <span className="text-[10px] text-muted-foreground tabular-nums">{doneItemsCount}/{totalItemsCount} Enhanced</span>
+  1231→          </div>
+  1232→          <div className="h-1.5 rounded-full bg-muted overflow-hidden">
+  1233→            <motion.div className="h-full rounded-full bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to" initial={{ width: 0 }} animate={{ width: `${(doneItemsCount / totalItemsCount) * 100}%` }} transition={{ duration: 0.3 }} />
+  1234→          </div>
+  1235→        </div>
+  1236→      )}
+  1237→
+  1238→      {/* Edit Content */}
+  1239→      <div>
+  1240→        <details open className="group">
+  1241→          <summary className="text-[11px] font-semibold text-muted-foreground mb-1 uppercase tracking-wider cursor-pointer hover:text-foreground transition-colors flex items-center gap-1 min-h-[36px] select-none list-none">
+  1242→            <PenTool className="h-3 w-3" />Edit Content<ChevronDown className="h-3 w-3 ml-auto transition-transform group-open:rotate-180" />
+  1243→          </summary>
+  1244→          <div className="mt-1.5 space-y-2">
+  1245→            <textarea value={item.decodedContent || ''} onChange={handleContentEdit} className="w-full h-20 rounded-lg border border-border/50 bg-background px-3 py-2 text-[12px] font-mono text-foreground focus:outline-none focus:ring-1 focus:ring-primary resize-y" placeholder="QR code content..." disabled={isBulkProcessing} />
+  1246→            <p className="text-[9px] text-muted-foreground">{emoji} {item.decodedType} · Edit content to regenerate QR in real-time</p>
+  1247→          </div>
+  1248→        </details>
+  1249→      </div>
+  1250→
+  1251→      {/* Size Section */}
+  1252→      <div>
+  1253→        <Label className="text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📐 Size</Label>
+  1254→        <div className="grid grid-cols-6 gap-1 sm:gap-1.5">
+  1255→          {SIZE_PRESETS.map((preset) => {
+  1256→            const isActive = downloadSize === preset.value;
+  1257→            return (
+  1258→              <button key={preset.value} type="button" aria-pressed={isActive} onClick={() => setDownloadSize(preset.value)} disabled={isBulkProcessing}
+  1259→                className={`flex flex-col items-center justify-center py-2 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${isActive ? 'border-primary bg-primary/10 dark:bg-primary/20' : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95 disabled:opacity-50'}`}>
+  1260→                <span className={`text-[12px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>{preset.label}</span>
+  1261→                <span className={`text-[8px] leading-tight tabular-nums ${isActive ? 'text-primary dark:text-foreground' : 'text-muted-foreground'}`}>{preset.value}px</span>
+  1262→              </button>
+  1263→            );
+  1264→          })}
+  1265→        </div>
+  1266→        <div className="flex items-center gap-2 mt-1.5">
+  1267→          <div className="flex items-center gap-1.5 flex-1">
+  1268→            <Input type="number" value={sizeInput} onChange={(e) => { const raw = e.target.value; setSizeInput(raw); if (sizeDebounceRef.current) clearTimeout(sizeDebounceRef.current); const parsed = parseInt(raw, 10); if (!isNaN(parsed) && parsed >= 0 && parsed <= 4096) { setDownloadSize(parsed); } }} onBlur={() => { if (sizeDebounceRef.current) clearTimeout(sizeDebounceRef.current); commitSize(sizeInput); }} min={0} max={4096} className="h-7 text-[11px] tabular-nums w-[80px] sm:w-[90px] font-bold text-primary dark:text-foreground" aria-label="Custom size in pixels" disabled={isBulkProcessing} />
+  1269→            <span className="text-[10px] text-muted-foreground tabular-nums shrink-0">px</span>
+  1270→            <span className="text-[9px] text-muted-foreground/60 tabular-nums shrink-0">({Math.round((downloadSize / 300) * 25.4)}mm)</span>
+  1271→            {Math.round((downloadSize / 300) * 25.4) >= 25 ? <span className="text-[9px] text-emerald-600 dark:text-emerald-400 shrink-0">✓</span> : <span className="text-[9px] text-amber-500 shrink-0">⚠</span>}
+  1272→          </div>
+  1273→          {errorCorrection !== recommendECC(downloadSize) && (
+  1274→            <button type="button" onClick={() => setErrorCorrection(recommendECC(downloadSize))} disabled={isBulkProcessing}
+  1275→              className="text-[9px] font-bold px-2 py-0.5 rounded-full border border-primary text-primary dark:text-foreground bg-primary/5 dark:bg-primary/10 hover:opacity-80 transition-opacity shrink-0 disabled:opacity-50">
+  1276→              Fix ECC → {recommendECC(downloadSize)}
+  1277→            </button>
+  1278→          )}
+  1279→        </div>
+  1280→        <div className="mt-1.5">
+  1281→          <p className="text-[10px] sm:text-[9px] font-semibold text-muted-foreground uppercase tracking-wider mb-1 flex items-center gap-1">🖨️ Print Sizes</p>
+  1282→          <div className="grid grid-cols-5 gap-1">
+  1283→            {PRINT_PRESETS.map((preset) => {
+  1284→              const presetPx = mmToPx(preset.mm);
+  1285→              const isExact = downloadSize === presetPx;
+  1286→              const isClosest = !isExact && !PRINT_PRESETS.some(p => Math.abs(downloadSize - mmToPx(p.mm)) < Math.abs(downloadSize - presetPx));
+  1287→              const isActive = isExact || isClosest;
+  1288→              return (
+  1289→                <button key={preset.id} type="button" aria-pressed={isExact} onClick={() => setDownloadSize(presetPx)} disabled={isBulkProcessing}
+  1290→                  className={`flex flex-col items-center justify-center py-1.5 sm:py-1 rounded-md border transition-all duration-100 min-h-[36px] sm:min-h-0 ${isActive ? 'border-primary bg-primary/5 dark:bg-primary/10' : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95 disabled:opacity-50'}`}>
+  1291→                  <span className="text-[12px] sm:text-[11px] leading-none">{preset.emoji}</span>
+  1292→                  <span className={`text-[8px] sm:text-[7px] font-bold leading-tight mt-0.5 ${isActive ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>{preset.name}</span>
+  1293→                  <span className="text-[7px] sm:text-[6px] text-muted-foreground leading-tight tabular-nums">{preset.mm}mm</span>
+  1294→                </button>
+  1295→              );
+  1296→            })}
+  1297→          </div>
+  1298→        </div>
+  1299→      </div>
+  1300→
+  1301→      {/* Quality */}
+  1302→      <div>
+  1303→        <Label className="text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">🛡️ Quality</Label>
+  1304→        <div className="grid grid-cols-4 gap-1.5">
+  1305→          {ECC_LEVELS.map((level) => {
+  1306→            const isActive = errorCorrection === level.value;
+  1307→            return (
+  1308→              <button key={level.value} type="button" aria-pressed={isActive} onClick={() => setErrorCorrection(level.value)} disabled={isBulkProcessing}
+  1309→                className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${isActive ? 'border-primary bg-primary/10 dark:bg-primary/20' : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95 disabled:opacity-50'}`}>
+  1310→                <span className={`text-[13px] font-bold leading-tight ${isActive ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>{level.label}</span>
+  1311→                <span className="text-[9px] sm:text-[8px] text-muted-foreground leading-tight">{level.percent}</span>
+  1312→              </button>
+  1313→            );
+  1314→          })}
+  1315→        </div>
+  1316→      </div>
+  1317→
+  1318→      {/* Enhancement Level */}
+  1319→      <div>
+  1320→        <Label className="text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">⚡ Enhancement</Label>
+  1321→        <div className="grid grid-cols-4 gap-1.5">
+  1322→          {ENHANCEMENT_LEVELS.map((level) => {
+  1323→            const isActive = enhancementLevel === level.value;
+  1324→            return (
+  1325→              <button key={level.value} type="button" aria-pressed={isActive} onClick={() => setEnhancementLevel(level.value)} disabled={isBulkProcessing}
+  1326→                className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${isActive ? 'border-primary bg-primary/10 dark:bg-primary/20' : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95 disabled:opacity-50'}`}>
+  1327→                <span className={`text-[13px] font-bold leading-tight ${isActive ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>{level.label}</span>
+  1328→                <span className="text-[9px] sm:text-[8px] text-muted-foreground leading-tight">{level.desc}</span>
+  1329→              </button>
+  1330→            );
+  1331→          })}
+  1332→        </div>
+  1333→      </div>
+  1334→
+  1335→      {/* Enhancement Type */}
+  1336→      <div>
+  1337→        <Label className="text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">🔧 Type</Label>
+  1338→        <div className="grid grid-cols-4 gap-1.5">
+  1339→          {ENHANCEMENT_TYPES.map((type) => {
+  1340→            const isActive = enhancementType === type.value;
+  1341→            const Icon = type.icon;
+  1342→            return (
+  1343→              <button key={type.value} type="button" aria-pressed={isActive} onClick={() => setEnhancementType(type.value)} disabled={isBulkProcessing}
+  1344→                className={`flex flex-col items-center justify-center gap-0.5 py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${isActive ? 'border-primary bg-primary/10 dark:bg-primary/20' : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95 disabled:opacity-50'}`}>
+  1345→                <Icon className={`h-3.5 w-3.5 shrink-0 ${isActive ? 'text-primary dark:text-foreground' : 'text-muted-foreground'}`} />
+  1346→                <span className={`text-[10px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>{type.label}</span>
+  1347→                <span className={`text-[8px] leading-tight hidden sm:block ${isActive ? 'text-primary dark:text-foreground' : 'text-muted-foreground'}`}>{type.desc}</span>
+  1348→              </button>
+  1349→            );
+  1350→          })}
+  1351→        </div>
+  1352→      </div>
+  1353→
+  1354→      {/* Format */}
+  1355→      <div>
+  1356→        <Label className="text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📥 Format</Label>
+  1357→        <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
+  1358→          {FORMATS.map((fmt) => {
+  1359→            const Icon = fmt.icon;
+  1360→            const isActive = outputFormat === fmt.key;
+  1361→            return (
+  1362→              <button key={fmt.key} type="button" aria-pressed={isActive} onClick={() => setOutputFormat(fmt.key)} disabled={isBulkProcessing}
+  1363→                className={`flex flex-col items-center justify-center gap-0.5 py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${isActive ? 'border-primary bg-primary/10 dark:bg-primary/20' : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95 disabled:opacity-50'}`}>
+  1364→                <Icon className={`h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 ${isActive ? 'text-primary dark:text-foreground' : fmt.color}`} />
+  1365→                <span className={`text-[10px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>{fmt.label}</span>
+  1366→                <span className={`text-[8px] leading-tight hidden sm:block ${isActive ? 'text-primary dark:text-foreground' : 'text-muted-foreground'}`}>{fmt.desc}</span>
+  1367→              </button>
+  1368→            );
+  1369→          })}
+  1370→        </div>
+  1371→      </div>
+  1372→
+  1373→      {/* Format info banners */}
+  1374→      {outputFormat === 'eps' && <div className="rounded-lg bg-pink-50 dark:bg-pink-950/20 border border-pink-200 dark:border-pink-800/30 px-3 py-2"><p className="text-[11px] sm:text-[10px] text-pink-700 dark:text-pink-300 font-medium">🎨 EPS = Professional Print (Illustrator, CorelDRAW)</p></div>}
+  1375→      {outputFormat === 'jpg' && <div className="rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/30 px-3 py-2"><p className="text-[11px] sm:text-[10px] text-amber-700 dark:text-amber-300 font-medium">📱 JPG = Best for WhatsApp, Social Media & Email sharing</p></div>}
+  1376→      {outputFormat === 'webp' && <div className="rounded-lg bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/30 px-3 py-2"><p className="text-[11px] sm:text-[10px] text-emerald-700 dark:text-emerald-300 font-medium">🌐 WebP = Modern web format, smaller file size</p></div>}
+  1377→      {outputFormat === 'png-transparent' && <div className="rounded-lg bg-primary/5 dark:bg-primary/10 border border-primary/20 dark:border-primary/30 px-3 py-2"><p className="text-[11px] sm:text-[10px] text-primary dark:text-foreground font-medium">👁️ Transparent PNG = For designers, colored backgrounds & overlays</p></div>}
+  1378→
+  1379→      {/* Colors */}
+  1380→      <div>
+  1381→        <div className="flex items-center justify-between mb-1">
+  1382→          <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">🎨 Colors</Label>
+  1383→          {(foregroundColor !== '#000000' || backgroundColor !== '#ffffff') && (
+  1384→            <button type="button" onClick={() => { setForegroundColor('#000000'); setBackgroundColor('#ffffff'); }} disabled={isBulkProcessing}
+  1385→              className="flex items-center gap-1 text-[10px] sm:text-[9px] font-medium text-primary dark:text-foreground hover:underline underline-offset-2 transition-colors min-h-[36px] min-w-[36px] disabled:opacity-50"><Trash2 className="h-2.5 w-2.5" />Reset</button>
+  1386→          )}
+  1387→        </div>
+  1388→        <div className="flex items-center gap-4 sm:gap-3">
+  1389→          <div className="flex items-center gap-2 min-h-[44px]">
+  1390→            <input type="color" value={foregroundColor} onChange={(e) => setForegroundColor(e.target.value)} className="h-10 w-12 sm:h-8 sm:w-10 rounded-lg border-2 border-border cursor-pointer" aria-label="Foreground color" disabled={isBulkProcessing} />
+  1391→            <span className="text-[11px] sm:text-[9px] text-muted-foreground">FG</span>
+  1392→          </div>
+  1393→          <div className="flex items-center gap-2 min-h-[44px]">
+  1394→            <input type="color" value={backgroundColor} onChange={(e) => setBackgroundColor(e.target.value)} className="h-10 w-12 sm:h-8 sm:w-10 rounded-lg border-2 border-border cursor-pointer disabled:opacity-50" aria-label="Background color" disabled={outputFormat === 'png-transparent' || isBulkProcessing} />
+  1395→            <span className="text-[11px] sm:text-[9px] text-muted-foreground">BG</span>
+  1396→            {outputFormat === 'png-transparent' && <span className="text-[9px] text-primary font-medium ml-1">None</span>}
+  1397→          </div>
+  1398→        </div>
+  1399→      </div>
+  1400→
+  1401→      {/* Filename */}
+  1402→      <div className="flex flex-wrap items-center gap-2">
+  1403→        <Input type="text" value={filename} onChange={(e) => setFilename(e.target.value)} placeholder="qrendless-qr-code" className="h-10 sm:h-8 text-[13px] sm:text-[11px] flex-1 min-w-[140px]" disabled={isBulkProcessing} />
+  1404→        <span className="text-[10px] text-muted-foreground shrink-0 tabular-nums">{info.extension}</span>
+  1405→        <label className="flex items-center gap-1.5 shrink-0 cursor-pointer min-h-[36px]">
+  1406→          <Checkbox id="enhance-include-date" checked={includeDate} onCheckedChange={(checked) => setIncludeDate(checked === true)} className="h-3.5 w-3.5" />
+  1407→          <span className="text-[11px] sm:text-[10px] text-muted-foreground">Date</span>
+  1408→        </label>
+  1409→      </div>
+  1410→
+  1411→      {/* Download Button */}
+  1412→      <motion.div whileTap={{ scale: 0.98 }} data-download-section>
+  1413→        <Button onClick={handleDownload} disabled={downloading || item.status !== 'done'} data-download-btn
+  1414→          className="w-full h-11 sm:h-12 rounded-xl text-[14px] font-bold bg-primary text-primary-foreground shadow-lg shadow-primary/25 transition-all duration-200 disabled:opacity-50">
+  1415→          {downloading ? <span className="flex items-center gap-2"><Loader2 className="h-4.5 w-4.5 animate-spin" />Preparing...</span> : (
+  1416→            <span className="flex items-center gap-2"><Download className="h-4.5 w-4.5" />Download {info.label}{['png', 'jpg', 'webp', 'png-transparent'].includes(outputFormat) ? ` (${downloadSize}px)` : outputFormat === 'pdf' ? ` (${pxToMmNum(downloadSize)}mm)` : outputFormat === 'eps' ? ` (${pxToMmNum(downloadSize)}mm)` : ' (Vector)'}</span>
+  1417→          )}
+  1418→        </Button>
+  1419→      </motion.div>
+  1420→
+  1421→      {/* Download Both + Download All */}
+  1422→      <div className="flex gap-2">
+  1423→        <Button variant="outline" size="sm" onClick={handleDownloadBoth} disabled={downloading || batchDownloading || item.status !== 'done' || !item.hqBlobKey} className="flex-1 h-10 gap-1.5 text-[11px] font-medium"><Archive className="h-3.5 w-3.5" />Download Both</Button>
+  1424→        {doneItemsCount >= 2 && (
+  1425→          <Button size="sm" onClick={handleDownloadAll} disabled={batchDownloading || downloading}
+  1426→            className="flex-1 h-10 gap-1.5 text-[11px] font-bold bg-primary text-primary-foreground shadow-md shadow-primary/20 transition-all duration-200 disabled:opacity-50">
+  1427→            {batchDownloading ? <span className="flex items-center gap-1.5"><Loader2 className="h-3.5 w-3.5 animate-spin" />Generating...</span> : (
+  1428→              <span className="flex items-center gap-1.5"><Download className="h-3.5 w-3.5" />Download All {doneItemsCount} QRs</span>
+  1429→            )}
+  1430→          </Button>
+  1431→        )}
+  1432→      </div>
+  1433→
+  1434→      {/* Quick Actions */}
+  1435→      <div className="grid grid-cols-5 gap-1 sm:gap-1.5">
+  1436→        <TooltipProvider>
+  1437→          <Tooltip><TooltipTrigger asChild><Button variant="outline" size="sm" onClick={handleCopy} disabled={item.status !== 'done'} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium"><Copy className="h-4 w-4 sm:h-3.5 sm:w-3.5" /><span className="hidden sm:inline">Copy</span></Button></TooltipTrigger><TooltipContent><p className="text-xs">Copy as {copyMode === 'image' ? 'PNG' : copyMode === 'raw' ? 'data' : copyMode.toUpperCase()}</p></TooltipContent></Tooltip>
+  1438→          <ShareButton data={item.decodedContent} disabled={!item.decodedContent} errorCorrectionLevel={errorCorrection} foregroundColor={foregroundColor} backgroundColor={backgroundColor} title="Enhanced QR Code" className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium" />
+  1439→          <Tooltip><TooltipTrigger asChild><Button variant="outline" size="sm" onClick={handleWhatsAppShare} disabled={item.status !== 'done'} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30"><MessageCircle className="h-4 w-4 sm:h-3.5 sm:w-3.5" /><span className="sm:hidden">WA</span><span className="hidden sm:inline">WhatsApp</span></Button></TooltipTrigger><TooltipContent><p className="text-xs">Share via WhatsApp</p></TooltipContent></Tooltip>
+  1440→          <Tooltip><TooltipTrigger asChild><Button variant="outline" size="sm" onClick={handlePrint} disabled={item.status !== 'done'} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium"><Printer className="h-4 w-4 sm:h-3.5 sm:w-3.5" /><span className="hidden sm:inline">Print</span></Button></TooltipTrigger><TooltipContent><p className="text-xs">Print QR code</p></TooltipContent></Tooltip>
+  1441→          <Tooltip><TooltipTrigger asChild><Button variant="outline" size="sm" disabled={item.status !== 'done'} onClick={handleCycleCopyMode} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">{copyMode === 'embed' ? <Code className="h-4 w-4 sm:h-3.5 sm:w-3.5" /> : <FileCode2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />}<span className="sm:hidden">{copyMode === 'image' ? 'IMG' : copyMode === 'raw' ? 'Raw' : copyMode.toUpperCase()}</span><span className="hidden sm:inline">{copyMode === 'image' ? 'Image' : copyMode === 'raw' ? 'Raw' : copyMode.toUpperCase()}</span></Button></TooltipTrigger><TooltipContent><p className="text-xs">Copy mode: {copyMode}</p></TooltipContent></Tooltip>
+  1442→        </TooltipProvider>
+  1443→      </div>
+  1444→
+  1445→      {/* Design File Buttons */}
+  1446→      <DesignJsonButtons store={useConverterStore} saveDisabled={item.status !== 'done'} label="Enhance" className="grid grid-cols-2 gap-1 sm:gap-1.5" />
+  1447→
+  1448→      {/* Enhancement History */}
+  1449→      {enhanceHistory.length > 0 && (
+  1450→        <details className="group">
+  1451→          <summary className="text-[11px] sm:text-[10px] font-semibold text-muted-foreground/60 uppercase tracking-wider cursor-pointer hover:text-muted-foreground transition-colors flex items-center gap-1 min-h-[44px] py-2 select-none" onClick={(e) => { e.preventDefault(); }}>
+  1452→            <HistoryIcon className="h-3.5 w-3.5" />Recent Enhancements
+  1453→            <Badge variant="outline" className="text-[8px] ml-1 px-1 py-0">{enhanceHistory.length}</Badge>
+  1454→            <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180 ml-auto" />
+  1455→          </summary>
+  1456→          <div className="mt-1.5 space-y-1.5 max-h-40 overflow-y-auto">
+  1457→            {enhanceHistory.map((entry, idx) => (
+  1458→              <div key={idx} className="flex items-center gap-2 bg-muted/30 rounded-lg px-3 py-1.5 text-[10px]">
+  1459→                <span className="font-medium text-foreground truncate flex-1">{entry.fileName}</span>
+  1460→                <span className="text-muted-foreground tabular-nums shrink-0">{entry.originalSize} → {entry.enhancedSize}</span>
+  1461→                <span className="text-muted-foreground/60 uppercase shrink-0">{entry.format}</span>
+  1462→                <span className="text-muted-foreground/40 shrink-0">{new Date(entry.date).toLocaleDateString()}</span>
+  1463→              </div>
+  1464→            ))}
+  1465→          </div>
+  1466→        </details>
+  1467→      )}
+  1468→
+  1469→      {/* Technical Details */}
+  1470→      <details className="group">
+  1471→        <summary className="text-[11px] sm:text-[10px] font-semibold text-muted-foreground/60 uppercase tracking-wider cursor-pointer hover:text-muted-foreground transition-colors flex items-center gap-1 min-h-[44px] py-2 select-none">
+  1472→          <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />Technical Details
+  1473→        </summary>
+  1474→        <div className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-1 text-[11px] sm:text-[10px] bg-muted/30 rounded-lg px-3 py-2">
+  1475→          <span className="text-muted-foreground">Content Type</span><span className="font-medium text-foreground">{emoji} {item.decodedType}</span>
+  1476→          <span className="text-muted-foreground">Modules</span><span className="font-medium text-foreground tabular-nums">{item.moduleCount || '?'}&times;{item.moduleCount || '?'}</span>
+  1477→          <span className="text-muted-foreground">Original Size</span><span className="font-medium text-foreground tabular-nums">{item.originalWidth}&times;{item.originalHeight}px</span>
+  1478→          <span className="text-muted-foreground">Export Size</span><span className="font-medium text-foreground tabular-nums">{downloadSize}px · {pxToMmNum(downloadSize)}mm</span>
+  1479→          <span className="text-muted-foreground">Scan Distance</span><span className="font-medium text-foreground tabular-nums">~{calculateScanDistance(downloadSize)}</span>
+  1480→          <span className="text-muted-foreground">Enhancement</span><span className="font-medium text-foreground">{ENHANCEMENT_LEVEL_INFO[enhancementLevel].label} ({ENHANCEMENT_LEVEL_INFO[enhancementLevel].description})</span>
+  1481→          <span className="text-muted-foreground">Enh. Type</span><span className="font-medium text-foreground">{ENHANCEMENT_TYPE_INFO[enhancementType].label}</span>
+  1482→          <span className="text-muted-foreground">File Name</span><span className="font-medium text-foreground truncate">{item.fileName}</span>
+  1483→        </div>
+  1484→      </details>
+  1485→    </div>
+  1486→  );
+  1487→});
+  1488→
+  1489→// ─── Live Regeneration Hook ──────────────────────────────────────────────────
+  1490→
+  1491→function useLiveConverterRegeneration() {
+  1492→  const selectedItemId = useConverterStore((s) => s.selectedItemId);
+  1493→  const downloadSize = useConverterStore((s) => s.downloadSize);
+  1494→  const errorCorrection = useConverterStore((s) => s.errorCorrection);
+  1495→  const foregroundColor = useConverterStore((s) => s.foregroundColor);
+  1496→  const backgroundColor = useConverterStore((s) => s.backgroundColor);
+  1497→  const margin = useConverterStore((s) => s.margin);
+  1498→  const enhancementLevel = useConverterStore((s) => s.enhancementLevel);
+  1499→  const enhancementType = useConverterStore((s) => s.enhancementType);
+  1500→  const outputFormat = useConverterStore((s) => s.outputFormat);
+  1501→
+  1502→  // Subscribe to selected item's decodedContent + status (returns primitive — no useShallow needed)
+  1503→  const decodedContent = useConverterStore((s) => {
+  1504→    const item = s.items.find(i => i.id === s.selectedItemId);
+  1505→    return item?.decodedContent ?? null;
+  1506→  });
+  1507→
+  1508→  // v11 FIX: Subscribe to item status so we skip regeneration while processing
+  1509→  const itemStatus = useConverterStore((s) => {
+  1510→    const item = s.items.find(i => i.id === s.selectedItemId);
+  1511→    return item?.status ?? null;
+  1512→  });
+  1513→
+  1514→  const generationRef = useRef(0);
+  1515→
+  1516→  useEffect(() => {
+  1517→    // v11 FIX: Only regenerate when item is fully done — skip during decoding/converting
+  1518→    if (!selectedItemId || !decodedContent || itemStatus !== 'done') return;
+  1519→
+  1520→    const gen = ++generationRef.current;
+  1521→
+  1522→    const timeoutId = setTimeout(async () => {
+  1523→      if (gen !== generationRef.current) return;
+  1524→      await regenerateItem(selectedItemId, gen);
+  1525→    }, 500); // v11 FIX: 500ms debounce — prevents rapid re-processing on setting changes
+  1526→
+  1527→    return () => clearTimeout(timeoutId);
+  1528→  }, [selectedItemId, decodedContent, itemStatus, downloadSize, errorCorrection, foregroundColor, backgroundColor, margin, enhancementLevel, enhancementType, outputFormat]);
+  1529→}
+  1530→
+  1531→// ─── Error Boundary ──────────────────────────────────────────────────────────
+  1532→
+  1533→interface ErrorBoundaryState { hasError: boolean; error: Error | null; }
+  1534→
+  1535→class ConverterErrorBoundary extends Component<{ children: React.ReactNode }, ErrorBoundaryState> {
+  1536→  constructor(props: { children: React.ReactNode }) { super(props); this.state = { hasError: false, error: null }; }
+  1537→  static getDerivedStateFromError(error: Error) { return { hasError: true, error }; }
+  1538→  render() {
+  1539→    if (this.state.hasError) {
+  1540→      return (
+  1541→        <div className="flex flex-col items-center justify-center min-h-[200px] p-6 rounded-xl bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800/30">
+  1542→          <AlertCircle className="h-8 w-8 text-red-500 mb-2" />
+  1543→          <p className="text-sm font-bold text-red-600 dark:text-red-400">Something went wrong</p>
+  1544→          <p className="text-[10px] text-muted-foreground mt-1 text-center max-w-xs">{this.state.error?.message || 'An unexpected error occurred during processing.'}</p>
+  1545→          <Button variant="outline" size="sm" className="mt-3" onClick={() => this.setState({ hasError: false, error: null })}>Try Again</Button>
+  1546→        </div>
+  1547→      );
+  1548→    }
+  1549→    return this.props.children;
+  1550→  }
+  1551→}
+  1552→
+  1553→// ─── Main Converter App ──────────────────────────────────────────────────────
+  1554→
+  1555→export function QualityConverterApp() {
+  1556→  // Granular selectors — subscribe to item IDs + statuses, NOT full items array
+  1557→  const itemCount = useConverterStore((s) => s.items.length);
+  1558→  const selectedItemId = useConverterStore((s) => s.selectedItemId);
+  1559→  const isBulkProcessing = useConverterStore((s) => s.isBulkProcessing);
+  1560→
+  1561→  // Get the selected item ID — subscribe to a stable primitive, then look up item outside selector
+  1562→  const activeItemId = useConverterStore((s) => {
+  1563→    if (s.selectedItemId) {
+  1564→      const found = s.items.find(i => i.id === s.selectedItemId);
+  1565→      if (found && found.status !== 'error') return s.selectedItemId;
+  1566→    }
+  1567→    const done = s.items.find(i => i.status === 'done');
+  1568→    if (done) return done.id;
+  1569→    return s.items.length > 0 && s.items[0].status !== 'error' ? s.items[0].id : null;
+  1570→  });
+  1571→
+  1572→  // Subscribe to a reactive "fingerprint" of the active item so the component
+  1573→  // re-renders when the item's status or preview changes (decoding → converting → done).
+  1574→  // Without this, selectedItem would be stale because getState() doesn't subscribe.
+  1575→  const activeItemFingerprint = useConverterStore((s) => {
+  1576→    if (!activeItemId) return '';
+  1577→    const item = s.items.find(i => i.id === activeItemId);
+  1578→    if (!item) return '';
+  1579→    return `${item.status}:${item.previewDataUrl ? 'y' : 'n'}:${item.hqBlobKey ? 'y' : 'n'}:${item.error ?? ''}`;
+  1580→  });
+  1581→
+  1582→  // Derive item from ID — now reactive because activeItemFingerprint forces re-render on change
+  1583→  const selectedItem = activeItemId ? useConverterStore.getState().items.find(i => i.id === activeItemId) ?? null : null;
+  1584→
+  1585→  // Error item IDs (primitives only — avoids creating new object arrays)
+  1586→  const errorItemIds = useConverterStore(useShallow((s) =>
+  1587→    s.items.filter(i => i.status === 'error').map(i => i.id)
+  1588→  ));
+  1589→
+  1590→  // Device benchmark on mount
+  1591→  const benchmarkRef = useRef(false);
+  1592→  useEffect(() => {
+  1593→    if (benchmarkRef.current) return;
+  1594→    benchmarkRef.current = true;
+  1595→    const speed = benchmarkDeviceSpeed();
+  1596→    useConverterStore.getState().setDeviceSpeed(speed);
+  1597→  }, []);
+  1598→
+  1599→  // Live regeneration
+  1600→  useLiveConverterRegeneration();
+  1601→
+  1602→  return (
+  1603→    <ConverterErrorBoundary>
+  1604→      <div className={`w-full${itemCount > 0 ? ' h-full' : ''}`}>
+  1605→        <AnimatePresence><BulkProgressOverlay /></AnimatePresence>
+  1606→
+  1607→        {itemCount === 0 ? (
+  1608→          /* ── Empty State — Premium Landing ── */
+  1609→          <div className="px-4 sm:px-6 pt-4 sm:pt-6 pb-4">
+  1610→            <div className="max-w-lg mx-auto">
+  1611→
+  1612→              {/* Header — Trust & Clarity */}
+  1613→              <div className="text-center mb-4">
+  1614→                <div className="inline-flex items-center gap-1.5 mb-2">
+  1615→                  <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-primary-gradient-from to-primary-gradient-to flex items-center justify-center shadow-md shadow-primary/20"><Sparkles className="h-3.5 w-3.5 text-white" /></div>
+  1616→                  <h2 className="text-base sm:text-lg font-extrabold text-foreground tracking-tight">QR Code Enhancer</h2>
+  1617→                </div>
+  1618→                <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto leading-relaxed">Transform blurry, low-res, or damaged QR codes into flawless, high-resolution prints.</p>
+  1619→                <div className="flex items-center justify-center gap-2 mt-2.5">
+  1620→                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/5 dark:bg-primary/10 text-[10px] font-medium text-primary dark:text-foreground border border-primary/20 dark:border-primary/30"><Shield className="h-2.5 w-2.5" />100% Secure</span>
+  1621→                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/5 dark:bg-primary/10 text-[10px] font-medium text-primary dark:text-foreground border border-primary/20 dark:border-primary/30"><Zap className="h-2.5 w-2.5" />Instant</span>
+  1622→                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/30 text-[10px] font-medium text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/50"><QrCode className="h-2.5 w-2.5" />Up to 4K</span>
+  1623→                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/30 text-[10px] font-medium text-amber-600 dark:text-amber-400 border border-amber-100 dark:border-amber-900/50"><Layers className="h-2.5 w-2.5" />500 Batch</span>
+  1624→                </div>
+  1625→                <div className="flex justify-center mt-2">
+  1626→                  <UploadJsonButton store={useConverterStore} label="Enhancer" size="sm" className="text-[11px] sm:text-xs" />
+  1627→                </div>
+  1628→              </div>
+  1629→
+  1630→              {/* Upload Zone */}
+  1631→              <div className="rounded-2xl overflow-hidden relative aspect-[7/4] shadow-lg shadow-black/5 dark:shadow-black/10 bg-card border-0">
+  1632→                <UploadZone />
+  1633→              </div>
+  1634→
+  1635→              {/* Before & After Social Proof */}
+  1636→              <div className="grid grid-cols-2 gap-2 mt-3">
+  1637→                <div className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-muted/40 border border-muted-foreground/10">
+  1638→                  <div className="h-10 w-10 rounded-lg bg-muted-foreground/10 flex items-center justify-center">
+  1639→                    <ImageOff className="h-5 w-5 text-muted-foreground/40" />
+  1640→                  </div>
+  1641→                  <span className="text-[10px] font-bold text-muted-foreground/60 uppercase tracking-wider">Before</span>
+  1642→                  <span className="text-[9px] text-muted-foreground/50 text-center leading-tight">Low Resolution</span>
+  1643→                </div>
+  1644→                <div className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-primary/10 dark:bg-primary/15 border border-primary/30 dark:border-primary/20">
+  1645→                  <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-primary-gradient-from to-primary-gradient-to flex items-center justify-center shadow-sm shadow-primary/20">
+  1646→                    <Sparkles className="h-5 w-5 text-white" />
+  1647→                  </div>
+  1648→                  <span className="text-[10px] font-bold text-primary dark:text-foreground uppercase tracking-wider">After</span>
+  1649→                  <span className="text-[9px] text-primary/70 dark:text-foreground/60 text-center leading-tight">4K Enhanced</span>
+  1650→                </div>
+  1651→              </div>
+  1652→
+  1653→              {/* Expectation Box — Shown after Before/After for context */}
+  1654→              <div className="mt-3 p-2.5 sm:p-3 rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800">
+  1655→                <div className="flex items-start gap-2">
+  1656→                  <Info className="h-3.5 w-3.5 text-blue-500 dark:text-blue-400 shrink-0 mt-0.5" />
+  1657→                  <p className="text-[10px] sm:text-[11px] text-blue-700 dark:text-blue-300 leading-relaxed">
+  1658→                    How it works: We extract the hidden data from your QR and regenerate it perfectly. <strong>Logos, colors, and frames are automatically removed</strong> to guarantee 100% instant scanning on all devices.
+  1659→                  </p>
+  1660→                </div>
+  1661→              </div>
+  1662→            </div>
+  1663→          </div>
+  1664→        ) : (
+  1665→          /* ── Loaded State ── */
+  1666→          <div className="h-full flex flex-col">
+  1667→            <div className="flex-1 min-h-0 flex flex-col lg:flex-row">
+  1668→              {/* Desktop: Left — QR Showcase (gradient background) */}
+  1669→              <div className="hidden lg:flex lg:w-[45%] xl:w-[43%] flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
+  1670→                {selectedItem && selectedItem.status !== 'error' && (
+  1671→                  <QRShowcase item={selectedItem} />
+  1672→                )}
+  1673→              </div>
+  1674→              {/* Desktop: Right — Settings Controls */}
+  1675→              <div className="hidden lg:flex flex-1 flex-col overflow-y-auto scroll-smooth bg-gradient-to-bl from-slate-50 via-white to-primary-gradient-to/30 dark:from-slate-950 dark:via-background dark:to-primary-gradient-to/10 relative">
+  1676→                <div className="shrink-0 px-8 xl:px-12 pt-3">
+  1677→                  <AddMoreBar />
+  1678→                </div>
+  1679→                <div className="flex-1 flex flex-col justify-start px-8 xl:px-12 pt-3 pb-6">
+  1680→                  {selectedItem && selectedItem.status !== 'error' && (
+  1681→                    <SettingsPanel item={selectedItem} />
+  1682→                  )}
+  1683→                  {errorItemIds.length > 0 && (
+  1684→                    <div className="mt-4 space-y-2">
+  1685→                      {errorItemIds.map((id) => {
+  1686→                        const item = useConverterStore.getState().items.find(i => i.id === id);
+  1687→                        return item ? <ErrorItem key={id} item={item} /> : null;
+  1688→                      })}
+  1689→                    </div>
+  1690→                  )}
+  1691→                </div>
+  1692→              </div>
+  1693→
+  1694→              {/* Mobile Layout */}
+  1695→              <div className="flex-1 min-h-0 flex flex-col lg:hidden">
+  1696→                <div className="shrink-0 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to relative overflow-hidden" style={{ height: '40vh' }}>
+  1697→                  {selectedItem && selectedItem.status !== 'error' && (
+  1698→                    <QRShowcase item={selectedItem} />
+  1699→                  )}
+  1700→                </div>
+  1701→                <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain bg-background rounded-t-[28px] sm:rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]"
+  1702→                  style={{ WebkitOverflowScrolling: 'touch' }}>
+  1703→                  <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-[max(7rem,env(safe-area-inset-bottom)+6rem)]">
+  1704→                    <div className="mb-3"><AddMoreBar /></div>
+  1705→                    {selectedItem && selectedItem.status !== 'error' && (
+  1706→                      <SettingsPanel item={selectedItem} />
+  1707→                    )}
+  1708→                    {errorItemIds.length > 0 && (
+  1709→                      <div className="mt-4 space-y-2">
+  1710→                        {errorItemIds.map((id) => {
+  1711→                          const item = useConverterStore.getState().items.find(i => i.id === id);
+  1712→                          return item ? <ErrorItem key={id} item={item} /> : null;
+  1713→                        })}
+  1714→                      </div>
+  1715→                    )}
+  1716→                  </div>
+  1717→                </div>
+  1718→              </div>
+  1719→            </div>
+  1720→          </div>
+  1721→        )}
+  1722→      </div>
+  1723→    </ConverterErrorBoundary>
+  1724→  );
+  1725→}
+  1726→

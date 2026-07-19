@@ -13,6 +13,7 @@
  *   - No server fallback needed — WASM ZXing is superior
  */
 
+import Image from 'next/image';
 import { useRef, useState, useCallback, useEffect, useMemo } from 'react';
 import {
   useDecoderStore,
@@ -79,7 +80,6 @@ import {
   Lock,
   type LucideIcon,
 } from 'lucide-react';
-import jsQR from 'jsqr';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -726,7 +726,7 @@ function QRPreviewShowcase() {
   const [verifying, setVerifying] = useState(false);
   const [verified, setVerified] = useState<'idle' | 'pass' | 'fail'>('idle');
 
-  const handleVerifyScan = useCallback(() => {
+  const handleVerifyScan = useCallback(async () => {
     if (!qrDataUrl) {
       toast.error('Cannot verify: Text exceeds maximum QR capacity.');
       return;
@@ -735,10 +735,10 @@ function QRPreviewShowcase() {
     setVerifying(true);
     setVerified('idle');
 
-    requestAnimationFrame(() => {
+    requestAnimationFrame(async () => {
       try {
         const img = new Image();
-        img.onload = () => {
+        img.onload = async () => {
           const canvas = document.createElement('canvas');
           canvas.width = img.naturalWidth;
           canvas.height = img.naturalHeight;
@@ -751,6 +751,7 @@ function QRPreviewShowcase() {
           }
           ctx.drawImage(img, 0, 0);
           const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const jsQR = (await import('jsqr')).default;
           const code = jsQR(imageData.data, imageData.width, imageData.height);
 
           canvas.width = 0;
@@ -828,9 +829,12 @@ function QRPreviewShowcase() {
                   <div className="absolute inset-[-6px] rounded-2xl bg-white/5 blur-lg pointer-events-none" />
                 )}
                 <div className="relative w-full h-full rounded-xl shadow-2xl shadow-black/20 overflow-hidden border border-white/20 bg-white">
-                  <img
+                  <Image
                     src={previewImage}
                     alt={previewAlt}
+                    width={512}
+                    height={512}
+                    unoptimized={true}
                     className={`w-full h-full object-contain ${isBarcode ? 'p-1 sm:p-2' : 'p-2 sm:p-3'}`}
                     style={isBarcode ? {} : { imageRendering: 'crisp-edges' }}
                     draggable={false}
@@ -1101,9 +1105,12 @@ function JSONPreviewBox() {
             <div className="flex items-start gap-2.5">
               {originalImage && (
                 <div className="shrink-0 w-12 h-12 rounded-lg border border-border/30 overflow-hidden bg-muted/30">
-                  <img
+                  <Image
                     src={originalImage}
                     alt="Original uploaded barcode/QR"
+                    width={48}
+                    height={48}
+                    unoptimized={true}
                     className="w-full h-full object-contain p-0.5"
                     draggable={false}
                   />
@@ -1111,9 +1118,12 @@ function JSONPreviewBox() {
               )}
               {isBase64Image && (
                 <div className="shrink-0 w-12 h-12 rounded-lg border border-border/30 overflow-hidden bg-muted/30">
-                  <img
+                  <Image
                     src={content.slice(0, 200)}
                     alt="Decoded base64 image"
+                    width={48}
+                    height={48}
+                    unoptimized={true}
                     className="w-full h-full object-contain p-0.5"
                     draggable={false}
                   />

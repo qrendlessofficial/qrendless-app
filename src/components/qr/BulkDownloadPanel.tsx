@@ -5,7 +5,19 @@ import { motion } from 'framer-motion';
 
 // ─── Enterprise: Yield to main thread to prevent UI freezing ────────────────────
 const yieldToMainThread = () => new Promise<void>(resolve => setTimeout(resolve, 0));
-import JSZip from 'jszip';
+// ─── Lazy-loaded heavy libraries (deferred from initial bundle) ─────────────────
+// JSZip (~920KB) and qrcode (~260KB) are only needed during download/export.
+// Using lazy singletons so they load once on first use, not on page mount.
+let _jszip: typeof import('jszip').default | null = null;
+async function getJSZip() {
+  if (!_jszip) _jszip = (await import('jszip')).default;
+  return _jszip;
+}
+let _qrcode: typeof import('qrcode').default | null = null;
+async function getQRCode() {
+  if (!_qrcode) _qrcode = (await import('qrcode')).default;
+  return _qrcode;
+}
 import { useBulkStore, getBulkTier, MAX_BULK_ROWS, MAX_ALL_FORMATS_ROWS, MAX_EPS_ROWS, MAX_PDF_SINGLE_ROWS, validateFilenameTemplate } from '@/lib/bulk-store';
 import { getTypeById } from '@/lib/qr-types';
 import { DesignJsonButtons } from '@/components/shared/DesignJsonButtons';
@@ -19,7 +31,6 @@ import {
   printQR,
   sanitizeFilename,
 } from '@/lib/qr-generator';
-import QRCode from 'qrcode';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -321,6 +332,7 @@ export default function BulkDownloadPanel() {
 
   // Generate all QR codes that haven't been generated yet — using parallel batches with yielding
   const generateAll = useCallback(async () => {
+    const QRCode = await getQRCode();
     const type = useBulkStore.getState().selectedTypeId
       ? getTypeById(useBulkStore.getState().selectedTypeId!)
       : null;
@@ -576,6 +588,7 @@ export default function BulkDownloadPanel() {
   // ─── PDF/EPS Helper Functions ─────────────────────────────────────────────
 
   async function generatePdfBlob(content: string, index: number, labelText?: string): Promise<Blob> {
+    const QRCode = await getQRCode();
     const fg = useBulkStore.getState().foregroundColor;
     const bg = useBulkStore.getState().backgroundColor;
     const { default: jsPDF } = await import('jspdf');
@@ -629,6 +642,7 @@ export default function BulkDownloadPanel() {
   }
 
   async function generatePdfGridBlob(contents: { content: string; index: number; labelText?: string }[]): Promise<Blob> {
+    const QRCode = await getQRCode();
     const rendererOpts = { errorCorrectionLevel, width: 512, margin: qrMargin, color: { dark: foregroundColor, light: backgroundColor } };
     // ✅ Fix: Chunked generation to prevent RAM spike on large grids.
     // Promise.all on 36+ QR codes causes a massive memory spike.
@@ -689,7 +703,8 @@ export default function BulkDownloadPanel() {
     return doc.output('blob');
   }
 
-  function generateEpsString(content: string, index: number): string {
+  async function generateEpsString(content: string, index: number): Promise<string> {
+    const QRCode = await getQRCode();
     const createOpts = { errorCorrectionLevel };
     const qrObj = QRCode.create(content, createOpts);
     const moduleCount = qrObj.modules.size;
@@ -871,7 +886,8 @@ export default function BulkDownloadPanel() {
 
   // Handle download ZIP — with parallel file generation for speed
   const handleDownload = useCallback(async () => {
-    if (validRows.length === 0) return;
+    const QRCode = await getQRCode();
+    const JSZip = await getJSZip();
 
     // 🔴 FIX C3: EPS hard cap at 1000 rows — PostScript string construction runs on the
     // main thread and kills iOS Safari / low-end Android silently at 300+ rows × 4096px.
@@ -1194,7 +1210,7 @@ export default function BulkDownloadPanel() {
             const pdfBlob = await generatePdfBlob(row.encodedContent, i, includeLabel ? getLabelText(row, i) : undefined);
             return { name: `${fileName}.pdf`, data: pdfBlob, base64: false } as const;
           } else if (downloadFormat === 'eps') {
-            const epsString = generateEpsString(row.encodedContent, i);
+            const epsString = await generateEpsString(row.encodedContent, i);
             return { name: `${fileName}.eps`, data: epsString, base64: false } as const;
           }
           return null;
@@ -1319,6 +1335,7 @@ export default function BulkDownloadPanel() {
 
   // Handle individual QR download — just-in-time image generation
   const handleSingleDownload = useCallback(async (row: typeof validRows[number], idx: number) => {
+    const QRCode = await getQRCode();
     if (!row.encodedContent) return;
     setDownloadingSingle(row.id);
     try {
@@ -1468,7 +1485,7 @@ export default function BulkDownloadPanel() {
         link.click();
         setTimeout(() => URL.revokeObjectURL(url), 100);
       } else if (downloadFormat === 'eps') {
-        const epsString = generateEpsString(row.encodedContent, idx);
+        const epsString = await generateEpsString(row.encodedContent, idx);
         const blob = new Blob([epsString], { type: 'application/postscript' });
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
@@ -1534,6 +1551,7 @@ export default function BulkDownloadPanel() {
 
   // Handle print — generate just-in-time
   const handlePrint = useCallback(async () => {
+    const QRCode = await getQRCode();
     if (validRows.length > 0 && validRows[0].encodedContent) {
       try {
         const dataUrl = await QRCode.toDataURL(validRows[0].encodedContent, {
@@ -1582,6 +1600,8 @@ export default function BulkDownloadPanel() {
 
   // Handle Download All Formats ZIP — generates all 7 formats for each QR in one ZIP
   const handleDownloadAllFormats = useCallback(async () => {
+    const QRCode = await getQRCode();
+    const JSZip = await getJSZip();
     if (validRows.length === 0) return;
 
     // 🔴 FIX C2: All-Formats hard cap at 500 rows.
@@ -1762,7 +1782,7 @@ export default function BulkDownloadPanel() {
 
           // 7. EPS — heavy: PostScript rectangle string concatenation
           try {
-            const epsString = generateEpsString(row.encodedContent, i);
+            const epsString = await generateEpsString(row.encodedContent, i);
             folder.file(`${folderName}.eps`, epsString);
           } catch (err) { logger.warn('bulk-download', 'Failed to generate EPS for ZIP', err); }
         }));

@@ -16,6 +16,14 @@ const nextConfig: NextConfig = {
     "preview-chat-73718452-1d9a-4a05-98cc-24e5d01d333c.space-z.ai",
   ],
 
+  // ─── Image Optimization ───────────────────────────────────────────────────
+  // Ensures Next.js Image component delivers AVIF (best compression) with
+  // WebP fallback. minimumCacheTTL of 1 year aligns with PWA runtime caching.
+  images: {
+    formats: ['image/avif', 'image/webp'],
+    minimumCacheTTL: 31536000,
+  },
+
   // ─── Security Headers ────────────────────────────────────────────────────
   // Applied to ALL routes globally. These are defense-in-depth alongside
   // the Cloudflare _headers and the in-app middleware.ts.

@@ -19,7 +19,6 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
-import jsQR from 'jsqr';
 
 export function DecryptPanel() {
   const {
@@ -67,6 +66,7 @@ export function DecryptPanel() {
         ctx.drawImage(img, 0, 0);
         URL.revokeObjectURL(url);
 
+        const jsQR = (await import('jsqr')).default;
         const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
         const qrResult = jsQR(imageData.data, imageData.width, imageData.height);
 

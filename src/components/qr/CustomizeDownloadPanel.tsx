@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useCallback, useEffect, useRef, useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useCustomizeStore } from '@/lib/customize-store';
@@ -1707,7 +1708,7 @@ export default function CustomizeDownloadPanel() {
               </Button>
               {logoDataUrl && (
                 <div className="flex items-center gap-2">
-                  <img src={logoDataUrl} alt="Logo" className="h-8 w-8 rounded border border-border object-contain" />
+                  <Image src={logoDataUrl} alt="Logo" width={32} height={32} unoptimized={true} className="h-8 w-8 rounded border border-border object-contain" />
                   <button type="button" aria-label="Remove logo" onClick={() => { pushUndo(); setLogoDataUrl(null); setLogoPresetKey(null); toast.success('Logo removed'); }} className="text-muted-foreground hover:text-destructive transition-colors">
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -1757,9 +1758,12 @@ export default function CustomizeDownloadPanel() {
                         }`}
                       >
                         <div className="flex h-8 w-8 items-center justify-center overflow-hidden rounded bg-white">
-                          <img
+                          <Image
                             src={svgToDataUrl(preset.svg)}
                             alt={preset.label}
+                            width={32}
+                            height={32}
+                            unoptimized={true}
                             className="h-full w-full object-contain"
                             draggable={false}
                           />

@@ -71,8 +71,10 @@ import { toast } from 'sonner';
 import { logger } from '@/lib/logger';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
-import JSZip from 'jszip';
-import QRCode from 'qrcode';
+let _jszip: typeof import('jszip').default | null = null;
+async function getJSZip() { if (!_jszip) _jszip = (await import('jszip')).default; return _jszip; }
+let _qrcode: typeof import('qrcode').default | null = null;
+async function getQRCode() { if (!_qrcode) _qrcode = (await import('qrcode')).default; return _qrcode; }
 
 // ─── Format Config ───────────────────────────────────────────────────────────
 
@@ -289,6 +291,7 @@ async function generateQRBlob(
   logoPaddingPercent: number = 15,
   logoBg: string = '#ffffff',
 ): Promise<{ blob: Blob; ext: string }> {
+  const QRCode = await getQRCode();
   const colorOpts = { dark: fg, light: bg };
 
   switch (format) {
@@ -641,6 +644,7 @@ export default function DownloadPanel() {
 
   // Handle download
   const handleDownload = useCallback(async () => {
+    const QRCode = await getQRCode();
     if (!encodedContent || !qrGenerated) return;
     if (downloading) return; // Prevent duplicate downloads
 
@@ -797,6 +801,8 @@ export default function DownloadPanel() {
 
   // Handle Download All ZIP
   const handleDownloadZip = useCallback(async () => {
+    const QRCode = await getQRCode();
+    const JSZip = await getJSZip();
     if (!encodedContent || !qrGenerated) return;
     if (zipDownloading) return; // Prevent duplicate downloads
 
@@ -919,6 +925,7 @@ export default function DownloadPanel() {
   // wa.me is useless gibberish. Instead, convert the QR to a PNG and use the
   // Web Share API with files. If Web Share API is unavailable, show a tooltip.
   const handleWhatsAppShare = useCallback(async () => {
+    const QRCode = await getQRCode();
     if (!encodedContent) return;
 
     // Detect machine-readable QR content that would be gibberish as raw text

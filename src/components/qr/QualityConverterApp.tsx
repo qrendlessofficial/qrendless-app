@@ -15,6 +15,7 @@
  * - Progress accuracy: completedItems/totalItems with smooth animation
  */
 
+import Image from 'next/image';
 import React, { useRef, useState, useCallback, useEffect, useMemo, memo, Component } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import {
@@ -70,12 +71,14 @@ import {
   copyBase64,
   copyEmbedCode,
 } from '@/lib/qr-generator';
-import QRCode from 'qrcode';
+let _qrcode: typeof import('qrcode').default | null = null;
+async function getQRCode() { if (!_qrcode) _qrcode = (await import('qrcode')).default; return _qrcode; }
 import {
   ALLOWED_IMAGE_TYPES,
   MAX_FILE_SIZE,
 } from '@/lib/scanner-store';
-import JSZip from 'jszip';
+let _jszip: typeof import('jszip').default | null = null;
+async function getJSZip() { if (!_jszip) _jszip = (await import('jszip')).default; return _jszip; }
 import {
   Upload, Download, Zap, Shield, QrCode, Sparkles, Trash2, XCircle,
   Loader2, FileImage, FileCode, FileCode2, Code, AlertCircle,
@@ -427,7 +430,7 @@ const ZoomModal = memo(function ZoomModal({ dataUrl, onClose }: { dataUrl: strin
         onMouseUp={handleMouseUp}
         onMouseLeave={handleMouseUp}
       >
-        <img src={dataUrl} alt="Enhanced QR Zoom" className="max-w-none" style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`, transformOrigin: 'center center', transition: dragging ? 'none' : 'transform 0.1s ease-out' }} draggable={false} />
+        <Image src={dataUrl} alt="Enhanced QR Zoom" width={512} height={512} unoptimized={true} className="max-w-none" style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`, transformOrigin: 'center center', transition: dragging ? 'none' : 'transform 0.1s ease-out' }} draggable={false} />
       </div>
       <p className="absolute bottom-4 text-white/30 text-[10px]">Scroll to zoom · Drag to pan · ESC to close</p>
     </motion.div>
@@ -458,9 +461,9 @@ const ComparisonSlider = memo(function ComparisonSlider({ originalUrl, enhancedU
       onTouchMove={(e) => { if (dragging && e.touches.length === 1) updatePosition(e.touches[0].clientX); }}
       onTouchEnd={() => setDragging(false)}
     >
-      <img src={enhancedUrl} alt="Enhanced" className="absolute inset-0 w-full h-full object-contain p-1.5 sm:p-2.5" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
+      <Image src={enhancedUrl} alt="Enhanced" width={512} height={512} unoptimized={true} className="absolute inset-0 w-full h-full object-contain p-1.5 sm:p-2.5" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
       <div className="absolute inset-0" style={{ clipPath: `inset(0 ${100 - position}% 0 0)` }}>
-        <img src={originalUrl} alt="Original" className="w-full h-full object-contain p-1.5 sm:p-2.5" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
+        <Image src={originalUrl} alt="Original" width={512} height={512} unoptimized={true} className="w-full h-full object-contain p-1.5 sm:p-2.5" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
       </div>
       <div className="absolute top-0 bottom-0 w-0.5 bg-white/80 z-10 pointer-events-none" style={{ left: `${position}%` }} />
       <div className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 z-20 pointer-events-none flex items-center justify-center" style={{ left: `${position}%` }}>
@@ -607,7 +610,7 @@ const QRShowcase = memo(function QRShowcase({ item }: { item: ConverterItem }) {
           {useConverterStore.getState().items.filter(i => i.status === 'done').map((i) => (
             <button key={i.id} onClick={() => setSelectedItemId(i.id)} aria-label={`Select ${i.fileName}`}
               className={`shrink-0 h-8 w-8 rounded-lg border-2 overflow-hidden transition-all ${selectedItemId === i.id ? 'border-primary/40 shadow-md shadow-primary/20' : 'border-white/20 hover:border-primary/30/40'}`}>
-              {i.previewDataUrl && <img src={i.previewDataUrl} alt={i.fileName} className="w-full h-full object-contain" />}
+              {i.previewDataUrl && <Image src={i.previewDataUrl} alt={i.fileName} width={32} height={32} unoptimized={true} className="w-full h-full object-contain" />}
             </button>
           ))}
         </div>
@@ -622,7 +625,7 @@ const QRShowcase = memo(function QRShowcase({ item }: { item: ConverterItem }) {
               <button key={i.id} onClick={() => setSelectedItemId(i.id)} aria-label={`Select ${i.fileName}`}
                 className={`shrink-0 w-11 h-11 rounded-lg border-2 overflow-hidden transition-all hover:scale-105 ${selectedItemId === i.id ? 'border-primary/40 shadow-md shadow-primary/20 ring-1 ring-primary/50' : 'border-white/15 hover:border-primary/30/40'}`}
                 title={i.fileName}>
-                {i.previewDataUrl && <img src={i.previewDataUrl} alt={i.fileName} className="w-full h-full object-contain p-0.5" />}
+                {i.previewDataUrl && <Image src={i.previewDataUrl} alt={i.fileName} width={44} height={44} unoptimized={true} className="w-full h-full object-contain p-0.5" />}
               </button>
             ))}
           </div>
@@ -653,7 +656,7 @@ const QRShowcase = memo(function QRShowcase({ item }: { item: ConverterItem }) {
               )}
               <div className="relative w-full h-full rounded-xl shadow-2xl shadow-black/20 overflow-hidden border border-white/20" style={{ backgroundColor: outputFormat === 'png-transparent' ? 'transparent' : backgroundColor }}>
                 {displayImageUrl ? (
-                  <img key={item.id} src={displayImageUrl} alt={item.status === 'done' ? 'Enhanced QR code' : 'Original QR code'} className="w-full h-full object-contain p-1.5 sm:p-2.5" style={{ imageRendering: 'crisp-edges', opacity: item.status === 'decoding' ? 0.5 : item.status === 'converting' ? 0.7 : 1, transition: 'opacity 200ms ease-out' }} draggable={false} />
+                  <Image key={item.id} src={displayImageUrl} alt={item.status === 'done' ? 'Enhanced QR code' : 'Original QR code'} width={512} height={512} unoptimized={true} className="w-full h-full object-contain p-1.5 sm:p-2.5" style={{ imageRendering: 'crisp-edges', opacity: item.status === 'decoding' ? 0.5 : item.status === 'converting' ? 0.7 : 1, transition: 'opacity 200ms ease-out' }} draggable={false} />
                 ) : item.status === 'error' ? (
                   <div className="flex flex-col items-center justify-center gap-2 h-full"><AlertCircle className="h-8 w-8 text-red-300" /><span className="text-xs text-red-300">Failed</span></div>
                 ) : (
@@ -956,7 +959,8 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
 
   // Download All — handles all 7 output formats
   const handleDownloadAll = useCallback(async () => {
-    const allItems = useConverterStore.getState().items;
+    const QRCode = await getQRCode();
+    const JSZip = await getJSZip();
     const doneItems = allItems.filter(i => i.status === 'done' && i.decodedContent);
     if (doneItems.length === 0) return;
 
@@ -1061,7 +1065,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
         const sizeMM = Math.max(10, Math.round((downloadSize / 300) * 25.4));
         for (const di of doneItems) {
           try {
-            const epsStr = generateEPSString(di.decodedContent, {
+            const epsStr = await generateEPSString(di.decodedContent, {
               errorCorrectionLevel: errorCorrection,
               margin,
               color: { dark: foregroundColor, light: backgroundColor },
@@ -1117,6 +1121,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
 
   // Download Both
   const handleDownloadBoth = useCallback(async () => {
+    const JSZip = await getJSZip();
     if (!item.hqBlobKey || !item.originalDataUrl) return;
     setDownloading(true);
     try {

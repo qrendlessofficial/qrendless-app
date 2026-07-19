@@ -385,7 +385,7 @@ export default function CustomizeDownloadPage() {
           break;
         }
         case 'svg': {
-          const svgStr = generateCustomSVG(buildCustomOptions());
+          const svgStr = await generateCustomSVG(buildCustomOptions());
           success = await copyRawData(svgStr);
           break;
         }
@@ -397,7 +397,7 @@ export default function CustomizeDownloadPage() {
           break;
         }
         case 'embed': {
-          const svgStr = generateCustomSVG(buildCustomOptions());
+          const svgStr = await generateCustomSVG(buildCustomOptions());
           const embed = `<img src="data:image/svg+xml;base64,${typeof window !== 'undefined' ? window.btoa(unescape(encodeURIComponent(svgStr))) : ''}" alt="QR Code" />`;
           success = await copyRawData(embed);
           break;
@@ -509,7 +509,7 @@ export default function CustomizeDownloadPage() {
       return;
     }
     try {
-      let svgString = generateCustomSVG(buildCustomOptions());
+      let svgString = await generateCustomSVG(buildCustomOptions());
 
       // If frame enabled, wrap QR in the frame template
       if (frameEnabled && frameStyle) {

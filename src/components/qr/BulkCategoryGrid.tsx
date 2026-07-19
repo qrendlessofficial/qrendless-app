@@ -233,7 +233,7 @@ export default function BulkCategoryGrid() {
   return (
     <div className="flex flex-col gap-3 sm:gap-4">
       {/* ── Sticky Search Bar + Popular Types ─────────────────────────── */}
-      <div className="sticky top-0 z-10 -mx-4 sm:-mx-6 px-4 sm:px-6 pb-2.5 sm:pb-3 bg-background/95 sm:backdrop-blur-xl border-b border-border/30">
+      <div className="sticky top-0 z-10 -mx-4 sm:-mx-6 px-4 sm:px-6 pb-2.5 sm:pb-3 bg-background/95 sm:backdrop-blur-sm border-b border-border/30">
         <div className="pt-1">
           {/* Search */}
           <div className="relative">

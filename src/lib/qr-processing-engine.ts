@@ -12,7 +12,6 @@
  * - Stress test: async generator to avoid OOM on low-end devices
  */
 
-import jsQR from 'jsqr';
 import {
   useConverterStore,
   CHUNK_SIZES,
@@ -664,6 +663,7 @@ export async function processFilesForConversion(files: File[]): Promise<void> {
       let decodedContent: string | null = null;
 
       if (scanData) {
+        const jsQR = (await import('jsqr')).default;
         const code = jsQR(scanData.data, scanData.width, scanData.height, {
           inversionAttempts: 'attemptBoth',
         });
@@ -792,6 +792,7 @@ export async function processFilesForConversion(files: File[]): Promise<void> {
         let decodedContent: string | null = null;
 
         if (scanData) {
+          const jsQR = (await import('jsqr')).default;
           const code = jsQR(scanData.data, scanData.width, scanData.height, {
             inversionAttempts: 'attemptBoth',
           });

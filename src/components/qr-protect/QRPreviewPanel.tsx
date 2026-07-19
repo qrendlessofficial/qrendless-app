@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef } from 'react';
 import { useProtectStore, type ExportFormat } from '@/lib/qr-protect-store';
-import QRCode from 'qrcode';
 import { Button } from '@/components/ui/button';
 import {
   Download,
@@ -61,6 +60,7 @@ export function QRPreviewPanel() {
     debounceRef.current = setTimeout(async () => {
       setIsGeneratingPreview(true);
       try {
+        const QRCode = (await import('qrcode')).default;
         const url = await QRCode.toDataURL(encryptedPayload, {
           width: Math.min(qrCustomization.size, 1024),
           margin: qrCustomization.margin,
@@ -87,6 +87,7 @@ export function QRPreviewPanel() {
 
     setIsDownloading(true);
     try {
+      const QRCode = (await import('qrcode')).default;
       const filename = `qr-protected-${Date.now()}`;
       const opts = {
         errorCorrectionLevel: qrCustomization.errorCorrection as 'L' | 'M' | 'Q' | 'H',

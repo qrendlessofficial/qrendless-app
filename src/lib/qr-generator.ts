@@ -5,7 +5,7 @@
  * Uses the `qrcode` library for QR generation and `jspdf` for PDF export.
  */
 
-import QRCode from 'qrcode';
+import type * as QRCode from 'qrcode';
 import { logger } from '@/lib/logger';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -229,6 +229,7 @@ export async function generateQR(
   // The SVG string returned below is sanitized before any DOM insertion (printQR).
 
   try {
+    const QRCodeLib = (await import('qrcode')).default;
     const rendererOpts = toRendererOptions(options ?? {});
     const createOpts = toCreateOptions(options ?? {});
 
@@ -237,14 +238,14 @@ export async function generateQR(
     // rejects, the others don't become unhandled rejections (which would
     // surface as console errors even when Promise.all is caught).
     const [dataUrlRes, svgRes, qrObjRes] = await Promise.all([
-      QRCode.toDataURL(data, rendererOpts)
+      QRCodeLib.toDataURL(data, rendererOpts)
         .then(v => ({ ok: true as const, v }))
         .catch(e => ({ ok: false as const, e })),
-      QRCode.toString(data, { ...rendererOpts, type: 'svg' })
+      QRCodeLib.toString(data, { ...rendererOpts, type: 'svg' })
         .then(v => ({ ok: true as const, v }))
         .catch(e => ({ ok: false as const, e })),
       Promise.resolve()
-        .then(() => QRCode.create(data, createOpts))
+        .then(() => QRCodeLib.create(data, createOpts))
         .then(v => ({ ok: true as const, v }))
         .catch(e => ({ ok: false as const, e })),
     ]);
@@ -295,7 +296,8 @@ export async function downloadPNG(
     const rendererOpts = toRendererOptions(qrOpts);
     rendererOpts.width = size;
 
-    const dataUrl = await QRCode.toDataURL(data, rendererOpts);
+    const QRCodeLib = (await import('qrcode')).default;
+    const dataUrl = await QRCodeLib.toDataURL(data, rendererOpts);
     const safeName = sanitizeFilename(filename);
     triggerDownloadFromDataUrl(dataUrl, safeName.endsWith('.png') ? safeName : `${safeName}.png`);
   } catch (err) {
@@ -304,8 +306,6 @@ export async function downloadPNG(
     );
   }
 }
-
-// ─── JPG/JPEG Download ────────────────────────────────────────────────────────
 
 /**
  * Download QR code as a JPG/JPEG file at the specified pixel size.
@@ -323,8 +323,9 @@ export async function downloadJPG(
     // Force white background for JPEG (no transparency)
     rendererOpts.color = { ...rendererOpts.color, light: '#ffffff' };
 
+    const QRCodeLib = (await import('qrcode')).default;
     // Render to canvas first
-    const canvas = await QRCode.toCanvas(data, rendererOpts);
+    const canvas = await QRCodeLib.toCanvas(data, rendererOpts);
     // Export as JPEG blob
     const blob = await new Promise<Blob>((resolve, reject) => {
       canvas.toBlob(
@@ -361,10 +362,9 @@ export async function downloadWebP(
     const rendererOpts = toRendererOptions(qrOpts);
     rendererOpts.width = size;
 
+    const QRCodeLib = (await import('qrcode')).default;
     // Render to canvas first
-    const canvas = await QRCode.toCanvas(data, rendererOpts);
-
-    // Check if WebP is supported
+    const canvas = await QRCodeLib.toCanvas(data, rendererOpts);
     const testCanvas = document.createElement('canvas');
     testCanvas.width = 1;
     testCanvas.height = 1;
@@ -478,8 +478,9 @@ export async function downloadTransparentPNG(
     const userBgHex = qrOpts.color?.light || '#ffffff';
     rendererOpts.color = { ...rendererOpts.color, light: '#ffffff' };
 
+    const QRCodeLib = (await import('qrcode')).default;
     // Render QR with guaranteed white background
-    const canvas = await QRCode.toCanvas(data, rendererOpts);
+    const canvas = await QRCodeLib.toCanvas(data, rendererOpts);
 
     // Create a new canvas with transparent background
     const transparentCanvas = document.createElement('canvas');
@@ -534,7 +535,8 @@ export async function downloadSVG(
     const { filename, ...qrOpts } = options;
     const rendererOpts = toRendererOptions(qrOpts);
 
-    let svgString = await QRCode.toString(data, {
+    const QRCodeLib = (await import('qrcode')).default;
+    let svgString = await QRCodeLib.toString(data, {
       ...rendererOpts,
       type: 'svg',
     });
@@ -627,7 +629,8 @@ export async function downloadPDF(
     // which can cause jsPDF to crop or corrupt the output.
     const rendererOpts = toRendererOptions(qrOpts);
     const renderWidth = Math.max(1024, Math.round(clampedSizeMM * 300 / 25.4));
-    const dataUrl = await QRCode.toDataURL(data, {
+    const QRCodeLib = (await import('qrcode')).default;
+    const dataUrl = await QRCodeLib.toDataURL(data, {
       ...rendererOpts,
       width: renderWidth,
     });
@@ -720,8 +723,9 @@ export async function downloadEPS(
     const createOpts = toCreateOptions(qrOpts);
     const marginCount = qrOpts.margin ?? 4;
 
+    const QRCodeLib = (await import('qrcode')).default;
     // Get raw QR data
-    const qrObj = QRCode.create(data, createOpts);
+    const qrObj = QRCodeLib.create(data, createOpts);
     const moduleCount = qrObj.modules.size;
     const totalModules = moduleCount + marginCount * 2;
     const moduleSizeMM = sizeMM / totalModules;
@@ -811,7 +815,8 @@ export async function generateSVGString(
 ): Promise<string> {
   const rendererOpts = toRendererOptions(options);
 
-  let svgString = await QRCode.toString(data, {
+  const QRCodeLib = (await import('qrcode')).default;
+  let svgString = await QRCodeLib.toString(data, {
     ...rendererOpts,
     type: 'svg',
   });
@@ -833,19 +838,17 @@ export async function generateSVGString(
  * Generate an EPS string for a QR code (without triggering a download).
  * Used by the batch Download All feature to bundle multiple EPS files into a ZIP.
  */
-export function generateEPSString(
+export async function generateEPSString(
   data: string,
   options: QROptions & { sizeMM?: number }
-): string {
+): Promise<string> {
   const { sizeMM = 50, ...qrOpts } = options;
   const createOpts = toCreateOptions(qrOpts);
   const marginCount = qrOpts.margin ?? 4;
 
+  const QRCodeLib = (await import('qrcode')).default;
   // Get raw QR data
-  const qrObj = QRCode.create(data, createOpts);
-  const moduleCount = qrObj.modules.size;
-  const totalModules = moduleCount + marginCount * 2;
-  const moduleSizeMM = sizeMM / totalModules;
+  const qrObj = QRCodeLib.create(data, createOpts);
 
   // Convert mm to PostScript points (1 mm = 72/25.4 ≈ 2.834646 pt)
   const MM_TO_PT = 72 / 25.4;
@@ -936,8 +939,9 @@ export async function copyToClipboard(
 
     const rendererOpts = toRendererOptions(options ?? {});
 
+    const QRCodeLib = (await import('qrcode')).default;
     // Render QR to a canvas
-    const canvas = await QRCode.toCanvas(data, rendererOpts);
+    const canvas = await QRCodeLib.toCanvas(data, rendererOpts);
 
     // Convert canvas to blob
     const blob = await new Promise<Blob>((resolve, reject) => {
@@ -995,7 +999,8 @@ export async function copySVGCode(
 ): Promise<boolean> {
   try {
     const rendererOpts = toRendererOptions(options ?? {});
-    const svgString = await QRCode.toString(data, {
+    const QRCodeLib = (await import('qrcode')).default;
+    const svgString = await QRCodeLib.toString(data, {
       ...rendererOpts,
       type: 'svg',
     });
@@ -1020,7 +1025,8 @@ export async function copyBase64(
 ): Promise<boolean> {
   try {
     const rendererOpts = toRendererOptions(options ?? {});
-    const dataUrl = await QRCode.toDataURL(data, rendererOpts);
+    const QRCodeLib = (await import('qrcode')).default;
+    const dataUrl = await QRCodeLib.toDataURL(data, rendererOpts);
     if (navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(dataUrl);
       return true;
@@ -1043,7 +1049,8 @@ export async function copyEmbedCode(
 ): Promise<boolean> {
   try {
     const rendererOpts = toRendererOptions(options ?? {});
-    const dataUrl = await QRCode.toDataURL(data, rendererOpts);
+    const QRCodeLib = (await import('qrcode')).default;
+    const dataUrl = await QRCodeLib.toDataURL(data, rendererOpts);
     const embedCode = `<img src="${dataUrl}" alt="QR Code" width="256" height="256" />`;
     if (navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(embedCode);
@@ -1083,8 +1090,9 @@ export async function shareQR(
 
     const rendererOpts = toRendererOptions(options ?? {});
 
+    const QRCodeLib = (await import('qrcode')).default;
     // Render QR to canvas
-    const canvas = await QRCode.toCanvas(data, rendererOpts);
+    const canvas = await QRCodeLib.toCanvas(data, rendererOpts);
 
     // Convert canvas to blob
     const blob = await new Promise<Blob>((resolve, reject) => {
@@ -1239,7 +1247,8 @@ export async function getQRMatrix(
 ): Promise<boolean[][] | null> {
   try {
     const createOpts = toCreateOptions(options ?? {});
-    const qrObj = QRCode.create(data, createOpts);
+    const QRCodeLib = (await import('qrcode')).default;
+    const qrObj = QRCodeLib.create(data, createOpts);
     return extractMatrix(qrObj);
   } catch (err) {
     logger.warn('qr-generate', 'Failed to extract QR matrix', err);

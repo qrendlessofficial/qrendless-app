@@ -7,7 +7,8 @@
  * Advanced Logo with shapes/borders/shadows, and 30+ Style Templates
  */
 
-import QRCode from 'qrcode';
+let _qrcode: typeof import('qrcode').default | null = null;
+async function getQRCode() { if (!_qrcode) _qrcode = (await import('qrcode')).default; return _qrcode; }
 import LZString from 'lz-string';
 import type { DotStyle, FinderStyle, FinderInnerStyle, GradientType, FrameStyle, StyleTemplate, LogoBgShape, BackgroundPattern, DotArrangement } from './customize-store';
 import type { QRFrameTemplate } from './qr-frame-templates';
@@ -5224,6 +5225,7 @@ function drawLogoBgShape(
 export async function generateCustomQR(
   options: CustomQROptions
 ): Promise<CustomQRResult> {
+  const QRCode = await getQRCode();
   const warnings: string[] = [];
   try {
     if (!options.data || !options.data.trim()) {
@@ -5873,7 +5875,8 @@ export async function copyCustomToClipboard(
  * Produces SVG that opens correctly in Illustrator/Figma with proper
  * shape-rendering, gradients, filters, and embedded logo.
  */
-export function generateCustomSVG(options: CustomQROptions): string {
+export async function generateCustomSVG(options: CustomQROptions): Promise<string> {
+  const QRCode = await getQRCode();
   const eccLevel = options.logoEnabled ? 'H' : options.errorCorrectionLevel;
   const qrObj = QRCode.create(options.data, { errorCorrectionLevel: eccLevel });
   const moduleCount = qrObj.modules.size;
@@ -9536,10 +9539,10 @@ export async function downloadCustomFormat(options: CustomQROptions & {
           frameTextOptions
         );
       } else {
-        svgStr = generateCustomSVG({ ...qrOptions, size });
+        svgStr = await generateCustomSVG({ ...qrOptions, size });
       }
     } else {
-      svgStr = generateCustomSVG({ ...qrOptions, size });
+      svgStr = await generateCustomSVG({ ...qrOptions, size });
     }
 
     if (fmt === 'SVG') {
