@@ -124,3 +124,21 @@ Stage Summary:
   - Mode buttons below container (Scanner-style rounded-full pill buttons)
   - Scanner-style animated result panel when QR is decoded
 - Lint: 0 new errors, only pre-existing warnings
+
+---
+Task ID: 5
+Agent: Main Agent
+Task: Make Password Protect result preview same to same as Scanner's ScanResultPanel
+
+Work Log:
+- Deep-analyzed Scanner ScanResultPanel vs Password Protect old preview
+- Rewrote result preview to match Scanner exactly: max-w-sm centered, h-11 success icon, "Code Scanned!" header, result card with type icon/badges/content display/action buttons
+- Mode buttons now hidden when preview showing (same as Scanner)
+- Added helper functions: classifyContentType, getTypeColor, getTypeIcon, getTypeLabel
+- Added missing icon imports: Link2, Mail, Phone, Wifi, User, MessageSquare, MapPin
+- Added contentCopied state and handleCopyContent callback
+- Verified with Agent Browser
+
+Stage Summary:
+- Password Protect result preview now matches Scanner ScanResultPanel same to same
+- Lint: 0 new errors, only pre-existing warnings

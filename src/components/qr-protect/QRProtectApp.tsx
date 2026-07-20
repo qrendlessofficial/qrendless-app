@@ -66,6 +66,13 @@ import {
   Palette,
   Plus,
   FileImage as FileImageLucide,
+  Link2,
+  Mail,
+  Phone,
+  Wifi,
+  User,
+  MessageSquare,
+  MapPin,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
@@ -174,6 +181,64 @@ function detectContentType(data: string): { label: string; icon: string } {
   return { label: 'Text', icon: '📝' };
 }
 
+// ─── Type Helpers — same as Scanner ──────────────────────────────────────────
+
+type ContentType = 'url' | 'email' | 'phone' | 'wifi' | 'vcard' | 'sms' | 'geo' | 'text';
+
+function classifyContentType(data: string): ContentType {
+  if (/^https?:\/\//i.test(data)) return 'url';
+  if (/^WIFI:/i.test(data)) return 'wifi';
+  if (/^BEGIN:VCARD/i.test(data)) return 'vcard';
+  if (/^mailto:/i.test(data)) return 'email';
+  if (/^tel:/i.test(data)) return 'phone';
+  if (/^sms:/i.test(data)) return 'sms';
+  if (/^geo:/i.test(data)) return 'geo';
+  return 'text';
+}
+
+function getTypeColor(data: string): string {
+  const type = classifyContentType(data);
+  switch (type) {
+    case 'url': return 'bg-blue-100 dark:bg-blue-950/30 text-blue-600 dark:text-blue-400';
+    case 'email': return 'bg-orange-100 dark:bg-orange-950/30 text-orange-600 dark:text-orange-400';
+    case 'phone': return 'bg-emerald-100 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400';
+    case 'wifi': return 'bg-purple-100 dark:bg-purple-950/30 text-purple-600 dark:text-purple-400';
+    case 'vcard': return 'bg-rose-100 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400';
+    case 'sms': return 'bg-cyan-100 dark:bg-cyan-950/30 text-cyan-600 dark:text-cyan-400';
+    case 'geo': return 'bg-amber-100 dark:bg-amber-950/30 text-amber-600 dark:text-amber-400';
+    default: return 'bg-muted text-muted-foreground';
+  }
+}
+
+function getTypeIcon(data: string, size = 16) {
+  const s = size;
+  const type = classifyContentType(data);
+  switch (type) {
+    case 'url': return <Link2 style={{ width: s, height: s }} />;
+    case 'email': return <Mail style={{ width: s, height: s }} />;
+    case 'phone': return <Phone style={{ width: s, height: s }} />;
+    case 'wifi': return <Wifi style={{ width: s, height: s }} />;
+    case 'vcard': return <User style={{ width: s, height: s }} />;
+    case 'sms': return <MessageSquare style={{ width: s, height: s }} />;
+    case 'geo': return <MapPin style={{ width: s, height: s }} />;
+    default: return <FileText style={{ width: s, height: s }} />;
+  }
+}
+
+function getTypeLabel(data: string): string {
+  const type = classifyContentType(data);
+  switch (type) {
+    case 'url': return new URL(data).hostname;
+    case 'email': return data.replace(/^mailto:/i, '');
+    case 'phone': return data.replace(/^tel:/i, '');
+    case 'wifi': { const m = data.match(/S:(?:([^;]*)|hidden:([^;]*))/i); return m ? (m[1] || m[2] || 'WiFi Network') : 'WiFi Network'; }
+    case 'vcard': { const m = data.match(/FN:(.+)/i); return m ? m[1].trim() : 'Contact'; }
+    case 'sms': return 'SMS Message';
+    case 'geo': return 'Location';
+    default: return data.length > 40 ? data.slice(0, 40) + '...' : data;
+  }
+}
+
 // ─── SVG to EPS Helper ─────────────────────────────────────────────────────────
 
 function svgToEpsFragment(svgString: string, size: number): string {
@@ -260,6 +325,7 @@ function EncryptPanel() {
   const [isDragOver, setIsDragOver] = useState(false);
   const [isDecodingBulk, setIsDecodingBulk] = useState(false);
   const [decodeProgress, setDecodeProgress] = useState({ current: 0, total: 0 });
+  const [contentCopied, setContentCopied] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const maxLength = getMaxPlaintextLength(qrCustomization.errorCorrection);
@@ -293,6 +359,19 @@ function EncryptPanel() {
       toast.error('Failed to copy');
     }
   }, [encryptPassword]);
+
+  // ─── Copy decoded content ─────────────────────────────────────────────
+  const handleCopyContent = useCallback(async () => {
+    if (!plaintext) return;
+    try {
+      await navigator.clipboard.writeText(plaintext);
+      setContentCopied(true);
+      toast.success('Copied to clipboard!');
+      setTimeout(() => setContentCopied(false), 2000);
+    } catch {
+      toast.error('Failed to copy. Please copy manually.');
+    }
+  }, [plaintext]);
 
   // ─── Single file processing ──────────────────────────────────────────────
   const processQRFile = useCallback(
@@ -589,99 +668,108 @@ function EncryptPanel() {
           </div>
         </div>
       ) : (
-        /* ─── QR Upload Result Preview — Scanner style result panel ─── */
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95, y: 20 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          transition={{ type: 'spring', stiffness: 300, damping: 25 }}
-          className="rounded-2xl overflow-hidden shadow-lg shadow-black/5 dark:shadow-black/10 bg-card"
-        >
-          {/* Success Header */}
-          <div className="flex items-center gap-2 px-4 pt-4 pb-2">
-            <div className="h-7 w-7 rounded-xl bg-emerald-100 dark:bg-emerald-950/30 flex items-center justify-center shrink-0">
-              <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-bold text-foreground">QR Code Decoded</p>
-              <p className="text-[10px] text-muted-foreground">
-                {detectContentType(plaintext).icon} {detectContentType(plaintext).label} · {plaintext.length} chars
-              </p>
-            </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 shrink-0"
-              onClick={clearUpload}
-              aria-label="Clear upload"
-            >
-              <X className="h-4 w-4" />
-            </Button>
-          </div>
-
-          {/* Main Result Card — image + decoded content */}
-          <div className="px-4 pb-4">
-            <div className="flex items-start gap-4 p-3 rounded-xl border border-border/40 bg-muted/10">
-              <img
-                src={uploadedPreview}
-                alt="Uploaded QR code"
-                width={80}
-                height={80}
-                className="h-20 w-20 rounded-lg object-cover border border-border/30 shadow-sm shrink-0"
-              />
-              <div className="flex-1 min-w-0 space-y-1.5">
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <Badge variant="secondary" className="text-[10px] gap-0.5 px-1.5">
-                    {detectContentType(plaintext).icon} {detectContentType(plaintext).label}
-                  </Badge>
-                  <Badge variant="outline" className="text-[10px] px-1.5">QR Code</Badge>
-                </div>
-                <p className="text-xs font-medium text-foreground truncate">
-                  {plaintext.length > 60 ? plaintext.slice(0, 60) + '...' : plaintext}
+        /* ─── QR Upload Result Preview — same to same Scanner ScanResultPanel ─── */
+        <div className="flex items-start justify-center">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95, y: 20 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={{ type: 'spring', stiffness: 300, damping: 25 }}
+            className="w-full max-w-sm mx-auto"
+            role="status"
+            aria-live="polite"
+          >
+            {/* Success header — same as Scanner */}
+            <div className="flex items-center gap-3 mb-4">
+              <motion.div
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                transition={{ type: 'spring', delay: 0.1 }}
+                className="h-11 w-11 rounded-xl bg-primary/10 dark:bg-primary/20 flex items-center justify-center"
+              >
+                <Check className="h-5 w-5 text-primary" />
+              </motion.div>
+              <div className="min-w-0">
+                <h3 className="text-base font-bold text-foreground">Code Scanned!</h3>
+                <p className="text-[10px] text-muted-foreground">
+                  {detectContentType(plaintext).icon} {detectContentType(plaintext).label} · 📁 Upload · {new Date().toLocaleTimeString()}
                 </p>
-                <p className="text-[10px] text-muted-foreground">{uploadedFileName}</p>
               </div>
             </div>
 
-            {/* Content filled below indicator */}
-            <div className="flex items-center justify-center gap-1.5 mt-2.5 py-1.5">
-              <Check className="h-3 w-3 text-emerald-500" />
-              <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">Content filled below — set password & encrypt</p>
+            {/* Main result card — same structure as Scanner */}
+            <div className="p-4 rounded-2xl border border-border/60 bg-card shadow-lg">
+              {/* Type icon + label + format badge */}
+              <div className="flex items-start gap-3 mb-3">
+                <div className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 ${getTypeColor(plaintext)}`}>
+                  {getTypeIcon(plaintext, 18)}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 mb-1 flex-wrap">
+                    <Badge variant="secondary" className="text-[9px]">{detectContentType(plaintext).label}</Badge>
+                    <Badge variant="outline" className="text-[9px] gap-0.5 border-primary/40 text-primary">
+                      <Layers className="h-2.5 w-2.5" />
+                      QR Code
+                    </Badge>
+                  </div>
+                  <p className="text-sm font-bold text-foreground truncate">{getTypeLabel(plaintext)}</p>
+                </div>
+              </div>
+
+              {/* Content display — same as Scanner: scrollable, monospace, select-all */}
+              <div className="p-3 rounded-xl bg-muted/50 border border-border/30 mb-3 max-h-32 overflow-y-auto overflow-x-auto">
+                <p className="text-[11px] text-foreground break-all leading-relaxed font-mono whitespace-pre-wrap select-all">
+                  {plaintext}
+                </p>
+              </div>
+
+              {/* Action buttons — same 2×2 grid as Scanner */}
+              <div className="grid grid-cols-2 gap-2">
+                <Button variant="outline" onClick={handleCopyContent} className="gap-1.5 text-xs min-h-[44px]">
+                  {contentCopied ? <Check className="h-3.5 w-3.5 text-primary" /> : <Copy className="h-3.5 w-3.5" />}
+                  {contentCopied ? 'Copied!' : 'Copy'}
+                </Button>
+                <Button onClick={clearUpload} className="gap-1.5 text-xs min-h-[44px] bg-primary hover:bg-primary/90 text-primary-foreground">
+                  <Upload className="h-3.5 w-3.5" /> Upload Again
+                </Button>
+              </div>
             </div>
-          </div>
-        </motion.div>
+          </motion.div>
+        </div>
       )}
 
-      {/* Mode Switching Buttons — Scanner style below container */}
-      <div className="flex items-center justify-center gap-1.5">
-        <Button
-          variant={uploadMode === 'single' ? 'default' : 'outline'}
-          size="sm"
-          onClick={() => setUploadMode('single')}
-          className={`gap-1.5 rounded-full px-3 min-h-[44px] sm:h-8 text-xs ${
-            uploadMode === 'single'
-              ? 'bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm shadow-primary/30'
-              : 'hover:bg-muted'
-          }`}
-          aria-label="Single upload mode"
-        >
-          <Upload className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">Single QR</span><span className="sm:hidden">Single</span>
-        </Button>
-        <Button
-          variant={uploadMode === 'bulk' ? 'default' : 'outline'}
-          size="sm"
-          onClick={() => setUploadMode('bulk')}
-          className={`gap-1.5 rounded-full px-3 min-h-[44px] sm:h-8 text-xs ${
-            uploadMode === 'bulk'
-              ? 'bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm shadow-primary/30'
-              : 'hover:bg-muted'
-          }`}
-          aria-label="Bulk upload mode"
-        >
-          <Layers className="h-3.5 w-3.5" />
-          <span>Bulk Encrypt</span>
-        </Button>
-      </div>
+      {/* Mode Switching Buttons — hidden when preview is showing (same as Scanner) */}
+      {!uploadedPreview && (
+        <div className="flex items-center justify-center gap-1.5">
+          <Button
+            variant={uploadMode === 'single' ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setUploadMode('single')}
+            className={`gap-1.5 rounded-full px-3 min-h-[44px] sm:h-8 text-xs ${
+              uploadMode === 'single'
+                ? 'bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm shadow-primary/30'
+                : 'hover:bg-muted'
+            }`}
+            aria-label="Single upload mode"
+          >
+            <Upload className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Single QR</span><span className="sm:hidden">Single</span>
+          </Button>
+          <Button
+            variant={uploadMode === 'bulk' ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setUploadMode('bulk')}
+            className={`gap-1.5 rounded-full px-3 min-h-[44px] sm:h-8 text-xs ${
+              uploadMode === 'bulk'
+                ? 'bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm shadow-primary/30'
+                : 'hover:bg-muted'
+            }`}
+            aria-label="Bulk upload mode"
+          >
+            <Layers className="h-3.5 w-3.5" />
+            <span>Bulk Encrypt</span>
+          </Button>
+        </div>
+      )}
 
       {/* Content to Protect — textarea section */}
       <div className="rounded-xl border border-border/40 bg-muted/10 overflow-hidden">
