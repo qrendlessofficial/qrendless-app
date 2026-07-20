@@ -142,3 +142,27 @@ Work Log:
 Stage Summary:
 - Password Protect result preview now matches Scanner ScanResultPanel same to same
 - Lint: 0 new errors, only pre-existing warnings
+---
+Task ID: 1
+Agent: Main Agent
+Task: Redesign Password Protect layout to match Scanner's centered/middle single-column design
+
+Work Log:
+- Analyzed ScannerApp.tsx layout: single centered column with max-w-lg mx-auto, result panel replaces upload zone in same area
+- Analyzed QRProtectApp.tsx layout: had two-column side-by-side layout (lg:flex-row) with left form panel and right preview/customization panel
+- Restructured TabContent from two-panel (lg:flex-row with left lg:w-[420px] + right flex-1) to single centered column (max-w-lg mx-auto)
+- Replaced QRProtectApp main component layout from header+main+footer structure to Scanner-style centered tool area
+- Added Scanner-style centered title (with icon + heading + subtitle) instead of left-aligned title bar
+- Replaced tab navigation from gradient buttons to Scanner-style rounded-full pill buttons
+- Moved QRPreviewPanel and QRCustomizationPanel inline after EncryptPanel in the same centered column
+- Added Scanner-style privacy badge at bottom (emerald rounded-full pill)
+- Removed unused TabContent function, isInitialState, currentTab, CurrentIcon variables
+- Cleaned up TabConfig interface (removed unused gradient property)
+- Verified with Agent Browser: layout is now single centered column matching Scanner
+
+Stage Summary:
+- Password Protect tool now uses Scanner-style single centered column layout (max-w-lg mx-auto)
+- All content flows vertically: title → tab pills → upload zone → mode buttons → form fields → preview → customization → privacy badge
+- No more side-by-side or right panel layout
+- Upload zone matches Scanner exactly: aspect-[7/4], rounded-2xl, shadow-lg
+- Tab and mode buttons use Scanner-style rounded-full pill design

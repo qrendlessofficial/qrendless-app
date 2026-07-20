@@ -88,12 +88,11 @@ interface TabConfig {
   id: ProtectTab;
   label: string;
   icon: React.ElementType;
-  gradient: string;
 }
 
 const TABS: TabConfig[] = [
-  { id: 'encrypt', label: 'Encrypt', icon: Lock, gradient: '' },
-  { id: 'bulk', label: 'Bulk', icon: Layers, gradient: '' },
+  { id: 'encrypt', label: 'Encrypt', icon: Lock },
+  { id: 'bulk', label: 'Bulk', icon: Layers },
 ];
 
 // ─── Format Options ────────────────────────────────────────────────────────────
@@ -1606,43 +1605,6 @@ function BulkQRPreviewPanel() {
 // TAB CONTENT ROUTER
 // ═══════════════════════════════════════════════════════════════════════════════
 
-function TabContent() {
-  const activeTab = useProtectStore((s) => s.activeTab);
-
-  return (
-    <AnimatePresence mode="wait">
-      <motion.div
-        key={activeTab}
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -6 }}
-        transition={{ duration: 0.15 }}
-        className="flex-1 min-h-0 flex flex-col lg:flex-row gap-0 overflow-hidden"
-      >
-        {/* Left Panel: Form */}
-        <div className="w-full lg:w-[420px] xl:w-[460px] shrink-0 overflow-y-auto scrollbar-none p-3 sm:p-4 lg:p-5 space-y-3 lg:space-y-4">
-          {activeTab === 'encrypt' && <EncryptPanel />}
-          {activeTab === 'bulk' && <BulkEncryptPanel />}
-        </div>
-
-        {/* Divider */}
-        <div className="hidden lg:block w-px bg-border/20 shrink-0" />
-
-        {/* Right Panel: Preview + Customization */}
-        <div className="flex-1 min-w-0 overflow-y-auto scrollbar-none p-3 sm:p-4 lg:p-5 space-y-3 lg:space-y-4">
-          {activeTab === 'encrypt' && (
-            <>
-              <QRPreviewPanel />
-              <QRCustomizationPanel />
-            </>
-          )}
-          {activeTab === 'bulk' && <BulkQRPreviewPanel />}
-        </div>
-      </motion.div>
-    </AnimatePresence>
-  );
-}
-
 // ═══════════════════════════════════════════════════════════════════════════════
 // MAIN APP COMPONENT
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -1651,15 +1613,7 @@ export default function QRProtectApp() {
   const activeTab = useProtectStore((s) => s.activeTab);
   const setActiveTab = useProtectStore((s) => s.setActiveTab);
   const resetAll = useProtectStore((s) => s.resetAll);
-  const encryptedPayload = useProtectStore((s) => s.encryptedPayload);
-  const bulkItems = useProtectStore((s) => s.bulkItems);
   const [showReset, setShowReset] = useState(false);
-
-  const currentTab = TABS.find((t) => t.id === activeTab) ?? TABS[0];
-  const CurrentIcon = currentTab.icon;
-
-  // Show SEO hero only in initial state — no encryption activity yet
-  const isInitialState = !encryptedPayload && bulkItems.length === 0;
 
   const handleReset = useCallback(() => {
     resetAll();
@@ -1668,100 +1622,108 @@ export default function QRProtectApp() {
 
   return (
     <PageErrorBoundary>
-      <div className="flex-1 min-h-0 flex flex-col bg-background text-foreground overflow-hidden">
-        {/* ─── SEO Hero H1 (initial state only) ─── */}
-        {isInitialState && (
-          <section className="py-8 sm:py-12 px-4 sm:px-6 bg-gradient-to-b from-background to-muted/30">
-            <div className="mx-auto max-w-7xl text-center">
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground mb-3">
-                QR Code Password Protect
-              </h1>
-              <p className="text-muted-foreground max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
-                Encrypt QR codes with AES-256 password protection. Only authorized viewers can scan. Bulk encryption supported. 100% browser-based, no sign-up.
-              </p>
-            </div>
-          </section>
-        )}
-
-        {/* ─── Tool Title Bar ─── */}
-        <div className="shrink-0 px-3 sm:px-4 lg:px-5 pt-2 sm:pt-3 pb-1">
-          <div className="flex items-center gap-2 sm:gap-3">
-            <div className={`h-8 w-8 sm:h-9 sm:w-9 rounded-xl bg-gradient-to-br ${currentTab.gradient} flex items-center justify-center shadow-lg transition-all duration-300`}>
-              <CurrentIcon className="h-4 w-4 text-white" />
-            </div>
-            <div className="min-w-0">
-              <h2 className="text-xs sm:text-sm font-bold text-foreground">Encrypt QR Code</h2>
-              <p className="text-[10px] sm:text-[9px] text-muted-foreground truncate">Password protect & encrypt QR codes</p>
-            </div>
-            <div className="flex-1" />
-            <div className="hidden sm:flex items-center gap-1.5">
-              <Badge variant="secondary" className="text-[10px] sm:text-[9px] gap-0.5 px-1.5">
-                <Shield className="h-2.5 w-2.5 text-emerald-500" /> AES-256
-              </Badge>
-              <Badge variant="secondary" className="text-[10px] sm:text-[9px] gap-0.5 px-1.5">
-                <Zap className="h-2.5 w-2.5 text-amber-500" /> Zero Server
-              </Badge>
-            </div>
-            <UploadJsonButton
-              store={useProtectStore}
-              label="Protect"
-              size="sm"
-              className="text-[11px] sm:text-xs shrink-0"
-            />
-            {/* Reset button */}
-            {!showReset ? (
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button variant="ghost" size="icon" onClick={() => setShowReset(true)}
-                      className="h-9 w-9 sm:h-7 sm:w-7 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 min-w-[44px] sm:min-w-0 min-h-[44px] sm:min-h-0">
-                      <RotateCcw className="h-3.5 w-3.5" />
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent side="bottom" className="text-xs">Reset all</TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-            ) : (
-              <div className="flex items-center gap-1">
-                <Button variant="destructive" size="sm" onClick={handleReset} className="min-h-[44px] h-11 sm:h-6 text-[11px] sm:text-[10px] px-3 sm:px-2">Yes</Button>
-                <Button variant="ghost" size="sm" onClick={() => setShowReset(false)} className="min-h-[44px] h-11 sm:h-6 text-[11px] sm:text-[10px] px-3 sm:px-2">No</Button>
+      <div className="w-full">
+        {/* ─── Scanner-style Tool Area ─── */}
+        <div className="px-4 sm:px-6 pt-3 sm:pt-5 pb-3">
+          <div className="max-w-lg mx-auto">
+            {/* ─── Scanner-style Title (centered) ─── */}
+            <div className="text-center mb-3">
+              <div className="inline-flex items-center gap-1.5 mb-1.5">
+                <div className="h-6 w-6 rounded-md bg-gradient-to-br from-emerald-500 to-emerald-600 dark:from-emerald-600 dark:to-emerald-700 flex items-center justify-center shadow-sm shadow-emerald-500/20">
+                  <Shield className="h-3 w-3 text-white" />
+                </div>
+                <h2 className="text-sm sm:text-base font-extrabold text-foreground tracking-tight">
+                  QR Password Protect
+                </h2>
               </div>
-            )}
-          </div>
+              <p className="text-[10px] sm:text-[11px] text-muted-foreground max-w-sm mx-auto">
+                Encrypt QR codes with AES-256 password protection. Only authorized viewers can scan.
+              </p>
+              <div className="flex items-center justify-center gap-1.5 mt-2.5">
+                <UploadJsonButton
+                  store={useProtectStore}
+                  label="Protect"
+                  size="sm"
+                  className="text-[11px] sm:text-xs"
+                />
+                {/* Reset button */}
+                {!showReset ? (
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button variant="ghost" size="sm" onClick={() => setShowReset(true)}
+                          className="h-7 w-7 p-0 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10">
+                          <RotateCcw className="h-3 w-3" />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom" className="text-xs">Reset all</TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                ) : (
+                  <div className="flex items-center gap-1">
+                    <Button variant="destructive" size="sm" onClick={handleReset} className="h-7 text-[10px] px-2">Yes</Button>
+                    <Button variant="ghost" size="sm" onClick={() => setShowReset(false)} className="h-7 text-[10px] px-2">No</Button>
+                  </div>
+                )}
+              </div>
+            </div>
 
-          {/* ─── Tab Navigation ─── */}
-          <div className="flex items-center gap-1 mt-2 overflow-x-auto scrollbar-none pb-1">
-            {TABS.map((tab) => {
-              const isActive = activeTab === tab.id;
-              const Icon = tab.icon;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition-all whitespace-nowrap shrink-0 active:scale-95 ${
-                    isActive
-                      ? `bg-gradient-to-r ${tab.gradient} text-white shadow-md`
-                      : 'bg-muted/40 text-muted-foreground hover:text-foreground hover:bg-muted/60'
-                  }`}
-                >
-                  <Icon className="h-3 w-3" />
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+            {/* ─── Tab Navigation — Scanner-style pill buttons ─── */}
+            <div className="flex items-center justify-center gap-1.5 mb-4">
+              {TABS.map((tab) => {
+                const isActive = activeTab === tab.id;
+                const Icon = tab.icon;
+                return (
+                  <Button
+                    key={tab.id}
+                    variant={isActive ? 'default' : 'outline'}
+                    size="sm"
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`gap-1.5 rounded-full px-3 min-h-[44px] sm:h-8 text-xs ${
+                      isActive
+                        ? 'bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm shadow-primary/30'
+                        : 'hover:bg-muted'
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    {tab.label}
+                  </Button>
+                );
+              })}
+            </div>
 
-        {/* ─── Main Content ─── */}
-        <main className="flex-1 min-h-0 flex flex-col overflow-hidden">
-          <TabContent />
-        </main>
+            {/* ─── Tab Content ─── */}
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeTab}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.15 }}
+              >
+                {activeTab === 'encrypt' && (
+                  <div className="space-y-4">
+                    <EncryptPanel />
+                    <QRPreviewPanel />
+                    <QRCustomizationPanel />
+                  </div>
+                )}
+                {activeTab === 'bulk' && (
+                  <div className="space-y-4">
+                    <BulkEncryptPanel />
+                    <BulkQRPreviewPanel />
+                  </div>
+                )}
+              </motion.div>
+            </AnimatePresence>
 
-        {/* ─── Footer ─── */}
-        <div className="shrink-0 px-3 sm:px-4 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] border-t border-border/20">
-          <div className="flex items-center justify-center gap-1.5 text-muted-foreground/40">
-            <Shield className="h-2.5 w-2.5" />
-            <p className="text-[10px] sm:text-[9px]">AES-256-GCM · PBKDF2 600K · 100% Client-Side · Zero Data Leaves Browser</p>
+            {/* ─── Privacy Badge — Scanner style ─── */}
+            <div className="flex items-center justify-center mt-4">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-medium bg-emerald-500/5 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 dark:border-emerald-500/30">
+                <Shield className="h-3.5 w-3.5" />
+                AES-256-GCM · PBKDF2 600K · 100% Client-Side · Zero Data Leaves Browser
+              </span>
+            </div>
           </div>
         </div>
       </div>
