@@ -166,3 +166,23 @@ Stage Summary:
 - No more side-by-side or right panel layout
 - Upload zone matches Scanner exactly: aspect-[7/4], rounded-2xl, shadow-lg
 - Tab and mode buttons use Scanner-style rounded-full pill design
+---
+Task ID: 2
+Agent: Main Agent
+Task: Remove extra bottom sections from Encrypt/Bulk tabs + add QR Generator-style download page layout
+
+Work Log:
+- Removed QRPreviewPanel and QRCustomizationPanel from always-visible Encrypt tab content
+- Added isDownloadStep logic: when encryptedPayload exists on encrypt tab, show QR Generator-style download page
+- Created QR Generator-style side-by-side download layout: left=QR showcase (45%), right=customization+controls (55%)
+- Added mobile responsive layout: QR at top (42vh), rounded card overlapping with controls below
+- Updated QRPreviewPanel to accept `showcase` prop for large centered QR rendering
+- Added "Start Over" button in download page to reset and go back to form
+- Fixed React Strict Mode bug in QRPreviewPanel useEffect: added `lastPayloadRef.current = ''` in cleanup function
+- Verified with Agent Browser: Encrypt tab is clean with no extra bottom sections, download page shows side-by-side layout after encryption
+
+Stage Summary:
+- Extra bottom sections (QRPreviewPanel, QRCustomizationPanel) removed from form view
+- QR Generator-style download page appears after encryption with side-by-side layout
+- Mobile: QR at top with rounded card overlap, Desktop: left QR / right controls
+- React Strict Mode bug fixed in QR preview generation

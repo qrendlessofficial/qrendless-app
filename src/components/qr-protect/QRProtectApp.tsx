@@ -1238,7 +1238,7 @@ function BulkEncryptPanel() {
 
 // ─── QR Preview Panel (Encrypt tab right) ──────────────────────────────────────
 
-function QRPreviewPanel() {
+function QRPreviewPanel({ showcase }: { showcase?: boolean } = {}) {
   const encryptedPayload = useProtectStore((s) => s.encryptedPayload);
   const qrCustomization = useProtectStore((s) => s.qrCustomization);
   const previewDataUrl = useProtectStore((s) => s.previewDataUrl);
@@ -1281,7 +1281,11 @@ function QRPreviewPanel() {
         setIsGeneratingPreview(false);
       }
     }, 150);
-    return () => clearTimeout(debounceRef.current);
+    return () => {
+      clearTimeout(debounceRef.current);
+      // Reset ref so React Strict Mode's double-invoke re-triggers generation
+      lastPayloadRef.current = '';
+    };
   }, [encryptedPayload, qrCustomization, setPreviewDataUrl, setIsGeneratingPreview]);
 
   const handleDownload = useCallback(async () => {
@@ -1353,6 +1357,85 @@ function QRPreviewPanel() {
     }
   }, [encryptedPayload, qrCustomization, downloadFormat, setIsDownloading]);
 
+  // ─── Showcase mode: Large centered QR with info strip ───
+  if (showcase) {
+    return (
+      <div className="flex flex-col items-center gap-4 w-full">
+        {/* QR Image — large, centered */}
+        <div className="relative">
+          {isGeneratingPreview ? (
+            <div className="h-48 w-48 sm:h-56 sm:w-56 rounded-2xl bg-white/80 dark:bg-white/10 flex items-center justify-center shadow-xl">
+              <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+            </div>
+          ) : previewDataUrl ? (
+            <motion.img
+              key={previewDataUrl}
+              src={previewDataUrl}
+              alt="Encrypted QR Code"
+              className="h-48 w-48 sm:h-56 sm:w-56 md:h-64 md:w-64 xl:h-72 xl:w-72 rounded-2xl shadow-2xl shadow-black/10"
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.4, type: 'spring', stiffness: 200, damping: 20 }}
+            />
+          ) : (
+            <div className="h-48 w-48 sm:h-56 sm:w-56 rounded-2xl bg-white/80 dark:bg-white/10 flex items-center justify-center shadow-xl">
+              <Lock className="h-12 w-12 text-muted-foreground/30" />
+            </div>
+          )}
+        </div>
+
+        {/* Info strip below QR */}
+        {encryptedPayload && (
+          <div className="flex items-center justify-center gap-2 flex-wrap">
+            <span className="text-[10px] sm:text-[11px] text-muted-foreground bg-white/80 dark:bg-white/10 px-2 py-1 rounded-full shadow-sm">🔒 AES-256-GCM</span>
+            <span className="text-[10px] sm:text-[11px] text-muted-foreground bg-white/80 dark:bg-white/10 px-2 py-1 rounded-full shadow-sm">{qrCustomization.errorCorrection} ECC</span>
+            <span className="text-[10px] sm:text-[11px] text-muted-foreground bg-white/80 dark:bg-white/10 px-2 py-1 rounded-full shadow-sm">{qrCustomization.size}px</span>
+          </div>
+        )}
+
+        {/* Format Selection */}
+        <div className="w-full max-w-sm">
+          <div className="grid grid-cols-3 sm:grid-cols-6 gap-1">
+            {FORMAT_OPTIONS.map(({ id, label, icon: Icon }) => (
+              <button key={id} onClick={() => setDownloadFormat(id)}
+                className={`flex flex-col items-center gap-1 rounded-lg border px-2 py-2 transition-all active:scale-95 ${
+                  downloadFormat === id
+                    ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300'
+                    : 'border-border/50 hover:bg-accent/50 text-muted-foreground'
+                }`}>
+                <Icon className="h-3.5 w-3.5" />
+                <span className="text-[10px] sm:text-[9px] font-medium">{label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Design File Buttons */}
+        <DesignJsonButtons
+          store={useProtectStore}
+          saveDisabled={!encryptedPayload}
+          filename="qrendless-protect"
+          label="Protect"
+          className="grid grid-cols-2 gap-1 sm:gap-1.5 w-full max-w-sm"
+        />
+
+        {/* Download Button */}
+        <Button
+          onClick={handleDownload}
+          disabled={!encryptedPayload || isDownloading}
+          className="w-full max-w-sm h-12 text-sm font-semibold gap-2 bg-primary text-primary-foreground shadow-lg shadow-primary/25 disabled:opacity-40"
+        >
+          {isDownloading ? (
+            <><Loader2 className="h-4 w-4 animate-spin" /> Downloading...</>
+          ) : (
+            <><Download className="h-4 w-4" /> Download {downloadFormat.toUpperCase()}</>
+          )}
+        </Button>
+      </div>
+    );
+  }
+
+  // ─── Default mode: Card-style preview (for inline/form use) ───
   return (
     <div className="flex flex-col gap-3">
       {/* QR Preview Card */}
@@ -1402,11 +1485,7 @@ function QRPreviewPanel() {
         </div>
       </div>
 
-      {/* ── Design File (Save / Load JSON) ──
-          Universal shared component — saves protect settings (QR
-          customization, format, password) as a re-loadable .json file.
-          100% browser-based, zero server calls. Same format as every other
-          tool, so designs are portable. */}
+      {/* ── Design File (Save / Load JSON) ── */}
       <DesignJsonButtons
         store={useProtectStore}
         saveDisabled={!encryptedPayload}
@@ -1613,12 +1692,73 @@ export default function QRProtectApp() {
   const activeTab = useProtectStore((s) => s.activeTab);
   const setActiveTab = useProtectStore((s) => s.setActiveTab);
   const resetAll = useProtectStore((s) => s.resetAll);
+  const encryptedPayload = useProtectStore((s) => s.encryptedPayload);
   const [showReset, setShowReset] = useState(false);
+
+  // Download step = encrypted payload exists on encrypt tab
+  const isDownloadStep = activeTab === 'encrypt' && !!encryptedPayload;
 
   const handleReset = useCallback(() => {
     resetAll();
     setShowReset(false);
   }, [resetAll]);
+
+  // When on download step, render QR Generator-style side-by-side layout
+  if (isDownloadStep) {
+    return (
+      <PageErrorBoundary>
+        <div className="h-full flex flex-col md:flex-row">
+          {/* Desktop/Tablet: Left — QR Showcase */}
+          <div className="hidden md:flex md:w-[45%] xl:w-[43%] flex-col relative overflow-hidden bg-gradient-to-br from-emerald-500/5 via-emerald-500/10 to-primary/5 dark:from-emerald-500/10 dark:via-emerald-500/5 dark:to-primary/10">
+            <div className="flex-1 flex flex-col items-center justify-center p-6">
+              <QRPreviewPanel showcase />
+            </div>
+          </div>
+          {/* Desktop/Tablet: Right — Download Controls + Customization */}
+          <div className="hidden md:flex flex-1 flex-col overflow-y-auto scroll-smooth bg-background relative">
+            <div className="flex-1 flex flex-col justify-center px-6 sm:px-8 xl:px-12 py-6 space-y-5">
+              <QRCustomizationPanel />
+              <div className="flex items-center gap-2 pt-2">
+                <Button
+                  variant="outline"
+                  onClick={() => { resetAll(); }}
+                  className="gap-1.5 text-xs"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  Start Over
+                </Button>
+              </div>
+            </div>
+          </div>
+          {/* Mobile: QR stays visible at top, controls scroll below */}
+          <div className="flex-1 min-h-0 flex flex-col md:hidden">
+            {/* QR area — 42vh on mobile */}
+            <div className="shrink-0 bg-gradient-to-br from-emerald-500/5 via-emerald-500/10 to-primary/5 dark:from-emerald-500/10 dark:via-emerald-500/5 dark:to-primary/10 relative overflow-hidden" style={{ height: '42vh' }}>
+              <QRPreviewPanel showcase />
+            </div>
+            {/* Controls area — scrolls within remaining space */}
+            <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain bg-background rounded-t-[28px] sm:rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]"
+              style={{ WebkitOverflowScrolling: 'touch' }}
+            >
+              <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-[max(7rem,env(safe-area-inset-bottom)+6rem)] space-y-4">
+                <QRCustomizationPanel />
+                <div className="flex items-center gap-2 pt-2">
+                  <Button
+                    variant="outline"
+                    onClick={() => { resetAll(); }}
+                    className="gap-1.5 text-xs"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    Start Over
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </PageErrorBoundary>
+    );
+  }
 
   return (
     <PageErrorBoundary>
@@ -1701,13 +1841,7 @@ export default function QRProtectApp() {
                 exit={{ opacity: 0, y: -6 }}
                 transition={{ duration: 0.15 }}
               >
-                {activeTab === 'encrypt' && (
-                  <div className="space-y-4">
-                    <EncryptPanel />
-                    <QRPreviewPanel />
-                    <QRCustomizationPanel />
-                  </div>
-                )}
+                {activeTab === 'encrypt' && <EncryptPanel />}
                 {activeTab === 'bulk' && (
                   <div className="space-y-4">
                     <BulkEncryptPanel />
