@@ -1717,13 +1717,6 @@ export default function QRProtectApp() {
               </motion.div>
             </AnimatePresence>
 
-            {/* ─── Privacy Badge — Scanner style ─── */}
-            <div className="flex items-center justify-center mt-4">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-medium bg-emerald-500/5 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 dark:border-emerald-500/30">
-                <Shield className="h-3.5 w-3.5" />
-                AES-256-GCM · PBKDF2 600K · 100% Client-Side · Zero Data Leaves Browser
-              </span>
-            </div>
           </div>
         </div>
       </div>
