@@ -92,3 +92,35 @@ Stage Summary:
 - Upload zone text is context-aware based on selected mode
 - QR preview is more prominent with side-by-side layout and content type badges
 - Lint: 0 new errors, only pre-existing warnings
+
+---
+Task ID: 4
+Agent: Main Agent
+Task: Match Password Protect upload section exactly to Scanner tool design
+
+Work Log:
+- Analyzed both screenshots (Scanner vs Password Protect) to identify key layout differences
+- Scanner has: large standalone container (aspect-[7/4], rounded-2xl, shadow-lg) with drop zone filling it absolutely, mode buttons below
+- Old Password Protect had: small inline upload zone crammed inside "Content to Protect" card with textarea
+- Restructured EncryptPanel: moved upload zone OUT of "Content to Protect" card into standalone Scanner-style container
+- Upload container: `rounded-2xl overflow-hidden relative aspect-[7/4] shadow-lg shadow-black/5 dark:shadow-black/10 bg-card border-0`
+- Drop zone: absolute inset-0 positioning filling entire container (same as Scanner's UploadScanner)
+- Mode buttons (Single QR / Bulk Encrypt): centered below container (same as Scanner's Upload/Camera/Bulk Scan)
+- "Content to Protect" card now only contains textarea + char counter (below upload section)
+- When QR is uploaded in Single mode: Scanner-style animated result panel replaces the container
+  - Spring animation (same as Scanner's ScanResultPanel)
+  - Success header with green check icon + "QR Code Decoded" + content type/char info
+  - Result card with image preview, badges, truncated content, filename
+  - "Content filled below — set password & encrypt" indicator
+  - X button to clear and go back to upload mode
+- Single mode text: "Screenshots, photos & QR images" (matching Scanner)
+- Bulk mode text: "Multiple images — decoded & added to Bulk tab"
+- Verified with Agent Browser: container renders with proper aspect ratio, mode switching works, text changes based on mode
+
+Stage Summary:
+- Password Protect upload section now matches Scanner tool design exactly:
+  - Large standalone container with aspect-[7/4], rounded-2xl, shadow-lg
+  - Drop zone fills container absolutely with Scanner-style folder icon
+  - Mode buttons below container (Scanner-style rounded-full pill buttons)
+  - Scanner-style animated result panel when QR is decoded
+- Lint: 0 new errors, only pre-existing warnings

@@ -485,35 +485,33 @@ function EncryptPanel() {
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Content to Protect */}
-      <div className="rounded-xl border border-border/40 bg-muted/10 overflow-hidden">
-        <div className="flex items-center gap-2 px-4 py-2.5 border-b border-border/30">
-          <Lock className="h-3.5 w-3.5 text-emerald-500" />
-          <span className="text-xs font-semibold">Content to Protect</span>
-        </div>
-        <div className="p-4 space-y-3">
-          {/* Drag & Drop Upload Zone — Decoder style */}
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept={ACCEPTED_EXTENSIONS}
-            multiple={uploadMode === 'bulk'}
-            className="hidden"
-            onChange={handleFileInputChange}
-          />
-          <motion.div
+      {/* ─── Scanner-style Upload Container ─── */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept={ACCEPTED_EXTENSIONS}
+        multiple={uploadMode === 'bulk'}
+        className="hidden"
+        onChange={handleFileInputChange}
+      />
+
+      {/* Upload Container — same style as Scanner: rounded-2xl, aspect-[7/4], shadow-lg */}
+      {!uploadedPreview ? (
+        <div className="rounded-2xl overflow-hidden relative aspect-[7/4] shadow-lg shadow-black/5 dark:shadow-black/10 bg-card border-0">
+          <div
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
             onDrop={handleDrop}
             onClick={() => !isProcessing && fileInputRef.current?.click()}
             className={`
-              relative cursor-pointer rounded-xl border-2 border-dashed p-4
-              transition-all duration-200 text-center
+              absolute inset-0 flex flex-col items-center justify-center gap-2
+              cursor-pointer transition-all duration-300 p-3 sm:p-5
+              rounded-2xl border-2 border-dashed
+              ${isProcessing ? 'pointer-events-none cursor-wait' : ''}
               ${isDragOver
-                ? 'border-primary bg-primary/5 dark:bg-primary/10 scale-[1.005]'
+                ? 'border-primary bg-primary/5 dark:bg-primary/10'
                 : 'border-muted-foreground/25 bg-muted/20 hover:border-primary/60 hover:bg-primary/5 dark:bg-muted/10 dark:hover:border-primary/40 dark:hover:bg-primary/5'
               }
-              ${isProcessing ? 'pointer-events-none cursor-wait' : ''}
             `}
             role="button"
             tabIndex={0}
@@ -540,44 +538,14 @@ function EncryptPanel() {
                     <div className="h-8 w-8 rounded-lg border-[2px] border-muted-foreground/15 border-t-primary animate-spin" />
                     <div className="text-center">
                       <p className="text-[11px] font-bold text-foreground">Decoding...</p>
+                      <p className="text-[8px] text-muted-foreground mt-0.5">Analyzing QR code</p>
                     </div>
                   </>
                 )}
               </div>
-            ) : uploadedPreview ? (
-              <div className="flex items-center gap-4 relative z-10 w-full">
-                <div className="relative group shrink-0">
-                  <img src={uploadedPreview} alt="Uploaded QR code" width={120} height={120} className="h-28 w-28 sm:h-32 sm:w-32 rounded-xl object-cover border border-border/50 shadow-md" />
-                  <Button
-                    variant="destructive"
-                    size="icon"
-                    className="absolute -top-2 -right-2 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity shadow-sm"
-                    onClick={(e) => { e.stopPropagation(); clearUpload(); }}
-                  >
-                    <X className="h-3 w-3" />
-                  </Button>
-                </div>
-                <div className="flex-1 min-w-0 space-y-2">
-                  <div className="flex items-center gap-1.5">
-                    <div className="h-5 w-5 rounded-full bg-emerald-100 dark:bg-emerald-950/30 flex items-center justify-center shrink-0">
-                      <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
-                    </div>
-                    <p className="text-xs font-bold text-foreground">QR Decoded</p>
-                  </div>
-                  <p className="text-[11px] text-muted-foreground truncate">{uploadedFileName}</p>
-                  {plaintext && (
-                    <div className="flex items-center gap-2">
-                      <Badge variant="secondary" className="text-[10px] gap-0.5 px-1.5">
-                        {detectContentType(plaintext).icon} {detectContentType(plaintext).label}
-                      </Badge>
-                      <Badge variant="outline" className="text-[10px] px-1.5">{plaintext.length} chars</Badge>
-                    </div>
-                  )}
-                  <p className="text-[11px] text-emerald-600 dark:text-emerald-400">Content filled below ✓</p>
-                </div>
-              </div>
             ) : (
               <div className="flex flex-col items-center gap-1.5 relative z-10">
+                {/* Folder + Upload Arrow Icon — same as Scanner */}
                 <motion.div
                   animate={isDragOver ? { y: [0, -3, 0], scale: 1.05 } : { y: 0, scale: 1 }}
                   transition={isDragOver ? { duration: 0.6, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.2 }}
@@ -596,7 +564,7 @@ function EncryptPanel() {
                   <div className={`absolute -top-1 -right-1 h-4 w-4 sm:h-[18px] sm:w-[18px] rounded-full flex items-center justify-center shadow-sm transition-colors duration-200 ${
                     isDragOver ? 'bg-primary shadow-primary/40' : 'bg-primary shadow-primary/20'
                   }`}>
-                    <Upload className="h-2 w-2 sm:h-2.5 sm:w-2.5 text-white" />
+                    <Upload className="h-2 w-2 sm:h-2.5 sm:w-2.5 text-primary-foreground" />
                   </div>
                 </motion.div>
 
@@ -613,14 +581,115 @@ function EncryptPanel() {
                     <kbd className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">V</kbd>
                   </div>
                   <p className="text-[8px] sm:text-[9px] text-muted-foreground/70 mt-1">
-                    {uploadMode === 'bulk' ? 'Multiple images — QR codes decoded & added to Bulk tab' : 'PNG, JPG, WebP, GIF, BMP — QR decoded automatically'}
+                    {uploadMode === 'bulk' ? 'Multiple images — decoded & added to Bulk tab' : 'Screenshots, photos & QR images'}
                   </p>
                 </div>
               </div>
             )}
-          </motion.div>
+          </div>
+        </div>
+      ) : (
+        /* ─── QR Upload Result Preview — Scanner style result panel ─── */
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95, y: 20 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          transition={{ type: 'spring', stiffness: 300, damping: 25 }}
+          className="rounded-2xl overflow-hidden shadow-lg shadow-black/5 dark:shadow-black/10 bg-card"
+        >
+          {/* Success Header */}
+          <div className="flex items-center gap-2 px-4 pt-4 pb-2">
+            <div className="h-7 w-7 rounded-xl bg-emerald-100 dark:bg-emerald-950/30 flex items-center justify-center shrink-0">
+              <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-bold text-foreground">QR Code Decoded</p>
+              <p className="text-[10px] text-muted-foreground">
+                {detectContentType(plaintext).icon} {detectContentType(plaintext).label} · {plaintext.length} chars
+              </p>
+            </div>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 shrink-0"
+              onClick={clearUpload}
+              aria-label="Clear upload"
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
 
-          {/* Textarea for typing content — always visible */}
+          {/* Main Result Card — image + decoded content */}
+          <div className="px-4 pb-4">
+            <div className="flex items-start gap-4 p-3 rounded-xl border border-border/40 bg-muted/10">
+              <img
+                src={uploadedPreview}
+                alt="Uploaded QR code"
+                width={80}
+                height={80}
+                className="h-20 w-20 rounded-lg object-cover border border-border/30 shadow-sm shrink-0"
+              />
+              <div className="flex-1 min-w-0 space-y-1.5">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <Badge variant="secondary" className="text-[10px] gap-0.5 px-1.5">
+                    {detectContentType(plaintext).icon} {detectContentType(plaintext).label}
+                  </Badge>
+                  <Badge variant="outline" className="text-[10px] px-1.5">QR Code</Badge>
+                </div>
+                <p className="text-xs font-medium text-foreground truncate">
+                  {plaintext.length > 60 ? plaintext.slice(0, 60) + '...' : plaintext}
+                </p>
+                <p className="text-[10px] text-muted-foreground">{uploadedFileName}</p>
+              </div>
+            </div>
+
+            {/* Content filled below indicator */}
+            <div className="flex items-center justify-center gap-1.5 mt-2.5 py-1.5">
+              <Check className="h-3 w-3 text-emerald-500" />
+              <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">Content filled below — set password & encrypt</p>
+            </div>
+          </div>
+        </motion.div>
+      )}
+
+      {/* Mode Switching Buttons — Scanner style below container */}
+      <div className="flex items-center justify-center gap-1.5">
+        <Button
+          variant={uploadMode === 'single' ? 'default' : 'outline'}
+          size="sm"
+          onClick={() => setUploadMode('single')}
+          className={`gap-1.5 rounded-full px-3 min-h-[44px] sm:h-8 text-xs ${
+            uploadMode === 'single'
+              ? 'bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm shadow-primary/30'
+              : 'hover:bg-muted'
+          }`}
+          aria-label="Single upload mode"
+        >
+          <Upload className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">Single QR</span><span className="sm:hidden">Single</span>
+        </Button>
+        <Button
+          variant={uploadMode === 'bulk' ? 'default' : 'outline'}
+          size="sm"
+          onClick={() => setUploadMode('bulk')}
+          className={`gap-1.5 rounded-full px-3 min-h-[44px] sm:h-8 text-xs ${
+            uploadMode === 'bulk'
+              ? 'bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm shadow-primary/30'
+              : 'hover:bg-muted'
+          }`}
+          aria-label="Bulk upload mode"
+        >
+          <Layers className="h-3.5 w-3.5" />
+          <span>Bulk Encrypt</span>
+        </Button>
+      </div>
+
+      {/* Content to Protect — textarea section */}
+      <div className="rounded-xl border border-border/40 bg-muted/10 overflow-hidden">
+        <div className="flex items-center gap-2 px-4 py-2.5 border-b border-border/30">
+          <Lock className="h-3.5 w-3.5 text-emerald-500" />
+          <span className="text-xs font-semibold">Content to Protect</span>
+        </div>
+        <div className="p-4 space-y-3">
           <Textarea
             placeholder="Enter URL, text, WiFi credentials, vCard data... anything you want to password-protect"
             value={plaintext}
@@ -636,38 +705,6 @@ function EncryptPanel() {
                 <AlertTriangle className="h-3 w-3" /> Too long for QR
               </Badge>
             )}
-          </div>
-
-          {/* Upload Mode Selector — Scanner style rounded-full pill buttons below upload zone */}
-          <div className="flex items-center justify-center gap-1.5 pt-1">
-            <Button
-              variant={uploadMode === 'single' ? 'default' : 'outline'}
-              size="sm"
-              onClick={() => setUploadMode('single')}
-              className={`gap-1.5 rounded-full px-3 min-h-[44px] sm:h-8 text-xs ${
-                uploadMode === 'single'
-                  ? 'bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm shadow-primary/30'
-                  : 'hover:bg-muted'
-              }`}
-              aria-label="Single upload mode"
-            >
-              <Lock className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Single QR</span><span className="sm:hidden">Single</span>
-            </Button>
-            <Button
-              variant={uploadMode === 'bulk' ? 'default' : 'outline'}
-              size="sm"
-              onClick={() => setUploadMode('bulk')}
-              className={`gap-1.5 rounded-full px-3 min-h-[44px] sm:h-8 text-xs ${
-                uploadMode === 'bulk'
-                  ? 'bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm shadow-primary/30'
-                  : 'hover:bg-muted'
-              }`}
-              aria-label="Bulk upload mode"
-            >
-              <Layers className="h-3.5 w-3.5" />
-              <span>Bulk Encrypt</span>
-            </Button>
           </div>
         </div>
       </div>
