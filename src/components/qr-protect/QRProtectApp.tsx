@@ -1703,44 +1703,22 @@ export default function QRProtectApp() {
     setShowReset(false);
   }, [resetAll]);
 
-  // When on download step, render QR Generator-style side-by-side layout
-  if (isDownloadStep) {
-    return (
-      <PageErrorBoundary>
-        <div className="h-full flex flex-col md:flex-row">
-          {/* Desktop/Tablet: Left — QR Showcase */}
-          <div className="hidden md:flex md:w-[45%] xl:w-[43%] flex-col relative overflow-hidden bg-gradient-to-br from-emerald-500/5 via-emerald-500/10 to-primary/5 dark:from-emerald-500/10 dark:via-emerald-500/5 dark:to-primary/10">
-            <div className="flex-1 flex flex-col items-center justify-center p-6">
-              <QRPreviewPanel showcase />
-            </div>
-          </div>
-          {/* Desktop/Tablet: Right — Download Controls + Customization */}
-          <div className="hidden md:flex flex-1 flex-col overflow-y-auto scroll-smooth bg-background relative">
-            <div className="flex-1 flex flex-col justify-center px-6 sm:px-8 xl:px-12 py-6 space-y-5">
-              <QRCustomizationPanel />
-              <div className="flex items-center gap-2 pt-2">
-                <Button
-                  variant="outline"
-                  onClick={() => { resetAll(); }}
-                  className="gap-1.5 text-xs"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  Start Over
-                </Button>
+  return (
+    <PageErrorBoundary>
+      {/* When on download step, use fixed viewport layout (no page scroll); otherwise scrollable form */}
+      <div className={isDownloadStep ? 'h-full flex flex-col md:flex-row' : 'w-full'}>
+        {/* ─── DOWNLOAD STEP: QR Generator-style side-by-side layout ─── */}
+        {isDownloadStep && (
+          <>
+            {/* Desktop/Tablet: Left — QR Showcase */}
+            <div className="hidden md:flex md:w-[45%] xl:w-[43%] flex-col relative overflow-hidden bg-gradient-to-br from-emerald-500/5 via-emerald-500/10 to-primary/5 dark:from-emerald-500/10 dark:via-emerald-500/5 dark:to-primary/10">
+              <div className="flex-1 flex flex-col items-center justify-center p-6">
+                <QRPreviewPanel showcase />
               </div>
             </div>
-          </div>
-          {/* Mobile: QR stays visible at top, controls scroll below */}
-          <div className="flex-1 min-h-0 flex flex-col md:hidden">
-            {/* QR area — 42vh on mobile */}
-            <div className="shrink-0 bg-gradient-to-br from-emerald-500/5 via-emerald-500/10 to-primary/5 dark:from-emerald-500/10 dark:via-emerald-500/5 dark:to-primary/10 relative overflow-hidden" style={{ height: '42vh' }}>
-              <QRPreviewPanel showcase />
-            </div>
-            {/* Controls area — scrolls within remaining space */}
-            <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain bg-background rounded-t-[28px] sm:rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]"
-              style={{ WebkitOverflowScrolling: 'touch' }}
-            >
-              <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-[max(7rem,env(safe-area-inset-bottom)+6rem)] space-y-4">
+            {/* Desktop/Tablet: Right — Download Controls + Customization */}
+            <div className="hidden md:flex flex-1 flex-col overflow-y-auto scroll-smooth bg-background relative">
+              <div className="flex-1 flex flex-col justify-center px-6 sm:px-8 xl:px-12 py-6 space-y-5">
                 <QRCustomizationPanel />
                 <div className="flex items-center gap-2 pt-2">
                   <Button
@@ -1754,105 +1732,126 @@ export default function QRProtectApp() {
                 </div>
               </div>
             </div>
-          </div>
-        </div>
-      </PageErrorBoundary>
-    );
-  }
-
-  return (
-    <PageErrorBoundary>
-      <div className="w-full">
-        {/* ─── Scanner-style Tool Area ─── */}
-        <div className="px-4 sm:px-6 pt-3 sm:pt-5 pb-3">
-          <div className="max-w-lg mx-auto">
-            {/* ─── Scanner-style Title (centered) ─── */}
-            <div className="text-center mb-3">
-              <div className="inline-flex items-center gap-1.5 mb-1.5">
-                <div className="h-6 w-6 rounded-md bg-gradient-to-br from-emerald-500 to-emerald-600 dark:from-emerald-600 dark:to-emerald-700 flex items-center justify-center shadow-sm shadow-emerald-500/20">
-                  <Shield className="h-3 w-3 text-white" />
-                </div>
-                <h2 className="text-sm sm:text-base font-extrabold text-foreground tracking-tight">
-                  QR Password Protect
-                </h2>
+            {/* Mobile: QR stays visible at top, controls scroll below */}
+            <div className="flex-1 min-h-0 flex flex-col md:hidden">
+              {/* QR area — 42vh on mobile */}
+              <div className="shrink-0 bg-gradient-to-br from-emerald-500/5 via-emerald-500/10 to-primary/5 dark:from-emerald-500/10 dark:via-emerald-500/5 dark:to-primary/10 relative overflow-hidden" style={{ height: '42vh' }}>
+                <QRPreviewPanel showcase />
               </div>
-              <p className="text-[10px] sm:text-[11px] text-muted-foreground max-w-sm mx-auto">
-                Encrypt QR codes with AES-256 password protection. Only authorized viewers can scan.
-              </p>
-              <div className="flex items-center justify-center gap-1.5 mt-2.5">
-                <UploadJsonButton
-                  store={useProtectStore}
-                  label="Protect"
-                  size="sm"
-                  className="text-[11px] sm:text-xs"
-                />
-                {/* Reset button */}
-                {!showReset ? (
-                  <TooltipProvider>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button variant="ghost" size="sm" onClick={() => setShowReset(true)}
-                          className="h-7 w-7 p-0 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10">
-                          <RotateCcw className="h-3 w-3" />
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent side="bottom" className="text-xs">Reset all</TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
-                ) : (
-                  <div className="flex items-center gap-1">
-                    <Button variant="destructive" size="sm" onClick={handleReset} className="h-7 text-[10px] px-2">Yes</Button>
-                    <Button variant="ghost" size="sm" onClick={() => setShowReset(false)} className="h-7 text-[10px] px-2">No</Button>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* ─── Tab Navigation — Scanner-style pill buttons ─── */}
-            <div className="flex items-center justify-center gap-1.5 mb-4">
-              {TABS.map((tab) => {
-                const isActive = activeTab === tab.id;
-                const Icon = tab.icon;
-                return (
-                  <Button
-                    key={tab.id}
-                    variant={isActive ? 'default' : 'outline'}
-                    size="sm"
-                    onClick={() => setActiveTab(tab.id)}
-                    className={`gap-1.5 rounded-full px-3 min-h-[44px] sm:h-8 text-xs ${
-                      isActive
-                        ? 'bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm shadow-primary/30'
-                        : 'hover:bg-muted'
-                    }`}
-                  >
-                    <Icon className="h-3.5 w-3.5" />
-                    {tab.label}
-                  </Button>
-                );
-              })}
-            </div>
-
-            {/* ─── Tab Content ─── */}
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={activeTab}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.15 }}
+              {/* Controls area — scrolls within remaining space */}
+              <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain bg-background rounded-t-[28px] sm:rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]"
+                style={{ WebkitOverflowScrolling: 'touch' }}
               >
-                {activeTab === 'encrypt' && <EncryptPanel />}
-                {activeTab === 'bulk' && (
-                  <div className="space-y-4">
-                    <BulkEncryptPanel />
-                    <BulkQRPreviewPanel />
+                <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-[max(7rem,env(safe-area-inset-bottom)+6rem)] space-y-4">
+                  <QRCustomizationPanel />
+                  <div className="flex items-center gap-2 pt-2">
+                    <Button
+                      variant="outline"
+                      onClick={() => { resetAll(); }}
+                      className="gap-1.5 text-xs"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      Start Over
+                    </Button>
                   </div>
-                )}
-              </motion.div>
-            </AnimatePresence>
+                </div>
+              </div>
+            </div>
+          </>
+        )}
 
+        {/* ─── FORM STEP: Scanner-style centered scrollable layout ─── */}
+        {!isDownloadStep && (
+          <div className="px-4 sm:px-6 pt-3 sm:pt-5 pb-3">
+            <div className="max-w-lg mx-auto">
+              {/* ─── Scanner-style Title (centered) ─── */}
+              <div className="text-center mb-3">
+                <div className="inline-flex items-center gap-1.5 mb-1.5">
+                  <div className="h-6 w-6 rounded-md bg-gradient-to-br from-emerald-500 to-emerald-600 dark:from-emerald-600 dark:to-emerald-700 flex items-center justify-center shadow-sm shadow-emerald-500/20">
+                    <Shield className="h-3 w-3 text-white" />
+                  </div>
+                  <h2 className="text-sm sm:text-base font-extrabold text-foreground tracking-tight">
+                    QR Password Protect
+                  </h2>
+                </div>
+                <p className="text-[10px] sm:text-[11px] text-muted-foreground max-w-sm mx-auto">
+                  Encrypt QR codes with AES-256 password protection. Only authorized viewers can scan.
+                </p>
+                <div className="flex items-center justify-center gap-1.5 mt-2.5">
+                  <UploadJsonButton
+                    store={useProtectStore}
+                    label="Protect"
+                    size="sm"
+                    className="text-[11px] sm:text-xs"
+                  />
+                  {/* Reset button */}
+                  {!showReset ? (
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button variant="ghost" size="sm" onClick={() => setShowReset(true)}
+                            className="h-7 w-7 p-0 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10">
+                            <RotateCcw className="h-3 w-3" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent side="bottom" className="text-xs">Reset all</TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  ) : (
+                    <div className="flex items-center gap-1">
+                      <Button variant="destructive" size="sm" onClick={handleReset} className="h-7 text-[10px] px-2">Yes</Button>
+                      <Button variant="ghost" size="sm" onClick={() => setShowReset(false)} className="h-7 text-[10px] px-2">No</Button>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* ─── Tab Navigation — Scanner-style pill buttons ─── */}
+              <div className="flex items-center justify-center gap-1.5 mb-4">
+                {TABS.map((tab) => {
+                  const isActive = activeTab === tab.id;
+                  const Icon = tab.icon;
+                  return (
+                    <Button
+                      key={tab.id}
+                      variant={isActive ? 'default' : 'outline'}
+                      size="sm"
+                      onClick={() => setActiveTab(tab.id)}
+                      className={`gap-1.5 rounded-full px-3 min-h-[44px] sm:h-8 text-xs ${
+                        isActive
+                          ? 'bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm shadow-primary/30'
+                          : 'hover:bg-muted'
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5" />
+                      {tab.label}
+                    </Button>
+                  );
+                })}
+              </div>
+
+              {/* ─── Tab Content ─── */}
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={activeTab}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.15 }}
+                >
+                  {activeTab === 'encrypt' && <EncryptPanel />}
+                  {activeTab === 'bulk' && (
+                    <div className="space-y-4">
+                      <BulkEncryptPanel />
+                      <BulkQRPreviewPanel />
+                    </div>
+                  )}
+                </motion.div>
+              </AnimatePresence>
+
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </PageErrorBoundary>
   );

@@ -852,6 +852,7 @@ function ToolContentRouter() {
           store={useProtectStore}
           autoSaveKey="qrendless-autosave-protect"
           toolKey="protect"
+          scrollable
         >
           <QRProtectApp />
         </PersistentTool>

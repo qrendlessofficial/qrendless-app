@@ -186,3 +186,24 @@ Stage Summary:
 - QR Generator-style download page appears after encryption with side-by-side layout
 - Mobile: QR at top with rounded card overlap, Desktop: left QR / right controls
 - React Strict Mode bug fixed in QR preview generation
+---
+Task ID: 3
+Agent: Main Agent
+Task: Fix Password Protect tool scrolling and download page layout after encryption
+
+Work Log:
+- Identified root cause: Password Protect's PersistentTool wrapper was missing `scrollable` prop, causing parent to use `overflow-hidden` instead of `overflow-y-auto`
+- Added `scrollable` prop to PersistentTool for protect mode in page.tsx
+- Restructured QRProtectApp to use single return with conditional rendering instead of early returns
+- Form step: uses `w-full` class, content scrolls naturally in parent's overflow-y-auto
+- Download step: uses `h-full flex flex-col md:flex-row` for side-by-side layout that fills viewport
+- Verified with Agent Browser: form is scrollable, encryption works, download page shows correct left/right split on desktop and stacked layout on mobile
+- QR image renders correctly (1024x1024 base64 PNG, not placeholder/spinner)
+- Right panel customization controls scroll properly with "Start Over" button accessible
+
+Stage Summary:
+- Password Protect tool now scrolls properly (added scrollable prop)
+- QR Generator-style download page appears after encryption with side-by-side layout
+- Desktop: Left=QR showcase (45%), Right=customization+controls (55%)
+- Mobile: QR at top (42vh), controls below with rounded card overlap
+- All verified working via Agent Browser
