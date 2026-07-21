@@ -1,5 +1,5 @@
 /**
- * QREndless — Dynamic Sitemap Generator
+ * QREndlessPro — Dynamic Sitemap Generator
  * ─────────────────────────────────────────────────────────────────────────────
  * Uses the Next.js Metadata API to auto-generate /sitemap.xml at build time.
  * Every tool page is included so Google can discover and index all pages.
@@ -23,8 +23,6 @@ const tools: { path: string; changefreq: 'weekly' | 'monthly'; priority: number 
   { path: '/qr-decoder', changefreq: 'weekly', priority: 0.8 },
   { path: '/qr-customize', changefreq: 'weekly', priority: 0.8 },
   { path: '/bulk-qr', changefreq: 'weekly', priority: 0.8 },
-  { path: '/qr-encrypt', changefreq: 'weekly', priority: 0.8 },
-  { path: '/qr-template-generator', changefreq: 'weekly', priority: 0.8 },
 ];
 
 // Legal pages — required for AdSense approval, each gets priority 0.5

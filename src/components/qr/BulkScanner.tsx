@@ -33,15 +33,12 @@ import { getScannerPool, resetScannerPoolSingleton, type DecodedResult } from '@
 import { downloadString } from '@/lib/download-utils';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import {
-  Upload,
   X,
   Check,
   AlertTriangle,
   FileText,
-  Download,
   Trash2,
   Loader2,
   ImageIcon,
@@ -52,7 +49,6 @@ import {
   Plus,
   Image as ImageLucide,
   StopCircle,
-  ChevronDown,
   Layers,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -880,7 +876,7 @@ export default function BulkScanner({ onMethodChange }: { onMethodChange?: (meth
       return;
     }
     const csv = bulkResultsToCSV(completed);
-    downloadString(csv, `qrendless-bulk-scan-${Date.now()}.csv`, 'text/csv;charset=utf-8');
+    downloadString(csv, `qrendlesspro-bulk-scan-${Date.now()}.csv`, 'text/csv;charset=utf-8');
     toast.success('CSV exported successfully');
   }, []);
 
@@ -892,7 +888,7 @@ export default function BulkScanner({ onMethodChange }: { onMethodChange?: (meth
       return;
     }
     const json = bulkResultsToJSON(completed);
-    downloadString(json, `qrendless-bulk-scan-${Date.now()}.json`, 'application/json');
+    downloadString(json, `qrendlesspro-bulk-scan-${Date.now()}.json`, 'application/json');
     toast.success('JSON exported successfully');
   }, []);
 

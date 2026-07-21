@@ -5,7 +5,7 @@ import { motion } from 'framer-motion';
 import { useInViewViewport } from '@/lib/scroll-root-context';
 import { DecoderApp } from '@/components/qr/DecoderApp';
 import { useDecoderStore } from '@/lib/decoder-store';
-import { useModeStore, type AppMode } from '@/lib/mode-store';
+import { useModeStore } from '@/lib/mode-store';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import {
@@ -19,44 +19,29 @@ import {
   Zap,
   Code2,
   Copy,
-  FileDown,
   Shield,
   CheckCircle2,
   QrCode,
   ArrowRight,
   Lock,
   Globe,
-  Download,
-  Share2,
   FileCode2,
   Braces,
   FileText,
   FileImage,
   Sparkles,
   XCircle,
-  Link,
   Wifi,
   Mail,
   Phone,
   User,
   MapPin,
-  Search,
-  Package,
-  Factory,
-  ShoppingCart,
-  HeartPulse,
-  Ticket,
   GraduationCap,
-  Building2,
-  Truck,
-  Cpu,
   BarChart3,
-  ClipboardCheck,
   Smartphone,
   Database,
   Terminal,
   ChevronRight,
-  ScanLine,
   Palette,
   Webhook,
   Network,
@@ -67,12 +52,14 @@ import {
 import { fadeUp, staggerContainer, staggerChild } from '@/lib/animation-variants';
 import PremiumFooter from '@/components/shared/PremiumFooter';
 import { SectionWrapper } from '@/components/shared/SectionWrapper';
+import { RelatedToolsSection } from '@/components/shared/RelatedToolsSection';
+import { QRDemoImageHero } from '@/components/shared/QRDemoImageHero';
 // Since this is a client component, we inject meta tags via useEffect.
 // The root layout.tsx already provides base metadata; this overrides for decoder mode.
 
 function DecoderMetaTags() {
   useEffect(() => {
-    const title = 'Free QR Code & Barcode Decoder — Read All Types Free & Unlimited | QREndless';
+    const title = 'Free QR Code & Barcode Decoder — Read All Types Free & Unlimited | QREndlessPro';
     const description =
       'Decode any QR code or barcode for free, unlimited. Upload an image and get the data in 9 formats — JSON, Python, JavaScript, SVG, HTML, CSS, Markdown, Base64, and raw text. Reads all types of QR codes and barcodes: QR Code, Data Matrix, Aztec, PDF417, Code 128, EAN-13, UPC-A, and 8 more formats. 100% free, no sign up, unlimited use, works offline in your browser. Extract WiFi passwords, vCard contacts, and web links from QR codes instantly.';
     const canonical = 'https://qrendless.pro/qr-decoder';
@@ -123,11 +110,11 @@ function DecoderMetaTags() {
     setMeta('property', 'og:description', description);
     setMeta('property', 'og:url', canonical);
     setMeta('property', 'og:type', 'website');
-    setMeta('property', 'og:site_name', 'QREndless');
+    setMeta('property', 'og:site_name', 'QREndlessPro');
     setMeta('property', 'og:image', 'https://qrendless.pro/og-decoder.png');
     setMeta('property', 'og:image:width', '1200');
     setMeta('property', 'og:image:height', '630');
-    setMeta('property', 'og:image:alt', 'QREndless QR Code Decoder — Convert Any Barcode to 9 Code Formats');
+    setMeta('property', 'og:image:alt', 'QREndlessPro QR Code Decoder — Convert Any Barcode to 9 Code Formats');
     setMeta('property', 'og:locale', 'en_US');
 
     // Twitter Card
@@ -135,7 +122,7 @@ function DecoderMetaTags() {
     setMeta('name', 'twitter:title', 'Free QR Code & Barcode Decoder — Read All Types Free & Unlimited');
     setMeta('name', 'twitter:description', description);
     setMeta('name', 'twitter:image', 'https://qrendless.pro/og-decoder.png');
-    setMeta('name', 'twitter:image:alt', 'QREndless QR Code Decoder — Convert Any Barcode to 9 Code Formats');
+    setMeta('name', 'twitter:image:alt', 'QREndlessPro QR Code Decoder — Convert Any Barcode to 9 Code Formats');
 
     // Article meta for freshness signal
     setMeta('property', 'article:published_time', '2024-06-01T00:00:00Z');
@@ -208,7 +195,7 @@ function JsonLdSchemas() {
         name: 'What code formats can I convert a QR code to?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'QREndless converts decoded QR code content into 9 code formats: Raw (decoded text as-is), JSON (structured data with parsed fields), SVG (re-generated QR as SVG), HTML (web-ready HTML with embedded QR image), Base64 (data URL), CSS (background-image with QR), Markdown (with QR image link), Python (ready-to-run script), and JavaScript (ready-to-run code).',
+          text: 'QREndlessPro converts decoded QR code content into 9 code formats: Raw (decoded text as-is), JSON (structured data with parsed fields), SVG (re-generated QR as SVG), HTML (web-ready HTML with embedded QR image), Base64 (data URL), CSS (background-image with QR), Markdown (with QR image link), Python (ready-to-run script), and JavaScript (ready-to-run code).',
         },
       },
       {
@@ -216,7 +203,7 @@ function JsonLdSchemas() {
         name: 'How to convert QR code to Python code?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Upload a QR code image and select the Python format from the code format selector. QREndless generates a complete, ready-to-run Python script with the decoded content, auto-detected type, and deep parsing for vCard, WiFi, and URL data. The script includes proper string escaping for quotes, newlines, and special characters.',
+          text: 'Upload a QR code image and select the Python format from the code format selector. QREndlessPro generates a complete, ready-to-run Python script with the decoded content, auto-detected type, and deep parsing for vCard, WiFi, and URL data. The script includes proper string escaping for quotes, newlines, and special characters.',
         },
       },
       {
@@ -224,7 +211,7 @@ function JsonLdSchemas() {
         name: 'How to convert QR code to JavaScript code?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Upload a QR code image and select the JavaScript format. QREndless generates a ready-to-run JavaScript file with the decoded content, type detection, and deep parsing for structured data types like vCard, WiFi, and URLs. URL sanitization blocks dangerous protocols like javascript: and data: for security.',
+          text: 'Upload a QR code image and select the JavaScript format. QREndlessPro generates a ready-to-run JavaScript file with the decoded content, type detection, and deep parsing for structured data types like vCard, WiFi, and URLs. URL sanitization blocks dangerous protocols like javascript: and data: for security.',
         },
       },
       {
@@ -288,7 +275,7 @@ function JsonLdSchemas() {
         name: 'How to embed QR code in HTML website?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Upload a QR code image and select the HTML format. QREndless generates a complete HTML document with the decoded content and an embedded QR code image using a Base64 data URL. For URL-type content, it includes a safe clickable link. All text is escaped with escapeHtml() to prevent XSS.',
+          text: 'Upload a QR code image and select the HTML format. QREndlessPro generates a complete HTML document with the decoded content and an embedded QR code image using a Base64 data URL. For URL-type content, it includes a safe clickable link. All text is escaped with escapeHtml() to prevent XSS.',
         },
       },
       {
@@ -312,7 +299,7 @@ function JsonLdSchemas() {
         name: 'How to convert QR code to Markdown?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Upload a QR code image and select the Markdown format. QREndless generates a Markdown snippet with an embedded QR code image link and a blockquote showing the content type, barcode format, and decoded text. This is perfect for documenting QR code contents in README files or wikis.',
+          text: 'Upload a QR code image and select the Markdown format. QREndlessPro generates a Markdown snippet with an embedded QR code image link and a blockquote showing the content type, barcode format, and decoded text. This is perfect for documenting QR code contents in README files or wikis.',
         },
       },
       {
@@ -328,7 +315,7 @@ function JsonLdSchemas() {
         name: 'How to use QR code as CSS background?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Upload a QR code image and select the CSS format. QREndless generates a CSS class with a background-image property set to the Base64 data URL of the re-generated QR code. Copy the CSS and apply the class to any HTML element to display the QR code as a background image.',
+          text: 'Upload a QR code image and select the CSS format. QREndlessPro generates a CSS class with a background-image property set to the Base64 data URL of the re-generated QR code. Copy the CSS and apply the class to any HTML element to display the QR code as a background image.',
         },
       },
       {
@@ -362,7 +349,7 @@ function JsonLdSchemas() {
   const softwareSchema = {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
-    name: 'QREndless QR Code Decoder & Barcode to Code Converter',
+    name: 'QREndlessPro QR Code Decoder & Barcode to Code Converter',
     applicationCategory: 'UtilitiesApplication',
     operatingSystem: 'Web',
     url: 'https://qrendless.pro',
@@ -490,7 +477,7 @@ function JsonLdSchemas() {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
     name: 'QR Code Decoder Output Formats',
-    description: '9 code formats available when decoding QR codes and barcodes with QREndless.',
+    description: '9 code formats available when decoding QR codes and barcodes with QREndlessPro.',
     numberOfItems: 9,
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Raw Text', description: 'Decoded barcode content as plain text' },
@@ -505,14 +492,13 @@ function JsonLdSchemas() {
     ],
   };
 
-  // 7. Organization Schema — helps Google attribute content to QREndless brand
+  // 7. Organization Schema — helps Google attribute content to QREndlessPro brand
   const organizationSchema = {
     '@context': 'https://schema.org',
     '@type': 'Organization',
-    name: 'QREndless',
-    url: 'https://qrendless.pro',
+    name: 'QREndlessPro',
     logo: 'https://qrendless.pro/favicon.svg',
-    description: 'QREndless — Free browser-based QR code tools: generator, scanner, decoder, enhancer, customizer, bulk generator, and password protector. No sign-up required.',
+    description: 'QREndlessPro — Free browser-based QR code tools: generator, scanner, decoder, enhancer, customizer, bulk generator, and password protector. No sign-up required.',
     sameAs: [],
     contactPoint: {
       '@type': 'ContactPoint',
@@ -527,7 +513,7 @@ function JsonLdSchemas() {
     '@type': 'Review',
     itemReviewed: {
       '@type': 'SoftwareApplication',
-      name: 'QREndless QR Code Decoder',
+      name: 'QREndlessPro QR Code Decoder',
       applicationCategory: 'UtilitiesApplication',
       operatingSystem: 'Web',
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
@@ -540,9 +526,9 @@ function JsonLdSchemas() {
     },
     author: {
       '@type': 'Organization',
-      name: 'QREndless',
+      name: 'QREndlessPro',
     },
-    reviewBody: 'The QREndless QR Code Decoder is the best free online tool for converting QR codes and barcodes to code. It supports 9 code formats including Python, JavaScript, and JSON with deep vCard, WiFi, and URL parsing. Security features like XSS protection and zero data uploads make it the safest decoder available.',
+    reviewBody: 'The QREndlessPro QR Code Decoder is the best free online tool for converting QR codes and barcodes to code. It supports 9 code formats including Python, JavaScript, and JSON with deep vCard, WiFi, and URL parsing. Security features like XSS protection and zero data uploads make it the safest decoder available.',
   };
 
   return (
@@ -593,7 +579,7 @@ function TableOfContents() {
     { id: 'deep-parsing', label: 'Deep Parsing' },
     { id: 'security', label: 'Security' },
     { id: 'barcode-formats', label: 'All 14 Barcode Formats' },
-    { id: 'why-choose', label: 'Why QREndless' },
+    { id: 'why-choose', label: 'Why QREndlessPro' },
     { id: 'use-cases', label: 'Industry Use Cases' },
     { id: 'problems-solved', label: 'Problems Solved' },
     { id: 'free-features', label: 'Free & Unlimited' },
@@ -1227,9 +1213,9 @@ function WhyChooseSection() {
   return (
     <SectionWrapper className="bg-background" id="why-choose">
       <SectionHeader
-        badge="Why QREndless"
+        badge="Why QREndlessPro"
         title="Why Choose This Free QR Code & Barcode Decoder?"
-        description="See how QREndless compares to other decoders. Every feature is free and unlimited — no catch."
+        description="See how QREndlessPro compares to other decoders. Every feature is free and unlimited — no catch."
         badgeColor="bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground"
       />
       <motion.div
@@ -1248,7 +1234,7 @@ function WhyChooseSection() {
             <span className="text-xs sm:text-sm font-semibold text-muted-foreground">Other Decoders</span>
           </div>
           <div className="bg-primary/10 dark:bg-primary/20 p-3 sm:p-4 text-center border-l border-primary/20">
-            <span className="text-xs sm:text-sm font-bold text-primary dark:text-foreground">QREndless</span>
+            <span className="text-xs sm:text-sm font-bold text-primary dark:text-foreground">QREndlessPro</span>
           </div>
           {/* Data rows */}
           {comparisons.map((row, idx) => (
@@ -1667,7 +1653,7 @@ function FAQSection() {
 
 // ─── Section 11: Final CTA (SEO: aria-labelledby, role=list for badges) ──────
 
-function FinalCTASection() {
+function _FinalCTASection() {
   const badges = [
     { icon: Lock, text: 'Zero Data Uploads' },
     { icon: Code2, text: '9 Code Formats' },
@@ -1703,105 +1689,10 @@ function FinalCTASection() {
           })}
         </div>
         <p className="text-white/60 text-xs">
-          QREndless · 100% Free · No Sign Up · Your Data Stays on Your Device
+          QREndlessPro · 100% Free · No Sign Up · Your Data Stays on Your Device
         </p>
       </div>
     </section>
-  );
-}
-
-// ─── Section 12: Related Tools (SEO: Internal cross-links for link equity) ───
-
-function RelatedToolsSection() {
-  const vp = useInViewViewport({ once: true, margin: '-40px' });
-  const setMode = useModeStore((s) => s.setMode);
-
-  const tools = [
-    {
-      icon: ScanLine,
-      name: 'QR Code Scanner',
-      description: 'Scan QR codes from images or camera. Reads 13+ barcode types. Free, with privacy masking and CSV export.',
-      mode: 'scanner' as AppMode,
-    },
-    {
-      icon: Sparkles,
-      name: 'QR Code Enhancer',
-      description: 'Fix blurry QR codes and make them sharp again. Upscale to 4K/8K size. Free and easy.',
-      mode: 'converter' as AppMode,
-    },
-    {
-      icon: QrCode,
-      name: 'QR Code Generator',
-      description: 'Make QR codes for 1,469+ types: web links, WiFi, contacts, payments, email, phone, and more. Free.',
-      mode: 'single' as AppMode,
-    },
-    {
-      icon: Palette,
-      name: 'QR Code Customizer',
-      description: 'Add your brand colors, logo, gradients, and frames to QR codes. 35+ fonts. Free.',
-      mode: 'customize' as AppMode,
-    },
-    {
-      icon: Lock,
-      name: 'QR Code Password Protect',
-      description: 'Add password protection to QR codes. Only people with the password can read them. Free.',
-      mode: 'protect' as AppMode,
-    },
-    {
-      icon: Layers,
-      name: 'Bulk QR Generator',
-      description: 'Make up to 5,000 QR codes at once. Print-ready PDFs and labels. Import from CSV. Free.',
-      mode: 'bulk' as AppMode,
-    },
-  ];
-
-  return (
-    <SectionWrapper className="bg-muted/30" id="related-tools">
-      <SectionHeader
-        badge="Related Tools"
-        title="More Free QR Code Tools"
-        description="Every tool is 100% free, browser-based, and requires no sign-up. Your data never leaves your device."
-        badgeColor="bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground"
-      />
-      <motion.div
-        variants={staggerContainer}
-        initial="visible"
-        whileInView="visible"
-        viewport={vp}
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
-      >
-        {tools.map((tool) => {
-          const Icon = tool.icon;
-          return (
-            <motion.div key={tool.mode} variants={staggerChild}>
-              <Card
-                className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card cursor-pointer group"
-                onClick={() => setMode(tool.mode)}
-                role="link"
-                tabIndex={0}
-                aria-label={`Open ${tool.name}`}
-                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setMode(tool.mode); }}
-              >
-                <CardContent className="p-6 space-y-3">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-primary/5 dark:from-primary/15 dark:to-primary/10 shrink-0 group-hover:from-primary/15 group-hover:to-primary/10 transition-colors">
-                      <Icon className="h-5 w-5 text-primary" aria-hidden="true" />
-                    </div>
-                    <h3 className="text-base font-semibold text-foreground group-hover:text-primary transition-colors">
-                      {tool.name}
-                    </h3>
-                  </div>
-                  <p className="text-sm text-muted-foreground leading-relaxed">{tool.description}</p>
-                  <div className="flex items-center gap-1 text-xs font-medium text-primary">
-                    Try it free <ArrowRight className="h-3 w-3 group-hover:translate-x-0.5 transition-transform" aria-hidden="true" />
-                  </div>
-                </CardContent>
-              </Card>
-            </motion.div>
-          );
-        })}
-      </motion.div>
-    </SectionWrapper>
   );
 }
 
@@ -1848,6 +1739,7 @@ export default function DecoderLandingPage() {
           <JsonLdSchemas />
           <HeroSection />
           <TableOfContents />
+          <QRDemoImageHero currentMode="decoder" />
           <HowItWorksSection />
           <CodeFormatsSection />
           <ContentDetectionSection />
@@ -1859,7 +1751,7 @@ export default function DecoderLandingPage() {
           <ProblemsSolvedSection />
           <FreeFeaturesSection />
           <FAQSection />
-          <RelatedToolsSection />
+          <RelatedToolsSection currentMode="decoder" />
         </main>
       )}
       {isInitialState && <PremiumFooter />}

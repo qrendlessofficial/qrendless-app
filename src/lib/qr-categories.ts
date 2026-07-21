@@ -9,7 +9,7 @@
 
 // ─── TYPES ──────────────────────────────────────────────────────────────────
 
-export type FieldType =
+type FieldType =
   | 'text' | 'email' | 'url' | 'tel' | 'textarea' | 'number'
   | 'select' | 'checkbox' | 'date' | 'time' | 'datetime-local'
   | 'file' | 'password' | 'color' | 'range';
@@ -45,7 +45,7 @@ export interface QRType {
   subcategory?: string;  // Optional subcategory grouping within a category
 }
 
-export interface QRCategory {
+interface QRCategory {
   id: number;
   name: string;
   icon: string;
@@ -121,6 +121,3 @@ export function isCategoryActive(categoryId: number): boolean {
   return cat?.active ?? false;
 }
 
-export function getActiveCategories(): QRCategory[] {
-  return CATEGORIES.filter(c => c.active);
-}

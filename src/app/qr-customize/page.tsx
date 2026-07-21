@@ -10,7 +10,7 @@ import type { Metadata } from 'next';
 import AppPage from '../page';
 
 export const metadata: Metadata = {
-  title: 'Free QR Code Customizer — Colors, Logos, Gradients & Frames | QREndless',
+  title: 'Free QR Code Customizer — Colors, Logos, Gradients & Frames | QREndlessPro',
   description:
     'Customize QR codes with brand colors, logo embedding, gradient fills, custom frames, and 35+ fonts. PNG, SVG, PDF export. Free, no sign-up.',
   keywords: [
@@ -27,16 +27,16 @@ export const metadata: Metadata = {
     canonical: 'https://qrendless.pro/qr-customize',
   },
   openGraph: {
-    title: 'Free QR Code Customizer — Colors, Logos, Gradients & Frames | QREndless',
+    title: 'Free QR Code Customizer — Colors, Logos, Gradients & Frames | QREndlessPro',
     description:
       'Customize QR codes with brand colors, logo embedding, gradient fills, custom frames. PNG, SVG, PDF export. Free, no sign-up.',
     url: 'https://qrendless.pro/qr-customize',
-    siteName: 'QREndless',
+    siteName: 'QREndlessPro',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free QR Code Customizer | QREndless',
+    title: 'Free QR Code Customizer | QREndlessPro',
     description:
       'Customize QR codes with colors, logos, gradients, frames. Free, no sign-up.',
   },

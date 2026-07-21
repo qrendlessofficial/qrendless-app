@@ -10,7 +10,7 @@ import type { Metadata } from 'next';
 import AppPage from '../page';
 
 export const metadata: Metadata = {
-  title: 'Free QR Code & Barcode Decoder — Read All Types Free & Unlimited | QREndless',
+  title: 'Free QR Code & Barcode Decoder — Read All Types Free & Unlimited | QREndlessPro',
   description:
     'Decode any QR code or barcode for free, unlimited. Upload an image and get the data in 9 formats — JSON, Python, JavaScript, SVG, HTML, CSS, Markdown, Base64, and raw text. Reads all types of QR codes and barcodes: QR Code, Data Matrix, Aztec, PDF417, Code 128, EAN-13, UPC-A, and 8 more. 100% free, no sign up, unlimited use, works offline. Extract WiFi passwords, vCard contacts, and web links from QR codes instantly.',
   keywords: [
@@ -43,11 +43,11 @@ export const metadata: Metadata = {
     canonical: 'https://qrendless.pro/qr-decoder',
   },
   openGraph: {
-    title: 'Free QR Code & Barcode Decoder — Read All Types Free & Unlimited | QREndless',
+    title: 'Free QR Code & Barcode Decoder — Read All Types Free & Unlimited | QREndlessPro',
     description:
       'Decode any QR code or barcode for free, unlimited. Get data in 9 formats — JSON, Python, JS, SVG, HTML. Reads all types of QR codes and barcodes. Free, no sign up.',
     url: 'https://qrendless.pro/qr-decoder',
-    siteName: 'QREndless',
+    siteName: 'QREndlessPro',
     type: 'website',
   },
   twitter: {

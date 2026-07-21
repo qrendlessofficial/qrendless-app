@@ -10,7 +10,7 @@ import type { Metadata } from 'next';
 import AppPage from '../page';
 
 export const metadata: Metadata = {
-  title: 'Free QR Code Generator — 1,469+ Types, No Watermarks | QREndless',
+  title: 'Free QR Code Generator — 1,469+ Types, No Watermarks | QREndlessPro',
   description:
     'Generate QR codes for URLs, WiFi, vCard, UPI, email, phone, SMS, geo, and 1,469+ types. PNG, SVG, PDF export. 100% free, no watermarks, no sign-up.',
   keywords: [
@@ -27,16 +27,16 @@ export const metadata: Metadata = {
     canonical: 'https://qrendless.pro/qr-generator',
   },
   openGraph: {
-    title: 'Free QR Code Generator — 1,469+ Types, No Watermarks | QREndless',
+    title: 'Free QR Code Generator — 1,469+ Types, No Watermarks | QREndlessPro',
     description:
       'Generate QR codes for URLs, WiFi, vCard, UPI, email, phone, SMS, geo, and 1,469+ types. PNG, SVG, PDF export. 100% free, no watermarks, no sign-up.',
     url: 'https://qrendless.pro/qr-generator',
-    siteName: 'QREndless',
+    siteName: 'QREndlessPro',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free QR Code Generator — 1,469+ Types | QREndless',
+    title: 'Free QR Code Generator — 1,469+ Types | QREndlessPro',
     description:
       'Generate QR codes for URLs, WiFi, vCard, UPI, and 1,469+ types. PNG, SVG, PDF. Free, no watermarks.',
   },

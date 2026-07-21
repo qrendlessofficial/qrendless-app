@@ -123,8 +123,8 @@ export function DesignJsonButtons({
       const design = serializeDesignState(storeState);
       const storeFilename = (storeState as Record<string, unknown>).filename;
       const name =
-        (filename || (typeof storeFilename === 'string' ? storeFilename : '') || 'qrendless-design')
-          .trim() || 'qrendless-design';
+        (filename || (typeof storeFilename === 'string' ? storeFilename : '') || 'qrendlesspro-design')
+          .trim() || 'qrendlesspro-design';
       downloadDesignJson(design, name);
       toast.success('Design saved', {
         description: `${name}.json — includes your design settings${
@@ -202,7 +202,7 @@ export function DesignJsonButtons({
             ? 'an unknown version'
             : `version ${result.fileVersion}`;
         toast.warning('Design version mismatch', {
-          description: `This design was saved with ${vInfo} of QREndless. Some settings may not restore correctly.`,
+          description: `This design was saved with ${vInfo} of QREndlessPro. Some settings may not restore correctly.`,
           duration: 6000,
         });
       }

@@ -35,7 +35,7 @@ export interface DesignStoreLike {
 // partial state updates. Used by `applyDesignState` so the fallback path can
 // use `setState()` (which always exists on Zustand stores) instead of `set()`
 // (which is a closure variable NOT exposed on the state object).
-export interface DesignStoreApi {
+interface DesignStoreApi {
   getState: () => DesignStoreLike;
   setState: (partial: Record<string, unknown>) => void;
 }
@@ -43,7 +43,7 @@ export interface DesignStoreApi {
 // ─── Schema Versioning ──────────────────────────────────────────────────────
 // Bump when the serialized shape changes in a backwards-incompatible way.
 // On load, a mismatch shows a toast warning but still attempts the restore.
-export const DESIGN_SCHEMA_VERSION = 1;
+const DESIGN_SCHEMA_VERSION = 1;
 
 // ─── Numeric Clamp Ranges ───────────────────────────────────────────────────
 // Per Item 1.4. Applied to EVERY numeric value in a loaded JSON before it
@@ -51,7 +51,7 @@ export const DESIGN_SCHEMA_VERSION = 1;
 // but JSON load uses `set()` directly in a few places, so we clamp here too.
 // Values outside the range are clamped to the nearest bound (not rejected —
 // the file may have been saved by a future version with different ranges).
-export const NUMERIC_CLAMP_RANGES: Record<string, [number, number]> = {
+const NUMERIC_CLAMP_RANGES: Record<string, [number, number]> = {
   dotSizeRatio: [0.1, 1.0],
   dotGapSize: [0, 0.5],
   dotCornerRadius: [0, 1.0],
@@ -93,7 +93,7 @@ export const NUMERIC_CLAMP_RANGES: Record<string, [number, number]> = {
 };
 
 /** Clamp a single numeric value into its known range. Unknown keys pass through. */
-export function clampLoadedNumber(key: string, value: unknown): unknown {
+function clampLoadedNumber(key: string, value: unknown): unknown {
   if (typeof value !== 'number' || Number.isNaN(value)) {
     const range = NUMERIC_CLAMP_RANGES[key];
     return range ? range[0] : value;
@@ -111,7 +111,7 @@ export function clampLoadedNumber(key: string, value: unknown): unknown {
 //
 // `logoDataUrl` IS included so the design renders identically after load.
 // (Per Item 1.1, if it's missing while logoEnabled is true, we warn.)
-export const DESIGN_FIELDS = [
+const DESIGN_FIELDS = [
   // Content & QR basics
   'encodedContent',
   'selectedTypeId',
@@ -197,7 +197,7 @@ export function serializeDesignState(
   const out: Record<string, unknown> = {
     schemaVersion: DESIGN_SCHEMA_VERSION,
     savedAt: new Date().toISOString(),
-    app: 'QREndless',
+    app: 'QREndlessPro',
   };
   for (const key of DESIGN_FIELDS) {
     // The store has both state fields and setter functions; we only copy
@@ -211,7 +211,7 @@ export function serializeDesignState(
 }
 
 // ─── Deserialize & Apply ────────────────────────────────────────────────────
-export interface LoadResult {
+interface LoadResult {
   /** True if at least one field was applied. */
   applied: boolean;
   /** Logo was enabled in the file but logoDataUrl was missing/empty. */
@@ -371,8 +371,8 @@ export function readDesignFile(file: File): Promise<unknown> {
       try {
         const text = String(reader.result || '');
         resolve(JSON.parse(text));
-      } catch (e) {
-        reject(new Error('This file is not valid JSON. Please pick a QREndless design file (.json).'));
+      } catch (_e) {
+        reject(new Error('This file is not valid JSON. Please pick a QREndlessPro design file (.json).'));
       }
     };
     reader.onerror = () => reject(new Error('Could not read the file. Please try again.'));

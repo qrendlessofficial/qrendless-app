@@ -1,0 +1,825 @@
+     1→'use client';
+     2→
+     3→/**
+     4→ * QREndless — QR Template Generator
+     5→ * ─────────────────────────────────────────────────────────────────────────────
+     6→ * 3-Step Wizard: Input Data → Generate Unlimited Unique Designs → Download/Settings
+     7→ *
+     8→ * Uses the custom Canvas renderer (61 dot styles, 46+ finder styles) for
+     9→ * massive design variety. generateUniqueStyle() never repeats the same
+    10→ * combination — unlimited unique designs guaranteed.
+    11→ *
+    12→ * Step 1: Universal text input (URLs, emails, phone, plain text, anything)
+    13→ * Step 2: Click "Generate New Design" repeatedly — each click = unique style
+    14→ * Step 3: Download popup with format selection, color tweaks, ECC level
+    15→ */
+    16→
+    17→import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
+    18→import { motion, AnimatePresence } from 'framer-motion';
+    19→import { useTemplateStore } from '@/lib/template-store';
+    20→import type { TemplateStep, DesignSnapshot } from '@/lib/template-store';
+    21→import {
+    22→  generateCustomQR,
+    23→  downloadCustomFormat,
+    24→  generateCustomSVG,
+    25→} from '@/lib/qr-custom-renderer';
+    26→import type { CustomQROptions } from '@/lib/qr-custom-renderer';
+    27→import { QRErrorBoundary } from '@/components/shared/QRErrorBoundary';
+    28→import { sanitizeSVG } from '@/lib/secure-utils';
+    29→import { Button } from '@/components/ui/button';
+    30→import { Input } from '@/components/ui/input';
+    31→import { Label } from '@/components/ui/label';
+    32→import { Badge } from '@/components/ui/badge';
+    33→import { Slider } from '@/components/ui/slider';
+    34→import {
+    35→  QrCode, Sparkles, Download, ArrowLeft, ArrowRight,
+    36→  RotateCcw, Palette, Copy, Check, Loader2,
+    37→  Image, FileCode2, FileText, Globe, Eye,
+    38→  Wand2, RefreshCw, X, ChevronRight, Shield,
+    39→} from 'lucide-react';
+    40→import { toast } from 'sonner';
+    41→import { logger } from '@/lib/logger';
+    42→
+    43→// ─── Animation Variants ─────────────────────────────────────────────────────
+    44→
+    45→const stepVariants = {
+    46→  enter: (direction: number) => ({
+    47→    x: direction > 0 ? 300 : -300,
+    48→    opacity: 0,
+    49→  }),
+    50→  center: {
+    51→    x: 0,
+    52→    opacity: 1,
+    53→    transition: { type: 'spring', stiffness: 300, damping: 30 },
+    54→  },
+    55→  exit: (direction: number) => ({
+    56→    x: direction < 0 ? 300 : -300,
+    57→    opacity: 0,
+    58→    transition: { duration: 0.2 },
+    59→  }),
+    60→};
+    61→
+    62→// ─── Format Config ──────────────────────────────────────────────────────────
+    63→
+    64→const FORMATS = [
+    65→  { key: 'png' as const, label: 'PNG', icon: Image, desc: 'Raster', color: 'text-blue-500' },
+    66→  { key: 'jpg' as const, label: 'JPG', icon: Image, desc: 'Social', color: 'text-primary' },
+    67→  { key: 'webp' as const, label: 'WebP', icon: Globe, desc: 'Modern', color: 'text-primary' },
+    68→  { key: 'svg' as const, label: 'SVG', icon: FileCode2, desc: 'Vector', color: 'text-orange-500' },
+    69→  { key: 'pdf' as const, label: 'PDF', icon: FileText, desc: 'Print', color: 'text-red-500' },
+    70→];
+    71→
+    72→const ECC_LEVELS = [
+    73→  { value: 'L' as const, label: 'L', percent: '~7%', desc: 'Low' },
+    74→  { value: 'M' as const, label: 'M', percent: '~15%', desc: 'Medium' },
+    75→  { value: 'Q' as const, label: 'Q', percent: '~25%', desc: 'Quartile' },
+    76→  { value: 'H' as const, label: 'H', percent: '~30%', desc: 'High' },
+    77→];
+    78→
+    79→const SIZE_PRESETS = [
+    80→  { value: 256, label: 'S', desc: '256px' },
+    81→  { value: 512, label: 'M', desc: '512px' },
+    82→  { value: 1024, label: 'L', desc: '1024px' },
+    83→  { value: 2048, label: '2K', desc: '2048px' },
+    84→  { value: 3840, label: '4K', desc: '3840px' },
+    85→];
+    86→
+    87→// ─── Helper: Build CustomQROptions from store ───────────────────────────────
+    88→
+    89→function buildTemplateOptions(store: ReturnType<typeof useTemplateStore.getState>): CustomQROptions {
+    90→  return {
+    91→    data: store.text || 'https://qrendless.pro',
+    92→    errorCorrectionLevel: store.errorCorrection,
+    93→    size: store.downloadSize,
+    94→    foregroundColor: store.dotsColor,
+    95→    backgroundColor: store.backgroundColor,
+    96→    dotStyle: store.dotStyle,
+    97→    dotSizeRatio: 1,
+    98→    dotGapSize: 0,
+    99→    dotCornerRadius: 0,
+   100→    finderStyle: store.finderStyle,
+   101→    finderInnerStyle: store.finderInnerStyle,
+   102→    finderScale: 1,
+   103→    // Finder colors
+   104→    finderColorEnabled: store.cornersSquareColor !== store.dotsColor,
+   105→    finderColor: store.cornersSquareColor,
+   106→    innerEyeColorEnabled: store.cornersDotColor !== store.cornersSquareColor && store.cornersDotColor !== store.dotsColor,
+   107→    innerEyeColor: store.cornersDotColor,
+   108→    // Foreground gradient
+   109→    fgGradientEnabled: store.fgGradientEnabled,
+   110→    fgGradientType: store.fgGradientType,
+   111→    fgGradientStartColor: store.fgGradientStartColor,
+   112→    fgGradientEndColor: store.fgGradientEndColor,
+   113→    fgGradientAngle: Math.floor(Math.random() * 360),
+   114→    // Disable features not in template generator
+   115→    dotColorEnabled: false,
+   116→    dotArrangementEnabled: false,
+   117→    singleDotPatternEnabled: false,
+   118→    finderGradientEnabled: false,
+   119→    bgGradientEnabled: false,
+   120→    bgPattern: 'none',
+   121→    logoEnabled: false,
+   122→    frameEnabled: false,
+   123→    shadowEnabled: false,
+   124→    glowEnabled: false,
+   125→    embossEnabled: false,
+   126→    noiseEnabled: false,
+   127→    qrMargin: 4,
+   128→  };
+   129→}
+   130→
+   131→// ─── Step Indicator ─────────────────────────────────────────────────────────
+   132→
+   133→function StepIndicator({ step, onStepClick }: { step: TemplateStep; onStepClick: (s: TemplateStep) => void }) {
+   134→  const steps = [
+   135→    { n: 1, label: 'Data' },
+   136→    { n: 2, label: 'Design' },
+   137→    { n: 3, label: 'Download' },
+   138→  ];
+   139→
+   140→  return (
+   141→    <div className="flex items-center justify-center gap-1 sm:gap-2">
+   142→      {steps.map((s, i) => (
+   143→        <div key={s.n} className="flex items-center gap-1 sm:gap-2">
+   144→          <button
+   145→            type="button"
+   146→            onClick={() => {
+   147→              // Can only go to completed steps or current step
+   148→              if (s.n <= step) onStepClick(s.n as TemplateStep);
+   149→            }}
+   150→            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium transition-all duration-200 ${
+   151→              s.n === step
+   152→                ? 'bg-primary text-primary-foreground shadow-sm shadow-primary/30'
+   153→                : s.n < step
+   154→                  ? 'bg-primary/10 text-primary hover:bg-primary/20 cursor-pointer'
+   155→                  : 'bg-muted text-muted-foreground cursor-not-allowed'
+   156→            }`}
+   157→          >
+   158→            <span className={`h-5 w-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
+   159→              s.n === step
+   160→                ? 'bg-primary-foreground/20 text-primary-foreground'
+   161→                : s.n < step
+   162→                  ? 'bg-primary/20 text-primary'
+   163→                  : 'bg-muted-foreground/20 text-muted-foreground'
+   164→            }`}>
+   165→              {s.n < step ? '✓' : s.n}
+   166→            </span>
+   167→            <span className="hidden sm:inline">{s.label}</span>
+   168→          </button>
+   169→          {i < steps.length - 1 && (
+   170→            <ChevronRight className={`h-3.5 w-3.5 ${s.n < step ? 'text-primary' : 'text-muted-foreground/50'}`} />
+   171→          )}
+   172→        </div>
+   173→      ))}
+   174→    </div>
+   175→  );
+   176→}
+   177→
+   178→// ─── Color Picker ───────────────────────────────────────────────────────────
+   179→
+   180→function ColorPickerField({
+   181→  label,
+   182→  value,
+   183→  onChange,
+   184→}: {
+   185→  label: string;
+   186→  value: string;
+   187→  onChange: (color: string) => void;
+   188→}) {
+   189→  return (
+   190→    <div className="flex items-center gap-2">
+   191→      <Label className="text-xs text-muted-foreground min-w-[70px]">{label}</Label>
+   192→      <div className="relative">
+   193→        <input
+   194→          type="color"
+   195→          value={value}
+   196→          onChange={(e) => onChange(e.target.value)}
+   197→          className="h-8 w-8 rounded-md border border-border cursor-pointer appearance-none bg-transparent [&::-webkit-color-swatch-wrapper]:p-0.5 [&::-webkit-color-swatch]:rounded-sm"
+   198→        />
+   199→      </div>
+   200→      <Input
+   201→        value={value}
+   202→        onChange={(e) => onChange(e.target.value)}
+   203→        className="h-8 w-[80px] text-xs font-mono"
+   204→        maxLength={7}
+   205→      />
+   206→    </div>
+   207→  );
+   208→}
+   209→
+   210→// ─── QR Preview Component ───────────────────────────────────────────────────
+   211→
+   212→function QRPreview({
+   213→  dataUrl,
+   214→  isGenerating,
+   215→  backgroundColor,
+   216→}: {
+   217→  dataUrl: string | null;
+   218→  isGenerating: boolean;
+   219→  backgroundColor: string;
+   220→}) {
+   221→  if (isGenerating) {
+   222→    return (
+   223→      <div
+   224→        className="w-full aspect-square max-w-[320px] mx-auto rounded-2xl flex items-center justify-center"
+   225→        style={{ backgroundColor }}
+   226→      >
+   227→        <div className="flex flex-col items-center gap-3">
+   228→          <Loader2 className="h-8 w-8 text-muted-foreground animate-spin" />
+   229→          <span className="text-xs text-muted-foreground">Generating...</span>
+   230→        </div>
+   231→      </div>
+   232→    );
+   233→  }
+   234→
+   235→  if (!dataUrl) {
+   236→    return (
+   237→      <div
+   238→        className="w-full aspect-square max-w-[320px] mx-auto rounded-2xl flex items-center justify-center border-2 border-dashed border-border/50"
+   239→        style={{ backgroundColor }}
+   240→      >
+   241→        <div className="flex flex-col items-center gap-3 text-muted-foreground">
+   242→          <QrCode className="h-12 w-12 opacity-30" />
+   243→          <span className="text-xs">Your QR design will appear here</span>
+   244→        </div>
+   245→      </div>
+   246→    );
+   247→  }
+   248→
+   249→  return (
+   250→    <div
+   251→      className="w-full aspect-square max-w-[320px] mx-auto rounded-2xl overflow-hidden shadow-lg shadow-black/5 dark:shadow-black/20"
+   252→      style={{ backgroundColor }}
+   253→    >
+   254→      <img
+   255→        src={dataUrl}
+   256→        alt="Generated QR code"
+   257→        className="w-full h-full object-contain"
+   258→        loading="lazy"
+   259→      />
+   260→    </div>
+   261→  );
+   262→}
+   263→
+   264→// ─── Main Component ─────────────────────────────────────────────────────────
+   265→
+   266→export default function QRTemplateApp() {
+   267→  const store = useTemplateStore();
+   268→  const {
+   269→    step, setStep,
+   270→    text, setText,
+   271→    dotStyle, finderStyle, finderInnerStyle,
+   272→    dotsColor, cornersSquareColor, cornersDotColor,
+   273→    backgroundColor, fgGradientEnabled, fgGradientType,
+   274→    fgGradientStartColor, fgGradientEndColor,
+   275→    errorCorrection, downloadSize, downloadFormat,
+   276→    generateUniqueStyle, generationCount,
+   277→    setDotsColor, setCornersSquareColor, setCornersDotColor,
+   278→    setBackgroundColor, setFgGradientEnabled,
+   279→    setFgGradientType, setFgGradientStartColor, setFgGradientEndColor,
+   280→    setErrorCorrection, setDownloadSize, setDownloadFormat,
+   281→    resetAll,
+   282→  } = store;
+   283→
+   284→  // ── Local State ──
+   285→  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
+   286→  const [isGenerating, setIsGenerating] = useState(false);
+   287→  const [isDownloading, setIsDownloading] = useState(false);
+   288→  const [direction, setDirection] = useState(1);
+   289→  const [copied, setCopied] = useState(false);
+   290→  const [showDownloadPopup, setShowDownloadPopup] = useState(false);
+   291→  const prevStepRef = useRef(step);
+   292→
+   293→  // ── Step Direction Tracking ──
+   294→  useEffect(() => {
+   295→    if (step !== prevStepRef.current) {
+   296→      setDirection(step > prevStepRef.current ? 1 : -1);
+   297→      prevStepRef.current = step;
+   298→    }
+   299→  }, [step]);
+   300→
+   301→  // ── Generate QR Preview ──
+   302→  const generatePreview = useCallback(async () => {
+   303→    if (!text.trim()) return;
+   304→    setIsGenerating(true);
+   305→    try {
+   306→      const options = buildTemplateOptions(useTemplateStore.getState());
+   307→      const result = await generateCustomQR({ ...options, size: 512 });
+   308→      if (result.success && result.dataUrl) {
+   309→        setQrDataUrl(result.dataUrl);
+   310→      } else {
+   311→        logger.warn('template', 'QR generation warning:', result.error || result.warnings);
+   312→        // Still set the data URL if available despite warnings
+   313→        if (result.dataUrl) setQrDataUrl(result.dataUrl);
+   314→      }
+   315→    } catch (err) {
+   316→      logger.error('template', 'QR generation failed:', err);
+   317→      toast.error('Failed to generate QR code. Try a different style.');
+   318→    } finally {
+   319→      setIsGenerating(false);
+   320→    }
+   321→  }, [text]);
+   322→
+   323→  // ── Auto-generate on style change (Step 2 & 3) ──
+   324→  useEffect(() => {
+   325→    if (step >= 2 && text.trim()) {
+   326→      generatePreview();
+   327→    }
+   328→  }, [step, dotStyle, finderStyle, finderInnerStyle, dotsColor, cornersSquareColor, cornersDotColor, backgroundColor, fgGradientEnabled, fgGradientType, fgGradientStartColor, fgGradientEndColor, errorCorrection, generatePreview, text]);
+   329→
+   330→  // ── Handle Generate New Design ──
+   331→  const handleGenerate = useCallback(() => {
+   332→    generateUniqueStyle();
+   333→    // The useEffect above will trigger re-render with new style
+   334→  }, [generateUniqueStyle]);
+   335→
+   336→  // ── Handle Step Navigation ──
+   337→  const goToStep = useCallback((newStep: TemplateStep) => {
+   338→    // Validation
+   339→    if (newStep === 2 && !text.trim()) {
+   340→      toast.error('Please enter some text or URL first');
+   341→      return;
+   342→    }
+   343→    if (newStep === 3 && !qrDataUrl) {
+   344→      toast.error('Please generate a design first');
+   345→      return;
+   346→    }
+   347→    setStep(newStep);
+   348→  }, [text, qrDataUrl, setStep]);
+   349→
+   350→  // ── Handle Download ──
+   351→  const handleDownload = useCallback(async (format: 'png' | 'jpg' | 'webp' | 'svg' | 'pdf') => {
+   352→    if (!text.trim()) return;
+   353→    setIsDownloading(true);
+   354→    try {
+   355→      const options = buildTemplateOptions(useTemplateStore.getState());
+   356→      const filename = `qrendless-template-${Date.now()}`;
+   357→      await downloadCustomFormat({ ...options, format, filename });
+   358→      toast.success(`Downloaded as ${format.toUpperCase()}`);
+   359→    } catch (err) {
+   360→      logger.error('template', 'Download failed:', err);
+   361→      toast.error('Download failed. Please try again.');
+   362→    } finally {
+   363→      setIsDownloading(false);
+   364→    }
+   365→  }, [text]);
+   366→
+   367→  // ── Handle Copy ──
+   368→  const handleCopy = useCallback(async () => {
+   369→    if (!qrDataUrl) return;
+   370→    try {
+   371→      const response = await fetch(qrDataUrl);
+   372→      const blob = await response.blob();
+   373→      await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })]);
+   374→      setCopied(true);
+   375→      toast.success('QR code copied to clipboard');
+   376→      setTimeout(() => setCopied(false), 2000);
+   377→    } catch (err) {
+   378→      logger.warn('template', 'Copy failed:', err);
+   379→      toast.error('Copy failed. Try downloading instead.');
+   380→    }
+   381→  }, [qrDataUrl]);
+   382→
+   383→  // ── Handle Start Over ──
+   384→  const handleStartOver = useCallback(() => {
+   385→    resetAll();
+   386→    setQrDataUrl(null);
+   387→    setShowDownloadPopup(false);
+   388→  }, [resetAll]);
+   389→
+   390→  // ── Style name display ──
+   391→  const styleLabel = useMemo(() => {
+   392→    const parts: string[] = [];
+   393→    if (dotStyle !== 'square') parts.push(dotStyle);
+   394→    if (finderStyle !== 'square') parts.push(finderStyle);
+   395→    if (finderInnerStyle !== 'square') parts.push(finderInnerStyle);
+   396→    if (fgGradientEnabled) parts.push('gradient');
+   397→    return parts.length > 0 ? parts.join(' · ') : 'Default';
+   398→  }, [dotStyle, finderStyle, finderInnerStyle, fgGradientEnabled]);
+   399→
+   400→  return (
+   401→    <QRErrorBoundary toolLabel="QR Template Generator" onReset={handleStartOver} logPrefix="[Template ErrorBoundary]">
+   402→      <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth">
+   403→        <div className="max-w-lg mx-auto px-4 sm:px-6 py-8 sm:py-12">
+   404→          {/* Header */}
+   405→          <div className="text-center mb-8">
+   406→            <div className="inline-flex items-center justify-center h-12 w-12 rounded-xl bg-primary/10 dark:bg-primary/15 mb-3">
+   407→              <Wand2 className="h-6 w-6 text-primary dark:text-foreground" />
+   408→            </div>
+   409→            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+   410→              QR Template Generator
+   411→            </h1>
+   412→            <p className="text-sm text-muted-foreground mt-1.5">
+   413→              Input your data, generate unlimited unique designs, download your favorite
+   414→            </p>
+   415→          </div>
+   416→
+   417→          {/* Step Indicator */}
+   418→          <div className="mb-8">
+   419→            <StepIndicator step={step} onStepClick={goToStep} />
+   420→          </div>
+   421→
+   422→          {/* Step Content */}
+   423→          <AnimatePresence mode="wait" custom={direction}>
+   424→            {/* ─── STEP 1: Input Your Data ─────────────────────────────────── */}
+   425→            {step === 1 && (
+   426→              <motion.div
+   427→                key="step-1"
+   428→                custom={direction}
+   429→                variants={stepVariants}
+   430→                initial="enter"
+   431→                animate="center"
+   432→                exit="exit"
+   433→                className="space-y-6"
+   434→              >
+   435→                <div className="text-center mb-2">
+   436→                  <h2 className="text-lg font-bold text-foreground">Input Your Data</h2>
+   437→                  <p className="text-xs text-muted-foreground mt-1">
+   438→                    Enter any URL, email, phone number, or plain text
+   439→                  </p>
+   440→                </div>
+   441→
+   442→                {/* Universal Text Input */}
+   443→                <div className="space-y-3">
+   444→                  <div className="relative">
+   445→                    <textarea
+   446→                      value={text}
+   447→                      onChange={(e) => setText(e.target.value)}
+   448→                      placeholder="Enter URL, email, phone, or any text..."
+   449→                      rows={4}
+   450→                      className="w-full rounded-xl border border-border bg-card px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 resize-none transition-all"
+   451→                      maxLength={2048}
+   452→                    />
+   453→                    <span className="absolute bottom-2 right-3 text-[10px] text-muted-foreground/50">
+   454→                      {text.length}/2048
+   455→                    </span>
+   456→                  </div>
+   457→
+   458→                  {/* Quick-fill buttons */}
+   459→                  <div className="flex flex-wrap gap-1.5">
+   460→                    {[
+   461→                      { label: 'URL', value: 'https://example.com' },
+   462→                      { label: 'Email', value: 'mailto:hello@example.com' },
+   463→                      { label: 'Phone', value: 'tel:+1234567890' },
+   464→                      { label: 'WiFi', value: 'WIFI:T:WPA;S:MyNetwork;P:password;;' },
+   465→                    ].map((qf) => (
+   466→                      <button
+   467→                        key={qf.label}
+   468→                        type="button"
+   469→                        onClick={() => setText(qf.value)}
+   470→                        className="px-2 py-1 text-[10px] rounded-full bg-muted hover:bg-accent text-muted-foreground hover:text-foreground transition-colors"
+   471→                      >
+   472→                        {qf.label}
+   473→                      </button>
+   474→                    ))}
+   475→                  </div>
+   476→                </div>
+   477→
+   478→                {/* Start Designing Button */}
+   479→                <Button
+   480→                  onClick={() => {
+   481→                    if (!text.trim()) {
+   482→                      toast.error('Please enter some text or URL first');
+   483→                      return;
+   484→                    }
+   485→                    generateUniqueStyle();
+   486→                    goToStep(2);
+   487→                  }}
+   488→                  className="w-full h-12 rounded-xl text-sm font-semibold gap-2"
+   489→                  size="lg"
+   490→                  disabled={!text.trim()}
+   491→                >
+   492→                  <Sparkles className="h-4 w-4" />
+   493→                  Start Designing
+   494→                  <ArrowRight className="h-4 w-4" />
+   495→                </Button>
+   496→              </motion.div>
+   497→            )}
+   498→
+   499→            {/* ─── STEP 2: Generate Your Design ────────────────────────────── */}
+   500→            {step === 2 && (
+   501→              <motion.div
+   502→                key="step-2"
+   503→                custom={direction}
+   504→                variants={stepVariants}
+   505→                initial="enter"
+   506→                animate="center"
+   507→                exit="exit"
+   508→                className="space-y-6"
+   509→              >
+   510→                <div className="text-center mb-2">
+   511→                  <h2 className="text-lg font-bold text-foreground">Generate Your Design</h2>
+   512→                  <p className="text-xs text-muted-foreground mt-1">
+   513→                    Click the button for a new unique design — never the same twice!
+   514→                  </p>
+   515→                </div>
+   516→
+   517→                {/* QR Preview */}
+   518→                <QRPreview
+   519→                  dataUrl={qrDataUrl}
+   520→                  isGenerating={isGenerating}
+   521→                  backgroundColor={backgroundColor}
+   522→                />
+   523→
+   524→                {/* Style Info Badge */}
+   525→                {qrDataUrl && (
+   526→                  <motion.div
+   527→                    initial={{ opacity: 0, y: 8 }}
+   528→                    animate={{ opacity: 1, y: 0 }}
+   529→                    className="flex flex-wrap items-center justify-center gap-1.5"
+   530→                  >
+   531→                    <Badge variant="outline" className="text-[10px] px-2 py-0.5 border-0 bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground">
+   532→                      {dotStyle}
+   533→                    </Badge>
+   534→                    <Badge variant="outline" className="text-[10px] px-2 py-0.5 border-0 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
+   535→                      {finderStyle}
+   536→                    </Badge>
+   537→                    <Badge variant="outline" className="text-[10px] px-2 py-0.5 border-0 bg-amber-500/10 text-amber-700 dark:text-amber-300">
+   538→                      #{generationCount} design
+   539→                    </Badge>
+   540→                    {fgGradientEnabled && (
+   541→                      <Badge variant="outline" className="text-[10px] px-2 py-0.5 border-0 bg-purple-500/10 text-purple-700 dark:text-purple-300">
+   542→                        gradient
+   543→                      </Badge>
+   544→                    )}
+   545→                  </motion.div>
+   546→                )}
+   547→
+   548→                {/* Color Preview Strip */}
+   549→                {qrDataUrl && (
+   550→                  <div className="flex items-center justify-center gap-2">
+   551→                    <div className="flex items-center gap-1">
+   552→                      <div className="h-4 w-4 rounded-full border border-border/50" style={{ backgroundColor: dotsColor }} />
+   553→                      <span className="text-[10px] text-muted-foreground">Dots</span>
+   554→                    </div>
+   555→                    <div className="flex items-center gap-1">
+   556→                      <div className="h-4 w-4 rounded-full border border-border/50" style={{ backgroundColor: cornersSquareColor }} />
+   557→                      <span className="text-[10px] text-muted-foreground">Eyes</span>
+   558→                    </div>
+   559→                    <div className="flex items-center gap-1">
+   560→                      <div className="h-4 w-4 rounded-full border border-border/50" style={{ backgroundColor: cornersDotColor }} />
+   561→                      <span className="text-[10px] text-muted-foreground">Inner</span>
+   562→                    </div>
+   563→                    <div className="flex items-center gap-1">
+   564→                      <div className="h-4 w-4 rounded-full border border-border/50" style={{ backgroundColor }} />
+   565→                      <span className="text-[10px] text-muted-foreground">BG</span>
+   566→                    </div>
+   567→                  </div>
+   568→                )}
+   569→
+   570→                {/* Generate Button — the star of the show */}
+   571→                <Button
+   572→                  onClick={handleGenerate}
+   573→                  className="w-full h-14 rounded-xl text-base font-bold gap-2.5 bg-gradient-to-r from-primary via-primary to-primary/80 hover:from-primary/90 hover:via-primary/90 hover:to-primary/70 shadow-lg shadow-primary/20 transition-all active:scale-[0.98]"
+   574→                  size="lg"
+   575→                  disabled={isGenerating}
+   576→                >
+   577→                  <motion.div
+   578→                    animate={{ rotate: isGenerating ? 360 : 0 }}
+   579→                    transition={{ duration: 0.5, repeat: isGenerating ? Infinity : 0, ease: 'linear' }}
+   580→                  >
+   581→                    {isGenerating ? <Loader2 className="h-5 w-5" /> : <Sparkles className="h-5 w-5" />}
+   582→                  </motion.div>
+   583→                  ✨ Generate New Design
+   584→                </Button>
+   585→
+   586→                {/* Navigation Buttons */}
+   587→                <div className="flex gap-3">
+   588→                  <Button
+   589→                    variant="outline"
+   590→                    onClick={() => goToStep(1)}
+   591→                    className="flex-1 h-11 rounded-xl gap-1.5"
+   592→                  >
+   593→                    <ArrowLeft className="h-4 w-4" />
+   594→                    Back
+   595→                  </Button>
+   596→                  <Button
+   597→                    onClick={() => goToStep(3)}
+   598→                    className="flex-1 h-11 rounded-xl gap-1.5"
+   599→                    disabled={!qrDataUrl}
+   600→                  >
+   601→                    Approve Design & Download
+   602→                    <ArrowRight className="h-4 w-4" />
+   603→                  </Button>
+   604→                </div>
+   605→              </motion.div>
+   606→            )}
+   607→
+   608→            {/* ─── STEP 3: Download & Settings ─────────────────────────────── */}
+   609→            {step === 3 && (
+   610→              <motion.div
+   611→                key="step-3"
+   612→                custom={direction}
+   613→                variants={stepVariants}
+   614→                initial="enter"
+   615→                animate="center"
+   616→                exit="exit"
+   617→                className="space-y-6"
+   618→              >
+   619→                <div className="text-center mb-2">
+   620→                  <h2 className="text-lg font-bold text-foreground">Download & Settings</h2>
+   621→                  <p className="text-xs text-muted-foreground mt-1">
+   622→                    Download your QR or tweak colors before saving
+   623→                  </p>
+   624→                </div>
+   625→
+   626→                {/* Final QR Preview */}
+   627→                <QRPreview
+   628→                  dataUrl={qrDataUrl}
+   629→                  isGenerating={isGenerating}
+   630→                  backgroundColor={backgroundColor}
+   631→                />
+   632→
+   633→                {/* Quick Actions */}
+   634→                <div className="flex gap-2">
+   635→                  <Button
+   636→                    onClick={handleCopy}
+   637→                    variant="outline"
+   638→                    className="flex-1 h-10 rounded-xl gap-1.5 text-xs"
+   639→                    disabled={!qrDataUrl || copied}
+   640→                  >
+   641→                    {copied ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
+   642→                    {copied ? 'Copied!' : 'Copy'}
+   643→                  </Button>
+   644→                  <Button
+   645→                    onClick={() => goToStep(2)}
+   646→                    variant="outline"
+   647→                    className="flex-1 h-10 rounded-xl gap-1.5 text-xs"
+   648→                  >
+   649→                    <RefreshCw className="h-3.5 w-3.5" />
+   650→                    More Designs
+   651→                  </Button>
+   652→                </div>
+   653→
+   654→                {/* ─── Settings Card ─────────────────────────────────────── */}
+   655→                <div className="rounded-xl border border-border/50 bg-card overflow-hidden">
+   656→                  {/* Color Tweaks */}
+   657→                  <div className="p-4 space-y-3 border-b border-border/30">
+   658→                    <div className="flex items-center gap-2 mb-2">
+   659→                      <Palette className="h-4 w-4 text-primary" />
+   660→                      <span className="text-xs font-semibold text-foreground">Color Tweaks</span>
+   661→                    </div>
+   662→                    <ColorPickerField label="Dots" value={dotsColor} onChange={setDotsColor} />
+   663→                    <ColorPickerField label="Outer Eyes" value={cornersSquareColor} onChange={setCornersSquareColor} />
+   664→                    <ColorPickerField label="Inner Eyes" value={cornersDotColor} onChange={setCornersDotColor} />
+   665→                    <ColorPickerField label="Background" value={backgroundColor} onChange={setBackgroundColor} />
+   666→
+   667→                    {/* Gradient Toggle */}
+   668→                    <div className="flex items-center justify-between pt-1">
+   669→                      <Label className="text-xs text-muted-foreground">Foreground Gradient</Label>
+   670→                      <button
+   671→                        type="button"
+   672→                        onClick={() => setFgGradientEnabled(!fgGradientEnabled)}
+   673→                        className={`relative h-6 w-11 rounded-full transition-colors duration-200 ${
+   674→                          fgGradientEnabled ? 'bg-primary' : 'bg-muted'
+   675→                        }`}
+   676→                      >
+   677→                        <div className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200 ${
+   678→                          fgGradientEnabled ? 'translate-x-[22px]' : 'translate-x-0.5'
+   679→                        }`} />
+   680→                      </button>
+   681→                    </div>
+   682→
+   683→                    {fgGradientEnabled && (
+   684→                      <motion.div
+   685→                        initial={{ opacity: 0, height: 0 }}
+   686→                        animate={{ opacity: 1, height: 'auto' }}
+   687→                        exit={{ opacity: 0, height: 0 }}
+   688→                        className="space-y-3 pl-2 border-l-2 border-primary/20"
+   689→                      >
+   690→                        <ColorPickerField label="Start" value={fgGradientStartColor} onChange={setFgGradientStartColor} />
+   691→                        <ColorPickerField label="End" value={fgGradientEndColor} onChange={setFgGradientEndColor} />
+   692→                      </motion.div>
+   693→                    )}
+   694→                  </div>
+   695→
+   696→                  {/* Error Correction */}
+   697→                  <div className="p-4 border-b border-border/30">
+   698→                    <div className="flex items-center gap-2 mb-2">
+   699→                      <Shield className="h-4 w-4 text-primary" />
+   700→                      <span className="text-xs font-semibold text-foreground">Error Correction</span>
+   701→                    </div>
+   702→                    <div className="grid grid-cols-4 gap-1.5">
+   703→                      {ECC_LEVELS.map((level) => (
+   704→                        <button
+   705→                          key={level.value}
+   706→                          type="button"
+   707→                          onClick={() => setErrorCorrection(level.value)}
+   708→                          className={`flex flex-col items-center p-2 rounded-lg border transition-all text-center ${
+   709→                            errorCorrection === level.value
+   710→                              ? 'border-primary bg-primary/10 text-primary dark:text-foreground'
+   711→                              : 'border-border/50 bg-transparent text-muted-foreground hover:bg-accent/50'
+   712→                          }`}
+   713→                        >
+   714→                          <span className="text-sm font-bold">{level.label}</span>
+   715→                          <span className="text-[9px] opacity-70">{level.desc}</span>
+   716→                        </button>
+   717→                      ))}
+   718→                    </div>
+   719→                  </div>
+   720→
+   721→                  {/* Size Selection */}
+   722→                  <div className="p-4 border-b border-border/30">
+   723→                    <div className="flex items-center gap-2 mb-2">
+   724→                      <QrCode className="h-4 w-4 text-primary" />
+   725→                      <span className="text-xs font-semibold text-foreground">Download Size</span>
+   726→                    </div>
+   727→                    <div className="grid grid-cols-5 gap-1.5">
+   728→                      {SIZE_PRESETS.map((preset) => (
+   729→                        <button
+   730→                          key={preset.value}
+   731→                          type="button"
+   732→                          onClick={() => setDownloadSize(preset.value)}
+   733→                          className={`flex flex-col items-center p-2 rounded-lg border transition-all text-center ${
+   734→                            downloadSize === preset.value
+   735→                              ? 'border-primary bg-primary/10 text-primary dark:text-foreground'
+   736→                              : 'border-border/50 bg-transparent text-muted-foreground hover:bg-accent/50'
+   737→                          }`}
+   738→                        >
+   739→                          <span className="text-sm font-bold">{preset.label}</span>
+   740→                          <span className="text-[9px] opacity-70">{preset.desc}</span>
+   741→                        </button>
+   742→                      ))}
+   743→                    </div>
+   744→                  </div>
+   745→
+   746→                  {/* Download Format */}
+   747→                  <div className="p-4">
+   748→                    <div className="flex items-center gap-2 mb-3">
+   749→                      <Download className="h-4 w-4 text-primary" />
+   750→                      <span className="text-xs font-semibold text-foreground">Download Format</span>
+   751→                    </div>
+   752→                    <div className="grid grid-cols-5 gap-1.5 mb-4">
+   753→                      {FORMATS.map((fmt) => {
+   754→                        const Icon = fmt.icon;
+   755→                        return (
+   756→                          <button
+   757→                            key={fmt.key}
+   758→                            type="button"
+   759→                            onClick={() => setDownloadFormat(fmt.key)}
+   760→                            className={`flex flex-col items-center p-2 rounded-lg border transition-all text-center ${
+   761→                              downloadFormat === fmt.key
+   762→                                ? 'border-primary bg-primary/10 text-primary dark:text-foreground'
+   763→                                : 'border-border/50 bg-transparent text-muted-foreground hover:bg-accent/50'
+   764→                            }`}
+   765→                          >
+   766→                            <Icon className={`h-4 w-4 mb-0.5 ${fmt.color}`} />
+   767→                            <span className="text-[10px] font-bold">{fmt.label}</span>
+   768→                          </button>
+   769→                        );
+   770→                      })}
+   771→                    </div>
+   772→
+   773→                    {/* Download Button */}
+   774→                    <Button
+   775→                      onClick={() => handleDownload(downloadFormat)}
+   776→                      className="w-full h-12 rounded-xl text-sm font-semibold gap-2"
+   777→                      size="lg"
+   778→                      disabled={isDownloading || !qrDataUrl}
+   779→                    >
+   780→                      {isDownloading ? (
+   781→                        <Loader2 className="h-4 w-4 animate-spin" />
+   782→                      ) : (
+   783→                        <Download className="h-4 w-4" />
+   784→                      )}
+   785→                      Download {downloadFormat.toUpperCase()}
+   786→                    </Button>
+   787→                  </div>
+   788→                </div>
+   789→
+   790→                {/* Back & Start Over */}
+   791→                <div className="flex gap-3">
+   792→                  <Button
+   793→                    variant="outline"
+   794→                    onClick={() => goToStep(2)}
+   795→                    className="flex-1 h-11 rounded-xl gap-1.5"
+   796→                  >
+   797→                    <ArrowLeft className="h-4 w-4" />
+   798→                    Back to Designs
+   799→                  </Button>
+   800→                  <Button
+   801→                    variant="ghost"
+   802→                    onClick={handleStartOver}
+   803→                    className="flex-1 h-11 rounded-xl gap-1.5 text-muted-foreground"
+   804→                  >
+   805→                    <RotateCcw className="h-4 w-4" />
+   806→                    Start Over
+   807→                  </Button>
+   808→                </div>
+   809→
+   810→                {/* Privacy Badge */}
+   811→                <div className="flex justify-center pt-2 pb-4">
+   812→                  <Badge variant="outline" className="text-[10px] px-3 py-1 rounded-full border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-300">
+   813→                    <Shield className="h-3 w-3 mr-1" />
+   814→                    100% browser-based — your data never leaves your device
+   815→                  </Badge>
+   816→                </div>
+   817→              </motion.div>
+   818→            )}
+   819→          </AnimatePresence>
+   820→        </div>
+   821→      </div>
+   822→    </QRErrorBoundary>
+   823→  );
+   824→}
+   825→

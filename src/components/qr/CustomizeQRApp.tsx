@@ -3,9 +3,7 @@
 import { useCallback, useEffect, useRef, useState, startTransition } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  QrCode,
   Shield,
-  Zap,
   Download,
   Copy,
   Palette,
@@ -14,7 +12,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { useCustomizeStore } from '@/lib/customize-store';
-import { QR_TYPES, CATEGORIES, getTypeById } from '@/lib/qr-types';
+import { QR_TYPES, getTypeById } from '@/lib/qr-types';
 import { generateCustomQR, isSvgTemplateFrame } from '@/lib/qr-custom-renderer';
 import type { CustomQROptions } from '@/lib/qr-custom-renderer';
 import { QR_FRAME_TEMPLATES, FRAME_FONTS_GOOGLE_URL } from '@/lib/qr-frame-templates';
@@ -286,7 +284,7 @@ function Footer() {
             🔒 Zero-knowledge · No server processing · Your data never leaves your device
           </p>
           <p className="text-xs sm:text-xs text-muted-foreground/40">
-            QREndless · Premium QR Customization
+            QREndlessPro · Premium QR Customization
           </p>
         </div>
       </div>
@@ -357,7 +355,7 @@ function BottomActionBar() {
       toast.error('Download failed', { description: 'Could not load export module. Check your connection or browser extensions.' });
       return;
     }
-    const fname = `qrendless-custom-${downloadFormat}`;
+    const fname = `qrendlesspro-custom-${downloadFormat}`;
     try {
       switch (downloadFormat) {
         case 'png':

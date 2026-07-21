@@ -22,7 +22,6 @@ import {
   ArrowRight,
   Lock,
   Globe,
-  Image as ImageIcon,
   ScanLine,
   Sparkles,
   Maximize2,
@@ -33,32 +32,24 @@ import {
   Layers,
   FileImage,
   Cpu,
-  Smartphone,
   Printer,
   Monitor,
   ZoomIn,
-  RefreshCw,
-  ToggleLeft,
   Grid3x3,
-  Share2,
   PenTool,
   CircleDot,
   FileCode2,
   XCircle,
-  Package,
   Factory,
   ShoppingCart,
-  Truck,
-  HeartPulse,
-  Ticket,
   GraduationCap,
-  Building2,
-  FolderArchive,
 } from 'lucide-react';
 import { fadeUp, staggerContainer, staggerChild } from '@/lib/animation-variants';
 import PremiumFooter from '@/components/shared/PremiumFooter';
 import { useInViewViewport } from '@/lib/scroll-root-context';
 import { SectionWrapper } from '@/components/shared/SectionWrapper';
+import { RelatedToolsSection } from '@/components/shared/RelatedToolsSection';
+import { QRDemoImageHero } from '@/components/shared/QRDemoImageHero';
 
 // ─── Section Header ──────────────────────────────────────────────────────────
 
@@ -304,7 +295,7 @@ function JsonLdSchemas() {
   const softwareSchema = {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
-    name: 'QREndless QR Code Enhancer',
+    name: 'QREndlessPro QR Code Enhancer',
     applicationCategory: 'UtilitiesApplication',
     operatingSystem: 'Web',
     offers: {
@@ -536,7 +527,7 @@ function EnhancementFeaturesSection() {
         description="Every enhancement is applied automatically. No configuration needed — just upload and get a perfect QR code."
       />
       <div className="space-y-8">
-        {features.map((feature, idx) => {
+        {features.map((feature, _idx) => {
           const Icon = feature.icon;
           return (
             <motion.div
@@ -934,7 +925,7 @@ function UseCasesSection() {
             QR Code Enhancement for Every Industry
           </h2>
           <p className="text-emerald-300/80 max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
-            From print shops to factories, see how professionals use QREndless enhancer to fix, upscale, and export QR codes faster.
+            From print shops to factories, see how professionals use QREndlessPro enhancer to fix, upscale, and export QR codes faster.
           </p>
         </div>
         <motion.div
@@ -1258,7 +1249,7 @@ function FinalCTASection() {
           })}
         </div>
         <p className="text-emerald-300/60 text-xs">
-          QREndless PRO · 100% Browser-Based Enhancement · No Server Processing · Your Data Never Leaves Your Device
+          QREndlessPro · 100% Browser-Based Enhancement · No Server Processing · Your Data Never Leaves Your Device
         </p>
       </div>
     </section>
@@ -1302,6 +1293,7 @@ export default function EnhancerLandingPage() {
               </p>
             </div>
           </section>
+          <QRDemoImageHero currentMode="converter" />
           <HowItWorksSection />
           <EnhancementFeaturesSection />
           <DownloadFormatsSection />
@@ -1313,6 +1305,7 @@ export default function EnhancerLandingPage() {
           <ProblemsSolvedSection />
           <FreeFeaturesSection />
           <FAQSection />
+          <RelatedToolsSection currentMode="converter" />
           <FinalCTASection />
         </div>
       )}

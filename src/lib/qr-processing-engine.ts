@@ -21,10 +21,6 @@ import {
   THUMBNAIL_JPEG_QUALITY,
   PREVIEW_MAX_PX,
   PREVIEW_JPEG_QUALITY,
-  MAX_ITEMS,
-  type ErrorCorrection,
-  type EnhancementType,
-  type ItemStatus,
 } from '@/lib/converter-store';
 import {
   ALLOWED_IMAGE_TYPES,
@@ -38,11 +34,6 @@ import { logger } from '@/lib/logger';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-export interface FileProcessResult {
-  id: string;
-  success: boolean;
-  error?: string;
-}
 
 // ─── Utility Functions ────────────────────────────────────────────────────────
 
@@ -54,7 +45,7 @@ export interface FileProcessResult {
  * Now uses MessageChannel as the primary mechanism (fires in background
  * tabs) with requestAnimationFrame as a secondary paint-allowing step.
  */
-export function yieldToMainThread(): Promise<void> {
+function yieldToMainThread(): Promise<void> {
   return new Promise((resolve) => {
     // MessageChannel fires even in background tabs (unlike rAF)
     const channel = new MessageChannel();
@@ -565,11 +556,6 @@ export function cancelBulkProcessing(): void {
   }
 }
 
-/** Check if bulk processing is currently active */
-export function isBulkProcessingActive(): boolean {
-  return useConverterStore.getState().isBulkProcessing;
-}
-
 /**
  * Process files for QR enhancement — NON-BLOCKING, CANCELLABLE, MEMORY-SAFE
  *
@@ -991,77 +977,4 @@ export async function regenerateItem(id: string, generation: number): Promise<nu
   return gen;
 }
 
-/** Get current regeneration generation counter */
-export function getRegenerationGeneration(): number {
-  return _regenerationGeneration;
-}
 
-/** Increment and return new generation counter (for cancelling stale work) */
-export function nextRegenerationGeneration(): number {
-  return ++_regenerationGeneration;
-}
-
-// ─── Stress Test Generator ────────────────────────────────────────────────────
-
-/**
- * Generate dummy File objects for stress testing.
- *
- * v10 FIX: Previous version created ALL files synchronously in a loop,
- * allocating ~1MB per file. For 199 files that's ~200MB upfront.
- * Now creates files ONE AT A TIME and yields between them to allow GC
- * to reclaim intermediate canvases. Uses Blob constructor directly
- * instead of toDataURL + atob to avoid double-allocation.
- */
-export async function generateStressTestFiles(count: number): Promise<File[]> {
-  const files: File[] = [];
-
-  for (let i = 0; i < count; i++) {
-    const canvas = document.createElement('canvas');
-    canvas.width = 500;
-    canvas.height = 500;
-    const ctx = canvas.getContext('2d')!;
-    // White background
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(0, 0, 500, 500);
-    // Black QR-like pattern (21x21 modules)
-    const moduleSize = Math.floor(500 / 25);
-    const offset = Math.floor((500 - moduleSize * 21) / 2);
-    ctx.fillStyle = '#000000';
-    // Finder patterns (top-left, top-right, bottom-left)
-    for (const [ox, oy] of [[0, 0], [18, 0], [0, 18]]) {
-      const x = offset + (ox * moduleSize);
-      const y = offset + (oy * moduleSize);
-      ctx.fillRect(x, y, moduleSize * 7, moduleSize * 7);
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(x + moduleSize, y + moduleSize, moduleSize * 5, moduleSize * 5);
-      ctx.fillStyle = '#000000';
-      ctx.fillRect(x + moduleSize * 2, y + moduleSize * 2, moduleSize * 3, moduleSize * 3);
-    }
-    // Random data modules
-    for (let row = 0; row < 21; row++) {
-      for (let col = 0; col < 21; col++) {
-        if ((row < 7 && col < 7) || (row < 7 && col > 13) || (row > 13 && col < 7)) continue;
-        if (Math.random() > 0.5) {
-          ctx.fillRect(offset + col * moduleSize, offset + row * moduleSize, moduleSize, moduleSize);
-        }
-      }
-    }
-
-    // Convert canvas → Blob → File (avoids toDataURL + atob double allocation)
-    const blob: Blob = await new Promise<Blob>((resolve) => {
-      canvas.toBlob((b) => resolve(b ?? new Blob()), 'image/png');
-    });
-    files.push(new File([blob], `stress-test-qr-${i + 1}.png`, { type: 'image/png' }));
-
-    // Release canvas memory immediately
-    canvas.width = 0;
-    canvas.height = 0;
-
-    // Yield every 10 files to allow GC
-    if (i % 10 === 9) {
-      await yieldToMainThread();
-    }
-  }
-
-  return files;
-}

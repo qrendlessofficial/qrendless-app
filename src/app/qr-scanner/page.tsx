@@ -10,7 +10,7 @@ import type { Metadata } from 'next';
 import AppPage from '../page';
 
 export const metadata: Metadata = {
-  title: 'Free QR Code & Barcode Scanner — 13+ Formats, Camera & Bulk | QREndless',
+  title: 'Free QR Code & Barcode Scanner — 13+ Formats, Camera & Bulk | QREndlessPro',
   description:
     'Scan QR codes and barcodes from images or camera. 13+ formats, bulk scanning, CSV export, PII masking. 100% browser-based, free, no sign-up.',
   keywords: [
@@ -26,16 +26,16 @@ export const metadata: Metadata = {
     canonical: 'https://qrendless.pro/qr-scanner',
   },
   openGraph: {
-    title: 'Free QR Code & Barcode Scanner — 13+ Formats | QREndless',
+    title: 'Free QR Code & Barcode Scanner — 13+ Formats | QREndlessPro',
     description:
       'Scan QR codes and barcodes from images or camera. 13+ formats, bulk scanning, CSV export, PII masking. Free, no sign-up.',
     url: 'https://qrendless.pro/qr-scanner',
-    siteName: 'QREndless',
+    siteName: 'QREndlessPro',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free QR Code & Barcode Scanner | QREndless',
+    title: 'Free QR Code & Barcode Scanner | QREndlessPro',
     description:
       'Scan QR codes and barcodes from images or camera. 13+ formats. Free, no sign-up.',
   },

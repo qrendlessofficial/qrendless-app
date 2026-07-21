@@ -38,7 +38,7 @@ type Dictionary = Record<string, string>;
 // ─── English (source-of-truth — every key MUST exist here) ──────────────────
 const en: Dictionary = {
   // App shell
-  'app.name': 'QREndless',
+  'app.name': 'QREndlessPro',
   'app.tagline': 'Premium QR Code Studio',
   'nav.home': 'Home',
   'nav.generator': 'Generator',
@@ -353,7 +353,7 @@ const pt: Dictionary = {
   'common.cancel': 'Cancelar',
 };
 
-export const LOCALES: Record<LocaleCode, { name: string; dict: Dictionary }> = {
+const LOCALES: Record<LocaleCode, { name: string; dict: Dictionary }> = {
   en: { name: 'English', dict: en },
   es: { name: 'Español', dict: es },
   fr: { name: 'Français', dict: fr },

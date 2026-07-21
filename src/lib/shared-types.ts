@@ -21,20 +21,6 @@ export type AppStep = 'choose-type' | 'enter-data' | 'download';
 
 export type ErrorCorrection = 'L' | 'M' | 'Q' | 'H';
 
-// ─── Restyle-Specific Types ──────────────────────────────────────────────────
-// Prefixed with "Restyle" to avoid collision with customize-store's richer types.
-// customize-store has DotStyle (61 options) and GradientType (5 options including
-// conic/diamond/spiral); restyle has smaller subsets.
-
-/** 6-option dot style for the Restyle tool (vs 61 in Customize) */
-export type RestyleDotStyle = 'square' | 'rounded' | 'dots' | 'classy' | 'classy-rounded' | 'extra-rounded';
-
-/** 3-option gradient type for the Restyle tool (vs 5 in Customize) */
-export type RestyleGradientType = 'none' | 'linear' | 'radial';
-
-/** Unified corner style for the Restyle tool (was CornerStyle/CornerSquareStyle/CornerDotStyle) */
-export type RestyleCornerStyle = 'square' | 'dot' | 'extra-rounded';
-
 // ─── Download Format ─────────────────────────────────────────────────────────
 // Unified superset of ExportFormat (qr-protect-store) and OutputFormat (converter-store).
 // Also matches the format used in qr-store.ts.

@@ -76,23 +76,6 @@ export function downloadSizeToVisualPercent(size: number): number {
 }
 
 /**
- * Convert download size (px) to visual pixel size within a container.
- * Used by PrintSizeSelector interactive canvas.
- */
-export function downloadSizeToVisualPixels(size: number, containerSize: number): number {
-  return downloadSizeToVisualFraction(size) * containerSize;
-}
-
-/**
- * Convert visual pixel size back to download size (px).
- * Inverse of downloadSizeToVisualPixels — used for drag-to-resize in PrintSizeSelector.
- */
-export function visualPixelsToDownloadSize(visualSize: number, containerSize: number): number {
-  const fraction = containerSize > 0 ? visualSize / containerSize : 0;
-  return visualFractionToDownloadSize(fraction);
-}
-
-/**
  * Get the size label (S/M/L/XL) for a given download size.
  * Used for display purposes only — visual scaling is always continuous.
  */
@@ -115,7 +98,7 @@ export const SIZE_MAX = 4096;
 
 // ─── Step sizes for +/- buttons ────────────────────────────────────────────────
 
-export const SIZE_STEPS = [0, 21, 64, 128, 192, 256, 384, 512, 768, 1024, 1536, 2048, 2560, 3072, 3840, 4096];
+const SIZE_STEPS = [0, 21, 64, 128, 192, 256, 384, 512, 768, 1024, 1536, 2048, 2560, 3072, 3840, 4096];
 
 export function getNextSizeUp(current: number): number {
   for (const s of SIZE_STEPS) {
@@ -159,48 +142,7 @@ export function recommendECC(qrSizePx: number): 'L' | 'M' | 'Q' | 'H' {
   return 'L';
 }
 
-// ─── Print-medium box visual scaling ─────────────────────────────────────────
-// Uses LOGARITHMIC scaling so small print sizes (25-70mm) show CLEAR visual
-// differences instead of being compressed into a tiny range.
-// Range: 10mm → 1000mm maps to 25% → 92% of the preview container.
-
-const BOX_MM_MIN = 10;
-const BOX_MM_MAX = 1000;
-const BOX_PERCENT_MIN = 25;
-const BOX_PERCENT_MAX = 92;
-const LOG_MM_MIN = Math.log(BOX_MM_MIN);
-const LOG_MM_MAX = Math.log(BOX_MM_MAX);
-
-/**
- * Convert mm size to visual box percentage for the print-medium container.
- * Uses logarithmic scaling for excellent visual spread across all print sizes.
- *
- * Examples:
- *   25mm → ~38%  (Business Card — small)
- *   35mm → ~43%  (Badge)
- *   51mm → ~49%  (Sticker)
- *   70mm → ~53%  (Phone)
- *   105mm → ~59% (Postcard)
- *   148mm → ~64% (Flyer)
- *   200mm → ~69% (Door Sign)
- *   210mm → ~69% (A4 Poster)
- *   600mm → ~85% (Banner)
- */
-export function mmToBoxPercent(mm: number): number {
-  const clamped = Math.max(BOX_MM_MIN, Math.min(BOX_MM_MAX, mm));
-  const t = (Math.log(clamped) - LOG_MM_MIN) / (LOG_MM_MAX - LOG_MM_MIN);
-  return BOX_PERCENT_MIN + t * (BOX_PERCENT_MAX - BOX_PERCENT_MIN);
-}
-
-/**
- * Inverse of mmToBoxPercent — convert box percentage back to mm.
- * Used for drag-to-resize: drag position → box % → mm → px (download size).
- */
-export function boxPercentToMm(percent: number): number {
-  const clamped = Math.max(BOX_PERCENT_MIN, Math.min(BOX_PERCENT_MAX, percent));
-  const t = (clamped - BOX_PERCENT_MIN) / (BOX_PERCENT_MAX - BOX_PERCENT_MIN);
-  return Math.exp(LOG_MM_MIN + t * (LOG_MM_MAX - LOG_MM_MIN));
-}
+// ─── Print-medium box visual scaling (constants retained for future use) ────
 
 /**
  * Get a descriptive print size category label from mm.
@@ -215,34 +157,5 @@ export function getPrintSizeCategory(mm: number): { emoji: string; label: string
   return { emoji: '🪧', label: 'Banner' };
 }
 
-// ─── Mobile-responsive box scaling ───────────────────────────────────────────
-// On mobile screens, the QR box needs to use a LARGER percentage range
-// because the container is narrower. These constants define the mobile-optimized
-// range so the QR code is always clearly visible and size differences are apparent.
+// ─── Mobile-responsive box scaling (constants retained for future use) ───────
 
-const BOX_MOBILE_PERCENT_MIN = 40;
-const BOX_MOBILE_PERCENT_MAX = 85;
-
-const LOG_BOX_MOBILE_MIN = Math.log(BOX_MM_MIN);
-const LOG_BOX_MOBILE_MAX = Math.log(BOX_MM_MAX);
-
-/**
- * Mobile-responsive variant of mmToBoxPercent.
- * Uses a wider range (45%-98%) instead of (25%-92%) so the QR code
- * is always clearly visible on narrow mobile screens.
- */
-export function mmToBoxPercentMobile(mm: number): number {
-  const clamped = Math.max(BOX_MM_MIN, Math.min(BOX_MM_MAX, mm));
-  const t = (Math.log(clamped) - LOG_BOX_MOBILE_MIN) / (LOG_BOX_MOBILE_MAX - LOG_BOX_MOBILE_MIN);
-  return BOX_MOBILE_PERCENT_MIN + t * (BOX_MOBILE_PERCENT_MAX - BOX_MOBILE_PERCENT_MIN);
-}
-
-/**
- * Inverse of mmToBoxPercentMobile — convert box percentage back to mm.
- * Used for drag-to-resize on mobile.
- */
-export function boxPercentMobileToMm(percent: number): number {
-  const clamped = Math.max(BOX_MOBILE_PERCENT_MIN, Math.min(BOX_MOBILE_PERCENT_MAX, percent));
-  const t = (clamped - BOX_MOBILE_PERCENT_MIN) / (BOX_MOBILE_PERCENT_MAX - BOX_MOBILE_PERCENT_MIN);
-  return Math.exp(LOG_BOX_MOBILE_MIN + t * (LOG_BOX_MOBILE_MAX - LOG_BOX_MOBILE_MIN));
-}

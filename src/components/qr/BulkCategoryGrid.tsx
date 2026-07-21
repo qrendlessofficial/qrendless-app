@@ -14,11 +14,10 @@ import {
   CATEGORIES,
   isCategoryActive,
   type QRType,
-  type QRCategory,
 } from '@/lib/qr-categories';
 // ✅ Lazy access: getQRTypes() is a Proxy that only loads the 800KB array on first call.
 // By wrapping it in useMemo, the heavy import is deferred until the component renders.
-import { getQRTypes, POPULAR_TYPE_IDS } from '@/lib/qr-types';
+import { getQRTypes } from '@/lib/qr-types';
 
 // ─── Debounce Hook ──────────────────────────────────────────────────────────
 

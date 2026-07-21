@@ -28,7 +28,6 @@ import {
   ArrowRight,
   Lock,
   Globe,
-  Download,
   Share2,
   CreditCard,
   FileWarning,
@@ -44,24 +43,22 @@ import {
   Link,
   Search,
   ImagePlus,
-  Package,
   Factory,
   ShoppingCart,
   HeartPulse,
   Ticket,
   GraduationCap,
-  Building2,
   Truck,
   Cpu,
   BarChart3,
   FileSpreadsheet,
-  ClipboardCheck,
   ScanLine,
-  Sparkles,
 } from 'lucide-react';
 import { fadeUp, staggerContainer, staggerChild } from '@/lib/animation-variants';
 import PremiumFooter from '@/components/shared/PremiumFooter';
 import { SectionWrapper } from '@/components/shared/SectionWrapper';
+import { RelatedToolsSection } from '@/components/shared/RelatedToolsSection';
+import { QRDemoImageHero } from '@/components/shared/QRDemoImageHero';
 
 // ─── Section Header ──────────────────────────────────────────────────────────
 
@@ -299,7 +296,7 @@ function JsonLdSchemas() {
   const softwareSchema = {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
-    name: 'QREndless QR Code & Barcode Scanner',
+    name: 'QREndlessPro QR Code & Barcode Scanner',
     applicationCategory: 'UtilitiesApplication',
     operatingSystem: 'Web',
     offers: {
@@ -1124,7 +1121,7 @@ function UseCasesSection() {
             Barcode Scanning for Every Industry
           </h2>
           <p className="text-white/80 max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
-            From warehouses to hospitals, see how professionals use QREndless scanner to decode barcodes faster and safer.
+            From warehouses to hospitals, see how professionals use QREndlessPro scanner to decode barcodes faster and safer.
           </p>
         </div>
         <motion.div
@@ -1501,7 +1498,7 @@ function FinalCTASection() {
           })}
         </div>
         <p className="text-white/80 text-xs">
-          QREndless PRO · 100% Browser-Based Scanning · No Server Processing · Your Data Never Leaves Your Device
+          QREndlessPro · 100% Browser-Based Scanning · No Server Processing · Your Data Never Leaves Your Device
         </p>
       </div>
     </section>
@@ -1546,6 +1543,7 @@ export default function ScannerLandingPage() {
               </p>
             </div>
           </section>
+          <QRDemoImageHero currentMode="scanner" />
           <HowItWorksSection />
           <ScanningModesSection />
           <BarcodeFormatsSection />
@@ -1558,6 +1556,7 @@ export default function ScannerLandingPage() {
           <ProblemsSolvedSection />
           <FreeFeaturesSection />
           <FAQSection />
+          <RelatedToolsSection currentMode="scanner" />
           <FinalCTASection />
         </div>
       )}

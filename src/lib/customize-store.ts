@@ -844,7 +844,7 @@ const initialCustomizeState = {
   downloadFormat: 'png' as const,
   downloadSize: 1536, // Default XL (1536px) — same as QR Generator for better clarity
   errorCorrectionLevel: 'H' as const,
-  filename: 'qrendless-custom-qr',
+  filename: 'qrendlesspro-custom-qr',
   includeDate: false,
   qrMargin: 4, // Standard QR quiet zone (4 modules = spec-compliant)
   searchQuery: '',

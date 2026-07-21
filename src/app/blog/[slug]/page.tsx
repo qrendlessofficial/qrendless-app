@@ -27,11 +27,11 @@ export async function generateMetadata({
   const post = getBlogPost(slug);
 
   if (!post) {
-    return { title: 'Article Not Found | QREndless' };
+    return { title: 'Article Not Found | QREndlessPro' };
   }
 
   return {
-    title: `${post.title} | QREndless Blog`,
+    title: `${post.title} | QREndlessPro Blog`,
     description: post.description,
     keywords: [
       post.category.toLowerCase(),
@@ -42,10 +42,10 @@ export async function generateMetadata({
       canonical: `https://qrendless.pro/blog/${post.slug}`,
     },
     openGraph: {
-      title: `${post.title} | QREndless Blog`,
+      title: `${post.title} | QREndlessPro Blog`,
       description: post.description,
       url: `https://qrendless.pro/blog/${post.slug}`,
-      siteName: 'QREndless',
+      siteName: 'QREndlessPro',
       type: 'article',
       publishedTime: post.publishedAt,
     },

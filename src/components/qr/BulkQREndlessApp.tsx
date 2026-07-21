@@ -39,8 +39,8 @@ import BulkDownloadPanel from '@/components/qr/BulkDownloadPanel';
 // ─── Brand Configuration ────────────────────────────────────────────────────
 
 const BRAND = {
-  prefix: 'qrendless' as const,
-  displayName: 'QREndless' as const,
+  prefix: 'qrendlesspro' as const,
+  displayName: 'QREndlessPro' as const,
 };
 
 // ─── Hero Header (matches QR Generator style) ────────────────────────────

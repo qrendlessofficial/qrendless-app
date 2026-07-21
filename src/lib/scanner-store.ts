@@ -516,13 +516,13 @@ export const useScannerStore = create<ScannerState>((set, get) => ({
     const results = get().history;
     if (results.length === 0) return;
     const csv = resultsToCSV(results);
-    downloadString(csv, `qrendless-scan-${Date.now()}.csv`, 'text/csv;charset=utf-8');
+    downloadString(csv, `qrendlesspro-scan-${Date.now()}.csv`, 'text/csv;charset=utf-8');
   },
   exportToJSON: () => {
     const results = get().history;
     if (results.length === 0) return;
     const json = resultsToJSON(results);
-    downloadString(json, `qrendless-scan-${Date.now()}.json`, 'application/json');
+    downloadString(json, `qrendlesspro-scan-${Date.now()}.json`, 'application/json');
   },
 
   // ── Reset ──

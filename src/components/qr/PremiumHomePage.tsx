@@ -20,19 +20,16 @@ import {
   Sparkles,
   ArrowRight,
   Globe,
-  Download,
   Lock,
   ChevronRight,
   Star,
   Users,
-  Clock,
   CheckCircle2,
-  Pencil,
   Code2,
-  Wand2,
 } from 'lucide-react';
 import { fadeUp, staggerContainer } from '@/lib/animation-variants';
 import PremiumFooter from '@/components/shared/PremiumFooter';
+import { QRDemoImageHero } from '@/components/shared/QRDemoImageHero';
 
 // ─── Constants ──────────────────────────────────────────────────────────────
 
@@ -82,13 +79,6 @@ const FEATURE_CARDS = [
     color: 'from-primary-gradient-from to-primary-gradient-to',
     shadowColor: 'shadow-primary/20',
   },
-  {
-    icon: Lock,
-    title: 'Password Protect',
-    description: 'Add a password to any QR code. Only people with the password can read it. Encrypt unlimited QR codes for free.',
-    color: 'bg-primary',
-    shadowColor: 'shadow-primary/20',
-  },
 ] as const;
 
 const QUICK_CATEGORIES = [
@@ -120,8 +110,6 @@ const TOOLS = [
   { mode: 'scanner' as const, icon: ScanLine, label: 'Scanner', desc: 'Scan & decode', color: 'bg-teal-600' },
   { mode: 'converter' as const, icon: Sparkles, label: 'Enhancer', desc: 'Upgrade quality', color: 'bg-rose-600' },
   { mode: 'decoder' as const, icon: Code2, label: 'Decoder', desc: 'Decode to code', color: 'bg-sky-600' },
-  { mode: 'template' as const, icon: Wand2, label: 'Template', desc: 'Unlimited designs', color: 'bg-violet-600' },
-  { mode: 'protect' as const, icon: Lock, label: 'Password Protect', desc: 'Encrypt & secure', color: 'bg-slate-700' },
 ] as const;
 
 const POPULAR_TYPES = getActivePopularTypes();
@@ -271,7 +259,7 @@ export default function PremiumHomePage() {
           useQRStore.getState().setShowCategoryGrid(true);
         }
       }
-      setMode(mode as 'home' | 'single' | 'customize' | 'bulk' | 'scanner' | 'renamer' | 'decoder' | 'converter' | 'protect' | 'template');
+      setMode(mode as 'home' | 'single' | 'customize' | 'bulk' | 'scanner' | 'decoder' | 'converter');
     },
     [setMode]
   );
@@ -462,6 +450,11 @@ export default function PremiumHomePage() {
       </motion.section>
 
       {/* ═══════════════════════════════════════════════════════════════════
+          SECTION 1.5: QR DEMO IMAGE SHOWCASE
+          ═══════════════════════════════════════════════════════════════════ */}
+      <QRDemoImageHero currentMode="home" />
+
+      {/* ═══════════════════════════════════════════════════════════════════
           SECTION 2: TOOLS
           ═══════════════════════════════════════════════════════════════════ */}
       <section className="relative bg-background">
@@ -508,7 +501,7 @@ export default function PremiumHomePage() {
       <section className="relative bg-muted/30">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 py-10 sm:py-14">
           <SectionHeader
-            badge="Why QREndless PRO"
+            badge="Why QREndlessPro"
             title="Built for Professionals"
             subtitle="Professional features, completely free. No hidden costs, no data collection, no sign-up required."
           />
@@ -623,7 +616,7 @@ export default function PremiumHomePage() {
             viewport={vp30}
             className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-1.5 sm:gap-2.5 mt-6 sm:mt-8"
           >
-            {CATEGORIES.filter((c) => c.id !== 39).map((cat, i) => (
+            {CATEGORIES.filter((c) => c.id !== 39).map((cat, _i) => (
               <motion.button
                 key={cat.id}
                 variants={scaleIn}
@@ -762,7 +755,7 @@ export default function PremiumHomePage() {
               </ul>
 
               <p className="pt-2">
-                QREndless PRO lets you create all of these QR code types and 1,400+ more — completely free, right in your browser. No sign-up needed, no watermarks, and no data ever leaves your device.
+                QREndlessPro lets you create all of these QR code types and 1,400+ more — completely free, right in your browser. No sign-up needed, no watermarks, and no data ever leaves your device.
               </p>
             </div>
           </div>

@@ -38,7 +38,7 @@
  *   - Safe URL validation before opening links
  */
 
-import { useEffect, useRef, useState, useCallback, memo } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import {
   useScannerStore,
   getSafeUrl,
@@ -61,10 +61,10 @@ import BulkScanner from '@/components/qr/BulkScanner';
 import {
   Camera, Upload, X, Copy, ExternalLink, Check, SwitchCamera,
   Wifi, Mail, Phone, MapPin, User, MessageSquare, Link2, FileText,
-  Trash2, History, ChevronDown, Zap, Shield, Scan, ImageIcon,
-  Share2, AlertTriangle, RotateCcw, QrCode, XCircle, Eye,
-  Image as ImageLucide, Layers, Flashlight, FlashlightOff, ZoomIn, ZoomOut,
-  Download, FileSpreadsheet, Braces,
+  Trash2, History, ChevronDown, Shield, Scan, ImageIcon,
+  Share2, AlertTriangle, RotateCcw, QrCode, XCircle,
+  Layers, Flashlight, FlashlightOff, ZoomIn, ZoomOut,
+  FileSpreadsheet, Braces,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -1779,7 +1779,7 @@ function ScanHistoryPanel() {
           re-loadable .json file. 100% browser-based, zero server calls. */}
       <DesignJsonButtons
         store={useScannerStore}
-        filename="qrendless-scanner"
+        filename="qrendlesspro-scanner"
         label="Scanner"
         className="grid grid-cols-2 gap-1 sm:gap-1.5"
       />

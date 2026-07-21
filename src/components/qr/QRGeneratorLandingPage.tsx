@@ -44,23 +44,15 @@ import {
   MapPin,
   ArrowRight,
   Megaphone,
-  BookOpen,
   UtensilsCrossed,
   ShoppingBag,
-  Ticket,
   HeartPulse,
   XCircle,
   QrCode,
   Download,
   Search,
   Building2,
-  Plane,
   GraduationCap,
-  Store,
-  Factory,
-  Landmark,
-  Banknote,
-  ClipboardCheck,
   Lock,
   Globe,
   Sparkles,
@@ -73,6 +65,8 @@ import {
 import { fadeUp, staggerContainer, staggerChild } from '@/lib/animation-variants';
 import PremiumFooter from '@/components/shared/PremiumFooter';
 import { SectionWrapper } from '@/components/shared/SectionWrapper';
+import { RelatedToolsSection } from '@/components/shared/RelatedToolsSection';
+import { QRDemoImageHero } from '@/components/shared/QRDemoImageHero';
 
 // ─── Section Header ──────────────────────────────────────────────────────────
 
@@ -318,7 +312,7 @@ function JsonLdSchemas() {
   const softwareSchema = {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
-    name: 'QREndless QR Code Generator',
+    name: 'QREndlessPro QR Code Generator',
     applicationCategory: 'UtilitiesApplication',
     operatingSystem: 'Web',
     offers: {
@@ -831,7 +825,7 @@ function ProductivitySection() {
     {
       icon: Gift,
       title: 'Custom Filenames',
-      description: 'Automatic filename generation with type prefix and optional date stamp. Download organized files like "qrendless-url-2025-01-15.png" every time.',
+      description: 'Automatic filename generation with type prefix and optional date stamp. Download organized files like "qrendlesspro-url-2025-01-15.png" every time.',
     },
     {
       icon: Share2,
@@ -1471,7 +1465,7 @@ function FinalCTASection() {
           })}
         </div>
         <p className="text-white/40 text-xs">
-          QREndless · 100% Browser-Based QR Generation · No Server Processing · Your Data Never Leaves Your Device
+          QREndlessPro · 100% Browser-Based QR Generation · No Server Processing · Your Data Never Leaves Your Device
         </p>
       </div>
     </section>
@@ -1516,6 +1510,7 @@ export default function QRGeneratorLandingPage() {
               </p>
             </div>
           </section>
+          <QRDemoImageHero currentMode="single" />
           <HowItWorksSection />
           <DownloadPanelSection />
           <LivePreviewSection />
@@ -1527,6 +1522,7 @@ export default function QRGeneratorLandingPage() {
           <ProblemsSolvedSection />
           <FreeFeaturesSection />
           <FAQSection />
+          <RelatedToolsSection currentMode="single" />
           <FinalCTASection />
         </div>
       )}

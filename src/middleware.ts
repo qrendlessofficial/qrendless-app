@@ -165,7 +165,7 @@ function buildCSP(nonce: string): string {
 
 // ─── Security Headers ───────────────────────────────────────────────────────
 
-function withSecurityHeaders(response: NextResponse, isApi: boolean): NextResponse {
+function withSecurityHeaders(response: NextResponse, _isApi: boolean): NextResponse {
   response.headers.set('X-Content-Type-Options', 'nosniff');
   response.headers.set('X-Frame-Options', 'SAMEORIGIN');
   response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');

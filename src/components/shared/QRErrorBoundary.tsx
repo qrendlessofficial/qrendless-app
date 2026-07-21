@@ -4,8 +4,8 @@
  * QREndless — Shared QR Error Boundary
  * 
  * Single source of truth for error boundary in QR tool components.
- * Previously copy-pasted in QRForgeApp, QREndlessApp, CustomizeQRApp,
- * BulkQRForgeApp, BulkQREndlessApp with identical code (~50 lines each).
+ * Previously copy-pasted in QREndlessApp, CustomizeQRApp,
+ * BulkQREndlessApp with identical code (~50 lines each).
  */
 
 import { Component, type ReactNode, type ErrorInfo } from 'react';
@@ -23,7 +23,7 @@ export interface QRErrorBoundaryProps {
   toolLabel?: string;
   /** Callback when user clicks "Start Over" — typically resets the tool's store */
   onReset?: () => void;
-  /** Log prefix for debugging — e.g., '[QRForge ErrorBoundary]' */
+  /** Log prefix for debugging — e.g., '[QREndless ErrorBoundary]' */
   logPrefix?: string;
 }
 

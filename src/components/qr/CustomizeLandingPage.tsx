@@ -16,7 +16,6 @@ import {
   Sliders,
   Palette,
   ImagePlus,
-  Copy,
   Eye,
   Gauge,
   Shield,
@@ -25,10 +24,6 @@ import {
   Zap,
   Layers,
   CheckCircle2,
-  Save,
-  RotateCcw,
-  Keyboard,
-  Share2,
   Smartphone,
   Link,
   Wifi,
@@ -37,26 +32,13 @@ import {
   Mail,
   Phone,
   MapPin,
-  ArrowRight,
-  Megaphone,
-  UtensilsCrossed,
-  ShoppingBag,
-  HeartPulse,
-  XCircle,
-  QrCode,
   Download,
   Search,
-  Building2,
   Sparkles,
-  Gamepad2,
-  Cloud,
-  Package,
-  Car,
   Frame,
   Paintbrush,
   ScanLine,
   SunMedium,
-  Moon,
   Grid3X3,
   Square,
   CircleDot,
@@ -64,23 +46,15 @@ import {
   FileDown,
   Ruler,
   Settings,
-  Gift,
   Lock,
   Globe,
-  GraduationCap,
-  Store,
-  Factory,
-  Landmark,
-  Banknote,
-  Plane,
-  Ticket,
-  Bot,
-  Clapperboard,
   RotateCw,
 } from 'lucide-react';
 import { fadeUp, staggerContainer, staggerChild } from '@/lib/animation-variants';
 import PremiumFooter from '@/components/shared/PremiumFooter';
 import { SectionWrapper } from '@/components/shared/SectionWrapper';
+import { RelatedToolsSection } from '@/components/shared/RelatedToolsSection';
+import { QRDemoImageHero } from '@/components/shared/QRDemoImageHero';
 
 // ─── Section Header ──────────────────────────────────────────────────────────
 
@@ -294,7 +268,7 @@ function JsonLdSchemas() {
   const softwareSchema = {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
-    name: 'QREndless QR Code Customizer',
+    name: 'QREndlessPro QR Code Customizer',
     applicationCategory: 'UtilitiesApplication',
     operatingSystem: 'Web',
     offers: {
@@ -440,7 +414,6 @@ function HowItWorksSection() {
 
 function StyleCustomizationSection() {
   const vp = useInViewViewport({ once: true, margin: '-40px' });
-  const featureVp = vp;
   const features = [
     {
       icon: Square,
@@ -1417,7 +1390,7 @@ function FinalCTASection() {
           })}
         </div>
         <p className="text-white/40 text-xs">
-          QREndless PRO · 100% Browser-Based QR Customization · No Server Processing · Your Data Never Leaves Your Device
+          QREndlessPro · 100% Browser-Based QR Customization · No Server Processing · Your Data Never Leaves Your Device
         </p>
       </div>
     </section>
@@ -1462,6 +1435,7 @@ export default function CustomizeLandingPage() {
               </p>
             </div>
           </section>
+          <QRDemoImageHero currentMode="customize" />
           <HowItWorksSection />
           <StyleCustomizationSection />
           <AdvancedEffectsSection />
@@ -1472,6 +1446,7 @@ export default function CustomizeLandingPage() {
           <PopularTypesSection />
           <FreeFeaturesSection />
           <FAQSection />
+          <RelatedToolsSection currentMode="customize" />
           <FinalCTASection />
         </div>
       )}

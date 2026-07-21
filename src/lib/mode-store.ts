@@ -1,12 +1,12 @@
 /**
  * QREndless - Mode Store
- * Switch between Home, Single QR, Bulk QR, Customize, Scanner, Renamer, Decoder, Converter, and Protect modes
+ * Switch between Home, Single QR, Bulk QR, Customize, Scanner, Decoder, Converter modes
  */
 
 import { create } from 'zustand';
 import { createAutoSave } from '@/lib/auto-save';
 
-export type AppMode = 'home' | 'single' | 'bulk' | 'customize' | 'scanner' | 'renamer' | 'decoder' | 'converter' | 'protect' | 'template';
+export type AppMode = 'home' | 'single' | 'bulk' | 'customize' | 'scanner' | 'decoder' | 'converter';
 
 interface ModeState {
   mode: AppMode;

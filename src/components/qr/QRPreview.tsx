@@ -3,7 +3,7 @@
 import { useRef, useCallback, useMemo, useEffect, useState } from 'react';
 import { useQRStore } from '@/lib/qr-store';
 import { getTypeById } from '@/lib/qr-types';
-import { validateQRContent, type ValidationResult } from '@/lib/qr-validation';
+import { validateQRContent } from '@/lib/qr-validation';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -20,7 +20,6 @@ import {
   visualFractionToDownloadSize,
   getSizeLabel,
   pxToMm,
-  mmToPx,
   getPrintSizeCategory,
   calculateScanDistance,
   SIZE_MIN,
@@ -316,8 +315,8 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
 
   // Dynamic constraints based on mobile/desktop
   // Aligned with the mobile-mapped range (25%–88%) and desktop range (10%–95%)
-  const percentMin = isMobile ? 25 : 10;
-  const percentMax = isMobile ? 88 : 95;
+  const _percentMin = isMobile ? 25 : 10;
+  const _percentMax = isMobile ? 88 : 95;
 
   const dragStateRef = useRef<{
     active: boolean;

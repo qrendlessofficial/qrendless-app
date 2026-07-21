@@ -6,7 +6,6 @@ import dynamic from 'next/dynamic';
 import {
   QrCode,
   Shield,
-  Zap,
   Download,
   Copy,
 } from 'lucide-react';
@@ -45,8 +44,8 @@ function haptic(ms: number = 10) {
 // ─── Brand Configuration ────────────────────────────────────────────────────
 
 const BRAND = {
-  prefix: 'qrendless' as const,
-  displayName: 'QREndless' as const,
+  prefix: 'qrendlesspro' as const,
+  displayName: 'QREndlessPro' as const,
 };
 
 // ─── Content Area ────────────────────────────────────────────────────────────

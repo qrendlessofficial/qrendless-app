@@ -150,34 +150,20 @@ export default function CustomizeDownloadPage() {
   // cutting unnecessary re-renders by ~70% (especially when downloadSize changes
   // rapidly via size preset clicks).
   const {
-    qrDataUrl, qrGenerated, encodedContent, formData,
+    qrDataUrl, qrGenerated, encodedContent,
     downloadFormat, setDownloadFormat, downloadSize, setDownloadSize,
     errorCorrectionLevel, setErrorCorrectionLevel, filename, setFilename,
     includeDate, setIncludeDate, qrMargin, setQrMargin, goBack, selectedTypeId,
     qrModuleCount, qrDataLength, qrVersion, qrGenerationTime,
     foregroundColor, backgroundColor,
-    dotStyle, dotSizeRatio, dotGapSize, dotCornerRadius,
-    dotColorEnabled, dotColor,
-    finderStyle, finderInnerStyle, finderScale,
-    finderColorEnabled, finderColor,
-    innerEyeColorEnabled, innerEyeColor,
-    finderGradientEnabled, finderGradientType, finderGradientStartColor, finderGradientEndColor,
-    finderGradientAngle, finderGradientMidColor,
-    fgGradientEnabled, fgGradientType, fgGradientStartColor, fgGradientEndColor,
-    fgGradientAngle, fgGradientMidColor,
-    bgGradientEnabled, bgGradientType, bgGradientStartColor, bgGradientEndColor,
-    bgPattern, bgPatternColor, bgPatternOpacity, bgPatternScale,
-    logoEnabled, logoDataUrl, logoSize, logoPadding, logoBgColor, logoRounded,
-    logoBgShape, logoBorderEnabled, logoBorderColor, logoBorderWidth,
-    logoOpacity, logoShadowEnabled,
+    dotStyle,
+    finderStyle,
     frameEnabled, frameStyle, frameColor, frameTextColor, frameText,
-    framePadding, frameBorderWidth, frameCornerRadius,
     frameTextFont, frameTextSize, frameTextBold, frameTextItalic,
     frameTextUppercase, frameTextCurve, frameTextArc,
     frameTextPosition, frameTextLetterSpacing,
-    shadowEnabled, shadowColor, shadowBlur, shadowOffsetX, shadowOffsetY,
-    glowEnabled, glowColor, glowIntensity, glowSpread,
-    embossEnabled, embossDepth, noiseEnabled, noiseIntensity,
+    shadowEnabled,
+    glowEnabled,
     // Print settings (moved from Customize panel Print tab)
     printBleedEnabled, setPrintBleedEnabled, printBleedSize, setPrintBleedSize,
     printCropMarks, setPrintCropMarks, printSafeZone, setPrintSafeZone,
@@ -188,34 +174,20 @@ export default function CustomizeDownloadPage() {
     animateLogoBounce, animateSpeed, animateFrames,
   } = useCustomizeStore(
     useShallow((s) => ({
-      qrDataUrl: s.qrDataUrl, qrGenerated: s.qrGenerated, encodedContent: s.encodedContent, formData: s.formData,
+      qrDataUrl: s.qrDataUrl, qrGenerated: s.qrGenerated, encodedContent: s.encodedContent,
       downloadFormat: s.downloadFormat, setDownloadFormat: s.setDownloadFormat, downloadSize: s.downloadSize, setDownloadSize: s.setDownloadSize,
       errorCorrectionLevel: s.errorCorrectionLevel, setErrorCorrectionLevel: s.setErrorCorrectionLevel, filename: s.filename, setFilename: s.setFilename,
       includeDate: s.includeDate, setIncludeDate: s.setIncludeDate, qrMargin: s.qrMargin, setQrMargin: s.setQrMargin, goBack: s.goBack, selectedTypeId: s.selectedTypeId,
       qrModuleCount: s.qrModuleCount, qrDataLength: s.qrDataLength, qrVersion: s.qrVersion, qrGenerationTime: s.qrGenerationTime,
       foregroundColor: s.foregroundColor, backgroundColor: s.backgroundColor,
-      dotStyle: s.dotStyle, dotSizeRatio: s.dotSizeRatio, dotGapSize: s.dotGapSize, dotCornerRadius: s.dotCornerRadius,
-      dotColorEnabled: s.dotColorEnabled, dotColor: s.dotColor,
-      finderStyle: s.finderStyle, finderInnerStyle: s.finderInnerStyle, finderScale: s.finderScale,
-      finderColorEnabled: s.finderColorEnabled, finderColor: s.finderColor,
-      innerEyeColorEnabled: s.innerEyeColorEnabled, innerEyeColor: s.innerEyeColor,
-      finderGradientEnabled: s.finderGradientEnabled, finderGradientType: s.finderGradientType, finderGradientStartColor: s.finderGradientStartColor, finderGradientEndColor: s.finderGradientEndColor,
-      finderGradientAngle: s.finderGradientAngle, finderGradientMidColor: s.finderGradientMidColor,
-      fgGradientEnabled: s.fgGradientEnabled, fgGradientType: s.fgGradientType, fgGradientStartColor: s.fgGradientStartColor, fgGradientEndColor: s.fgGradientEndColor,
-      fgGradientAngle: s.fgGradientAngle, fgGradientMidColor: s.fgGradientMidColor,
-      bgGradientEnabled: s.bgGradientEnabled, bgGradientType: s.bgGradientType, bgGradientStartColor: s.bgGradientStartColor, bgGradientEndColor: s.bgGradientEndColor,
-      bgPattern: s.bgPattern, bgPatternColor: s.bgPatternColor, bgPatternOpacity: s.bgPatternOpacity, bgPatternScale: s.bgPatternScale,
-      logoEnabled: s.logoEnabled, logoDataUrl: s.logoDataUrl, logoSize: s.logoSize, logoPadding: s.logoPadding, logoBgColor: s.logoBgColor, logoRounded: s.logoRounded,
-      logoBgShape: s.logoBgShape, logoBorderEnabled: s.logoBorderEnabled, logoBorderColor: s.logoBorderColor, logoBorderWidth: s.logoBorderWidth,
-      logoOpacity: s.logoOpacity, logoShadowEnabled: s.logoShadowEnabled,
+      dotStyle: s.dotStyle,
+      finderStyle: s.finderStyle,
       frameEnabled: s.frameEnabled, frameStyle: s.frameStyle, frameColor: s.frameColor, frameTextColor: s.frameTextColor, frameText: s.frameText,
-      framePadding: s.framePadding, frameBorderWidth: s.frameBorderWidth, frameCornerRadius: s.frameCornerRadius,
       frameTextFont: s.frameTextFont, frameTextSize: s.frameTextSize, frameTextBold: s.frameTextBold, frameTextItalic: s.frameTextItalic,
       frameTextUppercase: s.frameTextUppercase, frameTextCurve: s.frameTextCurve, frameTextArc: s.frameTextArc,
       frameTextPosition: s.frameTextPosition, frameTextLetterSpacing: s.frameTextLetterSpacing,
-      shadowEnabled: s.shadowEnabled, shadowColor: s.shadowColor, shadowBlur: s.shadowBlur, shadowOffsetX: s.shadowOffsetX, shadowOffsetY: s.shadowOffsetY,
-      glowEnabled: s.glowEnabled, glowColor: s.glowColor, glowIntensity: s.glowIntensity, glowSpread: s.glowSpread,
-      embossEnabled: s.embossEnabled, embossDepth: s.embossDepth, noiseEnabled: s.noiseEnabled, noiseIntensity: s.noiseIntensity,
+      shadowEnabled: s.shadowEnabled,
+      glowEnabled: s.glowEnabled,
       printBleedEnabled: s.printBleedEnabled, setPrintBleedEnabled: s.setPrintBleedEnabled, printBleedSize: s.printBleedSize, setPrintBleedSize: s.setPrintBleedSize,
       printCropMarks: s.printCropMarks, setPrintCropMarks: s.setPrintCropMarks, printSafeZone: s.printSafeZone, setPrintSafeZone: s.setPrintSafeZone,
       exportScale: s.exportScale, setExportScale: s.setExportScale, exportDPI: s.exportDPI, setExportDPI: s.setExportDPI,
@@ -276,7 +248,7 @@ export default function CustomizeDownloadPage() {
 
   // ─── Filename ──────────────────────────────────────────────────────────────
   const getFilename = useCallback(() => {
-    let name = filename || 'qrendless-custom-qr';
+    let name = filename || 'qrendlesspro-custom-qr';
     if (includeDate) name += `_${new Date().toISOString().split('T')[0]}`;
     return name;
   }, [filename, includeDate]);
@@ -701,7 +673,7 @@ export default function CustomizeDownloadPage() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'qrendless-design-package.zip';
+      a.download = 'qrendlesspro-design-package.zip';
       a.style.display = 'none';
       document.body.appendChild(a);
       a.click();
@@ -713,7 +685,7 @@ export default function CustomizeDownloadPage() {
       });
 
       toast.success('Design package downloaded', {
-        description: `qrendless-design-package.zip — design.json${store.logoEnabled && store.logoDataUrl ? ' + logo.png' : ''}`,
+        description: `qrendlesspro-design-package.zip — design.json${store.logoEnabled && store.logoDataUrl ? ' + logo.png' : ''}`,
         duration: 4000,
       });
     } catch (e) {
@@ -1089,7 +1061,7 @@ export default function CustomizeDownloadPage() {
           type="text"
           value={filename}
           onChange={(e) => setFilename(e.target.value)}
-          placeholder="qrendless-custom-qr"
+          placeholder="qrendlesspro-custom-qr"
           className="h-10 sm:h-7 text-[12px] sm:text-[11px] flex-1 min-w-[140px]"
         />
         <span className="text-xs text-muted-foreground shrink-0 tabular-nums">.{(downloadFormat || 'png').replace('png-transparent', 'png')}</span>

@@ -5,7 +5,7 @@
  * and shared utility functions used across multiple stores and components.
  *
  * Previously these types and functions were duplicated in scanner-store,
- * decoder-store, and renamer-store. This module eliminates that duplication.
+ * decoder-store. This module eliminates that duplication.
  */
 
 // ─── Barcode Format Type ──────────────────────────────────────────────────────

@@ -32,7 +32,6 @@ function usePreviewImages(rows: Array<{ id: string; encodedContent: string; stat
   const bg = useBulkStore((s) => s.backgroundColor);
   const ecc = useBulkStore((s) => s.errorCorrectionLevel);
   const downloadSize = useBulkStore((s) => s.downloadSize);
-  const qrMargin = useBulkStore((s) => s.qrMargin);
 
   const rowsToPreview = rows.filter(r => r.encodedContent).slice(0, maxImages);
   // ✅ Quiet Zone Visual: Generate preview with margin=0 so quiet zone is NOT baked into image.
@@ -573,8 +572,6 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
     selectedTypeId,
     errorCorrectionLevel,
     downloadSize,
-    foregroundColor,
-    backgroundColor,
     qrMargin,
   } = useBulkStore();
 
@@ -688,7 +685,7 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
     };
 
     const timer1 = requestAnimationFrame(() => {
-      const timer2 = requestAnimationFrame(() => {
+      const _timer2 = requestAnimationFrame(() => {
         measure();
         const el = showcaseContainerRef.current;
         if (el) {

@@ -56,7 +56,6 @@ import {
   Sparkles,
   AlertTriangle,
   Layers,
-  ClipboardCheck,
   Braces,
   Link,
 } from 'lucide-react';
@@ -475,8 +474,8 @@ async function generateQRBlob(
       const lines: string[] = [];
       lines.push('%!PS-Adobe-3.0 EPSF-3.0');
       lines.push(`%%BoundingBox: 0 0 ${Math.ceil(sizePt)} ${Math.ceil(sizePt)}`);
-      lines.push('%%Title: QR Code - QREndless PRO');
-      lines.push('%%Creator: QREndless PRO');
+      lines.push('%%Title: QR Code - QREndlessPro');
+      lines.push('%%Creator: QREndlessPro');
       lines.push(`%%CreationDate: ${new Date().toISOString()}`);
       lines.push('%%EndComments');
       lines.push('/rectfill { /h exch def /w exch def /y exch def /x exch def');
@@ -634,7 +633,7 @@ export default function DownloadPanel() {
 
   // Get final filename
   const getFilename = useCallback(() => {
-    let name = filename || 'qrendless-qr-code';
+    let name = filename || 'qrendlesspro-qr-code';
     if (includeDate) {
       const date = new Date().toISOString().split('T')[0];
       name += `_${date}`;

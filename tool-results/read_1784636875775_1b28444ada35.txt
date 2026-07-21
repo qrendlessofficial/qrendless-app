@@ -1,0 +1,1425 @@
+     1→'use client';
+     2→
+     3→import { useCallback, useEffect, useRef, useState, startTransition } from 'react';
+     4→import { motion, AnimatePresence } from 'framer-motion';
+     5→import {
+     6→  QrCode,
+     7→  Shield,
+     8→  Zap,
+     9→  Download,
+    10→  Copy,
+    11→  Palette,
+    12→  Sparkles,
+    13→  ArrowLeft,
+    14→  RotateCcw,
+    15→} from 'lucide-react';
+    16→import { useCustomizeStore } from '@/lib/customize-store';
+    17→import { QR_TYPES, CATEGORIES, getTypeById } from '@/lib/qr-types';
+    18→import { generateCustomQR, isSvgTemplateFrame } from '@/lib/qr-custom-renderer';
+    19→import type { CustomQROptions } from '@/lib/qr-custom-renderer';
+    20→import { QR_FRAME_TEMPLATES, FRAME_FONTS_GOOGLE_URL } from '@/lib/qr-frame-templates';
+    21→import { UploadJsonButton } from '@/components/shared/UploadJsonButton';
+    22→import { QRErrorBoundary } from '@/components/shared/QRErrorBoundary';
+    23→import { Button } from '@/components/ui/button';
+    24→import { Badge } from '@/components/ui/badge';
+    25→import { toast } from 'sonner';
+    26→import { logger } from '@/lib/logger';
+    27→
+    28→import CustomizeCategoryGrid from '@/components/qr/CustomizeCategoryGrid';
+    29→import CustomizeTypeList from '@/components/qr/CustomizeTypeList';
+    30→import CustomizeDynamicForm from '@/components/qr/CustomizeDynamicForm';
+    31→import CustomizeQRPreview from '@/components/qr/CustomizeQRPreview';
+    32→import CustomizeDownloadPanel from '@/components/qr/CustomizeDownloadPanel';
+    33→import CustomizeDownloadPage from '@/components/qr/CustomizeDownloadPage';
+    34→
+    35→// ─── Hero Header ─────────────────────────────────────────────────────────────
+    36→
+    37→function HeroHeader() {
+    38→  const step = useCustomizeStore((s) => s.step);
+    39→  const selectedCategoryId = useCustomizeStore((s) => s.selectedCategoryId);
+    40→
+    41→  // ── Design JSON load hook ──
+    42→  // After applyDesignState restores the design fields, sync selectedTypeId +
+    43→  // selectedCategoryId (which aren't applied via setters) and advance to the
+    44→  // data-entry view if the design has encoded content — so the user immediately
+    45→  // sees their restored QR code instead of staying on the category grid.
+    46→  const handleDesignAfterApply = useCallback((_storeState: unknown, parsed: unknown) => {
+    47→    const restoredTypeId = (parsed as Record<string, unknown>)?.selectedTypeId;
+    48→    const restoredContent = (parsed as Record<string, unknown>)?.encodedContent;
+    49→    if (typeof restoredTypeId === 'number' && restoredTypeId > 0) {
+    50→      const typeData = getTypeById(restoredTypeId);
+    51→      useCustomizeStore.setState({
+    52→        selectedTypeId: restoredTypeId,
+    53→        selectedCategoryId: typeData?.categoryId ?? null,
+    54→      });
+    55→      if (typeof restoredContent === 'string' && restoredContent.length > 0) {
+    56→        useCustomizeStore.setState({ step: 'enter-data' });
+    57→      }
+    58→    }
+    59→  }, []);
+    60→
+    61→  if (step !== 'choose-type') return null;
+    62→  if (selectedCategoryId !== null) return null;
+    63→
+    64→  return (
+    65→    <div className="mx-auto max-w-7xl px-3 sm:px-6 pt-3 sm:pt-5 pb-1.5 sm:pb-1.5 shrink-0">
+    66→      <motion.div
+    67→        initial={{ opacity: 0, y: -8 }}
+    68→        animate={{ opacity: 1, y: 0 }}
+    69→        transition={{ duration: 0.4 }}
+    70→        className="text-center"
+    71→      >
+    72→        <div className="flex items-center justify-center gap-1.5 sm:gap-2 mb-1 sm:mb-1.5">
+    73→          <Palette className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary dark:text-foreground" />
+    74→          <span className="text-[11px] sm:text-xs font-medium text-primary dark:text-foreground uppercase tracking-wider">
+    75→            Premium · Custom · Branded
+    76→          </span>
+    77→          <Sparkles className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-primary dark:text-foreground" />
+    78→        </div>
+    79→        <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground mb-0.5 sm:mb-1">
+    80→          Customize QR Code
+    81→        </h2>
+    82→        <p className="text-[13px] sm:text-sm text-muted-foreground max-w-md mx-auto">
+    83→          Choose from {QR_TYPES.length} types, then style with premium colors, logos, frames & effects.
+    84→        </p>
+    85→        <div className="flex justify-center mt-2.5 sm:mt-3">
+    86→          <UploadJsonButton
+    87→            store={useCustomizeStore}
+    88→            onAfterApply={handleDesignAfterApply}
+    89→            label="Customize QR"
+    90→            size="sm"
+    91→            className="text-[11px] sm:text-xs"
+    92→          />
+    93→        </div>
+    94→      </motion.div>
+    95→    </div>
+    96→  );
+    97→}
+    98→
+    99→// ─── Content Area ────────────────────────────────────────────────────────────
+   100→
+   101→// Download-step view toggle: switches the right panel between the full
+   102→// 12-tab customization panel and the dedicated bulk-style Download page.
+   103→// Single-line bar: [Customize] [Download]    [Save JSON] [Load JSON] [Back] [Reset All]
+   104→//
+   105→// Both Save JSON and Load JSON buttons are visible, matching the QR
+   106→// Generator download page layout. My Designs + History drawers (in the
+   107→// bottom action bar and the download page Quick Actions) also handle
+   108→// persistence. Load JSON remains for importing .json files.
+   109→function DownloadViewToggle() {
+   110→  const downloadView = useCustomizeStore((s) => s.downloadView);
+   111→  const setDownloadView = useCustomizeStore((s) => s.setDownloadView);
+   112→  const goBack = useCustomizeStore((s) => s.goBack);
+   113→  const resetAll = useCustomizeStore((s) => s.resetAll);
+   114→
+   115→  return (
+   116→    <div className="flex items-center gap-2">
+   117→      {/* Customize / Download toggle (compact, same styling as before) */}
+   118→      <div className="flex p-0.5 rounded-lg bg-muted/60 border border-border/60 gap-0.5 shrink-0">
+   119→        <button
+   120→          type="button"
+   121→          onClick={() => setDownloadView('customize')}
+   122→          aria-pressed={downloadView === 'customize'}
+   123→          className={`flex items-center justify-center gap-1 py-1.5 px-2.5 rounded-md text-[11px] font-semibold transition-all active:scale-95 ${
+   124→            downloadView === 'customize'
+   125→              ? 'bg-primary text-primary-foreground shadow-sm'
+   126→              : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
+   127→          }`}
+   128→        >
+   129→          <Palette className="h-3.5 w-3.5" />
+   130→          Customize
+   131→        </button>
+   132→        <button
+   133→          type="button"
+   134→          onClick={() => setDownloadView('download')}
+   135→          aria-pressed={downloadView === 'download'}
+   136→          className={`flex items-center justify-center gap-1 py-1.5 px-2.5 rounded-md text-[11px] font-semibold transition-all active:scale-95 ${
+   137→            downloadView === 'download'
+   138→              ? 'bg-primary text-primary-foreground shadow-sm'
+   139→              : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
+   140→          }`}
+   141→        >
+   142→          <Download className="h-3.5 w-3.5" />
+   143→          Download
+   144→        </button>
+   145→      </div>
+   146→      <div className="flex-1" />
+   147→
+   148→      {/* ── Save JSON / Load JSON REMOVED from upper bar ──
+   149→          These now live ONLY at the bottom of the Download page
+   150→          (CustomizeDownloadPage.tsx → <DesignJsonButtons>), matching the
+   151→          QR Generator layout. Removed here to avoid duplicate controls
+   152→          cluttering the upper dual-show toggle. */}
+   153→
+   154→      <Button variant="ghost" size="sm" onClick={goBack} className="h-8 gap-1.5 text-[11px] px-2.5 text-muted-foreground hover:text-foreground shrink-0">
+   155→        <ArrowLeft className="h-3.5 w-3.5" />
+   156→        Back
+   157→      </Button>
+   158→      <Button variant="ghost" size="sm" onClick={resetAll} className="h-8 gap-1.5 text-[11px] px-2.5 text-muted-foreground hover:text-destructive shrink-0">
+   159→        <RotateCcw className="h-3.5 w-3.5" />
+   160→        Reset All
+   161→      </Button>
+   162→    </div>
+   163→  );
+   164→}
+   165→
+   166→function StepContent() {
+   167→  const step = useCustomizeStore((s) => s.step);
+   168→  const selectedCategoryId = useCustomizeStore((s) => s.selectedCategoryId);
+   169→  const downloadView = useCustomizeStore((s) => s.downloadView);
+   170→
+   171→  return (
+   172→    <div className="flex-1 min-h-0">
+   173→      {step === 'choose-type' && (
+   174→        <div className="mx-auto max-w-7xl px-3 sm:px-6 py-2 sm:py-5">
+   175→          {selectedCategoryId === null && (
+   176→            <div className="mb-2 sm:mb-4 flex justify-center">
+   177→              <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-primary/30 dark:border-primary/20 bg-primary/10 dark:bg-primary/15 px-3 sm:px-4 py-1.5 sm:py-1.5 text-xs sm:text-xs text-primary dark:text-foreground">
+   178→                <Sparkles className="h-3.5 w-3.5 sm:h-3.5 sm:w-3.5 text-primary dark:text-foreground" />
+   179→                <span>Logos · Gradients · Frames · Custom Styles · All Free</span>
+   180→              </div>
+   181→            </div>
+   182→          )}
+   183→          {selectedCategoryId === null ? (
+   184→            <CustomizeCategoryGrid />
+   185→          ) : (
+   186→            <CustomizeTypeList />
+   187→          )}
+   188→        </div>
+   189→      )}
+   190→
+   191→      {step === 'enter-data' && (
+   192→        <div className="h-full flex flex-col md:flex-row gap-0 md:gap-0">
+   193→          <div className="flex-1 min-h-0 md:max-w-[55%] xl:max-w-[58%] overflow-y-auto scroll-smooth overscroll-contain"
+   194→            style={{ WebkitOverflowScrolling: 'touch' }}
+   195→          >
+   196→            <div className="mx-auto max-w-2xl px-4 sm:px-6 py-4 sm:py-5 pb-4 sm:pb-6">
+   197→              <CustomizeDynamicForm />
+   198→            </div>
+   199→          </div>
+   200→          <div className="hidden md:flex md:w-[45%] xl:w-[42%] border-l border-border/40 bg-muted/20 flex-col">
+   201→            <div className="flex-1 overflow-y-auto p-5 sm:p-6">
+   202→              <CustomizeQRPreview />
+   203→            </div>
+   204→          </div>
+   205→          {/* Mobile: Inline bottom preview strip — takes real space (like QR Generator) */}
+   206→          <div className="md:hidden shrink-0 border-t border-border/40 bg-background/95 backdrop-blur-md px-3 sm:px-4 py-3 sm:py-3 max-h-[200px] sm:max-h-[180px] overflow-y-auto">
+   207→            <CustomizeQRPreview compact />
+   208→          </div>
+   209→        </div>
+   210→      )}
+   211→
+   212→      {step === 'download' && (
+   213→        <div className="h-full flex flex-col md:flex-row">
+   214→          {/* Desktop/Tablet: Left — QR Showcase */}
+   215→          <div className="hidden md:flex md:w-[45%] xl:w-[43%] flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
+   216→            <CustomizeQRPreview showcase />
+   217→          </div>
+   218→          {/* Desktop: Right — Download Controls */}
+   219→          <div className="hidden md:flex flex-1 flex-col overflow-y-auto scroll-smooth bg-gradient-to-bl from-slate-50 via-white to-primary-gradient-to/30 dark:from-slate-950 dark:via-background dark:to-primary-gradient-to/10 relative">
+   220→            <div className="flex-1 flex flex-col justify-start px-6 sm:px-8 xl:px-12 pt-2 pb-6">
+   221→              <DownloadViewToggle />
+   222→              <div className="mt-2">
+   223→                {downloadView === 'customize' ? <CustomizeDownloadPanel /> : <CustomizeDownloadPage />}
+   224→              </div>
+   225→            </div>
+   226→          </div>
+   227→          {/* Mobile: QR stays visible at top, controls scroll below */}
+   228→          <div className="flex-1 min-h-0 flex flex-col md:hidden">
+   229→            {/* QR area — 42vh on mobile to show info strip below QR with buffer */}
+   230→            <div className="shrink-0 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to relative overflow-hidden" style={{ height: '42vh' }}>
+   231→              <CustomizeQRPreview showcase />
+   232→            </div>
+   233→            {/* Controls area — scrolls within remaining space */}
+   234→            <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain bg-background rounded-t-[28px] sm:rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]"
+   235→              style={{ WebkitOverflowScrolling: 'touch' }}
+   236→            >
+   237→              <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-[max(2rem,env(safe-area-inset-bottom)+1.5rem)]">
+   238→                <DownloadViewToggle />
+   239→                <div className="mt-2">
+   240→                  {downloadView === 'customize' ? <CustomizeDownloadPanel /> : <CustomizeDownloadPage />}
+   241→                </div>
+   242→              </div>
+   243→            </div>
+   244→          </div>
+   245→        </div>
+   246→      )}
+   247→    </div>
+   248→  );
+   249→}
+   250→
+   251→// ─── Footer ──────────────────────────────────────────────────────────────────
+   252→
+   253→function Footer() {
+   254→  const step = useCustomizeStore((s) => s.step);
+   255→
+   256→  // No footer on download step — full-screen premium layout
+   257→  if (step === 'download') return null;
+   258→
+   259→  if (step === 'enter-data') {
+   260→    return (
+   261→      <footer className="border-t border-border/40 bg-background/80 backdrop-blur-sm">
+   262→        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-2.5 sm:py-2">
+   263→          <div className="flex items-center justify-center gap-1.5 sm:gap-2">
+   264→            <Shield className="h-3.5 w-3.5 sm:h-3 sm:w-3 text-primary/70" />
+   265→            <p className="text-xs sm:text-xs text-muted-foreground/50">
+   266→              🔒 Your data never leaves your device
+   267→            </p>
+   268→          </div>
+   269→        </div>
+   270→      </footer>
+   271→    );
+   272→  }
+   273→
+   274→  return (
+   275→    <footer className="border-t border-border/40 bg-background/50 backdrop-blur-sm">
+   276→      <div className="mx-auto max-w-7xl px-4 sm:px-6 py-3 sm:py-4">
+   277→        <div className="flex flex-col items-center gap-2 sm:gap-2.5 text-center">
+   278→          <Badge
+   279→            variant="outline"
+   280→            className="h-9 sm:h-7 gap-1 px-3 sm:px-2.5 text-xs sm:text-xs font-medium text-primary dark:text-foreground border-primary/30 dark:border-primary/20 bg-primary/10 dark:bg-primary/15"
+   281→          >
+   282→            <Sparkles className="h-3 w-3 sm:h-2.5 sm:w-2.5" />
+   283→            Premium Customize
+   284→          </Badge>
+   285→          <p className="text-[11px] sm:text-[11px] text-muted-foreground/60 leading-relaxed">
+   286→            🔒 Zero-knowledge · No server processing · Your data never leaves your device
+   287→          </p>
+   288→          <p className="text-xs sm:text-xs text-muted-foreground/40">
+   289→            QREndless · Premium QR Customization
+   290→          </p>
+   291→        </div>
+   292→      </div>
+   293→    </footer>
+   294→  );
+   295→}
+   296→
+   297→// ─── Sticky Bottom Action Bar (Mobile Only) ─────────────────────────────────
+   298→
+   299→function BottomActionBar() {
+   300→  const step = useCustomizeStore((s) => s.step);
+   301→  const qrGenerated = useCustomizeStore((s) => s.qrGenerated);
+   302→  const encodedContent = useCustomizeStore((s) => s.encodedContent);
+   303→  const downloadFormat = useCustomizeStore((s) => s.downloadFormat);
+   304→  const downloadSize = useCustomizeStore((s) => s.downloadSize);
+   305→  const errorCorrectionLevel = useCustomizeStore((s) => s.errorCorrectionLevel);
+   306→  const [visible, setVisible] = useState(false);
+   307→  const observerRef = useRef<IntersectionObserver | null>(null);
+   308→
+   309→  useEffect(() => {
+   310→    if (step !== 'download' || !qrGenerated) {
+   311→      setVisible(false);
+   312→      if (observerRef.current) {
+   313→        observerRef.current.disconnect();
+   314→        observerRef.current = null;
+   315→      }
+   316→      return;
+   317→    }
+   318→
+   319→    const timer = setTimeout(() => {
+   320→      const downloadBtn = document.querySelector('[data-download-section]');
+   321→      if (!downloadBtn) {
+   322→        setVisible(true);
+   323→        return;
+   324→      }
+   325→
+   326→      if (observerRef.current) {
+   327→        observerRef.current.disconnect();
+   328→      }
+   329→
+   330→      const observer = new IntersectionObserver(
+   331→        ([entry]) => {
+   332→          setVisible(!entry.isIntersecting);
+   333→        },
+   334→        { threshold: 0.1 }
+   335→      );
+   336→
+   337→      observer.observe(downloadBtn);
+   338→      observerRef.current = observer;
+   339→    }, 200);
+   340→
+   341→    return () => {
+   342→      clearTimeout(timer);
+   343→      if (observerRef.current) {
+   344→        observerRef.current.disconnect();
+   345→        observerRef.current = null;
+   346→      }
+   347→    };
+   348→  }, [step, qrGenerated]);
+   349→
+   350→  const handleQuickDownload = useCallback(async () => {
+   351→    if (!encodedContent) return;
+   352→    let qrGenerator;
+   353→    try {
+   354→      qrGenerator = await import('@/lib/qr-generator');
+   355→    } catch (e) {
+   356→      logger.error('[CustomizeQR] Failed to load qr-generator module:', e);
+   357→      toast.error('Download failed', { description: 'Could not load export module. Check your connection or browser extensions.' });
+   358→      return;
+   359→    }
+   360→    const fname = `qrendless-custom-${downloadFormat}`;
+   361→    try {
+   362→      switch (downloadFormat) {
+   363→        case 'png':
+   364→          await qrGenerator.downloadPNG(encodedContent, { errorCorrectionLevel, size: downloadSize, filename: fname });
+   365→          break;
+   366→        case 'svg':
+   367→          await qrGenerator.downloadSVG(encodedContent, { errorCorrectionLevel, filename: fname });
+   368→          break;
+   369→        case 'pdf':
+   370→          await qrGenerator.downloadPDF(encodedContent, { errorCorrectionLevel, filename: fname });
+   371→          break;
+   372→        case 'eps': {
+   373→          // Proper DPI-based conversion: px → mm at 300 DPI
+   374→          const epsSizeMM = Math.round((downloadSize / 300) * 25.4);
+   375→          await qrGenerator.downloadEPS(encodedContent, { errorCorrectionLevel, filename: fname, sizeMM: Math.max(10, epsSizeMM) });
+   376→          break;
+   377→        }
+   378→      }
+   379→    } catch (e) {
+   380→      logger.error('[CustomizeQR] Download failed:', e);
+   381→      toast.error('Download failed', { description: 'Please try a different format or refresh the page.' });
+   382→    }
+   383→  }, [encodedContent, downloadFormat, downloadSize, errorCorrectionLevel]);
+   384→
+   385→  const handleQuickCopy = useCallback(async () => {
+   386→    if (!encodedContent) return;
+   387→    let copyToClipboard;
+   388→    try {
+   389→      ({ copyToClipboard } = await import('@/lib/qr-generator'));
+   390→    } catch (e) {
+   391→      logger.error('[CustomizeQR] Failed to load qr-generator module:', e);
+   392→      toast.error('Copy failed', { description: 'Could not load clipboard module.' });
+   393→      return;
+   394→    }
+   395→    try {
+   396→      await copyToClipboard(encodedContent, { errorCorrectionLevel });
+   397→    } catch (e) {
+   398→      logger.error('[CustomizeQR] Copy failed:', e);
+   399→      toast.error('Copy failed', { description: 'Clipboard permission denied or unavailable.' });
+   400→    }
+   401→  }, [encodedContent, errorCorrectionLevel]);
+   402→
+   403→  if (!visible) return null;
+   404→
+   405→  return (
+   406→    <motion.div
+   407→      initial={{ y: '100%', opacity: 0 }}
+   408→      animate={{ y: 0, opacity: 1 }}
+   409→      exit={{ y: '100%', opacity: 0 }}
+   410→      transition={{ duration: 0.25, ease: 'easeOut' }}
+   411→      className="fixed bottom-0 left-0 right-0 z-40 border-t border-border/40 bg-background/95 backdrop-blur-sm pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden"
+   412→    >
+   413→      <div className="mx-auto max-w-lg flex gap-2.5 sm:gap-2 px-4 sm:px-3 py-2.5 sm:py-3">
+   414→        <Button
+   415→          variant="outline"
+   416→          onClick={handleQuickCopy}
+   417→          className="flex-1 h-13 sm:h-12 gap-1.5 sm:gap-2 text-[15px] sm:text-sm font-medium rounded-xl"
+   418→        >
+   419→          <Copy className="h-5 w-5 sm:h-4 sm:w-4" />
+   420→          Copy
+   421→        </Button>
+   422→        <Button
+   423→          onClick={handleQuickDownload}
+   424→          className="flex-1 h-13 sm:h-12 gap-1.5 sm:gap-2 text-[15px] sm:text-sm font-semibold bg-primary text-primary-foreground rounded-xl"
+   425→        >
+   426→          <Download className="h-5 w-5 sm:h-4 sm:w-4" />
+   427→          {downloadFormat.toUpperCase()}
+   428→        </Button>
+   429→      </div>
+   430→    </motion.div>
+   431→  );
+   432→}
+   433→
+   434→// ─── Keyboard Shortcuts ────────────────────────────────────────────────────────
+   435→
+   436→function useKeyboardShortcuts() {
+   437→  const step = useCustomizeStore((s) => s.step);
+   438→  const qrGenerated = useCustomizeStore((s) => s.qrGenerated);
+   439→  const setStep = useCustomizeStore((s) => s.setStep);
+   440→  const goBack = useCustomizeStore((s) => s.goBack);
+   441→
+   442→  useEffect(() => {
+   443→    function handleKeyDown(e: KeyboardEvent) {
+   444→      const target = e.target as HTMLElement;
+   445→      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT') {
+   446→        if (e.ctrlKey && e.key === 'Enter') {
+   447→          e.preventDefault();
+   448→          const generateBtn = document.querySelector('[data-generate-btn]') as HTMLButtonElement;
+   449→          generateBtn?.click();
+   450→        }
+   451→        return;
+   452→      }
+   453→
+   454→      if (e.ctrlKey && e.key === 'Enter') {
+   455→        e.preventDefault();
+   456→        const generateBtn = document.querySelector('[data-generate-btn]') as HTMLButtonElement;
+   457→        generateBtn?.click();
+   458→      }
+   459→
+   460→      if (e.ctrlKey && e.key === 's' && step === 'download' && qrGenerated) {
+   461→        e.preventDefault();
+   462→        const downloadBtn = document.querySelector('[data-download-btn]') as HTMLButtonElement;
+   463→        downloadBtn?.click();
+   464→      }
+   465→
+   466→      if (e.ctrlKey && e.key === 'c' && step === 'download' && qrGenerated) {
+   467→        const selection = window.getSelection();
+   468→        if (!selection || selection.toString().length === 0) {
+   469→          e.preventDefault();
+   470→          const copyBtn = document.querySelector('[data-copy-btn]') as HTMLButtonElement;
+   471→          copyBtn?.click();
+   472→        }
+   473→      }
+   474→
+   475→      if (e.key === 'Escape') {
+   476→        goBack();
+   477→      }
+   478→
+   479→      if (e.key === '/' && step === 'choose-type') {
+   480→        e.preventDefault();
+   481→        const searchInput = document.querySelector('[data-search-input]') as HTMLInputElement;
+   482→        searchInput?.focus();
+   483→      }
+   484→    }
+   485→
+   486→    window.addEventListener('keydown', handleKeyDown);
+   487→    return () => window.removeEventListener('keydown', handleKeyDown);
+   488→  }, [step, qrGenerated, setStep, goBack]);
+   489→}
+   490→
+   491→// ─── Session Persistence ──────────────────────────────────────────────────────
+   492→
+   493→function useSessionPersistence() {
+   494→  const hasRestored = useRef(false);
+   495→  const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+   496→  const lastSavedRef = useRef<string>('');
+   497→  // Once quota is exceeded, stop attempting future writes for the rest of the
+   498→  // tab session — repeatedly catching the same error on every store change is wasteful.
+   499→  const persistenceDisabledRef = useRef(false);
+   500→  // Item 3.2 — one-time toast flag. When sessionStorage quota is exceeded,
+   501→  // we warn the user ONCE per tab session (not on every store change).
+   502→  const quotaWarnedRef = useRef(false);
+   503→
+   504→  // Save state on changes — debounced to avoid jank during rapid interactions
+   505→  useEffect(() => {
+   506→    const unsub = useCustomizeStore.subscribe((state) => {
+   507→      if (persistenceDisabledRef.current) return;
+   508→      try {
+   509→        const toSave = {
+   510→          step: state.step,
+   511→          selectedCategoryId: state.selectedCategoryId,
+   512→          selectedTypeId: state.selectedTypeId,
+   513→          formData: state.formData,
+   514→          downloadFormat: state.downloadFormat,
+   515→          downloadSize: state.downloadSize,
+   516→          errorCorrectionLevel: state.errorCorrectionLevel,
+   517→          filename: state.filename,
+   518→          includeDate: state.includeDate,
+   519→          encodedContent: state.encodedContent,
+   520→          foregroundColor: state.foregroundColor,
+   521→          backgroundColor: state.backgroundColor,
+   522→          dotStyle: state.dotStyle,
+   523→          dotColorEnabled: state.dotColorEnabled,
+   524→          dotColor: state.dotColor,
+   525→          finderStyle: state.finderStyle,
+   526→          finderColorEnabled: state.finderColorEnabled,
+   527→          finderColor: state.finderColor,
+   528→          innerEyeColorEnabled: state.innerEyeColorEnabled,
+   529→          innerEyeColor: state.innerEyeColor,
+   530→          finderGradientEnabled: state.finderGradientEnabled,
+   531→          finderGradientStartColor: state.finderGradientStartColor,
+   532→          finderGradientEndColor: state.finderGradientEndColor,
+   533→          fgGradientEnabled: state.fgGradientEnabled,
+   534→          logoEnabled: state.logoEnabled,
+   535→          logoMode: state.logoMode,
+   536→          logoText: state.logoText,
+   537→          logoTextFont: state.logoTextFont,
+   538→          logoTextColor: state.logoTextColor,
+   539→          logoTextBold: state.logoTextBold,
+   540→          logoTextItalic: state.logoTextItalic,
+   541→          logoTextSize: state.logoTextSize,
+   542→          // Premium text-logo fields
+   543→          logoCustomFontFamily: state.logoCustomFontFamily,
+   544→          logoCustomFontSrc: state.logoCustomFontSrc,
+   545→          logoCustomFontLabel: state.logoCustomFontLabel,
+   546→          logoTextGradientEnabled: state.logoTextGradientEnabled,
+   547→          logoTextGradientType: state.logoTextGradientType,
+   548→          logoTextGradientStops: state.logoTextGradientStops,
+   549→          logoTextGradientAngle: state.logoTextGradientAngle,
+   550→          logoTextOutlineEnabled: state.logoTextOutlineEnabled,
+   551→          logoTextOutlineColor: state.logoTextOutlineColor,
+   552→          logoTextOutlineWidth: state.logoTextOutlineWidth,
+   553→          logoTextShadowEnabled: state.logoTextShadowEnabled,
+   554→          logoTextShadowColor: state.logoTextShadowColor,
+   555→          logoTextShadowBlur: state.logoTextShadowBlur,
+   556→          logoTextShadowOffsetX: state.logoTextShadowOffsetX,
+   557→          logoTextShadowOffsetY: state.logoTextShadowOffsetY,
+   558→          logoTextGlowEnabled: state.logoTextGlowEnabled,
+   559→          logoTextGlowColor: state.logoTextGlowColor,
+   560→          logoTextGlowSize: state.logoTextGlowSize,
+   561→          logoTextLetterSpacing: state.logoTextLetterSpacing,
+   562→          frameEnabled: state.frameEnabled,
+   563→          frameStyle: state.frameStyle,
+   564→          frameColor: state.frameColor,
+   565→          frameTextColor: state.frameTextColor,
+   566→          frameText: state.frameText,
+   567→          frameTextFont: state.frameTextFont,
+   568→          frameTextSize: state.frameTextSize,
+   569→          frameTextBold: state.frameTextBold,
+   570→          frameTextItalic: state.frameTextItalic,
+   571→          frameTextUppercase: state.frameTextUppercase,
+   572→          frameTextCurve: state.frameTextCurve,
+   573→          frameTextArc: state.frameTextArc,
+   574→          frameTextPosition: state.frameTextPosition,
+   575→          frameTextLetterSpacing: state.frameTextLetterSpacing,
+   576→          shadowEnabled: state.shadowEnabled,
+   577→          qrMargin: state.qrMargin,
+   578→        };
+   579→
+   580→        // ── Item 3.3 — savedFormData: per-typeId form data, capped to 10 ──
+   581→        // We snapshot formData for EVERY type the user has touched into a
+   582→        // single map so that, after a reload, switching types still restores
+   583→        // each type's previously-typed form values. The store's real-time
+   584→        // setSelectedType writes to scattered `qrendless-customize-formdata-*`
+   585→        // keys; here we consolidate them into the session JSON and cap to the
+   586→        // last 10 typeIds to prevent unbounded growth.
+   587→        try {
+   588→          const savedFormData: Record<string, Record<string, string>> = {};
+   589→          // Include the CURRENT type's formData (most up-to-date).
+   590→          if (state.selectedTypeId !== null && state.formData && Object.keys(state.formData).length > 0) {
+   591→            savedFormData[String(state.selectedTypeId)] = state.formData;
+   592→          }
+   593→          // Pull in other types' saved formData from the scattered keys.
+   594→          for (let i = 0; i < sessionStorage.length; i++) {
+   595→            const k = sessionStorage.key(i);
+   596→            if (!k || !k.startsWith('qrendless-customize-formdata-')) continue;
+   597→            const typeId = k.slice('qrendless-customize-formdata-'.length);
+   598→            if (typeId === String(state.selectedTypeId)) continue; // already included
+   599→            try {
+   600→              const v = sessionStorage.getItem(k);
+   601→              if (v) {
+   602→                const parsed = JSON.parse(v);
+   603→                if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+   604→                  savedFormData[typeId] = parsed as Record<string, string>;
+   605→                }
+   606→              }
+   607→            } catch (error) { console.warn('[CustomizeQRApp] corrupt entry skipped:', error); }
+   608→          }
+   609→          // Cap to 10 typeIds (keep the lowest numeric IDs for determinism —
+   610→          // we don't have timestamps, and numeric order is stable across saves).
+   611→          const ids = Object.keys(savedFormData).sort((a, b) => Number(a) - Number(b));
+   612→          if (ids.length > 10) {
+   613→            for (const id of ids.slice(10)) delete savedFormData[id];
+   614→          }
+   615→          (toSave as Record<string, unknown>).savedFormData = savedFormData;
+   616→        } catch (error) {
+   617→          console.warn('[CustomizeQRApp] sessionStorage formData read failed:', error);
+   618→          // sessionStorage access can throw in private mode — skip the map.
+   619→        }
+   620→
+   621→        const serialized = JSON.stringify(toSave);
+   622→        // Skip if nothing changed
+   623→        if (serialized === lastSavedRef.current) return;
+   624→        lastSavedRef.current = serialized;
+   625→
+   626→        // Debounce writes
+   627→        if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+   628→        saveTimeoutRef.current = setTimeout(() => {
+   629→          try {
+   630→            sessionStorage.setItem('qrendless-customize-session', serialized);
+   631→          } catch (e: unknown) {
+   632→            // QuotaExceededError — typically caused by a large base64 logo
+   633→            // accumulating across changes. Purge the bad key and disable
+   634→            // future writes for this tab session so the UI stays responsive.
+   635→            const errName = (e as { name?: string })?.name || '';
+   636→            if (errName === 'QuotaExceededError' || errName === 'NS_ERROR_DOM_QUOTA_REACHED' || errName === 'QuotaExceeded') {
+   637→              logger.warn('[CustomizeQR] sessionStorage quota exceeded — disabling session persistence for this tab.');
+   638→              try { sessionStorage.removeItem('qrendless-customize-session'); } catch (error) { console.warn('[CustomizeQRApp] sessionStorage removeItem failed:', error); }
+   639→              persistenceDisabledRef.current = true;
+   640→              // Item 3.2 — one-time toast warning so the user knows their
+   641→              // work won't be auto-restored and they should Save JSON.
+   642→              if (!quotaWarnedRef.current) {
+   643→                quotaWarnedRef.current = true;
+   644→                toast.warning('Session auto-save disabled', {
+   645→                  description: 'Your session is too large to auto-save, likely due to a large logo. Your current work is safe but will not be restored if you close this tab. Consider using Save JSON to keep a local backup.',
+   646→                  duration: 10000,
+   647→                });
+   648→              }
+   649→            } else {
+   650→              // SecurityError (private mode) or other — silently disable.
+   651→              persistenceDisabledRef.current = true;
+   652→            }
+   653→          }
+   654→        }, 300);
+   655→      } catch (error) {
+   656→        console.warn('[CustomizeQRApp] session serialization failed:', error);
+   657→        // Serialization failed (shouldn't happen for plain objects) — ignore.
+   658→      }
+   659→    });
+   660→
+   661→    return () => {
+   662→      unsub();
+   663→      if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+   664→    };
+   665→  }, []);
+   666→
+   667→  // Restore on mount
+   668→  useEffect(() => {
+   669→    if (hasRestored.current) return;
+   670→    hasRestored.current = true;
+   671→
+   672→    try {
+   673→      const saved = sessionStorage.getItem('qrendless-customize-session');
+   674→      if (!saved) return;
+   675→
+   676→      const data = JSON.parse(saved);
+   677→      if (!data || typeof data !== 'object') {
+   678→        // Stored value isn't a valid object — purge it.
+   679→        sessionStorage.removeItem('qrendless-customize-session');
+   680→        return;
+   681→      }
+   682→
+   683→      // ── Item 3.1 — clamp every numeric value before it reaches the store ──
+   684→      // An old session (or a manually-edited one) may contain out-of-range
+   685→      // values that the store setters would reject or that would break the
+   686→      // renderer. We run the same clamp ranges used for JSON design files.
+   687→      const NUMERIC_CLAMP: Record<string, [number, number]> = {
+   688→        downloadSize: [64, 4096],
+   689→        qrMargin: [0, 5],
+   690→        frameTextSize: [0.3, 1.5],
+   691→        frameTextArc: [80, 360],
+   692→        frameTextLetterSpacing: [-2, 10],
+   693→        logoTextSize: [0.5, 1.5],
+   694→        logoTextGradientAngle: [0, 360],
+   695→        logoTextOutlineWidth: [0, 8],
+   696→        logoTextShadowBlur: [0, 20],
+   697→        logoTextShadowOffsetX: [-10, 10],
+   698→        logoTextShadowOffsetY: [-10, 10],
+   699→        logoTextGlowSize: [0, 30],
+   700→        logoTextLetterSpacing: [-3, 12],
+   701→      };
+   702→      for (const [key, [min, max]] of Object.entries(NUMERIC_CLAMP)) {
+   703→        if (key in data && typeof data[key] === 'number') {
+   704→          const v = data[key] as number;
+   705→          if (!Number.isFinite(v)) data[key] = min;
+   706→          else data[key] = Math.min(Math.max(v, min), max);
+   707→        }
+   708→      }
+   709→
+   710→      const store = useCustomizeStore.getState();
+   711→      // Only restore if we're still at initial state
+   712→      if (store.step === 'choose-type' && store.selectedTypeId === null && (data.selectedTypeId || data.selectedCategoryId)) {
+   713→        // Validate that the restored typeId still exists (type may have been removed after code update)
+   714→        if (data.selectedTypeId) {
+   715→          const restoredType = getTypeById(data.selectedTypeId);
+   716→          if (!restoredType || (data.selectedCategoryId && restoredType.categoryId !== data.selectedCategoryId)) {
+   717→            // typeId no longer valid or resolves to wrong type — clear it
+   718→            data.selectedTypeId = null;
+   719→            data.selectedCategoryId = null;
+   720→            data.step = 'choose-type';
+   721→            data.formData = {};
+   722→            data.encodedContent = '';
+   723→          }
+   724→        }
+   725→
+   726→        // ── Item 3.3 — restore savedFormData (per-typeId form data map) ──
+   727→        // Write each typeId's formData back to the scattered sessionStorage
+   728→        // keys so the store's setSelectedType picks them up when the user
+   729→        // switches types. Then the active typeId's formData is restored
+   730→        // explicitly below (data.formData takes precedence).
+   731→        if (data.savedFormData && typeof data.savedFormData === 'object' && !Array.isArray(data.savedFormData)) {
+   732→          const map = data.savedFormData as Record<string, Record<string, string>>;
+   733→          for (const [typeId, formData] of Object.entries(map)) {
+   734→            if (formData && typeof formData === 'object' && !Array.isArray(formData)) {
+   735→              try {
+   736→                sessionStorage.setItem(
+   737→                  `qrendless-customize-formdata-${typeId}`,
+   738→                  JSON.stringify(formData)
+   739→                );
+   740→              } catch (error) { console.warn('[CustomizeQRApp] sessionStorage write full, skipped:', error); }
+   741→            }
+   742→          }
+   743→        }
+   744→
+   745→        if (data.selectedCategoryId) store.setSelectedCategory(data.selectedCategoryId);
+   746→        if (data.selectedTypeId) store.setSelectedType(data.selectedTypeId);
+   747→        if (data.step) store.setStep(data.step);
+   748→        if (data.formData && Object.keys(data.formData).length > 0) store.setFormData(data.formData);
+   749→        if (data.downloadFormat) store.setDownloadFormat(data.downloadFormat);
+   750→        if (data.downloadSize) store.setDownloadSize(data.downloadSize);
+   751→        if (data.errorCorrectionLevel) store.setErrorCorrectionLevel(data.errorCorrectionLevel);
+   752→        if (data.filename) store.setFilename(data.filename);
+   753→        if (data.includeDate !== undefined) store.setIncludeDate(data.includeDate);
+   754→        if (data.encodedContent) store.setEncodedContent(data.encodedContent);
+   755→        if (data.foregroundColor) store.setForegroundColor(data.foregroundColor);
+   756→        if (data.backgroundColor) store.setBackgroundColor(data.backgroundColor);
+   757→        if (data.dotStyle) store.setDotStyle(data.dotStyle);
+   758→        if (data.finderStyle) store.setFinderStyle(data.finderStyle);
+   759→        if (data.finderColorEnabled !== undefined) store.setFinderColorEnabled(data.finderColorEnabled);
+   760→        if (data.finderColor) store.setFinderColor(data.finderColor);
+   761→        if (data.finderGradientEnabled !== undefined) store.setFinderGradientEnabled(data.finderGradientEnabled);
+   762→        if (data.finderGradientStartColor) store.setFinderGradientStartColor(data.finderGradientStartColor);
+   763→        if (data.finderGradientEndColor) store.setFinderGradientEndColor(data.finderGradientEndColor);
+   764→        if (data.fgGradientEnabled !== undefined) store.setFgGradientEnabled(data.fgGradientEnabled);
+   765→        if (data.logoEnabled !== undefined) store.setLogoEnabled(data.logoEnabled);
+   766→        if (data.logoMode) store.setLogoMode(data.logoMode);
+   767→        if (data.logoText !== undefined) store.setLogoText(data.logoText);
+   768→        if (data.logoTextFont) store.setLogoTextFont(data.logoTextFont);
+   769→        if (data.logoTextColor) store.setLogoTextColor(data.logoTextColor);
+   770→        if (data.logoTextBold !== undefined) store.setLogoTextBold(data.logoTextBold);
+   771→        if (data.logoTextItalic !== undefined) store.setLogoTextItalic(data.logoTextItalic);
+   772→        if (data.logoTextSize !== undefined) store.setLogoTextSize(data.logoTextSize);
+   773→        // Premium text-logo fields
+   774→        if (data.logoCustomFontFamily !== undefined) store.setLogoCustomFontFamily(data.logoCustomFontFamily);
+   775→        if (data.logoCustomFontSrc !== undefined) store.setLogoCustomFontSrc(data.logoCustomFontSrc);
+   776→        if (data.logoCustomFontLabel !== undefined) store.setLogoCustomFontLabel(data.logoCustomFontLabel);
+   777→        if (data.logoTextGradientEnabled !== undefined) store.setLogoTextGradientEnabled(data.logoTextGradientEnabled);
+   778→        if (data.logoTextGradientType) store.setLogoTextGradientType(data.logoTextGradientType);
+   779→        if (data.logoTextGradientStops) store.setLogoTextGradientStops(data.logoTextGradientStops);
+   780→        if (data.logoTextGradientAngle !== undefined) store.setLogoTextGradientAngle(data.logoTextGradientAngle);
+   781→        if (data.logoTextOutlineEnabled !== undefined) store.setLogoTextOutlineEnabled(data.logoTextOutlineEnabled);
+   782→        if (data.logoTextOutlineColor) store.setLogoTextOutlineColor(data.logoTextOutlineColor);
+   783→        if (data.logoTextOutlineWidth !== undefined) store.setLogoTextOutlineWidth(data.logoTextOutlineWidth);
+   784→        if (data.logoTextShadowEnabled !== undefined) store.setLogoTextShadowEnabled(data.logoTextShadowEnabled);
+   785→        if (data.logoTextShadowColor) store.setLogoTextShadowColor(data.logoTextShadowColor);
+   786→        if (data.logoTextShadowBlur !== undefined) store.setLogoTextShadowBlur(data.logoTextShadowBlur);
+   787→        if (data.logoTextShadowOffsetX !== undefined) store.setLogoTextShadowOffsetX(data.logoTextShadowOffsetX);
+   788→        if (data.logoTextShadowOffsetY !== undefined) store.setLogoTextShadowOffsetY(data.logoTextShadowOffsetY);
+   789→        if (data.logoTextGlowEnabled !== undefined) store.setLogoTextGlowEnabled(data.logoTextGlowEnabled);
+   790→        if (data.logoTextGlowColor) store.setLogoTextGlowColor(data.logoTextGlowColor);
+   791→        if (data.logoTextGlowSize !== undefined) store.setLogoTextGlowSize(data.logoTextGlowSize);
+   792→        if (data.logoTextLetterSpacing !== undefined) store.setLogoTextLetterSpacing(data.logoTextLetterSpacing);
+   793→        // If a custom font was restored, re-register it via FontFace API so the
+   794→        // next canvas render can use it. (Silent — if it fails, canvas falls
+   795→        // back to the system font stack.)
+   796→        if (data.logoCustomFontFamily && data.logoCustomFontSrc) {
+   797→          import('@/lib/logo-presets').then(({ loadCustomFont }) => {
+   798→            loadCustomFont(data.logoCustomFontFamily!, data.logoCustomFontSrc!).catch(() => { /* silent */ });
+   799→          }).catch(() => { /* silent */ });
+   800→        }
+   801→        if (data.frameEnabled !== undefined) store.setFrameEnabled(data.frameEnabled);
+   802→        if (data.shadowEnabled !== undefined) store.setShadowEnabled(data.shadowEnabled);
+   803→        if (data.qrMargin !== undefined) store.setQrMargin(data.qrMargin);
+   804→      }
+   805→    } catch (e) {
+   806→      // Corrupted JSON (e.g., browser crashed mid-write, or partial string).
+   807→      // Purge the poison so the next reload starts clean instead of crashing again.
+   808→      logger.warn('[CustomizeQR] Corrupted session data detected, clearing.', e);
+   809→      try { sessionStorage.removeItem('qrendless-customize-session'); } catch (error) { console.warn('[CustomizeQRApp] sessionStorage removeItem failed:', error); }
+   810→    }
+   811→  }, []);
+   812→}
+   813→
+   814→// ─── Share Link Restore Hook ──────────────────────────────────────────────────
+   815→// On mount, checks the URL for either:
+   816→//   (a) `#design=<compressed>` — inline LZ-String-compressed design state
+   817→//   (b) `?s=<id>`              — server-side short-link ID (audit edge case 11)
+   818→//
+   819→// If found, decompresses/fetches the design state and applies it to the
+   820→// customize store so the receiver sees the exact design the sender shared.
+   821→// Then clears the URL so the user doesn't re-apply the same state on refresh.
+   822→function useShareLinkRestore() {
+   823→  useEffect(() => {
+   824→    if (typeof window === 'undefined') return;
+   825→    let cancelled = false;
+   826→
+   827→    async function applyState(state: Record<string, unknown>) {
+   828→      const store = useCustomizeStore.getState();
+   829→      // Apply each known field if present. We use the same key list as the
+   830→      // share-link compressor in CustomizeDownloadPage.
+   831→      const setters: Record<string, (v: unknown) => void> = {
+   832→        dotStyle: store.setDotStyle,
+   833→        dotSizeRatio: store.setDotSizeRatio,
+   834→        dotGapSize: store.setDotGapSize,
+   835→        dotCornerRadius: store.setDotCornerRadius,
+   836→        dotColorEnabled: store.setDotColorEnabled,
+   837→        dotColor: store.setDotColor,
+   838→        finderStyle: store.setFinderStyle,
+   839→        finderInnerStyle: store.setFinderInnerStyle,
+   840→        finderScale: store.setFinderScale,
+   841→        finderColorEnabled: store.setFinderColorEnabled,
+   842→        finderColor: store.setFinderColor,
+   843→        innerEyeColorEnabled: store.setInnerEyeColorEnabled,
+   844→        innerEyeColor: store.setInnerEyeColor,
+   845→        foregroundColor: store.setForegroundColor,
+   846→        backgroundColor: store.setBackgroundColor,
+   847→        fgGradientEnabled: store.setFgGradientEnabled,
+   848→        fgGradientType: store.setFgGradientType,
+   849→        fgGradientStartColor: store.setFgGradientStartColor,
+   850→        fgGradientEndColor: store.setFgGradientEndColor,
+   851→        fgGradientAngle: store.setFgGradientAngle,
+   852→        bgGradientEnabled: store.setBgGradientEnabled,
+   853→        bgGradientType: store.setBgGradientType,
+   854→        bgGradientStartColor: store.setBgGradientStartColor,
+   855→        bgGradientEndColor: store.setBgGradientEndColor,
+   856→        bgPattern: store.setBgPattern,
+   857→        bgPatternColor: store.setBgPatternColor,
+   858→        bgPatternOpacity: store.setBgPatternOpacity,
+   859→        bgPatternScale: store.setBgPatternScale,
+   860→        logoEnabled: store.setLogoEnabled,
+   861→        logoSize: store.setLogoSize,
+   862→        logoPadding: store.setLogoPadding,
+   863→        logoBgColor: store.setLogoBgColor,
+   864→        logoRounded: store.setLogoRounded,
+   865→        logoBgShape: store.setLogoBgShape,
+   866→        logoBorderEnabled: store.setLogoBorderEnabled,
+   867→        logoBorderColor: store.setLogoBorderColor,
+   868→        logoBorderWidth: store.setLogoBorderWidth,
+   869→        logoOpacity: store.setLogoOpacity,
+   870→        logoShadowEnabled: store.setLogoShadowEnabled,
+   871→        logoMode: store.setLogoMode,
+   872→        logoText: store.setLogoText,
+   873→        logoTextFont: store.setLogoTextFont,
+   874→        logoTextColor: store.setLogoTextColor,
+   875→        logoTextBold: store.setLogoTextBold,
+   876→        logoTextItalic: store.setLogoTextItalic,
+   877→        logoTextSize: store.setLogoTextSize,
+   878→        logoCustomFontFamily: store.setLogoCustomFontFamily,
+   879→        logoCustomFontSrc: store.setLogoCustomFontSrc,
+   880→        logoCustomFontLabel: store.setLogoCustomFontLabel,
+   881→        logoTextGradientEnabled: store.setLogoTextGradientEnabled,
+   882→        logoTextGradientType: store.setLogoTextGradientType,
+   883→        logoTextGradientStops: store.setLogoTextGradientStops,
+   884→        logoTextGradientAngle: store.setLogoTextGradientAngle,
+   885→        logoTextOutlineEnabled: store.setLogoTextOutlineEnabled,
+   886→        logoTextOutlineColor: store.setLogoTextOutlineColor,
+   887→        logoTextOutlineWidth: store.setLogoTextOutlineWidth,
+   888→        logoTextShadowEnabled: store.setLogoTextShadowEnabled,
+   889→        logoTextShadowColor: store.setLogoTextShadowColor,
+   890→        logoTextShadowBlur: store.setLogoTextShadowBlur,
+   891→        logoTextShadowOffsetX: store.setLogoTextShadowOffsetX,
+   892→        logoTextShadowOffsetY: store.setLogoTextShadowOffsetY,
+   893→        logoTextGlowEnabled: store.setLogoTextGlowEnabled,
+   894→        logoTextGlowColor: store.setLogoTextGlowColor,
+   895→        logoTextGlowSize: store.setLogoTextGlowSize,
+   896→        logoTextLetterSpacing: store.setLogoTextLetterSpacing,
+   897→        frameEnabled: store.setFrameEnabled,
+   898→        frameStyle: store.setFrameStyle,
+   899→        frameColor: store.setFrameColor,
+   900→        frameTextColor: store.setFrameTextColor,
+   901→        frameText: store.setFrameText,
+   902→        framePadding: store.setFramePadding,
+   903→        frameBorderWidth: store.setFrameBorderWidth,
+   904→        frameCornerRadius: store.setFrameCornerRadius,
+   905→        frameTextFont: store.setFrameTextFont,
+   906→        frameTextSize: store.setFrameTextSize,
+   907→        frameTextBold: store.setFrameTextBold,
+   908→        frameTextItalic: store.setFrameTextItalic,
+   909→        frameTextUppercase: store.setFrameTextUppercase,
+   910→        frameTextCurve: store.setFrameTextCurve,
+   911→        frameTextArc: store.setFrameTextArc,
+   912→        frameTextPosition: store.setFrameTextPosition,
+   913→        frameTextLetterSpacing: store.setFrameTextLetterSpacing,
+   914→        shadowEnabled: store.setShadowEnabled,
+   915→        shadowColor: store.setShadowColor,
+   916→        shadowBlur: store.setShadowBlur,
+   917→        shadowOffsetX: store.setShadowOffsetX,
+   918→        shadowOffsetY: store.setShadowOffsetY,
+   919→        glowEnabled: store.setGlowEnabled,
+   920→        glowColor: store.setGlowColor,
+   921→        glowIntensity: store.setGlowIntensity,
+   922→        glowSpread: store.setGlowSpread,
+   923→        embossEnabled: store.setEmbossEnabled,
+   924→        embossDepth: store.setEmbossDepth,
+   925→        noiseEnabled: store.setNoiseEnabled,
+   926→        noiseIntensity: store.setNoiseIntensity,
+   927→      };
+   928→      for (const [key, setter] of Object.entries(setters)) {
+   929→        if (key in state && state[key] !== undefined) {
+   930→          try { setter(state[key]); } catch (error) { console.warn('[CustomizeQRApp] state setter skipped invalid value:', error); }
+   931→        }
+   932→      }
+   933→    }
+   934→
+   935→    (async () => {
+   936→      try {
+   937→        // (a) Inline design hash
+   938→        const hash = window.location.hash || '';
+   939→        const designMatch = hash.match(/[#&]design=([^&]+)/);
+   940→        if (designMatch) {
+   941→          const { decompressStateFromURL } = await import('@/lib/qr-custom-renderer');
+   942→          if (cancelled) return;
+   943→          const compressed = decodeURIComponent(designMatch[1]);
+   944→          const state = decompressStateFromURL(compressed);
+   945→          if (Object.keys(state).length > 0) {
+   946→            await applyState(state);
+   947→          }
+   948→          // Clear the hash so reload doesn't re-apply.
+   949→          if (!cancelled) window.history.replaceState(null, '', window.location.pathname + window.location.search);
+   950→          return;
+   951→        }
+   952→
+   953→        // (b) Server-side short link (?s=<id>)
+   954→        const params = new URLSearchParams(window.location.search);
+   955→        const shareId = params.get('s');
+   956→        if (shareId) {
+   957→          const res = await fetch(`/api/qr/share/${encodeURIComponent(shareId)}`);
+   958→          if (cancelled) return;
+   959→          if (res.ok) {
+   960→            const data = await res.json() as { state: string };
+   961→            const { decompressStateFromURL } = await import('@/lib/qr-custom-renderer');
+   962→            if (cancelled) return;
+   963→            const state = decompressStateFromURL(data.state);
+   964→            if (Object.keys(state).length > 0) {
+   965→              await applyState(state);
+   966→            }
+   967→          }
+   968→          // Clear ?s= from URL.
+   969→          if (!cancelled) {
+   970→            params.delete('s');
+   971→            const qs = params.toString();
+   972→            window.history.replaceState(null, '', window.location.pathname + (qs ? `?${qs}` : '') + window.location.hash);
+   973→          }
+   974→        }
+   975→      } catch (err) {
+   976→        logger.warn('[CustomizeQR] Share-link restore failed:', err);
+   977→      }
+   978→    })();
+   979→
+   980→    return () => { cancelled = true; };
+   981→  }, []);
+   982→}
+   983→
+   984→// ─── Live QR Regeneration Hook ──────────────────────────────────────────────
+   985→// Regenerates the QR data URL when ANY visual setting changes.
+   986→// Uses the premium custom renderer (generateCustomQR) with all customization options.
+   987→// This is essential for the download step where CustomizeDynamicForm is not mounted.
+   988→
+   989→function useLiveQRRegeneration() {
+   990→  // Use individual selectors to avoid re-rendering on unrelated store changes
+   991→  const step = useCustomizeStore((s) => s.step);
+   992→  const qrGenerated = useCustomizeStore((s) => s.qrGenerated);
+   993→  const encodedContent = useCustomizeStore((s) => s.encodedContent);
+   994→  const foregroundColor = useCustomizeStore((s) => s.foregroundColor);
+   995→  const backgroundColor = useCustomizeStore((s) => s.backgroundColor);
+   996→  const errorCorrectionLevel = useCustomizeStore((s) => s.errorCorrectionLevel);
+   997→  const downloadSize = useCustomizeStore((s) => s.downloadSize);
+   998→  const dotStyle = useCustomizeStore((s) => s.dotStyle);
+   999→  const dotSizeRatio = useCustomizeStore((s) => s.dotSizeRatio);
+  1000→  const dotGapSize = useCustomizeStore((s) => s.dotGapSize);
+  1001→  const dotCornerRadius = useCustomizeStore((s) => s.dotCornerRadius);
+  1002→  const finderStyle = useCustomizeStore((s) => s.finderStyle);
+  1003→  const finderInnerStyle = useCustomizeStore((s) => s.finderInnerStyle);
+  1004→  const finderScale = useCustomizeStore((s) => s.finderScale);
+  1005→  const finderColorEnabled = useCustomizeStore((s) => s.finderColorEnabled);
+  1006→  const finderColor = useCustomizeStore((s) => s.finderColor);
+  1007→  const finderGradientEnabled = useCustomizeStore((s) => s.finderGradientEnabled);
+  1008→  const finderGradientType = useCustomizeStore((s) => s.finderGradientType);
+  1009→  const finderGradientStartColor = useCustomizeStore((s) => s.finderGradientStartColor);
+  1010→  const finderGradientEndColor = useCustomizeStore((s) => s.finderGradientEndColor);
+  1011→  const finderGradientAngle = useCustomizeStore((s) => s.finderGradientAngle);
+  1012→  const finderGradientMidColor = useCustomizeStore((s) => s.finderGradientMidColor);
+  1013→  const fgGradientEnabled = useCustomizeStore((s) => s.fgGradientEnabled);
+  1014→  const fgGradientType = useCustomizeStore((s) => s.fgGradientType);
+  1015→  const fgGradientStartColor = useCustomizeStore((s) => s.fgGradientStartColor);
+  1016→  const fgGradientEndColor = useCustomizeStore((s) => s.fgGradientEndColor);
+  1017→  const fgGradientAngle = useCustomizeStore((s) => s.fgGradientAngle);
+  1018→  const fgGradientMidColor = useCustomizeStore((s) => s.fgGradientMidColor);
+  1019→  const bgGradientEnabled = useCustomizeStore((s) => s.bgGradientEnabled);
+  1020→  const bgGradientType = useCustomizeStore((s) => s.bgGradientType);
+  1021→  const bgGradientStartColor = useCustomizeStore((s) => s.bgGradientStartColor);
+  1022→  const bgGradientEndColor = useCustomizeStore((s) => s.bgGradientEndColor);
+  1023→  const bgPattern = useCustomizeStore((s) => s.bgPattern);
+  1024→  const bgPatternColor = useCustomizeStore((s) => s.bgPatternColor);
+  1025→  const bgPatternOpacity = useCustomizeStore((s) => s.bgPatternOpacity);
+  1026→  const bgPatternScale = useCustomizeStore((s) => s.bgPatternScale);
+  1027→  const logoEnabled = useCustomizeStore((s) => s.logoEnabled);
+  1028→  const logoDataUrl = useCustomizeStore((s) => s.logoDataUrl);
+  1029→  const logoSize = useCustomizeStore((s) => s.logoSize);
+  1030→  const logoPadding = useCustomizeStore((s) => s.logoPadding);
+  1031→  const logoBgColor = useCustomizeStore((s) => s.logoBgColor);
+  1032→  const logoRounded = useCustomizeStore((s) => s.logoRounded);
+  1033→  const logoBgShape = useCustomizeStore((s) => s.logoBgShape);
+  1034→  const logoBorderEnabled = useCustomizeStore((s) => s.logoBorderEnabled);
+  1035→  const logoBorderColor = useCustomizeStore((s) => s.logoBorderColor);
+  1036→  const logoBorderWidth = useCustomizeStore((s) => s.logoBorderWidth);
+  1037→  const logoOpacity = useCustomizeStore((s) => s.logoOpacity);
+  1038→  const logoShadowEnabled = useCustomizeStore((s) => s.logoShadowEnabled);
+  1039→  const frameEnabled = useCustomizeStore((s) => s.frameEnabled);
+  1040→  const frameStyle = useCustomizeStore((s) => s.frameStyle);
+  1041→  const frameColor = useCustomizeStore((s) => s.frameColor);
+  1042→  const frameTextColor = useCustomizeStore((s) => s.frameTextColor);
+  1043→  const frameText = useCustomizeStore((s) => s.frameText);
+  1044→  const framePadding = useCustomizeStore((s) => s.framePadding);
+  1045→  const frameBorderWidth = useCustomizeStore((s) => s.frameBorderWidth);
+  1046→  const frameCornerRadius = useCustomizeStore((s) => s.frameCornerRadius);
+  1047→  const shadowEnabled = useCustomizeStore((s) => s.shadowEnabled);
+  1048→  const shadowColor = useCustomizeStore((s) => s.shadowColor);
+  1049→  const shadowBlur = useCustomizeStore((s) => s.shadowBlur);
+  1050→  const shadowOffsetX = useCustomizeStore((s) => s.shadowOffsetX);
+  1051→  const shadowOffsetY = useCustomizeStore((s) => s.shadowOffsetY);
+  1052→  const glowEnabled = useCustomizeStore((s) => s.glowEnabled);
+  1053→  const glowColor = useCustomizeStore((s) => s.glowColor);
+  1054→  const glowIntensity = useCustomizeStore((s) => s.glowIntensity);
+  1055→  const glowSpread = useCustomizeStore((s) => s.glowSpread);
+  1056→  const embossEnabled = useCustomizeStore((s) => s.embossEnabled);
+  1057→  const embossDepth = useCustomizeStore((s) => s.embossDepth);
+  1058→  const noiseEnabled = useCustomizeStore((s) => s.noiseEnabled);
+  1059→  const noiseIntensity = useCustomizeStore((s) => s.noiseIntensity);
+  1060→  const qrMargin = useCustomizeStore((s) => s.qrMargin);
+  1061→  // New: separate inner eye + dot colors
+  1062→  const innerEyeColorEnabled = useCustomizeStore((s) => s.innerEyeColorEnabled);
+  1063→  const innerEyeColor = useCustomizeStore((s) => s.innerEyeColor);
+  1064→  const dotColorEnabled = useCustomizeStore((s) => s.dotColorEnabled);
+  1065→  const dotColor = useCustomizeStore((s) => s.dotColor);
+  1066→  // Dot pattern arrangement (2 dot-STYLE pattern across data dots)
+  1067→  const dotArrangementEnabled = useCustomizeStore((s) => s.dotArrangementEnabled);
+  1068→  const dotArrangement = useCustomizeStore((s) => s.dotArrangement);
+  1069→  const dotArrangementStyle1 = useCustomizeStore((s) => s.dotArrangementStyle1);
+  1070→  const dotArrangementStyle2 = useCustomizeStore((s) => s.dotArrangementStyle2);
+  1071→  // Single dot pattern (1 dot shape, size-modulation pattern across data dots)
+  1072→  const singleDotPatternEnabled = useCustomizeStore((s) => s.singleDotPatternEnabled);
+  1073→  const singleDotPattern = useCustomizeStore((s) => s.singleDotPattern);
+  1074→  const singleDotPatternRatio = useCustomizeStore((s) => s.singleDotPatternRatio);
+  1075→  // New: frame text advanced styling
+  1076→  const frameTextFont = useCustomizeStore((s) => s.frameTextFont);
+  1077→  const frameTextSize = useCustomizeStore((s) => s.frameTextSize);
+  1078→  const frameTextBold = useCustomizeStore((s) => s.frameTextBold);
+  1079→  const frameTextItalic = useCustomizeStore((s) => s.frameTextItalic);
+  1080→  const frameTextUppercase = useCustomizeStore((s) => s.frameTextUppercase);
+  1081→  const frameTextCurve = useCustomizeStore((s) => s.frameTextCurve);
+  1082→  const frameTextArc = useCustomizeStore((s) => s.frameTextArc);
+  1083→  const frameTextPosition = useCustomizeStore((s) => s.frameTextPosition);
+  1084→  const frameTextLetterSpacing = useCustomizeStore((s) => s.frameTextLetterSpacing);
+  1085→  const setQRResult = useCustomizeStore((s) => s.setQRResult);
+  1086→  const setPreviewError = useCustomizeStore((s) => s.setPreviewError);
+  1087→  const previewRetryNonce = useCustomizeStore((s) => s.previewRetryNonce);
+  1088→
+  1089→  const regenerateTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  1090→  const isCancelledRef = useRef(false);
+  1091→
+  1092→  // ── Raw-QR canvas cache (FRAME LAG FIX) ──────────────────────────────────────
+  1093→  // The QR code itself only depends on QR-affecting options (data, dots, finder,
+  1094→  // colors, logo, etc.). Frame text / font / size / position / curve / arc / padding
+  1095→  // do NOT change the underlying QR canvas — yet the old code regenerated the whole
+  1096→  // QR + loaded it as an Image + drew it to a fresh canvas on EVERY frame setting
+  1097→  // change. That's ~80-120ms of wasted work per keystroke.
+  1098→  //
+  1099→  // We now cache the last-rendered QR canvas + its dataURL keyed by a hash of
+  1100→  // ONLY the QR-affecting options. When the user changes a frame-only setting,
+  1101→  // the cache hits and we skip generateCustomQR + Image load entirely, going
+  1102→  // straight to the SVG frame injection + rasterize step (~30-40ms).
+  1103→  const cachedQrCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  1104→  const cachedQrDataUrlRef = useRef<string>('');
+  1105→  const cachedQrOptionsKeyRef = useRef<string>('');
+  1106→
+  1107→  useEffect(() => {
+  1108→    isCancelledRef.current = false;
+  1109→
+  1110→    // Centralized live regeneration: fires during BOTH the enter-data step
+  1111→    // (when the user types in form fields) AND the download step (when the
+  1112→    // user adjusts visual customization). This eliminates the duplicate
+  1113→    // 150ms-debounced render loop that previously lived in CustomizeDynamicForm.
+  1114→    // The hook always uses previewMode:true (2x render + skip noise) so it's
+  1115→    // cheap enough to run continuously.
+  1116→    if (!encodedContent) return;
+  1117→    // During choose-type step there's nothing to preview — skip.
+  1118→    if (step === 'choose-type') return;
+  1119→
+  1120→    // ── Compute QR-affecting options key (excludes ALL frame text/style) ──
+  1121→    // Frame-only changes (text, font, size, position, curve, arc, padding,
+  1122→    // border, radius, colors) do NOT alter the underlying QR canvas, so they
+  1123→    // should never trigger a full generateCustomQR call. We hash only the
+  1124→    // options that actually affect the QR pixels.
+  1125→    const qrOptionsKey = JSON.stringify([
+  1126→      encodedContent, errorCorrectionLevel, downloadSize,
+  1127→      foregroundColor, backgroundColor,
+  1128→      dotStyle, dotSizeRatio, dotGapSize, dotCornerRadius,
+  1129→      dotColorEnabled, dotColor,
+  1130→      dotArrangementEnabled, dotArrangement, dotArrangementStyle1, dotArrangementStyle2,
+  1131→      singleDotPatternEnabled, singleDotPattern, singleDotPatternRatio,
+  1132→      finderStyle, finderInnerStyle, finderScale,
+  1133→      finderColorEnabled, finderColor,
+  1134→      innerEyeColorEnabled, innerEyeColor,
+  1135→      finderGradientEnabled, finderGradientType, finderGradientStartColor, finderGradientEndColor,
+  1136→      finderGradientAngle, finderGradientMidColor,
+  1137→      fgGradientEnabled, fgGradientType, fgGradientStartColor, fgGradientEndColor,
+  1138→      fgGradientAngle, fgGradientMidColor,
+  1139→      bgGradientEnabled, bgGradientType, bgGradientStartColor, bgGradientEndColor,
+  1140→      bgPattern, bgPatternColor, bgPatternOpacity, bgPatternScale,
+  1141→      logoEnabled, logoDataUrl, logoSize, logoPadding, logoBgColor, logoRounded,
+  1142→      logoBgShape, logoBorderEnabled, logoBorderColor, logoBorderWidth,
+  1143→      logoOpacity, logoShadowEnabled,
+  1144→      shadowEnabled, shadowColor, shadowBlur, shadowOffsetX, shadowOffsetY,
+  1145→      glowEnabled, glowColor, glowIntensity, glowSpread,
+  1146→      embossEnabled, embossDepth, noiseEnabled, noiseIntensity,
+  1147→      qrMargin,
+  1148→    ]);
+  1149→
+  1150→    // Frame-only change → cache hit possible → use a much shorter debounce
+  1151→    // (60ms ≈ 1 frame at 60fps feels instant for typing) so text changes feel
+  1152→    // snappy. QR-affecting change → cache miss → keep 150ms to coalesce slider
+  1153→    // drags.
+  1154→    const isQrCached = cachedQrOptionsKeyRef.current === qrOptionsKey && cachedQrCanvasRef.current;
+  1155→    const debounceMs = isQrCached ? 60 : 150;
+  1156→
+  1157→    if (regenerateTimeoutRef.current) {
+  1158→      clearTimeout(regenerateTimeoutRef.current);
+  1159→    }
+  1160→
+  1161→    regenerateTimeoutRef.current = setTimeout(() => {
+  1162→      // Use requestAnimationFrame for smooth frame-aligned rendering
+  1163→      requestAnimationFrame(async () => {
+  1164→        if (isCancelledRef.current) return;
+  1165→        // NOTE: Don't call setQRGenerating(true) for live regeneration.
+  1166→        // The existing QR stays visible until the new one silently replaces it.
+  1167→        // Showing a spinner causes a visible blink/flash on every settings change.
+  1168→        try {
+  1169→          // ── Resolve the raw QR canvas (cached or freshly generated) ──
+  1170→          let qrCanvas: HTMLCanvasElement;
+  1171→          let qrDataUrl: string;
+  1172→
+  1173→          if (isQrCached) {
+  1174→            // ✅ Frame-only change — reuse cached QR canvas + dataURL, skip
+  1175→            //    generateCustomQR (saves ~50-100ms) + skip Image load (saves
+  1176→            //    ~10-20ms). This is the key optimization that makes frame
+  1177→            //    text / font / slider changes feel instant.
+  1178→            qrCanvas = cachedQrCanvasRef.current!;
+  1179→            qrDataUrl = cachedQrDataUrlRef.current;
+  1180→          } else {
+  1181→            // ❌ QR-affecting change — full regeneration required.
+  1182→            const options: CustomQROptions = {
+  1183→              data: encodedContent,
+  1184→              errorCorrectionLevel,
+  1185→              size: downloadSize,
+  1186→              foregroundColor, backgroundColor,
+  1187→              dotStyle, dotSizeRatio, dotGapSize, dotCornerRadius,
+  1188→              dotColorEnabled, dotColor,
+  1189→              dotArrangementEnabled, dotArrangement, dotArrangementStyle1, dotArrangementStyle2,
+  1190→              singleDotPatternEnabled, singleDotPattern, singleDotPatternRatio,
+  1191→              finderStyle, finderInnerStyle, finderScale,
+  1192→              finderColorEnabled, finderColor,
+  1193→              innerEyeColorEnabled, innerEyeColor,
+  1194→              finderGradientEnabled, finderGradientType, finderGradientStartColor, finderGradientEndColor,
+  1195→              finderGradientAngle, finderGradientMidColor,
+  1196→              fgGradientEnabled, fgGradientType, fgGradientStartColor, fgGradientEndColor,
+  1197→              fgGradientAngle, fgGradientMidColor,
+  1198→              bgGradientEnabled, bgGradientType, bgGradientStartColor, bgGradientEndColor,
+  1199→              bgPattern, bgPatternColor, bgPatternOpacity, bgPatternScale,
+  1200→              logoEnabled, logoDataUrl, logoSize, logoPadding, logoBgColor, logoRounded,
+  1201→              logoBgShape, logoBorderEnabled, logoBorderColor, logoBorderWidth,
+  1202→              logoOpacity, logoShadowEnabled,
+  1203→              frameEnabled, frameStyle, frameColor, frameTextColor, frameText,
+  1204→              framePadding, frameBorderWidth, frameCornerRadius,
+  1205→              frameTextFont, frameTextSize, frameTextBold, frameTextItalic,
+  1206→              frameTextUppercase, frameTextCurve, frameTextArc,
+  1207→              frameTextPosition, frameTextLetterSpacing,
+  1208→              shadowEnabled, shadowColor, shadowBlur, shadowOffsetX, shadowOffsetY,
+  1209→              glowEnabled, glowColor, glowIntensity, glowSpread,
+  1210→              embossEnabled, embossDepth, noiseEnabled, noiseIntensity,
+  1211→              qrMargin,
+  1212→              previewMode: true,  // Use 2x render + skip noise for live preview performance
+  1213→            };
+  1214→
+  1215→            const result = await generateCustomQR(options);
+  1216→            if (isCancelledRef.current) return;
+  1217→            if (!result.success || !result.dataUrl) return;
+  1218→            qrDataUrl = result.dataUrl;
+  1219→
+  1220→            // Load the freshly rendered QR dataURL into a canvas so we can pass
+  1221→            // it to generateFramedQR later (if framing is active).
+  1222→            const qrImg = new Image();
+  1223→            qrImg.crossOrigin = 'anonymous';
+  1224→            qrImg.src = qrDataUrl;
+  1225→            await new Promise<void>((resolve, reject) => {
+  1226→              qrImg.onload = () => resolve();
+  1227→              qrImg.onerror = () => reject(new Error('Failed to load QR image'));
+  1228→            });
+  1229→            if (isCancelledRef.current) return;
+  1230→
+  1231→            qrCanvas = document.createElement('canvas');
+  1232→            qrCanvas.width = qrImg.naturalWidth;
+  1233→            qrCanvas.height = qrImg.naturalHeight;
+  1234→            const qrCtx = qrCanvas.getContext('2d');
+  1235→            if (qrCtx) qrCtx.drawImage(qrImg, 0, 0);
+  1236→
+  1237→            // Cache for subsequent frame-only changes
+  1238→            cachedQrCanvasRef.current = qrCanvas;
+  1239→            cachedQrDataUrlRef.current = qrDataUrl;
+  1240→            cachedQrOptionsKeyRef.current = qrOptionsKey;
+  1241→          }
+  1242→
+  1243→          if (isCancelledRef.current) return;
+  1244→
+  1245→          // ── Frame injection (if active) ──
+  1246→          if (frameEnabled && frameStyle && isSvgTemplateFrame(frameStyle)) {
+  1247→            try {
+  1248→              const { generateFramedQR, rasterizeSvgToCanvas } = await import('@/lib/qr-custom-renderer');
+  1249→              const template = QR_FRAME_TEMPLATES.find(t => t.id === frameStyle);
+  1250→              if (template) {
+  1251→                // Inject QR into SVG template with full text styling.
+  1252→                // Pass frameText as-is (including empty string). The renderer handles:
+  1253→                //   • baked-text frame + empty text  → keep baked CTA as default
+  1254→                //   • baked-text frame + custom text → replace baked CTA with user text
+  1255→                //   • non-baked frame + empty text   → no text
+  1256→                //   • non-baked frame + custom text  → show user text
+  1257→                const framedSvg = await generateFramedQR(
+  1258→                  qrCanvas, template, frameColor, backgroundColor, frameTextColor, frameText,
+  1259→                  {
+  1260→                    font: frameTextFont,
+  1261→                    sizeMultiplier: frameTextSize,
+  1262→                    bold: frameTextBold,
+  1263→                    italic: frameTextItalic,
+  1264→                    uppercase: frameTextUppercase,
+  1265→                    curve: frameTextCurve,
+  1266→                    arc: frameTextArc,
+  1267→                    position: frameTextPosition,
+  1268→                    letterSpacing: frameTextLetterSpacing,
+  1269→                  }
+  1270→                );
+  1271→
+  1272→                // Rasterize the framed SVG back to a preview canvas.
+  1273→                // Use full downloadSize resolution so framed previews are just as
+  1274→                // sharp as non-framed ones. The previous /4 divisor caused framed
+  1275→                // previews to render at ~400px — 1/7th the non-framed quality —
+  1276→                // making them appear dramatically smaller/blurrier.
+  1277→                const previewSize = Math.min(2048, Math.max(512, downloadSize));
+  1278→                const finalCanvas = await rasterizeSvgToCanvas(framedSvg, previewSize);
+  1279→                const framedDataUrl = finalCanvas.toDataURL('image/png');
+  1280→
+  1281→                if (!isCancelledRef.current) {
+  1282→                  startTransition(() => {
+  1283→                    setQRResult({
+  1284→                      dataUrl: framedDataUrl,
+  1285→                      svgString: framedSvg,
+  1286→                      generated: true,
+  1287→                      generationTime: 0,
+  1288→                      version: 0,
+  1289→                      moduleCount: 0,
+  1290→                      dataLength: 0,
+  1291→                    });
+  1292→                  });
+  1293→                }
+  1294→                return; // Skip the non-framed setQRResult below
+  1295→              }
+  1296→            } catch (frameErr) {
+  1297→              // If frame rendering fails, fall through to raw QR display
+  1298→              logger.warn('SVG frame rendering failed, showing raw QR:', frameErr);
+  1299→            }
+  1300→          }
+  1301→
+  1302→          // ── Non-framed path — use the (cached or fresh) dataURL directly ──
+  1303→          startTransition(() => {
+  1304→            setQRResult({
+  1305→              dataUrl: qrDataUrl,
+  1306→              svgString: '', // Custom renderer doesn't produce SVG
+  1307→              generated: true,
+  1308→              generationTime: 0,
+  1309→              version: 0,
+  1310→              moduleCount: 0,
+  1311→              dataLength: 0,
+  1312→            });
+  1313→          });
+  1314→          // Successful render — clear any previous preview error.
+  1315→          if (!isCancelledRef.current) startTransition(() => setPreviewError(null));
+  1316→        } catch (err) {
+  1317→          // Surface the failure to the user instead of silently keeping the
+  1318→          // last QR visible. The preview UI shows a retry banner.
+  1319→          if (!isCancelledRef.current) {
+  1320→            const msg = err instanceof Error ? err.message : 'Unknown render error';
+  1321→            logger.warn('[CustomizeQR] Preview render failed:', msg);
+  1322→            startTransition(() => {
+  1323→              setPreviewError(
+  1324→                msg.includes('logo')
+  1325→                  ? 'Logo image failed to load. Try removing and re-uploading the logo.'
+  1326→                  : `Preview failed: ${msg}`
+  1327→              );
+  1328→            });
+  1329→          }
+  1330→        }
+  1331→      });
+  1332→    }, debounceMs);
+  1333→
+  1334→    return () => {
+  1335→      isCancelledRef.current = true;
+  1336→      if (regenerateTimeoutRef.current) {
+  1337→        clearTimeout(regenerateTimeoutRef.current);
+  1338→      }
+  1339→    };
+  1340→  }, [
+  1341→    step, qrGenerated, encodedContent,
+  1342→    foregroundColor, backgroundColor, errorCorrectionLevel, downloadSize,
+  1343→    dotStyle, dotSizeRatio, dotGapSize, dotCornerRadius,
+  1344→    dotColorEnabled, dotColor,
+  1345→    dotArrangementEnabled, dotArrangement, dotArrangementStyle1, dotArrangementStyle2,
+  1346→    singleDotPatternEnabled, singleDotPattern, singleDotPatternRatio,
+  1347→    finderStyle, finderInnerStyle, finderScale,
+  1348→    finderColorEnabled, finderColor,
+  1349→    innerEyeColorEnabled, innerEyeColor,
+  1350→    finderGradientEnabled, finderGradientType, finderGradientStartColor, finderGradientEndColor,
+  1351→    finderGradientAngle, finderGradientMidColor,
+  1352→    fgGradientEnabled, fgGradientType, fgGradientStartColor, fgGradientEndColor,
+  1353→    fgGradientAngle, fgGradientMidColor,
+  1354→    bgGradientEnabled, bgGradientType, bgGradientStartColor, bgGradientEndColor,
+  1355→    bgPattern, bgPatternColor, bgPatternOpacity, bgPatternScale,
+  1356→    logoEnabled, logoDataUrl, logoSize, logoPadding, logoBgColor, logoRounded,
+  1357→    logoBgShape, logoBorderEnabled, logoBorderColor, logoBorderWidth,
+  1358→    logoOpacity, logoShadowEnabled,
+  1359→    frameEnabled, frameStyle, frameColor, frameTextColor, frameText,
+  1360→    framePadding, frameBorderWidth, frameCornerRadius,
+  1361→    frameTextFont, frameTextSize, frameTextBold, frameTextItalic,
+  1362→    frameTextUppercase, frameTextCurve, frameTextArc,
+  1363→    frameTextPosition, frameTextLetterSpacing,
+  1364→    shadowEnabled, shadowColor, shadowBlur, shadowOffsetX, shadowOffsetY,
+  1365→    glowEnabled, glowColor, glowIntensity, glowSpread,
+  1366→    embossEnabled, embossDepth, noiseEnabled, noiseIntensity,
+  1367→    qrMargin,
+  1368→    setQRResult, setPreviewError, previewRetryNonce,
+  1369→  ]);
+  1370→}
+  1371→
+  1372→// ─── Main App ────────────────────────────────────────────────────────────────
+  1373→
+  1374→export function CustomizeQRApp() {
+  1375→  const step = useCustomizeStore((s) => s.step);
+  1376→  useKeyboardShortcuts();
+  1377→  useSessionPersistence();
+  1378→  useLiveQRRegeneration();
+  1379→  useShareLinkRestore();
+  1380→
+  1381→  // ── Load Google Fonts for frame text (26 fonts) ──
+  1382→  // Injects a <link> tag once on mount so all frame-text fonts are available
+  1383→  // for both the live preview and the downloaded SVG/PNG.
+  1384→  useEffect(() => {
+  1385→    const linkId = 'customize-google-fonts';
+  1386→    if (document.getElementById(linkId)) return;
+  1387→    const link = document.createElement('link');
+  1388→    link.id = linkId;
+  1389→    link.rel = 'stylesheet';
+  1390→    link.href = FRAME_FONTS_GOOGLE_URL;
+  1391→    document.head.appendChild(link);
+  1392→  }, []);
+  1393→
+  1394→  // When in choose-type step, render content at natural height so the
+  1395→  // outer page scroll handles everything. This ensures all categories
+  1396→  // and type tags are visible without nested scroll containers.
+  1397→  // For enter-data/download steps, use fixed height with internal scroll.
+  1398→  const isChoosingType = step === 'choose-type';
+  1399→
+  1400→  return (
+  1401→    <QRErrorBoundary toolLabel="QR Customizer" logPrefix="[CustomizeQR ErrorBoundary]" onReset={() => useCustomizeStore.getState().resetAll()}>
+  1402→      <div className={isChoosingType ? 'flex flex-col' : 'flex-1 min-h-0 overflow-hidden flex flex-col'}>
+  1403→        {step === 'choose-type' && (
+  1404→          <div>
+  1405→            <HeroHeader />
+  1406→            <StepContent />
+  1407→            <Footer />
+  1408→          </div>
+  1409→        )}
+  1410→        {step !== 'choose-type' && (
+  1411→          <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+  1412→            <StepContent />
+  1413→            <Footer />
+  1414→          </div>
+  1415→        )}
+  1416→        <AnimatePresence>
+  1417→          <BottomActionBar />
+  1418→        </AnimatePresence>
+  1419→      </div>
+  1420→    </QRErrorBoundary>
+  1421→  );
+  1422→}
+  1423→
+  1424→export default CustomizeQRApp;
+  1425→

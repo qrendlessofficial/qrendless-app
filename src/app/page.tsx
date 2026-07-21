@@ -10,18 +10,13 @@ import {
   ScanLine,
   Sparkles,
   Code2,
-  Lock,
-  Wand2,
   Sun,
   Moon,
   Monitor,
   Check,
   Home as HomeIcon,
-  Zap,
-  Shield,
   Bookmark,
   History as HistoryIcon,
-  Share2,
   ChevronDown,
   LayoutGrid,
   Info,
@@ -40,7 +35,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 
-import { useState, useCallback, useEffect, useMemo, memo, useRef, Fragment } from 'react';
+import { useState, useCallback, useEffect, memo, useRef, Fragment } from 'react';
 import dynamic from 'next/dynamic';
 import { ScrollRootProvider } from '@/lib/scroll-root-context';
 
@@ -56,23 +51,15 @@ const CustomizeLandingPage = dynamic(() => import('@/components/qr/CustomizeLand
 const ScannerLandingPage = dynamic(() => import('@/components/qr/ScannerLandingPage'));
 const EnhancerLandingPage = dynamic(() => import('@/components/qr/EnhancerLandingPage'));
 const DecoderLandingPage = dynamic(() => import('@/components/qr/DecoderLandingPage'));
-const QRTemplateApp = dynamic(() => import('@/components/qr/QRTemplateApp'));
-const QRProtectApp = dynamic(() => import('@/components/qr-protect/QRProtectApp'));
 
-// Small loading indicator shared by all lazy tools
-const ToolLoader = () => (
-  <div className="flex-1 min-h-0 flex items-center justify-center">
-    <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary/20 border-t-primary" />
-  </div>
-);
+
 import { useQRStore } from '@/lib/qr-store';
 import { useBulkStore } from '@/lib/bulk-store';
 import { useCustomizeStore } from '@/lib/customize-store';
 import { useConverterStore } from '@/lib/converter-store';
 import { useScannerStore } from '@/lib/scanner-store';
 import { useDecoderStore } from '@/lib/decoder-store';
-import { useTemplateStore } from '@/lib/template-store';
-import { useProtectStore } from '@/lib/qr-protect-store';
+
 
 import { useAutoSaveRestore } from '@/hooks/use-auto-save-restore';
 import { loadCustomizeFonts } from '@/lib/lazy-fonts';
@@ -92,9 +79,6 @@ const TOOL_META: Record<AppMode, { label: string; icon: React.ElementType; color
   scanner: { label: 'Scanner', icon: ScanLine, color: 'text-primary', gradient: '' },
   converter: { label: 'Enhancer', icon: Sparkles, color: 'text-primary', gradient: '' },
   decoder: { label: 'Decoder', icon: Code2, color: 'text-primary', gradient: '' },
-  template: { label: 'Template', icon: Wand2, color: 'text-primary', gradient: '' },
-  protect: { label: 'Password Protect', icon: Lock, color: 'text-primary', gradient: '' },
-  renamer: { label: 'Renamer', icon: QrCode, color: 'text-muted-foreground', gradient: '' },
 };
 
 // ─── Theme Toggle ─────────────────────────────────────────────────────────────
@@ -141,7 +125,7 @@ function ThemeToggle() {
 
 // ─── Tool nav items (the 7 actual tools) ──────────────────────────────────────
 
-const TOOL_NAV_ITEMS: AppMode[] = ['single', 'bulk', 'customize', 'scanner', 'converter', 'decoder', 'template', 'protect'];
+const TOOL_NAV_ITEMS: AppMode[] = ['single', 'bulk', 'customize', 'scanner', 'converter', 'decoder'];
 
 // 3 most-used tools shown directly in the header for quick access.
 // All 7 tools live in the "Tools" dropdown next to them.
@@ -304,8 +288,7 @@ function MobileNavDrawer({
           </div>
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             <span style={{ fontSize: '14px', fontWeight: 800, letterSpacing: '-0.01em', color: 'var(--foreground)', lineHeight: 1 }}>
-              QREndless{' '}
-              <span style={{ fontSize: '10px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--primary)' }}>PRO</span>
+              QREndlessPro
             </span>
             <span style={{ fontSize: '10px', color: 'var(--muted-foreground)', fontWeight: 500, lineHeight: '1.2' }}>Free QR Code Toolkit</span>
           </div>
@@ -467,7 +450,7 @@ function AppHeader() {
   const setMode = useModeStore((s) => s.setMode);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  // ── Global persistence buttons (My Designs / History / Share) ──
+  // ── Global persistence buttons (My Designs / History) ──
   // These dispatch window CustomEvents that <GlobalPersistenceUI> (mounted
   // once at the page root) listens for. This is the ONLY place these labels
   // appear — all tool download pages have been cleaned of them.
@@ -476,9 +459,6 @@ function AppHeader() {
   }, []);
   const handleOpenHistory = useCallback(() => {
     window.dispatchEvent(new CustomEvent('OPEN_HISTORY'));
-  }, []);
-  const handleOpenShare = useCallback(() => {
-    window.dispatchEvent(new CustomEvent('OPEN_SHARE'));
   }, []);
 
   // Desktop: immediate mode switch (no Sheet to close)
@@ -532,10 +512,7 @@ function AppHeader() {
           </div>
           <div className="flex flex-col">
             <span className="text-xs sm:text-sm font-extrabold tracking-tight text-foreground leading-none">
-              QREndless{' '}
-              <span className="text-[10px] sm:text-[8px] font-bold uppercase tracking-wider text-primary dark:text-foreground">
-                PRO
-              </span>
+              QREndlessPro
             </span>
             <span className="hidden sm:block text-[10px] text-muted-foreground font-medium leading-tight">
               Free QR Code Toolkit
@@ -651,20 +628,6 @@ function AppHeader() {
               </Button>
             </TooltipTrigger>
             <TooltipContent><p className="text-xs">History</p></TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-11 w-11 sm:h-8 sm:w-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent active:scale-[0.97] transition-transform duration-100"
-                onClick={handleOpenShare}
-                aria-label="Share"
-              >
-                <Share2 className="h-4 w-4" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent><p className="text-xs">Share</p></TooltipContent>
           </Tooltip>
 
           <div className="w-px h-5 bg-border/50 mx-0.5 hidden sm:block" />
@@ -831,26 +794,6 @@ function ToolContentRouter() {
           <DecoderLandingPage />
         </PersistentTool>
       )}
-      {mode === 'template' && (
-        <PersistentTool
-          store={useTemplateStore}
-          autoSaveKey="qrendless-autosave-template"
-          toolKey="template"
-          scrollable
-        >
-          <QRTemplateApp />
-        </PersistentTool>
-      )}
-      {mode === 'protect' && (
-        <PersistentTool
-          store={useProtectStore}
-          autoSaveKey="qrendless-autosave-protect"
-          toolKey="protect"
-          scrollable
-        >
-          <QRProtectApp />
-        </PersistentTool>
-      )}
 
     </>
   );
@@ -870,63 +813,43 @@ const MODE_CANONICAL: Record<AppMode, string> = {
   scanner: 'https://qrendless.pro/qr-scanner',
   converter: 'https://qrendless.pro/qr-enhancer',
   decoder: 'https://qrendless.pro/qr-decoder',
-  template: 'https://qrendless.pro/qr-template-generator',
-  protect: 'https://qrendless.pro/qr-encrypt',
-
-  renamer: 'https://qrendless.pro',
 };
 
 const TOOL_SEO: Record<AppMode, { title: string; description: string; keywords: string }> = {
   home: {
-    title: 'Free QR Code Generator, Scanner & Decoder — All-in-One Toolkit | QREndless',
+    title: 'Free QR Code Generator, Scanner & Decoder — All-in-One Toolkit | QREndlessPro',
     description: 'Free QR code toolkit: Generate 1,469+ QR types, scan barcodes, decode QR to 9 code formats, enhance quality, password protect. 100% browser-based, no sign-up.',
-    keywords: 'free QR code generator, QR code scanner, QR code decoder, barcode scanner, QR code maker, QREndless',
+    keywords: 'free QR code generator, QR code scanner, QR code decoder, barcode scanner, QR code maker, QREndlessPro',
   },
   single: {
-    title: 'Free QR Code Generator — 1,469+ Types, No Watermarks | QREndless',
+    title: 'Free QR Code Generator — 1,469+ Types, No Watermarks | QREndlessPro',
     description: 'Generate QR codes for URLs, WiFi, vCard, UPI, email, phone, SMS, geo, and 1,469+ types. PNG, SVG, PDF export. 100% free, no watermarks, no sign-up.',
     keywords: 'QR code generator, free QR code maker, URL QR code, WiFi QR code, vCard QR code, UPI QR code',
   },
   bulk: {
-    title: 'Free Bulk QR Code Generator — Print-Ready Grids & Labels | QREndless',
+    title: 'Free Bulk QR Code Generator — Print-Ready Grids & Labels | QREndlessPro',
     description: 'Generate 5,000+ QR codes instantly. Print Grid PDFs, custom labels, UTM sequencer, CSV import. 100% free, no watermarks, browser-based.',
     keywords: 'bulk QR code generator, batch QR maker, QR code grid PDF, print QR codes, QR code labels',
   },
   customize: {
-    title: 'Free QR Code Customizer — Colors, Logos, Gradients & Frames | QREndless',
+    title: 'Free QR Code Customizer — Colors, Logos, Gradients & Frames | QREndlessPro',
     description: 'Customize QR codes with brand colors, logo embedding, gradient fills, custom frames, and 35+ fonts. PNG, SVG, PDF export. Free, no sign-up.',
     keywords: 'QR code customizer, custom QR code design, QR code with logo, colored QR code, branded QR code',
   },
   scanner: {
-    title: 'Free QR Code & Barcode Scanner — 13+ Formats, Camera & Bulk | QREndless',
+    title: 'Free QR Code & Barcode Scanner — 13+ Formats, Camera & Bulk | QREndlessPro',
     description: 'Scan QR codes and barcodes from images or camera. 13+ formats, bulk scanning, CSV export, PII masking. 100% browser-based, free, no sign-up.',
     keywords: 'QR code scanner, barcode scanner, scan QR code from image, camera QR scanner, bulk barcode scanner',
   },
   converter: {
-    title: 'Free QR Code Enhancer — Fix Blurry Codes, Upscale to 8K | QREndless',
+    title: 'Free QR Code Enhancer — Fix Blurry Codes, Upscale to 8K | QREndlessPro',
     description: 'Fix blurry QR codes, upscale to 4K/8K, increase error correction, add quiet zones. Print-ready export. 100% browser-based, free, no sign-up.',
     keywords: 'QR code enhancer, fix blurry QR code, upscale QR code, QR code quality, improve QR code',
   },
   decoder: {
-    title: 'Free QR Code & Barcode Decoder — Read All Types Free & Unlimited | QREndless',
+    title: 'Free QR Code & Barcode Decoder — Read All Types Free & Unlimited | QREndlessPro',
     description: 'Decode any QR code or barcode for free, unlimited. Upload an image and get the data in 9 formats — JSON, Python, JavaScript, SVG, HTML, CSS, Markdown, Base64, and raw text. Reads all types of QR codes and barcodes: QR Code, Data Matrix, Aztec, PDF417, Code 128, EAN-13, UPC-A, and 8 more. 100% free, no sign up, unlimited use, works offline.',
     keywords: 'free QR code decoder, barcode reader online free, decode QR code free unlimited, all types of QR barcode decoder, QR code to JSON free, online barcode decoder no sign up, QR to Python, QR to JavaScript, vCard QR decoder, WiFi QR decoder, read all barcode types free, decode any QR code free, free unlimited QR code reader',
-  },
-  template: {
-    title: 'Free QR Template Generator — Beautiful & Unique Designs | QREndless',
-    description: 'Generate unlimited unique QR code designs instantly. 61 dot styles, 46+ finder styles, gradient support. Never see the same design twice. Input your data, click generate, download your favorite. 100% browser-based, free.',
-    keywords: 'QR template generator, unique QR code designs, QR code styles, beautiful QR codes, QR code design generator, custom QR code styles, unlimited QR designs',
-  },
-  protect: {
-    title: 'Free QR Code Password Protect — AES-256 Encryption | QREndless',
-    description: 'Encrypt QR codes with AES-256 password protection. Single and bulk encryption. Only authorized viewers can scan. 100% browser-based, free, no sign-up.',
-    keywords: 'QR code password protect, encrypted QR code, secure QR code, AES-256 QR code, QR code lock',
-  },
-
-  renamer: {
-    title: 'QREndless',
-    description: 'Free QR code toolkit.',
-    keywords: 'QR code',
   },
 };
 

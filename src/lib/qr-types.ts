@@ -9,16 +9,13 @@
 
 // Re-export everything from the lightweight categories module for backward compatibility
 export {
-  type FieldType,
   type FormField,
   type QRType,
-  type QRCategory,
   CATEGORIES,
   POPULAR_TYPE_IDS,
   buildUrl,
   escapeVCard,
   isCategoryActive,
-  getActiveCategories,
 } from './qr-categories';
 
 // Import what we need locally (used by QR_TYPES encodeData functions and helpers below)
@@ -28,7 +25,7 @@ import {
   buildUrl,
   escapeVCard,
 } from './qr-categories';
-import type { QRType, QRCategory } from './qr-categories';
+import type { QRType } from './qr-categories';
 
 // ─── ALL 1469 QR TYPES ───────────────────────────────────────────────────────
 // Lazy-loaded: The 14,000+ line array is wrapped in a getter function so it is
@@ -656,7 +653,7 @@ export function getQRTypes(): QRType[] {
       { name: 'location', label: 'Location', type: 'text', placeholder: 'Conference Room B' },
       { name: 'description', label: 'Description', type: 'textarea', placeholder: 'Meeting details...' },
     ],
-    encodeData: (d) => { const ds = d.start_date?.replace(/-/g,'')+'T'+(d.start_time?.replace(':','')||'0000')+'00'; const de = (d.end_date?.replace(/-/g,'')||d.start_date?.replace(/-/g,''))+'T'+(d.end_time?.replace(':','')||d.start_time?.replace(':','')||'0100')+'00'; return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//QREndless//EN','BEGIN:VEVENT','SUMMARY:'+d.title,'DTSTART:'+ds,'DTEND:'+de,d.location?'LOCATION:'+d.location:'',d.description?'DESCRIPTION:'+d.description.replace(/\n/g,'\\n'):'','END:VEVENT','END:VCALENDAR'].filter(Boolean).join('\n'); },
+    encodeData: (d) => { const ds = d.start_date?.replace(/-/g,'')+'T'+(d.start_time?.replace(':','')||'0000')+'00'; const de = (d.end_date?.replace(/-/g,'')||d.start_date?.replace(/-/g,''))+'T'+(d.end_time?.replace(':','')||d.start_time?.replace(':','')||'0100')+'00'; return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//QREndlessPro//EN','BEGIN:VEVENT','SUMMARY:'+d.title,'DTSTART:'+ds,'DTEND:'+de,d.location?'LOCATION:'+d.location:'',d.description?'DESCRIPTION:'+d.description.replace(/\n/g,'\\n'):'','END:VEVENT','END:VCALENDAR'].filter(Boolean).join('\n'); },
   },
 {
     id: 84, name: 'Google Calendar', description: 'Add event to Google Calendar', icon: '📅',
@@ -3693,7 +3690,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 18, filenamePrefix: '2fa-totp',
     formFields: [
       { name: 'secret_key', label: 'Secret Key', type: 'text', placeholder: 'JBSWY3DPEHPK3PXP', required: true },
-      { name: 'issuer', label: 'Issuer', type: 'text', placeholder: 'QREndless' },
+      { name: 'issuer', label: 'Issuer', type: 'text', placeholder: 'QREndlessPro' },
       { name: 'account', label: 'Account', type: 'text', placeholder: 'user@example.com' },
     ],
     encodeData: (d) => buildUrl('otpauth://totp/' + encodeURIComponent(d.account || 'account'), { secret: d.secret_key, issuer: d.issuer }),
@@ -7612,7 +7609,7 @@ export function getQRTypes(): QRType[] {
       { name: 'location', label: 'Location', type: 'text' },
       { name: 'description', label: 'Description', type: 'textarea' },
     ],
-    encodeData: (d) => { const ds = d.start_date?.replace(/-/g,'')+'T'+(d.start_time?.replace(':','')||'0000')+'00'; const de = (d.end_date?.replace(/-/g,'')||d.start_date?.replace(/-/g,''))+'T'+(d.end_time?.replace(':','')||d.start_time?.replace(':','')||'0100')+'00'; return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//QREndless//EN','BEGIN:VEVENT','SUMMARY:'+d.title,'DTSTART:'+ds,'DTEND:'+de,d.location?'LOCATION:'+d.location:'',d.description?'DESCRIPTION:'+d.description.replace(/\n/g,'\\n'):'','END:VEVENT','END:VCALENDAR'].filter(Boolean).join('\n'); },
+    encodeData: (d) => { const ds = d.start_date?.replace(/-/g,'')+'T'+(d.start_time?.replace(':','')||'0000')+'00'; const de = (d.end_date?.replace(/-/g,'')||d.start_date?.replace(/-/g,''))+'T'+(d.end_time?.replace(':','')||d.start_time?.replace(':','')||'0100')+'00'; return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//QREndlessPro//EN','BEGIN:VEVENT','SUMMARY:'+d.title,'DTSTART:'+ds,'DTEND:'+de,d.location?'LOCATION:'+d.location:'',d.description?'DESCRIPTION:'+d.description.replace(/\n/g,'\\n'):'','END:VEVENT','END:VCALENDAR'].filter(Boolean).join('\n'); },
   },
 {
     id: 363, name: 'Yahoo Calendar', description: 'Add event to Yahoo Calendar', icon: '🟣',
@@ -13713,11 +13710,6 @@ export function getQRTypes(): QRType[] {
 }
 
 // ─── Convenience exports ──────────────────────────────────────────────────────
-
-/** Lazy accessor — returns the full QR_TYPES array (loads on first call). */
-export function getQR_TYPES(): QRType[] {
-  return getQRTypes();
-}
 
 /**
  * Proxy export: QR_TYPES is accessed as a getter so the 14k+ line array

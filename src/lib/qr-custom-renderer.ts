@@ -12,7 +12,7 @@ async function getQRCode() { if (!_qrcode) _qrcode = (await import('qrcode')).de
 import LZString from 'lz-string';
 import type { DotStyle, FinderStyle, FinderInnerStyle, GradientType, FrameStyle, StyleTemplate, LogoBgShape, BackgroundPattern, DotArrangement } from './customize-store';
 import type { QRFrameTemplate } from './qr-frame-templates';
-import { getFrameTemplateById, QR_FRAME_TEMPLATES, resolveFontFamily } from './qr-frame-templates';
+import { QR_FRAME_TEMPLATES, resolveFontFamily } from './qr-frame-templates';
 import { logger } from '@/lib/logger';
 import { downloadBlob } from '@/lib/download-utils';
 
@@ -272,7 +272,7 @@ function getFinderRegion(
   return null;
 }
 
-function isFinderDarkLocal(r: number, c: number): boolean {
+function _isFinderDarkLocal(r: number, c: number): boolean {
   if (r === 0 || r === 6 || c === 0 || c === 6) return true;
   if (r === 1 || r === 5 || c === 1 || c === 5) return false;
   return true;
@@ -685,7 +685,7 @@ function addHeartSubpath(
   ctx.closePath();
 }
 
-function addFlowerSubpath(
+function _addFlowerSubpath(
   ctx: CanvasRenderingContext2D,
   cx: number, cy: number, r: number, petals: number
 ): void {
@@ -833,7 +833,7 @@ function addRibbonSubpath(
   ctx.closePath();
 }
 
-function addShieldOuterSubpath(
+function _addShieldOuterSubpath(
   ctx: CanvasRenderingContext2D,
   px: number, py: number, fullSize: number, moduleSize: number
 ): void {
@@ -847,7 +847,7 @@ function addShieldOuterSubpath(
   ctx.closePath();
 }
 
-function addShieldInnerSubpath(
+function _addShieldInnerSubpath(
   ctx: CanvasRenderingContext2D,
   px: number, py: number, fullSize: number, moduleSize: number
 ): void {
@@ -1395,7 +1395,7 @@ function drawModule(
 
     case 'zigzag': {
       // Zigzag horizontal line with thick stroke for visibility
-      const cx = x + moduleSize / 2;
+      const _cx = x + moduleSize / 2;
       const cy = y + moduleSize / 2;
       const amplitude = (s + 0.5) * 0.25;
       const segments = 4;
@@ -2385,8 +2385,8 @@ function drawFinderPattern(
 
     case 'dot': {
       // Ring of dots positioned ON the 7×7 perimeter module centers — clean, no inward bleed
-      const cx = px + fullSize / 2;
-      const cy = py + fullSize / 2;
+      const _cx = px + fullSize / 2;
+      const _cy = py + fullSize / 2;
       const dotR = moduleSize * 0.5;  // dots span 0..1ms and 6..7ms from px (within ring band)
       ctx.fillStyle = fgStyle;
       // 24 module positions on the 7×7 perimeter (8 per side, no shared corners)
@@ -2423,8 +2423,8 @@ function drawFinderPattern(
     }
 
     case 'cross': {
-      const cx = px + fullSize / 2;
-      const cy = py + fullSize / 2;
+      const _cx = px + fullSize / 2;
+      const _cy = py + fullSize / 2;
       const t = moduleSize * 1.0; // Slightly thinner for better proportions
       ctx.fillStyle = fgStyle;
       ctx.beginPath();
@@ -2968,8 +2968,8 @@ function drawFinderPattern(
 
     case 'neon-frame': {
       // Frame with glow effect (draw twice with blur)
-      const cx = px + fullSize / 2;
-      const cy = py + fullSize / 2;
+      const _cx = px + fullSize / 2;
+      const _cy = py + fullSize / 2;
       // First pass: glow
       ctx.save();
       ctx.shadowColor = typeof fgStyle === 'string' ? fgStyle : '#00ffff';
@@ -3305,7 +3305,7 @@ function drawFinderPattern(
       // Top and bottom rows are divided into vertical bars too — creates a "barcode frame"
       const barW = moduleSize * 0.55;       // bar width
       const barGap = moduleSize * 0.45;     // gap between bars
-      const step = barW + barGap;           // ~1ms per cell
+      const _step = barW + barGap;           // ~1ms per cell
       ctx.fillStyle = fgStyle;
       // Top edge: horizontal row of vertical bars
       for (let i = 0; i < 7; i++) {
@@ -3793,7 +3793,7 @@ function drawFinderInner(
   style: FinderInnerStyle,
   x: number, y: number, size: number,
   fgStyle: string | CanvasGradient | CanvasPattern,
-  bgColor: string | CanvasGradient | CanvasPattern
+  _bgColor: string | CanvasGradient | CanvasPattern
 ): void {
   const cx = x + size / 2;
   const cy = y + size / 2;
@@ -4437,7 +4437,7 @@ function drawFrame(
   layout: FrameLayout,
   options: CustomQROptions
 ): void {
-  const { canvasWidth, canvasHeight, qrX, qrY, qrSize, textAreaHeight } = layout;
+  const { canvasWidth, canvasHeight, qrX: _qrX, qrY: _qrY, qrSize, textAreaHeight } = layout;
   const pad = options.framePadding;
   const bw = options.frameBorderWidth;
   const cr = options.frameCornerRadius;
@@ -5505,7 +5505,7 @@ function drawLogoBgShape(
       ctx.fill();
       break;
     case 'shield': {
-      const hw = size / 2;
+      const _hw = size / 2;
       ctx.beginPath();
       ctx.moveTo(x + size * 0.15, y);
       ctx.lineTo(x + size * 0.85, y);
@@ -6870,7 +6870,7 @@ function svgDot(
     }
     case 'zigzag': {
       // Horizontal zigzag — +0.5 size, -0.25 offset matches Canvas
-      const cx = x + moduleSize / 2;
+      const _cx = x + moduleSize / 2;
       const cy = y + moduleSize / 2;
       const amp = (s + 0.5) * 0.25;
       const segs = 4;
@@ -9451,7 +9451,7 @@ async function ensureFrameFontLoaded(fontFamilyStack: string): Promise<void> {
 }
 
 // Build a circular arc path for curved text (used when curve=true and no template textPath)
-function buildArcPath(
+function _buildArcPath(
   vb: { width: number; height: number },
   arcDegrees: number,
   position: 'bottom' | 'top' | 'left' | 'right' | 'center'
@@ -9749,7 +9749,7 @@ function convertSVGtoEPS(svgString: string): string {
   const safeSvg = svgString.replace(/%/g, '\\%');
 
   return `%!PS-Adobe-3.0 EPSF-3.0
-%%Creator: QREndless
+%%Creator: QREndlessPro
 %%Title: QR Code
 %%CreationDate: ${new Date().toISOString()}
 %%BoundingBox: 0 0 ${w} ${h}

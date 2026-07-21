@@ -132,7 +132,7 @@ export function PWAInstallBanner() {
     <div
       className={`fixed bottom-0 left-0 right-0 z-[70] flex justify-center px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${animatingOut ? 'animate-pwa-banner-out' : 'animate-pwa-banner-in'}`}
       role="dialog"
-      aria-label="Install QREndless app"
+      aria-label="Install QREndlessPro app"
     >
       <div className="w-full max-w-md flex items-center gap-3 rounded-2xl border border-border/60 bg-background/95 backdrop-blur-sm shadow-lg shadow-black/20 px-3 py-2.5 sm:px-4">
         {/* Brand icon */}
@@ -143,7 +143,7 @@ export function PWAInstallBanner() {
         {/* Text */}
         <div className="flex-1 min-w-0">
           <p className="text-[13px] font-semibold text-foreground leading-tight">
-            Install QREndless
+            Install QREndlessPro
           </p>
           <p className="text-[11px] text-muted-foreground leading-tight mt-0.5 truncate">
             Add to your home screen for offline access

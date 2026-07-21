@@ -569,7 +569,7 @@ export default function DynamicForm() {
    *    Converting to just a URL loses the structured data — scanners only open the URL
    *    and the user can't see the vehicle info, registration, etc.
    */
-  const smartEncodeContent = useCallback((raw: string, type: QRType | null, data: Record<string, string>): string => {
+  const smartEncodeContent = useCallback((raw: string, type: QRType | null, _data: Record<string, string>): string => {
     if (!raw || !type) return raw;
 
     // Pure URL types — already properly encoded as a URL, pass through
@@ -653,7 +653,7 @@ export default function DynamicForm() {
   );
 
   // Validate all fields
-  const validateAll = useCallback((): boolean => {
+  const _validateAll = useCallback((): boolean => {
     if (!selectedType) return false;
     const newErrors: FieldError = {};
     let hasError = false;

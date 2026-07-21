@@ -116,7 +116,7 @@ const initialState = {
   downloadFormat: 'png' as const,
   downloadSize: 1536, // Default XL size — best clarity for QR scanning
   errorCorrectionLevel: 'M' as const,
-  filename: 'qrendless-qr-code',
+  filename: 'qrendlesspro-qr-code',
   includeDate: false,
   searchQuery: '',
   showCategoryGrid: true,

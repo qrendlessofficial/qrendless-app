@@ -10,7 +10,7 @@ import type { Metadata } from 'next';
 import AppPage from '../page';
 
 export const metadata: Metadata = {
-  title: 'Free QR Code Enhancer — Fix Blurry Codes, Upscale to 8K | QREndless',
+  title: 'Free QR Code Enhancer — Fix Blurry Codes, Upscale to 8K | QREndlessPro',
   description:
     'Fix blurry QR codes, upscale to 4K/8K, increase error correction, add quiet zones. Print-ready export. 100% browser-based, free, no sign-up.',
   keywords: [
@@ -26,16 +26,16 @@ export const metadata: Metadata = {
     canonical: 'https://qrendless.pro/qr-enhancer',
   },
   openGraph: {
-    title: 'Free QR Code Enhancer — Fix Blurry Codes, Upscale to 8K | QREndless',
+    title: 'Free QR Code Enhancer — Fix Blurry Codes, Upscale to 8K | QREndlessPro',
     description:
       'Fix blurry QR codes, upscale to 4K/8K, increase error correction, add quiet zones. Free, no sign-up.',
     url: 'https://qrendless.pro/qr-enhancer',
-    siteName: 'QREndless',
+    siteName: 'QREndlessPro',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free QR Code Enhancer — Fix Blurry Codes | QREndless',
+    title: 'Free QR Code Enhancer — Fix Blurry Codes | QREndlessPro',
     description:
       'Fix blurry QR codes, upscale to 4K/8K. Print-ready export. Free, no sign-up.',
   },

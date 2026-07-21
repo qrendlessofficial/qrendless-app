@@ -29,10 +29,8 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Bookmark,
   History as HistoryIcon,
-  Share2,
   Trash2,
   Upload,
-  CheckCircle2,
   Save,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -53,7 +51,6 @@ import { useCustomizeStore } from '@/lib/customize-store';
 import { useConverterStore } from '@/lib/converter-store';
 import { useScannerStore } from '@/lib/scanner-store';
 import { useDecoderStore } from '@/lib/decoder-store';
-import { useProtectStore } from '@/lib/qr-protect-store';
 import {
   getDesigns,
   deleteDesign,
@@ -77,7 +74,6 @@ const TOOL_STORE_MAP: Record<string, StoreApi> = {
   decoder: useDecoderStore as unknown as StoreApi,
   converter: useConverterStore as unknown as StoreApi,
   enhance: useConverterStore as unknown as StoreApi,
-  protect: useProtectStore as unknown as StoreApi,
 };
 
 const TOOL_MODE_MAP: Record<string, AppMode> = {
@@ -88,11 +84,10 @@ const TOOL_MODE_MAP: Record<string, AppMode> = {
   decoder: 'decoder',
   converter: 'converter',
   enhance: 'converter',
-  protect: 'protect',
 };
 
 // Modes that have a store (i.e. not 'home')
-const TOOL_MODES: AppMode[] = ['single', 'bulk', 'customize', 'scanner', 'converter', 'decoder', 'protect'];
+const TOOL_MODES: AppMode[] = ['single', 'bulk', 'customize', 'scanner', 'converter', 'decoder'];
 
 // ─── Component ──────────────────────────────────────────────────────────────
 export function GlobalPersistenceUI() {
@@ -103,7 +98,7 @@ export function GlobalPersistenceUI() {
   const [showHistoryDrawer, setShowHistoryDrawer] = useState(false);
   const [designs, setDesigns] = useState<StoredItem[]>([]);
   const [history, setHistory] = useState<StoredItem[]>([]);
-  const [shareCopied, setShareCopied] = useState(false);
+  const [_shareCopied, setShareCopied] = useState(false);
 
   // Track the last non-home mode so we can save/share when on the Home page.
   const lastToolModeRef = useRef<AppMode>('single');
@@ -120,11 +115,11 @@ export function GlobalPersistenceUI() {
   }, [mode]);
 
   // ── Open drawers (read localStorage in the handler) ──
-  const openDesignsDrawer = useCallback(() => {
+  const _openDesignsDrawer = useCallback(() => {
     setDesigns(getDesigns());
     setShowDesignsDrawer(true);
   }, []);
-  const openHistoryDrawer = useCallback(() => {
+  const _openHistoryDrawer = useCallback(() => {
     setHistory(getHistory());
     setShowHistoryDrawer(true);
   }, []);

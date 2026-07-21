@@ -331,7 +331,7 @@ const initialBulkState = {
   downloadFormat: 'png' as const,
   downloadSize: 1536, // Default XL size — best clarity for QR scanning
   errorCorrectionLevel: 'M' as const,
-  filename: 'qrendless-bulk',
+  filename: 'qrendlesspro-bulk-qr',
   includeDate: false,
   // 🟢 NEW: Smart Filename Template — Dynamic ZIP filenames based on row data.
   // E.g. "{company}-{product}" → "Acme-Laptop.png" instead of "website-url-001.png"
@@ -955,7 +955,7 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
     // 🔴 FIX U9: Reset document.title on cancel so the tab doesn't stay as
     // "(45%) QR Generation..." if the user cancels mid-generation and navigates away.
     if (typeof document !== 'undefined') {
-      document.title = 'QREndless';
+      document.title = 'QREndlessPro';
     }
     set((state) => ({
       generationCancelled: true,
@@ -1053,7 +1053,7 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
     // through ALL 2000 rows on the main thread — 3-5 second browser freeze.
     // The 50-row cap is absolute: rows beyond index 50 get "Queued" badge.
     const MAX_LIVE_ENCODE = 50;
-    const rowsSlice = state.rows.slice(0, MAX_LIVE_ENCODE);
+    const _rowsSlice = state.rows.slice(0, MAX_LIVE_ENCODE);
 
     let changed = false;
 

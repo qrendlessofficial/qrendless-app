@@ -9,7 +9,7 @@ import type { Metadata } from 'next';
 import BlogPage from '@/components/blog/BlogPage';
 
 export const metadata: Metadata = {
-  title: 'Blog & Resources — QR Code Guides, Tutorials & Best Practices | QREndless',
+  title: 'Blog & Resources — QR Code Guides, Tutorials & Best Practices | QREndlessPro',
   description:
     'Free guides and tutorials about QR codes. Learn how QR codes work, business strategies, error correction, security best practices, and creative design techniques.',
   keywords: [
@@ -25,16 +25,16 @@ export const metadata: Metadata = {
     canonical: 'https://qrendless.pro/blog',
   },
   openGraph: {
-    title: 'Blog & Resources — QR Code Guides & Tutorials | QREndless',
+    title: 'Blog & Resources — QR Code Guides & Tutorials | QREndlessPro',
     description:
       'Free guides and tutorials about QR codes. Learn how they work, business strategies, security, and design.',
     url: 'https://qrendless.pro/blog',
-    siteName: 'QREndless',
+    siteName: 'QREndlessPro',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Blog & Resources | QREndless',
+    title: 'Blog & Resources | QREndlessPro',
     description:
       'Free QR code guides, tutorials, and best practices.',
   },

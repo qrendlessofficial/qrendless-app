@@ -3,7 +3,7 @@
  * Used by QRPreview, CustomizeQRPreview, and other components
  */
 
-export type ValidationResult = 'valid' | 'near-capacity' | 'invalid';
+type ValidationResult = 'valid' | 'near-capacity' | 'invalid';
 
 const QR_CAPACITY_LIMITS: Record<string, number> = { L: 2953, M: 2331, Q: 1663, H: 1273 };
 

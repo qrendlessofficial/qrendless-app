@@ -7,43 +7,24 @@ import { useShallow } from 'zustand/react/shallow';
 import type { CustomizeTab, DotStyle, DotArrangement, FinderStyle, FinderInnerStyle, FrameStyle, LogoBgShape } from '@/lib/customize-store';
 import { useCustomOptions } from '@/lib/use-custom-options';
 import { getTypeById } from '@/lib/qr-types';
-import {
-  generateCustomQR,
-} from '@/lib/qr-custom-renderer';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { Slider } from '@/components/ui/slider';
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@/components/ui/tooltip';
-import {
-  Copy, Printer, QrCode,
-  Palette, Loader2, ArrowLeft, Trash2, Droplets,
-  ImagePlus, Square, Circle, Diamond, Hexagon, Frame, Sparkles, Sun,
-  Layers, Upload, RotateCcw, Type, MoveHorizontal, MoveVertical,
-  ScanLine, Eye, Grid3X3, Star, Triangle, Heart, Cross,
-  Leaf, ArrowUpRight, Droplet, Clover, Octagon, Pentagon,
-  Flower2, Settings, Flame, Waves, Gamepad2, Shield, Bug,
-  SquareDot, CircleDot, Aperture, Atom, Snowflake, PaletteIcon,
-  Monitor, Moon, CloudRain, TreePine, Candy, Cpu, Building2,
-  Gem, Palette as Palette2, Mountain, WavesIcon, Coffee, Brush,
-  Boxes, LayoutGrid, Scan, ScanLineIcon, CircleIcon, Target,
-  HexagonIcon, DiamondIcon, StarIcon, PentagonIcon, ArrowRight,
-  Minus, Plus, ToggleLeft, ToggleRight, Check, X,
-  Undo2, Redo2, Clipboard, FileOutput, AlertTriangle,
-  Spline, Download,
+  Copy, QrCode,
+  Palette, ArrowLeft, Trash2, Droplets,
+  ImagePlus, Frame, Sparkles, Sun, Monitor,
+  Layers, Upload, RotateCcw, Type,
+  ScanLine, Eye, Grid3X3,
+  Undo2, Redo2, Clipboard, Check, AlertTriangle,
+  Spline, LayoutGrid,
 } from 'lucide-react';
-import { calculateScanDistance } from '@/lib/qr-visual-utils';
 import { QR_FRAME_TEMPLATES, FRAME_FONTS, resolveFontFamily, framePreviewHtml } from '@/lib/qr-frame-templates';
 import { sanitizeSVG } from '@/lib/secure-utils';
-import { LOGO_PRESETS, LOGO_PRESET_CATEGORIES, svgToDataUrl, textToLogoDataUrl, LOGO_TEXT_FONTS, LOGO_TEXT_FONT_CATEGORIES, getLogoTextFont, preloadLogoFont, GRADIENT_PRESETS, loadCustomFont, parseCustomFontInput, sanitizeFontFamilyName, validateCssColor, isValidCssColor, colorToHex } from '@/lib/logo-presets';
-import type { LogoPresetCategory, LogoTextFontCategory, TextGradientType, TextGradientStop } from '@/lib/logo-presets';
+import { LOGO_PRESETS, LOGO_PRESET_CATEGORIES, svgToDataUrl, textToLogoDataUrl, LOGO_TEXT_FONTS, LOGO_TEXT_FONT_CATEGORIES, getLogoTextFont, preloadLogoFont, GRADIENT_PRESETS, loadCustomFont, parseCustomFontInput, sanitizeFontFamilyName, validateCssColor, colorToHex } from '@/lib/logo-presets';
+import type { LogoPresetCategory, LogoTextFontCategory, TextGradientType } from '@/lib/logo-presets';
 import { toast } from 'sonner';
 import { logger } from '@/lib/logger';
 import { dotPreviewSvg, finderPreviewSvg, finderInnerPreviewSvg } from '@/lib/qr-preview-svg';
@@ -674,7 +655,7 @@ export default function CustomizeDownloadPanel() {
   // ─── Filename ───────────────────────────────────────────────────────────────
 
   const getFilename = useCallback(() => {
-    let name = filename || 'qrendless-custom-qr';
+    let name = filename || 'qrendlesspro-custom-qr';
     if (includeDate) name += `_${new Date().toISOString().split('T')[0]}`;
     return name;
   }, [filename, includeDate]);

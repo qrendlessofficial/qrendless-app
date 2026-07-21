@@ -10,7 +10,7 @@ import type { Metadata } from 'next';
 import AppPage from '../page';
 
 export const metadata: Metadata = {
-  title: 'Free Bulk QR Code Generator — Print-Ready Grids & Labels | QREndless',
+  title: 'Free Bulk QR Code Generator — Print-Ready Grids & Labels | QREndlessPro',
   description:
     'Generate 5,000+ QR codes instantly. Print Grid PDFs, custom labels, UTM sequencer, CSV import. 100% free, no watermarks, browser-based.',
   keywords: [
@@ -27,16 +27,16 @@ export const metadata: Metadata = {
     canonical: 'https://qrendless.pro/bulk-qr',
   },
   openGraph: {
-    title: 'Free Bulk QR Code Generator — Print-Ready Grids & Labels | QREndless',
+    title: 'Free Bulk QR Code Generator — Print-Ready Grids & Labels | QREndlessPro',
     description:
       'Generate 5,000+ QR codes instantly. Print Grid PDFs, custom labels, CSV import. Free, no watermarks.',
     url: 'https://qrendless.pro/bulk-qr',
-    siteName: 'QREndless',
+    siteName: 'QREndlessPro',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Bulk QR Code Generator | QREndless',
+    title: 'Free Bulk QR Code Generator | QREndlessPro',
     description:
       'Generate 5,000+ QR codes instantly. Print Grid PDFs, custom labels. Free, no watermarks.',
   },

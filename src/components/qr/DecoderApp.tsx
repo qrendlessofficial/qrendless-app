@@ -70,11 +70,9 @@ import {
   ShieldCheck,
   Loader2,
   AlertTriangle,
-  Eye,
   EyeOff,
   Globe,
   Hash,
-  AtSign,
   Building2,
   Lock,
   type LucideIcon,
@@ -1484,7 +1482,7 @@ function CodeOutputPanel() {
         <DesignJsonButtons
           store={useDecoderStore}
           saveDisabled={!content}
-          filename="qrendless-decoder"
+          filename="qrendlesspro-decoder"
           label="Decoder"
           className="flex-1 grid grid-cols-2 gap-1 sm:gap-1.5"
         />

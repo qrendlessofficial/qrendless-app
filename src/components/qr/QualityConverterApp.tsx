@@ -19,32 +19,21 @@ import React, { useRef, useState, useCallback, useEffect, useMemo, memo, Compone
 import { useShallow } from 'zustand/react/shallow';
 import {
   useConverterStore,
-  QUALITY_PRESETS,
   FORMAT_INFO,
   ENHANCEMENT_LEVEL_INFO,
   ENHANCEMENT_TYPE_INFO,
-  CHUNK_SIZES,
   blobCache,
-  THUMBNAIL_MAX_PX,
-  THUMBNAIL_JPEG_QUALITY,
-  PREVIEW_MAX_PX,
-  PREVIEW_JPEG_QUALITY,
   benchmarkDeviceSpeed,
   type OutputFormat,
   type ErrorCorrection,
   type EnhancementLevel,
   type EnhancementType,
   type ConverterItem,
-  type EnhanceHistoryItem,
-  type DeviceSpeed,
-  type ItemStatus,
 } from '@/lib/converter-store';
 import {
   processFilesForConversion,
   regenerateItem,
-  nextRegenerationGeneration,
   cancelBulkProcessing,
-  isBulkProcessingActive,
   detectType,
   getTypeEmoji,
 } from '@/lib/qr-processing-engine';
@@ -52,7 +41,6 @@ import { DesignJsonButtons } from '@/components/shared/DesignJsonButtons';
 import { ShareButton } from '@/components/shared/ShareButton';
 import { UploadJsonButton } from '@/components/shared/UploadJsonButton';
 import {
-  generateQR,
   sanitizeFilename,
   downloadPNG,
   downloadSVG,
@@ -72,10 +60,7 @@ import {
 } from '@/lib/qr-generator';
 let _qrcode: typeof import('qrcode').default | null = null;
 async function getQRCode() { if (!_qrcode) _qrcode = (await import('qrcode')).default; return _qrcode; }
-import {
-  ALLOWED_IMAGE_TYPES,
-  MAX_FILE_SIZE,
-} from '@/lib/scanner-store';
+
 let _jszip: typeof import('jszip').default | null = null;
 async function getJSZip() { if (!_jszip) _jszip = (await import('jszip')).default; return _jszip; }
 import {
@@ -85,7 +70,7 @@ import {
   Plus, CheckCircle2, ChevronDown, ZoomIn, MessageCircle, Archive,
   ChevronLeft, ChevronRight, X, Wrench, ArrowUpRight, Layers,
   History as HistoryIcon, Ruler, ScanLine, FileOutput, AlertTriangle,
-  Square, Info, ImageOff, ArrowRight,
+  Square, Info, ImageOff,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -765,7 +750,6 @@ const AddMoreBar = memo(function AddMoreBar() {
   // Stable primitive selectors — avoid creating new arrays/objects
   const doneCount = useConverterStore((s) => s.items.reduce((acc, i) => i.status === 'done' ? acc + 1 : acc, 0));
   const totalCount = useConverterStore((s) => s.items.length);
-  const selectedItemId = useConverterStore((s) => s.selectedItemId);
   const compareMode = useConverterStore((s) => s.compareMode);
   const setCompareMode = useConverterStore((s) => s.setCompareMode);
 
@@ -977,10 +961,10 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
         const { default: jsPDF } = await import('jspdf');
         const doc = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
         doc.setProperties({
-          title: 'QREndless - Batch QR Codes',
+          title: 'QREndlessPro - Batch QR Codes',
           subject: 'Batch Generated QR Codes',
-          author: 'QREndless',
-          creator: 'QREndless',
+          author: 'QREndlessPro',
+          creator: 'QREndlessPro',
         });
         const pageWidth = doc.internal.pageSize.getWidth();
         const pageHeight = doc.internal.pageSize.getHeight();
@@ -1014,7 +998,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
             doc.addImage(dataUrl, 'PNG', totalX + paddingMM, totalY + paddingMM, qrSizeMM, qrSizeMM);
 
             // Footer
-            const footerText = `QR ${idx + 1}/${doneItems.length} — ${di.fileName} | QREndless | ${new Date().toLocaleString()}`;
+            const footerText = `QR ${idx + 1}/${doneItems.length} — ${di.fileName} | QREndlessPro | ${new Date().toLocaleString()}`;
             doc.setFontSize(8);
             doc.setTextColor(150, 150, 150);
             doc.text(footerText, pageWidth / 2, pageHeight - 10, { align: 'center' });
@@ -1029,7 +1013,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
             }
           }
         }
-        doc.save('qrendless-enhanced-batch.pdf');
+        doc.save('qrendlesspro-enhanced-batch.pdf');
         toast.success(`Downloaded ${doneItems.length - skippedCount} QR codes as PDF`);
 
       } else if (format === 'svg') {
@@ -1053,7 +1037,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
         const url = URL.createObjectURL(content);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'qrendless-enhanced-batch.zip';
+        a.download = 'qrendlesspro-enhanced-batch.zip';
         a.click();
         URL.revokeObjectURL(url);
         toast.success(`Downloaded ${doneItems.length - skippedCount} QR codes as ZIP`);
@@ -1081,7 +1065,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
         const url = URL.createObjectURL(content);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'qrendless-enhanced-batch.zip';
+        a.download = 'qrendlesspro-enhanced-batch.zip';
         a.click();
         URL.revokeObjectURL(url);
         toast.success(`Downloaded ${doneItems.length - skippedCount} QR codes as ZIP`);
@@ -1102,7 +1086,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
         const url = URL.createObjectURL(content);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'qrendless-enhanced-batch.zip';
+        a.download = 'qrendlesspro-enhanced-batch.zip';
         a.click();
         URL.revokeObjectURL(url);
         toast.success(`Downloaded ${doneItems.length - skippedCount} QR codes as ZIP`);
@@ -1403,7 +1387,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
 
       {/* Filename */}
       <div className="flex flex-wrap items-center gap-2">
-        <Input type="text" value={filename} onChange={(e) => setFilename(e.target.value)} placeholder="qrendless-qr-code" className="h-10 sm:h-8 text-[13px] sm:text-[11px] flex-1 min-w-[140px]" disabled={isBulkProcessing} />
+        <Input type="text" value={filename} onChange={(e) => setFilename(e.target.value)} placeholder="qrendlesspro-qr-code" className="h-10 sm:h-8 text-[13px] sm:text-[11px] flex-1 min-w-[140px]" disabled={isBulkProcessing} />
         <span className="text-[10px] text-muted-foreground shrink-0 tabular-nums">{info.extension}</span>
         <label className="flex items-center gap-1.5 shrink-0 cursor-pointer min-h-[36px]">
           <Checkbox id="enhance-include-date" checked={includeDate} onCheckedChange={(checked) => setIncludeDate(checked === true)} className="h-3.5 w-3.5" />
@@ -1558,8 +1542,8 @@ class ConverterErrorBoundary extends Component<{ children: React.ReactNode }, Er
 export function QualityConverterApp() {
   // Granular selectors — subscribe to item IDs + statuses, NOT full items array
   const itemCount = useConverterStore((s) => s.items.length);
-  const selectedItemId = useConverterStore((s) => s.selectedItemId);
-  const isBulkProcessing = useConverterStore((s) => s.isBulkProcessing);
+  const _selectedItemId = useConverterStore((s) => s.selectedItemId);
+  const _isBulkProcessing = useConverterStore((s) => s.isBulkProcessing);
 
   // Get the selected item ID — subscribe to a stable primitive, then look up item outside selector
   const activeItemId = useConverterStore((s) => {
@@ -1575,14 +1559,14 @@ export function QualityConverterApp() {
   // Subscribe to a reactive "fingerprint" of the active item so the component
   // re-renders when the item's status or preview changes (decoding → converting → done).
   // Without this, selectedItem would be stale because getState() doesn't subscribe.
-  const activeItemFingerprint = useConverterStore((s) => {
+  const _activeItemFingerprint = useConverterStore((s) => {
     if (!activeItemId) return '';
     const item = s.items.find(i => i.id === activeItemId);
     if (!item) return '';
     return `${item.status}:${item.previewDataUrl ? 'y' : 'n'}:${item.hqBlobKey ? 'y' : 'n'}:${item.error ?? ''}`;
   });
 
-  // Derive item from ID — now reactive because activeItemFingerprint forces re-render on change
+  // Derive item from ID — now reactive because _activeItemFingerprint forces re-render on change
   const selectedItem = activeItemId ? useConverterStore.getState().items.find(i => i.id === activeItemId) ?? null : null;
 
   // Error item IDs (primitives only — avoids creating new object arrays)

@@ -3,7 +3,7 @@
 import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { useBulkStore, MAX_BULK_ROWS, MAX_CSV_FILE_SIZE, MAX_FIELD_LENGTH, parseCSVLine, type SequentialConfig, type ColumnMergeConfig } from '@/lib/bulk-store';
+import { useBulkStore, MAX_BULK_ROWS, MAX_CSV_FILE_SIZE, MAX_FIELD_LENGTH, parseCSVLine } from '@/lib/bulk-store';
 // ✅ Performance: Import lightweight CATEGORIES from qr-categories (5KB).
 // getTypeById needs the full QR_TYPES array — acceptable since BulkDataEntry
 // only renders in Step 2 (after BulkTypeList already loaded the 800KB).
@@ -16,13 +16,12 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Separator } from '@/components/ui/separator';
-import { Checkbox } from '@/components/ui/checkbox';
 import {
   ArrowLeft, Plus, Trash2, Upload, FileSpreadsheet, X, Copy, AlertTriangle,
   FileUp, CheckSquare, Square, Search, ArrowUpDown, Pencil, FileDown,
   CheckCircle2, XCircle, Clock, Repeat, Link2, ListOrdered, Merge,
   Keyboard, Undo2, Redo2, Type, ExternalLink, Globe, Zap, HelpCircle,
-  GripVertical, LayoutGrid, ChevronDown
+  LayoutGrid
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -100,10 +99,6 @@ function StatusIcon({
   return <span role="status" aria-label="Pending" title="Pending" className="shrink-0"><Clock className="h-4 w-4 text-muted-foreground/40" /></span>;
 }
 
-// Keep backward-compatible StatusDot for existing references
-function StatusDot({ status }: { status: 'pending' | 'generating' | 'done' | 'error' }) {
-  return <StatusIcon status={status} />;
-}
 
 // ─── Compact Field Input ─────────────────────────────────────────────────────
 
@@ -523,11 +518,11 @@ function DesktopVirtualizedTable({
   selectAllRows,
   deselectAllRows,
   filenameColumn,
-  mixedMode,
-  selectedTypeId,
-  selectedType,
-  setRowType,
-  rows,
+  _mixedMode,
+  _selectedTypeId,
+  _selectedType,
+  _setRowType,
+  _rows,
   getFieldErrorId,
   handleSmartAutoAdd,
 }: {
@@ -547,11 +542,11 @@ function DesktopVirtualizedTable({
   selectAllRows: () => void;
   deselectAllRows: () => void;
   filenameColumn: string | null;
-  mixedMode: boolean;
-  selectedTypeId: number | null;
-  selectedType: QRType | null;
-  setRowType: (rowId: string, typeId: number) => void;
-  rows: BulkRow[];
+  _mixedMode: boolean;
+  _selectedTypeId: number | null;
+  _selectedType: QRType | null;
+  _setRowType: (rowId: string, typeId: number) => void;
+  _rows: BulkRow[];
   getFieldErrorId: (rowId: string, fieldName: string) => string;
   handleSmartAutoAdd: (rowId: string, fieldName: string) => void;
 }) {
@@ -749,10 +744,10 @@ function DesktopVirtualizedTable({
 export default function BulkDataEntry() {
   const {
     selectedTypeId, rows, addRowWithDefaults, addMultipleRows, addMultipleRowsWithDifferentData, duplicateRow, duplicateRows,
-    removeRow, removeRows, removeSelectedRows, updateRowData, importCSV, importCSVWithMapping, clearRows,
+    removeRow, _removeRows, removeSelectedRows, updateRowData, importCSV, importCSVWithMapping, clearRows,
     setStep, goBack, selectedRowIds, toggleRowSelection, selectAllRows, deselectAllRows,
     // New store methods
-    mixedMode, setMixedMode, setRowType, rowTypes,
+    mixedMode, setMixedMode, setRowType, _rowTypes,
     sequentialConfig, setSequentialConfig, applySequentialNumbering,
     columnMerge, setColumnMerge, applyColumnMerge,
     undo, redo, canUndo, canRedo, _pushUndoSnapshot,
@@ -1380,7 +1375,7 @@ export default function BulkDataEntry() {
       }
       setShowGoogleSheets(false);
       setGoogleSheetsUrl('');
-    } catch (err) {
+    } catch (_err) {
       toast.error('Failed to fetch Google Sheets data. Make sure the sheet is published as CSV.');
     } finally {
       setGoogleSheetsLoading(false);
@@ -2734,7 +2729,7 @@ export default function BulkDataEntry() {
                     onChange={(e) => setRowType(row.id, parseInt(e.target.value))}
                     className="h-10 text-sm rounded-md border border-border bg-background px-3 flex-1"
                   >
-                    {CATEGORIES.flatMap(cat =>
+                    {CATEGORIES.flatMap(_cat =>
                       // Just show a few popular types for simplicity
                       []
                     ).length === 0 && (
@@ -2815,11 +2810,11 @@ export default function BulkDataEntry() {
         selectAllRows={selectAllRows}
         deselectAllRows={deselectAllRows}
         filenameColumn={filenameColumn}
-        mixedMode={mixedMode}
-        selectedTypeId={selectedTypeId}
-        selectedType={selectedType}
-        setRowType={setRowType}
-        rows={rows}
+        _mixedMode={mixedMode}
+        _selectedTypeId={selectedTypeId}
+        _selectedType={selectedType}
+        _setRowType={setRowType}
+        _rows={rows}
         getFieldErrorId={getFieldErrorId}
         handleSmartAutoAdd={handleSmartAutoAdd}
       />
