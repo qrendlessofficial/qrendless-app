@@ -296,19 +296,12 @@ class PageErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundary
 
 function EncryptPanel() {
   const setPlaintext = useProtectStore((s) => s.setPlaintext);
-  const bulkItems = useProtectStore((s) => s.bulkItems);
-  const setBulkItems = useProtectStore((s) => s.setBulkItems);
   const setDecodedFromUpload = useProtectStore((s) => s.setDecodedFromUpload);
   const setStorePreviewUrl = useProtectStore((s) => s.setUploadedPreviewUrl);
   const setStoreFileName = useProtectStore((s) => s.setUploadedFileName);
-  const setBulkSetupFromUpload = useProtectStore((s) => s.setBulkSetupFromUpload);
 
-  const [uploadMode, setUploadMode] = useState<'single' | 'bulk'>('single');
-  const [_uploadedPreview, setUploadedPreview] = useState<string | null>(null);
   const [isDecodingQR, setIsDecodingQR] = useState(false);
   const [isDragOver, setIsDragOver] = useState(false);
-  const [isDecodingBulk, setIsDecodingBulk] = useState(false);
-  const [decodeProgress, setDecodeProgress] = useState({ current: 0, total: 0 });
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // ─── Single file processing ──────────────────────────────────────────────
@@ -321,7 +314,6 @@ function EncryptPanel() {
       setIsDecodingQR(true);
       try {
         const previewUrl = URL.createObjectURL(file);
-        setUploadedPreview(previewUrl);
         setStoreFileName(file.name);
         const decoded = await decodeQRFromFile(file);
         if (decoded) {
@@ -334,16 +326,12 @@ function EncryptPanel() {
           toast.success(`${icon} QR decoded — ${label} content detected (${decoded.length} chars)`);
         } else {
           toast.error('No QR code found in the uploaded image. Make sure the image contains a clear QR code.');
-          setUploadedPreview(null);
-          setUploadedFileName(null);
           setDecodedFromUpload(false);
           setStorePreviewUrl(null);
           setStoreFileName(null);
         }
       } catch (err) {
         toast.error(err instanceof Error ? err.message : 'Failed to decode QR image');
-        setUploadedPreview(null);
-        setUploadedFileName(null);
         setDecodedFromUpload(false);
         setStorePreviewUrl(null);
         setStoreFileName(null);
@@ -354,74 +342,16 @@ function EncryptPanel() {
     [setPlaintext, setDecodedFromUpload, setStorePreviewUrl, setStoreFileName]
   );
 
-  // ─── Bulk file processing ────────────────────────────────────────────────
-  const processBulkFiles = useCallback(
-    async (files: FileList | File[]) => {
-      const imageFiles = Array.from(files).filter((f) => ACCEPTED_IMAGE_TYPES.includes(f.type));
-      if (imageFiles.length === 0) {
-        toast.error('No supported image files found. Use PNG, JPG, WebP, GIF, or BMP.');
-        return;
-      }
-      setIsDecodingBulk(true);
-      setDecodeProgress({ current: 0, total: imageFiles.length });
-      const newItems: BulkItem[] = [];
-      let successCount = 0;
-      let failCount = 0;
-
-      for (let i = 0; i < imageFiles.length; i++) {
-        const file = imageFiles[i];
-        setDecodeProgress({ current: i + 1, total: imageFiles.length });
-        try {
-          const decoded = await decodeQRFromFile(file);
-          if (decoded) {
-            const { label, icon } = detectContentType(decoded);
-            const displayData = decoded.length > 50 ? decoded.slice(0, 50) + '...' : decoded;
-            newItems.push({ id: crypto.randomUUID(), data: decoded, password: '', label: `${icon} ${label}: ${displayData}`, status: 'pending' });
-            successCount++;
-          } else {
-            failCount++;
-          }
-        } catch (error) {
-          // eslint-disable-next-line no-console
-          console.warn('[QRProtectApp] bulk decode entry failed:', error);
-          failCount++;
-        }
-      }
-
-      if (newItems.length > 0) setBulkItems([...bulkItems, ...newItems]);
-      setIsDecodingBulk(false);
-      setDecodeProgress({ current: 0, total: 0 });
-
-      if (successCount > 0) {
-        setBulkSetupFromUpload(true);
-        if (failCount === 0) {
-          toast.success(`${successCount} QR code${successCount > 1 ? 's' : ''} decoded — set password to encrypt`);
-        } else {
-          toast.warning(`${successCount} decoded, ${failCount} failed — make sure images contain clear QR codes`);
-        }
-      } else {
-        toast.error('No QR codes could be decoded from the uploaded images');
-      }
-    },
-    [bulkItems, setBulkItems, setBulkSetupFromUpload]
-  );
-
-  // ─── File input handler (respects Single/Bulk mode) ──────────────────────
+  // ─── File input handler ──────────────────────────────────────────────
   const handleFileInputChange = useCallback(
     async (e: React.ChangeEvent<HTMLInputElement>) => {
       const files = e.target.files;
       if (!files || files.length === 0) return;
-
-      if (uploadMode === 'bulk') {
-        await processBulkFiles(files);
-      } else {
-        // Single mode — take only the first file
-        const file = files[0];
-        if (file) await processQRFile(file);
-      }
+      const file = files[0];
+      if (file) await processQRFile(file);
       if (fileInputRef.current) fileInputRef.current.value = '';
     },
-    [uploadMode, processQRFile, processBulkFiles]
+    [processQRFile]
   );
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
@@ -443,16 +373,10 @@ function EncryptPanel() {
       setIsDragOver(false);
       const files = e.dataTransfer.files;
       if (!files || files.length === 0) return;
-
-      if (uploadMode === 'bulk') {
-        await processBulkFiles(files);
-      } else {
-        // Single mode — take only the first file
-        const file = files[0];
-        if (file) await processQRFile(file);
-      }
+      const file = files[0];
+      if (file) await processQRFile(file);
     },
-    [uploadMode, processQRFile, processBulkFiles]
+    [processQRFile]
   );
 
   // ─── Paste from clipboard ────────────────────────────────────────────────
@@ -464,30 +388,24 @@ function EncryptPanel() {
         if (item.type.startsWith('image/')) {
           e.preventDefault();
           const file = item.getAsFile();
-          if (!file) continue;
-          if (uploadMode === 'bulk') {
-            await processBulkFiles([file]);
-          } else {
-            await processQRFile(file);
-          }
+          if (file) await processQRFile(file);
           return;
         }
       }
     };
     document.addEventListener('paste', handler);
     return () => document.removeEventListener('paste', handler);
-  }, [uploadMode, processQRFile, processBulkFiles]);
+  }, [processQRFile]);
 
-  const isProcessing = isDecodingQR || isDecodingBulk;
+  const isProcessing = isDecodingQR;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col">
       {/* ─── Scanner-style Upload Container ─── */}
       <input
         ref={fileInputRef}
         type="file"
         accept={ACCEPTED_EXTENSIONS}
-        multiple={uploadMode === 'bulk'}
         className="hidden"
         onChange={handleFileInputChange}
       />
@@ -521,23 +439,11 @@ function EncryptPanel() {
         >
           {isProcessing ? (
             <div className="flex flex-col items-center gap-3 relative z-10">
-              {isDecodingBulk && decodeProgress.total > 1 ? (
-                <>
-                  <div className="h-8 w-8 rounded-lg border-[2px] border-muted-foreground/15 border-t-primary animate-spin" />
-                  <div className="space-y-1.5 w-full max-w-[200px]">
-                    <Progress value={(decodeProgress.current / decodeProgress.total) * 100} className="h-1.5" />
-                    <p className="text-[11px] text-muted-foreground">Decoding {decodeProgress.current} / {decodeProgress.total}...</p>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="h-8 w-8 rounded-lg border-[2px] border-muted-foreground/15 border-t-primary animate-spin" />
-                  <div className="text-center">
-                    <p className="text-[11px] font-bold text-foreground">Decoding...</p>
-                    <p className="text-[8px] text-muted-foreground mt-0.5">Analyzing QR code</p>
-                  </div>
-                </>
-              )}
+              <div className="h-8 w-8 rounded-lg border-[2px] border-muted-foreground/15 border-t-primary animate-spin" />
+              <div className="text-center">
+                <p className="text-[11px] font-bold text-foreground">Decoding...</p>
+                <p className="text-[8px] text-muted-foreground mt-0.5">Analyzing QR code</p>
+              </div>
             </div>
           ) : (
             <div className="flex flex-col items-center gap-1.5 relative z-10">
@@ -566,7 +472,7 @@ function EncryptPanel() {
 
               <div className="text-center">
                 <p className="text-xs sm:text-sm font-bold text-foreground leading-snug">
-                  {isDragOver ? 'Drop QR image here' : uploadMode === 'bulk' ? 'Drop QR images here, or browse' : 'Drop QR image here, or browse'}
+                  {isDragOver ? 'Drop QR image here' : 'Drop QR image here, or browse'}
                 </p>
                 <div className="flex items-center justify-center gap-1 mt-1 text-[10px] sm:text-[11px] text-muted-foreground">
                   <span>or paste</span>
@@ -577,46 +483,13 @@ function EncryptPanel() {
                   <kbd className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">V</kbd>
                 </div>
                 <p className="text-[8px] sm:text-[9px] text-muted-foreground/70 mt-1">
-                  {uploadMode === 'bulk' ? 'Multiple images — decoded & encrypted together' : 'Screenshots, photos & QR images'}
+                  Screenshots, photos & QR images
                 </p>
               </div>
             </div>
           )}
         </div>
       </div>
-
-      {/* Mode Switching Buttons */}
-      <div className="flex items-center justify-center gap-1.5">
-        <Button
-            variant={uploadMode === 'single' ? 'default' : 'outline'}
-            size="sm"
-            onClick={() => setUploadMode('single')}
-            className={`gap-1.5 rounded-full px-3 min-h-[44px] sm:h-8 text-xs ${
-              uploadMode === 'single'
-                ? 'bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm shadow-primary/30'
-                : 'hover:bg-muted'
-            }`}
-            aria-label="Single upload mode"
-          >
-            <Upload className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Single QR</span><span className="sm:hidden">Single</span>
-          </Button>
-          <Button
-            variant={uploadMode === 'bulk' ? 'default' : 'outline'}
-            size="sm"
-            onClick={() => setUploadMode('bulk')}
-            className={`gap-1.5 rounded-full px-3 min-h-[44px] sm:h-8 text-xs ${
-              uploadMode === 'bulk'
-                ? 'bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm shadow-primary/30'
-                : 'hover:bg-muted'
-            }`}
-            aria-label="Bulk upload mode"
-          >
-            <Layers className="h-3.5 w-3.5" />
-            <span>Bulk Encrypt</span>
-          </Button>
-        </div>
-
     </div>
   );
 }
@@ -1859,11 +1732,11 @@ export default function QRProtectApp() {
   // 3. Download step: Single encryption done → show QR preview + download controls
   // 4. Bulk download step: All bulk items encrypted → show bulk QRs + download all
   const isSetupStep = activeTab === 'encrypt' && decodedFromUpload && !encryptedPayload;
-  const isBulkSetupStep = (activeTab === 'encrypt' || activeTab === 'bulk') && bulkSetupFromUpload && bulkItems.length > 0;
   const isDownloadStep = activeTab === 'encrypt' && !!encryptedPayload;
   const bulkDoneCount = bulkItems.filter(i => i.status === 'done').length;
   const allBulkDone = bulkDoneCount === bulkItems.length && bulkItems.length > 0;
-  const isBulkDownloadStep = (activeTab === 'encrypt' || activeTab === 'bulk') && bulkSetupFromUpload && allBulkDone;
+  const isBulkSetupStep = activeTab === 'bulk' && bulkSetupFromUpload && bulkItems.length > 0 && !allBulkDone;
+  const isBulkDownloadStep = activeTab === 'bulk' && bulkSetupFromUpload && allBulkDone;
   // When any full-view step is active, use the side-by-side layout
   const isFullViewStep = isSetupStep || isDownloadStep || isBulkSetupStep || isBulkDownloadStep;
 

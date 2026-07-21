@@ -261,3 +261,27 @@ Stage Summary:
 - Bulk download step shows QR grid + Download All + Start Over buttons
 - Single QR flow still works unchanged
 - Modified file: src/components/qr-protect/QRProtectApp.tsx
+---
+Task ID: 3
+Agent: Main Agent
+Task: Remove redundant Single QR/Bulk Encrypt mode buttons from EncryptPanel, fix QR preview transitions
+
+Work Log:
+- Identified redundant navigation: EncryptPanel had "Single QR" / "Bulk Encrypt" mode buttons at bottom, duplicating the top-level "Encrypt" / "Bulk" tab pills
+- Simplified EncryptPanel to single-QR-only: removed uploadMode state, isDecodingBulk, decodeProgress, processBulkFiles, and all bulk-related logic
+- Removed the "Single QR / Bulk Encrypt" mode switching buttons from EncryptPanel JSX
+- Fixed file input: removed `multiple={uploadMode === "bulk"}` since EncryptPanel is now single-file only
+- Fixed upload text: always shows "Drop QR image here, or browse" (singular) and "Screenshots, photos & QR images"
+- Fixed bug: lines 338/346 referenced undefined `setUploadedFileName` — replaced with `setStoreFileName` (the correct local variable name from store)
+- Updated state transitions: isBulkSetupStep and isBulkDownloadStep now only check `activeTab === "bulk"` since bulk mode no longer exists in EncryptPanel
+- Added `!allBulkDone` check to isBulkSetupStep so it does not overlap with isBulkDownloadStep
+- Reordered variable declarations so `allBulkDone` is defined before `isBulkSetupStep` uses it
+- Verified with Agent Browser: no mode buttons below upload container on either tab, Encrypt shows singular text, Bulk shows plural text
+
+Stage Summary:
+- EncryptPanel is now single-QR-only with no mode switching buttons
+- BulkEncryptPanel handles all bulk uploads via the "Bulk" tab pill
+- No duplicate navigation — clean single path per mode
+- Fixed runtime error with undefined setUploadedFileName
+- State transitions properly separated: isSetupStep (encrypt+single), isBulkSetupStep (bulk+pending), isBulkDownloadStep (bulk+all done)
+- Agent Browser verified all criteria pass
