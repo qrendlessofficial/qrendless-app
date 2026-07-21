@@ -5,10 +5,16 @@
  * ─────────────────────────────────────────────────────────────────────────────
  * Displays a single blog article with full content.
  * Renders within the main SPA shell via the /blog/[slug] route.
+ *
+ * Security: HTML content is sanitized via DOMPurify before rendering
+ * with dangerouslySetInnerHTML, stripping all dangerous elements and
+ * attributes while preserving safe prose content.
  */
 
+import { useMemo } from 'react';
 import Link from 'next/link';
 import { getBlogPost, BLOG_POSTS } from '@/lib/blog-data';
+import { sanitizeHtmlSync } from '@/lib/secure-utils';
 import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, Clock, Calendar, Tag, ChevronRight } from 'lucide-react';
 import { notFound } from 'next/navigation';
@@ -25,6 +31,10 @@ export default function BlogArticlePage({ slug }: BlogArticlePageProps) {
   }
 
   const Icon = post.icon;
+
+  // Sanitize HTML content to prevent XSS — strips scripts, event handlers,
+  // and dangerous elements while preserving safe prose content.
+  const safeContent = useMemo(() => sanitizeHtmlSync(post.content), [post.content]);
 
   // Get related posts (same category, excluding current)
   const relatedPosts = BLOG_POSTS.filter((p) => p.category === post.category && p.slug !== post.slug).slice(0, 2);
@@ -95,7 +105,7 @@ export default function BlogArticlePage({ slug }: BlogArticlePageProps) {
             [&_h2]:text-foreground [&_h3]:text-foreground
             [&_p]:text-muted-foreground [&_li]:text-muted-foreground
             [&_strong]:text-foreground [&_a]:text-primary"
-          dangerouslySetInnerHTML={{ __html: post.content }}
+          dangerouslySetInnerHTML={{ __html: safeContent }}
         />
 
         {/* Divider */}

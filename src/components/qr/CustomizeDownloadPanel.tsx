@@ -41,6 +41,7 @@ import {
 } from 'lucide-react';
 import { calculateScanDistance } from '@/lib/qr-visual-utils';
 import { QR_FRAME_TEMPLATES, FRAME_FONTS, resolveFontFamily, framePreviewHtml } from '@/lib/qr-frame-templates';
+import { sanitizeSVG } from '@/lib/secure-utils';
 import { LOGO_PRESETS, LOGO_PRESET_CATEGORIES, svgToDataUrl, textToLogoDataUrl, LOGO_TEXT_FONTS, LOGO_TEXT_FONT_CATEGORIES, getLogoTextFont, preloadLogoFont, GRADIENT_PRESETS, loadCustomFont, parseCustomFontInput, sanitizeFontFamilyName, validateCssColor, isValidCssColor, colorToHex } from '@/lib/logo-presets';
 import type { LogoPresetCategory, LogoTextFontCategory, TextGradientType, TextGradientStop } from '@/lib/logo-presets';
 import { toast } from 'sonner';
@@ -534,7 +535,7 @@ function StyleButtonGrid<T extends string>({
       const svgContent = item.previewSvg ? (
         <span
           className='block w-8 h-8 sm:w-10 sm:h-10 leading-none rounded-md overflow-hidden ring-1 ring-border/60 bg-white dark:bg-white shadow-sm'
-          dangerouslySetInnerHTML={{ __html: item.previewSvg }}
+          dangerouslySetInnerHTML={{ __html: sanitizeSVG(item.previewSvg) }}
         />
       ) : (
         <span className='text-[13px] leading-none'>{item.icon}</span>
@@ -1154,7 +1155,7 @@ export default function CustomizeDownloadPanel() {
                   <button key={opt.key} type="button" onClick={() => setSingleDotPattern(opt.key)}
                     className={`flex flex-col items-center gap-1 rounded-lg border-2 p-1.5 transition-all min-h-[56px] ${isActive ? AC.border : 'border-border hover:border-primary/30'}`}
                     aria-label={opt.label}>
-                    <div className="w-7 h-7" dangerouslySetInnerHTML={{ __html: arrangementPreviewSvg(opt.grid) }} />
+                    <div className="w-7 h-7" dangerouslySetInnerHTML={{ __html: sanitizeSVG(arrangementPreviewSvg(opt.grid)) }} />
                     <span className="text-xs font-medium text-foreground leading-none">{opt.label}</span>
                   </button>
                 );
@@ -1196,7 +1197,7 @@ export default function CustomizeDownloadPanel() {
                   <button key={opt.key} type="button" onClick={() => setDotArrangement(opt.key)}
                     className={`flex flex-col items-center gap-1 rounded-lg border-2 p-1.5 transition-all min-h-[56px] ${isActive ? AC.border : 'border-border hover:border-primary/30'}`}
                     aria-label={opt.label}>
-                    <div className="w-7 h-7" dangerouslySetInnerHTML={{ __html: arrangementPreviewSvg(opt.grid) }} />
+                    <div className="w-7 h-7" dangerouslySetInnerHTML={{ __html: sanitizeSVG(arrangementPreviewSvg(opt.grid)) }} />
                     <span className="text-xs font-medium text-foreground leading-none">{opt.label}</span>
                   </button>
                 );
@@ -1218,7 +1219,7 @@ export default function CustomizeDownloadPanel() {
                       <button key={o.key} type="button" onClick={() => s.setStyle(o.key)}
                         className={`flex items-center justify-center rounded-md border-2 p-0.5 transition-all aspect-square ${isActive ? AC.border : 'border-border hover:border-primary/30'}`}
                         aria-label={`${s.label} ${o.label}`} title={o.label}>
-                        <div className="w-5 h-5" dangerouslySetInnerHTML={{ __html: singleShapePreviewSvg(o.key) }} />
+                        <div className="w-5 h-5" dangerouslySetInnerHTML={{ __html: sanitizeSVG(singleShapePreviewSvg(o.key)) }} />
                       </button>
                     );
                   })}
@@ -2253,7 +2254,7 @@ export default function CustomizeDownloadPanel() {
                       >
                         <div 
                           className="w-full h-12 sm:h-14 bg-white rounded ring-1 ring-border/60 overflow-hidden flex items-center justify-center"
-                          dangerouslySetInnerHTML={{ __html: framePreviewHtml(tpl) }} 
+                          dangerouslySetInnerHTML={{ __html: sanitizeSVG(framePreviewHtml(tpl)) }} 
                         />
                         <span className={`text-xs font-semibold leading-tight ${isActive ? AC.text : 'text-muted-foreground'}`}>
                           {tpl.name}

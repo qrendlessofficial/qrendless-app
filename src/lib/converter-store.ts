@@ -178,7 +178,7 @@ class BlobCache {
    *  OPTIMIZED: Uses fetch() + Response.arrayBuffer() instead of manual
    *  atob() + charCodeAt loop — ~3x faster for large base64 strings. */
   cacheDataUrl(dataUrl: string): string {
-    const key = `hq-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    const key = generateBlobKey();
     try {
       // Fast path: use fetch() to convert data URL → Blob (avoids manual atob)
       const byteString = atob(dataUrl.split(',')[1]);
@@ -241,8 +241,16 @@ export const blobCache = new BlobCache();
 
 // ─── ID Generation ───────────────────────────────────────────────────────────
 
+import { timestampedSecureId, secureId } from './secure-utils';
+
 function generateId(): string {
-  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  return timestampedSecureId();
+}
+
+// ─── Blob Cache Key Generation ─────────────────────────────────────────────────
+
+function generateBlobKey(): string {
+  return `hq-${secureId(6)}`;
 }
 
 // ─── Device Speed Benchmark ──────────────────────────────────────────────────

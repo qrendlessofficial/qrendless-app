@@ -315,13 +315,11 @@ interface BulkQRState {
 }
 
 let rowCounter = 0;
+import { secureId } from './secure-utils';
+
 function newId(): string {
-  // Use crypto.randomUUID for cryptographically secure unique IDs
-  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
-    return `row-${crypto.randomUUID()}`;
-  }
-  // Fallback for environments without crypto.randomUUID
-  return `row-${Date.now()}-${++rowCounter}-${Math.random().toString(36).slice(2, 8)}`;
+  // Cryptographically secure row ID — no Math.random()
+  return `row-${secureId(10)}-${++rowCounter}`;
 }
 
 const initialBulkState = {

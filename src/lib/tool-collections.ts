@@ -59,8 +59,10 @@ function writeArray(storageKey: string, items: StoredItem[]): void {
   }
 }
 
+import { timestampedSecureId } from './secure-utils';
+
 function makeId(): string {
-  return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+  return timestampedSecureId();
 }
 
 // ─── Tool display metadata (for badges) ─────────────────────────────────────

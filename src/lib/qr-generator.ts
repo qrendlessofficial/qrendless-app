@@ -1140,7 +1140,7 @@ export async function shareQR(
  * Removes <script> tags and dangerous on* event handler attributes
  * to prevent XSS when the SVG is embedded via innerHTML or document.write().
  */
-function sanitizeSVG(svg: string): string {
+export function sanitizeSVG(svg: string): string {
   return svg
     // Remove <script>…</script> blocks (including multiline)
     .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')

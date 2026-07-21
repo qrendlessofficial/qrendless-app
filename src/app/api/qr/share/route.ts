@@ -64,6 +64,19 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Validate the compressed state doesn't contain obviously malicious content.
+    // The state is LZ-String compressed, so we check for known dangerous patterns
+    // in the compressed form as a best-effort server-side defense.
+    const stateValue = parsed.data.state;
+    const lowerState = stateValue.toLowerCase();
+    const maliciousPatterns = ['<script', 'javascript:', 'onerror=', 'onload=', 'onclick=', '<iframe', '<object', '<embed'];
+    if (maliciousPatterns.some((p) => lowerState.includes(p))) {
+      return NextResponse.json(
+        { error: 'Invalid payload content.' },
+        { status: 400 }
+      );
+    }
+
     // Generate cryptographically secure ID (not predictable CUID)
     const shareId = nanoid(21);
 
