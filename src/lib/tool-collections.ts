@@ -116,6 +116,11 @@ export const TOOL_DISPLAY_MAP: Record<string, ToolBadgeMeta> = {
     badgeClass:
       'bg-primary/10 text-primary dark:bg-primary/15 dark:text-foreground border-primary/20 dark:border-primary/30',
   },
+  template: {
+    label: 'Template',
+    badgeClass:
+      'bg-violet-100 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300 border-violet-200 dark:border-violet-900',
+  },
   protect: {
     label: 'Protect',
     badgeClass:

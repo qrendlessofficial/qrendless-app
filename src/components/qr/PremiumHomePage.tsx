@@ -29,6 +29,7 @@ import {
   CheckCircle2,
   Pencil,
   Code2,
+  Wand2,
 } from 'lucide-react';
 import { fadeUp, staggerContainer } from '@/lib/animation-variants';
 import PremiumFooter from '@/components/shared/PremiumFooter';
@@ -119,7 +120,7 @@ const TOOLS = [
   { mode: 'scanner' as const, icon: ScanLine, label: 'Scanner', desc: 'Scan & decode', color: 'bg-teal-600' },
   { mode: 'converter' as const, icon: Sparkles, label: 'Enhancer', desc: 'Upgrade quality', color: 'bg-rose-600' },
   { mode: 'decoder' as const, icon: Code2, label: 'Decoder', desc: 'Decode to code', color: 'bg-sky-600' },
-  { mode: 'restyle' as const, icon: Palette, label: 'Restyle QR', desc: 'Extract & restyle', color: 'bg-emerald-600' },
+  { mode: 'template' as const, icon: Wand2, label: 'Template', desc: 'Unlimited designs', color: 'bg-violet-600' },
   { mode: 'protect' as const, icon: Lock, label: 'Password Protect', desc: 'Encrypt & secure', color: 'bg-slate-700' },
 ] as const;
 
@@ -270,7 +271,7 @@ export default function PremiumHomePage() {
           useQRStore.getState().setShowCategoryGrid(true);
         }
       }
-      setMode(mode as 'home' | 'single' | 'customize' | 'bulk' | 'scanner' | 'renamer' | 'decoder' | 'converter' | 'protect' | 'restyle');
+      setMode(mode as 'home' | 'single' | 'customize' | 'bulk' | 'scanner' | 'renamer' | 'decoder' | 'converter' | 'protect' | 'template');
     },
     [setMode]
   );
