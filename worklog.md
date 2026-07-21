@@ -207,3 +207,30 @@ Stage Summary:
 - Desktop: Left=QR showcase (45%), Right=customization+controls (55%)
 - Mobile: QR at top (42vh), controls below with rounded card overlap
 - All verified working via Agent Browser
+---
+Task ID: 1
+Agent: main
+Task: Fix QR Password Protect tool to show QR Generator-style download page when QR is uploaded, and fix scrolling
+
+Work Log:
+- Deep examined QR Generator's download page layout (side-by-side on desktop, stacked on mobile)
+- Discovered that QRProtectApp.tsx has an INTERNAL EncryptPanel (line 300) that is actually used, NOT the separate EncryptPanel.tsx file
+- Found the root cause: the `isDownloadStep` logic only checked `encryptedPayload`, but QR upload sets `plaintext` not `encryptedPayload`
+- Added 3 new fields to qr-protect-store.ts: `decodedFromUpload`, `uploadedPreviewUrl`, `uploadedFileName`
+- Updated the internal EncryptPanel in QRProtectApp.tsx to set these store fields on QR decode
+- Added `UploadShowcasePanel` component showing uploaded QR image on left during setup step
+- Added `SetupPanel` component with password input, encrypt button, decoded content display, and back button
+- Updated `QRProtectApp` main component with 3-state logic:
+  1. Form step (default): Scanner-style centered layout with upload + encrypt form
+  2. Setup step (QR decoded): Side-by-side layout with uploaded QR on left, password+encrypt on right
+  3. Download step (encrypted): Side-by-side layout with encrypted QR on left, customization+download on right
+- Verified with Agent Browser: QR upload → setup step → enter password → encrypt → download step works on both desktop and mobile
+- Scrolling works on both form step and download step
+
+Stage Summary:
+- Key result: QR upload now triggers the QR Generator-style side-by-side setup layout
+- Key result: After encryption, the download layout shows with QR preview + controls
+- Key result: Scrolling works properly on all steps (form, setup, download) on both mobile and desktop
+- Added store fields: decodedFromUpload, uploadedPreviewUrl, uploadedFileName
+- Added components: UploadShowcasePanel, SetupPanel
+- Modified files: qr-protect-store.ts, QRProtectApp.tsx, EncryptPanel.tsx (separate file, not actually used)

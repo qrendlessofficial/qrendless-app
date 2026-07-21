@@ -51,6 +51,15 @@ export interface ProtectState {
   setIsEncrypting: (v: boolean) => void;
   encryptError: string | null;
   setEncryptError: (err: string | null) => void;
+  /** True when user has decoded a QR from image upload (triggers setup layout) */
+  decodedFromUpload: boolean;
+  setDecodedFromUpload: (v: boolean) => void;
+  /** Blob URL preview of the uploaded QR image */
+  uploadedPreviewUrl: string | null;
+  setUploadedPreviewUrl: (url: string | null) => void;
+  /** Filename of the uploaded QR image */
+  uploadedFileName: string | null;
+  setUploadedFileName: (name: string | null) => void;
 
   // QR customization
   qrCustomization: QRCustomization;
@@ -142,6 +151,9 @@ const initialProtectState = {
   encryptedPayload: null as string | null,
   isEncrypting: false,
   encryptError: null as string | null,
+  decodedFromUpload: false,
+  uploadedPreviewUrl: null as string | null,
+  uploadedFileName: null as string | null,
   previewDataUrl: null as string | null,
   isGeneratingPreview: false,
   qrCustomization: defaultQRCustomization,
@@ -177,6 +189,9 @@ export const useProtectStore = create<ProtectState>((set) => ({
   setEncryptedPayload: (payload) => set({ encryptedPayload: payload }),
   setIsEncrypting: (v) => set({ isEncrypting: v }),
   setEncryptError: (err) => set({ encryptError: err }),
+  setDecodedFromUpload: (v) => set({ decodedFromUpload: v }),
+  setUploadedPreviewUrl: (url) => set({ uploadedPreviewUrl: url }),
+  setUploadedFileName: (name) => set({ uploadedFileName: name }),
 
   // QR customization
   setQRCustomization: (opts) =>
@@ -229,6 +244,9 @@ export const useProtectStore = create<ProtectState>((set) => ({
       isEncrypting: false,
       encryptError: null,
       previewDataUrl: null,
+      decodedFromUpload: false,
+      uploadedPreviewUrl: null,
+      uploadedFileName: null,
     }),
   resetDecrypt: () =>
     set({
@@ -253,5 +271,5 @@ export const useProtectStore = create<ProtectState>((set) => ({
 // restoreAutoSave(). Transient operation flags and security-sensitive fields
 // (encryptPassword, previewDataUrl) are excluded from localStorage.
 createAutoSave(useProtectStore, 'qrendless-autosave-protect', {
-  exclude: ['isEncrypting', 'isDecrypting', 'isDownloading', 'isGeneratingPreview', 'isBulkProcessing', 'encryptPassword', 'previewDataUrl'],
+  exclude: ['isEncrypting', 'isDecrypting', 'isDownloading', 'isGeneratingPreview', 'isBulkProcessing', 'encryptPassword', 'previewDataUrl', 'uploadedPreviewUrl'],
 });

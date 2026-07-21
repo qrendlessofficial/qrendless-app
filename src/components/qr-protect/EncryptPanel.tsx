@@ -89,6 +89,9 @@ export function EncryptPanel() {
     encryptError,
     setEncryptError,
     qrCustomization,
+    setDecodedFromUpload,
+    setUploadedPreviewUrl: setStorePreviewUrl,
+    setUploadedFileName: setStoreFileName,
   } = useProtectStore();
 
   const [showPassword, setShowPassword] = useState(false);
@@ -153,22 +156,31 @@ export function EncryptPanel() {
         if (decoded) {
           const { label, icon } = detectContentType(decoded);
           setPlaintext(decoded);
-          setInputMode('type'); // Switch to type view so they can see the content
+          // Set store-level flags so QRProtectApp can transition to setup layout
+          setDecodedFromUpload(true);
+          setStorePreviewUrl(previewUrl);
+          setStoreFileName(file.name);
           toast.success(`${icon} QR decoded — ${label} content detected (${decoded.length} chars)`);
         } else {
           toast.error('No QR code found in the uploaded image. Make sure the image contains a clear QR code.');
           setUploadedPreview(null);
           setUploadedFileName(null);
+          setDecodedFromUpload(false);
+          setStorePreviewUrl(null);
+          setStoreFileName(null);
         }
       } catch (err) {
         toast.error(err instanceof Error ? err.message : 'Failed to decode QR image');
         setUploadedPreview(null);
         setUploadedFileName(null);
+        setDecodedFromUpload(false);
+        setStorePreviewUrl(null);
+        setStoreFileName(null);
       } finally {
         setIsDecodingQR(false);
       }
     },
-    [setPlaintext]
+    [setPlaintext, setDecodedFromUpload, setStorePreviewUrl, setStoreFileName]
   );
 
   const handleFileInputChange = useCallback(

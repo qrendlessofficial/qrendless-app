@@ -312,6 +312,9 @@ function EncryptPanel() {
   const bulkItems = useProtectStore((s) => s.bulkItems);
   const setBulkItems = useProtectStore((s) => s.setBulkItems);
   const setActiveTab = useProtectStore((s) => s.setActiveTab);
+  const setDecodedFromUpload = useProtectStore((s) => s.setDecodedFromUpload);
+  const setStorePreviewUrl = useProtectStore((s) => s.setUploadedPreviewUrl);
+  const setStoreFileName = useProtectStore((s) => s.setUploadedFileName);
 
   const [showPassword, setShowPassword] = useState(false);
   const [pwStrength, setPwStrength] = useState<PasswordStrength | null>(() =>
@@ -388,21 +391,31 @@ function EncryptPanel() {
         if (decoded) {
           const { label, icon } = detectContentType(decoded);
           setPlaintext(decoded);
+          // Set store-level flags so QRProtectApp can transition to setup layout
+          setDecodedFromUpload(true);
+          setStorePreviewUrl(previewUrl);
+          setStoreFileName(file.name);
           toast.success(`${icon} QR decoded — ${label} content detected (${decoded.length} chars)`);
         } else {
           toast.error('No QR code found in the uploaded image. Make sure the image contains a clear QR code.');
           setUploadedPreview(null);
           setUploadedFileName(null);
+          setDecodedFromUpload(false);
+          setStorePreviewUrl(null);
+          setStoreFileName(null);
         }
       } catch (err) {
         toast.error(err instanceof Error ? err.message : 'Failed to decode QR image');
         setUploadedPreview(null);
         setUploadedFileName(null);
+        setDecodedFromUpload(false);
+        setStorePreviewUrl(null);
+        setStoreFileName(null);
       } finally {
         setIsDecodingQR(false);
       }
     },
-    [setPlaintext]
+    [setPlaintext, setDecodedFromUpload, setStorePreviewUrl, setStoreFileName]
   );
 
   // ─── Bulk file processing ────────────────────────────────────────────────
@@ -1688,72 +1701,377 @@ function BulkQRPreviewPanel() {
 // MAIN APP COMPONENT
 // ═══════════════════════════════════════════════════════════════════════════════
 
+// ─── Upload Showcase Panel — Shows uploaded QR image on left side during setup ──
+
+function UploadShowcasePanel() {
+  const uploadedPreviewUrl = useProtectStore((s) => s.uploadedPreviewUrl);
+  const uploadedFileName = useProtectStore((s) => s.uploadedFileName);
+  const plaintext = useProtectStore((s) => s.plaintext);
+
+  const contentType = detectContentType(plaintext);
+
+  return (
+    <div className="flex flex-col items-center gap-4 w-full">
+      {/* Uploaded QR Image — large, centered */}
+      <div className="relative">
+        {uploadedPreviewUrl ? (
+          <motion.img
+            src={uploadedPreviewUrl}
+            alt="Uploaded QR code"
+            className="h-48 w-48 sm:h-56 sm:w-56 md:h-64 md:w-64 xl:h-72 xl:w-72 rounded-2xl shadow-2xl shadow-black/10 object-cover"
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.4, type: 'spring', stiffness: 200, damping: 20 }}
+          />
+        ) : (
+          <div className="h-48 w-48 sm:h-56 sm:w-56 rounded-2xl bg-white/80 dark:bg-white/10 flex items-center justify-center shadow-xl">
+            <Upload className="h-12 w-12 text-muted-foreground/30" />
+          </div>
+        )}
+      </div>
+
+      {/* Info strip below QR */}
+      <div className="flex items-center justify-center gap-2 flex-wrap">
+        <span className="text-[10px] sm:text-[11px] text-muted-foreground bg-white/80 dark:bg-white/10 px-2 py-1 rounded-full shadow-sm">
+          {contentType.icon} {contentType.label}
+        </span>
+        <span className="text-[10px] sm:text-[11px] text-muted-foreground bg-white/80 dark:bg-white/10 px-2 py-1 rounded-full shadow-sm">
+          {plaintext.length} chars
+        </span>
+        {uploadedFileName && (
+          <span className="text-[10px] sm:text-[11px] text-muted-foreground bg-white/80 dark:bg-white/10 px-2 py-1 rounded-full shadow-sm truncate max-w-[140px]">
+            {uploadedFileName}
+          </span>
+        )}
+      </div>
+
+      {/* Status badge */}
+      <div className="flex items-center gap-1.5">
+        <Check className="h-3.5 w-3.5 text-emerald-500" />
+        <span className="text-[11px] sm:text-xs font-medium text-emerald-600 dark:text-emerald-400">
+          Decoded — Set password to encrypt
+        </span>
+      </div>
+    </div>
+  );
+}
+
+// ─── Setup Panel — Password + Encrypt controls (shown after QR upload decode) ──
+
+function SetupPanel() {
+  const {
+    plaintext,
+    setPlaintext,
+    encryptPassword,
+    setEncryptPassword,
+    encryptedPayload,
+    setEncryptedPayload,
+    isEncrypting,
+    setIsEncrypting,
+    encryptError,
+    setEncryptError,
+    qrCustomization,
+    uploadedFileName,
+    setDecodedFromUpload,
+    setUploadedPreviewUrl,
+    setUploadedFileName,
+  } = useProtectStore();
+
+  const [showPassword, setShowPassword] = useState(false);
+  const [pwStrength, setPwStrength] = useState(() =>
+    encryptPassword ? calculateStrength(encryptPassword) : null
+  );
+
+  const maxLength = getMaxPlaintextLength(qrCustomization.errorCorrection);
+  const isOverLimit = plaintext.length > maxLength;
+
+  const handlePasswordChange = useCallback(
+    (pw: string) => {
+      setEncryptPassword(pw);
+      setPwStrength(pw ? calculateStrength(pw) : null);
+    },
+    [setEncryptPassword]
+  );
+
+  const handleGeneratePassword = useCallback(() => {
+    const result = generatePassword({
+      length: 16,
+      charsets: { lowercase: true, uppercase: true, numbers: true, symbols: true },
+    });
+    handlePasswordChange(result.password);
+    toast.success('Strong password generated');
+  }, [handlePasswordChange]);
+
+  const handleCopyPassword = useCallback(async () => {
+    if (!encryptPassword) return;
+    try {
+      await navigator.clipboard.writeText(encryptPassword);
+      toast.success('Password copied to clipboard');
+    } catch {
+      toast.error('Failed to copy');
+    }
+  }, [encryptPassword]);
+
+  const handleEncrypt = useCallback(async () => {
+    if (!plaintext.trim()) {
+      setEncryptError('Please enter content to encrypt');
+      return;
+    }
+    if (!encryptPassword) {
+      setEncryptError('Please set a password');
+      return;
+    }
+    if (isOverLimit) {
+      setEncryptError(`Content too long for QR code (max ${maxLength} chars at ${qrCustomization.errorCorrection} error correction)`);
+      return;
+    }
+
+    setIsEncrypting(true);
+    setEncryptError(null);
+
+    try {
+      const result = await encrypt(plaintext, encryptPassword);
+      if (result.success && result.payload) {
+        setEncryptedPayload(result.payload);
+        toast.success(`Encrypted in ${result.timeMs}ms — AES-256-GCM`);
+      } else {
+        setEncryptError(result.error ?? 'Encryption failed');
+      }
+    } catch (err) {
+      setEncryptError(err instanceof Error ? err.message : 'Encryption failed');
+    } finally {
+      setIsEncrypting(false);
+    }
+  }, [plaintext, encryptPassword, isOverLimit, maxLength, qrCustomization.errorCorrection, setIsEncrypting, setEncryptError, setEncryptedPayload]);
+
+  const handleBack = useCallback(() => {
+    setDecodedFromUpload(false);
+    setUploadedPreviewUrl(null);
+    setUploadedFileName(null);
+    setPlaintext('');
+    setEncryptPassword('');
+    setEncryptError(null);
+  }, [setDecodedFromUpload, setUploadedPreviewUrl, setUploadedFileName, setPlaintext, setEncryptPassword, setEncryptError]);
+
+  const contentType = detectContentType(plaintext);
+
+  return (
+    <div className="flex flex-col gap-5">
+      {/* Decoded content info */}
+      <div className="rounded-xl border border-emerald-200/50 dark:border-emerald-900/30 bg-emerald-50/80 dark:bg-emerald-950/20 overflow-hidden">
+        <div className="flex items-center gap-2 px-4 py-2.5 border-b border-emerald-200/30 dark:border-emerald-900/20">
+          <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+          <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">QR Decoded Successfully</span>
+        </div>
+        <div className="p-4 space-y-2">
+          <div className="flex items-center gap-2">
+            <span className="text-sm">{contentType.icon}</span>
+            <Badge variant="secondary" className="text-[10px]">{contentType.label}</Badge>
+            <span className="text-[10px] text-muted-foreground">{plaintext.length} chars</span>
+            {uploadedFileName && <span className="text-[10px] text-muted-foreground ml-auto truncate max-w-[120px]">{uploadedFileName}</span>}
+          </div>
+          <Textarea
+            value={plaintext}
+            onChange={(e) => setPlaintext(e.target.value)}
+            className="min-h-[80px] resize-y text-xs"
+            maxLength={5000}
+          />
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] text-muted-foreground">{plaintext.length} / {maxLength} chars</span>
+            {isOverLimit && (
+              <Badge variant="destructive" className="text-[10px] gap-1">
+                <AlertTriangle className="h-3 w-3" /> Too long
+              </Badge>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Password Section */}
+      <div className="rounded-xl border border-border/40 bg-muted/10 overflow-hidden">
+        <div className="flex items-center gap-2 px-4 py-2.5 border-b border-border/30">
+          <Lock className="h-3.5 w-3.5 text-amber-500" />
+          <span className="text-xs font-semibold">Set Encryption Password</span>
+        </div>
+        <div className="p-4 space-y-3">
+          <div className="relative">
+            <Input
+              type={showPassword ? 'text' : 'password'}
+              placeholder="Enter encryption password"
+              value={encryptPassword}
+              onChange={(e) => handlePasswordChange(e.target.value)}
+              className="pr-20 text-sm"
+            />
+            <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center gap-0.5">
+              <Button variant="ghost" size="icon" className="h-9 w-9 sm:h-7 sm:w-7 min-w-[44px] sm:min-w-0 min-h-[44px] sm:min-h-0" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'Hide password' : 'Show password'}>
+                {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+              </Button>
+              <Button variant="ghost" size="icon" className="h-9 w-9 sm:h-7 sm:w-7 min-w-[44px] sm:min-w-0 min-h-[44px] sm:min-h-0" onClick={handleCopyPassword} aria-label="Copy password">
+                <Copy className="h-3.5 w-3.5" />
+              </Button>
+            </div>
+          </div>
+
+          {/* Password Strength */}
+          <AnimatePresence>
+            {pwStrength && (
+              <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="space-y-2">
+                <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
+                  <motion.div initial={{ width: 0 }} animate={{ width: `${pwStrength.percent}%` }} className="h-full rounded-full transition-colors" style={{ backgroundColor: pwStrength.color }} />
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-medium" style={{ color: pwStrength.color }}>{pwStrength.label}</span>
+                  <span className="text-[10px] text-muted-foreground">{pwStrength.entropy} bits · {pwStrength.crackTime}</span>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          <Button variant="outline" size="sm" onClick={handleGeneratePassword} className="w-full gap-2 text-xs">
+            <Zap className="h-3.5 w-3.5 text-amber-500" />
+            Generate Strong Password
+            <RefreshCw className="h-3 w-3 ml-auto opacity-50" />
+          </Button>
+          <p className="text-[10px] text-muted-foreground/70 leading-relaxed">
+            💡 Save your password — it cannot be recovered. AES-256-GCM with 600K PBKDF2 iterations.
+          </p>
+        </div>
+      </div>
+
+      {/* Encrypt Button */}
+      <Button
+        onClick={handleEncrypt}
+        disabled={isEncrypting || !plaintext.trim() || !encryptPassword || isOverLimit}
+        className="w-full h-12 text-sm font-semibold gap-2 bg-primary text-primary-foreground shadow-lg shadow-primary/25 disabled:opacity-50"
+        size="lg"
+      >
+        {isEncrypting ? (
+          <>
+            <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1, ease: 'linear' }}>
+              <RefreshCw className="h-4 w-4" />
+            </motion.div>
+            Encrypting with AES-256-GCM...
+          </>
+        ) : (
+          <>
+            <Shield className="h-4 w-4" />
+            Encrypt & Generate QR
+          </>
+        )}
+      </Button>
+
+      {/* Error */}
+      <AnimatePresence>
+        {encryptError && (
+          <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}
+            className="rounded-lg border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/30 p-3">
+            <p className="text-xs text-red-700 dark:text-red-400 flex items-center gap-2">
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0" />{encryptError}
+            </p>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Back button */}
+      <Button variant="outline" onClick={handleBack} className="gap-1.5 text-xs w-full">
+        <RotateCcw className="h-3.5 w-3.5" /> Back to Upload
+      </Button>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// MAIN APP COMPONENT
+// ═══════════════════════════════════════════════════════════════════════════════
+
 export default function QRProtectApp() {
   const activeTab = useProtectStore((s) => s.activeTab);
   const setActiveTab = useProtectStore((s) => s.setActiveTab);
   const resetAll = useProtectStore((s) => s.resetAll);
   const encryptedPayload = useProtectStore((s) => s.encryptedPayload);
+  const decodedFromUpload = useProtectStore((s) => s.decodedFromUpload);
+  const uploadedPreviewUrl = useProtectStore((s) => s.uploadedPreviewUrl);
   const [showReset, setShowReset] = useState(false);
 
-  // Download step = encrypted payload exists on encrypt tab
+  // Two sub-states in the side-by-side layout:
+  // 1. Setup step: QR decoded from upload → show password + encrypt form
+  // 2. Download step: Encryption done → show QR preview + download controls
+  const isSetupStep = activeTab === 'encrypt' && decodedFromUpload && !encryptedPayload;
   const isDownloadStep = activeTab === 'encrypt' && !!encryptedPayload;
+  // When either setup or download step is active, use the side-by-side layout
+  const isFullViewStep = isSetupStep || isDownloadStep;
 
   const handleReset = useCallback(() => {
     resetAll();
     setShowReset(false);
   }, [resetAll]);
 
+  // Gradient colors for left panel
+  const leftGradient = 'bg-gradient-to-br from-emerald-500/5 via-emerald-500/10 to-primary/5 dark:from-emerald-500/10 dark:via-emerald-500/5 dark:to-primary/10';
+
   return (
     <PageErrorBoundary>
-      {/* When on download step, use fixed viewport layout (no page scroll); otherwise scrollable form */}
-      <div className={isDownloadStep ? 'h-full flex flex-col md:flex-row' : 'w-full'}>
-        {/* ─── DOWNLOAD STEP: QR Generator-style side-by-side layout ─── */}
-        {isDownloadStep && (
+      {/* When on full-view step, use fixed viewport layout (no page scroll); otherwise scrollable form */}
+      <div className={isFullViewStep ? 'h-full flex flex-col md:flex-row' : 'w-full'}>
+        {/* ─── FULL VIEW STEP: QR Generator-style side-by-side layout ─── */}
+        {isFullViewStep && (
           <>
-            {/* Desktop/Tablet: Left — QR Showcase */}
-            <div className="hidden md:flex md:w-[45%] xl:w-[43%] flex-col relative overflow-hidden bg-gradient-to-br from-emerald-500/5 via-emerald-500/10 to-primary/5 dark:from-emerald-500/10 dark:via-emerald-500/5 dark:to-primary/10">
+            {/* ── Desktop/Tablet: Left — QR Showcase ── */}
+            <div className={`hidden md:flex md:w-[45%] xl:w-[43%] flex-col relative overflow-hidden ${leftGradient}`}>
               <div className="flex-1 flex flex-col items-center justify-center p-6">
-                <QRPreviewPanel showcase />
+                {isDownloadStep ? (
+                  <QRPreviewPanel showcase />
+                ) : isSetupStep ? (
+                  <UploadShowcasePanel />
+                ) : null}
               </div>
             </div>
-            {/* Desktop/Tablet: Right — Download Controls + Customization */}
+
+            {/* ── Desktop/Tablet: Right — Controls ── */}
             <div className="hidden md:flex flex-1 flex-col overflow-y-auto scroll-smooth bg-background relative">
               <div className="flex-1 flex flex-col justify-center px-6 sm:px-8 xl:px-12 py-6 space-y-5">
-                <QRCustomizationPanel />
-                <div className="flex items-center gap-2 pt-2">
-                  <Button
-                    variant="outline"
-                    onClick={() => { resetAll(); }}
-                    className="gap-1.5 text-xs"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" />
-                    Start Over
-                  </Button>
-                </div>
+                {isDownloadStep ? (
+                  <>
+                    <QRCustomizationPanel />
+                    <div className="flex items-center gap-2 pt-2">
+                      <Button variant="outline" onClick={() => { resetAll(); }} className="gap-1.5 text-xs">
+                        <RotateCcw className="h-3.5 w-3.5" /> Start Over
+                      </Button>
+                    </div>
+                  </>
+                ) : isSetupStep ? (
+                  <SetupPanel />
+                ) : null}
               </div>
             </div>
-            {/* Mobile: QR stays visible at top, controls scroll below */}
+
+            {/* ── Mobile: QR at top, controls scroll below ── */}
             <div className="flex-1 min-h-0 flex flex-col md:hidden">
               {/* QR area — 42vh on mobile */}
-              <div className="shrink-0 bg-gradient-to-br from-emerald-500/5 via-emerald-500/10 to-primary/5 dark:from-emerald-500/10 dark:via-emerald-500/5 dark:to-primary/10 relative overflow-hidden" style={{ height: '42vh' }}>
-                <QRPreviewPanel showcase />
+              <div className={`shrink-0 ${leftGradient} relative overflow-hidden`} style={{ height: '42vh' }}>
+                {isDownloadStep ? (
+                  <QRPreviewPanel showcase />
+                ) : isSetupStep ? (
+                  <UploadShowcasePanel />
+                ) : null}
               </div>
               {/* Controls area — scrolls within remaining space */}
               <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain bg-background rounded-t-[28px] sm:rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]"
                 style={{ WebkitOverflowScrolling: 'touch' }}
               >
                 <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-[max(7rem,env(safe-area-inset-bottom)+6rem)] space-y-4">
-                  <QRCustomizationPanel />
-                  <div className="flex items-center gap-2 pt-2">
-                    <Button
-                      variant="outline"
-                      onClick={() => { resetAll(); }}
-                      className="gap-1.5 text-xs"
-                    >
-                      <RotateCcw className="h-3.5 w-3.5" />
-                      Start Over
-                    </Button>
-                  </div>
+                  {isDownloadStep ? (
+                    <>
+                      <QRCustomizationPanel />
+                      <div className="flex items-center gap-2 pt-2">
+                        <Button variant="outline" onClick={() => { resetAll(); }} className="gap-1.5 text-xs">
+                          <RotateCcw className="h-3.5 w-3.5" /> Start Over
+                        </Button>
+                      </div>
+                    </>
+                  ) : isSetupStep ? (
+                    <SetupPanel />
+                  ) : null}
                 </div>
               </div>
             </div>
@@ -1761,7 +2079,7 @@ export default function QRProtectApp() {
         )}
 
         {/* ─── FORM STEP: Scanner-style centered scrollable layout ─── */}
-        {!isDownloadStep && (
+        {!isFullViewStep && (
           <div className="px-4 sm:px-6 pt-3 sm:pt-5 pb-3">
             <div className="max-w-lg mx-auto">
               {/* ─── Scanner-style Title (centered) ─── */}
