@@ -60,6 +60,9 @@ export interface ProtectState {
   /** Filename of the uploaded QR image */
   uploadedFileName: string | null;
   setUploadedFileName: (name: string | null) => void;
+  /** True when user has decoded bulk QRs from upload (triggers bulk setup layout) */
+  bulkSetupFromUpload: boolean;
+  setBulkSetupFromUpload: (v: boolean) => void;
 
   // QR customization
   qrCustomization: QRCustomization;
@@ -154,6 +157,7 @@ const initialProtectState = {
   decodedFromUpload: false,
   uploadedPreviewUrl: null as string | null,
   uploadedFileName: null as string | null,
+  bulkSetupFromUpload: false,
   previewDataUrl: null as string | null,
   isGeneratingPreview: false,
   qrCustomization: defaultQRCustomization,
@@ -192,6 +196,7 @@ export const useProtectStore = create<ProtectState>((set) => ({
   setDecodedFromUpload: (v) => set({ decodedFromUpload: v }),
   setUploadedPreviewUrl: (url) => set({ uploadedPreviewUrl: url }),
   setUploadedFileName: (name) => set({ uploadedFileName: name }),
+  setBulkSetupFromUpload: (v) => set({ bulkSetupFromUpload: v }),
 
   // QR customization
   setQRCustomization: (opts) =>
@@ -247,6 +252,7 @@ export const useProtectStore = create<ProtectState>((set) => ({
       decodedFromUpload: false,
       uploadedPreviewUrl: null,
       uploadedFileName: null,
+      bulkSetupFromUpload: false,
     }),
   resetDecrypt: () =>
     set({
@@ -271,5 +277,5 @@ export const useProtectStore = create<ProtectState>((set) => ({
 // restoreAutoSave(). Transient operation flags and security-sensitive fields
 // (encryptPassword, previewDataUrl) are excluded from localStorage.
 createAutoSave(useProtectStore, 'qrendless-autosave-protect', {
-  exclude: ['isEncrypting', 'isDecrypting', 'isDownloading', 'isGeneratingPreview', 'isBulkProcessing', 'encryptPassword', 'previewDataUrl', 'uploadedPreviewUrl'],
+  exclude: ['isEncrypting', 'isDecrypting', 'isDownloading', 'isGeneratingPreview', 'isBulkProcessing', 'encryptPassword', 'previewDataUrl', 'uploadedPreviewUrl', 'bulkSetupFromUpload'],
 });
