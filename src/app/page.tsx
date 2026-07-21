@@ -11,8 +11,6 @@ import {
   Sparkles,
   Code2,
   Lock,
-  Unlock,
-  KeyRound,
   Sun,
   Moon,
   Monitor,
@@ -59,8 +57,6 @@ const EnhancerLandingPage = dynamic(() => import('@/components/qr/EnhancerLandin
 const DecoderLandingPage = dynamic(() => import('@/components/qr/DecoderLandingPage'));
 const RestyleLandingPage = dynamic(() => import('@/components/qr/RestyleLandingPage'));
 const QRProtectApp = dynamic(() => import('@/components/qr-protect/QRProtectApp'));
-const DecryptToolApp = dynamic(() => import('@/components/qr-protect/DecryptToolApp'));
-const PassGenToolApp = dynamic(() => import('@/components/qr-protect/PassGenToolApp'));
 
 // Small loading indicator shared by all lazy tools
 const ToolLoader = () => (
@@ -76,8 +72,7 @@ import { useScannerStore } from '@/lib/scanner-store';
 import { useDecoderStore } from '@/lib/decoder-store';
 import { useRestyleStore } from '@/lib/restyle-store';
 import { useProtectStore } from '@/lib/qr-protect-store';
-import { useDecryptToolStore } from '@/lib/decrypt-tool-store';
-import { usePassGenToolStore } from '@/lib/passgen-tool-store';
+
 import { useAutoSaveRestore } from '@/hooks/use-auto-save-restore';
 import { loadCustomizeFonts } from '@/lib/lazy-fonts';
 import { ToolPersistenceUI } from '@/components/shared/ToolPersistenceUI';
@@ -98,8 +93,6 @@ const TOOL_META: Record<AppMode, { label: string; icon: React.ElementType; color
   decoder: { label: 'Decoder', icon: Code2, color: 'text-primary', gradient: '' },
   restyle: { label: 'Restyle', icon: Palette, color: 'text-primary', gradient: '' },
   protect: { label: 'Password Protect', icon: Lock, color: 'text-primary', gradient: '' },
-  'decrypt-tool': { label: 'Decrypt', icon: Unlock, color: 'text-sky-500', gradient: '' },
-  passgen: { label: 'PassGen', icon: KeyRound, color: 'text-primary', gradient: '' },
   renamer: { label: 'Renamer', icon: QrCode, color: 'text-muted-foreground', gradient: '' },
 };
 
@@ -147,7 +140,7 @@ function ThemeToggle() {
 
 // ─── Tool nav items (the 7 actual tools) ──────────────────────────────────────
 
-const TOOL_NAV_ITEMS: AppMode[] = ['single', 'bulk', 'customize', 'scanner', 'converter', 'decoder', 'restyle', 'protect', 'decrypt-tool', 'passgen'];
+const TOOL_NAV_ITEMS: AppMode[] = ['single', 'bulk', 'customize', 'scanner', 'converter', 'decoder', 'restyle', 'protect'];
 
 // 3 most-used tools shown directly in the header for quick access.
 // All 7 tools live in the "Tools" dropdown next to them.
@@ -857,24 +850,7 @@ function ToolContentRouter() {
           <QRProtectApp />
         </PersistentTool>
       )}
-      {mode === 'decrypt-tool' && (
-        <PersistentTool
-          store={useDecryptToolStore}
-          autoSaveKey="qrendless-autosave-decrypt-tool"
-          toolKey="decrypt-tool"
-        >
-          <DecryptToolApp />
-        </PersistentTool>
-      )}
-      {mode === 'passgen' && (
-        <PersistentTool
-          store={usePassGenToolStore}
-          autoSaveKey="qrendless-autosave-passgen-tool"
-          toolKey="passgen"
-        >
-          <PassGenToolApp />
-        </PersistentTool>
-      )}
+
     </>
   );
 }
@@ -895,8 +871,7 @@ const MODE_CANONICAL: Record<AppMode, string> = {
   decoder: 'https://qrendless.pro/qr-decoder',
   restyle: 'https://qrendless.pro/qr-restyle',
   protect: 'https://qrendless.pro/qr-encrypt',
-  'decrypt-tool': 'https://qrendless.pro/qr-decrypt',
-  passgen: 'https://qrendless.pro/password-generator',
+
   renamer: 'https://qrendless.pro',
 };
 
@@ -946,16 +921,7 @@ const TOOL_SEO: Record<AppMode, { title: string; description: string; keywords: 
     description: 'Encrypt QR codes with AES-256 password protection. Single and bulk encryption. Only authorized viewers can scan. 100% browser-based, free, no sign-up.',
     keywords: 'QR code password protect, encrypted QR code, secure QR code, AES-256 QR code, QR code lock',
   },
-  'decrypt-tool': {
-    title: 'Free QR Code Decrypt Tool — Decrypt Password-Protected QR | QREndless',
-    description: 'Decrypt QREndless password-protected QR codes. Upload an encrypted QR image or paste the payload, enter your password, recover original content. AES-256-GCM, 100% browser-based, free.',
-    keywords: 'QR code decrypt, decrypt QR code, QR code unlock, encrypted QR decoder, password protected QR decrypt',
-  },
-  passgen: {
-    title: 'Free Password Generator — Cryptographic, Secure, No Math.random() | QREndless',
-    description: 'Generate cryptographically secure passwords with customizable length and character sets. crypto.getRandomValues(), rejection sampling, Fisher-Yates shuffle. 100% browser-based, free.',
-    keywords: 'password generator, secure password, cryptographic password, random password generator, strong password',
-  },
+
   renamer: {
     title: 'QREndless',
     description: 'Free QR code toolkit.',

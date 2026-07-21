@@ -159,6 +159,7 @@ function buildCSP(nonce: string): string {
     `form-action 'self'`,
     `frame-ancestors 'self' https://www.google.com`,
     `manifest-src 'self'`,
+    `upgrade-insecure-requests`,
   ].join('; ');
 }
 

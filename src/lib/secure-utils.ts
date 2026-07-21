@@ -24,24 +24,6 @@ const ID_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456
  * @param length - Number of characters (default 12 = 72 bits of entropy)
  */
 export function secureId(length = 12): string {
-  const max = ID_ALPHABET.length; // 64
-  const limit = Math.floor(256 / max) * max; // 192 (3 * 64)
-  const bytes = new Uint8Array(length);
-  let i = 0;
-  while (i < length) {
-    crypto.getRandomValues(bytes);
-    for (let j = 0; j < bytes.length && i < length; j++) {
-      if (bytes[j] < limit) {
-        const idx = bytes[j] % max;
-        // Skip if idx would be out of bounds (rejection sampling)
-        if (idx < ID_ALPHABET.length) {
-          i++;
-          // We'll build the string below — just use bytes for positioning
-        }
-      }
-    }
-  }
-  // Simpler approach: generate enough random bytes and filter
   return generateSecureString(length);
 }
 
