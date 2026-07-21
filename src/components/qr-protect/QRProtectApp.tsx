@@ -6,7 +6,9 @@
  * Complete, self-contained password protection tool for QR codes.
  * AES-256-GCM encryption, PBKDF2 key derivation, 100% client-side.
  *
- * 2 tabs (Encrypt, Bulk) with Single/Bulk upload mode in Encrypt.
+ * Single upload box — accepts 1 or multiple QR images.
+ * No tabs, no separate download page.
+ * After encryption, download controls appear on the same page.
  */
 
 import {
@@ -17,7 +19,7 @@ import {
   Component,
   type ReactNode,
 } from 'react';
-import { useProtectStore, type ProtectTab, type ExportFormat, type BulkItem, type QRCustomization } from '@/lib/qr-protect-store';
+import { useProtectStore, type ExportFormat, type BulkItem, type QRCustomization } from '@/lib/qr-protect-store';
 import { encrypt, getMaxPlaintextLength } from '@/lib/qr-crypto';
 import { downloadBlob } from '@/lib/download-utils';
 import { DesignJsonButtons } from '@/components/shared/DesignJsonButtons';
@@ -78,19 +80,6 @@ import { toast } from 'sonner';
 
 const ACCEPTED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/gif', 'image/bmp'];
 const ACCEPTED_EXTENSIONS = '.png,.jpg,.jpeg,.webp,.gif,.bmp';
-
-// ─── Tab Configuration ─────────────────────────────────────────────────────────
-
-interface TabConfig {
-  id: ProtectTab;
-  label: string;
-  icon: React.ElementType;
-}
-
-const TABS: TabConfig[] = [
-  { id: 'encrypt', label: 'Encrypt', icon: Lock },
-  { id: 'bulk', label: 'Bulk', icon: Layers },
-];
 
 // ─── Format Options ────────────────────────────────────────────────────────────
 
@@ -192,21 +181,7 @@ function classifyContentType(data: string): ContentType {
   return 'text';
 }
 
-function getTypeColor(data: string): string {
-  const type = classifyContentType(data);
-  switch (type) {
-    case 'url': return 'bg-blue-100 dark:bg-blue-950/30 text-blue-600 dark:text-blue-400';
-    case 'email': return 'bg-orange-100 dark:bg-orange-950/30 text-orange-600 dark:text-orange-400';
-    case 'phone': return 'bg-emerald-100 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400';
-    case 'wifi': return 'bg-purple-100 dark:bg-purple-950/30 text-purple-600 dark:text-purple-400';
-    case 'vcard': return 'bg-rose-100 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400';
-    case 'sms': return 'bg-cyan-100 dark:bg-cyan-950/30 text-cyan-600 dark:text-cyan-400';
-    case 'geo': return 'bg-amber-100 dark:bg-amber-950/30 text-amber-600 dark:text-amber-400';
-    default: return 'bg-muted text-muted-foreground';
-  }
-}
-
-function getTypeIcon(data: string, size = 16) {
+function _getTypeIcon(data: string, size = 16) {
   const s = size;
   const type = classifyContentType(data);
   switch (type) {
@@ -221,7 +196,7 @@ function getTypeIcon(data: string, size = 16) {
   }
 }
 
-function getTypeLabel(data: string): string {
+function _getTypeLabel(data: string): string {
   const type = classifyContentType(data);
   switch (type) {
     case 'url': return new URL(data).hostname;
@@ -291,35 +266,37 @@ class PageErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundary
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// ENCRYPT TAB — Left Panel
+// UPLOAD PANEL — Single upload box for both single and multiple files
 // ═══════════════════════════════════════════════════════════════════════════════
 
-function EncryptPanel() {
+function UploadPanel() {
   const setPlaintext = useProtectStore((s) => s.setPlaintext);
   const setDecodedFromUpload = useProtectStore((s) => s.setDecodedFromUpload);
   const setStorePreviewUrl = useProtectStore((s) => s.setUploadedPreviewUrl);
   const setStoreFileName = useProtectStore((s) => s.setUploadedFileName);
+  const bulkItems = useProtectStore((s) => s.bulkItems);
+  const setBulkItems = useProtectStore((s) => s.setBulkItems);
+  const setBulkSetupFromUpload = useProtectStore((s) => s.setBulkSetupFromUpload);
 
-  const [isDecodingQR, setIsDecodingQR] = useState(false);
+  const [isDecoding, setIsDecoding] = useState(false);
+  const [decodeProgress, setDecodeProgress] = useState({ current: 0, total: 0 });
   const [isDragOver, setIsDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // ─── Single file processing ──────────────────────────────────────────────
-  const processQRFile = useCallback(
+  // ─── Process single file ─────────────────────────────────────────────
+  const processSingleFile = useCallback(
     async (file: File) => {
       if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
         toast.error('Unsupported file type. Please upload a PNG, JPG, WebP, GIF, or BMP image.');
         return;
       }
-      setIsDecodingQR(true);
+      setIsDecoding(true);
       try {
         const previewUrl = URL.createObjectURL(file);
-        setStoreFileName(file.name);
         const decoded = await decodeQRFromFile(file);
         if (decoded) {
           const { label, icon } = detectContentType(decoded);
           setPlaintext(decoded);
-          // Set store-level flags so QRProtectApp can transition to setup layout
           setDecodedFromUpload(true);
           setStorePreviewUrl(previewUrl);
           setStoreFileName(file.name);
@@ -336,22 +313,86 @@ function EncryptPanel() {
         setStorePreviewUrl(null);
         setStoreFileName(null);
       } finally {
-        setIsDecodingQR(false);
+        setIsDecoding(false);
       }
     },
     [setPlaintext, setDecodedFromUpload, setStorePreviewUrl, setStoreFileName]
   );
 
-  // ─── File input handler ──────────────────────────────────────────────
+  // ─── Process multiple files (bulk) ───────────────────────────────────
+  const processBulkFiles = useCallback(
+    async (files: FileList | File[]) => {
+      const imageFiles = Array.from(files).filter((f) => ACCEPTED_IMAGE_TYPES.includes(f.type));
+      if (imageFiles.length === 0) {
+        toast.error('No supported image files found. Use PNG, JPG, WebP, GIF, or BMP.');
+        return;
+      }
+      setIsDecoding(true);
+      setDecodeProgress({ current: 0, total: imageFiles.length });
+      const newItems: BulkItem[] = [];
+      let successCount = 0;
+      let failCount = 0;
+
+      for (let i = 0; i < imageFiles.length; i++) {
+        const file = imageFiles[i];
+        setDecodeProgress({ current: i + 1, total: imageFiles.length });
+        try {
+          const decoded = await decodeQRFromFile(file);
+          if (decoded) {
+            const { label, icon } = detectContentType(decoded);
+            const displayData = decoded.length > 50 ? decoded.slice(0, 50) + '...' : decoded;
+            newItems.push({ id: crypto.randomUUID(), data: decoded, password: '', label: `${icon} ${label}: ${displayData}`, status: 'pending' });
+            successCount++;
+          } else {
+            failCount++;
+          }
+        } catch (error) {
+          // eslint-disable-next-line no-console
+          console.warn('[QRProtectApp] bulk decode entry failed:', error);
+          failCount++;
+        }
+      }
+
+      if (newItems.length > 0) setBulkItems([...bulkItems, ...newItems]);
+      setIsDecoding(false);
+      setDecodeProgress({ current: 0, total: 0 });
+
+      if (successCount > 0) {
+        setBulkSetupFromUpload(true);
+        if (failCount === 0) {
+          toast.success(`${successCount} QR code${successCount > 1 ? 's' : ''} decoded — set password to encrypt`);
+        } else {
+          toast.warning(`${successCount} decoded, ${failCount} failed — make sure images contain clear QR codes`);
+        }
+      } else {
+        toast.error('No QR codes could be decoded from the uploaded images');
+      }
+    },
+    [bulkItems, setBulkItems, setBulkSetupFromUpload]
+  );
+
+  // ─── Route files to single or bulk handler ───────────────────────────
+  const handleFiles = useCallback(
+    async (files: FileList | File[]) => {
+      const fileArray = Array.from(files).filter((f) => ACCEPTED_IMAGE_TYPES.includes(f.type));
+      if (fileArray.length === 0) return;
+      if (fileArray.length === 1) {
+        await processSingleFile(fileArray[0]);
+      } else {
+        await processBulkFiles(fileArray);
+      }
+    },
+    [processSingleFile, processBulkFiles]
+  );
+
   const handleFileInputChange = useCallback(
     async (e: React.ChangeEvent<HTMLInputElement>) => {
       const files = e.target.files;
       if (!files || files.length === 0) return;
-      const file = files[0];
-      if (file) await processQRFile(file);
+      await handleFiles(files);
       if (fileInputRef.current) fileInputRef.current.value = '';
     },
-    [processQRFile]
+    [handleFiles]
   );
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
@@ -373,13 +414,12 @@ function EncryptPanel() {
       setIsDragOver(false);
       const files = e.dataTransfer.files;
       if (!files || files.length === 0) return;
-      const file = files[0];
-      if (file) await processQRFile(file);
+      await handleFiles(files);
     },
-    [processQRFile]
+    [handleFiles]
   );
 
-  // ─── Paste from clipboard ────────────────────────────────────────────────
+  // ─── Paste from clipboard ────────────────────────────────────────────
   useEffect(() => {
     const handler = async (e: ClipboardEvent) => {
       const items = e.clipboardData?.items;
@@ -388,29 +428,30 @@ function EncryptPanel() {
         if (item.type.startsWith('image/')) {
           e.preventDefault();
           const file = item.getAsFile();
-          if (file) await processQRFile(file);
+          if (file) await handleFiles([file]);
           return;
         }
       }
     };
     document.addEventListener('paste', handler);
     return () => document.removeEventListener('paste', handler);
-  }, [processQRFile]);
+  }, [handleFiles]);
 
-  const isProcessing = isDecodingQR;
+  const isProcessing = isDecoding;
 
   return (
     <div className="flex flex-col">
-      {/* ─── Scanner-style Upload Container ─── */}
+      {/* Hidden file input — always multiple */}
       <input
         ref={fileInputRef}
         type="file"
         accept={ACCEPTED_EXTENSIONS}
+        multiple
         className="hidden"
         onChange={handleFileInputChange}
       />
 
-      {/* Upload Container — same style as Scanner: rounded-2xl, aspect-[7/4], shadow-lg */}
+      {/* Upload Container — Scanner-style: rounded-2xl, aspect-[7/4], shadow-lg */}
       <div className="rounded-2xl overflow-hidden relative aspect-[7/4] shadow-lg shadow-black/5 dark:shadow-black/10 bg-card border-0">
         <div
           onDragOver={handleDragOver}
@@ -429,7 +470,7 @@ function EncryptPanel() {
           `}
           role="button"
           tabIndex={0}
-          aria-label="Upload QR image"
+          aria-label="Upload QR images"
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ' ') {
               e.preventDefault();
@@ -439,11 +480,23 @@ function EncryptPanel() {
         >
           {isProcessing ? (
             <div className="flex flex-col items-center gap-3 relative z-10">
-              <div className="h-8 w-8 rounded-lg border-[2px] border-muted-foreground/15 border-t-primary animate-spin" />
-              <div className="text-center">
-                <p className="text-[11px] font-bold text-foreground">Decoding...</p>
-                <p className="text-[8px] text-muted-foreground mt-0.5">Analyzing QR code</p>
-              </div>
+              {decodeProgress.total > 1 ? (
+                <>
+                  <div className="h-8 w-8 rounded-lg border-[2px] border-muted-foreground/15 border-t-primary animate-spin" />
+                  <div className="space-y-1.5 w-full max-w-[200px]">
+                    <Progress value={(decodeProgress.current / decodeProgress.total) * 100} className="h-1.5" />
+                    <p className="text-[11px] text-muted-foreground">Decoding {decodeProgress.current} / {decodeProgress.total}...</p>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="h-8 w-8 rounded-lg border-[2px] border-muted-foreground/15 border-t-primary animate-spin" />
+                  <div className="text-center">
+                    <p className="text-[11px] font-bold text-foreground">Decoding...</p>
+                    <p className="text-[8px] text-muted-foreground mt-0.5">Analyzing QR code</p>
+                  </div>
+                </>
+              )}
             </div>
           ) : (
             <div className="flex flex-col items-center gap-1.5 relative z-10">
@@ -472,7 +525,7 @@ function EncryptPanel() {
 
               <div className="text-center">
                 <p className="text-xs sm:text-sm font-bold text-foreground leading-snug">
-                  {isDragOver ? 'Drop QR image here' : 'Drop QR image here, or browse'}
+                  {isDragOver ? 'Drop QR image(s) here' : 'Drop QR image(s) here, or browse'}
                 </p>
                 <div className="flex items-center justify-center gap-1 mt-1 text-[10px] sm:text-[11px] text-muted-foreground">
                   <span>or paste</span>
@@ -483,7 +536,7 @@ function EncryptPanel() {
                   <kbd className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">V</kbd>
                 </div>
                 <p className="text-[8px] sm:text-[9px] text-muted-foreground/70 mt-1">
-                  Screenshots, photos & QR images
+                  Screenshots, photos & QR images — single or multiple
                 </p>
               </div>
             </div>
@@ -495,224 +548,8 @@ function EncryptPanel() {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// BULK TAB — Left Panel
+// QR PREVIEW PANEL — Generates and displays encrypted QR
 // ═══════════════════════════════════════════════════════════════════════════════
-
-function BulkEncryptPanel() {
-  const bulkItems = useProtectStore((s) => s.bulkItems);
-  const setBulkItems = useProtectStore((s) => s.setBulkItems);
-  const setBulkSetupFromUpload = useProtectStore((s) => s.setBulkSetupFromUpload);
-
-  const [isDragOver, setIsDragOver] = useState(false);
-  const [isDecodingBulk, setIsDecodingBulk] = useState(false);
-  const [decodeProgress, setDecodeProgress] = useState({ current: 0, total: 0 });
-  const bulkFileInputRef = useRef<HTMLInputElement>(null);
-
-  const processBulkFiles = useCallback(
-    async (files: FileList | File[]) => {
-      const imageFiles = Array.from(files).filter((f) => ACCEPTED_IMAGE_TYPES.includes(f.type));
-      if (imageFiles.length === 0) {
-        toast.error('No supported image files found. Use PNG, JPG, WebP, GIF, or BMP.');
-        return;
-      }
-      setIsDecodingBulk(true);
-      setDecodeProgress({ current: 0, total: imageFiles.length });
-      const newItems: BulkItem[] = [];
-      let successCount = 0;
-      let failCount = 0;
-
-      for (let i = 0; i < imageFiles.length; i++) {
-        const file = imageFiles[i];
-        setDecodeProgress({ current: i + 1, total: imageFiles.length });
-        try {
-          const decoded = await decodeQRFromFile(file);
-          if (decoded) {
-            const { label, icon } = detectContentType(decoded);
-            const displayData = decoded.length > 50 ? decoded.slice(0, 50) + '...' : decoded;
-            newItems.push({ id: crypto.randomUUID(), data: decoded, password: '', label: `${icon} ${label}: ${displayData}`, status: 'pending' });
-            successCount++;
-          } else {
-            failCount++;
-          }
-        } catch (error) {
-          // eslint-disable-next-line no-console
-          console.warn('[QRProtectApp] bulk decode entry failed:', error);
-          failCount++;
-        }
-      }
-
-      if (newItems.length > 0) setBulkItems([...bulkItems, ...newItems]);
-      setIsDecodingBulk(false);
-      setDecodeProgress({ current: 0, total: 0 });
-
-      if (successCount > 0) {
-        setBulkSetupFromUpload(true);
-        if (failCount === 0) {
-          toast.success(`${successCount} QR code${successCount > 1 ? 's' : ''} decoded — set password to encrypt`);
-        } else {
-          toast.warning(`${successCount} decoded, ${failCount} failed — make sure images contain clear QR codes`);
-        }
-      } else {
-        toast.error('No QR codes could be decoded from the uploaded images');
-      }
-    },
-    [bulkItems, setBulkItems, setBulkSetupFromUpload]
-  );
-
-  const handleBulkFileChange = useCallback(
-    async (e: React.ChangeEvent<HTMLInputElement>) => {
-      const files = e.target.files;
-      if (files && files.length > 0) await processBulkFiles(files);
-      if (bulkFileInputRef.current) bulkFileInputRef.current.value = '';
-    },
-    [processBulkFiles]
-  );
-
-  const handleDragOver = useCallback((e: React.DragEvent) => { e.preventDefault(); e.stopPropagation(); setIsDragOver(true); }, []);
-  const handleDragLeave = useCallback((e: React.DragEvent) => { e.preventDefault(); e.stopPropagation(); setIsDragOver(false); }, []);
-
-  const handleDrop = useCallback(
-    async (e: React.DragEvent) => {
-      e.preventDefault(); e.stopPropagation(); setIsDragOver(false);
-      const files = e.dataTransfer.files;
-      if (files && files.length > 0) await processBulkFiles(files);
-    },
-    [processBulkFiles]
-  );
-
-  // Paste from clipboard
-  useEffect(() => {
-    const handler = async (e: ClipboardEvent) => {
-      const items = e.clipboardData?.items;
-      if (!items) return;
-      for (const item of items) {
-        if (item.type.startsWith('image/')) {
-          e.preventDefault();
-          const file = item.getAsFile();
-          if (file) await processBulkFiles([file]);
-          return;
-        }
-      }
-    };
-    document.addEventListener('paste', handler);
-    return () => document.removeEventListener('paste', handler);
-  }, [processBulkFiles]);
-
-  const isProcessing = isDecodingBulk;
-
-  return (
-    <div className="flex flex-col gap-4">
-      {/* Hidden file input */}
-      <input
-        ref={bulkFileInputRef}
-        type="file"
-        accept={ACCEPTED_EXTENSIONS}
-        multiple
-        className="hidden"
-        onChange={handleBulkFileChange}
-      />
-
-      {/* Scanner-style Upload Container — same as EncryptPanel */}
-      <div className="rounded-2xl overflow-hidden relative aspect-[7/4] shadow-lg shadow-black/5 dark:shadow-black/10 bg-card border-0">
-        <div
-          onDragOver={handleDragOver}
-          onDragLeave={handleDragLeave}
-          onDrop={handleDrop}
-          onClick={() => !isProcessing && bulkFileInputRef.current?.click()}
-          className={`
-            absolute inset-0 flex flex-col items-center justify-center gap-2
-            cursor-pointer transition-all duration-300 p-3 sm:p-5
-            rounded-2xl border-2 border-dashed
-            ${isProcessing ? 'pointer-events-none cursor-wait' : ''}
-            ${isDragOver
-              ? 'border-primary bg-primary/5 dark:bg-primary/10'
-              : 'border-muted-foreground/25 bg-muted/20 hover:border-primary/60 hover:bg-primary/5 dark:bg-muted/10 dark:hover:border-primary/40 dark:hover:bg-primary/5'
-            }
-          `}
-          role="button"
-          tabIndex={0}
-          aria-label="Upload QR images"
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              bulkFileInputRef.current?.click();
-            }
-          }}
-        >
-          {isProcessing ? (
-            <div className="flex flex-col items-center gap-3 relative z-10">
-              {isDecodingBulk && decodeProgress.total > 1 ? (
-                <>
-                  <div className="h-8 w-8 rounded-lg border-[2px] border-muted-foreground/15 border-t-primary animate-spin" />
-                  <div className="space-y-1.5 w-full max-w-[200px]">
-                    <Progress value={(decodeProgress.current / decodeProgress.total) * 100} className="h-1.5" />
-                    <p className="text-[11px] text-muted-foreground">Decoding {decodeProgress.current} / {decodeProgress.total}...</p>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="h-8 w-8 rounded-lg border-[2px] border-muted-foreground/15 border-t-primary animate-spin" />
-                  <div className="text-center">
-                    <p className="text-[11px] font-bold text-foreground">Decoding...</p>
-                    <p className="text-[8px] text-muted-foreground mt-0.5">Analyzing QR code</p>
-                  </div>
-                </>
-              )}
-            </div>
-          ) : (
-            <div className="flex flex-col items-center gap-1.5 relative z-10">
-              {/* Folder + Upload Arrow Icon — same as EncryptPanel */}
-              <motion.div
-                animate={isDragOver ? { y: [0, -3, 0], scale: 1.05 } : { y: 0, scale: 1 }}
-                transition={isDragOver ? { duration: 0.6, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.2 }}
-                className="relative"
-              >
-                <div className={`h-8 w-10 sm:h-9 sm:w-11 rounded-md flex items-center justify-center transition-all duration-200 ${
-                  isDragOver
-                    ? 'bg-primary shadow-lg shadow-primary/30'
-                    : 'bg-primary/10 dark:bg-primary/20 border border-primary/20 dark:border-primary/30'
-                }`}>
-                  <svg width="18" height="14" viewBox="0 0 28 24" fill="none" className="sm:w-5 sm:h-4">
-                    <path d="M2 4C2 2.89543 2.89543 2 4 2H10L12 5H24C25.1046 5 26 5.89543 26 7V20C26 21.1046 25.1046 22 24 22H4C2.89543 22 2 21.1046 2 20V4Z" className={isDragOver ? 'fill-primary' : 'fill-primary/60 dark:fill-primary/70'} />
-                    <path d="M2 8H26V20C26 21.1046 25.1046 22 24 22H4C2.89543 22 2 21.1046 2 20V8Z" className={isDragOver ? 'fill-primary/80' : 'fill-primary/30 dark:fill-primary/50'} />
-                  </svg>
-                </div>
-                <div className={`absolute -top-1 -right-1 h-4 w-4 sm:h-[18px] sm:w-[18px] rounded-full flex items-center justify-center shadow-sm transition-colors duration-200 ${
-                  isDragOver ? 'bg-primary shadow-primary/40' : 'bg-primary shadow-primary/20'
-                }`}>
-                  <Upload className="h-2 w-2 sm:h-2.5 sm:w-2.5 text-primary-foreground" />
-                </div>
-              </motion.div>
-
-              <div className="text-center">
-                <p className="text-xs sm:text-sm font-bold text-foreground leading-snug">
-                  {isDragOver ? 'Drop QR images here' : 'Drop QR images here, or browse'}
-                </p>
-                <div className="flex items-center justify-center gap-1 mt-1 text-[10px] sm:text-[11px] text-muted-foreground">
-                  <span>or paste</span>
-                  <kbd className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">Ctrl</kbd>
-                  <span className="text-muted-foreground/60">/</span>
-                  <kbd className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">⌘</kbd>
-                  <span className="text-muted-foreground/60">+</span>
-                  <kbd className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">V</kbd>
-                </div>
-                <p className="text-[8px] sm:text-[9px] text-muted-foreground/70 mt-1">
-                  Multiple images — decoded & encrypted together
-                </p>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// RIGHT PANELS
-// ═══════════════════════════════════════════════════════════════════════════════
-
-// ─── QR Preview Panel (Encrypt tab right) ──────────────────────────────────────
 
 function QRPreviewPanel({ showcase }: { showcase?: boolean } = {}) {
   const encryptedPayload = useProtectStore((s) => s.encryptedPayload);
@@ -752,7 +589,6 @@ function QRPreviewPanel({ showcase }: { showcase?: boolean } = {}) {
       } catch (error) {
         // eslint-disable-next-line no-console
         console.warn('[QRProtectApp] preview generation failed:', error);
-        // Preview generation failed silently
       } finally {
         setIsGeneratingPreview(false);
       }
@@ -833,7 +669,7 @@ function QRPreviewPanel({ showcase }: { showcase?: boolean } = {}) {
     }
   }, [encryptedPayload, qrCustomization, downloadFormat, setIsDownloading]);
 
-  // ─── Showcase mode: Large centered QR with info strip ───
+  // ─── Showcase mode: Large centered QR with info strip (used in left panel) ───
   if (showcase) {
     return (
       <div className="flex flex-col items-center gap-4 w-full">
@@ -868,50 +704,11 @@ function QRPreviewPanel({ showcase }: { showcase?: boolean } = {}) {
             <span className="text-[10px] sm:text-[11px] text-muted-foreground bg-white/80 dark:bg-white/10 px-2 py-1 rounded-full shadow-sm">{qrCustomization.size}px</span>
           </div>
         )}
-
-        {/* Format Selection */}
-        <div className="w-full max-w-sm">
-          <div className="grid grid-cols-3 sm:grid-cols-6 gap-1">
-            {FORMAT_OPTIONS.map(({ id, label, icon: Icon }) => (
-              <button key={id} onClick={() => setDownloadFormat(id)}
-                className={`flex flex-col items-center gap-1 rounded-lg border px-2 py-2 transition-all active:scale-95 ${
-                  downloadFormat === id
-                    ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300'
-                    : 'border-border/50 hover:bg-accent/50 text-muted-foreground'
-                }`}>
-                <Icon className="h-3.5 w-3.5" />
-                <span className="text-[10px] sm:text-[9px] font-medium">{label}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Design File Buttons */}
-        <DesignJsonButtons
-          store={useProtectStore}
-          saveDisabled={!encryptedPayload}
-          filename="qrendless-protect"
-          label="Protect"
-          className="grid grid-cols-2 gap-1 sm:gap-1.5 w-full max-w-sm"
-        />
-
-        {/* Download Button */}
-        <Button
-          onClick={handleDownload}
-          disabled={!encryptedPayload || isDownloading}
-          className="w-full max-w-sm h-12 text-sm font-semibold gap-2 bg-primary text-primary-foreground shadow-lg shadow-primary/25 disabled:opacity-40"
-        >
-          {isDownloading ? (
-            <><Loader2 className="h-4 w-4 animate-spin" /> Downloading...</>
-          ) : (
-            <><Download className="h-4 w-4" /> Download {downloadFormat.toUpperCase()}</>
-          )}
-        </Button>
       </div>
     );
   }
 
-  // ─── Default mode: Card-style preview (for inline/form use) ───
+  // ─── Default mode: Card-style preview (for inline use in right panel) ───
   return (
     <div className="flex flex-col gap-3">
       {/* QR Preview Card */}
@@ -986,7 +783,7 @@ function QRPreviewPanel({ showcase }: { showcase?: boolean } = {}) {
   );
 }
 
-// ─── QR Customization Panel (Encrypt tab right) ────────────────────────────────
+// ─── QR Customization Panel ────────────────────────────────────────────────────
 
 function QRCustomizationPanel() {
   const qrCustomization = useProtectStore((s) => s.qrCustomization);
@@ -1077,7 +874,7 @@ function QRCustomizationPanel() {
   );
 }
 
-// ─── Bulk QR Preview Panel (Bulk tab right) ────────────────────────────────────
+// ─── Bulk QR Preview Components ────────────────────────────────────────────────
 
 function BulkQRCard({ item, qrCustomization }: { item: { id: string; label: string; encryptedPayload?: string }; qrCustomization: QRCustomization }) {
   const [dataUrl, setDataUrl] = useState<string | null>(null);
@@ -1157,14 +954,8 @@ function BulkQRPreviewPanel() {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// TAB CONTENT ROUTER
+// UPLOAD SHOWCASE PANEL — Shows uploaded QR image on left side
 // ═══════════════════════════════════════════════════════════════════════════════
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// MAIN APP COMPONENT
-// ═══════════════════════════════════════════════════════════════════════════════
-
-// ─── Upload Showcase Panel — Shows uploaded QR image on left side during setup ──
 
 function UploadShowcasePanel() {
   const uploadedPreviewUrl = useProtectStore((s) => s.uploadedPreviewUrl);
@@ -1281,7 +1072,10 @@ function UploadShowcasePanel() {
   );
 }
 
-// ─── Setup Panel — Password + Encrypt controls (shown after QR upload decode) ──
+// ═══════════════════════════════════════════════════════════════════════════════
+// SETUP PANEL — Password + Encrypt + Download controls (single QR)
+// All on one page: after encryption, download controls appear below
+// ═══════════════════════════════════════════════════════════════════════════════
 
 function SetupPanel() {
   const {
@@ -1300,6 +1094,13 @@ function SetupPanel() {
     setDecodedFromUpload,
     setUploadedPreviewUrl,
     setUploadedFileName,
+    downloadFormat,
+    setDownloadFormat,
+    isDownloading,
+    setIsDownloading,
+    previewDataUrl,
+    setPreviewDataUrl,
+    isGeneratingPreview,
   } = useProtectStore();
 
   const [showPassword, setShowPassword] = useState(false);
@@ -1309,6 +1110,9 @@ function SetupPanel() {
 
   const maxLength = getMaxPlaintextLength(qrCustomization.errorCorrection);
   const isOverLimit = plaintext.length > maxLength;
+
+  // Whether encryption has been completed
+  const isEncrypted = !!encryptedPayload;
 
   const handlePasswordChange = useCallback(
     (pw: string) => {
@@ -1369,14 +1173,86 @@ function SetupPanel() {
     }
   }, [plaintext, encryptPassword, isOverLimit, maxLength, qrCustomization.errorCorrection, setIsEncrypting, setEncryptError, setEncryptedPayload]);
 
+  // ─── Download handler (same as QRPreviewPanel) ───────────────────────────
+  const handleDownload = useCallback(async () => {
+    if (!encryptedPayload) return;
+    setIsDownloading(true);
+    try {
+      const QRCode = (await import('qrcode')).default;
+      const filename = `qr-protected-${Date.now()}`;
+      const opts = {
+        errorCorrectionLevel: qrCustomization.errorCorrection as 'L' | 'M' | 'Q' | 'H',
+        margin: qrCustomization.margin,
+        color: {
+          dark: qrCustomization.fgColor,
+          light: qrCustomization.bgColor === 'transparent' ? '#ffffff' : qrCustomization.bgColor,
+        },
+      };
+
+      switch (downloadFormat) {
+        case 'png': {
+          const dataUrl = await QRCode.toDataURL(encryptedPayload, { ...opts, width: qrCustomization.size });
+          downloadDataUrl(dataUrl, `${filename}.png`);
+          break;
+        }
+        case 'svg': {
+          const svgString = await QRCode.toString(encryptedPayload, { ...opts, type: 'svg' });
+          downloadBlob(new Blob([svgString], { type: 'image/svg+xml' }), `${filename}.svg`);
+          break;
+        }
+        case 'pdf': {
+          const { default: jsPDF } = await import('jspdf');
+          const dataUrl = await QRCode.toDataURL(encryptedPayload, { ...opts, width: qrCustomization.size });
+          const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+          const pageW = doc.internal.pageSize.getWidth();
+          const pageH = doc.internal.pageSize.getHeight();
+          const qrSizeMM = 80;
+          const x = (pageW - qrSizeMM) / 2;
+          const y = (pageH - qrSizeMM) / 2 - 5;
+          doc.setFillColor(255, 255, 255);
+          doc.rect(x - 2, y - 2, qrSizeMM + 4, qrSizeMM + 4, 'F');
+          doc.addImage(dataUrl, 'PNG', x, y, qrSizeMM, qrSizeMM);
+          doc.setFontSize(8);
+          doc.setTextColor(150, 150, 150);
+          doc.text(`Generated by QREndless | ${new Date().toLocaleString()}`, pageW / 2, pageH - 10, { align: 'center' });
+          doc.save(`${filename}.pdf`);
+          break;
+        }
+        case 'jpg': {
+          const canvas = await QRCode.toCanvas(encryptedPayload, { ...opts, width: qrCustomization.size, color: { ...opts.color, light: '#ffffff' } });
+          canvas.toBlob((blob) => { if (blob) downloadBlob(blob, `${filename}.jpg`); }, 'image/jpeg', 0.92);
+          break;
+        }
+        case 'webp': {
+          const canvas = await QRCode.toCanvas(encryptedPayload, { ...opts, width: qrCustomization.size });
+          canvas.toBlob((blob) => { if (blob) downloadBlob(blob, `${filename}.webp`); }, 'image/webp', 0.9);
+          break;
+        }
+        case 'eps': {
+          const svgString = await QRCode.toString(encryptedPayload, { ...opts, type: 'svg' });
+          const epsContent = `%!PS-Adobe-3.0 EPSF-3.0\n%%Title: ${filename}\n%%Creator: QREndless\n%%BoundingBox: 0 0 ${qrCustomization.size} ${qrCustomization.size}\n%%EndComments\n\n${svgToEpsFragment(svgString, qrCustomization.size)}\n%%EOF`;
+          downloadBlob(new Blob([epsContent], { type: 'application/postscript' }), `${filename}.eps`);
+          break;
+        }
+      }
+      toast.success(`Downloaded as ${downloadFormat.toUpperCase()}`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Download failed');
+    } finally {
+      setIsDownloading(false);
+    }
+  }, [encryptedPayload, qrCustomization, downloadFormat, setIsDownloading]);
+
   const handleBack = useCallback(() => {
     setDecodedFromUpload(false);
     setUploadedPreviewUrl(null);
     setUploadedFileName(null);
     setPlaintext('');
     setEncryptPassword('');
+    setEncryptedPayload(null);
     setEncryptError(null);
-  }, [setDecodedFromUpload, setUploadedPreviewUrl, setUploadedFileName, setPlaintext, setEncryptPassword, setEncryptError]);
+    setPreviewDataUrl(null);
+  }, [setDecodedFromUpload, setUploadedPreviewUrl, setUploadedFileName, setPlaintext, setEncryptPassword, setEncryptedPayload, setEncryptError, setPreviewDataUrl]);
 
   const contentType = detectContentType(plaintext);
 
@@ -1463,7 +1339,7 @@ function SetupPanel() {
         </div>
       </div>
 
-      {/* Encrypt Button */}
+      {/* Encrypt / Re-encrypt Button */}
       <Button
         onClick={handleEncrypt}
         disabled={isEncrypting || !plaintext.trim() || !encryptPassword || isOverLimit}
@@ -1476,6 +1352,11 @@ function SetupPanel() {
               <RefreshCw className="h-4 w-4" />
             </motion.div>
             Encrypting with AES-256-GCM...
+          </>
+        ) : isEncrypted ? (
+          <>
+            <Shield className="h-4 w-4" />
+            Re-encrypt
           </>
         ) : (
           <>
@@ -1497,15 +1378,109 @@ function SetupPanel() {
         )}
       </AnimatePresence>
 
-      {/* Back button */}
-      <Button variant="outline" onClick={handleBack} className="gap-1.5 text-xs w-full">
-        <RotateCcw className="h-3.5 w-3.5" /> Back to Upload
-      </Button>
+      {/* ── AFTER ENCRYPTION: Download controls appear here ── */}
+      <AnimatePresence>
+        {isEncrypted && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.3 }}
+            className="space-y-5 overflow-hidden"
+          >
+            {/* Inline QR Preview */}
+            <div className="rounded-xl border border-emerald-200/50 dark:border-emerald-900/30 bg-emerald-50/80 dark:bg-emerald-950/20 overflow-hidden">
+              <div className="flex items-center gap-2 px-4 py-2.5 border-b border-emerald-200/30 dark:border-emerald-900/20">
+                <Lock className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">Encrypted QR Preview</span>
+                {isGeneratingPreview && <Loader2 className="h-3 w-3 animate-spin text-muted-foreground ml-1" />}
+              </div>
+              <div className="flex items-center justify-center bg-[length:16px_16px] bg-[linear-gradient(45deg,#80808012_25%,transparent_25%,transparent_75%,#80808012_75%,#80808012),linear-gradient(45deg,#80808012_25%,transparent_25%,transparent_75%,#80808012_75%,#80808012)] bg-[0_0,8px_8px] p-4">
+                {previewDataUrl ? (
+                  <motion.img key={previewDataUrl} src={previewDataUrl} alt="Encrypted QR Code"
+                    className="max-w-[200px] rounded-lg" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.3 }} />
+                ) : (
+                  <div className="h-[120px] flex items-center justify-center text-muted-foreground">
+                    <Loader2 className="h-6 w-6 animate-spin" />
+                  </div>
+                )}
+              </div>
+              {encryptedPayload && (
+                <div className="flex items-center justify-center gap-2 py-2 border-t border-emerald-200/20 dark:border-emerald-900/10">
+                  <span className="text-[10px] sm:text-[9px] text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded">AES-256-GCM</span>
+                  <span className="text-[10px] sm:text-[9px] text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded">{qrCustomization.errorCorrection} ECC</span>
+                  <span className="text-[10px] sm:text-[9px] text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded">{qrCustomization.size}px</span>
+                </div>
+              )}
+            </div>
+
+            {/* Format Selection */}
+            <div className="rounded-xl border border-border/40 bg-muted/10 overflow-hidden">
+              <div className="flex items-center px-4 py-2 border-b border-border/30">
+                <span className="text-[11px] font-semibold">Export Format</span>
+              </div>
+              <div className="grid grid-cols-3 sm:grid-cols-6 gap-1 p-3">
+                {FORMAT_OPTIONS.map(({ id, label, icon: Icon }) => (
+                  <button key={id} onClick={() => setDownloadFormat(id)}
+                    className={`flex flex-col items-center gap-1 rounded-lg border px-2 py-2 transition-all active:scale-95 ${
+                      downloadFormat === id
+                        ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300'
+                        : 'border-border/50 hover:bg-accent/50 text-muted-foreground'
+                    }`}>
+                    <Icon className="h-3.5 w-3.5" />
+                    <span className="text-[10px] sm:text-[9px] font-medium">{label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Design File Buttons */}
+            <DesignJsonButtons
+              store={useProtectStore}
+              saveDisabled={!encryptedPayload}
+              filename="qrendless-protect"
+              label="Protect"
+              className="grid grid-cols-2 gap-1 sm:gap-1.5"
+            />
+
+            {/* Download Button */}
+            <Button
+              onClick={handleDownload}
+              disabled={isDownloading}
+              className="w-full h-12 text-sm font-semibold gap-2 bg-primary text-primary-foreground shadow-lg shadow-primary/25 disabled:opacity-40"
+              size="lg"
+            >
+              {isDownloading ? (
+                <><Loader2 className="h-4 w-4 animate-spin" /> Downloading...</>
+              ) : (
+                <><Download className="h-4 w-4" /> Download {downloadFormat.toUpperCase()}</>
+              )}
+            </Button>
+
+            {/* QR Customization */}
+            <QRCustomizationPanel />
+
+            {/* Start Over */}
+            <Button variant="outline" onClick={handleBack} className="gap-1.5 text-xs w-full">
+              <RotateCcw className="h-3.5 w-3.5" /> Start Over
+            </Button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Back button (only when NOT encrypted yet) */}
+      {!isEncrypted && (
+        <Button variant="outline" onClick={handleBack} className="gap-1.5 text-xs w-full">
+          <RotateCcw className="h-3.5 w-3.5" /> Back to Upload
+        </Button>
+      )}
     </div>
   );
 }
 
-// ─── Bulk Setup Panel — Bulk items + Password + Encrypt All (shown after bulk QR upload) ──
+// ═══════════════════════════════════════════════════════════════════════════════
+// BULK SETUP PANEL — Items + Password + Encrypt All + Download (all on one page)
+// ═══════════════════════════════════════════════════════════════════════════════
 
 function BulkSetupPanel() {
   const {
@@ -1522,9 +1497,19 @@ function BulkSetupPanel() {
     setBulkProgress,
     setBulkSetupFromUpload,
     removeBulkItem,
+    qrCustomization,
+    downloadFormat,
+    setDownloadFormat,
+    isDownloading,
+    setIsDownloading,
   } = useProtectStore();
 
   const [showPassword, setShowPassword] = useState(false);
+
+  const allDone = bulkItems.length > 0 && bulkItems.every(i => i.status === 'done');
+  const pendingCount = bulkItems.filter(i => i.status === 'pending').length;
+  const doneCount = bulkItems.filter(i => i.status === 'done').length;
+  const errorCount = bulkItems.filter(i => i.status === 'error').length;
 
   const handleProcessAll = useCallback(async () => {
     const pendingItems = bulkItems.filter((i) => i.status === 'pending' || i.status === 'error');
@@ -1563,19 +1548,42 @@ function BulkSetupPanel() {
     }
 
     setIsBulkProcessing(false);
-    const doneCount = bulkItems.filter((i) => i.status === 'done').length;
-    toast.success(`Bulk encryption complete: ${doneCount} / ${bulkItems.length} items`);
+    const newDoneCount = useProtectStore.getState().bulkItems.filter((i) => i.status === 'done').length;
+    toast.success(`Bulk encryption complete: ${newDoneCount} / ${bulkItems.length} items`);
   }, [bulkItems, bulkPassword, useSamePassword, setIsBulkProcessing, setBulkProgress, updateBulkItem]);
+
+  // ─── Download All handler ─────────────────────────────────────────────────
+  const handleBulkDownloadAll = useCallback(async () => {
+    const doneItems = bulkItems.filter(i => i.status === 'done' && i.encryptedPayload);
+    if (doneItems.length === 0) return;
+    setIsDownloading(true);
+    try {
+      const QRCode = (await import('qrcode')).default;
+      for (const item of doneItems) {
+        try {
+          const payload = item.encryptedPayload;
+          if (!payload) continue;
+          const dataUrl = await QRCode.toDataURL(payload, {
+            width: Math.min(qrCustomization.size, 1024),
+            margin: qrCustomization.margin,
+            errorCorrectionLevel: qrCustomization.errorCorrection,
+            color: { dark: qrCustomization.fgColor, light: qrCustomization.bgColor === 'transparent' ? '#ffffff' : qrCustomization.bgColor },
+          });
+          downloadDataUrl(dataUrl, `${item.label || 'qr-protected'}.png`);
+        } catch {
+          // Skip failed downloads
+        }
+      }
+      toast.success(`Downloaded ${doneItems.length} encrypted QR code${doneItems.length > 1 ? 's' : ''}`);
+    } finally {
+      setIsDownloading(false);
+    }
+  }, [bulkItems, qrCustomization, setIsDownloading]);
 
   const handleBack = useCallback(() => {
     setBulkSetupFromUpload(false);
     setBulkItems([]);
   }, [setBulkSetupFromUpload, setBulkItems]);
-
-  const pendingCount = bulkItems.filter(i => i.status === 'pending').length;
-  const doneCount = bulkItems.filter(i => i.status === 'done').length;
-  const errorCount = bulkItems.filter(i => i.status === 'error').length;
-  const allDone = doneCount === bulkItems.length && bulkItems.length > 0;
 
   return (
     <div className="flex flex-col gap-5">
@@ -1621,7 +1629,7 @@ function BulkSetupPanel() {
         )}
       </AnimatePresence>
 
-      {/* Password Section */}
+      {/* Password Section — hidden when all done */}
       {!allDone && (
         <div className="rounded-xl border border-border/40 bg-muted/10 overflow-hidden">
           <div className="flex items-center gap-2 px-4 py-2.5 border-b border-border/30">
@@ -1671,7 +1679,7 @@ function BulkSetupPanel() {
         </div>
       )}
 
-      {/* Encrypt All Button */}
+      {/* Encrypt All Button — hidden when all done */}
       {!allDone && (
         <Button
           onClick={handleProcessAll}
@@ -1703,10 +1711,70 @@ function BulkSetupPanel() {
         </div>
       )}
 
-      {/* Back button */}
-      <Button variant="outline" onClick={handleBack} className="gap-1.5 text-xs w-full">
-        <RotateCcw className="h-3.5 w-3.5" /> Back to Upload
-      </Button>
+      {/* ── AFTER ALL ENCRYPTED: Download controls appear here ── */}
+      <AnimatePresence>
+        {allDone && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.3 }}
+            className="space-y-5 overflow-hidden"
+          >
+            {/* Bulk QR Preview Grid */}
+            <BulkQRPreviewPanel />
+
+            {/* Format Selection */}
+            <div className="rounded-xl border border-border/40 bg-muted/10 overflow-hidden">
+              <div className="flex items-center px-4 py-2 border-b border-border/30">
+                <span className="text-[11px] font-semibold">Export Format (Download All)</span>
+              </div>
+              <div className="grid grid-cols-3 sm:grid-cols-6 gap-1 p-3">
+                {FORMAT_OPTIONS.map(({ id, label, icon: Icon }) => (
+                  <button key={id} onClick={() => setDownloadFormat(id)}
+                    className={`flex flex-col items-center gap-1 rounded-lg border px-2 py-2 transition-all active:scale-95 ${
+                      downloadFormat === id
+                        ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300'
+                        : 'border-border/50 hover:bg-accent/50 text-muted-foreground'
+                    }`}>
+                    <Icon className="h-3.5 w-3.5" />
+                    <span className="text-[10px] sm:text-[9px] font-medium">{label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Download All Button */}
+            <Button
+              onClick={handleBulkDownloadAll}
+              disabled={isDownloading}
+              className="w-full h-12 text-sm font-semibold gap-2 bg-primary text-primary-foreground shadow-lg shadow-primary/25"
+              size="lg"
+            >
+              {isDownloading ? (
+                <><Loader2 className="h-4 w-4 animate-spin" /> Downloading...</>
+              ) : (
+                <><Download className="h-4 w-4" /> Download All ({doneCount} QRs)</>
+              )}
+            </Button>
+
+            {/* QR Customization */}
+            <QRCustomizationPanel />
+
+            {/* Start Over */}
+            <Button variant="outline" onClick={handleBack} className="gap-1.5 text-xs w-full">
+              <RotateCcw className="h-3.5 w-3.5" /> Start Over
+            </Button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Back button (only when NOT all encrypted) */}
+      {!allDone && (
+        <Button variant="outline" onClick={handleBack} className="gap-1.5 text-xs w-full">
+          <RotateCcw className="h-3.5 w-3.5" /> Back to Upload
+        </Button>
+      )}
     </div>
   );
 }
@@ -1716,113 +1784,74 @@ function BulkSetupPanel() {
 // ═══════════════════════════════════════════════════════════════════════════════
 
 export default function QRProtectApp() {
-  const activeTab = useProtectStore((s) => s.activeTab);
-  const setActiveTab = useProtectStore((s) => s.setActiveTab);
   const resetAll = useProtectStore((s) => s.resetAll);
   const encryptedPayload = useProtectStore((s) => s.encryptedPayload);
   const decodedFromUpload = useProtectStore((s) => s.decodedFromUpload);
-  const uploadedPreviewUrl = useProtectStore((s) => s.uploadedPreviewUrl);
   const bulkSetupFromUpload = useProtectStore((s) => s.bulkSetupFromUpload);
-  const bulkItems = useProtectStore((s) => s.bulkItems);
   const [showReset, setShowReset] = useState(false);
 
-  // Four sub-states in the side-by-side layout:
-  // 1. Setup step: Single QR decoded from upload → show password + encrypt form
-  // 2. Bulk setup step: Bulk QRs decoded from upload → show bulk items + password + encrypt all
-  // 3. Download step: Single encryption done → show QR preview + download controls
-  // 4. Bulk download step: All bulk items encrypted → show bulk QRs + download all
-  const isSetupStep = activeTab === 'encrypt' && decodedFromUpload && !encryptedPayload;
-  const isDownloadStep = activeTab === 'encrypt' && !!encryptedPayload;
-  const bulkDoneCount = bulkItems.filter(i => i.status === 'done').length;
-  const allBulkDone = bulkDoneCount === bulkItems.length && bulkItems.length > 0;
-  const isBulkSetupStep = activeTab === 'bulk' && bulkSetupFromUpload && bulkItems.length > 0 && !allBulkDone;
-  const isBulkDownloadStep = activeTab === 'bulk' && bulkSetupFromUpload && allBulkDone;
-  // When any full-view step is active, use the side-by-side layout
-  const isFullViewStep = isSetupStep || isDownloadStep || isBulkSetupStep || isBulkDownloadStep;
+  // State: determine which view to show
+  // - Form step: no QR decoded yet → show upload form
+  // - Full view step: QR decoded (single or bulk) → side-by-side layout
+  //   - Single: SetupPanel handles both setup AND download (inline after encryption)
+  //   - Bulk: BulkSetupPanel handles both setup AND download (inline after encryption)
+  const isFullViewStep = decodedFromUpload || bulkSetupFromUpload;
 
-  // Download all encrypted bulk QRs as PNGs
-  const handleBulkDownloadAll = useCallback(async () => {
-    const doneItems = bulkItems.filter(i => i.status === 'done' && i.encryptedPayload);
-    if (doneItems.length === 0) return;
-    const QRCode = (await import('qrcode')).default;
-    const qrCustomization = useProtectStore.getState().qrCustomization;
-    for (const item of doneItems) {
-      try {
-        const payload = item.encryptedPayload;
-        if (!payload) continue;
-        const dataUrl = await QRCode.toDataURL(payload, {
-          width: Math.min(qrCustomization.size, 1024),
-          margin: qrCustomization.margin,
-          errorCorrectionLevel: qrCustomization.errorCorrection,
-          color: { dark: qrCustomization.fgColor, light: qrCustomization.bgColor === 'transparent' ? '#ffffff' : qrCustomization.bgColor },
-        });
-        downloadDataUrl(dataUrl, `${item.label || 'qr-protected'}.png`);
-      } catch {
-        // Skip failed downloads
-      }
+  // Determine left panel content:
+  // - Single QR, before encrypt: show uploaded QR image
+  // - Single QR, after encrypt: show encrypted QR (QRPreviewPanel showcase)
+  // - Bulk, any state: show UploadShowcasePanel (bulk icon)
+  const showEncryptedShowcase = decodedFromUpload && !!encryptedPayload;
+
+  // Gradient colors for left panel
+  const leftGradient = 'bg-gradient-to-br from-emerald-500/5 via-emerald-500/10 to-primary/5 dark:from-emerald-500/10 dark:via-emerald-500/5 dark:to-primary/10';
+
+  // Render left panel content (shared between desktop and mobile)
+  const renderLeftPanel = () => {
+    if (showEncryptedShowcase) {
+      return <QRPreviewPanel showcase />;
     }
-    toast.success(`Downloaded ${doneItems.length} encrypted QR code${doneItems.length > 1 ? 's' : ''}`);
-  }, [bulkItems]);
+    if (bulkSetupFromUpload) {
+      return <UploadShowcasePanel />;
+    }
+    // Single QR before encryption — show uploaded image
+    return <UploadShowcasePanel />;
+  };
+
+  // Render right panel content (shared between desktop and mobile)
+  const renderRightPanel = () => {
+    if (bulkSetupFromUpload) {
+      return <BulkSetupPanel />;
+    }
+    if (decodedFromUpload) {
+      return <SetupPanel />;
+    }
+    return null;
+  };
 
   const handleReset = useCallback(() => {
     resetAll();
     setShowReset(false);
   }, [resetAll]);
 
-  // Gradient colors for left panel
-  const leftGradient = 'bg-gradient-to-br from-emerald-500/5 via-emerald-500/10 to-primary/5 dark:from-emerald-500/10 dark:via-emerald-500/5 dark:to-primary/10';
-
   return (
     <PageErrorBoundary>
       {/* When on full-view step, use fixed viewport layout (no page scroll); otherwise scrollable form */}
       <div className={isFullViewStep ? 'h-full flex flex-col md:flex-row' : 'w-full'}>
-        {/* ─── FULL VIEW STEP: QR Generator-style side-by-side layout ─── */}
+        {/* ─── FULL VIEW STEP: Side-by-side layout ─── */}
         {isFullViewStep && (
           <>
             {/* ── Desktop/Tablet: Left — QR Showcase ── */}
             <div className={`hidden md:flex md:w-[45%] xl:w-[43%] flex-col relative overflow-hidden ${leftGradient}`}>
               <div className="flex-1 flex flex-col items-center justify-center p-6">
-                {isDownloadStep ? (
-                  <QRPreviewPanel showcase />
-                ) : (isSetupStep || isBulkSetupStep) ? (
-                  <UploadShowcasePanel />
-                ) : isBulkDownloadStep ? (
-                  <UploadShowcasePanel />
-                ) : null}
+                {renderLeftPanel()}
               </div>
             </div>
 
             {/* ── Desktop/Tablet: Right — Controls ── */}
             <div className="hidden md:flex flex-1 flex-col overflow-y-auto scroll-smooth bg-background relative">
               <div className="flex-1 flex flex-col justify-center px-6 sm:px-8 xl:px-12 py-6 space-y-5">
-                {isDownloadStep ? (
-                  <>
-                    <QRCustomizationPanel />
-                    <div className="flex items-center gap-2 pt-2">
-                      <Button variant="outline" onClick={() => { resetAll(); }} className="gap-1.5 text-xs">
-                        <RotateCcw className="h-3.5 w-3.5" /> Start Over
-                      </Button>
-                    </div>
-                  </>
-                ) : isBulkDownloadStep ? (
-                  <>
-                    <BulkQRPreviewPanel />
-                    <Button
-                      onClick={handleBulkDownloadAll}
-                      className="w-full h-12 text-sm font-semibold gap-2 bg-primary text-primary-foreground shadow-lg shadow-primary/25"
-                      size="lg"
-                    >
-                      <Download className="h-4 w-4" /> Download All ({bulkDoneCount} QRs)
-                    </Button>
-                    <Button variant="outline" onClick={() => { resetAll(); }} className="gap-1.5 text-xs w-full">
-                      <RotateCcw className="h-3.5 w-3.5" /> Start Over
-                    </Button>
-                  </>
-                ) : isBulkSetupStep ? (
-                  <BulkSetupPanel />
-                ) : isSetupStep ? (
-                  <SetupPanel />
-                ) : null}
+                {renderRightPanel()}
               </div>
             </div>
 
@@ -1830,54 +1859,21 @@ export default function QRProtectApp() {
             <div className="flex-1 min-h-0 flex flex-col md:hidden">
               {/* QR area — 42vh on mobile */}
               <div className={`shrink-0 ${leftGradient} relative overflow-hidden`} style={{ height: '42vh' }}>
-                {isDownloadStep ? (
-                  <QRPreviewPanel showcase />
-                ) : (isSetupStep || isBulkSetupStep) ? (
-                  <UploadShowcasePanel />
-                ) : isBulkDownloadStep ? (
-                  <UploadShowcasePanel />
-                ) : null}
+                {renderLeftPanel()}
               </div>
               {/* Controls area — scrolls within remaining space */}
               <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain bg-background rounded-t-[28px] sm:rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]"
                 style={{ WebkitOverflowScrolling: 'touch' }}
               >
                 <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-[max(7rem,env(safe-area-inset-bottom)+6rem)] space-y-4">
-                  {isDownloadStep ? (
-                    <>
-                      <QRCustomizationPanel />
-                      <div className="flex items-center gap-2 pt-2">
-                        <Button variant="outline" onClick={() => { resetAll(); }} className="gap-1.5 text-xs">
-                          <RotateCcw className="h-3.5 w-3.5" /> Start Over
-                        </Button>
-                      </div>
-                    </>
-                  ) : isBulkDownloadStep ? (
-                    <>
-                      <BulkQRPreviewPanel />
-                      <Button
-                        onClick={handleBulkDownloadAll}
-                        className="w-full h-12 text-sm font-semibold gap-2 bg-primary text-primary-foreground shadow-lg shadow-primary/25"
-                        size="lg"
-                      >
-                        <Download className="h-4 w-4" /> Download All ({bulkDoneCount} QRs)
-                      </Button>
-                      <Button variant="outline" onClick={() => { resetAll(); }} className="gap-1.5 text-xs w-full">
-                        <RotateCcw className="h-3.5 w-3.5" /> Start Over
-                      </Button>
-                    </>
-                  ) : isBulkSetupStep ? (
-                    <BulkSetupPanel />
-                  ) : isSetupStep ? (
-                    <SetupPanel />
-                  ) : null}
+                  {renderRightPanel()}
                 </div>
               </div>
             </div>
           </>
         )}
 
-        {/* ─── FORM STEP: Scanner-style centered scrollable layout ─── */}
+        {/* ─── FORM STEP: Centered scrollable layout with single upload ─── */}
         {!isFullViewStep && (
           <div className="px-4 sm:px-6 pt-3 sm:pt-5 pb-3">
             <div className="max-w-lg mx-auto">
@@ -1923,43 +1919,8 @@ export default function QRProtectApp() {
                 </div>
               </div>
 
-              {/* ─── Tab Navigation — Scanner-style pill buttons ─── */}
-              <div className="flex items-center justify-center gap-1.5 mb-4">
-                {TABS.map((tab) => {
-                  const isActive = activeTab === tab.id;
-                  const Icon = tab.icon;
-                  return (
-                    <Button
-                      key={tab.id}
-                      variant={isActive ? 'default' : 'outline'}
-                      size="sm"
-                      onClick={() => setActiveTab(tab.id)}
-                      className={`gap-1.5 rounded-full px-3 min-h-[44px] sm:h-8 text-xs ${
-                        isActive
-                          ? 'bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm shadow-primary/30'
-                          : 'hover:bg-muted'
-                      }`}
-                    >
-                      <Icon className="h-3.5 w-3.5" />
-                      {tab.label}
-                    </Button>
-                  );
-                })}
-              </div>
-
-              {/* ─── Tab Content ─── */}
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={activeTab}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -6 }}
-                  transition={{ duration: 0.15 }}
-                >
-                  {activeTab === 'encrypt' && <EncryptPanel />}
-                  {activeTab === 'bulk' && <BulkEncryptPanel />}
-                </motion.div>
-              </AnimatePresence>
+              {/* ─── Upload — single upload box, no tabs ─── */}
+              <UploadPanel />
 
             </div>
           </div>

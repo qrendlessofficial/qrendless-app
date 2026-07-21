@@ -285,3 +285,93 @@ Stage Summary:
 - Fixed runtime error with undefined setUploadedFileName
 - State transitions properly separated: isSetupStep (encrypt+single), isBulkSetupStep (bulk+pending), isBulkDownloadStep (bulk+all done)
 - Agent Browser verified all criteria pass
+
+---
+Task ID: 4
+Agent: Main Agent
+Task: Remove tabs, merge Encrypt/Bulk upload into single box, eliminate separate download page
+
+Work Log:
+- Read full QRProtectApp.tsx (1971 lines) to understand current structure with 2 tabs (Encrypt/Bulk), 3-step flow (Form→Setup→Download)
+- Removed TABS array, TabConfig interface, and all tab navigation UI (Encrypt/Bulk pill buttons)
+- Removed ProtectTab import (no longer needed)
+- Merged EncryptPanel and BulkEncryptPanel into single UploadPanel component that:
+  - Uses Scanner-style upload container (rounded-2xl, aspect-[7/4], shadow-lg)
+  - Has `multiple` always on file input
+  - Routes files to single or bulk handler based on count (1 file = single, 2+ = bulk)
+  - Shows "Drop QR image(s) here, or browse" text
+  - Shows "Screenshots, photos & QR images — single or multiple" subtitle
+  - Supports clipboard paste, drag/drop, and file browse
+  - Shows progress bar for bulk decoding
+- Restructured SetupPanel to include download controls after encryption:
+  - Before encryption: decoded content info + password + encrypt button
+  - After encryption (encryptedPayload exists): animated section expands below with:
+    - Inline encrypted QR preview card
+    - Format selection grid (PNG/SVG/PDF/JPG/WebP/EPS)
+    - Design JSON buttons (Save/Load)
+    - Download button
+    - QR Customization panel (resolution, ECC, colors, margin)
+    - Start Over button
+  - Encrypt button changes to "Re-encrypt" after first encryption
+  - "Back to Upload" only shows when NOT encrypted
+  - "Start Over" shows when encrypted (clears everything)
+- Restructured BulkSetupPanel similarly:
+  - Before all encrypted: items list + password + encrypt all button
+  - After all encrypted: animated section expands with:
+    - BulkQRPreviewPanel grid
+    - Format selection grid
+    - Download All button
+    - QR Customization panel
+    - Start Over button
+- Updated main QRProtectApp component state logic:
+  - Removed isSetupStep, isDownloadStep, isBulkSetupStep, isBulkDownloadStep
+  - Simplified to: isFullViewStep = decodedFromUpload || bulkSetupFromUpload
+  - Left panel: shows uploaded QR before encryption, encrypted QR (QRPreviewPanel showcase) after encryption for single; bulk icon for bulk
+  - Right panel: SetupPanel or BulkSetupPanel (each handles both setup AND download inline)
+  - No page transitions — everything stays on same page
+- Removed AnimatePresence mode="wait" tab content router from form step
+- Form step now just shows UploadPanel without tab switching
+- Removed unused helper functions (getTypeColor → removed, getTypeIcon → _getTypeIcon, getTypeLabel → _getTypeLabel)
+- Removed unused imports (ProtectTab)
+- Lint: 0 new errors/warnings on QRProtectApp.tsx (verified with direct eslint)
+
+Stage Summary:
+- Password Protect now has ONE single upload box (no tabs, no mode buttons)
+- Upload accepts both single and multiple files automatically
+- No separate download page — download controls appear inline after encryption
+- Left panel shows uploaded QR before encryption, encrypted QR after encryption
+- Right panel stays on same page, expands to show download controls
+- Bulk flow works the same way — all download controls inline after all items encrypted
+- Cleaner, more intuitive UX: Form → Setup (with inline download after encrypt)
+---
+Task ID: 4
+Agent: Main Agent
+Task: Merge Encrypt/Bulk into single upload, eliminate separate download page, fix QR preview
+
+Work Log:
+- Removed TABS array, TabConfig interface, ProtectTab import, and tab navigation UI (Encrypt/Bulk pill buttons)
+- Merged EncryptPanel and BulkEncryptPanel into single UploadPanel component
+  - One upload box accepts both single and multiple files (always has `multiple` attribute)
+  - Automatically routes: 1 file → single QR decode (decodedFromUpload=true), 2+ files → bulk decode (bulkSetupFromUpload=true)
+  - Upload text: "Drop QR image(s) here, or browse" + "Screenshots, photos & QR images — single or multiple"
+  - Supports drag/drop, clipboard paste, file browse
+  - Shows bulk progress bar when decoding multiple files
+- Eliminated separate download page by making SetupPanel include download controls inline after encryption
+  - After encryption: inline QR preview card, format selection (PNG/SVG/PDF/JPG/WebP/EPS), Design JSON buttons, download button, QR customization, Start Over
+  - Encrypt button changes to "Re-encrypt" after first encryption
+  - Back button hidden after encryption (replaced by Start Over in download section)
+- BulkSetupPanel also includes download controls inline after all items encrypted
+  - BulkQRPreviewPanel grid, format selection, Download All button, QR customization, Start Over
+- Simplified state logic: isFullViewStep = decodedFromUpload || bulkSetupFromUpload (no more 4-state system)
+- Left panel: uploaded QR before encryption → encrypted QR (QRPreviewPanel showcase) after encryption for single; UploadShowcasePanel (bulk icon) for bulk
+- Right panel: SetupPanel or BulkSetupPanel (each handles both setup AND download inline)
+- Removed unused variables: _bulkDoneCount, _allBulkDone, bulkItems in main component
+- Cleaned up unused imports
+- Lint: 0 new errors/warnings on QRProtectApp.tsx
+
+Stage Summary:
+- ONE upload box — no tabs, handles single and multiple files automatically
+- NO separate download page — download controls appear on same page after encryption
+- QR preview shows correctly: uploaded QR on left before encrypt, encrypted QR after encrypt
+- Bulk mode: same upload box, same page layout with download inline
+- Agent Browser verified: no tabs visible, single upload box, text mentions "single or multiple"
