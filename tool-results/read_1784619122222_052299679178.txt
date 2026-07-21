@@ -1,0 +1,502 @@
+     1→   699→   699→      setDecodeProgress({ current: 0, total: 0 });
+     2→   700→   700→
+     3→   701→   701→      if (successCount > 0 && failCount === 0) toast.success(`${successCount} QR code${successCount > 1 ? 's' : ''} decoded and added`);
+     4→   702→   702→      else if (successCount > 0 && failCount > 0) toast.warning(`${successCount} decoded, ${failCount} failed — make sure images contain clear QR codes`);
+     5→   703→   703→      else toast.error('No QR codes could be decoded from the uploaded images');
+     6→   704→   704→    },
+     7→   705→   705→    [bulkItems, setBulkItems]
+     8→   706→   706→  );
+     9→   707→   707→
+    10→   708→   708→  const handleBulkFileChange = useCallback(
+    11→   709→   709→    async (e: React.ChangeEvent<HTMLInputElement>) => {
+    12→   710→   710→      const files = e.target.files;
+    13→   711→   711→      if (files && files.length > 0) await processBulkFiles(files);
+    14→   712→   712→      if (bulkFileInputRef.current) bulkFileInputRef.current.value = '';
+    15→   713→   713→    },
+    16→   714→   714→    [processBulkFiles]
+    17→   715→   715→  );
+    18→   716→   716→
+    19→   717→   717→  const handleDragOver = useCallback((e: React.DragEvent) => { e.preventDefault(); e.stopPropagation(); setIsDragOver(true); }, []);
+    20→   718→   718→  const handleDragLeave = useCallback((e: React.DragEvent) => { e.preventDefault(); e.stopPropagation(); setIsDragOver(false); }, []);
+    21→   719→   719→
+    22→   720→   720→  const handleDrop = useCallback(
+    23→   721→   721→    async (e: React.DragEvent) => {
+    24→   722→   722→      e.preventDefault(); e.stopPropagation(); setIsDragOver(false);
+    25→   723→   723→      const files = e.dataTransfer.files;
+    26→   724→   724→      if (files && files.length > 0) await processBulkFiles(files);
+    27→   725→   725→    },
+    28→   726→   726→    [processBulkFiles]
+    29→   727→   727→  );
+    30→   728→   728→
+    31→   729→   729→  const handleProcessAll = useCallback(async () => {
+    32→   730→   730→    if (bulkItems.length === 0) { toast.error('Add items to process'); return; }
+    33→   731→   731→    const pendingItems = bulkItems.filter((i) => i.status === 'pending' || i.status === 'error');
+    34→   732→   732→    if (pendingItems.length === 0) { toast.info('All items already processed'); return; }
+    35→   733→   733→    setIsBulkProcessing(true);
+    36→   734→   734→    setBulkProgress(0);
+    37→   735→   735→    let completed = 0;
+    38→   736→   736→
+    39→   737→   737→    for (const item of pendingItems) {
+    40→   738→   738→      if (!item.data.trim()) {
+    41→   739→   739→        updateBulkItem(item.id, { status: 'error', error: 'Empty content' });
+    42→   740→   740→        completed++;
+    43→   741→   741→        setBulkProgress(Math.round((completed / pendingItems.length) * 100));
+    44→   742→   742→        continue;
+    45→   743→   743→      }
+    46→   744→   744→      const password = useSamePassword ? bulkPassword : item.password;
+    47→   745→   745→      if (!password) {
+    48→   746→   746→        updateBulkItem(item.id, { status: 'error', error: 'No password set' });
+    49→   747→   747→        completed++;
+    50→   748→   748→        setBulkProgress(Math.round((completed / pendingItems.length) * 100));
+    51→   749→   749→        continue;
+    52→   750→   750→      }
+    53→   751→   751→      updateBulkItem(item.id, { status: 'encrypting' });
+    54→   752→   752→      try {
+    55→   753→   753→        const result = await encrypt(item.data, password);
+    56→   754→   754→        if (result.success && result.payload) {
+    57→   755→   755→          updateBulkItem(item.id, { status: 'done', encryptedPayload: result.payload });
+    58→   756→   756→        } else {
+    59→   757→   757→          updateBulkItem(item.id, { status: 'error', error: result.error ?? 'Failed' });
+    60→   758→   758→        }
+    61→   759→   759→      } catch (err) {
+    62→   760→   760→        updateBulkItem(item.id, { status: 'error', error: err instanceof Error ? err.message : 'Failed' });
+    63→   761→   761→      }
+    64→   762→   762→      completed++;
+    65→   763→   763→      setBulkProgress(Math.round((completed / pendingItems.length) * 100));
+    66→   764→   764→    }
+    67→   765→   765→
+    68→   766→   766→    setIsBulkProcessing(false);
+    69→   767→   767→    const doneCount = bulkItems.filter((i) => i.status === 'done').length;
+    70→   768→   768→    toast.success(`Bulk encryption complete: ${doneCount} / ${bulkItems.length} items`);
+    71→   769→   769→  }, [bulkItems, bulkPassword, useSamePassword, setIsBulkProcessing, setBulkProgress, updateBulkItem]);
+    72→   770→   770→
+    73→   771→   771→  const handleParseCSV = useCallback(() => {
+    74→   772→   772→    if (!csvText.trim()) { toast.error('Paste CSV data first'); return; }
+    75→   773→   773→    const lines = csvText.trim().split('\n');
+    76→   774→   774→    const newItems: BulkItem[] = [];
+    77→   775→   775→    for (const line of lines) {
+    78→   776→   776→      const trimmed = line.trim();
+    79→   777→   777→      if (!trimmed) continue;
+    80→   778→   778→      const parts = trimmed.includes('\t') ? trimmed.split('\t') : trimmed.split(',');
+    81→   779→   779→      const data = parts.length >= 2 ? parts[1].trim() : parts[0].trim();
+    82→   780→   780→      const label = parts.length >= 2 ? parts[0].trim() : `Item ${newItems.length + 1}`;
+    83→   781→   781→      const password = parts.length >= 3 ? parts[2].trim() : '';
+    84→   782→   782→      if (data) newItems.push({ id: crypto.randomUUID(), data, password, label, status: 'pending' });
+    85→   783→   783→    }
+    86→   784→   784→    if (newItems.length > 0) {
+    87→   785→   785→      setBulkItems([...bulkItems, ...newItems]);
+    88→   786→   786→      setCsvText('');
+    89→   787→   787→      setCsvMode(false);
+    90→   788→   788→      toast.success(`Added ${newItems.length} items from CSV`);
+    91→   789→   789→    } else {
+    92→   790→   790→      toast.error('No valid items found');
+    93→   791→   791→    }
+    94→   792→   792→  }, [csvText, bulkItems, setBulkItems]);
+    95→   793→   793→
+    96→   794→   794→  const doneCount = bulkItems.filter((i) => i.status === 'done').length;
+    97→   795→   795→  const errorCount = bulkItems.filter((i) => i.status === 'error').length;
+    98→   796→   796→
+    99→   797→   797→  return (
+   100→   798→   798→    <div className="flex flex-col gap-4">
+   101→   799→   799→      {/* Bulk Settings */}
+   102→   800→   800→      <div className="rounded-xl border border-border/40 bg-muted/10 overflow-hidden">
+   103→   801→   801→        <div className="flex items-center gap-2 px-4 py-2.5 border-b border-border/30">
+   104→   802→   802→          <Layers className="h-3.5 w-3.5 text-amber-500" />
+   105→   803→   803→          <span className="text-xs font-semibold">Bulk Encryption</span>
+   106→   804→   804→          <Badge variant="secondary" className="text-[10px] sm:text-[9px] ml-auto">{bulkItems.length} items</Badge>
+   107→   805→   805→        </div>
+   108→   806→   806→        <div className="p-4 space-y-3">
+   109→   807→   807→          <div className="flex items-center justify-between">
+   110→   808→   808→            <Label className="text-xs">Use same password for all</Label>
+   111→   809→   809→            <Switch checked={useSamePassword} onCheckedChange={setUseSamePassword} />
+   112→   810→   810→          </div>
+   113→   811→   811→          {useSamePassword && (
+   114→   812→   812→            <Input placeholder="Enter password for all items" value={bulkPassword} onChange={(e) => setBulkPassword(e.target.value)} className="text-sm" type="password" />
+   115→   813→   813→          )}
+   116→   814→   814→        </div>
+   117→   815→   815→      </div>
+   118→   816→   816→
+   119→   817→   817→      {/* Upload QR Images */}
+   120→   818→   818→      <div className="rounded-xl border border-border/40 bg-muted/10 overflow-hidden">
+   121→   819→   819→        <div className="flex items-center gap-2 px-4 py-2.5 border-b border-border/30">
+   122→   820→   820→          <Upload className="h-3.5 w-3.5 text-primary dark:text-foreground" />
+   123→   821→   821→          <span className="text-xs font-semibold">Upload QR Images</span>
+   124→   822→   822→        </div>
+   125→   823→   823→        <div className="p-4">
+   126→   824→   824→          <input ref={bulkFileInputRef} type="file" accept={ACCEPTED_EXTENSIONS} multiple className="hidden" onChange={handleBulkFileChange} />
+   127→   825→   825→          <motion.div
+   128→   826→   826→            onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop}
+   129→   827→   827→            onClick={() => !isDecodingBulk && bulkFileInputRef.current?.click()}
+   130→   828→   828→            className={`
+   131→   829→   829→              relative cursor-pointer rounded-xl border-2 border-dashed p-5
+   132→   830→   830→              transition-all duration-200 text-center
+   133→   831→   831→              ${isDragOver ? 'border-amber-500 bg-amber-50/50 dark:bg-amber-950/20 scale-[1.02]' : 'border-border/60 hover:border-amber-400/60 hover:bg-muted/30'}
+   134→   832→   832→              ${isDecodingBulk ? 'pointer-events-none opacity-60' : ''}
+   135→   833→   833→            `}
+   136→   834→   834→          >
+   137→   835→   835→            {isDecodingBulk ? (
+   138→   836→   836→              <div className="flex flex-col items-center gap-3">
+   139→   837→   837→                <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1.5, ease: 'linear' }}>
+   140→   838→   838→                  <RefreshCw className="h-8 w-8 text-amber-500" />
+   141→   839→   839→                </motion.div>
+   142→   840→   840→                <div className="space-y-1.5 w-full max-w-[200px]">
+   143→   841→   841→                  <Progress value={(decodeProgress.current / decodeProgress.total) * 100} className="h-1.5" />
+   144→   842→   842→                  <p className="text-xs text-muted-foreground">Decoding {decodeProgress.current} / {decodeProgress.total}...</p>
+   145→   843→   843→                </div>
+   146→   844→   844→              </div>
+   147→   845→   845→            ) : (
+   148→   846→   846→              <div className="flex flex-col items-center gap-2">
+   149→   847→   847→                <div className="h-12 w-12 rounded-full bg-amber-100 dark:bg-amber-950/40 flex items-center justify-center">
+   150→   848→   848→                  <FileImageLucide className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+   151→   849→   849→                </div>
+   152→   850→   850→                <div className="space-y-0.5">
+   153→   851→   851→                  <p className="text-sm font-medium text-foreground">Drop multiple QR images or click to browse</p>
+   154→   852→   852→                  <p className="text-[10px] text-muted-foreground">Each image will be decoded and added as a separate item</p>
+   155→   853→   853→                </div>
+   156→   854→   854→              </div>
+   157→   855→   855→            )}
+   158→   856→   856→          </motion.div>
+   159→   857→   857→        </div>
+   160→   858→   858→      </div>
+   161→   859→   859→
+   162→   860→   860→      {/* Items List */}
+   163→   861→   861→      <div className="rounded-xl border border-border/40 bg-muted/10 overflow-hidden">
+   164→   862→   862→        <div className="flex items-center justify-between px-4 py-2.5 border-b border-border/30">
+   165→   863→   863→          <span className="text-xs font-semibold">Items</span>
+   166→   864→   864→          <div className="flex items-center gap-1">
+   167→   865→   865→            <Button variant="outline" size="sm" onClick={() => setCsvMode(!csvMode)} className="text-[10px] h-7 gap-1">
+   168→   866→   866→              <Upload className="h-3 w-3" /> CSV
+   169→   867→   867→            </Button>
+   170→   868→   868→            <Button variant="outline" size="sm" onClick={addItem} className="text-[10px] h-7 gap-1">
+   171→   869→   869→              <Plus className="h-3 w-3" /> Add
+   172→   870→   870→            </Button>
+   173→   871→   871→          </div>
+   174→   872→   872→        </div>
+   175→   873→   873→        <div className="p-4 space-y-2">
+   176→   874→   874→          <AnimatePresence>
+   177→   875→   875→            {csvMode && (
+   178→   876→   876→              <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="space-y-2">
+   179→   877→   877→                <Textarea placeholder="Paste CSV data: label,content,password (one per line)" value={csvText} onChange={(e) => setCsvText(e.target.value)} className="min-h-[80px] text-xs font-mono" />
+   180→   878→   878→                <Button size="sm" onClick={handleParseCSV} className="w-full text-xs gap-1"><Upload className="h-3 w-3" /> Import CSV</Button>
+   181→   879→   879→              </motion.div>
+   182→   880→   880→            )}
+   183→   881→   881→          </AnimatePresence>
+   184→   882→   882→
+   185→   883→   883→          {bulkItems.length === 0 ? (
+   186→   884→   884→            <div className="text-center py-8 text-muted-foreground">
+   187→   885→   885→              <Layers className="h-8 w-8 mx-auto mb-2 opacity-30" />
+   188→   886→   886→              <p className="text-xs">No items yet. Upload QR images, add items, or import from CSV.</p>
+   189→   887→   887→            </div>
+   190→   888→   888→          ) : (
+   191→   889→   889→            <div className="space-y-2 max-h-[300px] overflow-y-auto">
+   192→   890→   890→              {bulkItems.map((item) => (
+   193→   891→   891→                <div key={item.id} className="rounded-lg border border-border/40 p-2.5 space-y-2">
+   194→   892→   892→                  <div className="flex items-center gap-2">
+   195→   893→   893→                    <Input placeholder="Label" value={item.label} onChange={(e) => updateBulkItem(item.id, { label: e.target.value })} className="h-7 text-xs flex-1" />
+   196→   894→   894→                    <div className="shrink-0">
+   197→   895→   895→                      {item.status === 'done' && <Badge className="bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border-0 text-[10px] sm:text-[9px] gap-0.5"><Check className="h-2.5 w-2.5" /> Done</Badge>}
+   198→   896→   896→                      {item.status === 'encrypting' && <Badge className="bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground border-0 text-[10px] sm:text-[9px] gap-0.5"><RefreshCw className="h-2.5 w-2.5 animate-spin" /> Working</Badge>}
+   199→   897→   897→                      {item.status === 'error' && <Badge className="bg-red-100 text-red-700 dark:bg-red-950/40 dark:text-red-300 border-0 text-[10px] sm:text-[9px] gap-0.5"><AlertTriangle className="h-2.5 w-2.5" /> Error</Badge>}
+   200→   898→   898→                    </div>
+   201→   899→   899→                    <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={() => removeBulkItem(item.id)}>
+   202→   900→   900→                      <X className="h-3 w-3" />
+   203→   901→   901→                    </Button>
+   204→   902→   902→                  </div>
+   205→   903→   903→                  <Input placeholder="Content to encrypt" value={item.data} onChange={(e) => updateBulkItem(item.id, { data: e.target.value })} className="h-7 text-xs" />
+   206→   904→   904→                  {!useSamePassword && (
+   207→   905→   905→                    <Input placeholder="Password for this item" value={item.password} onChange={(e) => updateBulkItem(item.id, { password: e.target.value })} className="h-7 text-xs" type="password" />
+   208→   906→   906→                  )}
+   209→   907→   907→                  {item.error && <p className="text-[10px] text-red-600 dark:text-red-400">{item.error}</p>}
+   210→   908→   908→                </div>
+   211→   909→   909→              ))}
+   212→   910→   910→            </div>
+   213→   911→   911→          )}
+   214→   912→   912→        </div>
+   215→   913→   913→      </div>
+   216→   914→   914→
+   217→   915→   915→      {/* Progress */}
+   218→   916→   916→      <AnimatePresence>
+   219→   917→   917→        {(isBulkProcessing || bulkProgress > 0) && (
+   220→   918→   918→          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-1.5">
+   221→   919→   919→            <Progress value={bulkProgress} className="h-2" />
+   222→   920→   920→            <p className="text-[10px] text-muted-foreground text-center">
+   223→   921→   921→              {isBulkProcessing ? `Processing... ${bulkProgress}%` : `Complete: ${doneCount} done, ${errorCount} errors`}
+   224→   922→   922→            </p>
+   225→   923→   923→          </motion.div>
+   226→   924→   924→        )}
+   227→   925→   925→      </AnimatePresence>
+   228→   926→   926→
+   229→   927→   927→      {/* Process Button */}
+   230→   928→   928→      <Button
+   231→   929→   929→        onClick={handleProcessAll}
+   232→   930→   930→        disabled={isBulkProcessing || bulkItems.length === 0}
+   233→   931→   931→        className="w-full h-12 text-sm font-semibold gap-2 bg-primary text-primary-foreground shadow-lg shadow-primary/25 disabled:opacity-50"
+   234→   932→   932→        size="lg"
+   235→   933→   933→      >
+   236→   934→   934→        {isBulkProcessing ? (
+   237→   935→   935→          <>
+   238→   936→   936→            <RefreshCw className="h-4 w-4 animate-spin" /> Encrypting... {bulkProgress}%
+   239→   937→   937→          </>
+   240→   938→   938→        ) : (
+   241→   939→   939→          <>
+   242→   940→   940→            <Shield className="h-4 w-4" /> Encrypt All ({bulkItems.length} items)
+   243→   941→   941→          </>
+   244→   942→   942→        )}
+   245→   943→   943→      </Button>
+   246→   944→   944→    </div>
+   247→   945→   945→  );
+   248→   946→   946→}
+   249→   947→   947→
+   250→   948→   948→// ═══════════════════════════════════════════════════════════════════════════════
+   251→   949→   949→// RIGHT PANELS
+   252→   950→   950→// ═══════════════════════════════════════════════════════════════════════════════
+   253→   951→   951→
+   254→   952→   952→// ─── QR Preview Panel (Encrypt tab right) ──────────────────────────────────────
+   255→   953→   953→
+   256→   954→   954→function QRPreviewPanel({ showcase }: { showcase?: boolean } = {}) {
+   257→   955→   955→  const encryptedPayload = useProtectStore((s) => s.encryptedPayload);
+   258→   956→   956→  const qrCustomization = useProtectStore((s) => s.qrCustomization);
+   259→   957→   957→  const previewDataUrl = useProtectStore((s) => s.previewDataUrl);
+   260→   958→   958→  const setPreviewDataUrl = useProtectStore((s) => s.setPreviewDataUrl);
+   261→   959→   959→  const isGeneratingPreview = useProtectStore((s) => s.isGeneratingPreview);
+   262→   960→   960→  const setIsGeneratingPreview = useProtectStore((s) => s.setIsGeneratingPreview);
+   263→   961→   961→  const downloadFormat = useProtectStore((s) => s.downloadFormat);
+   264→   962→   962→  const setDownloadFormat = useProtectStore((s) => s.setDownloadFormat);
+   265→   963→   963→  const isDownloading = useProtectStore((s) => s.isDownloading);
+   266→   964→   964→  const setIsDownloading = useProtectStore((s) => s.setIsDownloading);
+   267→   965→   965→
+   268→   966→   966→  const lastPayloadRef = useRef<string>('');
+   269→   967→   967→  const debounceRef = useRef<ReturnType<typeof setTimeout>>();
+   270→   968→   968→
+   271→   969→   969→  // Live QR preview generation with debounce
+   272→   970→   970→  useEffect(() => {
+   273→   971→   971→    if (!encryptedPayload) { setPreviewDataUrl(null); lastPayloadRef.current = ''; return; }
+   274→   972→   972→    if (encryptedPayload === lastPayloadRef.current) return;
+   275→   973→   973→    lastPayloadRef.current = encryptedPayload;
+   276→   974→   974→    clearTimeout(debounceRef.current);
+   277→   975→   975→    debounceRef.current = setTimeout(async () => {
+   278→   976→   976→      setIsGeneratingPreview(true);
+   279→   977→   977→      try {
+   280→   978→   978→        const QRCode = (await import('qrcode')).default;
+   281→   979→   979→        const url = await QRCode.toDataURL(encryptedPayload, {
+   282→   980→   980→          width: Math.min(qrCustomization.size, 1024),
+   283→   981→   981→          margin: qrCustomization.margin,
+   284→   982→   982→          errorCorrectionLevel: qrCustomization.errorCorrection,
+   285→   983→   983→          color: {
+   286→   984→   984→            dark: qrCustomization.fgColor,
+   287→   985→   985→            light: qrCustomization.bgColor === 'transparent' ? '#ffffff' : qrCustomization.bgColor,
+   288→   986→   986→          },
+   289→   987→   987→        });
+   290→   988→   988→        setPreviewDataUrl(url);
+   291→   989→   989→      } catch (error) {
+   292→   990→   990→        // eslint-disable-next-line no-console
+   293→   991→   991→        console.warn('[QRProtectApp] preview generation failed:', error);
+   294→   992→   992→        // Preview generation failed silently
+   295→   993→   993→      } finally {
+   296→   994→   994→        setIsGeneratingPreview(false);
+   297→   995→   995→      }
+   298→   996→   996→    }, 150);
+   299→   997→   997→    return () => {
+   300→   998→   998→      clearTimeout(debounceRef.current);
+   301→   999→   999→      // Reset ref so React Strict Mode's double-invoke re-triggers generation
+   302→  1000→  1000→      lastPayloadRef.current = '';
+   303→  1001→  1001→    };
+   304→  1002→  1002→  }, [encryptedPayload, qrCustomization, setPreviewDataUrl, setIsGeneratingPreview]);
+   305→  1003→  1003→
+   306→  1004→  1004→  const handleDownload = useCallback(async () => {
+   307→  1005→  1005→    if (!encryptedPayload) return;
+   308→  1006→  1006→    setIsDownloading(true);
+   309→  1007→  1007→    try {
+   310→  1008→  1008→      const QRCode = (await import('qrcode')).default;
+   311→  1009→  1009→      const filename = `qr-protected-${Date.now()}`;
+   312→  1010→  1010→      const opts = {
+   313→  1011→  1011→        errorCorrectionLevel: qrCustomization.errorCorrection as 'L' | 'M' | 'Q' | 'H',
+   314→  1012→  1012→        margin: qrCustomization.margin,
+   315→  1013→  1013→        color: {
+   316→  1014→  1014→          dark: qrCustomization.fgColor,
+   317→  1015→  1015→          light: qrCustomization.bgColor === 'transparent' ? '#ffffff' : qrCustomization.bgColor,
+   318→  1016→  1016→        },
+   319→  1017→  1017→      };
+   320→  1018→  1018→
+   321→  1019→  1019→      switch (downloadFormat) {
+   322→  1020→  1020→        case 'png': {
+   323→  1021→  1021→          const dataUrl = await QRCode.toDataURL(encryptedPayload, { ...opts, width: qrCustomization.size });
+   324→  1022→  1022→          downloadDataUrl(dataUrl, `${filename}.png`);
+   325→  1023→  1023→          break;
+   326→  1024→  1024→        }
+   327→  1025→  1025→        case 'svg': {
+   328→  1026→  1026→          const svgString = await QRCode.toString(encryptedPayload, { ...opts, type: 'svg' });
+   329→  1027→  1027→          downloadBlob(new Blob([svgString], { type: 'image/svg+xml' }), `${filename}.svg`);
+   330→  1028→  1028→          break;
+   331→  1029→  1029→        }
+   332→  1030→  1030→        case 'pdf': {
+   333→  1031→  1031→          const { default: jsPDF } = await import('jspdf');
+   334→  1032→  1032→          const dataUrl = await QRCode.toDataURL(encryptedPayload, { ...opts, width: qrCustomization.size });
+   335→  1033→  1033→          const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+   336→  1034→  1034→          const pageW = doc.internal.pageSize.getWidth();
+   337→  1035→  1035→          const pageH = doc.internal.pageSize.getHeight();
+   338→  1036→  1036→          const qrSizeMM = 80;
+   339→  1037→  1037→          const x = (pageW - qrSizeMM) / 2;
+   340→  1038→  1038→          const y = (pageH - qrSizeMM) / 2 - 5;
+   341→  1039→  1039→          doc.setFillColor(255, 255, 255);
+   342→  1040→  1040→          doc.rect(x - 2, y - 2, qrSizeMM + 4, qrSizeMM + 4, 'F');
+   343→  1041→  1041→          doc.addImage(dataUrl, 'PNG', x, y, qrSizeMM, qrSizeMM);
+   344→  1042→  1042→          doc.setFontSize(8);
+   345→  1043→  1043→          doc.setTextColor(150, 150, 150);
+   346→  1044→  1044→          doc.text(`Generated by QREndless | ${new Date().toLocaleString()}`, pageW / 2, pageH - 10, { align: 'center' });
+   347→  1045→  1045→          doc.save(`${filename}.pdf`);
+   348→  1046→  1046→          break;
+   349→  1047→  1047→        }
+   350→  1048→  1048→        case 'jpg': {
+   351→  1049→  1049→          const canvas = await QRCode.toCanvas(encryptedPayload, { ...opts, width: qrCustomization.size, color: { ...opts.color, light: '#ffffff' } });
+   352→  1050→  1050→          canvas.toBlob((blob) => { if (blob) downloadBlob(blob, `${filename}.jpg`); }, 'image/jpeg', 0.92);
+   353→  1051→  1051→          break;
+   354→  1052→  1052→        }
+   355→  1053→  1053→        case 'webp': {
+   356→  1054→  1054→          const canvas = await QRCode.toCanvas(encryptedPayload, { ...opts, width: qrCustomization.size });
+   357→  1055→  1055→          canvas.toBlob((blob) => { if (blob) downloadBlob(blob, `${filename}.webp`); }, 'image/webp', 0.9);
+   358→  1056→  1056→          break;
+   359→  1057→  1057→        }
+   360→  1058→  1058→        case 'eps': {
+   361→  1059→  1059→          const svgString = await QRCode.toString(encryptedPayload, { ...opts, type: 'svg' });
+   362→  1060→  1060→          const epsContent = `%!PS-Adobe-3.0 EPSF-3.0\n%%Title: ${filename}\n%%Creator: QREndless\n%%BoundingBox: 0 0 ${qrCustomization.size} ${qrCustomization.size}\n%%EndComments\n\n${svgToEpsFragment(svgString, qrCustomization.size)}\n%%EOF`;
+   363→  1061→  1061→          downloadBlob(new Blob([epsContent], { type: 'application/postscript' }), `${filename}.eps`);
+   364→  1062→  1062→          break;
+   365→  1063→  1063→        }
+   366→  1064→  1064→      }
+   367→  1065→  1065→      toast.success(`Downloaded as ${downloadFormat.toUpperCase()}`);
+   368→  1066→  1066→    } catch (err) {
+   369→  1067→  1067→      toast.error(err instanceof Error ? err.message : 'Download failed');
+   370→  1068→  1068→    } finally {
+   371→  1069→  1069→      setIsDownloading(false);
+   372→  1070→  1070→    }
+   373→  1071→  1071→  }, [encryptedPayload, qrCustomization, downloadFormat, setIsDownloading]);
+   374→  1072→  1072→
+   375→  1073→  1073→  // ─── Showcase mode: Large centered QR with info strip ───
+   376→  1074→  1074→  if (showcase) {
+   377→  1075→  1075→    return (
+   378→  1076→  1076→      <div className="flex flex-col items-center gap-4 w-full">
+   379→  1077→  1077→        {/* QR Image — large, centered */}
+   380→  1078→  1078→        <div className="relative">
+   381→  1079→  1079→          {isGeneratingPreview ? (
+   382→  1080→  1080→            <div className="h-48 w-48 sm:h-56 sm:w-56 rounded-2xl bg-white/80 dark:bg-white/10 flex items-center justify-center shadow-xl">
+   383→  1081→  1081→              <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+   384→  1082→  1082→            </div>
+   385→  1083→  1083→          ) : previewDataUrl ? (
+   386→  1084→  1084→            <motion.img
+   387→  1085→  1085→              key={previewDataUrl}
+   388→  1086→  1086→              src={previewDataUrl}
+   389→  1087→  1087→              alt="Encrypted QR Code"
+   390→  1088→  1088→              className="h-48 w-48 sm:h-56 sm:w-56 md:h-64 md:w-64 xl:h-72 xl:w-72 rounded-2xl shadow-2xl shadow-black/10"
+   391→  1089→  1089→              initial={{ opacity: 0, scale: 0.9 }}
+   392→  1090→  1090→              animate={{ opacity: 1, scale: 1 }}
+   393→  1091→  1091→              transition={{ duration: 0.4, type: 'spring', stiffness: 200, damping: 20 }}
+   394→  1092→  1092→            />
+   395→  1093→  1093→          ) : (
+   396→  1094→  1094→            <div className="h-48 w-48 sm:h-56 sm:w-56 rounded-2xl bg-white/80 dark:bg-white/10 flex items-center justify-center shadow-xl">
+   397→  1095→  1095→              <Lock className="h-12 w-12 text-muted-foreground/30" />
+   398→  1096→  1096→            </div>
+   399→  1097→  1097→          )}
+   400→  1098→  1098→        </div>
+   401→  1099→  1099→
+   402→  1100→  1100→        {/* Info strip below QR */}
+   403→  1101→  1101→        {encryptedPayload && (
+   404→  1102→  1102→          <div className="flex items-center justify-center gap-2 flex-wrap">
+   405→  1103→  1103→            <span className="text-[10px] sm:text-[11px] text-muted-foreground bg-white/80 dark:bg-white/10 px-2 py-1 rounded-full shadow-sm">🔒 AES-256-GCM</span>
+   406→  1104→  1104→            <span className="text-[10px] sm:text-[11px] text-muted-foreground bg-white/80 dark:bg-white/10 px-2 py-1 rounded-full shadow-sm">{qrCustomization.errorCorrection} ECC</span>
+   407→  1105→  1105→            <span className="text-[10px] sm:text-[11px] text-muted-foreground bg-white/80 dark:bg-white/10 px-2 py-1 rounded-full shadow-sm">{qrCustomization.size}px</span>
+   408→  1106→  1106→          </div>
+   409→  1107→  1107→        )}
+   410→  1108→  1108→
+   411→  1109→  1109→        {/* Format Selection */}
+   412→  1110→  1110→        <div className="w-full max-w-sm">
+   413→  1111→  1111→          <div className="grid grid-cols-3 sm:grid-cols-6 gap-1">
+   414→  1112→  1112→            {FORMAT_OPTIONS.map(({ id, label, icon: Icon }) => (
+   415→  1113→  1113→              <button key={id} onClick={() => setDownloadFormat(id)}
+   416→  1114→  1114→                className={`flex flex-col items-center gap-1 rounded-lg border px-2 py-2 transition-all active:scale-95 ${
+   417→  1115→  1115→                  downloadFormat === id
+   418→  1116→  1116→                    ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300'
+   419→  1117→  1117→                    : 'border-border/50 hover:bg-accent/50 text-muted-foreground'
+   420→  1118→  1118→                }`}>
+   421→  1119→  1119→                <Icon className="h-3.5 w-3.5" />
+   422→  1120→  1120→                <span className="text-[10px] sm:text-[9px] font-medium">{label}</span>
+   423→  1121→  1121→              </button>
+   424→  1122→  1122→            ))}
+   425→  1123→  1123→          </div>
+   426→  1124→  1124→        </div>
+   427→  1125→  1125→
+   428→  1126→  1126→        {/* Design File Buttons */}
+   429→  1127→  1127→        <DesignJsonButtons
+   430→  1128→  1128→          store={useProtectStore}
+   431→  1129→  1129→          saveDisabled={!encryptedPayload}
+   432→  1130→  1130→          filename="qrendless-protect"
+   433→  1131→  1131→          label="Protect"
+   434→  1132→  1132→          className="grid grid-cols-2 gap-1 sm:gap-1.5 w-full max-w-sm"
+   435→  1133→  1133→        />
+   436→  1134→  1134→
+   437→  1135→  1135→        {/* Download Button */}
+   438→  1136→  1136→        <Button
+   439→  1137→  1137→          onClick={handleDownload}
+   440→  1138→  1138→          disabled={!encryptedPayload || isDownloading}
+   441→  1139→  1139→          className="w-full max-w-sm h-12 text-sm font-semibold gap-2 bg-primary text-primary-foreground shadow-lg shadow-primary/25 disabled:opacity-40"
+   442→  1140→  1140→        >
+   443→  1141→  1141→          {isDownloading ? (
+   444→  1142→  1142→            <><Loader2 className="h-4 w-4 animate-spin" /> Downloading...</>
+   445→  1143→  1143→          ) : (
+   446→  1144→  1144→            <><Download className="h-4 w-4" /> Download {downloadFormat.toUpperCase()}</>
+   447→  1145→  1145→          )}
+   448→  1146→  1146→        </Button>
+   449→  1147→  1147→      </div>
+   450→  1148→  1148→    );
+   451→  1149→  1149→  }
+   452→  1150→  1150→
+   453→  1151→  1151→  // ─── Default mode: Card-style preview (for inline/form use) ───
+   454→  1152→  1152→  return (
+   455→  1153→  1153→    <div className="flex flex-col gap-3">
+   456→  1154→  1154→      {/* QR Preview Card */}
+   457→  1155→  1155→      <div className="rounded-xl border border-border/40 bg-muted/10 overflow-hidden">
+   458→  1156→  1156→        <div className="flex items-center gap-2 px-4 py-2.5 border-b border-border/30">
+   459→  1157→  1157→          <Lock className="h-3.5 w-3.5 text-emerald-500" />
+   460→  1158→  1158→          <span className="text-xs font-semibold">Protected QR Preview</span>
+   461→  1159→  1159→          {isGeneratingPreview && <Loader2 className="h-3 w-3 animate-spin text-muted-foreground ml-1" />}
+   462→  1160→  1160→        </div>
+   463→  1161→  1161→        <div className="flex items-center justify-center bg-[length:16px_16px] bg-[linear-gradient(45deg,#80808012_25%,transparent_25%,transparent_75%,#80808012_75%,#80808012),linear-gradient(45deg,#80808012_25%,transparent_25%,transparent_75%,#80808012_75%,#80808012)] bg-[0_0,8px_8px] p-4 min-h-[200px]">
+   464→  1162→  1162→          {previewDataUrl ? (
+   465→  1163→  1163→            <motion.img key={previewDataUrl} src={previewDataUrl} alt="Encrypted QR Code"
+   466→  1164→  1164→              className="max-w-full max-h-[260px] rounded-lg" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.3 }} />
+   467→  1165→  1165→          ) : (
+   468→  1166→  1166→            <div className="text-center text-muted-foreground">
+   469→  1167→  1167→              <Lock className="h-10 w-10 mx-auto mb-2 opacity-20" />
+   470→  1168→  1168→              <p className="text-xs">Encrypt content to see QR preview</p>
+   471→  1169→  1169→            </div>
+   472→  1170→  1170→          )}
+   473→  1171→  1171→        </div>
+   474→  1172→  1172→        {encryptedPayload && (
+   475→  1173→  1173→          <div className="flex items-center justify-center gap-2 py-2 border-t border-border/20">
+   476→  1174→  1174→            <span className="text-[10px] sm:text-[9px] text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded">AES-256-GCM</span>
+   477→  1175→  1175→            <span className="text-[10px] sm:text-[9px] text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded">{qrCustomization.errorCorrection} ECC</span>
+   478→  1176→  1176→            <span className="text-[10px] sm:text-[9px] text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded">{qrCustomization.size}px</span>
+   479→  1177→  1177→          </div>
+   480→  1178→  1178→        )}
+   481→  1179→  1179→      </div>
+   482→  1180→  1180→
+   483→  1181→  1181→      {/* Format Selection */}
+   484→  1182→  1182→      <div className="rounded-xl border border-border/40 bg-muted/10 overflow-hidden">
+   485→  1183→  1183→        <div className="flex items-center px-4 py-2 border-b border-border/30">
+   486→  1184→  1184→          <span className="text-[11px] font-semibold">Export Format</span>
+   487→  1185→  1185→        </div>
+   488→  1186→  1186→        <div className="grid grid-cols-3 sm:grid-cols-6 gap-1 p-3">
+   489→  1187→  1187→          {FORMAT_OPTIONS.map(({ id, label, icon: Icon }) => (
+   490→  1188→  1188→            <button key={id} onClick={() => setDownloadFormat(id)}
+   491→  1189→  1189→              className={`flex flex-col items-center gap-1 rounded-lg border px-2 py-2 transition-all active:scale-95 ${
+   492→  1190→  1190→                downloadFormat === id
+   493→  1191→  1191→                  ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300'
+   494→  1192→  1192→                  : 'border-border/50 hover:bg-accent/50 text-muted-foreground'
+   495→  1193→  1193→              }`}>
+   496→  1194→  1194→              <Icon className="h-3.5 w-3.5" />
+   497→  1195→  1195→              <span className="text-[10px] sm:text-[9px] font-medium">{label}</span>
+   498→  1196→  1196→            </button>
+   499→  1197→  1197→          ))}
+   500→  1198→  1198→        </div>
+
+[showing lines 1-500 of 502; use offset=501 with limit to continue reading]

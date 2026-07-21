@@ -234,3 +234,30 @@ Stage Summary:
 - Added store fields: decodedFromUpload, uploadedPreviewUrl, uploadedFileName
 - Added components: UploadShowcasePanel, SetupPanel
 - Modified files: qr-protect-store.ts, QRProtectApp.tsx, EncryptPanel.tsx (separate file, not actually used)
+
+---
+Task ID: 2
+Agent: Main Agent
+Task: Make Bulk tab use Scanner-style upload, fix bulk state transitions, add bulk download layout
+
+Work Log:
+- Replaced BulkEncryptPanel's old-style upload UI (rounded-xl border card with FileImage icon) with Scanner-style upload container matching EncryptPanel exactly: rounded-2xl, aspect-[7/4], shadow-lg, same folder+upload-arrow icon animation, same "Drop QR images here, or browse" text with Ctrl/⌘+V hint, same drag/drop visual effects
+- Simplified BulkEncryptPanel to upload-only component: removed Bulk Settings card (Layers icon, "Bulk Encryption" header, "Use same password for all" switch, password input), removed Items List card, removed CSV import, removed Process Button — all these are now handled by BulkSetupPanel in side-by-side layout
+- BulkEncryptPanel now sets bulkSetupFromUpload=true on successful decode, triggering side-by-side layout transition
+- Added clipboard paste support (Ctrl/⌘+V) to BulkEncryptPanel
+- Fixed isBulkSetupStep to check both 'encrypt' and 'bulk' tabs: `(activeTab === 'encrypt' || activeTab === 'bulk') && bulkSetupFromUpload && bulkItems.length > 0`
+- Added isBulkDownloadStep for when all bulk items are encrypted: `(activeTab === 'encrypt' || activeTab === 'bulk') && bulkSetupFromUpload && allBulkDone`
+- Updated isFullViewStep to include isBulkDownloadStep: `isSetupStep || isDownloadStep || isBulkSetupStep || isBulkDownloadStep`
+- Added Bulk Download layout: when isBulkDownloadStep, left panel shows UploadShowcasePanel (bulk mode with "All Encrypted!" status), right panel shows BulkQRPreviewPanel + "Download All" button + "Start Over" button
+- Added handleBulkDownloadAll function that generates and downloads all encrypted QR codes as PNGs using qrcode library
+- Cleaned up bulk tab form step content: changed from `<div className="space-y-4"><BulkEncryptPanel /><BulkQRPreviewPanel /></div>` to just `<BulkEncryptPanel />` — BulkQRPreviewPanel now only shows in side-by-side download layout
+- Removed unused imports: Plus, FileImageLucide, PasswordStrength type
+- Fixed non-null assertion warning by using explicit null check for encryptedPayload in handleBulkDownloadAll
+- Lint: 0 new errors, only pre-existing warnings remain
+
+Stage Summary:
+- Bulk tab now uses exact same Scanner-style upload container as Encrypt tab
+- Bulk state transitions work in side-by-side layout (form → bulk setup → bulk download)
+- Bulk download step shows QR grid + Download All + Start Over buttons
+- Single QR flow still works unchanged
+- Modified file: src/components/qr-protect/QRProtectApp.tsx

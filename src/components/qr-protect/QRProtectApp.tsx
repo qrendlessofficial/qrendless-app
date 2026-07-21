@@ -25,7 +25,6 @@ import { UploadJsonButton } from '@/components/shared/UploadJsonButton';
 import {
   generatePassword,
   calculateStrength,
-  type PasswordStrength,
 } from '@/lib/password-utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -64,8 +63,6 @@ import {
   Monitor,
   PenTool,
   Palette,
-  Plus,
-  FileImage as FileImageLucide,
   Link2,
   Mail,
   Phone,
@@ -631,35 +628,12 @@ function EncryptPanel() {
 function BulkEncryptPanel() {
   const bulkItems = useProtectStore((s) => s.bulkItems);
   const setBulkItems = useProtectStore((s) => s.setBulkItems);
-  const addBulkItem = useProtectStore((s) => s.addBulkItem);
-  const removeBulkItem = useProtectStore((s) => s.removeBulkItem);
-  const updateBulkItem = useProtectStore((s) => s.updateBulkItem);
-  const bulkPassword = useProtectStore((s) => s.bulkPassword);
-  const setBulkPassword = useProtectStore((s) => s.setBulkPassword);
-  const useSamePassword = useProtectStore((s) => s.useSamePassword);
-  const setUseSamePassword = useProtectStore((s) => s.setUseSamePassword);
-  const isBulkProcessing = useProtectStore((s) => s.isBulkProcessing);
-  const setIsBulkProcessing = useProtectStore((s) => s.setIsBulkProcessing);
-  const bulkProgress = useProtectStore((s) => s.bulkProgress);
-  const setBulkProgress = useProtectStore((s) => s.setBulkProgress);
+  const setBulkSetupFromUpload = useProtectStore((s) => s.setBulkSetupFromUpload);
 
-  const [csvMode, setCsvMode] = useState(false);
-  const [csvText, setCsvText] = useState('');
   const [isDragOver, setIsDragOver] = useState(false);
   const [isDecodingBulk, setIsDecodingBulk] = useState(false);
   const [decodeProgress, setDecodeProgress] = useState({ current: 0, total: 0 });
   const bulkFileInputRef = useRef<HTMLInputElement>(null);
-
-  const addItem = useCallback(() => {
-    const item: BulkItem = {
-      id: crypto.randomUUID(),
-      data: '',
-      password: '',
-      label: `Item ${bulkItems.length + 1}`,
-      status: 'pending',
-    };
-    addBulkItem(item);
-  }, [bulkItems.length, addBulkItem]);
 
   const processBulkFiles = useCallback(
     async (files: FileList | File[]) => {
@@ -698,11 +672,18 @@ function BulkEncryptPanel() {
       setIsDecodingBulk(false);
       setDecodeProgress({ current: 0, total: 0 });
 
-      if (successCount > 0 && failCount === 0) toast.success(`${successCount} QR code${successCount > 1 ? 's' : ''} decoded and added`);
-      else if (successCount > 0 && failCount > 0) toast.warning(`${successCount} decoded, ${failCount} failed — make sure images contain clear QR codes`);
-      else toast.error('No QR codes could be decoded from the uploaded images');
+      if (successCount > 0) {
+        setBulkSetupFromUpload(true);
+        if (failCount === 0) {
+          toast.success(`${successCount} QR code${successCount > 1 ? 's' : ''} decoded — set password to encrypt`);
+        } else {
+          toast.warning(`${successCount} decoded, ${failCount} failed — make sure images contain clear QR codes`);
+        }
+      } else {
+        toast.error('No QR codes could be decoded from the uploaded images');
+      }
     },
-    [bulkItems, setBulkItems]
+    [bulkItems, setBulkItems, setBulkSetupFromUpload]
   );
 
   const handleBulkFileChange = useCallback(
@@ -726,221 +707,130 @@ function BulkEncryptPanel() {
     [processBulkFiles]
   );
 
-  const handleProcessAll = useCallback(async () => {
-    if (bulkItems.length === 0) { toast.error('Add items to process'); return; }
-    const pendingItems = bulkItems.filter((i) => i.status === 'pending' || i.status === 'error');
-    if (pendingItems.length === 0) { toast.info('All items already processed'); return; }
-    setIsBulkProcessing(true);
-    setBulkProgress(0);
-    let completed = 0;
-
-    for (const item of pendingItems) {
-      if (!item.data.trim()) {
-        updateBulkItem(item.id, { status: 'error', error: 'Empty content' });
-        completed++;
-        setBulkProgress(Math.round((completed / pendingItems.length) * 100));
-        continue;
-      }
-      const password = useSamePassword ? bulkPassword : item.password;
-      if (!password) {
-        updateBulkItem(item.id, { status: 'error', error: 'No password set' });
-        completed++;
-        setBulkProgress(Math.round((completed / pendingItems.length) * 100));
-        continue;
-      }
-      updateBulkItem(item.id, { status: 'encrypting' });
-      try {
-        const result = await encrypt(item.data, password);
-        if (result.success && result.payload) {
-          updateBulkItem(item.id, { status: 'done', encryptedPayload: result.payload });
-        } else {
-          updateBulkItem(item.id, { status: 'error', error: result.error ?? 'Failed' });
+  // Paste from clipboard
+  useEffect(() => {
+    const handler = async (e: ClipboardEvent) => {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
+          e.preventDefault();
+          const file = item.getAsFile();
+          if (file) await processBulkFiles([file]);
+          return;
         }
-      } catch (err) {
-        updateBulkItem(item.id, { status: 'error', error: err instanceof Error ? err.message : 'Failed' });
       }
-      completed++;
-      setBulkProgress(Math.round((completed / pendingItems.length) * 100));
-    }
+    };
+    document.addEventListener('paste', handler);
+    return () => document.removeEventListener('paste', handler);
+  }, [processBulkFiles]);
 
-    setIsBulkProcessing(false);
-    const doneCount = bulkItems.filter((i) => i.status === 'done').length;
-    toast.success(`Bulk encryption complete: ${doneCount} / ${bulkItems.length} items`);
-  }, [bulkItems, bulkPassword, useSamePassword, setIsBulkProcessing, setBulkProgress, updateBulkItem]);
-
-  const handleParseCSV = useCallback(() => {
-    if (!csvText.trim()) { toast.error('Paste CSV data first'); return; }
-    const lines = csvText.trim().split('\n');
-    const newItems: BulkItem[] = [];
-    for (const line of lines) {
-      const trimmed = line.trim();
-      if (!trimmed) continue;
-      const parts = trimmed.includes('\t') ? trimmed.split('\t') : trimmed.split(',');
-      const data = parts.length >= 2 ? parts[1].trim() : parts[0].trim();
-      const label = parts.length >= 2 ? parts[0].trim() : `Item ${newItems.length + 1}`;
-      const password = parts.length >= 3 ? parts[2].trim() : '';
-      if (data) newItems.push({ id: crypto.randomUUID(), data, password, label, status: 'pending' });
-    }
-    if (newItems.length > 0) {
-      setBulkItems([...bulkItems, ...newItems]);
-      setCsvText('');
-      setCsvMode(false);
-      toast.success(`Added ${newItems.length} items from CSV`);
-    } else {
-      toast.error('No valid items found');
-    }
-  }, [csvText, bulkItems, setBulkItems]);
-
-  const doneCount = bulkItems.filter((i) => i.status === 'done').length;
-  const errorCount = bulkItems.filter((i) => i.status === 'error').length;
+  const isProcessing = isDecodingBulk;
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Bulk Settings */}
-      <div className="rounded-xl border border-border/40 bg-muted/10 overflow-hidden">
-        <div className="flex items-center gap-2 px-4 py-2.5 border-b border-border/30">
-          <Layers className="h-3.5 w-3.5 text-amber-500" />
-          <span className="text-xs font-semibold">Bulk Encryption</span>
-          <Badge variant="secondary" className="text-[10px] sm:text-[9px] ml-auto">{bulkItems.length} items</Badge>
-        </div>
-        <div className="p-4 space-y-3">
-          <div className="flex items-center justify-between">
-            <Label className="text-xs">Use same password for all</Label>
-            <Switch checked={useSamePassword} onCheckedChange={setUseSamePassword} />
-          </div>
-          {useSamePassword && (
-            <Input placeholder="Enter password for all items" value={bulkPassword} onChange={(e) => setBulkPassword(e.target.value)} className="text-sm" type="password" />
-          )}
-        </div>
-      </div>
+      {/* Hidden file input */}
+      <input
+        ref={bulkFileInputRef}
+        type="file"
+        accept={ACCEPTED_EXTENSIONS}
+        multiple
+        className="hidden"
+        onChange={handleBulkFileChange}
+      />
 
-      {/* Upload QR Images */}
-      <div className="rounded-xl border border-border/40 bg-muted/10 overflow-hidden">
-        <div className="flex items-center gap-2 px-4 py-2.5 border-b border-border/30">
-          <Upload className="h-3.5 w-3.5 text-primary dark:text-foreground" />
-          <span className="text-xs font-semibold">Upload QR Images</span>
-        </div>
-        <div className="p-4">
-          <input ref={bulkFileInputRef} type="file" accept={ACCEPTED_EXTENSIONS} multiple className="hidden" onChange={handleBulkFileChange} />
-          <motion.div
-            onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop}
-            onClick={() => !isDecodingBulk && bulkFileInputRef.current?.click()}
-            className={`
-              relative cursor-pointer rounded-xl border-2 border-dashed p-5
-              transition-all duration-200 text-center
-              ${isDragOver ? 'border-amber-500 bg-amber-50/50 dark:bg-amber-950/20 scale-[1.02]' : 'border-border/60 hover:border-amber-400/60 hover:bg-muted/30'}
-              ${isDecodingBulk ? 'pointer-events-none opacity-60' : ''}
-            `}
-          >
-            {isDecodingBulk ? (
-              <div className="flex flex-col items-center gap-3">
-                <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1.5, ease: 'linear' }}>
-                  <RefreshCw className="h-8 w-8 text-amber-500" />
-                </motion.div>
-                <div className="space-y-1.5 w-full max-w-[200px]">
-                  <Progress value={(decodeProgress.current / decodeProgress.total) * 100} className="h-1.5" />
-                  <p className="text-xs text-muted-foreground">Decoding {decodeProgress.current} / {decodeProgress.total}...</p>
-                </div>
-              </div>
-            ) : (
-              <div className="flex flex-col items-center gap-2">
-                <div className="h-12 w-12 rounded-full bg-amber-100 dark:bg-amber-950/40 flex items-center justify-center">
-                  <FileImageLucide className="h-5 w-5 text-amber-600 dark:text-amber-400" />
-                </div>
-                <div className="space-y-0.5">
-                  <p className="text-sm font-medium text-foreground">Drop multiple QR images or click to browse</p>
-                  <p className="text-[10px] text-muted-foreground">Each image will be decoded and added as a separate item</p>
-                </div>
-              </div>
-            )}
-          </motion.div>
-        </div>
-      </div>
-
-      {/* Items List */}
-      <div className="rounded-xl border border-border/40 bg-muted/10 overflow-hidden">
-        <div className="flex items-center justify-between px-4 py-2.5 border-b border-border/30">
-          <span className="text-xs font-semibold">Items</span>
-          <div className="flex items-center gap-1">
-            <Button variant="outline" size="sm" onClick={() => setCsvMode(!csvMode)} className="text-[10px] h-7 gap-1">
-              <Upload className="h-3 w-3" /> CSV
-            </Button>
-            <Button variant="outline" size="sm" onClick={addItem} className="text-[10px] h-7 gap-1">
-              <Plus className="h-3 w-3" /> Add
-            </Button>
-          </div>
-        </div>
-        <div className="p-4 space-y-2">
-          <AnimatePresence>
-            {csvMode && (
-              <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="space-y-2">
-                <Textarea placeholder="Paste CSV data: label,content,password (one per line)" value={csvText} onChange={(e) => setCsvText(e.target.value)} className="min-h-[80px] text-xs font-mono" />
-                <Button size="sm" onClick={handleParseCSV} className="w-full text-xs gap-1"><Upload className="h-3 w-3" /> Import CSV</Button>
-              </motion.div>
-            )}
-          </AnimatePresence>
-
-          {bulkItems.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground">
-              <Layers className="h-8 w-8 mx-auto mb-2 opacity-30" />
-              <p className="text-xs">No items yet. Upload QR images, add items, or import from CSV.</p>
+      {/* Scanner-style Upload Container — same as EncryptPanel */}
+      <div className="rounded-2xl overflow-hidden relative aspect-[7/4] shadow-lg shadow-black/5 dark:shadow-black/10 bg-card border-0">
+        <div
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+          onClick={() => !isProcessing && bulkFileInputRef.current?.click()}
+          className={`
+            absolute inset-0 flex flex-col items-center justify-center gap-2
+            cursor-pointer transition-all duration-300 p-3 sm:p-5
+            rounded-2xl border-2 border-dashed
+            ${isProcessing ? 'pointer-events-none cursor-wait' : ''}
+            ${isDragOver
+              ? 'border-primary bg-primary/5 dark:bg-primary/10'
+              : 'border-muted-foreground/25 bg-muted/20 hover:border-primary/60 hover:bg-primary/5 dark:bg-muted/10 dark:hover:border-primary/40 dark:hover:bg-primary/5'
+            }
+          `}
+          role="button"
+          tabIndex={0}
+          aria-label="Upload QR images"
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              bulkFileInputRef.current?.click();
+            }
+          }}
+        >
+          {isProcessing ? (
+            <div className="flex flex-col items-center gap-3 relative z-10">
+              {isDecodingBulk && decodeProgress.total > 1 ? (
+                <>
+                  <div className="h-8 w-8 rounded-lg border-[2px] border-muted-foreground/15 border-t-primary animate-spin" />
+                  <div className="space-y-1.5 w-full max-w-[200px]">
+                    <Progress value={(decodeProgress.current / decodeProgress.total) * 100} className="h-1.5" />
+                    <p className="text-[11px] text-muted-foreground">Decoding {decodeProgress.current} / {decodeProgress.total}...</p>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="h-8 w-8 rounded-lg border-[2px] border-muted-foreground/15 border-t-primary animate-spin" />
+                  <div className="text-center">
+                    <p className="text-[11px] font-bold text-foreground">Decoding...</p>
+                    <p className="text-[8px] text-muted-foreground mt-0.5">Analyzing QR code</p>
+                  </div>
+                </>
+              )}
             </div>
           ) : (
-            <div className="space-y-2 max-h-[300px] overflow-y-auto">
-              {bulkItems.map((item) => (
-                <div key={item.id} className="rounded-lg border border-border/40 p-2.5 space-y-2">
-                  <div className="flex items-center gap-2">
-                    <Input placeholder="Label" value={item.label} onChange={(e) => updateBulkItem(item.id, { label: e.target.value })} className="h-7 text-xs flex-1" />
-                    <div className="shrink-0">
-                      {item.status === 'done' && <Badge className="bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border-0 text-[10px] sm:text-[9px] gap-0.5"><Check className="h-2.5 w-2.5" /> Done</Badge>}
-                      {item.status === 'encrypting' && <Badge className="bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground border-0 text-[10px] sm:text-[9px] gap-0.5"><RefreshCw className="h-2.5 w-2.5 animate-spin" /> Working</Badge>}
-                      {item.status === 'error' && <Badge className="bg-red-100 text-red-700 dark:bg-red-950/40 dark:text-red-300 border-0 text-[10px] sm:text-[9px] gap-0.5"><AlertTriangle className="h-2.5 w-2.5" /> Error</Badge>}
-                    </div>
-                    <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={() => removeBulkItem(item.id)}>
-                      <X className="h-3 w-3" />
-                    </Button>
-                  </div>
-                  <Input placeholder="Content to encrypt" value={item.data} onChange={(e) => updateBulkItem(item.id, { data: e.target.value })} className="h-7 text-xs" />
-                  {!useSamePassword && (
-                    <Input placeholder="Password for this item" value={item.password} onChange={(e) => updateBulkItem(item.id, { password: e.target.value })} className="h-7 text-xs" type="password" />
-                  )}
-                  {item.error && <p className="text-[10px] text-red-600 dark:text-red-400">{item.error}</p>}
+            <div className="flex flex-col items-center gap-1.5 relative z-10">
+              {/* Folder + Upload Arrow Icon — same as EncryptPanel */}
+              <motion.div
+                animate={isDragOver ? { y: [0, -3, 0], scale: 1.05 } : { y: 0, scale: 1 }}
+                transition={isDragOver ? { duration: 0.6, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.2 }}
+                className="relative"
+              >
+                <div className={`h-8 w-10 sm:h-9 sm:w-11 rounded-md flex items-center justify-center transition-all duration-200 ${
+                  isDragOver
+                    ? 'bg-primary shadow-lg shadow-primary/30'
+                    : 'bg-primary/10 dark:bg-primary/20 border border-primary/20 dark:border-primary/30'
+                }`}>
+                  <svg width="18" height="14" viewBox="0 0 28 24" fill="none" className="sm:w-5 sm:h-4">
+                    <path d="M2 4C2 2.89543 2.89543 2 4 2H10L12 5H24C25.1046 5 26 5.89543 26 7V20C26 21.1046 25.1046 22 24 22H4C2.89543 22 2 21.1046 2 20V4Z" className={isDragOver ? 'fill-primary' : 'fill-primary/60 dark:fill-primary/70'} />
+                    <path d="M2 8H26V20C26 21.1046 25.1046 22 24 22H4C2.89543 22 2 21.1046 2 20V8Z" className={isDragOver ? 'fill-primary/80' : 'fill-primary/30 dark:fill-primary/50'} />
+                  </svg>
                 </div>
-              ))}
+                <div className={`absolute -top-1 -right-1 h-4 w-4 sm:h-[18px] sm:w-[18px] rounded-full flex items-center justify-center shadow-sm transition-colors duration-200 ${
+                  isDragOver ? 'bg-primary shadow-primary/40' : 'bg-primary shadow-primary/20'
+                }`}>
+                  <Upload className="h-2 w-2 sm:h-2.5 sm:w-2.5 text-primary-foreground" />
+                </div>
+              </motion.div>
+
+              <div className="text-center">
+                <p className="text-xs sm:text-sm font-bold text-foreground leading-snug">
+                  {isDragOver ? 'Drop QR images here' : 'Drop QR images here, or browse'}
+                </p>
+                <div className="flex items-center justify-center gap-1 mt-1 text-[10px] sm:text-[11px] text-muted-foreground">
+                  <span>or paste</span>
+                  <kbd className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">Ctrl</kbd>
+                  <span className="text-muted-foreground/60">/</span>
+                  <kbd className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">⌘</kbd>
+                  <span className="text-muted-foreground/60">+</span>
+                  <kbd className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">V</kbd>
+                </div>
+                <p className="text-[8px] sm:text-[9px] text-muted-foreground/70 mt-1">
+                  Multiple images — decoded & encrypted together
+                </p>
+              </div>
             </div>
           )}
         </div>
       </div>
-
-      {/* Progress */}
-      <AnimatePresence>
-        {(isBulkProcessing || bulkProgress > 0) && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-1.5">
-            <Progress value={bulkProgress} className="h-2" />
-            <p className="text-[10px] text-muted-foreground text-center">
-              {isBulkProcessing ? `Processing... ${bulkProgress}%` : `Complete: ${doneCount} done, ${errorCount} errors`}
-            </p>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Process Button */}
-      <Button
-        onClick={handleProcessAll}
-        disabled={isBulkProcessing || bulkItems.length === 0}
-        className="w-full h-12 text-sm font-semibold gap-2 bg-primary text-primary-foreground shadow-lg shadow-primary/25 disabled:opacity-50"
-        size="lg"
-      >
-        {isBulkProcessing ? (
-          <>
-            <RefreshCw className="h-4 w-4 animate-spin" /> Encrypting... {bulkProgress}%
-          </>
-        ) : (
-          <>
-            <Shield className="h-4 w-4" /> Encrypt All ({bulkItems.length} items)
-          </>
-        )}
-      </Button>
     </div>
   );
 }
@@ -1963,15 +1853,43 @@ export default function QRProtectApp() {
   const bulkItems = useProtectStore((s) => s.bulkItems);
   const [showReset, setShowReset] = useState(false);
 
-  // Three sub-states in the side-by-side layout:
+  // Four sub-states in the side-by-side layout:
   // 1. Setup step: Single QR decoded from upload → show password + encrypt form
   // 2. Bulk setup step: Bulk QRs decoded from upload → show bulk items + password + encrypt all
   // 3. Download step: Single encryption done → show QR preview + download controls
+  // 4. Bulk download step: All bulk items encrypted → show bulk QRs + download all
   const isSetupStep = activeTab === 'encrypt' && decodedFromUpload && !encryptedPayload;
-  const isBulkSetupStep = activeTab === 'encrypt' && bulkSetupFromUpload && bulkItems.length > 0;
+  const isBulkSetupStep = (activeTab === 'encrypt' || activeTab === 'bulk') && bulkSetupFromUpload && bulkItems.length > 0;
   const isDownloadStep = activeTab === 'encrypt' && !!encryptedPayload;
+  const bulkDoneCount = bulkItems.filter(i => i.status === 'done').length;
+  const allBulkDone = bulkDoneCount === bulkItems.length && bulkItems.length > 0;
+  const isBulkDownloadStep = (activeTab === 'encrypt' || activeTab === 'bulk') && bulkSetupFromUpload && allBulkDone;
   // When any full-view step is active, use the side-by-side layout
-  const isFullViewStep = isSetupStep || isDownloadStep || isBulkSetupStep;
+  const isFullViewStep = isSetupStep || isDownloadStep || isBulkSetupStep || isBulkDownloadStep;
+
+  // Download all encrypted bulk QRs as PNGs
+  const handleBulkDownloadAll = useCallback(async () => {
+    const doneItems = bulkItems.filter(i => i.status === 'done' && i.encryptedPayload);
+    if (doneItems.length === 0) return;
+    const QRCode = (await import('qrcode')).default;
+    const qrCustomization = useProtectStore.getState().qrCustomization;
+    for (const item of doneItems) {
+      try {
+        const payload = item.encryptedPayload;
+        if (!payload) continue;
+        const dataUrl = await QRCode.toDataURL(payload, {
+          width: Math.min(qrCustomization.size, 1024),
+          margin: qrCustomization.margin,
+          errorCorrectionLevel: qrCustomization.errorCorrection,
+          color: { dark: qrCustomization.fgColor, light: qrCustomization.bgColor === 'transparent' ? '#ffffff' : qrCustomization.bgColor },
+        });
+        downloadDataUrl(dataUrl, `${item.label || 'qr-protected'}.png`);
+      } catch {
+        // Skip failed downloads
+      }
+    }
+    toast.success(`Downloaded ${doneItems.length} encrypted QR code${doneItems.length > 1 ? 's' : ''}`);
+  }, [bulkItems]);
 
   const handleReset = useCallback(() => {
     resetAll();
@@ -1995,6 +1913,8 @@ export default function QRProtectApp() {
                   <QRPreviewPanel showcase />
                 ) : (isSetupStep || isBulkSetupStep) ? (
                   <UploadShowcasePanel />
+                ) : isBulkDownloadStep ? (
+                  <UploadShowcasePanel />
                 ) : null}
               </div>
             </div>
@@ -2010,6 +1930,20 @@ export default function QRProtectApp() {
                         <RotateCcw className="h-3.5 w-3.5" /> Start Over
                       </Button>
                     </div>
+                  </>
+                ) : isBulkDownloadStep ? (
+                  <>
+                    <BulkQRPreviewPanel />
+                    <Button
+                      onClick={handleBulkDownloadAll}
+                      className="w-full h-12 text-sm font-semibold gap-2 bg-primary text-primary-foreground shadow-lg shadow-primary/25"
+                      size="lg"
+                    >
+                      <Download className="h-4 w-4" /> Download All ({bulkDoneCount} QRs)
+                    </Button>
+                    <Button variant="outline" onClick={() => { resetAll(); }} className="gap-1.5 text-xs w-full">
+                      <RotateCcw className="h-3.5 w-3.5" /> Start Over
+                    </Button>
                   </>
                 ) : isBulkSetupStep ? (
                   <BulkSetupPanel />
@@ -2027,6 +1961,8 @@ export default function QRProtectApp() {
                   <QRPreviewPanel showcase />
                 ) : (isSetupStep || isBulkSetupStep) ? (
                   <UploadShowcasePanel />
+                ) : isBulkDownloadStep ? (
+                  <UploadShowcasePanel />
                 ) : null}
               </div>
               {/* Controls area — scrolls within remaining space */}
@@ -2042,6 +1978,20 @@ export default function QRProtectApp() {
                           <RotateCcw className="h-3.5 w-3.5" /> Start Over
                         </Button>
                       </div>
+                    </>
+                  ) : isBulkDownloadStep ? (
+                    <>
+                      <BulkQRPreviewPanel />
+                      <Button
+                        onClick={handleBulkDownloadAll}
+                        className="w-full h-12 text-sm font-semibold gap-2 bg-primary text-primary-foreground shadow-lg shadow-primary/25"
+                        size="lg"
+                      >
+                        <Download className="h-4 w-4" /> Download All ({bulkDoneCount} QRs)
+                      </Button>
+                      <Button variant="outline" onClick={() => { resetAll(); }} className="gap-1.5 text-xs w-full">
+                        <RotateCcw className="h-3.5 w-3.5" /> Start Over
+                      </Button>
                     </>
                   ) : isBulkSetupStep ? (
                     <BulkSetupPanel />
@@ -2134,12 +2084,7 @@ export default function QRProtectApp() {
                   transition={{ duration: 0.15 }}
                 >
                   {activeTab === 'encrypt' && <EncryptPanel />}
-                  {activeTab === 'bulk' && (
-                    <div className="space-y-4">
-                      <BulkEncryptPanel />
-                      <BulkQRPreviewPanel />
-                    </div>
-                  )}
+                  {activeTab === 'bulk' && <BulkEncryptPanel />}
                 </motion.div>
               </AnimatePresence>
 
