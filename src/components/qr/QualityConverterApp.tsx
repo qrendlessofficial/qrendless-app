@@ -34,8 +34,6 @@ import {
   processFilesForConversion,
   regenerateItem,
   cancelBulkProcessing,
-  applySettingsToAllItems,
-  cancelApplyAll,
   detectType,
   getTypeEmoji,
 } from '@/lib/qr-processing-engine';
@@ -481,6 +479,16 @@ const QRShowcase = memo(function QRShowcase({ item }: { item: ConverterItem }) {
   const doneItemCount = useConverterStore((s) => s.items.reduce((acc, i) => i.status === 'done' ? acc + 1 : acc, 0));
   const hasMultiple = doneItemCount > 1;
 
+  // Carousel state — mirrors Bulk QR's SingleQRCarousel pattern
+  const carouselRef = useRef<HTMLDivElement>(null);
+  const isDragging = useRef(false);
+  const startX = useRef(0);
+  const [activeCarouselIdx, setActiveCarouselIdx] = useState(0);
+
+  // Get done items for carousel (subscribe reactively so carousel re-renders when items change)
+  const doneItems = useConverterStore(useShallow((s) => s.items.filter(i => i.status === 'done')));
+  const carouselTotal = doneItems.length;
+
   const isMobile = useIsMobile();
   const [zoomOpen, setZoomOpen] = useState(false);
   const [zoomDataUrl, setZoomDataUrl] = useState<string | null>(null);
@@ -567,6 +575,69 @@ const QRShowcase = memo(function QRShowcase({ item }: { item: ConverterItem }) {
     }
   }, [item.hqBlobKey]);
 
+  // ── Carousel navigation (mirrors Bulk QR's SingleQRCarousel) ──
+  const goToSlide = useCallback((idx: number) => {
+    const clamped = Math.max(0, Math.min(carouselTotal - 1, idx));
+    setActiveCarouselIdx(clamped);
+    // Update selectedItemId in store so SettingsPanel shows the right item
+    const targetItem = doneItems[clamped];
+    if (targetItem) setSelectedItemId(targetItem.id);
+    if (carouselRef.current) {
+      const child = carouselRef.current.children[clamped] as HTMLElement;
+      if (child) {
+        carouselRef.current.scrollTo({ left: child.offsetLeft, behavior: 'smooth' });
+      }
+    }
+  }, [carouselTotal, doneItems, setSelectedItemId]);
+
+  const goPrev = useCallback(() => goToSlide(activeCarouselIdx - 1), [activeCarouselIdx, goToSlide]);
+  const goNext = useCallback(() => goToSlide(activeCarouselIdx + 1), [activeCarouselIdx, goToSlide]);
+
+  // Sync active index from scroll position
+  const handleCarouselScroll = useCallback(() => {
+    if (!carouselRef.current) return;
+    const container = carouselRef.current;
+    const scrollLeft = container.scrollLeft;
+    const childWidth = container.children[0]?.clientWidth || container.clientWidth;
+    const newIdx = Math.round(scrollLeft / childWidth);
+    if (newIdx !== activeCarouselIdx && newIdx >= 0 && newIdx < carouselTotal) {
+      setActiveCarouselIdx(newIdx);
+      const targetItem = doneItems[newIdx];
+      if (targetItem) setSelectedItemId(targetItem.id);
+    }
+  }, [activeCarouselIdx, carouselTotal, doneItems, setSelectedItemId]);
+
+  // Swipe support (mirrors Bulk QR — 40px threshold, touchAction: pan-y)
+  const handlePointerDown = useCallback((e: React.PointerEvent) => {
+    isDragging.current = true;
+    startX.current = e.clientX;
+  }, []);
+
+  const handlePointerUp = useCallback((e: React.PointerEvent) => {
+    if (!isDragging.current) return;
+    isDragging.current = false;
+    const diff = e.clientX - startX.current;
+    if (Math.abs(diff) > 40) {
+      if (diff < 0) goNext();
+      else goPrev();
+    }
+  }, [goNext, goPrev]);
+
+  // Keep activeCarouselIdx synced with selectedItemId when it changes externally (e.g. from settings panel)
+  useEffect(() => {
+    if (!hasMultiple) return;
+    const idx = doneItems.findIndex(i => i.id === selectedItemId);
+    if (idx >= 0 && idx !== activeCarouselIdx) {
+      requestAnimationFrame(() => {
+        setActiveCarouselIdx(idx);
+        if (carouselRef.current) {
+          const child = carouselRef.current.children[idx] as HTMLElement;
+          if (child) carouselRef.current.scrollTo({ left: child.offsetLeft, behavior: 'smooth' });
+        }
+      });
+    }
+  }, [selectedItemId, hasMultiple, doneItems]);
+
   return (
     <div className="flex flex-col items-center justify-center w-full h-full relative overflow-hidden py-0 sm:py-4" aria-label="Enhanced QR code showcase preview">
       {!isMobile && (
@@ -588,35 +659,13 @@ const QRShowcase = memo(function QRShowcase({ item }: { item: ConverterItem }) {
           <Badge className={`bg-amber-400/20 text-amber-100 border-amber-400/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}><Loader2 className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'} animate-spin`} />{item.status === 'decoding' ? 'DECODING' : 'ENHANCING'}</Badge>
         )}
         <Badge className={`bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground border-primary/30 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}><FileOutput className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />{outputFormat.toUpperCase()}</Badge>
+        {hasMultiple && (
+          <Badge className={`bg-white/15 text-white border-white/20 gap-0.5 backdrop-blur-sm shadow-sm ${isMobile ? 'text-[7px] px-1 py-0' : 'text-[10px]'}`}><Layers className={`${isMobile ? 'h-1.5 w-1.5' : 'h-2.5 w-2.5'}`} />{activeCarouselIdx + 1}/{carouselTotal}</Badge>
+        )}
       </div>
 
-      {/* Multi-item selector — horizontal on mobile */}
-      {hasMultiple && isMobile && (
-        <div className="shrink-0 relative z-10 flex items-center gap-1 w-full max-w-[280px] overflow-x-auto scrollbar-none pb-1 px-4">
-          {useConverterStore.getState().items.filter(i => i.status === 'done').map((i) => (
-            <button key={i.id} onClick={() => setSelectedItemId(i.id)} aria-label={`Select ${i.fileName}`}
-              className={`shrink-0 h-8 w-8 rounded-lg border-2 overflow-hidden transition-all ${selectedItemId === i.id ? 'border-primary/40 shadow-md shadow-primary/20' : 'border-white/20 hover:border-primary/30/40'}`}>
-              {i.previewDataUrl && <img src={i.previewDataUrl} alt={i.fileName} width={32} height={32} className="w-full h-full object-contain" />}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {/* QR Code Box */}
-      <div ref={containerRef} className={`relative z-10 flex items-center justify-center w-full flex-1 min-h-0 ${isMobile ? 'px-3' : 'px-3 sm:px-6'} ${hasMultiple && !isMobile ? 'gap-2' : ''}`}>
-        {/* Left sidebar — vertical bulk selector (desktop) */}
-        {hasMultiple && !isMobile && (
-          <div className="shrink-0 flex flex-col gap-1.5 max-h-full overflow-y-auto scrollbar-thin py-1 w-[52px]">
-            {useConverterStore.getState().items.filter(i => i.status === 'done').map((i) => (
-              <button key={i.id} onClick={() => setSelectedItemId(i.id)} aria-label={`Select ${i.fileName}`}
-                className={`shrink-0 w-11 h-11 rounded-lg border-2 overflow-hidden transition-all hover:scale-105 ${selectedItemId === i.id ? 'border-primary/40 shadow-md shadow-primary/20 ring-1 ring-primary/50' : 'border-white/15 hover:border-primary/30/40'}`}
-                title={i.fileName}>
-                {i.previewDataUrl && <img src={i.previewDataUrl} alt={i.fileName} width={44} height={44} className="w-full h-full object-contain p-0.5" />}
-              </button>
-            ))}
-          </div>
-        )}
-
+      {/* QR Code Box — single item OR carousel slider */}
+      <div ref={containerRef} className={`relative z-10 flex items-center justify-center w-full flex-1 min-h-0 ${isMobile ? 'px-3' : 'px-3 sm:px-6'}`}>
         <div className="relative flex items-center justify-center overflow-hidden" style={{
           width: `${boxPercent}%`,
           maxWidth: isMobile ? `${mobileMaxWidthPx}px` : '380px',
@@ -631,39 +680,105 @@ const QRShowcase = memo(function QRShowcase({ item }: { item: ConverterItem }) {
               : 'rgba(255,255,255,0.04)',
           }} />
 
-          {compareMode && item.status === 'done' && item.previewDataUrl && item.originalDataUrl ? (
-            <div className="relative w-[88%] h-[88%]">
-              <ComparisonSlider originalUrl={item.originalDataUrl} enhancedUrl={item.previewDataUrl} />
-            </div>
-          ) : (
-            <div className="relative flex items-center justify-center" style={{ width: '88%', height: '88%', transition: 'width 120ms ease-out, height 120ms ease-out' }}>
-              {item.status === 'done' && item.previewDataUrl && !isMobile && (
-                <div className="absolute inset-[-6px] rounded-2xl bg-white/5 blur-lg pointer-events-none" />
+          {/* Carousel mode: multiple items with swipe + arrows */}
+          {hasMultiple ? (
+            <>
+              {/* Left arrow */}
+              {activeCarouselIdx > 0 && (
+                <button
+                  onClick={goPrev}
+                  className="absolute left-0 z-10 h-6 w-6 sm:h-8 sm:w-8 rounded-full bg-black/20 dark:bg-white/10 backdrop-blur-sm flex items-center justify-center text-white/80 hover:bg-black/30 dark:hover:bg-white/20 transition-all shadow-md"
+                  aria-label="Previous QR"
+                >
+                  <ChevronLeft className="h-3 w-3 sm:h-4 sm:w-4" />
+                </button>
               )}
-              <div className="relative w-full h-full rounded-xl shadow-2xl shadow-black/20 overflow-hidden border border-white/20" style={{ backgroundColor: outputFormat === 'png-transparent' ? 'transparent' : backgroundColor }}>
-                {displayImageUrl ? (
-                  <img key={item.id} src={displayImageUrl} alt={item.status === 'done' ? 'Enhanced QR code' : 'Original QR code'} width={512} height={512} className="w-full h-full object-contain p-1.5 sm:p-2.5" style={{ imageRendering: 'crisp-edges', opacity: item.status === 'decoding' ? 0.5 : item.status === 'converting' ? 0.7 : 1, transition: 'opacity 200ms ease-out' }} draggable={false} />
-                ) : item.status === 'error' ? (
-                  <div className="flex flex-col items-center justify-center gap-2 h-full"><AlertCircle className="h-8 w-8 text-red-300" /><span className="text-xs text-red-300">Failed</span></div>
-                ) : (
-                  <div className="flex flex-col items-center justify-center gap-1.5 text-white/30 h-full p-2" role="status" aria-live="polite"><QrCode className="h-8 w-8" /><span className="text-[9px] text-center">Processing...</span></div>
-                )}
-                {(item.status === 'decoding' || item.status === 'converting') && displayImageUrl && (
-                  <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none">
-                    <div className="flex items-center gap-1.5 bg-black/50 backdrop-blur-sm rounded-full px-3 py-1.5">
-                      <Loader2 className="h-3.5 w-3.5 text-primary animate-spin" />
-                      <span className="text-[10px] font-medium text-white/90">{item.status === 'decoding' ? 'Decoding' : 'Enhancing'}</span>
-                    </div>
-                  </div>
-                )}
+
+              {/* Scroll container — all items in horizontal flex */}
+              <div
+                className="absolute inset-0 overflow-hidden"
+                ref={carouselRef}
+                onScroll={handleCarouselScroll}
+                onPointerDown={handlePointerDown}
+                onPointerUp={handlePointerUp}
+                style={{ touchAction: 'pan-y' }}
+              >
+                <div className="flex h-full" style={{ width: `${carouselTotal * 100}%` }}>
+                  {doneItems.map((carouselItem, idx) => {
+                    const src = carouselItem.previewDataUrl || carouselItem.originalDataUrl;
+                    return (
+                      <div
+                        key={carouselItem.id}
+                        className="flex-shrink-0 flex items-center justify-center h-full"
+                        style={{ width: `${100 / carouselTotal}%` }}
+                      >
+                        <div className="relative w-[88%] h-[88%]" style={{ transition: 'width 120ms ease-out, height 120ms ease-out' }}>
+                          {idx === activeCarouselIdx && !isMobile && carouselItem.previewDataUrl && (
+                            <div className="absolute inset-[-6px] rounded-2xl bg-white/5 blur-lg pointer-events-none" />
+                          )}
+                          <div className="relative w-full h-full rounded-xl shadow-2xl shadow-black/20 overflow-hidden border border-white/20" style={{ backgroundColor: outputFormat === 'png-transparent' ? 'transparent' : backgroundColor }}>
+                            {src ? (
+                              <img src={src} alt={carouselItem.status === 'done' ? `Enhanced QR ${idx + 1}` : 'Original QR code'} width={512} height={512} className="w-full h-full object-contain p-1.5 sm:p-2.5" style={{ imageRendering: 'crisp-edges', opacity: carouselItem.status === 'decoding' ? 0.5 : carouselItem.status === 'converting' ? 0.7 : 1, transition: 'opacity 200ms ease-out' }} draggable={false} />
+                            ) : (
+                              <div className="flex flex-col items-center justify-center gap-1.5 text-white/30 h-full p-2" role="status" aria-live="polite"><QrCode className="h-8 w-8" /><span className="text-[9px] text-center">Processing...</span></div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
-              {item.status === 'done' && item.previewDataUrl && (
-                <div className="absolute -bottom-1 -right-1 sm:-bottom-2 sm:-right-2 flex items-center gap-0.5 sm:gap-1 bg-white/95 dark:bg-slate-800/95 backdrop-blur-sm border border-white/50 rounded-lg px-1 sm:px-2 py-0 sm:py-1 shadow-lg z-10">
-                  <span className="text-[9px] sm:text-[10px] font-bold text-primary dark:text-foreground tabular-nums">{sizeInfo.label}</span>
-                  <span className="text-[7px] sm:text-[8px] text-muted-foreground tabular-nums hidden sm:inline">{downloadSize}px</span>
+
+              {/* Right arrow */}
+              {activeCarouselIdx < carouselTotal - 1 && (
+                <button
+                  onClick={goNext}
+                  className="absolute right-0 z-10 h-6 w-6 sm:h-8 sm:w-8 rounded-full bg-black/20 dark:bg-white/10 backdrop-blur-sm flex items-center justify-center text-white/80 hover:bg-black/30 dark:hover:bg-white/20 transition-all shadow-md"
+                  aria-label="Next QR"
+                >
+                  <ChevronRight className="h-3 w-3 sm:h-4 sm:w-4" />
+                </button>
+              )}
+            </>
+          ) : (
+            /* Single item mode — unchanged */
+            <>
+              {compareMode && item.status === 'done' && item.previewDataUrl && item.originalDataUrl ? (
+                <div className="relative w-[88%] h-[88%]">
+                  <ComparisonSlider originalUrl={item.originalDataUrl} enhancedUrl={item.previewDataUrl} />
+                </div>
+              ) : (
+                <div className="relative flex items-center justify-center" style={{ width: '88%', height: '88%', transition: 'width 120ms ease-out, height 120ms ease-out' }}>
+                  {item.status === 'done' && item.previewDataUrl && !isMobile && (
+                    <div className="absolute inset-[-6px] rounded-2xl bg-white/5 blur-lg pointer-events-none" />
+                  )}
+                  <div className="relative w-full h-full rounded-xl shadow-2xl shadow-black/20 overflow-hidden border border-white/20" style={{ backgroundColor: outputFormat === 'png-transparent' ? 'transparent' : backgroundColor }}>
+                    {displayImageUrl ? (
+                      <img key={item.id} src={displayImageUrl} alt={item.status === 'done' ? 'Enhanced QR code' : 'Original QR code'} width={512} height={512} className="w-full h-full object-contain p-1.5 sm:p-2.5" style={{ imageRendering: 'crisp-edges', opacity: item.status === 'decoding' ? 0.5 : item.status === 'converting' ? 0.7 : 1, transition: 'opacity 200ms ease-out' }} draggable={false} />
+                    ) : item.status === 'error' ? (
+                      <div className="flex flex-col items-center justify-center gap-2 h-full"><AlertCircle className="h-8 w-8 text-red-300" /><span className="text-xs text-red-300">Failed</span></div>
+                    ) : (
+                      <div className="flex flex-col items-center justify-center gap-1.5 text-white/30 h-full p-2" role="status" aria-live="polite"><QrCode className="h-8 w-8" /><span className="text-[9px] text-center">Processing...</span></div>
+                    )}
+                    {(item.status === 'decoding' || item.status === 'converting') && displayImageUrl && (
+                      <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none">
+                        <div className="flex items-center gap-1.5 bg-black/50 backdrop-blur-sm rounded-full px-3 py-1.5">
+                          <Loader2 className="h-3.5 w-3.5 text-primary animate-spin" />
+                          <span className="text-[10px] font-medium text-white/90">{item.status === 'decoding' ? 'Decoding' : 'Enhancing'}</span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                  {item.status === 'done' && item.previewDataUrl && (
+                    <div className="absolute -bottom-1 -right-1 sm:-bottom-2 sm:-right-2 flex items-center gap-0.5 sm:gap-1 bg-white/95 dark:bg-slate-800/95 backdrop-blur-sm border border-white/50 rounded-lg px-1 sm:px-2 py-0 sm:py-1 shadow-lg z-10">
+                      <span className="text-[9px] sm:text-[10px] font-bold text-primary dark:text-foreground tabular-nums">{sizeInfo.label}</span>
+                      <span className="text-[7px] sm:text-[8px] text-muted-foreground tabular-nums hidden sm:inline">{downloadSize}px</span>
+                    </div>
+                  )}
                 </div>
               )}
-            </div>
+            </>
           )}
 
           <div className={`bg-black/25 backdrop-blur-sm border border-white/10 rounded-md z-10 flex items-center gap-0.5 ${isMobile ? 'absolute top-0.5 left-0.5 px-1 py-0' : 'absolute top-1 sm:top-1.5 left-1 sm:left-2 px-1 sm:px-1.5 py-0.5'}`}>
@@ -671,7 +786,7 @@ const QRShowcase = memo(function QRShowcase({ item }: { item: ConverterItem }) {
             <span className={`${isMobile ? 'text-[6px]' : 'text-[8px]'} font-semibold text-white/75`}>{printCategory.label}</span>
           </div>
 
-          {item.status === 'done' && item.previewDataUrl && (
+          {item.status === 'done' && item.previewDataUrl && !hasMultiple && (
             <button onClick={handleZoom} className="absolute top-2 right-2 z-20 h-7 w-7 rounded-lg bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center hover:bg-white/30 transition-colors" aria-label="Zoom in">
               <ZoomIn className="h-3.5 w-3.5 text-white" />
             </button>
@@ -679,7 +794,27 @@ const QRShowcase = memo(function QRShowcase({ item }: { item: ConverterItem }) {
         </div>
       </div>
 
-      {/* Bottom info strip (desktop only) */}
+      {/* Dot indicators (carousel mode only) */}
+      {hasMultiple && carouselTotal > 1 && (
+        <div className={`relative z-10 flex items-center justify-center gap-1 sm:gap-2 ${isMobile ? 'mt-0.5' : 'mt-2 sm:mt-3'}`}>
+          <div className="flex items-center gap-0.5 sm:gap-1">
+            {doneItems.map((_, idx) => (
+              <button
+                key={idx}
+                onClick={() => goToSlide(idx)}
+                className={`h-1 sm:h-1.5 rounded-full transition-all duration-300 ${
+                  idx === activeCarouselIdx
+                    ? 'w-4 sm:w-5 bg-primary'
+                    : 'w-1 sm:w-1.5 bg-muted-foreground/20 hover:bg-muted-foreground/40'
+                }`}
+                aria-label={`Go to QR ${idx + 1}`}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Bottom info strip (desktop only — shows info for current item) */}
       {item.status === 'done' && !isMobile && (
         <div className="relative z-10 flex flex-col items-center gap-1.5 sm:gap-2 w-full px-3 sm:px-6 mt-2 sm:mt-3">
           <div className="w-full max-w-[280px] sm:max-w-[300px]">
@@ -748,8 +883,6 @@ const AddMoreBar = memo(function AddMoreBar() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const clearItems = useConverterStore((s) => s.clearItems);
   const isBulkProcessing = useConverterStore((s) => s.isBulkProcessing);
-  const isApplyAllProcessing = useConverterStore((s) => s.isApplyAllProcessing);
-
   // Stable primitive selectors — avoid creating new arrays/objects
   const doneCount = useConverterStore((s) => s.items.reduce((acc, i) => i.status === 'done' ? acc + 1 : acc, 0));
   const totalCount = useConverterStore((s) => s.items.length);
@@ -763,12 +896,12 @@ const AddMoreBar = memo(function AddMoreBar() {
   });
 
   const handleAdd = useCallback((files: File[]) => {
-    if (isBulkProcessing || isApplyAllProcessing) {
+    if (isBulkProcessing) {
       toast.warning('Please wait for current processing to finish');
       return;
     }
     processFilesForConversion(files);
-  }, [isBulkProcessing, isApplyAllProcessing]);
+  }, [isBulkProcessing]);
 
   return (
     <div className="shrink-0 flex items-center gap-2">
@@ -777,8 +910,8 @@ const AddMoreBar = memo(function AddMoreBar() {
           <Layers className="h-2.5 w-2.5" />{doneCount}/{totalCount}
         </Badge>
       )}
-      <div className={`flex-1 h-9 rounded-lg border border-dashed border-border/30 bg-muted/5 flex items-center justify-center cursor-pointer hover:border-primary/40/40 hover:bg-muted/10 transition-all gap-1.5 ${isBulkProcessing || isApplyAllProcessing ? 'pointer-events-none opacity-50' : ''}`}
-        onClick={() => { if (!isBulkProcessing && !isApplyAllProcessing) fileInputRef.current?.click(); }}>
+      <div className={`flex-1 h-9 rounded-lg border border-dashed border-border/30 bg-muted/5 flex items-center justify-center cursor-pointer hover:border-primary/40/40 hover:bg-muted/10 transition-all gap-1.5 ${isBulkProcessing ? 'pointer-events-none opacity-50' : ''}`}
+        onClick={() => { if (!isBulkProcessing) fileInputRef.current?.click(); }}>
         <Plus className="h-3 w-3 text-muted-foreground" />
         <span className="text-[10px] font-semibold text-muted-foreground">Add more</span>
         <input ref={fileInputRef} type="file" accept=".png,.jpg,.jpeg,.webp,.gif,.bmp" multiple className="hidden" onChange={(e) => { const files = Array.from(e.target.files ?? []); if (files.length > 0) handleAdd(files); e.target.value = ''; }} />
@@ -789,7 +922,7 @@ const AddMoreBar = memo(function AddMoreBar() {
           <span className="text-[10px] font-medium text-muted-foreground">Compare</span>
         </label>
       )}
-      <Button variant="ghost" size="sm" onClick={clearItems} disabled={isBulkProcessing || isApplyAllProcessing} className="h-9 gap-1 text-[10px] text-muted-foreground hover:text-destructive shrink-0">
+      <Button variant="ghost" size="sm" onClick={clearItems} disabled={isBulkProcessing} className="h-9 gap-1 text-[10px] text-muted-foreground hover:text-destructive shrink-0">
         <Trash2 className="h-3 w-3" />Clear
       </Button>
     </div>
@@ -845,43 +978,7 @@ const BulkProgressOverlay = memo(function BulkProgressOverlay() {
   );
 });
 
-// ─── Apply All Progress Overlay ────────────────────────────────────────────────
 
-const ApplyAllProgressOverlay = memo(function ApplyAllProgressOverlay() {
-  const isApplyAllProcessing = useConverterStore((s) => s.isApplyAllProcessing);
-  const applyAllProgress = useConverterStore((s) => s.applyAllProgress);
-  const applyAllCurrentFile = useConverterStore((s) => s.applyAllCurrentFile);
-  const applyAllTotalFiles = useConverterStore((s) => s.applyAllTotalFiles);
-
-  const handleCancel = useCallback(() => {
-    cancelApplyAll();
-  }, []);
-
-  if (!isApplyAllProcessing) return null;
-
-  return (
-    <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-md">
-      <div className="bg-background/95 backdrop-blur-md border border-border shadow-2xl rounded-xl p-4">
-        <div className="flex items-center gap-3 mb-3">
-          <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-md">
-            <Sparkles className="h-4 w-4 text-white animate-pulse" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-xs font-bold text-foreground">Apply Settings to All</p>
-            <p className="text-[10px] text-muted-foreground">Enhancing {applyAllCurrentFile}/{applyAllTotalFiles} QR codes...</p>
-          </div>
-          <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">{applyAllProgress}%</span>
-          <Button variant="ghost" size="sm" onClick={handleCancel} className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive shrink-0">
-            <Square className="h-3 w-3" />
-          </Button>
-        </div>
-        <div className="h-2 rounded-full bg-muted overflow-hidden">
-          <motion.div className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-600" initial={{ width: 0 }} animate={{ width: `${applyAllProgress}%` }} transition={{ duration: 0.3 }} />
-        </div>
-      </div>
-    </motion.div>
-  );
-});
 
 // ─── Settings Panel (Right side — all controls) ──────────────────────────────
 
@@ -909,8 +1006,6 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
   const setEnhancementType = useConverterStore((s) => s.setEnhancementType);
   const enhanceHistory = useConverterStore((s) => s.enhanceHistory);
   const updateItem = useConverterStore((s) => s.updateItem);
-  const isApplyAllProcessing = useConverterStore((s) => s.isApplyAllProcessing);
-
   // Stable primitive selectors — no useShallow needed for primitives
   const doneItemsCount = useConverterStore((s) => s.items.reduce((acc, i) => i.status === 'done' ? acc + 1 : acc, 0));
   const totalItemsCount = useConverterStore((s) => s.items.length);
@@ -1175,14 +1270,6 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
     setDownloading(false);
   }, [item.hqBlobKey, item.originalDataUrl, filename, includeDate, info.extension]);
 
-  // Apply All handler — regenerates all done items with current settings
-  const handleApplyAll = useCallback(async () => {
-    const result = await applySettingsToAllItems();
-    if (result.completed > 0) {
-      toast.success(`Applied settings to ${result.completed} QR codes${result.failed > 0 ? ` (${result.failed} failed)` : ''}`);
-    }
-  }, []);
-
   // Copy handler
   const handleCopy = useCallback(async () => {
     if (!item.decodedContent) return;
@@ -1255,7 +1342,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
           {totalItemsCount > 1 && (
             <Badge variant="outline" className="text-[9px] gap-1 px-1.5 py-0.5"><Layers className="h-2.5 w-2.5" />{doneItemsCount}/{totalItemsCount}</Badge>
           )}
-          <Button variant="ghost" size="sm" onClick={clearItems} disabled={isBulkProcessing || isApplyAllProcessing} className="h-8 gap-1.5 text-[11px] px-2.5 text-muted-foreground hover:text-destructive"><Trash2 className="h-3.5 w-3.5" /></Button>
+          <Button variant="ghost" size="sm" onClick={clearItems} disabled={isBulkProcessing} className="h-8 gap-1.5 text-[11px] px-2.5 text-muted-foreground hover:text-destructive"><Trash2 className="h-3.5 w-3.5" /></Button>
         </div>
       </motion.div>
 
@@ -1279,7 +1366,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
             <PenTool className="h-3 w-3" />Edit Content<ChevronDown className="h-3 w-3 ml-auto transition-transform group-open:rotate-180" />
           </summary>
           <div className="mt-1.5 space-y-2">
-            <textarea value={item.decodedContent || ''} onChange={handleContentEdit} className="w-full h-20 rounded-lg border border-border/50 bg-background px-3 py-2 text-[12px] font-mono text-foreground focus:outline-none focus:ring-1 focus:ring-primary resize-y" placeholder="QR code content..." disabled={isBulkProcessing || isApplyAllProcessing} />
+            <textarea value={item.decodedContent || ''} onChange={handleContentEdit} className="w-full h-20 rounded-lg border border-border/50 bg-background px-3 py-2 text-[12px] font-mono text-foreground focus:outline-none focus:ring-1 focus:ring-primary resize-y" placeholder="QR code content..." disabled={isBulkProcessing} />
             <p className="text-[9px] text-muted-foreground">{emoji} {item.decodedType} · Edit content to regenerate QR in real-time</p>
           </div>
         </details>
@@ -1292,7 +1379,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
           {SIZE_PRESETS.map((preset) => {
             const isActive = downloadSize === preset.value;
             return (
-              <button key={preset.value} type="button" aria-pressed={isActive} onClick={() => setDownloadSize(preset.value)} disabled={isBulkProcessing || isApplyAllProcessing}
+              <button key={preset.value} type="button" aria-pressed={isActive} onClick={() => setDownloadSize(preset.value)} disabled={isBulkProcessing}
                 className={`flex flex-col items-center justify-center py-2 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${isActive ? 'border-primary bg-primary/10 dark:bg-primary/20' : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95 disabled:opacity-50'}`}>
                 <span className={`text-[12px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>{preset.label}</span>
                 <span className={`text-[8px] leading-tight tabular-nums ${isActive ? 'text-primary dark:text-foreground' : 'text-muted-foreground'}`}>{preset.value}px</span>
@@ -1302,13 +1389,13 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
         </div>
         <div className="flex items-center gap-2 mt-1.5">
           <div className="flex items-center gap-1.5 flex-1">
-            <Input type="number" value={sizeInput} onChange={(e) => { const raw = e.target.value; setSizeInput(raw); if (sizeDebounceRef.current) clearTimeout(sizeDebounceRef.current); const parsed = parseInt(raw, 10); if (!isNaN(parsed) && parsed >= 0 && parsed <= 4096) { setDownloadSize(parsed); } }} onBlur={() => { if (sizeDebounceRef.current) clearTimeout(sizeDebounceRef.current); commitSize(sizeInput); }} min={0} max={4096} className="h-7 text-[11px] tabular-nums w-[80px] sm:w-[90px] font-bold text-primary dark:text-foreground" aria-label="Custom size in pixels" disabled={isBulkProcessing || isApplyAllProcessing} />
+            <Input type="number" value={sizeInput} onChange={(e) => { const raw = e.target.value; setSizeInput(raw); if (sizeDebounceRef.current) clearTimeout(sizeDebounceRef.current); const parsed = parseInt(raw, 10); if (!isNaN(parsed) && parsed >= 0 && parsed <= 4096) { setDownloadSize(parsed); } }} onBlur={() => { if (sizeDebounceRef.current) clearTimeout(sizeDebounceRef.current); commitSize(sizeInput); }} min={0} max={4096} className="h-7 text-[11px] tabular-nums w-[80px] sm:w-[90px] font-bold text-primary dark:text-foreground" aria-label="Custom size in pixels" disabled={isBulkProcessing} />
             <span className="text-[10px] text-muted-foreground tabular-nums shrink-0">px</span>
             <span className="text-[9px] text-muted-foreground/60 tabular-nums shrink-0">({Math.round((downloadSize / 300) * 25.4)}mm)</span>
             {Math.round((downloadSize / 300) * 25.4) >= 25 ? <span className="text-[9px] text-emerald-600 dark:text-emerald-400 shrink-0">✓</span> : <span className="text-[9px] text-amber-500 shrink-0">⚠</span>}
           </div>
           {errorCorrection !== recommendECC(downloadSize) && (
-            <button type="button" onClick={() => setErrorCorrection(recommendECC(downloadSize))} disabled={isBulkProcessing || isApplyAllProcessing}
+            <button type="button" onClick={() => setErrorCorrection(recommendECC(downloadSize))} disabled={isBulkProcessing}
               className="text-[9px] font-bold px-2 py-0.5 rounded-full border border-primary text-primary dark:text-foreground bg-primary/5 dark:bg-primary/10 hover:opacity-80 transition-opacity shrink-0 disabled:opacity-50">
               Fix ECC → {recommendECC(downloadSize)}
             </button>
@@ -1323,7 +1410,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
               const isClosest = !isExact && !PRINT_PRESETS.some(p => Math.abs(downloadSize - mmToPx(p.mm)) < Math.abs(downloadSize - presetPx));
               const isActive = isExact || isClosest;
               return (
-                <button key={preset.id} type="button" aria-pressed={isExact} onClick={() => setDownloadSize(presetPx)} disabled={isBulkProcessing || isApplyAllProcessing}
+                <button key={preset.id} type="button" aria-pressed={isExact} onClick={() => setDownloadSize(presetPx)} disabled={isBulkProcessing}
                   className={`flex flex-col items-center justify-center py-1.5 sm:py-1 rounded-md border transition-all duration-100 min-h-[36px] sm:min-h-0 ${isActive ? 'border-primary bg-primary/5 dark:bg-primary/10' : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95 disabled:opacity-50'}`}>
                   <span className="text-[12px] sm:text-[11px] leading-none">{preset.emoji}</span>
                   <span className={`text-[8px] sm:text-[7px] font-bold leading-tight mt-0.5 ${isActive ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>{preset.name}</span>
@@ -1342,7 +1429,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
           {ECC_LEVELS.map((level) => {
             const isActive = errorCorrection === level.value;
             return (
-              <button key={level.value} type="button" aria-pressed={isActive} onClick={() => setErrorCorrection(level.value)} disabled={isBulkProcessing || isApplyAllProcessing}
+              <button key={level.value} type="button" aria-pressed={isActive} onClick={() => setErrorCorrection(level.value)} disabled={isBulkProcessing}
                 className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${isActive ? 'border-primary bg-primary/10 dark:bg-primary/20' : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95 disabled:opacity-50'}`}>
                 <span className={`text-[13px] font-bold leading-tight ${isActive ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>{level.label}</span>
                 <span className="text-[9px] sm:text-[8px] text-muted-foreground leading-tight">{level.percent}</span>
@@ -1359,7 +1446,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
           {ENHANCEMENT_LEVELS.map((level) => {
             const isActive = enhancementLevel === level.value;
             return (
-              <button key={level.value} type="button" aria-pressed={isActive} onClick={() => setEnhancementLevel(level.value)} disabled={isBulkProcessing || isApplyAllProcessing}
+              <button key={level.value} type="button" aria-pressed={isActive} onClick={() => setEnhancementLevel(level.value)} disabled={isBulkProcessing}
                 className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${isActive ? 'border-primary bg-primary/10 dark:bg-primary/20' : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95 disabled:opacity-50'}`}>
                 <span className={`text-[13px] font-bold leading-tight ${isActive ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>{level.label}</span>
                 <span className="text-[9px] sm:text-[8px] text-muted-foreground leading-tight">{level.desc}</span>
@@ -1377,7 +1464,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
             const isActive = enhancementType === type.value;
             const Icon = type.icon;
             return (
-              <button key={type.value} type="button" aria-pressed={isActive} onClick={() => setEnhancementType(type.value)} disabled={isBulkProcessing || isApplyAllProcessing}
+              <button key={type.value} type="button" aria-pressed={isActive} onClick={() => setEnhancementType(type.value)} disabled={isBulkProcessing}
                 className={`flex flex-col items-center justify-center gap-0.5 py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${isActive ? 'border-primary bg-primary/10 dark:bg-primary/20' : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95 disabled:opacity-50'}`}>
                 <Icon className={`h-3.5 w-3.5 shrink-0 ${isActive ? 'text-primary dark:text-foreground' : 'text-muted-foreground'}`} />
                 <span className={`text-[10px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>{type.label}</span>
@@ -1388,26 +1475,6 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
         </div>
       </div>
 
-      {/* Apply Settings to All — Batch enhancement button */}
-      {doneItemsCount >= 2 && (
-        <motion.div whileTap={{ scale: 0.97 }}>
-          <Button
-            onClick={handleApplyAll}
-            disabled={isBulkProcessing || isApplyAllProcessing}
-            className="w-full h-11 sm:h-10 rounded-xl text-[13px] sm:text-[12px] font-bold bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-500/25 hover:shadow-emerald-500/40 transition-all duration-200 disabled:opacity-50"
-          >
-            {isApplyAllProcessing ? (
-              <span className="flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" />Applying to All...</span>
-            ) : (
-              <span className="flex items-center gap-2"><Sparkles className="h-4 w-4" />Apply Settings to All {doneItemsCount} QRs</span>
-            )}
-          </Button>
-          <p className="text-[9px] sm:text-[8px] text-muted-foreground/60 mt-1 text-center">
-            Apply current enhancement, size, ECC & colors to every QR code at once
-          </p>
-        </motion.div>
-      )}
-
       {/* Format */}
       <div>
         <Label className="text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📥 Format</Label>
@@ -1416,7 +1483,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
             const Icon = fmt.icon;
             const isActive = outputFormat === fmt.key;
             return (
-              <button key={fmt.key} type="button" aria-pressed={isActive} onClick={() => setOutputFormat(fmt.key)} disabled={isBulkProcessing || isApplyAllProcessing}
+              <button key={fmt.key} type="button" aria-pressed={isActive} onClick={() => setOutputFormat(fmt.key)} disabled={isBulkProcessing}
                 className={`flex flex-col items-center justify-center gap-0.5 py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${isActive ? 'border-primary bg-primary/10 dark:bg-primary/20' : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95 disabled:opacity-50'}`}>
                 <Icon className={`h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 ${isActive ? 'text-primary dark:text-foreground' : fmt.color}`} />
                 <span className={`text-[10px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>{fmt.label}</span>
@@ -1438,13 +1505,13 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
         <div className="flex items-center justify-between mb-1">
           <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">🎨 Colors</Label>
           {(foregroundColor !== '#000000' || backgroundColor !== '#ffffff') && (
-            <button type="button" onClick={() => { setForegroundColor('#000000'); setBackgroundColor('#ffffff'); }} disabled={isBulkProcessing || isApplyAllProcessing}
+            <button type="button" onClick={() => { setForegroundColor('#000000'); setBackgroundColor('#ffffff'); }} disabled={isBulkProcessing}
               className="flex items-center gap-1 text-[10px] sm:text-[9px] font-medium text-primary dark:text-foreground hover:underline underline-offset-2 transition-colors min-h-[36px] min-w-[36px] disabled:opacity-50"><Trash2 className="h-2.5 w-2.5" />Reset</button>
           )}
         </div>
         <div className="flex items-center gap-4 sm:gap-3">
           <div className="flex items-center gap-2 min-h-[44px]">
-            <input type="color" value={foregroundColor} onChange={(e) => setForegroundColor(e.target.value)} className="h-10 w-12 sm:h-8 sm:w-10 rounded-lg border-2 border-border cursor-pointer" aria-label="Foreground color" disabled={isBulkProcessing || isApplyAllProcessing} />
+            <input type="color" value={foregroundColor} onChange={(e) => setForegroundColor(e.target.value)} className="h-10 w-12 sm:h-8 sm:w-10 rounded-lg border-2 border-border cursor-pointer" aria-label="Foreground color" disabled={isBulkProcessing} />
             <span className="text-[11px] sm:text-[9px] text-muted-foreground">FG</span>
           </div>
           <div className="flex items-center gap-2 min-h-[44px]">
@@ -1457,7 +1524,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
 
       {/* Filename */}
       <div className="flex flex-wrap items-center gap-2">
-        <Input type="text" value={filename} onChange={(e) => setFilename(e.target.value)} placeholder="qrendlesspro-qr-code" className="h-10 sm:h-8 text-[13px] sm:text-[11px] flex-1 min-w-[140px]" disabled={isBulkProcessing || isApplyAllProcessing} />
+        <Input type="text" value={filename} onChange={(e) => setFilename(e.target.value)} placeholder="qrendlesspro-qr-code" className="h-10 sm:h-8 text-[13px] sm:text-[11px] flex-1 min-w-[140px]" disabled={isBulkProcessing} />
         <span className="text-[10px] text-muted-foreground shrink-0 tabular-nums">{info.extension}</span>
         <label className="flex items-center gap-1.5 shrink-0 cursor-pointer min-h-[36px]">
           <Checkbox id="enhance-include-date" checked={includeDate} onCheckedChange={(checked) => setIncludeDate(checked === true)} className="h-3.5 w-3.5" />
@@ -1660,7 +1727,6 @@ export function QualityConverterApp() {
     <ConverterErrorBoundary>
       <div className={`w-full${itemCount > 0 ? ' h-full' : ''}`}>
         <AnimatePresence><BulkProgressOverlay /></AnimatePresence>
-        <AnimatePresence><ApplyAllProgressOverlay /></AnimatePresence>
 
         {itemCount === 0 ? (
           /* ── Empty State — Premium Landing ── */

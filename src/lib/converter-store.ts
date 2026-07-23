@@ -354,18 +354,6 @@ export interface ConverterState {
     totalChunks?: number;
   }) => void;
 
-  // Apply All state
-  isApplyAllProcessing: boolean;
-  applyAllProgress: number;
-  applyAllCurrentFile: number;
-  applyAllTotalFiles: number;
-  setApplyAllState: (state: {
-    isApplyAllProcessing?: boolean;
-    applyAllProgress?: number;
-    applyAllCurrentFile?: number;
-    applyAllTotalFiles?: number;
-  }) => void;
-
   // Reset
   resetAll: () => void;
 }
@@ -393,10 +381,6 @@ const initialState = {
   bulkTotalFiles: 0,
   currentChunk: 0,
   totalChunks: 0,
-  isApplyAllProcessing: false,
-  applyAllProgress: 0,
-  applyAllCurrentFile: 0,
-  applyAllTotalFiles: 0,
 };
 
 export const useConverterStore = create<ConverterState>((set, get) => ({
@@ -513,12 +497,6 @@ export const useConverterStore = create<ConverterState>((set, get) => ({
   totalChunks: 0,
   setBulkState: (bulkState) => set((prev) => ({ ...prev, ...bulkState })),
 
-  isApplyAllProcessing: false,
-  applyAllProgress: 0,
-  applyAllCurrentFile: 0,
-  applyAllTotalFiles: 0,
-  setApplyAllState: (applyAllState) => set((prev) => ({ ...prev, ...applyAllState })),
-
   resetAll: () => {
     // Clear all blob cache entries
     const keysToDelete: string[] = [];
@@ -546,9 +524,5 @@ createAutoSave(useConverterStore, 'qrendless-autosave-enhance', {
     'currentChunk',
     'totalChunks',
     'deviceSpeed',        // Re-benchmarked on each visit
-    'isApplyAllProcessing',
-    'applyAllProgress',
-    'applyAllCurrentFile',
-    'applyAllTotalFiles',
   ],
 });

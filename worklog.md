@@ -889,3 +889,46 @@ Stage Summary:
 - Progress overlay with cancel support during batch apply
 - All settings controls locked during apply-all processing to prevent conflicts
 - Emerald/teal gradient theme visually distinguishes from primary blue/indigo buttons
+
+---
+
+# Worklog - Task 1: Remove Apply All Settings Feature
+
+## Summary
+
+Removed the entire "Apply All Settings" feature from the Enhancer tool. This involved changes across 3 files:
+
+1. `src/lib/converter-store.ts` — Removed Apply All state fields, initial values, store implementation, setApplyAllState action, and auto-save exclusion entries
+2. `src/lib/qr-processing-engine.ts` — Removed `applySettingsToAllItems()` and `cancelApplyAll()` functions entirely
+3. `src/components/qr/QualityConverterApp.tsx` — Removed imports, AddMoreBar refs, ApplyAllProgressOverlay component, SettingsPanel refs, handleApplyAll callback, "Apply Settings to All" button UI block, and AnimatePresence rendering
+
+## Changes Made
+
+### 1. converter-store.ts
+
+- Removed `isApplyAllProcessing`, `applyAllProgress`, `applyAllCurrentFile`, `applyAllTotalFiles`, and `setApplyAllState` from the `ConverterState` interface
+- Removed initial state values: `isApplyAllProcessing: false`, `applyAllProgress: 0`, `applyAllCurrentFile: 0`, `applyAllTotalFiles: 0`
+- Removed store implementation values and `setApplyAllState` action
+- Removed auto-save exclusion entries: `'isApplyAllProcessing'`, `'applyAllProgress'`, `'applyAllCurrentFile'`, `'applyAllTotalFiles'`
+
+### 2. qr-processing-engine.ts
+
+- Removed the entire `applySettingsToAllItems()` function (68 lines)
+- Removed the entire `cancelApplyAll()` function (12 lines)
+- Cleaned up double blank lines after removal
+
+### 3. QualityConverterApp.tsx
+
+- Removed `applySettingsToAllItems` and `cancelApplyAll` from import block
+- In `AddMoreBar`: removed `isApplyAllProcessing` selector, changed `isBulkProcessing || isApplyAllProcessing` to `isBulkProcessing` in handleAdd guard, dependency array, className conditional, onClick guard, and Clear button disabled prop
+- Removed entire `ApplyAllProgressOverlay` component (memo function, ~37 lines)
+- In `SettingsPanel`: removed `isApplyAllProcessing` selector, replaced all 13+ occurrences of `disabled={isBulkProcessing || isApplyAllProcessing}` with `disabled={isBulkProcessing}`
+- Removed `handleApplyAll` callback entirely
+- Removed "Apply Settings to All" button UI block (motion.div with Button + description paragraph)
+- Removed `<AnimatePresence><ApplyAllProgressOverlay /></AnimatePresence>` rendering in main QualityConverterApp component
+
+## Verification
+
+- Ran `bun run lint 2>&1 | rg "isApplyAllProcessing|applyAll|ApplyAllProgress|cancelApplyAll|applySettingsToAll"` — no matches found (exit code 1 = clean)
+- Ran full `bun run lint` — no new errors from these changes
+- Dev server compiles successfully, all pages return 200
