@@ -1,0 +1,1533 @@
+     1→'use client';
+     2→
+     3→import { motion } from 'framer-motion';
+     4→import { useInViewViewport } from '@/lib/scroll-root-context';
+     5→import { QREndlessApp } from '@/components/qr/QREndlessApp';
+     6→import { useQRStore } from '@/lib/qr-store';
+     7→import { Badge } from '@/components/ui/badge';
+     8→import { Card, CardContent } from '@/components/ui/card';
+     9→import {
+    10→  Accordion,
+    11→  AccordionItem,
+    12→  AccordionTrigger,
+    13→  AccordionContent,
+    14→} from '@/components/ui/accordion';
+    15→import {
+    16→  Sliders,
+    17→  Ruler,
+    18→  FileDown,
+    19→  Palette,
+    20→  ImagePlus,
+    21→  Copy,
+    22→  Eye,
+    23→  Gauge,
+    24→  Maximize2,
+    25→  Shield,
+    26→  Settings,
+    27→  Type,
+    28→  BadgeCheck,
+    29→  Zap,
+    30→  Layers,
+    31→  CheckCircle2,
+    32→  Save,
+    33→  RotateCcw,
+    34→  Keyboard,
+    35→  Gift,
+    36→  Share2,
+    37→  Smartphone,
+    38→  Link,
+    39→  Wifi,
+    40→  CreditCard,
+    41→  User,
+    42→  Mail,
+    43→  Phone,
+    44→  MapPin,
+    45→  ArrowRight,
+    46→  Megaphone,
+    47→  UtensilsCrossed,
+    48→  ShoppingBag,
+    49→  HeartPulse,
+    50→  XCircle,
+    51→  QrCode,
+    52→  Download,
+    53→  Search,
+    54→  Building2,
+    55→  GraduationCap,
+    56→  Lock,
+    57→  Globe,
+    58→  Sparkles,
+    59→  Gamepad2,
+    60→  Bot,
+    61→  Cloud,
+    62→  Package,
+    63→  Car,
+    64→} from 'lucide-react';
+    65→import { fadeUp, staggerContainer, staggerChild } from '@/lib/animation-variants';
+    66→import PremiumFooter from '@/components/shared/PremiumFooter';
+    67→import { SectionWrapper } from '@/components/shared/SectionWrapper';
+    68→import { RelatedToolsSection } from '@/components/shared/RelatedToolsSection';
+    69→import { QRDemoImageHero } from '@/components/shared/QRDemoImageHero';
+    70→
+    71→// ─── Section Header ──────────────────────────────────────────────────────────
+    72→
+    73→function SectionHeader({
+    74→  badge,
+    75→  title,
+    76→  description,
+    77→  badgeColor = 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground',
+    78→}: {
+    79→  badge: string;
+    80→  title: string;
+    81→  description: string;
+    82→  badgeColor?: string;
+    83→}) {
+    84→  return (
+    85→    <div className="text-center mb-12 sm:mb-16">
+    86→      <Badge
+    87→        variant="outline"
+    88→        className={`mb-4 px-3 py-1 text-xs font-medium border-0 ${badgeColor}`}
+    89→      >
+    90→        {badge}
+    91→      </Badge>
+    92→      <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-foreground mb-3">
+    93→        {title}
+    94→      </h2>
+    95→      <p className="text-muted-foreground max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
+    96→        {description}
+    97→      </p>
+    98→    </div>
+    99→  );
+   100→}
+   101→
+   102→// ─── JSON-LD Schemas ─────────────────────────────────────────────────────────
+   103→
+   104→function JsonLdSchemas() {
+   105→  const faqSchema = {
+   106→    '@context': 'https://schema.org',
+   107→    '@type': 'FAQPage',
+   108→    mainEntity: [
+   109→      {
+   110→        '@type': 'Question',
+   111→        name: 'How do I create a QR code for free online?',
+   112→        acceptedAnswer: {
+   113→          '@type': 'Answer',
+   114→          text: 'Simply choose a QR code type from 1,469+ options, enter your data in the smart form, preview your QR code live, then download it in any of 7 formats — all completely free, no sign-up required.',
+   115→        },
+   116→      },
+   117→      {
+   118→        '@type': 'Question',
+   119→        name: 'What types of QR codes can I generate for free?',
+   120→        acceptedAnswer: {
+   121→          '@type': 'Answer',
+   122→          text: 'You can generate 1,469+ QR code types across 38 categories including URL, WiFi, UPI Payment, vCard, Email, Phone, SMS, Google Maps, App Store links, and many more specialized types.',
+   123→        },
+   124→      },
+   125→      {
+   126→        '@type': 'Question',
+   127→        name: 'Is this QR code generator really 100% free?',
+   128→        acceptedAnswer: {
+   129→          '@type': 'Answer',
+   130→          text: 'Yes, every feature is completely free forever. No premium tiers, no subscriptions, no credit card required, no sign-up needed, no watermarks, no feature limits, and no usage caps.',
+   131→        },
+   132→      },
+   133→      {
+   134→        '@type': 'Question',
+   135→        name: 'What download sizes are available?',
+   136→        acceptedAnswer: {
+   137→          '@type': 'Answer',
+   138→          text: 'You can download QR codes in any size from 64px to 3840px. There are 6 quick presets (S/M/L/XL/2K/4K), a custom pixel input, a continuous zoom slider, 8 drag handles, and keyboard arrow controls.',
+   139→        },
+   140→      },
+   141→      {
+   142→        '@type': 'Question',
+   143→        name: 'What are the print size presets?',
+   144→        acceptedAnswer: {
+   145→          '@type': 'Answer',
+   146→          text: 'There are 10 print size presets: Card (25mm), Badge (35mm), Sticker (51mm), Phone (70mm), Post (105mm), Flyer (148mm), Tee (152mm), Door (200mm), A4 (210mm), and Banner (600mm).',
+   147→        },
+   148→      },
+   149→      {
+   150→        '@type': 'Question',
+   151→        name: 'What file formats can I download?',
+   152→        acceptedAnswer: {
+   153→          '@type': 'Answer',
+   154→          text: 'You can download in 7 formats: PNG, SVG, PDF (A4/300DPI), JPG, WebP (30% smaller), EPS, and Transparent PNG. You can also download all 7 formats at once as a ZIP file.',
+   155→        },
+   156→      },
+   157→      {
+   158→        '@type': 'Question',
+   159→        name: 'How do I add my logo to a QR code?',
+   160→        acceptedAnswer: {
+   161→          '@type': 'Answer',
+   162→          text: 'Upload a PNG or JPG image up to 5MB. Adjust logo size from 10-35% with a slider. The tool automatically suggests ECC Level H for maximum protection and adds a white background behind the logo for better scanning.',
+   163→        },
+   164→      },
+   165→      {
+   166→        '@type': 'Question',
+   167→        name: 'What color presets are available?',
+   168→        acceptedAnswer: {
+   169→          '@type': 'Answer',
+   170→          text: 'There are 36 color presets organized in three groups. High-contrast (WCAG AAA): Classic, Charcoal, Midnight, Ocean, Forest, Sunset, Royal, Rose, Amber, Teal, Slate, Crimson, Emerald, Copper, and Inverted. High-scan (WCAG AA): Navy Mist, Pine, Cherry, Plum, Rust, Steel, Espresso, Berry, Arctic, Moss, Mahogany, Graphite, Marine, Volcano, and Storm. Industry-specific (WCAG AA+): Bitcoin, Medical, Cafe, Campus, Legal, and Tech. You can also use custom hex color pickers with contrast checking and a one-click reset button.',
+   171→        },
+   172→      },
+   173→      {
+   174→        '@type': 'Question',
+   175→        name: 'Can I customize beyond colors?',
+   176→        acceptedAnswer: {
+   177→          '@type': 'Answer',
+   178→          text: 'Yes, beyond colors you can upload a logo, adjust size from 64-3840px, choose from 4 error correction levels, use 10 print size presets, and copy in 5 different clipboard modes.',
+   179→        },
+   180→      },
+   181→      {
+   182→        '@type': 'Question',
+   183→        name: 'What is error correction?',
+   184→        acceptedAnswer: {
+   185→          '@type': 'Answer',
+   186→          text: 'Error correction allows a QR code to be read even when partially damaged. There are 4 levels: L (7% recovery), M (15% recovery), Q (25% recovery), and H (30% recovery). Higher levels make the QR code more resilient but denser.',
+   187→        },
+   188→      },
+   189→      {
+   190→        '@type': 'Question',
+   191→        name: 'How does live preview work?',
+   192→        acceptedAnswer: {
+   193→          '@type': 'Answer',
+   194→          text: 'The live preview updates in real-time as you type data, change colors, adjust size, or modify any setting. You see exactly what your QR code will look like before downloading, with instant validation feedback.',
+   195→        },
+   196→      },
+   197→      {
+   198→        '@type': 'Question',
+   199→        name: 'How do I copy to clipboard?',
+   200→        acceptedAnswer: {
+   201→          '@type': 'Answer',
+   202→          text: 'There are 5 clipboard copy modes: Image (PNG bitmap), Raw (binary data), SVG code (markup), Base64 (data URI), and HTML embed (img tag). You can also use the Ctrl+C keyboard shortcut for quick copying.',
+   203→        },
+   204→      },
+   205→      {
+   206→        '@type': 'Question',
+   207→        name: 'Can I share directly from the tool?',
+   208→        acceptedAnswer: {
+   209→          '@type': 'Answer',
+   210→          text: 'Yes, you can share via the Web Share API on supported devices or share directly to WhatsApp with smart message formatting.',
+   211→        },
+   212→      },
+   213→      {
+   214→        '@type': 'Question',
+   215→        name: 'How does drag-to-resize work?',
+   216→        acceptedAnswer: {
+   217→          '@type': 'Answer',
+   218→          text: 'The drag-to-resize feature provides 8 handles around the QR code preview. Drag any handle to resize the QR code in real-time. You can also use keyboard arrows for fine adjustments: ±16px or ±64px per press.',
+   219→        },
+   220→      },
+   221→      {
+   222→        '@type': 'Question',
+   223→        name: 'What keyboard shortcuts are available?',
+   224→        acceptedAnswer: {
+   225→          '@type': 'Answer',
+   226→          text: 'Keyboard shortcuts include: Ctrl+Enter to generate, Ctrl+S to download, Ctrl+C to copy, Escape to go back, / to focus search, and arrow keys to adjust size.',
+   227→        },
+   228→      },
+   229→      {
+   230→        '@type': 'Question',
+   231→        name: 'Does it save my work?',
+   232→        acceptedAnswer: {
+   233→          '@type': 'Answer',
+   234→          text: 'Yes, the tool auto-saves your session. When you return, your previous QR code type, form data, settings, and preferences are automatically restored. QR history also stores up to 50 previously generated codes with thumbnails.',
+   235→        },
+   236→      },
+   237→      {
+   238→        '@type': 'Question',
+   239→        name: 'How does search work?',
+   240→        acceptedAnswer: {
+   241→          '@type': 'Answer',
+   242→          text: 'Type any keyword in the search bar to instantly filter through all 1,469+ QR code types across 38 categories. Results update in real-time as you type, making it easy to find the exact QR type you need.',
+   243→        },
+   244→      },
+   245→      {
+   246→        '@type': 'Question',
+   247→        name: 'What size should I use for printing?',
+   248→        acceptedAnswer: {
+   249→          '@type': 'Answer',
+   250→          text: 'For printing, use the 10 print size presets: Card (25mm) for business cards, Sticker (51mm) for product labels, Flyer (148mm) for flyers, or larger sizes for posters and banners. Always use ECC Level H for printed QR codes.',
+   251→        },
+   252→      },
+   253→      {
+   254→        '@type': 'Question',
+   255→        name: 'How to generate a UPI payment QR code?',
+   256→        acceptedAnswer: {
+   257→          '@type': 'Answer',
+   258→          text: 'Select the UPI Payment category, choose from 25+ payment types, enter your UPI ID, amount, and transaction note. The tool generates a scannable UPI QR code compatible with all major payment apps.',
+   259→        },
+   260→      },
+   261→      {
+   262→        '@type': 'Question',
+   263→        name: 'How to create a WiFi QR code?',
+   264→        acceptedAnswer: {
+   265→          '@type': 'Answer',
+   266→          text: 'Select the WiFi category, enter your network name (SSID), select security type (WPA2 is the smart default), and enter the password. The tool auto-generates a scannable WiFi QR code that connects devices instantly.',
+   267→        },
+   268→      },
+   269→      {
+   270→        '@type': 'Question',
+   271→        name: 'Can I use generated QR codes commercially?',
+   272→        acceptedAnswer: {
+   273→          '@type': 'Answer',
+   274→          text: 'Yes, all generated QR codes can be used for any purpose including commercial use. There are no licensing restrictions, no attribution required, and no watermarks on any QR codes.',
+   275→        },
+   276→      },
+   277→      {
+   278→        '@type': 'Question',
+   279→        name: 'Does it work offline?',
+   280→        acceptedAnswer: {
+   281→          '@type': 'Answer',
+   282→          text: 'The QR code generation is 100% browser-based. Once the page loads, it works without an internet connection. No data is uploaded to any server — everything is processed locally on your device.',
+   283→        },
+   284→      },
+   285→      {
+   286→        '@type': 'Question',
+   287→        name: 'Can I download all 7 formats at once?',
+   288→        acceptedAnswer: {
+   289→          '@type': 'Answer',
+   290→          text: 'Yes, the "Download All as ZIP" feature lets you download all 7 formats (PNG, SVG, PDF, JPG, WebP, EPS, and Transparent PNG) in a single ZIP file with one click.',
+   291→        },
+   292→      },
+   293→      {
+   294→        '@type': 'Question',
+   295→        name: 'What validation does it perform?',
+   296→        acceptedAnswer: {
+   297→          '@type': 'Answer',
+   298→          text: 'The tool performs three-state validation: Valid (green — safe to use), Near Capacity (amber — close to data limit, may affect scannability), and Invalid (red — data exceeds QR code capacity). It also checks color contrast for readability.',
+   299→        },
+   300→      },
+   301→      {
+   302→        '@type': 'Question',
+   303→        name: 'Does it work on all smartphones?',
+   304→        acceptedAnswer: {
+   305→          '@type': 'Answer',
+   306→          text: 'Yes, the tool is fully mobile-optimized with a sticky bottom action bar, touch-friendly drag handles, haptic vibration feedback, and responsive layouts that work on all screen sizes and devices.',
+   307→        },
+   308→      },
+   309→    ],
+   310→  };
+   311→
+   312→  const softwareSchema = {
+   313→    '@context': 'https://schema.org',
+   314→    '@type': 'SoftwareApplication',
+   315→    name: 'QREndlessPro QR Code Generator',
+   316→    applicationCategory: 'UtilitiesApplication',
+   317→    operatingSystem: 'Web',
+   318→    offers: {
+   319→      '@type': 'Offer',
+   320→      price: '0',
+   321→      priceCurrency: 'USD',
+   322→    },
+   323→    description:
+   324→      'Free online QR code generator with 1,469+ types across 38 categories. Generate, customize, and download QR codes in 7 formats with live preview, logo upload, color presets, and print size controls. 100% browser-based, no sign-up required.',
+   325→    featureList: [
+   326→      '1,469+ QR code types across 38 categories',
+   327→      '7 export formats: PNG, SVG, PDF, JPG, WebP, EPS, Transparent PNG',
+   328→      'Download all formats as ZIP',
+   329→      '36 color presets + custom color pickers',
+   330→      'Logo upload with smart ECC protection',
+   331→      '64px to 3840px size control',
+   332→      '10 print size presets',
+   333→      '5 clipboard copy modes',
+   334→      'Live real-time preview',
+   335→      'Three-state validation',
+   336→      'Drag-to-resize with 8 handles',
+   337→      '4 error correction levels (L/M/Q/H)',
+   338→      'QR history with 50 items',
+   339→      'Session auto-save and restore',
+   340→      'Keyboard shortcuts',
+   341→      'Web Share and WhatsApp sharing',
+   342→      '100% free with no watermarks',
+   343→      '100% browser-based, no server processing',
+   344→    ],
+   345→  };
+   346→
+   347→  return (
+   348→    <>
+   349→      <script
+   350→        type="application/ld+json"
+   351→        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+   352→      />
+   353→      <script
+   354→        type="application/ld+json"
+   355→        dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareSchema) }}
+   356→      />
+   357→    </>
+   358→  );
+   359→}
+   360→
+   361→// ─── Section 1: How It Works ─────────────────────────────────────────────────
+   362→
+   363→function HowItWorksSection() {
+   364→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+   365→  const steps = [
+   366→    {
+   367→      num: '01',
+   368→      title: 'Choose Your QR Code Type',
+   369→      description: 'Browse 1,469+ types across 38 categories. Search by keyword, explore by industry, or pick from popular types.',
+   370→      icon: Search,
+   371→      details: ['1,469+ QR types', '38 industry categories', 'Instant keyword search', 'Popular type shortcuts'],
+   372→    },
+   373→    {
+   374→      num: '02',
+   375→      title: 'Enter Your Data',
+   376→      description: 'Fill in smart forms with real-time validation, auto-complete, and sensible defaults for every QR type.',
+   377→      icon: Type,
+   378→      details: ['Custom form per type', 'Real-time validation', 'Smart defaults (WPA2, https://)', 'Section grouping'],
+   379→    },
+   380→    {
+   381→      num: '03',
+   382→      title: 'Preview & Customize',
+   383→      description: 'See your QR code update live as you type. Check validation status, adjust colors, add your logo, and set the perfect size.',
+   384→      icon: Eye,
+   385→      details: ['Live real-time preview', 'Three-state validation', '36 color presets', 'Logo upload + ECC H'],
+   386→    },
+   387→    {
+   388→      num: '04',
+   389→      title: 'Download, Copy, or Share',
+   390→      description: 'Export in 7 formats, copy in 5 modes, share via Web Share or WhatsApp, or print directly. All free.',
+   391→      icon: Download,
+   392→      details: ['7 export formats', '5 copy modes', 'Download All as ZIP', 'Web Share + WhatsApp'],
+   393→    },
+   394→  ];
+   395→
+   396→  return (
+   397→    <SectionWrapper className="bg-background" id="how-it-works">
+   398→      <SectionHeader
+   399→        badge="How It Works"
+   400→        title="Create Your QR Code in 4 Simple Steps"
+   401→        description="From choosing a type to downloading your finished QR code — the entire process takes under 30 seconds."
+   402→      />
+   403→      <motion.div
+   404→        variants={staggerContainer}
+   405→        initial="visible"
+   406→        whileInView="visible"
+   407→        viewport={vp}
+   408→        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-4"
+   409→      >
+   410→        {steps.map((step, idx) => {
+   411→          const Icon = step.icon;
+   412→          return (
+   413→            <motion.div key={step.num} variants={staggerChild} className="relative">
+   414→              {idx < steps.length - 1 && (
+   415→                <div className="hidden lg:block absolute top-10 left-[calc(100%)] w-4 h-px bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to dark:from-primary-gradient-from dark:to-primary-gradient-to" />
+   416→              )}
+   417→              <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
+   418→                <CardContent className="p-6 flex flex-col items-start gap-4">
+   419→                  <div className="flex items-center gap-3 w-full">
+   420→                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-primary-gradient-from to-primary-gradient-to text-white font-bold text-sm shrink-0 shadow-md">
+   421→                      {step.num}
+   422→                    </div>
+   423→                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary-gradient-from/10 to-primary-gradient-to/10 dark:from-primary-gradient-from/20 dark:to-primary-gradient-to/20 shrink-0">
+   424→                      <Icon className="h-5 w-5 text-primary dark:text-foreground" />
+   425→                    </div>
+   426→                  </div>
+   427→                  <h3 className="text-base font-semibold text-foreground leading-snug">
+   428→                    {step.title}
+   429→                  </h3>
+   430→                  <p className="text-sm text-muted-foreground leading-relaxed">
+   431→                    {step.description}
+   432→                  </p>
+   433→                  <ul className="space-y-1.5 w-full">
+   434→                    {step.details.map((detail) => (
+   435→                      <li key={detail} className="flex items-center gap-2 text-sm text-muted-foreground">
+   436→                        <CheckCircle2 className="h-3.5 w-3.5 text-primary dark:text-foreground shrink-0" />
+   437→                        {detail}
+   438→                      </li>
+   439→                    ))}
+   440→                  </ul>
+   441→                </CardContent>
+   442→              </Card>
+   443→            </motion.div>
+   444→          );
+   445→        })}
+   446→      </motion.div>
+   447→    </SectionWrapper>
+   448→  );
+   449→}
+   450→
+   451→// ─── Section 2: Download Panel — Total Control ───────────────────────────────
+   452→
+   453→function DownloadPanelSection() {
+   454→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+   455→  const features = [
+   456→    {
+   457→      icon: Sliders,
+   458→      title: 'Complete Size Control — 64px to 3840px',
+   459→      description:
+   460→        'Full control over your QR code dimensions with intuitive controls. Whether you need a tiny 64px icon or a massive 3840px 4K QR code, every size is available with zero quality loss.',
+   461→      details: [
+   462→        '6 quick presets: S (256px), M (512px), L (1024px), XL (1536px), 2K (2048px), 4K (3840px)',
+   463→        'Custom pixel input: type any value from 64 to 3840px',
+   464→        'Continuous zoom slider for smooth adjustments',
+   465→        '8 drag handles for visual resizing',
+   466→        'Keyboard arrows: ±16px fine, ±64px coarse adjustments',
+   467→        'Status bar with size check and ECC recommendations',
+   468→      ],
+   469→      color: 'bg-primary',
+   470→      lightBg: 'from-primary/10',
+   471→      darkBg: 'from-primary/20',
+   472→      badges: ['64px–3840px', '6 Presets', 'Zoom Slider'],
+   473→    },
+   474→    {
+   475→      icon: Ruler,
+   476→      title: '10 Print Size Presets — Business Card to Banner',
+   477→      description:
+   478→        'Stop guessing what size your QR code should be. Our 10 print-optimized presets map directly to real-world physical dimensions with recommended scan distances.',
+   479→      details: [
+   480→        'Card (25mm) — Business cards, name badges',
+   481→        'Badge (35mm) — ID badges, event passes',
+   482→        'Sticker (51mm) — Product labels, packaging',
+   483→        'Phone (70mm) — Phone case, device screen',
+   484→        'Post (105mm) — Postcards, mailers',
+   485→        'Flyer (148mm) — A6 flyers, handouts',
+   486→        'Tee (152mm) — T-shirt printing',
+   487→        'Door (200mm) — Door signs, window displays',
+   488→        'A4 (210mm) — Full A4 page prints',
+   489→        'Banner (600mm) — Large banners, posters',
+   490→      ],
+   491→      color: 'from-primary-gradient-from to-primary-gradient-to',
+   492→      lightBg: 'from-primary-gradient-from/10 to-primary-gradient-to/10',
+   493→      darkBg: 'from-primary-gradient-from/20 to-primary-gradient-to/20',
+   494→      badges: ['10 Presets', 'mm Dimensions', 'Scan Distance'],
+   495→    },
+   496→    {
+   497→      icon: FileDown,
+   498→      title: '7 Export Formats + Download All as ZIP',
+   499→      description:
+   500→        'Export your QR code in any format you need — from web-ready PNG and SVG to print-ready PDF and EPS. Download all 7 formats at once in a single ZIP file.',
+   501→      details: [
+   502→        'PNG — Universal raster format, lossless quality',
+   503→        'SVG — Scalable vector, infinite resolution',
+   504→        'PDF — A4 page at 300DPI, print-ready',
+   505→        'JPG — Compressed for email and web',
+   506→        'WebP — 30% smaller than PNG, modern format',
+   507→        'EPS — Professional print and signage',
+   508→        'Transparent PNG — No background, overlay-ready',
+   509→        'Download All as ZIP — All 7 formats in one click',
+   510→      ],
+   511→      color: 'bg-primary',
+   512→      lightBg: 'from-primary/10',
+   513→      darkBg: 'from-primary/20',
+   514→      badges: ['7 Formats', 'ZIP Download', '300DPI PDF'],
+   515→    },
+   516→    {
+   517→      icon: Palette,
+   518→      title: '36 Color Presets + Custom Color Pickers',
+   519→      description:
+   520→        'Choose from 36 professionally designed color presets or create your own with custom hex color pickers. Every preset includes a contrast check to ensure your QR code remains scannable.',
+   521→      details: [
+   522→        '36 curated presets: Classic, Charcoal, Midnight, Ocean, Forest, Sunset, Royal, Rose, Amber, Teal, Slate, Crimson, Emerald, Copper, Inverted, Navy Mist, Pine, Cherry, Plum, Rust, Steel, Espresso, Berry, Arctic, Moss, Mahogany, Graphite, Marine, Volcano, Storm, Bitcoin, Medical, Cafe, Campus, Legal, Tech',
+   523→        'Custom hex color pickers for foreground and background',
+   524→        'Automatic contrast check for scannability',
+   525→        'One-click Reset button to restore defaults',
+   526→        'Real-time preview updates as you pick colors',
+   527→        'WCAG-compliant contrast validation',
+   528→      ],
+   529→      color: 'bg-primary',
+   530→      lightBg: 'from-primary/10',
+   531→      darkBg: 'from-primary/20',
+   532→      badges: ['36 Presets', 'Custom Hex', 'Contrast Check'],
+   533→    },
+   534→    {
+   535→      icon: ImagePlus,
+   536→      title: 'Upload Your Logo — With Smart ECC Protection',
+   537→      description:
+   538→        'Add your brand logo to any QR code. The tool automatically recommends Error Correction Level H to ensure the QR code remains scannable even with a logo overlay.',
+   539→      details: [
+   540→        'Upload PNG or JPG images up to 5MB',
+   541→        'SVG files blocked for security (prevents code injection)',
+   542→        'Logo size slider from 10% to 35% of QR code area',
+   543→        'Automatic white background behind logo for contrast',
+   544→        'Smart ECC Level H suggestion when logo is added',
+   545→        'One-click logo removal to restore original QR code',
+   546→      ],
+   547→      color: 'from-primary-gradient-from to-primary-gradient-to',
+   548→      lightBg: 'from-primary-gradient-from/10 to-primary-gradient-to/10',
+   549→      darkBg: 'from-primary-gradient-from/20 to-primary-gradient-to/20',
+   550→      badges: ['5MB Upload', 'ECC H Auto', 'Logo Slider'],
+   551→    },
+   552→    {
+   553→      icon: Copy,
+   554→      title: '5 Clipboard Copy Modes + Share + Print',
+   555→      description:
+   556→        'Copy your QR code to clipboard in 5 different modes, share via native Web Share API or WhatsApp, or print directly from the browser. Every sharing option is free.',
+   557→      details: [
+   558→        'Image mode — Copy as PNG bitmap for pasting into docs',
+   559→        'Raw mode — Copy raw binary QR data',
+   560→        'SVG code — Copy SVG markup for web embedding',
+   561→        'Base64 — Copy data URI for inline embedding',
+   562→        'HTML embed — Copy complete <img> tag',
+   563→        'Ctrl+C keyboard shortcut for instant copying',
+   564→        'Web Share API on supported devices',
+   565→        'WhatsApp sharing with smart message formatting',
+   566→        'Direct print from browser',
+   567→      ],
+   568→      color: 'bg-primary',
+   569→      lightBg: 'from-primary/10',
+   570→      darkBg: 'from-primary/20',
+   571→      badges: ['5 Copy Modes', 'Web Share', 'Print'],
+   572→    },
+   573→  ];
+   574→
+   575→  return (
+   576→    <SectionWrapper className="bg-muted/30" id="download-panel">
+   577→      <SectionHeader
+   578→        badge="Download Panel"
+   579→        title="Total Control Over Every Detail"
+   580→        description="Every download, size, format, color, and sharing option — all free, all powerful, all yours."
+   581→        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   582→      />
+   583→      <div className="space-y-12 sm:space-y-16">
+   584→        {features.map((feature, idx) => {
+   585→          const Icon = feature.icon;
+   586→          const isEven = idx % 2 === 0;
+   587→          return (
+   588→            <motion.div
+   589→              key={feature.title}
+   590→              initial="visible"
+   591→              whileInView="visible"
+   592→              viewport={vp}
+   593→              variants={fadeUp}
+   594→              className={`flex flex-col ${isEven ? 'lg:flex-row' : 'lg:flex-row-reverse'} gap-6 lg:gap-10 items-center`}
+   595→            >
+   596→              {/* Text Side */}
+   597→              <div className="flex-1 space-y-4">
+   598→                <div className="flex items-center gap-3">
+   599→                  <div className={`flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br ${feature.lightBg} dark:bg-gradient-to-br ${feature.darkBg} shrink-0`}>
+   600→                    <Icon className="h-5 w-5 text-primary dark:text-foreground" />
+   601→                  </div>
+   602→                  <h3 className="text-lg sm:text-xl font-bold text-foreground">
+   603→                    {feature.title}
+   604→                  </h3>
+   605→                </div>
+   606→                <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+   607→                  {feature.description}
+   608→                </p>
+   609→                <ul className="space-y-2">
+   610→                  {feature.details.map((detail) => (
+   611→                    <li key={detail} className="flex items-start gap-2 text-sm text-muted-foreground">
+   612→                      <CheckCircle2 className="h-4 w-4 text-primary dark:text-foreground shrink-0 mt-0.5" />
+   613→                      <span>{detail}</span>
+   614→                    </li>
+   615→                  ))}
+   616→                </ul>
+   617→                <Badge
+   618→                  variant="outline"
+   619→                  className="mt-2 border-primary/20 dark:border-primary/30 bg-primary/10 dark:bg-primary/15 text-primary dark:text-foreground text-xs font-medium"
+   620→                >
+   621→                  <CheckCircle2 className="h-3 w-3 mr-1" />
+   622→                  100% Free — No Premium Unlock Needed
+   623→                </Badge>
+   624→              </div>
+   625→              {/* Visual Card Side */}
+   626→              <div className="flex-1 w-full max-w-md">
+   627→                <Card className="border-0 shadow-lg bg-gradient-to-br from-card to-muted/30">
+   628→                  <CardContent className="p-8 flex flex-col items-center gap-5 text-center">
+   629→                    <div className={`flex h-16 w-16 items-center justify-center rounded-2xl ${feature.color} shadow-lg`}>
+   630→                      <Icon className="h-8 w-8 text-white" />
+   631→                    </div>
+   632→                    <h4 className="text-lg font-bold text-foreground">{feature.title.split('—')[0].trim()}</h4>
+   633→                    <div className="flex flex-wrap justify-center gap-2">
+   634→                      {feature.badges.map((badge) => (
+   635→                        <Badge
+   636→                          key={badge}
+   637→                          variant="secondary"
+   638→                          className="text-xs font-medium"
+   639→                        >
+   640→                          {badge}
+   641→                        </Badge>
+   642→                      ))}
+   643→                    </div>
+   644→                    <div className="w-full h-1 rounded-full bg-gradient-to-r from-muted via-muted-foreground/20 to-muted" />
+   645→                    <p className="text-xs text-muted-foreground">
+   646→                      Fully customizable — no restrictions, no paywalls
+   647→                    </p>
+   648→                  </CardContent>
+   649→                </Card>
+   650→              </div>
+   651→            </motion.div>
+   652→          );
+   653→        })}
+   654→      </div>
+   655→    </SectionWrapper>
+   656→  );
+   657→}
+   658→
+   659→// ─── Section 3: Live Preview & Validation ────────────────────────────────────
+   660→
+   661→function LivePreviewSection() {
+   662→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+   663→  const cards = [
+   664→    {
+   665→      icon: Eye,
+   666→      title: 'Live Real-Time Preview',
+   667→      description: 'See your QR code update instantly as you type data, change colors, adjust size, or modify any setting. No waiting, no refresh needed.',
+   668→    },
+   669→    {
+   670→      icon: Gauge,
+   671→      title: 'Three-State Validation',
+   672→      description: 'Real-time data capacity check with three states: Valid (green), Near Capacity (amber), and Invalid (red). Always know if your QR code will scan reliably.',
+   673→    },
+   674→    {
+   675→      icon: Maximize2,
+   676→      title: 'Drag-to-Resize',
+   677→      description: '8 drag handles around the QR code let you visually resize in real-time. Drag any corner or edge to get the exact dimensions you need.',
+   678→    },
+   679→    {
+   680→      icon: Ruler,
+   681→      title: 'Print Size Display',
+   682→      description: 'See physical dimensions in millimeters alongside pixel size. Get recommended scan distances for each print size preset.',
+   683→    },
+   684→    {
+   685→      icon: Shield,
+   686→      title: 'Color Contrast Check',
+   687→      description: 'WCAG-compliant contrast validation ensures your foreground and background colors produce a scannable QR code. Never worry about unreadable codes.',
+   688→    },
+   689→    {
+   690→      icon: Settings,
+   691→      title: '4 Error Correction Levels',
+   692→      description: 'Choose from L (7% recovery), M (15%), Q (25%), or H (30%). Higher levels protect against damage but increase density. Auto-suggests H when logo is added.',
+   693→    },
+   694→  ];
+   695→
+   696→  return (
+   697→    <SectionWrapper className="bg-background" id="live-preview">
+   698→      <SectionHeader
+   699→        badge="Live Preview"
+   700→        title="See Your QR Code Come to Life"
+   701→        description="Real-time preview, instant validation, and visual controls — everything updates as you work."
+   702→        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   703→      />
+   704→      <motion.div
+   705→        variants={staggerContainer}
+   706→        initial="visible"
+   707→        whileInView="visible"
+   708→        viewport={vp}
+   709→        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
+   710→      >
+   711→        {cards.map((card) => {
+   712→          const Icon = card.icon;
+   713→          return (
+   714→            <motion.div key={card.title} variants={staggerChild}>
+   715→              <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
+   716→                <CardContent className="p-6 space-y-4">
+   717→                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/15">
+   718→                    <Icon className="h-6 w-6 text-primary dark:text-foreground" />
+   719→                  </div>
+   720→                  <h3 className="text-base font-semibold text-foreground">{card.title}</h3>
+   721→                  <p className="text-sm text-muted-foreground leading-relaxed">{card.description}</p>
+   722→                </CardContent>
+   723→              </Card>
+   724→            </motion.div>
+   725→          );
+   726→        })}
+   727→      </motion.div>
+   728→    </SectionWrapper>
+   729→  );
+   730→}
+   731→
+   732→// ─── Section 4: Smart Form System ────────────────────────────────────────────
+   733→
+   734→function SmartFormSection() {
+   735→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+   736→  const cards = [
+   737→    {
+   738→      icon: Type,
+   739→      title: '16 Field Types',
+   740→      description: 'Text, URL, email, phone, select, checkbox, slider, color picker, textarea, number, date, time, password, hidden, range, and group fields — each optimized for its data type.',
+   741→    },
+   742→    {
+   743→      icon: BadgeCheck,
+   744→      title: 'Real-Time Validation',
+   745→      description: 'Instant error messages as you type with shake effects on invalid fields. Email format, URL structure, phone patterns, and custom rules all checked live.',
+   746→    },
+   747→    {
+   748→      icon: Zap,
+   749→      title: 'Smart Defaults',
+   750→      description: 'WPA2 auto-selected for WiFi, https:// auto-added for URLs, country code pre-filled for phones. Every form starts with the most common sensible defaults.',
+   751→    },
+   752→    {
+   753→      icon: Layers,
+   754→      title: 'Section Grouping',
+   755→      description: 'Related fields organized in logical sections: WiFi Network and Security for WiFi, Personal/Work/Address for vCard, making complex forms easy to navigate.',
+   756→    },
+   757→    {
+   758→      icon: Eye,
+   759→      title: 'Encoded Preview',
+   760→      description: 'See the raw QR data string before generation. Understand exactly what data your QR code contains and verify encoding is correct.',
+   761→    },
+   762→    {
+   763→      icon: Zap,
+   764→      title: 'Live QR Generation',
+   765→      description: 'QR code updates instantly as you modify any field. No need to click "generate" — the preview refreshes automatically on every keystroke.',
+   766→    },
+   767→  ];
+   768→
+   769→  return (
+   770→    <SectionWrapper className="bg-muted/30" id="smart-forms">
+   771→      <SectionHeader
+   772→        badge="Smart Forms"
+   773→        title="Intelligent Forms for Every QR Type"
+   774→        description="Custom-built forms with validation, smart defaults, and section grouping make entering data fast and error-free."
+   775→        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   776→      />
+   777→      <motion.div
+   778→        variants={staggerContainer}
+   779→        initial="visible"
+   780→        whileInView="visible"
+   781→        viewport={vp}
+   782→        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
+   783→      >
+   784→        {cards.map((card) => {
+   785→          const Icon = card.icon;
+   786→          return (
+   787→            <motion.div key={card.title} variants={staggerChild}>
+   788→              <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
+   789→                <CardContent className="p-6 space-y-4">
+   790→                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/15">
+   791→                    <Icon className="h-6 w-6 text-primary dark:text-foreground" />
+   792→                  </div>
+   793→                  <h3 className="text-base font-semibold text-foreground">{card.title}</h3>
+   794→                  <p className="text-sm text-muted-foreground leading-relaxed">{card.description}</p>
+   795→                </CardContent>
+   796→              </Card>
+   797→            </motion.div>
+   798→          );
+   799→        })}
+   800→      </motion.div>
+   801→    </SectionWrapper>
+   802→  );
+   803→}
+   804→
+   805→// ─── Section 5: Productivity Features ────────────────────────────────────────
+   806→
+   807→function ProductivitySection() {
+   808→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+   809→  const cards = [
+   810→    {
+   811→      icon: Save,
+   812→      title: 'Session Save',
+   813→      description: 'Your work auto-saves to session storage. Close the tab and come back — your QR type, form data, and settings are all restored automatically.',
+   814→    },
+   815→    {
+   816→      icon: RotateCcw,
+   817→      title: 'QR History — 50 Items',
+   818→      description: 'Browse up to 50 previously generated QR codes with thumbnails. Restore any past QR code with one click, including all its data and settings.',
+   819→    },
+   820→    {
+   821→      icon: Keyboard,
+   822→      title: 'Keyboard Shortcuts',
+   823→      description: 'Ctrl+Enter to generate, Ctrl+S to download, Ctrl+C to copy, Escape to go back, / to focus search, arrow keys to adjust size. Power users rejoice.',
+   824→    },
+   825→    {
+   826→      icon: Gift,
+   827→      title: 'Custom Filenames',
+   828→      description: 'Automatic filename generation with type prefix and optional date stamp. Download organized files like "qrendlesspro-url-2025-01-15.png" every time.',
+   829→    },
+   830→    {
+   831→      icon: Share2,
+   832→      title: 'Native Sharing',
+   833→      description: 'Share directly via Web Share API on supported devices. WhatsApp sharing with smart message formatting. One tap to send your QR code anywhere.',
+   834→    },
+   835→    {
+   836→      icon: Smartphone,
+   837→      title: 'Mobile Optimized',
+   838→      description: 'Sticky bottom action bar, haptic vibration feedback, touch-friendly drag handles, and responsive layouts that work perfectly on any screen size.',
+   839→    },
+   840→  ];
+   841→
+   842→  return (
+   843→    <SectionWrapper className="bg-background" id="productivity">
+   844→      <SectionHeader
+   845→        badge="Productivity"
+   846→        title="Built for Speed and Efficiency"
+   847→        description="Session persistence, keyboard shortcuts, QR history, and mobile-first design — every detail saves you time."
+   848→        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   849→      />
+   850→      <motion.div
+   851→        variants={staggerContainer}
+   852→        initial="visible"
+   853→        whileInView="visible"
+   854→        viewport={vp}
+   855→        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
+   856→      >
+   857→        {cards.map((card) => {
+   858→          const Icon = card.icon;
+   859→          return (
+   860→            <motion.div key={card.title} variants={staggerChild}>
+   861→              <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
+   862→                <CardContent className="p-6 space-y-4">
+   863→                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/15">
+   864→                    <Icon className="h-6 w-6 text-primary dark:text-foreground" />
+   865→                  </div>
+   866→                  <h3 className="text-base font-semibold text-foreground">{card.title}</h3>
+   867→                  <p className="text-sm text-muted-foreground leading-relaxed">{card.description}</p>
+   868→                </CardContent>
+   869→              </Card>
+   870→            </motion.div>
+   871→          );
+   872→        })}
+   873→      </motion.div>
+   874→    </SectionWrapper>
+   875→  );
+   876→}
+   877→
+   878→// ─── Section 6: Popular QR Code Types ────────────────────────────────────────
+   879→
+   880→function PopularTypesSection() {
+   881→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+   882→  const types = [
+   883→    {
+   884→      icon: Link,
+   885→      title: 'URL / Website',
+   886→      description: 'Link to any webpage, landing page, or online resource. Supports short URLs, UTM parameters, and deep links.',
+   887→      count: '20+',
+   888→    },
+   889→    {
+   890→      icon: Wifi,
+   891→      title: 'WiFi',
+   892→      description: 'Let customers connect to your WiFi instantly. Supports WPA/WPA2/WEP with auto-security detection.',
+   893→      count: '3',
+   894→    },
+   895→    {
+   896→      icon: CreditCard,
+   897→      title: 'UPI Payment',
+   898→      description: 'Accept payments via UPI QR codes. Compatible with all major payment apps and banks in India.',
+   899→      count: '25+',
+   900→    },
+   901→    {
+   902→      icon: User,
+   903→      title: 'vCard Contact',
+   904→      description: 'Share your complete contact information. Phone, email, address, social profiles — all in one scan.',
+   905→      count: '5+',
+   906→    },
+   907→    {
+   908→      icon: Mail,
+   909→      title: 'Email',
+   910→      description: 'Pre-fill email recipients, subject lines, and body text. One scan opens a ready-to-send email.',
+   911→      count: '3',
+   912→    },
+   913→    {
+   914→      icon: Phone,
+   915→      title: 'Phone / SMS',
+   916→      description: 'Initiate phone calls or pre-fill SMS messages. Perfect for customer support and feedback collection.',
+   917→      count: '4',
+   918→    },
+   919→    {
+   920→      icon: MapPin,
+   921→      title: 'Google Maps',
+   922→      description: 'Share precise locations, directions, or place info. Supports coordinates, plus codes, and business listings.',
+   923→      count: '5+',
+   924→    },
+   925→    {
+   926→      icon: Smartphone,
+   927→      title: 'App Store',
+   928→      description: 'Direct users to your app on App Store, Google Play, or any app marketplace. Smart platform detection.',
+   929→      count: '4',
+   930→    },
+   931→  ];
+   932→
+   933→  return (
+   934→    <SectionWrapper className="bg-muted/30" id="popular-types">
+   935→      <SectionHeader
+   936→        badge="Popular Types"
+   937→        title="The Most Used QR Code Types"
+   938→        description="From URLs to UPI payments — these are the QR code types people generate most often."
+   939→        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   940→      />
+   941→      <motion.div
+   942→        variants={staggerContainer}
+   943→        initial="visible"
+   944→        whileInView="visible"
+   945→        viewport={vp}
+   946→        className="grid grid-cols-1 sm:grid-cols-2 gap-6"
+   947→      >
+   948→        {types.map((type) => {
+   949→          const Icon = type.icon;
+   950→          return (
+   951→            <motion.div key={type.title} variants={staggerChild}>
+   952→              <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
+   953→                <CardContent className="p-6 flex items-start gap-4">
+   954→                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/15 shrink-0">
+   955→                    <Icon className="h-6 w-6 text-primary dark:text-foreground" />
+   956→                  </div>
+   957→                  <div className="flex-1 min-w-0">
+   958→                    <div className="flex items-center gap-2 mb-1">
+   959→                      <h3 className="text-base font-semibold text-foreground">{type.title}</h3>
+   960→                      <Badge variant="secondary" className="text-xs font-medium shrink-0">
+   961→                        {type.count} types
+   962→                      </Badge>
+   963→                    </div>
+   964→                    <p className="text-sm text-muted-foreground leading-relaxed">{type.description}</p>
+   965→                  </div>
+   966→                </CardContent>
+   967→              </Card>
+   968→            </motion.div>
+   969→          );
+   970→        })}
+   971→      </motion.div>
+   972→    </SectionWrapper>
+   973→  );
+   974→}
+   975→
+   976→// ─── Section 7: 38 Industry Categories ───────────────────────────────────────
+   977→
+   978→function IndustryCategoriesSection() {
+   979→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+   980→  const highlights = [
+   981→    { icon: UtensilsCrossed, name: 'Food & Restaurant', count: 162, desc: 'Menus, ordering, reservations, reviews, loyalty programs' },
+   982→    { icon: Package, name: 'Smart Packaging', count: 107, desc: 'Product info, authenticity, supply chain tracking' },
+   983→    { icon: Car, name: 'Automotive', count: 102, desc: 'Vehicle info, service records, parts tracking' },
+   984→    { icon: Building2, name: 'Real Estate', count: 96, desc: 'Property tours, virtual open houses, agent contacts' },
+   985→    { icon: Megaphone, name: 'Marketing & Analytics', count: 86, desc: 'Campaign tracking, UTM codes, conversion pixels' },
+   986→    { icon: Sparkles, name: 'Creative & Design', count: 69, desc: 'Portfolios, AR experiences, interactive art' },
+   987→    { icon: Gamepad2, name: 'Gaming & Esports', count: 77, desc: 'Tournament signups, team profiles, live streams' },
+   988→    { icon: ShoppingBag, name: 'E-Commerce', count: 41, desc: 'Product pages, checkout links, wishlist sharing' },
+   989→    { icon: Bot, name: 'AI & Automation', count: 31, desc: 'Chatbot links, AI tool access, automation triggers' },
+   990→    { icon: Cloud, name: 'Cloud Kitchen & Delivery', count: 30, desc: 'Order links, delivery tracking, kitchen menus' },
+   991→    { icon: GraduationCap, name: 'Education', count: 25, desc: 'Course links, attendance, resource sharing' },
+   992→    { icon: HeartPulse, name: 'Healthcare', count: 25, desc: 'Patient records, appointment booking, health cards' },
+   993→  ];
+   994→
+   995→  return (
+   996→    <SectionWrapper className="bg-background" id="categories">
+   997→      <SectionHeader
+   998→        badge="38 Categories"
+   999→        title="A QR Code Type for Every Industry"
+  1000→        description="1,469+ specialized QR code types organized across 38 industry-specific categories."
+  1001→        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+  1002→      />
+  1003→      <motion.div
+  1004→        variants={staggerContainer}
+  1005→        initial="visible"
+  1006→        whileInView="visible"
+  1007→        viewport={vp}
+  1008→        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
+  1009→      >
+  1010→        {highlights.map((cat) => {
+  1011→          const Icon = cat.icon;
+  1012→          return (
+  1013→            <motion.div key={cat.name} variants={staggerChild}>
+  1014→              <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
+  1015→                <CardContent className="p-6 space-y-3">
+  1016→                  <div className="flex items-center justify-between">
+  1017→                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/15">
+  1018→                      <Icon className="h-5 w-5 text-primary dark:text-foreground" />
+  1019→                    </div>
+  1020→                    <Badge variant="secondary" className="text-xs font-medium">
+  1021→                      {cat.count} types
+  1022→                    </Badge>
+  1023→                  </div>
+  1024→                  <h3 className="text-base font-semibold text-foreground">{cat.name}</h3>
+  1025→                  <p className="text-sm text-muted-foreground leading-relaxed">{cat.desc}</p>
+  1026→                </CardContent>
+  1027→              </Card>
+  1028→            </motion.div>
+  1029→          );
+  1030→        })}
+  1031→      </motion.div>
+  1032→      <p className="text-center text-sm text-muted-foreground mt-8">
+  1033→        …and 26 more categories covering Business, Finance, Travel, Legal, Environment, Music, and more.
+  1034→      </p>
+  1035→    </SectionWrapper>
+  1036→  );
+  1037→}
+  1038→
+  1039→// ─── Section 8: Use Cases ────────────────────────────────────────────────────
+  1040→
+  1041→function UseCasesSection() {
+  1042→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+  1043→  const cases = [
+  1044→    {
+  1045→      icon: UtensilsCrossed,
+  1046→      title: 'Restaurants & Cafes',
+  1047→      description: 'Replace paper menus with scannable QR codes. Link to digital menus, ordering systems, Google reviews, and loyalty programs. Update instantly without reprinting.',
+  1048→      tags: ['Digital Menu', 'Ordering', 'Reviews'],
+  1049→    },
+  1050→    {
+  1051→      icon: Megaphone,
+  1052→      title: 'Marketing Campaigns',
+  1053→      description: 'Track every campaign with UTM-tagged QR codes. Measure scan rates, geographic data, and conversion. A/B test different codes for different channels.',
+  1054→      tags: ['UTM Tracking', 'A/B Testing', 'Analytics'],
+  1055→    },
+  1056→    {
+  1057→      icon: Building2,
+  1058→      title: 'Real Estate',
+  1059→      description: 'Property tour QR codes on "For Sale" signs. Virtual walkthroughs, agent contact, mortgage calculators, and scheduling — all from one scan.',
+  1060→      tags: ['Property Tour', 'Agent Contact', 'Scheduling'],
+  1061→    },
+  1062→    {
+  1063→      icon: HeartPulse,
+  1064→      title: 'Healthcare',
+  1065→      description: 'Patient ID QR codes, appointment scheduling, prescription info, and emergency contacts. HIPAA-friendly with zero server data processing.',
+  1066→      tags: ['Patient ID', 'Appointments', 'Emergency'],
+  1067→    },
+  1068→    {
+  1069→      icon: GraduationCap,
+  1070→      title: 'Education',
+  1071→      description: 'Course material links, attendance tracking, event registration, and campus navigation. Students scan once, access everything.',
+  1072→      tags: ['Course Links', 'Attendance', 'Campus Nav'],
+  1073→    },
+  1074→    {
+  1075→      icon: ShoppingBag,
+  1076→      title: 'Retail & E-Commerce',
+  1077→      description: 'Product detail pages, review collection, loyalty signups, and checkout links. Bridge in-store and online shopping seamlessly.',
+  1078→      tags: ['Product Info', 'Loyalty', 'Checkout'],
+  1079→    },
+  1080→  ];
+  1081→
+  1082→  return (
+  1083→    <section id="use-cases" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
+  1084→      <div className="mx-auto max-w-7xl">
+  1085→        <div className="text-center mb-12 sm:mb-16">
+  1086→          <Badge variant="outline" className="mb-4 px-3 py-1 text-xs font-medium border-0 bg-white/15 text-white/90">
+  1087→            Use Cases
+  1088→          </Badge>
+  1089→          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white mb-3">
+  1090→            QR Codes Powering Every Industry
+  1091→          </h2>
+  1092→          <p className="text-white/70 max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
+  1093→            From restaurants to hospitals, see how businesses use QR codes to connect, engage, and grow.
+  1094→          </p>
+  1095→        </div>
+  1096→        <motion.div
+  1097→          variants={staggerContainer}
+  1098→          initial="visible"
+  1099→          whileInView="visible"
+  1100→          viewport={vp}
+  1101→          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
+  1102→        >
+  1103→          {cases.map((useCase) => {
+  1104→            const Icon = useCase.icon;
+  1105→            return (
+  1106→              <motion.div key={useCase.title} variants={staggerChild}>
+  1107→                <Card className="h-full border border-primary/30 shadow-lg bg-primary/10 backdrop-blur-sm">
+  1108→                  <CardContent className="p-6 space-y-4">
+  1109→                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
+  1110→                      <Icon className="h-6 w-6 text-white/90" />
+  1111→                    </div>
+  1112→                    <h3 className="text-base font-semibold text-white">{useCase.title}</h3>
+  1113→                    <p className="text-sm text-white/70 leading-relaxed">{useCase.description}</p>
+  1114→                    <div className="flex flex-wrap gap-2">
+  1115→                      {useCase.tags.map((tag) => (
+  1116→                        <Badge key={tag} variant="secondary" className="text-xs font-medium bg-white/15 text-white/80 hover:bg-white/25">
+  1117→                          {tag}
+  1118→                        </Badge>
+  1119→                      ))}
+  1120→                    </div>
+  1121→                  </CardContent>
+  1122→                </Card>
+  1123→              </motion.div>
+  1124→            );
+  1125→          })}
+  1126→        </motion.div>
+  1127→      </div>
+  1128→    </section>
+  1129→  );
+  1130→}
+  1131→
+  1132→// ─── Section 9: Problems Solved ──────────────────────────────────────────────
+  1133→
+  1134→function ProblemsSolvedSection() {
+  1135→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+  1136→  const problems = [
+  1137→    {
+  1138→      problem: 'QR codes too small or blurry for printing',
+  1139→      solution: '10 print size presets from Card (25mm) to Banner (600mm) with 300DPI PDF output ensures crisp prints every time.',
+  1140→    },
+  1141→    {
+  1142→      problem: 'QR codes become unreadable with logo overlay',
+  1143→      solution: 'Smart ECC Level H auto-suggestion when logo is added. 30% error correction keeps codes scannable even with branding.',
+  1144→    },
+  1145→    {
+  1146→      problem: 'No idea what size QR code to use',
+  1147→      solution: '6 quick presets (S/M/L/XL/2K/4K) plus physical dimension display in millimeters with recommended scan distances.',
+  1148→    },
+  1149→    {
+  1150→      problem: 'Need different formats for different uses',
+  1151→      solution: '7 export formats (PNG, SVG, PDF, JPG, WebP, EPS, Transparent PNG) plus Download All as ZIP — one click, all formats.',
+  1152→    },
+  1153→    {
+  1154→      problem: 'Custom colors make QR codes unscannable',
+  1155→      solution: '30 curated color presets with WCAG contrast validation. Custom pickers include real-time contrast checking.',
+  1156→    },
+  1157→    {
+  1158→      problem: 'Too many QR code types to find what you need',
+  1159→      solution: 'Instant keyword search across 1,469+ types. 38 industry categories. Popular type shortcuts for the most common needs.',
+  1160→    },
+  1161→    {
+  1162→      problem: 'Lost work when browser tab closes',
+  1163→      solution: 'Session auto-save restores your QR type, form data, and settings. QR history stores 50 previously generated codes with thumbnails.',
+  1164→    },
+  1165→    {
+  1166→      problem: 'Need to share QR codes quickly',
+  1167→      solution: '5 clipboard copy modes, Web Share API, WhatsApp sharing with smart formatting, and direct print — all built in.',
+  1168→    },
+  1169→  ];
+  1170→
+  1171→  return (
+  1172→    <SectionWrapper className="bg-muted/30" id="problems-solved">
+  1173→      <SectionHeader
+  1174→        badge="Problems Solved"
+  1175→        title="Every QR Challenge Has a Solution"
+  1176→        description="Real problems, real solutions — built into every feature of this QR code generator."
+  1177→        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+  1178→      />
+  1179→      <motion.div
+  1180→        variants={staggerContainer}
+  1181→        initial="visible"
+  1182→        whileInView="visible"
+  1183→        viewport={vp}
+  1184→        className="space-y-6"
+  1185→      >
+  1186→        {problems.map((item, idx) => (
+  1187→          <motion.div key={idx} variants={staggerChild}>
+  1188→            <Card className="border-0 shadow-md bg-card">
+  1189→              <CardContent className="p-6 flex flex-col sm:flex-row gap-4 sm:gap-6">
+  1190→                <div className="flex-1 space-y-2">
+  1191→                  <div className="flex items-center gap-2">
+  1192→                    <XCircle className="h-4 w-4 text-rose-500 shrink-0" />
+  1193→                    <h4 className="text-sm font-semibold text-rose-600 dark:text-rose-400">Problem</h4>
+  1194→                  </div>
+  1195→                  <p className="text-sm text-muted-foreground leading-relaxed">{item.problem}</p>
+  1196→                </div>
+  1197→                <div className="hidden sm:flex flex-col items-center justify-center">
+  1198→                  <ArrowRight className="h-5 w-5 text-primary dark:text-foreground" />
+  1199→                </div>
+  1200→                <div className="flex-1 space-y-2">
+  1201→                  <div className="flex items-center gap-2">
+  1202→                    <CheckCircle2 className="h-4 w-4 text-primary dark:text-foreground shrink-0" />
+  1203→                    <h4 className="text-sm font-semibold text-primary dark:text-foreground">Solution</h4>
+  1204→                  </div>
+  1205→                  <p className="text-sm text-muted-foreground leading-relaxed">{item.solution}</p>
+  1206→                </div>
+  1207→              </CardContent>
+  1208→            </Card>
+  1209→          </motion.div>
+  1210→        ))}
+  1211→      </motion.div>
+  1212→    </SectionWrapper>
+  1213→  );
+  1214→}
+  1215→
+  1216→// ─── Section 10: Every Feature Is Free ───────────────────────────────────────
+  1217→
+  1218→function FreeFeaturesSection() {
+  1219→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+  1220→  const vp2 = useInViewViewport({ once: true });
+  1221→  const freeItems = [
+  1222→    '1,469+ QR code types — all unlocked',
+  1223→    '7 export formats including SVG, PDF, EPS',
+  1224→    'Download All as ZIP',
+  1225→    '36 color presets + custom color pickers',
+  1226→    'Logo upload with ECC H protection',
+  1227→    '64px to 3840px size control',
+  1228→    '10 print size presets',
+  1229→    '5 clipboard copy modes',
+  1230→    'Live real-time preview',
+  1231→    'Three-state validation',
+  1232→    'QR history with 50 items',
+  1233→    'Session auto-save and restore',
+  1234→  ];
+  1235→
+  1236→  return (
+  1237→    <SectionWrapper className="bg-background" id="free-features">
+  1238→      <SectionHeader
+  1239→        badge="100% Free"
+  1240→        title="Every Feature Is Free — No Exceptions"
+  1241→        description="No premium tiers, no subscriptions, no credit card, no sign-up, no watermarks, no feature limits, no usage caps."
+  1242→        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+  1243→      />
+  1244→      <motion.div
+  1245→        variants={staggerContainer}
+  1246→        initial="visible"
+  1247→        whileInView="visible"
+  1248→        viewport={vp}
+  1249→        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+  1250→      >
+  1251→        {freeItems.map((item) => (
+  1252→          <motion.div key={item} variants={staggerChild}>
+  1253→            <div className="flex items-center gap-3 p-4 rounded-xl bg-primary/10 dark:bg-primary/15 border border-primary/20 dark:border-primary/30">
+  1254→              <CheckCircle2 className="h-5 w-5 text-primary dark:text-foreground shrink-0" />
+  1255→              <span className="text-sm font-medium text-foreground">{item}</span>
+  1256→            </div>
+  1257→          </motion.div>
+  1258→        ))}
+  1259→      </motion.div>
+  1260→      <motion.div
+  1261→        initial="visible"
+  1262→        whileInView="visible"
+  1263→        viewport={vp2}
+  1264→        variants={fadeUp}
+  1265→        className="mt-10"
+  1266→      >
+  1267→        <Card className="border-0 shadow-lg bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to text-white">
+  1268→          <CardContent className="p-8 text-center space-y-3">
+  1269→            <h3 className="text-xl sm:text-2xl font-bold">Free Forever Guarantee</h3>
+  1270→            <p className="text-white/70 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+  1271→              This tool will never charge you. No premium tiers will ever be added. Every feature you see today will remain free tomorrow, next month, and forever.
+  1272→            </p>
+  1273→            <div className="flex flex-wrap justify-center gap-3 pt-2">
+  1274→              <Badge className="bg-white/20 text-white border-0 text-xs">No Credit Card</Badge>
+  1275→              <Badge className="bg-white/20 text-white border-0 text-xs">No Sign-Up</Badge>
+  1276→              <Badge className="bg-white/20 text-white border-0 text-xs">No Watermarks</Badge>
+  1277→              <Badge className="bg-white/20 text-white border-0 text-xs">No Limits</Badge>
+  1278→              <Badge className="bg-white/20 text-white border-0 text-xs">No Expiry</Badge>
+  1279→            </div>
+  1280→          </CardContent>
+  1281→        </Card>
+  1282→      </motion.div>
+  1283→    </SectionWrapper>
+  1284→  );
+  1285→}
+  1286→
+  1287→// ─── Section 11: FAQ ─────────────────────────────────────────────────────────
+  1288→
+  1289→function FAQSection() {
+  1290→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+  1291→  const faqs = [
+  1292→    {
+  1293→      q: 'How do I create a QR code for free online?',
+  1294→      a: 'Simply choose a QR code type from 1,469+ options, enter your data in the smart form, preview your QR code live, then download it in any of 7 formats — all completely free, no sign-up required.',
+  1295→    },
+  1296→    {
+  1297→      q: 'What types of QR codes can I generate for free?',
+  1298→      a: 'You can generate 1,469+ QR code types across 38 categories including URL, WiFi, UPI Payment, vCard, Email, Phone, SMS, Google Maps, App Store links, and many more specialized types.',
+  1299→    },
+  1300→    {
+  1301→      q: 'Is this QR code generator really 100% free?',
+  1302→      a: 'Yes, every feature is completely free forever. No premium tiers, no subscriptions, no credit card required, no sign-up needed, no watermarks, no feature limits, and no usage caps.',
+  1303→    },
+  1304→    {
+  1305→      q: 'What download sizes are available?',
+  1306→      a: 'You can download QR codes in any size from 64px to 3840px. There are 6 quick presets (S/M/L/XL/2K/4K), a custom pixel input, a continuous zoom slider, 8 drag handles, and keyboard arrow controls.',
+  1307→    },
+  1308→    {
+  1309→      q: 'What are the print size presets?',
+  1310→      a: 'There are 10 print size presets: Card (25mm), Badge (35mm), Sticker (51mm), Phone (70mm), Post (105mm), Flyer (148mm), Tee (152mm), Door (200mm), A4 (210mm), and Banner (600mm).',
+  1311→    },
+  1312→    {
+  1313→      q: 'What file formats can I download?',
+  1314→      a: 'You can download in 7 formats: PNG, SVG, PDF (A4/300DPI), JPG, WebP (30% smaller), EPS, and Transparent PNG. You can also download all 7 formats at once as a ZIP file.',
+  1315→    },
+  1316→    {
+  1317→      q: 'How do I add my logo to a QR code?',
+  1318→      a: 'Upload a PNG or JPG image up to 5MB. Adjust logo size from 10-35% with a slider. The tool automatically suggests ECC Level H for maximum protection and adds a white background behind the logo for better scanning.',
+  1319→    },
+  1320→    {
+  1321→      q: 'What color presets are available?',
+  1322→      a: 'There are 36 color presets organized in three groups. High-contrast (WCAG AAA): Classic, Charcoal, Midnight, Ocean, Forest, Sunset, Royal, Rose, Amber, Teal, Slate, Crimson, Emerald, Copper, and Inverted. High-scan (WCAG AA): Navy Mist, Pine, Cherry, Plum, Rust, Steel, Espresso, Berry, Arctic, Moss, Mahogany, Graphite, Marine, Volcano, and Storm. Industry-specific (WCAG AA+): Bitcoin, Medical, Cafe, Campus, Legal, and Tech. You can also use custom hex color pickers with contrast checking and a one-click reset button.',
+  1323→    },
+  1324→    {
+  1325→      q: 'What is error correction?',
+  1326→      a: 'Error correction allows a QR code to be read even when partially damaged. There are 4 levels: L (7% recovery), M (15% recovery), Q (25% recovery), and H (30% recovery). Higher levels make the QR code more resilient but denser.',
+  1327→    },
+  1328→    {
+  1329→      q: 'How does live preview work?',
+  1330→      a: 'The live preview updates in real-time as you type data, change colors, adjust size, or modify any setting. You see exactly what your QR code will look like before downloading, with instant validation feedback.',
+  1331→    },
+  1332→    {
+  1333→      q: 'How do I copy to clipboard?',
+  1334→      a: 'There are 5 clipboard copy modes: Image (PNG bitmap), Raw (binary data), SVG code (markup), Base64 (data URI), and HTML embed (img tag). You can also use the Ctrl+C keyboard shortcut for quick copying.',
+  1335→    },
+  1336→    {
+  1337→      q: 'Does it save my work?',
+  1338→      a: 'Yes, the tool auto-saves your session. When you return, your previous QR code type, form data, settings, and preferences are automatically restored. QR history also stores up to 50 previously generated codes with thumbnails.',
+  1339→    },
+  1340→    {
+  1341→      q: 'How does search work?',
+  1342→      a: 'Type any keyword in the search bar to instantly filter through all 1,469+ QR code types across 38 categories. Results update in real-time as you type, making it easy to find the exact QR type you need.',
+  1343→    },
+  1344→    {
+  1345→      q: 'What size should I use for printing?',
+  1346→      a: 'For printing, use the 10 print size presets: Card (25mm) for business cards, Sticker (51mm) for product labels, Flyer (148mm) for flyers, or larger sizes for posters and banners. Always use ECC Level H for printed QR codes.',
+  1347→    },
+  1348→    {
+  1349→      q: 'How to generate a UPI payment QR code?',
+  1350→      a: 'Select the UPI Payment category, choose from 25+ payment types, enter your UPI ID, amount, and transaction note. The tool generates a scannable UPI QR code compatible with all major payment apps.',
+  1351→    },
+  1352→    {
+  1353→      q: 'How to create a WiFi QR code?',
+  1354→      a: 'Select the WiFi category, enter your network name (SSID), select security type (WPA2 is the smart default), and enter the password. The tool auto-generates a scannable WiFi QR code that connects devices instantly.',
+  1355→    },
+  1356→    {
+  1357→      q: 'Can I use generated QR codes commercially?',
+  1358→      a: 'Yes, all generated QR codes can be used for any purpose including commercial use. There are no licensing restrictions, no attribution required, and no watermarks on any QR codes.',
+  1359→    },
+  1360→    {
+  1361→      q: 'Does it work offline?',
+  1362→      a: 'The QR code generation is 100% browser-based. Once the page loads, it works without an internet connection. No data is uploaded to any server — everything is processed locally on your device.',
+  1363→    },
+  1364→    {
+  1365→      q: 'Can I download all 7 formats at once?',
+  1366→      a: 'Yes, the "Download All as ZIP" feature lets you download all 7 formats (PNG, SVG, PDF, JPG, WebP, EPS, and Transparent PNG) in a single ZIP file with one click.',
+  1367→    },
+  1368→    {
+  1369→      q: 'What validation does it perform?',
+  1370→      a: 'The tool performs three-state validation: Valid (green — safe to use), Near Capacity (amber — close to data limit, may affect scannability), and Invalid (red — data exceeds QR code capacity). It also checks color contrast for readability.',
+  1371→    },
+  1372→    {
+  1373→      q: 'Does it work on all smartphones?',
+  1374→      a: 'Yes, the tool is fully mobile-optimized with a sticky bottom action bar, touch-friendly drag handles, haptic vibration feedback, and responsive layouts that work on all screen sizes and devices.',
+  1375→    },
+  1376→    {
+  1377→      q: 'How does drag-to-resize work?',
+  1378→      a: 'The drag-to-resize feature provides 8 handles around the QR code preview. Drag any handle to resize the QR code in real-time. You can also use keyboard arrows for fine adjustments: ±16px or ±64px per press.',
+  1379→    },
+  1380→    {
+  1381→      q: 'What keyboard shortcuts are available?',
+  1382→      a: 'Keyboard shortcuts include: Ctrl+Enter to generate, Ctrl+S to download, Ctrl+C to copy, Escape to go back, / to focus search, and arrow keys to adjust size.',
+  1383→    },
+  1384→    {
+  1385→      q: 'Can I share directly from the tool?',
+  1386→      a: 'Yes, you can share via the Web Share API on supported devices or share directly to WhatsApp with smart message formatting.',
+  1387→    },
+  1388→    {
+  1389→      q: 'Is my data safe?',
+  1390→      a: 'Absolutely. QR code generation happens 100% in your browser. No data is ever uploaded to any server. Your QR code content, form data, and settings never leave your device.',
+  1391→    },
+  1392→  ];
+  1393→
+  1394→  return (
+  1395→    <SectionWrapper className="bg-muted/30" id="faq">
+  1396→      <SectionHeader
+  1397→        badge="FAQ"
+  1398→        title="Frequently Asked Questions"
+  1399→        description="Everything you need to know about this free QR code generator."
+  1400→        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+  1401→      />
+  1402→      <motion.div
+  1403→        initial="visible"
+  1404→        whileInView="visible"
+  1405→        viewport={vp}
+  1406→        variants={fadeUp}
+  1407→        className="max-w-3xl mx-auto"
+  1408→      >
+  1409→        <Accordion type="single" collapsible className="space-y-3">
+  1410→          {faqs.map((faq, idx) => (
+  1411→            <AccordionItem
+  1412→              key={idx}
+  1413→              value={`faq-${idx}`}
+  1414→              className="bg-card border-0 rounded-xl shadow-sm px-6 data-[state=open]:shadow-md transition-shadow"
+  1415→            >
+  1416→              <AccordionTrigger className="text-left text-sm sm:text-base font-medium text-foreground hover:no-underline py-4">
+  1417→                {faq.q}
+  1418→              </AccordionTrigger>
+  1419→              <AccordionContent className="text-sm text-muted-foreground leading-relaxed pb-4">
+  1420→                {faq.a}
+  1421→              </AccordionContent>
+  1422→            </AccordionItem>
+  1423→          ))}
+  1424→        </Accordion>
+  1425→      </motion.div>
+  1426→    </SectionWrapper>
+  1427→  );
+  1428→}
+  1429→
+  1430→// ─── Section 12: Final CTA ───────────────────────────────────────────────────
+  1431→
+  1432→function FinalCTASection() {
+  1433→  const badges = [
+  1434→    { icon: Lock, text: 'Zero Data Collection' },
+  1435→    { icon: Globe, text: 'Works Offline' },
+  1436→    { icon: Zap, text: 'No Sign-Up Needed' },
+  1437→    { icon: QrCode, text: '1,469+ QR Types' },
+  1438→    { icon: Download, text: '7 Export Formats' },
+  1439→    { icon: Shield, text: '100% Browser-Based' },
+  1440→  ];
+  1441→
+  1442→  return (
+  1443→    <section id="cta" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
+  1444→      <div className="mx-auto max-w-4xl text-center space-y-8">
+  1445→        <div className="space-y-4">
+  1446→          <Badge variant="outline" className="mb-2 px-3 py-1 text-xs font-medium border-0 bg-white/20 text-white">
+  1447→            Start Now
+  1448→          </Badge>
+  1449→          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white">
+  1450→            Ready to Create Your QR Code?
+  1451→          </h2>
+  1452→          <p className="text-white/70 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+  1453→            1,469+ QR code types. 7 export formats. Live preview. Logo upload. All free, forever. No sign-up required.
+  1454→          </p>
+  1455→        </div>
+  1456→        <div className="flex flex-wrap justify-center gap-3">
+  1457→          {badges.map((badge) => {
+  1458→            const Icon = badge.icon;
+  1459→            return (
+  1460→              <div key={badge.text} className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/15 backdrop-blur-sm">
+  1461→                <Icon className="h-4 w-4 text-white/80" />
+  1462→                <span className="text-xs sm:text-sm font-medium text-white">{badge.text}</span>
+  1463→              </div>
+  1464→            );
+  1465→          })}
+  1466→        </div>
+  1467→        <p className="text-white/40 text-xs">
+  1468→          QREndlessPro · 100% Browser-Based QR Generation · No Server Processing · Your Data Never Leaves Your Device
+  1469→        </p>
+  1470→      </div>
+  1471→    </section>
+  1472→  );
+  1473→}
+  1474→
+  1475→// ─── Main Component ──────────────────────────────────────────────────────────
+  1476→
+  1477→export default function QRGeneratorLandingPage() {
+  1478→  const step = useQRStore((s) => s.step);
+  1479→  const selectedCategoryId = useQRStore((s) => s.selectedCategoryId);
+  1480→
+  1481→  // When user is still choosing a type (category grid visible), let the
+  1482→  // category grid render at natural height so ALL categories and type tags
+  1483→  // are visible. The entire page scrolls together with SEO content below.
+  1484→  // When they've selected a type and are entering data or downloading, give
+  1485→  // the tool full viewport height for the form/preview layout and hide SEO.
+  1486→  const isChoosingType = step === 'choose-type' && selectedCategoryId === null;
+  1487→
+  1488→  return (
+  1489→    <div className="flex flex-col bg-background text-foreground">
+  1490→      <div
+  1491→        className={
+  1492→          isChoosingType
+  1493→            ? 'shrink-0 flex flex-col'
+  1494→            : 'h-[calc(100dvh-var(--header-height))] shrink-0 flex flex-col'
+  1495→        }
+  1496→      >
+  1497→        <QREndlessApp />
+  1498→      </div>
+  1499→      {isChoosingType && (
+  1500→        <div className="flex-shrink-0">
+  1501→          <JsonLdSchemas />
+  1502→          {/* ─── SEO Hero H1 ─── Must be the first heading on the page for Google */}
+  1503→          <section className="py-8 sm:py-12 px-4 sm:px-6 bg-gradient-to-b from-background to-muted/30">
+  1504→            <div className="mx-auto max-w-7xl text-center">
+  1505→              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground mb-3">
+  1506→                QR Code Generator
+  1507→              </h1>
+  1508→              <p className="text-muted-foreground max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
+  1509→                Free online QR code generator with 1,469+ types. Create URL, WiFi, vCard, UPI QR codes instantly. PNG, SVG, PDF export. No watermarks, no sign-up.
+  1510→              </p>
+  1511→            </div>
+  1512→          </section>
+  1513→          <QRDemoImageHero currentMode="single" />
+  1514→          <HowItWorksSection />
+  1515→          <DownloadPanelSection />
+  1516→          <LivePreviewSection />
+  1517→          <SmartFormSection />
+  1518→          <ProductivitySection />
+  1519→          <PopularTypesSection />
+  1520→          <IndustryCategoriesSection />
+  1521→          <UseCasesSection />
+  1522→          <ProblemsSolvedSection />
+  1523→          <FreeFeaturesSection />
+  1524→          <FAQSection />
+  1525→          <RelatedToolsSection currentMode="single" />
+  1526→          <FinalCTASection />
+  1527→        </div>
+  1528→      )}
+  1529→      {isChoosingType && <PremiumFooter />}
+  1530→    </div>
+  1531→  );
+  1532→}
+  1533→
