@@ -278,7 +278,7 @@ export default function PremiumHomePage() {
   // The old qrendless-navigate custom event pattern has been removed.
 
   return (
-    <div className="w-full">
+    <div className="w-full min-h-full flex flex-col">
       {/* ═══════════════════════════════════════════════════════════════════
           SECTION 1: HERO
           ═══════════════════════════════════════════════════════════════════ */}

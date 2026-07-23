@@ -754,3 +754,22 @@ Stage Summary:
 - Footer bottom bar updated with About + Contact links before Privacy/Terms/Cookies/Disclaimer
 - About Us legal page completely rewritten: 6 accurate tools (Renamer removed), 7 export formats, 61 dot styles, 46 finder patterns, 25 frames, 4K/8K upscale details
 - Contact email unified to hello@qrendless.pro across footer
+
+---
+Task ID: 3
+Agent: Main Agent
+Task: Remove "About QREndlessPro" section from footer and fix bottom white space
+
+Work Log:
+- Removed the "About QREndlessPro" descriptive section (heading + paragraph + 6 stat badges) from PremiumFooter.tsx between the 5-column grid and the bottom bar
+- Identified root cause of white space at footer bottom: `bg-muted/40` was too subtle (40% opacity of near-white muted color), making footer indistinguishable from page's white background
+- Changed footer background from `bg-muted/40` to `bg-muted/80` for clearer visual distinction
+- Changed PremiumHomePage wrapper from `<div className="w-full">` to `<div className="w-full min-h-full flex flex-col">` so footer's `mt-auto` works in flex context
+- Added `pb-[max(1.5rem,env(safe-area-inset-bottom))]` to footer element for iOS safe area coverage
+- Removed duplicate `pb-[max(1rem,env(safe-area-inset-bottom))]` from bottom bar div (footer element handles it now)
+- VLM verified: NO GAP on desktop (1920x1080), NO GAP on mobile (iPhone 14), NO GAP in dark mode
+
+Stage Summary:
+- "About QREndlessPro" section completely removed from footer
+- Footer white space/gap issue fixed by increasing background opacity and adding proper bottom padding
+- All viewport sizes (desktop, mobile, dark mode) verified clean with VLM analysis
