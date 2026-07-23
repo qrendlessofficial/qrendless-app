@@ -12,7 +12,6 @@ import {
   Shield,
   Globe,
   Lock,
-  Mail,
   FileText,
   Scale,
   AlertCircle,
@@ -40,7 +39,6 @@ const LEGAL_LINKS: { page: LegalPage; label: string; icon: React.ElementType }[]
   { page: 'disclaimer', label: 'Disclaimer', icon: AlertCircle },
   { page: 'dmca', label: 'DMCA / Copyright', icon: Scale },
   { page: 'about', label: 'About Us', icon: Globe },
-  { page: 'contact', label: 'Contact Us', icon: Mail },
 ];
 
 const TRUST_BADGES = [
@@ -241,7 +239,7 @@ export default function AdSenseFooter() {
                   { label: 'QR Code Best Practices', page: 'about' as LegalPage },
                   { label: 'Bulk Generation Guide', page: 'about' as LegalPage },
                   { label: 'Customization Tips', page: 'about' as LegalPage },
-                  { label: 'FAQ', page: 'contact' as LegalPage },
+                  { label: 'FAQ', page: 'about' as LegalPage },
                   { label: 'Sitemap', page: 'about' as LegalPage },
                 ].map((item) => (
                   <li key={item.label}>
@@ -300,12 +298,12 @@ export default function AdSenseFooter() {
                   DMCA
                 </button>
                 <span className="text-muted-foreground/20">·</span>
-                <button
-                  onClick={() => openPage('contact')}
+                <a
+                  href="mailto:hello@qrendless.pro"
                   className="text-[10px] text-muted-foreground/40 hover:text-muted-foreground/70 transition-colors"
                 >
-                  Contact
-                </button>
+                  Contact Us
+                </a>
               </div>
             </div>
           </div>

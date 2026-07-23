@@ -276,13 +276,13 @@ export default function PremiumFooter() {
                   </button>
                 </li>
                 <li>
-                  <button
-                    onClick={() => openLegalPage('contact')}
+                  <a
+                    href="mailto:hello@qrendless.pro"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px]"
                   >
-                    <Mail className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
+                    <Mail className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Contact Us
-                  </button>
+                  </a>
                 </li>
                 <li>
                   <button
@@ -322,16 +322,7 @@ export default function PremiumFooter() {
                 </li>
               </ul>
 
-              {/* Direct email */}
-              <div className="mt-4 sm:mt-5">
-                <a
-                  href="mailto:hello@qrendless.pro"
-                  className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] break-all sm:break-normal"
-                >
-                  <Mail className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
-                  hello@qrendless.pro
-                </a>
-              </div>
+
             </div>
           </div>
 
@@ -400,12 +391,12 @@ export default function PremiumFooter() {
                 About
               </button>
               <span className="text-muted-foreground/30">|</span>
-              <button
-                onClick={() => openLegalPage('contact')}
+              <a
+                href="mailto:hello@qrendless.pro"
                 className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] px-2 sm:px-0"
               >
-                Contact
-              </button>
+                Contact Us
+              </a>
               <span className="text-muted-foreground/30">|</span>
               <button
                 onClick={() => openLegalPage('privacy')}

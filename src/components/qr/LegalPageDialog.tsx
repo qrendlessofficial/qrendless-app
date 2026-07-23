@@ -11,7 +11,6 @@ import {
   PrivacyPolicyContent,
   TermsOfServiceContent,
   AboutUsContent,
-  ContactUsContent,
   DisclaimerContent,
   DMCAContent,
   CookiePolicyContent,
@@ -74,7 +73,6 @@ export default function LegalPageOverlay({ page, open, onClose }: LegalPageOverl
                 {page === 'privacy' && <PrivacyPolicyContent />}
                 {page === 'terms' && <TermsOfServiceContent />}
                 {page === 'about' && <AboutUsContent />}
-                {page === 'contact' && <ContactUsContent />}
                 {page === 'disclaimer' && <DisclaimerContent />}
                 {page === 'dmca' && <DMCAContent />}
                 {page === 'cookies' && <CookiePolicyContent />}

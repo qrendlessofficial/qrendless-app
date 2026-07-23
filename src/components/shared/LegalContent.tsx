@@ -3,7 +3,6 @@
 import {
   QrCode,
   Shield,
-  Mail,
   Lock,
   Scale,
   Cookie,
@@ -15,7 +14,6 @@ export type LegalPage =
   | 'privacy'
   | 'terms'
   | 'about'
-  | 'contact'
   | 'disclaimer'
   | 'dmca'
   | 'cookies';
@@ -24,7 +22,6 @@ export const LEGAL_TITLES: Record<LegalPage, string> = {
   privacy: 'Privacy Policy',
   terms: 'Terms of Service',
   about: 'About Us',
-  contact: 'Contact Us',
   disclaimer: 'Disclaimer',
   dmca: 'DMCA / Copyright',
   cookies: 'Cookie Policy',
@@ -34,7 +31,6 @@ export const LEGAL_ICONS: Record<LegalPage, React.ElementType> = {
   privacy: Lock,
   terms: Shield,
   about: QrCode,
-  contact: Mail,
   disclaimer: Shield,
   dmca: Scale,
   cookies: Cookie,
@@ -310,72 +306,7 @@ export function AboutUsContent() {
   );
 }
 
-export function ContactUsContent({ contactForm }: { contactForm?: React.ReactNode }) {
-  return (
-    <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
-      <section>
-        <h3 className="text-foreground font-bold text-lg mb-3">Get in Touch</h3>
-        <p>We value your feedback and are here to help. Choose the appropriate channel below to reach us.</p>
-      </section>
 
-      <section>
-        <h3 className="text-foreground font-bold text-lg mb-3">Contact Channels</h3>
-        <div className="space-y-3">
-          <div className="p-4 rounded-lg bg-muted/50 border border-border/30">
-            <p className="text-foreground font-semibold text-sm">General Inquiries</p>
-            <p className="text-sm mt-1">hello@qrendless.pro</p>
-          </div>
-          <div className="p-4 rounded-lg bg-muted/50 border border-border/30">
-            <p className="text-foreground font-semibold text-sm">Privacy & Data Questions</p>
-            <p className="text-sm mt-1">privacy@qrendless.pro</p>
-          </div>
-          <div className="p-4 rounded-lg bg-muted/50 border border-border/30">
-            <p className="text-foreground font-semibold text-sm">Legal & DMCA</p>
-            <p className="text-sm mt-1">legal@qrendless.pro</p>
-          </div>
-          <div className="p-4 rounded-lg bg-muted/50 border border-border/30">
-            <p className="text-foreground font-semibold text-sm">Bug Reports & Technical Issues</p>
-            <p className="text-sm mt-1">support@qrendless.pro</p>
-          </div>
-        </div>
-      </section>
-
-      <section>
-        <h3 className="text-foreground font-bold text-lg mb-3">Response Time</h3>
-        <p>We aim to respond to all inquiries within 48 hours during business days. For urgent matters, please include &quot;URGENT&quot; in your email subject line.</p>
-      </section>
-
-      <section>
-        <h3 className="text-foreground font-bold text-lg mb-3">Frequently Asked Questions</h3>
-        <div className="space-y-4">
-          <div>
-            <p className="text-foreground font-semibold text-sm">Is QREndlessPro really free?</p>
-            <p className="text-sm mt-1">Yes, 100% free. No hidden charges, no premium plans, no feature gates.</p>
-          </div>
-          <div>
-            <p className="text-foreground font-semibold text-sm">Is my data safe?</p>
-            <p className="text-sm mt-1">Absolutely. All processing happens in your browser. We never see, store, or transmit your data.</p>
-          </div>
-          <div>
-            <p className="text-foreground font-semibold text-sm">Do I need to create an account?</p>
-            <p className="text-sm mt-1">No. Just visit the website and start creating QR codes immediately.</p>
-          </div>
-          <div>
-            <p className="text-foreground font-semibold text-sm">Can I use QR codes commercially?</p>
-            <p className="text-sm mt-1">Yes. QR codes you generate belong to you. Use them however you like.</p>
-          </div>
-        </div>
-      </section>
-
-      {contactForm}
-
-      <section>
-        <h3 className="text-foreground font-bold text-lg mb-3">Business Address</h3>
-        <p>QREndlessPro<br />Digital Tools Inc.<br />Email: hello@qrendless.pro<br />Web: qrendless.pro</p>
-      </section>
-    </div>
-  );
-}
 
 export function DisclaimerContent() {
   return (
