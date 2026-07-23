@@ -224,15 +224,15 @@ function StepContent() {
           </div>
           {/* Mobile: QR stays visible at top, controls scroll below */}
           <div className="flex-1 min-h-0 flex flex-col md:hidden">
-            {/* QR area — 42vh on mobile to show info strip below QR with buffer */}
-            <div className="shrink-0 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to relative overflow-hidden" style={{ height: '42vh' }}>
+            {/* QR area — 35vh on mobile (compact, gives more room for controls to scroll) */}
+            <div className="shrink-0 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to relative overflow-hidden" style={{ height: '35vh' }}>
               <CustomizeQRPreview showcase />
             </div>
-            {/* Controls area — scrolls within remaining space */}
+            {/* Controls area — scrolls within remaining space (~65vh) */}
             <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain bg-background rounded-t-[28px] sm:rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]"
               style={{ WebkitOverflowScrolling: 'touch' }}
             >
-              <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-[max(2rem,env(safe-area-inset-bottom)+1.5rem)]">
+              <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-[max(4rem,env(safe-area-inset-bottom)+3rem)]">
                 <DownloadViewToggle />
                 <div className="mt-2">
                   {downloadView === 'customize' ? <CustomizeDownloadPanel /> : <CustomizeDownloadPage />}

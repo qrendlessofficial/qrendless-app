@@ -993,3 +993,22 @@ Stage Summary:
 - All items' previews update, not just the selected item
 - Carousel slider matches Bulk QR tool's approach (QuietZoneWrapper, just-in-time image generation)
 - No console errors, page renders properly
+
+---
+Task ID: 1
+Agent: main
+Task: Fix Customize QR page not fully scrolling - dots, eyes, buttons hard to reach at bottom
+
+Work Log:
+- Identified nested scrolling issue: CustomizeDownloadPanel tab content had fixed h-[55vh] (mobile) / sm:h-[450px] (desktop) creating nested scroll within already-scrolling parent
+- Changed tab content container from h-[55vh] sm:h-[450px] to sm:max-h-[65vh] (no mobile fixed height, parent scrolls; desktop has larger max-height)
+- Reduced mobile QR showcase area from 42vh to 35vh, giving more room (~65vh) for controls to scroll
+- Increased bottom padding in controls area from pb-[max(2rem,...)] to pb-[max(4rem,env(safe-area-inset-bottom)+3rem)]
+- Verified all 67 dot styles, 38 eye styles, shortcuts tab, and all other tabs are fully scrollable and accessible
+- No nested scrolling issues, no console errors
+
+Stage Summary:
+- Customize QR page now scrolls fully to reach all features (dots, eyes, buttons)
+- No more nested scroll hell on mobile — single scroll context
+- Desktop tab content has larger max-height (65vh instead of fixed 450px)
+- All tabs verified: Dots, Finder, Colors, Logo, Frame, Shadow, Glow, Scan Assure, Shortcuts

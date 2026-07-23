@@ -2658,8 +2658,8 @@ export default function CustomizeDownloadPanel() {
           <div className="pointer-events-none absolute right-0 top-1 bottom-0 w-6 bg-gradient-to-l from-card to-transparent sm:hidden" />
         </div>
 
-        {/* Tab content */}
-        <div className="p-2 sm:p-3 h-[55vh] sm:h-[450px] overflow-y-auto scroll-smooth overscroll-contain qrendless-scroll"
+        {/* Tab content — no fixed height on mobile (parent scrolls), large scrollable area on desktop */}
+        <div className="p-2 sm:p-3 sm:max-h-[65vh] overflow-y-auto scroll-smooth overscroll-contain qrendless-scroll"
           style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }}
         >
           <AnimatePresence mode="wait">
