@@ -773,3 +773,20 @@ Stage Summary:
 - "About QREndlessPro" section completely removed from footer
 - Footer white space/gap issue fixed by increasing background opacity and adding proper bottom padding
 - All viewport sizes (desktop, mobile, dark mode) verified clean with VLM analysis
+---
+Task ID: 1
+Agent: Main Agent
+Task: Deep review footer bottom end scroll — find and remove extra blank space
+
+Work Log:
+- Used VLM to analyze user's uploaded screenshot showing large blank space below footer
+- Browser agent confirmed footer bottom 57px was CLIPPED/hidden (copyright + legal links couldn't be scrolled into view)
+- Root cause: `min-h-full` on PremiumHomePage + `mt-auto` on footer caused footer to overflow content div by 57px, plus `pb-[max(1.5rem,env(safe-area-inset-bottom))]` and `shadow-[0_4px_0_0...]` added extra visual space
+- Fixed PremiumFooter.tsx: Removed `pb-[max(1.5rem,env(safe-area-inset-bottom))]` padding and `shadow-[0_4px_0_0_hsl(var(--muted)_/_0.8)]` shadow from footer element
+- Fixed PremiumHomePage.tsx: Removed `min-h-full` from root div (changed from `w-full min-h-full flex flex-col` to `w-full flex flex-col`) to prevent footer overflow
+- Browser verification confirmed: copyright bar + legal links fully visible, no blank space below footer, can't scroll past footer on both Home page and QR Generator page
+
+Stage Summary:
+- Footer overflow issue (57px clipped) fixed by removing `min-h-full` that caused `mt-auto` to push footer beyond scroll container bounds
+- Extra padding/shadow removed from footer for clean bottom edge
+- Both Home and QR Generator pages verified — footer ends precisely at content bottom with no extra blank space
