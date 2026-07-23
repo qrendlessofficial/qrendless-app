@@ -3,8 +3,7 @@
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { useQRStore } from '@/lib/qr-store';
-import { useModeStore } from '@/lib/mode-store';
-import { useCustomizeStore } from '@/lib/customize-store';
+
 import { getTypeById } from '@/lib/qr-types';
 import {
   downloadPNG,
@@ -55,7 +54,6 @@ import {
   Upload,
   Sparkles,
   AlertTriangle,
-  Layers,
   Braces,
   Link,
 } from 'lucide-react';
@@ -982,32 +980,6 @@ export default function DownloadPanel() {
     }
   }, [qrDataUrl, qrSvgString, downloadSize]);
 
-  // Handle transfer to Customize mode
-  const handleOpenInCustomize = useCallback(() => {
-    if (!encodedContent) return;
-    const customizeStore = useCustomizeStore.getState();
-    customizeStore.setEncodedContent(encodedContent);
-    customizeStore.setForegroundColor(foregroundColor);
-    customizeStore.setBackgroundColor(backgroundColor);
-    customizeStore.setErrorCorrectionLevel(errorCorrectionLevel);
-    customizeStore.setDownloadSize(downloadSize);
-    customizeStore.setSelectedType(selectedTypeId);
-    customizeStore.setFormData(formData);
-    if (logoDataUrl) {
-      customizeStore.setLogoEnabled(true);
-      customizeStore.setLogoDataUrl(logoDataUrl);
-      customizeStore.setLogoSize(logoSize);
-    }
-    useModeStore.getState().setMode('customize');
-    toast.success('Transferred to Customize', { description: 'Your QR data has been loaded in Customize mode' });
-  }, [encodedContent, foregroundColor, backgroundColor, errorCorrectionLevel, downloadSize, selectedTypeId, formData, logoDataUrl, logoSize, logoPadding, logoBgColor]);
-
-  // Handle transfer to Bulk mode
-  const handleOpenInBulk = useCallback(() => {
-    if (!encodedContent) return;
-    useModeStore.getState().setMode('bulk');
-    toast.success('Transferred to Bulk', { description: 'Switch to Bulk mode to generate multiple QR codes' });
-  }, [encodedContent]);
 
   // ─── Design JSON Save/Load hooks ──────────────────────────────────────────
   // QR Generator-specific callbacks for the shared <DesignJsonButtons> component.
@@ -1792,32 +1764,7 @@ export default function DownloadPanel() {
         </div>
       </details>
 
-      {/* ── Transfer to Other Modes ── */}
-      <div className="flex flex-col gap-1">
-        <Label className="text-[10px] sm:text-[9px] font-semibold text-muted-foreground/60 uppercase tracking-wider">Transfer</Label>
-        <div className="flex items-center gap-1.5">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleOpenInCustomize}
-            className="min-h-[44px] sm:min-h-0 sm:h-7 gap-1 text-[11px] sm:text-[10px] px-3 sm:px-2.5 border-dashed hover:border-solid hover:bg-emerald-50 dark:hover:bg-emerald-950/30 hover:text-emerald-700 dark:hover:text-emerald-300"
-            data-transfer-customize
-          >
-            <Palette className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
-            Customize
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleOpenInBulk}
-            className="min-h-[44px] sm:min-h-0 sm:h-7 gap-1 text-[11px] sm:text-[10px] px-3 sm:px-2.5 border-dashed hover:border-solid hover:bg-amber-50 dark:hover:bg-amber-950/30 hover:text-amber-700 dark:hover:text-amber-300"
-            data-transfer-bulk
-          >
-            <Layers className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
-            Bulk
-          </Button>
-        </div>
-      </div>
+
     </div>
   );
 }
