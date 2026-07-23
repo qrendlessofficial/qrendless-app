@@ -866,3 +866,26 @@ Stage Summary:
 - 1 unused image (logo.svg) removed from public/
 - Application remains 100% functional — all 6 tools verified via browser testing
 - No changes made to any website elements, only dead code removal
+---
+Task ID: apply-all-enhancer
+Agent: Main Agent
+Task: Add "Apply Settings to All" bulk feature in QR Enhancer tool. Keep 1-by-1 select and apply intact; add option to set settings once and apply to ALL uploaded QR codes at once.
+
+Work Log:
+- Added `isApplyAllProcessing`, `applyAllProgress`, `applyAllCurrentFile`, `applyAllTotalFiles`, `setApplyAllState` to converter-store.ts (state interface, initialState, store implementation, auto-save exclusion)
+- Added `applySettingsToAllItems()` async function in qr-processing-engine.ts — iterates all 'done' items, regenerates each with current settings, updates progress, supports cancellation via `cancelApplyAll()`
+- Added `ApplyAllProgressOverlay` component in QualityConverterApp.tsx — shows progress bar with cancel button during batch apply (emerald/teal gradient theme)
+- Added "Apply Settings to All {count} QRs" button in SettingsPanel (between Enhancement Type and Format sections) — only visible when 2+ items, disabled during bulk/apply-all processing
+- Added `isApplyAllProcessing` selector to SettingsPanel and disabled all settings controls during apply-all processing
+- Added `handleApplyAll` callback with toast notification for completed/failed items
+- Imported `applySettingsToAllItems` and `cancelApplyAll` from engine in QualityConverterApp
+- Rendered `<ApplyAllProgressOverlay />` alongside `<BulkProgressOverlay />` in main app render
+- Verified: dev server compiles successfully, all pages return 200, lint shows no new errors
+
+Stage Summary:
+- New feature: "Apply Settings to All" button in Enhancer tool for bulk regeneration
+- Both modes available: 1-by-1 (existing, untouched) + Apply All (new)
+- Button only appears when 2+ items uploaded
+- Progress overlay with cancel support during batch apply
+- All settings controls locked during apply-all processing to prevent conflicts
+- Emerald/teal gradient theme visually distinguishes from primary blue/indigo buttons
