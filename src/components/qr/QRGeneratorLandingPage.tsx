@@ -65,7 +65,7 @@ import {
 import { fadeUp, staggerContainer, staggerChild } from '@/lib/animation-variants';
 import PremiumFooter from '@/components/shared/PremiumFooter';
 import { SectionWrapper } from '@/components/shared/SectionWrapper';
-import { RelatedToolsSection } from '@/components/shared/RelatedToolsSection';
+
 import { QRDemoImageHero } from '@/components/shared/QRDemoImageHero';
 
 // ─── Section Header ──────────────────────────────────────────────────────────
@@ -1522,7 +1522,6 @@ export default function QRGeneratorLandingPage() {
           <ProblemsSolvedSection />
           <FreeFeaturesSection />
           <FAQSection />
-          <RelatedToolsSection currentMode="single" />
           <FinalCTASection />
         </div>
       )}
