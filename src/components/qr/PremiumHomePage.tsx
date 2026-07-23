@@ -99,12 +99,11 @@ const QUICK_CATEGORIES = [
 const STATS = [
   { value: TOTAL_TYPES.toLocaleString(), label: 'QR Types', icon: QrCode },
   { value: TOTAL_CATEGORIES.toString(), label: 'Categories', icon: Layers },
-  { value: '8', label: 'Power Tools', icon: Zap },
+  { value: '5', label: 'Power Tools', icon: Zap },
   { value: '100%', label: 'Browser-Based', icon: Shield },
 ] as const;
 
 const TOOLS = [
-  { mode: 'single' as const, icon: QrCode, label: 'QR Generator', desc: 'Create any QR code', color: 'bg-primary' },
   { mode: 'customize' as const, icon: Palette, label: 'Customize', desc: 'Design with style', color: 'bg-fuchsia-600' },
   { mode: 'bulk' as const, icon: Layers, label: 'Bulk QR', desc: 'Batch generation', color: 'bg-amber-600' },
   { mode: 'scanner' as const, icon: ScanLine, label: 'Scanner', desc: 'Scan & decode', color: 'bg-teal-600' },
@@ -462,7 +461,7 @@ export default function PremiumHomePage() {
           <SectionHeader
             badge="All-in-One Toolkit"
             title="Everything You Need"
-            subtitle="8 powerful tools — from generation to scanning, customization to encryption."
+            subtitle="5 powerful tools — from customization to scanning, enhancement to decoding."
           />
 
           <motion.div
@@ -470,7 +469,7 @@ export default function PremiumHomePage() {
             initial="visible"
             whileInView="visible"
             viewport={vp50}
-            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-2 sm:gap-3 mt-6 sm:mt-8"
+            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-3 mt-6 sm:mt-8"
           >
             {TOOLS.map((tool, i) => {
               const Icon = tool.icon;
