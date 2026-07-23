@@ -1,0 +1,602 @@
+  2358→      const expand = moduleSize * 0.015;
+  2359→      ctx.fillStyle = fgStyle;
+  2360→      ctx.fillRect(px - expand, py - expand, fullSize + 2 * expand, moduleSize + expand);
+  2361→      ctx.fillRect(px - expand, py + fullSize - moduleSize, fullSize + 2 * expand, moduleSize + expand);
+  2362→      ctx.fillRect(px - expand, py, moduleSize + expand, fullSize);
+  2363→      ctx.fillRect(px + fullSize - moduleSize, py, moduleSize + expand, fullSize);
+  2364→      break;
+  2365→    }
+  2366→
+  2367→    case 'bullseye': {
+  2368→      // Outer ring + middle ring (in the gap area between inner eye and 5×5 hole) + inner eye
+  2369→      const cx = px + fullSize / 2;
+  2370→      const cy = py + fullSize / 2;
+  2371→      // Outer ring (1-module-wide, on the perimeter)
+  2372→      ctx.fillStyle = fgStyle;
+  2373→      ctx.beginPath();
+  2374→      addCircleSubpath(ctx, cx, cy, fullSize / 2 * 1.03);
+  2375→      addCircleSubpath(ctx, cx, cy, fullSize / 2 - moduleSize);
+  2376→      ctx.fill('evenodd');
+  2377→      // Clear 5×5 hole (clean separation between ring and inner eye)
+  2378→      ctx.fillStyle = bgColor;
+  2379→      ctx.beginPath();
+  2380→      ctx.arc(cx, cy, fullSize / 2 - moduleSize, 0, Math.PI * 2);
+  2381→      ctx.fill();
+  2382→      // Middle ring in the gap area (between inner eye at 1.5ms and 5×5 hole boundary at 2.5ms)
+  2383→      ctx.fillStyle = fgStyle;
+  2384→      ctx.beginPath();
+  2385→      addCircleSubpath(ctx, cx, cy, (fullSize - 2 * moduleSize) / 2 - moduleSize * 0.25);  // outer at 2.25ms
+  2386→      addCircleSubpath(ctx, cx, cy, (fullSize - 2 * moduleSize) / 2 - moduleSize * 0.75);  // inner at 1.75ms
+  2387→      ctx.fill('evenodd');
+  2388→      // User-selected inner eye in the center
+  2389→      ctx.fillStyle = innerFill;
+  2390→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  2391→      break;
+  2392→    }
+  2393→
+  2394→    case 'eye': {
+  2395→      const cx = px + fullSize / 2;
+  2396→      const cy = py + fullSize / 2;
+  2397→      const expand = moduleSize * 0.15;
+  2398→      // Outer almond shape
+  2399→      ctx.fillStyle = fgStyle;
+  2400→      ctx.beginPath();
+  2401→      ctx.moveTo(px - expand, cy);
+  2402→      ctx.quadraticCurveTo(cx, py - expand, px + fullSize + expand, cy);
+  2403→      ctx.quadraticCurveTo(cx, py + fullSize + expand, px - expand, cy);
+  2404→      ctx.closePath();
+  2405→      ctx.fill();
+  2406→      // White area
+  2407→      ctx.fillStyle = bgColor;
+  2408→      ctx.beginPath();
+  2409→      ctx.arc(cx, cy, (fullSize - 2 * moduleSize) / 2, 0, Math.PI * 2);
+  2410→      ctx.fill();
+  2411→      // User-selected inner eye as the pupil
+  2412→      ctx.fillStyle = innerFill;
+  2413→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  2414→      break;
+  2415→    }
+  2416→
+  2417→    case 'shield': {
+  2418→      ctx.fillStyle = fgStyle;
+  2419→      ctx.beginPath();
+  2420→      addShieldOuterSubpath(ctx, px, py, fullSize, moduleSize);
+  2421→      addShieldInnerSubpath(ctx, px, py, fullSize, moduleSize);
+  2422→      ctx.fill('evenodd');
+  2423→      ctx.fillStyle = bgColor;
+  2424→      ctx.beginPath();
+  2425→      addShieldInnerSubpath(ctx, px, py, fullSize, moduleSize);
+  2426→      ctx.fill();
+  2427→      ctx.fillStyle = fgStyle;
+  2428→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  2429→      break;
+  2430→    }
+  2431→
+  2432→    case 'corner-cut': {
+  2433→      const cut = moduleSize * 1.5;
+  2434→      const cut2 = moduleSize * 0.8;
+  2435→      ctx.fillStyle = fgStyle;
+  2436→      ctx.beginPath();
+  2437→      addCornerCutOuterSubpath(ctx, px, py, fullSize, cut);
+  2438→      addCornerCutInnerSubpath(ctx, px, py, fullSize, moduleSize, cut2);
+  2439→      ctx.fill('evenodd');
+  2440→      ctx.fillStyle = bgColor;
+  2441→      ctx.beginPath();
+  2442→      addCornerCutInnerSubpath(ctx, px, py, fullSize, moduleSize, cut2);
+  2443→      ctx.fill();
+  2444→      ctx.fillStyle = fgStyle;
+  2445→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  2446→      break;
+  2447→    }
+  2448→
+  2449→    case 'inverted': {
+  2450→      // Inverted: white border, dark gap, dark center
+  2451→      ctx.fillStyle = bgColor;
+  2452→      ctx.fillRect(px, py, fullSize, fullSize);
+  2453→      ctx.fillStyle = fgStyle;
+  2454→      ctx.fillRect(px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize);
+  2455→      ctx.fillStyle = bgColor;
+  2456→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, bgColor, innerFill);
+  2457→      break;
+  2458→    }
+  2459→
+  2460→    case 'dots-ring': {
+  2461→      // Ring of dots positioned ON the 7×7 perimeter module centers — clean, no inward bleed
+  2462→      // Sparser than `dot` (24 dots) — uses 16 dots (corner + middle of each side)
+  2463→      const dotR = moduleSize * 0.42;  // smaller, clearly individual
+  2464→      ctx.fillStyle = fgStyle;
+  2465→      const drawDot = (mx: number, my: number) => {
+  2466→        ctx.beginPath();
+  2467→        ctx.arc(px + (mx + 0.5) * moduleSize, py + (my + 0.5) * moduleSize, dotR, 0, Math.PI * 2);
+  2468→        ctx.fill();
+  2469→      };
+  2470→      // 4 corners + 3 middle dots per side = 16 dots
+  2471→      drawDot(0, 0); drawDot(6, 0); drawDot(0, 6); drawDot(6, 6);
+  2472→      drawDot(3, 0); drawDot(3, 6); drawDot(0, 3); drawDot(6, 3);
+  2473→      drawDot(1, 0); drawDot(2, 0); drawDot(4, 0); drawDot(5, 0);
+  2474→      drawDot(1, 6); drawDot(2, 6); drawDot(4, 6); drawDot(5, 6);
+  2475→      // Clear 5×5 SQUARE hole (covers entire 5×5 area including corners — no dot bleed)
+  2476→      ctx.fillStyle = bgColor;
+  2477→      ctx.fillRect(px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize);
+  2478→      // User-selected inner eye in the 3×3 center
+  2479→      ctx.fillStyle = innerFill;
+  2480→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  2481→      break;
+  2482→    }
+  2483→
+  2484→    case 'square-ring': {
+  2485→      ctx.fillStyle = fgStyle;
+  2486→      ctx.beginPath();
+  2487→      addRectSubpath(ctx, px - moduleSize * 0.015, py - moduleSize * 0.015, fullSize + moduleSize * 0.03, fullSize + moduleSize * 0.03);
+  2488→      addRectSubpath(ctx, px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize);
+  2489→      ctx.fill('evenodd');
+  2490→      ctx.fillStyle = bgColor;
+  2491→      ctx.fillRect(px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize);
+  2492→      // User-selected inner eye replaces the hardcoded nested squares
+  2493→      ctx.fillStyle = innerFill;
+  2494→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  2495→      break;
+  2496→    }
+  2497→
+  2498→    case 'octagon': {
+  2499→      const cx = px + fullSize / 2;
+  2500→      const cy = py + fullSize / 2;
+  2501→      ctx.fillStyle = fgStyle;
+  2502→      ctx.beginPath();
+  2503→      addOctagonSubpath(ctx, cx, cy, fullSize / 2 * 1.03);
+  2504→      addOctagonSubpath(ctx, cx, cy, (fullSize - 2 * moduleSize) / 2);
+  2505→      ctx.fill('evenodd');
+  2506→      ctx.fillStyle = bgColor;
+  2507→      octagonPath(ctx, cx, cy, (fullSize - 2 * moduleSize) / 2);
+  2508→      ctx.fill();
+  2509→      ctx.fillStyle = fgStyle;
+  2510→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  2511→      break;
+  2512→    }
+  2513→
+  2514→    case 'pentagon': {
+  2515→      const cx = px + fullSize / 2;
+  2516→      const cy = py + fullSize / 2;
+  2517→      ctx.fillStyle = fgStyle;
+  2518→      ctx.beginPath();
+  2519→      addPentagonSubpath(ctx, cx, cy, fullSize / 2 * 1.03);
+  2520→      addPentagonSubpath(ctx, cx, cy, (fullSize - 2 * moduleSize) / 2);
+  2521→      ctx.fill('evenodd');
+  2522→      ctx.fillStyle = bgColor;
+  2523→      pentagonPath(ctx, cx, cy, (fullSize - 2 * moduleSize) / 2);
+  2524→      ctx.fill();
+  2525→      ctx.fillStyle = fgStyle;
+  2526→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  2527→      break;
+  2528→    }
+  2529→
+  2530→    // ─── NEW FINDER STYLES (20 additional) ─────────────────────────────────────
+  2531→
+  2532→    case 'square-circle': {
+  2533→      // Square outer; inner follows the user-selected inner eye style
+  2534→      ctx.fillStyle = fgStyle;
+  2535→      ctx.beginPath();
+  2536→      addRectSubpath(ctx, px - moduleSize * 0.015, py - moduleSize * 0.015, fullSize + moduleSize * 0.03, fullSize + moduleSize * 0.03);
+  2537→      addRectSubpath(ctx, px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize);
+  2538→      ctx.fill('evenodd');
+  2539→      ctx.fillStyle = bgColor;
+  2540→      ctx.fillRect(px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize);
+  2541→      ctx.fillStyle = innerFill;
+  2542→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  2543→      break;
+  2544→    }
+  2545→
+  2546→    case 'circle-square': {
+  2547→      // Circle outer; inner follows the user-selected inner eye style
+  2548→      const cx = px + fullSize / 2;
+  2549→      const cy = py + fullSize / 2;
+  2550→      const outerR = fullSize / 2 * 1.03;
+  2551→      const gapR = (fullSize - 2 * moduleSize) / 2;
+  2552→      ctx.fillStyle = fgStyle;
+  2553→      ctx.beginPath();
+  2554→      addCircleSubpath(ctx, cx, cy, outerR);
+  2555→      addCircleSubpath(ctx, cx, cy, gapR);
+  2556→      ctx.fill('evenodd');
+  2557→      ctx.fillStyle = bgColor;
+  2558→      ctx.beginPath();
+  2559→      ctx.arc(cx, cy, gapR, 0, Math.PI * 2);
+  2560→      ctx.fill();
+  2561→      ctx.fillStyle = innerFill;
+  2562→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  2563→      break;
+  2564→    }
+  2565→
+  2566→    case 'rounded-circle': {
+  2567→      // Rounded rect outer; inner follows the user-selected inner eye style
+  2568→      const outerR = moduleSize * 1.4;
+  2569→      const innerR = outerR - moduleSize;
+  2570→      ctx.fillStyle = fgStyle;
+  2571→      ctx.beginPath();
+  2572→      addRoundedRectSubpath(ctx, px - moduleSize * 0.015, py - moduleSize * 0.015, fullSize + moduleSize * 0.03, fullSize + moduleSize * 0.03, outerR);
+  2573→      addRoundedRectSubpath(ctx, px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize, innerR);
+  2574→      ctx.fill('evenodd');
+  2575→      ctx.fillStyle = bgColor;
+  2576→      roundedRectPath(ctx, px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize, innerR);
+  2577→      ctx.fill();
+  2578→      ctx.fillStyle = innerFill;
+  2579→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  2580→      break;
+  2581→    }
+  2582→
+  2583→    case 'rounded-square': {
+  2584→      // Rounded rect outer; inner follows the user-selected inner eye style
+  2585→      const outerR = moduleSize * 1.4;
+  2586→      const innerR = outerR - moduleSize;
+  2587→      ctx.fillStyle = fgStyle;
+  2588→      ctx.beginPath();
+  2589→      addRoundedRectSubpath(ctx, px - moduleSize * 0.015, py - moduleSize * 0.015, fullSize + moduleSize * 0.03, fullSize + moduleSize * 0.03, outerR);
+  2590→      addRoundedRectSubpath(ctx, px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize, innerR);
+  2591→      ctx.fill('evenodd');
+  2592→      ctx.fillStyle = bgColor;
+  2593→      roundedRectPath(ctx, px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize, innerR);
+  2594→      ctx.fill();
+  2595→      ctx.fillStyle = innerFill;
+  2596→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  2597→      break;
+  2598→    }
+  2599→
+  2600→    case 'star-star': {
+  2601→      // Star outer; inner follows the user-selected inner eye style
+  2602→      const cx = px + fullSize / 2;
+  2603→      const cy = py + fullSize / 2;
+  2604→      ctx.fillStyle = fgStyle;
+  2605→      ctx.beginPath();
+  2606→      addStarSubpath(ctx, cx, cy, fullSize / 2 * 1.03, (fullSize - 2 * moduleSize) / 2, 6);
+  2607→      addStarSubpath(ctx, cx, cy, (fullSize - 2 * moduleSize) / 2, (3 * moduleSize) / 2, 6);
+  2608→      ctx.fill('evenodd');
+  2609→      ctx.fillStyle = bgColor;
+  2610→      starPath(ctx, cx, cy, (fullSize - 2 * moduleSize) / 2, (3 * moduleSize) / 2, 6);
+  2611→      ctx.fill();
+  2612→      ctx.fillStyle = innerFill;
+  2613→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  2614→      break;
+  2615→    }
+  2616→
+  2617→    case 'dots-square': {
+  2618→      // Dense ring of dots on the 7×7 perimeter — 28 dots (one per perimeter module position, no sharing)
+  2619→      const dotR = moduleSize * 0.5;
+  2620→      ctx.fillStyle = fgStyle;
+  2621→      const drawDot = (mx: number, my: number) => {
+  2622→        ctx.beginPath();
+  2623→        ctx.arc(px + (mx + 0.5) * moduleSize, py + (my + 0.5) * moduleSize, dotR, 0, Math.PI * 2);
+  2624→        ctx.fill();
+  2625→      };
+  2626→      // 7 dots per side × 4 sides = 28 dots (corners included on top/bottom only)
+  2627→      for (let i = 0; i < 7; i++) { drawDot(i, 0); drawDot(i, 6); }
+  2628→      for (let i = 1; i < 6; i++) { drawDot(0, i); drawDot(6, i); }
+  2629→      // Clear 5×5 SQUARE hole (covers entire 5×5 area including corners — no dot bleed)
+  2630→      ctx.fillStyle = bgColor;
+  2631→      ctx.fillRect(px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize);
+  2632→      // User-selected inner eye in the 3×3 center
+  2633→      ctx.fillStyle = innerFill;
+  2634→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  2635→      break;
+  2636→    }
+  2637→
+  2638→    case 'line-frame': {
+  2639→      // Thin stroke rectangle border + inner stroke on the ring band + inner eye
+  2640→      ctx.strokeStyle = fgStyle;
+  2641→      ctx.lineWidth = moduleSize * 0.3;
+  2642→      // Outer stroke (near 7×7 edge)
+  2643→      ctx.strokeRect(px + moduleSize * 0.15, py + moduleSize * 0.15, fullSize - moduleSize * 0.3, fullSize - moduleSize * 0.3);
+  2644→      // Inner stroke (near 5×5 hole boundary — stays on ring band, no inward bleed)
+  2645→      ctx.strokeRect(px + moduleSize * 0.85, py + moduleSize * 0.85, fullSize - moduleSize * 1.7, fullSize - moduleSize * 1.7);
+  2646→      // Clear 5×5 hole (clean separation)
+  2647→      ctx.fillStyle = bgColor;
+  2648→      ctx.fillRect(px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize);
+  2649→      // User-selected inner eye in the center
+  2650→      ctx.fillStyle = innerFill;
+  2651→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  2652→      break;
+  2653→    }
+  2654→
+  2655→    case 'bold-frame': {
+  2656→      // Thick stroke rectangle border + inner eye
+  2657→      ctx.strokeStyle = fgStyle;
+  2658→      ctx.lineWidth = moduleSize * 0.55;
+  2659→      ctx.strokeRect(px + moduleSize * 0.3, py + moduleSize * 0.3, fullSize - moduleSize * 0.6, fullSize - moduleSize * 0.6);
+  2660→      // Clear 5×5 hole (clean separation)
+  2661→      ctx.fillStyle = bgColor;
+  2662→      ctx.fillRect(px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize);
+  2663→      // Center
+  2664→      ctx.fillStyle = innerFill;
+  2665→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  2666→      break;
+  2667→    }
+  2668→
+  2669→    case 'double-ring': {
+  2670→      // Two concentric rings + inner eye. Inner ring sits in the gap area (between
+  2671→      // inner eye at 1.5ms and 5×5 hole boundary at 2.5ms) so it stays visible.
+  2672→      const cx = px + fullSize / 2;
+  2673→      const cy = py + fullSize / 2;
+  2674→      const outerR = fullSize / 2 * 1.03;
+  2675→      const gapR = (fullSize - 2 * moduleSize) / 2;  // 5×5 hole boundary = 2.5ms
+  2676→      // Outer ring (1-module-wide, on the perimeter)
+  2677→      ctx.fillStyle = fgStyle;
+  2678→      ctx.beginPath();
+  2679→      addCircleSubpath(ctx, cx, cy, outerR);
+  2680→      addCircleSubpath(ctx, cx, cy, gapR);
+  2681→      ctx.fill('evenodd');
+  2682→      // Clear 5×5 hole (clean separation)
+  2683→      ctx.fillStyle = bgColor;
+  2684→      ctx.beginPath();
+  2685→      ctx.arc(cx, cy, gapR, 0, Math.PI * 2);
+  2686→      ctx.fill();
+  2687→      // Inner ring in the gap area (between inner eye at 1.5ms and 5×5 hole at 2.5ms)
+  2688→      ctx.fillStyle = fgStyle;
+  2689→      ctx.beginPath();
+  2690→      addCircleSubpath(ctx, cx, cy, gapR - moduleSize * 0.25);  // outer at 2.25ms
+  2691→      addCircleSubpath(ctx, cx, cy, gapR - moduleSize * 0.75);  // inner at 1.75ms
+  2692→      ctx.fill('evenodd');
+  2693→      // User-selected inner eye
+  2694→      ctx.fillStyle = innerFill;
+  2695→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  2696→      break;
+  2697→    }
+  2698→
+  2699→    case 'crosshair': {
+  2700→      // Outer circle ring + cross lines on the ring band + inner eye
+  2701→      const cx = px + fullSize / 2;
+  2702→      const cy = py + fullSize / 2;
+  2703→      const outerR = fullSize / 2 * 1.03;
+  2704→      const gapR = (fullSize - 2 * moduleSize) / 2;
+  2705→      // Outer ring (evenodd)
+  2706→      ctx.fillStyle = fgStyle;
+  2707→      ctx.beginPath();
+  2708→      addCircleSubpath(ctx, cx, cy, outerR);
+  2709→      addCircleSubpath(ctx, cx, cy, gapR);
+  2710→      ctx.fill('evenodd');
+  2711→      // Cross lines on the outer ring band only (do NOT extend through center)
+  2712→      ctx.strokeStyle = fgStyle;
+  2713→      ctx.lineWidth = moduleSize * 0.4;
+  2714→      ctx.beginPath();
+  2715→      ctx.moveTo(px - moduleSize * 0.02, cy);  // left edge of 7×7
+  2716→      ctx.lineTo(px + moduleSize, cy);  // stop at 5×5 hole boundary
+  2717→      ctx.stroke();
+  2718→      ctx.beginPath();
+  2719→      ctx.moveTo(px + fullSize + moduleSize * 0.02, cy);  // right edge
+  2720→      ctx.lineTo(px + fullSize - moduleSize, cy);
+  2721→      ctx.stroke();
+  2722→      ctx.beginPath();
+  2723→      ctx.moveTo(cx, py - moduleSize * 0.02);  // top edge
+  2724→      ctx.lineTo(cx, py + moduleSize);
+  2725→      ctx.stroke();
+  2726→      ctx.beginPath();
+  2727→      ctx.moveTo(cx, py + fullSize + moduleSize * 0.02);  // bottom edge
+  2728→      ctx.lineTo(cx, py + fullSize - moduleSize);
+  2729→      ctx.stroke();
+  2730→      // Clear 5×5 hole (clean separation)
+  2731→      ctx.fillStyle = bgColor;
+  2732→      ctx.beginPath();
+  2733→      ctx.arc(cx, cy, gapR, 0, Math.PI * 2);
+  2734→      ctx.fill();
+  2735→      // User-selected inner eye in the center
+  2736→      ctx.fillStyle = innerFill;
+  2737→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  2738→      break;
+  2739→    }
+  2740→
+  2741→    case 'target': {
+  2742→      // Three concentric thin rings, all on the 1-module-wide outer ring band + inner eye
+  2743→      const cx = px + fullSize / 2;
+  2744→      const cy = py + fullSize / 2;
+  2745→      const gapR = (fullSize - 2 * moduleSize) / 2;
+  2746→      ctx.strokeStyle = fgStyle;
+  2747→      ctx.lineWidth = moduleSize * 0.28;
+  2748→      // Outer ring (near 7×7 edge)
+  2749→      ctx.beginPath();
+  2750→      ctx.arc(cx, cy, fullSize / 2 - moduleSize * 0.05, 0, Math.PI * 2);
+  2751→      ctx.stroke();
+  2752→      // Middle ring (mid of ring band)
+  2753→      ctx.beginPath();
+  2754→      ctx.arc(cx, cy, fullSize / 2 - moduleSize * 0.5, 0, Math.PI * 2);
+  2755→      ctx.stroke();
+  2756→      // Inner ring (near 5×5 hole boundary)
+  2757→      ctx.beginPath();
+  2758→      ctx.arc(cx, cy, gapR + moduleSize * 0.05, 0, Math.PI * 2);
+  2759→      ctx.stroke();
+  2760→      // Clear 5×5 hole (clean separation)
+  2761→      ctx.fillStyle = bgColor;
+  2762→      ctx.beginPath();
+  2763→      ctx.arc(cx, cy, gapR, 0, Math.PI * 2);
+  2764→      ctx.fill();
+  2765→      // User-selected inner eye in the center
+  2766→      ctx.fillStyle = innerFill;
+  2767→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  2768→      break;
+  2769→    }
+  2770→
+  2771→    case 'petal': {
+  2772→      // Organic petal/flower shape outer
+  2773→      const cx = px + fullSize / 2;
+  2774→      const cy = py + fullSize / 2;
+  2775→      const outerR = fullSize / 2 * 1.03;  // 3% expansion for consistent edge coverage
+  2776→      const innerR = (fullSize - 2 * moduleSize) / 2;  // exactly at 5×5 hole boundary — no inward bleed
+  2777→      // Draw outer petal filled
+  2778→      ctx.fillStyle = fgStyle;
+  2779→      ctx.beginPath();
+  2780→      flowerPath(ctx, cx, cy, outerR, 6);
+  2781→      ctx.fill();
+  2782→      // Cut out inner area
+  2783→      ctx.fillStyle = bgColor;
+  2784→      ctx.beginPath();
+  2785→      flowerPath(ctx, cx, cy, innerR, 6);
+  2786→      ctx.fill();
+  2787→      // Clear 5×5 hole (clean separation, defensive against data dots)
+  2788→      ctx.beginPath();
+  2789→      ctx.arc(cx, cy, (fullSize - 2 * moduleSize) / 2, 0, Math.PI * 2);
+  2790→      ctx.fill();
+  2791→      // Inner eye
+  2792→      ctx.fillStyle = innerFill;
+  2793→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  2794→      break;
+  2795→    }
+  2796→
+  2797→    case 'blob': {
+  2798→      // Irregular organic blob shape
+  2799→      const cx = px + fullSize / 2;
+  2800→      const cy = py + fullSize / 2;
+  2801→      const outerR = fullSize / 2 * 1.03;
+  2802→      const gapR = (fullSize - 2 * moduleSize) / 2;
+  2803→      ctx.fillStyle = fgStyle;
+  2804→      ctx.beginPath();
+  2805→      // Blob using multiple bezier curves with slight irregularity
+  2806→      const blobPoints = 8;
+  2807→      for (let i = 0; i < blobPoints; i++) {
+  2808→        const angle = (i / blobPoints) * Math.PI * 2;
+  2809→        const nextAngle = ((i + 1) / blobPoints) * Math.PI * 2;
+  2810→        const midAngle = (angle + nextAngle) / 2;
+  2811→        const variation = 0.92 + (((i * 7 + 3) % 5) / 5) * 0.16; // less extreme variation
+  2812→        const r1 = outerR * variation;
+  2813→        const r2 = outerR * (0.92 + ((((i + 1) * 7 + 3) % 5) / 5) * 0.16);
+  2814→        const cpR = outerR * 1.05; // tighter curves
+  2815→        if (i === 0) {
+  2816→          ctx.moveTo(cx + Math.cos(angle) * r1, cy + Math.sin(angle) * r1);
+  2817→        }
+  2818→        ctx.quadraticCurveTo(
+  2819→          cx + Math.cos(midAngle) * cpR, cy + Math.sin(midAngle) * cpR,
+  2820→          cx + Math.cos(nextAngle) * r2, cy + Math.sin(nextAngle) * r2
+  2821→        );
+  2822→      }
+  2823→      ctx.closePath();
+  2824→      ctx.fill();
+  2825→      // Inner cutout - use smaller blob for consistent border
+  2826→      ctx.fillStyle = bgColor;
+  2827→      ctx.beginPath();
+  2828→      const innerBlobR = gapR;
+  2829→      for (let i = 0; i < blobPoints; i++) {
+  2830→        const angle = (i / blobPoints) * Math.PI * 2;
+  2831→        const nextAngle = ((i + 1) / blobPoints) * Math.PI * 2;
+  2832→        const midAngle = (angle + nextAngle) / 2;
+  2833→        const variation = 0.92 + (((i * 7 + 3) % 5) / 5) * 0.16;
+  2834→        const r1 = innerBlobR * variation;
+  2835→        const r2 = innerBlobR * (0.92 + ((((i + 1) * 7 + 3) % 5) / 5) * 0.16);
+  2836→        const cpR = innerBlobR * 1.05;
+  2837→        if (i === 0) {
+  2838→          ctx.moveTo(cx + Math.cos(angle) * r1, cy + Math.sin(angle) * r1);
+  2839→        }
+  2840→        ctx.quadraticCurveTo(
+  2841→          cx + Math.cos(midAngle) * cpR, cy + Math.sin(midAngle) * cpR,
+  2842→          cx + Math.cos(nextAngle) * r2, cy + Math.sin(nextAngle) * r2
+  2843→        );
+  2844→      }
+  2845→      ctx.closePath();
+  2846→      ctx.fill();
+  2847→      // Center
+  2848→      ctx.fillStyle = fgStyle;
+  2849→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  2850→      break;
+  2851→    }
+  2852→
+  2853→    case 'pixel-frame': {
+  2854→      // Pixelated blocky frame
+  2855→      ctx.fillStyle = fgStyle;
+  2856→      // Outer frame using small blocks
+  2857→      const blockSize = moduleSize * 0.52; // slightly larger for overlap
+  2858→      const overlap = moduleSize * 0.02;
+  2859→      for (let i = 0; i < Math.ceil(fullSize / blockSize); i++) {
+  2860→        // Top row
+  2861→        ctx.fillRect(px + i * blockSize - overlap, py - overlap, blockSize + overlap * 2, blockSize + overlap * 2);
+  2862→        // Bottom row
+  2863→        ctx.fillRect(px + i * blockSize - overlap, py + fullSize - blockSize - overlap, blockSize + overlap * 2, blockSize + overlap * 2);
+  2864→        // Left column
+  2865→        ctx.fillRect(px - overlap, py + i * blockSize - overlap, blockSize + overlap * 2, blockSize + overlap * 2);
+  2866→        // Right column
+  2867→        ctx.fillRect(px + fullSize - blockSize - overlap, py + i * blockSize - overlap, blockSize + overlap * 2, blockSize + overlap * 2);
+  2868→      }
+  2869→      // Clear center for the user-selected inner eye
+  2870→      ctx.fillStyle = bgColor;
+  2871→      ctx.fillRect(px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize);
+  2872→      ctx.fillStyle = innerFill;
+  2873→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  2874→      break;
+  2875→    }
+  2876→
+  2877→    case 'neon-frame': {
+  2878→      // Frame with glow effect (draw twice with blur)
+  2879→      const cx = px + fullSize / 2;
+  2880→      const cy = py + fullSize / 2;
+  2881→      // First pass: glow
+  2882→      ctx.save();
+  2883→      ctx.shadowColor = typeof fgStyle === 'string' ? fgStyle : '#00ffff';
+  2884→      ctx.shadowBlur = moduleSize * 1.5;
+  2885→      ctx.strokeStyle = fgStyle;
+  2886→      ctx.lineWidth = moduleSize * 0.45;
+  2887→      ctx.strokeRect(px + moduleSize * 0.2, py + moduleSize * 0.2, fullSize - moduleSize * 0.4, fullSize - moduleSize * 0.4);
+  2888→      ctx.restore();
+  2889→      // Second pass: sharp
+  2890→      ctx.strokeStyle = fgStyle;
+  2891→      ctx.lineWidth = moduleSize * 0.45;
+  2892→      ctx.strokeRect(px + moduleSize * 0.2, py + moduleSize * 0.2, fullSize - moduleSize * 0.4, fullSize - moduleSize * 0.4);
+  2893→      // Fill inner area with bg to prevent glow bleed-through
+  2894→      ctx.fillStyle = bgColor;
+  2895→      ctx.fillRect(px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize);
+  2896→      // Center
+  2897→      ctx.fillStyle = fgStyle;
+  2898→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  2899→      break;
+  2900→    }
+  2901→
+  2902→    case 'dashed-frame': {
+  2903→      // Dashed line border + inner dashed on ring band + inner eye
+  2904→      ctx.strokeStyle = fgStyle;
+  2905→      ctx.lineWidth = moduleSize * 0.4;
+  2906→      ctx.setLineDash([moduleSize * 0.7, moduleSize * 0.4]);
+  2907→      // Outer dashed (near 7×7 edge)
+  2908→      ctx.strokeRect(px + moduleSize * 0.2, py + moduleSize * 0.2, fullSize - moduleSize * 0.4, fullSize - moduleSize * 0.4);
+  2909→      // Inner dashed (near 5×5 hole boundary — stays on ring band, no inward bleed)
+  2910→      ctx.setLineDash([moduleSize * 0.45, moduleSize * 0.3]);
+  2911→      ctx.strokeRect(px + moduleSize * 0.85, py + moduleSize * 0.85, fullSize - moduleSize * 1.7, fullSize - moduleSize * 1.7);
+  2912→      ctx.setLineDash([]);
+  2913→      // Clear 5×5 hole (clean separation)
+  2914→      ctx.fillStyle = bgColor;
+  2915→      ctx.fillRect(px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize);
+  2916→      // Center
+  2917→      ctx.fillStyle = innerFill;
+  2918→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  2919→      break;
+  2920→    }
+  2921→
+  2922→    case 'arrow-finder': {
+  2923→      // Square outer ring with 4 inward-pointing arrows on the ring band + inner eye
+  2924→      const cx = px + fullSize / 2;
+  2925→      const cy = py + fullSize / 2;
+  2926→      const arrowSize = moduleSize * 1.2;
+  2927→      const expand = moduleSize * 0.015;
+  2928→      ctx.fillStyle = fgStyle;
+  2929→      // Outer square ring (evenodd) with 3% expansion
+  2930→      ctx.beginPath();
+  2931→      addRectSubpath(ctx, px - expand, py - expand, fullSize + 2 * expand, fullSize + 2 * expand);
+  2932→      addRectSubpath(ctx, px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize);
+  2933→      ctx.fill('evenodd');
+  2934→      // 4 inward-pointing arrows ON the outer ring band (base on 7×7 edge, tip on 5×5 boundary)
+  2935→      ctx.beginPath();
+  2936→      ctx.moveTo(cx - arrowSize, py);  // top arrow: base-left on 7×7 top edge
+  2937→      ctx.lineTo(cx, py + moduleSize);  // tip on 5×5 hole boundary
+  2938→      ctx.lineTo(cx + arrowSize, py);  // base-right
+  2939→      ctx.closePath();
+  2940→      ctx.fill();
+  2941→      ctx.beginPath();
+  2942→      ctx.moveTo(cx - arrowSize, py + fullSize);  // bottom arrow
+  2943→      ctx.lineTo(cx, py + fullSize - moduleSize);
+  2944→      ctx.lineTo(cx + arrowSize, py + fullSize);
+  2945→      ctx.closePath();
+  2946→      ctx.fill();
+  2947→      ctx.beginPath();
+  2948→      ctx.moveTo(px, cy - arrowSize);  // left arrow
+  2949→      ctx.lineTo(px + moduleSize, cy);
+  2950→      ctx.lineTo(px, cy + arrowSize);
+  2951→      ctx.closePath();
+  2952→      ctx.fill();
+  2953→      ctx.beginPath();
+  2954→      ctx.moveTo(px + fullSize, cy - arrowSize);  // right arrow
+  2955→      ctx.lineTo(px + fullSize - moduleSize, cy);
+  2956→      ctx.lineTo(px + fullSize, cy + arrowSize);
+  2957→      ctx.closePath();
+
+[showing lines 2358-2957 of 8951; use offset=2958 with limit to continue reading]

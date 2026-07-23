@@ -1,0 +1,2002 @@
+     1→'use client';
+     2→
+     3→import { useCallback, useEffect, useRef, useState } from 'react';
+     4→import { motion, AnimatePresence } from 'framer-motion';
+     5→import { useCustomizeStore } from '@/lib/customize-store';
+     6→import type { CustomizeTab, DotStyle, DotArrangement, FinderStyle, FinderInnerStyle, FrameStyle, LogoBgShape } from '@/lib/customize-store';
+     7→import { getTypeById } from '@/lib/qr-types';
+     8→import {
+     9→  generateCustomQR,
+    10→} from '@/lib/qr-custom-renderer';
+    11→import type { CustomQROptions } from '@/lib/qr-custom-renderer';
+    12→import { Button } from '@/components/ui/button';
+    13→import { Input } from '@/components/ui/input';
+    14→import { Label } from '@/components/ui/label';
+    15→import { Badge } from '@/components/ui/badge';
+    16→import { Switch } from '@/components/ui/switch';
+    17→import { Slider } from '@/components/ui/slider';
+    18→import {
+    19→  Tooltip,
+    20→  TooltipContent,
+    21→  TooltipProvider,
+    22→  TooltipTrigger,
+    23→} from '@/components/ui/tooltip';
+    24→import {
+    25→  Copy, Printer, QrCode,
+    26→  Palette, Loader2, ArrowLeft, Trash2, Droplets,
+    27→  ImagePlus, Square, Circle, Diamond, Hexagon, Frame, Sparkles, Sun,
+    28→  Layers, Upload, RotateCcw, Type, MoveHorizontal, MoveVertical,
+    29→  ScanLine, Eye, Grid3X3, Star, Triangle, Heart, Cross,
+    30→  Leaf, ArrowUpRight, Droplet, Clover, Octagon, Pentagon,
+    31→  Flower2, Settings, Flame, Waves, Gamepad2, Shield, Bug,
+    32→  SquareDot, CircleDot, Aperture, Atom, Snowflake, PaletteIcon,
+    33→  Monitor, Moon, CloudRain, TreePine, Candy, Cpu, Building2,
+    34→  Gem, Palette as Palette2, Mountain, WavesIcon, Coffee, Brush,
+    35→  Boxes, LayoutGrid, Scan, ScanLineIcon, CircleIcon, Target,
+    36→  HexagonIcon, DiamondIcon, StarIcon, PentagonIcon, ArrowRight,
+    37→  Minus, Plus, ToggleLeft, ToggleRight, Check, X,
+    38→  Undo2, Redo2, Clipboard, FileOutput, AlertTriangle,
+    39→  Spline, Download,
+    40→} from 'lucide-react';
+    41→import { calculateScanDistance } from '@/lib/qr-visual-utils';
+    42→import { QR_FRAME_TEMPLATES, FRAME_FONTS, resolveFontFamily, framePreviewHtml } from '@/lib/qr-frame-templates';
+    43→import { LOGO_PRESETS, LOGO_PRESET_CATEGORIES, svgToDataUrl } from '@/lib/logo-presets';
+    44→import type { LogoPresetCategory } from '@/lib/logo-presets';
+    45→import { toast } from 'sonner';
+    46→import { dotPreviewSvg, finderPreviewSvg, finderInnerPreviewSvg } from '@/lib/qr-preview-svg';
+    47→
+    48→// ─── 67 Premium Dot Styles (8 curated categories: 37 originals + 24 new + 6 latest) ──
+    49→// Every style below is verified to scan on phones. Selecting any non-classic
+    50→// style auto-boosts EC to 30% (H).
+    51→
+    52→type DotStyleItem = { key: DotStyle; label: string; icon: string; previewSvg: string };
+    53→
+    54→const DOT_STYLE_CATEGORIES: { title: string; hint: string; styles: DotStyleItem[] }[] = [
+    55→  {
+    56→    title: 'Latest Patterns',
+    57→    hint: 'New from SVG references',
+    58→    styles: [
+    59→      { key: 'l-corner', label: 'L Corner', icon: 'L', previewSvg: dotPreviewSvg('l-corner') },
+    60→      { key: 'gapped-square', label: 'Gapped Sq', icon: '▣', previewSvg: dotPreviewSvg('gapped-square') },
+    61→      { key: 'maze', label: 'Maze', icon: '🔀', previewSvg: dotPreviewSvg('maze') },
+    62→      { key: 'rounded-block', label: 'Rnd Block', icon: '⬓', previewSvg: dotPreviewSvg('rounded-block') },
+    63→      { key: 'checkerboard', label: 'Checker', icon: '▦', previewSvg: dotPreviewSvg('checkerboard') },
+    64→      { key: 'soft-square', label: 'Soft Sq', icon: '⬜', previewSvg: dotPreviewSvg('soft-square') },
+    65→    ],
+    66→  },
+    67→  {
+    68→    title: 'The Classics',
+    69→    hint: 'Scan-perfect essentials',
+    70→    styles: [
+    71→      { key: 'square', label: 'Square', icon: '⬛', previewSvg: dotPreviewSvg('square') },
+    72→      { key: 'rounded', label: 'Rounded', icon: '🔲', previewSvg: dotPreviewSvg('rounded') },
+    73→      { key: 'circle', label: 'Circle', icon: '⚫', previewSvg: dotPreviewSvg('circle') },
+    74→      { key: 'dot', label: 'Dot', icon: '•', previewSvg: dotPreviewSvg('dot') },
+    75→    ],
+    76→  },
+    77→  {
+    78→    title: 'Outlines',
+    79→    hint: 'Modern & elegant',
+    80→    styles: [
+    81→      { key: 'square-outline', label: 'Sq Outline', icon: '◻', previewSvg: dotPreviewSvg('square-outline') },
+    82→      { key: 'circle-outline', label: 'Cir Outline', icon: '○', previewSvg: dotPreviewSvg('circle-outline') },
+    83→      { key: 'diamond-outline', label: 'Dia Outline', icon: '◇', previewSvg: dotPreviewSvg('diamond-outline') },
+    84→      { key: 'star-outline', label: 'Star Out', icon: '☆', previewSvg: dotPreviewSvg('star-outline') },
+    85→      { key: 'triangle-outline', label: 'Tri Out', icon: '△', previewSvg: dotPreviewSvg('triangle-outline') },
+    86→      { key: 'rhombus-outline', label: 'Rho Out', icon: '◇', previewSvg: dotPreviewSvg('rhombus-outline') },
+    87→      { key: 'arrow-outline', label: 'Arrow Out', icon: '⇧', previewSvg: dotPreviewSvg('arrow-outline') },
+    88→      { key: 'cube-outline', label: 'Cube Out', icon: '⬓', previewSvg: dotPreviewSvg('cube-outline') },
+    89→    ],
+    90→  },
+    91→  {
+    92→    title: 'Soft & Fluid',
+    93→    hint: 'High-end feel',
+    94→    styles: [
+    95→      { key: 'drop', label: 'Drop', icon: '💧', previewSvg: dotPreviewSvg('drop') },
+    96→      { key: 'capsule', label: 'Capsule', icon: '💊', previewSvg: dotPreviewSvg('capsule') },
+    97→      { key: 'rounded-extra', label: 'Extra Rnd', icon: '💊', previewSvg: dotPreviewSvg('rounded-extra') },
+    98→      { key: 'bubble', label: 'Bubble', icon: '🫧', previewSvg: dotPreviewSvg('bubble') },
+    99→      { key: 'squircle', label: 'Squircle', icon: '⬜', previewSvg: dotPreviewSvg('squircle') },
+   100→      { key: 'wave', label: 'Wave', icon: '🌊', previewSvg: dotPreviewSvg('wave') },
+   101→      { key: 'leaf', label: 'Leaf', icon: '🍃', previewSvg: dotPreviewSvg('leaf') },
+   102→      { key: 'blob', label: 'Blob', icon: '🫧', previewSvg: dotPreviewSvg('blob') },
+   103→      { key: 'ribbon', label: 'Ribbon', icon: '🎀', previewSvg: dotPreviewSvg('ribbon') },
+   104→      { key: 'sparkle', label: 'Sparkle', icon: '✦', previewSvg: dotPreviewSvg('sparkle') },
+   105→      { key: 'petal', label: 'Petal', icon: '🌸', previewSvg: dotPreviewSvg('petal') },
+   106→      { key: 'lotus', label: 'Lotus', icon: '🪷', previewSvg: dotPreviewSvg('lotus') },
+   107→    ],
+   108→  },
+   109→  {
+   110→    title: 'Geometric & Tech',
+   111→    hint: 'Great for tech brands',
+   112→    styles: [
+   113→      { key: 'diamond', label: 'Diamond', icon: '🔷', previewSvg: dotPreviewSvg('diamond') },
+   114→      { key: 'hexagon', label: 'Hexagon', icon: '⬡', previewSvg: dotPreviewSvg('hexagon') },
+   115→      { key: 'hexagon-outline', label: 'Hex Out', icon: '⬡', previewSvg: dotPreviewSvg('hexagon-outline') },
+   116→      { key: 'hex-dot', label: 'Hex Dot', icon: '⬢', previewSvg: dotPreviewSvg('hex-dot') },
+   117→      { key: 'honeycomb', label: 'Honeycomb', icon: '🍯', previewSvg: dotPreviewSvg('honeycomb') },
+   118→      { key: 'pentagon', label: 'Pentagon', icon: '⬠', previewSvg: dotPreviewSvg('pentagon') },
+   119→      { key: 'octagon', label: 'Octagon', icon: '🛑', previewSvg: dotPreviewSvg('octagon') },
+   120→      { key: 'parallelogram', label: 'Parallel', icon: '▱', previewSvg: dotPreviewSvg('parallelogram') },
+   121→      { key: 'pixel', label: 'Pixel', icon: '⊞', previewSvg: dotPreviewSvg('pixel') },
+   122→      { key: 'pill-h', label: 'Pill H', icon: '━', previewSvg: dotPreviewSvg('pill-h') },
+   123→      { key: 'rhombus', label: 'Rhombus', icon: '◈', previewSvg: dotPreviewSvg('rhombus') },
+   124→      { key: 'triangle', label: 'Triangle', icon: '▲', previewSvg: dotPreviewSvg('triangle') },
+   125→      { key: 'cube', label: 'Cube', icon: '⬒', previewSvg: dotPreviewSvg('cube') },
+   126→      { key: 'circuit', label: 'Circuit', icon: '🔌', previewSvg: dotPreviewSvg('circuit') },
+   127→      { key: 'network', label: 'Network', icon: '🕸', previewSvg: dotPreviewSvg('network') },
+   128→      { key: 'node', label: 'Node', icon: '⬤', previewSvg: dotPreviewSvg('node') },
+   129→    ],
+   130→  },
+   131→  {
+   132→    title: 'Stars, Crosses & Symbols',
+   133→    hint: 'Bold iconic shapes',
+   134→    styles: [
+   135→      { key: 'star', label: 'Star', icon: '★', previewSvg: dotPreviewSvg('star') },
+   136→      { key: 'cross', label: 'Cross', icon: '✚', previewSvg: dotPreviewSvg('cross') },
+   137→      { key: 'plus', label: 'Plus', icon: '➕', previewSvg: dotPreviewSvg('plus') },
+   138→      { key: 'x', label: 'X', icon: '✕', previewSvg: dotPreviewSvg('x') },
+   139→      { key: 'arrow', label: 'Arrow', icon: '⬆', previewSvg: dotPreviewSvg('arrow') },
+   140→      { key: 'gem', label: 'Gem', icon: '💎', previewSvg: dotPreviewSvg('gem') },
+   141→    ],
+   142→  },
+   143→  {
+   144→    title: 'Marketing & Niche',
+   145→    hint: 'Perfect for specific brands',
+   146→    styles: [
+   147→      { key: 'heart', label: 'Heart', icon: '❤', previewSvg: dotPreviewSvg('heart') },
+   148→      { key: 'heart-outline', label: 'Heart Out', icon: '♡', previewSvg: dotPreviewSvg('heart-outline') },
+   149→      { key: 'flower', label: 'Flower', icon: '🌸', previewSvg: dotPreviewSvg('flower') },
+   150→      { key: 'pin', label: 'Pin', icon: '📍', previewSvg: dotPreviewSvg('pin') },
+   151→      { key: 'crescent', label: 'Crescent', icon: '🌙', previewSvg: dotPreviewSvg('crescent') },
+   152→      { key: 'gear', label: 'Gear', icon: '⚙', previewSvg: dotPreviewSvg('gear') },
+   153→      { key: 'crystal', label: 'Crystal', icon: '💎', previewSvg: dotPreviewSvg('crystal') },
+   154→      { key: 'shield-mini', label: 'Shield', icon: '🛡', previewSvg: dotPreviewSvg('shield-mini') },
+   155→      { key: 'dot-tail', label: 'Dot Tail', icon: '◉', previewSvg: dotPreviewSvg('dot-tail') },
+   156→      { key: 'ring-dot', label: 'Ring Dot', icon: '⊙', previewSvg: dotPreviewSvg('ring-dot') },
+   157→      { key: 'dots-grid', label: 'Dots Grid', icon: '⋯', previewSvg: dotPreviewSvg('dots-grid') },
+   158→      { key: 'semicircle', label: 'Semi', icon: '◐', previewSvg: dotPreviewSvg('semicircle') },
+   159→      { key: 'arc', label: 'Arc', icon: '╮', previewSvg: dotPreviewSvg('arc') },
+   160→      { key: 'mixed-dot', label: 'Mixed', icon: '⏺▬', previewSvg: dotPreviewSvg('mixed-dot') },
+   161→      { key: 'lego', label: 'Lego', icon: '🧱', previewSvg: dotPreviewSvg('lego') },
+   162→    ],
+   163→  },
+   164→];
+   165→
+   166→// ─── 26 Clean Premium Outer-Eye Ring Styles ───────────────────────────────────
+   167→// Curated: ONLY true outer-eye RING shapes. No inner-eye-style shapes mixed in.
+   168→// (Decorative/inner-looking styles — dot, star→star, dots→square, arrow, mini-dots,
+   169→//  gem/crystal/orbit/ribbon/pill/beveled, trapezoid, bars-v/h, dotted-square — removed.)
+   170→
+   171→const FINDER_STYLES: { key: FinderStyle; label: string; icon: string; previewSvg: string }[] = [
+   172→  // ── Classic rings (clean, scan-safe) ──
+   173→  { key: 'square', label: 'Square', icon: '⬛', previewSvg: finderPreviewSvg('square') },
+   174→  { key: 'rounded', label: 'Rounded', icon: '🔲', previewSvg: finderPreviewSvg('rounded') },
+   175→  { key: 'circle', label: 'Circle', icon: '⚫', previewSvg: finderPreviewSvg('circle') },
+   176→  { key: 'leaf', label: 'Leaf', icon: '🍃', previewSvg: finderPreviewSvg('leaf') },
+   177→  { key: 'diamond', label: 'Diamond', icon: '🔷', previewSvg: finderPreviewSvg('diamond') },
+   178→  { key: 'star', label: 'Star', icon: '⭐', previewSvg: finderPreviewSvg('star') },
+   179→  { key: 'hexagon', label: 'Hexagon', icon: '⬡', previewSvg: finderPreviewSvg('hexagon') },
+   180→  { key: 'octagon', label: 'Octagon', icon: '⬠', previewSvg: finderPreviewSvg('octagon') },
+   181→  { key: 'pentagon', label: 'Pentagon', icon: '⬠', previewSvg: finderPreviewSvg('pentagon') },
+   182→  { key: 'corner-cut', label: 'Corner Cut', icon: '⬔', previewSvg: finderPreviewSvg('corner-cut') },
+   183→  // ── Hybrid outer→inner ring combos ──
+   184→  { key: 'square-circle', label: 'Square→Circle', icon: '⬛○', previewSvg: finderPreviewSvg('square-circle') },
+   185→  { key: 'circle-square', label: 'Circle→Square', icon: '○⬛', previewSvg: finderPreviewSvg('circle-square') },
+   186→  { key: 'rounded-circle', label: 'Rounded→Circle', icon: '🔲○', previewSvg: finderPreviewSvg('rounded-circle') },
+   187→  { key: 'rounded-square', label: 'Rounded→Square', icon: '🔲⬛', previewSvg: finderPreviewSvg('rounded-square') },
+   188→  // ── Frame styles (outer ring drawn as a frame) ──
+   189→  { key: 'frame-only', label: 'Frame', icon: '⊞', previewSvg: finderPreviewSvg('frame-only') },
+   190→  { key: 'line-frame', label: 'Thin Frame', icon: '─', previewSvg: finderPreviewSvg('line-frame') },
+   191→  { key: 'bold-frame', label: 'Bold Frame', icon: '━', previewSvg: finderPreviewSvg('bold-frame') },
+   192→  { key: 'pixel-frame', label: 'Pixel Frame', icon: '▦', previewSvg: finderPreviewSvg('pixel-frame') },
+   193→  { key: 'neon-frame', label: 'Neon Frame', icon: '✨', previewSvg: finderPreviewSvg('neon-frame') },
+   194→  { key: 'dashed-frame', label: 'Dashed Frame', icon: '┄', previewSvg: finderPreviewSvg('dashed-frame') },
+   195→  // ── Ring & target styles ──
+   196→  { key: 'target', label: 'Target', icon: '⊚', previewSvg: finderPreviewSvg('target') },
+   197→  { key: 'bullseye', label: 'Bullseye', icon: '🎯', previewSvg: finderPreviewSvg('bullseye') },
+   198→  { key: 'dots-ring', label: 'Dots Ring', icon: '◎', previewSvg: finderPreviewSvg('dots-ring') },
+   199→  { key: 'square-ring', label: 'Square Ring', icon: '▣', previewSvg: finderPreviewSvg('square-ring') },
+   200→  { key: 'diamond-ring', label: 'Diamond Ring', icon: '◈◈', previewSvg: finderPreviewSvg('diamond-ring') },
+   201→  { key: 'hexagon-ring', label: 'Hexagon Ring', icon: '⬡⬡', previewSvg: finderPreviewSvg('hexagon-ring') },
+   202→];
+   203→
+   204→// ─── 27 Finder Inner Styles ────────────────────────────────────────────────────
+   205→
+   206→const FINDER_INNER_STYLES: { key: FinderInnerStyle; label: string; icon: string; previewSvg: string }[] = [
+   207→  // ── Classic inner-eye shapes ──
+   208→  { key: 'square', label: 'Square', icon: '⬛', previewSvg: finderInnerPreviewSvg('square') },
+   209→  { key: 'circle', label: 'Circle', icon: '⚫', previewSvg: finderInnerPreviewSvg('circle') },
+   210→  { key: 'diamond', label: 'Diamond', icon: '🔷', previewSvg: finderInnerPreviewSvg('diamond') },
+   211→  { key: 'rounded', label: 'Rounded', icon: '🔲', previewSvg: finderInnerPreviewSvg('rounded') },
+   212→  { key: 'dot', label: 'Dot', icon: '•', previewSvg: finderInnerPreviewSvg('dot') },
+   213→  { key: 'cross', label: 'Cross', icon: '✚', previewSvg: finderInnerPreviewSvg('cross') },
+   214→  { key: 'star', label: 'Star', icon: '⭐', previewSvg: finderInnerPreviewSvg('star') },
+   215→  { key: 'heart', label: 'Heart', icon: '❤', previewSvg: finderInnerPreviewSvg('heart') },
+   216→  { key: 'hexagon', label: 'Hexagon', icon: '⬡', previewSvg: finderInnerPreviewSvg('hexagon') },
+   217→  { key: 'triangle', label: 'Triangle', icon: '🔺', previewSvg: finderInnerPreviewSvg('triangle') },
+   218→  { key: 'leaf', label: 'Leaf', icon: '🍃', previewSvg: finderInnerPreviewSvg('leaf') },
+   219→  // ── Star variants & geometric ──
+   220→  { key: 'star-4', label: 'Star 4', icon: '✦', previewSvg: finderInnerPreviewSvg('star-4') },
+   221→  { key: 'star-6', label: 'Star 6', icon: '✶', previewSvg: finderInnerPreviewSvg('star-6') },
+   222→  { key: 'squircle', label: 'Squircle', icon: '⬜', previewSvg: finderInnerPreviewSvg('squircle') },
+   223→  { key: 'capsule', label: 'Capsule', icon: '💊', previewSvg: finderInnerPreviewSvg('capsule') },
+   224→  { key: 'arrow', label: 'Arrow', icon: '▲', previewSvg: finderInnerPreviewSvg('arrow') },
+   225→  { key: 'octagon', label: 'Octagon', icon: '🛑', previewSvg: finderInnerPreviewSvg('octagon') },
+   226→  { key: 'pentagon', label: 'Pentagon', icon: '⬠', previewSvg: finderInnerPreviewSvg('pentagon') },
+   227→  { key: 'trapezoid', label: 'Trapezoid', icon: '⏢', previewSvg: finderInnerPreviewSvg('trapezoid') },
+   228→  // ── Hollow / outline shapes ──
+   229→  { key: 'hollow-square', label: 'Hollow Square', icon: '⬚', previewSvg: finderInnerPreviewSvg('hollow-square') },
+   230→  { key: 'hollow-circle', label: 'Hollow Circle', icon: '◯', previewSvg: finderInnerPreviewSvg('hollow-circle') },
+   231→  { key: 'hollow-rounded', label: 'Hollow Rounded', icon: '▢', previewSvg: finderInnerPreviewSvg('hollow-rounded') },
+   232→  { key: 'dotted-border', label: 'Dotted Border', icon: '⠁', previewSvg: finderInnerPreviewSvg('dotted-border') },
+   233→  // ── Premium inner-eye styles ──
+   234→  { key: 'starburst', label: 'Starburst', icon: '☀', previewSvg: finderInnerPreviewSvg('starburst') },
+   235→  { key: 'gem', label: 'Gem', icon: '💎', previewSvg: finderInnerPreviewSvg('gem') },
+   236→  { key: 'orbit', label: 'Orbit', icon: '🪐', previewSvg: finderInnerPreviewSvg('orbit') },
+   237→  { key: 'ring-solid', label: 'Ring', icon: '⭕', previewSvg: finderInnerPreviewSvg('ring-solid') },
+   238→];
+   239→
+   240→// ─── Frame Styles (16 Premium Script + 18 Showcase = 34) ──────────────────────
+   241→// Two frame categories are exposed in the UI: Premium Script (calligraphy designs)
+   242→// and Showcase (designer SVG frames with baked-in CTA text). All other frame
+   243→// categories (Modern, Themed, Professional, Luxury, Minimal, Tech, Creative,
+   244→// Specialty, Scan Me) and the canvas-drawn Border Shapes have been removed.
+   245→
+   246→const FRAME_CATEGORIES: { label: string; templateIds: string[] }[] = [
+   247→  { label: 'Premium Script', templateIds: ['calligraphy-frame', 'arrow-curve-frame', 'postal-letter-frame', 'scratch-doodle-frame', 'shopping-bag-frame', 'bold-scan-frame', 'bottom-script-frame', 'bubble-script-frame', 'bottom-tooltip-script-frame', 'video-script-frame', 'gift-script-frame', 'coffee-script-frame', 'takeaway-delivery-frame', 'chef-script-frame', 'bottom-header-script-frame', 'takeaway-cup-script-frame'] },
+   248→  { label: 'Showcase', templateIds: ['showcase-clipboard-frame', 'showcase-phone-frame', 'showcase-tablet-frame', 'showcase-corner-brackets-frame', 'showcase-bracket-pill-frame', 'showcase-tech-badge-frame', 'showcase-gradient-bubble-frame', 'showcase-pay-here-frame', 'showcase-dark-scan-frame', 'showcase-ribbon-banner-frame', 'showcase-nested-square-frame', 'showcase-swallowtail-frame', 'showcase-capsule-frame', 'showcase-arrow-curve-frame', 'showcase-deep-rounded-frame', 'showcase-chevron-pocket-frame', 'showcase-dark-plaque-frame', 'showcase-hand-gesture-frame'] },
+   249→  { label: 'Showcase V2', templateIds: ['showcase2-chat-bubble-frame', 'showcase2-phone-chassis-frame', 'showcase2-stadium-split-frame', 'showcase2-phone-fingers-frame', 'showcase2-pointer-bracket-frame', 'showcase2-shield-card-frame', 'showcase2-smartphone-pro-frame', 'showcase2-crosshair-card-frame', 'showcase2-angled-plate-frame', 'showcase2-hangtag-pull-frame', 'showcase2-arch-boutique-frame', 'showcase2-blue-wave-frame', 'showcase2-neon-slate-frame', 'showcase2-insta-gradient-frame', 'showcase2-tap-scan-frame', 'showcase2-organic-fluid-frame', 'showcase2-cyber-hex-frame', 'showcase2-verified-slate-frame', 'showcase2-arch-ribbon-frame', 'showcase2-ticket-play-frame', 'showcase2-dashboard-online-frame'] },
+   250→  { label: 'Showcase V3', templateIds: ['showcase3-check-in-frame', 'showcase3-qr-column-frame', 'showcase3-scan-blue-frame', 'showcase3-attention-frame'] },
+   251→  { label: 'WiFi Special', templateIds: ['wifi-instant-frame', 'wifi-guest-frame', 'wifi-connect-frame', 'wifi-key-frame', 'wifi-login-frame', 'wifi-access-frame', 'wifi-house-frame'] },
+   252→  { label: 'Social Media', templateIds: ['social-facebook-frame', 'social-instagram-frame', 'social-x-frame', 'social-linkedin-frame', 'social-tiktok-frame', 'social-pinterest-frame', 'social-spotify-frame', 'social-medium-frame', 'social-youtube-frame', 'social-reddit-frame'] },
+   253→  { label: 'Payment', templateIds: ['payment-paypal-frame', 'payment-bank-transfer-frame', 'payment-apple-frame'] },
+   254→];
+   255→
+   256→const FRAME_STYLES = FRAME_CATEGORIES.flatMap(cat => 
+   257→  cat.templateIds.map(id => {
+   258→    const tpl = QR_FRAME_TEMPLATES.find(t => t.id === id);
+   259→    return { key: id as FrameStyle, label: tpl?.name || id, icon: '🖼' };
+   260→  })
+   261→);
+   262→
+   263→// ─── Logo Background Shapes ────────────────────────────────────────────────────
+   264→
+   265→const LOGO_BG_SHAPES: { key: LogoBgShape; label: string; icon: string }[] = [
+   266→  { key: 'rounded', label: 'Rounded', icon: '🔲' },
+   267→  { key: 'circle', label: 'Circle', icon: '⚫' },
+   268→  { key: 'square', label: 'Square', icon: '⬛' },
+   269→  { key: 'hexagon', label: 'Hexagon', icon: '⬡' },
+   270→  { key: 'diamond', label: 'Diamond', icon: '🔷' },
+   271→  { key: 'shield', label: 'Shield', icon: '🛡' },
+   272→];
+   273→
+   274→// ─── Color Palettes ────────────────────────────────────────────────────────────
+   275→
+   276→const COLOR_PALETTES = [
+   277→  { fg: '#000000', bg: '#ffffff', name: 'Classic' },
+   278→  { fg: '#1e3a5f', bg: '#ffffff', name: 'Navy' },
+   279→  { fg: '#15803d', bg: '#f0fdf4', name: 'Forest' },
+   280→  { fg: '#b91c1c', bg: '#fef2f2', name: 'Ruby' },
+   281→  { fg: '#7c3aed', bg: '#faf5ff', name: 'Violet' },
+   282→  { fg: '#ea580c', bg: '#fff7ed', name: 'Tangerine' },
+   283→  { fg: '#0284c7', bg: '#f0f9ff', name: 'Sky' },
+   284→  { fg: '#be185d', bg: '#fdf2f8', name: 'Rose' },
+   285→  { fg: '#a16207', bg: '#fefce8', name: 'Amber' },
+   286→  { fg: '#374151', bg: '#f9fafb', name: 'Slate' },
+   287→  { fg: '#e5e7eb', bg: '#111827', name: 'Dark' },
+   288→  { fg: '#fbbf24', bg: '#1e1b4b', name: 'Galaxy' },
+   289→  { fg: '#10b981', bg: '#0f172a', name: 'Matrix' },
+   290→  { fg: '#f43f5e', bg: '#0c0a1d', name: 'Cyber' },
+   291→  { fg: '#c084fc', bg: '#faf5ff', name: 'Lavender' },
+   292→  { fg: '#059669', bg: '#ecfdf5', name: 'Emerald' },
+   293→];
+   294→
+   295→// ─── Finder (Eye) Color Presets — curated high-contrast eye colors ─────────────
+   296→
+   297→const FINDER_EYE_PRESETS = [
+   298→  '#1e293b', '#4f46e5', '#7c3aed', '#be123c',
+   299→  '#059669', '#b45309', '#0369a1', '#be185d',
+   300→];
+   301→
+   302→// ─── Tab Configuration (9 tabs — Print & Export moved to Download page) ───
+   303→
+   304→const TAB_KEYS = ['dots', 'finder', 'colors', 'logo', 'frame', 'shadow-fx', 'glow-fx', 'scan-assure', 'shortcuts'] as const;
+   305→type TabKey = (typeof TAB_KEYS)[number];
+   306→
+   307→const TAB_CONFIG: { key: TabKey; label: string; icon: React.ReactNode }[] = [
+   308→  { key: 'dots', label: 'Dots', icon: <Grid3X3 className="h-3.5 w-3.5" /> },
+   309→  { key: 'finder', label: 'Eyes', icon: <Eye className="h-3.5 w-3.5" /> },
+   310→  { key: 'colors', label: 'Colors', icon: <Droplets className="h-3.5 w-3.5" /> },
+   311→  { key: 'logo', label: 'Logo', icon: <ImagePlus className="h-3.5 w-3.5" /> },
+   312→  { key: 'frame', label: 'Frame', icon: <Frame className="h-3.5 w-3.5" /> },
+   313→  { key: 'shadow-fx', label: 'Shadow', icon: <Sun className="h-3.5 w-3.5" /> },
+   314→  { key: 'glow-fx', label: 'Glow', icon: <Sparkles className="h-3.5 w-3.5" /> },
+   315→  { key: 'scan-assure', label: 'Scan', icon: <ScanLine className="h-3.5 w-3.5" /> },
+   316→  { key: 'shortcuts', label: 'Keys', icon: <Monitor className="h-3.5 w-3.5" /> },
+   317→];
+   318→
+   319→// ─── Accent color class helper ──────────────────────────────────────────────────
+   320→
+   321→const AC = {
+   322→  border: 'border-indigo-500',
+   323→  bg: 'bg-indigo-50 dark:bg-indigo-950/30',
+   324→  text: 'text-indigo-700 dark:text-indigo-300',
+   325→  textSub: 'text-indigo-600 dark:text-indigo-400',
+   326→  hover: 'hover:border-indigo-300',
+   327→  active: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300',
+   328→};
+   329→
+   330→// ─── Dot Color Arrangement options (7 patterns) ────────────────────────────────
+   331→// Each grid is a 6×6 matrix of 1|2 values; 1 = color1, 2 = color2.
+   332→const DOT_ARRANGEMENT_OPTIONS: { key: DotArrangement; label: string; grid: number[][] }[] = [
+   333→  {
+   334→    key: 'horizontal', label: 'Horizontal',
+   335→    grid: [
+   336→      [1,1,1,2,2,2],[1,1,1,2,2,2],[1,1,1,2,2,2],
+   337→      [1,1,1,2,2,2],[1,1,1,2,2,2],[1,1,1,2,2,2],
+   338→    ],
+   339→  },
+   340→  {
+   341→    key: 'vertical', label: 'Vertical',
+   342→    grid: [
+   343→      [1,1,1,1,1,1],[1,1,1,1,1,1],[1,1,1,1,1,1],
+   344→      [2,2,2,2,2,2],[2,2,2,2,2,2],[2,2,2,2,2,2],
+   345→    ],
+   346→  },
+   347→  {
+   348→    key: 'interlock', label: 'Interlock',
+   349→    grid: [
+   350→      [1,2,1,2,1,2],[2,1,2,1,2,1],[1,2,1,2,1,2],
+   351→      [2,1,2,1,2,1],[1,2,1,2,1,2],[2,1,2,1,2,1],
+   352→    ],
+   353→  },
+   354→  {
+   355→    key: 'radial', label: 'Radial',
+   356→    grid: [
+   357→      [1,2,1,1,2,1],[2,1,2,2,1,2],[1,2,1,1,2,1],
+   358→      [1,2,1,1,2,1],[2,1,2,2,1,2],[1,2,1,1,2,1],
+   359→    ],
+   360→  },
+   361→  {
+   362→    key: 'tl-br', label: 'TL-BR',
+   363→    grid: [
+   364→      [1,1,1,1,1,1],[1,1,1,1,1,2],[1,1,1,1,2,2],
+   365→      [1,1,1,2,2,2],[1,1,2,2,2,2],[1,2,2,2,2,2],
+   366→    ],
+   367→  },
+   368→  {
+   369→    key: 'tr-bl', label: 'TR-BL',
+   370→    grid: [
+   371→      [1,1,1,1,1,1],[2,1,1,1,1,1],[2,2,1,1,1,1],
+   372→      [2,2,2,1,1,1],[2,2,2,2,1,1],[2,2,2,2,2,1],
+   373→    ],
+   374→  },
+   375→  {
+   376→    key: 'cross', label: 'Cross',
+   377→    grid: [
+   378→      [2,1,1,1,1,2],[1,1,1,1,1,1],[1,1,1,1,1,1],
+   379→      [1,1,1,1,1,1],[1,1,1,1,1,1],[2,1,1,1,1,2],
+   380→    ],
+   381→  },
+   382→];
+   383→
+   384→// Curated set of 12 scan-safe dot styles offered for the two-style arrangement.
+   385→// Each data module is rendered with one of the two picked styles based on its
+   386→// position + the chosen pattern — this changes the dot SHAPE pattern, NOT colour.
+   387→const ARRANGEMENT_STYLE_OPTIONS: { key: DotStyle; label: string }[] = [
+   388→  { key: 'square', label: 'Square' },
+   389→  { key: 'rounded', label: 'Rounded' },
+   390→  { key: 'circle', label: 'Circle' },
+   391→  { key: 'dot', label: 'Dot' },
+   392→  { key: 'diamond', label: 'Diamond' },
+   393→  { key: 'hexagon', label: 'Hexagon' },
+   394→  { key: 'heart', label: 'Heart' },
+   395→  { key: 'star', label: 'Star' },
+   396→  { key: 'cross', label: 'Cross' },
+   397→  { key: 'triangle', label: 'Triangle' },
+   398→  { key: 'leaf', label: 'Leaf' },
+   399→  { key: 'plus', label: 'Plus' },
+   400→];
+   401→
+   402→// Pattern preview: a 6×6 grid where Style-1 positions render as a rounded
+   403→// square marker and Style-2 positions render as a circle marker — both in the
+   404→// SAME colour. This communicates the arrangement STRUCTURE (which positions get
+   405→// which style) without using colour, since the feature is about dot SHAPES.
+   406→function arrangementPreviewSvg(grid: number[][]): string {
+   407→  const n = grid.length;
+   408→  const cell = 24 / n;
+   409→  let cells = '';
+   410→  for (let r = 0; r < n; r++) {
+   411→    for (let c = 0; c < n; c++) {
+   412→      const isStyle2 = grid[r][c] === 2;
+   413→      const cx = c * cell + cell / 2;
+   414→      const cy = r * cell + cell / 2;
+   415→      const rad = cell * 0.34;
+   416→      if (isStyle2) {
+   417→        cells += `<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${rad.toFixed(2)}" fill="#0f172a"/>`;
+   418→      } else {
+   419→        const x = cx - rad, y = cy - rad, s = rad * 2, rr = rad * 0.3;
+   420→        cells += `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${s.toFixed(2)}" height="${s.toFixed(2)}" rx="${rr.toFixed(2)}" fill="#0f172a"/>`;
+   421→      }
+   422→    }
+   423→  }
+   424→  return `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">${cells}</svg>`;
+   425→}
+   426→
+   427→// Single-shape preview for the Style A / Style B pickers — renders ONE clean
+   428→// shape (not a 3×3 dot grid) so the selector stays compact and uncluttered.
+   429→function singleShapePreviewSvg(style: DotStyle): string {
+   430→  const cx = 12, cy = 12, r = 8;
+   431→  const fill = '#0f172a';
+   432→  let shape = '';
+   433→  switch (style) {
+   434→    case 'square':
+   435→      shape = `<rect x="${cx - r}" y="${cy - r}" width="${r * 2}" height="${r * 2}" fill="${fill}"/>`;
+   436→      break;
+   437→    case 'rounded':
+   438→      shape = `<rect x="${cx - r}" y="${cy - r}" width="${r * 2}" height="${r * 2}" rx="${r * 0.35}" fill="${fill}"/>`;
+   439→      break;
+   440→    case 'circle':
+   441→      shape = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}"/>`;
+   442→      break;
+   443→    case 'dot':
+   444→      shape = `<circle cx="${cx}" cy="${cy}" r="${r * 0.7}" fill="${fill}"/>`;
+   445→      break;
+   446→    case 'diamond':
+   447→      shape = `<polygon points="${cx},${cy - r} ${cx + r},${cy} ${cx},${cy + r} ${cx - r},${cy}" fill="${fill}"/>`;
+   448→      break;
+   449→    case 'hexagon': {
+   450→      let pts = '';
+   451→      for (let i = 0; i < 6; i++) {
+   452→        const a = (Math.PI / 3) * i - Math.PI / 2;
+   453→        pts += `${(cx + r * Math.cos(a)).toFixed(2)},${(cy + r * Math.sin(a)).toFixed(2)} `;
+   454→      }
+   455→      shape = `<polygon points="${pts.trim()}" fill="${fill}"/>`;
+   456→      break;
+   457→    }
+   458→    case 'triangle':
+   459→      shape = `<polygon points="${cx},${cy - r} ${cx + r * 0.92},${cy + r * 0.8} ${cx - r * 0.92},${cy + r * 0.8}" fill="${fill}"/>`;
+   460→      break;
+   461→    case 'star': {
+   462→      let pts = '';
+   463→      for (let i = 0; i < 10; i++) {
+   464→        const rad = i % 2 === 0 ? r : r * 0.45;
+   465→        const a = (Math.PI / 5) * i - Math.PI / 2;
+   466→        pts += `${(cx + rad * Math.cos(a)).toFixed(2)},${(cy + rad * Math.sin(a)).toFixed(2)} `;
+   467→      }
+   468→      shape = `<polygon points="${pts.trim()}" fill="${fill}"/>`;
+   469→      break;
+   470→    }
+   471→    case 'cross': {
+   472→      const a = r * 0.38;
+   473→      shape = `<path d="M${cx - a},${cy - r} h${a * 2} v${r - a} h${r - a} v${a * 2} h${-(r - a)} v${r - a} h${-(a * 2)} v${-(r - a)} h${-(r - a)} v${-(a * 2)} h${r - a} z" fill="${fill}"/>`;
+   474→      break;
+   475→    }
+   476→    case 'plus': {
+   477→      const a = r * 0.42;
+   478→      shape = `<rect x="${cx - a}" y="${cy - r}" width="${a * 2}" height="${r * 2}" fill="${fill}"/><rect x="${cx - r}" y="${cy - a}" width="${r * 2}" height="${a * 2}" fill="${fill}"/>`;
+   479→      break;
+   480→    }
+   481→    case 'heart':
+   482→      shape = `<path d="M${cx},${cy + r * 0.85} C${cx - r * 1.3},${cy + r * 0.1} ${cx - r * 0.9},${cy - r * 0.9} ${cx},${cy - r * 0.2} C${cx + r * 0.9},${cy - r * 0.9} ${cx + r * 1.3},${cy + r * 0.1} ${cx},${cy + r * 0.85} Z" fill="${fill}"/>`;
+   483→      break;
+   484→    case 'leaf':
+   485→      shape = `<path d="M${cx},${cy - r} C${cx + r},${cy - r * 0.5} ${cx + r},${cy + r * 0.5} ${cx},${cy + r} C${cx - r},${cy + r * 0.5} ${cx - r},${cy - r * 0.5} ${cx},${cy - r} Z" fill="${fill}"/>`;
+   486→      break;
+   487→    default:
+   488→      shape = `<rect x="${cx - r}" y="${cy - r}" width="${r * 2}" height="${r * 2}" rx="${r * 0.3}" fill="${fill}"/>`;
+   489→  }
+   490→  return `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">${shape}</svg>`;
+   491→}
+   492→
+   493→// ─── Section Label ──────────────────────────────────────────────────────────────
+   494→
+   495→function SectionLabel({ children, icon }: { children: React.ReactNode; icon?: React.ReactNode }) {
+   496→  return (
+   497→    <Label className="text-[11px] font-semibold text-muted-foreground mb-1.5 block uppercase tracking-wider flex items-center gap-1.5">
+   498→      {icon}
+   499→      {children}
+   500→    </Label>
+   501→  );
+   502→}
+   503→
+   504→// ─── Style Button Grid ─────────────────────────────────────────────────────────
+   505→// Renders real SVG previews when `previewSvg` is provided (clean, crisp shapes
+   506→// matching the actual QR dot/eye/inner-eye rendering). Falls back to emoji icon
+   507→// for items without a preview (e.g., frames, logo shapes).
+   508→
+   509→function StyleButtonGrid<T extends string>({
+   510→  items,
+   511→  selected,
+   512→  onSelect,
+   513→  columns = 5,
+   514→}: {
+   515→  items: { key: T; label: string; icon: string; previewSvg?: string }[];
+   516→  selected: T;
+   517→  onSelect: (key: T) => void;
+   518→  columns?: number;
+   519→}) {
+   520→  return (
+   521→    <div className={`grid gap-1.5`} style={{ gridTemplateColumns: `repeat(${columns}, 1fr)` }}>
+   522→      {items.map((item) => {
+   523→        const isActive = selected === item.key;
+   524→        return (
+   525→          <button
+   526→            key={item.key}
+   527→            type="button"
+   528→            aria-pressed={isActive}
+   529→            title={item.label}
+   530→            onClick={() => onSelect(item.key)}
+   531→            className={`group flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-lg border-2 transition-all duration-100 min-h-[80px] ${
+   532→              isActive ? `${AC.border} ${AC.bg} shadow-sm` : `border-border ${AC.hover} hover:bg-muted/50 active:scale-95`
+   533→            }`}
+   534→          >
+   535→            {item.previewSvg ? (
+   536→              <span
+   537→                className="block w-12 h-12 leading-none rounded-md overflow-hidden ring-1 ring-border/60 bg-white dark:bg-white shadow-sm"
+   538→                dangerouslySetInnerHTML={{ __html: item.previewSvg }}
+   539→              />
+   540→            ) : (
+   541→              <span className="text-[14px] leading-none">{item.icon}</span>
+   542→            )}
+   543→            <span className={`text-[9px] font-semibold leading-tight text-center break-words w-full ${isActive ? AC.text : 'text-muted-foreground'}`}>
+   544→              {item.label}
+   545→            </span>
+   546→          </button>
+   547→        );
+   548→      })}
+   549→    </div>
+   550→  );
+   551→}
+   552→
+   553→// ─── Main Component ────────────────────────────────────────────────────────────
+   554→
+   555→export default function CustomizeDownloadPanel() {
+   556→  const store = useCustomizeStore();
+   557→  const {
+   558→    qrDataUrl, qrGenerated, encodedContent, formData,
+   559→    downloadFormat, downloadSize,
+   560→    errorCorrectionLevel, setErrorCorrectionLevel, filename,
+   561→    includeDate, qrMargin, goBack, selectedTypeId,
+   562→    qrModuleCount, qrDataLength, qrVersion, qrGenerationTime,
+   563→    foregroundColor, setForegroundColor, backgroundColor, setBackgroundColor,
+   564→    resetAll,
+   565→    dotStyle, setDotStyle, dotSizeRatio, setDotSizeRatio,
+   566→    dotGapSize, setDotGapSize, dotCornerRadius, setDotCornerRadius,
+   567→    finderStyle, setFinderStyle, finderInnerStyle, setFinderInnerStyle,
+   568→    finderScale, setFinderScale,
+   569→    finderColorEnabled, setFinderColorEnabled, finderColor, setFinderColor,
+   570→    innerEyeColorEnabled, setInnerEyeColorEnabled, innerEyeColor, setInnerEyeColor,
+   571→    dotColorEnabled, setDotColorEnabled, dotColor, setDotColor,
+   572→    dotArrangementEnabled, setDotArrangementEnabled, dotArrangement, setDotArrangement,
+   573→    dotArrangementStyle1, setDotArrangementStyle1, dotArrangementStyle2, setDotArrangementStyle2,
+   574→    singleDotPatternEnabled, setSingleDotPatternEnabled, singleDotPattern, setSingleDotPattern,
+   575→    singleDotPatternRatio, setSingleDotPatternRatio,
+   576→    finderGradientEnabled, setFinderGradientEnabled, finderGradientType, setFinderGradientType,
+   577→    finderGradientStartColor, setFinderGradientStartColor, finderGradientEndColor, setFinderGradientEndColor,
+   578→    finderGradientAngle, setFinderGradientAngle, finderGradientMidColor, setFinderGradientMidColor,
+   579→    customizeTab, setCustomizeTab,
+   580→    fgGradientEnabled, setFgGradientEnabled, fgGradientType, setFgGradientType,
+   581→    fgGradientStartColor, setFgGradientStartColor, fgGradientEndColor, setFgGradientEndColor,
+   582→    fgGradientAngle, setFgGradientAngle, fgGradientMidColor, setFgGradientMidColor,
+   583→    bgGradientEnabled, setBgGradientEnabled, bgGradientType, setBgGradientType,
+   584→    bgGradientStartColor, setBgGradientStartColor, bgGradientEndColor, setBgGradientEndColor,
+   585→    bgPattern, setBgPattern, bgPatternColor, setBgPatternColor,
+   586→    bgPatternOpacity, setBgPatternOpacity, bgPatternScale, setBgPatternScale,
+   587→    logoEnabled, setLogoEnabled, logoDataUrl, setLogoDataUrl,
+   588→    logoSize, setLogoSize, logoPadding, setLogoPadding,
+   589→    logoBgColor, setLogoBgColor, logoRounded, setLogoRounded,
+   590→    logoBgShape, setLogoBgShape, logoBorderEnabled, setLogoBorderEnabled,
+   591→    logoBorderColor, setLogoBorderColor, logoBorderWidth, setLogoBorderWidth,
+   592→    logoOpacity, setLogoOpacity, logoShadowEnabled, setLogoShadowEnabled,
+   593→    frameEnabled, setFrameEnabled, frameStyle, setFrameStyle,
+   594→    frameColor, setFrameColor, frameTextColor, setFrameTextColor,
+   595→    frameText, setFrameText, framePadding, setFramePadding,
+   596→    frameBorderWidth, setFrameBorderWidth, frameCornerRadius, setFrameCornerRadius,
+   597→    frameTextFont, setFrameTextFont, frameTextSize, setFrameTextSize,
+   598→    frameTextBold, setFrameTextBold, frameTextItalic, setFrameTextItalic,
+   599→    frameTextUppercase, setFrameTextUppercase, frameTextCurve, setFrameTextCurve,
+   600→    frameTextArc, setFrameTextArc, frameTextPosition, setFrameTextPosition,
+   601→    frameTextLetterSpacing, setFrameTextLetterSpacing,
+   602→    shadowEnabled, setShadowEnabled, shadowColor, setShadowColor,
+   603→    shadowBlur, setShadowBlur, shadowOffsetX, setShadowOffsetX,
+   604→    shadowOffsetY, setShadowOffsetY,
+   605→    glowEnabled, setGlowEnabled, glowColor, setGlowColor,
+   606→    glowIntensity, setGlowIntensity, glowSpread, setGlowSpread,
+   607→    embossEnabled, setEmbossEnabled, embossDepth, setEmbossDepth,
+   608→    noiseEnabled, setNoiseEnabled, noiseIntensity, setNoiseIntensity,
+   609→    scannabilityScore, scannabilityResult,
+   610→    undo, redo, canUndo, canRedo, pushUndo, copyStyle, pasteStyle, copiedStyle,
+   611→    shortcutsEnabled, setShortcutsEnabled,
+   612→    previewZoom, setPreviewZoom,
+   613→    applySmartPalette, extractedColors, setExtractedColors,
+   614→  } = store;
+   615→
+   616→  // Preset logo selector state (local — not persisted, matches logoDataUrl behavior)
+   617→  const [logoPresetKey, setLogoPresetKey] = useState<string | null>(null);
+   618→  const [logoPresetCategory, setLogoPresetCategory] = useState<LogoPresetCategory | 'all'>('all');
+   619→  const fileInputRef = useRef<HTMLInputElement>(null);
+   620→  const selectedType = selectedTypeId ? getTypeById(selectedTypeId) : null;
+   621→
+   622→  // ─── Build CustomQROptions ──────────────────────────────────────────────────
+   623→
+   624→  const buildCustomOptions = useCallback((): CustomQROptions => ({
+   625→    data: encodedContent,
+   626→    errorCorrectionLevel,
+   627→    size: downloadSize,
+   628→    foregroundColor, backgroundColor,
+   629→    dotStyle, dotSizeRatio, dotGapSize, dotCornerRadius,
+   630→    dotColorEnabled, dotColor,
+   631→    dotArrangementEnabled, dotArrangement, dotArrangementStyle1, dotArrangementStyle2,
+   632→    singleDotPatternEnabled, singleDotPattern, singleDotPatternRatio,
+   633→    finderStyle, finderInnerStyle, finderScale,
+   634→    finderColorEnabled, finderColor,
+   635→    innerEyeColorEnabled, innerEyeColor,
+   636→    finderGradientEnabled, finderGradientType, finderGradientStartColor, finderGradientEndColor,
+   637→    finderGradientAngle, finderGradientMidColor,
+   638→    fgGradientEnabled, fgGradientType, fgGradientStartColor, fgGradientEndColor,
+   639→    fgGradientAngle, fgGradientMidColor,
+   640→    bgGradientEnabled, bgGradientType, bgGradientStartColor, bgGradientEndColor,
+   641→    bgPattern, bgPatternColor, bgPatternOpacity, bgPatternScale,
+   642→    logoEnabled, logoDataUrl, logoSize, logoPadding, logoBgColor, logoRounded,
+   643→    logoBgShape, logoBorderEnabled, logoBorderColor, logoBorderWidth,
+   644→    logoOpacity, logoShadowEnabled,
+   645→    frameEnabled, frameStyle, frameColor, frameTextColor, frameText,
+   646→    framePadding, frameBorderWidth, frameCornerRadius,
+   647→    frameTextFont, frameTextSize, frameTextBold, frameTextItalic,
+   648→    frameTextUppercase, frameTextCurve, frameTextArc,
+   649→    frameTextPosition, frameTextLetterSpacing,
+   650→    shadowEnabled, shadowColor, shadowBlur, shadowOffsetX, shadowOffsetY,
+   651→    glowEnabled, glowColor, glowIntensity, glowSpread,
+   652→    embossEnabled, embossDepth,
+   653→    noiseEnabled, noiseIntensity,
+   654→    qrMargin,
+   655→  }), [
+   656→    encodedContent, errorCorrectionLevel, downloadSize,
+   657→    foregroundColor, backgroundColor, dotStyle, dotSizeRatio, dotGapSize, dotCornerRadius,
+   658→    dotColorEnabled, dotColor,
+   659→    dotArrangementEnabled, dotArrangement, dotArrangementStyle1, dotArrangementStyle2,
+   660→    singleDotPatternEnabled, singleDotPattern, singleDotPatternRatio,
+   661→    finderStyle, finderInnerStyle, finderScale,
+   662→    finderColorEnabled, finderColor,
+   663→    innerEyeColorEnabled, innerEyeColor,
+   664→    finderGradientEnabled, finderGradientType, finderGradientStartColor, finderGradientEndColor,
+   665→    finderGradientAngle, finderGradientMidColor,
+   666→    fgGradientEnabled, fgGradientType, fgGradientStartColor, fgGradientEndColor,
+   667→    fgGradientAngle, fgGradientMidColor,
+   668→    bgGradientEnabled, bgGradientType, bgGradientStartColor, bgGradientEndColor,
+   669→    bgPattern, bgPatternColor, bgPatternOpacity, bgPatternScale,
+   670→    logoEnabled, logoDataUrl, logoSize, logoPadding, logoBgColor, logoRounded,
+   671→    logoBgShape, logoBorderEnabled, logoBorderColor, logoBorderWidth,
+   672→    logoOpacity, logoShadowEnabled,
+   673→    frameEnabled, frameStyle, frameColor, frameTextColor, frameText,
+   674→    framePadding, frameBorderWidth, frameCornerRadius,
+   675→    frameTextFont, frameTextSize, frameTextBold, frameTextItalic,
+   676→    frameTextUppercase, frameTextCurve, frameTextArc,
+   677→    frameTextPosition, frameTextLetterSpacing,
+   678→    shadowEnabled, shadowColor, shadowBlur, shadowOffsetX, shadowOffsetY,
+   679→    glowEnabled, glowColor, glowIntensity, glowSpread,
+   680→    embossEnabled, embossDepth, noiseEnabled, noiseIntensity,
+   681→    qrMargin,
+   682→  ]);
+   683→
+   684→  // ─── Filename ───────────────────────────────────────────────────────────────
+   685→
+   686→  const getFilename = useCallback(() => {
+   687→    let name = filename || 'qrforge-custom-qr';
+   688→    if (includeDate) name += `_${new Date().toISOString().split('T')[0]}`;
+   689→    return name;
+   690→  }, [filename, includeDate]);
+   691→
+   692→  // ─── Download ───────────────────────────────────────────────────────────────
+   693→
+   694→  const handleDownload = useCallback(async () => {
+   695→    if (!encodedContent || !qrGenerated) return;
+   696→    let downloadCustomFormat;
+   697→    try {
+   698→      ({ downloadCustomFormat } = await import('@/lib/qr-custom-renderer'));
+   699→    } catch (e) {
+   700→      console.error('[CustomizeQR] Failed to load qr-custom-renderer module:', e);
+   701→      toast.error('Download failed', { description: 'Could not load export module. Check your connection, ad-blocker, or browser extensions.' });
+   702→      return;
+   703→    }
+   704→    try {
+   705→      await downloadCustomFormat({
+   706→        ...buildCustomOptions(),
+   707→        size: downloadSize,
+   708→        format: downloadFormat,
+   709→        filename: getFilename(),
+   710→        frameEnabled,
+   711→        frameStyle,
+   712→        frameColor,
+   713→        frameTextColor,
+   714→        frameText,
+   715→        frameTextOptions: {
+   716→          font: frameTextFont,
+   717→          sizeMultiplier: frameTextSize,
+   718→          bold: frameTextBold,
+   719→          italic: frameTextItalic,
+   720→          uppercase: frameTextUppercase,
+   721→          curve: frameTextCurve,
+   722→          arc: frameTextArc,
+   723→          position: frameTextPosition,
+   724→          letterSpacing: frameTextLetterSpacing,
+   725→        },
+   726→      });
+   727→      const ext = (downloadFormat || 'PNG').toLowerCase().replace('png-transparent', 'png');
+   728→      toast.success(`Downloaded as ${downloadFormat.toUpperCase()}`, { description: `${getFilename()}.${ext}` });
+   729→    } catch (err) {
+   730→      toast.error('Download failed', { description: err instanceof Error ? err.message : 'Please try again' });
+   731→    }
+   732→  }, [encodedContent, qrGenerated, getFilename, buildCustomOptions, downloadSize, downloadFormat, frameEnabled, frameStyle, frameColor, frameTextColor, frameText, frameTextFont, frameTextSize, frameTextBold, frameTextItalic, frameTextUppercase, frameTextCurve, frameTextArc, frameTextPosition, frameTextLetterSpacing]);
+   733→
+   734→  // ─── Save to History ────────────────────────────────────────────────────────
+   735→
+   736→  const createThumbnail = useCallback((dataUrl: string, maxSize = 128): Promise<string> => {
+   737→    return new Promise((resolve) => {
+   738→      try {
+   739→        const img = document.createElement('img');
+   740→        img.onload = () => {
+   741→          const canvas = document.createElement('canvas');
+   742→          canvas.width = maxSize; canvas.height = maxSize;
+   743→          const ctx = canvas.getContext('2d');
+   744→          if (!ctx) { resolve(dataUrl); return; }
+   745→          ctx.drawImage(img, 0, 0, maxSize, maxSize);
+   746→          resolve(canvas.toDataURL('image/png', 0.7));
+   747→        };
+   748→        img.onerror = () => resolve(dataUrl);
+   749→        img.src = dataUrl;
+   750→      } catch { resolve(dataUrl); }
+   751→    });
+   752→  }, []);
+   753→
+   754→  const handleSaveToHistory = useCallback(async () => {
+   755→    if (!encodedContent || !selectedType) return;
+   756→    try {
+   757→      const result = await generateCustomQR(buildCustomOptions());
+   758→      if (!result.success || !result.dataUrl) { toast.error('Save failed'); return; }
+   759→      const thumbnail = await createThumbnail(result.dataUrl, 128);
+   760→      const historyItem = {
+   761→        id: Date.now().toString(), typeId: selectedType.id, typeName: selectedType.name,
+   762→        typeIcon: selectedType.icon, encodedContent, dataUrl: thumbnail,
+   763→        createdAt: new Date().toISOString(), formData,
+   764→        selectedTypeId: selectedType.id, downloadSize, foregroundColor, backgroundColor,
+   765→        errorCorrectionLevel, downloadFormat, isCustomized: true, dotStyle, finderStyle,
+   766→      };
+   767→      const existing = JSON.parse(localStorage.getItem('qrforge-history') || '[]');
+   768→      existing.unshift(historyItem);
+   769→      if (existing.length > 50) existing.splice(50);
+   770→      localStorage.setItem('qrforge-history', JSON.stringify(existing));
+   771→      toast.success('Saved to history!');
+   772→    } catch {
+   773→      toast.error('Save failed');
+   774→    }
+   775→  }, [encodedContent, selectedType, buildCustomOptions, createThumbnail, formData, downloadSize, foregroundColor, backgroundColor, errorCorrectionLevel, downloadFormat, dotStyle, finderStyle]);
+   776→
+   777→  // ─── Logo Upload ────────────────────────────────────────────────────────────
+   778→
+   779→  const handleLogoUpload = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+   780→    const file = e.target.files?.[0];
+   781→    if (!file) return;
+   782→    if (!file.type.startsWith('image/')) { toast.error('Invalid file', { description: 'Please upload an image' }); return; }
+   783→    if (file.size > 5 * 1024 * 1024) { toast.error('File too large', { description: 'Logo must be under 5MB' }); return; }
+   784→
+   785→    // Client-side compression gate: large images (e.g., 5MB photos) become
+   786→    // ~6.6MB base64 strings that exceed mobile Safari's 5MB sessionStorage
+   787→    // limit and break session persistence. Downscale anything > 800KB to a
+   788→    // max 500×500px canvas, JPEG-encoded at 0.85 quality. SVGs and small
+   789→    // PNGs pass through untouched to preserve transparency / vector quality.
+   790→    const MAX_LOGO_BYTES = 800 * 1024;       // 800KB threshold
+   791→    const MAX_LOGO_DIM = 500;                // 500×500px cap
+   792→    const isVectorOrSmall = file.type === 'image/svg+xml' || file.size <= MAX_LOGO_BYTES;
+   793→
+   794→    const finalize = (dataUrl: string) => {
+   795→      setLogoDataUrl(dataUrl);
+   796→      setLogoPresetKey(null);
+   797→      toast.success('Logo uploaded');
+   798→    };
+   799→
+   800→    if (isVectorOrSmall) {
+   801→      const reader = new FileReader();
+   802→      reader.onload = (ev) => finalize(ev.target?.result as string);
+   803→      reader.readAsDataURL(file);
+   804→      return;
+   805→    }
+   806→
+   807→    // Raster image > 800KB — downscale on a canvas before storing.
+   808→    const reader = new FileReader();
+   809→    reader.onload = (ev) => {
+   810→      const img = new Image();
+   811→      img.onload = () => {
+   812→        try {
+   813→          const scale = Math.min(1, MAX_LOGO_DIM / Math.max(img.naturalWidth, img.naturalHeight));
+   814→          const w = Math.max(1, Math.round(img.naturalWidth * scale));
+   815→          const h = Math.max(1, Math.round(img.naturalHeight * scale));
+   816→          const canvas = document.createElement('canvas');
+   817→          canvas.width = w;
+   818→          canvas.height = h;
+   819→          const ctx = canvas.getContext('2d');
+   820→          if (!ctx) { finalize(ev.target?.result as string); return; }
+   821→          ctx.drawImage(img, 0, 0, w, h);
+   822→          // PNG preserves transparency for logos with transparent backgrounds;
+   823→          // fall back to JPEG 0.85 only if the source had no alpha.
+   824→          const hasAlpha = file.type === 'image/png';
+   825→          const compressed = hasAlpha
+   826→            ? canvas.toDataURL('image/png')
+   827→            : canvas.toDataURL('image/jpeg', 0.85);
+   828→          finalize(compressed);
+   829→        } catch {
+   830→          // Canvas tainted / OOM — fall back to original.
+   831→          finalize(ev.target?.result as string);
+   832→        }
+   833→      };
+   834→      img.onerror = () => finalize(ev.target?.result as string);
+   835→      img.src = ev.target?.result as string;
+   836→    };
+   837→    reader.onerror = () => toast.error('Upload failed', { description: 'Could not read file' });
+   838→    reader.readAsDataURL(file);
+   839→  }, [setLogoDataUrl]);
+   840→
+   841→  // ─── Preset Logo Selection ──────────────────────────────────────────────────
+   842→
+   843→  const handleSelectPresetLogo = useCallback((preset: { key: string; label: string; svg: string }) => {
+   844→    const dataUrl = svgToDataUrl(preset.svg);
+   845→    setLogoDataUrl(dataUrl);
+   846→    setLogoPresetKey(preset.key);
+   847→    setLogoEnabled(true);
+   848→    if (errorCorrectionLevel !== 'H') {
+   849→      toast.info('ECC set to H', { description: 'Recommended with logo overlay', duration: 2500 });
+   850→      setErrorCorrectionLevel('H');
+   851→    }
+   852→    toast.success(`Applied "${preset.label}" logo`);
+   853→  }, [setLogoDataUrl, setLogoEnabled, errorCorrectionLevel, setErrorCorrectionLevel]);
+   854→
+   855→
+   856→  // ─── Logo Toggle ────────────────────────────────────────────────────────────
+   857→
+   858→  const handleLogoToggle = useCallback((enabled: boolean) => {
+   859→    setLogoEnabled(enabled);
+   860→    if (enabled && errorCorrectionLevel !== 'H') {
+   861→      toast.info('ECC set to H', { description: 'Recommended with logo overlay', duration: 2500 });
+   862→      setErrorCorrectionLevel('H');
+   863→    }
+   864→  }, [setLogoEnabled, errorCorrectionLevel, setErrorCorrectionLevel]);
+   865→
+   866→
+   867→// ─── Extract Colors from Logo ───────────────────────────────────────────────
+   868→
+   869→  const handleExtractColors = useCallback(async () => {
+   870→    if (!logoDataUrl) { toast.error('Upload a logo first'); return; }
+   871→    let extractColorsFromImage;
+   872→    try {
+   873→      ({ extractColorsFromImage } = await import('@/lib/qr-custom-renderer'));
+   874→    } catch (e) {
+   875→      console.error('[CustomizeQR] Failed to load color-extraction module:', e);
+   876→      toast.error('Color extraction failed', { description: 'Could not load module.' });
+   877→      return;
+   878→    }
+   879→    try {
+   880→      const colors = await extractColorsFromImage(logoDataUrl);
+   881→      applySmartPalette(colors);
+   882→      toast.success(`Applied ${colors.length} brand colors from logo`);
+   883→    } catch (err) {
+   884→      console.error('[CustomizeQR] Color extraction failed:', err);
+   885→      toast.error('Color extraction failed');
+   886→    }
+   887→  }, [logoDataUrl, applySmartPalette]);
+   888→
+   889→  // Auto-boost error correction to H (30%) when a non-square dot style is
+   890→  // selected — stylized shapes scan best with maximum error correction.
+   891→  const handleSelectDotStyle = useCallback((style: DotStyle) => {
+   892→    setDotStyle(style);
+   893→    if (style !== 'square' && errorCorrectionLevel !== 'H') {
+   894→      setErrorCorrectionLevel('H');
+   895→      toast.success('Error correction boosted to 30% (High)', {
+   896→        description: 'Stylized shapes scan best with max error correction.',
+   897→      });
+   898→    }
+   899→  }, [setDotStyle, errorCorrectionLevel, setErrorCorrectionLevel]);
+   900→
+   901→  // ─── Keyboard Shortcuts ─────────────────────────────────────────────────────
+   902→
+   903→  useEffect(() => {
+   904→    if (!shortcutsEnabled) return;
+   905→
+   906→    const handleKeyDown = (e: KeyboardEvent) => {
+   907→      const tag = (e.target as HTMLElement).tagName;
+   908→      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+   909→
+   910→      const tabMap: Record<string, CustomizeTab> = {
+   911→        '1': 'dots', '2': 'finder', '3': 'colors',
+   912→        '4': 'logo', '5': 'frame', '6': 'shadow-fx',
+   913→        '7': 'glow-fx', '8': 'scan-assure', '9': 'shortcuts',
+   914→      };
+   915→
+   916→      if (!e.ctrlKey && !e.metaKey) {
+   917→        if (tabMap[e.key]) { e.preventDefault(); setCustomizeTab(tabMap[e.key]); return; }
+   918→        if (e.key === 'e' || e.key === 'E') { e.preventDefault(); handleDownload(); return; }
+   919→        if (e.key === 's' || e.key === 'S') { e.preventDefault(); handleSaveToHistory(); return; }
+   920→      }
+   921→
+   922→      if (e.ctrlKey || e.metaKey) {
+   923→        if (e.key === 'c' && !window.getSelection()?.toString()) { e.preventDefault(); copyStyle(); return; }
+   924→        if (e.key === 'v') { e.preventDefault(); pasteStyle(); return; }
+   925→      }
+   926→    };
+   927→
+   928→    window.addEventListener('keydown', handleKeyDown);
+   929→    return () => window.removeEventListener('keydown', handleKeyDown);
+   930→  }, [shortcutsEnabled, setCustomizeTab, handleDownload, handleSaveToHistory, copyStyle, pasteStyle]);
+   931→
+   932→  // ─── Empty State ────────────────────────────────────────────────────────────
+   933→
+   934→  if (!qrGenerated || !qrDataUrl) {
+   935→    return (
+   936→      <div className="flex flex-col items-center justify-center py-20 text-center">
+   937→        <QrCode className="h-16 w-16 text-muted-foreground/30 mb-4" />
+   938→        <h2 className="text-lg font-semibold text-foreground mb-1">No QR Code Generated</h2>
+   939→        <p className="text-sm text-muted-foreground mb-6">Go back and fill in the form to generate your QR code</p>
+   940→        <Button onClick={goBack} variant="outline" className="gap-2">
+   941→          <ArrowLeft className="h-4 w-4" /> Go Back
+   942→        </Button>
+   943→      </div>
+   944→    );
+   945→  }
+   946→
+   947→  // ─── Tab Content ────────────────────────────────────────────────────────────
+   948→
+   949→  const renderDotsTab = () => (
+   950→    <motion.div key="dots" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+   951→      <div>
+   952→        <div className="flex items-center justify-between mb-2">
+   953→          <SectionLabel icon={<Grid3X3 className="h-3 w-3 text-indigo-500" />}>Dot Style (67 premium options)</SectionLabel>
+   954→          <span className="text-[9px] font-medium text-indigo-600 dark:text-indigo-400">EC auto-boosted to 30%</span>
+   955→        </div>
+   956→        {DOT_STYLE_CATEGORIES.map((cat) => (
+   957→          <div key={cat.title} className="mb-3 last:mb-0">
+   958→            <div className="flex items-baseline gap-2 mb-1.5">
+   959→              <span className="text-[10px] font-bold text-foreground">{cat.title}</span>
+   960→              <span className="text-[9px] text-muted-foreground">· {cat.hint}</span>
+   961→            </div>
+   962→            <StyleButtonGrid items={cat.styles} selected={dotStyle} onSelect={handleSelectDotStyle} columns={8} />
+   963→          </div>
+   964→        ))}
+   965→      </div>
+   966→      {/* Single Dot Pattern — SEPARATE feature. Uses the main dotStyle; 7 patterns
+   967→          modulate dot SIZE per position (full vs reduced) so ONE dot shape creates
+   968→          a size pattern. Mutually exclusive with the 2-style arrangement below. */}
+   969→      <div className="rounded-lg border border-border p-3">
+   970→        <div className="flex items-center justify-between mb-2">
+   971→          <SectionLabel icon={<LayoutGrid className="h-3 w-3 text-indigo-500" />}>Single Dot Pattern (7 patterns)</SectionLabel>
+   972→          <Switch checked={singleDotPatternEnabled} onCheckedChange={(v) => { setSingleDotPatternEnabled(v); if (v) setDotArrangementEnabled(false); }} />
+   973→        </div>
+   974→        <p className="text-[9px] text-muted-foreground mb-2 leading-relaxed">
+   975→          {singleDotPatternEnabled
+   976→            ? `Uses your selected Dot Style (“${dotStyle}”). Pattern positions = full size; other dots = smaller. One dot shape, size-based pattern.`
+   977→            : 'Enable to arrange ONE dot shape (your selected Dot Style) across 7 size-modulation patterns.'}
+   978→        </p>
+   979→        {singleDotPatternEnabled && (
+   980→          <div className="flex flex-col gap-2.5">
+   981→            <div className="grid grid-cols-4 gap-1.5">
+   982→              {DOT_ARRANGEMENT_OPTIONS.map((opt) => {
+   983→                const isActive = singleDotPattern === opt.key;
+   984→                return (
+   985→                  <button key={opt.key} type="button" onClick={() => setSingleDotPattern(opt.key)}
+   986→                    className={`flex flex-col items-center gap-1 rounded-lg border-2 p-1.5 transition-all min-h-[56px] ${isActive ? AC.border : 'border-border hover:border-indigo-300'}`}
+   987→                    aria-label={opt.label}>
+   988→                    <div className="w-7 h-7" dangerouslySetInnerHTML={{ __html: arrangementPreviewSvg(opt.grid) }} />
+   989→                    <span className="text-[8px] font-medium text-foreground leading-none">{opt.label}</span>
+   990→                  </button>
+   991→                );
+   992→              })}
+   993→            </div>
+   994→            <div>
+   995→              <div className="flex items-center justify-between mb-1">
+   996→                <span className="text-[10px] font-semibold text-foreground">Size Contrast</span>
+   997→                <span className="text-[10px] font-mono text-muted-foreground">{Math.round(singleDotPatternRatio * 100)}%</span>
+   998→              </div>
+   999→              <div className="flex items-center gap-3">
+  1000→                <Slider value={[singleDotPatternRatio]} min={0.3} max={0.9} step={0.05} onValueChange={([v]) => setSingleDotPatternRatio(v)} className="flex-1" />
+  1001→              </div>
+  1002→              <p className="text-[8px] text-muted-foreground mt-1 leading-relaxed">
+  1003→                Smaller % = stronger size contrast between pattern positions and other dots.
+  1004→              </p>
+  1005→            </div>
+  1006→          </div>
+  1007→        )}
+  1008→      </div>
+  1009→      {/* Dot Pattern Arrangement — 2 dot-STYLE pattern mapped per-module across data dots.
+  1010→          Mutually exclusive with the Single Dot Pattern above. */}
+  1011→      <div className="rounded-lg border border-border p-3">
+  1012→        <div className="flex items-center justify-between mb-2">
+  1013→          <SectionLabel icon={<LayoutGrid className="h-3 w-3 text-indigo-500" />}>Dot Pattern Arrangement (7 patterns)</SectionLabel>
+  1014→          <Switch checked={dotArrangementEnabled} onCheckedChange={(v) => { setDotArrangementEnabled(v); if (v) setSingleDotPatternEnabled(false); }} />
+  1015→        </div>
+  1016→        <p className="text-[9px] text-muted-foreground mb-2 leading-relaxed">
+  1017→          {dotArrangementEnabled
+  1018→            ? 'Two dot SHAPES arranged per-module by position. Changes the dot pattern — not colour. Takes priority over the single dot style.'
+  1019→            : 'Enable to arrange TWO dot shapes across the data dots using 7 positional patterns.'}
+  1020→        </p>
+  1021→        {dotArrangementEnabled && (
+  1022→          <div className="flex flex-col gap-2.5">
+  1023→            <div className="grid grid-cols-4 gap-1.5">
+  1024→              {DOT_ARRANGEMENT_OPTIONS.map((opt) => {
+  1025→                const isActive = dotArrangement === opt.key;
+  1026→                return (
+  1027→                  <button key={opt.key} type="button" onClick={() => setDotArrangement(opt.key)}
+  1028→                    className={`flex flex-col items-center gap-1 rounded-lg border-2 p-1.5 transition-all min-h-[56px] ${isActive ? AC.border : 'border-border hover:border-indigo-300'}`}
+  1029→                    aria-label={opt.label}>
+  1030→                    <div className="w-7 h-7" dangerouslySetInnerHTML={{ __html: arrangementPreviewSvg(opt.grid) }} />
+  1031→                    <span className="text-[8px] font-medium text-foreground leading-none">{opt.label}</span>
+  1032→                  </button>
+  1033→                );
+  1034→              })}
+  1035→            </div>
+  1036→            {([
+  1037→              { label: 'Style A', style: dotArrangementStyle1, setStyle: setDotArrangementStyle1 },
+  1038→              { label: 'Style B', style: dotArrangementStyle2, setStyle: setDotArrangementStyle2 },
+  1039→            ] as const).map((s) => (
+  1040→              <div key={s.label} className="rounded-lg border border-border/70 p-2">
+  1041→                <div className="flex items-center justify-between mb-1.5">
+  1042→                  <span className="text-[10px] font-semibold text-foreground">{s.label}</span>
+  1043→                  <span className="text-[9px] text-muted-foreground">{ARRANGEMENT_STYLE_OPTIONS.find((o) => o.key === s.style)?.label ?? s.style}</span>
+  1044→                </div>
+  1045→                <div className="grid grid-cols-6 gap-1">
+  1046→                  {ARRANGEMENT_STYLE_OPTIONS.map((o) => {
+  1047→                    const isActive = s.style === o.key;
+  1048→                    return (
+  1049→                      <button key={o.key} type="button" onClick={() => s.setStyle(o.key)}
+  1050→                        className={`flex items-center justify-center rounded-md border-2 p-0.5 transition-all aspect-square ${isActive ? AC.border : 'border-border hover:border-indigo-300'}`}
+  1051→                        aria-label={`${s.label} ${o.label}`} title={o.label}>
+  1052→                        <div className="w-5 h-5" dangerouslySetInnerHTML={{ __html: singleShapePreviewSvg(o.key) }} />
+  1053→                      </button>
+  1054→                    );
+  1055→                  })}
+  1056→                </div>
+  1057→              </div>
+  1058→            ))}
+  1059→          </div>
+  1060→        )}
+  1061→      </div>
+  1062→      <div>
+  1063→        <SectionLabel>Dot Size Ratio</SectionLabel>
+  1064→        <div className="flex items-center gap-3">
+  1065→          <Slider value={[dotSizeRatio]} min={0.3} max={1.0} step={0.05} onValueChange={([v]) => setDotSizeRatio(v)} className="flex-1" />
+  1066→          <span className="text-[10px] font-mono text-foreground w-8 text-right">{dotSizeRatio.toFixed(2)}</span>
+  1067→        </div>
+  1068→      </div>
+  1069→      <div>
+  1070→        <SectionLabel>Gap Size</SectionLabel>
+  1071→        <div className="flex items-center gap-3">
+  1072→          <Slider value={[dotGapSize]} min={0} max={0.3} step={0.01} onValueChange={([v]) => setDotGapSize(v)} className="flex-1" />
+  1073→          <span className="text-[10px] font-mono text-foreground w-8 text-right">{dotGapSize.toFixed(2)}</span>
+  1074→        </div>
+  1075→      </div>
+  1076→      <div>
+  1077→        <SectionLabel>Corner Radius</SectionLabel>
+  1078→        <div className="flex items-center gap-3">
+  1079→          <Slider value={[dotCornerRadius]} min={0} max={0.5} step={0.05} onValueChange={([v]) => setDotCornerRadius(v)} className="flex-1" />
+  1080→          <span className="text-[10px] font-mono text-foreground w-8 text-right">{dotCornerRadius.toFixed(2)}</span>
+  1081→        </div>
+  1082→      </div>
+  1083→    </motion.div>
+  1084→  );
+  1085→
+  1086→  const renderFinderTab = () => (
+  1087→    <motion.div key="finder" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+  1088→      <div>
+  1089→        <SectionLabel icon={<Eye className="h-3 w-3 text-indigo-500" />}>Outer Eye Ring — 26 styles</SectionLabel>
+  1090→        <p className="text-[9px] text-muted-foreground mb-2 leading-relaxed">
+  1091→          The <strong>outer ring</strong> frames each corner finder pattern. Clean, scan-safe ring shapes only.
+  1092→        </p>
+  1093→        <StyleButtonGrid items={FINDER_STYLES} selected={finderStyle} onSelect={setFinderStyle} columns={6} />
+  1094→      </div>
+  1095→      <div>
+  1096→        <SectionLabel icon={<Eye className="h-3 w-3 text-indigo-500" />}>Inner Eye (Center Dot) — 27 styles</SectionLabel>
+  1097→        <p className="text-[9px] text-muted-foreground mb-2 leading-relaxed">
+  1098→          The <strong>center dot</strong> sits inside each finder ring. Choose a shape that complements your outer ring.
+  1099→        </p>
+  1100→        <StyleButtonGrid items={FINDER_INNER_STYLES} selected={finderInnerStyle} onSelect={setFinderInnerStyle} columns={6} />
+  1101→      </div>
+  1102→      <div>
+  1103→        <SectionLabel>Finder Scale</SectionLabel>
+  1104→        <div className="flex items-center gap-3">
+  1105→          <Slider value={[finderScale]} min={0.8} max={1.3} step={0.05} onValueChange={([v]) => setFinderScale(v)} className="flex-1" />
+  1106→          <span className="text-[10px] font-mono text-foreground w-8 text-right">{finderScale.toFixed(2)}</span>
+  1107→        </div>
+  1108→      </div>
+  1109→    </motion.div>
+  1110→  );
+  1111→
+  1112→  const renderColorsTab = () => (
+  1113→    <motion.div key="colors" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+  1114→      <div>
+  1115→        <div className="flex items-center justify-between mb-1.5">
+  1116→          <SectionLabel icon={<Droplets className="h-3 w-3 text-indigo-500" />}>Basic Colors</SectionLabel>
+  1117→          {(foregroundColor !== '#000000' || backgroundColor !== '#ffffff') && (
+  1118→            <button type="button" onClick={() => { setForegroundColor('#000000'); setBackgroundColor('#ffffff'); }}
+  1119→              className="flex items-center gap-1 text-[10px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline min-h-[36px]">
+  1120→              <RotateCcw className="h-2.5 w-2.5" /> Reset
+  1121→            </button>
+  1122→          )}
+  1123→        </div>
+  1124→        <div className="flex items-center gap-4">
+  1125→          <div className="flex items-center gap-2 min-h-[44px]">
+  1126→            <input type="color" value={foregroundColor} onChange={(e) => setForegroundColor(e.target.value)}
+  1127→              className="h-10 w-12 rounded-lg border-2 border-border cursor-pointer" aria-label="FG color" />
+  1128→            <div className="flex flex-col">
+  1129→              <span className="text-[10px] text-muted-foreground">FG</span>
+  1130→              <span className="text-[10px] font-mono text-foreground">{foregroundColor}</span>
+  1131→            </div>
+  1132→          </div>
+  1133→          <div className="flex items-center gap-2 min-h-[44px]">
+  1134→            <input type="color" value={backgroundColor} onChange={(e) => setBackgroundColor(e.target.value)}
+  1135→              className="h-10 w-12 rounded-lg border-2 border-border cursor-pointer" aria-label="BG color" />
+  1136→            <div className="flex flex-col">
+  1137→              <span className="text-[10px] text-muted-foreground">BG</span>
+  1138→              <span className="text-[10px] font-mono text-foreground">{backgroundColor}</span>
+  1139→            </div>
+  1140→          </div>
+  1141→        </div>
+  1142→      </div>
+  1143→      {/* Background Gradient — at the bottom of the Basic Colors section */}
+  1144→      <div className="rounded-lg border border-border p-3">
+  1145→        <div className="flex items-center justify-between mb-2">
+  1146→          <SectionLabel icon={<Layers className="h-3 w-3 text-indigo-500" />}>Background Gradient</SectionLabel>
+  1147→          <Switch checked={bgGradientEnabled} onCheckedChange={setBgGradientEnabled} />
+  1148→        </div>
+  1149→        <AnimatePresence>
+  1150→          {bgGradientEnabled && (
+  1151→            <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.15 }} className="flex flex-col gap-3 overflow-hidden">
+  1152→              <div className="flex items-center gap-2">
+  1153→                <span className="text-[10px] text-muted-foreground w-10">Type</span>
+  1154→                <div className="flex gap-1">
+  1155→                  {(['linear', 'radial'] as const).map((type) => (
+  1156→                    <button key={type} type="button" onClick={() => setBgGradientType(type)}
+  1157→                      className={`px-3 py-1 rounded-md text-[10px] font-medium transition-all ${bgGradientType === type ? AC.active : 'bg-muted/50 text-muted-foreground hover:bg-muted'}`}>
+  1158→                      {type.charAt(0).toUpperCase() + type.slice(1)}
+  1159→                    </button>
+  1160→                  ))}
+  1161→                </div>
+  1162→              </div>
+  1163→              <div className="flex items-center gap-3">
+  1164→                <div className="flex items-center gap-1.5">
+  1165→                  <input type="color" value={bgGradientStartColor} onChange={(e) => setBgGradientStartColor(e.target.value)}
+  1166→                    className="h-8 w-8 rounded border border-border cursor-pointer" aria-label="BG gradient start" />
+  1167→                  <span className="text-[9px] text-muted-foreground">Start</span>
+  1168→                </div>
+  1169→                <div className="flex-1 h-3 rounded-full" style={{
+  1170→                  background: bgGradientType === 'linear'
+  1171→                    ? `linear-gradient(180deg, ${bgGradientStartColor}, ${bgGradientEndColor})`
+  1172→                    : `radial-gradient(circle, ${bgGradientStartColor}, ${bgGradientEndColor})`,
+  1173→                }} />
+  1174→                <div className="flex items-center gap-1.5">
+  1175→                  <input type="color" value={bgGradientEndColor} onChange={(e) => setBgGradientEndColor(e.target.value)}
+  1176→                    className="h-8 w-8 rounded border border-border cursor-pointer" aria-label="BG gradient end" />
+  1177→                  <span className="text-[9px] text-muted-foreground">End</span>
+  1178→                </div>
+  1179→              </div>
+  1180→            </motion.div>
+  1181→          )}
+  1182→        </AnimatePresence>
+  1183→      </div>
+  1184→      {/* Dot Color — separated from the Dots tab; lives with all other colors here */}
+  1185→      <div className="rounded-lg border border-border p-3">
+  1186→        <div className="flex items-center justify-between mb-2">
+  1187→          <SectionLabel icon={<Palette className="h-3 w-3 text-indigo-500" />}>Dot Color (data modules)</SectionLabel>
+  1188→          <Switch checked={dotColorEnabled} onCheckedChange={setDotColorEnabled} />
+  1189→        </div>
+  1190→        <p className="text-[9px] text-muted-foreground mb-2 leading-relaxed">
+  1191→          {dotColorEnabled
+  1192→            ? 'Dots use a separate solid color. Disable to match the FG color / gradient.'
+  1193→            : 'Dots currently match the FG color. Enable for a separate dot color (eyes stay separate too).'}
+  1194→        </p>
+  1195→        {dotColorEnabled && (
+  1196→          <div className="flex flex-col gap-2.5">
+  1197→            <div className="flex items-center gap-2 min-h-[44px]">
+  1198→              <input type="color" value={dotColor} onChange={(e) => setDotColor(e.target.value)}
+  1199→                className="h-10 w-12 rounded-lg border-2 border-border cursor-pointer" aria-label="Dot color" />
+  1200→              <div className="flex flex-col">
+  1201→                <span className="text-[10px] text-muted-foreground">DOT</span>
+  1202→                <input
+  1203→                  type="text"
+  1204→                  value={dotColor}
+  1205→                  onChange={(e) => { const v = e.target.value; if (/^#[0-9a-fA-F]{0,6}$/.test(v)) setDotColor(v); }}
+  1206→                  className="text-[10px] font-mono text-foreground bg-transparent border-b border-border/60 focus:border-indigo-400 outline-none w-20"
+  1207→                  aria-label="Dot hex"
+  1208→                />
+  1209→              </div>
+  1210→              <button type="button" onClick={() => setDotColor(foregroundColor)}
+  1211→                className="ml-auto text-[9px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline min-h-[32px]">
+  1212→                Match FG
+  1213→              </button>
+  1214→            </div>
+  1215→            <div className="grid grid-cols-8 gap-1">
+  1216→              {FINDER_EYE_PRESETS.map((c) => {
+  1217→                const isActive = dotColor.toLowerCase() === c.toLowerCase();
+  1218→                return (
+  1219→                  <button key={c} type="button" onClick={() => setDotColor(c)}
+  1220→                    className={`h-6 rounded-md border-2 transition-all ${isActive ? AC.border : 'border-border hover:scale-110'}`}
+  1221→                    style={{ backgroundColor: c }}
+  1222→                    title={c}
+  1223→                    aria-label={`Dot color ${c}`}
+  1224→                  />
+  1225→                );
+  1226→              })}
+  1227→            </div>
+  1228→          </div>
+  1229→        )}
+  1230→        {/* Dot (FG) Gradient — at the bottom of the Dot Color section */}
+  1231→        <div className="border-t border-border/50 pt-3 mt-3">
+  1232→          <div className="flex items-center justify-between mb-2">
+  1233→            <SectionLabel icon={<Layers className="h-3 w-3 text-indigo-500" />}>Dot Gradient</SectionLabel>
+  1234→            <Switch checked={fgGradientEnabled} onCheckedChange={setFgGradientEnabled} />
+  1235→          </div>
+  1236→          <p className="text-[9px] text-muted-foreground mb-2 leading-relaxed">
+  1237→            {fgGradientEnabled
+  1238→              ? 'Dots use a multi-stop gradient. Takes priority over the solid dot/FG color.'
+  1239→              : 'Enable to apply a gradient across the data dots (eyes stay separate).'}
+  1240→          </p>
+  1241→          <AnimatePresence>
+  1242→            {fgGradientEnabled && (
+  1243→              <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.15 }} className="flex flex-col gap-3 overflow-hidden">
+  1244→                <div className="flex items-center gap-2">
+  1245→                  <span className="text-[10px] text-muted-foreground w-10">Type</span>
+  1246→                  <div className="flex gap-1 flex-wrap">
+  1247→                    {(['linear', 'radial', 'conic', 'diamond', 'spiral'] as const).map((type) => (
+  1248→                      <button key={type} type="button" onClick={() => setFgGradientType(type)}
+  1249→                        className={`px-2 py-1 rounded-md text-[9px] font-medium transition-all ${fgGradientType === type ? AC.active : 'bg-muted/50 text-muted-foreground hover:bg-muted'}`}>
+  1250→                        {type.charAt(0).toUpperCase() + type.slice(1)}
+  1251→                      </button>
+  1252→                    ))}
+  1253→                  </div>
+  1254→                </div>
+  1255→                <div className="flex items-center gap-3">
+  1256→                  <div className="flex items-center gap-1.5">
+  1257→                    <input type="color" value={fgGradientStartColor} onChange={(e) => setFgGradientStartColor(e.target.value)}
+  1258→                      className="h-8 w-8 rounded border border-border cursor-pointer" aria-label="Dot gradient start" />
+  1259→                    <span className="text-[9px] text-muted-foreground">Start</span>
+  1260→                  </div>
+  1261→                  <div className="flex-1 h-3 rounded-full" style={{
+  1262→                    background: `linear-gradient(${fgGradientAngle}deg, ${fgGradientStartColor}, ${fgGradientMidColor || fgGradientEndColor}, ${fgGradientEndColor})`,
+  1263→                  }} />
+  1264→                  <div className="flex items-center gap-1.5">
+  1265→                    <input type="color" value={fgGradientEndColor} onChange={(e) => setFgGradientEndColor(e.target.value)}
+  1266→                      className="h-8 w-8 rounded border border-border cursor-pointer" aria-label="Dot gradient end" />
+  1267→                    <span className="text-[9px] text-muted-foreground">End</span>
+  1268→                  </div>
+  1269→                </div>
+  1270→                <div className="flex items-center gap-2">
+  1271→                  <span className="text-[10px] text-muted-foreground w-10">Mid</span>
+  1272→                  <div className="flex gap-1">
+  1273→                    <button type="button" onClick={() => setFgGradientMidColor(null)}
+  1274→                      className={`px-2 py-1 rounded-md text-[9px] font-medium ${fgGradientMidColor === null ? AC.active : 'bg-muted/50 text-muted-foreground'}`}>
+  1275→                      None
+  1276→                    </button>
+  1277→                    {fgGradientMidColor !== null && (
+  1278→                      <input type="color" value={fgGradientMidColor} onChange={(e) => setFgGradientMidColor(e.target.value)}
+  1279→                        className="h-6 w-6 rounded border border-border cursor-pointer" />
+  1280→                    )}
+  1281→                    {fgGradientMidColor === null && (
+  1282→                      <button type="button" onClick={() => setFgGradientMidColor('#8b5cf6')}
+  1283→                        className="px-2 py-1 rounded-md text-[9px] font-medium bg-muted/50 text-muted-foreground hover:bg-muted">
+  1284→                        + Add
+  1285→                      </button>
+  1286→                    )}
+  1287→                  </div>
+  1288→                </div>
+  1289→                {fgGradientType === 'linear' && (
+  1290→                  <div className="flex items-center gap-3">
+  1291→                    <span className="text-[10px] text-muted-foreground w-10 shrink-0">Angle</span>
+  1292→                    <Slider value={[fgGradientAngle]} min={0} max={360} step={1} onValueChange={([v]) => setFgGradientAngle(v)} className="flex-1" />
+  1293→                    <span className="text-[10px] font-mono text-foreground w-8 text-right">{fgGradientAngle}°</span>
+  1294→                  </div>
+  1295→                )}
+  1296→              </motion.div>
+  1297→            )}
+  1298→          </AnimatePresence>
+  1299→        </div>
+  1300→      </div>
+  1301→      {/* Finder (Eye) Color — separate from dots color */}
+  1302→      <div className="rounded-lg border border-border p-3">
+  1303→        <div className="flex items-center justify-between mb-2">
+  1304→          <SectionLabel icon={<ScanLine className="h-3 w-3 text-indigo-500" />}>Eye (Finder) Color</SectionLabel>
+  1305→          <Switch checked={finderColorEnabled} onCheckedChange={setFinderColorEnabled} />
+  1306→        </div>
+  1307→        <p className="text-[9px] text-muted-foreground mb-2 leading-relaxed">
+  1308→          {finderColorEnabled
+  1309→            ? 'Eyes use a separate solid color. Disable to match the dots color.'
+  1310→            : 'Eyes currently match the dots (FG) color. Enable to set a separate eye color.'}
+  1311→        </p>
+  1312→        {finderColorEnabled && (
+  1313→          <div className="flex flex-col gap-2.5">
+  1314→            <div className="flex items-center gap-2 min-h-[44px]">
+  1315→              <input type="color" value={finderColor} onChange={(e) => setFinderColor(e.target.value)}
+  1316→                className="h-10 w-12 rounded-lg border-2 border-border cursor-pointer" aria-label="Eye color" />
+  1317→              <div className="flex flex-col">
+  1318→                <span className="text-[10px] text-muted-foreground">EYE</span>
+  1319→                <input
+  1320→                  type="text"
+  1321→                  value={finderColor}
+  1322→                  onChange={(e) => { const v = e.target.value; if (/^#[0-9a-fA-F]{0,6}$/.test(v)) setFinderColor(v); }}
+  1323→                  className="text-[10px] font-mono text-foreground bg-transparent border-b border-border/60 focus:border-indigo-400 outline-none w-20"
+  1324→                  aria-label="Eye hex"
+  1325→                />
+  1326→              </div>
+  1327→              {/* Quick match-to-FG shortcut */}
+  1328→              <button type="button" onClick={() => setFinderColor(foregroundColor)}
+  1329→                className="ml-auto text-[9px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline min-h-[32px]">
+  1330→                Match FG
+  1331→              </button>
+  1332→            </div>
+  1333→            {/* Quick eye-color presets */}
+  1334→            <div className="grid grid-cols-8 gap-1">
+  1335→              {FINDER_EYE_PRESETS.map((c) => {
+  1336→                const isActive = finderColor.toLowerCase() === c.toLowerCase();
+  1337→                return (
+  1338→                  <button key={c} type="button" onClick={() => setFinderColor(c)}
+  1339→                    className={`h-6 rounded-md border-2 transition-all ${isActive ? AC.border : 'border-border hover:scale-110'}`}
+  1340→                    style={{ backgroundColor: c }}
+  1341→                    title={c}
+  1342→                    aria-label={`Eye color ${c}`}
+  1343→                  />
+  1344→                );
+  1345→              })}
+  1346→            </div>
+  1347→          </div>
+  1348→        )}
+  1349→        {/* Eye (Finder) Gradient — at the bottom of the Eye Color section */}
+  1350→        <div className="border-t border-border/50 pt-3 mt-3">
+  1351→          <div className="flex items-center justify-between mb-2">
+  1352→            <SectionLabel icon={<Layers className="h-3 w-3 text-indigo-500" />}>Eye Gradient</SectionLabel>
+  1353→            <Switch checked={finderGradientEnabled} onCheckedChange={setFinderGradientEnabled} />
+  1354→          </div>
+  1355→          <p className="text-[9px] text-muted-foreground mb-2 leading-relaxed">
+  1356→            {finderGradientEnabled
+  1357→              ? 'Eyes use a separate gradient. Takes priority over the eye solid color.'
+  1358→              : 'Enable for a dedicated eye gradient (overrides the eye solid color).'}
+  1359→          </p>
+  1360→          <AnimatePresence>
+  1361→            {finderGradientEnabled && (
+  1362→              <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.15 }} className="flex flex-col gap-3 overflow-hidden">
+  1363→                <div className="flex items-center gap-2">
+  1364→                  <span className="text-[10px] text-muted-foreground w-10">Type</span>
+  1365→                  <div className="flex gap-1 flex-wrap">
+  1366→                    {(['linear', 'radial', 'conic', 'diamond', 'spiral'] as const).map((type) => (
+  1367→                      <button key={type} type="button" onClick={() => setFinderGradientType(type)}
+  1368→                        className={`px-2 py-1 rounded-md text-[9px] font-medium transition-all ${finderGradientType === type ? AC.active : 'bg-muted/50 text-muted-foreground hover:bg-muted'}`}>
+  1369→                        {type.charAt(0).toUpperCase() + type.slice(1)}
+  1370→                      </button>
+  1371→                    ))}
+  1372→                  </div>
+  1373→                </div>
+  1374→                <div className="flex items-center gap-3">
+  1375→                  <div className="flex items-center gap-1.5">
+  1376→                    <input type="color" value={finderGradientStartColor} onChange={(e) => setFinderGradientStartColor(e.target.value)}
+  1377→                      className="h-8 w-8 rounded border border-border cursor-pointer" aria-label="Eye gradient start" />
+  1378→                    <span className="text-[9px] text-muted-foreground">Start</span>
+  1379→                  </div>
+  1380→                  <div className="flex-1 h-3 rounded-full" style={{
+  1381→                    background: `linear-gradient(${finderGradientAngle}deg, ${finderGradientStartColor}, ${finderGradientMidColor || finderGradientEndColor}, ${finderGradientEndColor})`,
+  1382→                  }} />
+  1383→                  <div className="flex items-center gap-1.5">
+  1384→                    <input type="color" value={finderGradientEndColor} onChange={(e) => setFinderGradientEndColor(e.target.value)}
+  1385→                      className="h-8 w-8 rounded border border-border cursor-pointer" aria-label="Eye gradient end" />
+  1386→                    <span className="text-[9px] text-muted-foreground">End</span>
+  1387→                  </div>
+  1388→                </div>
+  1389→                <div className="flex items-center gap-2">
+  1390→                  <span className="text-[10px] text-muted-foreground w-10">Mid</span>
+  1391→                  <div className="flex gap-1">
+  1392→                    <button type="button" onClick={() => setFinderGradientMidColor(null)}
+  1393→                      className={`px-2 py-1 rounded-md text-[9px] font-medium ${finderGradientMidColor === null ? AC.active : 'bg-muted/50 text-muted-foreground'}`}>
+  1394→                      None
+  1395→                    </button>
+  1396→                    {finderGradientMidColor !== null && (
+  1397→                      <input type="color" value={finderGradientMidColor} onChange={(e) => setFinderGradientMidColor(e.target.value)}
+  1398→                        className="h-6 w-6 rounded border border-border cursor-pointer" />
+  1399→                    )}
+  1400→                    {finderGradientMidColor === null && (
+  1401→                      <button type="button" onClick={() => setFinderGradientMidColor('#8b5cf6')}
+  1402→                        className="px-2 py-1 rounded-md text-[9px] font-medium bg-muted/50 text-muted-foreground hover:bg-muted">
+  1403→                        + Add
+  1404→                      </button>
+  1405→                    )}
+  1406→                  </div>
+  1407→                </div>
+  1408→                {finderGradientType === 'linear' && (
+  1409→                  <div className="flex items-center gap-3">
+  1410→                    <span className="text-[10px] text-muted-foreground w-10 shrink-0">Angle</span>
+  1411→                    <Slider value={[finderGradientAngle]} min={0} max={360} step={1} onValueChange={([v]) => setFinderGradientAngle(v)} className="flex-1" />
+  1412→                    <span className="text-[10px] font-mono text-foreground w-8 text-right">{finderGradientAngle}°</span>
+  1413→                  </div>
+  1414→                )}
+  1415→                <button type="button"
+  1416→                  onClick={() => {
+  1417→                    setFinderGradientType(fgGradientType);
+  1418→                    setFinderGradientStartColor(fgGradientStartColor);
+  1419→                    setFinderGradientEndColor(fgGradientEndColor);
+  1420→                    setFinderGradientAngle(fgGradientAngle);
+  1421→                    setFinderGradientMidColor(fgGradientMidColor);
+  1422→                  }}
+  1423→                  className="text-[9px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline self-start min-h-[32px]">
+  1424→                  Copy from Dot Gradient
+  1425→                </button>
+  1426→              </motion.div>
+  1427→            )}
+  1428→          </AnimatePresence>
+  1429→        </div>
+  1430→      </div>
+  1431→      {/* Inner Eye Color — moved from the Eyes tab so all colors live here */}
+  1432→      <div className="rounded-lg border border-border p-3">
+  1433→        <div className="flex items-center justify-between mb-2">
+  1434→          <SectionLabel icon={<ScanLine className="h-3 w-3 text-indigo-500" />}>Inner Eye Color (center dot)</SectionLabel>
+  1435→          <Switch checked={innerEyeColorEnabled} onCheckedChange={setInnerEyeColorEnabled} />
+  1436→        </div>
+  1437→        <p className="text-[9px] text-muted-foreground mb-2 leading-relaxed">
+  1438→          {innerEyeColorEnabled
+  1439→            ? 'Inner eye uses a separate color from the outer ring. Great for highlighting the eye center.'
+  1440→            : 'Inner eye matches the outer eye color. Enable to set a separate inner-eye color.'}
+  1441→        </p>
+  1442→        {innerEyeColorEnabled && (
+  1443→          <div className="flex flex-col gap-2.5">
+  1444→            <div className="flex items-center gap-2 min-h-[44px]">
+  1445→              <input type="color" value={innerEyeColor} onChange={(e) => setInnerEyeColor(e.target.value)}
+  1446→                className="h-10 w-12 rounded-lg border-2 border-border cursor-pointer" aria-label="Inner eye color" />
+  1447→              <div className="flex flex-col">
+  1448→                <span className="text-[10px] text-muted-foreground">INNER</span>
+  1449→                <input
+  1450→                  type="text"
+  1451→                  value={innerEyeColor}
+  1452→                  onChange={(e) => { const v = e.target.value; if (/^#[0-9a-fA-F]{0,6}$/.test(v)) setInnerEyeColor(v); }}
+  1453→                  className="text-[10px] font-mono text-foreground bg-transparent border-b border-border/60 focus:border-indigo-400 outline-none w-20"
+  1454→                  aria-label="Inner eye hex"
+  1455→                />
+  1456→              </div>
+  1457→              <button type="button" onClick={() => setInnerEyeColor(finderColorEnabled ? finderColor : foregroundColor)}
+  1458→                className="ml-auto text-[9px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline min-h-[32px]">
+  1459→                Match Eye
+  1460→              </button>
+  1461→            </div>
+  1462→            <div className="grid grid-cols-8 gap-1">
+  1463→              {FINDER_EYE_PRESETS.map((c) => {
+  1464→                const isActive = innerEyeColor.toLowerCase() === c.toLowerCase();
+  1465→                return (
+  1466→                  <button key={c} type="button" onClick={() => setInnerEyeColor(c)}
+  1467→                    className={`h-6 rounded-md border-2 transition-all ${isActive ? AC.border : 'border-border hover:scale-110'}`}
+  1468→                    style={{ backgroundColor: c }}
+  1469→                    title={c}
+  1470→                    aria-label={`Inner eye color ${c}`}
+  1471→                  />
+  1472→                );
+  1473→              })}
+  1474→            </div>
+  1475→          </div>
+  1476→        )}
+  1477→      </div>
+  1478→      <div>
+  1479→        <SectionLabel>Color Palettes</SectionLabel>
+  1480→        <div className="grid grid-cols-4 gap-1.5">
+  1481→          {COLOR_PALETTES.map((palette) => {
+  1482→            const isActive = foregroundColor === palette.fg && backgroundColor === palette.bg;
+  1483→            return (
+  1484→              <button key={palette.name} type="button" onClick={() => { setForegroundColor(palette.fg); setBackgroundColor(palette.bg); }}
+  1485→                className={`flex flex-col items-center gap-1 py-2 px-1 rounded-lg border-2 transition-all min-h-[52px] ${
+  1486→                  isActive ? `${AC.border} ${AC.bg} shadow-sm` : 'border-border hover:bg-muted/50 active:scale-95'
+  1487→                }`}>
+  1488→                <div className="flex gap-0.5">
+  1489→                  <div className="h-5 w-5 rounded border border-border/50" style={{ backgroundColor: palette.fg }} />
+  1490→                  <div className="h-5 w-5 rounded border border-border/50" style={{ backgroundColor: palette.bg }} />
+  1491→                </div>
+  1492→                <span className={`text-[8px] font-semibold ${isActive ? AC.text : 'text-muted-foreground'}`}>{palette.name}</span>
+  1493→              </button>
+  1494→            );
+  1495→          })}
+  1496→        </div>
+  1497→      </div>
+  1498→      {/* Smart Palette from Logo */}
+  1499→      {logoDataUrl && (
+  1500→        <div>
+  1501→          <SectionLabel icon={<Palette className="h-3 w-3 text-indigo-500" />}>Brand Colors from Logo</SectionLabel>
+  1502→          <Button onClick={handleExtractColors} variant="outline" size="sm" className="w-full gap-2">
+  1503→            <Palette className="h-3.5 w-3.5" /> Extract Brand Colors from Logo
+  1504→          </Button>
+  1505→          {extractedColors.length > 0 && (
+  1506→            <div className="flex gap-1.5 mt-2">
+  1507→              {extractedColors.map((color, i) => (
+  1508→                <div key={i} className="h-6 w-6 rounded border border-border/50" style={{ backgroundColor: color }} title={color} />
+  1509→              ))}
+  1510→            </div>
+  1511→          )}
+  1512→        </div>
+  1513→      )}
+  1514→    </motion.div>
+  1515→  );
+  1516→
+  1517→  const renderLogoTab = () => (
+  1518→    <motion.div key="logo" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+  1519→      <div className="flex items-center justify-between">
+  1520→        <SectionLabel icon={<ImagePlus className="h-3 w-3 text-indigo-500" />}>Logo Overlay</SectionLabel>
+  1521→        <Switch checked={logoEnabled} onCheckedChange={handleLogoToggle} />
+  1522→      </div>
+  1523→      {logoEnabled && (
+  1524→        <>
+  1525→          <div>
+  1526→            <SectionLabel>Upload Logo</SectionLabel>
+  1527→            <div className="flex items-center gap-2">
+  1528→              <input ref={fileInputRef} type="file" accept="image/*" onChange={handleLogoUpload} className="hidden" />
+  1529→              <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} className="gap-1.5">
+  1530→                <Upload className="h-3.5 w-3.5" /> Upload
+  1531→              </Button>
+  1532→              {logoDataUrl && (
+  1533→                <div className="flex items-center gap-2">
+  1534→                  <img src={logoDataUrl} alt="Logo" className="h-8 w-8 rounded border border-border object-contain" />
+  1535→                  <button type="button" aria-label="Remove logo" onClick={() => { pushUndo(); setLogoDataUrl(null); setLogoPresetKey(null); toast.success('Logo removed'); }} className="text-muted-foreground hover:text-destructive transition-colors">
+  1536→                    <Trash2 className="h-3.5 w-3.5" />
+  1537→                  </button>
+  1538→                </div>
+  1539→              )}
+  1540→            </div>
+  1541→          </div>
+  1542→          {/* ─── Preset Logo Library ──────────────────────────────────────────── */}
+  1543→          <div>
+  1544→            <SectionLabel icon={<LayoutGrid className="h-3 w-3 text-indigo-500" />}>
+  1545→              Preset Logos <span className="text-[10px] font-normal text-muted-foreground">— quick pick</span>
+  1546→            </SectionLabel>
+  1547→            {/* Category filter chips */}
+  1548→            <div className="mb-2 flex flex-wrap gap-1">
+  1549→              {LOGO_PRESET_CATEGORIES.map((cat) => (
+  1550→                <button
+  1551→                  key={cat.key}
+  1552→                  type="button"
+  1553→                  onClick={() => setLogoPresetCategory(cat.key)}
+  1554→                  className={`rounded-full border px-2 py-0.5 text-[10px] font-medium transition-colors ${
+  1555→                    logoPresetCategory === cat.key
+  1556→                      ? `${AC.border} ${AC.bg} ${AC.text}`
+  1557→                      : 'border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground'
+  1558→                  }`}
+  1559→                >
+  1560→                  <span className="mr-0.5">{cat.emoji}</span>{cat.label}
+  1561→                </button>
+  1562→              ))}
+  1563→            </div>
+  1564→            {/* Thumbnail grid */}
+  1565→            <div className="max-h-56 overflow-y-auto rounded-md border border-border bg-background/50 p-2">
+  1566→              <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
+  1567→                {LOGO_PRESETS
+  1568→                  .filter((p) => logoPresetCategory === 'all' || p.category === logoPresetCategory)
+  1569→                  .map((preset) => {
+  1570→                    const isSelected = logoPresetKey === preset.key;
+  1571→                    return (
+  1572→                      <button
+  1573→                        key={preset.key}
+  1574→                        type="button"
+  1575→                        onClick={() => handleSelectPresetLogo(preset)}
+  1576→                        title={preset.label}
+  1577→                        className={`group flex flex-col items-center gap-1 rounded-md border p-1.5 transition-all ${
+  1578→                          isSelected
+  1579→                            ? `${AC.border} ${AC.bg} ring-1 ring-indigo-400`
+  1580→                            : 'border-border hover:border-indigo-300 hover:bg-accent'
+  1581→                        }`}
+  1582→                      >
+  1583→                        <div className="flex h-8 w-8 items-center justify-center overflow-hidden rounded bg-white">
+  1584→                          <img
+  1585→                            src={svgToDataUrl(preset.svg)}
+  1586→                            alt={preset.label}
+  1587→                            className="h-full w-full object-contain"
+  1588→                            draggable={false}
+  1589→                          />
+  1590→                        </div>
+  1591→                        <span className={`w-full truncate text-center text-[9px] leading-tight ${isSelected ? AC.text : 'text-muted-foreground'}`}>
+  1592→                          {preset.label}
+  1593→                        </span>
+  1594→                      </button>
+  1595→                    );
+  1596→                  })}
+  1597→              </div>
+  1598→            </div>
+  1599→          </div>
+  1600→          <div>
+  1601→            <SectionLabel>Logo Size ({logoSize}%)</SectionLabel>
+  1602→            <Slider value={[logoSize]} min={5} max={35} step={1} onValueChange={([v]) => setLogoSize(v)} />
+  1603→          </div>
+  1604→          <div>
+  1605→            <SectionLabel>Padding ({logoPadding}px)</SectionLabel>
+  1606→            <Slider value={[logoPadding]} min={0} max={20} step={1} onValueChange={([v]) => setLogoPadding(v)} />
+  1607→          </div>
+  1608→          <div>
+  1609→            <SectionLabel>Background Shape</SectionLabel>
+  1610→            <StyleButtonGrid items={LOGO_BG_SHAPES} selected={logoBgShape} onSelect={setLogoBgShape} columns={6} />
+  1611→          </div>
+  1612→          <div>
+  1613→            <SectionLabel>Background Color</SectionLabel>
+  1614→            <div className="flex items-center gap-2">
+  1615→              <input type="color" value={logoBgColor} onChange={(e) => setLogoBgColor(e.target.value)}
+  1616→                className="h-8 w-10 rounded border border-border cursor-pointer" />
+  1617→              <span className="text-[10px] font-mono text-foreground">{logoBgColor}</span>
+  1618→            </div>
+  1619→          </div>
+  1620→          <div className="flex items-center justify-between">
+  1621→            <SectionLabel>Border</SectionLabel>
+  1622→            <Switch checked={logoBorderEnabled} onCheckedChange={setLogoBorderEnabled} />
+  1623→          </div>
+  1624→          {logoBorderEnabled && (
+  1625→            <div className="flex items-center gap-4">
+  1626→              <input type="color" value={logoBorderColor} onChange={(e) => setLogoBorderColor(e.target.value)}
+  1627→                className="h-8 w-10 rounded border border-border cursor-pointer" />
+  1628→              <div className="flex-1">
+  1629→                <Slider value={[logoBorderWidth]} min={1} max={6} step={1} onValueChange={([v]) => setLogoBorderWidth(v)} />
+  1630→              </div>
+  1631→              <span className="text-[10px] font-mono">{logoBorderWidth}px</span>
+  1632→            </div>
+  1633→          )}
+  1634→          <div>
+  1635→            <SectionLabel>Opacity ({Math.round(logoOpacity * 100)}%)</SectionLabel>
+  1636→            <Slider value={[logoOpacity]} min={0.1} max={1.0} step={0.05} onValueChange={([v]) => setLogoOpacity(v)} />
+  1637→          </div>
+  1638→          <div className="flex items-center justify-between">
+  1639→            <SectionLabel>Logo Shadow</SectionLabel>
+  1640→            <Switch checked={logoShadowEnabled} onCheckedChange={setLogoShadowEnabled} />
+  1641→          </div>
+  1642→        </>
+  1643→      )}
+  1644→    </motion.div>
+  1645→  );
+  1646→
+  1647→  const renderFrameTab = () => (
+  1648→    <motion.div key="frame" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+  1649→      <div className="flex items-center justify-between">
+  1650→        <SectionLabel icon={<Frame className="h-3 w-3 text-indigo-500" />}>Frames — 79 styles (7 categories)</SectionLabel>
+  1651→        <Switch checked={frameEnabled} onCheckedChange={setFrameEnabled} />
+  1652→      </div>
+  1653→      {frameEnabled && (
+  1654→        <>
+  1655→          {/* Frame selector with SVG previews */}
+  1656→          <div className="space-y-3 max-h-80 overflow-y-auto pr-1 custom-scroll">
+  1657→            {FRAME_CATEGORIES.map((cat) => (
+  1658→              <div key={cat.label}>
+  1659→                <SectionLabel icon={<Frame className="h-3 w-3" />}>{cat.label}</SectionLabel>
+  1660→                <div className="grid grid-cols-3 gap-2">
+  1661→                  {cat.templateIds.map((id) => {
+  1662→                    const tpl = QR_FRAME_TEMPLATES.find(t => t.id === id);
+  1663→                    if (!tpl) return null;
+  1664→                    const isActive = frameStyle === id;
+  1665→                    return (
+  1666→                      <button
+  1667→                        key={id}
+  1668→                        type="button"
+  1669→                        aria-pressed={isActive}
+  1670→                        onClick={() => {
+  1671→                          pushUndo();
+  1672→                          setFrameStyle(id as FrameStyle);
+  1673→                          setFrameEnabled(true);
+  1674→                        }}
+  1675→                        className={`flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-lg border-2 transition-all duration-100 min-h-[88px] ${
+  1676→                          isActive ? `${AC.border} ${AC.bg} shadow-sm` : `border-border ${AC.hover} hover:bg-muted/50 active:scale-95`
+  1677→                        }`}
+  1678→                      >
+  1679→                        <div 
+  1680→                          className="w-full h-16 bg-white rounded ring-1 ring-border/60 overflow-hidden flex items-center justify-center"
+  1681→                          dangerouslySetInnerHTML={{ __html: framePreviewHtml(tpl) }} 
+  1682→                        />
+  1683→                        <span className={`text-[8px] font-semibold leading-tight ${isActive ? AC.text : 'text-muted-foreground'}`}>
+  1684→                          {tpl.name}
+  1685→                        </span>
+  1686→                      </button>
+  1687→                    );
+  1688→                  })}
+  1689→                </div>
+  1690→              </div>
+  1691→            ))}
+  1692→          </div>
+  1693→          <div className="flex items-center gap-3 flex-wrap">
+  1694→            <div>
+  1695→              <SectionLabel>Frame Color</SectionLabel>
+  1696→              <input type="color" value={frameColor} onChange={(e) => setFrameColor(e.target.value)}
+  1697→                className="h-8 w-10 rounded border border-border cursor-pointer" />
+  1698→            </div>
+  1699→            <div>
+  1700→              <SectionLabel>Text Color</SectionLabel>
+  1701→              <input type="color" value={frameTextColor} onChange={(e) => setFrameTextColor(e.target.value)}
+  1702→                className="h-8 w-10 rounded border border-border cursor-pointer" />
+  1703→            </div>
+  1704→            <div>
+  1705→              <SectionLabel>QR BG</SectionLabel>
+  1706→              <input type="color" value={backgroundColor} onChange={(e) => setBackgroundColor(e.target.value)}
+  1707→                className="h-8 w-10 rounded border border-border cursor-pointer" />
+  1708→            </div>
+  1709→          </div>
+  1710→          <div>
+  1711→            <SectionLabel>Frame Text</SectionLabel>
+  1712→            <Input value={frameText} onChange={(e) => setFrameText(e.target.value)}
+  1713→              placeholder="SCAN ME" className="h-9 text-sm" maxLength={30} />
+  1714→            {(() => {
+  1715→              const selTpl = QR_FRAME_TEMPLATES.find(t => t.id === frameStyle);
+  1716→              if (selTpl?.hasBakedText) {
+  1717→                return (
+  1718→                  <p className="text-[9px] text-amber-600 dark:text-amber-400 mt-1.5 leading-relaxed">
+  1719→                    ✦ This frame has pre-designed (baked) text as default. Type your own text above to <strong>replace</strong> it. Leave empty to keep the baked text.
+  1720→                  </p>
+  1721→                );
+  1722→              }
+  1723→              return null;
+  1724→            })()}
+  1725→          </div>
+  1726→
+  1727→          {/* ── Advanced Text Styling ── */}
+  1728→          <div className="rounded-lg border border-indigo-200 dark:border-indigo-900/50 p-3 space-y-3 bg-indigo-50/30 dark:bg-indigo-950/10">
+  1729→            <SectionLabel icon={<Type className="h-3 w-3 text-indigo-500" />}>Text Typography (advanced)</SectionLabel>
+  1730→
+  1731→            {/* Font selector */}
+  1732→            <div>
+  1733→              <SectionLabel>Font Family (26 fonts)</SectionLabel>
+  1734→              <select
+  1735→                value={frameTextFont}
+  1736→                onChange={(e) => setFrameTextFont(e.target.value)}
+  1737→                className="w-full h-9 rounded-lg border border-border bg-background px-2 text-xs"
+  1738→                style={{ fontFamily: resolveFontFamily(frameTextFont) }}
+  1739→              >
+  1740→                {FRAME_FONTS.map((f) => (
+  1741→                  <option key={f.key} value={f.key} style={{ fontFamily: f.family }}>
+  1742→                    {f.key}{f.category === 'signature' ? ' ✦' : ''}
+  1743→                  </option>
+  1744→                ))}
+  1745→              </select>
+  1746→            </div>
+  1747→
+  1748→            {/* Style toggles: Bold / Italic / Uppercase */}
+  1749→            <div className="grid grid-cols-3 gap-2">
+  1750→              <button type="button" onClick={() => setFrameTextBold(!frameTextBold)}
+  1751→                className={`h-9 rounded-lg border-2 text-xs font-bold transition-all ${frameTextBold ? AC.border + ' ' + AC.bg : 'border-border hover:bg-muted/50'}`}>
+  1752→                B
+  1753→              </button>
+  1754→              <button type="button" onClick={() => setFrameTextItalic(!frameTextItalic)}
+  1755→                className={`h-9 rounded-lg border-2 text-xs italic transition-all ${frameTextItalic ? AC.border + ' ' + AC.bg : 'border-border hover:bg-muted/50'}`}
+  1756→                style={{ fontStyle: 'italic' }}>
+  1757→                I
+  1758→              </button>
+  1759→              <button type="button" onClick={() => setFrameTextUppercase(!frameTextUppercase)}
+  1760→                className={`h-9 rounded-lg border-2 text-xs transition-all ${frameTextUppercase ? AC.border + ' ' + AC.bg : 'border-border hover:bg-muted/50'}`}>
+  1761→                AB
+  1762→              </button>
+  1763→            </div>
+  1764→
+  1765→            {/* Size multiplier */}
+  1766→            <div>
+  1767→              <SectionLabel>Text Size ({frameTextSize.toFixed(2)}×)</SectionLabel>
+  1768→              <Slider value={[frameTextSize]} min={0.3} max={1.5} step={0.05} onValueChange={([v]) => setFrameTextSize(v)} />
+  1769→            </div>
+  1770→
+  1771→            {/* Letter spacing */}
+  1772→            <div>
+  1773→              <SectionLabel>Letter Spacing ({frameTextLetterSpacing.toFixed(1)}px)</SectionLabel>
+  1774→              <Slider value={[frameTextLetterSpacing]} min={-2} max={10} step={0.5} onValueChange={([v]) => setFrameTextLetterSpacing(v)} />
+  1775→            </div>
+  1776→
+  1777→            {/* Position selector */}
+  1778→            <div>
+  1779→              <SectionLabel>Text Position</SectionLabel>
+  1780→              <div className="grid grid-cols-5 gap-1">
+  1781→                {(['top', 'bottom', 'left', 'right', 'center'] as const).map((pos) => (
+  1782→                  <button key={pos} type="button" onClick={() => setFrameTextPosition(pos)}
+  1783→                    className={`h-8 rounded-md border-2 text-[9px] font-medium capitalize transition-all ${frameTextPosition === pos ? AC.border + ' ' + AC.bg : 'border-border hover:bg-muted/50'}`}>
+  1784→                    {pos}
+  1785→                  </button>
+  1786→                ))}
+  1787→              </div>
+  1788→            </div>
+  1789→
+  1790→            {/* Curve toggle + arc */}
+  1791→            <div className="rounded-md border border-border/60 p-2 space-y-2">
+  1792→              <div className="flex items-center justify-between">
+  1793→                <SectionLabel icon={<Spline className="h-3 w-3 text-indigo-500" />}>Curved Text (arc)</SectionLabel>
+  1794→                <Switch checked={frameTextCurve} onCheckedChange={setFrameTextCurve} />
+  1795→              </div>
+  1796→              <p className="text-[9px] text-muted-foreground leading-relaxed">
+  1797→                {frameTextCurve
+  1798→                  ? 'Text follows a circular arc. Adjust the arc degrees below.'
+  1799→                  : 'Text is straight. Enable to curve along an arc (great for circular/badge frames).'}
+  1800→              </p>
+  1801→              {frameTextCurve && (
+  1802→                <div>
+  1803→                  <SectionLabel>Arc Degrees ({frameTextArc}°)</SectionLabel>
+  1804→                  <Slider value={[frameTextArc]} min={80} max={360} step={10} onValueChange={([v]) => setFrameTextArc(v)} />
+  1805→                </div>
+  1806→              )}
+  1807→            </div>
+  1808→          </div>
+  1809→
+  1810→          <div>
+  1811→            <SectionLabel>Padding ({framePadding}px)</SectionLabel>
+  1812→            <Slider value={[framePadding]} min={4} max={32} step={2} onValueChange={([v]) => setFramePadding(v)} />
+  1813→          </div>
+  1814→          <div>
+  1815→            <SectionLabel>Border Width ({frameBorderWidth}px)</SectionLabel>
+  1816→            <Slider value={[frameBorderWidth]} min={1} max={8} step={1} onValueChange={([v]) => setFrameBorderWidth(v)} />
+  1817→          </div>
+  1818→          <div>
+  1819→            <SectionLabel>Corner Radius ({frameCornerRadius}px)</SectionLabel>
+  1820→            <Slider value={[frameCornerRadius]} min={0} max={30} step={2} onValueChange={([v]) => setFrameCornerRadius(v)} />
+  1821→          </div>
+  1822→        </>
+  1823→      )}
+  1824→    </motion.div>
+  1825→  );
+  1826→
+  1827→  const renderShadowTab = () => (
+  1828→    <motion.div key="shadow-fx" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+  1829→      <div className="flex items-center justify-between">
+  1830→        <SectionLabel icon={<Sun className="h-3 w-3 text-indigo-500" />}>Drop Shadow</SectionLabel>
+  1831→        <Switch checked={shadowEnabled} onCheckedChange={setShadowEnabled} />
+  1832→      </div>
+  1833→      {shadowEnabled && (
+  1834→        <>
+  1835→          <div>
+  1836→            <SectionLabel>Shadow Color</SectionLabel>
+  1837→            <div className="flex items-center gap-2">
+  1838→              <input type="color"
+  1839→                value={(() => {
+  1840→                  // <input type="color"> only supports hex. If the stored color
+  1841→                  // is rgba(), extract the RGB channels and convert to hex for
+  1842→                  // display. Picking a new color re-encodes as rgba with the
+  1843→                  // current opacity so the alpha is preserved.
+  1844→                  const m = shadowColor.match(/^rgba?\(([^)]+)\)$/i);
+  1845→                  if (m) {
+  1846→                    const [r, g, b] = m[1].split(',').map((s) => parseInt(s.trim(), 10));
+  1847→                    return '#' + [r, g, b].map((n) => Math.max(0, Math.min(255, n || 0)).toString(16).padStart(2, '0')).join('');
+  1848→                  }
+  1849→                  return shadowColor.startsWith('#') ? shadowColor : '#000000';
+  1850→                })()}
+  1851→                onChange={(e) => {
+  1852→                  const hex = e.target.value;
+  1853→                  const m = shadowColor.match(/^rgba?\(([^)]+)\)$/i);
+  1854→                  const a = m && m[1].split(',')[3] !== undefined ? parseFloat(m[1].split(',')[3]) : 1;
+  1855→                  const r = parseInt(hex.slice(1, 3), 16);
+  1856→                  const g = parseInt(hex.slice(3, 5), 16);
+  1857→                  const b = parseInt(hex.slice(5, 7), 16);
+  1858→                  setShadowColor(`rgba(${r}, ${g}, ${b}, ${a})`);
+  1859→                }}
+  1860→                className="h-8 w-10 rounded border border-border cursor-pointer" />
+  1861→              <span className="text-[10px] font-mono text-muted-foreground">{shadowColor}</span>
+  1862→            </div>
+  1863→          </div>
+  1864→          <div>
+  1865→            <SectionLabel>Opacity ({Math.round((() => {
+  1866→              const m = shadowColor.match(/^rgba?\(([^)]+)\)$/i);
+  1867→              return m && m[1].split(',')[3] !== undefined ? parseFloat(m[1].split(',')[3]) : 1;
+  1868→            })() * 100)}%)</SectionLabel>
+  1869→            <Slider value={[(() => {
+  1870→              const m = shadowColor.match(/^rgba?\(([^)]+)\)$/i);
+  1871→              return m && m[1].split(',')[3] !== undefined ? parseFloat(m[1].split(',')[3]) : 1;
+  1872→            })()]} min={0} max={1} step={0.05} onValueChange={([v]) => {
+  1873→              const m = shadowColor.match(/^rgba?\(([^)]+)\)$/i);
+  1874→              let r = 0, g = 0, b = 0;
+  1875→              if (m) {
+  1876→                [r, g, b] = m[1].split(',').map((s) => parseInt(s.trim(), 10));
+  1877→              } else if (shadowColor.startsWith('#')) {
+  1878→                r = parseInt(shadowColor.slice(1, 3), 16);
+  1879→                g = parseInt(shadowColor.slice(3, 5), 16);
+  1880→                b = parseInt(shadowColor.slice(5, 7), 16);
+  1881→              }
+  1882→              setShadowColor(`rgba(${r}, ${g}, ${b}, ${v})`);
+  1883→            }} />
+  1884→          </div>
+  1885→          <div>
+  1886→            <SectionLabel>Blur ({shadowBlur}px)</SectionLabel>
+  1887→            <Slider value={[shadowBlur]} min={0} max={40} step={1} onValueChange={([v]) => setShadowBlur(v)} />
+  1888→          </div>
+  1889→          <div>
+  1890→            <SectionLabel>Offset X ({shadowOffsetX}px)</SectionLabel>
+  1891→            <Slider value={[shadowOffsetX]} min={-20} max={20} step={1} onValueChange={([v]) => setShadowOffsetX(v)} />
+  1892→          </div>
+  1893→          <div>
+  1894→            <SectionLabel>Offset Y ({shadowOffsetY}px)</SectionLabel>
+  1895→            <Slider value={[shadowOffsetY]} min={-20} max={20} step={1} onValueChange={([v]) => setShadowOffsetY(v)} />
+  1896→          </div>
+  1897→        </>
+  1898→      )}
+  1899→      <div className="border-t border-border/50 pt-4">
+  1900→        <div className="flex items-center justify-between mb-2">
+  1901→          <SectionLabel>Emboss Effect</SectionLabel>
+  1902→          <Switch checked={embossEnabled} onCheckedChange={setEmbossEnabled} />
+  1903→        </div>
+  1904→        {embossEnabled && (
+  1905→          <div>
+  1906→            <SectionLabel>Depth ({embossDepth})</SectionLabel>
+  1907→            <Slider value={[embossDepth]} min={1} max={5} step={1} onValueChange={([v]) => setEmbossDepth(v)} />
+  1908→          </div>
+  1909→        )}
+  1910→      </div>
+  1911→      <div className="border-t border-border/50 pt-4">
+  1912→        <div className="flex items-center justify-between mb-2">
+  1913→          <SectionLabel>Noise/Grain Effect</SectionLabel>
+  1914→          <Switch checked={noiseEnabled} onCheckedChange={setNoiseEnabled} />
+  1915→        </div>
+  1916→        {noiseEnabled && (
+  1917→          <div>
+  1918→            <SectionLabel>Intensity ({noiseIntensity.toFixed(2)})</SectionLabel>
+  1919→            <Slider value={[noiseIntensity]} min={0.01} max={0.2} step={0.01} onValueChange={([v]) => setNoiseIntensity(v)} />
+  1920→          </div>
+  1921→        )}
+  1922→      </div>
+  1923→    </motion.div>
+  1924→  );
+  1925→
+  1926→  const renderGlowTab = () => (
+  1927→    <motion.div key="glow-fx" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+  1928→      <div className="flex items-center justify-between">
+  1929→        <SectionLabel icon={<Sparkles className="h-3 w-3 text-indigo-500" />}>Glow Effect</SectionLabel>
+  1930→        <Switch checked={glowEnabled} onCheckedChange={setGlowEnabled} />
+  1931→      </div>
+  1932→      {glowEnabled && (
+  1933→        <>
+  1934→          <div>
+  1935→            <SectionLabel>Glow Color</SectionLabel>
+  1936→            <input type="color" value={glowColor} onChange={(e) => setGlowColor(e.target.value)}
+  1937→              className="h-8 w-10 rounded border border-border cursor-pointer" />
+  1938→          </div>
+  1939→          <div>
+  1940→            <SectionLabel>Intensity ({glowIntensity}px)</SectionLabel>
+  1941→            <Slider value={[glowIntensity]} min={2} max={40} step={1} onValueChange={([v]) => setGlowIntensity(v)} />
+  1942→          </div>
+  1943→          <div>
+  1944→            <SectionLabel>Spread ({glowSpread}px)</SectionLabel>
+  1945→            <Slider value={[glowSpread]} min={1} max={15} step={1} onValueChange={([v]) => setGlowSpread(v)} />
+  1946→          </div>
+  1947→        </>
+  1948→      )}
+  1949→    </motion.div>
+  1950→  );
+  1951→
+  1952→
+  1953→  // ─── Scan Assurance Tab ─────────────────────────────────────────────────────
+  1954→
+  1955→  const renderScanAssureTab = () => (
+  1956→    <motion.div key="scan-assure" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+  1957→      {/* Scannability Score Display */}
+  1958→      <div className="rounded-lg border border-border p-4 text-center">
+  1959→        <div className="text-4xl font-bold" style={{ color: scannabilityScore >= 90 ? '#10b981' : scannabilityScore >= 70 ? '#f59e0b' : '#ef4444' }}>
+  1960→          {scannabilityScore}%
+  1961→        </div>
+  1962→        <div className="text-sm text-muted-foreground">Scannability Score</div>
+  1963→        <div className="text-xs mt-1">
+  1964→          {scannabilityScore >= 90 ? '✓ Your QR scans reliably' :
+  1965→           scannabilityScore >= 70 ? '⚠ May not scan in all conditions' :
+  1966→           '✗ High risk of scan failure'}
+  1967→        </div>
+  1968→      </div>
+  1969→
+  1970→      {/* Warnings */}
+  1971→      {scannabilityResult?.warnings && scannabilityResult.warnings.length > 0 && (
+  1972→        <div className="rounded-lg border border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/30 p-3">
+  1973→          <SectionLabel>Warnings</SectionLabel>
+  1974→          {scannabilityResult.warnings.map((w, i) => (
+  1975→            <div key={i} className="flex items-center gap-2 text-xs text-amber-700 dark:text-amber-400">
+  1976→              <AlertTriangle className="h-3 w-3 shrink-0" /> {w}
+  1977→            </div>
+  1978→          ))}
+  1979→        </div>
+  1980→      )}
+  1981→
+  1982→      {/* Tips for better scannability */}
+  1983→      <div className="rounded-lg border border-border p-3">
+  1984→        <SectionLabel>Tips</SectionLabel>
+  1985→        <ul className="space-y-1 text-[10px] text-muted-foreground">
+  1986→          <li>• Use ECC Level H with logos and custom styles</li>
+  1987→          <li>• Keep logo under 20% of QR area</li>
+  1988→          <li>• Ensure high contrast between dots and background</li>
+  1989→          <li>• Avoid overly complex dot patterns for small prints</li>
+  1990→          <li>• Test on multiple devices before bulk printing</li>
+  1991→        </ul>
+  1992→      </div>
+  1993→    </motion.div>
+  1994→  );
+  1995→
+  1996→  // ─── Shortcuts Tab ──────────────────────────────────────────────────────────
+  1997→
+  1998→  const renderShortcutsTab = () => (
+  1999→    <motion.div key="shortcuts" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+  2000→      <div className="rounded-lg border border-border p-3 mb-2">
+
+[showing lines 1-2000 of 2107; use offset=2001 with limit to continue reading]

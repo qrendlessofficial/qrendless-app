@@ -1,0 +1,2002 @@
+     1→'use client';
+     2→
+     3→/**
+     4→ * QRForge PRO — Scanner App (v7 — Complete Rewrite)
+     5→ * Full-screen QR/barcode scanner with camera, upload, and bulk scanning.
+     6→ *
+     7→ * KEY FIX over v4/v5/v6 — "Doesn't Update" Reactivity Bug:
+     8→ *   The previous versions used ref bridges (addResultRef, addDecodedResultsRef,
+     9→ *   setLiveDetectionsRef) to pass store actions into async callbacks. These refs
+    10→ *   could go stale and were never properly synchronized, causing scan results to
+    11→ *   not appear in the UI.
+    12→ *
+    13→ *   FIX: All async callbacks (scan loop .then(), timers, devicechange handlers)
+    14→ *   now call `useScannerStore.getState()` directly to get the freshest actions.
+    15→ *   Only the render path uses individual store selectors.
+    16→ *   No more ref bridges. No more stale closures.
+    17→ *
+    18→ * Architecture:
+    19→ *   3 modes via tabs: Upload, Camera, Bulk
+    20→ *   - Upload: drag & drop / file select → worker pool → result panel
+    21→ *   - Camera: live video → ~24fps frame capture → worker pool → bounding boxes
+    22→ *   - Bulk: BulkScanner sub-component (imported, read-only)
+    23→ *
+    24→ * Camera features:
+    25→ *   - Continuous multi-scan (doesn't stop on first code)
+    26→ *   - Bounding box overlay with object-cover-aware scaling
+    27→ *   - Torch toggle, zoom slider, flip camera
+    28→ *   - Dedup: content key + 3-second cooldown Map
+    29→ *   - devicechange listener for USB hot-plug
+    30→ *   - videoTrack.onended for permission revoke
+    31→ *   - Race condition guard (cameraVersionRef)
+    32→ *
+    33→ * Security & Privacy:
+    34→ *   - 100% browser-based — no server upload
+    35→ *   - PII masking for display, original content for copy
+    36→ *   - CSV injection prevention in exports
+    37→ *   - SVG not allowed in image types (XSS risk)
+    38→ *   - Safe URL validation before opening links
+    39→ */
+    40→
+    41→import { useEffect, useRef, useState, useCallback, memo } from 'react';
+    42→import {
+    43→  useScannerStore,
+    44→  getSafeUrl,
+    45→  getSafeGeoUrl,
+    46→  sanitizeContent,
+    47→  maskSensitiveData,
+    48→  MAX_IMAGE_DIMENSION,
+    49→  MAX_FILE_SIZE,
+    50→  ALLOWED_IMAGE_TYPES,
+    51→  type ScanResult,
+    52→  type ScanMethod,
+    53→  type BarcodeFormat,
+    54→} from '@/lib/scanner-store';
+    55→import { getScannerPool } from '@/lib/worker-pool';
+    56→import { DesignJsonButtons } from '@/components/shared/DesignJsonButtons';
+    57→import { UploadJsonButton } from '@/components/shared/UploadJsonButton';
+    58→import BulkScanner from '@/components/qr/BulkScanner';
+    59→import {
+    60→  Camera, Upload, X, Copy, ExternalLink, Check, SwitchCamera,
+    61→  Wifi, Mail, Phone, MapPin, User, MessageSquare, Link2, FileText,
+    62→  Trash2, History, ChevronDown, Zap, Shield, Scan, ImageIcon,
+    63→  Share2, AlertTriangle, RotateCcw, QrCode, XCircle, Eye,
+    64→  Image as ImageLucide, Layers, Flashlight, FlashlightOff, ZoomIn, ZoomOut,
+    65→  Download, FileSpreadsheet, Braces,
+    66→} from 'lucide-react';
+    67→import { Button } from '@/components/ui/button';
+    68→import { Badge } from '@/components/ui/badge';
+    69→
+    70→import { motion, AnimatePresence } from 'framer-motion';
+    71→import { toast } from 'sonner';
+    72→
+    73→// ─── Format Label Helper ───────────────────────────────────────────────────
+    74→
+    75→function getFormatLabel(format: BarcodeFormat): string {
+    76→  const labels: Record<BarcodeFormat, string> = {
+    77→    QR_CODE: 'QR Code',
+    78→    DATA_MATRIX: 'Data Matrix',
+    79→    AZTEC: 'Aztec',
+    80→    PDF_417: 'PDF417',
+    81→    CODE_128: 'Code 128',
+    82→    CODE_39: 'Code 39',
+    83→    CODE_93: 'Code 93',
+    84→    EAN_13: 'EAN-13',
+    85→    EAN_8: 'EAN-8',
+    86→    UPC_A: 'UPC-A',
+    87→    UPC_E: 'UPC-E',
+    88→    ITF: 'ITF',
+    89→    CODABAR: 'Codabar',
+    90→    UNKNOWN: 'Barcode',
+    91→  };
+    92→  return labels[format] || 'Barcode';
+    93→}
+    94→
+    95→// ─── Type Helpers ──────────────────────────────────────────────────────────
+    96→
+    97→function getTypeIcon(type: ScanResult['type'], size = 16) {
+    98→  const s = size;
+    99→  switch (type) {
+   100→    case 'url': return <Link2 style={{ width: s, height: s }} />;
+   101→    case 'email': return <Mail style={{ width: s, height: s }} />;
+   102→    case 'phone': return <Phone style={{ width: s, height: s }} />;
+   103→    case 'wifi': return <Wifi style={{ width: s, height: s }} />;
+   104→    case 'vcard': return <User style={{ width: s, height: s }} />;
+   105→    case 'sms': return <MessageSquare style={{ width: s, height: s }} />;
+   106→    case 'geo': return <MapPin style={{ width: s, height: s }} />;
+   107→    default: return <FileText style={{ width: s, height: s }} />;
+   108→  }
+   109→}
+   110→
+   111→function getTypeLabel(type: ScanResult['type'], format?: BarcodeFormat) {
+   112→  if (format && format !== 'QR_CODE' && format !== 'UNKNOWN') {
+   113→    return getFormatLabel(format);
+   114→  }
+   115→  switch (type) {
+   116→    case 'url': return 'URL';
+   117→    case 'email': return 'Email';
+   118→    case 'phone': return 'Phone';
+   119→    case 'wifi': return 'WiFi';
+   120→    case 'vcard': return 'vCard';
+   121→    case 'sms': return 'SMS';
+   122→    case 'geo': return 'Location';
+   123→    case 'other': return 'Calendar';
+   124→    default: return 'Text';
+   125→  }
+   126→}
+   127→
+   128→function getTypeColor(type: ScanResult['type']) {
+   129→  switch (type) {
+   130→    case 'url': return 'bg-blue-100 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300';
+   131→    case 'email': return 'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300';
+   132→    case 'phone': return 'bg-green-100 text-green-700 dark:bg-green-950/40 dark:text-green-300';
+   133→    case 'wifi': return 'bg-purple-100 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300';
+   134→    case 'vcard': return 'bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300';
+   135→    case 'sms': return 'bg-cyan-100 text-cyan-700 dark:bg-cyan-950/40 dark:text-cyan-300';
+   136→    case 'geo': return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300';
+   137→    case 'other': return 'bg-orange-100 text-orange-700 dark:bg-orange-950/40 dark:text-orange-300';
+   138→    default: return 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300';
+   139→  }
+   140→}
+   141→
+   142→function parseContent(result: ScanResult): { label: string; detail: string; link?: string } {
+   143→  const { content, type } = result;
+   144→  switch (type) {
+   145→    case 'url': {
+   146→      const safeUrl = getSafeUrl(content);
+   147→      if (safeUrl) {
+   148→        try {
+   149→          const url = new URL(safeUrl);
+   150→          return { label: url.hostname + url.pathname, detail: content, link: safeUrl };
+   151→        } catch {
+   152→          return { label: content, detail: content };
+   153→        }
+   154→      }
+   155→      return { label: content, detail: content };
+   156→    }
+   157→    case 'email':
+   158→      return { label: content.replace(/^mailto:/i, '').split('?')[0], detail: content };
+   159→    case 'phone':
+   160→      return { label: content.replace(/^tel:/i, ''), detail: content };
+   161→    case 'wifi': {
+   162→      // NOTE: This regex doesn't handle escaped semicolons (\;) in SSIDs per the WiFi QR spec.
+   163→      // Most real-world QR generators don't escape semicolons, so this covers 99%+ of cases.
+   164→      const ssid = content.match(/S:([^;]*)/)?.[1] || 'WiFi Network';
+   165→      return { label: ssid, detail: content };
+   166→    }
+   167→    case 'vcard': {
+   168→      const name = content.match(/^FN:(.+)/m)?.[1] || 'Contact';
+   169→      return { label: name, detail: content };
+   170→    }
+   171→    case 'sms': {
+   172→      const num = content.replace(/^smsto:/i, '').split(',')[0];
+   173→      return { label: num, detail: content };
+   174→    }
+   175→    case 'geo': {
+   176→      const safeGeo = getSafeGeoUrl(content);
+   177→      const coords = content.replace(/^geo:/i, '');
+   178→      return { label: coords, detail: content, link: safeGeo || undefined };
+   179→    }
+   180→    default:
+   181→      return { label: content.length > 80 ? content.slice(0, 80) + '...' : content, detail: content };
+   182→  }
+   183→}
+   184→
+   185→// ─── Clipboard Utility (with fallback) ──────────────────────────────────────
+   186→
+   187→async function safeCopyToClipboard(text: string): Promise<boolean> {
+   188→  if (!navigator.clipboard?.writeText) {
+   189→    try {
+   190→      const textarea = document.createElement('textarea');
+   191→      textarea.value = text;
+   192→      textarea.style.position = 'fixed';
+   193→      textarea.style.opacity = '0';
+   194→      document.body.appendChild(textarea);
+   195→      textarea.select();
+   196→      document.execCommand('copy');
+   197→      document.body.removeChild(textarea);
+   198→      return true;
+   199→    } catch {
+   200→      return false;
+   201→    }
+   202→  }
+   203→  try {
+   204→    await navigator.clipboard.writeText(text);
+   205→    return true;
+   206→  } catch {
+   207→    return false;
+   208→  }
+   209→}
+   210→
+   211→// ─── Image Downscale Utility (VECTOR 1 hardened) ─────────────────────────
+   212→
+   213→/**
+   214→ * VECTOR 1 FIX: Verify canvas has non-blank pixel data after drawImage.
+   215→ * Samples 4 pixels from corners + center. If all are (0,0,0,0) or
+   216→ * (255,255,255,255), the canvas is likely blank (white canvas race condition).
+   217→ */
+   218→function isCanvasBlank(ctx: CanvasRenderingContext2D, w: number, h: number): boolean {
+   219→  if (w === 0 || h === 0) return true;
+   220→  // Sample 5 pixels: 4 corners + center
+   221→  const points = [
+   222→    { x: 0, y: 0 },
+   223→    { x: w - 1, y: 0 },
+   224→    { x: 0, y: h - 1 },
+   225→    { x: w - 1, y: h - 1 },
+   226→    { x: Math.floor(w / 2), y: Math.floor(h / 2) },
+   227→  ];
+   228→  let allBlack = true;
+   229→  let allWhite = true;
+   230→  let allTransparent = true;
+   231→  for (const p of points) {
+   232→    const d = ctx.getImageData(p.x, p.y, 1, 1).data;
+   233→    if (d[0] !== 0 || d[1] !== 0 || d[2] !== 0) allBlack = false;
+   234→    if (d[0] !== 255 || d[1] !== 255 || d[2] !== 255) allWhite = false;
+   235→    if (d[3] !== 0) allTransparent = false;
+   236→  }
+   237→  // If all samples are fully transparent, all black, or all white — likely blank
+   238→  return allTransparent || allBlack || allWhite;
+   239→}
+   240→
+   241→function downscaleImage(
+   242→  img: HTMLImageElement,
+   243→  maxDim: number
+   244→): { canvas: HTMLCanvasElement; width: number; height: number; ctx: CanvasRenderingContext2D | null } {
+   245→  let w = img.naturalWidth;
+   246→  let h = img.naturalHeight;
+   247→  if (w > maxDim || h > maxDim) {
+   248→    const ratio = Math.min(maxDim / w, maxDim / h);
+   249→    w = Math.max(1, Math.round(w * ratio));
+   250→    h = Math.max(1, Math.round(h * ratio));
+   251→  }
+   252→  const canvas = document.createElement('canvas');
+   253→  canvas.width = w;
+   254→  canvas.height = h;
+   255→  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+   256→  if (!ctx) return { canvas, width: w, height: h, ctx: null };
+   257→
+   258→  // SAFETY NET: Fill with solid white background FIRST — guarantees zero transparent
+   259→  // pixels in the buffer. PNG QR codes with transparent backgrounds will composite
+   260→  // correctly onto white instead of becoming "gray sludge" from premultiplied alpha.
+   261→  ctx.fillStyle = '#FFFFFF';
+   262→  ctx.fillRect(0, 0, w, h);
+   263→
+   264→  // VECTOR 1: Draw the image to canvas (on top of white background)
+   265→  ctx.drawImage(img, 0, 0, w, h);
+   266→
+   267→  // VECTOR 1: Verify the canvas actually received pixel data (not blank)
+   268→  // This catches the race condition where drawImage is called before the
+   269→  // image has fully decoded (e.g., slow network, browser decode delay)
+   270→  if (isCanvasBlank(ctx, w, h)) {
+   271→    // Canvas is blank — likely a race condition. Don't return usable ctx.
+   272→    return { canvas, width: w, height: h, ctx: null };
+   273→  }
+   274→
+   275→  return { canvas, width: w, height: h, ctx };
+   276→}
+   277→
+   278→// ─── Dedup Cooldown ────────────────────────────────────────────────────────
+   279→
+   280→const DEDUP_COOLDOWN_MS = 3000;
+   281→
+   282→// ─── Camera Scanner ────────────────────────────────────────────────────────
+   283→
+   284→function CameraScanner() {
+   285→  // Refs for DOM elements and scan loop state
+   286→  const videoRef = useRef<HTMLVideoElement>(null);
+   287→  const canvasRef = useRef<HTMLCanvasElement>(null);
+   288→  const overlayCanvasRef = useRef<HTMLCanvasElement>(null);
+   289→  const animationRef = useRef<number>(0);
+   290→  const streamRef = useRef<MediaStream | null>(null);
+   291→  const ctxRef = useRef<CanvasRenderingContext2D | null>(null);
+   292→  const lastScanTime = useRef<number>(0);
+   293→  const lastVideoDimensions = useRef<{ w: number; h: number }>({ w: 0, h: 0 });
+   294→  const scanLoopActive = useRef(false);
+   295→  const cameraVersionRef = useRef(0);
+   296→  const scanLineRef = useRef<HTMLDivElement>(null);
+   297→  const scanInFlightRef = useRef(false);
+   298→  const previousDetectionKeysRef = useRef<Map<string, number>>(new Map());
+   299→  const videoTrackRef = useRef<MediaStreamTrack | null>(null);
+   300→  // VECTOR 4: Dropped frame counter for monitoring worker pool backlog
+   301→  const droppedFrameCountRef = useRef<number>(0);
+   302→  const lastDroppedFrameLogRef = useRef<number>(0);
+   303→
+   304→  // Individual store selectors for the render path
+   305→  const cameraFacing = useScannerStore((s) => s.cameraFacing);
+   306→  const setCameraActive = useScannerStore((s) => s.setCameraActive);
+   307→  const setCameraError = useScannerStore((s) => s.setCameraError);
+   308→  const cameraError = useScannerStore((s) => s.cameraError);
+   309→  const status = useScannerStore((s) => s.status);
+   310→  const setStatus = useScannerStore((s) => s.setStatus);
+   311→  const scanCount = useScannerStore((s) => s.scanCount);
+   312→  const liveDetections = useScannerStore((s) => s.liveDetections);
+   313→  const setLiveDetections = useScannerStore((s) => s.setLiveDetections);
+   314→  const torchActive = useScannerStore((s) => s.torchActive);
+   315→  const setTorchActive = useScannerStore((s) => s.setTorchActive);
+   316→  const zoomLevel = useScannerStore((s) => s.zoomLevel);
+   317→  const setZoom = useScannerStore((s) => s.setZoom);
+   318→
+   319→  // Capabilities state
+   320→  const [torchCapable, setTorchCapable] = useState(false);
+   321→  const [zoomRange, setZoomRange] = useState<{ min: number; max: number } | null>(null);
+   322→
+   323→  // ─── Camera start/stop ──────────────────────────────────────────────────
+   324→
+   325→  const stopCameraResources = useCallback(() => {
+   326→    scanLoopActive.current = false;
+   327→    scanInFlightRef.current = false;
+   328→    if (animationRef.current) {
+   329→      cancelAnimationFrame(animationRef.current);
+   330→      animationRef.current = 0;
+   331→    }
+   332→    if (streamRef.current) {
+   333→      streamRef.current.getTracks().forEach((track) => {
+   334→        track.onended = null;
+   335→        track.stop();
+   336→      });
+   337→      streamRef.current = null;
+   338→    }
+   339→    videoTrackRef.current = null;
+   340→    if (videoRef.current) {
+   341→      videoRef.current.srcObject = null;
+   342→    }
+   343→    ctxRef.current = null;
+   344→    lastVideoDimensions.current = { w: 0, h: 0 };
+   345→    previousDetectionKeysRef.current.clear();
+   346→    // Use getState() to avoid stale closure on these store actions
+   347→    useScannerStore.getState().setLiveDetections([]);
+   348→    useScannerStore.getState().setTorchActive(false);
+   349→    useScannerStore.getState().setZoom(1);
+   350→  }, []);
+   351→
+   352→  const startCamera = useCallback(async () => {
+   353→    // Race condition guard: increment version to invalidate stale requests
+   354→    const version = ++cameraVersionRef.current;
+   355→    stopCameraResources();
+   356→    useScannerStore.getState().setCameraError(null);
+   357→
+   358→    // Check if getUserMedia is available
+   359→    if (!navigator.mediaDevices?.getUserMedia) {
+   360→      useScannerStore.getState().setCameraError(
+   361→        'Camera not available. Your browser may not support camera access, or this page may not be served over HTTPS. Try image upload instead.'
+   362→      );
+   363→      return;
+   364→    }
+   365→
+   366→    try {
+   367→      const stream = await navigator.mediaDevices.getUserMedia({
+   368→        video: {
+   369→          facingMode: cameraFacing,
+   370→          width: { ideal: 1280 },
+   371→          height: { ideal: 720 },
+   372→        },
+   373→      });
+   374→
+   375→      // If a newer request was made while we waited, discard this stream
+   376→      if (version !== cameraVersionRef.current) {
+   377→        stream.getTracks().forEach((t) => t.stop());
+   378→        return;
+   379→      }
+   380→
+   381→      streamRef.current = stream;
+   382→
+   383→      const videoTrack = stream.getVideoTracks()[0] || null;
+   384→      videoTrackRef.current = videoTrack;
+   385→
+   386→      // Detect mid-stream permission revoke
+   387→      if (videoTrack) {
+   388→        videoTrack.onended = () => {
+   389→          if (version !== cameraVersionRef.current) return;
+   390→          stopCameraResources();
+   391→          const store = useScannerStore.getState();
+   392→          store.setCameraActive(false);
+   393→          store.setCameraError('Camera access was revoked.');
+   394→          store.setTorchActive(false);
+   395→          store.setZoom(1);
+   396→          store.setStatus('idle');
+   397→        };
+   398→      }
+   399→
+   400→      // Check torch/zoom capabilities
+   401→      if (videoTrack) {
+   402→        try {
+   403→          const capabilities = videoTrack.getCapabilities?.();
+   404→          setTorchCapable(!!capabilities?.torch);
+   405→          setZoomRange(capabilities?.zoom ? { min: capabilities.zoom.min, max: capabilities.zoom.max } : null);
+   406→        } catch {
+   407→          setTorchCapable(false);
+   408→          setZoomRange(null);
+   409→        }
+   410→      }
+   411→
+   412→      const video = videoRef.current;
+   413→      if (video) {
+   414→        video.srcObject = stream;
+   415→        await video.play();
+   416→      }
+   417→      const store = useScannerStore.getState();
+   418→      store.setCameraActive(true);
+   419→      store.setStatus('scanning');
+   420→    } catch (err: unknown) {
+   421→      if (version !== cameraVersionRef.current) return;
+   422→
+   423→      useScannerStore.getState().setCameraActive(false);
+   424→
+   425→      if (err instanceof DOMException) {
+   426→        const msg = err.name === 'NotAllowedError'
+   427→          ? 'Camera permission denied. Please allow camera access in your browser settings and try again.'
+   428→          : err.name === 'NotFoundError'
+   429→            ? 'No camera found. Please connect a camera or use image upload instead.'
+   430→            : err.name === 'NotReadableError'
+   431→              ? 'Camera is already in use by another application. Please close it and try again.'
+   432→              : err.name === 'OverconstrainedError'
+   433→                ? 'Requested camera type not available. Try switching camera or use image upload.'
+   434→                : `Camera error: ${err.message}. Try image upload instead.`;
+   435→        useScannerStore.getState().setCameraError(msg);
+   436→      } else if (err instanceof TypeError) {
+   437→        useScannerStore.getState().setCameraError('Camera not supported in this browser. Try image upload instead.');
+   438→      } else {
+   439→        useScannerStore.getState().setCameraError('Camera error. Try image upload instead.');
+   440→      }
+   441→    }
+   442→  }, [cameraFacing, stopCameraResources]);
+   443→
+   444→  // Start camera when facing changes AND camera is already active
+   445→  // (Don't auto-start on mount — user clicks the dashed area to start)
+   446→  useEffect(() => {
+   447→    if (status !== 'scanning') return;
+   448→    const raf = requestAnimationFrame(() => startCamera());
+   449→    return () => {
+   450→      cancelAnimationFrame(raf);
+   451→    };
+   452→  }, [cameraFacing, startCamera, status]);
+   453→
+   454→  // ─── devicechange listener for USB camera hot-plug ─────────────────────
+   455→
+   456→  useEffect(() => {
+   457→    if (!navigator.mediaDevices?.addEventListener) return;
+   458→
+   459→    const handleDeviceChange = () => {
+   460→      navigator.mediaDevices.enumerateDevices().then((devices) => {
+   461→        const videoDevices = devices.filter((d) => d.kind === 'videoinput');
+   462→        if (videoDevices.length > 0) {
+   463→          const hasActiveStream = streamRef.current && streamRef.current.active;
+   464→          toast.info(hasActiveStream ? 'Camera device change detected. Switch cameras if needed.' : 'New camera detected. Start scanning to use it.');
+   465→        } else {
+   466→          toast.warning('Camera disconnected. No cameras available.');
+   467→        }
+   468→      }).catch(() => { /* ignore */ });
+   469→    };
+   470→
+   471→    navigator.mediaDevices.addEventListener('devicechange', handleDeviceChange);
+   472→    return () => {
+   473→      navigator.mediaDevices.removeEventListener('devicechange', handleDeviceChange);
+   474→    };
+   475→  }, []);
+   476→
+   477→  // ─── Torch Control ──────────────────────────────────────────────────────
+   478→
+   479→  const handleToggleTorch = useCallback(async () => {
+   480→    const track = videoTrackRef.current;
+   481→    if (!track) return;
+   482→    try {
+   483→      const newState = !useScannerStore.getState().torchActive;
+   484→      await track.applyConstraints({ advanced: [{ torch: newState }] });
+   485→      useScannerStore.getState().setTorchActive(newState);
+   486→    } catch {
+   487→      toast.error('Failed to toggle torch');
+   488→    }
+   489→  }, []);
+   490→
+   491→  // ─── Zoom Control ───────────────────────────────────────────────────────
+   492→
+   493→  const handleZoomChange = useCallback(async (level: number) => {
+   494→    const track = videoTrackRef.current;
+   495→    if (!track) return;
+   496→    try {
+   497→      const maxZoom = zoomRange?.max ?? 5;
+   498→      const clamped = Math.max(1, Math.min(level, maxZoom));
+   499→      await track.applyConstraints({ advanced: [{ zoom: clamped }] });
+   500→      useScannerStore.getState().setZoom(clamped);
+   501→    } catch {
+   502→      toast.error('Failed to adjust zoom');
+   503→    }
+   504→  }, [zoomRange]);
+   505→
+   506→  // ─── Bounding Box Drawing (object-cover aware) ─────────────────────────
+   507→
+   508→  const drawBoundingBoxes = useCallback((detections: ScanResult[]) => {
+   509→    const overlayCanvas = overlayCanvasRef.current;
+   510→    const video = videoRef.current;
+   511→    if (!overlayCanvas || !video) return;
+   512→
+   513→    const rect = video.getBoundingClientRect();
+   514→    overlayCanvas.width = rect.width;
+   515→    overlayCanvas.height = rect.height;
+   516→
+   517→    const octx = overlayCanvas.getContext('2d');
+   518→    if (!octx) return;
+   519→
+   520→    octx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+   521→
+   522→    const vw = video.videoWidth;
+   523→    const vh = video.videoHeight;
+   524→    if (vw === 0 || vh === 0) return;
+   525→
+   526→    // object-cover uses the LARGER scale factor and centers the result
+   527→    const coverScale = Math.max(rect.width / vw, rect.height / vh);
+   528→    const scaledW = vw * coverScale;
+   529→    const scaledH = vh * coverScale;
+   530→    const offsetX = (rect.width - scaledW) / 2;
+   531→    const offsetY = (rect.height - scaledH) / 2;
+   532→
+   533→    for (const det of detections) {
+   534→      if (!det.bounds || det.bounds.length < 2) continue;
+   535→
+   536→      octx.strokeStyle = '#34d399'; // emerald-400
+   537→      octx.lineWidth = 2;
+   538→      octx.fillStyle = 'rgba(52, 211, 153, 0.08)';
+   539→
+   540→      octx.beginPath();
+   541→      octx.moveTo(det.bounds[0].x * coverScale + offsetX, det.bounds[0].y * coverScale + offsetY);
+   542→      for (let i = 1; i < det.bounds.length; i++) {
+   543→        octx.lineTo(det.bounds[i].x * coverScale + offsetX, det.bounds[i].y * coverScale + offsetY);
+   544→      }
+   545→      octx.closePath();
+   546→      octx.fill();
+   547→      octx.stroke();
+   548→    }
+   549→  }, []);
+   550→
+   551→  // Redraw bounding boxes when liveDetections changes
+   552→  useEffect(() => {
+   553→    drawBoundingBoxes(liveDetections);
+   554→  }, [liveDetections, drawBoundingBoxes]);
+   555→
+   556→  // ─── Stop scanning handler ──────────────────────────────────────────────
+   557→
+   558→  const handleStopScanning = useCallback(() => {
+   559→    stopCameraResources();
+   560→    const store = useScannerStore.getState();
+   561→    store.setCameraActive(false);
+   562→    store.setStatus('idle');
+   563→  }, [stopCameraResources]);
+   564→
+   565→  // ─── Scan loop ──────────────────────────────────────────────────────────
+   566→  // KEY FIX: Uses useScannerStore.getState() inside .then() callbacks
+   567→  // instead of ref bridges. This eliminates stale closure issues that
+   568→  // caused scan results to not update the UI.
+   569→
+   570→  useEffect(() => {
+   571→    if (status !== 'scanning') {
+   572→      scanLoopActive.current = false;
+   573→      return;
+   574→    }
+   575→
+   576→    scanLoopActive.current = true;
+   577→
+   578→    const tick = () => {
+   579→      if (!scanLoopActive.current) return;
+   580→
+   581→      const video = videoRef.current;
+   582→      const canvas = canvasRef.current;
+   583→      if (!video || !canvas || video.readyState < video.HAVE_ENOUGH_DATA) {
+   584→        animationRef.current = requestAnimationFrame(tick);
+   585→        return;
+   586→      }
+   587→
+   588→      // Throttle to ~24fps
+   589→      const now = performance.now();
+   590→      if (now - lastScanTime.current < 42) {
+   591→        animationRef.current = requestAnimationFrame(tick);
+   592→        return;
+   593→      }
+   594→      lastScanTime.current = now;
+   595→
+   596→      // Only resize canvas when video dimensions actually change
+   597→      const vw = video.videoWidth;
+   598→      const vh = video.videoHeight;
+   599→      if (vw !== lastVideoDimensions.current.w || vh !== lastVideoDimensions.current.h) {
+   600→        canvas.width = vw;
+   601→        canvas.height = vh;
+   602→        lastVideoDimensions.current = { w: vw, h: vh };
+   603→        ctxRef.current = canvas.getContext('2d', { willReadFrequently: true });
+   604→      }
+   605→
+   606→      const ctx = ctxRef.current;
+   607→      if (!ctx) {
+   608→        animationRef.current = requestAnimationFrame(tick);
+   609→        return;
+   610→      }
+   611→
+   612→      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+   613→
+   614→      // Only dispatch if previous scan isn't still in flight
+   615→      if (!scanInFlightRef.current) {
+   616→        scanInFlightRef.current = true;
+   617→        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+   618→        const w = canvas.width;
+   619→        const h = canvas.height;
+   620→
+   621→        // VECTOR 4: Log if worker pool is falling behind
+   622→        if (process.env.NODE_ENV === 'development' && !getScannerPool().isKeepingUp) {
+   623→          droppedFrameCountRef.current++;
+   624→          const now = performance.now();
+   625→          if (now - lastDroppedFrameLogRef.current > 5000) {
+   626→            console.warn(
+   627→              `[QRForge Camera] VECTOR 4: ${droppedFrameCountRef.current} frames skipped — worker pool queue depth: ${getScannerPool().queueDepth}, busy: ${getScannerPool().busyCount}/${getScannerPool().workerCount}`
+   628→            );
+   629→            lastDroppedFrameLogRef.current = now;
+   630→            droppedFrameCountRef.current = 0;
+   631→          }
+   632→        }
+   633→
+   634→        getScannerPool()
+   635→          .scan(imageData, w, h, true)
+   636→          .then((results) => {
+   637→            scanInFlightRef.current = false;
+   638→
+   639→            if (!scanLoopActive.current) return;
+   640→
+   641→            // KEY FIX: Use getState() to get fresh store actions — no stale closures
+   642→            const store = useScannerStore.getState();
+   643→
+   644→            if (results.length > 0) {
+   645→              // Convert DecodedResults to ScanResults and update live detections
+   646→              const scanResults = store.addDecodedResults(results, 'camera');
+   647→
+   648→              // Update live detections for bounding box drawing
+   649→              store.setLiveDetections(scanResults);
+   650→
+   651→              // Auto-add NEW codes to history (deduplicate by content + cooldown)
+   652→              const nowMs = Date.now();
+   653→              for (const result of scanResults) {
+   654→                const key = result.content;
+   655→                const lastTime = previousDetectionKeysRef.current.get(key);
+   656→                if (lastTime !== undefined && (nowMs - lastTime) < DEDUP_COOLDOWN_MS) {
+   657→                  continue;
+   658→                }
+   659→                previousDetectionKeysRef.current.set(key, nowMs);
+   660→                store.addResult(result.content, 'camera', result.format, result.bounds);
+   661→              }
+   662→
+   663→              // Keep detection map bounded (max 500 unique keys)
+   664→              if (previousDetectionKeysRef.current.size > 500) {
+   665→                const entries = Array.from(previousDetectionKeysRef.current.entries());
+   666→                entries.sort((a, b) => a[1] - b[1]);
+   667→                previousDetectionKeysRef.current = new Map(entries.slice(-250));
+   668→              }
+   669→            } else {
+   670→              // No codes found — clear bounding boxes
+   671→              store.setLiveDetections([]);
+   672→            }
+   673→          })
+   674→          .catch(() => {
+   675→            scanInFlightRef.current = false;
+   676→            // Worker pool errors are non-fatal — just retry next frame
+   677→          });
+   678→      }
+   679→
+   680→      // Keep scanning — DON'T stop on first result
+   681→      animationRef.current = requestAnimationFrame(tick);
+   682→    };
+   683→
+   684→    animationRef.current = requestAnimationFrame(tick);
+   685→
+   686→    return () => {
+   687→      scanLoopActive.current = false;
+   688→      scanInFlightRef.current = false;
+   689→      if (animationRef.current) {
+   690→        cancelAnimationFrame(animationRef.current);
+   691→        animationRef.current = 0;
+   692→      }
+   693→    };
+   694→  }, [status]);
+   695→
+   696→  // ─── Scan line animation (ref-based DOM update for performance) ──────────
+   697→
+   698→  useEffect(() => {
+   699→    if (status !== 'scanning') return;
+   700→    let frame: number;
+   701→    let y = 0;
+   702→    let dir = 1;
+   703→    const animate = () => {
+   704→      y += dir * 1.5;
+   705→      if (y > 100) { y = 100; dir = -1; }
+   706→      if (y < 0) { y = 0; dir = 1; }
+   707→      if (scanLineRef.current) {
+   708→        scanLineRef.current.style.top = `${y}%`;
+   709→      }
+   710→      frame = requestAnimationFrame(animate);
+   711→    };
+   712→    frame = requestAnimationFrame(animate);
+   713→    return () => cancelAnimationFrame(frame);
+   714→  }, [status]);
+   715→
+   716→  const handleFlipCamera = useCallback(() => {
+   717→    stopCameraResources();
+   718→    useScannerStore.getState().setCameraActive(false);
+   719→    useScannerStore.getState().setCameraFacing(
+   720→      cameraFacing === 'environment' ? 'user' : 'environment'
+   721→    );
+   722→    // Restart camera with new facing after a tick
+   723→    requestAnimationFrame(() => startCamera());
+   724→  }, [cameraFacing, stopCameraResources, startCamera]);
+   725→
+   726→  const isCameraLive = status === 'scanning';
+   727→
+   728→  return (
+   729→    <div className="relative w-full h-full overflow-hidden">
+   730→      {/* Camera idle state — same design as Upload (dashed border, icon, keyboard shortcuts) */}
+   731→      {!isCameraLive && !cameraError && (
+   732→        <div
+   733→          className="absolute inset-0 flex flex-col items-center justify-center gap-2
+   734→            cursor-pointer transition-all duration-300 p-3 sm:p-5
+   735→            rounded-2xl border-2 border-dashed
+   736→            border-muted-foreground/25 bg-muted/20 hover:border-emerald-400/60 hover:bg-emerald-50/30
+   737→            dark:bg-muted/10 dark:hover:border-emerald-500/40 dark:hover:bg-emerald-950/10"
+   738→          onClick={startCamera}
+   739→          role="button"
+   740→          tabIndex={0}
+   741→          aria-label="Start camera scanning"
+   742→          onKeyDown={(e) => {
+   743→            if (e.key === 'Enter' || e.key === ' ') {
+   744→              e.preventDefault();
+   745→              startCamera();
+   746→            }
+   747→          }}
+   748→        >
+   749→          <div className="flex flex-col items-center gap-1.5 relative z-10">
+   750→            {/* Camera + Scan Icon */}
+   751→            <motion.div
+   752→              className="relative"
+   753→            >
+   754→              {/* Camera body */}
+   755→              <div className="h-8 w-10 sm:h-9 sm:w-11 rounded-md flex items-center justify-center transition-all duration-200
+   756→                bg-amber-100 dark:bg-amber-900/40 border border-amber-200 dark:border-amber-800/50">
+   757→                <Camera className="h-4 w-4 sm:h-4.5 sm:w-4.5 text-amber-500 dark:text-amber-400" />
+   758→              </div>
+   759→              {/* Green scan overlay */}
+   760→              <div className="absolute -top-1 -right-1 h-4 w-4 sm:h-[18px] sm:w-[18px] rounded-full flex items-center justify-center shadow-sm
+   761→                bg-emerald-500 shadow-emerald-500/20">
+   762→                <Scan className="h-2 w-2 sm:h-2.5 sm:w-2.5 text-white" />
+   763→              </div>
+   764→            </motion.div>
+   765→
+   766→            <div className="text-center">
+   767→              {/* Main headline */}
+   768→              <p className="text-xs sm:text-sm font-bold text-foreground leading-snug">
+   769→                Open camera to scan
+   770→              </p>
+   771→              {/* Hint line */}
+   772→              <div className="flex items-center justify-center gap-1.5 mt-1 text-[10px] sm:text-[11px] text-muted-foreground">
+   773→                <span>Point at any QR code or barcode</span>
+   774→              </div>
+   775→              {/* Supporting text */}
+   776→              <p className="text-[8px] sm:text-[9px] text-muted-foreground/70 mt-1">
+   777→                Multi-scan · Auto-detect · Torch & zoom
+   778→              </p>
+   779→            </div>
+   780→          </div>
+   781→        </div>
+   782→      )}
+   783→
+   784→      {/* Camera active state — live video with overlay */}
+   785→      {isCameraLive && (
+   786→        <>
+   787→          <div className="absolute inset-0 bg-black">
+   788→            <video
+   789→              ref={videoRef}
+   790→              playsInline
+   791→              muted
+   792→              autoPlay
+   793→              className="absolute inset-0 w-full h-full object-cover"
+   794→            />
+   795→          </div>
+   796→          <canvas ref={canvasRef} className="hidden" aria-hidden="true" />
+   797→
+   798→          {/* Bounding box overlay canvas */}
+   799→          <canvas
+   800→            ref={overlayCanvasRef}
+   801→            className="absolute inset-0 w-full h-full object-cover pointer-events-none z-[5]"
+   802→            aria-hidden="true"
+   803→          />
+   804→
+   805→          {/* Overlay — scan area with dark borders */}
+   806→          <div className="absolute inset-0 pointer-events-none">
+   807→            {/* Dark borders */}
+   808→            <div className="absolute top-0 left-0 right-0 h-[10%] bg-black/60" />
+   809→            <div className="absolute bottom-0 left-0 right-0 h-[10%] bg-black/60" />
+   810→            <div className="absolute top-[10%] bottom-[10%] left-0 w-[8%] bg-black/60" />
+   811→            <div className="absolute top-[10%] bottom-[10%] right-0 w-[8%] bg-black/60" />
+   812→
+   813→            {/* Scan area */}
+   814→            <div className="absolute top-[10%] left-[8%] right-[8%] bottom-[10%]">
+   815→              {/* Scan line */}
+   816→              <div
+   817→                ref={scanLineRef}
+   818→                className="absolute left-2 right-2 h-0.5 z-10"
+   819→                style={{ top: '0%' }}
+   820→              >
+   821→                <div className="w-full h-full bg-gradient-to-r from-transparent via-emerald-400 to-transparent shadow-[0_0_20px_4px_rgba(52,211,153,0.4)]" />
+   822→              </div>
+   823→              {/* Corner brackets */}
+   824→              <div className="absolute top-0 left-0 w-8 h-8 border-t-[3px] border-l-[3px] border-emerald-400 rounded-tl-lg" />
+   825→              <div className="absolute top-0 right-0 w-8 h-8 border-t-[3px] border-r-[3px] border-emerald-400 rounded-tr-lg" />
+   826→              <div className="absolute bottom-0 left-0 w-8 h-8 border-b-[3px] border-l-[3px] border-emerald-400 rounded-bl-lg" />
+   827→              <div className="absolute bottom-0 right-0 w-8 h-8 border-b-[3px] border-r-[3px] border-emerald-400 rounded-br-lg" />
+   828→            </div>
+   829→
+   830→            {/* Status indicator — top left */}
+   831→            <div className="absolute top-3 left-3 z-20">
+   832→              <div className="flex items-center gap-1.5 bg-black/70 backdrop-blur-md rounded-full px-3 py-1.5">
+   833→                <div className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+   834→                <span className="text-[11px] text-white font-medium">Scanning...</span>
+   835→              </div>
+   836→            </div>
+   837→
+   838→            {/* Scan count — top right */}
+   839→            <div className="absolute top-3 right-3 z-20">
+   840→              <div className="flex items-center gap-1.5 bg-black/70 backdrop-blur-md rounded-full px-3 py-1.5">
+   841→                <QrCode className="h-3 w-3 text-emerald-400" />
+   842→                <span className="text-[11px] text-white font-medium tabular-nums">
+   843→                  {scanCount} scans
+   844→                </span>
+   845→              </div>
+   846→            </div>
+   847→          </div>
+   848→
+   849→          {/* Camera controls — bottom */}
+   850→          <div className="absolute bottom-4 left-0 right-0 flex flex-col items-center gap-2 z-20 pointer-events-auto">
+   851→            {/* Zoom slider */}
+   852→            {zoomRange && (
+   853→              <div className="flex items-center gap-2 bg-black/60 backdrop-blur-md rounded-full px-3 py-1.5">
+   854→                <button
+   855→                  onClick={() => handleZoomChange(Math.max(zoomRange.min, zoomLevel - 0.5))}
+   856→                  className="h-7 w-7 rounded-full text-white flex items-center justify-center hover:bg-white/10 transition-all"
+   857→                  aria-label="Zoom out"
+   858→                  disabled={zoomLevel <= zoomRange.min}
+   859→                >
+   860→                  <ZoomOut className="h-3.5 w-3.5" />
+   861→                </button>
+   862→                <input
+   863→                  type="range"
+   864→                  min={zoomRange.min}
+   865→                  max={zoomRange.max}
+   866→                  step={0.1}
+   867→                  value={zoomLevel}
+   868→                  onChange={(e) => handleZoomChange(parseFloat(e.target.value))}
+   869→                  className="w-24 h-1 accent-emerald-400 cursor-pointer"
+   870→                  aria-label={`Zoom: ${zoomLevel.toFixed(1)}x`}
+   871→                />
+   872→                <button
+   873→                  onClick={() => handleZoomChange(Math.min(zoomRange.max, zoomLevel + 0.5))}
+   874→                  className="h-7 w-7 rounded-full text-white flex items-center justify-center hover:bg-white/10 transition-all"
+   875→                  aria-label="Zoom in"
+   876→                  disabled={zoomLevel >= zoomRange.max}
+   877→                >
+   878→                  <ZoomIn className="h-3.5 w-3.5" />
+   879→                </button>
+   880→                <span className="text-[10px] text-white tabular-nums min-w-[32px] text-center">{zoomLevel.toFixed(1)}x</span>
+   881→              </div>
+   882→            )}
+   883→
+   884→            {/* Main controls row */}
+   885→            <div className="flex items-center justify-center gap-3">
+   886→              {/* Torch toggle */}
+   887→              {torchCapable && (
+   888→                <button
+   889→                  onClick={handleToggleTorch}
+   890→                  className={`h-12 w-12 rounded-full backdrop-blur-md text-white flex items-center justify-center transition-all border ${
+   891→                    torchActive
+   892→                      ? 'bg-amber-500/60 border-amber-400/50 hover:bg-amber-500/80'
+   893→                      : 'bg-black/60 border-white/10 hover:bg-black/80'
+   894→                  } active:scale-90`}
+   895→                  aria-label={torchActive ? 'Turn off torch' : 'Turn on torch'}
+   896→                >
+   897→                  {torchActive ? <FlashlightOff className="h-5 w-5" /> : <Flashlight className="h-5 w-5" />}
+   898→                </button>
+   899→              )}
+   900→
+   901→              {/* Flip camera */}
+   902→              <button
+   903→                onClick={handleFlipCamera}
+   904→                className="h-12 w-12 rounded-full bg-black/60 backdrop-blur-md text-white flex items-center justify-center hover:bg-black/80 active:scale-90 transition-all border border-white/10"
+   905→                aria-label="Switch camera"
+   906→              >
+   907→                <SwitchCamera className="h-5 w-5" />
+   908→              </button>
+   909→
+   910→              {/* Stop scanning */}
+   911→              <button
+   912→                onClick={handleStopScanning}
+   913→                className="h-12 w-12 rounded-full bg-red-500/70 backdrop-blur-md text-white flex items-center justify-center hover:bg-red-500/90 active:scale-90 transition-all border border-red-400/30"
+   914→                aria-label="Stop scanning"
+   915→              >
+   916→                <X className="h-5 w-5" />
+   917→              </button>
+   918→            </div>
+   919→          </div>
+   920→        </>
+   921→      )}
+   922→
+   923→      {/* Camera error overlay — same design as idle state with error styling */}
+   924→      {cameraError && (
+   925→        <div
+   926→          className="absolute inset-0 flex flex-col items-center justify-center
+   927→            p-3 sm:p-5 rounded-2xl border-2 border-dashed
+   928→            border-red-300/50 bg-red-50/80 dark:bg-red-950/20 text-center z-30"
+   929→          role="alert"
+   930→          aria-live="assertive"
+   931→        >
+   932→          <div className="flex flex-col items-center gap-1.5 relative z-10">
+   933→            {/* Error icon */}
+   934→            <div className="relative">
+   935→              <div className="h-8 w-10 sm:h-9 sm:w-11 rounded-md flex items-center justify-center
+   936→                bg-red-100 dark:bg-red-900/40 border border-red-200 dark:border-red-800/50">
+   937→                <AlertTriangle className="h-4 w-4 sm:h-4.5 sm:w-4.5 text-red-500 dark:text-red-400" />
+   938→              </div>
+   939→              <div className="absolute -top-1 -right-1 h-4 w-4 sm:h-[18px] sm:w-[18px] rounded-full flex items-center justify-center shadow-sm
+   940→                bg-red-500 shadow-red-500/20">
+   941→                <X className="h-2 w-2 sm:h-2.5 sm:w-2.5 text-white" />
+   942→              </div>
+   943→            </div>
+   944→
+   945→            <div className="text-center">
+   946→              <p className="text-xs sm:text-sm font-bold text-foreground leading-snug">
+   947→                Camera Unavailable
+   948→              </p>
+   949→              <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-1 max-w-xs leading-relaxed">{cameraError}</p>
+   950→              <div className="flex items-center justify-center gap-2 mt-2">
+   951→                <Button
+   952→                  variant="outline"
+   953→                  size="sm"
+   954→                  onClick={startCamera}
+   955→                  className="gap-2 text-xs"
+   956→                  aria-label="Retry camera"
+   957→                >
+   958→                  <RotateCcw className="h-3.5 w-3.5" /> Retry
+   959→                </Button>
+   960→                <Button
+   961→                  variant="outline"
+   962→                  size="sm"
+   963→                  onClick={() => useScannerStore.getState().setMethod('upload')}
+   964→                  className="gap-2 text-emerald-600 dark:text-emerald-400 border-emerald-400/30 hover:bg-emerald-400/10 text-xs"
+   965→                  aria-label="Switch to image upload"
+   966→                >
+   967→                  <ImageIcon className="h-3.5 w-3.5" /> Upload Instead
+   968→                </Button>
+   969→              </div>
+   970→            </div>
+   971→          </div>
+   972→        </div>
+   973→      )}
+   974→    </div>
+   975→  );
+   976→}
+   977→
+   978→// ─── Upload Scanner ────────────────────────────────────────────────────────
+   979→
+   980→function UploadScanner() {
+   981→  const fileInputRef = useRef<HTMLInputElement>(null);
+   982→  const [processing, setProcessing] = useState(false);
+   983→  const [dragActive, setDragActive] = useState(false);
+   984→
+   985→  // Individual store selectors for the render path
+   986→  const setError = useScannerStore((s) => s.setError);
+   987→  const error = useScannerStore((s) => s.error);
+   988→
+   989→  const processImage = useCallback(async (file: File) => {
+   990→    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+   991→      useScannerStore.getState().setError('Unsupported file type. Please upload a PNG, JPG, WebP, GIF, or BMP image.');
+   992→      return;
+   993→    }
+   994→    if (file.size > MAX_FILE_SIZE) {
+   995→      useScannerStore.getState().setError(`File too large. Maximum size is ${Math.round(MAX_FILE_SIZE / 1024 / 1024)}MB.`);
+   996→      return;
+   997→    }
+   998→    if (file.size === 0) {
+   999→      useScannerStore.getState().setError('Empty file. Please select a valid image.');
+  1000→      return;
+  1001→    }
+  1002→
+  1003→    setProcessing(true);
+  1004→    useScannerStore.getState().setError(null);
+  1005→
+  1006→    let objectUrl: string | null = null;
+  1007→
+  1008→    try {
+  1009→      const img = new Image();
+  1010→      objectUrl = URL.createObjectURL(file);
+  1011→
+  1012→      await new Promise<void>((resolve, reject) => {
+  1013→        img.onload = () => resolve();
+  1014→        img.onerror = () => reject(new Error(
+  1015→          'Failed to load image. The file may be corrupted, or a non-image file may have been renamed with an image extension.'
+  1016→        ));
+  1017→        img.src = objectUrl;
+  1018→      });
+  1019→
+  1020→      // PENTEST FIX 1.1: Decompression Bomb Defense (v2 — Smarter threshold)
+  1021→      // Check decompressed dimensions BEFORE allocating canvas memory.
+  1022→      //
+  1023→      // v1 bug: The old check rejected images where pixelArea > 16.7M (2048²×4),
+  1024→      // which blocked valid 8192×8192 images (67M pixels) from modern phones.
+  1025→      // The downscaleImage function can handle these just fine.
+  1026→      //
+  1027→      // v2 fix: Only reject truly dangerous images:
+  1028→      //   - Invalid dimensions (≤0)
+  1029→      //   - Either dimension > 16384 (browser canvas limit on most devices)
+  1030→      //   - Suspiciously small file size for huge pixel count (decompression bomb)
+  1031→      //     e.g., a 50KB file that decompresses to 16000×16000 = 1GB RAM
+  1032→      const pixelArea = img.naturalWidth * img.naturalHeight;
+  1033→      const ABSOLUTE_MAX_DIM = 16384; // Browser canvas hard limit
+  1034→      const SUSPICIOUS_RATIO = 0.5; // < 0.5 bytes per pixel = likely bomb
+  1035→      const minExpectedBytes = pixelArea * SUSPICIOUS_RATIO;
+  1036→
+  1037→      if (img.naturalWidth <= 0 || img.naturalHeight <= 0) {
+  1038→        throw new Error('Invalid image dimensions. The file may be corrupted.');
+  1039→      }
+  1040→      if (img.naturalWidth > ABSOLUTE_MAX_DIM || img.naturalHeight > ABSOLUTE_MAX_DIM) {
+  1041→        throw new Error(
+  1042→          `Image dimensions too large (${img.naturalWidth}×${img.naturalHeight}). ` +
+  1043→          `Maximum supported dimension is ${ABSOLUTE_MAX_DIM}px. ` +
+  1044→          `This may be a decompression bomb — the file is small but expands to an enormous image.`
+  1045→        );
+  1046→      }
+  1047→      if (file.size < minExpectedBytes && pixelArea > 4_000_000) {
+  1048→        throw new Error(
+  1049→          `Image dimensions too large (${img.naturalWidth}×${img.naturalHeight}). ` +
+  1050→          `The file size (${(file.size / 1024).toFixed(0)}KB) is suspiciously small for ${pixelArea.toLocaleString()} pixels. ` +
+  1051→          `This may be a decompression bomb.`
+  1052→        );
+  1053→      }
+  1054→
+  1055→      // Downscale if image is too large (prevents OOM)
+  1056→      // VECTOR 1: downscaleImage now returns ctx directly (or null if canvas is blank)
+  1057→      const { canvas, width, height, ctx } = downscaleImage(img, MAX_IMAGE_DIMENSION);
+  1058→      if (!ctx) {
+  1059→        throw new Error(
+  1060→          'Canvas not available or image appears blank. This may be a browser timing issue — ' +
+  1061→          'the image may not have fully decoded before scanning. Please try again.'
+  1062→        );
+  1063→      }
+  1064→
+  1065→      const imageData = ctx.getImageData(0, 0, width, height);
+  1066→
+  1067→      // Scan via worker pool — async, non-blocking, multi-format
+  1068→      const results = await getScannerPool().scan(imageData, width, height, true);
+  1069→
+  1070→      if (results.length > 0) {
+  1071→        // Use getState() for the freshest action
+  1072→        useScannerStore.getState().addDecodedResults(results, 'upload');
+  1073→        return;
+  1074→      }
+  1075→
+  1076→      useScannerStore.getState().setError('No barcode or QR code found in this image. Try a clearer image with better contrast and lighting.');
+  1077→    } catch (err: unknown) {
+  1078→      const message = err instanceof Error ? err.message : 'Failed to process image.';
+  1079→      useScannerStore.getState().setError(message);
+  1080→    } finally {
+  1081→      if (objectUrl) URL.revokeObjectURL(objectUrl);
+  1082→      setProcessing(false);
+  1083→    }
+  1084→  }, []);
+  1085→
+  1086→  const handleFileSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+  1087→    const file = e.target.files?.[0];
+  1088→    if (file) processImage(file);
+  1089→    e.target.value = ''; // Reset so same file can be re-selected
+  1090→  }, [processImage]);
+  1091→
+  1092→  const handleDrop = useCallback((e: React.DragEvent) => {
+  1093→    e.preventDefault();
+  1094→    e.stopPropagation();
+  1095→    setDragActive(false);
+  1096→    const file = e.dataTransfer.files?.[0];
+  1097→    if (file && ALLOWED_IMAGE_TYPES.includes(file.type)) {
+  1098→      processImage(file);
+  1099→    } else if (file) {
+  1100→      useScannerStore.getState().setError('Please drop a PNG, JPG, WebP, GIF, or BMP image.');
+  1101→    }
+  1102→  }, [processImage]);
+  1103→
+  1104→  const handleDragOver = useCallback((e: React.DragEvent) => {
+  1105→    e.preventDefault();
+  1106→    e.stopPropagation();
+  1107→    setDragActive(true);
+  1108→  }, []);
+  1109→
+  1110→  const handleDragLeave = useCallback((e: React.DragEvent) => {
+  1111→    e.preventDefault();
+  1112→    e.stopPropagation();
+  1113→    setDragActive(false);
+  1114→  }, []);
+  1115→
+  1116→  // ─── Paste from clipboard ──────────────────────────────────────────────
+  1117→  useEffect(() => {
+  1118→    const handlePaste = (e: ClipboardEvent) => {
+  1119→      if (processing) return;
+  1120→      const items = e.clipboardData?.items;
+  1121→      if (!items) return;
+  1122→      for (const item of Array.from(items)) {
+  1123→        if (item.type.startsWith('image/')) {
+  1124→          e.preventDefault();
+  1125→          const file = item.getAsFile();
+  1126→          if (file) processImage(file);
+  1127→          return;
+  1128→        }
+  1129→      }
+  1130→    };
+  1131→    document.addEventListener('paste', handlePaste);
+  1132→    return () => document.removeEventListener('paste', handlePaste);
+  1133→  }, [processing, processImage]);
+  1134→
+  1135→  return (
+  1136→    <div className="w-full h-full flex flex-col items-center justify-center relative">
+  1137→      {/* Upload drop zone — fills the entire aspect-[4/3] container */}
+  1138→      <div
+  1139→        onDragOver={handleDragOver}
+  1140→        onDragLeave={handleDragLeave}
+  1141→        onDrop={handleDrop}
+  1142→        onClick={() => !processing && fileInputRef.current?.click()}
+  1143→        className={`
+  1144→          absolute inset-0 flex flex-col items-center justify-center gap-2
+  1145→          cursor-pointer transition-all duration-300 p-3 sm:p-5
+  1146→          rounded-2xl border-2 border-dashed
+  1147→          ${processing ? 'pointer-events-none cursor-wait' : ''}
+  1148→          ${dragActive
+  1149→            ? 'border-emerald-400 bg-emerald-50/80 dark:bg-emerald-950/20'
+  1150→            : 'border-muted-foreground/25 bg-muted/20 hover:border-emerald-400/60 hover:bg-emerald-50/30 dark:bg-muted/10 dark:hover:border-emerald-500/40 dark:hover:bg-emerald-950/10'
+  1151→          }
+  1152→        `}
+  1153→        role="button"
+  1154→        tabIndex={0}
+  1155→        aria-label="Upload QR code image"
+  1156→        onKeyDown={(e) => {
+  1157→          if (e.key === 'Enter' || e.key === ' ') {
+  1158→            e.preventDefault();
+  1159→            fileInputRef.current?.click();
+  1160→          }
+  1161→        }}
+  1162→      >
+  1163→        {processing ? (
+  1164→          <div className="flex flex-col items-center gap-3 relative z-10">
+  1165→            <div className="h-8 w-8 rounded-lg border-[2px] border-muted-foreground/15 border-t-emerald-500 animate-spin" />
+  1166→            <div className="text-center">
+  1167→              <p className="text-[11px] font-bold text-foreground">Scanning...</p>
+  1168→              <p className="text-[8px] text-muted-foreground mt-0.5">Analyzing for codes</p>
+  1169→            </div>
+  1170→          </div>
+  1171→        ) : (
+  1172→          <div className="flex flex-col items-center gap-1.5 relative z-10">
+  1173→            {/* Folder + Upload Arrow Icon */}
+  1174→            <motion.div
+  1175→              animate={dragActive ? { y: [0, -3, 0], scale: 1.05 } : { y: 0, scale: 1 }}
+  1176→              transition={dragActive ? { duration: 0.6, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.2 }}
+  1177→              className="relative"
+  1178→            >
+  1179→              {/* Folder body */}
+  1180→              <div className={`h-8 w-10 sm:h-9 sm:w-11 rounded-md flex items-center justify-center transition-all duration-200 ${
+  1181→                dragActive
+  1182→                  ? 'bg-amber-400 shadow-lg shadow-amber-500/30'
+  1183→                  : 'bg-amber-100 dark:bg-amber-900/40 border border-amber-200 dark:border-amber-800/50'
+  1184→              }`}>
+  1185→                <svg width="18" height="14" viewBox="0 0 28 24" fill="none" className="sm:w-5 sm:h-4">
+  1186→                  {/* Folder shape */}
+  1187→                  <path d="M2 4C2 2.89543 2.89543 2 4 2H10L12 5H24C25.1046 5 26 5.89543 26 7V20C26 21.1046 25.1046 22 24 22H4C2.89543 22 2 21.1046 2 20V4Z" className={dragActive ? 'fill-amber-600' : 'fill-amber-400 dark:fill-amber-600'} />
+  1188→                  <path d="M2 8H26V20C26 21.1046 25.1046 22 24 22H4C2.89543 22 2 21.1046 2 20V8Z" className={dragActive ? 'fill-amber-500' : 'fill-amber-300 dark:fill-amber-700'} />
+  1189→                </svg>
+  1190→              </div>
+  1191→              {/* Green upload arrow overlay */}
+  1192→              <div className={`absolute -top-1 -right-1 h-4 w-4 sm:h-[18px] sm:w-[18px] rounded-full flex items-center justify-center shadow-sm transition-colors duration-200 ${
+  1193→                dragActive
+  1194→                  ? 'bg-emerald-500 shadow-emerald-500/40'
+  1195→                  : 'bg-emerald-500 shadow-emerald-500/20'
+  1196→              }`}>
+  1197→                <Upload className="h-2 w-2 sm:h-2.5 sm:w-2.5 text-white" />
+  1198→              </div>
+  1199→            </motion.div>
+  1200→
+  1201→            <div className="text-center">
+  1202→              {/* Main headline */}
+  1203→              <p className="text-xs sm:text-sm font-bold text-foreground leading-snug">
+  1204→                {dragActive ? 'Drop QR image here' : 'Drop QR image here, or browse'}
+  1205→              </p>
+  1206→              {/* Paste shortcut line */}
+  1207→              <div className="flex items-center justify-center gap-1 mt-1 text-[10px] sm:text-[11px] text-muted-foreground">
+  1208→                <span>or paste</span>
+  1209→                <kbd className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">
+  1210→                  Ctrl
+  1211→                </kbd>
+  1212→                <span className="text-muted-foreground/60">/</span>
+  1213→                <kbd className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">
+  1214→                  ⌘
+  1215→                </kbd>
+  1216→                <span className="text-muted-foreground/60">+</span>
+  1217→                <kbd className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">
+  1218→                  V
+  1219→                </kbd>
+  1220→              </div>
+  1221→              {/* Supporting text */}
+  1222→              <p className="text-[8px] sm:text-[9px] text-muted-foreground/70 mt-1">
+  1223→                Screenshots, photos & QR images
+  1224→              </p>
+  1225→            </div>
+  1226→          </div>
+  1227→        )}
+  1228→
+  1229→        <input
+  1230→          ref={fileInputRef}
+  1231→          type="file"
+  1232→          accept=".png,.jpg,.jpeg,.webp,.gif,.bmp"
+  1233→          onChange={handleFileSelect}
+  1234→          className="hidden"
+  1235→          aria-hidden="true"
+  1236→        />
+  1237→      </div>
+  1238→
+  1239→      {/* Error message — overlaid at bottom of container */}
+  1240→      <AnimatePresence>
+  1241→        {error && (
+  1242→          <motion.div
+  1243→            initial={{ opacity: 0, y: 8 }}
+  1244→            animate={{ opacity: 1, y: 0 }}
+  1245→            exit={{ opacity: 0, y: -8 }}
+  1246→            className="absolute bottom-3 left-3 right-3 z-20"
+  1247→          >
+  1248→            <div
+  1249→              role="alert"
+  1250→              aria-live="assertive"
+  1251→              className="p-3 rounded-xl bg-red-50/95 dark:bg-red-950/90 backdrop-blur-sm border border-red-200 dark:border-red-800/30 flex items-start gap-2.5"
+  1252→            >
+  1253→              <XCircle className="h-4 w-4 text-red-500 shrink-0 mt-0.5" />
+  1254→              <div className="min-w-0">
+  1255→                <p className="text-xs font-medium text-red-600 dark:text-red-400">{error}</p>
+  1256→              </div>
+  1257→            </div>
+  1258→          </motion.div>
+  1259→        )}
+  1260→      </AnimatePresence>
+  1261→    </div>
+  1262→  );
+  1263→}
+  1264→
+  1265→// ─── Scan Result Panel ────────────────────────────────────────────────────
+  1266→
+  1267→function ScanResultPanel({ result, onScanAgain }: { result: ScanResult; onScanAgain: () => void }) {
+  1268→  const [copied, setCopied] = useState(false);
+  1269→  const parsed = parseContent(result);
+  1270→
+  1271→  const handleCopy = async () => {
+  1272→    // Copy ORIGINAL unmasked content so user gets real data
+  1273→    const success = await safeCopyToClipboard(result.content);
+  1274→    if (success) {
+  1275→      setCopied(true);
+  1276→      toast.success('Copied to clipboard!');
+  1277→      setTimeout(() => setCopied(false), 2000);
+  1278→    } else {
+  1279→      toast.error('Failed to copy. Please copy manually.');
+  1280→    }
+  1281→  };
+  1282→
+  1283→  const handleOpen = () => {
+  1284→    if (parsed.link) {
+  1285→      const safeUrl = getSafeUrl(parsed.link);
+  1286→      if (safeUrl) {
+  1287→        window.open(safeUrl, '_blank', 'noopener,noreferrer');
+  1288→      } else {
+  1289→        toast.error('This URL may be unsafe and cannot be opened.');
+  1290→      }
+  1291→    }
+  1292→  };
+  1293→
+  1294→  const handleShare = async () => {
+  1295→    if (navigator.share) {
+  1296→      try {
+  1297→        await navigator.share({
+  1298→          title: 'QR Scan Result',
+  1299→          text: result.content,
+  1300→          ...(parsed.link ? { url: parsed.link } : {}),
+  1301→        });
+  1302→      } catch {
+  1303→        // User cancelled share — not an error
+  1304→      }
+  1305→    } else {
+  1306→      handleCopy();
+  1307→    }
+  1308→  };
+  1309→
+  1310→  const methodLabel = result.method === 'camera' ? '📷 Camera' : result.method === 'bulk' ? '📦 Bulk' : '📁 Upload';
+  1311→
+  1312→  return (
+  1313→    <motion.div
+  1314→      initial={{ opacity: 0, scale: 0.95, y: 20 }}
+  1315→      animate={{ opacity: 1, scale: 1, y: 0 }}
+  1316→      transition={{ type: 'spring', stiffness: 300, damping: 25 }}
+  1317→      className="w-full max-w-sm mx-auto"
+  1318→      role="status"
+  1319→      aria-live="polite"
+  1320→    >
+  1321→      {/* Success header */}
+  1322→      <div className="flex items-center gap-3 mb-4">
+  1323→        <motion.div
+  1324→          initial={{ scale: 0 }}
+  1325→          animate={{ scale: 1 }}
+  1326→          transition={{ type: 'spring', delay: 0.1 }}
+  1327→          className="h-11 w-11 rounded-xl bg-emerald-100 dark:bg-emerald-950/40 flex items-center justify-center"
+  1328→        >
+  1329→          <Check className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+  1330→        </motion.div>
+  1331→        <div className="min-w-0">
+  1332→          <h3 className="text-base font-bold text-foreground">Code Scanned!</h3>
+  1333→          <p className="text-[10px] text-muted-foreground">
+  1334→            {getTypeLabel(result.type, result.format)} · {methodLabel} · {new Date(result.timestamp).toLocaleTimeString()}
+  1335→          </p>
+  1336→        </div>
+  1337→      </div>
+  1338→
+  1339→      {/* Main result card */}
+  1340→      <div className="p-4 rounded-2xl border border-border/60 bg-card shadow-lg">
+  1341→        {/* Type + label + format badge */}
+  1342→        <div className="flex items-start gap-3 mb-3">
+  1343→          <div className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 ${getTypeColor(result.type)}`}>
+  1344→            {getTypeIcon(result.type, 18)}
+  1345→          </div>
+  1346→          <div className="min-w-0 flex-1">
+  1347→            <div className="flex items-center gap-1.5 mb-1 flex-wrap">
+  1348→              <Badge variant="secondary" className="text-[9px]">{getTypeLabel(result.type)}</Badge>
+  1349→              {result.format && result.format !== 'UNKNOWN' && (
+  1350→                <Badge variant="outline" className="text-[9px] gap-0.5 border-emerald-400/40 text-emerald-600 dark:text-emerald-400">
+  1351→                  <Layers className="h-2.5 w-2.5" />
+  1352→                  {getFormatLabel(result.format)}
+  1353→                </Badge>
+  1354→              )}
+  1355→            </div>
+  1356→            <p className="text-sm font-bold text-foreground truncate">{parsed.label}</p>
+  1357→          </div>
+  1358→        </div>
+  1359→
+  1360→        {/* Content — PII-masked for display, original for copy */}
+  1361→        <div className="p-3 rounded-xl bg-muted/50 border border-border/30 mb-3 max-h-32 overflow-y-auto">
+  1362→          <p className="text-[11px] text-foreground break-all leading-relaxed font-mono whitespace-pre-wrap select-all">
+  1363→            {maskSensitiveData(sanitizeContent(result.content))}
+  1364→          </p>
+  1365→        </div>
+  1366→
+  1367→        {/* Action buttons */}
+  1368→        <div className="grid grid-cols-2 gap-2">
+  1369→          <Button variant="outline" onClick={handleCopy} className="gap-1.5 text-xs h-9">
+  1370→            {copied ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
+  1371→            {copied ? 'Copied!' : 'Copy'}
+  1372→          </Button>
+  1373→          {parsed.link && (
+  1374→            <Button variant="outline" onClick={handleOpen} className="gap-1.5 text-xs h-9">
+  1375→              <ExternalLink className="h-3.5 w-3.5" /> Open
+  1376→            </Button>
+  1377→          )}
+  1378→          <Button variant="outline" onClick={handleShare} className="gap-1.5 text-xs h-9">
+  1379→            <Share2 className="h-3.5 w-3.5" /> Share
+  1380→          </Button>
+  1381→          <Button onClick={onScanAgain} className="gap-1.5 text-xs h-9 bg-emerald-600 hover:bg-emerald-700 text-white">
+  1382→            <Scan className="h-3.5 w-3.5" /> Scan Again
+  1383→          </Button>
+  1384→        </div>
+  1385→      </div>
+  1386→    </motion.div>
+  1387→  );
+  1388→}
+  1389→
+  1390→// ─── Scan History Panel ────────────────────────────────────────────────────
+  1391→
+  1392→function ScanHistoryPanel() {
+  1393→  const history = useScannerStore((s) => s.history);
+  1394→  const removeFromHistory = useScannerStore((s) => s.removeFromHistory);
+  1395→  const clearHistory = useScannerStore((s) => s.clearHistory);
+  1396→  const historyOpen = useScannerStore((s) => s.historyOpen);
+  1397→  const setHistoryOpen = useScannerStore((s) => s.setHistoryOpen);
+  1398→  const exportToCSV = useScannerStore((s) => s.exportToCSV);
+  1399→  const exportToJSON = useScannerStore((s) => s.exportToJSON);
+  1400→  const [expanded, setExpanded] = useState(false);
+  1401→
+  1402→  if (history.length === 0) return null;
+  1403→
+  1404→  const displayed = expanded ? history : history.slice(0, 5);
+  1405→
+  1406→  return (
+  1407→    <div className="w-full">
+  1408→      {/* Header with toggle and actions */}
+  1409→      <div className="flex items-center justify-between mb-2">
+  1410→        <button
+  1411→          onClick={() => setHistoryOpen(!historyOpen)}
+  1412→          aria-expanded={historyOpen}
+  1413→          aria-controls="scan-history-panel"
+  1414→          className="flex items-center gap-1.5 hover:opacity-80 transition-opacity"
+  1415→        >
+  1416→          <History className="h-3.5 w-3.5 text-muted-foreground" />
+  1417→          <span className="text-[11px] font-bold text-foreground">History</span>
+  1418→          <Badge variant="secondary" className="text-[9px] px-1.5 py-0">{history.length}</Badge>
+  1419→          <ChevronDown className={`h-3 w-3 text-muted-foreground transition-transform ${historyOpen ? 'rotate-180' : ''}`} />
+  1420→        </button>
+  1421→        <div className="flex items-center gap-1">
+  1422→          <button
+  1423→            onClick={exportToCSV}
+  1424→            className="h-6 w-6 rounded flex items-center justify-center hover:bg-muted transition-colors"
+  1425→            aria-label="Export as CSV"
+  1426→            title="Export CSV"
+  1427→          >
+  1428→            <FileSpreadsheet className="h-3 w-3 text-muted-foreground" />
+  1429→          </button>
+  1430→          <button
+  1431→            onClick={exportToJSON}
+  1432→            className="h-6 w-6 rounded flex items-center justify-center hover:bg-muted transition-colors"
+  1433→            aria-label="Export as JSON"
+  1434→            title="Export JSON"
+  1435→          >
+  1436→            <Braces className="h-3 w-3 text-muted-foreground" />
+  1437→          </button>
+  1438→          {history.length > 0 && (
+  1439→            <button
+  1440→              onClick={(e) => { e.stopPropagation(); clearHistory(); }}
+  1441→              className="flex items-center gap-1 text-[10px] text-muted-foreground hover:text-destructive transition-colors px-1.5 py-0.5 rounded hover:bg-destructive/10"
+  1442→            >
+  1443→              <Trash2 className="h-3 w-3" /> Clear
+  1444→            </button>
+  1445→          )}
+  1446→        </div>
+  1447→      </div>
+  1448→
+  1449→      {/* ── Design File (Save / Load JSON) ──
+  1450→          Universal shared component — saves scanner session settings as a
+  1451→          re-loadable .json file. 100% browser-based, zero server calls. */}
+  1452→      <DesignJsonButtons
+  1453→        store={useScannerStore}
+  1454→        filename="qrforge-scanner"
+  1455→        label="Scanner"
+  1456→        className="grid grid-cols-2 gap-1 sm:gap-1.5"
+  1457→      />
+  1458→
+  1459→      <AnimatePresence>
+  1460→        {historyOpen && (
+  1461→          <motion.div
+  1462→            id="scan-history-panel"
+  1463→            initial={{ height: 0, opacity: 0 }}
+  1464→            animate={{ height: 'auto', opacity: 1 }}
+  1465→            exit={{ height: 0, opacity: 0 }}
+  1466→            transition={{ duration: 0.2 }}
+  1467→            className="overflow-hidden"
+  1468→          >
+  1469→            <div className="space-y-0.5 max-h-40 overflow-y-auto" style={{ scrollbarWidth: 'thin' }}>
+  1470→              {displayed.map((entry) => {
+  1471→                const parsed = parseContent(entry);
+  1472→                return (
+  1473→                  <div
+  1474→                    key={entry.id}
+  1475→                    className="flex items-center gap-2 p-2 rounded-lg hover:bg-muted/50 transition-colors group"
+  1476→                  >
+  1477→                    <div className={`h-7 w-7 rounded-lg flex items-center justify-center shrink-0 ${getTypeColor(entry.type)}`}>
+  1478→                      {getTypeIcon(entry.type, 12)}
+  1479→                    </div>
+  1480→                    <div className="min-w-0 flex-1">
+  1481→                      <p className="text-[11px] font-semibold text-foreground truncate">{parsed.label}</p>
+  1482→                      <p className="text-[9px] text-muted-foreground">
+  1483→                        {getTypeLabel(entry.type, entry.format)} · {new Date(entry.timestamp).toLocaleTimeString()}
+  1484→                      </p>
+  1485→                    </div>
+  1486→                    {entry.format && entry.format !== 'QR_CODE' && entry.format !== 'UNKNOWN' && (
+  1487→                      <Badge variant="outline" className="text-[8px] px-1 py-0 h-4 shrink-0 border-emerald-400/30 text-emerald-600 dark:text-emerald-400">
+  1488→                        {getFormatLabel(entry.format)}
+  1489→                      </Badge>
+  1490→                    )}
+  1491→                    <div className="flex items-center gap-0.5 shrink-0">
+  1492→                      <button
+  1493→                        onClick={async () => {
+  1494→                          const ok = await safeCopyToClipboard(entry.content);
+  1495→                          toast[ok ? 'success' : 'error'](ok ? 'Copied!' : 'Copy failed');
+  1496→                        }}
+  1497→                        className="h-7 w-7 rounded flex items-center justify-center
+  1498→                          opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100
+  1499→                          focus:opacity-100 hover:bg-muted transition-all"
+  1500→                        aria-label="Copy content"
+  1501→                      >
+  1502→                        <Copy className="h-3 w-3" />
+  1503→                      </button>
+  1504→                      <button
+  1505→                        onClick={() => removeFromHistory(entry.id)}
+  1506→                        className="h-7 w-7 rounded flex items-center justify-center
+  1507→                          opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100
+  1508→                          focus:opacity-100 hover:bg-destructive/10 hover:text-destructive transition-all"
+  1509→                        aria-label="Remove from history"
+  1510→                      >
+  1511→                        <X className="h-3 w-3" />
+  1512→                      </button>
+  1513→                    </div>
+  1514→                  </div>
+  1515→                );
+  1516→              })}
+  1517→            </div>
+  1518→            {history.length > 5 && !expanded && (
+  1519→              <button
+  1520→                onClick={() => setExpanded(true)}
+  1521→                className="w-full mt-1 text-[10px] text-muted-foreground hover:text-foreground py-1 transition-colors"
+  1522→              >
+  1523→                Show all {history.length} scans
+  1524→              </button>
+  1525→            )}
+  1526→          </motion.div>
+  1527→        )}
+  1528→      </AnimatePresence>
+  1529→    </div>
+  1530→  );
+  1531→}
+  1532→
+  1533→// ─── Main Scanner App — Full Landing Page with Scanner Tool ────────────────
+  1534→
+  1535→export function ScannerApp() {
+  1536→  const method = useScannerStore((s) => s.method);
+  1537→  const setMethod = useScannerStore((s) => s.setMethod);
+  1538→  const status = useScannerStore((s) => s.status);
+  1539→  const setStatus = useScannerStore((s) => s.setStatus);
+  1540→  const currentResult = useScannerStore((s) => s.currentResult);
+  1541→  const setCurrentResult = useScannerStore((s) => s.setCurrentResult);
+  1542→  const setError = useScannerStore((s) => s.setError);
+  1543→  const scanCount = useScannerStore((s) => s.scanCount);
+  1544→  const flashActive = useScannerStore((s) => s.flashActive);
+  1545→  const [faqOpen, setFaqOpen] = useState<string | undefined>(undefined);
+  1546→
+  1547→  // Terminate worker pool when scanner app unmounts
+  1548→  useEffect(() => {
+  1549→    return () => {
+  1550→      getScannerPool().terminate();
+  1551→    };
+  1552→  }, []);
+  1553→
+  1554→  const handleScanAgain = useCallback(() => {
+  1555→    setCurrentResult(null);
+  1556→    setError(null);
+  1557→    setStatus('idle');
+  1558→  }, [setCurrentResult, setError, setStatus]);
+  1559→
+  1560→  const handleMethodChange = useCallback((newMethod: ScanMethod) => {
+  1561→    setMethod(newMethod);
+  1562→    setError(null);
+  1563→    setStatus('idle');
+  1564→  }, [setMethod, setError, setStatus]);
+  1565→
+  1566→  return (
+  1567→    <main itemScope itemType="https://schema.org/WebApplication" className="w-full">
+  1568→      <meta itemProp="name" content="QRForge PRO Scanner" />
+  1569→      <meta itemProp="applicationCategory" content="UtilitiesApplication" />
+  1570→      <meta itemProp="operatingSystem" content="Any" />
+  1571→      <h1 className="sr-only" itemProp="name">Enterprise QR Code & Barcode Scanner</h1>
+  1572→      <h2 className="sr-only">Scan Multiple QR Codes at Once — 100% Browser-Based</h2>
+  1573→      <h3 className="sr-only">Secure Zero-Trust Scanning: No images leave your device</h3>
+  1574→
+  1575→      {/* Flash effect on successful scan */}
+  1576→      <AnimatePresence>
+  1577→        {flashActive && (
+  1578→          <motion.div
+  1579→            initial={{ opacity: 0.6 }}
+  1580→            animate={{ opacity: 0 }}
+  1581→            exit={{ opacity: 0 }}
+  1582→            transition={{ duration: 0.4 }}
+  1583→            className="fixed inset-0 z-[100] bg-emerald-400 pointer-events-none"
+  1584→          />
+  1585→        )}
+  1586→      </AnimatePresence>
+  1587→
+  1588→      {/* ═══════════════════════════════════════════════════════════════════════ */}
+  1589→      {/* SECTION A: Scanner Tool Area                                            */}
+  1590→      {/* ═══════════════════════════════════════════════════════════════════════ */}
+  1591→      <section className="px-4 sm:px-6 pt-3 sm:pt-5 pb-3">
+  1592→        <div className="max-w-lg mx-auto">
+  1593→          {/* Scanner Title */}
+  1594→          <div className="text-center mb-3">
+  1595→            <div className="inline-flex items-center gap-1.5 mb-1.5">
+  1596→              <div className="h-6 w-6 rounded-md bg-gradient-to-br from-emerald-500 to-emerald-600 flex items-center justify-center shadow-sm shadow-emerald-500/20">
+  1597→                <Scan className="h-3 w-3 text-white" />
+  1598→              </div>
+  1599→              <h2 className="text-sm sm:text-base font-extrabold text-foreground tracking-tight">
+  1600→                QR & Barcode Scanner
+  1601→              </h2>
+  1602→            </div>
+  1603→            <p className="text-[10px] sm:text-[11px] text-muted-foreground max-w-sm mx-auto">
+  1604→              Scan any QR code or barcode — upload, camera, or batch-process.
+  1605→            </p>
+  1606→            <div className="flex justify-center mt-2.5">
+  1607→              <UploadJsonButton
+  1608→                store={useScannerStore}
+  1609→                label="Scanner"
+  1610→                size="sm"
+  1611→                className="text-[11px] sm:text-xs"
+  1612→              />
+  1613→            </div>
+  1614→          </div>
+  1615→
+  1616→          {/* Scan result overlay — appears over scanner area */}
+  1617→          <AnimatePresence>
+  1618→            {currentResult && (
+  1619→              <motion.div
+  1620→                key="result"
+  1621→                initial={{ opacity: 0, y: 12 }}
+  1622→                animate={{ opacity: 1, y: 0 }}
+  1623→                exit={{ opacity: 0, y: -12 }}
+  1624→                transition={{ duration: 0.2 }}
+  1625→                className="mb-4"
+  1626→              >
+  1627→                <div className="flex items-start justify-center">
+  1628→                  <ScanResultPanel result={currentResult} onScanAgain={handleScanAgain} />
+  1629→                </div>
+  1630→              </motion.div>
+  1631→            )}
+  1632→          </AnimatePresence>
+  1633→
+  1634→          {/* Scanner Container — consistent size for all modes */}
+  1635→          {!currentResult && (
+  1636→            <div className="rounded-2xl overflow-hidden relative aspect-[7/4] shadow-lg shadow-black/5 dark:shadow-black/10 bg-card border-0">
+  1637→              <AnimatePresence mode="wait">
+  1638→                {method === 'upload' && (
+  1639→                  <motion.div
+  1640→                    key="upload"
+  1641→                    initial={{ opacity: 0 }}
+  1642→                    animate={{ opacity: 1 }}
+  1643→                    exit={{ opacity: 0 }}
+  1644→                    transition={{ duration: 0.15 }}
+  1645→                    className="absolute inset-0"
+  1646→                  >
+  1647→                    <UploadScanner />
+  1648→                  </motion.div>
+  1649→                )}
+  1650→                {method === 'camera' && (
+  1651→                  <motion.div
+  1652→                    key="camera"
+  1653→                    initial={{ opacity: 0 }}
+  1654→                    animate={{ opacity: 1 }}
+  1655→                    exit={{ opacity: 0 }}
+  1656→                    transition={{ duration: 0.15 }}
+  1657→                    className="absolute inset-0"
+  1658→                  >
+  1659→                    <CameraScanner />
+  1660→                  </motion.div>
+  1661→                )}
+  1662→                {method === 'bulk' && (
+  1663→                  <motion.div
+  1664→                    key="bulk"
+  1665→                    initial={{ opacity: 0 }}
+  1666→                    animate={{ opacity: 1 }}
+  1667→                    exit={{ opacity: 0 }}
+  1668→                    transition={{ duration: 0.15 }}
+  1669→                    className="absolute inset-0"
+  1670→                  >
+  1671→                    <BulkScanner onMethodChange={handleMethodChange} />
+  1672→                  </motion.div>
+  1673→                )}
+  1674→              </AnimatePresence>
+  1675→            </div>
+  1676→          )}
+  1677→
+  1678→          {/* Mode Switching Buttons — below scanner container */}
+  1679→          {!currentResult && (
+  1680→            <div className="flex items-center justify-center gap-1.5 mt-2">
+  1681→              <Button
+  1682→                variant={method === 'upload' ? 'default' : 'outline'}
+  1683→                size="sm"
+  1684→                onClick={() => handleMethodChange('upload')}
+  1685→                className={`gap-1.5 rounded-full px-3 h-8 text-xs ${
+  1686→                  method === 'upload'
+  1687→                    ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm shadow-emerald-600/30'
+  1688→                    : 'hover:bg-muted'
+  1689→                }`}
+  1690→                aria-label="Upload QR image"
+  1691→              >
+  1692→                <Upload className="h-3.5 w-3.5" />
+  1693→                <span>Upload QR</span>
+  1694→              </Button>
+  1695→              <Button
+  1696→                variant={method === 'camera' ? 'default' : 'outline'}
+  1697→                size="sm"
+  1698→                onClick={() => handleMethodChange('camera')}
+  1699→                className={`gap-1.5 rounded-full px-3 h-8 text-xs ${
+  1700→                  method === 'camera'
+  1701→                    ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm shadow-emerald-600/30'
+  1702→                    : 'hover:bg-muted'
+  1703→                }`}
+  1704→                aria-label="Camera scan"
+  1705→              >
+  1706→                <Camera className="h-3.5 w-3.5" />
+  1707→                <span>Camera</span>
+  1708→              </Button>
+  1709→              <Button
+  1710→                variant={method === 'bulk' ? 'default' : 'outline'}
+  1711→                size="sm"
+  1712→                onClick={() => handleMethodChange('bulk')}
+  1713→                className={`gap-1.5 rounded-full px-3 h-8 text-xs ${
+  1714→                  method === 'bulk'
+  1715→                    ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm shadow-emerald-600/30'
+  1716→                    : 'hover:bg-muted'
+  1717→                }`}
+  1718→                aria-label="Bulk scan"
+  1719→              >
+  1720→                <Layers className="h-3.5 w-3.5" />
+  1721→                <span>Bulk Scan</span>
+  1722→              </Button>
+  1723→            </div>
+  1724→          )}
+  1725→
+  1726→          {/* Scan History Panel */}
+  1727→          <ScanHistoryPanel />
+  1728→
+  1729→          {/* QR Type Pills — what types the scanner can detect */}
+  1730→          {!currentResult && (
+  1731→            <div className="flex items-center justify-center gap-2 flex-wrap mt-4">
+  1732→              {[
+  1733→                { icon: Wifi, label: 'WiFi' },
+  1734→                { icon: Mail, label: 'Email' },
+  1735→                { icon: Phone, label: 'Phone' },
+  1736→                { icon: User, label: 'vCard' },
+  1737→                { icon: MessageSquare, label: 'SMS' },
+  1738→                { icon: MapPin, label: 'Location' },
+  1739→                { icon: FileText, label: 'Text' },
+  1740→              ].map((t) => (
+  1741→                <span
+  1742→                  key={t.label}
+  1743→                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-muted/50 border border-border/50 text-foreground"
+  1744→                >
+  1745→                  <t.icon className="h-3 w-3 text-muted-foreground" />
+  1746→                  {t.label}
+  1747→                </span>
+  1748→              ))}
+  1749→            </div>
+  1750→          )}
+  1751→
+  1752→          {/* Privacy Badge */}
+  1753→          {!currentResult && (
+  1754→            <div className="flex items-center justify-center mt-4">
+  1755→              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-medium bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+  1756→                <Shield className="h-3.5 w-3.5" />
+  1757→                100% Browser-Based · Zero Server Processing · Zero Tracking
+  1758→              </span>
+  1759→            </div>
+  1760→          )}
+  1761→        </div>
+  1762→      </section>
+  1763→
+  1764→      {/* ═══════════════════════════════════════════════════════════════════════ */}
+  1765→      {/* SECTION B: Hero — Dark gradient banner                                  */}
+  1766→      {/* ═══════════════════════════════════════════════════════════════════════ */}
+  1767→      <section className="bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-950 py-16 sm:py-20 px-4 sm:px-6">
+  1768→        <div className="max-w-4xl mx-auto text-center">
+  1769→          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white tracking-tight leading-tight mb-4">
+  1770→            QRForge PRO: The Ultimate Enterprise
+  1771→            <br className="hidden sm:block" />{' '}
+  1772→            <span className="text-emerald-400">QR Code & Barcode Scanner</span>
+  1773→          </h2>
+  1774→          <p className="text-sm sm:text-base text-slate-300 max-w-2xl mx-auto leading-relaxed mb-8">
+  1775→            Stop uploading sensitive documents to random servers. The world&apos;s first 100% browser-based, Zero-Trust Enterprise Scanner is here — and it&apos;s completely free.
+  1776→          </p>
+  1777→          <div className="flex items-center justify-center gap-3 flex-wrap">
+  1778→            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+  1779→              <Shield className="h-3.5 w-3.5" /> Zero-Upload Privacy
+  1780→            </span>
+  1781→            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+  1782→              <Zap className="h-3.5 w-3.5" /> Advanced Decoding Engine
+  1783→            </span>
+  1784→            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/30">
+  1785→              <Layers className="h-3.5 w-3.5" /> 13+ Barcode Formats
+  1786→            </span>
+  1787→          </div>
+  1788→        </div>
+  1789→      </section>
+  1790→
+  1791→      {/* ═══════════════════════════════════════════════════════════════════════ */}
+  1792→      {/* SECTION C: Why This Isn't Just Another Scanner                          */}
+  1793→      {/* ═══════════════════════════════════════════════════════════════════════ */}
+  1794→      <section className="py-14 sm:py-16 px-4 sm:px-6 bg-muted/30">
+  1795→        <div className="max-w-5xl mx-auto">
+  1796→          <div className="text-center mb-10">
+  1797→            <h3 className="text-xl sm:text-2xl font-extrabold text-foreground tracking-tight mb-3">
+  1798→              Why This Isn&apos;t Just Another Scanner
+  1799→            </h3>
+  1800→            <p className="text-sm text-muted-foreground max-w-2xl mx-auto leading-relaxed">
+  1801→              Most online QR code scanners quietly upload your images to remote servers for processing. That means your sensitive QR codes — boarding passes, payment links, personal contacts — travel across the internet to a server you don&apos;t control. We built QRForge PRO differently.
+  1802→            </p>
+  1803→          </div>
+  1804→
+  1805→          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+  1806→            {/* Card 1 */}
+  1807→            <div className="p-5 rounded-xl border border-border bg-card">
+  1808→              <div className="h-10 w-10 rounded-lg bg-amber-100 dark:bg-amber-950/40 flex items-center justify-center mb-3">
+  1809→                <Zap className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+  1810→              </div>
+  1811→              <h4 className="text-sm font-bold text-foreground mb-1.5">Advanced Decoding Engine</h4>
+  1812→              <p className="text-xs text-muted-foreground leading-relaxed">
+  1813→                A compiled binary decoding module delivers near-native decoding speed right in your browser — no server round-trips, no waiting for uploads.
+  1814→              </p>
+  1815→            </div>
+  1816→
+  1817→            {/* Card 2 */}
+  1818→            <div className="p-5 rounded-xl border border-border bg-card">
+  1819→              <div className="h-10 w-10 rounded-lg bg-sky-100 dark:bg-sky-950/40 flex items-center justify-center mb-3">
+  1820→                <Layers className="h-5 w-5 text-sky-600 dark:text-sky-400" />
+  1821→              </div>
+  1822→              <h4 className="text-sm font-bold text-foreground mb-1.5">Multi-Threaded Processing</h4>
+  1823→              <p className="text-xs text-muted-foreground leading-relaxed">
+  1824→                Background scanning via a multi-worker pool means your browser never freezes. Scanning happens in parallel threads while you keep browsing.
+  1825→              </p>
+  1826→            </div>
+  1827→
+  1828→            {/* Card 3 */}
+  1829→            <div className="p-5 rounded-xl border border-border bg-card">
+  1830→              <div className="h-10 w-10 rounded-lg bg-emerald-100 dark:bg-emerald-950/40 flex items-center justify-center mb-3">
+  1831→                <Shield className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+  1832→              </div>
+  1833→              <h4 className="text-sm font-bold text-foreground mb-1.5">Zero-Upload Privacy (Zero-Trust)</h4>
+  1834→              <p className="text-xs text-muted-foreground leading-relaxed">
+  1835→                All processing happens locally in your browser. Zero data leaves your device. No server uploads, no cloud processing, no tracking — ever.
+  1836→              </p>
+  1837→            </div>
+  1838→          </div>
+  1839→        </div>
+  1840→      </section>
+  1841→
+  1842→      {/* ═══════════════════════════════════════════════════════════════════════ */}
+  1843→      {/* SECTION D: Unmatched Features                                           */}
+  1844→      {/* ═══════════════════════════════════════════════════════════════════════ */}
+  1845→      <section className="py-14 sm:py-16 px-4 sm:px-6 bg-background">
+  1846→        <div className="max-w-5xl mx-auto">
+  1847→          <div className="text-center mb-10">
+  1848→            <h3 className="text-xl sm:text-2xl font-extrabold text-foreground tracking-tight mb-2">
+  1849→              Unmatched Features
+  1850→            </h3>
+  1851→            <p className="text-sm text-muted-foreground">Built for professionals who demand reliability and speed.</p>
+  1852→          </div>
+  1853→
+  1854→          <div className="space-y-8">
+  1855→            {/* Enterprise Bulk Scanner */}
+  1856→            <div className="p-6 rounded-xl border border-border bg-card">
+  1857→              <div className="flex items-center gap-3 mb-4">
+  1858→                <div className="h-9 w-9 rounded-lg bg-emerald-100 dark:bg-emerald-950/40 flex items-center justify-center shrink-0">
+  1859→                  <Layers className="h-4.5 w-4.5 text-emerald-600 dark:text-emerald-400" />
+  1860→                </div>
+  1861→                <h4 className="text-base font-bold text-foreground">Enterprise Bulk Scanner</h4>
+  1862→              </div>
+  1863→              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+  1864→                {[
+  1865→                  'Concurrent Processing with Multi-Worker Pool',
+  1866→                  'Zero-Copy Memory with Transferable Arrays',
+  1867→                  'Visual Progress Grid with Live Thumbnails',
+  1868→                  'One-Click Export to CSV and JSON',
+  1869→                ].map((feature) => (
+  1870→                  <div key={feature} className="flex items-start gap-2">
+  1871→                    <Check className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
+  1872→                    <span className="text-xs text-muted-foreground leading-relaxed">{feature}</span>
+  1873→                  </div>
+  1874→                ))}
+  1875→              </div>
+  1876→            </div>
+  1877→
+  1878→            {/* Multi-Code Camera Scanning */}
+  1879→            <div className="p-6 rounded-xl border border-border bg-card">
+  1880→              <div className="flex items-center gap-3 mb-4">
+  1881→                <div className="h-9 w-9 rounded-lg bg-sky-100 dark:bg-sky-950/40 flex items-center justify-center shrink-0">
+  1882→                  <Camera className="h-4.5 w-4.5 text-sky-600 dark:text-sky-400" />
+  1883→                </div>
+  1884→                <h4 className="text-base font-bold text-foreground">Multi-Code Camera Scanning</h4>
+  1885→              </div>
+  1886→              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+  1887→                {[
+  1888→                  'Multi-ROI Decoder — scan multiple codes in one frame',
+  1889→                  'Live Bounding Boxes with Green Rectangles',
+  1890→                ].map((feature) => (
+  1891→                  <div key={feature} className="flex items-start gap-2">
+  1892→                    <Check className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
+  1893→                    <span className="text-xs text-muted-foreground leading-relaxed">{feature}</span>
+  1894→                  </div>
+  1895→                ))}
+  1896→              </div>
+  1897→            </div>
+  1898→
+  1899→            {/* Universal Format Support */}
+  1900→            <div className="p-6 rounded-xl border border-border bg-card">
+  1901→              <div className="flex items-center gap-3 mb-4">
+  1902→                <div className="h-9 w-9 rounded-lg bg-amber-100 dark:bg-amber-950/40 flex items-center justify-center shrink-0">
+  1903→                  <QrCode className="h-4.5 w-4.5 text-amber-600 dark:text-amber-400" />
+  1904→                </div>
+  1905→                <h4 className="text-base font-bold text-foreground">Universal Format Support</h4>
+  1906→              </div>
+  1907→              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+  1908→                <div>
+  1909→                  <p className="text-xs font-semibold text-foreground mb-2">2D Codes</p>
+  1910→                  <div className="flex flex-wrap gap-1.5">
+  1911→                    {['QR Code', 'Micro QR', 'Data Matrix', 'Aztec', 'PDF417'].map((f) => (
+  1912→                      <Badge key={f} variant="secondary" className="text-[10px] font-medium">{f}</Badge>
+  1913→                    ))}
+  1914→                  </div>
+  1915→                </div>
+  1916→                <div>
+  1917→                  <p className="text-xs font-semibold text-foreground mb-2">1D Codes</p>
+  1918→                  <div className="flex flex-wrap gap-1.5">
+  1919→                    {['Code 128', 'Code 39', 'EAN-13', 'UPC-A', 'ITF', 'Codabar'].map((f) => (
+  1920→                      <Badge key={f} variant="secondary" className="text-[10px] font-medium">{f}</Badge>
+  1921→                    ))}
+  1922→                  </div>
+  1923→                </div>
+  1924→              </div>
+  1925→            </div>
+  1926→
+  1927→            {/* Extreme Distortion & Blur Tolerance */}
+  1928→            <div className="p-6 rounded-xl border border-border bg-card">
+  1929→              <div className="flex items-center gap-3 mb-4">
+  1930→                <div className="h-9 w-9 rounded-lg bg-rose-100 dark:bg-rose-950/40 flex items-center justify-center shrink-0">
+  1931→                  <Scan className="h-4.5 w-4.5 text-rose-600 dark:text-rose-400" />
+  1932→                </div>
+  1933→                <h4 className="text-base font-bold text-foreground">Extreme Distortion & Blur Tolerance</h4>
+  1934→              </div>
+  1935→              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+  1936→                {[
+  1937→                  'Dual-Inversion Scanning — tries both light-on-dark and dark-on-light',
+  1938→                  'Advanced Error Correction with optimized binarization',
+  1939→                ].map((feature) => (
+  1940→                  <div key={feature} className="flex items-start gap-2">
+  1941→                    <Check className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
+  1942→                    <span className="text-xs text-muted-foreground leading-relaxed">{feature}</span>
+  1943→                  </div>
+  1944→                ))}
+  1945→              </div>
+  1946→            </div>
+  1947→          </div>
+  1948→        </div>
+  1949→      </section>
+  1950→
+  1951→      {/* ═══════════════════════════════════════════════════════════════════════ */}
+  1952→      {/* SECTION E: Professional Camera Hardware Integration                     */}
+  1953→      {/* ═══════════════════════════════════════════════════════════════════════ */}
+  1954→      <section className="py-14 sm:py-16 px-4 sm:px-6 bg-muted/30">
+  1955→        <div className="max-w-5xl mx-auto">
+  1956→          <div className="text-center mb-10">
+  1957→            <h3 className="text-xl sm:text-2xl font-extrabold text-foreground tracking-tight mb-2">
+  1958→              Professional Camera Hardware Integration
+  1959→            </h3>
+  1960→            <p className="text-sm text-muted-foreground">Full control over your camera hardware for demanding environments.</p>
+  1961→          </div>
+  1962→
+  1963→          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+  1964→            {[
+  1965→              { icon: Flashlight, label: 'Torch / Flashlight Toggle', desc: 'Illuminate codes in low-light environments' },
+  1966→              { icon: ZoomIn, label: 'Hardware Zoom', desc: 'Pinch-to-zoom with native camera optics' },
+  1967→              { icon: Scan, label: 'Smart Deduplication', desc: 'Auto-ignores duplicate scans within cooldown' },
+  1968→              { icon: Camera, label: 'Hot-Plug USB Detection', desc: 'Detect USB cameras as they connect' },
+  1969→              { icon: RotateCcw, label: 'Instant Permission Recovery', desc: 'Graceful handling of camera permission changes' },
+  1970→            ].map((item) => (
+  1971→              <div key={item.label} className="p-4 rounded-xl border border-border bg-card text-center">
+  1972→                <div className="h-9 w-9 rounded-lg bg-emerald-100 dark:bg-emerald-950/40 flex items-center justify-center mx-auto mb-2.5">
+  1973→                  <item.icon className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+  1974→                </div>
+  1975→                <p className="text-xs font-bold text-foreground mb-1">{item.label}</p>
+  1976→                <p className="text-[10px] text-muted-foreground leading-relaxed">{item.desc}</p>
+  1977→              </div>
+  1978→            ))}
+  1979→          </div>
+  1980→        </div>
+  1981→      </section>
+  1982→
+  1983→      {/* ═══════════════════════════════════════════════════════════════════════ */}
+  1984→      {/* SECTION F: Security & Data Privacy                                       */}
+  1985→      {/* ═══════════════════════════════════════════════════════════════════════ */}
+  1986→      <section className="py-14 sm:py-16 px-4 sm:px-6 bg-background">
+  1987→        <div className="max-w-5xl mx-auto">
+  1988→          <div className="text-center mb-10">
+  1989→            <h3 className="text-xl sm:text-2xl font-extrabold text-foreground tracking-tight mb-2">
+  1990→              Uncompromising Security & Data Privacy
+  1991→            </h3>
+  1992→            <p className="text-sm text-muted-foreground">Every design decision prioritizes your data protection.</p>
+  1993→          </div>
+  1994→
+  1995→          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+  1996→            {[
+  1997→              { icon: Shield, label: '100% Client-Side Processing', desc: 'All decoding happens in your browser. No images are ever uploaded to any server — period.' },
+  1998→              { icon: Eye, label: 'PII Visual Masking', desc: 'Sensitive data like credit card numbers are automatically masked in the UI while preserving the original for copying.' },
+  1999→              { icon: FileSpreadsheet, label: 'CSV Injection Prevention', desc: 'Export files are sanitized against formula injection attacks that could compromise spreadsheet applications.' },
+  2000→              { icon: AlertTriangle, label: 'SVG & Zero-Byte Blocking', desc: 'Dangerous file types (SVG for XSS, zero-byte files for DoS) are blocked before processing begins.' },
+
+[showing lines 1-2000 of 2130; use offset=2001 with limit to continue reading]

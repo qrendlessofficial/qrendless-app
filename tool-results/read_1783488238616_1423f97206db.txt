@@ -1,0 +1,233 @@
+     1→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:121:  badgeColor = 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground',
+     2→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:463:                <div className="hidden lg:block absolute top-10 left-[calc(100%)] w-4 h-px bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to dark:from-primary-gradient-from dark:to-primary-gradient-to" />
+     3→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:468:                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-primary-gradient-from to-primary-gradient-to text-white font-bold text-sm shrink-0 shadow-md">
+     4→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:471:                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary-gradient-from/10 to-primary-gradient-to/10 dark:from-primary-gradient-from/20 dark:to-primary-gradient-to/20 shrink-0">
+     5→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:516:      color: 'bg-primary',
+     6→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:538:      color: 'from-primary-gradient-from to-primary-gradient-to',
+     7→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:539:      lightBg: 'from-primary-gradient-from/10 to-primary-gradient-to/10',
+     8→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:540:      darkBg: 'from-primary-gradient-from/20 to-primary-gradient-to/20',
+     9→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:558:      color: 'bg-primary',
+    10→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:576:      color: 'bg-primary',
+    11→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:594:      color: 'from-primary-gradient-from to-primary-gradient-to',
+    12→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:595:      lightBg: 'from-primary-gradient-from/10 to-primary-gradient-to/10',
+    13→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:596:      darkBg: 'from-primary-gradient-from/20 to-primary-gradient-to/20',
+    14→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:615:      color: 'bg-primary',
+    15→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:628:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+    16→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:666:                  className="mt-2 border-primary/20 dark:border-primary/30 bg-primary/10 dark:bg-primary/15 text-primary dark:text-foreground text-xs font-medium"
+    17→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:748:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+    18→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:763:                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/15">
+    19→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:820:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+    20→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:835:                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/15">
+    21→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:892:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+    22→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:907:                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/15">
+    23→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:982:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+    24→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:997:                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/15 shrink-0">
+    25→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1043:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+    26→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1059:                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/15">
+    27→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1124:    <section id="use-cases" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
+    28→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1127:          <Badge variant="outline" className="mb-4 px-3 py-1 text-xs font-medium border-0 bg-primary/10 text-indigo-300">
+    29→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1148:                <Card className="h-full border border-primary/30 shadow-lg bg-primary/10 backdrop-blur-sm">
+    30→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1150:                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
+    31→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1157:                        <Badge key={tag} variant="secondary" className="text-xs font-medium bg-primary/10 text-indigo-300 hover:bg-primary/60">
+    32→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1217:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+    33→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1280:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+    34→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1291:            <div className="flex items-center gap-3 p-4 rounded-xl bg-primary/10 dark:bg-primary/15 border border-primary/20 dark:border-primary/30">
+    35→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1305:        <Card className="border-0 shadow-lg bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to text-white">
+    36→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1437:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+    37→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1480:    <section id="cta" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
+    38→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:107:  badgeColor = 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground',
+    39→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:450:                <div className="hidden lg:block absolute top-10 left-[calc(100%)] w-4 h-px bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to dark:from-primary-gradient-from dark:to-primary-gradient-to" />
+    40→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:455:                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-primary-gradient-from to-primary-gradient-to text-white font-bold text-sm shrink-0 shadow-md">
+    41→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:458:                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary-gradient-from/10 to-primary-gradient-to/10 dark:from-primary-gradient-from/20 dark:to-primary-gradient-to/20 shrink-0">
+    42→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:501:      color: 'from-primary-gradient-from to-primary-gradient-to',
+    43→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:502:      lightBg: 'from-primary-gradient-from/10 to-primary-gradient-to/10',
+    44→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:503:      darkBg: 'from-primary-gradient-from/20 to-primary-gradient-to/20',
+    45→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:517:      color: 'bg-primary',
+    46→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:533:      color: 'bg-primary',
+    47→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:549:      color: 'bg-primary',
+    48→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:565:      color: 'bg-primary',
+    49→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:634:    { icon: FileImage, name: 'PNG', label: 'Standard Raster', description: 'Universal image format for web, email, and digital use. Lossless quality with every pixel sharp.', color: 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground' },
+    50→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:635:    { icon: FileImage, name: 'JPG', label: 'Social & Email', description: 'Compressed format ideal for sharing on social media, email attachments, and messaging apps.', color: 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground' },
+    51→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:636:    { icon: FileImage, name: 'WebP', label: 'Modern Web', description: 'Next-gen web format with smaller file sizes. Perfect for websites and web applications.', color: 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground' },
+    52→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:637:    { icon: CircleDot, name: 'Transparent PNG', label: 'No Background', description: 'PNG with transparent background. Place your QR code on any colored surface, poster, or design.', color: 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground' },
+    53→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:638:    { icon: FileCode2, name: 'SVG', label: 'Vector', description: 'Scalable vector format that never pixelates. Ideal for large prints, signs, and any size display.', color: 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground' },
+    54→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:639:    { icon: FileDown, name: 'PDF', label: 'Print Ready', description: 'Document format ready for professional printing. Embed in reports, flyers, and business cards.', color: 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground' },
+    55→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:640:    { icon: FileDown, name: 'EPS', label: 'Pro Print', description: 'Professional print format used by designers and print shops. Maximum quality for commercial printing.', color: 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground' },
+    56→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:692:      color: 'bg-primary',
+    57→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:699:      color: 'bg-primary',
+    58→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:706:      color: 'bg-primary',
+    59→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:713:      color: 'from-primary-gradient-from to-primary-gradient-to',
+    60→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:791:                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/15">
+    61→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:814:            <Badge variant="outline" className="px-3 py-1 text-xs font-medium border-0 bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground">
+    62→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:843:            <Card className="w-full max-w-sm border-0 shadow-xl bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
+    63→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:888:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+    64→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:903:                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 dark:bg-primary/15 shrink-0">
+    65→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:963:    <section id="use-cases" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
+    66→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:966:          <Badge variant="outline" className="mb-4 px-3 py-1 text-xs font-medium border-0 bg-primary/10 text-indigo-300">
+    67→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:987:                <Card className="h-full border border-primary/30 shadow-lg bg-primary/10 backdrop-blur-sm">
+    68→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:989:                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
+    69→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:996:                        <Badge key={tag} variant="secondary" className="text-xs font-medium bg-primary/10 text-indigo-300 hover:bg-primary/60">
+    70→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:1141:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+    71→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:1152:            <div className="flex items-center gap-3 p-4 rounded-xl bg-primary/10 dark:bg-primary/15 border border-primary/20 dark:border-primary/30">
+    72→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:1166:        <Card className="border-0 shadow-lg bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to text-white">
+    73→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:1224:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+    74→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:1268:    <section id="cta" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
+    75→/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:84:    <section className="relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to py-16 sm:py-20 lg:py-24">
+    76→/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:87:        <div className="absolute bottom-0 left-0 w-72 h-72 rounded-full bg-primary/10 blur-3xl" />
+    77→/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:188:          <Badge className="bg-primary/10 text-primary border-primary/20 gap-1 mb-3">
+    78→/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:207:                  <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-primary to-primary/80 text-white font-bold text-lg shrink-0 shadow-md mx-auto mb-4">
+    79→/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:210:                  <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-primary/10 to-primary/5 dark:from-primary/15 dark:to-primary/10 flex items-center justify-center mx-auto mb-3">
+    80→/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:233:            <Badge className="bg-primary/10 text-primary border-primary/20 gap-1 mb-3">
+    81→/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:260:                <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-sm">
+    82→/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:285:                <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-sm">
+    83→/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:308:          <Badge className="bg-primary/10 text-primary border-primary/20 gap-1 mb-3">
+    84→/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:324:                  <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-sm">
+    85→/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:342:                    <span key={label} className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-medium bg-primary/10 text-primary border border-primary/15">
+    86→/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:357:                  <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-sm">
+    87→/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:403:          <Badge className="bg-primary/10 text-primary border-primary/20 gap-1 mb-3">
+    88→/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:422:                  <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center mb-3">
+    89→/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:497:    <section className="py-12 sm:py-16 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to">
+    90→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:110:  badgeColor = 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground',
+    91→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:448:                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground font-bold text-sm shrink-0 shadow-md">
+    92→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:451:                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-primary/10 dark:from-primary/20 dark:to-primary/20 shrink-0">
+    93→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:496:      color: 'bg-primary',
+    94→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:514:      color: 'bg-primary',
+    95→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:532:      color: 'bg-primary',
+    96→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:545:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+    97→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:634:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+    98→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:700:          <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary/5 dark:bg-primary/10 border border-primary/10 dark:border-primary/20">
+    99→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:757:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   100→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:772:                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-primary/10 dark:from-primary/20 dark:to-primary/20">
+   101→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:829:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   102→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:844:                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary-gradient-from/10 to-primary-gradient-to/10 dark:from-primary-gradient-from/20 dark:to-primary-gradient-to/20">
+   103→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:913:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   104→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:929:                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-primary/10 dark:from-primary/20 dark:to-primary/20">
+   105→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:983:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   106→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:998:                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-primary/10 dark:from-primary/20 dark:to-primary/20">
+   107→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1077:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   108→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1092:                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-primary/10 dark:from-primary/20 dark:to-primary/20">
+   109→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1150:    <section id="use-cases" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
+   110→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1153:          <Badge variant="outline" className="mb-4 px-3 py-1 text-xs font-medium border-0 bg-primary/30 text-primary-foreground">
+   111→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1174:                <Card className="h-full border border-primary/30 shadow-lg bg-primary/20 backdrop-blur-sm">
+   112→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1176:                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/20">
+   113→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1183:                        <Badge key={tag} variant="secondary" className="text-xs font-medium bg-primary/30 text-primary-foreground hover:bg-primary/40">
+   114→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1243:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   115→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1312:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   116→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1323:            <div className="flex items-center gap-3 p-4 rounded-xl bg-primary/5 dark:bg-primary/10 border border-primary/10 dark:border-primary/20">
+   117→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1337:        <Card className="border-0 shadow-lg bg-primary text-primary-foreground">
+   118→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1344:              <Badge className="bg-primary-foreground/15 text-primary-foreground border-0 text-xs">No Credit Card</Badge>
+   119→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1345:              <Badge className="bg-primary-foreground/15 text-primary-foreground border-0 text-xs">No Sign-Up</Badge>
+   120→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1346:              <Badge className="bg-primary-foreground/15 text-primary-foreground border-0 text-xs">No Watermarks</Badge>
+   121→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1347:              <Badge className="bg-primary-foreground/15 text-primary-foreground border-0 text-xs">No Limits</Badge>
+   122→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1348:              <Badge className="bg-primary-foreground/15 text-primary-foreground border-0 text-xs">No Expiry</Badge>
+   123→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1465:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   124→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1508:    <section id="cta" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
+   125→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:204:  badgeColor = 'bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground',
+   126→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:660:                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground hover:bg-primary/15 dark:hover:bg-primary/25 transition-colors"
+   127→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:702:          <Badge variant="secondary" role="listitem" className="gap-1.5 px-3 py-1.5 text-xs font-medium bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground border-0">
+   128→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:705:          <Badge variant="secondary" role="listitem" className="gap-1.5 px-3 py-1.5 text-xs font-medium bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground border-0">
+   129→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:711:          <Badge variant="secondary" role="listitem" className="gap-1.5 px-3 py-1.5 text-xs font-medium bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground border-0">
+   130→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:796:                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-primary to-primary/80 text-white font-bold text-sm shrink-0 shadow-md">
+   131→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:799:                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-primary/5 dark:from-primary/15 dark:to-primary/10 shrink-0">
+   132→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:908:                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-primary/5 dark:from-primary/15 dark:to-primary/10">
+   133→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:991:                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-primary/5 dark:from-primary/15 dark:to-primary/10">
+   134→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1153:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   135→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1169:                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/15">
+   136→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1214:        badgeColor="bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground"
+   137→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1280:          <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary/5 dark:bg-primary/15 border border-primary/10 dark:border-primary/20">
+   138→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1333:    <section id="use-cases" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
+   139→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1336:          <Badge variant="outline" className="mb-4 px-3 py-1 text-xs font-medium border-0 bg-primary/30 text-primary-foreground">
+   140→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1357:                <Card className="h-full border border-primary/20 shadow-lg bg-primary/20 backdrop-blur-sm">
+   141→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1359:                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/20">
+   142→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1366:                        <Badge key={tag} variant="secondary" className="text-xs font-medium bg-primary/30 text-primary-foreground/80 hover:bg-primary/40">
+   143→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1494:        badgeColor="bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground"
+   144→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1505:            <div className="flex items-center gap-3 p-4 rounded-xl bg-primary/5 dark:bg-primary/15 border border-primary/10 dark:border-primary/20">
+   145→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1631:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   146→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1674:    <section id="cta" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white" aria-labelledby="cta-heading">
+   147→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1756:        badgeColor="bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground"
+   148→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1779:                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-primary/5 dark:from-primary/15 dark:to-primary/10 shrink-0 group-hover:from-primary/15 group-hover:to-primary/10 transition-colors">
+   149→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:127:  badgeColor = 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground',
+   150→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:534:                <div className="hidden lg:block absolute top-10 left-[calc(100%)] w-4 h-px bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to dark:from-primary-gradient-from dark:to-primary-gradient-to" />
+   151→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:539:                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-primary-gradient-from to-primary-gradient-to text-white font-bold text-sm shrink-0 shadow-md">
+   152→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:542:                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary-gradient-from/10 to-primary-gradient-to/10 dark:from-primary-gradient-from/20 dark:to-primary-gradient-to/20 shrink-0">
+   153→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:587:      color: 'from-primary-gradient-from to-primary-gradient-to',
+   154→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:588:      lightBg: 'from-primary-gradient-from/10 to-primary-gradient-to/10',
+   155→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:589:      darkBg: 'from-primary-gradient-from/20 to-primary-gradient-to/20',
+   156→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:605:      color: 'bg-primary',
+   157→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:623:      color: 'bg-primary',
+   158→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:641:      color: 'from-primary-gradient-from to-primary-gradient-to',
+   159→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:642:      lightBg: 'from-primary-gradient-from/10 to-primary-gradient-to/10',
+   160→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:643:      darkBg: 'from-primary-gradient-from/20 to-primary-gradient-to/20',
+   161→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:659:      color: 'bg-primary',
+   162→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:677:      color: 'from-primary-gradient-from to-primary-gradient-to',
+   163→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:678:      lightBg: 'from-primary-gradient-from/10 to-primary-gradient-to/10',
+   164→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:679:      darkBg: 'from-primary-gradient-from/20 to-primary-gradient-to/20',
+   165→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:690:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   166→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:728:                  className="mt-2 border-primary/20 dark:border-primary/30 bg-primary/10 dark:bg-primary/15 text-primary dark:text-foreground text-xs font-medium"
+   167→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:810:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   168→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:825:                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/15">
+   169→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:882:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   170→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:897:                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/15">
+   171→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:919:      color: 'from-primary-gradient-from to-primary-gradient-to',
+   172→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:933:      color: 'bg-primary',
+   173→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:947:      color: 'bg-primary',
+   174→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:966:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   175→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1032:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   176→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1048:                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/15">
+   177→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1130:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   178→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1153:                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-primary-gradient-from to-primary-gradient-to text-white text-xs font-bold shrink-0">
+   179→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1212:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   180→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1222:                  <Badge className="bg-primary text-primary-foreground border-0 text-[10px]">Recommended</Badge>
+   181→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1323:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   182→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1338:                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/15 shrink-0">
+   183→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1403:    <section id="use-cases" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
+   184→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1406:          <Badge variant="outline" className="mb-4 px-3 py-1 text-xs font-medium border-0 bg-primary/10 text-indigo-300">
+   185→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1427:                <Card className="h-full border border-primary/30 shadow-lg bg-primary/10 backdrop-blur-sm">
+   186→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1429:                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
+   187→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1436:                        <Badge key={tag} variant="secondary" className="text-xs font-medium bg-primary/10 text-indigo-300 hover:bg-primary/60">
+   188→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1496:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   189→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1559:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   190→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1570:            <div className="flex items-center gap-3 p-4 rounded-xl bg-primary/10 dark:bg-primary/15 border border-primary/20 dark:border-primary/30">
+   191→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1584:        <Card className="border-0 shadow-lg bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to text-white">
+   192→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1720:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   193→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1763:    <section id="cta" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
+   194→/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:129:  badgeColor = 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground',
+   195→/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:445:                <div className="hidden lg:block absolute top-10 left-[calc(100%)] w-4 h-px bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to dark:from-primary-gradient-from dark:to-primary-gradient-to" />
+   196→/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:450:                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-primary-gradient-from to-primary-gradient-to text-white font-bold text-sm shrink-0 shadow-md">
+   197→/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:453:                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary-gradient-from/10 to-primary-gradient-to/10 dark:from-primary-gradient-from/20 dark:to-primary-gradient-to/20 shrink-0">
+   198→/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:498:      color: 'from-primary-gradient-from to-primary-gradient-to',
+   199→/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:499:      lightBg: 'from-primary-gradient-from/10 to-primary-gradient-to/10',
+   200→/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:500:      darkBg: 'from-primary-gradient-from/20 to-primary-gradient-to/20',
+   201→/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:516:      color: 'bg-primary',
+   202→/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:534:      color: 'bg-primary',
+   203→/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:552:      color: 'from-primary-gradient-from to-primary-gradient-to',
+   204→/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:553:      lightBg: 'from-primary-gradient-from/10 to-primary-gradient-to/10',
+   205→/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:554:      darkBg: 'from-primary-gradient-from/20 to-primary-gradient-to/20',
+   206→/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:570:      color: 'from-primary-gradient-from to-primary-gradient-to',
+   207→/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:571:      lightBg: 'from-primary-gradient-from/10 to-primary-gradient-to/10',
+   208→/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:572:      darkBg: 'from-primary-gradient-from/20 to-primary-gradient-to/20',
+   209→/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:588:      color: 'bg-primary',
+   210→/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:601:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   211→/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:639:                  className="mt-2 border-primary/20 dark:border-primary/30 bg-primary/10 dark:bg-primary/15 text-primary dark:text-foreground text-xs font-medium"
+   212→/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:721:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   213→/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:736:                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/20">
+   214→/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:793:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   215→/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:808:                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/15">
+   216→/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:865:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   217→/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:880:                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/15">
+   218→/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:937:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   219→/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:952:                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/20">
+   220→/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:984:      color: 'from-primary-gradient-from to-primary-gradient-to',
+   221→/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:985:      lightBg: 'from-primary-gradient-from/10 to-primary-gradient-to/10',
+   222→/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:986:      darkBg: 'from-primary-gradient-from/20 to-primary-gradient-to/20',
+   223→/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1001:      color: 'bg-primary',
+   224→/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1018:      color: 'bg-primary',
+   225→/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1031:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   226→/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1069:                  className="mt-2 border-primary/20 dark:border-primary/30 bg-primary/10 dark:bg-primary/15 text-primary dark:text-foreground text-xs font-medium"
+   227→/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1169:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   228→/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1184:                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/20 shrink-0">
+   229→/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1238:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   230→/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1249:            <div className="flex items-center gap-3 p-4 rounded-xl bg-primary/10 dark:bg-primary/15 border border-primary/20 dark:border-primary/30">
+   231→/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1263:        <Card className="border-0 shadow-lg bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to text-white">
+   232→/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1383:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   233→/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1426:    <section id="cta" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">

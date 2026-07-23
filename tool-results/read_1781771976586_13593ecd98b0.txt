@@ -1,0 +1,2002 @@
+     1→/**
+     2→ * QRForge PRO - Premium QR Code Custom Renderer
+     3→ * Canvas-based renderer with premium visual customizations
+     4→ *
+     5→ * 42 Dot Styles, 40 Finder Styles, 20 Finder Inner Styles, 25 Premium SVG Frame Styles,
+     6→ * Background Patterns, Glow, Emboss, Noise effects,
+     7→ * Advanced Logo with shapes/borders/shadows, and 30+ Style Templates
+     8→ */
+     9→
+    10→import QRCode from 'qrcode';
+    11→import LZString from 'lz-string';
+    12→import type { DotStyle, FinderStyle, FinderInnerStyle, GradientType, FrameStyle, StyleTemplate, LogoBgShape, BackgroundPattern } from './customize-store';
+    13→import type { QRFrameTemplate } from './qr-frame-templates';
+    14→import { getFrameTemplateById, QR_FRAME_TEMPLATES, resolveFontFamily } from './qr-frame-templates';
+    15→
+    16→// ─── SVG Template Frame Detection ─────────────────────────────────────────────
+    17→// SVG template frames (like 'rounded-pill-frame', 'badge-circle-frame') are
+    18→// rendered via SVG template injection, NOT via the old Canvas drawFrame() code.
+    19→// When a frameStyle matches an SVG template, the Canvas renderer must skip
+    20→// frame drawing and let the SVG template injection handle it in a post-processing step.
+    21→
+    22→const SVG_TEMPLATE_FRAME_IDS = new Set(QR_FRAME_TEMPLATES.map(t => t.id));
+    23→
+    24→function isSvgTemplateFrame(frameStyle: string): boolean {
+    25→  return SVG_TEMPLATE_FRAME_IDS.has(frameStyle);
+    26→}
+    27→
+    28→// Exported for use by preview components that need to know whether to
+    29→// apply SVG template frame rendering after Canvas QR generation.
+    30→export { isSvgTemplateFrame };
+    31→
+    32→// ─── Interfaces ────────────────────────────────────────────────────────────────
+    33→
+    34→export interface CustomQROptions {
+    35→  data: string;
+    36→  errorCorrectionLevel: 'L' | 'M' | 'Q' | 'H';
+    37→  size: number;
+    38→
+    39→  foregroundColor: string;
+    40→  backgroundColor: string;
+    41→
+    42→  // Dot style & sizing
+    43→  dotStyle: DotStyle;
+    44→  dotSizeRatio: number;
+    45→  dotGapSize: number;
+    46→  dotCornerRadius: number;
+    47→
+    48→  // Dot separate color — when dotColorEnabled, data dots use dotColor
+    49→  // instead of the foreground color/gradient. Lets dots differ from eyes.
+    50→  dotColorEnabled?: boolean;
+    51→  dotColor?: string;
+    52→
+    53→  // Finder style
+    54→  finderStyle: FinderStyle;
+    55→  finderInnerStyle: FinderInnerStyle;
+    56→  finderScale: number;
+    57→
+    58→  // Finder (Eye) separate color — when finderColorEnabled, finder patterns
+    59→  // (OUTER ring) use finderColor instead of the foreground color. Takes
+    60→  // priority over the foreground gradient so eyes and dots can be visually
+    61→  // separated.
+    62→  finderColorEnabled?: boolean;
+    63→  finderColor?: string;
+    64→
+    65→  // Inner Eye separate color — when innerEyeColorEnabled, the INNER 3×3
+    66→  // module of each finder uses innerEyeColor instead of the finder color.
+    67→  // Lets the eye center differ from the eye ring.
+    68→  innerEyeColorEnabled?: boolean;
+    69→  innerEyeColor?: string;
+    70→
+    71→  // Finder (Eye) separate gradient — when finderGradientEnabled, finder
+    72→  // patterns use a dedicated gradient independent of the dots gradient.
+    73→  finderGradientEnabled?: boolean;
+    74→  finderGradientType?: GradientType;
+    75→  finderGradientStartColor?: string;
+    76→  finderGradientEndColor?: string;
+    77→  finderGradientAngle?: number;
+    78→  finderGradientMidColor?: string | null;
+    79→
+    80→  // Foreground gradient
+    81→  fgGradientEnabled: boolean;
+    82→  fgGradientType: GradientType;
+    83→  fgGradientStartColor: string;
+    84→  fgGradientEndColor: string;
+    85→  fgGradientAngle: number;
+    86→  fgGradientMidColor: string | null;
+    87→
+    88→  // Background gradient
+    89→  bgGradientEnabled: boolean;
+    90→  bgGradientType: GradientType;
+    91→  bgGradientStartColor: string;
+    92→  bgGradientEndColor: string;
+    93→
+    94→  // Background pattern
+    95→  bgPattern: BackgroundPattern;
+    96→  bgPatternColor: string;
+    97→  bgPatternOpacity: number;
+    98→  bgPatternScale: number;
+    99→
+   100→  // Logo
+   101→  logoEnabled: boolean;
+   102→  logoDataUrl: string | null;
+   103→  logoSize: number;
+   104→  logoPadding: number;
+   105→  logoBgColor: string;
+   106→  logoRounded: boolean;
+   107→  logoBgShape: LogoBgShape;
+   108→  logoBorderEnabled: boolean;
+   109→  logoBorderColor: string;
+   110→  logoBorderWidth: number;
+   111→  logoOpacity: number;
+   112→  logoShadowEnabled: boolean;
+   113→
+   114→  // Frame
+   115→  frameEnabled: boolean;
+   116→  frameStyle: FrameStyle;
+   117→  frameColor: string;
+   118→  frameTextColor: string;
+   119→  frameText: string;
+   120→  framePadding: number;
+   121→  frameBorderWidth: number;
+   122→  frameCornerRadius: number;
+   123→
+   124→  // ── Frame Text Advanced Styling (fully editable) ──
+   125→  frameTextFont?: string;           // font family name
+   126→  frameTextSize?: number;           // 0.3 - 1.5 multiplier
+   127→  frameTextBold?: boolean;
+   128→  frameTextItalic?: boolean;
+   129→  frameTextUppercase?: boolean;
+   130→  frameTextCurve?: boolean;         // curve along arc path
+   131→  frameTextArc?: number;            // 80 - 360 degrees
+   132→  frameTextPosition?: 'bottom' | 'top' | 'left' | 'right' | 'center';
+   133→  frameTextLetterSpacing?: number;  // -2 to 10 px
+   134→
+   135→  // Shadow
+   136→  shadowEnabled: boolean;
+   137→  shadowColor: string;
+   138→  shadowBlur: number;
+   139→  shadowOffsetX: number;
+   140→  shadowOffsetY: number;
+   141→
+   142→  // Glow
+   143→  glowEnabled: boolean;
+   144→  glowColor: string;
+   145→  glowIntensity: number;
+   146→  glowSpread: number;
+   147→
+   148→  // Emboss
+   149→  embossEnabled: boolean;
+   150→  embossDepth: number;
+   151→
+   152→  // Noise
+   153→  noiseEnabled: boolean;
+   154→  noiseIntensity: number;
+   155→
+   156→  // ─── New: Animation options ───
+   157→  animateGradientRotation?: boolean;
+   158→  animateGlowPulse?: boolean;
+   159→  animateLogoBounce?: boolean;
+   160→  animateSpeed?: number;
+   161→  animateFrames?: number;
+   162→
+   163→  // ─── New: Print-ready options ───
+   164→  bleedSize?: number;
+   165→  cropMarks?: boolean;
+   166→  safeZone?: boolean;
+   167→  dpi?: number;
+   168→
+   169→  // ─── New: Advanced rendering options ───
+   170→  transparentBg?: boolean;
+   171→  antiAlias?: boolean;
+   172→  colorProfile?: 'rgb' | 'cmyk';
+   173→  embossPreview?: boolean;
+   174→  whiteInkOpacity?: number;
+   175→
+   176→  // ─── Preview mode ───
+   177→  previewMode?: boolean;  // When true, renders at 2x instead of 4x, skips noise
+   178→
+   179→  // ─── Quiet Zone / Margin (print safety) ───
+   180→  // Number of blank modules around the QR. Default 4 (spec-compliant).
+   181→  // 0 = no margin, 5 = max. Lower values risk scan failures on label printers.
+   182→  qrMargin?: number;
+   183→}
+   184→
+   185→export interface CustomQRResult {
+   186→  success: boolean;
+   187→  dataUrl?: string;
+   188→  error?: string;
+   189→}
+   190→
+   191→// ─── Constants ─────────────────────────────────────────────────────────────────
+   192→
+   193→const QUIET_ZONE_MODULES = 4;
+   194→const FINDER_SIZE = 7;
+   195→
+   196→/** Quality multiplier for sharp rendering at any display size */
+   197→const RENDER_SCALE_EXPORT = 4;  // For export/download
+   198→const RENDER_SCALE_PREVIEW = 2; // For live preview (faster)
+   199→
+   200→// ─── Helper: Rounded Rectangle Path ───────────────────────────────────────────
+   201→
+   202→function roundedRectPath(
+   203→  ctx: CanvasRenderingContext2D,
+   204→  x: number, y: number, w: number, h: number, r: number | [number, number, number, number]
+   205→): void {
+   206→  // Support per-corner radii: [topLeft, topRight, bottomRight, bottomLeft]
+   207→  const radii: [number, number, number, number] = typeof r === 'number'
+   208→    ? [Math.min(r, w / 2, h / 2), Math.min(r, w / 2, h / 2), Math.min(r, w / 2, h / 2), Math.min(r, w / 2, h / 2)]
+   209→    : [Math.min(r[0], w / 2, h / 2), Math.min(r[1], w / 2, h / 2), Math.min(r[2], w / 2, h / 2), Math.min(r[3], w / 2, h / 2)];
+   210→
+   211→  ctx.beginPath();
+   212→  ctx.moveTo(x + radii[0], y);
+   213→  ctx.lineTo(x + w - radii[1], y);
+   214→  ctx.arcTo(x + w, y, x + w, y + radii[1], radii[1]);
+   215→  ctx.lineTo(x + w, y + h - radii[2]);
+   216→  ctx.arcTo(x + w, y + h, x + w - radii[2], y + h, radii[2]);
+   217→  ctx.lineTo(x + radii[3], y + h);
+   218→  ctx.arcTo(x, y + h, x, y + h - radii[3], radii[3]);
+   219→  ctx.lineTo(x, y + radii[0]);
+   220→  ctx.arcTo(x, y, x + radii[0], y, radii[0]);
+   221→  ctx.closePath();
+   222→}
+   223→
+   224→// ─── Helper: Finder Pattern Detection ─────────────────────────────────────────
+   225→
+   226→function getFinderRegion(
+   227→  row: number, col: number, moduleCount: number
+   228→): 'top-left' | 'top-right' | 'bottom-left' | null {
+   229→  if (row < FINDER_SIZE && col < FINDER_SIZE) return 'top-left';
+   230→  if (row < FINDER_SIZE && col >= moduleCount - FINDER_SIZE) return 'top-right';
+   231→  if (row >= moduleCount - FINDER_SIZE && col < FINDER_SIZE) return 'bottom-left';
+   232→  return null;
+   233→}
+   234→
+   235→function isFinderDarkLocal(r: number, c: number): boolean {
+   236→  if (r === 0 || r === 6 || c === 0 || c === 6) return true;
+   237→  if (r === 1 || r === 5 || c === 1 || c === 5) return false;
+   238→  return true;
+   239→}
+   240→
+   241→// ─── Helper: Gradient Creation ─────────────────────────────────────────────────
+   242→
+   243→function angleToGradientCoords(
+   244→  angle: number, x: number, y: number, width: number, height: number
+   245→): { x0: number; y0: number; x1: number; y1: number } {
+   246→  const rad = (angle * Math.PI) / 180;
+   247→  const cx = x + width / 2;
+   248→  const cy = y + height / 2;
+   249→  const diag = Math.sqrt(width * width + height * height) / 2;
+   250→  return {
+   251→    x0: cx - Math.cos(rad) * diag,
+   252→    y0: cy - Math.sin(rad) * diag,
+   253→    x1: cx + Math.cos(rad) * diag,
+   254→    y1: cy + Math.sin(rad) * diag,
+   255→  };
+   256→}
+   257→
+   258→function createCanvasGradient(
+   259→  ctx: CanvasRenderingContext2D,
+   260→  type: GradientType,
+   261→  startColor: string,
+   262→  endColor: string,
+   263→  x: number, y: number, width: number, height: number,
+   264→  angle?: number,
+   265→  midColor?: string | null
+   266→): CanvasGradient {
+   267→  let gradient: CanvasGradient;
+   268→  const cx = x + width / 2;
+   269→  const cy = y + height / 2;
+   270→
+   271→  switch (type) {
+   272→    case 'radial': {
+   273→      const radius = Math.max(width, height) / 2;
+   274→      gradient = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+   275→      break;
+   276→    }
+   277→    case 'conic': {
+   278→      // Native conic gradient (supported in all modern browsers since 2018-2019)
+   279→      const startAngle = ((angle ?? 0) * Math.PI) / 180;
+   280→      if (typeof ctx.createConicGradient === 'function') {
+   281→        gradient = ctx.createConicGradient(startAngle, cx, cy);
+   282→      } else {
+   283→        // Fallback: radial for very old browsers
+   284→        const radius = Math.max(width, height) / 2;
+   285→        gradient = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+   286→      }
+   287→      break;
+   288→    }
+   289→    case 'diamond': {
+   290→      // Diamond: two perpendicular linear gradients blended via a radial sweep.
+   291→      // We approximate with a radial gradient whose center is offset to create
+   292→      // a four-point diamond sweep feel (brightest at center, fading to corners).
+   293→      const radius = Math.max(width, height) / 2;
+   294→      const offX = (angle ?? 0) % 90 === 0 ? 0 : Math.cos(((angle ?? 0) * Math.PI) / 180) * width * 0.15;
+   295→      const offY = (angle ?? 0) % 90 === 0 ? 0 : Math.sin(((angle ?? 0) * Math.PI) / 180) * height * 0.15;
+   296→      gradient = ctx.createRadialGradient(cx + offX, cy + offY, 0, cx, cy, radius);
+   297→      break;
+   298→    }
+   299→    case 'spiral': {
+   300→      // Spiral: conic gradient with rotation gives a swirling sweep.
+   301→      const startAngle = ((angle ?? 0) * Math.PI) / 180;
+   302→      if (typeof ctx.createConicGradient === 'function') {
+   303→        gradient = ctx.createConicGradient(startAngle, cx, cy);
+   304→      } else {
+   305→        const radius = Math.max(width, height) / 2;
+   306→        gradient = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+   307→      }
+   308→      break;
+   309→    }
+   310→    case 'linear':
+   311→    default: {
+   312→      const c = angleToGradientCoords(angle ?? 0, x, y, width, height);
+   313→      gradient = ctx.createLinearGradient(c.x0, c.y0, c.x1, c.y1);
+   314→      break;
+   315→    }
+   316→  }
+   317→
+   318→  gradient.addColorStop(0, startColor);
+   319→  if (midColor) {
+   320→    gradient.addColorStop(0.5, midColor);
+   321→  }
+   322→  gradient.addColorStop(1, endColor);
+   323→  return gradient;
+   324→}
+   325→
+   326→// ─── Helper: Star Shape Path ───────────────────────────────────────────────────
+   327→
+   328→function starPath(
+   329→  ctx: CanvasRenderingContext2D,
+   330→  cx: number, cy: number, outerR: number, innerR: number, points: number
+   331→): void {
+   332→  ctx.beginPath();
+   333→  for (let i = 0; i < points * 2; i++) {
+   334→    const r = i % 2 === 0 ? outerR : innerR;
+   335→    const angle = (i * Math.PI) / points - Math.PI / 2;
+   336→    const x = cx + Math.cos(angle) * r;
+   337→    const y = cy + Math.sin(angle) * r;
+   338→    if (i === 0) ctx.moveTo(x, y);
+   339→    else ctx.lineTo(x, y);
+   340→  }
+   341→  ctx.closePath();
+   342→}
+   343→
+   344→// ─── Helper: Heart Shape Path ──────────────────────────────────────────────────
+   345→
+   346→function heartPath(
+   347→  ctx: CanvasRenderingContext2D,
+   348→  cx: number, cy: number, size: number
+   349→): void {
+   350→  const s = size;
+   351→  ctx.beginPath();
+   352→  ctx.moveTo(cx, cy + s * 0.55);
+   353→  ctx.bezierCurveTo(cx - s * 0.05, cy + s * 0.35, cx - s * 0.65, cy + s * 0.15, cx - s * 0.65, cy - s * 0.1);
+   354→  ctx.bezierCurveTo(cx - s * 0.65, cy - s * 0.45, cx - s * 0.25, cy - s * 0.55, cx, cy - s * 0.25);
+   355→  ctx.bezierCurveTo(cx + s * 0.25, cy - s * 0.55, cx + s * 0.65, cy - s * 0.45, cx + s * 0.65, cy - s * 0.1);
+   356→  ctx.bezierCurveTo(cx + s * 0.65, cy + s * 0.15, cx + s * 0.05, cy + s * 0.35, cx, cy + s * 0.55);
+   357→  ctx.closePath();
+   358→}
+   359→
+   360→// ─── Helper: Hexagon Path ──────────────────────────────────────────────────────
+   361→
+   362→function hexagonPath(
+   363→  ctx: CanvasRenderingContext2D,
+   364→  cx: number, cy: number, r: number
+   365→): void {
+   366→  ctx.beginPath();
+   367→  for (let i = 0; i < 6; i++) {
+   368→    const angle = (i * Math.PI) / 3 - Math.PI / 6;
+   369→    const x = cx + Math.cos(angle) * r;
+   370→    const y = cy + Math.sin(angle) * r;
+   371→    if (i === 0) ctx.moveTo(x, y);
+   372→    else ctx.lineTo(x, y);
+   373→  }
+   374→  ctx.closePath();
+   375→}
+   376→
+   377→// ─── Helper: Pentagon Path ─────────────────────────────────────────────────────
+   378→
+   379→function pentagonPath(
+   380→  ctx: CanvasRenderingContext2D,
+   381→  cx: number, cy: number, r: number
+   382→): void {
+   383→  ctx.beginPath();
+   384→  for (let i = 0; i < 5; i++) {
+   385→    const angle = (i * 2 * Math.PI) / 5 - Math.PI / 2;
+   386→    const x = cx + Math.cos(angle) * r;
+   387→    const y = cy + Math.sin(angle) * r;
+   388→    if (i === 0) ctx.moveTo(x, y);
+   389→    else ctx.lineTo(x, y);
+   390→  }
+   391→  ctx.closePath();
+   392→}
+   393→
+   394→// ─── Helper: Octagon Path ──────────────────────────────────────────────────────
+   395→
+   396→function octagonPath(
+   397→  ctx: CanvasRenderingContext2D,
+   398→  cx: number, cy: number, r: number
+   399→): void {
+   400→  ctx.beginPath();
+   401→  for (let i = 0; i < 8; i++) {
+   402→    const angle = (i * Math.PI) / 4 - Math.PI / 8;
+   403→    const x = cx + Math.cos(angle) * r;
+   404→    const y = cy + Math.sin(angle) * r;
+   405→    if (i === 0) ctx.moveTo(x, y);
+   406→    else ctx.lineTo(x, y);
+   407→  }
+   408→  ctx.closePath();
+   409→}
+   410→
+   411→// ─── Helper: Cross/Plus Path ───────────────────────────────────────────────────
+   412→
+   413→function crossPath(
+   414→  ctx: CanvasRenderingContext2D,
+   415→  x: number, y: number, size: number, thickness: number
+   416→): void {
+   417→  const t = thickness;
+   418→  const s = size;
+   419→  const offset = (s - t) / 2;
+   420→  ctx.beginPath();
+   421→  ctx.moveTo(x + offset, y);
+   422→  ctx.lineTo(x + offset + t, y);
+   423→  ctx.lineTo(x + offset + t, y + offset);
+   424→  ctx.lineTo(x + s, y + offset);
+   425→  ctx.lineTo(x + s, y + offset + t);
+   426→  ctx.lineTo(x + offset + t, y + offset + t);
+   427→  ctx.lineTo(x + offset + t, y + s);
+   428→  ctx.lineTo(x + offset, y + s);
+   429→  ctx.lineTo(x + offset, y + offset + t);
+   430→  ctx.lineTo(x, y + offset + t);
+   431→  ctx.lineTo(x, y + offset);
+   432→  ctx.lineTo(x + offset, y + offset);
+   433→  ctx.closePath();
+   434→}
+   435→
+   436→// ─── Helper: Leaf Shape Path ───────────────────────────────────────────────────
+   437→
+   438→function leafPath(
+   439→  ctx: CanvasRenderingContext2D,
+   440→  cx: number, cy: number, radius: number
+   441→): void {
+   442→  ctx.beginPath();
+   443→  ctx.moveTo(cx, cy - radius);
+   444→  ctx.bezierCurveTo(
+   445→    cx + radius * 0.65, cy - radius,
+   446→    cx + radius, cy - radius * 0.65,
+   447→    cx + radius, cy
+   448→  );
+   449→  ctx.bezierCurveTo(
+   450→    cx + radius, cy + radius * 0.65,
+   451→    cx + radius * 0.65, cy + radius,
+   452→    cx, cy + radius
+   453→  );
+   454→  ctx.bezierCurveTo(
+   455→    cx - radius * 0.65, cy + radius,
+   456→    cx - radius, cy + radius * 0.65,
+   457→    cx - radius, cy
+   458→  );
+   459→  ctx.bezierCurveTo(
+   460→    cx - radius, cy - radius * 0.65,
+   461→    cx - radius * 0.65, cy - radius,
+   462→    cx, cy - radius
+   463→  );
+   464→  ctx.closePath();
+   465→}
+   466→
+   467→// ─── Helper: Drop Shape Path ───────────────────────────────────────────────────
+   468→
+   469→function dropPath(
+   470→  ctx: CanvasRenderingContext2D,
+   471→  cx: number, cy: number, size: number
+   472→): void {
+   473→  ctx.beginPath();
+   474→  ctx.moveTo(cx, cy - size);
+   475→  ctx.bezierCurveTo(cx + size * 0.6, cy - size * 0.3, cx + size * 0.7, cy + size * 0.3, cx, cy + size * 0.8);
+   476→  ctx.bezierCurveTo(cx - size * 0.7, cy + size * 0.3, cx - size * 0.6, cy - size * 0.3, cx, cy - size);
+   477→  ctx.closePath();
+   478→}
+   479→
+   480→// ─── Helper: Flower Shape Path ─────────────────────────────────────────────────
+   481→
+   482→function flowerPath(
+   483→  ctx: CanvasRenderingContext2D,
+   484→  cx: number, cy: number, r: number, petals: number
+   485→): void {
+   486→  ctx.beginPath();
+   487→  for (let i = 0; i < petals; i++) {
+   488→    const angle = (i * 2 * Math.PI) / petals;
+   489→    const nextAngle = ((i + 1) * 2 * Math.PI) / petals;
+   490→    const midAngle = (angle + nextAngle) / 2;
+   491→    const px1 = cx + Math.cos(angle) * r * 0.4;
+   492→    const py1 = cy + Math.sin(angle) * r * 0.4;
+   493→    const ox = cx + Math.cos(midAngle) * r;
+   494→    const oy = cy + Math.sin(midAngle) * r;
+   495→    const px2 = cx + Math.cos(nextAngle) * r * 0.4;
+   496→    const py2 = cy + Math.sin(nextAngle) * r * 0.4;
+   497→    if (i === 0) ctx.moveTo(px1, py1);
+   498→    ctx.quadraticCurveTo(ox, oy, px2, py2);
+   499→  }
+   500→  ctx.closePath();
+   501→}
+   502→
+   503→// ─── Helper: Gear Shape Path ───────────────────────────────────────────────────
+   504→
+   505→function gearPath(
+   506→  ctx: CanvasRenderingContext2D,
+   507→  cx: number, cy: number, outerR: number, innerR: number, teeth: number
+   508→): void {
+   509→  ctx.beginPath();
+   510→  for (let i = 0; i < teeth; i++) {
+   511→    const a1 = (i * 2 * Math.PI) / teeth;
+   512→    const a2 = ((i + 0.3) * 2 * Math.PI) / teeth;
+   513→    const a3 = ((i + 0.5) * 2 * Math.PI) / teeth;
+   514→    const a4 = ((i + 0.8) * 2 * Math.PI) / teeth;
+   515→    if (i === 0) {
+   516→      ctx.moveTo(cx + Math.cos(a1) * innerR, cy + Math.sin(a1) * innerR);
+   517→    }
+   518→    ctx.lineTo(cx + Math.cos(a2) * outerR, cy + Math.sin(a2) * outerR);
+   519→    ctx.lineTo(cx + Math.cos(a3) * outerR, cy + Math.sin(a3) * outerR);
+   520→    ctx.lineTo(cx + Math.cos(a4) * innerR, cy + Math.sin(a4) * innerR);
+   521→  }
+   522→  ctx.closePath();
+   523→}
+   524→
+   525→// ─── Subpath Helpers (for evenodd ring rendering) ──────────────────────────────
+   526→// These do NOT call ctx.beginPath() so they can be combined into a single path
+   527→// for seamless evenodd fill (eliminates anti-aliasing edge gaps).
+   528→
+   529→function addRoundedRectSubpath(
+   530→  ctx: CanvasRenderingContext2D,
+   531→  x: number, y: number, w: number, h: number, r: number
+   532→): void {
+   533→  const radius = Math.min(r, w / 2, h / 2);
+   534→  ctx.moveTo(x + radius, y);
+   535→  ctx.lineTo(x + w - radius, y);
+   536→  ctx.arcTo(x + w, y, x + w, y + radius, radius);
+   537→  ctx.lineTo(x + w, y + h - radius);
+   538→  ctx.arcTo(x + w, y + h, x + w - radius, y + h, radius);
+   539→  ctx.lineTo(x + radius, y + h);
+   540→  ctx.arcTo(x, y + h, x, y + h - radius, radius);
+   541→  ctx.lineTo(x, y + radius);
+   542→  ctx.arcTo(x, y, x + radius, y, radius);
+   543→  ctx.closePath();
+   544→}
+   545→
+   546→function addCircleSubpath(
+   547→  ctx: CanvasRenderingContext2D,
+   548→  cx: number, cy: number, r: number
+   549→): void {
+   550→  ctx.moveTo(cx + r, cy);
+   551→  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+   552→  ctx.closePath();
+   553→}
+   554→
+   555→function addDiamondSubpath(
+   556→  ctx: CanvasRenderingContext2D,
+   557→  cx: number, cy: number, half: number
+   558→): void {
+   559→  ctx.moveTo(cx, cy - half);
+   560→  ctx.lineTo(cx + half, cy);
+   561→  ctx.lineTo(cx, cy + half);
+   562→  ctx.lineTo(cx - half, cy);
+   563→  ctx.closePath();
+   564→}
+   565→
+   566→function addLeafSubpath(
+   567→  ctx: CanvasRenderingContext2D,
+   568→  cx: number, cy: number, radius: number
+   569→): void {
+   570→  ctx.moveTo(cx, cy - radius);
+   571→  ctx.bezierCurveTo(cx + radius * 0.65, cy - radius, cx + radius, cy - radius * 0.65, cx + radius, cy);
+   572→  ctx.bezierCurveTo(cx + radius, cy + radius * 0.65, cx + radius * 0.65, cy + radius, cx, cy + radius);
+   573→  ctx.bezierCurveTo(cx - radius * 0.65, cy + radius, cx - radius, cy + radius * 0.65, cx - radius, cy);
+   574→  ctx.bezierCurveTo(cx - radius, cy - radius * 0.65, cx - radius * 0.65, cy - radius, cx, cy - radius);
+   575→  ctx.closePath();
+   576→}
+   577→
+   578→function addHexagonSubpath(
+   579→  ctx: CanvasRenderingContext2D,
+   580→  cx: number, cy: number, r: number
+   581→): void {
+   582→  for (let i = 0; i < 6; i++) {
+   583→    const angle = (i * Math.PI) / 3 - Math.PI / 6;
+   584→    const x = cx + Math.cos(angle) * r;
+   585→    const y = cy + Math.sin(angle) * r;
+   586→    if (i === 0) ctx.moveTo(x, y);
+   587→    else ctx.lineTo(x, y);
+   588→  }
+   589→  ctx.closePath();
+   590→}
+   591→
+   592→function addOctagonSubpath(
+   593→  ctx: CanvasRenderingContext2D,
+   594→  cx: number, cy: number, r: number
+   595→): void {
+   596→  for (let i = 0; i < 8; i++) {
+   597→    const angle = (i * Math.PI) / 4 - Math.PI / 8;
+   598→    const x = cx + Math.cos(angle) * r;
+   599→    const y = cy + Math.sin(angle) * r;
+   600→    if (i === 0) ctx.moveTo(x, y);
+   601→    else ctx.lineTo(x, y);
+   602→  }
+   603→  ctx.closePath();
+   604→}
+   605→
+   606→function addPentagonSubpath(
+   607→  ctx: CanvasRenderingContext2D,
+   608→  cx: number, cy: number, r: number
+   609→): void {
+   610→  for (let i = 0; i < 5; i++) {
+   611→    const angle = (i * 2 * Math.PI) / 5 - Math.PI / 2;
+   612→    const x = cx + Math.cos(angle) * r;
+   613→    const y = cy + Math.sin(angle) * r;
+   614→    if (i === 0) ctx.moveTo(x, y);
+   615→    else ctx.lineTo(x, y);
+   616→  }
+   617→  ctx.closePath();
+   618→}
+   619→
+   620→function addStarSubpath(
+   621→  ctx: CanvasRenderingContext2D,
+   622→  cx: number, cy: number, outerR: number, innerR: number, points: number
+   623→): void {
+   624→  for (let i = 0; i < points * 2; i++) {
+   625→    const r = i % 2 === 0 ? outerR : innerR;
+   626→    const angle = (i * Math.PI) / points - Math.PI / 2;
+   627→    const x = cx + Math.cos(angle) * r;
+   628→    const y = cy + Math.sin(angle) * r;
+   629→    if (i === 0) ctx.moveTo(x, y);
+   630→    else ctx.lineTo(x, y);
+   631→  }
+   632→  ctx.closePath();
+   633→}
+   634→
+   635→function addHeartSubpath(
+   636→  ctx: CanvasRenderingContext2D,
+   637→  cx: number, cy: number, size: number
+   638→): void {
+   639→  const s = size;
+   640→  ctx.moveTo(cx, cy + s * 0.55);
+   641→  ctx.bezierCurveTo(cx - s * 0.05, cy + s * 0.35, cx - s * 0.65, cy + s * 0.15, cx - s * 0.65, cy - s * 0.1);
+   642→  ctx.bezierCurveTo(cx - s * 0.65, cy - s * 0.45, cx - s * 0.25, cy - s * 0.55, cx, cy - s * 0.25);
+   643→  ctx.bezierCurveTo(cx + s * 0.25, cy - s * 0.55, cx + s * 0.65, cy - s * 0.45, cx + s * 0.65, cy - s * 0.1);
+   644→  ctx.bezierCurveTo(cx + s * 0.65, cy + s * 0.15, cx + s * 0.05, cy + s * 0.35, cx, cy + s * 0.55);
+   645→  ctx.closePath();
+   646→}
+   647→
+   648→function addFlowerSubpath(
+   649→  ctx: CanvasRenderingContext2D,
+   650→  cx: number, cy: number, r: number, petals: number
+   651→): void {
+   652→  for (let i = 0; i < petals; i++) {
+   653→    const angle = (i * 2 * Math.PI) / petals;
+   654→    const nextAngle = ((i + 1) * 2 * Math.PI) / petals;
+   655→    const midAngle = (angle + nextAngle) / 2;
+   656→    const px1 = cx + Math.cos(angle) * r * 0.4;
+   657→    const py1 = cy + Math.sin(angle) * r * 0.4;
+   658→    const ox = cx + Math.cos(midAngle) * r;
+   659→    const oy = cy + Math.sin(midAngle) * r;
+   660→    const px2 = cx + Math.cos(nextAngle) * r * 0.4;
+   661→    const py2 = cy + Math.sin(nextAngle) * r * 0.4;
+   662→    if (i === 0) ctx.moveTo(px1, py1);
+   663→    ctx.quadraticCurveTo(ox, oy, px2, py2);
+   664→  }
+   665→  ctx.closePath();
+   666→}
+   667→
+   668→function addCrossSubpath(
+   669→  ctx: CanvasRenderingContext2D,
+   670→  x: number, y: number, size: number, thickness: number
+   671→): void {
+   672→  const t = thickness;
+   673→  const s = size;
+   674→  const offset = (s - t) / 2;
+   675→  ctx.moveTo(x + offset, y);
+   676→  ctx.lineTo(x + offset + t, y);
+   677→  ctx.lineTo(x + offset + t, y + offset);
+   678→  ctx.lineTo(x + s, y + offset);
+   679→  ctx.lineTo(x + s, y + offset + t);
+   680→  ctx.lineTo(x + offset + t, y + offset + t);
+   681→  ctx.lineTo(x + offset + t, y + s);
+   682→  ctx.lineTo(x + offset, y + s);
+   683→  ctx.lineTo(x + offset, y + offset + t);
+   684→  ctx.lineTo(x, y + offset + t);
+   685→  ctx.lineTo(x, y + offset);
+   686→  ctx.lineTo(x + offset, y + offset);
+   687→  ctx.closePath();
+   688→}
+   689→
+   690→function addRectSubpath(
+   691→  ctx: CanvasRenderingContext2D,
+   692→  x: number, y: number, w: number, h: number
+   693→): void {
+   694→  ctx.moveTo(x, y);
+   695→  ctx.lineTo(x + w, y);
+   696→  ctx.lineTo(x + w, y + h);
+   697→  ctx.lineTo(x, y + h);
+   698→  ctx.closePath();
+   699→}
+   700→
+   701→function addShieldOuterSubpath(
+   702→  ctx: CanvasRenderingContext2D,
+   703→  px: number, py: number, fullSize: number, moduleSize: number
+   704→): void {
+   705→  const cx = px + fullSize / 2;
+   706→  ctx.moveTo(px + moduleSize, py);
+   707→  ctx.lineTo(px + fullSize - moduleSize, py);
+   708→  ctx.lineTo(px + fullSize, py + moduleSize);
+   709→  ctx.lineTo(px + fullSize, py + fullSize - moduleSize * 2);
+   710→  ctx.quadraticCurveTo(cx, py + fullSize + moduleSize, px, py + fullSize - moduleSize * 2);
+   711→  ctx.lineTo(px, py + moduleSize);
+   712→  ctx.closePath();
+   713→}
+   714→
+   715→function addShieldInnerSubpath(
+   716→  ctx: CanvasRenderingContext2D,
+   717→  px: number, py: number, fullSize: number, moduleSize: number
+   718→): void {
+   719→  const cx = px + fullSize / 2;
+   720→  ctx.moveTo(px + 2 * moduleSize, py + moduleSize);
+   721→  ctx.lineTo(px + fullSize - 2 * moduleSize, py + moduleSize);
+   722→  ctx.lineTo(px + fullSize - moduleSize, py + 2 * moduleSize);
+   723→  ctx.lineTo(px + fullSize - moduleSize, py + fullSize - 2 * moduleSize);
+   724→  ctx.quadraticCurveTo(cx, py + fullSize, px + moduleSize, py + fullSize - 2 * moduleSize);
+   725→  ctx.lineTo(px + moduleSize, py + 2 * moduleSize);
+   726→  ctx.closePath();
+   727→}
+   728→
+   729→function addCornerCutOuterSubpath(
+   730→  ctx: CanvasRenderingContext2D,
+   731→  px: number, py: number, fullSize: number, cut: number
+   732→): void {
+   733→  ctx.moveTo(px + cut, py);
+   734→  ctx.lineTo(px + fullSize, py);
+   735→  ctx.lineTo(px + fullSize, py + fullSize);
+   736→  ctx.lineTo(px, py + fullSize);
+   737→  ctx.lineTo(px, py + cut);
+   738→  ctx.closePath();
+   739→}
+   740→
+   741→function addCornerCutInnerSubpath(
+   742→  ctx: CanvasRenderingContext2D,
+   743→  px: number, py: number, fullSize: number, moduleSize: number, cut2: number
+   744→): void {
+   745→  ctx.moveTo(px + moduleSize + cut2, py + moduleSize);
+   746→  ctx.lineTo(px + fullSize - moduleSize, py + moduleSize);
+   747→  ctx.lineTo(px + fullSize - moduleSize, py + fullSize - moduleSize);
+   748→  ctx.lineTo(px + moduleSize, py + fullSize - moduleSize);
+   749→  ctx.lineTo(px + moduleSize, py + moduleSize + cut2);
+   750→  ctx.closePath();
+   751→}
+   752→
+   753→// ─── Dot / Module Rendering (22 styles) ───────────────────────────────────────
+   754→
+   755→function drawModule(
+   756→  ctx: CanvasRenderingContext2D,
+   757→  style: DotStyle,
+   758→  x: number, y: number, moduleSize: number,
+   759→  fillStyle: string | CanvasGradient | CanvasPattern,
+   760→  sizeRatio: number = 1.0,
+   761→  gapSize: number = 0.08,
+   762→  cornerRadius: number = 0.3
+   763→): void {
+   764→  ctx.fillStyle = fillStyle;
+   765→
+   766→  const gap = moduleSize * gapSize - moduleSize * 0.03;
+   767→  const s = (moduleSize - gap) * sizeRatio;
+   768→  const o = (moduleSize - s) / 2;
+   769→
+   770→  switch (style) {
+   771→    case 'square':
+   772→      // Micro-overlap to prevent anti-aliasing gaps at zoom-out
+   773→      ctx.fillRect(x + o - 0.25, y + o - 0.25, s + 0.5, s + 0.5);
+   774→      break;
+   775→
+   776→    case 'rounded': {
+   777→      const r = s * cornerRadius;
+   778→      roundedRectPath(ctx, x + o - 0.25, y + o - 0.25, s + 0.5, s + 0.5, r);
+   779→      ctx.fill();
+   780→      break;
+   781→    }
+   782→
+   783→    case 'circle': {
+   784→      const cx = x + moduleSize / 2;
+   785→      const cy = y + moduleSize / 2;
+   786→      ctx.beginPath();
+   787→      ctx.arc(cx, cy, s / 2 + 0.25, 0, Math.PI * 2);
+   788→      ctx.fill();
+   789→      break;
+   790→    }
+   791→
+   792→    case 'diamond': {
+   793→      const cx = x + moduleSize / 2;
+   794→      const cy = y + moduleSize / 2;
+   795→      const half = s / 2 + 0.25;
+   796→      ctx.beginPath();
+   797→      ctx.moveTo(cx, cy - half);
+   798→      ctx.lineTo(cx + half, cy);
+   799→      ctx.lineTo(cx, cy + half);
+   800→      ctx.lineTo(cx - half, cy);
+   801→      ctx.closePath();
+   802→      ctx.fill();
+   803→      break;
+   804→    }
+   805→
+   806→    case 'dot': {
+   807→      const cx = x + moduleSize / 2;
+   808→      const cy = y + moduleSize / 2;
+   809→      ctx.beginPath();
+   810→      ctx.arc(cx, cy, (s / 2) * 0.75 + 0.15, 0, Math.PI * 2);
+   811→      ctx.fill();
+   812→      break;
+   813→    }
+   814→
+   815→    case 'star': {
+   816→      const cx = x + moduleSize / 2;
+   817→      const cy = y + moduleSize / 2;
+   818→      starPath(ctx, cx, cy, s / 2 + 0.25, s / 4 + 0.1, 5);
+   819→      ctx.fill();
+   820→      break;
+   821→    }
+   822→
+   823→    case 'cross': {
+   824→      crossPath(ctx, x + o - 0.25, y + o - 0.25, s + 0.5, (s + 0.5) * 0.35);
+   825→      ctx.fill();
+   826→      break;
+   827→    }
+   828→
+   829→    case 'heart': {
+   830→      const cx = x + moduleSize / 2;
+   831→      const cy = y + moduleSize / 2;
+   832→      heartPath(ctx, cx, cy + s * 0.05, s * 0.5 + 0.25);
+   833→      ctx.fill();
+   834→      break;
+   835→    }
+   836→
+   837→    case 'hexagon': {
+   838→      const cx = x + moduleSize / 2;
+   839→      const cy = y + moduleSize / 2;
+   840→      hexagonPath(ctx, cx, cy, s / 2 + 0.25);
+   841→      ctx.fill();
+   842→      break;
+   843→    }
+   844→
+   845→    case 'triangle': {
+   846→      const cx = x + moduleSize / 2;
+   847→      const cy = y + moduleSize / 2;
+   848→      const half = s / 2 + 0.25;
+   849→      ctx.beginPath();
+   850→      ctx.moveTo(cx, cy - half);
+   851→      ctx.lineTo(cx + half, cy + half);
+   852→      ctx.lineTo(cx - half, cy + half);
+   853→      ctx.closePath();
+   854→      ctx.fill();
+   855→      break;
+   856→    }
+   857→
+   858→    case 'leaf': {
+   859→      const cx = x + moduleSize / 2;
+   860→      const cy = y + moduleSize / 2;
+   861→      leafPath(ctx, cx, cy, s / 2 + 0.25);
+   862→      ctx.fill();
+   863→      break;
+   864→    }
+   865→
+   866→    case 'arrow': {
+   867→      // Arrow pointing up: triangular arrowhead + rectangular stem — distinct from diamond
+   868→      const cx = x + moduleSize / 2;
+   869→      const cy = y + moduleSize / 2;
+   870→      const half = s / 2 + 0.25;
+   871→      const headH = s * 0.55;
+   872→      const stemW = s * 0.32;
+   873→      // Arrowhead triangle (top portion)
+   874→      ctx.beginPath();
+   875→      ctx.moveTo(cx, cy - half);
+   876→      ctx.lineTo(cx + half, cy - half + headH);
+   877→      ctx.lineTo(cx + stemW / 2, cy - half + headH);
+   878→      ctx.lineTo(cx + stemW / 2, cy + half);
+   879→      ctx.lineTo(cx - stemW / 2, cy + half);
+   880→      ctx.lineTo(cx - stemW / 2, cy - half + headH);
+   881→      ctx.lineTo(cx - half, cy - half + headH);
+   882→      ctx.closePath();
+   883→      ctx.fill();
+   884→      break;
+   885→    }
+   886→
+   887→    case 'drop': {
+   888→      const cx = x + moduleSize / 2;
+   889→      const cy = y + moduleSize / 2 + s * 0.03; // slight shift for visual center
+   890→      dropPath(ctx, cx, cy, s / 2 + 0.25);
+   891→      ctx.fill();
+   892→      break;
+   893→    }
+   894→
+   895→    case 'clover': {
+   896→      const cx = x + moduleSize / 2;
+   897→      const cy = y + moduleSize / 2;
+   898→      const r = s / 5 + 0.1;
+   899→      // 4 small circles in clover pattern
+   900→      const offsets = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
+   901→      for (const [dx, dy] of offsets) {
+   902→        ctx.beginPath();
+   903→        ctx.arc(cx + dx * r, cy + dy * r, r * 1.2 + 0.1, 0, Math.PI * 2);
+   904→        ctx.fill();
+   905→      }
+   906→      break;
+   907→    }
+   908→
+   909→    case 'kite': {
+   910→      const cx = x + moduleSize / 2;
+   911→      const cy = y + moduleSize / 2;
+   912→      const hw = s * 0.35 + 0.15;
+   913→      const hh = s / 2 + 0.25;
+   914→      ctx.beginPath();
+   915→      ctx.moveTo(cx, cy - hh);
+   916→      ctx.lineTo(cx + hw, cy);
+   917→      ctx.lineTo(cx, cy + hh);
+   918→      ctx.lineTo(cx - hw, cy);
+   919→      ctx.closePath();
+   920→      ctx.fill();
+   921→      break;
+   922→    }
+   923→
+   924→    case 'octagon': {
+   925→      const cx = x + moduleSize / 2;
+   926→      const cy = y + moduleSize / 2;
+   927→      octagonPath(ctx, cx, cy, s / 2 + 0.25);
+   928→      ctx.fill();
+   929→      break;
+   930→    }
+   931→
+   932→    case 'pentagon': {
+   933→      const cx = x + moduleSize / 2;
+   934→      const cy = y + moduleSize / 2;
+   935→      pentagonPath(ctx, cx, cy, s / 2 + 0.25);
+   936→      ctx.fill();
+   937→      break;
+   938→    }
+   939→
+   940→    case 'flower': {
+   941→      const cx = x + moduleSize / 2;
+   942→      const cy = y + moduleSize / 2;
+   943→      flowerPath(ctx, cx, cy, s / 2 + 0.25, 5);
+   944→      ctx.fill();
+   945→      break;
+   946→    }
+   947→
+   948→    case 'gear': {
+   949→      const cx = x + moduleSize / 2;
+   950→      const cy = y + moduleSize / 2;
+   951→      gearPath(ctx, cx, cy, s / 2 + 0.25, s / 3.5 + 0.1, 6);
+   952→      ctx.fill();
+   953→      break;
+   954→    }
+   955→
+   956→    case 'crystal': {
+   957→      const cx = x + moduleSize / 2;
+   958→      const cy = y + moduleSize / 2;
+   959→      const r = s / 2 + 0.25;
+   960→      ctx.beginPath();
+   961→      ctx.moveTo(cx, cy - r);
+   962→      ctx.lineTo(cx + r * 0.6, cy - r * 0.3);
+   963→      ctx.lineTo(cx + r * 0.6, cy + r * 0.3);
+   964→      ctx.lineTo(cx, cy + r);
+   965→      ctx.lineTo(cx - r * 0.6, cy + r * 0.3);
+   966→      ctx.lineTo(cx - r * 0.6, cy - r * 0.3);
+   967→      ctx.closePath();
+   968→      ctx.fill();
+   969→      break;
+   970→    }
+   971→
+   972→    case 'wave': {
+   973→      const cx = x + moduleSize / 2;
+   974→      const cy = y + moduleSize / 2;
+   975→      const r = s / 2 + 0.25;
+   976→      ctx.beginPath();
+   977→      ctx.moveTo(x + o - 0.25, cy);
+   978→      ctx.quadraticCurveTo(cx, cy - r, x + o + s + 0.25, cy);
+   979→      ctx.quadraticCurveTo(cx, cy + r, x + o - 0.25, cy);
+   980→      ctx.closePath();
+   981→      ctx.fill();
+   982→      break;
+   983→    }
+   984→
+   985→    case 'pixel': {
+   986→      // 2x2 pixel grid with proportional gaps and micro-overlap
+   987→      const ps = s / 2;
+   988→      const gap = s * 0.02;  // Reduced gap for micro-overlap
+   989→      const px = x + o - 0.1;
+   990→      const py = y + o - 0.1;
+   991→      ctx.fillRect(px, py, ps - gap + 0.2, ps - gap + 0.2);
+   992→      ctx.fillRect(px + ps + gap, py, ps - gap + 0.2, ps - gap + 0.2);
+   993→      ctx.fillRect(px, py + ps + gap, ps - gap + 0.2, ps - gap + 0.2);
+   994→      ctx.fillRect(px + ps + gap, py + ps + gap, ps - gap + 0.2, ps - gap + 0.2);
+   995→      break;
+   996→    }
+   997→
+   998→    // ─── NEW DOT STYLES (20 additional) ───────────────────────────────────────
+   999→
+  1000→    case 'rounded-extra': {
+  1001→      // Same as rounded but cornerRadius forced to 0.5 (pill/capsule shape)
+  1002→      const r = s * 0.5;
+  1003→      roundedRectPath(ctx, x + o - 0.25, y + o - 0.25, s + 0.5, s + 0.5, r);
+  1004→      ctx.fill();
+  1005→      break;
+  1006→    }
+  1007→
+  1008→    case 'square-outline': {
+  1009→      // Draw roundedRect stroke only, no fill (hollow square)
+  1010→      roundedRectPath(ctx, x + o - 0.25, y + o - 0.25, s + 0.5, s + 0.5, (s + 0.5) * 0.08);
+  1011→      ctx.save();
+  1012→      ctx.strokeStyle = fillStyle;
+  1013→      ctx.lineWidth = moduleSize * 0.22;
+  1014→      ctx.stroke();
+  1015→      ctx.restore();
+  1016→      break;
+  1017→    }
+  1018→
+  1019→    case 'circle-outline': {
+  1020→      // Draw circle stroke only, no fill
+  1021→      const cx = x + moduleSize / 2;
+  1022→      const cy = y + moduleSize / 2;
+  1023→      ctx.beginPath();
+  1024→      ctx.arc(cx, cy, s / 2 + 0.25, 0, Math.PI * 2);
+  1025→      ctx.save();
+  1026→      ctx.strokeStyle = fillStyle;
+  1027→      ctx.lineWidth = moduleSize * 0.22;
+  1028→      ctx.stroke();
+  1029→      ctx.restore();
+  1030→      break;
+  1031→    }
+  1032→
+  1033→    case 'diamond-outline': {
+  1034→      // Draw diamond stroke only, no fill
+  1035→      const cx = x + moduleSize / 2;
+  1036→      const cy = y + moduleSize / 2;
+  1037→      const half = s / 2 + 0.25;
+  1038→      ctx.beginPath();
+  1039→      ctx.moveTo(cx, cy - half);
+  1040→      ctx.lineTo(cx + half, cy);
+  1041→      ctx.lineTo(cx, cy + half);
+  1042→      ctx.lineTo(cx - half, cy);
+  1043→      ctx.closePath();
+  1044→      ctx.save();
+  1045→      ctx.strokeStyle = fillStyle;
+  1046→      ctx.lineWidth = moduleSize * 0.22;
+  1047→      ctx.lineJoin = 'miter';
+  1048→      ctx.stroke();
+  1049→      ctx.restore();
+  1050→      break;
+  1051→    }
+  1052→
+  1053→    case 'star-outline': {
+  1054→      // Draw star stroke only, no fill
+  1055→      const cx = x + moduleSize / 2;
+  1056→      const cy = y + moduleSize / 2;
+  1057→      starPath(ctx, cx, cy, s / 2 + 0.25, s / 4 + 0.1, 5);
+  1058→      ctx.save();
+  1059→      ctx.strokeStyle = fillStyle;
+  1060→      ctx.lineWidth = moduleSize * 0.22;
+  1061→      ctx.lineJoin = 'round';
+  1062→      ctx.stroke();
+  1063→      ctx.restore();
+  1064→      break;
+  1065→    }
+  1066→
+  1067→    case 'heart-outline': {
+  1068→      // Draw heart stroke only, no fill
+  1069→      const cx = x + moduleSize / 2;
+  1070→      const cy = y + moduleSize / 2;
+  1071→      heartPath(ctx, cx, cy + s * 0.05, s * 0.5 + 0.25);
+  1072→      ctx.save();
+  1073→      ctx.strokeStyle = fillStyle;
+  1074→      ctx.lineWidth = moduleSize * 0.22;
+  1075→      ctx.lineJoin = 'round';
+  1076→      ctx.stroke();
+  1077→      ctx.restore();
+  1078→      break;
+  1079→    }
+  1080→
+  1081→    case 'hexagon-outline': {
+  1082→      // Draw hexagon stroke only, no fill
+  1083→      const cx = x + moduleSize / 2;
+  1084→      const cy = y + moduleSize / 2;
+  1085→      hexagonPath(ctx, cx, cy, s / 2 + 0.25);
+  1086→      ctx.save();
+  1087→      ctx.strokeStyle = fillStyle;
+  1088→      ctx.lineWidth = moduleSize * 0.22;
+  1089→      ctx.lineJoin = 'round';
+  1090→      ctx.stroke();
+  1091→      ctx.restore();
+  1092→      break;
+  1093→    }
+  1094→
+  1095→    case 'star-4': {
+  1096→      // 4-pointed star
+  1097→      const cx = x + moduleSize / 2;
+  1098→      const cy = y + moduleSize / 2;
+  1099→      starPath(ctx, cx, cy, s / 2 + 0.25, s / 5 + 0.1, 4);
+  1100→      ctx.fill();
+  1101→      break;
+  1102→    }
+  1103→
+  1104→    case 'star-6': {
+  1105→      // 6-pointed star (Star of David style)
+  1106→      const cx = x + moduleSize / 2;
+  1107→      const cy = y + moduleSize / 2;
+  1108→      starPath(ctx, cx, cy, s / 2 + 0.25, s / 3 + 0.1, 6);
+  1109→      ctx.fill();
+  1110→      break;
+  1111→    }
+  1112→
+  1113→    case 'star-8': {
+  1114→      // 8-pointed star
+  1115→      const cx = x + moduleSize / 2;
+  1116→      const cy = y + moduleSize / 2;
+  1117→      starPath(ctx, cx, cy, s / 2 + 0.25, s / 3 + 0.1, 8);
+  1118→      ctx.fill();
+  1119→      break;
+  1120→    }
+  1121→
+  1122→    case 'asterisk': {
+  1123→      // 3 crossed lines through center (+, x, and |)
+  1124→      const cx = x + moduleSize / 2;
+  1125→      const cy = y + moduleSize / 2;
+  1126→      const half = s / 2 + 0.25;
+  1127→      const t = s * 0.14; // line thickness (slightly thicker for overlap)
+  1128→      ctx.fillRect(cx - t / 2, cy - half, t, half * 2); // vertical
+  1129→      ctx.fillRect(cx - half, cy - t / 2, half * 2, t); // horizontal
+  1130→      // Diagonal lines
+  1131→      ctx.save();
+  1132→      ctx.translate(cx, cy);
+  1133→      ctx.rotate(Math.PI / 4);
+  1134→      ctx.fillRect(-t / 2, -half, t, half * 2);
+  1135→      ctx.fillRect(-half, -t / 2, half * 2, t);
+  1136→      ctx.restore();
+  1137→      break;
+  1138→    }
+  1139→
+  1140→    case 'spiral': {
+  1141→      // Thick filled spiral for visibility and QR scannability
+  1142→      const cx = x + moduleSize / 2;
+  1143→      const cy = y + moduleSize / 2;
+  1144→      const maxR = s / 2 + 0.25;
+  1145→      ctx.save();
+  1146→      ctx.strokeStyle = fillStyle;
+  1147→      ctx.lineWidth = moduleSize * 0.22;  // Slightly thicker for overlap
+  1148→      ctx.lineCap = 'round';
+  1149→      ctx.beginPath();
+  1150→      const turns = 1.5;
+  1151→      const steps = 24;
+  1152→      for (let i = 0; i <= steps; i++) {
+  1153→        const t2 = i / steps;
+  1154→        const angle = t2 * turns * Math.PI * 2;
+  1155→        const r = t2 * maxR;
+  1156→        const sx = cx + Math.cos(angle) * r;
+  1157→        const sy = cy + Math.sin(angle) * r;
+  1158→        if (i === 0) ctx.moveTo(sx, sy);
+  1159→        else ctx.lineTo(sx, sy);
+  1160→      }
+  1161→      ctx.stroke();
+  1162→      ctx.restore();
+  1163→      break;
+  1164→    }
+  1165→
+  1166→    case 'pin': {
+  1167→      // Map pin / location marker shape
+  1168→      const cx = x + moduleSize / 2;
+  1169→      const cy = y + moduleSize / 2 - s * 0.05; // shift up so point+circle visually center
+  1170→      const r = s * 0.38 + 0.15;
+  1171→      ctx.beginPath();
+  1172→      // Circle on top, pointed at bottom
+  1173→      ctx.arc(cx, cy - s * 0.1, r, Math.PI, 0, false);
+  1174→      ctx.lineTo(cx, cy + s * 0.45 + 0.25);
+  1175→      ctx.closePath();
+  1176→      ctx.fill();
+  1177→      break;
+  1178→    }
+  1179→
+  1180→    case 'crescent': {
+  1181→      // Moon crescent shape using pure path (no destination-out compositing)
+  1182→      const cx = x + moduleSize / 2;
+  1183→      const cy = y + moduleSize / 2;
+  1184→      const r = s / 2 + 0.25;
+  1185→      ctx.beginPath();
+  1186→      ctx.arc(cx, cy, r, -0.65 * Math.PI, 0.65 * Math.PI); // outer arc (left side)
+  1187→      ctx.arc(cx + r * 0.4, cy, r * 0.65, 0.65 * Math.PI, -0.65 * Math.PI, true); // inner arc
+  1188→      ctx.closePath();
+  1189→      ctx.fill();
+  1190→      break;
+  1191→    }
+  1192→
+  1193→    case 'capsule': {
+  1194→      // Pill/capsule shape (rounded rect with full radius)
+  1195→      roundedRectPath(ctx, x + o - 0.25, y + o - 0.25, s + 0.5, s + 0.5, (s + 0.5) / 2);
+  1196→      ctx.fill();
+  1197→      break;
+  1198→    }
+  1199→
+  1200→    case 'squircle': {
+  1201→      // Superellipse (between square and circle) - approximate with bezier
+  1202→      const cx = x + moduleSize / 2;
+  1203→      const cy = y + moduleSize / 2;
+  1204→      const r = s / 2 + 0.25;
+  1205→      const n = 0.6; // superellipse exponent (between circle and square)
+  1206→      ctx.beginPath();
+  1207→      const steps = 32; // Reduced from 60 - still smooth at 4x scale
+  1208→      for (let i = 0; i <= steps; i++) {
+  1209→        const angle = (i / steps) * Math.PI * 2;
+  1210→        const cosA = Math.cos(angle);
+  1211→        const sinA = Math.sin(angle);
+  1212→        const sx = cx + Math.sign(cosA) * Math.pow(Math.abs(cosA), n) * r;
+  1213→        const sy = cy + Math.sign(sinA) * Math.pow(Math.abs(sinA), n) * r;
+  1214→        if (i === 0) ctx.moveTo(sx, sy);
+  1215→        else ctx.lineTo(sx, sy);
+  1216→      }
+  1217→      ctx.closePath();
+  1218→      ctx.fill();
+  1219→      break;
+  1220→    }
+  1221→
+  1222→    case 'teardrop': {
+  1223→      // Like drop but more pointed at top
+  1224→      const cx = x + moduleSize / 2;
+  1225→      const cy = y + moduleSize / 2 + s * 0.03; // slight shift for visual center
+  1226→      const r = s / 2 + 0.25;
+  1227→      ctx.beginPath();
+  1228→      ctx.moveTo(cx, cy - r);
+  1229→      ctx.bezierCurveTo(cx + r * 0.15, cy - r * 0.5, cx + r * 0.75, cy + r * 0.1, cx, cy + r * 0.9);
+  1230→      ctx.bezierCurveTo(cx - r * 0.75, cy + r * 0.1, cx - r * 0.15, cy - r * 0.5, cx, cy - r);
+  1231→      ctx.closePath();
+  1232→      ctx.fill();
+  1233→      break;
+  1234→    }
+  1235→
+  1236→    case 'parallelogram': {
+  1237→      // Tilted rectangle
+  1238→      const skew = (s + 0.5) * 0.2;
+  1239→      ctx.beginPath();
+  1240→      ctx.moveTo(x + o + skew - 0.25, y + o - 0.25);
+  1241→      ctx.lineTo(x + o + s + skew + 0.25, y + o - 0.25);
+  1242→      ctx.lineTo(x + o + s - skew + 0.25, y + o + s + 0.25);
+  1243→      ctx.lineTo(x + o - skew - 0.25, y + o + s + 0.25);
+  1244→      ctx.closePath();
+  1245→      ctx.fill();
+  1246→      break;
+  1247→    }
+  1248→
+  1249→    case 'zigzag': {
+  1250→      // Zigzag horizontal line with thick stroke for visibility
+  1251→      const cx = x + moduleSize / 2;
+  1252→      const cy = y + moduleSize / 2;
+  1253→      const amplitude = (s + 0.5) * 0.25;
+  1254→      const segments = 4;
+  1255→      ctx.save();
+  1256→      ctx.strokeStyle = fillStyle;
+  1257→      ctx.lineWidth = moduleSize * 0.27;  // Slightly thicker for overlap
+  1258→      ctx.lineCap = 'round';
+  1259→      ctx.lineJoin = 'round';
+  1260→      ctx.beginPath();
+  1261→      ctx.moveTo(x + o - 0.25, cy);
+  1262→      for (let i = 0; i < segments; i++) {
+  1263→        const segX = x + o + (i + 0.5) * ((s + 0.5) / segments);
+  1264→        const segY = cy + (i % 2 === 0 ? -amplitude : amplitude);
+  1265→        ctx.lineTo(segX, segY);
+  1266→      }
+  1267→      ctx.lineTo(x + o + s + 0.25, cy);
+  1268→      ctx.stroke();
+  1269→      ctx.restore();
+  1270→      break;
+  1271→    }
+  1272→
+  1273→    case 'dots-grid': {
+  1274→      // 3x3 grid of tiny dots
+  1275→      const cx = x + moduleSize / 2;
+  1276→      const cy = y + moduleSize / 2;
+  1277→      const dotR = s * 0.13 + 0.05;  // Slightly larger for overlap
+  1278→      const spread = s * 0.28;
+  1279→      for (let dx = -1; dx <= 1; dx++) {
+  1280→        for (let dy = -1; dy <= 1; dy++) {
+  1281→          ctx.beginPath();
+  1282→          ctx.arc(cx + dx * spread, cy + dy * spread, dotR, 0, Math.PI * 2);
+  1283→          ctx.fill();
+  1284→        }
+  1285→      }
+  1286→      break;
+  1287→    }
+  1288→
+  1289→    // ─── NEW: Screenshot-derived dot styles (3 additional) ────────────────────
+  1290→
+  1291→    case 'bubble': {
+  1292→      // Varying-size circular dots packed in the cell (bubbles of different sizes)
+  1293→      // 4 bubbles: 1 big center + 3 smaller offset — gives a "bubbles" look
+  1294→      const cx = x + moduleSize / 2;
+  1295→      const cy = y + moduleSize / 2;
+  1296→      const maxR = s / 2 + 0.25;
+  1297→      // Big center bubble
+  1298→      ctx.beginPath();
+  1299→      ctx.arc(cx, cy, maxR * 0.62, 0, Math.PI * 2);
+  1300→      ctx.fill();
+  1301→      // Three smaller satellite bubbles
+  1302→      const sats: Array<[number, number, number]> = [
+  1303→        [cx - maxR * 0.55, cy - maxR * 0.55, maxR * 0.32],  // top-left
+  1304→        [cx + maxR * 0.55, cy - maxR * 0.45, maxR * 0.26],  // top-right
+  1305→        [cx + maxR * 0.10, cy + maxR * 0.55, maxR * 0.30],  // bottom
+  1306→      ];
+  1307→      for (const [sx, sy, sr] of sats) {
+  1308→        ctx.beginPath();
+  1309→        ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+  1310→        ctx.fill();
+  1311→      }
+  1312→      break;
+  1313→    }
+  1314→
+  1315→    case 'mixed-dot': {
+  1316→      // Mixed circular dots and rectangular bars — half-and-half pattern
+  1317→      // Top-left + bottom-right are circles; top-right + bottom-left are bars
+  1318→      const cx = x + moduleSize / 2;
+  1319→      const cy = y + moduleSize / 2;
+  1320→      const half = s / 2 + 0.25;
+  1321→      const cellH = half; // each quadrant is half the cell
+  1322→      // Quadrant centers
+  1323→      const q = [
+  1324→        [cx - half / 2, cy - half / 2],  // top-left
+  1325→        [cx + half / 2, cy - half / 2],  // top-right
+  1326→        [cx - half / 2, cy + half / 2],  // bottom-left
+  1327→        [cx + half / 2, cy + half / 2],  // bottom-right
+  1328→      ];
+  1329→      // Top-left and bottom-right: circles
+  1330→      ctx.beginPath();
+  1331→      ctx.arc(q[0][0], q[0][1], cellH * 0.55, 0, Math.PI * 2);
+  1332→      ctx.fill();
+  1333→      ctx.beginPath();
+  1334→      ctx.arc(q[3][0], q[3][1], cellH * 0.55, 0, Math.PI * 2);
+  1335→      ctx.fill();
+  1336→      // Top-right and bottom-left: small rotated rectangles (bars)
+  1337→      const barW = cellH * 1.0;
+  1338→      const barH = cellH * 0.4;
+  1339→      ctx.save();
+  1340→      ctx.translate(q[1][0], q[1][1]);
+  1341→      ctx.rotate(Math.PI / 4);
+  1342→      ctx.fillRect(-barW / 2, -barH / 2, barW, barH);
+  1343→      ctx.restore();
+  1344→      ctx.save();
+  1345→      ctx.translate(q[2][0], q[2][1]);
+  1346→      ctx.rotate(Math.PI / 4);
+  1347→      ctx.fillRect(-barW / 2, -barH / 2, barW, barH);
+  1348→      ctx.restore();
+  1349→      break;
+  1350→    }
+  1351→
+  1352→    case 'starburst': {
+  1353→      // Spiky circle / sunburst — central disc with N triangular rays radiating outward
+  1354→      const cx = x + moduleSize / 2;
+  1355→      const cy = y + moduleSize / 2;
+  1356→      const outerR = s / 2 + 0.25;
+  1357→      const innerDiscR = outerR * 0.42;
+  1358→      const rays = 8;
+  1359→      const rayHalfAngle = Math.PI / rays * 0.55;  // slightly narrower than half for visible gaps
+  1360→      // Draw rays as triangles
+  1361→      ctx.beginPath();
+  1362→      for (let i = 0; i < rays; i++) {
+  1363→        const a = (i / rays) * Math.PI * 2;
+  1364→        const a1 = a - rayHalfAngle;
+  1365→        const a2 = a + rayHalfAngle;
+  1366→        ctx.moveTo(cx + Math.cos(a1) * innerDiscR, cy + Math.sin(a1) * innerDiscR);
+  1367→        ctx.lineTo(cx + Math.cos(a) * outerR, cy + Math.sin(a) * outerR);
+  1368→        ctx.lineTo(cx + Math.cos(a2) * innerDiscR, cy + Math.sin(a2) * innerDiscR);
+  1369→        ctx.closePath();
+  1370→      }
+  1371→      ctx.fill();
+  1372→      // Central disc to join rays into a unified shape
+  1373→      ctx.beginPath();
+  1374→      ctx.arc(cx, cy, innerDiscR, 0, Math.PI * 2);
+  1375→      ctx.fill();
+  1376→      break;
+  1377→    }
+  1378→
+  1379→    // ─── NEW: Premium dot styles (15 additional — total 60) ──────────────────
+  1380→
+  1381→    case 'hex-dot': {
+  1382→      // Small filled hexagon (honeycomb dot — Notion/Linear aesthetic)
+  1383→      const cx = x + moduleSize / 2;
+  1384→      const cy = y + moduleSize / 2;
+  1385→      hexagonPath(ctx, cx, cy, s * 0.35 + 0.1);
+  1386→      ctx.fill();
+  1387→      break;
+  1388→    }
+  1389→
+  1390→    case 'plus-rounded': {
+  1391→      // Plus/cross with rounded line caps (distinct from sharp 'cross')
+  1392→      const cx = x + moduleSize / 2;
+  1393→      const cy = y + moduleSize / 2;
+  1394→      const half = s / 2 + 0.25;
+  1395→      ctx.save();
+  1396→      ctx.strokeStyle = fillStyle;
+  1397→      ctx.lineWidth = s * 0.32;
+  1398→      ctx.lineCap = 'round';
+  1399→      ctx.lineJoin = 'round';
+  1400→      ctx.beginPath();
+  1401→      ctx.moveTo(cx, cy - half);
+  1402→      ctx.lineTo(cx, cy + half);
+  1403→      ctx.moveTo(cx - half, cy);
+  1404→      ctx.lineTo(cx + half, cy);
+  1405→      ctx.stroke();
+  1406→      ctx.restore();
+  1407→      break;
+  1408→    }
+  1409→
+  1410→    case 'chevron': {
+  1411→      // V-shaped chevron pointing down (thick rounded stroke)
+  1412→      const cx = x + moduleSize / 2;
+  1413→      const cy = y + moduleSize / 2;
+  1414→      const half = s / 2 + 0.25;
+  1415→      ctx.save();
+  1416→      ctx.strokeStyle = fillStyle;
+  1417→      ctx.lineWidth = moduleSize * 0.27;
+  1418→      ctx.lineCap = 'round';
+  1419→      ctx.lineJoin = 'round';
+  1420→      ctx.beginPath();
+  1421→      ctx.moveTo(cx - half, cy - half * 0.35);
+  1422→      ctx.lineTo(cx, cy + half);
+  1423→      ctx.lineTo(cx + half, cy - half * 0.35);
+  1424→      ctx.stroke();
+  1425→      ctx.restore();
+  1426→      break;
+  1427→    }
+  1428→
+  1429→    case 'semicircle': {
+  1430→      // Half disc (top semicircle filled) — "D" rotated look
+  1431→      const cx = x + moduleSize / 2;
+  1432→      const cy = y + moduleSize / 2;
+  1433→      const r = s / 2 + 0.25;
+  1434→      ctx.beginPath();
+  1435→      // arc(cx, cy + r*0.3, r, PI, 0, false) — top half from left through top to right
+  1436→      ctx.arc(cx, cy + r * 0.3, r, Math.PI, 0, false);
+  1437→      ctx.closePath(); // closes with flat bottom line
+  1438→      ctx.fill();
+  1439→      break;
+  1440→    }
+  1441→
+  1442→    case 'pill-h': {
+  1443→      // Horizontal pill (capsule lying down)
+  1444→      const w = s + 0.5;
+  1445→      const h = (s + 0.5) * 0.5;
+  1446→      const r = h / 2;
+  1447→      const px = x + (moduleSize - w) / 2;
+  1448→      const py = y + (moduleSize - h) / 2;
+  1449→      roundedRectPath(ctx, px, py, w, h, r);
+  1450→      ctx.fill();
+  1451→      break;
+  1452→    }
+  1453→
+  1454→    case 'bean': {
+  1455→      // Bean/kidney shape — organic brand aesthetic
+  1456→      const cx = x + moduleSize / 2;
+  1457→      const cy = y + moduleSize / 2;
+  1458→      const r = s / 2 + 0.25;
+  1459→      ctx.beginPath();
+  1460→      ctx.moveTo(cx, cy - r);
+  1461→      // Right side curve down (clockwise)
+  1462→      ctx.bezierCurveTo(cx + r * 1.05, cy - r * 0.5, cx + r * 1.05, cy + r * 0.5, cx, cy + r);
+  1463→      // Bottom-left going up with kidney indentation
+  1464→      ctx.bezierCurveTo(cx - r * 0.4, cy + r * 0.9, cx - r * 0.2, cy + r * 0.1, cx - r * 0.5, cy);
+  1465→      ctx.bezierCurveTo(cx - r * 0.2, cy - r * 0.1, cx - r * 0.4, cy - r * 0.9, cx, cy - r);
+  1466→      ctx.closePath();
+  1467→      ctx.fill();
+  1468→      break;
+  1469→    }
+  1470→
+  1471→    case 'checkerboard': {
+  1472→      // 2x2 alternating checkerboard — top-left + bottom-right filled
+  1473→      const ps = s / 2 + 0.15;
+  1474→      const px = x + o - 0.05;
+  1475→      const py = y + o - 0.05;
+  1476→      ctx.fillRect(px, py, ps, ps);
+  1477→      ctx.fillRect(px + ps, py + ps, ps, ps);
+  1478→      break;
+  1479→    }
+  1480→
+  1481→    case 'orbit': {
+  1482→      // Ring (annulus) with a small satellite dot offset upper-right
+  1483→      const cx = x + moduleSize / 2;
+  1484→      const cy = y + moduleSize / 2;
+  1485→      const outerR = s / 2 + 0.25;
+  1486→      const innerR = outerR * 0.55;
+  1487→      ctx.beginPath();
+  1488→      ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
+  1489→      ctx.arc(cx, cy, innerR, 0, Math.PI * 2, true);
+  1490→      ctx.fill('evenodd');
+  1491→      // Satellite dot
+  1492→      ctx.beginPath();
+  1493→      ctx.arc(cx + outerR * 0.7, cy - outerR * 0.7, outerR * 0.18 + 0.05, 0, Math.PI * 2);
+  1494→      ctx.fill();
+  1495→      break;
+  1496→    }
+  1497→
+  1498→    case 'snowflake': {
+  1499→      // 6-arm snowflake with branches — winter aesthetic
+  1500→      const cx = x + moduleSize / 2;
+  1501→      const cy = y + moduleSize / 2;
+  1502→      const r = s / 2 + 0.25;
+  1503→      const armLen = r * 0.85;
+  1504→      const branchLen = r * 0.25;
+  1505→      const branchOffset = r * 0.5;
+  1506→      ctx.save();
+  1507→      ctx.strokeStyle = fillStyle;
+  1508→      ctx.lineWidth = moduleSize * 0.13;
+  1509→      ctx.lineCap = 'round';
+  1510→      for (let i = 0; i < 6; i++) {
+  1511→        const a = (i * Math.PI) / 3 - Math.PI / 2;
+  1512→        const ex = cx + Math.cos(a) * armLen;
+  1513→        const ey = cy + Math.sin(a) * armLen;
+  1514→        ctx.beginPath();
+  1515→        ctx.moveTo(cx, cy);
+  1516→        ctx.lineTo(ex, ey);
+  1517→        ctx.stroke();
+  1518→        const bx = cx + Math.cos(a) * branchOffset;
+  1519→        const by = cy + Math.sin(a) * branchOffset;
+  1520→        for (const da of [Math.PI / 3, -Math.PI / 3]) {
+  1521→          const a2 = a + da;
+  1522→          ctx.beginPath();
+  1523→          ctx.moveTo(bx, by);
+  1524→          ctx.lineTo(bx + Math.cos(a2) * branchLen, by + Math.sin(a2) * branchLen);
+  1525→          ctx.stroke();
+  1526→        }
+  1527→      }
+  1528→      ctx.restore();
+  1529→      break;
+  1530→    }
+  1531→
+  1532→    case 'compass': {
+  1533→      // 4-pointed compass star — 4 elongated diamond rays (N/S/E/W)
+  1534→      const cx = x + moduleSize / 2;
+  1535→      const cy = y + moduleSize / 2;
+  1536→      const outerR = s / 2 + 0.25;
+  1537→      const innerR = outerR * 0.15;
+  1538→      const sideR = outerR * 0.18;
+  1539→      ctx.beginPath();
+  1540→      // N ray
+  1541→      ctx.moveTo(cx, cy - outerR);
+  1542→      ctx.lineTo(cx + sideR, cy - innerR);
+  1543→      ctx.lineTo(cx, cy);
+  1544→      ctx.lineTo(cx - sideR, cy - innerR);
+  1545→      ctx.closePath();
+  1546→      // E ray
+  1547→      ctx.moveTo(cx + outerR, cy);
+  1548→      ctx.lineTo(cx + innerR, cy - sideR);
+  1549→      ctx.lineTo(cx, cy);
+  1550→      ctx.lineTo(cx + innerR, cy + sideR);
+  1551→      ctx.closePath();
+  1552→      // S ray
+  1553→      ctx.moveTo(cx, cy + outerR);
+  1554→      ctx.lineTo(cx + sideR, cy + innerR);
+  1555→      ctx.lineTo(cx, cy);
+  1556→      ctx.lineTo(cx - sideR, cy + innerR);
+  1557→      ctx.closePath();
+  1558→      // W ray
+  1559→      ctx.moveTo(cx - outerR, cy);
+  1560→      ctx.lineTo(cx - innerR, cy + sideR);
+  1561→      ctx.lineTo(cx, cy);
+  1562→      ctx.lineTo(cx - innerR, cy - sideR);
+  1563→      ctx.closePath();
+  1564→      ctx.fill();
+  1565→      break;
+  1566→    }
+  1567→
+  1568→    case 'dot-tail': {
+  1569→      // Small dot with a curved tail (sperm/speech-bubble aesthetic)
+  1570→      const cx = x + moduleSize / 2;
+  1571→      const cy = y + moduleSize / 2;
+  1572→      const r = s / 2 + 0.25;
+  1573→      const headCx = cx - r * 0.35;
+  1574→      const headCy = cy - r * 0.35;
+  1575→      const headR = r * 0.42;
+  1576→      ctx.beginPath();
+  1577→      ctx.arc(headCx, headCy, headR, 0, Math.PI * 2);
+  1578→      ctx.fill();
+  1579→      ctx.save();
+  1580→      ctx.strokeStyle = fillStyle;
+  1581→      ctx.lineWidth = moduleSize * 0.18;
+  1582→      ctx.lineCap = 'round';
+  1583→      ctx.beginPath();
+  1584→      ctx.moveTo(headCx + headR * 0.5, headCy + headR * 0.5);
+  1585→      ctx.bezierCurveTo(cx + r * 0.2, cy, cx + r * 0.4, cy + r * 0.3, cx + r * 0.6, cy + r * 0.55);
+  1586→      ctx.stroke();
+  1587→      ctx.restore();
+  1588→      break;
+  1589→    }
+  1590→
+  1591→    case 'shield-mini': {
+  1592→      // Mini shield shape (security/premium aesthetic)
+  1593→      const cx = x + moduleSize / 2;
+  1594→      const cy = y + moduleSize / 2;
+  1595→      const half = s / 2 + 0.25;
+  1596→      const topW = half * 1.0;
+  1597→      const sideY = half * 0.4;
+  1598→      const bottomY = cy + half;
+  1599→      ctx.beginPath();
+  1600→      ctx.moveTo(cx - topW, cy - half);
+  1601→      ctx.lineTo(cx + topW, cy - half);
+  1602→      ctx.lineTo(cx + topW, cy + sideY);
+  1603→      ctx.bezierCurveTo(cx + topW * 0.6, cy + half * 0.85, cx + topW * 0.3, bottomY, cx, bottomY);
+  1604→      ctx.bezierCurveTo(cx - topW * 0.3, bottomY, cx - topW * 0.6, cy + half * 0.85, cx - topW, cy + sideY);
+  1605→      ctx.closePath();
+  1606→      ctx.fill();
+  1607→      break;
+  1608→    }
+  1609→
+  1610→    case 'triple-dot': {
+  1611→      // 3 horizontal dots in a row (ellipsis-style)
+  1612→      const cx = x + moduleSize / 2;
+  1613→      const cy = y + moduleSize / 2;
+  1614→      const dotR = s * 0.16 + 0.05;
+  1615→      const spacing = s * 0.32;
+  1616→      for (const dx of [-spacing, 0, spacing]) {
+  1617→        ctx.beginPath();
+  1618→        ctx.arc(cx + dx, cy, dotR, 0, Math.PI * 2);
+  1619→        ctx.fill();
+  1620→      }
+  1621→      break;
+  1622→    }
+  1623→
+  1624→    case 'ring-dot': {
+  1625→      // Concentric ring (annulus) with center filled dot
+  1626→      const cx = x + moduleSize / 2;
+  1627→      const cy = y + moduleSize / 2;
+  1628→      const outerR = s / 2 + 0.25;
+  1629→      const innerR = outerR * 0.55;
+  1630→      const centerR = outerR * 0.22;
+  1631→      ctx.beginPath();
+  1632→      ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
+  1633→      ctx.arc(cx, cy, innerR, 0, Math.PI * 2, true);
+  1634→      ctx.fill('evenodd');
+  1635→      ctx.beginPath();
+  1636→      ctx.arc(cx, cy, centerR, 0, Math.PI * 2);
+  1637→      ctx.fill();
+  1638→      break;
+  1639→    }
+  1640→
+  1641→    case 'arc': {
+  1642→      // Quarter-arc in top-left corner (thick rounded stroke)
+  1643→      const r = s / 2 + 0.25;
+  1644→      const arcCx = x + o;
+  1645→      const arcCy = y + o;
+  1646→      ctx.save();
+  1647→      ctx.strokeStyle = fillStyle;
+  1648→      ctx.lineWidth = moduleSize * 0.27;
+  1649→      ctx.lineCap = 'round';
+  1650→      ctx.beginPath();
+  1651→      ctx.arc(arcCx, arcCy, r, 0, Math.PI / 2, false);
+  1652→      ctx.stroke();
+  1653→      ctx.restore();
+  1654→      break;
+  1655→    }
+  1656→  }
+  1657→}
+  1658→
+  1659→// ─── Finder Pattern Rendering (20 styles) ──────────────────────────────────────
+  1660→
+  1661→function drawFinderPattern(
+  1662→  ctx: CanvasRenderingContext2D,
+  1663→  style: FinderStyle,
+  1664→  innerStyle: FinderInnerStyle,
+  1665→  px: number, py: number,
+  1666→  moduleSize: number,
+  1667→  fgStyle: string | CanvasGradient | CanvasPattern,
+  1668→  bgColor: string,
+  1669→  innerFgStyle?: string | CanvasGradient | CanvasPattern
+  1670→): void {
+  1671→  const fullSize = FINDER_SIZE * moduleSize;
+  1672→  // Inner eye fill: defaults to the outer eye fill when not separately set
+  1673→  const innerFill = innerFgStyle ?? fgStyle;
+  1674→
+  1675→  switch (style) {
+  1676→    case 'square': {
+  1677→      // Seamless ring using evenodd fill
+  1678→      ctx.fillStyle = fgStyle;
+  1679→      ctx.beginPath();
+  1680→      addRectSubpath(ctx, px - moduleSize * 0.015, py - moduleSize * 0.015, fullSize + moduleSize * 0.03, fullSize + moduleSize * 0.03);
+  1681→      addRectSubpath(ctx, px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize);
+  1682→      ctx.fill('evenodd');
+  1683→      ctx.fillStyle = bgColor;
+  1684→      ctx.fillRect(px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize);
+  1685→      ctx.fillStyle = fgStyle;
+  1686→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  1687→      break;
+  1688→    }
+  1689→
+  1690→    case 'rounded': {
+  1691→      const outerR = moduleSize * 1.4;
+  1692→      const innerR = outerR - moduleSize; // Uniform border width
+  1693→      ctx.fillStyle = fgStyle;
+  1694→      ctx.beginPath();
+  1695→      addRoundedRectSubpath(ctx, px - moduleSize * 0.015, py - moduleSize * 0.015, fullSize + moduleSize * 0.03, fullSize + moduleSize * 0.03, outerR);
+  1696→      addRoundedRectSubpath(ctx, px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize, innerR);
+  1697→      ctx.fill('evenodd');
+  1698→      ctx.fillStyle = bgColor;
+  1699→      roundedRectPath(ctx, px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize, innerR);
+  1700→      ctx.fill();
+  1701→      ctx.fillStyle = fgStyle;
+  1702→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  1703→      break;
+  1704→    }
+  1705→
+  1706→    case 'circle': {
+  1707→      const cx = px + fullSize / 2;
+  1708→      const cy = py + fullSize / 2;
+  1709→      const outerR = fullSize / 2 * 1.03;
+  1710→      const gapR = (fullSize - 2 * moduleSize) / 2;
+  1711→      ctx.fillStyle = fgStyle;
+  1712→      ctx.beginPath();
+  1713→      addCircleSubpath(ctx, cx, cy, outerR);
+  1714→      addCircleSubpath(ctx, cx, cy, gapR);
+  1715→      ctx.fill('evenodd');
+  1716→      ctx.fillStyle = bgColor;
+  1717→      ctx.beginPath();
+  1718→      ctx.arc(cx, cy, gapR, 0, Math.PI * 2);
+  1719→      ctx.fill();
+  1720→      ctx.fillStyle = fgStyle;
+  1721→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  1722→      break;
+  1723→    }
+  1724→
+  1725→    case 'leaf': {
+  1726→      const cx = px + fullSize / 2;
+  1727→      const cy = py + fullSize / 2;
+  1728→      const outerR = fullSize / 2 * 1.03;
+  1729→      const gapR = (fullSize - 2 * moduleSize) / 2;
+  1730→      ctx.fillStyle = fgStyle;
+  1731→      ctx.beginPath();
+  1732→      addLeafSubpath(ctx, cx, cy, outerR);
+  1733→      addLeafSubpath(ctx, cx, cy, gapR);
+  1734→      ctx.fill('evenodd');
+  1735→      ctx.fillStyle = bgColor;
+  1736→      leafPath(ctx, cx, cy, gapR);
+  1737→      ctx.fill();
+  1738→      ctx.fillStyle = fgStyle;
+  1739→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  1740→      break;
+  1741→    }
+  1742→
+  1743→    case 'dot': {
+  1744→      const cx = px + fullSize / 2;
+  1745→      const cy = py + fullSize / 2;
+  1746→      const outerR = fullSize / 2 * 1.03;  // 3% expansion to prevent edge gaps
+  1747→      const dotR = moduleSize * 0.55;  // Increased for better overlap between dots
+  1748→      ctx.fillStyle = fgStyle;
+  1749→      const numDots = 24;
+  1750→      for (let i = 0; i < numDots; i++) {
+  1751→        const angle = (i / numDots) * Math.PI * 2;
+  1752→        const dx = cx + Math.cos(angle) * (outerR - dotR * 0.5);
+  1753→        const dy = cy + Math.sin(angle) * (outerR - dotR * 0.5);
+  1754→        ctx.beginPath();
+  1755→        ctx.arc(dx, dy, dotR, 0, Math.PI * 2);
+  1756→        ctx.fill();
+  1757→      }
+  1758→      // Clear inner area for the user-selected inner eye
+  1759→      ctx.fillStyle = bgColor;
+  1760→      ctx.beginPath();
+  1761→      ctx.arc(cx, cy, (fullSize - 2 * moduleSize) / 2, 0, Math.PI * 2);
+  1762→      ctx.fill();
+  1763→      ctx.fillStyle = innerFill;
+  1764→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  1765→      break;
+  1766→    }
+  1767→
+  1768→    case 'diamond': {
+  1769→      const cx = px + fullSize / 2;
+  1770→      const cy = py + fullSize / 2;
+  1771→      const outerR = fullSize / 2 * 1.03;
+  1772→      const gapR = (fullSize - 2 * moduleSize) / 2;
+  1773→      ctx.fillStyle = fgStyle;
+  1774→      ctx.beginPath();
+  1775→      addDiamondSubpath(ctx, cx, cy, outerR);
+  1776→      addDiamondSubpath(ctx, cx, cy, gapR);
+  1777→      ctx.fill('evenodd');
+  1778→      ctx.fillStyle = bgColor;
+  1779→      ctx.beginPath();
+  1780→      ctx.moveTo(cx, cy - gapR);
+  1781→      ctx.lineTo(cx + gapR, cy);
+  1782→      ctx.lineTo(cx, cy + gapR);
+  1783→      ctx.lineTo(cx - gapR, cy);
+  1784→      ctx.closePath();
+  1785→      ctx.fill();
+  1786→      ctx.fillStyle = fgStyle;
+  1787→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  1788→      break;
+  1789→    }
+  1790→
+  1791→    case 'star': {
+  1792→      const cx = px + fullSize / 2;
+  1793→      const cy = py + fullSize / 2;
+  1794→      ctx.fillStyle = fgStyle;
+  1795→      ctx.beginPath();
+  1796→      addStarSubpath(ctx, cx, cy, fullSize / 2 * 1.03, (fullSize - 2 * moduleSize) / 2, 6);
+  1797→      addStarSubpath(ctx, cx, cy, (fullSize - 2 * moduleSize) / 2, (3 * moduleSize) / 2, 6);
+  1798→      ctx.fill('evenodd');
+  1799→      ctx.fillStyle = bgColor;
+  1800→      starPath(ctx, cx, cy, (fullSize - 2 * moduleSize) / 2, (3 * moduleSize) / 2, 6);
+  1801→      ctx.fill();
+  1802→      ctx.fillStyle = fgStyle;
+  1803→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  1804→      break;
+  1805→    }
+  1806→
+  1807→    case 'cross': {
+  1808→      const cx = px + fullSize / 2;
+  1809→      const cy = py + fullSize / 2;
+  1810→      const t = moduleSize * 1.0; // Slightly thinner for better proportions
+  1811→      ctx.fillStyle = fgStyle;
+  1812→      ctx.beginPath();
+  1813→      addCrossSubpath(ctx, px - moduleSize * 0.015, py - moduleSize * 0.015, fullSize + moduleSize * 0.03, t * 2 + moduleSize * 0.03);
+  1814→      addCrossSubpath(ctx, px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, t);
+  1815→      ctx.fill('evenodd');
+  1816→      ctx.fillStyle = bgColor;
+  1817→      crossPath(ctx, px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, t);
+  1818→      ctx.fill();
+  1819→      ctx.fillStyle = fgStyle;
+  1820→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  1821→      break;
+  1822→    }
+  1823→
+  1824→    case 'heart': {
+  1825→      const cx = px + fullSize / 2;
+  1826→      const cy = py + fullSize / 2 + fullSize * 0.02; // slight downward shift for visual center
+  1827→      const outerSize = fullSize * 0.5;
+  1828→      const innerSize = (fullSize - 2 * moduleSize) * 0.42;
+  1829→      ctx.fillStyle = fgStyle;
+  1830→      ctx.beginPath();
+  1831→      addHeartSubpath(ctx, cx, cy, outerSize);
+  1832→      addHeartSubpath(ctx, cx, cy, innerSize);
+  1833→      ctx.fill('evenodd');
+  1834→      ctx.fillStyle = bgColor;
+  1835→      ctx.beginPath();
+  1836→      heartPath(ctx, cx, cy, innerSize);
+  1837→      ctx.fill();
+  1838→      ctx.fillStyle = fgStyle;
+  1839→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  1840→      break;
+  1841→    }
+  1842→
+  1843→    case 'hexagon': {
+  1844→      const cx = px + fullSize / 2;
+  1845→      const cy = py + fullSize / 2;
+  1846→      ctx.fillStyle = fgStyle;
+  1847→      ctx.beginPath();
+  1848→      addHexagonSubpath(ctx, cx, cy, fullSize / 2 * 1.03);
+  1849→      addHexagonSubpath(ctx, cx, cy, (fullSize - 2 * moduleSize) / 2);
+  1850→      ctx.fill('evenodd');
+  1851→      ctx.fillStyle = bgColor;
+  1852→      hexagonPath(ctx, cx, cy, (fullSize - 2 * moduleSize) / 2);
+  1853→      ctx.fill();
+  1854→      ctx.fillStyle = fgStyle;
+  1855→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  1856→      break;
+  1857→    }
+  1858→
+  1859→    case 'frame-only': {
+  1860→      // Only the outer frame, no inner eye
+  1861→      const expand = moduleSize * 0.015;
+  1862→      ctx.fillStyle = fgStyle;
+  1863→      ctx.fillRect(px - expand, py - expand, fullSize + 2 * expand, moduleSize + expand);
+  1864→      ctx.fillRect(px - expand, py + fullSize - moduleSize, fullSize + 2 * expand, moduleSize + expand);
+  1865→      ctx.fillRect(px - expand, py, moduleSize + expand, fullSize);
+  1866→      ctx.fillRect(px + fullSize - moduleSize, py, moduleSize + expand, fullSize);
+  1867→      break;
+  1868→    }
+  1869→
+  1870→    case 'bullseye': {
+  1871→      const cx = px + fullSize / 2;
+  1872→      const cy = py + fullSize / 2;
+  1873→      // Outer ring
+  1874→      ctx.fillStyle = fgStyle;
+  1875→      ctx.beginPath();
+  1876→      addCircleSubpath(ctx, cx, cy, fullSize / 2 * 1.03);
+  1877→      addCircleSubpath(ctx, cx, cy, fullSize / 2 - moduleSize);
+  1878→      ctx.fill('evenodd');
+  1879→      // Middle ring
+  1880→      ctx.beginPath();
+  1881→      addCircleSubpath(ctx, cx, cy, fullSize / 2 - 2 * moduleSize);
+  1882→      addCircleSubpath(ctx, cx, cy, fullSize / 2 - 3 * moduleSize);
+  1883→      ctx.fill('evenodd');
+  1884→      // Fill gaps
+  1885→      ctx.fillStyle = bgColor;
+  1886→      ctx.beginPath();
+  1887→      ctx.arc(cx, cy, fullSize / 2 - moduleSize, 0, Math.PI * 2);
+  1888→      ctx.fill();
+  1889→      ctx.beginPath();
+  1890→      ctx.arc(cx, cy, fullSize / 2 - 3 * moduleSize, 0, Math.PI * 2);
+  1891→      ctx.fill();
+  1892→      // User-selected inner eye in the center
+  1893→      ctx.fillStyle = innerFill;
+  1894→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  1895→      break;
+  1896→    }
+  1897→
+  1898→    case 'eye': {
+  1899→      const cx = px + fullSize / 2;
+  1900→      const cy = py + fullSize / 2;
+  1901→      const expand = moduleSize * 0.15;
+  1902→      // Outer almond shape
+  1903→      ctx.fillStyle = fgStyle;
+  1904→      ctx.beginPath();
+  1905→      ctx.moveTo(px - expand, cy);
+  1906→      ctx.quadraticCurveTo(cx, py - expand, px + fullSize + expand, cy);
+  1907→      ctx.quadraticCurveTo(cx, py + fullSize + expand, px - expand, cy);
+  1908→      ctx.closePath();
+  1909→      ctx.fill();
+  1910→      // White area
+  1911→      ctx.fillStyle = bgColor;
+  1912→      ctx.beginPath();
+  1913→      ctx.arc(cx, cy, (fullSize - 2 * moduleSize) / 2, 0, Math.PI * 2);
+  1914→      ctx.fill();
+  1915→      // User-selected inner eye as the pupil
+  1916→      ctx.fillStyle = innerFill;
+  1917→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  1918→      break;
+  1919→    }
+  1920→
+  1921→    case 'shield': {
+  1922→      ctx.fillStyle = fgStyle;
+  1923→      ctx.beginPath();
+  1924→      addShieldOuterSubpath(ctx, px, py, fullSize, moduleSize);
+  1925→      addShieldInnerSubpath(ctx, px, py, fullSize, moduleSize);
+  1926→      ctx.fill('evenodd');
+  1927→      ctx.fillStyle = bgColor;
+  1928→      ctx.beginPath();
+  1929→      addShieldInnerSubpath(ctx, px, py, fullSize, moduleSize);
+  1930→      ctx.fill();
+  1931→      ctx.fillStyle = fgStyle;
+  1932→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  1933→      break;
+  1934→    }
+  1935→
+  1936→    case 'corner-cut': {
+  1937→      const cut = moduleSize * 1.5;
+  1938→      const cut2 = moduleSize * 0.8;
+  1939→      ctx.fillStyle = fgStyle;
+  1940→      ctx.beginPath();
+  1941→      addCornerCutOuterSubpath(ctx, px, py, fullSize, cut);
+  1942→      addCornerCutInnerSubpath(ctx, px, py, fullSize, moduleSize, cut2);
+  1943→      ctx.fill('evenodd');
+  1944→      ctx.fillStyle = bgColor;
+  1945→      ctx.beginPath();
+  1946→      addCornerCutInnerSubpath(ctx, px, py, fullSize, moduleSize, cut2);
+  1947→      ctx.fill();
+  1948→      ctx.fillStyle = fgStyle;
+  1949→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  1950→      break;
+  1951→    }
+  1952→
+  1953→    case 'inverted': {
+  1954→      // Inverted: white border, dark gap, dark center
+  1955→      ctx.fillStyle = bgColor;
+  1956→      ctx.fillRect(px, py, fullSize, fullSize);
+  1957→      ctx.fillStyle = fgStyle;
+  1958→      ctx.fillRect(px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, fullSize - 2 * moduleSize);
+  1959→      ctx.fillStyle = bgColor;
+  1960→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, bgColor, innerFill);
+  1961→      break;
+  1962→    }
+  1963→
+  1964→    case 'dots-ring': {
+  1965→      const cx = px + fullSize / 2;
+  1966→      const cy = py + fullSize / 2;
+  1967→      const outerR = fullSize / 2 * 1.03;  // 3% expansion for consistent edge coverage
+  1968→      const dotR = moduleSize * 0.5;  // Increased for better overlap
+  1969→      ctx.fillStyle = fgStyle;
+  1970→      // Outer ring of dots
+  1971→      for (let i = 0; i < 20; i++) {
+  1972→        const angle = (i / 20) * Math.PI * 2;
+  1973→        const dx = cx + Math.cos(angle) * (outerR - dotR * 0.5);
+  1974→        const dy = cy + Math.sin(angle) * (outerR - dotR * 0.5);
+  1975→        ctx.beginPath();
+  1976→        ctx.arc(dx, dy, dotR, 0, Math.PI * 2);
+  1977→        ctx.fill();
+  1978→      }
+  1979→      // Inner ring of dots
+  1980→      for (let i = 0; i < 12; i++) {
+  1981→        const angle = (i / 12) * Math.PI * 2;
+  1982→        const dx = cx + Math.cos(angle) * (outerR - moduleSize - dotR * 0.2);
+  1983→        const dy = cy + Math.sin(angle) * (outerR - moduleSize - dotR * 0.2);
+  1984→        ctx.beginPath();
+  1985→        ctx.arc(dx, dy, dotR * 0.8, 0, Math.PI * 2);  // Increased from 0.75
+  1986→        ctx.fill();
+  1987→      }
+  1988→      // Clear center for the user-selected inner eye
+  1989→      ctx.fillStyle = bgColor;
+  1990→      ctx.beginPath();
+  1991→      ctx.arc(cx, cy, (fullSize - 2 * moduleSize) / 2, 0, Math.PI * 2);
+  1992→      ctx.fill();
+  1993→      ctx.fillStyle = innerFill;
+  1994→      drawFinderInner(ctx, innerStyle, px + 2 * moduleSize, py + 2 * moduleSize, 3 * moduleSize, innerFill, bgColor);
+  1995→      break;
+  1996→    }
+  1997→
+  1998→    case 'square-ring': {
+  1999→      ctx.fillStyle = fgStyle;
+  2000→      ctx.beginPath();
+
+[showing lines 1-2000 of 7445; use offset=2001 with limit to continue reading]

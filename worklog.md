@@ -730,3 +730,27 @@ Stage Summary:
 - Demo image section repositioned above "Everything You Need" as requested
 - Full SEO audit completed — ImageObject JSON-LD schema + microdata, semantic HTML, accessibility, alt text, title attribute, LCP priority
 - No SEO-harming issues found: proper alt text, schema markup, semantic HTML, responsive layout, clean image with no fake/non-English text
+
+---
+Task ID: 8
+Agent: Main Agent
+Task: Add About Us and Contact Us links to footer legal section, update About Us legal page content
+
+Work Log:
+- Read footer PremiumFooter.tsx — found "Legal" column with only Privacy/Terms/Cookies/Disclaimer links
+- Read top header page.tsx — found "About" link in navigation pointing to /about route
+- Identified AboutUsContent in LegalContent.tsx — found outdated "Renamer" tool (doesn't exist), vague descriptions
+- Updated footer "Legal" column to "About & Legal" with About Us and Contact Us buttons ABOVE legal links
+- Added About and Contact buttons to footer bottom bar (before Privacy/Terms/Cookies/Disclaimer)
+- Changed contact email from "contact@qrendless.pro" to "hello@qrendless.pro" for consistency
+- Updated AboutUsContent: removed Renamer tool, changed to accurate 6 tools with detailed descriptions
+- Added new sections: "Export Formats" (7 formats), expanded "What Makes Us Different" (6 tools, 61 dot styles, 46 finder patterns, 25 frames, 4K/8K)
+- Updated "Who We Are" and "Our Mission" sections with comprehensive platform details
+- Updated "Privacy Commitment" to mention all 6 tools processing locally
+- Browser verified: footer shows "About & Legal" column with About Us and Contact Us links; About overlay opens with all updated content; bottom bar includes About and Contact links
+
+Stage Summary:
+- Footer Legal column renamed to "About & Legal" with About Us + Contact Us links above legal links
+- Footer bottom bar updated with About + Contact links before Privacy/Terms/Cookies/Disclaimer
+- About Us legal page completely rewritten: 6 accurate tools (Renamer removed), 7 export formats, 61 dot styles, 46 finder patterns, 25 frames, 4K/8K upscale details
+- Contact email unified to hello@qrendless.pro across footer

@@ -1,0 +1,1848 @@
+     1→'use client';
+     2→
+     3→import { useEffect, useState } from 'react';
+     4→import { motion } from 'framer-motion';
+     5→import { useInViewViewport } from '@/lib/scroll-root-context';
+     6→import { DecoderApp } from '@/components/qr/DecoderApp';
+     7→import { useDecoderStore } from '@/lib/decoder-store';
+     8→import { useModeStore } from '@/lib/mode-store';
+     9→import { Badge } from '@/components/ui/badge';
+    10→import { Card, CardContent } from '@/components/ui/card';
+    11→import {
+    12→  Accordion,
+    13→  AccordionItem,
+    14→  AccordionTrigger,
+    15→  AccordionContent,
+    16→} from '@/components/ui/accordion';
+    17→import {
+    18→  Upload,
+    19→  Zap,
+    20→  Code2,
+    21→  Copy,
+    22→  Shield,
+    23→  CheckCircle2,
+    24→  QrCode,
+    25→  ArrowRight,
+    26→  Lock,
+    27→  Globe,
+    28→  FileCode2,
+    29→  Braces,
+    30→  FileText,
+    31→  FileImage,
+    32→  Sparkles,
+    33→  XCircle,
+    34→  Wifi,
+    35→  Mail,
+    36→  Phone,
+    37→  User,
+    38→  MapPin,
+    39→  GraduationCap,
+    40→  BarChart3,
+    41→  Smartphone,
+    42→  Database,
+    43→  Terminal,
+    44→  ChevronRight,
+    45→  ScanLine,
+    46→  Palette,
+    47→  Webhook,
+    48→  Network,
+    49→  Briefcase,
+    50→  List,
+    51→  Layers,
+    52→} from 'lucide-react';
+    53→import { fadeUp, staggerContainer, staggerChild } from '@/lib/animation-variants';
+    54→import PremiumFooter from '@/components/shared/PremiumFooter';
+    55→import { SectionWrapper } from '@/components/shared/SectionWrapper';
+    56→// Since this is a client component, we inject meta tags via useEffect.
+    57→// The root layout.tsx already provides base metadata; this overrides for decoder mode.
+    58→
+    59→function DecoderMetaTags() {
+    60→  useEffect(() => {
+    61→    const title = 'Free QR Code & Barcode Decoder — Read All Types Free & Unlimited | QREndlessPro';
+    62→    const description =
+    63→      'Decode any QR code or barcode for free, unlimited. Upload an image and get the data in 9 formats — JSON, Python, JavaScript, SVG, HTML, CSS, Markdown, Base64, and raw text. Reads all types of QR codes and barcodes: QR Code, Data Matrix, Aztec, PDF417, Code 128, EAN-13, UPC-A, and 8 more formats. 100% free, no sign up, unlimited use, works offline in your browser. Extract WiFi passwords, vCard contacts, and web links from QR codes instantly.';
+    64→    const canonical = 'https://qrendless.pro/qr-decoder';
+    65→    const keywords =
+    66→      'free QR code decoder, barcode reader online free, decode QR code free unlimited, all types of QR barcode decoder, QR code to JSON free, online barcode decoder no sign up, QR to Python, QR to JavaScript, QR to SVG, QR to HTML, QR to CSS, QR to Markdown, QR to Base64, decode QR code from image, free QR decoder, online barcode decoder, vCard QR parser, WiFi QR password, QR code to code converter, barcode reader online, decode Data Matrix, decode Aztec, decode PDF417, EAN-13 decoder, Code 128 decoder, free barcode scanner online, read QR code online free, unlimited QR decoder, decode barcode free, QR code content reader, barcode to code converter, read all barcode types free, free unlimited QR code reader, decode any QR code free';
+    67→
+    68→    // Title
+    69→    let el = document.querySelector('title');
+    70→    if (el) {
+    71→      el.textContent = title;
+    72→    } else {
+    73→      el = document.createElement('title');
+    74→      el.textContent = title;
+    75→      document.head.appendChild(el);
+    76→    }
+    77→
+    78→    // Helper to set or create a meta tag
+    79→    const setMeta = (attr: string, val: string, content: string) => {
+    80→      let meta = document.querySelector(`meta[${attr}="${val}"]`) as HTMLMetaElement | null;
+    81→      if (meta) {
+    82→        meta.setAttribute('content', content);
+    83→      } else {
+    84→        meta = document.createElement('meta');
+    85→        meta.setAttribute(attr, val);
+    86→        meta.setAttribute('content', content);
+    87→        document.head.appendChild(meta);
+    88→      }
+    89→    };
+    90→
+    91→    // Standard meta
+    92→    setMeta('name', 'description', description);
+    93→    setMeta('name', 'keywords', keywords);
+    94→    setMeta('name', 'robots', 'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1');
+    95→
+    96→    // Canonical
+    97→    let link = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
+    98→    if (link) {
+    99→      link.setAttribute('href', canonical);
+   100→    } else {
+   101→      link = document.createElement('link');
+   102→      link.setAttribute('rel', 'canonical');
+   103→      link.setAttribute('href', canonical);
+   104→      document.head.appendChild(link);
+   105→    }
+   106→
+   107→    // Open Graph
+   108→    setMeta('property', 'og:title', title);
+   109→    setMeta('property', 'og:description', description);
+   110→    setMeta('property', 'og:url', canonical);
+   111→    setMeta('property', 'og:type', 'website');
+   112→    setMeta('property', 'og:site_name', 'QREndlessPro');
+   113→    setMeta('property', 'og:image', 'https://qrendless.pro/og-decoder.png');
+   114→    setMeta('property', 'og:image:width', '1200');
+   115→    setMeta('property', 'og:image:height', '630');
+   116→    setMeta('property', 'og:image:alt', 'QREndlessPro QR Code Decoder — Convert Any Barcode to 9 Code Formats');
+   117→    setMeta('property', 'og:locale', 'en_US');
+   118→
+   119→    // Twitter Card
+   120→    setMeta('name', 'twitter:card', 'summary_large_image');
+   121→    setMeta('name', 'twitter:title', 'Free QR Code & Barcode Decoder — Read All Types Free & Unlimited');
+   122→    setMeta('name', 'twitter:description', description);
+   123→    setMeta('name', 'twitter:image', 'https://qrendless.pro/og-decoder.png');
+   124→    setMeta('name', 'twitter:image:alt', 'QREndlessPro QR Code Decoder — Convert Any Barcode to 9 Code Formats');
+   125→
+   126→    // Article meta for freshness signal
+   127→    setMeta('property', 'article:published_time', '2024-06-01T00:00:00Z');
+   128→    setMeta('property', 'article:modified_time', new Date().toISOString().split('T')[0] + 'T00:00:00Z');
+   129→    setMeta('property', 'article:section', 'Developer Tools');
+   130→    setMeta('property', 'article:tag', 'QR Code Decoder');
+   131→    setMeta('property', 'article:tag', 'Barcode to Code');
+   132→    setMeta('property', 'article:tag', 'QR Code to Python');
+   133→    setMeta('property', 'article:tag', 'QR Code to JavaScript');
+   134→
+   135→    // Cleanup on unmount — restore original meta
+   136→    return () => {
+   137→      // No cleanup needed; mode changes re-mount with new meta
+   138→    };
+   139→  }, []);
+   140→
+   141→  return null;
+   142→}
+   143→
+   144→// ─── Section Header ──────────────────────────────────────────────────────────
+   145→
+   146→function SectionHeader({
+   147→  badge,
+   148→  title,
+   149→  description,
+   150→  badgeColor = 'bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground',
+   151→}: {
+   152→  badge: string;
+   153→  title: string;
+   154→  description: string;
+   155→  badgeColor?: string;
+   156→}) {
+   157→  return (
+   158→    <div className="text-center mb-12 sm:mb-16">
+   159→      <Badge
+   160→        variant="outline"
+   161→        className={`mb-4 px-3 py-1 text-xs font-medium border-0 ${badgeColor}`}
+   162→      >
+   163→        {badge}
+   164→      </Badge>
+   165→      <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-foreground mb-3">
+   166→        {title}
+   167→      </h2>
+   168→      <p className="text-muted-foreground max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
+   169→        {description}
+   170→      </p>
+   171→    </div>
+   172→  );
+   173→}
+   174→
+   175→// ─── JSON-LD Schemas (A-to-Z SEO: FAQ + SoftwareApplication + WebApplication +
+   176→//   BreadcrumbList + HowTo + ItemList + Organization) ────────────────────────────
+   177→
+   178→function JsonLdSchemas() {
+   179→  // 1. FAQ Schema — 20 questions for Google rich results
+   180→  const faqSchema = {
+   181→    '@context': 'https://schema.org',
+   182→    '@type': 'FAQPage',
+   183→    mainEntity: [
+   184→      {
+   185→        '@type': 'Question',
+   186→        name: 'How to decode QR code from image?',
+   187→        acceptedAnswer: {
+   188→          '@type': 'Answer',
+   189→          text: 'Upload any barcode or QR code image (PNG, JPG, WebP, BMP, GIF) by dragging and dropping or clicking to select a file. The WASM-powered ZXing engine decodes the barcode instantly. You then see the decoded content and can convert it to 9 different code formats including JSON, Python, JavaScript, and more.',
+   190→        },
+   191→      },
+   192→      {
+   193→        '@type': 'Question',
+   194→        name: 'What code formats can I convert a QR code to?',
+   195→        acceptedAnswer: {
+   196→          '@type': 'Answer',
+   197→          text: 'QREndlessPro converts decoded QR code content into 9 code formats: Raw (decoded text as-is), JSON (structured data with parsed fields), SVG (re-generated QR as SVG), HTML (web-ready HTML with embedded QR image), Base64 (data URL), CSS (background-image with QR), Markdown (with QR image link), Python (ready-to-run script), and JavaScript (ready-to-run code).',
+   198→        },
+   199→      },
+   200→      {
+   201→        '@type': 'Question',
+   202→        name: 'How to convert QR code to Python code?',
+   203→        acceptedAnswer: {
+   204→          '@type': 'Answer',
+   205→          text: 'Upload a QR code image and select the Python format from the code format selector. QREndlessPro generates a complete, ready-to-run Python script with the decoded content, auto-detected type, and deep parsing for vCard, WiFi, and URL data. The script includes proper string escaping for quotes, newlines, and special characters.',
+   206→        },
+   207→      },
+   208→      {
+   209→        '@type': 'Question',
+   210→        name: 'How to convert QR code to JavaScript code?',
+   211→        acceptedAnswer: {
+   212→          '@type': 'Answer',
+   213→          text: 'Upload a QR code image and select the JavaScript format. QREndlessPro generates a ready-to-run JavaScript file with the decoded content, type detection, and deep parsing for structured data types like vCard, WiFi, and URLs. URL sanitization blocks dangerous protocols like javascript: and data: for security.',
+   214→        },
+   215→      },
+   216→      {
+   217→        '@type': 'Question',
+   218→        name: 'Can I decode a vCard QR code to JSON?',
+   219→        acceptedAnswer: {
+   220→          '@type': 'Answer',
+   221→          text: 'Yes. When you upload a vCard QR code, the JSON format automatically deep-parses the vCard into structured fields: name, phones, emails, organization, title, URLs, addresses, and notes. Each field is extracted and organized into a clean JSON object that you can use in any application.',
+   222→        },
+   223→      },
+   224→      {
+   225→        '@type': 'Question',
+   226→        name: 'How to get WiFi password from QR code?',
+   227→        acceptedAnswer: {
+   228→          '@type': 'Answer',
+   229→          text: 'Upload a WiFi QR code image and select the JSON or Python format. The decoder deep-parses the WiFi string to extract the SSID (network name), password, encryption type (WPA/WEP/nopass), and whether the network is hidden. This information is available in JSON, Python, and JavaScript formats.',
+   230→        },
+   231→      },
+   232→      {
+   233→        '@type': 'Question',
+   234→        name: 'What barcode formats are supported?',
+   235→        acceptedAnswer: {
+   236→          '@type': 'Answer',
+   237→          text: 'The decoder supports 14 barcode formats: QR Code, Data Matrix, Aztec, PDF417 (2D formats) and Code 128, Code 39, Code 93, EAN-13, EAN-8, UPC-A, UPC-E, ITF, Codabar (1D formats). All formats are auto-detected — no manual selection needed.',
+   238→        },
+   239→      },
+   240→      {
+   241→        '@type': 'Question',
+   242→        name: 'Is this QR code decoder free?',
+   243→        acceptedAnswer: {
+   244→          '@type': 'Answer',
+   245→          text: 'Yes, every feature is completely free forever. No premium tiers, no subscriptions, no credit card required, no sign-up needed, no watermarks, no feature limits, and no usage caps. All 9 code formats, 14 barcode formats, and deep parsing features are free.',
+   246→        },
+   247→      },
+   248→      {
+   249→        '@type': 'Question',
+   250→        name: 'Does the decoder work offline?',
+   251→        acceptedAnswer: {
+   252→          '@type': 'Answer',
+   253→          text: 'Yes, the decoder is 100% browser-based. Once the page loads, it works without an internet connection. All decoding happens locally using the WASM-powered ZXing engine running in your browser. No data is ever uploaded to any server — your images and decoded content never leave your device.',
+   254→        },
+   255→      },
+   256→      {
+   257→        '@type': 'Question',
+   258→        name: 'How does the decoder handle security?',
+   259→        acceptedAnswer: {
+   260→          '@type': 'Answer',
+   261→          text: 'Three security functions protect you: sanitizeHref() blocks dangerous URL protocols like javascript:, data:, and vbscript: to prevent XSS attacks. escapeHtml() encodes special characters in HTML output to prevent script injection. escapeForCode() handles quotes, newlines, and backslashes in Python and JavaScript outputs for valid syntax. All processing is 100% browser-based with zero server uploads.',
+   262→        },
+   263→      },
+   264→      {
+   265→        '@type': 'Question',
+   266→        name: 'How to convert QR code to SVG?',
+   267→        acceptedAnswer: {
+   268→          '@type': 'Answer',
+   269→          text: 'Upload a QR code image and select the SVG format. The decoder re-generates the QR code as a clean SVG vector graphic that you can scale to any size without quality loss. The SVG can be embedded directly in websites, edited in design tools, or used in print materials.',
+   270→        },
+   271→      },
+   272→      {
+   273→        '@type': 'Question',
+   274→        name: 'How to embed QR code in HTML website?',
+   275→        acceptedAnswer: {
+   276→          '@type': 'Answer',
+   277→          text: 'Upload a QR code image and select the HTML format. QREndlessPro generates a complete HTML document with the decoded content and an embedded QR code image using a Base64 data URL. For URL-type content, it includes a safe clickable link. All text is escaped with escapeHtml() to prevent XSS.',
+   278→        },
+   279→      },
+   280→      {
+   281→        '@type': 'Question',
+   282→        name: 'What is deep parsing in the decoder?',
+   283→        acceptedAnswer: {
+   284→          '@type': 'Answer',
+   285→          text: 'Deep parsing automatically extracts structured fields from special QR code types. vCard QR codes are parsed into name, phone, email, organization, title, URLs, addresses, and notes. WiFi QR codes are parsed into SSID, password, encryption, and hidden flag. URL QR codes are parsed into protocol, hostname, pathname, query, and hash. This data appears in JSON, Python, and JavaScript formats.',
+   286→        },
+   287→      },
+   288→      {
+   289→        '@type': 'Question',
+   290→        name: 'Can I decode barcodes as well as QR codes?',
+   291→        acceptedAnswer: {
+   292→          '@type': 'Answer',
+   293→          text: 'Yes, the decoder automatically detects and decodes 14 barcode formats including 2D codes (QR Code, Data Matrix, Aztec, PDF417) and 1D barcodes (Code 128, Code 39, Code 93, EAN-13, EAN-8, UPC-A, UPC-E, ITF, Codabar). No format selection is needed.',
+   294→        },
+   295→      },
+   296→      {
+   297→        '@type': 'Question',
+   298→        name: 'How to convert QR code to Markdown?',
+   299→        acceptedAnswer: {
+   300→          '@type': 'Answer',
+   301→          text: 'Upload a QR code image and select the Markdown format. QREndlessPro generates a Markdown snippet with an embedded QR code image link and a blockquote showing the content type, barcode format, and decoded text. This is perfect for documenting QR code contents in README files or wikis.',
+   302→        },
+   303→      },
+   304→      {
+   305→        '@type': 'Question',
+   306→        name: 'What is the Base64 format output?',
+   307→        acceptedAnswer: {
+   308→          '@type': 'Answer',
+   309→          text: 'The Base64 format outputs a data URL string that contains the re-generated QR code image encoded in Base64. You can use this data URL directly in HTML img src attributes, CSS background-image properties, or any application that accepts Base64-encoded images.',
+   310→        },
+   311→      },
+   312→      {
+   313→        '@type': 'Question',
+   314→        name: 'How to use QR code as CSS background?',
+   315→        acceptedAnswer: {
+   316→          '@type': 'Answer',
+   317→          text: 'Upload a QR code image and select the CSS format. QREndlessPro generates a CSS class with a background-image property set to the Base64 data URL of the re-generated QR code. Copy the CSS and apply the class to any HTML element to display the QR code as a background image.',
+   318→        },
+   319→      },
+   320→      {
+   321→        '@type': 'Question',
+   322→        name: 'What is ECC fallback in the decoder?',
+   323→        acceptedAnswer: {
+   324→          '@type': 'Answer',
+   325→          text: 'ECC (Error Correction Capacity) fallback handles QR codes that may have reduced error correction. The decoder first tries M level error correction, then falls back to L level if M fails, and finally provides a graceful capacity-exceeded state if the content is too large. This maximizes the chance of successful decoding.',
+   326→        },
+   327→      },
+   328→      {
+   329→        '@type': 'Question',
+   330→        name: 'Does the decoder work on mobile?',
+   331→        acceptedAnswer: {
+   332→          '@type': 'Answer',
+   333→          text: 'Yes, the decoder is fully mobile-optimized. You can upload images from your device photo library or camera roll. The responsive layout adapts to all screen sizes. All 9 code format outputs are accessible and copyable on mobile devices. Touch-friendly controls make format selection and copying easy.',
+   334→        },
+   335→      },
+   336→      {
+   337→        '@type': 'Question',
+   338→        name: 'How does auto content detection work?',
+   339→        acceptedAnswer: {
+   340→          '@type': 'Answer',
+   341→          text: 'The decoder automatically identifies the content type by checking URI prefixes: URLs (http/https), emails (mailto:), phone numbers (tel:), WiFi configs (WIFI:), vCards (BEGIN:VCARD), SMS messages (smsto:), geo locations (geo:), and plain text. The detected type is shown in the UI and used for deep parsing in code outputs.',
+   342→        },
+   343→      },
+   344→    ],
+   345→  };
+   346→
+   347→  // 2. SoftwareApplication Schema — main tool schema for Google Software Rich Results
+   348→  const softwareSchema = {
+   349→    '@context': 'https://schema.org',
+   350→    '@type': 'SoftwareApplication',
+   351→    name: 'QREndlessPro QR Code Decoder & Barcode to Code Converter',
+   352→    applicationCategory: 'UtilitiesApplication',
+   353→    operatingSystem: 'Web',
+   354→    url: 'https://qrendless.pro',
+   355→    datePublished: '2024-06-01',
+   356→    dateModified: new Date().toISOString().split('T')[0],
+   357→    offers: {
+   358→      '@type': 'Offer',
+   359→      price: '0',
+   360→      priceCurrency: 'USD',
+   361→    },
+   362→    description:
+   363→      'Free online QR code decoder and barcode to code converter. Decode all types of QR codes and barcodes and convert decoded content to 9 code formats: Raw, JSON, SVG, HTML, Base64, CSS, Markdown, Python, JavaScript. Supports all 14 barcode formats with deep vCard, WiFi, and URL parsing. 100% browser-based with WASM-powered decoding. Free, unlimited, no sign up.',
+   364→    featureList: [
+   365→      '9 code output formats: Raw, JSON, SVG, HTML, Base64, CSS, Markdown, Python, JavaScript',
+   366→      '14 barcode formats: QR Code, Data Matrix, Aztec, PDF417, Code 128, Code 39, Code 93, EAN-13, EAN-8, UPC-A, UPC-E, ITF, Codabar',
+   367→      'Deep vCard parsing: name, phone, email, organization, title, URLs, addresses, notes',
+   368→      'Deep WiFi parsing: SSID, password, encryption, hidden flag',
+   369→      'Deep URL parsing: protocol, hostname, pathname, query, hash',
+   370→      'Auto content type detection: URL, email, phone, WiFi, vCard, SMS, geo, text',
+   371→      'Security: sanitizeHref() blocks javascript:/data:/vbscript: protocols',
+   372→      'Security: escapeHtml() prevents XSS in HTML output',
+   373→      'Security: escapeForCode() ensures valid Python/JS syntax',
+   374→      'WASM-powered ZXing decoding engine',
+   375→      'ECC fallback: M level first, then L level, then graceful capacity handling',
+   376→      'SVG re-generation from decoded content',
+   377→      'Base64 data URL generation for embedded images',
+   378→      '100% browser-based, zero server uploads',
+   379→      '100% free with no usage caps',
+   380→    ],
+   381→  };
+   382→
+   383→  // 3. WebApplication Schema — Google may display this in search as a web app
+   384→  const webAppSchema = {
+   385→    '@context': 'https://schema.org',
+   386→    '@type': 'WebApplication',
+   387→    name: 'QR Code Decoder — Barcode to Code Converter',
+   388→    description:
+   389→      'Free online QR code decoder that converts all types of QR codes and barcodes into 9 code formats including JSON, Python, JavaScript, SVG, HTML, CSS, Markdown, Base64, and Raw text. Deep parsing for vCard, WiFi, and URL content. 100% browser-based. Free, unlimited, no sign up.',
+   390→    url: 'https://qrendless.pro',
+   391→    applicationCategory: 'UtilitiesApplication',
+   392→    operatingSystem: 'Any',
+   393→    browserRequirements: 'Requires JavaScript. Requires WebAssembly for ZXing decoding.',
+   394→    offers: {
+   395→      '@type': 'Offer',
+   396→      price: '0',
+   397→      priceCurrency: 'USD',
+   398→    },
+   399→    featureList: [
+   400→      'Decode QR code from image',
+   401→      'Convert QR code to JSON',
+   402→      'Convert QR code to Python',
+   403→      'Convert QR code to JavaScript',
+   404→      'Convert QR code to SVG',
+   405→      'Convert QR code to HTML',
+   406→      'Convert QR code to CSS',
+   407→      'Convert QR code to Markdown',
+   408→      'Convert QR code to Base64',
+   409→      'Deep vCard QR parsing',
+   410→      'Deep WiFi QR parsing',
+   411→      'Deep URL QR parsing',
+   412→      '14 barcode format support',
+   413→      'WASM-powered decoding',
+   414→      '100% browser-based',
+   415→    ],
+   416→  };
+   417→
+   418→  // 4. BreadcrumbList Schema — helps Google understand site hierarchy
+   419→  const breadcrumbSchema = {
+   420→    '@context': 'https://schema.org',
+   421→    '@type': 'BreadcrumbList',
+   422→    itemListElement: [
+   423→      {
+   424→        '@type': 'ListItem',
+   425→        position: 1,
+   426→        name: 'Home',
+   427→        item: 'https://qrendless.pro',
+   428→      },
+   429→      {
+   430→        '@type': 'ListItem',
+   431→        position: 2,
+   432→        name: 'QR Code Decoder',
+   433→        item: 'https://qrendless.pro',
+   434→      },
+   435→    ],
+   436→  };
+   437→
+   438→  // 5. HowTo Schema — 4-step process for Google How-To rich results
+   439→  const howToSchema = {
+   440→    '@context': 'https://schema.org',
+   441→    '@type': 'HowTo',
+   442→    name: 'How to Decode a QR Code and Convert to Code',
+   443→    description:
+   444→      'Upload any barcode or QR code image and convert the decoded content to 9 code formats including JSON, Python, JavaScript, SVG, and HTML. Free, unlimited, and browser-based. Reads all types of QR codes and barcodes.',
+   445→    totalTime: 'PT2S',
+   446→    step: [
+   447→      {
+   448→        '@type': 'HowToStep',
+   449→        position: 1,
+   450→        name: 'Upload Barcode Image',
+   451→        text: 'Drag and drop any barcode or QR code image (PNG, JPG, WebP, BMP, GIF) onto the decoder or click to select a file from your device.',
+   452→      },
+   453→      {
+   454→        '@type': 'HowToStep',
+   455→        position: 2,
+   456→        name: 'Instant Decoding',
+   457→        text: 'The WASM-powered ZXing engine decodes your barcode instantly. All 14 barcode types are auto-detected including QR Code, Data Matrix, Aztec, EAN-13, and more. Free and unlimited.',
+   458→      },
+   459→      {
+   460→        '@type': 'HowToStep',
+   461→        position: 3,
+   462→        name: 'Choose Code Format',
+   463→        text: 'Select from 9 code output formats: Raw, JSON, SVG, HTML, Base64, CSS, Markdown, Python, or JavaScript. Deep parsing automatically extracts structured data from vCard, WiFi, and URL content.',
+   464→      },
+   465→      {
+   466→        '@type': 'HowToStep',
+   467→        position: 4,
+   468→        name: 'Copy or Download Code',
+   469→        text: 'Copy the generated code to your clipboard or download it as a file with the correct extension (.json, .py, .js, .svg, .html, .css, .md, .txt). Ready to paste into your project.',
+   470→      },
+   471→    ],
+   472→  };
+   473→
+   474→  // 6. ItemList Schema — 9 code output formats for Google carousel/snippet
+   475→  const itemListSchema = {
+   476→    '@context': 'https://schema.org',
+   477→    '@type': 'ItemList',
+   478→    name: 'QR Code Decoder Output Formats',
+   479→    description: '9 code formats available when decoding QR codes and barcodes with QREndlessPro.',
+   480→    numberOfItems: 9,
+   481→    itemListElement: [
+   482→      { '@type': 'ListItem', position: 1, name: 'Raw Text', description: 'Decoded barcode content as plain text' },
+   483→      { '@type': 'ListItem', position: 2, name: 'JSON', description: 'Structured JSON with parsed vCard, WiFi, and URL fields' },
+   484→      { '@type': 'ListItem', position: 3, name: 'SVG', description: 'Re-generated QR code as scalable SVG vector' },
+   485→      { '@type': 'ListItem', position: 4, name: 'HTML', description: 'Web-ready HTML with embedded QR image and safe links' },
+   486→      { '@type': 'ListItem', position: 5, name: 'Base64', description: 'Base64 data URL for embedding in any application' },
+   487→      { '@type': 'ListItem', position: 6, name: 'CSS', description: 'CSS background-image with embedded QR code' },
+   488→      { '@type': 'ListItem', position: 7, name: 'Markdown', description: 'Markdown snippet with QR image link and metadata' },
+   489→      { '@type': 'ListItem', position: 8, name: 'Python', description: 'Ready-to-run Python script with proper string escaping' },
+   490→      { '@type': 'ListItem', position: 9, name: 'JavaScript', description: 'Ready-to-run JavaScript code with XSS protection' },
+   491→    ],
+   492→  };
+   493→
+   494→  // 7. Organization Schema — helps Google attribute content to QREndlessPro brand
+   495→  const organizationSchema = {
+   496→    '@context': 'https://schema.org',
+   497→    '@type': 'Organization',
+   498→    name: 'QREndlessPro',
+   499→    logo: 'https://qrendless.pro/favicon.svg',
+   500→    description: 'QREndlessPro — Free browser-based QR code tools: generator, scanner, decoder, enhancer, customizer, bulk generator, and password protector. No sign-up required.',
+   501→    sameAs: [],
+   502→    contactPoint: {
+   503→      '@type': 'ContactPoint',
+   504→      contactType: 'customer support',
+   505→      url: 'https://qrendless.pro',
+   506→    },
+   507→  };
+   508→
+   509→  // 8. Review Schema — trust signal for Google rich results
+   510→  const reviewSchema = {
+   511→    '@context': 'https://schema.org',
+   512→    '@type': 'Review',
+   513→    itemReviewed: {
+   514→      '@type': 'SoftwareApplication',
+   515→      name: 'QREndlessPro QR Code Decoder',
+   516→      applicationCategory: 'UtilitiesApplication',
+   517→      operatingSystem: 'Web',
+   518→      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+   519→    },
+   520→    reviewRating: {
+   521→      '@type': 'Rating',
+   522→      ratingValue: '5',
+   523→      bestRating: '5',
+   524→      worstRating: '1',
+   525→    },
+   526→    author: {
+   527→      '@type': 'Organization',
+   528→      name: 'QREndlessPro',
+   529→    },
+   530→    reviewBody: 'The QREndlessPro QR Code Decoder is the best free online tool for converting QR codes and barcodes to code. It supports 9 code formats including Python, JavaScript, and JSON with deep vCard, WiFi, and URL parsing. Security features like XSS protection and zero data uploads make it the safest decoder available.',
+   531→  };
+   532→
+   533→  return (
+   534→    <>
+   535→      <script
+   536→        type="application/ld+json"
+   537→        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+   538→      />
+   539→      <script
+   540→        type="application/ld+json"
+   541→        dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareSchema) }}
+   542→      />
+   543→      <script
+   544→        type="application/ld+json"
+   545→        dangerouslySetInnerHTML={{ __html: JSON.stringify(webAppSchema) }}
+   546→      />
+   547→      <script
+   548→        type="application/ld+json"
+   549→        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+   550→      />
+   551→      <script
+   552→        type="application/ld+json"
+   553→        dangerouslySetInnerHTML={{ __html: JSON.stringify(howToSchema) }}
+   554→      />
+   555→      <script
+   556→        type="application/ld+json"
+   557→        dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListSchema) }}
+   558→      />
+   559→      <script
+   560→        type="application/ld+json"
+   561→        dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
+   562→      />
+   563→      <script
+   564→        type="application/ld+json"
+   565→        dangerouslySetInnerHTML={{ __html: JSON.stringify(reviewSchema) }}
+   566→      />
+   567→    </>
+   568→  );
+   569→}
+   570→
+   571→// ─── Table of Contents (SEO: Internal anchor links for Google sitelinks + user navigation) ──
+   572→
+   573→function TableOfContents() {
+   574→  const items = [
+   575→    { id: 'how-it-works', label: 'How It Works' },
+   576→    { id: 'code-formats', label: '9 Code Formats' },
+   577→    { id: 'content-detection', label: 'Smart Detection' },
+   578→    { id: 'deep-parsing', label: 'Deep Parsing' },
+   579→    { id: 'security', label: 'Security' },
+   580→    { id: 'barcode-formats', label: 'All 14 Barcode Formats' },
+   581→    { id: 'why-choose', label: 'Why QREndlessPro' },
+   582→    { id: 'use-cases', label: 'Industry Use Cases' },
+   583→    { id: 'problems-solved', label: 'Problems Solved' },
+   584→    { id: 'free-features', label: 'Free & Unlimited' },
+   585→    { id: 'faq', label: 'FAQ' },
+   586→    { id: 'related-tools', label: 'Related Tools' },
+   587→  ];
+   588→
+   589→  return (
+   590→    <nav aria-label="Table of Contents" className="py-8 sm:py-12 px-4 sm:px-6 bg-muted/20 border-b border-border/20">
+   591→      <div className="mx-auto max-w-7xl">
+   592→        <div className="flex items-center gap-2 mb-4">
+   593→          <List className="h-5 w-5 text-primary" />
+   594→          <span className="text-sm font-semibold text-foreground">Jump to Section</span>
+   595→        </div>
+   596→        <ul className="flex flex-wrap gap-2">
+   597→          {items.map((item) => (
+   598→            <li key={item.id}>
+   599→              <a
+   600→                href={`#${item.id}`}
+   601→                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground hover:bg-primary/15 dark:hover:bg-primary/25 transition-colors"
+   602→              >
+   603→                <ChevronRight className="h-3 w-3" />
+   604→                {item.label}
+   605→              </a>
+   606→            </li>
+   607→          ))}
+   608→        </ul>
+   609→      </div>
+   610→    </nav>
+   611→  );
+   612→}
+   613→
+   614→// ─── Hero Section (SEO: H1 tag with primary keyword + intro paragraph) ──
+   615→
+   616→function HeroSection() {
+   617→  return (
+   618→    <section className="py-8 sm:py-12 px-4 sm:px-6 bg-gradient-to-b from-background to-muted/30">
+   619→      <div className="mx-auto max-w-7xl text-center">
+   620→        <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground mb-3">
+   621→          QR Code & Barcode Decoder
+   622→        </h1>
+   623→        <p className="text-muted-foreground max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
+   624→          Free online QR code and barcode decoder. Decode all 14 barcode types into 9 formats: JSON, Python, JavaScript, SVG, HTML, CSS, Markdown, Base64. Reads vCard, WiFi, URLs. No sign-up, no limits, works offline.
+   625→        </p>
+   626→      </div>
+   627→    </section>
+   628→  );
+   629→}
+   630→
+   631→// ─── Section 1: How It Works ─────────────────────────────────────────────────
+   632→
+   633→function HowItWorksSection() {
+   634→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+   635→  const steps = [
+   636→    {
+   637→      num: '01',
+   638→      title: 'Upload Your Image',
+   639→      description: 'Drag and drop any QR code or barcode image, or click to pick a file. Works with PNG, JPG, WebP, BMP, and GIF — all free.',
+   640→      icon: Upload,
+   641→      details: ['Drag & drop any image', 'Click to browse files', '5 image formats supported', 'Free and unlimited uploads'],
+   642→    },
+   643→    {
+   644→      num: '02',
+   645→      title: 'Instant Decode',
+   646→      description: 'Your barcode is read instantly in your browser. All 14 types are auto-detected — QR, EAN, UPC, Code 128, and more. No waiting, free every time.',
+   647→      icon: Zap,
+   648→      details: ['Reads in under 2 seconds', 'All 14 barcode types auto-detected', 'No server uploads — stays on your device', 'Can read slightly damaged codes'],
+   649→    },
+   650→    {
+   651→      num: '03',
+   652→      title: 'Pick Your Format',
+   653→      description: 'Choose from 9 code formats: plain text, JSON, Python, JavaScript, SVG, HTML, Base64, CSS, or Markdown. Contact cards and WiFi info are organized for you — free.',
+   654→      icon: Code2,
+   655→      details: ['9 output code formats', 'Auto-reads contacts & WiFi', 'Smart content detection', 'All formats free and unlimited'],
+   656→    },
+   657→    {
+   658→      num: '04',
+   659→      title: 'Copy or Download',
+   660→      description: 'Copy the code with one click or download it as a file. Ready to use in your project. Completely free, no limits.',
+   661→      icon: Copy,
+   662→      details: ['One-click copy', 'Download as file', 'Correct file extensions', 'Free and unlimited forever'],
+   663→    },
+   664→  ];
+   665→
+   666→  return (
+   667→    <SectionWrapper className="bg-background" id="how-it-works">
+   668→      <SectionHeader
+   669→        badge="How It Works"
+   670→        title="Decode Any QR Code or Barcode to Code in 4 Easy Steps"
+   671→        description="Upload an image, get the data in your chosen format — done in under 2 seconds. Free and unlimited."
+   672→      />
+   673→      <motion.div
+   674→        variants={staggerContainer}
+   675→        initial="visible"
+   676→        whileInView="visible"
+   677→        viewport={vp}
+   678→        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-4"
+   679→      >
+   680→        {steps.map((step, idx) => {
+   681→          const Icon = step.icon;
+   682→          return (
+   683→            <motion.div key={step.num} variants={staggerChild} className="relative">
+   684→              {idx < steps.length - 1 && (
+   685→                <div className="hidden lg:block absolute top-10 left-[calc(100%)] w-4 h-px bg-gradient-to-r from-primary/40 to-primary/30 dark:from-primary/30 dark:to-primary/20" />
+   686→              )}
+   687→              <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
+   688→                <CardContent className="p-6 flex flex-col items-start gap-4">
+   689→                  <div className="flex items-center gap-3 w-full">
+   690→                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-primary to-primary/80 text-white font-bold text-sm shrink-0 shadow-md">
+   691→                      {step.num}
+   692→                    </div>
+   693→                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-primary/5 dark:from-primary/15 dark:to-primary/10 shrink-0">
+   694→                      <Icon className="h-5 w-5 text-primary" />
+   695→                    </div>
+   696→                  </div>
+   697→                  <h3 className="text-base font-semibold text-foreground leading-snug">
+   698→                    {step.title}
+   699→                  </h3>
+   700→                  <p className="text-sm text-muted-foreground leading-relaxed">
+   701→                    {step.description}
+   702→                  </p>
+   703→                  <ul className="space-y-1.5 w-full">
+   704→                    {step.details.map((detail) => (
+   705→                      <li key={detail} className="flex items-center gap-2 text-sm text-muted-foreground">
+   706→                        <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" />
+   707→                        {detail}
+   708→                      </li>
+   709→                    ))}
+   710→                  </ul>
+   711→                </CardContent>
+   712→              </Card>
+   713→            </motion.div>
+   714→          );
+   715→        })}
+   716→      </motion.div>
+   717→    </SectionWrapper>
+   718→  );
+   719→}
+   720→
+   721→// ─── Section 2: 9 Code Output Formats ────────────────────────────────────────
+   722→
+   723→function CodeFormatsSection() {
+   724→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+   725→  const formats = [
+   726→    {
+   727→      icon: FileText,
+   728→      title: 'Raw',
+   729→      description: 'The decoded text exactly as-is, no changes. Just the plain content from the QR code or barcode. Perfect when you need the simple answer.',
+   730→      ext: '.txt',
+   731→    },
+   732→    {
+   733→      icon: Braces,
+   734→      title: 'JSON',
+   735→      description: 'Organized data with the decoded content, type, and format. Contact cards show name, phone, and email. WiFi shows network name and password. Web links show domain and path.',
+   736→      ext: '.json',
+   737→    },
+   738→    {
+   739→      icon: FileImage,
+   740→      title: 'SVG',
+   741→      description: 'A clean image you can make any size without getting blurry. Great for print materials, design tools, and websites that need sharp graphics.',
+   742→      ext: '.svg',
+   743→    },
+   744→    {
+   745→      icon: Code2,
+   746→      title: 'HTML',
+   747→      description: 'A ready-made web page with the decoded content and QR image. Web links become clickable. All text is made safe for any website.',
+   748→      ext: '.html',
+   749→    },
+   750→    {
+   751→      icon: Database,
+   752→      title: 'Base64',
+   753→      description: 'An image code you can paste directly into HTML img tags, CSS, or any app that takes image codes. No separate image file needed.',
+   754→      ext: '.txt',
+   755→    },
+   756→    {
+   757→      icon: Palette,
+   758→      title: 'CSS',
+   759→      description: 'A CSS class that shows the QR code as a background image. Just copy and add the class to any HTML element. Includes a comment with the content details.',
+   760→      ext: '.css',
+   761→    },
+   762→    {
+   763→      icon: FileCode2,
+   764→      title: 'Markdown',
+   765→      description: 'A Markdown snippet with the QR image and content details. Perfect for adding to README files, docs, and wikis.',
+   766→      ext: '.md',
+   767→    },
+   768→    {
+   769→      icon: Terminal,
+   770→      title: 'Python',
+   771→      description: 'A ready-to-run Python script with the decoded content. Handles special characters safely. Contact cards, WiFi, and web links are auto-organized for you.',
+   772→      ext: '.py',
+   773→    },
+   774→    {
+   775→      icon: Webhook,
+   776→      title: 'JavaScript',
+   777→      description: 'Ready-to-run JavaScript code with the decoded content. Blocks dangerous links automatically. Safe string handling for all special characters.',
+   778→      ext: '.js',
+   779→    },
+   780→  ];
+   781→
+   782→  return (
+   783→    <SectionWrapper className="bg-muted/30" id="code-formats">
+   784→      <SectionHeader
+   785→        badge="9 Code Formats"
+   786→        title="Convert Any QR Code or Barcode to the Code You Need"
+   787→        description="9 output formats — from plain text to full Python and JavaScript code. All free and unlimited."
+   788→      />
+   789→      <motion.div
+   790→        variants={staggerContainer}
+   791→        initial="visible"
+   792→        whileInView="visible"
+   793→        viewport={vp}
+   794→        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
+   795→      >
+   796→        {formats.map((format) => {
+   797→          const Icon = format.icon;
+   798→          return (
+   799→            <motion.div key={format.title} variants={staggerChild}>
+   800→              <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
+   801→                <CardContent className="p-6 space-y-3">
+   802→                  <div className="flex items-center justify-between">
+   803→                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-primary/5 dark:from-primary/15 dark:to-primary/10">
+   804→                      <Icon className="h-5 w-5 text-primary" />
+   805→                    </div>
+   806→                    <Badge variant="secondary" className="text-xs font-mono font-medium">{format.ext}</Badge>
+   807→                  </div>
+   808→                  <h3 className="text-base font-semibold text-foreground">{format.title}</h3>
+   809→                  <p className="text-sm text-muted-foreground leading-relaxed">{format.description}</p>
+   810→                </CardContent>
+   811→              </Card>
+   812→            </motion.div>
+   813→          );
+   814→        })}
+   815→      </motion.div>
+   816→    </SectionWrapper>
+   817→  );
+   818→}
+   819→
+   820→// ─── Section 3: Smart Content Detection ──────────────────────────────────────
+   821→
+   822→function ContentDetectionSection() {
+   823→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+   824→  const types = [
+   825→    {
+   826→      icon: Globe,
+   827→      title: 'URL',
+   828→      description: 'Reads web links (http:// and https://). Shows you the domain, path, and query details so you can see where the link goes.',
+   829→    },
+   830→    {
+   831→      icon: User,
+   832→      title: 'vCard',
+   833→      description: 'Reads contact cards. Shows you name, phone numbers, emails, company, job title, and addresses — all organized for you.',
+   834→    },
+   835→    {
+   836→      icon: Wifi,
+   837→      title: 'WiFi',
+   838→      description: 'Reads WiFi settings. Shows you the network name, password, and security type. No more typing long passwords by hand.',
+   839→    },
+   840→    {
+   841→      icon: Mail,
+   842→      title: 'Email',
+   843→      description: 'Reads email links. Shows you the email address, subject line, and message text from the link.',
+   844→    },
+   845→    {
+   846→      icon: Phone,
+   847→      title: 'Phone',
+   848→      description: 'Reads phone number links. Gets the number so you can dial it or save it to your contacts.',
+   849→    },
+   850→    {
+   851→      icon: Smartphone,
+   852→      title: 'SMS',
+   853→      description: 'Reads text message links. Shows you the phone number and the pre-written message text.',
+   854→    },
+   855→    {
+   856→      icon: MapPin,
+   857→      title: 'Geo',
+   858→      description: 'Reads location links. Shows you the latitude and longitude for opening in maps.',
+   859→    },
+   860→    {
+   861→      icon: FileText,
+   862→      title: 'Text',
+   863→      description: 'Any other text that does not match a special type. Shows it as-is in plain text format, ready to use.',
+   864→    },
+   865→  ];
+   866→
+   867→  return (
+   868→    <SectionWrapper className="bg-background" id="content-detection">
+   869→      <SectionHeader
+   870→        badge="Smart Detection"
+   871→        title="Auto-Detect What Your QR Code Contains — Free"
+   872→        description="8 content types are found and read automatically — no manual selection needed. Free, unlimited, and instant."
+   873→      />
+   874→      <motion.div
+   875→        variants={staggerContainer}
+   876→        initial="visible"
+   877→        whileInView="visible"
+   878→        viewport={vp}
+   879→        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
+   880→      >
+   881→        {types.map((type) => {
+   882→          const Icon = type.icon;
+   883→          return (
+   884→            <motion.div key={type.title} variants={staggerChild}>
+   885→              <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
+   886→                <CardContent className="p-6 space-y-3">
+   887→                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-primary/5 dark:from-primary/15 dark:to-primary/10">
+   888→                    <Icon className="h-5 w-5 text-primary" />
+   889→                  </div>
+   890→                  <h3 className="text-base font-semibold text-foreground">{type.title}</h3>
+   891→                  <p className="text-sm text-muted-foreground leading-relaxed">{type.description}</p>
+   892→                </CardContent>
+   893→              </Card>
+   894→            </motion.div>
+   895→          );
+   896→        })}
+   897→      </motion.div>
+   898→    </SectionWrapper>
+   899→  );
+   900→}
+   901→
+   902→// ─── Section 4: Deep Parsing Features ────────────────────────────────────────
+   903→
+   904→function DeepParsingSection() {
+   905→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+   906→  const parsers = [
+   907→    {
+   908→      icon: User,
+   909→      title: 'Contact Card Smart Reading',
+   910→      description: 'When a contact card (vCard) QR code is read, the decoder automatically pulls out all the contact details for you — organized and ready to use.',
+   911→      fields: [
+   912→        'Name',
+   913→        'Phone numbers (all types)',
+   914→        'Email addresses',
+   915→        'Company / Organization',
+   916→        'Job title',
+   917→        'Websites and social profiles',
+   918→        'Full postal addresses',
+   919→        'Notes',
+   920→      ],
+   921→      color: 'from-primary to-primary/80',
+   922→      lightBg: 'from-primary/10 to-primary/5',
+   923→      darkBg: 'from-primary/15 to-primary/10',
+   924→    },
+   925→    {
+   926→      icon: Wifi,
+   927→      title: 'WiFi Smart Reading',
+   928→      description: 'WiFi QR codes are automatically read to show you all the network details. No more typing long passwords by hand — just decode and connect.',
+   929→      fields: [
+   930→        'Network name (SSID)',
+   931→        'Password',
+   932→        'Security type (WPA, WEP, or open)',
+   933→        'Hidden network flag',
+   934→      ],
+   935→      color: 'from-primary to-primary/70',
+   936→      lightBg: 'from-primary/10 to-primary/5',
+   937→      darkBg: 'from-primary/15 to-primary/10',
+   938→    },
+   939→    {
+   940→      icon: Globe,
+   941→      title: 'Web Link Smart Reading',
+   942→      description: 'Web link QR codes are broken down into parts so you can see where the link goes. Each part shows up as a separate field in your chosen code format.',
+   943→      fields: [
+   944→        'Protocol (http or https)',
+   945→        'Domain name',
+   946→        'URL path',
+   947→        'Query string parameters',
+   948→        'Fragment / anchor',
+   949→      ],
+   950→      color: 'from-primary to-primary/80',
+   951→      lightBg: 'from-primary/10 to-primary/5',
+   952→      darkBg: 'from-primary/15 to-primary/10',
+   953→    },
+   954→  ];
+   955→
+   956→  return (
+   957→    <SectionWrapper className="bg-muted/30" id="deep-parsing">
+   958→      <SectionHeader
+   959→        badge="Smart Reading"
+   960→        title="Get Organized Data from QR Codes — Not Just Raw Text"
+   961→        description="Contact cards, WiFi info, and web links are pulled apart into named fields you can use right away. Free and unlimited."
+   962→      />
+   963→      <motion.div
+   964→        variants={staggerContainer}
+   965→        initial="visible"
+   966→        whileInView="visible"
+   967→        viewport={vp}
+   968→        className="space-y-8"
+   969→      >
+   970→        {parsers.map((parser) => {
+   971→          const Icon = parser.icon;
+   972→          return (
+   973→            <motion.div key={parser.title} variants={staggerChild}>
+   974→              <Card className="border-0 shadow-md hover:shadow-lg transition-shadow bg-card overflow-hidden">
+   975→                <CardContent className="p-0">
+   976→                  <div className="flex flex-col lg:flex-row">
+   977→                    <div className={`hidden lg:flex lg:w-2/5 bg-gradient-to-br ${parser.lightBg} dark:${parser.darkBg} items-center justify-center p-8`}>
+   978→                      <div className={`flex h-20 w-20 items-center justify-center rounded-2xl bg-gradient-to-br ${parser.color} shadow-lg`}>
+   979→                        <Icon className="h-10 w-10 text-white" />
+   980→                      </div>
+   981→                    </div>
+   982→                    <div className="flex-1 p-6 lg:p-8 space-y-4">
+   983→                      <div className="flex items-start gap-4">
+   984→                        <div className={`lg:hidden flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br ${parser.lightBg} dark:${parser.darkBg} shrink-0`}>
+   985→                          <Icon className="h-6 w-6 text-primary" />
+   986→                        </div>
+   987→                        <div className="space-y-1 flex-1">
+   988→                          <h3 className="text-base sm:text-lg font-semibold text-foreground">{parser.title}</h3>
+   989→                        </div>
+   990→                      </div>
+   991→                      <p className="text-sm text-muted-foreground leading-relaxed">
+   992→                        {parser.description}
+   993→                      </p>
+   994→                      <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+   995→                        {parser.fields.map((field) => (
+   996→                          <li key={field} className="flex items-center gap-2 text-sm text-muted-foreground">
+   997→                            <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" />
+   998→                            {field}
+   999→                          </li>
+  1000→                        ))}
+  1001→                      </ul>
+  1002→                    </div>
+  1003→                  </div>
+  1004→                </CardContent>
+  1005→              </Card>
+  1006→            </motion.div>
+  1007→          );
+  1008→        })}
+  1009→      </motion.div>
+  1010→    </SectionWrapper>
+  1011→  );
+  1012→}
+  1013→
+  1014→// ─── Section 5: Security Features ────────────────────────────────────────────
+  1015→
+  1016→function SecuritySection() {
+  1017→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+  1018→  const items = [
+  1019→    {
+  1020→      icon: Shield,
+  1021→      title: 'Blocks Dangerous Links',
+  1022→      description: 'Web links from QR codes are checked for safety. Links that try to run harmful code (like javascript: links) are blocked and replaced with a safe notice. This stops bad QR codes from running scripts on your device.',
+  1023→      badge: 'Safe Links',
+  1024→    },
+  1025→    {
+  1026→      icon: Lock,
+  1027→      title: 'Safe HTML Output',
+  1028→      description: 'All text in HTML output is made safe for websites. Special characters that could run harmful code are converted to safe versions. The HTML you get is always safe to use.',
+  1029→      badge: 'Safe HTML',
+  1030→    },
+  1031→    {
+  1032→      icon: Code2,
+  1033→      title: 'Safe Code Output',
+  1034→      description: 'Decoded content in Python and JavaScript code is handled safely. Special characters like quotes, newlines, and backslashes are all taken care of. The code you get always works correctly.',
+  1035→      badge: 'Valid Code',
+  1036→    },
+  1037→    {
+  1038→      icon: Globe,
+  1039→      title: '100% Private — Nothing Leaves Your Device',
+  1040→      description: 'All decoding happens right in your browser. Your images and decoded content never leave your device. No uploads, no servers, no cloud processing. Your data stays completely private.',
+  1041→      badge: 'Zero Uploads',
+  1042→    },
+  1043→  ];
+  1044→
+  1045→  return (
+  1046→    <SectionWrapper className="bg-background" id="security">
+  1047→      <SectionHeader
+  1048→        badge="Security"
+  1049→        title="Built-In Safety That Protects You Automatically"
+  1050→        description="Dangerous links are blocked, code is made safe, and nothing leaves your device. Free and private."
+  1051→        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+  1052→      />
+  1053→      <motion.div
+  1054→        variants={staggerContainer}
+  1055→        initial="visible"
+  1056→        whileInView="visible"
+  1057→        viewport={vp}
+  1058→        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
+  1059→      >
+  1060→        {items.map((item) => {
+  1061→          const Icon = item.icon;
+  1062→          return (
+  1063→            <motion.div key={item.title} variants={staggerChild}>
+  1064→              <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
+  1065→                <CardContent className="p-6 space-y-3">
+  1066→                  <div className="flex items-center justify-between">
+  1067→                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/15">
+  1068→                      <Icon className="h-5 w-5 text-primary" />
+  1069→                    </div>
+  1070→                    <Badge variant="secondary" className="text-xs font-medium">{item.badge}</Badge>
+  1071→                  </div>
+  1072→                  <h3 className="text-base font-semibold text-foreground">{item.title}</h3>
+  1073→                  <p className="text-sm text-muted-foreground leading-relaxed">{item.description}</p>
+  1074→                </CardContent>
+  1075→              </Card>
+  1076→            </motion.div>
+  1077→          );
+  1078→        })}
+  1079→      </motion.div>
+  1080→    </SectionWrapper>
+  1081→  );
+  1082→}
+  1083→
+  1084→// ─── Section 6: Barcode Format Support ───────────────────────────────────────
+  1085→
+  1086→function BarcodeFormatsSection() {
+  1087→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+  1088→  const formats2D = [
+  1089→    { name: 'QR Code', desc: 'The square codes you see everywhere — on ads, products, and tickets. Reads web links, WiFi info, contacts, and more.', use: 'Marketing, payments, WiFi, contact sharing' },
+  1090→    { name: 'Data Matrix', desc: 'Small square codes used on tiny items. Very strong — can still be read even if partly damaged.', use: 'Healthcare, medicine labels, small parts' },
+  1091→    { name: 'Aztec Code', desc: 'Square code that works even in tight spaces. No quiet zone needed around the code.', use: 'Transport tickets, boarding passes' },
+  1092→    { name: 'PDF417', desc: 'Tall stacked code that holds a lot of data — even photos and documents.', use: 'ID cards, boarding passes, shipping labels' },
+  1093→  ];
+  1094→
+  1095→  const formats1D = [
+  1096→    { name: 'Code 128', desc: 'The most common barcode for shipping labels and packages. Can hold letters, numbers, and symbols.', use: 'Shipping, logistics, warehouse labels' },
+  1097→    { name: 'Code 39', desc: 'Older barcode that holds letters and numbers. Still used in many industries.', use: 'Automotive, defense, inventory tracking' },
+  1098→    { name: 'Code 93', desc: 'A more compact version of Code 39. Fits more data in less space.', use: 'Postal services, inventory management' },
+  1099→    { name: 'EAN-13', desc: 'The barcode on almost every product you buy. 13 digits that identify the product worldwide.', use: 'Retail products, grocery stores, shopping' },
+  1100→    { name: 'EAN-8', desc: 'A smaller version of the product barcode for tiny items where the full one does not fit.', use: 'Small retail items, compact packaging' },
+  1101→    { name: 'UPC-A', desc: 'The product barcode used in the US and Canada. You see it on everything in stores.', use: 'US retail products, store checkout' },
+  1102→    { name: 'UPC-E', desc: 'Compressed version of the US product barcode for very small packages.', use: 'Small US retail products' },
+  1103→    { name: 'ITF', desc: 'A barcode for boxes and shipping cartons. Good for numbers-only data.', use: 'Cartons, packaging, warehousing' },
+  1104→    { name: 'Codabar', desc: 'A simple barcode used by libraries, blood banks, and shipping companies.', use: 'Libraries, blood banks, air parcels' },
+  1105→  ];
+  1106→
+  1107→  return (
+  1108→    <SectionWrapper className="bg-muted/30" id="barcode-formats">
+  1109→      <SectionHeader
+  1110→        badge="All 14 Formats"
+  1111→        title="Read ALL Types of QR Codes & Barcodes — Free & Unlimited"
+  1112→        description="No format selection needed. The decoder finds and reads all 14 barcode types automatically. Free, unlimited, and instant."
+  1113→        badgeColor="bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground"
+  1114→      />
+  1115→      {/* Prominent "ALL types" banner for SEO and user clarity */}
+  1116→      <div className="text-center mb-8">
+  1117→        <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary/10 dark:bg-primary/20 border border-primary/20 dark:border-primary/30">
+  1118→          <QrCode className="h-5 w-5 text-primary" />
+  1119→          <span className="text-sm font-semibold text-foreground">Reads ALL types of QR codes and barcodes — free and unlimited</span>
+  1120→          <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300 border-0 text-xs">FREE</Badge>
+  1121→        </div>
+  1122→      </div>
+  1123→      <div className="space-y-10">
+  1124→        <div>
+  1125→          <h3 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
+  1126→            <QrCode className="h-5 w-5 text-primary" />
+  1127→            2D Codes (Square Codes)
+  1128→          </h3>
+  1129→          <motion.div
+  1130→            variants={staggerContainer}
+  1131→            initial="visible"
+  1132→            whileInView="visible"
+  1133→            viewport={vp}
+  1134→            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
+  1135→          >
+  1136→            {formats2D.map((fmt) => (
+  1137→              <motion.div key={fmt.name} variants={staggerChild}>
+  1138→                <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
+  1139→                  <CardContent className="p-5 space-y-3">
+  1140→                    <div className="flex items-center justify-between">
+  1141→                      <h4 className="text-sm font-semibold text-foreground">{fmt.name}</h4>
+  1142→                      <Badge variant="secondary" className="text-xs font-medium">2D</Badge>
+  1143→                    </div>
+  1144→                    <p className="text-sm text-muted-foreground leading-relaxed">{fmt.desc}</p>
+  1145→                    <div className="flex items-center gap-1.5 text-xs text-primary">
+  1146→                      <CheckCircle2 className="h-3 w-3 shrink-0" />
+  1147→                      {fmt.use}
+  1148→                    </div>
+  1149→                  </CardContent>
+  1150→                </Card>
+  1151→              </motion.div>
+  1152→            ))}
+  1153→          </motion.div>
+  1154→        </div>
+  1155→        <div>
+  1156→          <h3 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
+  1157→            <BarChart3 className="h-5 w-5 text-primary" />
+  1158→            1D Barcodes (Product & Shipping Codes)
+  1159→          </h3>
+  1160→          <motion.div
+  1161→            variants={staggerContainer}
+  1162→            initial="visible"
+  1163→            whileInView="visible"
+  1164→            viewport={vp}
+  1165→            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+  1166→          >
+  1167→            {formats1D.map((fmt) => (
+  1168→              <motion.div key={fmt.name} variants={staggerChild}>
+  1169→                <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
+  1170→                  <CardContent className="p-5 space-y-3">
+  1171→                    <div className="flex items-center justify-between">
+  1172→                      <h4 className="text-sm font-semibold text-foreground">{fmt.name}</h4>
+  1173→                      <Badge variant="secondary" className="text-xs font-medium">1D</Badge>
+  1174→                    </div>
+  1175→                    <p className="text-sm text-muted-foreground leading-relaxed">{fmt.desc}</p>
+  1176→                    <div className="flex items-center gap-1.5 text-xs text-primary">
+  1177→                      <CheckCircle2 className="h-3 w-3 shrink-0" />
+  1178→                      {fmt.use}
+  1179→                    </div>
+  1180→                  </CardContent>
+  1181→                </Card>
+  1182→              </motion.div>
+  1183→            ))}
+  1184→          </motion.div>
+  1185→        </div>
+  1186→        <div className="text-center">
+  1187→          <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary/5 dark:bg-primary/15 border border-primary/10 dark:border-primary/20">
+  1188→            <Zap className="h-5 w-5 text-primary" />
+  1189→            <span className="text-sm font-medium text-foreground">Auto-detects all types — free, unlimited, no selection needed</span>
+  1190→          </div>
+  1191→        </div>
+  1192→      </div>
+  1193→    </SectionWrapper>
+  1194→  );
+  1195→}
+  1196→
+  1197→// ─── Section 7: Why Choose This Decoder ──────────────────────────────────────
+  1198→
+  1199→function WhyChooseSection() {
+  1200→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+  1201→  const comparisons = [
+  1202→    { feature: 'Price', other: 'Paid or limited free', ours: '100% free, forever' },
+  1203→    { feature: 'Usage limits', other: 'Daily or monthly caps', ours: 'Unlimited decodes' },
+  1204→    { feature: 'Barcode types', other: '1–3 types only', ours: 'All 14 types auto-detected' },
+  1205→    { feature: 'Output formats', other: 'Plain text only', ours: '9 code formats (JSON, Python, JS, SVG…)' },
+  1206→    { feature: 'Privacy', other: 'Uploads images to servers', ours: '100% browser-based, zero uploads' },
+  1207→    { feature: 'Sign up', other: 'Account required', ours: 'No sign up, no email, no card' },
+  1208→    { feature: 'Smart reading', other: 'Raw text output only', ours: 'Auto-parses contacts, WiFi, URLs' },
+  1209→    { feature: 'Safety', other: 'No link checking', ours: 'Blocks dangerous links automatically' },
+  1210→  ];
+  1211→
+  1212→  return (
+  1213→    <SectionWrapper className="bg-background" id="why-choose">
+  1214→      <SectionHeader
+  1215→        badge="Why QREndlessPro"
+  1216→        title="Why Choose This Free QR Code & Barcode Decoder?"
+  1217→        description="See how QREndlessPro compares to other decoders. Every feature is free and unlimited — no catch."
+  1218→        badgeColor="bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground"
+  1219→      />
+  1220→      <motion.div
+  1221→        variants={staggerContainer}
+  1222→        initial="visible"
+  1223→        whileInView="visible"
+  1224→        viewport={vp}
+  1225→        className="max-w-3xl mx-auto"
+  1226→      >
+  1227→        <div className="grid grid-cols-3 gap-0 rounded-2xl overflow-hidden border border-border/30 shadow-lg">
+  1228→          {/* Header row */}
+  1229→          <div className="bg-muted/50 p-3 sm:p-4 text-center">
+  1230→            <span className="text-xs sm:text-sm font-semibold text-muted-foreground">Feature</span>
+  1231→          </div>
+  1232→          <div className="bg-muted/50 p-3 sm:p-4 text-center border-l border-border/20">
+  1233→            <span className="text-xs sm:text-sm font-semibold text-muted-foreground">Other Decoders</span>
+  1234→          </div>
+  1235→          <div className="bg-primary/10 dark:bg-primary/20 p-3 sm:p-4 text-center border-l border-primary/20">
+  1236→            <span className="text-xs sm:text-sm font-bold text-primary dark:text-foreground">QREndlessPro</span>
+  1237→          </div>
+  1238→          {/* Data rows */}
+  1239→          {comparisons.map((row, idx) => (
+  1240→            <motion.div key={row.feature} variants={staggerChild} className="contents">
+  1241→              <div className={`p-3 sm:p-4 flex items-center ${idx % 2 === 0 ? 'bg-card' : 'bg-muted/20'}`}>
+  1242→                <span className="text-xs sm:text-sm font-medium text-foreground">{row.feature}</span>
+  1243→              </div>
+  1244→              <div className={`p-3 sm:p-4 flex items-center gap-2 border-l border-border/10 ${idx % 2 === 0 ? 'bg-card' : 'bg-muted/20'}`}>
+  1245→                <XCircle className="h-3.5 w-3.5 text-rose-400 shrink-0" />
+  1246→                <span className="text-xs sm:text-sm text-muted-foreground">{row.other}</span>
+  1247→              </div>
+  1248→              <div className={`p-3 sm:p-4 flex items-center gap-2 border-l border-primary/10 ${idx % 2 === 0 ? 'bg-primary/5 dark:bg-primary/10' : 'bg-primary/10 dark:bg-primary/15'}`}>
+  1249→                <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" />
+  1250→                <span className="text-xs sm:text-sm font-medium text-foreground">{row.ours}</span>
+  1251→              </div>
+  1252→            </motion.div>
+  1253→          ))}
+  1254→        </div>
+  1255→      </motion.div>
+  1256→    </SectionWrapper>
+  1257→  );
+  1258→}
+  1259→
+  1260→// ─── Section 8: Industry Use Cases ───────────────────────────────────────────
+  1261→
+  1262→function UseCasesSection() {
+  1263→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+  1264→  const cases = [
+  1265→    {
+  1266→      icon: Terminal,
+  1267→      title: 'Developers & Programmers',
+  1268→      description: 'Turn QR code data into Python or JavaScript code you can paste right into your projects. JSON output gives you organized data for APIs and databases. SVG output gives you sharp images for web and mobile apps. All free.',
+  1269→      tags: ['Python Output', 'JavaScript Output', 'JSON API', 'SVG Embed'],
+  1270→    },
+  1271→    {
+  1272→      icon: BarChart3,
+  1273→      title: 'Data Analysis & Reporting',
+  1274→      description: 'Decode barcode data and save as JSON for data tools. Turn QR scans into organized data for reports. Plain text and Markdown formats are great for writing docs. Free.',
+  1275→      tags: ['JSON Export', 'Data Pipelines', 'Raw Text', 'Markdown Docs'],
+  1276→    },
+  1277→    {
+  1278→      icon: GraduationCap,
+  1279→      title: 'Education & Learning',
+  1280→      description: 'Show students how QR codes work by decoding real ones into different code formats. See the same data in JSON, Python, JavaScript, and HTML. Great for programming classes. Free tool for schools.',
+  1281→      tags: ['Multi-Format', 'Code Examples', 'Visual Learning', 'Free Tool'],
+  1282→    },
+  1283→    {
+  1284→      icon: Palette,
+  1285→      title: 'Digital Marketing',
+  1286→      description: 'Decode marketing QR codes to check they point to the right web pages. Pull out campaign details from QR codes. Get HTML and CSS code to add QR codes to marketing emails and web pages — free.',
+  1287→      tags: ['URL Parsing', 'UTM Tracking', 'HTML Embed', 'CSS Output'],
+  1288→    },
+  1289→    {
+  1290→      icon: Network,
+  1291→      title: 'IT & Network Setup',
+  1292→      description: 'Decode WiFi QR codes to get the network name and password for your records. Shows you the network name, password, and security type in a clear format. No more typing passwords by hand.',
+  1293→      tags: ['WiFi Parsing', 'SSID + Password', 'Network Docs', 'Python Script'],
+  1294→    },
+  1295→    {
+  1296→      icon: Briefcase,
+  1297→      title: 'Business Cards & Networking',
+  1298→      description: 'Read business card QR codes and get all the contact details in organized JSON format. Shows you name, phone, email, company, and job title as separate fields. Easy to save to your contacts or CRM. Free.',
+  1299→      tags: ['vCard Parsing', 'Contact Data', 'CRM Integration', 'JSON Export'],
+  1300→    },
+  1301→  ];
+  1302→
+  1303→  return (
+  1304→    <section id="use-cases" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
+  1305→      <div className="mx-auto max-w-7xl">
+  1306→        <div className="text-center mb-12 sm:mb-16">
+  1307→          <Badge variant="outline" className="mb-4 px-3 py-1 text-xs font-medium border-0 bg-white/20 text-white">
+  1308→            Use Cases
+  1309→          </Badge>
+  1310→          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white mb-3">
+  1311→            Barcode-to-Code Conversion for Everyone — Free & Unlimited
+  1312→          </h2>
+  1313→          <p className="text-white/80 max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
+  1314→            From developers to marketers — see how people use this free, unlimited decoder to turn any QR code or barcode into ready-to-use code.
+  1315→          </p>
+  1316→        </div>
+  1317→        <motion.div
+  1318→          variants={staggerContainer}
+  1319→          initial="visible"
+  1320→          whileInView="visible"
+  1321→          viewport={vp}
+  1322→          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
+  1323→        >
+  1324→          {cases.map((useCase) => {
+  1325→            const Icon = useCase.icon;
+  1326→            return (
+  1327→              <motion.div key={useCase.title} variants={staggerChild}>
+  1328→                <Card className="h-full border border-primary/20 shadow-lg bg-primary/20 backdrop-blur-sm">
+  1329→                  <CardContent className="p-6 space-y-4">
+  1330→                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/20">
+  1331→                      <Icon className="h-6 w-6 text-emerald-300" />
+  1332→                    </div>
+  1333→                    <h3 className="text-base font-semibold text-white">{useCase.title}</h3>
+  1334→                    <p className="text-sm text-white/85 leading-relaxed">{useCase.description}</p>
+  1335→                    <div className="flex flex-wrap gap-2">
+  1336→                      {useCase.tags.map((tag) => (
+  1337→                        <Badge key={tag} variant="secondary" className="text-xs font-medium bg-white/20 text-white/80 hover:bg-white/30">
+  1338→                          {tag}
+  1339→                        </Badge>
+  1340→                      ))}
+  1341→                    </div>
+  1342→                  </CardContent>
+  1343→                </Card>
+  1344→              </motion.div>
+  1345→            );
+  1346→          })}
+  1347→        </motion.div>
+  1348→      </div>
+  1349→    </section>
+  1350→  );
+  1351→}
+  1352→
+  1353→// ─── Section 8: Problems Solved ──────────────────────────────────────────────
+  1354→
+  1355→function ProblemsSolvedSection() {
+  1356→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+  1357→  const problems = [
+  1358→    {
+  1359→      problem: 'Need QR data in my Python script',
+  1360→      solution: 'Pick the Python format and get a ready-to-run script with the decoded content. Contact cards, WiFi info, and web links are organized for you. Special characters are handled safely. Free.',
+  1361→    },
+  1362→    {
+  1363→      problem: 'QR codes might have dangerous links',
+  1364→      solution: 'Dangerous links are blocked automatically. Links that try to run harmful code are replaced with a safe notice. This stops bad QR codes from hurting your device.',
+  1365→    },
+  1366→    {
+  1367→      problem: 'Need to add a QR code to my website',
+  1368→      solution: 'Pick the HTML or CSS format. You get ready-to-use code with the QR image included. HTML has a clickable link for web addresses. CSS gives you a background image class. Just copy and paste.',
+  1369→    },
+  1370→    {
+  1371→      problem: 'Want organized data from contact QR codes',
+  1372→      solution: 'Contact card QR codes are automatically read into separate fields: name, phone numbers, emails, company, job title, websites, and addresses. Available in JSON, Python, and JavaScript.',
+  1373→    },
+  1374→    {
+  1375→      problem: 'My decoded text has special characters',
+  1376→      solution: 'Special characters like quotes, newlines, and backslashes are handled safely in Python and JavaScript code. The code you get always works correctly — no syntax errors.',
+  1377→    },
+  1378→    {
+  1379→      problem: 'Need to write about QR code contents',
+  1380→      solution: 'Pick the Markdown format. You get a snippet with the QR image and content details. Perfect for adding to README files, docs, and wikis. Free download.',
+  1381→    },
+  1382→    {
+  1383→      problem: 'QR code content is very long',
+  1384→      solution: 'The decoder tries multiple settings to read even large codes. If the content is too long for a standard QR, you still get all the code format outputs for the text data.',
+  1385→    },
+  1386→    {
+  1387→      problem: 'Need WiFi password from a QR code',
+  1388→      solution: 'Upload a WiFi QR code and the decoder shows you the network name, password, and security type right away. Available in JSON, Python, and JavaScript formats. Free.',
+  1389→    },
+  1390→  ];
+  1391→
+  1392→  return (
+  1393→    <SectionWrapper className="bg-muted/30" id="problems-solved">
+  1394→      <SectionHeader
+  1395→        badge="Problems Solved"
+  1396→        title="Every Decoding Problem Has a Free Solution"
+  1397→        description="Real problems, real solutions — built into every feature of this free, unlimited barcode-to-code decoder."
+  1398→        badgeColor="bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-400"
+  1399→      />
+  1400→      <motion.div
+  1401→        variants={staggerContainer}
+  1402→        initial="visible"
+  1403→        whileInView="visible"
+  1404→        viewport={vp}
+  1405→        className="space-y-6"
+  1406→      >
+  1407→        {problems.map((item, idx) => (
+  1408→          <motion.div key={idx} variants={staggerChild}>
+  1409→            <Card className="border-0 shadow-md bg-card">
+  1410→              <CardContent className="p-6 flex flex-col sm:flex-row gap-4 sm:gap-6">
+  1411→                <div className="flex-1 space-y-2">
+  1412→                  <div className="flex items-center gap-2">
+  1413→                    <XCircle className="h-4 w-4 text-rose-500 shrink-0" />
+  1414→                    <h4 className="text-sm font-semibold text-rose-600 dark:text-rose-400">Problem</h4>
+  1415→                  </div>
+  1416→                  <p className="text-sm text-muted-foreground leading-relaxed">{item.problem}</p>
+  1417→                </div>
+  1418→                <div className="hidden sm:flex flex-col items-center justify-center">
+  1419→                  <ArrowRight className="h-5 w-5 text-primary" />
+  1420→                </div>
+  1421→                <div className="flex-1 space-y-2">
+  1422→                  <div className="flex items-center gap-2">
+  1423→                    <CheckCircle2 className="h-4 w-4 text-primary shrink-0" />
+  1424→                    <h4 className="text-sm font-semibold text-primary">Solution</h4>
+  1425→                  </div>
+  1426→                  <p className="text-sm text-muted-foreground leading-relaxed">{item.solution}</p>
+  1427→                </div>
+  1428→              </CardContent>
+  1429→            </Card>
+  1430→          </motion.div>
+  1431→        ))}
+  1432→      </motion.div>
+  1433→    </SectionWrapper>
+  1434→  );
+  1435→}
+  1436→
+  1437→// ─── Section 9: Every Feature Is Free ────────────────────────────────────────
+  1438→
+  1439→function FreeFeaturesSection() {
+  1440→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+  1441→  const vp2 = useInViewViewport({ once: true });
+  1442→  const freeItems = [
+  1443→    '9 code output formats — all free, no limits',
+  1444→    'All 14 barcode types auto-detected — QR, EAN, UPC, Code 128, and more',
+  1445→    'Contact card reading — name, phone, email, company, all free',
+  1446→    'WiFi password reading — network name, password, security type',
+  1447→    'Web link reading — domain, path, and all details shown',
+  1448→    'Smart content detection — finds the type automatically',
+  1449→    'Dangerous link blocking — keeps you safe from bad QR codes',
+  1450→    'Safe HTML output — made safe for any website',
+  1451→    'Safe code output — Python and JavaScript always work correctly',
+  1452→    'Fast decoding that runs right in your browser',
+  1453→    'Can read slightly damaged codes — tries harder so you do not have to',
+  1454→    'SVG image output — make any size without getting blurry',
+  1455→    'Image code (Base64) output — paste directly into your code',
+  1456→    'One-click copy to clipboard — free and unlimited',
+  1457→    'Download as file with the right extension — always free',
+  1458→    '100% private — nothing leaves your device, ever',
+  1459→    'Works offline after the page loads — no internet needed',
+  1460→    'No sign up, no account, no email, no credit card — just use it',
+  1461→    'Unlimited decodes — no daily cap, no monthly limit, forever',
+  1462→    'All types of QR codes and barcodes — every format supported free',
+  1463→    'Mobile-friendly — works on any device, any screen size',
+  1464→    'Paste from clipboard — decode without saving a file first',
+  1465→  ];
+  1466→
+  1467→  return (
+  1468→    <SectionWrapper className="bg-background" id="free-features">
+  1469→      <SectionHeader
+  1470→        badge="100% Free & Unlimited"
+  1471→        title="Every Feature Is Free & Unlimited — No Exceptions"
+  1472→        description="No premium tiers, no subscriptions, no credit card, no sign-up, no watermarks, no feature limits, no usage caps. Free and unlimited forever."
+  1473→        badgeColor="bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground"
+  1474→      />
+  1475→      <motion.div
+  1476→        variants={staggerContainer}
+  1477→        initial="visible"
+  1478→        whileInView="visible"
+  1479→        viewport={vp}
+  1480→        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+  1481→      >
+  1482→        {freeItems.map((item) => (
+  1483→          <motion.div key={item} variants={staggerChild}>
+  1484→            <div className="flex items-center gap-3 p-4 rounded-xl bg-primary/5 dark:bg-primary/15 border border-primary/10 dark:border-primary/20">
+  1485→              <CheckCircle2 className="h-5 w-5 text-primary shrink-0" />
+  1486→              <span className="text-sm font-medium text-foreground">{item}</span>
+  1487→            </div>
+  1488→          </motion.div>
+  1489→        ))}
+  1490→      </motion.div>
+  1491→      <motion.div
+  1492→        initial="visible"
+  1493→        whileInView="visible"
+  1494→        viewport={vp2}
+  1495→        variants={fadeUp}
+  1496→        className="mt-10"
+  1497→      >
+  1498→        <Card className="border-0 shadow-lg bg-gradient-to-r from-primary to-primary/80 text-white">
+  1499→          <CardContent className="p-8 text-center space-y-3">
+  1500→            <h3 className="text-xl sm:text-2xl font-bold">Free Forever Guarantee</h3>
+  1501→            <p className="text-white/90 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+  1502→              This decoder will never charge you. No premium tiers will ever be added. Every feature you see today will remain free tomorrow, next month, and forever.
+  1503→            </p>
+  1504→            <div className="flex flex-wrap justify-center gap-3 pt-2">
+  1505→              <Badge className="bg-white/20 text-white border-0 text-xs">No Credit Card</Badge>
+  1506→              <Badge className="bg-white/20 text-white border-0 text-xs">No Sign-Up</Badge>
+  1507→              <Badge className="bg-white/20 text-white border-0 text-xs">No Watermarks</Badge>
+  1508→              <Badge className="bg-white/20 text-white border-0 text-xs">No Limits</Badge>
+  1509→              <Badge className="bg-white/20 text-white border-0 text-xs">No Expiry</Badge>
+  1510→            </div>
+  1511→          </CardContent>
+  1512→        </Card>
+  1513→      </motion.div>
+  1514→    </SectionWrapper>
+  1515→  );
+  1516→}
+  1517→
+  1518→// ─── Section 10: FAQ ─────────────────────────────────────────────────────────
+  1519→
+  1520→function FAQSection() {
+  1521→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+  1522→  const faqs = [
+  1523→    {
+  1524→      q: 'How to decode QR code from image?',
+  1525→      a: 'Upload any QR code or barcode image (PNG, JPG, WebP, BMP, GIF) by dragging and dropping or clicking to pick a file. It decodes instantly right in your browser. Then you can convert it to 9 different code formats — all free.',
+  1526→    },
+  1527→    {
+  1528→      q: 'What code formats can I convert a QR code to?',
+  1529→      a: '9 formats: plain text (Raw), organized data (JSON), sharp image (SVG), web page (HTML), image code (Base64), style code (CSS), documentation (Markdown), Python script, and JavaScript code. All free and unlimited.',
+  1530→    },
+  1531→    {
+  1532→      q: 'How to convert QR code to Python code?',
+  1533→      a: 'Upload a QR code image and pick the Python format. You get a ready-to-run Python script with the decoded content. Contact cards, WiFi info, and web links are automatically organized for you. Special characters are handled safely.',
+  1534→    },
+  1535→    {
+  1536→      q: 'How to convert QR code to JavaScript code?',
+  1537→      a: 'Upload a QR code image and pick the JavaScript format. You get ready-to-run JavaScript code with the decoded content. Dangerous links are blocked automatically. Safe for all special characters.',
+  1538→    },
+  1539→    {
+  1540→      q: 'Can I decode a vCard QR code to JSON?',
+  1541→      a: 'Yes! When you upload a contact card (vCard) QR code, the JSON format automatically shows you all the details: name, phones, emails, company, job title, websites, addresses, and notes. All organized and ready to use.',
+  1542→    },
+  1543→    {
+  1544→      q: 'How to get WiFi password from QR code?',
+  1545→      a: 'Upload a WiFi QR code and pick JSON or Python format. The decoder shows you the network name, password, and security type right away. No more typing long passwords by hand. Free and unlimited.',
+  1546→    },
+  1547→    {
+  1548→      q: 'What barcode formats are supported?',
+  1549→      a: '14 types — all auto-detected, no manual selection needed. Square codes: QR Code, Data Matrix, Aztec, PDF417. Product/shipping barcodes: Code 128, Code 39, Code 93, EAN-13, EAN-8, UPC-A, UPC-E, ITF, Codabar.',
+  1550→    },
+  1551→    {
+  1552→      q: 'Is this QR code decoder free?',
+  1553→      a: 'Yes, everything is 100% free forever. No paid plans, no subscriptions, no credit card, no sign up, no watermarks, no limits, and no usage caps. All 9 code formats and 14 barcode types are completely free.',
+  1554→    },
+  1555→    {
+  1556→      q: 'Does the decoder work offline?',
+  1557→      a: 'Yes! Once the page loads, it works without internet. All decoding happens right in your browser. No data is ever uploaded to any server. Your images and decoded content stay on your device.',
+  1558→    },
+  1559→    {
+  1560→      q: 'How does the decoder keep me safe?',
+  1561→      a: 'Three ways: (1) Dangerous links are blocked — bad QR codes cannot run harmful code on your device. (2) HTML output is made safe for any website. (3) Python and JavaScript code always works correctly. Plus, nothing leaves your device — no uploads, no servers.',
+  1562→    },
+  1563→    {
+  1564→      q: 'How to convert QR code to SVG?',
+  1565→      a: 'Upload a QR code image and pick the SVG format. You get a clean image you can make any size without getting blurry. Great for print, websites, and design tools. Free download.',
+  1566→    },
+  1567→    {
+  1568→      q: 'How to embed QR code in HTML website?',
+  1569→      a: 'Upload a QR code and pick the HTML format. You get a ready-made web page with the decoded content and QR image included. Web links become clickable. All text is safe for any website.',
+  1570→    },
+  1571→    {
+  1572→      q: 'What is smart reading in the decoder?',
+  1573→      a: 'Smart reading automatically pulls out details from special QR codes. Contact cards show name, phone, email, company. WiFi codes show network name, password, security. Web links show domain, path, and all details. You get organized data, not just raw text.',
+  1574→    },
+  1575→    {
+  1576→      q: 'Can I decode barcodes as well as QR codes?',
+  1577→      a: 'Yes! The decoder reads 14 barcode types automatically — square codes (QR, Data Matrix, Aztec, PDF417) and product/shipping barcodes (EAN-13, UPC-A, Code 128, and more). No selection needed.',
+  1578→    },
+  1579→    {
+  1580→      q: 'How to convert QR code to Markdown?',
+  1581→      a: 'Upload a QR code and pick the Markdown format. You get a Markdown snippet with the QR image and content details. Perfect for adding to README files, docs, and wikis.',
+  1582→    },
+  1583→    {
+  1584→      q: 'What is the Base64 format output?',
+  1585→      a: 'An image code you can paste directly into HTML, CSS, or any app that takes image codes. No need for a separate image file. Just copy and paste.',
+  1586→    },
+  1587→    {
+  1588→      q: 'How to use QR code as CSS background?',
+  1589→      a: 'Upload a QR code and pick the CSS format. You get a CSS class that shows the QR code as a background image. Just copy the CSS and add the class to any HTML element.',
+  1590→    },
+  1591→    {
+  1592→      q: 'Can the decoder read damaged QR codes?',
+  1593→      a: 'Yes, the decoder tries harder when a code is slightly damaged. It uses multiple attempts with different settings to maximize the chance of reading the code. Free and automatic.',
+  1594→    },
+  1595→    {
+  1596→      q: 'Does the decoder work on mobile?',
+  1597→      a: 'Yes, fully mobile-friendly. Upload images from your photo library or camera. The layout adapts to all screen sizes. All 9 code formats work and can be copied on mobile. Free on any device.',
+  1598→    },
+  1599→    {
+  1600→      q: 'How does auto content detection work?',
+  1601→      a: 'The decoder figures out what type of data is in the QR code automatically: web links, emails, phone numbers, WiFi settings, contact cards, text messages, locations, or plain text. The type is shown and used to organize the data for you.',
+  1602→    },
+  1603→    {
+  1604→      q: 'Does this decoder read all types of QR codes and barcodes?',
+  1605→      a: 'Yes! It reads all 14 types — QR Code, Data Matrix, Aztec, PDF417 (2D codes), plus Code 128, Code 39, Code 93, EAN-13, EAN-8, UPC-A, UPC-E, ITF, and Codabar (1D barcodes). Every type is auto-detected and decoded for free, unlimited.',
+  1606→    },
+  1607→    {
+  1608→      q: 'Is there a limit on how many QR codes I can decode?',
+  1609→      a: 'No. You can decode as many QR codes and barcodes as you want — unlimited, free, forever. No daily cap, no monthly limit, no usage counter. Just upload and decode, as many times as you need.',
+  1610→    },
+  1611→    {
+  1612→      q: 'Can I decode a QR code by pasting from clipboard?',
+  1613→      a: 'Yes! You can paste an image directly from your clipboard without saving it as a file first. Just copy the image (screenshot, right-click copy, etc.) and paste it into the decoder. Quick, free, and easy.',
+  1614→    },
+  1615→  ];
+  1616→
+  1617→  return (
+  1618→    <SectionWrapper className="bg-muted/30" id="faq">
+  1619→      <SectionHeader
+  1620→        badge="FAQ"
+  1621→        title="Frequently Asked Questions — Free & Unlimited QR Decoder"
+  1622→        description="Everything you need to know about this free, unlimited QR code decoder and barcode-to-code converter. All features are free."
+  1623→        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+  1624→      />
+  1625→      <motion.div
+  1626→        initial="visible"
+  1627→        whileInView="visible"
+  1628→        viewport={vp}
+  1629→        variants={fadeUp}
+  1630→        className="max-w-3xl mx-auto"
+  1631→      >
+  1632→        <Accordion type="single" collapsible className="space-y-3">
+  1633→          {faqs.map((faq, idx) => (
+  1634→            <AccordionItem
+  1635→              key={idx}
+  1636→              value={`faq-${idx}`}
+  1637→              className="bg-card border-0 rounded-xl shadow-sm px-6 data-[state=open]:shadow-md transition-shadow"
+  1638→            >
+  1639→              <AccordionTrigger className="text-left text-sm sm:text-base font-medium text-foreground hover:no-underline py-4">
+  1640→                {faq.q}
+  1641→              </AccordionTrigger>
+  1642→              <AccordionContent className="text-sm text-muted-foreground leading-relaxed pb-4">
+  1643→                {faq.a}
+  1644→              </AccordionContent>
+  1645→            </AccordionItem>
+  1646→          ))}
+  1647→        </Accordion>
+  1648→      </motion.div>
+  1649→    </SectionWrapper>
+  1650→  );
+  1651→}
+  1652→
+  1653→// ─── Section 11: Final CTA (SEO: aria-labelledby, role=list for badges) ──────
+  1654→
+  1655→function _FinalCTASection() {
+  1656→  const badges = [
+  1657→    { icon: Lock, text: 'Zero Data Uploads' },
+  1658→    { icon: Code2, text: '9 Code Formats' },
+  1659→    { icon: Zap, text: 'No Sign-Up Needed' },
+  1660→    { icon: QrCode, text: '14 Barcode Formats' },
+  1661→    { icon: Shield, text: '100% Browser-Based' },
+  1662→    { icon: Sparkles, text: 'Smart Reading' },
+  1663→  ];
+  1664→
+  1665→  return (
+  1666→    <section id="cta" className="pt-16 pb-8 sm:pt-20 sm:pb-10 lg:pt-24 lg:pb-12 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white" aria-labelledby="cta-heading">
+  1667→      <div className="mx-auto max-w-4xl text-center space-y-8">
+  1668→        <div className="space-y-4">
+  1669→          <Badge variant="outline" className="mb-2 px-3 py-1 text-xs font-medium border-0 bg-white/20 text-white">
+  1670→            Start Now
+  1671→          </Badge>
+  1672→          <h2 id="cta-heading" className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white">
+  1673→            Ready to Decode Any QR Code or Barcode — Free & Unlimited?
+  1674→          </h2>
+  1675→          <p className="text-white/90 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+  1676→            Upload any barcode image and get the data in 9 formats. Reads all types of QR codes and barcodes — contacts, WiFi passwords, and web links automatically. Built-in safety. Free forever, unlimited. No sign up.
+  1677→          </p>
+  1678→        </div>
+  1679→        <div className="flex flex-wrap justify-center gap-3" role="list" aria-label="Key benefits">
+  1680→          {badges.map((badge) => {
+  1681→            const Icon = badge.icon;
+  1682→            return (
+  1683→              <div key={badge.text} role="listitem" className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/15 backdrop-blur-sm">
+  1684→                <Icon className="h-4 w-4 text-emerald-300" aria-hidden="true" />
+  1685→                <span className="text-xs sm:text-sm font-medium text-white">{badge.text}</span>
+  1686→              </div>
+  1687→            );
+  1688→          })}
+  1689→        </div>
+  1690→        <p className="text-white/60 text-xs">
+  1691→          QREndlessPro · 100% Free · No Sign Up · Your Data Stays on Your Device
+  1692→        </p>
+  1693→      </div>
+  1694→    </section>
+  1695→  );
+  1696→}
+  1697→
+  1698→// ─── Section 12: Related Tools (SEO: Internal cross-links for link equity) ───
+  1699→
+  1700→function RelatedToolsSection() {
+  1701→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+  1702→  const setMode = useModeStore((s) => s.setMode);
+  1703→
+  1704→  const tools = [
+  1705→    {
+  1706→      icon: ScanLine,
+  1707→      name: 'QR Code Scanner',
+  1708→      description: 'Scan QR codes from images or camera. Reads 13+ barcode types. Free, with privacy masking and CSV export.',
+  1709→      mode: 'scanner' as AppMode,
+  1710→    },
+  1711→    {
+  1712→      icon: Sparkles,
+  1713→      name: 'QR Code Enhancer',
+  1714→      description: 'Fix blurry QR codes and make them sharp again. Upscale to 4K/8K size. Free and easy.',
+  1715→      mode: 'converter' as AppMode,
+  1716→    },
+  1717→    {
+  1718→      icon: QrCode,
+  1719→      name: 'QR Code Generator',
+  1720→      description: 'Make QR codes for 1,469+ types: web links, WiFi, contacts, payments, email, phone, and more. Free.',
+  1721→      mode: 'single' as AppMode,
+  1722→    },
+  1723→    {
+  1724→      icon: Palette,
+  1725→      name: 'QR Code Customizer',
+  1726→      description: 'Add your brand colors, logo, gradients, and frames to QR codes. 35+ fonts. Free.',
+  1727→      mode: 'customize' as AppMode,
+  1728→    },
+  1729→    {
+  1730→      icon: Layers,
+  1731→      name: 'Bulk QR Generator',
+  1732→      description: 'Make up to 5,000 QR codes at once. Print-ready PDFs and labels. Import from CSV. Free.',
+  1733→      mode: 'bulk' as AppMode,
+  1734→    },
+  1735→  ];
+  1736→
+  1737→  return (
+  1738→    <SectionWrapper className="bg-muted/30" id="related-tools">
+  1739→      <SectionHeader
+  1740→        badge="Related Tools"
+  1741→        title="More Free QR Code Tools"
+  1742→        description="Every tool is 100% free, browser-based, and requires no sign-up. Your data never leaves your device."
+  1743→        badgeColor="bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground"
+  1744→      />
+  1745→      <motion.div
+  1746→        variants={staggerContainer}
+  1747→        initial="visible"
+  1748→        whileInView="visible"
+  1749→        viewport={vp}
+  1750→        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
+  1751→      >
+  1752→        {tools.map((tool) => {
+  1753→          const Icon = tool.icon;
+  1754→          return (
+  1755→            <motion.div key={tool.mode} variants={staggerChild}>
+  1756→              <Card
+  1757→                className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card cursor-pointer group"
+  1758→                onClick={() => setMode(tool.mode)}
+  1759→                role="link"
+  1760→                tabIndex={0}
+  1761→                aria-label={`Open ${tool.name}`}
+  1762→                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setMode(tool.mode); }}
+  1763→              >
+  1764→                <CardContent className="p-6 space-y-3">
+  1765→                  <div className="flex items-center gap-3">
+  1766→                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-primary/5 dark:from-primary/15 dark:to-primary/10 shrink-0 group-hover:from-primary/15 group-hover:to-primary/10 transition-colors">
+  1767→                      <Icon className="h-5 w-5 text-primary" aria-hidden="true" />
+  1768→                    </div>
+  1769→                    <h3 className="text-base font-semibold text-foreground group-hover:text-primary transition-colors">
+  1770→                      {tool.name}
+  1771→                    </h3>
+  1772→                  </div>
+  1773→                  <p className="text-sm text-muted-foreground leading-relaxed">{tool.description}</p>
+  1774→                  <div className="flex items-center gap-1 text-xs font-medium text-primary">
+  1775→                    Try it free <ArrowRight className="h-3 w-3 group-hover:translate-x-0.5 transition-transform" aria-hidden="true" />
+  1776→                  </div>
+  1777→                </CardContent>
+  1778→              </Card>
+  1779→            </motion.div>
+  1780→          );
+  1781→        })}
+  1782→      </motion.div>
+  1783→    </SectionWrapper>
+  1784→  );
+  1785→}
+  1786→
+  1787→// ─── Main Component ──────────────────────────────────────────────────────────
+  1788→
+  1789→export default function DecoderLandingPage() {
+  1790→  const content = useDecoderStore((s) => s.content);
+  1791→  const [prevHadContent, setPrevHadContent] = useState(false);
+  1792→
+  1793→  // When no content decoded yet, show tool at natural height + full SEO content below.
+  1794→  // When content exists, give tool full viewport height and hide SEO content
+  1795→  // so the user can focus on the decoded results and code output.
+  1796→  const isInitialState = !content;
+  1797→
+  1798→  // Scroll to top when decoded content appears (user was browsing SEO content,
+  1799→  // now needs to see the tool results at the top of the viewport)
+  1800→  useEffect(() => {
+  1801→    if (content && !prevHadContent) {
+  1802→      // Use microtask to avoid synchronous setState in effect
+  1803→      queueMicrotask(() => setPrevHadContent(true));
+  1804→      // Find the scroll container — either window or the main-content wrapper
+  1805→      const mainEl = document.getElementById('main-content');
+  1806→      if (mainEl) {
+  1807→        const scrollables = mainEl.querySelectorAll('.overflow-y-auto');
+  1808→        scrollables.forEach((el) => {
+  1809→          (el as HTMLElement).scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  1810→        });
+  1811→      }
+  1812→      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  1813→    } else if (!content && prevHadContent) {
+  1814→      queueMicrotask(() => setPrevHadContent(false));
+  1815→    }
+  1816→  }, [content, prevHadContent]);
+  1817→
+  1818→  return (
+  1819→    <div className="flex flex-col bg-background text-foreground">
+  1820→      {/* SEO: Dynamic meta tags override for decoder mode */}
+  1821→      <DecoderMetaTags />
+  1822→      <div className={isInitialState ? 'shrink-0 flex flex-col' : 'h-[calc(100dvh-var(--header-height))] shrink-0 flex flex-col overflow-hidden'}>
+  1823→        <DecoderApp />
+  1824→      </div>
+  1825→      {isInitialState && (
+  1826→        <main className="flex-shrink-0">
+  1827→          <JsonLdSchemas />
+  1828→          <HeroSection />
+  1829→          <TableOfContents />
+  1830→          <HowItWorksSection />
+  1831→          <CodeFormatsSection />
+  1832→          <ContentDetectionSection />
+  1833→          <DeepParsingSection />
+  1834→          <SecuritySection />
+  1835→          <BarcodeFormatsSection />
+  1836→          <WhyChooseSection />
+  1837→          <UseCasesSection />
+  1838→          <ProblemsSolvedSection />
+  1839→          <FreeFeaturesSection />
+  1840→          <FAQSection />
+  1841→          <RelatedToolsSection />
+  1842→        </main>
+  1843→      )}
+  1844→      {isInitialState && <PremiumFooter />}
+  1845→    </div>
+  1846→  );
+  1847→}
+  1848→

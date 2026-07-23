@@ -1,0 +1,402 @@
+     1→  1001→    const modes: typeof copyMode[] = ['image', 'raw', 'svg', 'base64', 'embed'];
+     2→  1002→    const nextIdx = (modes.indexOf(copyMode) + 1) % modes.length;
+     3→  1003→    setCopyMode(modes[nextIdx]);
+     4→  1004→    toast.info(`Copy: ${modes[nextIdx]}`, { duration: 1500 });
+     5→  1005→  }, [copyMode]);
+     6→  1006→
+     7→  1007→  // Content edit handler
+     8→  1008→  const handleContentEdit = useCallback((e: React.ChangeEvent<HTMLTextAreaElement>) => {
+     9→  1009→    const newContent = e.target.value;
+    10→  1010→    updateItem(item.id, {
+    11→  1011→      decodedContent: newContent,
+    12→  1012→      decodedType: detectType(newContent),
+    13→  1013→    });
+    14→  1014→  }, [updateItem, item.id]);
+    15→  1015→
+    16→  1016→  return (
+    17→  1017→    <div className="flex flex-col gap-2.5 sm:gap-4 max-w-2xl mx-auto w-full">
+    18→  1018→      {/* Premium Header */}
+    19→  1019→      <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="flex items-center justify-between gap-3">
+    20→  1020→        <div className="flex items-center gap-2.5">
+    21→  1021→          <div className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl bg-emerald-100 dark:bg-emerald-900/30">
+    22→  1022→            <CheckCircle2 className="h-4 w-4 sm:h-4.5 sm:w-4.5 text-emerald-600 dark:text-emerald-400" />
+    23→  1023→          </div>
+    24→  1024→          <div className="min-w-0">
+    25→  1025→            <h2 className="text-[13px] sm:text-sm font-bold text-foreground leading-tight">QR Code Ready</h2>
+    26→  1026→            <p className="text-[10px] text-muted-foreground truncate">{emoji} {item.decodedType} · {item.moduleCount || '?'}&times;{item.moduleCount || '?'} · ECC {errorCorrection}</p>
+    27→  1027→          </div>
+    28→  1028→        </div>
+    29→  1029→        <div className="flex items-center gap-1 shrink-0">
+    30→  1030→          {totalItemsCount > 1 && (
+    31→  1031→            <Badge variant="outline" className="text-[9px] gap-1 px-1.5 py-0.5"><Layers className="h-2.5 w-2.5" />{doneItemsCount}/{totalItemsCount}</Badge>
+    32→  1032→          )}
+    33→  1033→          <Button variant="ghost" size="sm" onClick={clearItems} disabled={isBulkProcessing} className="h-8 gap-1.5 text-[11px] px-2.5 text-muted-foreground hover:text-destructive"><Trash2 className="h-3.5 w-3.5" /></Button>
+    34→  1034→        </div>
+    35→  1035→      </motion.div>
+    36→  1036→
+    37→  1037→      {/* Batch Progress */}
+    38→  1038→      {totalItemsCount > 1 && (
+    39→  1039→        <div className="space-y-1">
+    40→  1040→          <div className="flex items-center justify-between">
+    41→  1041→            <span className="text-[10px] font-semibold text-indigo-600 dark:text-indigo-400">Batch Mode</span>
+    42→  1042→            <span className="text-[10px] text-muted-foreground tabular-nums">{doneItemsCount}/{totalItemsCount} Enhanced</span>
+    43→  1043→          </div>
+    44→  1044→          <div className="h-1.5 rounded-full bg-muted overflow-hidden">
+    45→  1045→            <motion.div className="h-full rounded-full bg-gradient-to-r from-indigo-400 to-indigo-500" initial={{ width: 0 }} animate={{ width: `${(doneItemsCount / totalItemsCount) * 100}%` }} transition={{ duration: 0.3 }} />
+    46→  1046→          </div>
+    47→  1047→        </div>
+    48→  1048→      )}
+    49→  1049→
+    50→  1050→      {/* Edit Content */}
+    51→  1051→      <div>
+    52→  1052→        <details open className="group">
+    53→  1053→          <summary className="text-[11px] font-semibold text-muted-foreground mb-1 uppercase tracking-wider cursor-pointer hover:text-foreground transition-colors flex items-center gap-1 min-h-[36px] select-none list-none">
+    54→  1054→            <PenTool className="h-3 w-3" />Edit Content<ChevronDown className="h-3 w-3 ml-auto transition-transform group-open:rotate-180" />
+    55→  1055→          </summary>
+    56→  1056→          <div className="mt-1.5 space-y-2">
+    57→  1057→            <textarea value={item.decodedContent || ''} onChange={handleContentEdit} className="w-full h-20 rounded-lg border border-border/50 bg-background px-3 py-2 text-[12px] font-mono text-foreground focus:outline-none focus:ring-1 focus:ring-indigo-500 resize-y" placeholder="QR code content..." disabled={isBulkProcessing} />
+    58→  1058→            <p className="text-[9px] text-muted-foreground">{emoji} {item.decodedType} · Edit content to regenerate QR in real-time</p>
+    59→  1059→          </div>
+    60→  1060→        </details>
+    61→  1061→      </div>
+    62→  1062→
+    63→  1063→      {/* Size Section */}
+    64→  1064→      <div>
+    65→  1065→        <Label className="text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📐 Size</Label>
+    66→  1066→        <div className="grid grid-cols-6 gap-1 sm:gap-1.5">
+    67→  1067→          {SIZE_PRESETS.map((preset) => {
+    68→  1068→            const isActive = downloadSize === preset.value;
+    69→  1069→            return (
+    70→  1070→              <button key={preset.value} type="button" aria-pressed={isActive} onClick={() => setDownloadSize(preset.value)} disabled={isBulkProcessing}
+    71→  1071→                className={`flex flex-col items-center justify-center py-2 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${isActive ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30 shadow-sm scale-[1.03]' : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95 disabled:opacity-50'}`}>
+    72→  1072→                <span className={`text-[12px] sm:text-[13px] font-bold leading-tight ${isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>{preset.label}</span>
+    73→  1073→                <span className={`text-[8px] leading-tight tabular-nums ${isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-muted-foreground'}`}>{preset.value}px</span>
+    74→  1074→              </button>
+    75→  1075→            );
+    76→  1076→          })}
+    77→  1077→        </div>
+    78→  1078→        <div className="flex items-center gap-2 mt-1.5">
+    79→  1079→          <div className="flex items-center gap-1.5 flex-1">
+    80→  1080→            <Input type="number" value={downloadSize} onChange={(e) => { const val = parseInt(e.target.value, 10); if (!isNaN(val) && val >= 64 && val <= 4096) setDownloadSize(val); }} min={64} max={4096} className="h-7 text-[11px] tabular-nums w-[80px] sm:w-[90px] font-bold text-indigo-600 dark:text-indigo-400" aria-label="Custom size in pixels" disabled={isBulkProcessing} />
+    81→  1081→            <span className="text-[10px] text-muted-foreground tabular-nums shrink-0">px</span>
+    82→  1082→            <span className="text-[9px] text-muted-foreground/60 tabular-nums shrink-0">({Math.round((downloadSize / 300) * 25.4)}mm)</span>
+    83→  1083→            {Math.round((downloadSize / 300) * 25.4) >= 25 ? <span className="text-[9px] text-emerald-600 dark:text-emerald-400 shrink-0">✓</span> : <span className="text-[9px] text-amber-500 shrink-0">⚠</span>}
+    84→  1084→          </div>
+    85→  1085→          {errorCorrection !== recommendECC(downloadSize) && (
+    86→  1086→            <button type="button" onClick={() => setErrorCorrection(recommendECC(downloadSize))} disabled={isBulkProcessing}
+    87→  1087→              className="text-[9px] font-bold px-2 py-0.5 rounded-full border border-indigo-500 text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/30 hover:opacity-80 transition-opacity shrink-0 disabled:opacity-50">
+    88→  1088→              Fix ECC → {recommendECC(downloadSize)}
+    89→  1089→            </button>
+    90→  1090→          )}
+    91→  1091→        </div>
+    92→  1092→        <div className="mt-1.5">
+    93→  1093→          <p className="text-[10px] sm:text-[9px] font-semibold text-muted-foreground uppercase tracking-wider mb-1 flex items-center gap-1">🖨️ Print Sizes</p>
+    94→  1094→          <div className="grid grid-cols-5 gap-1">
+    95→  1095→            {PRINT_PRESETS.map((preset) => {
+    96→  1096→              const presetPx = mmToPx(preset.mm);
+    97→  1097→              const isExact = downloadSize === presetPx;
+    98→  1098→              const isClosest = !isExact && !PRINT_PRESETS.some(p => Math.abs(downloadSize - mmToPx(p.mm)) < Math.abs(downloadSize - presetPx));
+    99→  1099→              const isActive = isExact || isClosest;
+   100→  1100→              return (
+   101→  1101→                <button key={preset.id} type="button" aria-pressed={isExact} onClick={() => setDownloadSize(presetPx)} disabled={isBulkProcessing}
+   102→  1102→                  className={`flex flex-col items-center justify-center py-1.5 sm:py-1 rounded-md border transition-all duration-100 min-h-[36px] sm:min-h-0 ${isActive ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30' : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95 disabled:opacity-50'}`}>
+   103→  1103→                  <span className="text-[12px] sm:text-[11px] leading-none">{preset.emoji}</span>
+   104→  1104→                  <span className={`text-[8px] sm:text-[7px] font-bold leading-tight mt-0.5 ${isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>{preset.name}</span>
+   105→  1105→                  <span className="text-[7px] sm:text-[6px] text-muted-foreground leading-tight tabular-nums">{preset.mm}mm</span>
+   106→  1106→                </button>
+   107→  1107→              );
+   108→  1108→            })}
+   109→  1109→          </div>
+   110→  1110→        </div>
+   111→  1111→      </div>
+   112→  1112→
+   113→  1113→      {/* Quality */}
+   114→  1114→      <div>
+   115→  1115→        <Label className="text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">🛡️ Quality</Label>
+   116→  1116→        <div className="grid grid-cols-4 gap-1.5">
+   117→  1117→          {ECC_LEVELS.map((level) => {
+   118→  1118→            const isActive = errorCorrection === level.value;
+   119→  1119→            return (
+   120→  1120→              <button key={level.value} type="button" aria-pressed={isActive} onClick={() => setErrorCorrection(level.value)} disabled={isBulkProcessing}
+   121→  1121→                className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${isActive ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30 shadow-sm scale-[1.03]' : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95 disabled:opacity-50'}`}>
+   122→  1122→                <span className={`text-[13px] font-bold leading-tight ${isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>{level.label}</span>
+   123→  1123→                <span className="text-[9px] sm:text-[8px] text-muted-foreground leading-tight">{level.percent}</span>
+   124→  1124→              </button>
+   125→  1125→            );
+   126→  1126→          })}
+   127→  1127→        </div>
+   128→  1128→      </div>
+   129→  1129→
+   130→  1130→      {/* Enhancement Level */}
+   131→  1131→      <div>
+   132→  1132→        <Label className="text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">⚡ Enhancement</Label>
+   133→  1133→        <div className="grid grid-cols-4 gap-1.5">
+   134→  1134→          {ENHANCEMENT_LEVELS.map((level) => {
+   135→  1135→            const isActive = enhancementLevel === level.value;
+   136→  1136→            return (
+   137→  1137→              <button key={level.value} type="button" aria-pressed={isActive} onClick={() => setEnhancementLevel(level.value)} disabled={isBulkProcessing}
+   138→  1138→                className={`flex flex-col items-center justify-center py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${isActive ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30 shadow-sm scale-[1.03]' : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95 disabled:opacity-50'}`}>
+   139→  1139→                <span className={`text-[13px] font-bold leading-tight ${isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>{level.label}</span>
+   140→  1140→                <span className="text-[9px] sm:text-[8px] text-muted-foreground leading-tight">{level.desc}</span>
+   141→  1141→              </button>
+   142→  1142→            );
+   143→  1143→          })}
+   144→  1144→        </div>
+   145→  1145→      </div>
+   146→  1146→
+   147→  1147→      {/* Enhancement Type */}
+   148→  1148→      <div>
+   149→  1149→        <Label className="text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">🔧 Type</Label>
+   150→  1150→        <div className="grid grid-cols-4 gap-1.5">
+   151→  1151→          {ENHANCEMENT_TYPES.map((type) => {
+   152→  1152→            const isActive = enhancementType === type.value;
+   153→  1153→            const Icon = type.icon;
+   154→  1154→            return (
+   155→  1155→              <button key={type.value} type="button" aria-pressed={isActive} onClick={() => setEnhancementType(type.value)} disabled={isBulkProcessing}
+   156→  1156→                className={`flex flex-col items-center justify-center gap-0.5 py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${isActive ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30 shadow-sm scale-[1.03]' : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95 disabled:opacity-50'}`}>
+   157→  1157→                <Icon className={`h-3.5 w-3.5 shrink-0 ${isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-muted-foreground'}`} />
+   158→  1158→                <span className={`text-[10px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>{type.label}</span>
+   159→  1159→                <span className={`text-[8px] leading-tight hidden sm:block ${isActive ? 'text-indigo-500 dark:text-indigo-400' : 'text-muted-foreground'}`}>{type.desc}</span>
+   160→  1160→              </button>
+   161→  1161→            );
+   162→  1162→          })}
+   163→  1163→        </div>
+   164→  1164→      </div>
+   165→  1165→
+   166→  1166→      {/* Format */}
+   167→  1167→      <div>
+   168→  1168→        <Label className="text-[11px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">📥 Format</Label>
+   169→  1169→        <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
+   170→  1170→          {FORMATS.map((fmt) => {
+   171→  1171→            const Icon = fmt.icon;
+   172→  1172→            const isActive = outputFormat === fmt.key;
+   173→  1173→            return (
+   174→  1174→              <button key={fmt.key} type="button" aria-pressed={isActive} onClick={() => setOutputFormat(fmt.key)} disabled={isBulkProcessing}
+   175→  1175→                className={`flex flex-col items-center justify-center gap-0.5 py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${isActive ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30 shadow-sm scale-[1.03]' : 'border-border hover:border-indigo-300 hover:bg-muted/50 active:scale-95 disabled:opacity-50'}`}>
+   176→  1176→                <Icon className={`h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 ${isActive ? 'text-indigo-600 dark:text-indigo-400' : fmt.color}`} />
+   177→  1177→                <span className={`text-[10px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-foreground'}`}>{fmt.label}</span>
+   178→  1178→                <span className={`text-[8px] leading-tight hidden sm:block ${isActive ? 'text-indigo-500 dark:text-indigo-400' : 'text-muted-foreground'}`}>{fmt.desc}</span>
+   179→  1179→              </button>
+   180→  1180→            );
+   181→  1181→          })}
+   182→  1182→        </div>
+   183→  1183→      </div>
+   184→  1184→
+   185→  1185→      {/* Format info banners */}
+   186→  1186→      {outputFormat === 'eps' && <div className="rounded-lg bg-pink-50 dark:bg-pink-950/20 border border-pink-200 dark:border-pink-800/30 px-3 py-2"><p className="text-[11px] sm:text-[10px] text-pink-700 dark:text-pink-300 font-medium">🎨 EPS = Professional Print (Illustrator, CorelDRAW)</p></div>}
+   187→  1187→      {outputFormat === 'jpg' && <div className="rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/30 px-3 py-2"><p className="text-[11px] sm:text-[10px] text-amber-700 dark:text-amber-300 font-medium">📱 JPG = Best for WhatsApp, Social Media & Email sharing</p></div>}
+   188→  1188→      {outputFormat === 'webp' && <div className="rounded-lg bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/30 px-3 py-2"><p className="text-[11px] sm:text-[10px] text-emerald-700 dark:text-emerald-300 font-medium">🌐 WebP = Modern web format, smaller file size</p></div>}
+   189→  1189→      {outputFormat === 'png-transparent' && <div className="rounded-lg bg-violet-50 dark:bg-violet-950/20 border border-violet-200 dark:border-violet-800/30 px-3 py-2"><p className="text-[11px] sm:text-[10px] text-violet-700 dark:text-violet-300 font-medium">👁️ Transparent PNG = For designers, colored backgrounds & overlays</p></div>}
+   190→  1190→
+   191→  1191→      {/* Colors */}
+   192→  1192→      <div>
+   193→  1193→        <div className="flex items-center justify-between mb-1">
+   194→  1194→          <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">🎨 Colors</Label>
+   195→  1195→          {(foregroundColor !== '#000000' || backgroundColor !== '#ffffff') && (
+   196→  1196→            <button type="button" onClick={() => { setForegroundColor('#000000'); setBackgroundColor('#ffffff'); }} disabled={isBulkProcessing}
+   197→  1197→              className="flex items-center gap-1 text-[10px] sm:text-[9px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline underline-offset-2 transition-colors min-h-[36px] min-w-[36px] disabled:opacity-50"><Trash2 className="h-2.5 w-2.5" />Reset</button>
+   198→  1198→          )}
+   199→  1199→        </div>
+   200→  1200→        <div className="flex items-center gap-4 sm:gap-3">
+   201→  1201→          <div className="flex items-center gap-2 min-h-[44px]">
+   202→  1202→            <input type="color" value={foregroundColor} onChange={(e) => setForegroundColor(e.target.value)} className="h-10 w-12 sm:h-8 sm:w-10 rounded-lg border-2 border-border cursor-pointer" aria-label="Foreground color" disabled={isBulkProcessing} />
+   203→  1203→            <span className="text-[11px] sm:text-[9px] text-muted-foreground">FG</span>
+   204→  1204→          </div>
+   205→  1205→          <div className="flex items-center gap-2 min-h-[44px]">
+   206→  1206→            <input type="color" value={backgroundColor} onChange={(e) => setBackgroundColor(e.target.value)} className="h-10 w-12 sm:h-8 sm:w-10 rounded-lg border-2 border-border cursor-pointer disabled:opacity-50" aria-label="Background color" disabled={outputFormat === 'png-transparent' || isBulkProcessing} />
+   207→  1207→            <span className="text-[11px] sm:text-[9px] text-muted-foreground">BG</span>
+   208→  1208→            {outputFormat === 'png-transparent' && <span className="text-[9px] text-violet-500 font-medium ml-1">None</span>}
+   209→  1209→          </div>
+   210→  1210→        </div>
+   211→  1211→      </div>
+   212→  1212→
+   213→  1213→      {/* Filename */}
+   214→  1214→      <div className="flex flex-wrap items-center gap-2">
+   215→  1215→        <Input type="text" value={filename} onChange={(e) => setFilename(e.target.value)} placeholder="qrforge-qr-code" className="h-10 sm:h-8 text-[13px] sm:text-[11px] flex-1 min-w-[140px]" disabled={isBulkProcessing} />
+   216→  1216→        <span className="text-[10px] text-muted-foreground shrink-0 tabular-nums">{info.extension}</span>
+   217→  1217→        <label className="flex items-center gap-1.5 shrink-0 cursor-pointer min-h-[36px]">
+   218→  1218→          <Checkbox id="enhance-include-date" checked={includeDate} onCheckedChange={(checked) => setIncludeDate(checked === true)} className="h-3.5 w-3.5" />
+   219→  1219→          <span className="text-[11px] sm:text-[10px] text-muted-foreground">Date</span>
+   220→  1220→        </label>
+   221→  1221→      </div>
+   222→  1222→
+   223→  1223→      {/* Download Button */}
+   224→  1224→      <motion.div whileTap={{ scale: 0.98 }} data-download-section>
+   225→  1225→        <Button onClick={handleDownload} disabled={downloading || item.status !== 'done'} data-download-btn
+   226→  1226→          className="w-full h-11 sm:h-12 rounded-xl text-[14px] font-bold bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white shadow-lg shadow-indigo-500/25 transition-all duration-200 disabled:opacity-50">
+   227→  1227→          {downloading ? <span className="flex items-center gap-2"><Loader2 className="h-4.5 w-4.5 animate-spin" />Preparing...</span> : (
+   228→  1228→            <span className="flex items-center gap-2"><Download className="h-4.5 w-4.5" />Download {info.label}{['png', 'jpg', 'webp', 'png-transparent'].includes(outputFormat) ? ` (${downloadSize}px)` : outputFormat === 'pdf' ? ` (${pxToMmNum(downloadSize)}mm)` : outputFormat === 'eps' ? ` (${pxToMmNum(downloadSize)}mm)` : ' (Vector)'}</span>
+   229→  1229→          )}
+   230→  1230→        </Button>
+   231→  1231→      </motion.div>
+   232→  1232→
+   233→  1233→      {/* Download Both + Download All */}
+   234→  1234→      <div className="flex gap-2">
+   235→  1235→        <Button variant="outline" size="sm" onClick={handleDownloadBoth} disabled={downloading || item.status !== 'done' || !item.hqBlobKey} className="flex-1 h-10 gap-1.5 text-[11px] font-medium"><Archive className="h-3.5 w-3.5" />Download Both</Button>
+   236→  1236→        {doneItemsCount >= 2 && (
+   237→  1237→          <Button variant="outline" size="sm" onClick={handleDownloadAllZip} disabled={downloading} className="flex-1 h-10 gap-1.5 text-[11px] font-medium"><Download className="h-3.5 w-3.5" />Download All ZIP</Button>
+   238→  1238→        )}
+   239→  1239→      </div>
+   240→  1240→
+   241→  1241→      {/* Quick Actions */}
+   242→  1242→      <div className="grid grid-cols-5 gap-1 sm:gap-1.5">
+   243→  1243→        <TooltipProvider>
+   244→  1244→          <Tooltip><TooltipTrigger asChild><Button variant="outline" size="sm" onClick={handleCopy} disabled={item.status !== 'done'} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium"><Copy className="h-4 w-4 sm:h-3.5 sm:w-3.5" /><span className="hidden xs:inline sm:inline">Copy</span></Button></TooltipTrigger><TooltipContent><p className="text-xs">Copy as {copyMode === 'image' ? 'PNG' : copyMode === 'raw' ? 'data' : copyMode.toUpperCase()}</p></TooltipContent></Tooltip>
+   245→  1245→          <ShareButton data={item.decodedContent} disabled={!item.decodedContent} errorCorrectionLevel={errorCorrection} foregroundColor={foregroundColor} backgroundColor={backgroundColor} title="Enhanced QR Code" className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium" />
+   246→  1246→          <Tooltip><TooltipTrigger asChild><Button variant="outline" size="sm" onClick={handleWhatsAppShare} disabled={item.status !== 'done'} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30"><MessageCircle className="h-4 w-4 sm:h-3.5 sm:w-3.5" /><span className="sm:hidden">WA</span><span className="hidden sm:inline">WhatsApp</span></Button></TooltipTrigger><TooltipContent><p className="text-xs">Share via WhatsApp</p></TooltipContent></Tooltip>
+   247→  1247→          <Tooltip><TooltipTrigger asChild><Button variant="outline" size="sm" onClick={handlePrint} disabled={item.status !== 'done'} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium"><Printer className="h-4 w-4 sm:h-3.5 sm:w-3.5" /><span className="hidden xs:inline sm:inline">Print</span></Button></TooltipTrigger><TooltipContent><p className="text-xs">Print QR code</p></TooltipContent></Tooltip>
+   248→  1248→          <Tooltip><TooltipTrigger asChild><Button variant="outline" size="sm" disabled={item.status !== 'done'} onClick={handleCycleCopyMode} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">{copyMode === 'embed' ? <Code className="h-4 w-4 sm:h-3.5 sm:w-3.5" /> : <FileCode2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />}<span className="sm:hidden">{copyMode === 'image' ? 'IMG' : copyMode === 'raw' ? 'Raw' : copyMode.toUpperCase()}</span><span className="hidden sm:inline">{copyMode === 'image' ? 'Image' : copyMode === 'raw' ? 'Raw' : copyMode.toUpperCase()}</span></Button></TooltipTrigger><TooltipContent><p className="text-xs">Copy mode: {copyMode}</p></TooltipContent></Tooltip>
+   249→  1249→        </TooltipProvider>
+   250→  1250→      </div>
+   251→  1251→
+   252→  1252→      {/* Design File Buttons */}
+   253→  1253→      <DesignJsonButtons store={useConverterStore} saveDisabled={item.status !== 'done'} label="Enhance" className="grid grid-cols-2 gap-1 sm:gap-1.5" />
+   254→  1254→
+   255→  1255→      {/* Enhancement History */}
+   256→  1256→      {enhanceHistory.length > 0 && (
+   257→  1257→        <details className="group">
+   258→  1258→          <summary className="text-[11px] sm:text-[10px] font-semibold text-muted-foreground/60 uppercase tracking-wider cursor-pointer hover:text-muted-foreground transition-colors flex items-center gap-1 min-h-[44px] py-2 select-none" onClick={(e) => { e.preventDefault(); }}>
+   259→  1259→            <HistoryIcon className="h-3.5 w-3.5" />Recent Enhancements
+   260→  1260→            <Badge variant="outline" className="text-[8px] ml-1 px-1 py-0">{enhanceHistory.length}</Badge>
+   261→  1261→            <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180 ml-auto" />
+   262→  1262→          </summary>
+   263→  1263→          <div className="mt-1.5 space-y-1.5 max-h-40 overflow-y-auto">
+   264→  1264→            {enhanceHistory.map((entry, idx) => (
+   265→  1265→              <div key={idx} className="flex items-center gap-2 bg-muted/30 rounded-lg px-3 py-1.5 text-[10px]">
+   266→  1266→                <span className="font-medium text-foreground truncate flex-1">{entry.fileName}</span>
+   267→  1267→                <span className="text-muted-foreground tabular-nums shrink-0">{entry.originalSize} → {entry.enhancedSize}</span>
+   268→  1268→                <span className="text-muted-foreground/60 uppercase shrink-0">{entry.format}</span>
+   269→  1269→                <span className="text-muted-foreground/40 shrink-0">{new Date(entry.date).toLocaleDateString()}</span>
+   270→  1270→              </div>
+   271→  1271→            ))}
+   272→  1272→          </div>
+   273→  1273→        </details>
+   274→  1274→      )}
+   275→  1275→
+   276→  1276→      {/* Technical Details */}
+   277→  1277→      <details className="group">
+   278→  1278→        <summary className="text-[11px] sm:text-[10px] font-semibold text-muted-foreground/60 uppercase tracking-wider cursor-pointer hover:text-muted-foreground transition-colors flex items-center gap-1 min-h-[44px] py-2 select-none">
+   279→  1279→          <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />Technical Details
+   280→  1280→        </summary>
+   281→  1281→        <div className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-1 text-[11px] sm:text-[10px] bg-muted/30 rounded-lg px-3 py-2">
+   282→  1282→          <span className="text-muted-foreground">Content Type</span><span className="font-medium text-foreground">{emoji} {item.decodedType}</span>
+   283→  1283→          <span className="text-muted-foreground">Modules</span><span className="font-medium text-foreground tabular-nums">{item.moduleCount || '?'}&times;{item.moduleCount || '?'}</span>
+   284→  1284→          <span className="text-muted-foreground">Original Size</span><span className="font-medium text-foreground tabular-nums">{item.originalWidth}&times;{item.originalHeight}px</span>
+   285→  1285→          <span className="text-muted-foreground">Export Size</span><span className="font-medium text-foreground tabular-nums">{downloadSize}px · {pxToMmNum(downloadSize)}mm</span>
+   286→  1286→          <span className="text-muted-foreground">Scan Distance</span><span className="font-medium text-foreground tabular-nums">~{calculateScanDistance(downloadSize)}</span>
+   287→  1287→          <span className="text-muted-foreground">Enhancement</span><span className="font-medium text-foreground">{ENHANCEMENT_LEVEL_INFO[enhancementLevel].label} ({ENHANCEMENT_LEVEL_INFO[enhancementLevel].description})</span>
+   288→  1288→          <span className="text-muted-foreground">Enh. Type</span><span className="font-medium text-foreground">{ENHANCEMENT_TYPE_INFO[enhancementType].label}</span>
+   289→  1289→          <span className="text-muted-foreground">File Name</span><span className="font-medium text-foreground truncate">{item.fileName}</span>
+   290→  1290→        </div>
+   291→  1291→      </details>
+   292→  1292→    </div>
+   293→  1293→  );
+   294→  1294→});
+   295→  1295→
+   296→  1296→// ─── Live Regeneration Hook ──────────────────────────────────────────────────
+   297→  1297→
+   298→  1298→function useLiveConverterRegeneration() {
+   299→  1299→  const selectedItemId = useConverterStore((s) => s.selectedItemId);
+   300→  1300→  const downloadSize = useConverterStore((s) => s.downloadSize);
+   301→  1301→  const errorCorrection = useConverterStore((s) => s.errorCorrection);
+   302→  1302→  const foregroundColor = useConverterStore((s) => s.foregroundColor);
+   303→  1303→  const backgroundColor = useConverterStore((s) => s.backgroundColor);
+   304→  1304→  const margin = useConverterStore((s) => s.margin);
+   305→  1305→  const enhancementLevel = useConverterStore((s) => s.enhancementLevel);
+   306→  1306→  const enhancementType = useConverterStore((s) => s.enhancementType);
+   307→  1307→  const outputFormat = useConverterStore((s) => s.outputFormat);
+   308→  1308→
+   309→  1309→  // Subscribe to selected item's decodedContent only
+   310→  1310→  const decodedContent = useConverterStore(useShallow((s) => {
+   311→  1311→    const item = s.items.find(i => i.id === s.selectedItemId);
+   312→  1312→    return item?.decodedContent ?? null;
+   313→  1313→  }));
+   314→  1314→
+   315→  1315→  const generationRef = useRef(0);
+   316→  1316→
+   317→  1317→  useEffect(() => {
+   318→  1318→    if (!selectedItemId || !decodedContent) return;
+   319→  1319→
+   320→  1320→    const gen = ++generationRef.current;
+   321→  1321→
+   322→  1322→    const timeoutId = setTimeout(async () => {
+   323→  1323→      if (gen !== generationRef.current) return;
+   324→  1324→      await regenerateItem(selectedItemId, gen);
+   325→  1325→    }, 150); // 150ms debounce — slightly longer than old 80ms for better UX
+   326→  1326→
+   327→  1327→    return () => clearTimeout(timeoutId);
+   328→  1328→  }, [selectedItemId, decodedContent, downloadSize, errorCorrection, foregroundColor, backgroundColor, margin, enhancementLevel, enhancementType, outputFormat]);
+   329→  1329→}
+   330→  1330→
+   331→  1331→// ─── Error Boundary ──────────────────────────────────────────────────────────
+   332→  1332→
+   333→  1333→interface ErrorBoundaryState { hasError: boolean; error: Error | null; }
+   334→  1334→
+   335→  1335→class ConverterErrorBoundary extends Component<{ children: React.ReactNode }, ErrorBoundaryState> {
+   336→  1336→  constructor(props: { children: React.ReactNode }) { super(props); this.state = { hasError: false, error: null }; }
+   337→  1337→  static getDerivedStateFromError(error: Error) { return { hasError: true, error }; }
+   338→  1338→  render() {
+   339→  1339→    if (this.state.hasError) {
+   340→  1340→      return (
+   341→  1341→        <div className="flex flex-col items-center justify-center min-h-[200px] p-6 rounded-xl bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800/30">
+   342→  1342→          <AlertCircle className="h-8 w-8 text-red-500 mb-2" />
+   343→  1343→          <p className="text-sm font-bold text-red-600 dark:text-red-400">Something went wrong</p>
+   344→  1344→          <p className="text-[10px] text-muted-foreground mt-1 text-center max-w-xs">{this.state.error?.message || 'An unexpected error occurred during processing.'}</p>
+   345→  1345→          <Button variant="outline" size="sm" className="mt-3" onClick={() => this.setState({ hasError: false, error: null })}>Try Again</Button>
+   346→  1346→        </div>
+   347→  1347→      );
+   348→  1348→    }
+   349→  1349→    return this.props.children;
+   350→  1350→  }
+   351→  1351→}
+   352→  1352→
+   353→  1353→// ─── Stress Test Button (Phase 5) ────────────────────────────────────────────
+   354→  1354→
+   355→  1355→const StressTestButton = memo(function StressTestButton() {
+   356→  1356→  const isBulkProcessing = useConverterStore((s) => s.isBulkProcessing);
+   357→  1357→  const [running, setRunning] = useState(false);
+   358→  1358→
+   359→  1359→  const handleStressTest = useCallback(async () => {
+   360→  1360→    if (isBulkProcessing || running) return;
+   361→  1361→    setRunning(true);
+   362→  1362→    toast.info('Starting stress test: 50 QR codes...', { duration: 3000 });
+   363→  1363→
+   364→  1364→    // Generate 50 dummy files
+   365→  1365→    const files = generateStressTestFiles(50);
+   366→  1366→    await processFilesForConversion(files);
+   367→  1367→
+   368→  1368→    setRunning(false);
+   369→  1369→    toast.success('Stress test complete!');
+   370→  1370→  }, [isBulkProcessing, running]);
+   371→  1371→
+   372→  1372→  // Only show in development
+   373→  1373→  if (process.env.NODE_ENV !== 'development') return null;
+   374→  1374→
+   375→  1375→  return (
+   376→  1376→    <Button variant="outline" size="sm" onClick={handleStressTest} disabled={isBulkProcessing || running}
+   377→  1377→      className="h-7 text-[9px] gap-1 border-amber-300 dark:border-amber-800 text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/30">
+   378→  1378→      {running ? <Loader2 className="h-2.5 w-2.5 animate-spin" /> : <Play className="h-2.5 w-2.5" />}
+   379→  1379→      Stress Test (50)
+   380→  1380→    </Button>
+   381→  1381→  );
+   382→  1382→});
+   383→  1383→
+   384→  1384→// ─── Main Converter App ──────────────────────────────────────────────────────
+   385→  1385→
+   386→  1386→export function QualityConverterApp() {
+   387→  1387→  // Granular selectors — subscribe to item IDs + statuses, NOT full items array
+   388→  1388→  const itemCount = useConverterStore((s) => s.items.length);
+   389→  1389→  const selectedItemId = useConverterStore((s) => s.selectedItemId);
+   390→  1390→  const isBulkProcessing = useConverterStore((s) => s.isBulkProcessing);
+   391→  1391→
+   392→  1392→  // Get the selected item (minimal subscription)
+   393→  1393→  const selectedItem = useConverterStore(useShallow((s) => {
+   394→  1394→    const item = s.items.find(i => i.id === s.selectedItemId)
+   395→  1395→      || s.items.find(i => i.status === 'done')
+   396→  1396→      || s.items[0];
+   397→  1397→    return item ?? null;
+   398→  1398→  }));
+   399→  1399→
+   400→  1400→  // Error items
+
+[showing lines 1-400 of 503; use offset=401 with limit to continue reading]

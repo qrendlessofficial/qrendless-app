@@ -1,0 +1,594 @@
+- generic
+  - banner
+    - button "QRForgePRO Free QR Code Toolkit" [ref=e2]
+      - StaticText "QRForge"
+      - StaticText "PRO"
+      - StaticText "Free QR Code Toolkit"
+    - navigation "Tool navigation" [ref=e3]
+      - button "QR Generator" [ref=e12]
+        - StaticText "QR Generator"
+      - button "Customize" [ref=e13]
+        - StaticText "Customize"
+      - button "Bulk QR" [ref=e14]
+        - StaticText "Bulk QR"
+      - button "Tools" [expanded=false, ref=e15]
+        - StaticText "Tools"
+    - button "My Designs" [ref=e4]
+    - button "History" [ref=e5]
+    - button "Share" [ref=e6]
+    - button "Toggle theme" [expanded=false, ref=e7]
+      - StaticText "Toggle theme"
+  - generic
+    - heading "QR & Barcode Scanner" [level=2, ref=e16]
+  - paragraph
+    - StaticText "Scan any QR code or barcode — upload, camera, or batch-process."
+  - button "Upload JSON" [ref=e8]
+  - button "Upload QR code image" [ref=e154]
+    - generic
+      - generic
+        - image
+      - paragraph
+        - StaticText "Drop QR image here, or browse"
+      - StaticText "or paste"
+      - StaticText "Ctrl"
+      - StaticText "/"
+      - StaticText "⌘"
+      - StaticText "+"
+      - StaticText "V"
+      - paragraph
+        - StaticText "Screenshots, photos & QR images"
+  - button "Upload QR image" [ref=e9]
+    - StaticText "Upload QR"
+  - button "Camera scan" [ref=e10]
+    - StaticText "Camera"
+  - button "Bulk scan" [ref=e11]
+    - StaticText "Bulk Scan"
+  - StaticText "WiFi"
+  - StaticText "Email"
+  - StaticText "Phone"
+  - StaticText "vCard"
+  - StaticText "SMS"
+  - StaticText "Location"
+  - StaticText "Text"
+  - StaticText "100% Browser-Based · Zero Server Processing · Zero Tracking"
+  - StaticText "How It Works"
+  - heading "Scan Any QR Code or Barcode in 4 Simple Steps" [level=2, ref=e17]
+  - paragraph
+    - StaticText "From uploading an image to copying decoded content — the entire process takes under 2 seconds."
+  - generic
+    - StaticText "01"
+    - heading "Upload or Point Camera" [level=3, ref=e126]
+    - paragraph
+      - StaticText "Drag and drop an image, select a file from your device, or point your camera at any QR code or barcode. No format selection needed."
+    - list
+      - listitem [level=1]
+        - StaticText "Drag & drop images"
+      - listitem [level=1]
+        - StaticText "File browser select"
+      - listitem [level=1]
+        - StaticText "Live camera scanning"
+      - listitem [level=1]
+        - StaticText "Auto format detection"
+  - generic
+    - StaticText "02"
+    - heading "Instant Decoding" [level=3, ref=e127]
+    - paragraph
+      - StaticText "Three parallel engines (BarcodeDetector API, ZXing WASM, jsQR) race to decode — first result wins. Even blurry or damaged codes are handled."
+    - list
+      - listitem [level=1]
+        - StaticText "Triple-engine decoding"
+      - listitem [level=1]
+        - StaticText "BarcodeDetector API"
+      - listitem [level=1]
+        - StaticText "ZXing WASM engine"
+      - listitem [level=1]
+        - StaticText "jsQR fallback engine"
+  - generic
+    - StaticText "03"
+    - heading "View Results" [level=3, ref=e128]
+    - paragraph
+      - StaticText "See decoded content with format detection, content type icons, and auto-link detection. URLs, emails, phone numbers, and WiFi configs are parsed automatically."
+    - list
+      - listitem [level=1]
+        - StaticText "Format identification"
+      - listitem [level=1]
+        - StaticText "Content type icons"
+      - listitem [level=1]
+        - StaticText "Auto-link detection"
+      - listitem [level=1]
+        - StaticText "PII masking for display"
+  - StaticText "04"
+  - heading "Copy, Export, or Share" [level=3, ref=e129]
+  - paragraph
+    - StaticText "Copy decoded content to clipboard, export all results as CSV or JSON with UTF-8 BOM, or share via Web Share API on supported devices."
+  - list
+    - listitem [level=1]
+      - StaticText "One-click copy"
+    - listitem [level=1]
+      - StaticText "CSV export for Excel"
+    - listitem [level=1]
+      - StaticText "JSON export"
+    - listitem [level=1]
+      - StaticText "Web Share API sharing"
+  - StaticText "Three Scanning Modes"
+  - heading "Upload, Camera, or Bulk — Choose Your Mode" [level=2, ref=e18]
+  - paragraph
+    - StaticText "Three powerful scanning modes cover every use case, from a single image to a hundred at once."
+  - heading "Upload Mode — Image File Scanning" [level=3, ref=e19]
+  - StaticText "5 Formats"
+  - StaticText "50MB Limit"
+  - StaticText "Drag & Drop"
+  - paragraph
+    - StaticText "Drag and drop or select image files from your device. Supports PNG, JPG, WebP, BMP, and GIF images up to 50MB. Perfect for scanning QR codes from screenshots, saved photos, or downloaded images. Three parallel decoding engines work together to maximize the chance of successful decoding, even on blurry or low-quality images."
+  - list
+    - listitem [level=1]
+      - StaticText "Drag & drop or file browser upload"
+    - listitem [level=1]
+      - StaticText "PNG, JPG, WebP, BMP, GIF supported"
+    - listitem [level=1]
+      - StaticText "Up to 50MB per image file"
+    - listitem [level=1]
+      - StaticText "Auto downscale for images over 4096px"
+    - listitem [level=1]
+      - StaticText "Triple-engine parallel decoding"
+    - listitem [level=1]
+      - StaticText "Distortion tolerance for blurry images"
+  - heading "Camera Mode — Live Real-Time Scanning" [level=3, ref=e20]
+  - StaticText "30fps"
+  - StaticText "Live Overlay"
+  - StaticText "Torch + Zoom"
+  - paragraph
+    - StaticText "Point your device camera at any QR code or barcode for instant decoding at up to 30 frames per second. Live green bounding box overlays highlight detected codes in real-time. Torch toggle illuminates codes in dark environments. Hardware zoom slider lets you scan distant or small codes. Front and rear camera switching for maximum flexibility."
+  - list
+    - listitem [level=1]
+      - StaticText "Up to 30fps continuous scanning"
+    - listitem [level=1]
+      - StaticText "Green bounding box overlays on detected codes"
+    - listitem [level=1]
+      - StaticText "Torch / flashlight toggle for dark environments"
+    - listitem [level=1]
+      - StaticText "Hardware zoom slider (1x to 5x)"
+    - listitem [level=1]
+      - StaticText "Front / rear camera switching"
+    - listitem [level=1]
+      - StaticText "Smart 3-second deduplication cooldown"
+  - heading "Bulk Scanner — Batch Image Processing" [level=3, ref=e21]
+  - StaticText "100 Images"
+  - StaticText "Parallel Workers"
+  - StaticText "CSV + JSON"
+  - paragraph
+    - StaticText "Process up to 100 images simultaneously with a parallel Web Worker pool sized to your CPU core count. A visual progress grid shows per-image thumbnails and real-time status updates. When complete, export all results as CSV or JSON with UTF-8 BOM encoding for perfect Excel compatibility. Cancel in-progress scans with one click."
+  - list
+    - listitem [level=1]
+      - StaticText "Up to 100 images per batch"
+    - listitem [level=1]
+      - StaticText "Parallel Web Worker pool (navigator.hardwareConcurrency)"
+    - listitem [level=1]
+      - StaticText "Visual progress grid with thumbnails"
+    - listitem [level=1]
+      - StaticText "Per-image status: pending, processing, success, error, no-code"
+    - listitem [level=1]
+      - StaticText "CSV and JSON export with UTF-8 BOM"
+    - listitem [level=1]
+      - StaticText "One-click cancellation with AbortController"
+  - StaticText "13+ Formats"
+  - heading "QR Codes, Barcodes, and More — All Auto-Detected" [level=2, ref=e22]
+  - paragraph
+    - StaticText "No format selection needed. The scanner automatically identifies and decodes 13+ barcode formats simultaneously."
+  - heading "2D Barcode Formats" [level=3, ref=e23]
+  - heading "QR Code" [level=4, ref=e24]
+  - StaticText "2D"
+  - paragraph
+    - StaticText "The most popular 2D barcode. Used for URLs, WiFi configs, vCards, payments, and more."
+  - StaticText "Marketing, payments, WiFi, contact sharing"
+  - heading "Micro QR" [level=4, ref=e25]
+  - StaticText "2D"
+  - paragraph
+    - StaticText "Compact version of QR Code for smaller spaces. Holds less data but takes up less room."
+  - StaticText "Small product labels, circuit boards"
+  - heading "Data Matrix" [level=4, ref=e26]
+  - StaticText "2D"
+  - paragraph
+    - StaticText "High-density 2D code that can be very small while holding significant data. Extremely robust against damage."
+  - StaticText "Healthcare, pharma, manufacturing part marking"
+  - heading "Aztec Code" [level=4, ref=e27]
+  - StaticText "2D"
+  - paragraph
+    - StaticText "2D barcode that does not require a quiet zone, making it ideal for limited space."
+  - StaticText "Transport tickets, boarding passes"
+  - heading "PDF417" [level=4, ref=e28]
+  - StaticText "2D"
+  - paragraph
+    - StaticText "Stacked linear barcode format capable of encoding large amounts of data including binary and text."
+  - StaticText "ID cards, boarding passes, shipping labels"
+  - heading "1D Barcode Formats" [level=3, ref=e29]
+  - heading "Code 128" [level=4, ref=e30]
+  - StaticText "1D"
+  - paragraph
+    - StaticText "High-density linear barcode supporting all 128 ASCII characters. The most versatile 1D format."
+  - StaticText "Logistics, shipping, supply chain"
+  - heading "Code 39" [level=4, ref=e31]
+  - StaticText "1D"
+  - paragraph
+    - StaticText "Alphanumeric barcode supporting 43 characters. Widely used in non-retail applications."
+  - StaticText "Automotive, defense, inventory tracking"
+  - heading "Code 93" [level=4, ref=e32]
+  - StaticText "1D"
+  - paragraph
+    - StaticText "Compact version of Code 39 with improved data density and built-in error checking."
+  - StaticText "Postal services, inventory management"
+  - heading "EAN-13" [level=4, ref=e33]
+  - StaticText "1D"
+  - paragraph
+    - StaticText "13-digit barcode standard for retail products worldwide. The most common product barcode."
+  - StaticText "Retail products, grocery stores, e-commerce"
+  - heading "EAN-8" [level=4, ref=e34]
+  - StaticText "1D"
+  - paragraph
+    - StaticText "Compact 8-digit version of EAN for small products where EAN-13 is too large."
+  - StaticText "Small retail items, cigarettes, chewing gum"
+  - heading "UPC-A" [level=4, ref=e35]
+  - StaticText "1D"
+  - paragraph
+    - StaticText "12-digit barcode used primarily in the United States and Canada for retail scanning."
+  - StaticText "US retail products, point-of-sale systems"
+  - heading "UPC-E" [level=4, ref=e36]
+  - StaticText "1D"
+  - paragraph
+    - StaticText "Compressed 8-digit version of UPC-A for very small packages."
+  - StaticText "Small US retail products"
+  - heading "ITF" [level=4, ref=e37]
+  - StaticText "1D"
+  - paragraph
+    - StaticText "Interleaved 2 of 5 barcode for encoding pairs of digits. High density for numeric data."
+  - StaticText "Cartons, packaging, warehousing"
+  - heading "Codabar" [level=4, ref=e38]
+  - StaticText "1D"
+  - paragraph
+    - StaticText "Numeric barcode supporting a few special characters. Used in libraries and blood banks."
+  - StaticText "Libraries, blood banks, air parcels"
+  - StaticText "Auto-detection — no format selection needed, just scan"
+  - StaticText "Camera Features"
+  - heading "Professional Camera Scanning with Live Overlays" [level=2, ref=e39]
+  - paragraph
+    - StaticText "Live bounding boxes, torch control, hardware zoom, and smart deduplication — everything you need for reliable camera scanning."
+  - heading "Live Bounding Box Overlays" [level=3, ref=e40]
+  - paragraph
+    - StaticText "Green rectangles highlight detected QR codes and barcodes in real-time as you scan. Each detection is visually confirmed so you know exactly which codes have been read. The bounding boxes scale and position correctly even when the camera zooms or the code is at an angle."
+  - heading "Torch / Flashlight Toggle" [level=3, ref=e41]
+  - paragraph
+    - StaticText "Turn your device flashlight on or off while scanning. Essential for dark warehouses, dimly lit retail stores, nighttime events, or any environment with poor lighting. The torch button is always accessible in the camera toolbar for quick toggling."
+  - heading "Hardware Zoom Slider" [level=3, ref=e42]
+  - paragraph
+    - StaticText "Smooth hardware zoom from 1x to 5x using your device camera native zoom. Zoom in on distant QR codes or small barcodes without losing image quality. The zoom slider provides continuous control for precise framing of the code you want to scan."
+  - heading "Front / Rear Camera Switch" [level=3, ref=e43]
+  - paragraph
+    - StaticText "Toggle between front and rear cameras with one tap. Use the rear camera for standard scanning of printed codes, or switch to the front camera when scanning codes displayed on another screen. The transition is smooth with automatic refocusing."
+  - heading "Smart Deduplication" [level=3, ref=e44]
+  - paragraph
+    - StaticText "A 3-second cooldown prevents the same QR code or barcode from being reported multiple times during continuous camera scanning. After a code is detected, the same content is ignored for 3 seconds, then the scanner can detect it again. This keeps your scan history clean and accurate."
+  - heading "USB Hot-Plug Detection" [level=3, ref=e45]
+  - paragraph
+    - StaticText "Automatically detects USB barcode scanners when they are plugged into your device. USB barcode scanners act as keyboard input devices, and the scanner receives and processes their input directly. No additional configuration or driver installation needed."
+  - heading "Permission Recovery" [level=3, ref=e46]
+  - paragraph
+    - StaticText "Graceful handling if camera permission is revoked mid-stream. If another app or system setting disables camera access while scanning, the scanner detects the permission loss and shows a clear message with instructions to re-enable access, rather than crashing or hanging."
+  - StaticText "Bulk Scanner"
+  - heading "Scan 100 Images at Once with Parallel Processing" [level=2, ref=e47]
+  - paragraph
+    - StaticText "Batch process up to 100 images simultaneously with visual progress tracking and complete export options."
+  - heading "Up to 100 Images Per Batch" [level=3, ref=e48]
+  - paragraph
+    - StaticText "Process up to 100 images in a single bulk scanning session. Drag and drop multiple files or use the file browser to select them. Each image gets its own status indicator in the visual progress grid."
+  - heading "Parallel Web Worker Pool" [level=3, ref=e49]
+  - paragraph
+    - StaticText "The bulk scanner uses a parallel Web Worker pool sized to your CPU core count (navigator.hardwareConcurrency). Multiple images are decoded simultaneously for maximum throughput, using the same triple-engine approach as single-image scanning."
+  - heading "Visual Progress Grid" [level=3, ref=e50]
+  - paragraph
+    - StaticText "A real-time progress grid shows thumbnail previews of each uploaded image with its current status: pending, processing, success, error, or no-code-found. You can see exactly which images have been processed and what was found."
+  - heading "CSV Export with UTF-8 BOM" [level=3, ref=e51]
+  - paragraph
+    - StaticText "Export all bulk scan results as a CSV file with columns for Content, Type, Format, Method, and Timestamp. The UTF-8 BOM encoding ensures that Excel and Google Sheets correctly display all characters, including non-ASCII text."
+  - heading "JSON Export for Integration" [level=3, ref=e52]
+  - paragraph
+    - StaticText "Export results as structured JSON for integration with other tools, databases, or custom workflows. The JSON format includes content, type, barcode format, scan method, and ISO timestamp for each result."
+  - heading "CSV Injection Prevention" [level=3, ref=e53]
+  - paragraph
+    - StaticText "Dangerous formula characters (=, +, -, @, tab, carriage return) at the start of cell values are escaped by prefixing with a single quote. This forces Excel and Google Sheets to treat them as plain text, preventing CSV injection attacks."
+  - StaticText "Security & Privacy"
+  - heading "Your Data Never Leaves Your Device" [level=2, ref=e54]
+  - paragraph
+    - StaticText "Enterprise-grade security built into every scan. Zero uploads, PII masking, and injection prevention — all automatic."
+  - StaticText "Zero Uploads"
+  - heading "100% Browser-Based Processing" [level=3, ref=e55]
+  - paragraph
+    - StaticText "No server uploads, no API calls, no cloud processing. All image decoding happens locally in your browser using WebAssembly and JavaScript engines. Your images and decoded content never leave your device. There are no network requests containing your data."
+  - StaticText "Auto Masking"
+  - heading "PII Visual Masking" [level=3, ref=e56]
+  - paragraph
+    - StaticText "Credit card numbers are automatically detected using Luhn validation and masked for display as ****-****-****-XXXX, showing only the last four digits. Social Security numbers (XXX-XX-XXXX format) are also masked. The original unmasked content is preserved for clipboard copy so you always get the full data."
+  - StaticText "Escape Formulas"
+  - heading "CSV Injection Prevention" [level=3, ref=e57]
+  - paragraph
+    - StaticText "Dangerous formula characters (=, +, -, @) at the start of CSV cell values are escaped by prefixing with a single quote. This prevents CSV injection attacks where malicious formulas could execute when the export file is opened in Excel or Google Sheets."
+  - StaticText "XSS Blocked"
+  - heading "SVG Upload Blocked" [level=3, ref=e58]
+  - paragraph
+    - StaticText "SVG image files are intentionally not accepted for upload. SVG files can contain embedded JavaScript which poses XSS (cross-site scripting) attack risks. Blocking SVG uploads prevents this entire class of security vulnerability."
+  - StaticText "Empty Files Rejected"
+  - heading "Zero-Byte File Rejection" [level=3, ref=e59]
+  - paragraph
+    - StaticText "Empty files (zero bytes) are rejected immediately before any processing begins. This prevents potential edge-case bugs and errors that could arise from attempting to decode an image with no data content."
+  - StaticText "Memory Safe"
+  - heading "Decompression Bomb Protection" [level=3, ref=e60]
+  - paragraph
+    - StaticText "A canvas memory limit of 256MB prevents out-of-memory (OOM) crashes from malicious images that use compression to appear small on disk but expand to enormous dimensions when decoded. The maximum image dimension is capped at 4096px for processing, with an absolute limit of 32768px."
+  - StaticText "Anti-Phishing"
+  - heading "Safe URL Validation" [level=3, ref=e61]
+  - paragraph
+    - StaticText "Decoded URLs are validated before they can be opened. The scanner blocks dangerous URL schemes (javascript:, data:, vbscript:, file:) and strips control characters that could be used to bypass scheme checks. Only http: and https: URLs are permitted for opening."
+  - StaticText "Smart Results"
+  - heading "Decoded Content Is Parsed, Typed, and Actionable" [level=2, ref=e62]
+  - paragraph
+    - StaticText "Auto type detection, one-click actions, and safe URL validation — your scan results are ready to use instantly."
+  - heading "Auto Type Detection" [level=3, ref=e63]
+  - paragraph
+    - StaticText "Decoded content is automatically parsed and categorized. URLs (http/https), email addresses (mailto:), phone numbers (tel:), WiFi configurations (WIFI:), vCards (BEGIN:VCARD), SMS messages (smsto:), and geo locations (geo:) are all detected and typed automatically without any manual classification."
+  - heading "One-Click Actions" [level=3, ref=e64]
+  - paragraph
+    - StaticText "Each detected content type gets a smart action button. Open URLs in a new tab, send emails with your default client, dial phone numbers directly, connect to WiFi networks instantly, or copy any content to your clipboard — all with a single click."
+  - heading "Content Type Icons" [level=3, ref=e65]
+  - paragraph
+    - StaticText "Visual indicators show the content type at a glance. A globe icon for URLs, envelope for emails, phone for phone numbers, WiFi symbol for network configs, user icon for vCards, and map pin for geo locations. No more guessing what type of data is inside a QR code."
+  - heading "Safe URL Validation" [level=3, ref=e66]
+  - paragraph
+    - StaticText "Before opening any decoded URL, the scanner validates it to prevent phishing attacks. Dangerous URL schemes (javascript:, data:, vbscript:, file:) are blocked. Control characters and whitespace that could bypass scheme detection are stripped. Only safe http: and https: links are opened."
+  - heading "Geo Coordinate Parsing" [level=3, ref=e67]
+  - paragraph
+    - StaticText "QR codes containing geo: URIs are automatically parsed and linked to Google Maps. Tap the map pin action to open the latitude and longitude coordinates directly in Google Maps, making it easy to navigate to any location encoded in a QR code."
+  - StaticText "URLs"
+  - StaticText "Emails"
+  - StaticText "Phones"
+  - StaticText "WiFi"
+  - StaticText "vCards"
+  - StaticText "Geo"
+  - StaticText "Other"
+  - StaticText "Export Options"
+  - heading "Copy, Export, or Share Your Scan Results" [level=2, ref=e68]
+  - paragraph
+    - StaticText "Five ways to get your decoded data where you need it — clipboard, CSV, JSON, native sharing, or direct action."
+  - heading "Copy to Clipboard" [level=3, ref=e69]
+  - paragraph
+    - StaticText "Single click to copy the decoded content to your clipboard. The original unmasked content is copied even when PII masking is shown on screen, so you always get the complete accurate data for pasting into other applications."
+  - heading "CSV Export" [level=3, ref=e70]
+  - paragraph
+    - StaticText "Full results table with columns for Content, Type, Format, Method, and Timestamp. The CSV file includes UTF-8 BOM encoding for correct display in Excel and Google Sheets, and all cells are sanitized against CSV injection attacks."
+  - heading "JSON Export" [level=3, ref=e71]
+  - paragraph
+    - StaticText "Structured data export for integration with other tools, databases, and custom workflows. The JSON format includes content, type, barcode format, scan method, and ISO 8601 timestamp for each scan result, formatted with proper indentation."
+  - heading "Web Share API" [level=3, ref=e72]
+  - paragraph
+    - StaticText "Share scan results via the native sharing interface on supported devices. On mobile, this opens the system share sheet with options for Messages, Mail, AirDrop, and other installed apps. On desktop, the Web Share API is available in supported browsers."
+  - heading "UTF-8 BOM Encoding" [level=3, ref=e73]
+  - paragraph
+    - StaticText "Both CSV and JSON exports use UTF-8 BOM (Byte Order Mark) encoding. This ensures that Microsoft Excel and Google Sheets correctly identify the character encoding and display all characters properly, including non-ASCII text, accented characters, and emojis."
+  - StaticText "Use Cases"
+  - heading "Barcode Scanning for Every Industry" [level=2, ref=e74]
+  - paragraph
+    - StaticText "From warehouses to hospitals, see how professionals use QRForge scanner to decode barcodes faster and safer."
+  - heading "Logistics & Warehousing" [level=3, ref=e75]
+  - paragraph
+    - StaticText "Scan shipping labels encoded in Code 128 and Code 39 formats for package tracking and inventory management. The torch feature enables scanning in dimly lit warehouses. Bulk scanner processes hundreds of package labels at once with CSV export for integration with warehouse management systems."
+  - StaticText "Code 128"
+  - StaticText "Code 39"
+  - StaticText "Bulk Scan"
+  - StaticText "Torch Mode"
+  - heading "Retail & E-Commerce" [level=3, ref=e76]
+  - paragraph
+    - StaticText "Decode product barcodes in EAN-13 and UPC-A formats for price lookup and inventory checks. Camera scanning with auto-deduplication enables high-speed shelf audits. JSON export integrates with product databases and pricing systems for seamless retail operations."
+  - StaticText "EAN-13"
+  - StaticText "UPC-A"
+  - StaticText "Price Lookup"
+  - StaticText "Shelf Audit"
+  - heading "Healthcare & Pharma" [level=3, ref=e77]
+  - paragraph
+    - StaticText "Scan medication barcodes encoded in Data Matrix format for patient safety verification. Patient wristband scanning with deduplication prevents double-reads. 100% browser-based processing ensures no sensitive health data is ever uploaded to any server, maintaining strict data privacy."
+  - StaticText "Data Matrix"
+  - StaticText "Patient Safety"
+  - StaticText "No Uploads"
+  - StaticText "Dedup"
+  - heading "Event Management" [level=3, ref=e78]
+  - paragraph
+    - StaticText "High-speed ticket scanning with camera mode and smart 3-second deduplication prevents duplicate entries. The live bounding box overlays confirm each scan visually. Scan hundreds of tickets per hour with continuous camera mode that never stops between scans."
+  - StaticText "High Speed"
+  - StaticText "Dedup"
+  - StaticText "Live Overlay"
+  - StaticText "Continuous Scan"
+  - heading "Education" [level=3, ref=e79]
+  - paragraph
+    - StaticText "Scan QR codes on course materials, classroom resources, and attendance tracking sheets. Camera mode makes scanning quick for students and teachers. WiFi QR codes let new students connect to campus networks instantly without typing passwords."
+  - StaticText "QR Codes"
+  - StaticText "WiFi Connect"
+  - StaticText "Attendance"
+  - StaticText "Quick Scan"
+  - heading "Manufacturing" [level=3, ref=e80]
+  - paragraph
+    - StaticText "Scan ITF and Codabar barcodes on packaging lines for production tracking and quality control. USB barcode scanner hot-plug detection enables plug-and-play hardware scanning. Bulk scanner processes label batches for end-of-line quality checks."
+  - StaticText "ITF"
+  - StaticText "Codabar"
+  - StaticText "USB Scanner"
+  - StaticText "Bulk Processing"
+  - StaticText "Problems Solved"
+  - heading "Every Scanning Challenge Has a Solution" [level=2, ref=e81]
+  - paragraph
+    - StaticText "Real problems, real solutions — built into every feature of this QR code and barcode scanner."
+  - heading "Problem" [level=4, ref=e82]
+  - paragraph
+    - StaticText "Online scanners upload my images to a server"
+  - heading "Solution" [level=4, ref=e83]
+  - paragraph
+    - StaticText "100% browser-based processing with zero uploads. All decoding happens locally using WebAssembly and JavaScript engines. Your images and decoded content never leave your device."
+  - heading "Problem" [level=4, ref=e84]
+  - paragraph
+    - StaticText "My QR code is blurry and won't scan"
+  - heading "Solution" [level=4, ref=e85]
+  - paragraph
+    - StaticText "Three parallel decoding engines (BarcodeDetector API, ZXing WASM, jsQR) race to decode each image. The engines include distortion tolerance algorithms that handle blurry, rotated, and partially damaged codes."
+  - heading "Problem" [level=4, ref=e86]
+  - paragraph
+    - StaticText "Need to scan hundreds of barcodes at once"
+  - heading "Solution" [level=4, ref=e87]
+  - paragraph
+    - StaticText "Bulk scanner mode processes up to 100 images simultaneously with a parallel Web Worker pool sized to your CPU core count. Visual progress grid and CSV/JSON export make batch processing simple."
+  - heading "Problem" [level=4, ref=e88]
+  - paragraph
+    - StaticText "Camera scanner keeps finding the same code"
+  - heading "Solution" [level=4, ref=e89]
+  - paragraph
+    - StaticText "Smart 3-second deduplication cooldown prevents duplicate results during continuous camera scanning. The same content is ignored for 3 seconds, then can be detected again."
+  - heading "Problem" [level=4, ref=e90]
+  - paragraph
+    - StaticText "Scanning in dark warehouse fails"
+  - heading "Solution" [level=4, ref=e91]
+  - paragraph
+    - StaticText "Torch toggle turns your device flashlight on for illuminating codes in dark environments. Combined with the hardware zoom slider, you can scan distant or small codes in any lighting condition."
+  - heading "Problem" [level=4, ref=e92]
+  - paragraph
+    - StaticText "Exported CSV breaks in Excel"
+  - heading "Solution" [level=4, ref=e93]
+  - paragraph
+    - StaticText "UTF-8 BOM encoding ensures Excel and Google Sheets correctly identify the character encoding and display all characters. CSV injection prevention escapes dangerous formula characters for safety."
+  - heading "Problem" [level=4, ref=e94]
+  - paragraph
+    - StaticText "Worried about malicious QR codes"
+  - heading "Solution" [level=4, ref=e95]
+  - paragraph
+    - StaticText "Safe URL validation blocks dangerous schemes (javascript:, data:, vbscript:, file:) and strips control characters before opening links. PII masking protects credit card numbers in displayed results."
+  - heading "Problem" [level=4, ref=e96]
+  - paragraph
+    - StaticText "Need to scan different barcode formats"
+  - heading "Solution" [level=4, ref=e97]
+  - paragraph
+    - StaticText "Auto-detects 13+ barcode formats simultaneously — no format selection needed. QR Code, Data Matrix, Aztec, PDF417, Code 128, EAN-13, UPC-A, and more are all decoded automatically."
+  - StaticText "100% Free"
+  - heading "Every Feature Is Free — No Exceptions" [level=2, ref=e98]
+  - paragraph
+    - StaticText "No premium tiers, no subscriptions, no credit card, no sign-up, no watermarks, no feature limits, no usage caps."
+  - StaticText "Upload scanning — drag & drop or file select"
+  - StaticText "Camera scanning — live at up to 30fps"
+  - StaticText "Bulk scanning — up to 100 images at once"
+  - StaticText "13+ barcode formats auto-detected"
+  - StaticText "Live bounding box overlays"
+  - StaticText "Torch / flashlight toggle"
+  - StaticText "Hardware zoom slider (1x–5x)"
+  - StaticText "Front / rear camera switching"
+  - StaticText "Smart 3-second deduplication"
+  - StaticText "USB barcode scanner detection"
+  - StaticText "PII masking with Luhn validation"
+  - StaticText "Safe URL validation"
+  - StaticText "CSV export with UTF-8 BOM"
+  - StaticText "JSON export for integration"
+  - StaticText "CSV injection prevention"
+  - StaticText "Auto type detection (URL, email, phone, WiFi, vCard, geo)"
+  - StaticText "One-click actions for each type"
+  - StaticText "Web Share API sharing"
+  - heading "Free Forever Guarantee" [level=3, ref=e99]
+  - paragraph
+    - StaticText "This scanner will never charge you. No premium tiers will ever be added. Every feature you see today will remain free tomorrow, next month, and forever."
+  - StaticText "No Credit Card"
+  - StaticText "No Sign-Up"
+  - StaticText "No Watermarks"
+  - StaticText "No Limits"
+  - StaticText "No Expiry"
+  - StaticText "FAQ"
+  - heading "Frequently Asked Questions" [level=2, ref=e100]
+  - paragraph
+    - StaticText "Everything you need to know about this free QR code and barcode scanner."
+  - heading "How to scan QR code from image?" [level=3, ref=e101]
+    - button "How to scan QR code from image?" [expanded=false, ref=e130]
+      - StaticText "How to scan QR code from image?"
+  - heading "How to scan QR code with camera?" [level=3, ref=e102]
+    - button "How to scan QR code with camera?" [expanded=false, ref=e131]
+      - StaticText "How to scan QR code with camera?"
+  - heading "What barcode formats are supported?" [level=3, ref=e103]
+    - button "What barcode formats are supported?" [expanded=false, ref=e132]
+      - StaticText "What barcode formats are supported?"
+  - heading "Is this QR scanner free?" [level=3, ref=e104]
+    - button "Is this QR scanner free?" [expanded=false, ref=e133]
+      - StaticText "Is this QR scanner free?"
+  - heading "Does the scanner work offline?" [level=3, ref=e105]
+    - button "Does the scanner work offline?" [expanded=false, ref=e134]
+      - StaticText "Does the scanner work offline?"
+  - heading "Is my data safe when scanning QR codes?" [level=3, ref=e106]
+    - button "Is my data safe when scanning QR codes?" [expanded=false, ref=e135]
+      - StaticText "Is my data safe when scanning QR codes?"
+  - heading "How to scan multiple QR codes at once?" [level=3, ref=e107]
+    - button "How to scan multiple QR codes at once?" [expanded=false, ref=e136]
+      - StaticText "How to scan multiple QR codes at once?"
+  - heading "Can I scan barcodes as well as QR codes?" [level=3, ref=e108]
+    - button "Can I scan barcodes as well as QR codes?" [expanded=false, ref=e137]
+      - StaticText "Can I scan barcodes as well as QR codes?"
+  - heading "What is the bulk scanner?" [level=3, ref=e109]
+    - button "What is the bulk scanner?" [expanded=false, ref=e138]
+      - StaticText "What is the bulk scanner?"
+  - heading "How to export scanned results to Excel?" [level=3, ref=e110]
+    - button "How to export scanned results to Excel?" [expanded=false, ref=e139]
+      - StaticText "How to export scanned results to Excel?"
+  - heading "How to copy QR code content?" [level=3, ref=e111]
+    - button "How to copy QR code content?" [expanded=false, ref=e140]
+      - StaticText "How to copy QR code content?"
+  - heading "Why does this scanner work on blurry images?" [level=3, ref=e112]
+    - button "Why does this scanner work on blurry images?" [expanded=false, ref=e141]
+      - StaticText "Why does this scanner work on blurry images?"
+  - heading "Can I scan QR code from screenshot?" [level=3, ref=e113]
+    - button "Can I scan QR code from screenshot?" [expanded=false, ref=e142]
+      - StaticText "Can I scan QR code from screenshot?"
+  - heading "What image formats are supported?" [level=3, ref=e114]
+    - button "What image formats are supported?" [expanded=false, ref=e143]
+      - StaticText "What image formats are supported?"
+  - heading "How does camera torch help scanning?" [level=3, ref=e115]
+    - button "How does camera torch help scanning?" [expanded=false, ref=e144]
+      - StaticText "How does camera torch help scanning?"
+  - heading "What is CSV injection prevention?" [level=3, ref=e116]
+    - button "What is CSV injection prevention?" [expanded=false, ref=e145]
+      - StaticText "What is CSV injection prevention?"
+  - heading "Can I scan QR codes from PDF?" [level=3, ref=e117]
+    - button "Can I scan QR codes from PDF?" [expanded=false, ref=e146]
+      - StaticText "Can I scan QR codes from PDF?"
+  - heading "How to scan EAN-13 barcode?" [level=3, ref=e118]
+    - button "How to scan EAN-13 barcode?" [expanded=false, ref=e147]
+      - StaticText "How to scan EAN-13 barcode?"
+  - heading "What is PII masking in scanner?" [level=3, ref=e119]
+    - button "What is PII masking in scanner?" [expanded=false, ref=e148]
+      - StaticText "What is PII masking in scanner?"
+  - heading "Does scanner work on mobile?" [level=3, ref=e120]
+    - button "Does scanner work on mobile?" [expanded=false, ref=e149]
+      - StaticText "Does scanner work on mobile?"
+  - heading "Can I use USB barcode scanner?" [level=3, ref=e121]
+    - button "Can I use USB barcode scanner?" [expanded=false, ref=e150]
+      - StaticText "Can I use USB barcode scanner?"
+  - heading "How to scan Data Matrix code?" [level=3, ref=e122]
+    - button "How to scan Data Matrix code?" [expanded=false, ref=e151]
+      - StaticText "How to scan Data Matrix code?"
+  - heading "What is the maximum image size?" [level=3, ref=e123]
+    - button "What is the maximum image size?" [expanded=false, ref=e152]
+      - StaticText "What is the maximum image size?"
+  - heading "How accurate is the QR scanner?" [level=3, ref=e124]
+    - button "How accurate is the QR scanner?" [expanded=false, ref=e153]
+      - StaticText "How accurate is the QR scanner?"
+  - StaticText "Start Now"
+  - heading "Ready to Scan Your QR Code or Barcode?" [level=2, ref=e125]
+  - paragraph
+    - StaticText "Upload an image, point your camera, or bulk scan 100 images at once. 13+ barcode formats. PII masking. CSV export. All free, forever. No sign-up required."
+  - StaticText "Zero Data Uploads"
+  - StaticText "Works Offline"
+  - StaticText "No Sign-Up Needed"
+  - StaticText "13+ Barcode Formats"
+  - StaticText "3 Scanning Modes"
+  - StaticText "100% Browser-Based"
+  - paragraph
+    - StaticText "QRForge PRO · 100% Browser-Based Scanning · No Server Processing · Your Data Never Leaves Your Device"
+  - region "Notifications alt+T" [ref=e1]
+  - button "Open Next.js Dev Tools" [expanded=false, ref=e155]
+    - image
+  - alert

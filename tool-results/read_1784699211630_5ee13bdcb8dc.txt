@@ -1,0 +1,1383 @@
+     1→   100→      <Badge
+     2→   101→        variant="outline"
+     3→   102→        className={`mb-4 px-3 py-1 text-xs font-medium border-0 ${badgeColor}`}
+     4→   103→      >
+     5→   104→        {badge}
+     6→   105→      </Badge>
+     7→   106→      <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-foreground mb-3">
+     8→   107→        {title}
+     9→   108→      </h2>
+    10→   109→      <p className="text-muted-foreground max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
+    11→   110→        {description}
+    12→   111→      </p>
+    13→   112→    </div>
+    14→   113→  );
+    15→   114→}
+    16→   115→
+    17→   116→// ─── JSON-LD Schemas ─────────────────────────────────────────────────────────
+    18→   117→
+    19→   118→function JsonLdSchemas() {
+    20→   119→  const faqSchema = {
+    21→   120→    '@context': 'https://schema.org',
+    22→   121→    '@type': 'FAQPage',
+    23→   122→    mainEntity: [
+    24→   123→      {
+    25→   124→        '@type': 'Question',
+    26→   125→        name: 'How do I customize QR code dots?',
+    27→   126→        acceptedAnswer: {
+    28→   127→          '@type': 'Answer',
+    29→   128→          text: 'Choose from 61 dot styles including square, rounded, circle, diamond, hexagon, heart, star, and many more. Select any dot style from the Style tab in the customization panel, and your QR code updates in real-time.',
+    30→   129→        },
+    31→   130→      },
+    32→   131→      {
+    33→   132→        '@type': 'Question',
+    34→   133→        name: 'What are finder patterns in a QR code?',
+    35→   134→        acceptedAnswer: {
+    36→   135→          '@type': 'Answer',
+    37→   136→          text: 'Finder patterns are the three large squares in the corners of a QR code that help scanners detect and orient the code. You can customize them with 46 different styles including square, rounded, circle, diamond, leaf, and more.',
+    38→   137→        },
+    39→   138→      },
+    40→   139→      {
+    41→   140→        '@type': 'Question',
+    42→   141→        name: 'How to add a logo to a QR code?',
+    43→   142→        acceptedAnswer: {
+    44→   143→          '@type': 'Answer',
+    45→   144→          text: 'Upload a PNG or JPG image up to 5MB in the Logo tab. The tool automatically boosts error correction to Level H for maximum protection and adds a white background behind the logo for better scanning reliability.',
+    46→   145→        },
+    47→   146→      },
+    48→   147→      {
+    49→   148→        '@type': 'Question',
+    50→   149→        name: 'What are QR code frame templates?',
+    51→   150→        acceptedAnswer: {
+    52→   151→          '@type': 'Answer',
+    53→   152→          text: 'Frame templates are decorative borders that wrap around your QR code. There are 25 SVG frame templates including business card frames, label frames, badge frames, and more. You can add custom text, choose fonts from 26 Google Fonts, and customize frame colors.',
+    54→   153→        },
+    55→   154→      },
+    56→   155→      {
+    57→   156→        '@type': 'Question',
+    58→   157→        name: 'How does the scannability score work?',
+    59→   158→        acceptedAnswer: {
+    60→   159→          '@type': 'Answer',
+    61→   160→          text: 'The scannability score checks your customized QR code in real-time and rates it from 0% to 100%. It accounts for dot styles, colors, logo overlay, and other customizations to tell you if the QR code will still scan reliably. A green score means safe to use.',
+    62→   161→        },
+    63→   162→      },
+    64→   163→      {
+    65→   164→        '@type': 'Question',
+    66→   165→        name: 'Can I use custom colors on my QR code?',
+    67→   166→        acceptedAnswer: {
+    68→   167→          '@type': 'Answer',
+    69→   168→          text: 'Yes, you can choose from 30+ color presets or use custom color pickers for any color. The tool supports solid colors and gradients (linear, radial, conic). A contrast check ensures your custom colors keep the QR code scannable.',
+    70→   169→        },
+    71→   170→      },
+    72→   171→      {
+    73→   172→        '@type': 'Question',
+    74→   173→        name: 'What is the smart palette feature?',
+    75→   174→        acceptedAnswer: {
+    76→   175→          '@type': 'Answer',
+    77→   176→          text: 'Smart Palette automatically extracts colors from your uploaded logo and suggests matching QR code color schemes. This ensures your QR code colors stay consistent with your brand identity without manual color picking.',
+    78→   177→        },
+    79→   178→      },
+    80→   179→      {
+    81→   180→        '@type': 'Question',
+    82→   181→        name: 'How to add a gradient to a QR code?',
+    83→   182→        acceptedAnswer: {
+    84→   183→          '@type': 'Answer',
+    85→   184→          text: 'In the Colors section, enable gradient mode and choose from three gradient types: linear, radial, or conic. Pick your start and end colors, adjust the angle, and the QR code foreground applies the gradient in real-time.',
+    86→   185→        },
+    87→   186→      },
+    88→   187→      {
+    89→   188→        '@type': 'Question',
+    90→   189→        name: 'What dot styles are available?',
+    91→   190→        acceptedAnswer: {
+    92→   191→          '@type': 'Answer',
+    93→   192→          text: 'There are 61 dot styles including: square, rounded square, circle, diamond, hexagon, heart, star, cross, plus, triangle, pentagon, octagon, arrow, leaf, teardrop, and many more creative shapes. Each style updates the preview instantly.',
+    94→   193→        },
+    95→   194→      },
+    96→   195→      {
+    97→   196→        '@type': 'Question',
+    98→   197→        name: 'Is QR code customization free?',
+    99→   198→        acceptedAnswer: {
+   100→   199→          '@type': 'Answer',
+   101→   200→          text: 'Yes, every customization feature is completely free forever. All 61 dot styles, 46 finder styles, 25 frame templates, brand templates, color presets, logo upload, and advanced effects — all free with no premium tiers, no sign-up, and no watermarks.',
+   102→   201→        },
+   103→   202→      },
+   104→   203→      {
+   105→   204→        '@type': 'Question',
+   106→   205→        name: 'Does customization affect QR code scanning?',
+   107→   206→        acceptedAnswer: {
+   108→   207→          '@type': 'Answer',
+   109→   208→          text: 'Some customizations can affect scannability. The built-in scannability score (0-100%) tells you in real-time whether your customized QR code will still scan reliably. The tool also auto-boosts error correction to Level H when you add a logo for extra protection.',
+   110→   209→        },
+   111→   210→      },
+   112→   211→      {
+   113→   212→        '@type': 'Question',
+   114→   213→        name: 'How to use brand templates?',
+   115→   214→        acceptedAnswer: {
+   116→   215→          '@type': 'Answer',
+   117→   216→          text: 'Brand templates are pre-designed style combinations you can apply with one click. Choose from templates like Follow Gradient, Linkus Blue, and others. Each template sets dot style, finder style, colors, and effects together for a consistent branded look.',
+   118→   217→        },
+   119→   218→      },
+   120→   219→      {
+   121→   220→        '@type': 'Question',
+   122→   221→        name: 'What export formats are available for customized QR codes?',
+   123→   222→        acceptedAnswer: {
+   124→   223→          '@type': 'Answer',
+   125→   224→          text: 'You can export customized QR codes in 7 formats: PNG, SVG, PDF, JPG, WebP, EPS, and Transparent PNG. You can also download all formats at once as a ZIP file. DPI control from 72 to 600 and scale from 1x to 10x are available for high-resolution output.',
+   126→   225→        },
+   127→   226→      },
+   128→   227→      {
+   129→   228→        '@type': 'Question',
+   130→   229→        name: 'Can I add text to my QR code frame?',
+   131→   230→        acceptedAnswer: {
+   132→   231→          '@type': 'Answer',
+   133→   232→          text: 'Yes, frame templates support custom text including your name, URL, or call-to-action. Circular frames support arc text that curves along the frame. You can choose from 26 Google Fonts and customize the text color and size.',
+   134→   233→        },
+   135→   234→      },
+   136→   235→      {
+   137→   236→        '@type': 'Question',
+   138→   237→        name: 'What is the environment simulator?',
+   139→   238→        acceptedAnswer: {
+   140→   239→          '@type': 'Answer',
+   141→   240→          text: 'The environment simulator shows how your QR code will look in three conditions: Normal lighting, Sunlight (bright/washed out), and Dark Room (low visibility). This helps you verify your custom QR code will scan in real-world conditions.',
+   142→   241→        },
+   143→   242→      },
+   144→   243→      {
+   145→   244→        '@type': 'Question',
+   146→   245→        name: 'How to control dot size and finder scale?',
+   147→   246→        acceptedAnswer: {
+   148→   247→          '@type': 'Answer',
+   149→   248→          text: 'Use the Dot Size Ratio slider to adjust how large each dot appears, the Finder Scale slider to resize the three corner finder patterns, and the Gap Size control to add space between dots. All adjustments update the preview in real-time.',
+   150→   249→        },
+   151→   250→      },
+   152→   251→      {
+   153→   252→        '@type': 'Question',
+   154→   253→        name: 'Can I rotate my QR code?',
+   155→   254→        acceptedAnswer: {
+   156→   255→          '@type': 'Answer',
+   157→   256→          text: 'Yes, you can rotate the QR code by any angle using the rotation control. The preview updates in real-time so you can find the perfect orientation for your design.',
+   158→   257→        },
+   159→   258→      },
+   160→   259→      {
+   161→   260→        '@type': 'Question',
+   162→   261→        name: 'What background patterns are available?',
+   163→   262→        acceptedAnswer: {
+   164→   263→          '@type': 'Answer',
+   165→   264→          text: 'Background patterns include dots, lines, grid, crosshatch, and more. These patterns add a subtle design element behind your QR code without affecting scannability.',
+   166→   265→        },
+   167→   266→      },
+   168→   267→      {
+   169→   268→        '@type': 'Question',
+   170→   269→        name: 'How to export an animated QR code GIF?',
+   171→   270→        acceptedAnswer: {
+   172→   271→          '@type': 'Answer',
+   173→   272→          text: 'The animated GIF export feature creates a rotating or transitioning animation of your customized QR code. This is useful for digital displays, websites, and social media posts where you want an eye-catching animated QR code.',
+   174→   273→        },
+   175→   274→      },
+   176→   275→      {
+   177→   276→        '@type': 'Question',
+   178→   277→        name: 'What print specifications are included?',
+   179→   278→        acceptedAnswer: {
+   180→   279→          '@type': 'Answer',
+   181→   280→          text: 'Print specifications include bleed/trim marks, CMYK color warnings, and safe zone indicators. These ensure your customized QR code prints correctly at professional print shops with proper margins and color accuracy.',
+   182→   281→        },
+   183→   282→      },
+   184→   283→      {
+   185→   284→        '@type': 'Question',
+   186→   285→        name: 'Is my data safe when customizing QR codes?',
+   187→   286→        acceptedAnswer: {
+   188→   287→          '@type': 'Answer',
+   189→   288→          text: 'Yes, all QR code customization happens 100% in your browser. No data is ever uploaded to any server. Your QR code content, logo, colors, and settings never leave your device.',
+   190→   289→        },
+   191→   290→      },
+   192→   291→    ],
+   193→   292→  };
+   194→   293→
+   195→   294→  const softwareSchema = {
+   196→   295→    '@context': 'https://schema.org',
+   197→   296→    '@type': 'SoftwareApplication',
+   198→   297→    name: 'QREndless QR Code Customizer',
+   199→   298→    applicationCategory: 'UtilitiesApplication',
+   200→   299→    operatingSystem: 'Web',
+   201→   300→    offers: {
+   202→   301→      '@type': 'Offer',
+   203→   302→      price: '0',
+   204→   303→      priceCurrency: 'USD',
+   205→   304→    },
+   206→   305→    description:
+   207→   306→      'Free online QR code customizer with 61 dot styles, 46 finder patterns, 25 frame templates, brand templates, logo upload with smart ECC protection, smart palette, gradient support, scannability score, and 7 export formats. 100% browser-based, no sign-up required.',
+   208→   307→    featureList: [
+   209→   308→      '61 dot styles (square, rounded, circle, diamond, hexagon, heart, star, etc.)',
+   210→   309→      '46 finder/eye styles',
+   211→   310→      '25 premium SVG frame templates',
+   212→   311→      'Brand style templates with one-click apply',
+   213→   312→      '30+ color presets + custom color pickers with gradient support',
+   214→   313→      'Logo upload with smart ECC Level H protection',
+   215→   314→      'Smart Palette from Logo (automatic color extraction)',
+   216→   315→      'Scannability Score (0-100%) real-time check',
+   217→   316→      'Environment Simulator (Normal, Sunlight, Dark Room)',
+   218→   317→      'Gradient foreground (linear, radial, conic)',
+   219→   318→      'Background patterns (dots, lines, grid, crosshatch)',
+   220→   319→      'QR code rotation',
+   221→   320→      'Dot size ratio, finder scale, gap size controls',
+   222→   321→      '7 export formats: PNG, SVG, PDF, JPG, WebP, EPS, Transparent PNG',
+   223→   322→      'DPI control (72-600) and scale 1x-10x',
+   224→   323→      'Download All as ZIP',
+   225→   324→      'Animated GIF export',
+   226→   325→      'Print specifications: bleed/trim, CMYK warning, safe zone',
+   227→   326→      '26 Google Fonts for frame text',
+   228→   327→      'Arc text along circular frames',
+   229→   328→      'Undo/Redo history system',
+   230→   329→      'Session auto-save and restore',
+   231→   330→      '100% free with no watermarks',
+   232→   331→      '100% browser-based, no server processing',
+   233→   332→    ],
+   234→   333→  };
+   235→   334→
+   236→   335→  return (
+   237→   336→    <>
+   238→   337→      <script
+   239→   338→        type="application/ld+json"
+   240→   339→        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+   241→   340→      />
+   242→   341→      <script
+   243→   342→        type="application/ld+json"
+   244→   343→        dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareSchema) }}
+   245→   344→      />
+   246→   345→    </>
+   247→   346→  );
+   248→   347→}
+   249→   348→
+   250→   349→// ─── Section 1: How It Works ─────────────────────────────────────────────────
+   251→   350→
+   252→   351→function HowItWorksSection() {
+   253→   352→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+   254→   353→  const steps = [
+   255→   354→    {
+   256→   355→      num: '01',
+   257→   356→      title: 'Choose QR Type',
+   258→   357→      description: 'Pick from 1,469+ QR types across 38 categories. Search by keyword or browse by industry to find the exact type you need.',
+   259→   358→      icon: Search,
+   260→   359→      details: ['1,469+ QR types', '38 industry categories', 'Instant keyword search', 'Popular type shortcuts'],
+   261→   360→    },
+   262→   361→    {
+   263→   362→      num: '02',
+   264→   363→      title: 'Enter Your Data',
+   265→   364→      description: 'Fill smart forms with validation and sensible defaults for every QR type. Forms auto-complete and validate in real-time.',
+   266→   365→      icon: Type,
+   267→   366→      details: ['Custom form per type', 'Real-time validation', 'Smart defaults (WPA2, https://)', 'Section grouping'],
+   268→   367→    },
+   269→   368→    {
+   270→   369→      num: '03',
+   271→   370→      title: 'Customize Style',
+   272→   371→      description: 'Apply dot styles, finder patterns, colors, logos, frames, and effects. Choose from 61 dot styles, 46 finder styles, 25 frames, and brand templates.',
+   273→   372→      icon: Paintbrush,
+   274→   373→      details: ['61 dot styles', '46 finder patterns', '25 frame templates', 'Brand templates & effects'],
+   275→   374→    },
+   276→   375→    {
+   277→   376→      num: '04',
+   278→   377→      title: 'Download & Share',
+   279→   378→      description: 'Export in 7 formats with DPI and scale control. Copy in 5 modes, share anywhere, or download all formats as ZIP.',
+   280→   379→      icon: Download,
+   281→   380→      details: ['7 export formats', '5 copy modes', 'Download All as ZIP', 'DPI 72-600, Scale 1x-10x'],
+   282→   381→    },
+   283→   382→  ];
+   284→   383→
+   285→   384→  return (
+   286→   385→    <SectionWrapper className="bg-background" id="how-it-works">
+   287→   386→      <SectionHeader
+   288→   387→        badge="How It Works"
+   289→   388→        title="Customize Your QR Code in 4 Simple Steps"
+   290→   389→        description="From choosing a type to downloading your fully customized QR code — the entire process takes under a minute."
+   291→   390→      />
+   292→   391→      <motion.div
+   293→   392→        variants={staggerContainer}
+   294→   393→        initial="visible"
+   295→   394→        whileInView="visible"
+   296→   395→        viewport={vp}
+   297→   396→        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-4"
+   298→   397→      >
+   299→   398→        {steps.map((step, idx) => {
+   300→   399→          const Icon = step.icon;
+   301→   400→          return (
+   302→   401→            <motion.div key={step.num} variants={staggerChild} className="relative">
+   303→   402→              {idx < steps.length - 1 && (
+   304→   403→                <div className="hidden lg:block absolute top-10 left-[calc(100%)] w-4 h-px bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to dark:from-primary-gradient-from dark:to-primary-gradient-to" />
+   305→   404→              )}
+   306→   405→              <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
+   307→   406→                <CardContent className="p-6 flex flex-col items-start gap-4">
+   308→   407→                  <div className="flex items-center gap-3 w-full">
+   309→   408→                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-primary-gradient-from to-primary-gradient-to text-white font-bold text-sm shrink-0 shadow-md">
+   310→   409→                      {step.num}
+   311→   410→                    </div>
+   312→   411→                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary-gradient-from/10 to-primary-gradient-to/10 dark:from-primary-gradient-from/20 dark:to-primary-gradient-to/20 shrink-0">
+   313→   412→                      <Icon className="h-5 w-5 text-primary dark:text-foreground" />
+   314→   413→                    </div>
+   315→   414→                  </div>
+   316→   415→                  <h3 className="text-base font-semibold text-foreground leading-snug">
+   317→   416→                    {step.title}
+   318→   417→                  </h3>
+   319→   418→                  <p className="text-sm text-muted-foreground leading-relaxed">
+   320→   419→                    {step.description}
+   321→   420→                  </p>
+   322→   421→                  <ul className="space-y-1.5 w-full">
+   323→   422→                    {step.details.map((detail) => (
+   324→   423→                      <li key={detail} className="flex items-center gap-2 text-sm text-muted-foreground">
+   325→   424→                        <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" />
+   326→   425→                        {detail}
+   327→   426→                      </li>
+   328→   427→                    ))}
+   329→   428→                  </ul>
+   330→   429→                </CardContent>
+   331→   430→              </Card>
+   332→   431→            </motion.div>
+   333→   432→          );
+   334→   433→        })}
+   335→   434→      </motion.div>
+   336→   435→    </SectionWrapper>
+   337→   436→  );
+   338→   437→}
+   339→   438→
+   340→   439→// ─── Section 2: Style Customization ──────────────────────────────────────────
+   341→   440→
+   342→   441→function StyleCustomizationSection() {
+   343→   442→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+   344→   443→  const featureVp = vp;
+   345→   444→  const features = [
+   346→   445→    {
+   347→   446→      icon: Square,
+   348→   447→      title: '61 Dot Styles — Shape Every Pixel',
+   349→   448→      description:
+   350→   449→        'Transform the data modules of your QR code from plain squares into creative shapes. Each dot style changes how individual data pixels appear while keeping the QR code scannable.',
+   351→   450→      details: [
+   352→   451→        'Classic: square, rounded square, circle',
+   353→   452→        'Geometric: diamond, hexagon, octagon, pentagon',
+   354→   453→        'Creative: heart, star, cross, plus, arrow',
+   355→   454→        'Organic: leaf, teardrop, flower, petal',
+   356→   455→        'Decorative: dot-in-square, rounded-diamond, star-rounded',
+   357→   456→        'Real-time preview updates as you pick styles',
+   358→   457→      ],
+   359→   458→      color: 'from-primary-gradient-from to-primary-gradient-to',
+   360→   459→      lightBg: 'from-primary-gradient-from/10 to-primary-gradient-to/10',
+   361→   460→      darkBg: 'from-primary-gradient-from/20 to-primary-gradient-to/20',
+   362→   461→      badges: ['61 Styles', 'Real-Time', 'Scannable'],
+   363→   462→    },
+   364→   463→    {
+   365→   464→      icon: CircleDot,
+   366→   465→      title: '46 Finder/Eye Styles — Frame the Corners',
+   367→   466→      description:
+   368→   467→        'Customize the three corner finder patterns that scanners use to detect your QR code. Choose from 46 eye styles to give your QR code a distinctive look while maintaining scan reliability.',
+   369→   468→      details: [
+   370→   469→        'Basic: square, rounded, circle, diamond',
+   371→   470→        'Stylized: leaf, eye, frame-rounded, dot-frame',
+   372→   471→        'Decorative: star-finder, heart-finder, hexagon-frame',
+   373→   472→        'Inner/outer style mixing — different inner and outer shapes',
+   374→   473→        'Finder scale slider to resize patterns proportionally',
+   375→   474→        'Automatic scannability check with every style change',
+   376→   475→      ],
+   377→   476→      color: 'bg-primary',
+   378→   477→      lightBg: 'from-primary/10',
+   379→   478→      darkBg: 'from-primary/20',
+   380→   479→      badges: ['46 Styles', 'Mix & Match', 'Auto Check'],
+   381→   480→    },
+   382→   481→    {
+   383→   482→      icon: Frame,
+   384→   483→      title: '25 Premium Frame Templates',
+   385→   484→      description:
+   386→   485→        'Wrap your QR code in professional SVG frame templates designed for business cards, product labels, event badges, and more. Add custom text with 26 Google Fonts.',
+   387→   486→      details: [
+   388→   487→        'Business card frames with contact info layout',
+   389→   488→        'Product label frames for packaging and tags',
+   390→   489→        'Event badge frames with name and title fields',
+   391→   490→        'Circular frames with arc text along the border',
+   392→   491→        'Minimal border frames for clean designs',
+   393→   492→        'Custom frame text: name, URL, call-to-action',
+   394→   493→      ],
+   395→   494→      color: 'bg-primary',
+   396→   495→      lightBg: 'from-primary/10',
+   397→   496→      darkBg: 'from-primary/20',
+   398→   497→      badges: ['25 Templates', 'SVG Frames', 'Arc Text'],
+   399→   498→    },
+   400→   499→    {
+   401→   500→      icon: Palette,
+   402→   501→      title: '30+ Color Presets + Custom Pickers + Gradients',
+   403→   502→      description:
+   404→   503→        'Choose from 30+ curated color presets or create your own with custom color pickers. Support for solid colors and gradient fills (linear, radial, conic) for eye-catching QR codes.',
+   405→   504→      details: [
+   406→   505→        '30+ presets: Classic, Dark, Ocean, Forest, Sunset, Neon, and more',
+   407→   506→        'Custom hex color pickers for foreground and background',
+   408→   507→        'Gradient support: linear, radial, and conic types',
+   409→   508→        'Smart Palette from Logo — auto-extract brand colors',
+   410→   509→        'Automatic contrast check for scannability',
+   411→   510→        'One-click Reset button to restore defaults',
+   412→   511→      ],
+   413→   512→      color: 'from-primary-gradient-from to-primary-gradient-to',
+   414→   513→      lightBg: 'from-primary-gradient-from/10 to-primary-gradient-to/10',
+   415→   514→      darkBg: 'from-primary-gradient-from/20 to-primary-gradient-to/20',
+   416→   515→      badges: ['30+ Presets', 'Gradients', 'Smart Palette'],
+   417→   516→    },
+   418→   517→    {
+   419→   518→      icon: ImagePlus,
+   420→   519→      title: 'Logo Upload with Smart ECC Protection',
+   421→   520→      description:
+   422→   521→        'Add your brand logo to the center of any QR code. The tool automatically boosts error correction to Level H (30% recovery) to ensure the QR code remains scannable even with a logo overlay.',
+   423→   522→      details: [
+   424→   523→        'Upload PNG or JPG images up to 5MB',
+   425→   524→        'Automatic ECC Level H boost when logo is added',
+   426→   525→        'Logo size slider from 10% to 35% of QR code area',
+   427→   526→        'White background behind logo for contrast',
+   428→   527→        'Smart Palette extracts colors from uploaded logo',
+   429→   528→        'One-click logo removal to restore original',
+   430→   529→      ],
+   431→   530→      color: 'from-primary-gradient-from to-primary-gradient-to',
+   432→   531→      lightBg: 'from-primary-gradient-from/10 to-primary-gradient-to/10',
+   433→   532→      darkBg: 'from-primary-gradient-from/20 to-primary-gradient-to/20',
+   434→   533→      badges: ['5MB Upload', 'ECC H Auto', 'Smart Palette'],
+   435→   534→    },
+   436→   535→    {
+   437→   536→      icon: Sparkles,
+   438→   537→      title: 'Brand Style Templates — One-Click Apply',
+   439→   538→      description:
+   440→   539→        'Pre-designed style templates like Follow Gradient, Linkus Blue, and more. Apply a complete branded look with one click — dot style, finder style, colors, and effects all set together.',
+   441→   540→      details: [
+   442→   541→        'Follow Gradient — smooth gradient color transitions',
+   443→   542→        'Linkus Blue — professional blue-themed style',
+   444→   543→        'Multiple templates for different brand vibes',
+   445→   544→        'One-click apply: dots, finders, colors, effects',
+   446→   545→        'Easy to modify after applying — full control remains',
+   447→   546→        'Consistent branding across all your QR codes',
+   448→   547→      ],
+   449→   548→      color: 'bg-primary',
+   450→   549→      lightBg: 'from-primary/10',
+   451→   550→      darkBg: 'from-primary/20',
+   452→   551→      badges: ['One-Click', 'Full Style', 'Consistent'],
+   453→   552→    },
+   454→   553→  ];
+   455→   554→
+   456→   555→  return (
+   457→   556→    <SectionWrapper className="bg-muted/30" id="style-customization">
+   458→   557→      <SectionHeader
+   459→   558→        badge="Style Customization"
+   460→   559→        title="Make Your QR Code Uniquely Yours"
+   461→   560→        description="61 dot styles, 46 finder patterns, 25 frames, brand templates, colors, and logo — every detail is customizable."
+   462→   561→        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   463→   562→      />
+   464→   563→      <div className="space-y-12 sm:space-y-16">
+   465→   564→        {features.map((feature, idx) => {
+   466→   565→          const Icon = feature.icon;
+   467→   566→          const isEven = idx % 2 === 0;
+   468→   567→          return (
+   469→   568→            <motion.div
+   470→   569→              key={feature.title}
+   471→   570→              initial="visible"
+   472→   571→              whileInView="visible"
+   473→   572→              viewport={vp}
+   474→   573→              variants={fadeUp}
+   475→   574→              className={`flex flex-col ${isEven ? 'lg:flex-row' : 'lg:flex-row-reverse'} gap-6 lg:gap-10 items-center`}
+   476→   575→            >
+   477→   576→              {/* Text Side */}
+   478→   577→              <div className="flex-1 space-y-4">
+   479→   578→                <div className="flex items-center gap-3">
+   480→   579→                  <div className={`flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br ${feature.lightBg} dark:bg-gradient-to-br ${feature.darkBg} shrink-0`}>
+   481→   580→                    <Icon className="h-5 w-5 text-primary dark:text-foreground" />
+   482→   581→                  </div>
+   483→   582→                  <h3 className="text-lg sm:text-xl font-bold text-foreground">
+   484→   583→                    {feature.title}
+   485→   584→                  </h3>
+   486→   585→                </div>
+   487→   586→                <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+   488→   587→                  {feature.description}
+   489→   588→                </p>
+   490→   589→                <ul className="space-y-2">
+   491→   590→                  {feature.details.map((detail) => (
+   492→   591→                    <li key={detail} className="flex items-start gap-2 text-sm text-muted-foreground">
+   493→   592→                      <CheckCircle2 className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+   494→   593→                      <span>{detail}</span>
+   495→   594→                    </li>
+   496→   595→                  ))}
+   497→   596→                </ul>
+   498→   597→                <Badge
+   499→   598→                  variant="outline"
+   500→   599→                  className="mt-2 border-primary/20 dark:border-primary/30 bg-primary/10 dark:bg-primary/15 text-primary dark:text-foreground text-xs font-medium"
+   501→   600→                >
+   502→   601→                  <CheckCircle2 className="h-3 w-3 mr-1" />
+   503→   602→                  100% Free — No Premium Unlock Needed
+   504→   603→                </Badge>
+   505→   604→              </div>
+   506→   605→              {/* Visual Card Side */}
+   507→   606→              <div className="flex-1 w-full max-w-md">
+   508→   607→                <Card className="border-0 shadow-lg bg-gradient-to-br from-card to-muted/30">
+   509→   608→                  <CardContent className="p-8 flex flex-col items-center gap-5 text-center">
+   510→   609→                    <div className={`flex h-16 w-16 items-center justify-center rounded-2xl ${feature.color} shadow-lg`}>
+   511→   610→                      <Icon className="h-8 w-8 text-primary-foreground" />
+   512→   611→                    </div>
+   513→   612→                    <h4 className="text-lg font-bold text-foreground">{feature.title.split('—')[0].trim()}</h4>
+   514→   613→                    <div className="flex flex-wrap justify-center gap-2">
+   515→   614→                      {feature.badges.map((badge) => (
+   516→   615→                        <Badge
+   517→   616→                          key={badge}
+   518→   617→                          variant="secondary"
+   519→   618→                          className="text-xs font-medium"
+   520→   619→                        >
+   521→   620→                          {badge}
+   522→   621→                        </Badge>
+   523→   622→                      ))}
+   524→   623→                    </div>
+   525→   624→                    <div className="w-full h-1 rounded-full bg-gradient-to-r from-muted via-muted-foreground/20 to-muted" />
+   526→   625→                    <p className="text-xs text-muted-foreground">
+   527→   626→                      Fully customizable — no restrictions, no paywalls
+   528→   627→                    </p>
+   529→   628→                  </CardContent>
+   530→   629→                </Card>
+   531→   630→              </div>
+   532→   631→            </motion.div>
+   533→   632→          );
+   534→   633→        })}
+   535→   634→      </div>
+   536→   635→    </SectionWrapper>
+   537→   636→  );
+   538→   637→}
+   539→   638→
+   540→   639→// ─── Section 3: Advanced Effects ─────────────────────────────────────────────
+   541→   640→
+   542→   641→function AdvancedEffectsSection() {
+   543→   642→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+   544→   643→  const cards = [
+   545→   644→    {
+   546→   645→      icon: ScanLine,
+   547→   646→      title: 'Scannability Score (0-100%)',
+   548→   647→      description: 'Real-time check that rates whether your customized QR code will still scan reliably. Color indicator: green (safe), amber (caution), red (may not scan). Adjust styles until you get a safe score.',
+   549→   648→    },
+   550→   649→    {
+   551→   650→      icon: Sliders,
+   552→   651→      title: 'Dot Size Ratio & Finder Scale',
+   553→   652→      description: 'Fine-tune how large each data dot appears with the dot size ratio slider. Resize the three corner finder patterns independently with the finder scale control. Every adjustment updates the preview instantly.',
+   554→   653→    },
+   555→   654→    {
+   556→   655→      icon: Grid3X3,
+   557→   656→      title: 'Background Patterns',
+   558→   657→      description: 'Add subtle design patterns behind your QR code: dots, lines, grid, crosshatch, and more. Patterns add visual interest without interfering with QR code scanning.',
+   559→   658→    },
+   560→   659→    {
+   561→   660→      icon: Paintbrush,
+   562→   661→      title: 'Gradient Foreground',
+   563→   662→      description: 'Apply gradient fills to QR code dots with three modes: linear (straight transition), radial (circular from center), and conic (sweeping angle). Pick start and end colors for eye-catching effects.',
+   564→   663→    },
+   565→   664→    {
+   566→   665→      icon: SunMedium,
+   567→   666→      title: 'Environment Simulator',
+   568→   667→      description: 'Preview your QR code in three real-world conditions: Normal lighting, Sunlight (bright/washed out), and Dark Room (low visibility). Verify your custom design works everywhere.',
+   569→   668→    },
+   570→   669→    {
+   571→   670→      icon: RotateCw,
+   572→   671→      title: 'QR Code Rotation',
+   573→   672→      description: 'Rotate the entire QR code by any angle for creative layouts. The preview updates in real-time so you can find the perfect orientation for your design project.',
+   574→   673→    },
+   575→   674→  ];
+   576→   675→
+   577→   676→  return (
+   578→   677→    <SectionWrapper className="bg-background" id="advanced-effects">
+   579→   678→      <SectionHeader
+   580→   679→        badge="Advanced Effects"
+   581→   680→        title="Fine-Tune Every Visual Detail"
+   582→   681→        description="Scannability score, environment simulation, gradients, patterns, and precise controls — all updating in real-time."
+   583→   682→        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   584→   683→      />
+   585→   684→      <motion.div
+   586→   685→        variants={staggerContainer}
+   587→   686→        initial="visible"
+   588→   687→        whileInView="visible"
+   589→   688→        viewport={vp}
+   590→   689→        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
+   591→   690→      >
+   592→   691→        {cards.map((card) => {
+   593→   692→          const Icon = card.icon;
+   594→   693→          return (
+   595→   694→            <motion.div key={card.title} variants={staggerChild}>
+   596→   695→              <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
+   597→   696→                <CardContent className="p-6 space-y-4">
+   598→   697→                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/20">
+   599→   698→                    <Icon className="h-6 w-6 text-primary" />
+   600→   699→                  </div>
+   601→   700→                  <h3 className="text-base font-semibold text-foreground">{card.title}</h3>
+   602→   701→                  <p className="text-sm text-muted-foreground leading-relaxed">{card.description}</p>
+   603→   702→                </CardContent>
+   604→   703→              </Card>
+   605→   704→            </motion.div>
+   606→   705→          );
+   607→   706→        })}
+   608→   707→      </motion.div>
+   609→   708→    </SectionWrapper>
+   610→   709→  );
+   611→   710→}
+   612→   711→
+   613→   712→// ─── Section 4: Live Preview & Validation ────────────────────────────────────
+   614→   713→
+   615→   714→function LivePreviewSection() {
+   616→   715→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+   617→   716→  const cards = [
+   618→   717→    {
+   619→   718→      icon: Eye,
+   620→   719→      title: 'Real-Time Preview',
+   621→   720→      description: 'See your QR code update instantly as you change dot styles, finder patterns, colors, logo, or any setting. No waiting, no refresh — every customization appears immediately.',
+   622→   721→    },
+   623→   722→    {
+   624→   723→      icon: Gauge,
+   625→   724→      title: 'Scannability Score with Color Indicator',
+   626→   725→      description: 'A 0-100% score with green/amber/red indicator tells you at a glance if your customized QR code will scan reliably. No guessing — the score updates with every style change.',
+   627→   726→    },
+   628→   727→    {
+   629→   728→      icon: BadgeCheck,
+   630→   729→      title: 'Three-State Data Validation',
+   631→   730→      description: 'Real-time data capacity check: Valid (green — safe to use), Near Capacity (amber — close to limit), and Invalid (red — exceeds capacity). Always know your data status.',
+   632→   731→    },
+   633→   732→    {
+   634→   733→      icon: Shield,
+   635→   734→      title: 'Color Contrast Check',
+   636→   735→      description: 'WCAG-compliant contrast validation ensures your foreground and background colors produce a readable QR code. Custom colors are checked automatically for scannability.',
+   637→   736→    },
+   638→   737→    {
+   639→   738→      icon: SunMedium,
+   640→   739→      title: 'Environment Simulation Preview',
+   641→   740→      description: 'Preview how your customized QR code looks in Normal, Sunlight, and Dark Room conditions. Catch visibility issues before printing or publishing.',
+   642→   741→    },
+   643→   742→    {
+   644→   743→      icon: Settings,
+   645→   744→      title: '4 Error Correction Levels',
+   646→   745→      description: 'Choose from L (7% recovery), M (15%), Q (25%), or H (30%). The tool auto-suggests Level H when you add a logo for maximum protection against damage and overlays.',
+   647→   746→    },
+   648→   747→  ];
+   649→   748→
+   650→   749→  return (
+   651→   750→    <SectionWrapper className="bg-muted/30" id="live-preview">
+   652→   751→      <SectionHeader
+   653→   752→        badge="Live Preview"
+   654→   753→        title="See Your Customizations Come to Life"
+   655→   754→        description="Real-time preview, scannability scoring, and multi-condition validation — everything updates as you customize."
+   656→   755→        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   657→   756→      />
+   658→   757→      <motion.div
+   659→   758→        variants={staggerContainer}
+   660→   759→        initial="visible"
+   661→   760→        whileInView="visible"
+   662→   761→        viewport={vp}
+   663→   762→        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
+   664→   763→      >
+   665→   764→        {cards.map((card) => {
+   666→   765→          const Icon = card.icon;
+   667→   766→          return (
+   668→   767→            <motion.div key={card.title} variants={staggerChild}>
+   669→   768→              <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
+   670→   769→                <CardContent className="p-6 space-y-4">
+   671→   770→                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/15">
+   672→   771→                    <Icon className="h-6 w-6 text-primary dark:text-foreground" />
+   673→   772→                  </div>
+   674→   773→                  <h3 className="text-base font-semibold text-foreground">{card.title}</h3>
+   675→   774→                  <p className="text-sm text-muted-foreground leading-relaxed">{card.description}</p>
+   676→   775→                </CardContent>
+   677→   776→              </Card>
+   678→   777→            </motion.div>
+   679→   778→          );
+   680→   779→        })}
+   681→   780→      </motion.div>
+   682→   781→    </SectionWrapper>
+   683→   782→  );
+   684→   783→}
+   685→   784→
+   686→   785→// ─── Section 5: Brand Templates ──────────────────────────────────────────────
+   687→   786→
+   688→   787→function BrandTemplatesSection() {
+   689→   788→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+   690→   789→  const cards = [
+   691→   790→    {
+   692→   791→      icon: Sparkles,
+   693→   792→      title: 'Pre-Designed Brand Looks',
+   694→   793→      description: 'Choose from templates like Follow Gradient (smooth color transitions), Linkus Blue (professional blue theme), and more. Each template sets dot style, finder style, colors, and effects together.',
+   695→   794→    },
+   696→   795→    {
+   697→   796→      icon: Zap,
+   698→   797→      title: 'One-Click Apply Full Style',
+   699→   798→      description: 'Apply an entire branded style with one click — no need to adjust each setting individually. Dot shape, finder pattern, color scheme, and visual effects all change at once.',
+   700→   799→    },
+   701→   800→    {
+   702→   801→      icon: ImagePlus,
+   703→   802→      title: 'Smart Palette from Logo',
+   704→   803→      description: 'Upload your brand logo and Smart Palette automatically extracts its colors to suggest matching QR code color schemes. Your QR code colors stay consistent with your brand identity.',
+   705→   804→    },
+   706→   805→    {
+   707→   806→      icon: Layers,
+   708→   807→      title: 'Consistent Branding Across QR Codes',
+   709→   808→      description: 'Use the same brand template for all your QR codes to maintain a consistent visual identity. Every QR code you create looks like it belongs to your brand.',
+   710→   809→    },
+   711→   810→    {
+   712→   811→      icon: Paintbrush,
+   713→   812→      title: 'Easy to Modify After Applying',
+   714→   813→      description: 'Brand templates set a starting point — you keep full control. Change any individual element after applying a template: swap dot styles, adjust colors, or tweak effects.',
+   715→   814→    },
+   716→   815→    {
+   717→   816→      icon: Lock,
+   718→   817→      title: 'No Sign-Up or Brand Lock-In',
+   719→   818→      description: 'All brand templates are free to use with no account required. Switch between templates freely, mix elements from different templates, and create your own unique style.',
+   720→   819→    },
+   721→   820→  ];
+   722→   821→
+   723→   822→  return (
+   724→   823→    <SectionWrapper className="bg-background" id="brand-templates">
+   725→   824→      <SectionHeader
+   726→   825→        badge="Brand Templates"
+   727→   826→        title="Professional Looks in One Click"
+   728→   827→        description="Pre-designed style templates for consistent branding. Apply a complete look instantly, then fine-tune to perfection."
+   729→   828→        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   730→   829→      />
+   731→   830→      <motion.div
+   732→   831→        variants={staggerContainer}
+   733→   832→        initial="visible"
+   734→   833→        whileInView="visible"
+   735→   834→        viewport={vp}
+   736→   835→        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
+   737→   836→      >
+   738→   837→        {cards.map((card) => {
+   739→   838→          const Icon = card.icon;
+   740→   839→          return (
+   741→   840→            <motion.div key={card.title} variants={staggerChild}>
+   742→   841→              <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
+   743→   842→                <CardContent className="p-6 space-y-4">
+   744→   843→                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/15">
+   745→   844→                    <Icon className="h-6 w-6 text-primary dark:text-foreground" />
+   746→   845→                  </div>
+   747→   846→                  <h3 className="text-base font-semibold text-foreground">{card.title}</h3>
+   748→   847→                  <p className="text-sm text-muted-foreground leading-relaxed">{card.description}</p>
+   749→   848→                </CardContent>
+   750→   849→              </Card>
+   751→   850→            </motion.div>
+   752→   851→          );
+   753→   852→        })}
+   754→   853→      </motion.div>
+   755→   854→    </SectionWrapper>
+   756→   855→  );
+   757→   856→}
+   758→   857→
+   759→   858→// ─── Section 6: Frame System ─────────────────────────────────────────────────
+   760→   859→
+   761→   860→function FrameSystemSection() {
+   762→   861→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+   763→   862→  const cards = [
+   764→   863→    {
+   765→   864→      icon: Frame,
+   766→   865→      title: '25 SVG Frame Templates',
+   767→   866→      description: 'Professional vector frames that wrap around your QR code: business card layouts, product labels, event badges, promotional banners, and more. All rendered as crisp SVG — no blur at any size.',
+   768→   867→    },
+   769→   868→    {
+   770→   869→      icon: Type,
+   771→   870→      title: 'Custom Frame Text',
+   772→   871→      description: 'Add your name, URL, call-to-action, or any text to frame templates. Text areas are pre-positioned for optimal readability and visual balance.',
+   773→   872→    },
+   774→   873→    {
+   775→   874→      icon: PenTool,
+   776→   875→      title: 'Arc Text Along Circular Frames',
+   777→   876→      description: 'Circular and badge frames support arc text that curves along the frame border. Perfect for logos, seals, and official-looking QR code badges.',
+   778→   877→    },
+   779→   878→    {
+   780→   879→      icon: Sparkles,
+   781→   880→      title: '26 Google Fonts Integration',
+   782→   881→      description: 'Choose from 26 web-optimized Google Fonts for frame text. Professional typography options without needing to install any fonts locally.',
+   783→   882→    },
+   784→   883→    {
+   785→   884→      icon: Palette,
+   786→   885→      title: 'Frame Color Customization',
+   787→   886→      description: 'Change frame background color, border color, and text color independently. Match your brand colors or create contrast for maximum visibility.',
+   788→   887→    },
+   789→   888→    {
+   790→   889→      icon: Sliders,
+   791→   890→      title: 'Frame Text Size Control',
+   792→   891→      description: 'Adjust frame text size with a slider for perfect fit. Letter spacing control for arc text ensures even distribution along curved paths.',
+   793→   892→    },
+   794→   893→  ];
+   795→   894→
+   796→   895→  return (
+   797→   896→    <SectionWrapper className="bg-muted/30" id="frame-system">
+   798→   897→      <SectionHeader
+   799→   898→        badge="Frame System"
+   800→   899→        title="Professional Frames for Every Use"
+   801→   900→        description="25 SVG templates with custom text, Google Fonts, and arc text — turn your QR code into a complete branded piece."
+   802→   901→        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   803→   902→      />
+   804→   903→      <motion.div
+   805→   904→        variants={staggerContainer}
+   806→   905→        initial="visible"
+   807→   906→        whileInView="visible"
+   808→   907→        viewport={vp}
+   809→   908→        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
+   810→   909→      >
+   811→   910→        {cards.map((card) => {
+   812→   911→          const Icon = card.icon;
+   813→   912→          return (
+   814→   913→            <motion.div key={card.title} variants={staggerChild}>
+   815→   914→              <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
+   816→   915→                <CardContent className="p-6 space-y-4">
+   817→   916→                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/20">
+   818→   917→                    <Icon className="h-6 w-6 text-primary" />
+   819→   918→                  </div>
+   820→   919→                  <h3 className="text-base font-semibold text-foreground">{card.title}</h3>
+   821→   920→                  <p className="text-sm text-muted-foreground leading-relaxed">{card.description}</p>
+   822→   921→                </CardContent>
+   823→   922→              </Card>
+   824→   923→            </motion.div>
+   825→   924→          );
+   826→   925→        })}
+   827→   926→      </motion.div>
+   828→   927→    </SectionWrapper>
+   829→   928→  );
+   830→   929→}
+   831→   930→
+   832→   931→// ─── Section 7: Export Options ───────────────────────────────────────────────
+   833→   932→
+   834→   933→function ExportOptionsSection() {
+   835→   934→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+   836→   935→  const features = [
+   837→   936→    {
+   838→   937→      icon: FileDown,
+   839→   938→      title: '7 Export Formats',
+   840→   939→      description: 'Export your customized QR code in any format you need — from web-ready PNG and SVG to print-ready PDF and EPS.',
+   841→   940→      details: [
+   842→   941→        'PNG — Universal raster, lossless quality',
+   843→   942→        'SVG — Scalable vector, infinite resolution',
+   844→   943→        'PDF — A4 page at up to 600DPI, print-ready',
+   845→   944→        'JPG — Compressed for email and web',
+   846→   945→        'WebP — 30% smaller than PNG, modern format',
+   847→   946→        'EPS — Professional print and signage',
+   848→   947→        'Transparent PNG — No background, overlay-ready',
+   849→   948→      ],
+   850→   949→      color: 'from-primary-gradient-from to-primary-gradient-to',
+   851→   950→      lightBg: 'from-primary-gradient-from/10 to-primary-gradient-to/10',
+   852→   951→      darkBg: 'from-primary-gradient-from/20 to-primary-gradient-to/20',
+   853→   952→      badges: ['7 Formats', 'ZIP Download', '300DPI+'],
+   854→   953→    },
+   855→   954→    {
+   856→   955→      icon: Ruler,
+   857→   956→      title: 'DPI Control (72-600) & Scale 1x-10x',
+   858→   957→      description: 'Set DPI from 72 (screen) to 600 (high-quality print). Scale from 1x to 10x for ultra-high resolution output up to 3840px and beyond.',
+   859→   958→      details: [
+   860→   959→        'DPI range: 72 (web) to 600 (professional print)',
+   861→   960→        'Scale 1x to 10x for ultra-high resolution',
+   862→   961→        'Automatic pixel dimension calculation from DPI + scale',
+   863→   962→        'Size presets for common print dimensions',
+   864→   963→        'Transparent background option at any DPI/scale',
+   865→   964→        'Anti-alias toggle for crisp edges',
+   866→   965→      ],
+   867→   966→      color: 'bg-primary',
+   868→   967→      lightBg: 'from-primary/10',
+   869→   968→      darkBg: 'from-primary/20',
+   870→   969→      badges: ['72-600 DPI', '1x-10x Scale', 'Ultra HD'],
+   871→   970→    },
+   872→   971→    {
+   873→   972→      icon: Download,
+   874→   973→      title: 'Download All as ZIP + Print Specs',
+   875→   974→      description: 'Download all 7 formats in a single ZIP file. Print specifications include bleed/trim marks, CMYK warnings, and safe zone indicators for professional printing.',
+   876→   975→      details: [
+   877→   976→        'Download All as ZIP — all 7 formats in one click',
+   878→   977→        'Print specs: bleed area and trim marks',
+   879→   978→        'CMYK color warning for non-printable colors',
+   880→   979→        'Safe zone indicator to keep QR code clear of edges',
+   881→   980→        'Animated GIF export for digital displays',
+   882→   981→        'Custom filename with type prefix and date stamp',
+   883→   982→      ],
+   884→   983→      color: 'bg-primary',
+   885→   984→      lightBg: 'from-primary/10',
+   886→   985→      darkBg: 'from-primary/20',
+   887→   986→      badges: ['ZIP Download', 'Print Specs', 'GIF Export'],
+   888→   987→    },
+   889→   988→  ];
+   890→   989→
+   891→   990→  return (
+   892→   991→    <SectionWrapper className="bg-background" id="export-options">
+   893→   992→      <SectionHeader
+   894→   993→        badge="Export Options"
+   895→   994→        title="Professional Output for Every Need"
+   896→   995→        description="7 formats, DPI control, scale up to 10x, print specifications, and animated GIF — export your customized QR code perfectly."
+   897→   996→        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   898→   997→      />
+   899→   998→      <div className="space-y-12 sm:space-y-16">
+   900→   999→        {features.map((feature, idx) => {
+   901→  1000→          const Icon = feature.icon;
+   902→  1001→          const isEven = idx % 2 === 0;
+   903→  1002→          return (
+   904→  1003→            <motion.div
+   905→  1004→              key={feature.title}
+   906→  1005→              initial="visible"
+   907→  1006→              whileInView="visible"
+   908→  1007→              viewport={vp}
+   909→  1008→              variants={fadeUp}
+   910→  1009→              className={`flex flex-col ${isEven ? 'lg:flex-row' : 'lg:flex-row-reverse'} gap-6 lg:gap-10 items-center`}
+   911→  1010→            >
+   912→  1011→              {/* Text Side */}
+   913→  1012→              <div className="flex-1 space-y-4">
+   914→  1013→                <div className="flex items-center gap-3">
+   915→  1014→                  <div className={`flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br ${feature.lightBg} dark:bg-gradient-to-br ${feature.darkBg} shrink-0`}>
+   916→  1015→                    <Icon className="h-5 w-5 text-primary dark:text-foreground" />
+   917→  1016→                  </div>
+   918→  1017→                  <h3 className="text-lg sm:text-xl font-bold text-foreground">
+   919→  1018→                    {feature.title}
+   920→  1019→                  </h3>
+   921→  1020→                </div>
+   922→  1021→                <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+   923→  1022→                  {feature.description}
+   924→  1023→                </p>
+   925→  1024→                <ul className="space-y-2">
+   926→  1025→                  {feature.details.map((detail) => (
+   927→  1026→                    <li key={detail} className="flex items-start gap-2 text-sm text-muted-foreground">
+   928→  1027→                      <CheckCircle2 className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+   929→  1028→                      <span>{detail}</span>
+   930→  1029→                    </li>
+   931→  1030→                  ))}
+   932→  1031→                </ul>
+   933→  1032→                <Badge
+   934→  1033→                  variant="outline"
+   935→  1034→                  className="mt-2 border-primary/20 dark:border-primary/30 bg-primary/10 dark:bg-primary/15 text-primary dark:text-foreground text-xs font-medium"
+   936→  1035→                >
+   937→  1036→                  <CheckCircle2 className="h-3 w-3 mr-1" />
+   938→  1037→                  100% Free — No Premium Unlock Needed
+   939→  1038→                </Badge>
+   940→  1039→              </div>
+   941→  1040→              {/* Visual Card Side */}
+   942→  1041→              <div className="flex-1 w-full max-w-md">
+   943→  1042→                <Card className="border-0 shadow-lg bg-gradient-to-br from-card to-muted/30">
+   944→  1043→                  <CardContent className="p-8 flex flex-col items-center gap-5 text-center">
+   945→  1044→                    <div className={`flex h-16 w-16 items-center justify-center rounded-2xl ${feature.color} shadow-lg`}>
+   946→  1045→                      <Icon className="h-8 w-8 text-primary-foreground" />
+   947→  1046→                    </div>
+   948→  1047→                    <h4 className="text-lg font-bold text-foreground">{feature.title.split('+')[0].trim()}</h4>
+   949→  1048→                    <div className="flex flex-wrap justify-center gap-2">
+   950→  1049→                      {feature.badges.map((badge) => (
+   951→  1050→                        <Badge
+   952→  1051→                          key={badge}
+   953→  1052→                          variant="secondary"
+   954→  1053→                          className="text-xs font-medium"
+   955→  1054→                        >
+   956→  1055→                          {badge}
+   957→  1056→                        </Badge>
+   958→  1057→                      ))}
+   959→  1058→                    </div>
+   960→  1059→                    <div className="w-full h-1 rounded-full bg-gradient-to-r from-muted via-muted-foreground/20 to-muted" />
+   961→  1060→                    <p className="text-xs text-muted-foreground">
+   962→  1061→                      Fully customizable — no restrictions, no paywalls
+   963→  1062→                    </p>
+   964→  1063→                  </CardContent>
+   965→  1064→                </Card>
+   966→  1065→              </div>
+   967→  1066→            </motion.div>
+   968→  1067→          );
+   969→  1068→        })}
+   970→  1069→      </div>
+   971→  1070→    </SectionWrapper>
+   972→  1071→  );
+   973→  1072→}
+   974→  1073→
+   975→  1074→// ─── Section 8: Popular QR Types for Customization ───────────────────────────
+   976→  1075→
+   977→  1076→function PopularTypesSection() {
+   978→  1077→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+   979→  1078→  const types = [
+   980→  1079→    {
+   981→  1080→      icon: Link,
+   982→  1081→      title: 'URL / Website',
+   983→  1082→      description: 'Customize QR codes for web links with branded dot styles and colors. Perfect for business cards, flyers, and marketing materials that need a professional look.',
+   984→  1083→      count: '20+',
+   985→  1084→    },
+   986→  1085→    {
+   987→  1086→      icon: Wifi,
+   988→  1087→      title: 'WiFi',
+   989→  1088→      description: 'Style WiFi QR codes for cafes, hotels, and offices. Add your brand logo and colors so the WiFi code matches your venue decor.',
+   990→  1089→      count: '3',
+   991→  1090→    },
+   992→  1091→    {
+   993→  1092→      icon: CreditCard,
+   994→  1093→      title: 'UPI Payment',
+   995→  1094→      description: 'Customize payment QR codes with your business logo and brand colors. Frame templates add your shop name and payment instructions.',
+   996→  1095→      count: '25+',
+   997→  1096→    },
+   998→  1097→    {
+   999→  1098→      icon: User,
+  1000→  1099→      title: 'vCard Contact',
+  1001→  1100→      description: 'Create branded contact QR codes with professional frames. Add your photo as logo, use company colors, and include your name in the frame text.',
+  1002→  1101→      count: '5+',
+  1003→  1102→    },
+  1004→  1103→    {
+  1005→  1104→      icon: Mail,
+  1006→  1105→      title: 'Email',
+  1007→  1106→      description: 'Customize email QR codes with frames that show your email address. Use brand colors and dot styles that match your email signature.',
+  1008→  1107→      count: '3',
+  1009→  1108→    },
+  1010→  1109→    {
+  1011→  1110→      icon: Phone,
+  1012→  1111→      title: 'Phone / SMS',
+  1013→  1112→      description: 'Style phone and SMS QR codes for customer support cards. Add your company logo and a frame with your support hours.',
+  1014→  1113→      count: '4',
+  1015→  1114→    },
+  1016→  1115→    {
+  1017→  1116→      icon: MapPin,
+  1018→  1117→      title: 'Google Maps',
+  1019→  1118→      description: 'Customize location QR codes for real estate signs, event venues, and store fronts. Use frame templates with address text.',
+  1020→  1119→      count: '5+',
+  1021→  1120→    },
+  1022→  1121→    {
+  1023→  1122→      icon: Smartphone,
+  1024→  1123→      title: 'App Store',
+  1025→  1124→      description: 'Create eye-catching app download QR codes with gradient colors, your app icon as logo, and frame text saying "Download Our App".',
+  1026→  1125→      count: '4',
+  1027→  1126→    },
+  1028→  1127→  ];
+  1029→  1128→
+  1030→  1129→  return (
+  1031→  1130→    <SectionWrapper className="bg-muted/30" id="popular-types">
+  1032→  1131→      <SectionHeader
+  1033→  1132→        badge="Popular Types"
+  1034→  1133→        title="Most Customized QR Code Types"
+  1035→  1134→        description="The QR code types people customize most often — each one benefits from branded styling, logos, and frames."
+  1036→  1135→        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+  1037→  1136→      />
+  1038→  1137→      <motion.div
+  1039→  1138→        variants={staggerContainer}
+  1040→  1139→        initial="visible"
+  1041→  1140→        whileInView="visible"
+  1042→  1141→        viewport={vp}
+  1043→  1142→        className="grid grid-cols-1 sm:grid-cols-2 gap-6"
+  1044→  1143→      >
+  1045→  1144→        {types.map((type) => {
+  1046→  1145→          const Icon = type.icon;
+  1047→  1146→          return (
+  1048→  1147→            <motion.div key={type.title} variants={staggerChild}>
+  1049→  1148→              <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
+  1050→  1149→                <CardContent className="p-6 flex items-start gap-4">
+  1051→  1150→                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/20 shrink-0">
+  1052→  1151→                    <Icon className="h-6 w-6 text-primary" />
+  1053→  1152→                  </div>
+  1054→  1153→                  <div className="flex-1 min-w-0">
+  1055→  1154→                    <div className="flex items-center gap-2 mb-1">
+  1056→  1155→                      <h3 className="text-base font-semibold text-foreground">{type.title}</h3>
+  1057→  1156→                      <Badge variant="secondary" className="text-xs font-medium shrink-0">
+  1058→  1157→                        {type.count} types
+  1059→  1158→                      </Badge>
+  1060→  1159→                    </div>
+  1061→  1160→                    <p className="text-sm text-muted-foreground leading-relaxed">{type.description}</p>
+  1062→  1161→                  </div>
+  1063→  1162→                </CardContent>
+  1064→  1163→              </Card>
+  1065→  1164→            </motion.div>
+  1066→  1165→          );
+  1067→  1166→        })}
+  1068→  1167→      </motion.div>
+  1069→  1168→    </SectionWrapper>
+  1070→  1169→  );
+  1071→  1170→}
+  1072→  1171→
+  1073→  1172→// ─── Section 9: Free Features ────────────────────────────────────────────────
+  1074→  1173→
+  1075→  1174→function FreeFeaturesSection() {
+  1076→  1175→  const vp1 = useInViewViewport({ once: true, margin: '-40px' });
+  1077→  1176→  const vp2 = useInViewViewport({ once: true });
+  1078→  1177→  const freeItems = [
+  1079→  1178→    '61 dot styles — all unlocked',
+  1080→  1179→    '46 finder/eye styles — all free',
+  1081→  1180→    '25 premium SVG frame templates',
+  1082→  1181→    'Brand style templates — one-click apply',
+  1083→  1182→    '30+ color presets + custom color pickers',
+  1084→  1183→    'Gradient support (linear, radial, conic)',
+  1085→  1184→    'Logo upload with smart ECC H protection',
+  1086→  1185→    'Smart Palette from Logo',
+  1087→  1186→    'Scannability Score (0-100%)',
+  1088→  1187→    'Environment Simulator (3 conditions)',
+  1089→  1188→    '7 export formats including SVG, PDF, EPS',
+  1090→  1189→    'DPI control (72-600) and scale 1x-10x',
+  1091→  1190→    'Download All as ZIP',
+  1092→  1191→    'Animated GIF export',
+  1093→  1192→    'Print specifications (bleed/trim, CMYK, safe zone)',
+  1094→  1193→    'Undo/Redo history system',
+  1095→  1194→    '26 Google Fonts for frame text',
+  1096→  1195→    'Arc text along circular frames',
+  1097→  1196→    'Session auto-save and restore',
+  1098→  1197→    'QR code rotation',
+  1099→  1198→  ];
+  1100→  1199→
+  1101→  1200→  return (
+  1102→  1201→    <SectionWrapper className="bg-background" id="free-features">
+  1103→  1202→      <SectionHeader
+  1104→  1203→        badge="100% Free"
+  1105→  1204→        title="Every Customization Feature Is Free — No Exceptions"
+  1106→  1205→        description="No premium tiers, no subscriptions, no credit card, no sign-up, no watermarks, no feature limits, no usage caps."
+  1107→  1206→        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+  1108→  1207→      />
+  1109→  1208→      <motion.div
+  1110→  1209→        variants={staggerContainer}
+  1111→  1210→        initial="visible"
+  1112→  1211→        whileInView="visible"
+  1113→  1212→        viewport={vp1}
+  1114→  1213→        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+  1115→  1214→      >
+  1116→  1215→        {freeItems.map((item) => (
+  1117→  1216→          <motion.div key={item} variants={staggerChild}>
+  1118→  1217→            <div className="flex items-center gap-3 p-4 rounded-xl bg-primary/10 dark:bg-primary/15 border border-primary/20 dark:border-primary/30">
+  1119→  1218→              <CheckCircle2 className="h-5 w-5 text-primary shrink-0" />
+  1120→  1219→              <span className="text-sm font-medium text-foreground">{item}</span>
+  1121→  1220→            </div>
+  1122→  1221→          </motion.div>
+  1123→  1222→        ))}
+  1124→  1223→      </motion.div>
+  1125→  1224→      <motion.div
+  1126→  1225→        initial="visible"
+  1127→  1226→        whileInView="visible"
+  1128→  1227→        viewport={vp2}
+  1129→  1228→        variants={fadeUp}
+  1130→  1229→        className="mt-10"
+  1131→  1230→      >
+  1132→  1231→        <Card className="border-0 shadow-lg bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to text-white">
+  1133→  1232→          <CardContent className="p-8 text-center space-y-3">
+  1134→  1233→            <h3 className="text-xl sm:text-2xl font-bold">Free Forever Guarantee</h3>
+  1135→  1234→            <p className="text-white/70 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+  1136→  1235→              This tool will never charge you. No premium tiers will ever be added. Every customization feature you see today will remain free tomorrow, next month, and forever.
+  1137→  1236→            </p>
+  1138→  1237→            <div className="flex flex-wrap justify-center gap-3 pt-2">
+  1139→  1238→              <Badge className="bg-white/20 text-white border-0 text-xs">No Credit Card</Badge>
+  1140→  1239→              <Badge className="bg-white/20 text-white border-0 text-xs">No Sign-Up</Badge>
+  1141→  1240→              <Badge className="bg-white/20 text-white border-0 text-xs">No Watermarks</Badge>
+  1142→  1241→              <Badge className="bg-white/20 text-white border-0 text-xs">No Limits</Badge>
+  1143→  1242→              <Badge className="bg-white/20 text-white border-0 text-xs">No Expiry</Badge>
+  1144→  1243→            </div>
+  1145→  1244→          </CardContent>
+  1146→  1245→        </Card>
+  1147→  1246→      </motion.div>
+  1148→  1247→    </SectionWrapper>
+  1149→  1248→  );
+  1150→  1249→}
+  1151→  1250→
+  1152→  1251→// ─── Section 10: FAQ ─────────────────────────────────────────────────────────
+  1153→  1252→
+  1154→  1253→function FAQSection() {
+  1155→  1254→  const vp = useInViewViewport({ once: true, margin: '-40px' });
+  1156→  1255→  const faqs = [
+  1157→  1256→    {
+  1158→  1257→      q: 'How do I customize QR code dots?',
+  1159→  1258→      a: 'Choose from 61 dot styles including square, rounded, circle, diamond, hexagon, heart, star, and many more. Select any dot style from the Style tab in the customization panel, and your QR code updates in real-time.',
+  1160→  1259→    },
+  1161→  1260→    {
+  1162→  1261→      q: 'What are finder patterns in a QR code?',
+  1163→  1262→      a: 'Finder patterns are the three large squares in the corners of a QR code that help scanners detect and orient the code. You can customize them with 46 different styles including square, rounded, circle, diamond, leaf, and more.',
+  1164→  1263→    },
+  1165→  1264→    {
+  1166→  1265→      q: 'How to add a logo to a QR code?',
+  1167→  1266→      a: 'Upload a PNG or JPG image up to 5MB in the Logo tab. The tool automatically boosts error correction to Level H for maximum protection and adds a white background behind the logo for better scanning reliability.',
+  1168→  1267→    },
+  1169→  1268→    {
+  1170→  1269→      q: 'What are QR code frame templates?',
+  1171→  1270→      a: 'Frame templates are decorative borders that wrap around your QR code. There are 25 SVG frame templates including business card frames, label frames, badge frames, and more. You can add custom text, choose fonts from 26 Google Fonts, and customize frame colors.',
+  1172→  1271→    },
+  1173→  1272→    {
+  1174→  1273→      q: 'How does the scannability score work?',
+  1175→  1274→      a: 'The scannability score checks your customized QR code in real-time and rates it from 0% to 100%. It accounts for dot styles, colors, logo overlay, and other customizations to tell you if the QR code will still scan reliably. A green score means safe to use.',
+  1176→  1275→    },
+  1177→  1276→    {
+  1178→  1277→      q: 'Can I use custom colors on my QR code?',
+  1179→  1278→      a: 'Yes, you can choose from 30+ color presets or use custom color pickers for any color. The tool supports solid colors and gradients (linear, radial, conic). A contrast check ensures your custom colors keep the QR code scannable.',
+  1180→  1279→    },
+  1181→  1280→    {
+  1182→  1281→      q: 'What is the smart palette feature?',
+  1183→  1282→      a: 'Smart Palette automatically extracts colors from your uploaded logo and suggests matching QR code color schemes. This ensures your QR code colors stay consistent with your brand identity without manual color picking.',
+  1184→  1283→    },
+  1185→  1284→    {
+  1186→  1285→      q: 'How to add a gradient to a QR code?',
+  1187→  1286→      a: 'In the Colors section, enable gradient mode and choose from three gradient types: linear, radial, or conic. Pick your start and end colors, adjust the angle, and the QR code foreground applies the gradient in real-time.',
+  1188→  1287→    },
+  1189→  1288→    {
+  1190→  1289→      q: 'What dot styles are available?',
+  1191→  1290→      a: 'There are 61 dot styles including: square, rounded square, circle, diamond, hexagon, heart, star, cross, plus, triangle, pentagon, octagon, arrow, leaf, teardrop, and many more creative shapes. Each style updates the preview instantly.',
+  1192→  1291→    },
+  1193→  1292→    {
+  1194→  1293→      q: 'Is QR code customization free?',
+  1195→  1294→      a: 'Yes, every customization feature is completely free forever. All 61 dot styles, 46 finder styles, 25 frame templates, brand templates, color presets, logo upload, and advanced effects — all free with no premium tiers, no sign-up, and no watermarks.',
+  1196→  1295→    },
+  1197→  1296→    {
+  1198→  1297→      q: 'Does customization affect QR code scanning?',
+  1199→  1298→      a: 'Some customizations can affect scannability. The built-in scannability score (0-100%) tells you in real-time whether your customized QR code will still scan reliably. The tool also auto-boosts error correction to Level H when you add a logo for extra protection.',
+  1200→  1299→    },
+  1201→  1300→    {
+  1202→  1301→      q: 'How to use brand templates?',
+  1203→  1302→      a: 'Brand templates are pre-designed style combinations you can apply with one click. Choose from templates like Follow Gradient, Linkus Blue, and others. Each template sets dot style, finder style, colors, and effects together for a consistent branded look.',
+  1204→  1303→    },
+  1205→  1304→    {
+  1206→  1305→      q: 'What export formats are available for customized QR codes?',
+  1207→  1306→      a: 'You can export customized QR codes in 7 formats: PNG, SVG, PDF, JPG, WebP, EPS, and Transparent PNG. You can also download all formats at once as a ZIP file. DPI control from 72 to 600 and scale from 1x to 10x are available for high-resolution output.',
+  1208→  1307→    },
+  1209→  1308→    {
+  1210→  1309→      q: 'Can I add text to my QR code frame?',
+  1211→  1310→      a: 'Yes, frame templates support custom text including your name, URL, or call-to-action. Circular frames support arc text that curves along the frame. You can choose from 26 Google Fonts and customize the text color and size.',
+  1212→  1311→    },
+  1213→  1312→    {
+  1214→  1313→      q: 'What is the environment simulator?',
+  1215→  1314→      a: 'The environment simulator shows how your QR code will look in three conditions: Normal lighting, Sunlight (bright/washed out), and Dark Room (low visibility). This helps you verify your custom QR code will scan in real-world conditions.',
+  1216→  1315→    },
+  1217→  1316→    {
+  1218→  1317→      q: 'How to control dot size and finder scale?',
+  1219→  1318→      a: 'Use the Dot Size Ratio slider to adjust how large each dot appears, the Finder Scale slider to resize the three corner finder patterns, and the Gap Size control to add space between dots. All adjustments update the preview in real-time.',
+  1220→  1319→    },
+  1221→  1320→    {
+  1222→  1321→      q: 'Can I rotate my QR code?',
+  1223→  1322→      a: 'Yes, you can rotate the QR code by any angle using the rotation control. The preview updates in real-time so you can find the perfect orientation for your design.',
+  1224→  1323→    },
+  1225→  1324→    {
+  1226→  1325→      q: 'What background patterns are available?',
+  1227→  1326→      a: 'Background patterns include dots, lines, grid, crosshatch, and more. These patterns add a subtle design element behind your QR code without affecting scannability.',
+  1228→  1327→    },
+  1229→  1328→    {
+  1230→  1329→      q: 'How to export an animated QR code GIF?',
+  1231→  1330→      a: 'The animated GIF export feature creates a rotating or transitioning animation of your customized QR code. This is useful for digital displays, websites, and social media posts where you want an eye-catching animated QR code.',
+  1232→  1331→    },
+  1233→  1332→    {
+  1234→  1333→      q: 'What print specifications are included?',
+  1235→  1334→      a: 'Print specifications include bleed/trim marks, CMYK color warnings, and safe zone indicators. These ensure your customized QR code prints correctly at professional print shops with proper margins and color accuracy.',
+  1236→  1335→    },
+  1237→  1336→    {
+  1238→  1337→      q: 'Is my data safe when customizing QR codes?',
+  1239→  1338→      a: 'Yes, all QR code customization happens 100% in your browser. No data is ever uploaded to any server. Your QR code content, logo, colors, and settings never leave your device.',
+  1240→  1339→    },
+  1241→  1340→    {
+  1242→  1341→      q: 'Can I undo and redo customizations?',
+  1243→  1342→      a: 'Yes, the tool includes a full undo/redo history system. Every style change, color adjustment, and setting modification can be undone and redone, so you can experiment freely without losing your work.',
+  1244→  1343→    },
+  1245→  1344→  ];
+  1246→  1345→
+  1247→  1346→  return (
+  1248→  1347→    <SectionWrapper className="bg-muted/30" id="faq">
+  1249→  1348→      <SectionHeader
+  1250→  1349→        badge="FAQ"
+  1251→  1350→        title="Frequently Asked Questions"
+  1252→  1351→        description="Everything you need to know about customizing QR codes with this free tool."
+  1253→  1352→        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+  1254→  1353→      />
+  1255→  1354→      <motion.div
+  1256→  1355→        initial="visible"
+  1257→  1356→        whileInView="visible"
+  1258→  1357→        viewport={vp}
+  1259→  1358→        variants={fadeUp}
+  1260→  1359→        className="max-w-3xl mx-auto"
+  1261→  1360→      >
+  1262→  1361→        <Accordion type="single" collapsible className="space-y-3">
+  1263→  1362→          {faqs.map((faq, idx) => (
+  1264→  1363→            <AccordionItem
+  1265→  1364→              key={idx}
+  1266→  1365→              value={`faq-${idx}`}
+  1267→  1366→              className="bg-card border-0 rounded-xl shadow-sm px-6 data-[state=open]:shadow-md transition-shadow"
+  1268→  1367→            >
+  1269→  1368→              <AccordionTrigger className="text-left text-sm sm:text-base font-medium text-foreground hover:no-underline py-4">
+  1270→  1369→                {faq.q}
+  1271→  1370→              </AccordionTrigger>
+  1272→  1371→              <AccordionContent className="text-sm text-muted-foreground leading-relaxed pb-4">
+  1273→  1372→                {faq.a}
+  1274→  1373→              </AccordionContent>
+  1275→  1374→            </AccordionItem>
+  1276→  1375→          ))}
+  1277→  1376→        </Accordion>
+  1278→  1377→      </motion.div>
+  1279→  1378→    </SectionWrapper>
+  1280→  1379→  );
+  1281→  1380→}
+  1282→  1381→
+  1283→  1382→// ─── Section 11: Final CTA ───────────────────────────────────────────────────
+  1284→  1383→
+  1285→  1384→function FinalCTASection() {
+  1286→  1385→  const badges = [
+  1287→  1386→    { icon: Lock, text: 'Zero Data Collection' },
+  1288→  1387→    { icon: Globe, text: 'Works Offline' },
+  1289→  1388→    { icon: Zap, text: 'No Sign-Up Needed' },
+  1290→  1389→    { icon: Paintbrush, text: '61 Dot Styles' },
+  1291→  1390→    { icon: Frame, text: '25 Frame Templates' },
+  1292→  1391→    { icon: Shield, text: '100% Browser-Based' },
+  1293→  1392→  ];
+  1294→  1393→
+  1295→  1394→  return (
+  1296→  1395→    <section id="cta" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
+  1297→  1396→      <div className="mx-auto max-w-4xl text-center space-y-8">
+  1298→  1397→        <div className="space-y-4">
+  1299→  1398→          <Badge variant="outline" className="mb-2 px-3 py-1 text-xs font-medium border-0 bg-white/20 text-white">
+  1300→  1399→            Start Customizing
+  1301→  1400→          </Badge>
+  1302→  1401→          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white">
+  1303→  1402→            Ready to Customize Your QR Code?
+  1304→  1403→          </h2>
+  1305→  1404→          <p className="text-white/70 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+  1306→  1405→            61 dot styles. 46 finder patterns. 25 frame templates. Logo upload. Gradients. All free, forever. No sign-up required.
+  1307→  1406→          </p>
+  1308→  1407→        </div>
+  1309→  1408→        <div className="flex flex-wrap justify-center gap-3">
+  1310→  1409→          {badges.map((badge) => {
+  1311→  1410→            const Icon = badge.icon;
+  1312→  1411→            return (
+  1313→  1412→              <div key={badge.text} className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/15 backdrop-blur-sm">
+  1314→  1413→                <Icon className="h-4 w-4 text-white/70" />
+  1315→  1414→                <span className="text-xs sm:text-sm font-medium text-white">{badge.text}</span>
+  1316→  1415→              </div>
+  1317→  1416→            );
+  1318→  1417→          })}
+  1319→  1418→        </div>
+  1320→  1419→        <p className="text-white/40 text-xs">
+  1321→  1420→          QREndless PRO · 100% Browser-Based QR Customization · No Server Processing · Your Data Never Leaves Your Device
+  1322→  1421→        </p>
+  1323→  1422→      </div>
+  1324→  1423→    </section>
+  1325→  1424→  );
+  1326→  1425→}
+  1327→  1426→
+  1328→  1427→// ─── Main Component ──────────────────────────────────────────────────────────
+  1329→  1428→
+  1330→  1429→export default function CustomizeLandingPage() {
+  1331→  1430→  const step = useCustomizeStore((s) => s.step);
+  1332→  1431→  const selectedCategoryId = useCustomizeStore((s) => s.selectedCategoryId);
+  1333→  1432→
+  1334→  1433→  // When user is still choosing a type (category grid visible), let the
+  1335→  1434→  // category grid render at natural height so ALL categories and type tags
+  1336→  1435→  // are visible. The entire page scrolls together with SEO content below.
+  1337→  1436→  // When they've selected a type and are entering data or downloading, give
+  1338→  1437→  // the tool full viewport height for the form/preview layout and hide SEO.
+  1339→  1438→  const isChoosingType = step === 'choose-type' && selectedCategoryId === null;
+  1340→  1439→
+  1341→  1440→  return (
+  1342→  1441→    <div className="flex flex-col bg-background text-foreground">
+  1343→  1442→      <div
+  1344→  1443→        className={
+  1345→  1444→          isChoosingType
+  1346→  1445→            ? 'shrink-0 flex flex-col'
+  1347→  1446→            : 'h-[calc(100dvh-var(--header-height))] shrink-0 flex flex-col'
+  1348→  1447→        }
+  1349→  1448→      >
+  1350→  1449→        <CustomizeQRApp />
+  1351→  1450→      </div>
+  1352→  1451→      {isChoosingType && (
+  1353→  1452→        <div className="flex-shrink-0">
+  1354→  1453→          <JsonLdSchemas />
+  1355→  1454→          {/* ─── SEO Hero H1 ─── Must be the first heading on the page for Google */}
+  1356→  1455→          <section className="py-8 sm:py-12 px-4 sm:px-6 bg-gradient-to-b from-background to-muted/30">
+  1357→  1456→            <div className="mx-auto max-w-7xl text-center">
+  1358→  1457→              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground mb-3">
+  1359→  1458→                Customize QR Code
+  1360→  1459→              </h1>
+  1361→  1460→              <p className="text-muted-foreground max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
+  1362→  1461→                Free QR code customizer with brand colors, logo embedding, gradient fills, custom frames, and 35+ fonts. PNG, SVG, PDF export. No sign-up.
+  1363→  1462→              </p>
+  1364→  1463→            </div>
+  1365→  1464→          </section>
+  1366→  1465→          <HowItWorksSection />
+  1367→  1466→          <StyleCustomizationSection />
+  1368→  1467→          <AdvancedEffectsSection />
+  1369→  1468→          <LivePreviewSection />
+  1370→  1469→          <BrandTemplatesSection />
+  1371→  1470→          <FrameSystemSection />
+  1372→  1471→          <ExportOptionsSection />
+  1373→  1472→          <PopularTypesSection />
+  1374→  1473→          <FreeFeaturesSection />
+  1375→  1474→          <FAQSection />
+  1376→  1475→          <FinalCTASection />
+  1377→  1476→        </div>
+  1378→  1477→      )}
+  1379→  1478→      {isChoosingType && <PremiumFooter />}
+  1380→  1479→    </div>
+  1381→  1480→  );
+  1382→  1481→}
+  1383→  1482→

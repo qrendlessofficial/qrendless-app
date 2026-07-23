@@ -1,0 +1,1002 @@
+   500→   500→   500→
+   501→   501→   501→      const video = videoRef.current;
+   502→   502→   502→      if (video) {
+   503→   503→   503→        video.srcObject = stream;
+   504→   504→   504→        await video.play();
+   505→   505→   505→      }
+   506→   506→   506→      const store = useScannerStore.getState();
+   507→   507→   507→      store.setCameraActive(true);
+   508→   508→   508→      store.setStatus('scanning');
+   509→   509→   509→    } catch (err: unknown) {
+   510→   510→   510→      if (version !== cameraVersionRef.current) return;
+   511→   511→   511→
+   512→   512→   512→      useScannerStore.getState().setCameraActive(false);
+   513→   513→   513→
+   514→   514→   514→      if (err instanceof DOMException) {
+   515→   515→   515→        const msg = err.name === 'NotAllowedError'
+   516→   516→   516→          ? 'Camera permission denied. Please allow camera access in your browser settings and try again.'
+   517→   517→   517→          : err.name === 'NotFoundError'
+   518→   518→   518→            ? 'No camera found. Please connect a camera or use image upload instead.'
+   519→   519→   519→            : err.name === 'NotReadableError'
+   520→   520→   520→              ? 'Camera is already in use by another application. Please close it and try again.'
+   521→   521→   521→              : err.name === 'OverconstrainedError'
+   522→   522→   522→                ? 'Requested camera type not available. Try switching camera or use image upload.'
+   523→   523→   523→                : `Camera error: ${err.message}. Try image upload instead.`;
+   524→   524→   524→        useScannerStore.getState().setCameraError(msg);
+   525→   525→   525→      } else if (err instanceof TypeError) {
+   526→   526→   526→        useScannerStore.getState().setCameraError('Camera not supported in this browser. Try image upload instead.');
+   527→   527→   527→      } else {
+   528→   528→   528→        useScannerStore.getState().setCameraError('Camera error. Try image upload instead.');
+   529→   529→   529→      }
+   530→   530→   530→    }
+   531→   531→   531→  }, [cameraFacing, stopCameraResources]);
+   532→   532→   532→
+   533→   533→   533→  // Start camera when facing changes AND camera is already active
+   534→   534→   534→  // (Don't auto-start on mount — user clicks the dashed area to start)
+   535→   535→   535→  useEffect(() => {
+   536→   536→   536→    if (status !== 'scanning') return;
+   537→   537→   537→    const raf = requestAnimationFrame(() => startCamera());
+   538→   538→   538→    return () => {
+   539→   539→   539→      cancelAnimationFrame(raf);
+   540→   540→   540→    };
+   541→   541→   541→  }, [cameraFacing, startCamera, status]);
+   542→   542→   542→
+   543→   543→   543→  // ─── devicechange listener for USB camera hot-plug ─────────────────────
+   544→   544→   544→
+   545→   545→   545→  useEffect(() => {
+   546→   546→   546→    if (!navigator.mediaDevices?.addEventListener) return;
+   547→   547→   547→
+   548→   548→   548→    const handleDeviceChange = () => {
+   549→   549→   549→      navigator.mediaDevices.enumerateDevices().then((devices) => {
+   550→   550→   550→        const videoDevices = devices.filter((d) => d.kind === 'videoinput');
+   551→   551→   551→        if (videoDevices.length > 0) {
+   552→   552→   552→          const hasActiveStream = streamRef.current && streamRef.current.active;
+   553→   553→   553→          toast.info(hasActiveStream ? 'Camera device change detected. Switch cameras if needed.' : 'New camera detected. Start scanning to use it.');
+   554→   554→   554→        } else {
+   555→   555→   555→          toast.warning('Camera disconnected. No cameras available.');
+   556→   556→   556→        }
+   557→   557→   557→      }).catch(() => { /* ignore */ });
+   558→   558→   558→    };
+   559→   559→   559→
+   560→   560→   560→    navigator.mediaDevices.addEventListener('devicechange', handleDeviceChange);
+   561→   561→   561→    return () => {
+   562→   562→   562→      navigator.mediaDevices.removeEventListener('devicechange', handleDeviceChange);
+   563→   563→   563→    };
+   564→   564→   564→  }, []);
+   565→   565→   565→
+   566→   566→   566→  // ─── Torch Control ──────────────────────────────────────────────────────
+   567→   567→   567→
+   568→   568→   568→  const handleToggleTorch = useCallback(async () => {
+   569→   569→   569→    const track = videoTrackRef.current;
+   570→   570→   570→    if (!track) return;
+   571→   571→   571→    try {
+   572→   572→   572→      const newState = !useScannerStore.getState().torchActive;
+   573→   573→   573→      await track.applyConstraints({ advanced: [{ torch: newState }] });
+   574→   574→   574→      useScannerStore.getState().setTorchActive(newState);
+   575→   575→   575→    } catch {
+   576→   576→   576→      toast.error('Failed to toggle torch');
+   577→   577→   577→    }
+   578→   578→   578→  }, []);
+   579→   579→   579→
+   580→   580→   580→  // ─── Zoom Control ───────────────────────────────────────────────────────
+   581→   581→   581→
+   582→   582→   582→  const handleZoomChange = useCallback(async (level: number) => {
+   583→   583→   583→    const track = videoTrackRef.current;
+   584→   584→   584→    if (!track) return;
+   585→   585→   585→    try {
+   586→   586→   586→      const maxZoom = zoomRange?.max ?? 5;
+   587→   587→   587→      const clamped = Math.max(1, Math.min(level, maxZoom));
+   588→   588→   588→      await track.applyConstraints({ advanced: [{ zoom: clamped }] });
+   589→   589→   589→      useScannerStore.getState().setZoom(clamped);
+   590→   590→   590→    } catch {
+   591→   591→   591→      toast.error('Failed to adjust zoom');
+   592→   592→   592→    }
+   593→   593→   593→  }, [zoomRange]);
+   594→   594→   594→
+   595→   595→   595→  // ─── Bounding Box Drawing (object-cover aware) ─────────────────────────
+   596→   596→   596→
+   597→   597→   597→  const drawBoundingBoxes = useCallback((detections: ScanResult[]) => {
+   598→   598→   598→    const overlayCanvas = overlayCanvasRef.current;
+   599→   599→   599→    const video = videoRef.current;
+   600→   600→   600→    if (!overlayCanvas || !video) return;
+   601→   601→   601→
+   602→   602→   602→    const rect = video.getBoundingClientRect();
+   603→   603→   603→    overlayCanvas.width = rect.width;
+   604→   604→   604→    overlayCanvas.height = rect.height;
+   605→   605→   605→
+   606→   606→   606→    const octx = overlayCanvas.getContext('2d');
+   607→   607→   607→    if (!octx) return;
+   608→   608→   608→
+   609→   609→   609→    octx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+   610→   610→   610→
+   611→   611→   611→    const vw = video.videoWidth;
+   612→   612→   612→    const vh = video.videoHeight;
+   613→   613→   613→    if (vw === 0 || vh === 0) return;
+   614→   614→   614→
+   615→   615→   615→    // object-cover uses the LARGER scale factor and centers the result
+   616→   616→   616→    const coverScale = Math.max(rect.width / vw, rect.height / vh);
+   617→   617→   617→    const scaledW = vw * coverScale;
+   618→   618→   618→    const scaledH = vh * coverScale;
+   619→   619→   619→    const offsetX = (rect.width - scaledW) / 2;
+   620→   620→   620→    const offsetY = (rect.height - scaledH) / 2;
+   621→   621→   621→
+   622→   622→   622→    for (const det of detections) {
+   623→   623→   623→      if (!det.bounds || det.bounds.length < 2) continue;
+   624→   624→   624→
+   625→   625→   625→      octx.strokeStyle = 'hsl(265, 70%, 55%)'; // primary color
+   626→   626→   626→      octx.lineWidth = 2;
+   627→   627→   627→      octx.fillStyle = 'hsla(265, 70%, 55%, 0.08)';
+   628→   628→   628→
+   629→   629→   629→      octx.beginPath();
+   630→   630→   630→      octx.moveTo(det.bounds[0].x * coverScale + offsetX, det.bounds[0].y * coverScale + offsetY);
+   631→   631→   631→      for (let i = 1; i < det.bounds.length; i++) {
+   632→   632→   632→        octx.lineTo(det.bounds[i].x * coverScale + offsetX, det.bounds[i].y * coverScale + offsetY);
+   633→   633→   633→      }
+   634→   634→   634→      octx.closePath();
+   635→   635→   635→      octx.fill();
+   636→   636→   636→      octx.stroke();
+   637→   637→   637→    }
+   638→   638→   638→  }, []);
+   639→   639→   639→
+   640→   640→   640→  // Redraw bounding boxes when liveDetections changes
+   641→   641→   641→  useEffect(() => {
+   642→   642→   642→    drawBoundingBoxes(liveDetections);
+   643→   643→   643→  }, [liveDetections, drawBoundingBoxes]);
+   644→   644→   644→
+   645→   645→   645→  // ─── Stop scanning handler ──────────────────────────────────────────────
+   646→   646→   646→
+   647→   647→   647→  const handleStopScanning = useCallback(() => {
+   648→   648→   648→    stopCameraResources();
+   649→   649→   649→    const store = useScannerStore.getState();
+   650→   650→   650→    store.setCameraActive(false);
+   651→   651→   651→    store.setStatus('idle');
+   652→   652→   652→  }, [stopCameraResources]);
+   653→   653→   653→
+   654→   654→   654→  // ─── Scan loop ──────────────────────────────────────────────────────────
+   655→   655→   655→  // KEY FIX: Uses useScannerStore.getState() inside .then() callbacks
+   656→   656→   656→  // instead of ref bridges. This eliminates stale closure issues that
+   657→   657→   657→  // caused scan results to not update the UI.
+   658→   658→   658→
+   659→   659→   659→  useEffect(() => {
+   660→   660→   660→    if (status !== 'scanning') {
+   661→   661→   661→      scanLoopActive.current = false;
+   662→   662→   662→      return;
+   663→   663→   663→    }
+   664→   664→   664→
+   665→   665→   665→    scanLoopActive.current = true;
+   666→   666→   666→
+   667→   667→   667→    const tick = () => {
+   668→   668→   668→      if (!scanLoopActive.current) return;
+   669→   669→   669→
+   670→   670→   670→      const video = videoRef.current;
+   671→   671→   671→      const canvas = canvasRef.current;
+   672→   672→   672→      if (!video || !canvas || video.readyState < video.HAVE_ENOUGH_DATA) {
+   673→   673→   673→        animationRef.current = requestAnimationFrame(tick);
+   674→   674→   674→        return;
+   675→   675→   675→      }
+   676→   676→   676→
+   677→   677→   677→      // Throttle to ~24fps
+   678→   678→   678→      const now = performance.now();
+   679→   679→   679→      if (now - lastScanTime.current < 42) {
+   680→   680→   680→        animationRef.current = requestAnimationFrame(tick);
+   681→   681→   681→        return;
+   682→   682→   682→      }
+   683→   683→   683→      lastScanTime.current = now;
+   684→   684→   684→
+   685→   685→   685→      // Only resize canvas when video dimensions actually change
+   686→   686→   686→      const vw = video.videoWidth;
+   687→   687→   687→      const vh = video.videoHeight;
+   688→   688→   688→      if (vw !== lastVideoDimensions.current.w || vh !== lastVideoDimensions.current.h) {
+   689→   689→   689→        canvas.width = vw;
+   690→   690→   690→        canvas.height = vh;
+   691→   691→   691→        lastVideoDimensions.current = { w: vw, h: vh };
+   692→   692→   692→        ctxRef.current = canvas.getContext('2d', { willReadFrequently: true });
+   693→   693→   693→      }
+   694→   694→   694→
+   695→   695→   695→      const ctx = ctxRef.current;
+   696→   696→   696→      if (!ctx) {
+   697→   697→   697→        animationRef.current = requestAnimationFrame(tick);
+   698→   698→   698→        return;
+   699→   699→   699→      }
+   700→   700→   700→
+   701→   701→   701→      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+   702→   702→   702→
+   703→   703→   703→      // Only dispatch if previous scan isn't still in flight
+   704→   704→   704→      if (!scanInFlightRef.current) {
+   705→   705→   705→        scanInFlightRef.current = true;
+   706→   706→   706→        const w = canvas.width;
+   707→   707→   707→        const h = canvas.height;
+   708→   708→   708→
+   709→   709→   709→        // v10 FIX: Try main-thread BarcodeDetector FIRST for camera frames.
+   710→   710→   710→        // It's hardware-accelerated, works directly on HTMLCanvasElement,
+   711→   711→   711→        // and is what other successful QR scanner websites use for live scanning.
+   712→   712→   712→        // Falls back to worker pool if BarcodeDetector is unavailable or fails.
+   713→   713→   713→        const detector = getMainThreadDetector();
+   714→   714→   714→        if (detector) {
+   715→   715→   715→          detector.detect(canvas)
+   716→   716→   716→            .then((detected) => {
+   717→   717→   717→              if (!scanLoopActive.current) {
+   718→   718→   718→                scanInFlightRef.current = false;
+   719→   719→   719→                return;
+   720→   720→   720→              }
+   721→   721→   721→
+   722→   722→   722→              const store = useScannerStore.getState();
+   723→   723→   723→
+   724→   724→   724→              if (detected.length > 0) {
+   725→   725→   725→                const formatMap: Record<string, string> = {
+   726→   726→   726→                  'qr_code': 'QR_CODE', 'aztec': 'AZTEC', 'data_matrix': 'DATA_MATRIX',
+   727→   727→   727→                  'pdf417': 'PDF_417', 'code_128': 'CODE_128', 'code_39': 'CODE_39',
+   728→   728→   728→                  'code_93': 'CODE_93', 'ean_13': 'EAN_13', 'ean_8': 'EAN_8',
+   729→   729→   729→                  'upc_a': 'UPC_A', 'upc_e': 'UPC_E', 'itf': 'ITF', 'codabar': 'CODABAR',
+   730→   730→   730→                };
+   731→   731→   731→
+   732→   732→   732→                const decodedResults: DecodedResult[] = detected.filter(b => b.rawValue).map(b => {
+   733→   733→   733→                  const corners = b.cornerPoints && b.cornerPoints.length >= 4
+   734→   734→   734→                    ? b.cornerPoints.map((pt) => ({ x: Math.round(pt.x * 100) / 100, y: Math.round(pt.y * 100) / 100 }))
+   735→   735→   735→                    : [
+   736→   736→   736→                        { x: b.boundingBox.x, y: b.boundingBox.y },
+   737→   737→   737→                        { x: b.boundingBox.x + b.boundingBox.width, y: b.boundingBox.y },
+   738→   738→   738→                        { x: b.boundingBox.x + b.boundingBox.width, y: b.boundingBox.y + b.boundingBox.height },
+   739→   739→   739→                        { x: b.boundingBox.x, y: b.boundingBox.y + b.boundingBox.height },
+   740→   740→   740→                      ];
+   741→   741→   741→                  return {
+   742→   742→   742→                    content: b.rawValue,
+   743→   743→   743→                    format: formatMap[b.format] || b.format.toUpperCase(),
+   744→   744→   744→                    bounds: corners,
+   745→   745→   745→                  };
+   746→   746→   746→                });
+   747→   747→   747→
+   748→   748→   748→                if (decodedResults.length > 0) {
+   749→   749→   749→                  const scanResults = store.addDecodedResults(decodedResults, 'camera');
+   750→   750→   750→                  store.setLiveDetections(scanResults);
+   751→   751→   751→
+   752→   752→   752→                  // Auto-add NEW codes to history (deduplicate by content + cooldown)
+   753→   753→   753→                  const nowMs = Date.now();
+   754→   754→   754→                  for (const result of scanResults) {
+   755→   755→   755→                    const key = result.content;
+   756→   756→   756→                    const lastTime = previousDetectionKeysRef.current.get(key);
+   757→   757→   757→                    if (lastTime !== undefined && (nowMs - lastTime) < DEDUP_COOLDOWN_MS) continue;
+   758→   758→   758→                    previousDetectionKeysRef.current.set(key, nowMs);
+   759→   759→   759→                    store.addResult(result.content, 'camera', result.format, result.bounds);
+   760→   760→   760→                  }
+   761→   761→   761→
+   762→   762→   762→                  if (previousDetectionKeysRef.current.size > 500) {
+   763→   763→   763→                    const entries = Array.from(previousDetectionKeysRef.current.entries());
+   764→   764→   764→                    entries.sort((a, b) => a[1] - b[1]);
+   765→   765→   765→                    previousDetectionKeysRef.current = new Map(entries.slice(-250));
+   766→   766→   766→                  }
+   767→   767→   767→
+   768→   768→   768→                  scanInFlightRef.current = false;
+   769→   769→   769→                  return;
+   770→   770→   770→                }
+   771→   771→   771→              }
+   772→   772→   772→
+   773→   773→   773→              // BarcodeDetector found nothing — fall back to worker pool
+   774→   774→   774→              const imageData = ctx.getImageData(0, 0, w, h);
+   775→   775→   775→              getScannerPool()
+   776→   776→   776→                .scan(imageData, w, h, true)
+   777→   777→   777→                .then((results) => {
+   778→   778→   778→                  scanInFlightRef.current = false;
+   779→   779→   779→                  if (!scanLoopActive.current) return;
+   780→   780→   780→                  const store = useScannerStore.getState();
+   781→   781→   781→                  if (results.length > 0) {
+   782→   782→   782→                    const scanResults = store.addDecodedResults(results, 'camera');
+   783→   783→   783→                    store.setLiveDetections(scanResults);
+   784→   784→   784→                    const nowMs = Date.now();
+   785→   785→   785→                    for (const result of scanResults) {
+   786→   786→   786→                      const key = result.content;
+   787→   787→   787→                      const lastTime = previousDetectionKeysRef.current.get(key);
+   788→   788→   788→                      if (lastTime !== undefined && (nowMs - lastTime) < DEDUP_COOLDOWN_MS) continue;
+   789→   789→   789→                      previousDetectionKeysRef.current.set(key, nowMs);
+   790→   790→   790→                      store.addResult(result.content, 'camera', result.format, result.bounds);
+   791→   791→   791→                    }
+   792→   792→   792→                    if (previousDetectionKeysRef.current.size > 500) {
+   793→   793→   793→                      const entries = Array.from(previousDetectionKeysRef.current.entries());
+   794→   794→   794→                      entries.sort((a, b) => a[1] - b[1]);
+   795→   795→   795→                      previousDetectionKeysRef.current = new Map(entries.slice(-250));
+   796→   796→   796→                    }
+   797→   797→   797→                  } else {
+   798→   798→   798→                    store.setLiveDetections([]);
+   799→   799→   799→                  }
+   800→   800→   800→                })
+   801→   801→   801→                .catch(() => { scanInFlightRef.current = false; });
+   802→   802→   802→            })
+   803→   803→   803→            .catch(() => {
+   804→   804→   804→              // BarcodeDetector error — fall back to worker pool
+   805→   805→   805→              const imageData = ctx.getImageData(0, 0, w, h);
+   806→   806→   806→              getScannerPool()
+   807→   807→   807→                .scan(imageData, w, h, true)
+   808→   808→   808→                .then((results) => {
+   809→   809→   809→                  scanInFlightRef.current = false;
+   810→   810→   810→                  if (!scanLoopActive.current) return;
+   811→   811→   811→                  const store = useScannerStore.getState();
+   812→   812→   812→                  if (results.length > 0) {
+   813→   813→   813→                    const scanResults = store.addDecodedResults(results, 'camera');
+   814→   814→   814→                    store.setLiveDetections(scanResults);
+   815→   815→   815→                    const nowMs = Date.now();
+   816→   816→   816→                    for (const result of scanResults) {
+   817→   817→   817→                      const key = result.content;
+   818→   818→   818→                      const lastTime = previousDetectionKeysRef.current.get(key);
+   819→   819→   819→                      if (lastTime !== undefined && (nowMs - lastTime) < DEDUP_COOLDOWN_MS) continue;
+   820→   820→   820→                      previousDetectionKeysRef.current.set(key, nowMs);
+   821→   821→   821→                      store.addResult(result.content, 'camera', result.format, result.bounds);
+   822→   822→   822→                    }
+   823→   823→   823→                    if (previousDetectionKeysRef.current.size > 500) {
+   824→   824→   824→                      const entries = Array.from(previousDetectionKeysRef.current.entries());
+   825→   825→   825→                      entries.sort((a, b) => a[1] - b[1]);
+   826→   826→   826→                      previousDetectionKeysRef.current = new Map(entries.slice(-250));
+   827→   827→   827→                    }
+   828→   828→   828→                  } else {
+   829→   829→   829→                    store.setLiveDetections([]);
+   830→   830→   830→                  }
+   831→   831→   831→                })
+   832→   832→   832→                .catch(() => { scanInFlightRef.current = false; });
+   833→   833→   833→            });
+   834→   834→   834→        } else {
+   835→   835→   835→          // No BarcodeDetector — use worker pool directly
+   836→   836→   836→          const imageData = ctx.getImageData(0, 0, w, h);
+   837→   837→   837→
+   838→   838→   838→          if (process.env.NODE_ENV === 'development' && !getScannerPool().isKeepingUp) {
+   839→   839→   839→            droppedFrameCountRef.current++;
+   840→   840→   840→            const now = performance.now();
+   841→   841→   841→            if (now - lastDroppedFrameLogRef.current > 5000) {
+   842→   842→   842→              console.warn(
+   843→   843→   843→                `[QRForge Camera] ${droppedFrameCountRef.current} frames skipped — worker pool queue depth: ${getScannerPool().queueDepth}, busy: ${getScannerPool().busyCount}/${getScannerPool().workerCount}`
+   844→   844→   844→              );
+   845→   845→   845→              lastDroppedFrameLogRef.current = now;
+   846→   846→   846→              droppedFrameCountRef.current = 0;
+   847→   847→   847→            }
+   848→   848→   848→          }
+   849→   849→   849→
+   850→   850→   850→          getScannerPool()
+   851→   851→   851→            .scan(imageData, w, h, true)
+   852→   852→   852→            .then((results) => {
+   853→   853→   853→              scanInFlightRef.current = false;
+   854→   854→   854→
+   855→   855→   855→              if (!scanLoopActive.current) return;
+   856→   856→   856→
+   857→   857→   857→              const store = useScannerStore.getState();
+   858→   858→   858→
+   859→   859→   859→              if (results.length > 0) {
+   860→   860→   860→                const scanResults = store.addDecodedResults(results, 'camera');
+   861→   861→   861→                store.setLiveDetections(scanResults);
+   862→   862→   862→                const nowMs = Date.now();
+   863→   863→   863→                for (const result of scanResults) {
+   864→   864→   864→                  const key = result.content;
+   865→   865→   865→                  const lastTime = previousDetectionKeysRef.current.get(key);
+   866→   866→   866→                  if (lastTime !== undefined && (nowMs - lastTime) < DEDUP_COOLDOWN_MS) continue;
+   867→   867→   867→                  previousDetectionKeysRef.current.set(key, nowMs);
+   868→   868→   868→                  store.addResult(result.content, 'camera', result.format, result.bounds);
+   869→   869→   869→                }
+   870→   870→   870→                if (previousDetectionKeysRef.current.size > 500) {
+   871→   871→   871→                  const entries = Array.from(previousDetectionKeysRef.current.entries());
+   872→   872→   872→                  entries.sort((a, b) => a[1] - b[1]);
+   873→   873→   873→                  previousDetectionKeysRef.current = new Map(entries.slice(-250));
+   874→   874→   874→                }
+   875→   875→   875→              } else {
+   876→   876→   876→                store.setLiveDetections([]);
+   877→   877→   877→              }
+   878→   878→   878→            })
+   879→   879→   879→            .catch(() => { scanInFlightRef.current = false; });
+   880→   880→   880→        }
+   881→   881→   881→
+   882→   882→   882→      } // end if (!scanInFlightRef.current)
+   883→   883→   883→
+   884→   884→   884→      // Keep scanning — DON'T stop on first result
+   885→   885→   885→      animationRef.current = requestAnimationFrame(tick);
+   886→   886→   886→    };
+   887→   887→   887→
+   888→   888→   888→    animationRef.current = requestAnimationFrame(tick);
+   889→   889→   889→
+   890→   890→   890→    return () => {
+   891→   891→   891→      scanLoopActive.current = false;
+   892→   892→   892→      scanInFlightRef.current = false;
+   893→   893→   893→      if (animationRef.current) {
+   894→   894→   894→        cancelAnimationFrame(animationRef.current);
+   895→   895→   895→        animationRef.current = 0;
+   896→   896→   896→      }
+   897→   897→   897→    };
+   898→   898→   898→  }, [status]);
+   899→   899→   899→
+   900→   900→   900→  // ─── Scan line animation (ref-based DOM update for performance) ──────────
+   901→   901→   901→
+   902→   902→   902→  useEffect(() => {
+   903→   903→   903→    if (status !== 'scanning') return;
+   904→   904→   904→    let frame: number;
+   905→   905→   905→    let y = 0;
+   906→   906→   906→    let dir = 1;
+   907→   907→   907→    const animate = () => {
+   908→   908→   908→      y += dir * 1.5;
+   909→   909→   909→      if (y > 100) { y = 100; dir = -1; }
+   910→   910→   910→      if (y < 0) { y = 0; dir = 1; }
+   911→   911→   911→      if (scanLineRef.current) {
+   912→   912→   912→        scanLineRef.current.style.top = `${y}%`;
+   913→   913→   913→      }
+   914→   914→   914→      frame = requestAnimationFrame(animate);
+   915→   915→   915→    };
+   916→   916→   916→    frame = requestAnimationFrame(animate);
+   917→   917→   917→    return () => cancelAnimationFrame(frame);
+   918→   918→   918→  }, [status]);
+   919→   919→   919→
+   920→   920→   920→  const handleFlipCamera = useCallback(() => {
+   921→   921→   921→    stopCameraResources();
+   922→   922→   922→    useScannerStore.getState().setCameraActive(false);
+   923→   923→   923→    useScannerStore.getState().setCameraFacing(
+   924→   924→   924→      cameraFacing === 'environment' ? 'user' : 'environment'
+   925→   925→   925→    );
+   926→   926→   926→    // Restart camera with new facing after a tick
+   927→   927→   927→    requestAnimationFrame(() => startCamera());
+   928→   928→   928→  }, [cameraFacing, stopCameraResources, startCamera]);
+   929→   929→   929→
+   930→   930→   930→  const isCameraLive = status === 'scanning';
+   931→   931→   931→
+   932→   932→   932→  return (
+   933→   933→   933→    <div className="relative w-full h-full overflow-hidden">
+   934→   934→   934→      {/* Camera idle state — same design as Upload (dashed border, icon, keyboard shortcuts) */}
+   935→   935→   935→      {!isCameraLive && !cameraError && (
+   936→   936→   936→        <div
+   937→   937→   937→          className="absolute inset-0 flex flex-col items-center justify-center gap-2
+   938→   938→   938→            cursor-pointer transition-all duration-300 p-3 sm:p-5
+   939→   939→   939→            rounded-2xl border-2 border-dashed
+   940→   940→   940→            border-muted-foreground/25 bg-muted/20 hover:border-primary/60 hover:bg-primary/5
+   941→   941→   941→            dark:bg-muted/10 dark:hover:border-primary/40 dark:hover:bg-primary/5"
+   942→   942→   942→          onClick={startCamera}
+   943→   943→   943→          role="button"
+   944→   944→   944→          tabIndex={0}
+   945→   945→   945→          aria-label="Start camera scanning"
+   946→   946→   946→          onKeyDown={(e) => {
+   947→   947→   947→            if (e.key === 'Enter' || e.key === ' ') {
+   948→   948→   948→              e.preventDefault();
+   949→   949→   949→              startCamera();
+   950→   950→   950→            }
+   951→   951→   951→          }}
+   952→   952→   952→        >
+   953→   953→   953→          <div className="flex flex-col items-center gap-1.5 relative z-10">
+   954→   954→   954→            {/* Camera + Scan Icon */}
+   955→   955→   955→            <motion.div
+   956→   956→   956→              className="relative"
+   957→   957→   957→            >
+   958→   958→   958→              {/* Camera body */}
+   959→   959→   959→              <div className="h-8 w-10 sm:h-9 sm:w-11 rounded-md flex items-center justify-center transition-all duration-200
+   960→   960→   960→                bg-primary/10 dark:bg-primary/20 border border-primary/20 dark:border-primary/30">
+   961→   961→   961→                <Camera className="h-4 w-4 sm:h-4.5 sm:w-4.5 text-primary" />
+   962→   962→   962→              </div>
+   963→   963→   963→              {/* Green scan overlay */}
+   964→   964→   964→              <div className="absolute -top-1 -right-1 h-4 w-4 sm:h-[18px] sm:w-[18px] rounded-full flex items-center justify-center shadow-sm
+   965→   965→   965→                bg-primary shadow-primary/20">
+   966→   966→   966→                <Scan className="h-2 w-2 sm:h-2.5 sm:w-2.5 text-primary-foreground" />
+   967→   967→   967→              </div>
+   968→   968→   968→            </motion.div>
+   969→   969→   969→
+   970→   970→   970→            <div className="text-center">
+   971→   971→   971→              {/* Main headline */}
+   972→   972→   972→              <p className="text-xs sm:text-sm font-bold text-foreground leading-snug">
+   973→   973→   973→                Open camera to scan
+   974→   974→   974→              </p>
+   975→   975→   975→              {/* Hint line */}
+   976→   976→   976→              <div className="flex items-center justify-center gap-1.5 mt-1 text-[10px] sm:text-[11px] text-muted-foreground">
+   977→   977→   977→                <span>Point at any QR code or barcode</span>
+   978→   978→   978→              </div>
+   979→   979→   979→              {/* Supporting text */}
+   980→   980→   980→              <p className="text-[8px] sm:text-[9px] text-muted-foreground/70 mt-1">
+   981→   981→   981→                Multi-scan · Auto-detect · Torch & zoom
+   982→   982→   982→              </p>
+   983→   983→   983→            </div>
+   984→   984→   984→          </div>
+   985→   985→   985→        </div>
+   986→   986→   986→      )}
+   987→   987→   987→
+   988→   988→   988→      {/* Camera active state — live video with overlay */}
+   989→   989→   989→      {isCameraLive && (
+   990→   990→   990→        <>
+   991→   991→   991→          <div className="absolute inset-0 bg-black">
+   992→   992→   992→            <video
+   993→   993→   993→              ref={videoRef}
+   994→   994→   994→              playsInline
+   995→   995→   995→              muted
+   996→   996→   996→              autoPlay
+   997→   997→   997→              className="absolute inset-0 w-full h-full object-cover"
+   998→   998→   998→            />
+   999→   999→   999→          </div>
+  1000→  1000→  1000→          <canvas ref={canvasRef} className="hidden" aria-hidden="true" />
+  1001→  1001→  1001→
+  1002→  1002→  1002→          {/* Bounding box overlay canvas */}
+  1003→  1003→  1003→          <canvas
+  1004→  1004→  1004→            ref={overlayCanvasRef}
+  1005→  1005→  1005→            className="absolute inset-0 w-full h-full object-cover pointer-events-none z-[5]"
+  1006→  1006→  1006→            aria-hidden="true"
+  1007→  1007→  1007→          />
+  1008→  1008→  1008→
+  1009→  1009→  1009→          {/* Overlay — scan area with dark borders */}
+  1010→  1010→  1010→          <div className="absolute inset-0 pointer-events-none">
+  1011→  1011→  1011→            {/* Dark borders */}
+  1012→  1012→  1012→            <div className="absolute top-0 left-0 right-0 h-[10%] bg-black/60" />
+  1013→  1013→  1013→            <div className="absolute bottom-0 left-0 right-0 h-[10%] bg-black/60" />
+  1014→  1014→  1014→            <div className="absolute top-[10%] bottom-[10%] left-0 w-[8%] bg-black/60" />
+  1015→  1015→  1015→            <div className="absolute top-[10%] bottom-[10%] right-0 w-[8%] bg-black/60" />
+  1016→  1016→  1016→
+  1017→  1017→  1017→            {/* Scan area */}
+  1018→  1018→  1018→            <div className="absolute top-[10%] left-[8%] right-[8%] bottom-[10%]">
+  1019→  1019→  1019→              {/* Scan line */}
+  1020→  1020→  1020→              <div
+  1021→  1021→  1021→                ref={scanLineRef}
+  1022→  1022→  1022→                className="absolute left-2 right-2 h-0.5 z-10"
+  1023→  1023→  1023→                style={{ top: '0%' }}
+  1024→  1024→  1024→              >
+  1025→  1025→  1025→                <div className="w-full h-full bg-gradient-to-r from-transparent via-primary to-transparent shadow-[0_0_20px_4px_hsl(265_70%_55%/0.4)]" />
+  1026→  1026→  1026→              </div>
+  1027→  1027→  1027→              {/* Corner brackets */}
+  1028→  1028→  1028→              <div className="absolute top-0 left-0 w-8 h-8 border-t-[3px] border-l-[3px] border-primary rounded-tl-lg" />
+  1029→  1029→  1029→              <div className="absolute top-0 right-0 w-8 h-8 border-t-[3px] border-r-[3px] border-primary rounded-tr-lg" />
+  1030→  1030→  1030→              <div className="absolute bottom-0 left-0 w-8 h-8 border-b-[3px] border-l-[3px] border-primary rounded-bl-lg" />
+  1031→  1031→  1031→              <div className="absolute bottom-0 right-0 w-8 h-8 border-b-[3px] border-r-[3px] border-primary rounded-br-lg" />
+  1032→  1032→  1032→            </div>
+  1033→  1033→  1033→
+  1034→  1034→  1034→            {/* Status indicator — top left */}
+  1035→  1035→  1035→            <div className="absolute top-3 left-3 z-20">
+  1036→  1036→  1036→              <div className="flex items-center gap-1.5 bg-black/70 backdrop-blur-md rounded-full px-3 py-1.5">
+  1037→  1037→  1037→                <div className="h-2 w-2 rounded-full bg-primary animate-pulse" />
+  1038→  1038→  1038→                <span className="text-[11px] text-white font-medium">Scanning...</span>
+  1039→  1039→  1039→              </div>
+  1040→  1040→  1040→            </div>
+  1041→  1041→  1041→
+  1042→  1042→  1042→            {/* Scan count — top right */}
+  1043→  1043→  1043→            <div className="absolute top-3 right-3 z-20">
+  1044→  1044→  1044→              <div className="flex items-center gap-1.5 bg-black/70 backdrop-blur-md rounded-full px-3 py-1.5">
+  1045→  1045→  1045→                <QrCode className="h-3 w-3 text-primary" />
+  1046→  1046→  1046→                <span className="text-[11px] text-white font-medium tabular-nums">
+  1047→  1047→  1047→                  {scanCount} scans
+  1048→  1048→  1048→                </span>
+  1049→  1049→  1049→              </div>
+  1050→  1050→  1050→            </div>
+  1051→  1051→  1051→          </div>
+  1052→  1052→  1052→
+  1053→  1053→  1053→          {/* Camera controls — bottom */}
+  1054→  1054→  1054→          <div className="absolute bottom-4 left-0 right-0 flex flex-col items-center gap-2 z-20 pointer-events-auto">
+  1055→  1055→  1055→            {/* Zoom slider */}
+  1056→  1056→  1056→            {zoomRange && (
+  1057→  1057→  1057→              <div className="flex items-center gap-2 bg-black/60 backdrop-blur-md rounded-full px-3 py-1.5">
+  1058→  1058→  1058→                <button
+  1059→  1059→  1059→                  onClick={() => handleZoomChange(Math.max(zoomRange.min, zoomLevel - 0.5))}
+  1060→  1060→  1060→                  className="h-7 w-7 rounded-full text-white flex items-center justify-center hover:bg-white/10 transition-all"
+  1061→  1061→  1061→                  aria-label="Zoom out"
+  1062→  1062→  1062→                  disabled={zoomLevel <= zoomRange.min}
+  1063→  1063→  1063→                >
+  1064→  1064→  1064→                  <ZoomOut className="h-3.5 w-3.5" />
+  1065→  1065→  1065→                </button>
+  1066→  1066→  1066→                <input
+  1067→  1067→  1067→                  type="range"
+  1068→  1068→  1068→                  min={zoomRange.min}
+  1069→  1069→  1069→                  max={zoomRange.max}
+  1070→  1070→  1070→                  step={0.1}
+  1071→  1071→  1071→                  value={zoomLevel}
+  1072→  1072→  1072→                  onChange={(e) => handleZoomChange(parseFloat(e.target.value))}
+  1073→  1073→  1073→                  className="w-24 h-1 accent-primary cursor-pointer"
+  1074→  1074→  1074→                  aria-label={`Zoom: ${zoomLevel.toFixed(1)}x`}
+  1075→  1075→  1075→                />
+  1076→  1076→  1076→                <button
+  1077→  1077→  1077→                  onClick={() => handleZoomChange(Math.min(zoomRange.max, zoomLevel + 0.5))}
+  1078→  1078→  1078→                  className="h-7 w-7 rounded-full text-white flex items-center justify-center hover:bg-white/10 transition-all"
+  1079→  1079→  1079→                  aria-label="Zoom in"
+  1080→  1080→  1080→                  disabled={zoomLevel >= zoomRange.max}
+  1081→  1081→  1081→                >
+  1082→  1082→  1082→                  <ZoomIn className="h-3.5 w-3.5" />
+  1083→  1083→  1083→                </button>
+  1084→  1084→  1084→                <span className="text-[10px] text-white tabular-nums min-w-[32px] text-center">{zoomLevel.toFixed(1)}x</span>
+  1085→  1085→  1085→              </div>
+  1086→  1086→  1086→            )}
+  1087→  1087→  1087→
+  1088→  1088→  1088→            {/* Main controls row */}
+  1089→  1089→  1089→            <div className="flex items-center justify-center gap-3">
+  1090→  1090→  1090→              {/* Torch toggle */}
+  1091→  1091→  1091→              {torchCapable && (
+  1092→  1092→  1092→                <button
+  1093→  1093→  1093→                  onClick={handleToggleTorch}
+  1094→  1094→  1094→                  className={`h-12 w-12 rounded-full backdrop-blur-md text-white flex items-center justify-center transition-all border ${
+  1095→  1095→  1095→                    torchActive
+  1096→  1096→  1096→                      ? 'bg-primary/60 border-primary/40 hover:bg-primary/80'
+  1097→  1097→  1097→                      : 'bg-black/60 border-white/10 hover:bg-black/80'
+  1098→  1098→  1098→                  } active:scale-90`}
+  1099→  1099→  1099→                  aria-label={torchActive ? 'Turn off torch' : 'Turn on torch'}
+  1100→  1100→  1100→                >
+  1101→  1101→  1101→                  {torchActive ? <FlashlightOff className="h-5 w-5" /> : <Flashlight className="h-5 w-5" />}
+  1102→  1102→  1102→                </button>
+  1103→  1103→  1103→              )}
+  1104→  1104→  1104→
+  1105→  1105→  1105→              {/* Flip camera */}
+  1106→  1106→  1106→              <button
+  1107→  1107→  1107→                onClick={handleFlipCamera}
+  1108→  1108→  1108→                className="h-12 w-12 rounded-full bg-black/60 backdrop-blur-md text-white flex items-center justify-center hover:bg-black/80 active:scale-90 transition-all border border-white/10"
+  1109→  1109→  1109→                aria-label="Switch camera"
+  1110→  1110→  1110→              >
+  1111→  1111→  1111→                <SwitchCamera className="h-5 w-5" />
+  1112→  1112→  1112→              </button>
+  1113→  1113→  1113→
+  1114→  1114→  1114→              {/* Stop scanning */}
+  1115→  1115→  1115→              <button
+  1116→  1116→  1116→                onClick={handleStopScanning}
+  1117→  1117→  1117→                className="h-12 w-12 rounded-full bg-red-500/70 backdrop-blur-md text-white flex items-center justify-center hover:bg-red-500/90 active:scale-90 transition-all border border-red-400/30"
+  1118→  1118→  1118→                aria-label="Stop scanning"
+  1119→  1119→  1119→              >
+  1120→  1120→  1120→                <X className="h-5 w-5" />
+  1121→  1121→  1121→              </button>
+  1122→  1122→  1122→            </div>
+  1123→  1123→  1123→          </div>
+  1124→  1124→  1124→        </>
+  1125→  1125→  1125→      )}
+  1126→  1126→  1126→
+  1127→  1127→  1127→      {/* Camera error overlay — same design as idle state with error styling */}
+  1128→  1128→  1128→      {cameraError && (
+  1129→  1129→  1129→        <div
+  1130→  1130→  1130→          className="absolute inset-0 flex flex-col items-center justify-center
+  1131→  1131→  1131→            p-3 sm:p-5 rounded-2xl border-2 border-dashed
+  1132→  1132→  1132→            border-red-300/50 bg-red-50/80 dark:bg-red-950/20 text-center z-30"
+  1133→  1133→  1133→          role="alert"
+  1134→  1134→  1134→          aria-live="assertive"
+  1135→  1135→  1135→        >
+  1136→  1136→  1136→          <div className="flex flex-col items-center gap-1.5 relative z-10">
+  1137→  1137→  1137→            {/* Error icon */}
+  1138→  1138→  1138→            <div className="relative">
+  1139→  1139→  1139→              <div className="h-8 w-10 sm:h-9 sm:w-11 rounded-md flex items-center justify-center
+  1140→  1140→  1140→                bg-red-100 dark:bg-red-900/40 border border-red-200 dark:border-red-800/50">
+  1141→  1141→  1141→                <AlertTriangle className="h-4 w-4 sm:h-4.5 sm:w-4.5 text-red-500 dark:text-red-400" />
+  1142→  1142→  1142→              </div>
+  1143→  1143→  1143→              <div className="absolute -top-1 -right-1 h-4 w-4 sm:h-[18px] sm:w-[18px] rounded-full flex items-center justify-center shadow-sm
+  1144→  1144→  1144→                bg-red-500 shadow-red-500/20">
+  1145→  1145→  1145→                <X className="h-2 w-2 sm:h-2.5 sm:w-2.5 text-white" />
+  1146→  1146→  1146→              </div>
+  1147→  1147→  1147→            </div>
+  1148→  1148→  1148→
+  1149→  1149→  1149→            <div className="text-center">
+  1150→  1150→  1150→              <p className="text-xs sm:text-sm font-bold text-foreground leading-snug">
+  1151→  1151→  1151→                Camera Unavailable
+  1152→  1152→  1152→              </p>
+  1153→  1153→  1153→              <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-1 max-w-xs leading-relaxed">{cameraError}</p>
+  1154→  1154→  1154→              <div className="flex items-center justify-center gap-2 mt-2">
+  1155→  1155→  1155→                <Button
+  1156→  1156→  1156→                  variant="outline"
+  1157→  1157→  1157→                  size="sm"
+  1158→  1158→  1158→                  onClick={startCamera}
+  1159→  1159→  1159→                  className="gap-2 text-xs"
+  1160→  1160→  1160→                  aria-label="Retry camera"
+  1161→  1161→  1161→                >
+  1162→  1162→  1162→                  <RotateCcw className="h-3.5 w-3.5" /> Retry
+  1163→  1163→  1163→                </Button>
+  1164→  1164→  1164→                <Button
+  1165→  1165→  1165→                  variant="outline"
+  1166→  1166→  1166→                  size="sm"
+  1167→  1167→  1167→                  onClick={() => useScannerStore.getState().setMethod('upload')}
+  1168→  1168→  1168→                  className="gap-2 text-primary dark:text-primary border-primary/30 hover:bg-primary/10 text-xs"
+  1169→  1169→  1169→                  aria-label="Switch to image upload"
+  1170→  1170→  1170→                >
+  1171→  1171→  1171→                  <ImageIcon className="h-3.5 w-3.5" /> Upload Instead
+  1172→  1172→  1172→                </Button>
+  1173→  1173→  1173→              </div>
+  1174→  1174→  1174→            </div>
+  1175→  1175→  1175→          </div>
+  1176→  1176→  1176→        </div>
+  1177→  1177→  1177→      )}
+  1178→  1178→  1178→    </div>
+  1179→  1179→  1179→  );
+  1180→  1180→  1180→}
+  1181→  1181→  1181→
+  1182→  1182→  1182→// ─── Upload Scanner ────────────────────────────────────────────────────────
+  1183→  1183→  1183→
+  1184→  1184→  1184→function UploadScanner() {
+  1185→  1185→  1185→  const fileInputRef = useRef<HTMLInputElement>(null);
+  1186→  1186→  1186→  const [processing, setProcessing] = useState(false);
+  1187→  1187→  1187→  const [dragActive, setDragActive] = useState(false);
+  1188→  1188→  1188→
+  1189→  1189→  1189→  // Individual store selectors for the render path
+  1190→  1190→  1190→  const setError = useScannerStore((s) => s.setError);
+  1191→  1191→  1191→  const error = useScannerStore((s) => s.error);
+  1192→  1192→  1192→
+  1193→  1193→  1193→  const processImage = useCallback(async (file: File) => {
+  1194→  1194→  1194→    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+  1195→  1195→  1195→      useScannerStore.getState().setError('Unsupported file type. Please upload a PNG, JPG, WebP, GIF, or BMP image.');
+  1196→  1196→  1196→      return;
+  1197→  1197→  1197→    }
+  1198→  1198→  1198→    if (file.size > MAX_FILE_SIZE) {
+  1199→  1199→  1199→      useScannerStore.getState().setError(`File too large. Maximum size is ${Math.round(MAX_FILE_SIZE / 1024 / 1024)}MB.`);
+  1200→  1200→  1200→      return;
+  1201→  1201→  1201→    }
+  1202→  1202→  1202→    if (file.size === 0) {
+  1203→  1203→  1203→      useScannerStore.getState().setError('Empty file. Please select a valid image.');
+  1204→  1204→  1204→      return;
+  1205→  1205→  1205→    }
+  1206→  1206→  1206→
+  1207→  1207→  1207→    setProcessing(true);
+  1208→  1208→  1208→    useScannerStore.getState().setError(null);
+  1209→  1209→  1209→
+  1210→  1210→  1210→    let objectUrl: string | null = null;
+  1211→  1211→  1211→
+  1212→  1212→  1212→    try {
+  1213→  1213→  1213→      const img = new Image();
+  1214→  1214→  1214→      objectUrl = URL.createObjectURL(file);
+  1215→  1215→  1215→
+  1216→  1216→  1216→      await new Promise<void>((resolve, reject) => {
+  1217→  1217→  1217→        img.onload = () => resolve();
+  1218→  1218→  1218→        img.onerror = () => reject(new Error(
+  1219→  1219→  1219→          'Failed to load image. The file may be corrupted, or a non-image file may have been renamed with an image extension.'
+  1220→  1220→  1220→        ));
+  1221→  1221→  1221→        img.src = objectUrl;
+  1222→  1222→  1222→      });
+  1223→  1223→  1223→
+  1224→  1224→  1224→      // PENTEST FIX 1.1: Decompression Bomb Defense (v2 — Smarter threshold)
+  1225→  1225→  1225→      const pixelArea = img.naturalWidth * img.naturalHeight;
+  1226→  1226→  1226→      const ABSOLUTE_MAX_DIM = 16384;
+  1227→  1227→  1227→      const SUSPICIOUS_RATIO = 0.5;
+  1228→  1228→  1228→      const minExpectedBytes = pixelArea * SUSPICIOUS_RATIO;
+  1229→  1229→  1229→
+  1230→  1230→  1230→      if (img.naturalWidth <= 0 || img.naturalHeight <= 0) {
+  1231→  1231→  1231→        throw new Error('Invalid image dimensions. The file may be corrupted.');
+  1232→  1232→  1232→      }
+  1233→  1233→  1233→      if (img.naturalWidth > ABSOLUTE_MAX_DIM || img.naturalHeight > ABSOLUTE_MAX_DIM) {
+  1234→  1234→  1234→        throw new Error(
+  1235→  1235→  1235→          `Image dimensions too large (${img.naturalWidth}×${img.naturalHeight}). ` +
+  1236→  1236→  1236→          `Maximum supported dimension is ${ABSOLUTE_MAX_DIM}px. ` +
+  1237→  1237→  1237→          `This may be a decompression bomb — the file is small but expands to an enormous image.`
+  1238→  1238→  1238→        );
+  1239→  1239→  1239→      }
+  1240→  1240→  1240→      if (file.size < minExpectedBytes && pixelArea > 4_000_000) {
+  1241→  1241→  1241→        throw new Error(
+  1242→  1242→  1242→          `Image dimensions too large (${img.naturalWidth}×${img.naturalHeight}). ` +
+  1243→  1243→  1243→          `The file size (${(file.size / 1024).toFixed(0)}KB) is suspiciously small for ${pixelArea.toLocaleString()} pixels. ` +
+  1244→  1244→  1244→          `This may be a decompression bomb.`
+  1245→  1245→  1245→        );
+  1246→  1246→  1246→      }
+  1247→  1247→  1247→
+  1248→  1248→  1248→      // ── v11 FIX: Helper to create fresh canvas + ImageData for each scan attempt ──
+  1249→  1249→  1249→      // CRITICAL: getScannerPool().scan() uses zero-copy buffer transfer.
+  1250→  1250→  1250→      // After calling scan(), the ImageData buffer is neutered (detached) and
+  1251→  1251→  1251→      // cannot be reused. Each scan attempt MUST create fresh ImageData.
+  1252→  1252→  1252→      const prepareCanvas = (maxDim: number) => {
+  1253→  1253→  1253→        const result = downscaleImage(img, maxDim);
+  1254→  1254→  1254→        if (!result.ctx) {
+  1255→  1255→  1255→          throw new Error(
+  1256→  1256→  1256→            'Canvas not available or image appears blank. This may be a browser timing issue — ' +
+  1257→  1257→  1257→            'the image may not have fully decoded before scanning. Please try again.'
+  1258→  1258→  1258→          );
+  1259→  1259→  1259→        }
+  1260→  1260→  1260→        const imageData = result.ctx.getImageData(0, 0, result.width, result.height);
+  1261→  1261→  1261→        return { canvas: result.canvas, width: result.width, height: result.height, imageData };
+  1262→  1262→  1262→      };
+  1263→  1263→  1263→
+  1264→  1264→  1264→      // ── Step 1: Try main-thread BarcodeDetector on canvas (no buffer transfer) ──
+  1265→  1265→  1265→      const firstPass = downscaleImage(img, MAX_IMAGE_DIMENSION);
+  1266→  1266→  1266→      if (!firstPass.ctx) {
+  1267→  1267→  1267→        throw new Error(
+  1268→  1268→  1268→          'Canvas not available or image appears blank. This may be a browser timing issue — ' +
+  1269→  1269→  1269→          'the image may not have fully decoded before scanning. Please try again.'
+  1270→  1270→  1270→        );
+  1271→  1271→  1271→      }
+  1272→  1272→  1272→
+  1273→  1273→  1273→      const mainThreadResults = await tryMainThreadBarcodeDetector(firstPass.canvas);
+  1274→  1274→  1274→      if (mainThreadResults.length > 0) {
+  1275→  1275→  1275→        const decodedResults: DecodedResult[] = mainThreadResults.map(r => ({
+  1276→  1276→  1276→          content: r.content,
+  1277→  1277→  1277→          format: r.format,
+  1278→  1278→  1278→          bounds: r.bounds,
+  1279→  1279→  1279→        }));
+  1280→  1280→  1280→        useScannerStore.getState().addDecodedResults(decodedResults, 'upload');
+  1281→  1281→  1281→        return;
+  1282→  1282→  1282→      }
+  1283→  1283→  1283→
+  1284→  1284→  1284→      // ── Step 2: Worker pool scan on downscaled image ──
+  1285→  1285→  1285→      // v11 FIX: Create fresh ImageData — the old code reused the same imageData
+  1286→  1286→  1286→      // variable across multiple scan() calls, but scan() uses zero-copy transfer
+  1287→  1287→  1287→      // which detaches the buffer, making subsequent scans silently return [].
+  1288→  1288→  1288→      {
+  1289→  1289→  1289→        const { canvas, width, height, imageData } = prepareCanvas(MAX_IMAGE_DIMENSION);
+  1290→  1290→  1290→        const results = await getScannerPool().scan(imageData, width, height, true);
+  1291→  1291→  1291→        if (results.length > 0) {
+  1292→  1292→  1292→          useScannerStore.getState().addDecodedResults(results, 'upload');
+  1293→  1293→  1293→          return;
+  1294→  1294→  1294→        }
+  1295→  1295→  1295→      }
+  1296→  1296→  1296→
+  1297→  1297→  1297→      // ── Step 3: Retry at original resolution (up to 4096px) ──
+  1298→  1298→  1298→      // v11 FIX: Create fresh ImageData for this attempt
+  1299→  1299→  1299→      {
+  1300→  1300→  1300→        const origW = img.naturalWidth;
+  1301→  1301→  1301→        const origH = img.naturalHeight;
+  1302→  1302→  1302→        const RETRY_MAX_DIM = 4096;
+  1303→  1303→  1303→        // Only retry at higher resolution if the original image is larger than MAX_IMAGE_DIMENSION
+  1304→  1304→  1304→        if (origW > MAX_IMAGE_DIMENSION || origH > MAX_IMAGE_DIMENSION) {
+  1305→  1305→  1305→          const retryResult = downscaleImage(img, RETRY_MAX_DIM);
+  1306→  1306→  1306→          if (retryResult.ctx) {
+  1307→  1307→  1307→            const retryMainThread = await tryMainThreadBarcodeDetector(retryResult.canvas);
+  1308→  1308→  1308→            if (retryMainThread.length > 0) {
+  1309→  1309→  1309→              const decodedResults: DecodedResult[] = retryMainThread.map(r => ({
+  1310→  1310→  1310→                content: r.content, format: r.format, bounds: r.bounds,
+  1311→  1311→  1311→              }));
+  1312→  1312→  1312→              useScannerStore.getState().addDecodedResults(decodedResults, 'upload');
+  1313→  1313→  1313→              return;
+  1314→  1314→  1314→            }
+  1315→  1315→  1315→
+  1316→  1316→  1316→            // v11 FIX: Fresh ImageData for worker pool retry
+  1317→  1317→  1317→            const retryImageData = retryResult.ctx.getImageData(0, 0, retryResult.width, retryResult.height);
+  1318→  1318→  1318→            const retryResults = await getScannerPool().scan(retryImageData, retryResult.width, retryResult.height, true);
+  1319→  1319→  1319→            if (retryResults.length > 0) {
+  1320→  1320→  1320→              useScannerStore.getState().addDecodedResults(retryResults, 'upload');
+  1321→  1321→  1321→              return;
+  1322→  1322→  1322→            }
+  1323→  1323→  1323→          }
+  1324→  1324→  1324→        }
+  1325→  1325→  1325→      }
+  1326→  1326→  1326→
+  1327→  1327→  1327→      // ── Step 4: Scan image in quadrants ──
+  1328→  1328→  1328→      // v11 FIX: Each quadrant gets its own fresh ImageData
+  1329→  1329→  1329→      {
+  1330→  1330→  1330→        const origW = img.naturalWidth;
+  1331→  1331→  1331→        const origH = img.naturalHeight;
+  1332→  1332→  1332→        const RETRY_MAX_DIM = 4096;
+  1333→  1333→  1333→        if (origW > 800 || origH > 800) {
+  1334→  1334→  1334→          const quadrantSize = Math.min(origW, origH, RETRY_MAX_DIM);
+  1335→  1335→  1335→          const regions = [
+  1336→  1336→  1336→            { x: 0, y: 0, w: Math.min(origW, quadrantSize), h: Math.min(origH, quadrantSize) },
+  1337→  1337→  1337→            { x: Math.max(0, origW - quadrantSize), y: 0, w: Math.min(origW, quadrantSize), h: Math.min(origH, quadrantSize) },
+  1338→  1338→  1338→            { x: 0, y: Math.max(0, origH - quadrantSize), w: Math.min(origW, quadrantSize), h: Math.min(origH, quadrantSize) },
+  1339→  1339→  1339→            { x: Math.max(0, origW - quadrantSize), y: Math.max(0, origH - quadrantSize), w: Math.min(origW, quadrantSize), h: Math.min(origH, quadrantSize) },
+  1340→  1340→  1340→          ];
+  1341→  1341→  1341→          for (const region of regions) {
+  1342→  1342→  1342→            const regionCanvas = document.createElement('canvas');
+  1343→  1343→  1343→            regionCanvas.width = region.w;
+  1344→  1344→  1344→            regionCanvas.height = region.h;
+  1345→  1345→  1345→            const regionCtx = regionCanvas.getContext('2d', { willReadFrequently: true });
+  1346→  1346→  1346→            if (!regionCtx) continue;
+  1347→  1347→  1347→            regionCtx.fillStyle = '#FFFFFF';
+  1348→  1348→  1348→            regionCtx.fillRect(0, 0, region.w, region.h);
+  1349→  1349→  1349→            regionCtx.drawImage(img, region.x, region.y, region.w, region.h, 0, 0, region.w, region.h);
+  1350→  1350→  1350→
+  1351→  1351→  1351→            // Try main-thread BarcodeDetector on each quadrant canvas
+  1352→  1352→  1352→            const regionMainThread = await tryMainThreadBarcodeDetector(regionCanvas);
+  1353→  1353→  1353→            if (regionMainThread.length > 0) {
+  1354→  1354→  1354→              const decodedResults: DecodedResult[] = regionMainThread.map(r => ({
+  1355→  1355→  1355→                content: r.content, format: r.format, bounds: r.bounds,
+  1356→  1356→  1356→              }));
+  1357→  1357→  1357→              useScannerStore.getState().addDecodedResults(decodedResults, 'upload');
+  1358→  1358→  1358→              return;
+  1359→  1359→  1359→            }
+  1360→  1360→  1360→
+  1361→  1361→  1361→            // v11 FIX: Fresh ImageData for each quadrant — buffer is transferred by scan()
+  1362→  1362→  1362→            const regionImageData = regionCtx.getImageData(0, 0, region.w, region.h);
+  1363→  1363→  1363→            const regionResults = await getScannerPool().scan(regionImageData, region.w, region.h, false);
+  1364→  1364→  1364→            if (regionResults.length > 0) {
+  1365→  1365→  1365→              useScannerStore.getState().addDecodedResults(regionResults, 'upload');
+  1366→  1366→  1366→              return;
+  1367→  1367→  1367→            }
+  1368→  1368→  1368→          }
+  1369→  1369→  1369→        }
+  1370→  1370→  1370→      }
+  1371→  1371→  1371→
+  1372→  1372→  1372→      // ── Step 5: FINAL fallback — try BarcodeDetector on the original file blob ──
+  1373→  1373→  1373→      try {
+  1374→  1374→  1374→        const bdFallback = getMainThreadDetector();
+  1375→  1375→  1375→        if (bdFallback) {
+  1376→  1376→  1376→          const bitmap = await createImageBitmap(file);
+  1377→  1377→  1377→          const bdResults = await bdFallback.detect(bitmap);
+  1378→  1378→  1378→          bitmap.close();
+  1379→  1379→  1379→          if (bdResults.length > 0) {
+  1380→  1380→  1380→            const decodedResults: Array<{ content: string; format: string; bounds: { x: number; y: number }[] }> = [];
+  1381→  1381→  1381→            for (const barcode of bdResults) {
+  1382→  1382→  1382→              if (!barcode.rawValue) continue;
+  1383→  1383→  1383→              const formatMap: Record<string, string> = {
+  1384→  1384→  1384→                'qr_code': 'QR_CODE', 'aztec': 'AZTEC', 'data_matrix': 'DATA_MATRIX',
+  1385→  1385→  1385→                'pdf417': 'PDF_417', 'code_128': 'CODE_128', 'code_39': 'CODE_39',
+  1386→  1386→  1386→                'code_93': 'CODE_93', 'ean_13': 'EAN_13', 'ean_8': 'EAN_8',
+  1387→  1387→  1387→                'upc_a': 'UPC_A', 'upc_e': 'UPC_E', 'itf': 'ITF', 'codabar': 'CODABAR',
+  1388→  1388→  1388→              };
+  1389→  1389→  1389→              const corners = barcode.cornerPoints && barcode.cornerPoints.length >= 4
+  1390→  1390→  1390→                ? barcode.cornerPoints.map((pt) => ({ x: Math.round(pt.x * 100) / 100, y: Math.round(pt.y * 100) / 100 }))
+  1391→  1391→  1391→                : [
+  1392→  1392→  1392→                    { x: barcode.boundingBox.x, y: barcode.boundingBox.y },
+  1393→  1393→  1393→                    { x: barcode.boundingBox.x + barcode.boundingBox.width, y: barcode.boundingBox.y },
+  1394→  1394→  1394→                    { x: barcode.boundingBox.x + barcode.boundingBox.width, y: barcode.boundingBox.y + barcode.boundingBox.height },
+  1395→  1395→  1395→                    { x: barcode.boundingBox.x, y: barcode.boundingBox.y + barcode.boundingBox.height },
+  1396→  1396→  1396→                  ];
+  1397→  1397→  1397→              decodedResults.push({
+  1398→  1398→  1398→                content: barcode.rawValue,
+  1399→  1399→  1399→                format: formatMap[barcode.format] || barcode.format.toUpperCase(),
+  1400→  1400→  1400→                bounds: corners,
+  1401→  1401→  1401→              });
+  1402→  1402→  1402→            }
+  1403→  1403→  1403→            if (decodedResults.length > 0) {
+  1404→  1404→  1404→              useScannerStore.getState().addDecodedResults(decodedResults, 'upload');
+  1405→  1405→  1405→              return;
+  1406→  1406→  1406→            }
+  1407→  1407→  1407→          }
+  1408→  1408→  1408→        }
+  1409→  1409→  1409→      } catch {
+  1410→  1410→  1410→        // Final fallback failed — continue to error
+  1411→  1411→  1411→      }
+  1412→  1412→  1412→
+  1413→  1413→  1413→      useScannerStore.getState().setError('No barcode or QR code found in this image. Try a clearer image with better contrast and lighting.');
+  1414→  1414→  1414→    } catch (err: unknown) {
+  1415→  1415→  1415→      const message = err instanceof Error ? err.message : 'Failed to process image.';
+  1416→  1416→  1416→      useScannerStore.getState().setError(message);
+  1417→  1417→  1417→    } finally {
+  1418→  1418→  1418→      if (objectUrl) URL.revokeObjectURL(objectUrl);
+  1419→  1419→  1419→      setProcessing(false);
+  1420→  1420→  1420→    }
+  1421→  1421→  1421→  }, []);
+  1422→  1422→  1422→
+  1423→  1423→  1423→  const handleFileSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+  1424→  1424→  1424→    const file = e.target.files?.[0];
+  1425→  1425→  1425→    if (file) processImage(file);
+  1426→  1426→  1426→    e.target.value = ''; // Reset so same file can be re-selected
+  1427→  1427→  1427→  }, [processImage]);
+  1428→  1428→  1428→
+  1429→  1429→  1429→  const handleDrop = useCallback((e: React.DragEvent) => {
+  1430→  1430→  1430→    e.preventDefault();
+  1431→  1431→  1431→    e.stopPropagation();
+  1432→  1432→  1432→    setDragActive(false);
+  1433→  1433→  1433→    const file = e.dataTransfer.files?.[0];
+  1434→  1434→  1434→    if (file && ALLOWED_IMAGE_TYPES.includes(file.type)) {
+  1435→  1435→  1435→      processImage(file);
+  1436→  1436→  1436→    } else if (file) {
+  1437→  1437→  1437→      useScannerStore.getState().setError('Please drop a PNG, JPG, WebP, GIF, or BMP image.');
+  1438→  1438→  1438→    }
+  1439→  1439→  1439→  }, [processImage]);
+  1440→  1440→  1440→
+  1441→  1441→  1441→  const handleDragOver = useCallback((e: React.DragEvent) => {
+  1442→  1442→  1442→    e.preventDefault();
+  1443→  1443→  1443→    e.stopPropagation();
+  1444→  1444→  1444→    setDragActive(true);
+  1445→  1445→  1445→  }, []);
+  1446→  1446→  1446→
+  1447→  1447→  1447→  const handleDragLeave = useCallback((e: React.DragEvent) => {
+  1448→  1448→  1448→    e.preventDefault();
+  1449→  1449→  1449→    e.stopPropagation();
+  1450→  1450→  1450→    setDragActive(false);
+  1451→  1451→  1451→  }, []);
+  1452→  1452→  1452→
+  1453→  1453→  1453→  // ─── Paste from clipboard ──────────────────────────────────────────────
+  1454→  1454→  1454→  useEffect(() => {
+  1455→  1455→  1455→    const handlePaste = (e: ClipboardEvent) => {
+  1456→  1456→  1456→      if (processing) return;
+  1457→  1457→  1457→      const items = e.clipboardData?.items;
+  1458→  1458→  1458→      if (!items) return;
+  1459→  1459→  1459→      for (const item of Array.from(items)) {
+  1460→  1460→  1460→        if (item.type.startsWith('image/')) {
+  1461→  1461→  1461→          e.preventDefault();
+  1462→  1462→  1462→          const file = item.getAsFile();
+  1463→  1463→  1463→          if (file) processImage(file);
+  1464→  1464→  1464→          return;
+  1465→  1465→  1465→        }
+  1466→  1466→  1466→      }
+  1467→  1467→  1467→    };
+  1468→  1468→  1468→    document.addEventListener('paste', handlePaste);
+  1469→  1469→  1469→    return () => document.removeEventListener('paste', handlePaste);
+  1470→  1470→  1470→  }, [processing, processImage]);
+  1471→  1471→  1471→
+  1472→  1472→  1472→  return (
+  1473→  1473→  1473→    <div className="w-full h-full flex flex-col items-center justify-center relative">
+  1474→  1474→  1474→      {/* Upload drop zone — fills the entire aspect-[4/3] container */}
+  1475→  1475→  1475→      <div
+  1476→  1476→  1476→        onDragOver={handleDragOver}
+  1477→  1477→  1477→        onDragLeave={handleDragLeave}
+  1478→  1478→  1478→        onDrop={handleDrop}
+  1479→  1479→  1479→        onClick={() => !processing && fileInputRef.current?.click()}
+  1480→  1480→  1480→        className={`
+  1481→  1481→  1481→          absolute inset-0 flex flex-col items-center justify-center gap-2
+  1482→  1482→  1482→          cursor-pointer transition-all duration-300 p-3 sm:p-5
+  1483→  1483→  1483→          rounded-2xl border-2 border-dashed
+  1484→  1484→  1484→          ${processing ? 'pointer-events-none cursor-wait' : ''}
+  1485→  1485→  1485→          ${dragActive
+  1486→  1486→  1486→            ? 'border-primary bg-primary/5 dark:bg-primary/10'
+  1487→  1487→  1487→            : 'border-muted-foreground/25 bg-muted/20 hover:border-primary/60 hover:bg-primary/5 dark:bg-muted/10 dark:hover:border-primary/40 dark:hover:bg-primary/5'
+  1488→  1488→  1488→          }
+  1489→  1489→  1489→        `}
+  1490→  1490→  1490→        role="button"
+  1491→  1491→  1491→        tabIndex={0}
+  1492→  1492→  1492→        aria-label="Upload QR code image"
+  1493→  1493→  1493→        onKeyDown={(e) => {
+  1494→  1494→  1494→          if (e.key === 'Enter' || e.key === ' ') {
+  1495→  1495→  1495→            e.preventDefault();
+  1496→  1496→  1496→            fileInputRef.current?.click();
+  1497→  1497→  1497→          }
+  1498→  1498→  1498→        }}
+  1499→  1499→  1499→      >
+
+[showing lines 500-1499 of 2002; use offset=1500 with limit to continue reading]

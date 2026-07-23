@@ -1,0 +1,1127 @@
+     1→'use client';
+     2→
+     3→/**
+     4→ * QRForge PRO — Enterprise Bulk Scanner (v5 - Destructive Engineering Hardened)
+     5→ *
+     6→ * v5 hardening over v4:
+     7→ *   - Parallel processing: processes N images concurrently (N = worker count)
+     8→ *     instead of sequentially, keeping all workers busy
+     9→ *   - AbortController: instantly cancels in-progress bulk scan on unmount
+    10→ *     or when user navigates away (Test 1.2: Instant Unmount Spike)
+    11→ *   - ObjectURL cleanup: all URLs revoked on unmount to prevent memory leaks
+    12→ *   - Zero-byte file rejection: skips empty files during validation
+    13→ *   - CSV injection escape: prefixes formula characters with single quote
+    14→ *   - UTF-8 BOM: ensures non-ASCII characters render in Excel/Sheets
+    15→ *   - Worker pool termination: terminates pool on unmount for clean cleanup
+    16→ */
+    17→
+    18→import React, { useCallback, useEffect, useRef, useState } from 'react';
+    19→import {
+    20→  useScannerStore,
+    21→  createScanResult,
+    22→  ALLOWED_IMAGE_TYPES,
+    23→  MAX_FILE_SIZE,
+    24→  MAX_IMAGE_DIMENSION,
+    25→  MAX_BULK_FILES,
+    26→  type BulkJob,
+    27→  type ScanResult,
+    28→  type BarcodeFormat,
+    29→} from '@/lib/scanner-store';
+    30→import { getScannerPool, resetScannerPoolSingleton, type DecodedResult } from '@/lib/worker-pool';
+    31→import { Button } from '@/components/ui/button';
+    32→import { Badge } from '@/components/ui/badge';
+    33→import { Card, CardContent } from '@/components/ui/card';
+    34→import { Progress } from '@/components/ui/progress';
+    35→import {
+    36→  Upload,
+    37→  X,
+    38→  Check,
+    39→  AlertTriangle,
+    40→  FileText,
+    41→  Download,
+    42→  Trash2,
+    43→  Loader2,
+    44→  ImageIcon,
+    45→  Search,
+    46→  FileSpreadsheet,
+    47→  Braces,
+    48→  Scan,
+    49→  Plus,
+    50→  Image as ImageLucide,
+    51→  StopCircle,
+    52→  ChevronDown,
+    53→  Layers,
+    54→} from 'lucide-react';
+    55→import { motion, AnimatePresence } from 'framer-motion';
+    56→import { toast } from 'sonner';
+    57→
+    58→// ─── Image Downscale Utility (VECTOR 1 hardened) ─────────────────────────
+    59→
+    60→/**
+    61→ * VECTOR 1 FIX: Verify canvas has non-blank pixel data after drawImage.
+    62→ */
+    63→function isCanvasBlank(ctx: CanvasRenderingContext2D, w: number, h: number): boolean {
+    64→  if (w === 0 || h === 0) return true;
+    65→  const points = [
+    66→    { x: 0, y: 0 },
+    67→    { x: w - 1, y: 0 },
+    68→    { x: 0, y: h - 1 },
+    69→    { x: w - 1, y: h - 1 },
+    70→    { x: Math.floor(w / 2), y: Math.floor(h / 2) },
+    71→  ];
+    72→  for (const p of points) {
+    73→    const d = ctx.getImageData(p.x, p.y, 1, 1).data;
+    74→    if (d[3] !== 0) return false; // Has non-transparent pixel = not blank
+    75→  }
+    76→  return true; // All sampled pixels are fully transparent
+    77→}
+    78→
+    79→function downscaleImage(
+    80→  img: HTMLImageElement,
+    81→  maxDim: number
+    82→): { canvas: HTMLCanvasElement; width: number; height: number; ctx: CanvasRenderingContext2D | null } {
+    83→  let w = img.naturalWidth;
+    84→  let h = img.naturalHeight;
+    85→  if (w > maxDim || h > maxDim) {
+    86→    const ratio = Math.min(maxDim / w, maxDim / h);
+    87→    w = Math.max(1, Math.round(w * ratio));
+    88→    h = Math.max(1, Math.round(h * ratio));
+    89→  }
+    90→  const canvas = document.createElement('canvas');
+    91→  canvas.width = w;
+    92→  canvas.height = h;
+    93→  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    94→  if (!ctx) return { canvas, width: w, height: h, ctx: null };
+    95→
+    96→  // SAFETY NET: Fill with solid white background FIRST — guarantees zero transparent
+    97→  // pixels in the buffer. PNG QR codes with transparent backgrounds will composite
+    98→  // correctly onto white instead of becoming "gray sludge" from premultiplied alpha.
+    99→  ctx.fillStyle = '#FFFFFF';
+   100→  ctx.fillRect(0, 0, w, h);
+   101→
+   102→  ctx.drawImage(img, 0, 0, w, h);
+   103→  // VECTOR 1: Verify canvas received pixel data
+   104→  if (isCanvasBlank(ctx, w, h)) {
+   105→    return { canvas, width: w, height: h, ctx: null };
+   106→  }
+   107→  return { canvas, width: w, height: h, ctx };
+   108→}
+   109→
+   110→// ─── CSV Export for Bulk Results ─────────────────────────────────────────────
+   111→
+   112→/**
+   113→ * Escape a CSV cell value to prevent CSV injection attacks.
+   114→ * Prefixes =, +, -, @ with a single quote so Excel/Sheets treats as text.
+   115→ * PENTEST FIX 4.1: Also catches space-prefixed formulas (e.g., " =CMD(...)")
+   116→ */
+   117→function escapeCsvCell(value: string): string {
+   118→  const escaped = value.replace(/"/g, '""');
+   119→  const trimmedStart = escaped.trimStart();
+   120→  if (/^[=+\-@\t\r]/.test(trimmedStart)) {
+   121→    return `"'${escaped}"`;
+   122→  }
+   123→  return `"${escaped}"`;
+   124→}
+   125→
+   126→function bulkResultsToCSV(jobs: BulkJob[]): string {
+   127→  const headers = ['FileName', 'Status', 'Content', 'Type', 'Format', 'Error'];
+   128→  const rows = jobs.map((job) => {
+   129→    if (job.results.length > 0) {
+   130→      return job.results.map((r) =>
+   131→        [
+   132→          escapeCsvCell(job.fileName),
+   133→          job.status,
+   134→          escapeCsvCell(r.content),
+   135→          r.type,
+   136→          r.format,
+   137→          '',
+   138→        ].join(',')
+   139→      );
+   140→    }
+   141→    return [
+   142→      escapeCsvCell(job.fileName),
+   143→      job.status,
+   144→      '',
+   145→      '',
+   146→      '',
+   147→      job.error || (job.status === 'no-code' ? 'No code found' : ''),
+   148→    ].join(',');
+   149→  });
+   150→  // UTF-8 BOM for correct rendering of non-ASCII characters
+   151→  const bom = '\uFEFF';
+   152→  return bom + [headers.join(','), ...rows.flat()].join('\n');
+   153→}
+   154→
+   155→function bulkResultsToJSON(jobs: BulkJob[]): string {
+   156→  const data = jobs.map((job) => ({
+   157→    fileName: job.fileName,
+   158→    fileSize: job.fileSize,
+   159→    status: job.status,
+   160→    results: job.results.map((r) => ({
+   161→      content: r.content,
+   162→      type: r.type,
+   163→      format: r.format,
+   164→      timestamp: new Date(r.timestamp).toISOString(),
+   165→    })),
+   166→    error: job.error || undefined,
+   167→  }));
+   168→  return JSON.stringify(data, null, 2);
+   169→}
+   170→
+   171→function downloadBlob(content: string, filename: string, mimeType: string): void {
+   172→  const blob = new Blob([content], { type: mimeType });
+   173→  const url = URL.createObjectURL(blob);
+   174→  const a = document.createElement('a');
+   175→  a.href = url;
+   176→  a.download = filename;
+   177→  document.body.appendChild(a);
+   178→  a.click();
+   179→  document.body.removeChild(a);
+   180→  URL.revokeObjectURL(url);
+   181→}
+   182→
+   183→// ─── Format Display Helper ──────────────────────────────────────────────────
+   184→
+   185→function formatLabel(fmt: BarcodeFormat): string {
+   186→  const labels: Record<string, string> = {
+   187→    QR_CODE: 'QR Code',
+   188→    DATA_MATRIX: 'Data Matrix',
+   189→    AZTEC: 'Aztec',
+   190→    PDF_417: 'PDF417',
+   191→    CODE_128: 'Code 128',
+   192→    CODE_39: 'Code 39',
+   193→    CODE_93: 'Code 93',
+   194→    EAN_13: 'EAN-13',
+   195→    EAN_8: 'EAN-8',
+   196→    UPC_A: 'UPC-A',
+   197→    UPC_E: 'UPC-E',
+   198→    ITF: 'ITF',
+   199→    CODABAR: 'Codabar',
+   200→    UNKNOWN: 'Unknown',
+   201→  };
+   202→  return labels[fmt] || fmt;
+   203→}
+   204→
+   205→// ─── Status Badge Component ─────────────────────────────────────────────────
+   206→
+   207→function JobStatusBadge({ status, resultCount }: { status: BulkJob['status']; resultCount: number }) {
+   208→  switch (status) {
+   209→    case 'success':
+   210→      return (
+   211→        <Badge className="bg-primary/10 text-primary border-primary/40 text-[10px] gap-1 dark:bg-primary/20 dark:border-primary/50">
+   212→          <Check className="h-3 w-3" /> {resultCount} {resultCount === 1 ? 'code' : 'codes'}
+   213→        </Badge>
+   214→      );
+   215→    case 'error':
+   216→      return (
+   217→        <Badge className="bg-red-50 text-red-700 border-red-300 text-[10px] gap-1 dark:bg-red-950/40 dark:text-red-300 dark:border-red-700">
+   218→          <AlertTriangle className="h-3 w-3" /> Error
+   219→        </Badge>
+   220→      );
+   221→    case 'no-code':
+   222→      return (
+   223→        <Badge className="bg-gray-50 text-gray-600 border-gray-300 text-[10px] gap-1 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-600">
+   224→          <Search className="h-3 w-3" /> None
+   225→        </Badge>
+   226→      );
+   227→    case 'processing':
+   228→      return (
+   229→        <Badge className="bg-primary/10 text-primary border-primary/30 text-[10px] gap-1 dark:bg-primary/20 dark:text-primary dark:border-primary/40">
+   230→          <Loader2 className="h-3 w-3 animate-spin" /> Scanning
+   231→        </Badge>
+   232→      );
+   233→    default:
+   234→      return (
+   235→        <Badge variant="outline" className="text-[10px] gap-1">
+   236→          <ImageIcon className="h-3 w-3" /> Pending
+   237→        </Badge>
+   238→      );
+   239→  }
+   240→}
+   241→
+   242→// ─── Result Card Component ──────────────────────────────────────────────────
+   243→
+   244→const JobResultCard = React.memo(function JobResultCard({ job, onCopy }: { job: BulkJob; onCopy: (text: string) => void }) {
+   245→  const borderColor =
+   246→    job.status === 'success'
+   247→      ? 'border-primary'
+   248→      : job.status === 'error'
+   249→        ? 'border-red-300'
+   250→        : job.status === 'no-code'
+   251→          ? 'border-gray-300'
+   252→          : 'border-border';
+   253→
+   254→  const bgColor =
+   255→    job.status === 'success'
+   256→      ? 'bg-primary/5 dark:bg-primary/10'
+   257→      : job.status === 'error'
+   258→        ? 'bg-red-50 dark:bg-red-950/20'
+   259→        : job.status === 'no-code'
+   260→          ? 'bg-gray-50 dark:bg-gray-800/40'
+   261→          : 'bg-card';
+   262→
+   263→  return (
+   264→    <motion.div
+   265→      initial={{ opacity: 0, scale: 0.95 }}
+   266→      animate={{ opacity: 1, scale: 1 }}
+   267→      transition={{ duration: 0.2 }}
+   268→      className={`rounded-xl border-2 ${borderColor} ${bgColor} overflow-hidden transition-colors`}
+   269→    >
+   270→      {/* Thumbnail */}
+   271→      <div className="relative aspect-square bg-muted/30 overflow-hidden">
+   272→        {job.previewUrl ? (
+   273→          <img
+   274→            src={job.previewUrl}
+   275→            alt={`Preview of ${job.fileName}`}
+   276→            className="w-full h-full object-cover"
+   277→            loading="lazy"
+   278→          />
+   279→        ) : (
+   280→          <div className="w-full h-full flex items-center justify-center">
+   281→            <ImageIcon className="h-8 w-8 text-muted-foreground/40" />
+   282→          </div>
+   283→        )}
+   284→
+   285→        {/* Status overlay */}
+   286→        {job.status === 'processing' && (
+   287→          <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
+   288→            <Loader2 className="h-6 w-6 text-white animate-spin" />
+   289→          </div>
+   290→        )}
+   291→      </div>
+   292→
+   293→      {/* Info */}
+   294→      <div className="p-2 space-y-1.5">
+   295→        <div className="flex items-start justify-between gap-1">
+   296→          <p className="text-[10px] font-medium text-foreground truncate min-w-0" title={job.fileName}>
+   297→            {job.fileName}
+   298→          </p>
+   299→          <JobStatusBadge status={job.status} resultCount={job.results.length} />
+   300→        </div>
+   301→
+   302→        {/* Decoded results */}
+   303→        {job.results.length > 0 && (
+   304→          <div className="space-y-1 max-h-24 overflow-y-auto">
+   305→            {job.results.map((result, idx) => (
+   306→              <div
+   307→                key={result.id}
+   308→                className="flex items-center gap-1 px-1.5 py-1 rounded-md bg-white/60 dark:bg-black/20"
+   309→              >
+   310→                <span className="text-[9px] font-mono text-muted-foreground shrink-0">{idx + 1}.</span>
+   311→                <p className="text-[10px] text-foreground truncate min-w-0 flex-1" title={result.content}>
+   312→                  {result.content}
+   313→                </p>
+   314→                <button
+   315→                  onClick={() => onCopy(result.content)}
+   316→                  className="shrink-0 h-4 w-4 rounded flex items-center justify-center hover:bg-muted transition-colors"
+   317→                  aria-label={`Copy result ${idx + 1}`}
+   318→                >
+   319→                  <FileText className="h-2.5 w-2.5 text-muted-foreground" />
+   320→                </button>
+   321→              </div>
+   322→            ))}
+   323→          </div>
+   324→        )}
+   325→
+   326→        {/* Error message */}
+   327→        {job.error && (
+   328→          <p className="text-[9px] text-red-600 dark:text-red-400 truncate" title={job.error}>
+   329→            {job.error}
+   330→          </p>
+   331→        )}
+   332→      </div>
+   333→    </motion.div>
+   334→  );
+   335→})
+   336→
+   337→// ─── Main BulkScanner Component ─────────────────────────────────────────────
+   338→
+   339→export default function BulkScanner({ onMethodChange }: { onMethodChange?: (method: 'upload' | 'camera' | 'bulk') => void }) {
+   340→  // ── Refs ─────────────────────────────────────────────────────────────────
+   341→  const fileInputRef = useRef<HTMLInputElement>(null);
+   342→  const objectUrlsRef = useRef<Set<string>>(new Set());
+   343→  const mountedRef = useRef(true);
+   344→
+   345→  // ── Local State ──────────────────────────────────────────────────────────
+   346→  const [dragActive, setDragActive] = useState(false);
+   347→  const [progressCompleted, setProgressCompleted] = useState(0);
+   348→  const [progressTotal, setProgressTotal] = useState(0);
+   349→
+   350→  // ── Store Selectors ──────────────────────────────────────────────────────
+   351→  const bulkJobs = useScannerStore((s) => s.bulkJobs);
+   352→  const isBulkProcessing = useScannerStore((s) => s.isBulkProcessing);
+   353→  const addBulkFiles = useScannerStore((s) => s.addBulkFiles);
+   354→  const updateBulkJob = useScannerStore((s) => s.updateBulkJob);
+   355→  const removeBulkJob = useScannerStore((s) => s.removeBulkJob);
+   356→  const clearBulkJobs = useScannerStore((s) => s.clearBulkJobs);
+   357→  const setIsBulkProcessing = useScannerStore((s) => s.setIsBulkProcessing);
+   358→  const setBulkAbortController = useScannerStore((s) => s.setBulkAbortController);
+   359→  const cancelBulkScan = useScannerStore((s) => s.cancelBulkScan);
+   360→
+   361→  // ── Derived State ────────────────────────────────────────────────────────
+   362→  const hasFiles = bulkJobs.length > 0;
+   363→  const completedJobs = bulkJobs.filter(
+   364→    (j) => j.status === 'success' || j.status === 'error' || j.status === 'no-code'
+   365→  ).length;
+   366→  const successfulJobs = bulkJobs.filter((j) => j.status === 'success');
+   367→  const allResults = bulkJobs.flatMap((j) => j.results);
+   368→  const hasCompletedWork = completedJobs > 0;
+   369→  const progressPercent = progressTotal > 0 ? Math.round((progressCompleted / progressTotal) * 100) : 0;
+   370→
+   371→  // ── File Validation & Addition ───────────────────────────────────────────
+   372→  // NOTE: Must be defined before the paste useEffect below (TDZ — temporal dead zone)
+   373→
+   374→  const validateAndAddFiles = useCallback(
+   375→    (files: File[]) => {
+   376→      const validFiles: File[] = [];
+   377→      let oversizedCount = 0;
+   378→      let invalidTypeCount = 0;
+   379→      let zeroByteCount = 0;
+   380→
+   381→      for (const file of files) {
+   382→        if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+   383→          invalidTypeCount++;
+   384→          continue;
+   385→        }
+   386→        if (file.size > MAX_FILE_SIZE) {
+   387→          oversizedCount++;
+   388→          continue;
+   389→        }
+   390→        if (file.size === 0) {
+   391→          zeroByteCount++;
+   392→          continue;
+   393→        }
+   394→        validFiles.push(file);
+   395→      }
+   396→
+   397→      if (validFiles.length > 0) {
+   398→        const prevCount = useScannerStore.getState().bulkJobs.length;
+   399→        addBulkFiles(validFiles);
+   400→
+   401→        // Generate preview URLs for each new file
+   402→        const store = useScannerStore.getState();
+   403→        const currentJobs = store.bulkJobs;
+   404→        const actuallyAdded = currentJobs.length - prevCount;
+   405→        const newJobStart = prevCount;
+   406→        for (let i = 0; i < actuallyAdded; i++) {
+   407→          const job = currentJobs[newJobStart + i];
+   408→          if (job) {
+   409→            const url = URL.createObjectURL(validFiles[i]);
+   410→            objectUrlsRef.current.add(url);
+   411→            useScannerStore.getState().updateBulkJob(job.id, { previewUrl: url });
+   412→          }
+   413→        }
+   414→
+   415→        toast.success(`${actuallyAdded} image${actuallyAdded === 1 ? '' : 's'} added`);
+   416→
+   417→        // PENTEST FIX 1.3: Warn if some files were truncated by the cap
+   418→        if (actuallyAdded < validFiles.length) {
+   419→          toast.warning(`${validFiles.length - actuallyAdded} file(s) skipped: maximum ${MAX_BULK_FILES} images allowed`);
+   420→        }
+   421→      }
+   422→
+   423→      if (invalidTypeCount > 0) {
+   424→        toast.warning(`${invalidTypeCount} file${invalidTypeCount === 1 ? '' : 's'} skipped: unsupported format`);
+   425→      }
+   426→      if (oversizedCount > 0) {
+   427→        toast.warning(`${oversizedCount} file${oversizedCount === 1 ? '' : 's'} skipped: exceeds ${Math.round(MAX_FILE_SIZE / 1024 / 1024)}MB limit`);
+   428→      }
+   429→      if (zeroByteCount > 0) {
+   430→        toast.warning(`${zeroByteCount} file${zeroByteCount === 1 ? '' : 's'} skipped: empty (zero bytes)`);
+   431→      }
+   432→    },
+   433→    [addBulkFiles]
+   434→  );
+   435→
+   436→  // ── Paste from clipboard ──────────────────────────────────────────────
+   437→  useEffect(() => {
+   438→    const handlePaste = (e: ClipboardEvent) => {
+   439→      if (isBulkProcessing) return;
+   440→      const items = e.clipboardData?.items;
+   441→      if (!items) return;
+   442→      const imageFiles: File[] = [];
+   443→      for (const item of Array.from(items)) {
+   444→        if (item.type.startsWith('image/')) {
+   445→          const file = item.getAsFile();
+   446→          if (file) imageFiles.push(file);
+   447→        }
+   448→      }
+   449→      if (imageFiles.length > 0) {
+   450→        e.preventDefault();
+   451→        validateAndAddFiles(imageFiles);
+   452→      }
+   453→    };
+   454→    document.addEventListener('paste', handlePaste);
+   455→    return () => document.removeEventListener('paste', handlePaste);
+   456→  }, [isBulkProcessing, validateAndAddFiles]);
+   457→
+   458→  // ── Mount tracking (Test 1.2: Instant Unmount Spike) ────────────────────
+   459→  useEffect(() => {
+   460→    mountedRef.current = true;
+   461→    return () => {
+   462→      mountedRef.current = false;
+   463→      // Cancel any in-progress bulk scan on unmount
+   464→      const store = useScannerStore.getState();
+   465→      if (store.isBulkProcessing && store.bulkAbortController) {
+   466→        store.bulkAbortController.abort();
+   467→      }
+   468→      // v11 FIX: Use resetScannerPoolSingleton() instead of getScannerPool().terminate().
+   469→      // The old terminate() set this.terminated=true but never reset the singleton,
+   470→      // so getScannerPool() kept returning the dead pool and all scans returned [].
+   471→      resetScannerPoolSingleton();
+   472→      // Revoke all ObjectURLs
+   473→      objectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+   474→      objectUrlsRef.current.clear();
+   475→    };
+   476→  }, []);
+   477→
+   478→  // ── Drag & Drop Handlers ────────────────────────────────────────────────
+   479→
+   480→  const handleDragOver = useCallback((e: React.DragEvent) => {
+   481→    e.preventDefault();
+   482→    e.stopPropagation();
+   483→    setDragActive(true);
+   484→  }, []);
+   485→
+   486→  const handleDragLeave = useCallback((e: React.DragEvent) => {
+   487→    e.preventDefault();
+   488→    e.stopPropagation();
+   489→    setDragActive(false);
+   490→  }, []);
+   491→
+   492→  const handleDrop = useCallback(
+   493→    (e: React.DragEvent) => {
+   494→      e.preventDefault();
+   495→      e.stopPropagation();
+   496→      setDragActive(false);
+   497→
+   498→      const files = Array.from(e.dataTransfer.files);
+   499→      if (files.length === 0) return;
+   500→      validateAndAddFiles(files);
+   501→    },
+   502→    [validateAndAddFiles]
+   503→  );
+   504→
+   505→  // ── File Input Handler ───────────────────────────────────────────────────
+   506→
+   507→  const handleFileInput = useCallback(
+   508→    (e: React.ChangeEvent<HTMLInputElement>) => {
+   509→      const files = e.target.files ? Array.from(e.target.files) : [];
+   510→      if (files.length > 0) validateAndAddFiles(files);
+   511→      e.target.value = ''; // Reset so same files can be re-selected
+   512→    },
+   513→    [validateAndAddFiles]
+   514→  );
+   515→
+   516→  // ─── Process a single job ────────────────────────────────────────────────
+   517→
+   518→  const processJob = useCallback(async (job: BulkJob, abortSignal: AbortSignal): Promise<void> => {
+   519→    // Check abort before starting
+   520→    if (abortSignal.aborted) return;
+   521→
+   522→    try {
+   523→      useScannerStore.getState().updateBulkJob(job.id, { status: 'processing' });
+   524→
+   525→      // Load image
+   526→      const img = new Image();
+   527→      const objectUrl = job.previewUrl || URL.createObjectURL(job.file);
+   528→
+   529→      await new Promise<void>((resolve, reject) => {
+   530→        img.onload = () => resolve();
+   531→        img.onerror = () => reject(new Error('Failed to load image. File may be corrupted.'));
+   532→        img.src = objectUrl;
+   533→      });
+   534→
+   535→      if (abortSignal.aborted) return;
+   536→
+   537→      // PENTEST FIX 1.1: Decompression Bomb Defense (v2 — Smarter threshold)
+   538→      // Only reject truly dangerous images, not valid high-res photos from modern phones.
+   539→      const pixelArea = img.naturalWidth * img.naturalHeight;
+   540→      const ABSOLUTE_MAX_DIM = 16384;
+   541→      const SUSPICIOUS_RATIO = 0.5;
+   542→      const minExpectedBytes = pixelArea * SUSPICIOUS_RATIO;
+   543→
+   544→      if (img.naturalWidth <= 0 || img.naturalHeight <= 0) {
+   545→        throw new Error('Invalid image dimensions.');
+   546→      }
+   547→      if (img.naturalWidth > ABSOLUTE_MAX_DIM || img.naturalHeight > ABSOLUTE_MAX_DIM) {
+   548→        throw new Error(
+   549→          `Image too large (${img.naturalWidth}×${img.naturalHeight}). Maximum dimension is ${ABSOLUTE_MAX_DIM}px.`
+   550→        );
+   551→      }
+   552→      if (job.fileSize < minExpectedBytes && pixelArea > 4_000_000) {
+   553→        throw new Error(
+   554→          `Image too large (${img.naturalWidth}×${img.naturalHeight}). File size is suspiciously small — possible decompression bomb.`
+   555→        );
+   556→      }
+   557→
+   558→      // Downscale to prevent OOM
+   559→      // VECTOR 1: downscaleImage now returns ctx directly (or null if canvas is blank)
+   560→      const { canvas, width, height, ctx } = downscaleImage(img, MAX_IMAGE_DIMENSION);
+   561→
+   562→      if (!ctx) {
+   563→        throw new Error(
+   564→          'Canvas blank or unavailable — image may not have fully decoded before scanning (VECTOR 1 race condition). Try again.'
+   565→        );
+   566→      }
+   567→
+   568→      // v11 FIX: Create ImageData fresh right before the scan that needs it.
+   569→      // After getScannerPool().scan(), the buffer is neutered (zero-copy transfer).
+   570→      // Never reuse ImageData across multiple scan() calls.
+   571→
+   572→      // v10 FIX: Try main-thread BarcodeDetector FIRST — it's what other
+   573→      // successful QR scanner websites use and catches codes that jsQR/ZXing miss.
+   574→      let decodedResults: DecodedResult[] = [];
+   575→      try {
+   576→        if ('BarcodeDetector' in window) {
+   577→          const BDClass = (window as any).BarcodeDetector;
+   578→          const bd = new BDClass({
+   579→            formats: ['qr_code', 'aztec', 'data_matrix', 'pdf417',
+   580→              'code_128', 'code_39', 'code_93',
+   581→              'ean_13', 'ean_8', 'upc_a', 'upc_e', 'itf', 'codabar'],
+   582→          });
+   583→          const detected = await bd.detect(canvas);
+   584→          if (detected.length > 0) {
+   585→            const formatMap: Record<string, string> = {
+   586→              'qr_code': 'QR_CODE', 'aztec': 'AZTEC', 'data_matrix': 'DATA_MATRIX',
+   587→              'pdf417': 'PDF_417', 'code_128': 'CODE_128', 'code_39': 'CODE_39',
+   588→              'code_93': 'CODE_93', 'ean_13': 'EAN_13', 'ean_8': 'EAN_8',
+   589→              'upc_a': 'UPC_A', 'upc_e': 'UPC_E', 'itf': 'ITF', 'codabar': 'CODABAR',
+   590→            };
+   591→            decodedResults = detected.filter((b: any) => b.rawValue).map((b: any) => {
+   592→              const corners = b.cornerPoints && b.cornerPoints.length >= 4
+   593→                ? b.cornerPoints.map((pt: any) => ({ x: Math.round(pt.x * 100) / 100, y: Math.round(pt.y * 100) / 100 }))
+   594→                : [
+   595→                    { x: b.boundingBox.x, y: b.boundingBox.y },
+   596→                    { x: b.boundingBox.x + b.boundingBox.width, y: b.boundingBox.y },
+   597→                    { x: b.boundingBox.x + b.boundingBox.width, y: b.boundingBox.y + b.boundingBox.height },
+   598→                    { x: b.boundingBox.x, y: b.boundingBox.y + b.boundingBox.height },
+   599→                  ];
+   600→              return {
+   601→                content: b.rawValue,
+   602→                format: formatMap[b.format] || b.format.toUpperCase(),
+   603→                bounds: corners,
+   604→              };
+   605→            });
+   606→          }
+   607→        }
+   608→      } catch {
+   609→        // BarcodeDetector failed — continue to worker pool
+   610→      }
+   611→
+   612→      // Fallback: Worker pool scan if BarcodeDetector didn't find anything
+   613→      // v11 FIX: Create fresh ImageData RIGHT BEFORE the scan call.
+   614→      // After scan(), the buffer is neutered by zero-copy transfer.
+   615→      if (decodedResults.length === 0) {
+   616→        const imageData = ctx.getImageData(0, 0, width, height);
+   617→        // VECTOR 2: Verify imageData has non-zero buffer before sending to worker
+   618→        if (imageData.data.buffer.byteLength > 0) {
+   619→          decodedResults = await getScannerPool().scan(imageData, width, height, true, abortSignal);
+   620→        }
+   621→      }
+   622→
+   623→      if (abortSignal.aborted) return;
+   624→
+   625→      if (decodedResults.length > 0) {
+   626→        // CRITICAL FIX: Use createScanResult instead of addResult.
+   627→        // addResult overwrites currentResult/history — catastrophic during parallel bulk scans.
+   628→        const scanResults: ScanResult[] = decodedResults.map((dr) =>
+   629→          createScanResult(dr.content, 'bulk', dr.format as BarcodeFormat, dr.bounds)
+   630→        );
+   631→
+   632→        useScannerStore.getState().updateBulkJob(job.id, {
+   633→          status: 'success',
+   634→          results: scanResults,
+   635→          error: undefined,
+   636→        });
+   637→      } else {
+   638→        useScannerStore.getState().updateBulkJob(job.id, {
+   639→          status: 'no-code',
+   640→          results: [],
+   641→          error: 'No barcode or QR code found in this image',
+   642→        });
+   643→      }
+   644→    } catch (err: unknown) {
+   645→      if (abortSignal.aborted) return;
+   646→
+   647→      const message = err instanceof Error ? err.message : 'Unknown error processing image';
+   648→      useScannerStore.getState().updateBulkJob(job.id, {
+   649→        status: 'error',
+   650→        results: [],
+   651→        error: message,
+   652→      });
+   653→    }
+   654→  }, []);
+   655→
+   656→  // ── Bulk Processing (v5: Parallel with concurrency control) ──────────────
+   657→
+   658→  const startBulkScan = useCallback(async () => {
+   659→    const store = useScannerStore.getState();
+   660→    const jobs = store.bulkJobs;
+   661→    const pendingJobs = jobs.filter((j) => j.status === 'pending');
+   662→
+   663→    if (pendingJobs.length === 0) {
+   664→      toast.info('No pending images to scan');
+   665→      return;
+   666→    }
+   667→
+   668→    if (store.isBulkProcessing) return;
+   669→
+   670→    // Create AbortController for this bulk scan session
+   671→    const abortController = new AbortController();
+   672→    store.setBulkAbortController(abortController);
+   673→    store.setIsBulkProcessing(true);
+   674→
+   675→    const total = pendingJobs.length;
+   676→    setProgressCompleted(0);
+   677→    setProgressTotal(total);
+   678→
+   679→    // Process with concurrency = worker count
+   680→    const concurrency = Math.max(2, getScannerPool().workerCount || 4);
+   681→    let completed = 0;
+   682→
+   683→    // Use a semaphore-like pattern: process N at a time
+   684→    const queue = [...pendingJobs];
+   685→
+   686→    const processNext = async (): Promise<void> => {
+   687→      while (queue.length > 0 && !abortController.signal.aborted && mountedRef.current) {
+   688→        const job = queue.shift()!;
+   689→        await processJob(job, abortController.signal);
+   690→        completed++;
+   691→        if (mountedRef.current) {
+   692→          setProgressCompleted(completed);
+   693→        }
+   694→      }
+   695→    };
+   696→
+   697→    // Launch concurrent workers
+   698→    const workers: Promise<void>[] = [];
+   699→    for (let i = 0; i < Math.min(concurrency, queue.length); i++) {
+   700→      workers.push(processNext());
+   701→    }
+   702→
+   703→    await Promise.all(workers);
+   704→
+   705→    // Clean up
+   706→    if (mountedRef.current) {
+   707→      useScannerStore.getState().setIsBulkProcessing(false);
+   708→      useScannerStore.getState().setBulkAbortController(null);
+   709→
+   710→      const finalJobs = useScannerStore.getState().bulkJobs;
+   711→      const successCount = finalJobs.filter((j) => j.status === 'success').length;
+   712→      const noCodeCount = finalJobs.filter((j) => j.status === 'no-code').length;
+   713→      const errorCount = finalJobs.filter((j) => j.status === 'error').length;
+   714→      const totalCodes = finalJobs.reduce((sum, j) => sum + j.results.length, 0);
+   715→
+   716→      if (!abortController.signal.aborted) {
+   717→        toast.success(
+   718→          `Scan complete: ${totalCodes} code${totalCodes === 1 ? '' : 's'} found across ${successCount} image${successCount === 1 ? '' : 's'}${noCodeCount > 0 ? ` · ${noCodeCount} empty` : ''}${errorCount > 0 ? ` · ${errorCount} error${errorCount === 1 ? '' : 's'}` : ''}`
+   719→        );
+   720→      } else {
+   721→        toast.info('Bulk scan cancelled');
+   722→      }
+   723→    }
+   724→  }, [processJob]);
+   725→
+   726→  // ── Cancel Bulk Scan ─────────────────────────────────────────────────────
+   727→
+   728→  const handleCancelScan = useCallback(() => {
+   729→    cancelBulkScan();
+   730→    toast.info('Cancelling bulk scan...');
+   731→  }, [cancelBulkScan]);
+   732→
+   733→  // ── Remove Job (revoke ObjectURL) ───────────────────────────────────────
+   734→
+   735→  const handleRemoveJob = useCallback(
+   736→    (id: string) => {
+   737→      const job = useScannerStore.getState().bulkJobs.find((j) => j.id === id);
+   738→      if (job?.previewUrl) {
+   739→        URL.revokeObjectURL(job.previewUrl);
+   740→        objectUrlsRef.current.delete(job.previewUrl);
+   741→      }
+   742→      removeBulkJob(id);
+   743→    },
+   744→    [removeBulkJob]
+   745→  );
+   746→
+   747→  // ── Clear All Jobs ───────────────────────────────────────────────────────
+   748→
+   749→  const handleClearAll = useCallback(() => {
+   750→    objectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+   751→    objectUrlsRef.current.clear();
+   752→    clearBulkJobs();
+   753→    setProgressCompleted(0);
+   754→    setProgressTotal(0);
+   755→    toast.info('All results cleared');
+   756→  }, [clearBulkJobs]);
+   757→
+   758→  // ── Export Handlers ──────────────────────────────────────────────────────
+   759→
+   760→  const handleExportCSV = useCallback(() => {
+   761→    const jobs = useScannerStore.getState().bulkJobs;
+   762→    const completed = jobs.filter((j) => j.status !== 'pending' && j.status !== 'processing');
+   763→    if (completed.length === 0) {
+   764→      toast.info('No results to export');
+   765→      return;
+   766→    }
+   767→    const csv = bulkResultsToCSV(completed);
+   768→    downloadBlob(csv, `qrforge-bulk-scan-${Date.now()}.csv`, 'text/csv;charset=utf-8');
+   769→    toast.success('CSV exported successfully');
+   770→  }, []);
+   771→
+   772→  const handleExportJSON = useCallback(() => {
+   773→    const jobs = useScannerStore.getState().bulkJobs;
+   774→    const completed = jobs.filter((j) => j.status !== 'pending' && j.status !== 'processing');
+   775→    if (completed.length === 0) {
+   776→      toast.info('No results to export');
+   777→      return;
+   778→    }
+   779→    const json = bulkResultsToJSON(completed);
+   780→    downloadBlob(json, `qrforge-bulk-scan-${Date.now()}.json`, 'application/json');
+   781→    toast.success('JSON exported successfully');
+   782→  }, []);
+   783→
+   784→  // ── Copy to Clipboard ────────────────────────────────────────────────────
+   785→
+   786→  const handleCopyResult = useCallback(async (text: string) => {
+   787→    try {
+   788→      if (navigator.clipboard?.writeText) {
+   789→        await navigator.clipboard.writeText(text);
+   790→      } else {
+   791→        const textarea = document.createElement('textarea');
+   792→        textarea.value = text;
+   793→        textarea.style.position = 'fixed';
+   794→        textarea.style.opacity = '0';
+   795→        document.body.appendChild(textarea);
+   796→        textarea.select();
+   797→        document.execCommand('copy');
+   798→        document.body.removeChild(textarea);
+   799→      }
+   800→      toast.success('Copied to clipboard');
+   801→    } catch {
+   802→      toast.error('Failed to copy');
+   803→    }
+   804→  }, []);
+   805→
+   806→  // ── Render ───────────────────────────────────────────────────────────────
+   807→
+   808→  return (
+   809→    <div className="w-full h-full flex flex-col overflow-hidden">
+   810→      {/* ── Drop Zone (shown when no files) ──────────────────────────────── */}
+   811→      {!hasFiles && (
+   812→        <div
+   813→          onDragOver={handleDragOver}
+   814→          onDragLeave={handleDragLeave}
+   815→          onDrop={handleDrop}
+   816→          onClick={() => fileInputRef.current?.click()}
+   817→          className={`
+   818→            absolute inset-0 flex flex-col items-center justify-center gap-2
+   819→            cursor-pointer transition-all duration-300 p-3 sm:p-5
+   820→            rounded-2xl border-2 border-dashed
+   821→            ${dragActive
+   822→              ? 'border-primary bg-primary/5 dark:bg-primary/10'
+   823→              : 'border-muted-foreground/25 bg-muted/20 hover:border-primary/60 hover:bg-primary/5 dark:bg-muted/10 dark:hover:border-primary/40 dark:hover:bg-primary/5'
+   824→            }
+   825→          `}
+   826→          role="button"
+   827→          tabIndex={0}
+   828→          aria-label="Drop images or click to browse for bulk QR code scanning"
+   829→          onKeyDown={(e) => {
+   830→            if (e.key === 'Enter' || e.key === ' ') {
+   831→              e.preventDefault();
+   832→              fileInputRef.current?.click();
+   833→            }
+   834→          }}
+   835→        >
+   836→          <div className="flex flex-col items-center gap-1.5 relative z-10">
+   837→            {/* Folder + Layers icon */}
+   838→            <motion.div
+   839→              animate={dragActive ? { y: [0, -3, 0], scale: 1.05 } : { y: 0, scale: 1 }}
+   840→              transition={dragActive ? { duration: 0.6, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.2 }}
+   841→              className="relative"
+   842→            >
+   843→              {/* Folder body */}
+   844→              <div className={`h-8 w-10 sm:h-9 sm:w-11 rounded-md flex items-center justify-center transition-all duration-200 ${
+   845→                dragActive
+   846→                  ? 'bg-primary shadow-lg shadow-primary/30'
+   847→                  : 'bg-primary/10 dark:bg-primary/20 border border-primary/20 dark:border-primary/30'
+   848→              }`}>
+   849→                <svg width="18" height="14" viewBox="0 0 28 24" fill="none" className="sm:w-5 sm:h-4">
+   850→                  <path d="M2 4C2 2.89543 2.89543 2 4 2H10L12 5H24C25.1046 5 26 5.89543 26 7V20C26 21.1046 25.1046 22 24 22H4C2.89543 22 2 21.1046 2 20V4Z" className={dragActive ? 'fill-primary-foreground' : 'fill-primary/60 dark:fill-primary/70'} />
+   851→                  <path d="M2 8H26V20C26 21.1046 25.1046 22 24 22H4C2.89543 22 2 21.1046 2 20V8Z" className={dragActive ? 'fill-primary-foreground/80' : 'fill-primary/30 dark:fill-primary/50'} />
+   852→                </svg>
+   853→              </div>
+   854→              {/* Green bulk/layers overlay */}
+   855→              <div className={`absolute -top-1 -right-1 h-4 w-4 sm:h-[18px] sm:w-[18px] rounded-full flex items-center justify-center shadow-sm transition-colors duration-200 ${
+   856→                dragActive
+   857→                  ? 'bg-primary shadow-primary/40'
+   858→                  : 'bg-primary shadow-primary/20'
+   859→              }`}>
+   860→                <Layers className="h-2 w-2 sm:h-2.5 sm:w-2.5 text-white" />
+   861→              </div>
+   862→            </motion.div>
+   863→
+   864→            <div className="text-center">
+   865→              {/* Main headline */}
+   866→              <p className="text-xs sm:text-sm font-bold text-foreground leading-snug">
+   867→                {dragActive ? 'Drop QR images here' : 'Drop QR images here, or browse'}
+   868→              </p>
+   869→              {/* Paste shortcut line */}
+   870→              <div className="flex items-center justify-center gap-1 mt-1 text-[10px] sm:text-[11px] text-muted-foreground">
+   871→                <span>or paste</span>
+   872→                <kbd className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">
+   873→                  Ctrl
+   874→                </kbd>
+   875→                <span className="text-muted-foreground/60">/</span>
+   876→                <kbd className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">
+   877→                  ⌘
+   878→                </kbd>
+   879→                <span className="text-muted-foreground/60">+</span>
+   880→                <kbd className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">
+   881→                  V
+   882→                </kbd>
+   883→              </div>
+   884→              {/* Supporting text */}
+   885→              <p className="text-[8px] sm:text-[9px] text-muted-foreground/70 mt-1">
+   886→                Multiple images · PNG, JPG, WebP, GIF, BMP
+   887→              </p>
+   888→            </div>
+   889→          </div>
+   890→
+   891→          <input
+   892→            ref={fileInputRef}
+   893→            type="file"
+   894→            accept=".png,.jpg,.jpeg,.webp,.gif,.bmp"
+   895→            multiple
+   896→            onChange={handleFileInput}
+   897→            className="hidden"
+   898→            aria-hidden="true"
+   899→          />
+   900→        </div>
+   901→      )}
+   902→
+   903→      {/* ── Header Bar (when files exist) ────────────────────────────────── */}
+   904→      {hasFiles && (
+   905→        <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 p-3 pb-2">
+   906→          <div className="flex items-center gap-2">
+   907→            <Scan className="h-4 w-4 text-primary" />
+   908→            <h3 className="text-sm font-bold text-foreground">Bulk Scanner</h3>
+   909→            <Badge variant="secondary" className="text-[10px]">
+   910→              {bulkJobs.length} image{bulkJobs.length === 1 ? '' : 's'}
+   911→            </Badge>
+   912→            {allResults.length > 0 && (
+   913→              <Badge className="bg-primary/10 text-primary border-primary/40 text-[10px] dark:bg-primary/20 dark:border-primary/50">
+   914→                {allResults.length} code{allResults.length === 1 ? '' : 's'} found
+   915→              </Badge>
+   916→            )}
+   917→          </div>
+   918→
+   919→          <div className="flex items-center gap-1.5">
+   920→            {/* Add more files */}
+   921→            <Button
+   922→              variant="outline"
+   923→              size="sm"
+   924→              className="gap-1.5 text-xs h-8"
+   925→              onClick={() => fileInputRef.current?.click()}
+   926→              disabled={isBulkProcessing}
+   927→              aria-label="Add more images"
+   928→            >
+   929→              <Plus className="h-3.5 w-3.5" />
+   930→              <span className="hidden sm:inline">Add</span>
+   931→            </Button>
+   932→
+   933→            {/* Start Scan / Cancel */}
+   934→            {!isBulkProcessing && bulkJobs.some((j) => j.status === 'pending') && (
+   935→              <Button
+   936→                size="sm"
+   937→                className="gap-1.5 text-xs h-8 bg-primary hover:bg-primary/90 text-primary-foreground"
+   938→                onClick={startBulkScan}
+   939→                aria-label="Start bulk scan"
+   940→              >
+   941→                <Search className="h-3.5 w-3.5" />
+   942→                Start Scan
+   943→              </Button>
+   944→            )}
+   945→
+   946→            {isBulkProcessing && (
+   947→              <Button
+   948→                size="sm"
+   949→                className="gap-1.5 text-xs h-8 bg-red-500 hover:bg-red-600 text-white"
+   950→                onClick={handleCancelScan}
+   951→                aria-label="Cancel bulk scan"
+   952→              >
+   953→                <StopCircle className="h-3.5 w-3.5" />
+   954→                Cancel
+   955→              </Button>
+   956→            )}
+   957→          </div>
+   958→
+   959→          <input
+   960→            ref={fileInputRef}
+   961→            type="file"
+   962→            accept=".png,.jpg,.jpeg,.webp,.gif,.bmp"
+   963→            multiple
+   964→            onChange={handleFileInput}
+   965→            className="hidden"
+   966→            aria-hidden="true"
+   967→          />
+   968→        </div>
+   969→      )}
+   970→
+   971→      {/* ── Progress Bar ─────────────────────────────────────────────────── */}
+   972→      <AnimatePresence>
+   973→        {isBulkProcessing && progressTotal > 0 && (
+   974→          <motion.div
+   975→            initial={{ opacity: 0, height: 0 }}
+   976→            animate={{ opacity: 1, height: 'auto' }}
+   977→            exit={{ opacity: 0, height: 0 }}
+   978→            transition={{ duration: 0.2 }}
+   979→            className="shrink-0 px-3"
+   980→          >
+   981→            <div className="p-3 rounded-xl bg-muted/30 border border-border/30">
+   982→              <div className="space-y-1.5">
+   983→                <div className="flex items-center justify-between text-xs">
+   984→                  <span className="font-medium text-foreground">
+   985→                    Processing images...
+   986→                  </span>
+   987→                  <span className="text-muted-foreground tabular-nums">
+   988→                    {progressCompleted}/{progressTotal} ({progressPercent}%)
+   989→                  </span>
+   990→                </div>
+   991→                <Progress
+   992→                  value={progressPercent}
+   993→                  className="h-2 [&>[data-slot=progress-indicator]]:bg-primary"
+   994→                  aria-label={`Bulk scan progress: ${progressPercent}%`}
+   995→                  aria-valuenow={progressPercent}
+   996→                  aria-valuemin={0}
+   997→                  aria-valuemax={100}
+   998→                />
+   999→              </div>
+  1000→            </div>
+  1001→          </motion.div>
+  1002→        )}
+  1003→      </AnimatePresence>
+  1004→
+  1005→      {/* ── Results Grid ─────────────────────────────────────────────────── */}
+  1006→      {hasFiles && (
+  1007→        <div
+  1008→          className="flex-1 min-h-0 grid grid-cols-2 sm:grid-cols-3 gap-2 px-3 pb-2 overflow-y-auto"
+  1009→          style={{
+  1010→            scrollbarWidth: 'thin',
+  1011→          }}
+  1012→          role="list"
+  1013→          aria-label="Bulk scan results"
+  1014→        >
+  1015→          <AnimatePresence mode="popLayout">
+  1016→            {bulkJobs.map((job) => (
+  1017→              <motion.div
+  1018→                key={job.id}
+  1019→                layout
+  1020→                initial={{ opacity: 0, scale: 0.9 }}
+  1021→                animate={{ opacity: 1, scale: 1 }}
+  1022→                exit={{ opacity: 0, scale: 0.8 }}
+  1023→                transition={{ duration: 0.2 }}
+  1024→                className="relative group"
+  1025→                role="listitem"
+  1026→              >
+  1027→                <JobResultCard job={job} onCopy={handleCopyResult} />
+  1028→
+  1029→                {/* Remove button */}
+  1030→                {!isBulkProcessing && (
+  1031→                  <button
+  1032→                    onClick={() => handleRemoveJob(job.id)}
+  1033→                    className="absolute -top-1.5 -right-1.5 h-5 w-5 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center
+  1034→                      opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity shadow-sm hover:bg-destructive/90 z-10"
+  1035→                    aria-label={`Remove ${job.fileName}`}
+  1036→                  >
+  1037→                    <X className="h-3 w-3" />
+  1038→                  </button>
+  1039→                )}
+  1040→              </motion.div>
+  1041→            ))}
+  1042→          </AnimatePresence>
+  1043→        </div>
+  1044→      )}
+  1045→
+  1046→      {/* ── Bottom toolbar (summary + export) ─────────────────────────────── */}
+  1047→      {hasFiles && (
+  1048→        <div className="shrink-0 px-3 pb-3 space-y-2">
+  1049→          {/* Summary Stats */}
+  1050→          {hasCompletedWork && (
+  1051→            <div className="flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground">
+  1052→              <span className="flex items-center gap-1">
+  1053→                <Check className="h-3 w-3 text-primary" />
+  1054→                {successfulJobs.length} decoded
+  1055→              </span>
+  1056→              <span className="flex items-center gap-1">
+  1057→                <Search className="h-3 w-3 text-gray-400" />
+  1058→                {bulkJobs.filter((j) => j.status === 'no-code').length} empty
+  1059→              </span>
+  1060→              <span className="flex items-center gap-1">
+  1061→                <AlertTriangle className="h-3 w-3 text-red-400" />
+  1062→                {bulkJobs.filter((j) => j.status === 'error').length} error{bulkJobs.filter((j) => j.status === 'error').length === 1 ? '' : 's'}
+  1063→              </span>
+  1064→              <span className="flex items-center gap-1">
+  1065→                <ImageLucide className="h-3 w-3" />
+  1066→                {allResults.length} total code{allResults.length === 1 ? '' : 's'}
+  1067→              </span>
+  1068→              {allResults.length > 0 && (
+  1069→                <span className="flex items-center gap-1">
+  1070→                  {(() => {
+  1071→                    const formats = [...new Set(allResults.map((r) => r.format))];
+  1072→                    return formats.map((f) => (
+  1073→                      <Badge key={f} variant="outline" className="text-[8px] px-1 py-0 h-4">
+  1074→                        {formatLabel(f)}
+  1075→                      </Badge>
+  1076→                    ));
+  1077→                  })()}
+  1078→                </span>
+  1079→              )}
+  1080→            </div>
+  1081→          )}
+  1082→
+  1083→          {/* Export Toolbar */}
+  1084→          {hasCompletedWork && (
+  1085→            <div className="flex flex-wrap items-center gap-2">
+  1086→              <Button
+  1087→                variant="outline"
+  1088→                size="sm"
+  1089→                className="gap-1.5 text-xs h-7"
+  1090→                onClick={handleExportCSV}
+  1091→                disabled={isBulkProcessing}
+  1092→                aria-label="Export results as CSV"
+  1093→              >
+  1094→                <FileSpreadsheet className="h-3 w-3" />
+  1095→                CSV
+  1096→              </Button>
+  1097→              <Button
+  1098→                variant="outline"
+  1099→                size="sm"
+  1100→                className="gap-1.5 text-xs h-7"
+  1101→                onClick={handleExportJSON}
+  1102→                disabled={isBulkProcessing}
+  1103→                aria-label="Export results as JSON"
+  1104→              >
+  1105→                <Braces className="h-3 w-3" />
+  1106→                JSON
+  1107→              </Button>
+  1108→              <div className="flex-1" />
+  1109→              <Button
+  1110→                variant="outline"
+  1111→                size="sm"
+  1112→                className="gap-1.5 text-xs h-7 text-destructive hover:text-destructive hover:bg-destructive/10"
+  1113→                onClick={handleClearAll}
+  1114→                disabled={isBulkProcessing}
+  1115→                aria-label="Clear all results"
+  1116→              >
+  1117→                <Trash2 className="h-3 w-3" />
+  1118→                Clear All
+  1119→              </Button>
+  1120→            </div>
+  1121→          )}
+  1122→        </div>
+  1123→      )}
+  1124→    </div>
+  1125→  );
+  1126→}
+  1127→

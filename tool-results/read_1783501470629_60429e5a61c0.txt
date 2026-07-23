@@ -1,0 +1,1246 @@
+     1→'use client';
+     2→
+     3→/**
+     4→ * QRForge PRO - QR Restyle Tool
+     5→ * Upload any styled QR → extract colors & data → generate new QR with your data
+     6→ *
+     7→ * Layout matches QR Generator download page exactly:
+     8→ * Desktop: 45/43% left (QR showcase, gradient, no scroll) + flex-1 right (controls, scrollable)
+     9→ * Mobile: 40vh QR top (no scroll) + rounded card overlay controls (scrollable)
+    10→ */
+    11→
+    12→import { useRef, useState, useCallback, useEffect } from 'react';
+    13→import { motion } from 'framer-motion';
+    14→import {
+    15→  useRestyleStore,
+    16→  compileContent,
+    17→  parseToCustomSchema,
+    18→  type DotStyle,
+    19→  type CornerStyle,
+    20→  type ErrorCorrection,
+    21→  type QuickType,
+    22→  type EntryMode,
+    23→} from '@/lib/restyle-store';
+    24→import { generateQR } from '@/lib/qr-generator';
+    25→import { getScannerPool } from '@/lib/worker-pool';
+    26→import { DesignJsonButtons } from '@/components/shared/DesignJsonButtons';
+    27→import { UploadJsonButton } from '@/components/shared/UploadJsonButton';
+    28→import {
+    29→  ALLOWED_IMAGE_TYPES,
+    30→  MAX_FILE_SIZE,
+    31→  MAX_IMAGE_DIMENSION,
+    32→} from '@/lib/scanner-store';
+    33→import {
+    34→  Upload,
+    35→  Palette,
+    36→  QrCode,
+    37→  Pipette,
+    38→  Download,
+    39→  Zap,
+    40→  Wrench,
+    41→  Plus,
+    42→  X,
+    43→  Copy,
+    44→  Check,
+    45→  RotateCcw,
+    46→  Link2,
+    47→  Type,
+    48→  User,
+    49→  Wifi,
+    50→  Mail,
+    51→  Phone,
+    52→  MessageSquare,
+    53→  Shield,
+    54→  Sparkles,
+    55→  CheckCircle2,
+    56→  Braces,
+    57→  Info,
+    58→  Eye,
+    59→} from 'lucide-react';
+    60→import { Button } from '@/components/ui/button';
+    61→import { Input } from '@/components/ui/input';
+    62→import { Badge } from '@/components/ui/badge';
+    63→import { Label } from '@/components/ui/label';
+    64→import {
+    65→  Select,
+    66→  SelectContent,
+    67→  SelectItem,
+    68→  SelectTrigger,
+    69→  SelectValue,
+    70→} from '@/components/ui/select';
+    71→import { toast } from 'sonner';
+    72→
+    73→// ─── Color Extraction Engine ─────────────────────────────────────────────────
+    74→
+    75→/**
+    76→ * Extract foreground and background colors from a QR code image.
+    77→ * Strategy:
+    78→ *   Background: sample top-left corner grid (likely quiet zone)
+    79→ *   Foreground: sample center of top-left finder pattern (dark area)
+    80→ */
+    81→function extractColors(
+    82→  imageData: ImageData,
+    83→  width: number,
+    84→  height: number
+    85→): { fg: string; bg: string } {
+    86→  const data = imageData.data;
+    87→
+    88→  // Helper: get pixel RGB at (x, y)
+    89→  const getPixel = (x: number, y: number): [number, number, number] => {
+    90→    const idx = (y * width + x) * 4;
+    91→    return [data[idx], data[idx + 1], data[idx + 2]];
+    92→  };
+    93→
+    94→  // Helper: average color of a rectangular region
+    95→  const avgColor = (
+    96→    x1: number, y1: number, x2: number, y2: number
+    97→  ): [number, number, number] => {
+    98→    let r = 0, g = 0, b = 0, count = 0;
+    99→    const step = Math.max(1, Math.floor((x2 - x1) / 10));
+   100→    for (let y = y1; y < y2; y += step) {
+   101→      for (let x = x1; x < x2; x += step) {
+   102→        const [pr, pg, pb] = getPixel(x, y);
+   103→        r += pr; g += pg; b += pb; count++;
+   104→      }
+   105→    }
+   106→    return count > 0
+   107→      ? [Math.round(r / count), Math.round(g / count), Math.round(b / count)]
+   108→      : [0, 0, 0];
+   109→  };
+   110→
+   111→  // Helper: RGB to HEX
+   112→  const toHex = (r: number, g: number, b: number): string =>
+   113→    '#' + [r, g, b].map((c) => c.toString(16).padStart(2, '0')).join('');
+   114→
+   115→  // Background: top-left corner (quiet zone area)
+   116→  const bgSample = avgColor(0, 0, Math.min(width, 40), Math.min(height, 40));
+   117→  const bg = toHex(...bgSample);
+   118→
+   119→  // Foreground: sample center of the image (likely finder pattern or dark module area)
+   120→  // QR finder patterns are at: top-left, top-right, bottom-left
+   121→  // We sample the center of the top-left finder pattern region
+   122→  const moduleSize = Math.max(1, Math.floor(Math.min(width, height) / 25));
+   123→  const fgCx = moduleSize * 4;
+   124→  const fgCy = moduleSize * 4;
+   125→  const fgSample = avgColor(
+   126→    Math.max(0, fgCx - moduleSize),
+   127→    Math.max(0, fgCy - moduleSize),
+   128→    Math.min(width, fgCx + moduleSize),
+   129→    Math.min(height, fgCy + moduleSize)
+   130→  );
+   131→  const fg = toHex(...fgSample);
+   132→
+   133→  // Validate: fg should be darker than bg. If not, swap.
+   134→  const bgLum = bgSample[0] * 0.299 + bgSample[1] * 0.587 + bgSample[2] * 0.114;
+   135→  const fgLum = fgSample[0] * 0.299 + fgSample[1] * 0.587 + fgSample[2] * 0.114;
+   136→  if (fgLum > bgLum) {
+   137→    return { fg: bg, bg: fg };
+   138→  }
+   139→
+   140→  return { fg, bg };
+   141→}
+   142→
+   143→/**
+   144→ * Downscale image to max dimension for faster processing
+   145→ */
+   146→function downscaleImage(
+   147→  img: HTMLImageElement,
+   148→  maxDim: number
+   149→): { canvas: HTMLCanvasElement; width: number; height: number } {
+   150→  let w = img.naturalWidth;
+   151→  let h = img.naturalHeight;
+   152→  if (w > maxDim || h > maxDim) {
+   153→    const scale = maxDim / Math.max(w, h);
+   154→    w = Math.round(w * scale);
+   155→    h = Math.round(h * scale);
+   156→  }
+   157→  const canvas = document.createElement('canvas');
+   158→  canvas.width = w;
+   159→  canvas.height = h;
+   160→  const ctx = canvas.getContext('2d');
+   161→  if (ctx) {
+   162→    ctx.fillStyle = '#ffffff';
+   163→    ctx.fillRect(0, 0, w, h);
+   164→    ctx.drawImage(img, 0, 0, w, h);
+   165→  }
+   166→  return { canvas, width: w, height: h };
+   167→}
+   168→
+   169→// ─── Upload Zone Component (standalone, used in full-page empty state) ────────
+   170→
+   171→function UploadZone() {
+   172→  const setOriginalImageUrl = useRestyleStore((s) => s.setOriginalImageUrl);
+   173→  const setExtractedData = useRestyleStore((s) => s.setExtractedData);
+   174→  const setEntryMode = useRestyleStore((s) => s.setEntryMode);
+   175→  const addCustomField = useRestyleStore((s) => s.addCustomField);
+   176→  const updateCustomFormData = useRestyleStore((s) => s.updateCustomFormData);
+   177→  const processing = useRestyleStore((s) => s.processing);
+   178→  const setProcessing = useRestyleStore((s) => s.setProcessing);
+   179→  const resetAll = useRestyleStore((s) => s.resetAll);
+   180→
+   181→  const fileInputRef = useRef<HTMLInputElement>(null);
+   182→  const [dragActive, setDragActive] = useState(false);
+   183→
+   184→  const processImage = useCallback(async (file: File) => {
+   185→    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+   186→      toast.error('Unsupported image format. Use PNG, JPG, WEBP, or SVG.');
+   187→      return;
+   188→    }
+   189→    if (file.size > MAX_FILE_SIZE) {
+   190→      toast.error(`File too large (max ${MAX_FILE_SIZE / 1024 / 1024}MB).`);
+   191→      return;
+   192→    }
+   193→
+   194→    setProcessing(true);
+   195→    const objectUrl = URL.createObjectURL(file);
+   196→
+   197→    try {
+   198→      const img = new Image();
+   199→      img.crossOrigin = 'anonymous';
+   200→
+   201→      await new Promise<void>((resolve, reject) => {
+   202→        img.onload = () => resolve();
+   203→        img.onerror = () => reject(new Error('Failed to load image'));
+   204→        img.src = objectUrl;
+   205→      });
+   206→
+   207→      // Downscale for faster processing
+   208→      const { canvas, width, height } = downscaleImage(img, 800);
+   209→      const ctx = canvas.getContext('2d');
+   210→      if (!ctx) throw new Error('Canvas not available');
+   211→
+   212→      const imageData = ctx.getImageData(0, 0, width, height);
+   213→
+   214→      // 1. Extract colors
+   215→      const { fg, bg } = extractColors(imageData, width, height);
+   216→
+   217→      // 2. Decode data using worker pool
+   218→      let decodedText: string | null = null;
+   219→      try {
+   220→        const pool = getScannerPool();
+   221→        await pool.preWarm();
+   222→        const results = await pool.scan(imageData, width, height, false);
+   223→        if (results.length > 0) {
+   224→          decodedText = results[0].content;
+   225→        }
+   226→      } catch {
+   227→        // Worker pool might not be available, try BarcodeDetector
+   228→        try {
+   229→          if ('BarcodeDetector' in window) {
+   230→            const bd = new (window as any).BarcodeDetector({ formats: ['qr_code'] });
+   231→            const detected = await bd.detect(canvas);
+   232→            if (detected.length > 0 && detected[0].rawValue) {
+   233→              decodedText = detected[0].rawValue;
+   234→            }
+   235→          }
+   236→        } catch { /* fallback silently */ }
+   237→      }
+   238→
+   239→      // 3. Set extracted data + colors (auto-fills quick mode)
+   240→      setExtractedData(decodedText, fg, bg);
+   241→
+   242→      // 4. Set original image URL for preview
+   243→      try {
+   244→        const dataUrl = canvas.toDataURL('image/png');
+   245→        setOriginalImageUrl(dataUrl);
+   246→      } catch {
+   247→        setOriginalImageUrl(objectUrl);
+   248→      }
+   249→
+   250→      // 5. Smart auto-detect: if not standard format, switch to custom mode
+   251→      if (decodedText) {
+   252→        const isStandardFormat =
+   253→          /^https?:\/\//i.test(decodedText) ||
+   254→          /^mailto:/i.test(decodedText) ||
+   255→          /^tel:/i.test(decodedText) ||
+   256→          /^WIFI:/i.test(decodedText) ||
+   257→          /BEGIN:VCARD/i.test(decodedText) ||
+   258→          /^smsto:/i.test(decodedText);
+   259→
+   260→        if (!isStandardFormat) {
+   261→          // Auto-switch to custom mode and parse the data
+   262→          setEntryMode('custom');
+   263→          const { schema, formData } = parseToCustomSchema(decodedText);
+   264→          // Clear default schema and set parsed one
+   265→          const store = useRestyleStore.getState();
+   266→          store.resetAll();
+   267→          setExtractedData(decodedText, fg, bg);
+   268→          setOriginalImageUrl(useRestyleStore.getState().originalImageUrl);
+   269→          // Re-apply parsed schema
+   270→          schema.forEach((field) => {
+   271→            addCustomField(field.label, field.key);
+   272→          });
+   273→          Object.entries(formData).forEach(([key, value]) => {
+   274→            updateCustomFormData(key, value);
+   275→          });
+   276→        }
+   277→      }
+   278→
+   279→      if (decodedText) {
+   280→        toast.success('QR decoded & style extracted!', {
+   281→          description: 'Colors and data detected. Customize your new QR on the right.',
+   282→          duration: 3000,
+   283→        });
+   284→      } else {
+   285→        toast.warning('Could not decode QR data', {
+   286→          description: 'Style colors were extracted. Enter your own data on the right.',
+   287→          duration: 4000,
+   288→        });
+   289→      }
+   290→    } catch (err) {
+   291→      toast.error(err instanceof Error ? err.message : 'Failed to process image');
+   292→    } finally {
+   293→      setProcessing(false);
+   294→    }
+   295→  }, [setExtractedData, setOriginalImageUrl, setEntryMode, setProcessing, addCustomField, updateCustomFormData, resetAll]);
+   296→
+   297→  // Paste support
+   298→  useEffect(() => {
+   299→    const handlePaste = (e: ClipboardEvent) => {
+   300→      const items = e.clipboardData?.items;
+   301→      if (!items) return;
+   302→      for (const item of Array.from(items)) {
+   303→        if (item.type.startsWith('image/')) {
+   304→          e.preventDefault();
+   305→          const file = item.getAsFile();
+   306→          if (file && !processing) processImage(file);
+   307→          return;
+   308→        }
+   309→      }
+   310→    };
+   311→    document.addEventListener('paste', handlePaste);
+   312→    return () => document.removeEventListener('paste', handlePaste);
+   313→  }, [processImage, processing]);
+   314→
+   315→  return (
+   316→    <div className="rounded-2xl overflow-hidden relative aspect-[7/4] shadow-lg shadow-black/5 dark:shadow-black/10 bg-card border-0">
+   317→      <div
+   318→        onDragOver={(e) => { e.preventDefault(); setDragActive(true); }}
+   319→        onDragLeave={() => setDragActive(false)}
+   320→        onDrop={(e) => {
+   321→          e.preventDefault();
+   322→          setDragActive(false);
+   323→          const file = e.dataTransfer.files?.[0];
+   324→          if (file) processImage(file);
+   325→        }}
+   326→        onClick={() => !processing && fileInputRef.current?.click()}
+   327→        className={`
+   328→          absolute inset-0 flex flex-col items-center justify-center gap-2
+   329→          cursor-pointer transition-all duration-300 p-3 sm:p-5
+   330→          rounded-2xl border-2 border-dashed
+   331→          ${processing ? 'pointer-events-none cursor-wait' : ''}
+   332→          ${dragActive
+   333→            ? 'border-primary bg-primary/5 dark:bg-primary/10 scale-[1.005]'
+   334→            : 'border-muted-foreground/25 bg-muted/20 hover:border-primary/60 hover:bg-primary/5 dark:bg-muted/10 dark:hover:border-primary/40 dark:hover:bg-primary/5'
+   335→          }
+   336→        `}
+   337→        role="button"
+   338→        tabIndex={0}
+   339→        aria-label="Upload QR code image"
+   340→        onKeyDown={(e) => {
+   341→          if (e.key === 'Enter' || e.key === ' ') {
+   342→            e.preventDefault();
+   343→            fileInputRef.current?.click();
+   344→          }
+   345→        }}
+   346→      >
+   347→        {processing ? (
+   348→          <div className="flex flex-col items-center gap-3 relative z-10">
+   349→            <div className="h-8 w-8 rounded-lg border-[2px] border-muted-foreground/15 border-t-primary animate-spin" />
+   350→            <div className="text-center">
+   351→              <p className="text-[11px] font-bold text-foreground">Analyzing...</p>
+   352→              <p className="text-[8px] text-muted-foreground mt-0.5">Extracting style</p>
+   353→            </div>
+   354→          </div>
+   355→        ) : (
+   356→          <div className="flex flex-col items-center gap-1.5 relative z-10">
+   357→            <motion.div
+   358→              animate={dragActive ? { y: [0, -3, 0], scale: 1.05 } : { y: 0, scale: 1 }}
+   359→              transition={dragActive ? { duration: 0.6, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.2 }}
+   360→              className="relative"
+   361→            >
+   362→              <div className={`h-8 w-10 sm:h-9 sm:w-11 rounded-md flex items-center justify-center transition-all duration-200 ${
+   363→                dragActive
+   364→                  ? 'bg-primary shadow-lg shadow-primary/30'
+   365→                  : 'bg-primary/10 dark:bg-primary/20 border border-primary/20 dark:border-primary/30'
+   366→              }`}>
+   367→                <svg width="18" height="14" viewBox="0 0 28 24" fill="none" className="sm:w-5 sm:h-4">
+   368→                  <path d="M2 4C2 2.89543 2.89543 2 4 2H10L12 5H24C25.1046 5 26 5.89543 26 7V20C26 21.1046 25.1046 22 24 22H4C2.89543 22 2 21.1046 2 20V4Z" className={dragActive ? 'fill-primary' : 'fill-primary/60 dark:fill-primary/70'} />
+   369→                  <path d="M2 8H26V20C26 21.1046 25.1046 22 24 22H4C2.89543 22 2 21.1046 2 20V8Z" className={dragActive ? 'fill-primary/80' : 'fill-primary/30 dark:fill-primary/50'} />
+   370→                </svg>
+   371→              </div>
+   372→              <div className={`absolute -top-1 -right-1 h-4 w-4 sm:h-[18px] sm:w-[18px] rounded-full flex items-center justify-center shadow-sm transition-colors duration-200 ${
+   373→                dragActive ? 'bg-primary shadow-primary/40' : 'bg-primary shadow-primary/20'
+   374→              }`}>
+   375→                <Upload className="h-2 w-2 sm:h-2.5 sm:w-2.5 text-white" />
+   376→              </div>
+   377→            </motion.div>
+   378→
+   379→            <div className="text-center">
+   380→              <p className="text-xs sm:text-sm font-bold text-foreground leading-snug">
+   381→                {dragActive ? 'Drop QR image here' : 'Drop QR image here, or browse'}
+   382→              </p>
+   383→              <div className="flex items-center justify-center gap-1 mt-1 text-[10px] sm:text-[11px] text-muted-foreground">
+   384→                <span>or paste</span>
+   385→                <kbd className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">Ctrl</kbd>
+   386→                <span className="text-muted-foreground/60">/</span>
+   387→                <kbd className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">⌘</kbd>
+   388→                <span className="text-muted-foreground/60">+</span>
+   389→                <kbd className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">V</kbd>
+   390→              </div>
+   391→              <p className="text-[8px] sm:text-[9px] text-muted-foreground/70 mt-1">
+   392→                Styled QR codes & screenshots
+   393→              </p>
+   394→            </div>
+   395→          </div>
+   396→        )}
+   397→
+   398→        <input
+   399→          ref={fileInputRef}
+   400→          type="file"
+   401→          accept=".png,.jpg,.jpeg,.webp,.gif,.bmp"
+   402→          onChange={(e) => {
+   403→            const file = e.target.files?.[0];
+   404→            if (file) processImage(file);
+   405→            e.target.value = '';
+   406→          }}
+   407→          className="hidden"
+   408→          aria-hidden="true"
+   409→        />
+   410→      </div>
+   411→    </div>
+   412→  );
+   413→}
+   414→
+   415→// ─── QR Showcase (gradient background, no scroll — like Generator download page) ─
+   416→
+   417→function QRShowcase() {
+   418→  const generatedQrDataUrl = useRestyleStore((s) => s.generatedQrDataUrl);
+   419→  const originalImageUrl = useRestyleStore((s) => s.originalImageUrl);
+   420→  const bgColor = useRestyleStore((s) => s.bgColor);
+   421→  const fgColor = useRestyleStore((s) => s.fgColor);
+   422→  const extractedFgColor = useRestyleStore((s) => s.extractedFgColor);
+   423→  const extractedBgColor = useRestyleStore((s) => s.extractedBgColor);
+   424→  const resetAll = useRestyleStore((s) => s.resetAll);
+   425→
+   426→  const displayUrl = generatedQrDataUrl || originalImageUrl;
+   427→  const displayBgColor = generatedQrDataUrl ? bgColor : extractedBgColor;
+   428→
+   429→  return (
+   430→    <div className="flex flex-col items-center justify-center w-full h-full relative overflow-hidden py-0 sm:py-4">
+   431→      {/* Reset button — top left */}
+   432→      <button
+   433→        onClick={resetAll}
+   434→        className="absolute top-3 left-3 z-20 h-7 w-7 rounded-lg bg-white/10 backdrop-blur-sm border border-white/20 flex items-center justify-center hover:bg-white/20 transition-colors"
+   435→        aria-label="Start over"
+   436→      >
+   437→        <RotateCcw className="h-3.5 w-3.5 text-white/80" />
+   438→      </button>
+   439→
+   440→      {/* Decorative glow orbs */}
+   441→      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+   442→        <div className="absolute -top-24 -left-24 w-72 h-72 rounded-full bg-white/8 blur-3xl" />
+   443→        <div className="absolute -bottom-20 -right-20 w-64 h-64 rounded-full bg-primary-foreground/10 blur-3xl" />
+   444→        <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] rounded-full bg-primary-foreground/6 blur-3xl" />
+   445→      </div>
+   446→
+   447→      {/* Top badges */}
+   448→      <div className="relative z-10 flex items-center gap-1.5 sm:gap-2 mb-2 sm:mb-3">
+   449→        <Badge className="bg-white/15 text-white border-white/20 backdrop-blur-sm text-[9px] sm:text-[10px]">
+   450→          <Sparkles className="h-2.5 w-2.5 mr-1" />
+   451→          RESTYLED
+   452→        </Badge>
+   453→        {generatedQrDataUrl && (
+   454→          <Badge className="bg-emerald-400/20 text-emerald-100 border-emerald-400/30 backdrop-blur-sm text-[9px] sm:text-[10px]">
+   455→            <CheckCircle2 className="h-2.5 w-2.5 mr-1" />
+   456→            LIVE
+   457→          </Badge>
+   458→        )}
+   459→        <Badge className="bg-primary-foreground/20 text-primary-foreground/80 border-primary-foreground/30 backdrop-blur-sm text-[9px] sm:text-[10px]">
+   460→          <Pipette className="h-2.5 w-2.5 mr-1" />
+   461→          {extractedFgColor}
+   462→        </Badge>
+   463→      </div>
+   464→
+   465→      {/* QR Code container — fills available space, no scroll */}
+   466→      <div className="relative z-10 flex items-center justify-center w-full flex-1 min-h-0 px-3 sm:px-6">
+   467→        <div className="relative flex items-center justify-center overflow-hidden"
+   468→          style={{
+   469→            width: '70%',
+   470→            maxWidth: '380px',
+   471→            aspectRatio: '1',
+   472→          }}>
+   473→
+   474→          {/* Semi-transparent dashed box (like Generator showcase) */}
+   475→          <div className="absolute inset-0 rounded-2xl backdrop-blur-sm transition-colors duration-200"
+   476→            style={{
+   477→              border: '2px dashed rgba(255,255,255,0.22)',
+   478→              backgroundColor: 'rgba(255,255,255,0.04)',
+   479→            }} />
+   480→
+   481→          {/* QR Code — 88% of box */}
+   482→          <div className="relative flex items-center justify-center"
+   483→            style={{ width: '88%', height: '88%' }}>
+   484→            {/* Glow behind QR */}
+   485→            <div className="absolute inset-[-6px] rounded-2xl bg-white/5 blur-lg pointer-events-none" />
+   486→
+   487→            {/* THE QR IMAGE — backgroundColor rendered HERE */}
+   488→            <div className="relative w-full h-full rounded-xl shadow-2xl shadow-black/20 overflow-hidden border border-white/20"
+   489→              style={{ backgroundColor: displayBgColor }}>
+   490→              {displayUrl ? (
+   491→                <img
+   492→                  src={displayUrl}
+   493→                  alt={generatedQrDataUrl ? 'Restyled QR code' : 'Original QR code'}
+   494→                  className="w-full h-full object-contain p-2 sm:p-3"
+   495→                  style={{ imageRendering: 'crisp-edges' }}
+   496→                  draggable={false}
+   497→                />
+   498→              ) : (
+   499→                <div className="w-full h-full flex items-center justify-center">
+   500→                  <QrCode className="h-12 w-12 text-white/30" />
+   501→                </div>
+   502→              )}
+   503→            </div>
+   504→          </div>
+   505→        </div>
+   506→      </div>
+   507→
+   508→      {/* Bottom info strip */}
+   509→      <div className="relative z-10 flex items-center gap-2 mt-1 sm:mt-2">
+   510→        <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-white/10 backdrop-blur-sm border border-white/15">
+   511→          <div className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: fgColor }} />
+   512→          <span className="text-[9px] font-medium text-white/70">FG: {fgColor}</span>
+   513→        </div>
+   514→        <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-white/10 backdrop-blur-sm border border-white/15">
+   515→          <div className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: bgColor }} />
+   516→          <span className="text-[9px] font-medium text-white/70">BG: {bgColor}</span>
+   517→        </div>
+   518→      </div>
+   519→    </div>
+   520→  );
+   521→}
+   522→
+   523→// ─── Right Panel: Customization & Generation ─────────────────────────────────
+   524→
+   525→function RightPanel() {
+   526→  const entryMode = useRestyleStore((s) => s.entryMode);
+   527→  const setEntryMode = useRestyleStore((s) => s.setEntryMode);
+   528→  const quickType = useRestyleStore((s) => s.quickType);
+   529→  const setQuickType = useRestyleStore((s) => s.setQuickType);
+   530→  const fgColor = useRestyleStore((s) => s.fgColor);
+   531→  const bgColor = useRestyleStore((s) => s.bgColor);
+   532→  const setFgColor = useRestyleStore((s) => s.setFgColor);
+   533→  const setBgColor = useRestyleStore((s) => s.setBgColor);
+   534→  const dotStyle = useRestyleStore((s) => s.dotStyle);
+   535→  const setDotStyle = useRestyleStore((s) => s.setDotStyle);
+   536→  const cornerStyle = useRestyleStore((s) => s.cornerStyle);
+   537→  const setCornerStyle = useRestyleStore((s) => s.setCornerStyle);
+   538→  const errorCorrection = useRestyleStore((s) => s.errorCorrection);
+   539→  const setErrorCorrection = useRestyleStore((s) => s.setErrorCorrection);
+   540→  const generatedQrDataUrl = useRestyleStore((s) => s.generatedQrDataUrl);
+   541→  const setGeneratedQR = useRestyleStore((s) => s.setGeneratedQR);
+   542→  const processing = useRestyleStore((s) => s.processing);
+   543→
+   544→  const [generating, setGenerating] = useState(false);
+   545→  const [copied, setCopied] = useState(false);
+   546→
+   547→  const handleGenerate = useCallback(async () => {
+   548→    const store = useRestyleStore.getState();
+   549→    const content = compileContent(store);
+   550→
+   551→    if (!content || !content.trim()) {
+   552→      toast.error('Enter some data first to generate a QR code');
+   553→      return;
+   554→    }
+   555→
+   556→    setGenerating(true);
+   557→    try {
+   558→      const result = await generateQR(content, {
+   559→        errorCorrectionLevel: errorCorrection,
+   560→        width: 512,
+   561→        color: {
+   562→          dark: fgColor,
+   563→          light: bgColor,
+   564→        },
+   565→      });
+   566→
+   567→      if (result.success) {
+   568→        setGeneratedQR(result.dataUrl ?? null, result.svgString ?? null);
+   569→        toast.success('QR generated!', { duration: 2000 });
+   570→      } else {
+   571→        toast.error(result.error || 'Failed to generate QR code');
+   572→      }
+   573→    } catch {
+   574→      toast.error('QR generation failed unexpectedly');
+   575→    } finally {
+   576→      setGenerating(false);
+   577→    }
+   578→  }, [fgColor, bgColor, errorCorrection, setGeneratedQR]);
+   579→
+   580→  const handleDownload = useCallback(() => {
+   581→    if (!generatedQrDataUrl) return;
+   582→    const link = document.createElement('a');
+   583→    link.href = generatedQrDataUrl;
+   584→    link.download = 'restyled-qr.png';
+   585→    link.click();
+   586→  }, [generatedQrDataUrl]);
+   587→
+   588→  const handleCopySvg = useCallback(async () => {
+   589→    const svgString = useRestyleStore.getState().generatedQrSvgString;
+   590→    if (!svgString) return;
+   591→    try {
+   592→      await navigator.clipboard.writeText(svgString);
+   593→      setCopied(true);
+   594→      toast.success('SVG copied to clipboard');
+   595→      setTimeout(() => setCopied(false), 2000);
+   596→    } catch {
+   597→      toast.error('Failed to copy SVG');
+   598→    }
+   599→  }, []);
+   600→
+   601→  return (
+   602→    <div className="space-y-5">
+   603→      {/* Title */}
+   604→      <div>
+   605→        <div className="flex items-center gap-2 mb-1">
+   606→          <div className="h-6 w-6 rounded-md bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-sm">
+   607→            <Palette className="h-3 w-3 text-primary-foreground" />
+   608→          </div>
+   609→          <h3 className="text-sm font-bold text-foreground">Customize Your New QR</h3>
+   610→        </div>
+   611→        <p className="text-[10px] text-muted-foreground">Change the data while keeping the detected style</p>
+   612→      </div>
+   613→
+   614→      {/* Entry Mode Toggle */}
+   615→      <div className="flex gap-1.5 p-1 bg-muted/50 rounded-lg border border-border/30">
+   616→        <button
+   617→          onClick={() => setEntryMode('quick')}
+   618→          className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-md text-xs font-semibold transition-all ${
+   619→            entryMode === 'quick'
+   620→              ? 'bg-primary text-primary-foreground shadow-sm'
+   621→              : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
+   622→          }`}
+   623→        >
+   624→          <Zap className="h-3.5 w-3.5" />
+   625→          Quick Modes
+   626→        </button>
+   627→        <button
+   628→          onClick={() => setEntryMode('custom')}
+   629→          className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-md text-xs font-semibold transition-all ${
+   630→            entryMode === 'custom'
+   631→              ? 'bg-primary text-primary-foreground shadow-sm'
+   632→              : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
+   633→          }`}
+   634→        >
+   635→          <Wrench className="h-3.5 w-3.5" />
+   636→          Custom Schema
+   637→        </button>
+   638→      </div>
+   639→
+   640→      {/* Color & Style Settings */}
+   641→      <div className="space-y-3">
+   642→        <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Style Settings</p>
+   643→
+   644→        {/* Colors */}
+   645→        <div className="flex gap-3">
+   646→          <div className="flex-1 space-y-1.5">
+   647→            <Label className="text-[10px] font-medium text-muted-foreground">Foreground</Label>
+   648→            <div className="flex items-center gap-2">
+   649→              <input
+   650→                type="color"
+   651→                value={fgColor}
+   652→                onChange={(e) => setFgColor(e.target.value)}
+   653→                className="h-8 w-8 rounded-md border border-border/40 cursor-pointer shrink-0"
+   654→              />
+   655→              <Input
+   656→                value={fgColor}
+   657→                onChange={(e) => setFgColor(e.target.value)}
+   658→                className="h-8 text-[11px] font-mono"
+   659→                maxLength={7}
+   660→              />
+   661→            </div>
+   662→          </div>
+   663→          <div className="flex-1 space-y-1.5">
+   664→            <Label className="text-[10px] font-medium text-muted-foreground">Background</Label>
+   665→            <div className="flex items-center gap-2">
+   666→              <input
+   667→                type="color"
+   668→                value={bgColor}
+   669→                onChange={(e) => setBgColor(e.target.value)}
+   670→                className="h-8 w-8 rounded-md border border-border/40 cursor-pointer shrink-0"
+   671→              />
+   672→              <Input
+   673→                value={bgColor}
+   674→                onChange={(e) => setBgColor(e.target.value)}
+   675→                className="h-8 text-[11px] font-mono"
+   676→                maxLength={7}
+   677→              />
+   678→            </div>
+   679→          </div>
+   680→        </div>
+   681→
+   682→        {/* Dot & Corner Style */}
+   683→        <div className="flex gap-3">
+   684→          <div className="flex-1 space-y-1.5">
+   685→            <Label className="text-[10px] font-medium text-muted-foreground">Dot Style</Label>
+   686→            <Select value={dotStyle} onValueChange={(v) => setDotStyle(v as DotStyle)}>
+   687→              <SelectTrigger className="h-8 text-[11px]">
+   688→                <SelectValue />
+   689→              </SelectTrigger>
+   690→              <SelectContent>
+   691→                <SelectItem value="square">Square</SelectItem>
+   692→                <SelectItem value="rounded">Rounded</SelectItem>
+   693→                <SelectItem value="dots">Dots</SelectItem>
+   694→                <SelectItem value="classy">Classy</SelectItem>
+   695→                <SelectItem value="classy-rounded">Classy Rounded</SelectItem>
+   696→                <SelectItem value="extra-rounded">Extra Rounded</SelectItem>
+   697→              </SelectContent>
+   698→            </Select>
+   699→          </div>
+   700→          <div className="flex-1 space-y-1.5">
+   701→            <Label className="text-[10px] font-medium text-muted-foreground">Corner Style</Label>
+   702→            <Select value={cornerStyle} onValueChange={(v) => setCornerStyle(v as CornerStyle)}>
+   703→              <SelectTrigger className="h-8 text-[11px]">
+   704→                <SelectValue />
+   705→              </SelectTrigger>
+   706→              <SelectContent>
+   707→                <SelectItem value="square">Square</SelectItem>
+   708→                <SelectItem value="dot">Dot</SelectItem>
+   709→                <SelectItem value="extra-rounded">Extra Rounded</SelectItem>
+   710→              </SelectContent>
+   711→            </Select>
+   712→          </div>
+   713→        </div>
+   714→
+   715→        {/* Error Correction */}
+   716→        <div className="space-y-1.5">
+   717→          <Label className="text-[10px] font-medium text-muted-foreground">Error Correction</Label>
+   718→          <Select value={errorCorrection} onValueChange={(v) => setErrorCorrection(v as ErrorCorrection)}>
+   719→            <SelectTrigger className="h-8 text-[11px]">
+   720→              <SelectValue />
+   721→            </SelectTrigger>
+   722→            <SelectContent>
+   723→              <SelectItem value="L">Low (7%)</SelectItem>
+   724→              <SelectItem value="M">Medium (15%)</SelectItem>
+   725→              <SelectItem value="Q">Quartile (25%)</SelectItem>
+   726→              <SelectItem value="H">High (30%)</SelectItem>
+   727→            </SelectContent>
+   728→          </Select>
+   729→        </div>
+   730→      </div>
+   731→
+   732→      {/* Divider */}
+   733→      <div className="border-t border-border/30" />
+   734→
+   735→      {/* Form Area */}
+   736→      {entryMode === 'quick' ? (
+   737→        <QuickModeForm />
+   738→      ) : (
+   739→        <CustomSchemaForm />
+   740→      )}
+   741→
+   742→      {/* Generate Button */}
+   743→      <Button
+   744→        onClick={handleGenerate}
+   745→        disabled={generating || processing}
+   746→        className="w-full h-11 gap-2 bg-primary text-primary-foreground shadow-md shadow-primary/20 text-sm font-semibold"
+   747→      >
+   748→        {generating ? (
+   749→          <>
+   750→            <div className="h-4 w-4 rounded-full border-2 border-primary-foreground border-t-transparent animate-spin" />
+   751→            Generating...
+   752→          </>
+   753→        ) : (
+   754→          <>
+   755→            <QrCode className="h-4 w-4" />
+   756→            Generate Styled QR
+   757→          </>
+   758→        )}
+   759→      </Button>
+   760→
+   761→      {/* Download & Actions (shown after generation) */}
+   762→      {generatedQrDataUrl && (
+   763→        <div className="space-y-3">
+   764→          <div className="border-t border-border/30" />
+   765→          <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Download & Export</p>
+   766→          <div className="flex gap-2">
+   767→            <Button
+   768→              onClick={handleDownload}
+   769→              className="flex-1 gap-1.5 h-9 text-xs font-semibold bg-primary text-primary-foreground"
+   770→            >
+   771→              <Download className="h-4 w-4" />
+   772→              PNG
+   773→            </Button>
+   774→            <Button
+   775→              onClick={handleCopySvg}
+   776→              variant="outline"
+   777→              className="flex-1 gap-1.5 h-9 text-xs font-semibold"
+   778→            >
+   779→              {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+   780→              SVG
+   781→            </Button>
+   782→            <DesignJsonButtons store={useRestyleStore} size="sm" className="h-9 text-xs" />
+   783→          </div>
+   784→        </div>
+   785→      )}
+   786→
+   787→      {/* Security notice */}
+   788→      <div className="flex items-center justify-center gap-1.5 pt-2">
+   789→        <Shield className="h-3 w-3 text-muted-foreground/40" />
+   790→        <span className="text-[9px] text-muted-foreground/40 font-medium">100% browser-based · Zero server processing</span>
+   791→      </div>
+   792→    </div>
+   793→  );
+   794→}
+   795→
+   796→// ─── Quick Mode Form ─────────────────────────────────────────────────────────
+   797→
+   798→const QUICK_TYPES: Array<{ type: QuickType; icon: React.ElementType; label: string }> = [
+   799→  { type: 'url', icon: Link2, label: 'URL' },
+   800→  { type: 'text', icon: Type, label: 'Text' },
+   801→  { type: 'vcard', icon: User, label: 'vCard' },
+   802→  { type: 'wifi', icon: Wifi, label: 'WiFi' },
+   803→  { type: 'email', icon: Mail, label: 'Email' },
+   804→  { type: 'phone', icon: Phone, label: 'Phone' },
+   805→  { type: 'sms', icon: MessageSquare, label: 'SMS' },
+   806→];
+   807→
+   808→function QuickModeForm() {
+   809→  const quickType = useRestyleStore((s) => s.quickType);
+   810→  const setQuickType = useRestyleStore((s) => s.setQuickType);
+   811→
+   812→  return (
+   813→    <div className="space-y-3">
+   814→      <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Data Type</p>
+   815→
+   816→      {/* Type Pills */}
+   817→      <div className="flex flex-wrap gap-1.5">
+   818→        {QUICK_TYPES.map(({ type, icon: Icon, label }) => (
+   819→          <button
+   820→            key={type}
+   821→            onClick={() => setQuickType(type)}
+   822→            className={`
+   823→              inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[10px] font-semibold transition-all
+   824→              ${quickType === type
+   825→                ? 'bg-primary text-primary-foreground shadow-sm shadow-primary/20'
+   826→                : 'bg-muted/50 text-muted-foreground hover:text-foreground hover:bg-muted border border-border/30'
+   827→              }
+   828→            `}
+   829→          >
+   830→            <Icon className="h-3 w-3" />
+   831→            {label}
+   832→          </button>
+   833→        ))}
+   834→      </div>
+   835→
+   836→      {/* Form Fields */}
+   837→      <div className="space-y-2.5">
+   838→        <QuickTypeFields type={quickType} />
+   839→      </div>
+   840→    </div>
+   841→  );
+   842→}
+   843→
+   844→function QuickTypeFields({ type }: { type: QuickType }) {
+   845→  const urlData = useRestyleStore((s) => s.urlData);
+   846→  const setUrlData = useRestyleStore((s) => s.setUrlData);
+   847→  const textData = useRestyleStore((s) => s.textData);
+   848→  const setTextData = useRestyleStore((s) => s.setTextData);
+   849→  const vcardData = useRestyleStore((s) => s.vcardData);
+   850→  const setVcardData = useRestyleStore((s) => s.setVcardData);
+   851→  const wifiData = useRestyleStore((s) => s.wifiData);
+   852→  const setWifiData = useRestyleStore((s) => s.setWifiData);
+   853→  const emailData = useRestyleStore((s) => s.emailData);
+   854→  const setEmailData = useRestyleStore((s) => s.setEmailData);
+   855→  const phoneData = useRestyleStore((s) => s.phoneData);
+   856→  const setPhoneData = useRestyleStore((s) => s.setPhoneData);
+   857→  const smsData = useRestyleStore((s) => s.smsData);
+   858→  const setSmsData = useRestyleStore((s) => s.setSmsData);
+   859→
+   860→  const fieldClass = 'h-8 text-[11px]';
+   861→
+   862→  switch (type) {
+   863→    case 'url':
+   864→      return (
+   865→        <div className="space-y-1.5">
+   866→          <Label className="text-[10px] font-medium text-muted-foreground">Website URL</Label>
+   867→          <div className="relative">
+   868→            <Link2 className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground/50" />
+   869→            <Input
+   870→              value={urlData}
+   871→              onChange={(e) => setUrlData(e.target.value)}
+   872→              placeholder="https://example.com"
+   873→              className={`${fieldClass} pl-8`}
+   874→            />
+   875→          </div>
+   876→        </div>
+   877→      );
+   878→
+   879→    case 'text':
+   880→      return (
+   881→        <div className="space-y-1.5">
+   882→          <Label className="text-[10px] font-medium text-muted-foreground">Text Content</Label>
+   883→          <textarea
+   884→            value={textData}
+   885→            onChange={(e) => setTextData(e.target.value)}
+   886→            placeholder="Enter any text..."
+   887→            className="w-full min-h-[80px] rounded-md border border-input bg-background px-3 py-2 text-[11px] placeholder:text-muted-foreground/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring resize-none"
+   888→          />
+   889→        </div>
+   890→      );
+   891→
+   892→    case 'vcard':
+   893→      return (
+   894→        <div className="space-y-2">
+   895→          <div className="grid grid-cols-2 gap-2">
+   896→            <div className="space-y-1">
+   897→              <Label className="text-[10px] font-medium text-muted-foreground">First Name</Label>
+   898→              <Input value={vcardData.firstName} onChange={(e) => setVcardData({ firstName: e.target.value })} className={fieldClass} placeholder="John" />
+   899→            </div>
+   900→            <div className="space-y-1">
+   901→              <Label className="text-[10px] font-medium text-muted-foreground">Last Name</Label>
+   902→              <Input value={vcardData.lastName} onChange={(e) => setVcardData({ lastName: e.target.value })} className={fieldClass} placeholder="Doe" />
+   903→            </div>
+   904→          </div>
+   905→          <div className="grid grid-cols-2 gap-2">
+   906→            <div className="space-y-1">
+   907→              <Label className="text-[10px] font-medium text-muted-foreground">Phone</Label>
+   908→              <Input value={vcardData.phone} onChange={(e) => setVcardData({ phone: e.target.value })} className={fieldClass} placeholder="+1234567890" />
+   909→            </div>
+   910→            <div className="space-y-1">
+   911→              <Label className="text-[10px] font-medium text-muted-foreground">Email</Label>
+   912→              <Input value={vcardData.email} onChange={(e) => setVcardData({ email: e.target.value })} className={fieldClass} placeholder="john@example.com" />
+   913→            </div>
+   914→          </div>
+   915→          <div className="grid grid-cols-2 gap-2">
+   916→            <div className="space-y-1">
+   917→              <Label className="text-[10px] font-medium text-muted-foreground">Organization</Label>
+   918→              <Input value={vcardData.org} onChange={(e) => setVcardData({ org: e.target.value })} className={fieldClass} placeholder="Company" />
+   919→            </div>
+   920→            <div className="space-y-1">
+   921→              <Label className="text-[10px] font-medium text-muted-foreground">Website</Label>
+   922→              <Input value={vcardData.website} onChange={(e) => setVcardData({ website: e.target.value })} className={fieldClass} placeholder="https://..." />
+   923→            </div>
+   924→          </div>
+   925→        </div>
+   926→      );
+   927→
+   928→    case 'wifi':
+   929→      return (
+   930→        <div className="space-y-2">
+   931→          <div className="space-y-1">
+   932→            <Label className="text-[10px] font-medium text-muted-foreground">Network Name (SSID)</Label>
+   933→            <Input value={wifiData.ssid} onChange={(e) => setWifiData({ ssid: e.target.value })} className={fieldClass} placeholder="MyNetwork" />
+   934→          </div>
+   935→          <div className="space-y-1">
+   936→            <Label className="text-[10px] font-medium text-muted-foreground">Password</Label>
+   937→            <Input value={wifiData.password} onChange={(e) => setWifiData({ password: e.target.value })} className={fieldClass} placeholder="Password" type="password" />
+   938→          </div>
+   939→          <div className="space-y-1">
+   940→            <Label className="text-[10px] font-medium text-muted-foreground">Encryption</Label>
+   941→            <Select value={wifiData.encryption} onValueChange={(v) => setWifiData({ encryption: v })}>
+   942→              <SelectTrigger className={`${fieldClass}`}>
+   943→                <SelectValue />
+   944→              </SelectTrigger>
+   945→              <SelectContent>
+   946→                <SelectItem value="WPA">WPA/WPA2</SelectItem>
+   947→                <SelectItem value="WEP">WEP</SelectItem>
+   948→                <SelectItem value="nopass">None</SelectItem>
+   949→              </SelectContent>
+   950→            </Select>
+   951→          </div>
+   952→        </div>
+   953→      );
+   954→
+   955→    case 'email':
+   956→      return (
+   957→        <div className="space-y-2">
+   958→          <div className="space-y-1">
+   959→            <Label className="text-[10px] font-medium text-muted-foreground">Email Address</Label>
+   960→            <Input value={emailData.email} onChange={(e) => setEmailData({ email: e.target.value })} className={fieldClass} placeholder="user@example.com" />
+   961→          </div>
+   962→          <div className="space-y-1">
+   963→            <Label className="text-[10px] font-medium text-muted-foreground">Subject</Label>
+   964→            <Input value={emailData.subject} onChange={(e) => setEmailData({ subject: e.target.value })} className={fieldClass} placeholder="Hello" />
+   965→          </div>
+   966→        </div>
+   967→      );
+   968→
+   969→    case 'phone':
+   970→      return (
+   971→        <div className="space-y-1.5">
+   972→          <Label className="text-[10px] font-medium text-muted-foreground">Phone Number</Label>
+   973→          <Input value={phoneData} onChange={(e) => setPhoneData(e.target.value)} className={fieldClass} placeholder="+1234567890" />
+   974→        </div>
+   975→      );
+   976→
+   977→    case 'sms':
+   978→      return (
+   979→        <div className="space-y-2">
+   980→          <div className="space-y-1">
+   981→            <Label className="text-[10px] font-medium text-muted-foreground">Phone Number</Label>
+   982→            <Input value={smsData.phone} onChange={(e) => setSmsData({ phone: e.target.value })} className={fieldClass} placeholder="+1234567890" />
+   983→          </div>
+   984→          <div className="space-y-1">
+   985→            <Label className="text-[10px] font-medium text-muted-foreground">Message</Label>
+   986→            <Input value={smsData.message} onChange={(e) => setSmsData({ message: e.target.value })} className={fieldClass} placeholder="Hello!" />
+   987→          </div>
+   988→        </div>
+   989→      );
+   990→
+   991→    default:
+   992→      return null;
+   993→  }
+   994→}
+   995→
+   996→// ─── Custom Schema Form ──────────────────────────────────────────────────────
+   997→
+   998→function CustomSchemaForm() {
+   999→  const customSchema = useRestyleStore((s) => s.customSchema);
+  1000→  const customFormData = useRestyleStore((s) => s.customFormData);
+  1001→  const addCustomField = useRestyleStore((s) => s.addCustomField);
+  1002→  const removeCustomField = useRestyleStore((s) => s.removeCustomField);
+  1003→  const updateCustomFormData = useRestyleStore((s) => s.updateCustomFormData);
+  1004→
+  1005→  const [newLabel, setNewLabel] = useState('');
+  1006→  const [newKey, setNewKey] = useState('');
+  1007→
+  1008→  // Pre-built quick-add templates
+  1009→  const PRESET_FIELDS = [
+  1010→    { label: 'URL', key: 'url', icon: Link2, placeholder: 'https://example.com' },
+  1011→    { label: 'Email', key: 'email', icon: Mail, placeholder: 'user@gmail.com' },
+  1012→    { label: 'Phone', key: 'phone', icon: Phone, placeholder: '+1234567890' },
+  1013→  ] as const;
+  1014→
+  1015→  const handleAddField = useCallback(() => {
+  1016→    const label = newLabel.trim() || `Field ${customSchema.length + 1}`;
+  1017→    const key = newKey.trim() || label.toLowerCase().replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_');
+  1018→    addCustomField(label, key);
+  1019→    setNewLabel('');
+  1020→    setNewKey('');
+  1021→  }, [newLabel, newKey, customSchema.length, addCustomField]);
+  1022→
+  1023→  const handleAddPreset = useCallback((preset: { label: string; key: string }) => {
+  1024→    // Don't add if key already exists
+  1025→    if (customSchema.some((f) => f.key === preset.key)) return;
+  1026→    addCustomField(preset.label, preset.key);
+  1027→  }, [customSchema, addCustomField]);
+  1028→
+  1029→  // Compute preview string
+  1030→  const previewStr = customSchema
+  1031→    .filter((f) => customFormData[f.key]?.trim())
+  1032→    .map((f) => `${f.label}: ${customFormData[f.key].trim()}`)
+  1033→    .join('\n');
+  1034→
+  1035→  return (
+  1036→    <div className="space-y-3">
+  1037→      <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Custom Schema</p>
+  1038→
+  1039→      {/* Quick Add Presets — URL, Email, Phone */}
+  1040→      <div className="space-y-1.5">
+  1041→        <p className="text-[9px] font-medium text-muted-foreground/60 uppercase tracking-wider">Quick Add</p>
+  1042→        <div className="flex flex-wrap gap-1.5">
+  1043→          {PRESET_FIELDS.map((preset) => {
+  1044→            const Icon = preset.icon;
+  1045→            const alreadyAdded = customSchema.some((f) => f.key === preset.key);
+  1046→            return (
+  1047→              <button
+  1048→                key={preset.key}
+  1049→                onClick={() => !alreadyAdded && handleAddPreset(preset)}
+  1050→                disabled={alreadyAdded}
+  1051→                className={`
+  1052→                  inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[10px] font-semibold transition-all
+  1053→                  ${alreadyAdded
+  1054→                    ? 'bg-primary/10 text-primary/40 border border-primary/10 cursor-default'
+  1055→                    : 'bg-primary/10 text-primary border border-primary/20 hover:bg-primary hover:text-primary-foreground shadow-sm shadow-primary/10 cursor-pointer active:scale-95'
+  1056→                  }
+  1057→                `}
+  1058→              >
+  1059→                <Icon className="h-3 w-3" />
+  1060→                {preset.label}
+  1061→                {alreadyAdded && <Check className="h-2.5 w-2.5 ml-0.5" />}
+  1062→              </button>
+  1063→            );
+  1064→          })}
+  1065→        </div>
+  1066→      </div>
+  1067→
+  1068→      {/* Build Structure */}
+  1069→      <div className="space-y-2">
+  1070→        <p className="text-[9px] font-medium text-muted-foreground/60 uppercase tracking-wider">Custom Field</p>
+  1071→        <div className="flex gap-1.5">
+  1072→          <Input
+  1073→            value={newLabel}
+  1074→            onChange={(e) => setNewLabel(e.target.value)}
+  1075→            placeholder="Label"
+  1076→            className="h-7 text-[10px] flex-1"
+  1077→          />
+  1078→          <Input
+  1079→            value={newKey}
+  1080→            onChange={(e) => setNewKey(e.target.value)}
+  1081→            placeholder="Key"
+  1082→            className="h-7 text-[10px] w-20"
+  1083→          />
+  1084→          <Button
+  1085→            onClick={handleAddField}
+  1086→            size="sm"
+  1087→            variant="outline"
+  1088→            className="h-7 w-7 p-0 shrink-0"
+  1089→          >
+  1090→            <Plus className="h-3 w-3" />
+  1091→          </Button>
+  1092→        </div>
+  1093→
+  1094→        {/* Field List */}
+  1095→        <div className="space-y-1">
+  1096→          {customSchema.map((field) => (
+  1097→            <div key={field.key} className="flex items-center gap-1.5 px-2 py-1.5 rounded-md bg-muted/30 border border-border/20">
+  1098→              <span className="text-[10px] font-semibold text-foreground flex-1">{field.label}</span>
+  1099→              <span className="text-[9px] font-mono text-muted-foreground/50">{field.key}</span>
+  1100→              <button
+  1101→                onClick={() => removeCustomField(field.key)}
+  1102→                className="h-5 w-5 rounded flex items-center justify-center hover:bg-destructive/10 hover:text-destructive transition-colors shrink-0"
+  1103→              >
+  1104→                <X className="h-3 w-3" />
+  1105→              </button>
+  1106→            </div>
+  1107→          ))}
+  1108→        </div>
+  1109→      </div>
+  1110→
+  1111→      {/* Enter Data */}
+  1112→      <div className="space-y-2">
+  1113→        <p className="text-[9px] font-medium text-muted-foreground/60 uppercase tracking-wider">Enter Data</p>
+  1114→        {customSchema.map((field) => {
+  1115→          // Find matching preset for smart placeholder
+  1116→          const preset = PRESET_FIELDS.find((p) => p.key === field.key);
+  1117→          return (
+  1118→            <div key={field.key} className="space-y-0.5">
+  1119→              <Label className="text-[10px] font-medium text-muted-foreground">{field.label}</Label>
+  1120→              <Input
+  1121→                value={customFormData[field.key] || ''}
+  1122→                onChange={(e) => updateCustomFormData(field.key, e.target.value)}
+  1123→                placeholder={preset?.placeholder || `Enter ${field.label.toLowerCase()}...`}
+  1124→                className="h-8 text-[11px]"
+  1125→              />
+  1126→            </div>
+  1127→          );
+  1128→        })}
+  1129→      </div>
+  1130→
+  1131→      {/* Auto-Preview */}
+  1132→      {previewStr && (
+  1133→        <div className="space-y-1">
+  1134→          <p className="text-[9px] font-medium text-muted-foreground/60 uppercase tracking-wider">QR Content Preview</p>
+  1135→          <pre className="p-2.5 rounded-lg bg-muted/40 border border-border/30 text-[10px] font-mono text-foreground/70 whitespace-pre-wrap break-all max-h-[80px] overflow-y-auto">
+  1136→            {previewStr}
+  1137→          </pre>
+  1138→        </div>
+  1139→      )}
+  1140→    </div>
+  1141→  );
+  1142→}
+  1143→
+  1144→// ─── Main App Component ──────────────────────────────────────────────────────
+  1145→
+  1146→export function RestyleApp() {
+  1147→  const originalImageUrl = useRestyleStore((s) => s.originalImageUrl);
+  1148→
+  1149→  // Pre-warm scanner pool on mount
+  1150→  useEffect(() => {
+  1151→    getScannerPool().preWarm();
+  1152→  }, []);
+  1153→
+  1154→  // No image uploaded: Full-page upload layout
+  1155→  if (!originalImageUrl) {
+  1156→    return (
+  1157→      <div className="flex-1 flex flex-col min-h-0 relative">
+  1158→        <div className="px-4 sm:px-6 pt-4 sm:pt-6 pb-4 overflow-y-auto scroll-smooth">
+  1159→          <div className="max-w-lg mx-auto">
+  1160→            {/* Header — Trust & Clarity */}
+  1161→            <div className="text-center mb-4">
+  1162→              <div className="inline-flex items-center gap-1.5 mb-2">
+  1163→                <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-md shadow-primary/20"><Palette className="h-3.5 w-3.5 text-white" /></div>
+  1164→                <h2 className="text-base sm:text-lg font-extrabold text-foreground tracking-tight">QR Restyle</h2>
+  1165→              </div>
+  1166→              <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto leading-relaxed">Upload any styled QR code, extract its style & data, generate a new one.</p>
+  1167→              <div className="flex items-center justify-center gap-2 mt-2.5">
+  1168→                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 dark:bg-primary/20 text-[10px] font-medium text-primary border border-primary/20 dark:border-primary/30"><Shield className="h-2.5 w-2.5" />100% Secure</span>
+  1169→                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 dark:bg-primary/20 text-[10px] font-medium text-primary border border-primary/20 dark:border-primary/30"><Zap className="h-2.5 w-2.5" />Instant</span>
+  1170→                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 dark:bg-primary/20 text-[10px] font-medium text-primary border border-primary/20 dark:border-primary/30"><Pipette className="h-2.5 w-2.5" />Style Extract</span>
+  1171→              </div>
+  1172→              <div className="flex justify-center mt-2">
+  1173→                <UploadJsonButton store={useRestyleStore} label="Restyle" size="sm" className="text-[11px] sm:text-xs" />
+  1174→              </div>
+  1175→            </div>
+  1176→
+  1177→            {/* Upload Zone */}
+  1178→            <UploadZone />
+  1179→
+  1180→            {/* Supported QR Types — Social Proof */}
+  1181→            <div className="grid grid-cols-2 gap-2 mt-3">
+  1182→              <div className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-primary/5 dark:bg-primary/10 border border-primary/10 dark:border-primary/20">
+  1183→                <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-sm shadow-primary/20">
+  1184→                  <QrCode className="h-5 w-5 text-white" />
+  1185→                </div>
+  1186→                <span className="text-[10px] font-bold text-primary dark:text-foreground uppercase tracking-wider">Quick Modes</span>
+  1187→                <span className="text-[9px] text-primary/60 dark:text-primary/50 text-center leading-tight">URL · Text · vCard · WiFi</span>
+  1188→              </div>
+  1189→              <div className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-muted/40 border border-muted-foreground/10">
+  1190→                <div className="h-10 w-10 rounded-lg bg-muted-foreground/10 flex items-center justify-center">
+  1191→                  <Eye className="h-5 w-5 text-muted-foreground/40" />
+  1192→                </div>
+  1193→                <span className="text-[10px] font-bold text-muted-foreground/60 uppercase tracking-wider">Custom Schema</span>
+  1194→                <span className="text-[9px] text-muted-foreground/50 text-center leading-tight">Email · Phone · SMS · Any</span>
+  1195→              </div>
+  1196→            </div>
+  1197→
+  1198→            {/* Info Box — What gets extracted */}
+  1199→            <div className="mt-3 p-2.5 sm:p-3 rounded-lg bg-primary/5 dark:bg-primary/10 border border-primary/15 dark:border-primary/20">
+  1200→              <div className="flex items-start gap-2">
+  1201→                <Info className="h-3.5 w-3.5 text-primary shrink-0 mt-0.5" />
+  1202→                <p className="text-[10px] sm:text-[11px] text-primary/80 dark:text-primary/70 leading-relaxed">
+  1203→                  Upload any styled QR code. We auto-extract <strong>foreground & background colors</strong>, decode the data, and let you generate a new QR with your own content using the detected style.
+  1204→                </p>
+  1205→              </div>
+  1206→            </div>
+  1207→          </div>
+  1208→        </div>
+  1209→      </div>
+  1210→    );
+  1211→  }
+  1212→
+  1213→  // Image uploaded: Split layout (matching QR Generator download page exactly)
+  1214→  // Desktop: 45/43% left (QR showcase, gradient, no scroll) + flex-1 right (controls, scrollable)
+  1215→  // Mobile: 40vh QR top (no scroll) + rounded card overlay controls (scrollable)
+  1216→  return (
+  1217→    <div className="h-full flex flex-col lg:flex-row">
+  1218→      {/* Left Panel — QR Showcase (gradient background, no scroll, overflow-hidden) */}
+  1219→      <div className="hidden lg:flex lg:w-[45%] xl:w-[43%] flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
+  1220→        <QRShowcase />
+  1221→      </div>
+  1222→      {/* Right Panel — Form Controls (subtle gradient, scrollable) */}
+  1223→      <div className="hidden lg:flex flex-1 flex-col overflow-y-auto scroll-smooth bg-gradient-to-bl from-slate-50 via-white to-primary-gradient-to/30 dark:from-slate-950 dark:via-background dark:to-primary-gradient-to/10 relative">
+  1224→        <div className="flex-1 flex flex-col justify-center px-8 xl:px-12 py-6">
+  1225→          <RightPanel />
+  1226→        </div>
+  1227→      </div>
+  1228→      {/* Mobile: QR stays visible at top, controls scroll below */}
+  1229→      <div className="flex-1 min-h-0 flex flex-col lg:hidden">
+  1230→        {/* QR area — 40% of viewport (consistent with QR Generator) */}
+  1231→        <div className="shrink-0 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to relative overflow-hidden" style={{ height: '40vh' }}>
+  1232→          <QRShowcase />
+  1233→        </div>
+  1234→        {/* Controls area — scrolls within remaining space */}
+  1235→        <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain bg-background rounded-t-[28px] sm:rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]"
+  1236→          style={{ WebkitOverflowScrolling: 'touch' }}
+  1237→        >
+  1238→          <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-[max(7rem,env(safe-area-inset-bottom)+6rem)]">
+  1239→            <RightPanel />
+  1240→          </div>
+  1241→        </div>
+  1242→      </div>
+  1243→    </div>
+  1244→  );
+  1245→}
+  1246→

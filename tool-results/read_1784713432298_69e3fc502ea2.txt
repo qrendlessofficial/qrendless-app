@@ -1,0 +1,2002 @@
+     1→/**
+     2→ * QREndless - QR Type Definitions
+     3→ * 39 Categories · 1469 Types · Complete Form Specifications
+     4→ *
+     5→ * Types, CATEGORIES, POPULAR_TYPE_IDS, buildUrl, escapeVCard,
+     6→ * isCategoryActive, and getActiveCategories are imported from
+     7→ * the lightweight qr-categories module (no QR_TYPES dependency).
+     8→ */
+     9→
+    10→// Re-export everything from the lightweight categories module for backward compatibility
+    11→export {
+    12→  type FormField,
+    13→  type QRType,
+    14→  CATEGORIES,
+    15→  POPULAR_TYPE_IDS,
+    16→  buildUrl,
+    17→  escapeVCard,
+    18→  isCategoryActive,
+    19→} from './qr-categories';
+    20→
+    21→// Import what we need locally (used by QR_TYPES encodeData functions and helpers below)
+    22→import {
+    23→  POPULAR_TYPE_IDS as _POPULAR_TYPE_IDS,
+    24→  isCategoryActive as _isCategoryActive,
+    25→  buildUrl,
+    26→  escapeVCard,
+    27→} from './qr-categories';
+    28→import type { QRType } from './qr-categories';
+    29→
+    30→// ─── ALL 1469 QR TYPES ───────────────────────────────────────────────────────
+    31→// Lazy-loaded: The 14,000+ line array is wrapped in a getter function so it is
+    32→// NOT parsed on initial page load. Only when a component actually needs the
+    33→// full type list does the array get allocated. This cuts initial bundle parse
+    34→// time significantly.
+    35→
+    36→let _QR_TYPES: QRType[] | null = null;
+    37→
+    38→export function getQRTypes(): QRType[] {
+    39→  if (!_QR_TYPES) {
+    40→    _QR_TYPES = [
+    41→  {
+    42→    id: 1, name: 'Website URL', description: 'Link to any website or web page', icon: '🔗',
+    43→    categoryId: 1, popular: true, filenamePrefix: 'website-url',
+    44→    formFields: [
+    45→      { name: 'url', label: 'Website URL', type: 'url', placeholder: 'https://example.com', required: true, helperText: 'Enter the full URL including https://', autoComplete: 'url' },
+    46→    ],
+    47→    encodeData: (d) => d.url?.startsWith('http') ? d.url : 'https://' + d.url,
+    48→  },
+    49→{
+    50→    id: 2, name: 'Email Address', description: 'Send an email with pre-filled subject and body', icon: '📧',
+    51→    categoryId: 1, popular: true, filenamePrefix: 'email-address',
+    52→    formFields: [
+    53→      { name: 'email', label: 'Email Address', type: 'email', placeholder: 'hello@example.com', required: true, autoComplete: 'email' },
+    54→      { name: 'subject', label: 'Subject', type: 'text', placeholder: 'Enter email subject' },
+    55→      { name: 'body', label: 'Message Body', type: 'textarea', placeholder: 'Pre-filled email message...', maxLength: 2000 },
+    56→    ],
+    57→    encodeData: (d) => buildUrl('mailto:' + d.email, { subject: d.subject, body: d.body }),
+    58→  },
+    59→{
+    60→    id: 3, name: 'Phone Number', description: 'Dial a phone number instantly', icon: '📞',
+    61→    categoryId: 1, popular: true, filenamePrefix: 'phone-number',
+    62→    formFields: [
+    63→      { name: 'phone', label: 'Phone Number', type: 'tel', placeholder: '+1 555 123 4567', required: true, helperText: 'Include country code (e.g., +1, +91)', autoComplete: 'tel' },
+    64→    ],
+    65→    encodeData: (d) => 'tel:' + d.phone?.replace(/[\s()-]/g, ''),
+    66→  },
+    67→{
+    68→    id: 4, name: 'SMS Message', description: 'Send a text message with pre-filled content', icon: '💬',
+    69→    categoryId: 1, filenamePrefix: 'sms-message',
+    70→    formFields: [
+    71→      { name: 'phone', label: 'Phone Number', type: 'tel', placeholder: '+1 555 123 4567', required: true, helperText: 'Include country code' },
+    72→      { name: 'message', label: 'Message', type: 'textarea', placeholder: 'Pre-filled SMS text...', helperText: 'Max 160 characters for standard SMS', maxLength: 160 },
+    73→    ],
+    74→    encodeData: (d) => buildUrl('sms:' + d.phone?.replace(/[\s()-]/g, ''), { body: d.message }),
+    75→  },
+    76→{
+    77→    id: 5, name: 'WhatsApp', description: 'Start a WhatsApp chat with pre-filled message', icon: '💚',
+    78→    categoryId: 1, popular: true, filenamePrefix: 'whatsapp',
+    79→    formFields: [
+    80→      { name: 'phone', label: 'Phone Number', type: 'tel', placeholder: '+91 98765 43210', required: true, helperText: 'Include country code' },
+    81→      { name: 'message', label: 'Pre-filled Message', type: 'textarea', placeholder: 'Hello! I found you via QR code...', maxLength: 1000 },
+    82→    ],
+    83→    encodeData: (d) => { const p = d.phone?.replace(/[^0-9]/g, ''); return buildUrl('https://wa.me/' + p, { text: d.message }); },
+    84→  },
+    85→{
+    86→    id: 6, name: 'Telegram', description: 'Open a Telegram chat', icon: '✈️',
+    87→    categoryId: 1, filenamePrefix: 'telegram',
+    88→    formFields: [
+    89→      { name: 'username', label: 'Telegram Username', type: 'text', placeholder: 'username', required: true, helperText: 'Enter username without @', prefix: '@' },
+    90→    ],
+    91→    encodeData: (d) => 'https://t.me/' + d.username?.replace('@', ''),
+    92→  },
+    93→{
+    94→    id: 7, name: 'Signal', description: 'Start a Signal conversation', icon: '🔔',
+    95→    categoryId: 1, filenamePrefix: 'signal',
+    96→    formFields: [
+    97→      { name: 'phone', label: 'Phone Number', type: 'tel', placeholder: '+1 555 123 4567', required: true, helperText: 'Include country code' },
+    98→    ],
+    99→    encodeData: (d) => 'sgnl://signal.me/#p/' + d.phone?.replace(/[^0-9+]/g, ''),
+   100→  },
+   101→{
+   102→    id: 8, name: 'Skype', description: 'Start a Skype call or chat', icon: '🔷',
+   103→    categoryId: 1, filenamePrefix: 'skype',
+   104→    formFields: [
+   105→      { name: 'username', label: 'Skype Username', type: 'text', placeholder: 'live:username', required: true },
+   106→      { name: 'action', label: 'Action', type: 'select', defaultValue: 'call', options: [{ label: 'Call', value: 'call' }, { label: 'Chat', value: 'chat' }] },
+   107→    ],
+   108→    encodeData: (d) => 'skype:' + d.username + '?' + (d.action === 'chat' ? 'chat' : 'call'),
+   109→  },
+   110→{
+   111→    id: 9, name: 'Zoom Meeting', description: 'Join a Zoom meeting directly', icon: '📹',
+   112→    categoryId: 1, filenamePrefix: 'zoom-meeting',
+   113→    formFields: [
+   114→      { name: 'meeting_url', label: 'Zoom Meeting URL', type: 'url', placeholder: 'https://zoom.us/j/123456789', required: true, helperText: 'Paste the full Zoom meeting link' },
+   115→    ],
+   116→    encodeData: (d) => d.meeting_url,
+   117→  },
+   118→{
+   119→    id: 10, name: 'Google Meet', description: 'Join a Google Meet video call', icon: '🎥',
+   120→    categoryId: 1, filenamePrefix: 'google-meet',
+   121→    formFields: [
+   122→      { name: 'meeting_url', label: 'Google Meet URL', type: 'url', placeholder: 'https://meet.google.com/abc-defg-hij', required: true },
+   123→    ],
+   124→    encodeData: (d) => d.meeting_url,
+   125→  },
+   126→{
+   127→    id: 11, name: 'Microsoft Teams', description: 'Join a Microsoft Teams meeting', icon: '🟣',
+   128→    categoryId: 1, filenamePrefix: 'microsoft-teams',
+   129→    formFields: [
+   130→      { name: 'meeting_url', label: 'Teams Meeting URL', type: 'url', placeholder: 'https://teams.microsoft.com/l/meetup/...', required: true },
+   131→    ],
+   132→    encodeData: (d) => d.meeting_url,
+   133→  },
+   134→{
+   135→    id: 12, name: 'Slack Channel', description: 'Open a Slack channel or workspace', icon: '💬',
+   136→    categoryId: 1, filenamePrefix: 'slack-channel',
+   137→    formFields: [
+   138→      { name: 'channel_url', label: 'Slack Channel URL', type: 'url', placeholder: 'https://workspace.slack.com/channels/general', required: true },
+   139→    ],
+   140→    encodeData: (d) => d.channel_url,
+   141→  },
+   142→{
+   143→    id: 13, name: 'Discord Invite', description: 'Join a Discord server', icon: '🎮',
+   144→    categoryId: 1, filenamePrefix: 'discord-invite',
+   145→    formFields: [
+   146→      { name: 'invite_url', label: 'Discord Invite Link', type: 'url', placeholder: 'https://discord.gg/invite-code', required: true },
+   147→    ],
+   148→    encodeData: (d) => d.invite_url,
+   149→  },
+   150→{
+   151→    id: 14, name: 'Viber', description: 'Start a Viber chat', icon: '🟣',
+   152→    categoryId: 1, filenamePrefix: 'viber',
+   153→    formFields: [
+   154→      { name: 'phone', label: 'Phone Number', type: 'tel', placeholder: '+1 555 123 4567', required: true },
+   155→    ],
+   156→    encodeData: (d) => 'viber://chat?number=' + encodeURIComponent(d.phone?.replace(/[^0-9+]/g, '')),
+   157→  },
+   158→
+   159→{
+   160→    id: 15, name: 'Facebook Profile', description: 'Link to a Facebook profile or page', icon: '📘',
+   161→    categoryId: 2, filenamePrefix: 'facebook-profile',
+   162→    formFields: [
+   163→      { name: 'profile_url', label: 'Facebook Profile URL', type: 'url', placeholder: 'https://facebook.com/username', required: true },
+   164→    ],
+   165→    encodeData: (d) => d.profile_url,
+   166→  },
+   167→{
+   168→    id: 16, name: 'Instagram Profile', description: 'Link to an Instagram profile', icon: '📸',
+   169→    categoryId: 2, popular: true, filenamePrefix: 'instagram-profile',
+   170→    formFields: [
+   171→      { name: 'username', label: 'Instagram Username', type: 'text', placeholder: 'username', required: true, prefix: '@' },
+   172→    ],
+   173→    encodeData: (d) => 'https://instagram.com/' + d.username?.replace('@', ''),
+   174→  },
+   175→{
+   176→    id: 17, name: 'Twitter / X', description: 'Link to an X (Twitter) profile', icon: '🐦',
+   177→    categoryId: 2, filenamePrefix: 'twitter-x',
+   178→    formFields: [
+   179→      { name: 'username', label: 'X Username', type: 'text', placeholder: 'username', required: true, prefix: '@' },
+   180→    ],
+   181→    encodeData: (d) => 'https://x.com/' + d.username?.replace('@', ''),
+   182→  },
+   183→{
+   184→    id: 18, name: 'LinkedIn Profile', description: 'Link to a LinkedIn profile', icon: '💼',
+   185→    categoryId: 2, filenamePrefix: 'linkedin-profile',
+   186→    formFields: [
+   187→      { name: 'profile_url', label: 'LinkedIn Profile URL', type: 'url', placeholder: 'https://linkedin.com/in/username', required: true },
+   188→    ],
+   189→    encodeData: (d) => d.profile_url,
+   190→  },
+   191→{
+   192→    id: 19, name: 'TikTok Profile', description: 'Link to a TikTok profile', icon: '🎵',
+   193→    categoryId: 2, filenamePrefix: 'tiktok-profile',
+   194→    formFields: [
+   195→      { name: 'username', label: 'TikTok Username', type: 'text', placeholder: 'username', required: true, prefix: '@' },
+   196→    ],
+   197→    encodeData: (d) => 'https://tiktok.com/@' + d.username?.replace('@', ''),
+   198→  },
+   199→{
+   200→    id: 20, name: 'YouTube Channel', description: 'Link to a YouTube channel or video', icon: '▶️',
+   201→    categoryId: 2, filenamePrefix: 'youtube-channel',
+   202→    formFields: [
+   203→      { name: 'channel_url', label: 'YouTube URL', type: 'url', placeholder: 'https://youtube.com/@channel', required: true },
+   204→    ],
+   205→    encodeData: (d) => d.channel_url,
+   206→  },
+   207→{
+   208→    id: 21, name: 'Pinterest Board', description: 'Link to a Pinterest board or pin', icon: '📌',
+   209→    categoryId: 2, filenamePrefix: 'pinterest-board',
+   210→    formFields: [
+   211→      { name: 'board_url', label: 'Pinterest URL', type: 'url', placeholder: 'https://pinterest.com/username/board', required: true },
+   212→    ],
+   213→    encodeData: (d) => d.board_url,
+   214→  },
+   215→{
+   216→    id: 22, name: 'Snapchat Add', description: 'Add someone on Snapchat', icon: '👻',
+   217→    categoryId: 2, filenamePrefix: 'snapchat-add',
+   218→    formFields: [
+   219→      { name: 'username', label: 'Snapchat Username', type: 'text', placeholder: 'username', required: true },
+   220→    ],
+   221→    encodeData: (d) => 'https://snapchat.com/add/' + d.username,
+   222→  },
+   223→{
+   224→    id: 23, name: 'Reddit Profile', description: 'Link to a Reddit profile or subreddit', icon: '🤖',
+   225→    categoryId: 2, filenamePrefix: 'reddit-profile',
+   226→    formFields: [
+   227→      { name: 'username', label: 'Reddit Username', type: 'text', placeholder: 'username', required: true, prefix: 'u/' },
+   228→    ],
+   229→    encodeData: (d) => 'https://reddit.com/u/' + d.username?.replace('u/', ''),
+   230→  },
+   231→{
+   232→    id: 24, name: 'Tumblr Blog', description: 'Link to a Tumblr blog', icon: '📝',
+   233→    categoryId: 2, filenamePrefix: 'tumblr-blog',
+   234→    formFields: [
+   235→      { name: 'blog_url', label: 'Tumblr Blog URL', type: 'url', placeholder: 'https://blogname.tumblr.com', required: true },
+   236→    ],
+   237→    encodeData: (d) => d.blog_url,
+   238→  },
+   239→{
+   240→    id: 25, name: 'Twitch Channel', description: 'Link to a Twitch channel', icon: '🎮',
+   241→    categoryId: 2, filenamePrefix: 'twitch-channel',
+   242→    formFields: [
+   243→      { name: 'username', label: 'Twitch Username', type: 'text', placeholder: 'username', required: true },
+   244→    ],
+   245→    encodeData: (d) => 'https://twitch.tv/' + d.username,
+   246→  },
+   247→{
+   248→    id: 26, name: 'Spotify', description: 'Link to a Spotify artist, playlist, or track', icon: '🎧',
+   249→    categoryId: 2, filenamePrefix: 'spotify',
+   250→    formFields: [
+   251→      { name: 'spotify_url', label: 'Spotify URL', type: 'url', placeholder: 'https://open.spotify.com/artist/...', required: true },
+   252→    ],
+   253→    encodeData: (d) => d.spotify_url,
+   254→  },
+   255→{
+   256→    id: 27, name: 'SoundCloud', description: 'Link to a SoundCloud track or artist', icon: '☁️',
+   257→    categoryId: 2, filenamePrefix: 'soundcloud',
+   258→    formFields: [
+   259→      { name: 'track_url', label: 'SoundCloud URL', type: 'url', placeholder: 'https://soundcloud.com/artist/track', required: true },
+   260→    ],
+   261→    encodeData: (d) => d.track_url,
+   262→  },
+   263→{
+   264→    id: 28, name: 'Medium Article', description: 'Link to a Medium article or profile', icon: '📰',
+   265→    categoryId: 2, filenamePrefix: 'medium-article',
+   266→    formFields: [
+   267→      { name: 'article_url', label: 'Medium URL', type: 'url', placeholder: 'https://medium.com/@username/article', required: true },
+   268→    ],
+   269→    encodeData: (d) => d.article_url,
+   270→  },
+   271→{
+   272→    id: 29, name: 'Substack Newsletter', description: 'Link to a Substack newsletter', icon: '📬',
+   273→    categoryId: 2, filenamePrefix: 'substack-newsletter',
+   274→    formFields: [
+   275→      { name: 'newsletter_url', label: 'Substack URL', type: 'url', placeholder: 'https://name.substack.com', required: true },
+   276→    ],
+   277→    encodeData: (d) => d.newsletter_url,
+   278→  },
+   279→{
+   280→    id: 30, name: 'Mastodon Profile', description: 'Link to a Mastodon profile', icon: '🦣',
+   281→    categoryId: 2, filenamePrefix: 'mastodon-profile',
+   282→    formFields: [
+   283→      { name: 'profile_url', label: 'Mastodon Profile URL', type: 'url', placeholder: 'https://mastodon.social/@username', required: true },
+   284→    ],
+   285→    encodeData: (d) => d.profile_url,
+   286→  },
+   287→{
+   288→    id: 31, name: 'Threads Profile', description: 'Link to a Threads profile', icon: '🧵',
+   289→    categoryId: 2, filenamePrefix: 'threads-profile',
+   290→    formFields: [
+   291→      { name: 'username', label: 'Threads Username', type: 'text', placeholder: 'username', required: true, prefix: '@' },
+   292→    ],
+   293→    encodeData: (d) => 'https://threads.net/@' + d.username?.replace('@', ''),
+   294→  },
+   295→{
+   296→    id: 32, name: 'Bluesky Profile', description: 'Link to a Bluesky profile', icon: '🦋',
+   297→    categoryId: 2, filenamePrefix: 'bluesky-profile',
+   298→    formFields: [
+   299→      { name: 'username', label: 'Bluesky Handle', type: 'text', placeholder: 'username.bsky.social', required: true },
+   300→    ],
+   301→    encodeData: (d) => 'https://bsky.app/profile/' + d.username,
+   302→  },
+   303→
+   304→{
+   305→    id: 33, name: 'UPI Payment', description: 'Receive UPI payments (India)', icon: '🇮🇳',
+   306→    categoryId: 3, popular: true, filenamePrefix: 'upi-payment',
+   307→    formFields: [
+   308→      { name: 'upi_id', label: 'UPI ID', type: 'text', placeholder: 'yourname@upi', required: true, helperText: 'Your UPI ID (VPA) like name@bank' },
+   309→      { name: 'payee_name', label: 'Payee Name', type: 'text', placeholder: 'Rahul Sharma', required: true },
+   310→      { name: 'amount', label: 'Amount (₹)', type: 'number', placeholder: '500.00', helperText: 'Leave blank for any amount', min: 0 },
+   311→      { name: 'note', label: 'Transaction Note', type: 'text', placeholder: 'Payment for order #1234', maxLength: 100 },
+   312→    ],
+   313→    encodeData: (d) => buildUrl('upi://pay', { pa: d.upi_id, pn: d.payee_name, am: d.amount, tn: d.note, cu: 'INR' }),
+   314→  },
+   315→{
+   316→    id: 34, name: 'PayPal.me', description: 'Personal PayPal payment link', icon: '💳',
+   317→    categoryId: 3, filenamePrefix: 'paypal-me',
+   318→    formFields: [
+   319→      { name: 'paypal_link', label: 'PayPal.me Link', type: 'url', placeholder: 'https://paypal.me/username', required: true },
+   320→      { name: 'amount', label: 'Amount', type: 'number', placeholder: '25.00', min: 0 },
+   321→    ],
+   322→    encodeData: (d) => d.amount ? d.paypal_link + '/' + d.amount : d.paypal_link,
+   323→  },
+   324→{
+   325→    id: 35, name: 'Stripe Payment', description: 'Direct checkout link via Stripe', icon: '💜',
+   326→    categoryId: 3, filenamePrefix: 'stripe-payment',
+   327→    formFields: [
+   328→      { name: 'payment_url', label: 'Stripe Payment Link', type: 'url', placeholder: 'https://buy.stripe.com/...', required: true },
+   329→    ],
+   330→    encodeData: (d) => d.payment_url,
+   331→  },
+   332→{
+   333→    id: 36, name: 'Cash App', description: 'Pay via Cash App $cashtag', icon: '💵',
+   334→    categoryId: 3, filenamePrefix: 'cash-app',
+   335→    formFields: [
+   336→      { name: 'cashtag', label: '$Cashtag', type: 'text', placeholder: '$username', required: true, prefix: '$' },
+   337→      { name: 'amount', label: 'Amount ($)', type: 'number', placeholder: '25.00', min: 0 },
+   338→      { name: 'note', label: 'Note', type: 'text', placeholder: 'For coffee', maxLength: 100 },
+   339→    ],
+   340→    encodeData: (d) => buildUrl('https://cash.app/' + d.cashtag?.replace('$', ''), { amount: d.amount, note: d.note }),
+   341→  },
+   342→{
+   343→    id: 37, name: 'Venmo', description: 'Pay via Venmo username', icon: '💚',
+   344→    categoryId: 3, filenamePrefix: 'venmo',
+   345→    formFields: [
+   346→      { name: 'username', label: 'Venmo Username', type: 'text', placeholder: 'username', required: true, prefix: '@' },
+   347→      { name: 'amount', label: 'Amount ($)', type: 'number', placeholder: '25.00', min: 0 },
+   348→      { name: 'note', label: 'Note', type: 'text', placeholder: 'Dinner split' },
+   349→    ],
+   350→    encodeData: (d) => buildUrl('https://venmo.com/' + d.username?.replace('@', ''), { amount: d.amount, note: d.note }),
+   351→  },
+   352→{
+   353→    id: 38, name: 'Google Pay', description: 'Google Pay payment (India/UPI)', icon: '🟢',
+   354→    categoryId: 3, filenamePrefix: 'google-pay',
+   355→    formFields: [
+   356→      { name: 'upi_id', label: 'UPI ID', type: 'text', placeholder: 'name@okbank', required: true },
+   357→      { name: 'payee_name', label: 'Payee Name', type: 'text', placeholder: 'Full Name', required: true },
+   358→      { name: 'amount', label: 'Amount (₹)', type: 'number', placeholder: '500.00', min: 0 },
+   359→    ],
+   360→    encodeData: (d) => buildUrl('upi://pay', { pa: d.upi_id, pn: d.payee_name, am: d.amount, cu: 'INR' }),
+   361→  },
+   362→{
+   363→    id: 39, name: 'PhonePe', description: 'PhonePe UPI payment (India)', icon: '💜',
+   364→    categoryId: 3, filenamePrefix: 'phonepe',
+   365→    formFields: [
+   366→      { name: 'upi_id', label: 'UPI ID', type: 'text', placeholder: 'name@ybl', required: true },
+   367→      { name: 'payee_name', label: 'Payee Name', type: 'text', placeholder: 'Full Name', required: true },
+   368→      { name: 'amount', label: 'Amount (₹)', type: 'number', placeholder: '500.00', min: 0 },
+   369→    ],
+   370→    encodeData: (d) => buildUrl('upi://pay', { pa: d.upi_id, pn: d.payee_name, am: d.amount, cu: 'INR' }),
+   371→  },
+   372→{
+   373→    id: 40, name: 'Paytm', description: 'Paytm UPI payment (India)', icon: '💰',
+   374→    categoryId: 3, filenamePrefix: 'paytm',
+   375→    formFields: [
+   376→      { name: 'upi_id', label: 'UPI ID', type: 'text', placeholder: 'name@paytm', required: true },
+   377→      { name: 'phone', label: 'Phone Number', type: 'tel', placeholder: '+91 98765 43210' },
+   378→      { name: 'amount', label: 'Amount (₹)', type: 'number', placeholder: '500.00', min: 0 },
+   379→    ],
+   380→    encodeData: (d) => buildUrl('upi://pay', { pa: d.upi_id, pn: d.phone, am: d.amount, cu: 'INR' }),
+   381→  },
+   382→{
+   383→    id: 41, name: 'GCash', description: 'GCash payment (Philippines)', icon: '🇵🇭',
+   384→    categoryId: 3, filenamePrefix: 'gcash',
+   385→    formFields: [
+   386→      { name: 'phone', label: 'GCash Number', type: 'tel', placeholder: '+63 917 123 4567', required: true },
+   387→      { name: 'amount', label: 'Amount (₱)', type: 'number', placeholder: '500.00', min: 0 },
+   388→    ],
+   389→    encodeData: (d) => buildUrl('https://gcash.app/' + d.phone?.replace(/[^0-9]/g, ''), { amount: d.amount }),
+   390→  },
+   391→{
+   392→    id: 42, name: 'bKash', description: 'bKash payment (Bangladesh)', icon: '🇧🇩',
+   393→    categoryId: 3, filenamePrefix: 'bkash',
+   394→    formFields: [
+   395→      { name: 'phone', label: 'bKash Number', type: 'tel', placeholder: '+880 1712 345678', required: true },
+   396→      { name: 'amount', label: 'Amount (৳)', type: 'number', placeholder: '500.00', min: 0 },
+   397→    ],
+   398→    encodeData: (d) => buildUrl('https://bkash.com/pay/' + d.phone?.replace(/[^0-9]/g, ''), { amount: d.amount }),
+   399→  },
+   400→{
+   401→    id: 43, name: 'M-Pesa', description: 'M-Pesa payment (Kenya/Africa)', icon: '🇰🇪',
+   402→    categoryId: 3, filenamePrefix: 'm-pesa',
+   403→    formFields: [
+   404→      { name: 'phone', label: 'M-Pesa Number', type: 'tel', placeholder: '+254 712 345678', required: true },
+   405→      { name: 'amount', label: 'Amount (KSh)', type: 'number', placeholder: '1000', min: 0 },
+   406→    ],
+   407→    encodeData: (d) => buildUrl('https://mpesa.com/pay/' + d.phone?.replace(/[^0-9]/g, ''), { amount: d.amount }),
+   408→  },
+   409→
+   410→{
+   411→    id: 47, name: 'Bank Transfer', description: 'Bank transfer details (IBAN/SWIFT)', icon: '🏦',
+   412→    categoryId: 3, filenamePrefix: 'bank-transfer',
+   413→    formFields: [
+   414→      { name: 'iban', label: 'IBAN', type: 'text', placeholder: 'DE89 3704 0044 0532 0130 00', required: true },
+   415→      { name: 'bic', label: 'BIC/SWIFT', type: 'text', placeholder: 'COBADEFFXXX' },
+   416→      { name: 'recipient_name', label: 'Recipient Name', type: 'text', placeholder: 'John Doe' },
+   417→      { name: 'bank_name', label: 'Bank Name', type: 'text', placeholder: 'Commerzbank' },
+   418→    ],
+   419→    encodeData: (d) => { const l = ['Bank Transfer', 'IBAN: ' + d.iban]; if (d.bic) l.push('BIC: ' + d.bic); if (d.recipient_name) l.push('Name: ' + d.recipient_name); if (d.bank_name) l.push('Bank: ' + d.bank_name); return l.join('\n'); },
+   420→  },
+   421→{
+   422→    id: 48, name: 'PIX', description: 'PIX instant payment (Brazil)', icon: '🇧🇷',
+   423→    categoryId: 3, filenamePrefix: 'pix',
+   424→    formFields: [
+   425→      { name: 'pix_key', label: 'PIX Key', type: 'text', placeholder: 'email@example.com or phone', required: true },
+   426→      { name: 'pix_type', label: 'Key Type', type: 'select', defaultValue: 'email', options: [{ label: 'Email', value: 'email' }, { label: 'CPF', value: 'cpf' }, { label: 'Phone', value: 'phone' }, { label: 'Random', value: 'evp' }] },
+   427→      { name: 'amount', label: 'Amount (R$)', type: 'number', placeholder: '50.00', min: 0 },
+   428→      { name: 'recipient_name', label: 'Recipient Name', type: 'text', placeholder: 'João Silva' },
+   429→    ],
+   430→    encodeData: (d) => buildUrl('pix://' + d.pix_type + '/' + d.pix_key, { amount: d.amount, name: d.recipient_name }),
+   431→  },
+   432→
+   433→{
+   434→    id: 49, name: 'vCard 3.0', description: 'Digital business card (vCard 3.0 format)', icon: '👤',
+   435→    categoryId: 4, popular: true, filenamePrefix: 'vcard-3-0',
+   436→    formFields: [
+   437→      { name: 'first_name', label: 'First Name', type: 'text', placeholder: 'John', required: true, section: 'Personal' },
+   438→      { name: 'last_name', label: 'Last Name', type: 'text', placeholder: 'Smith', required: true, section: 'Personal' },
+   439→      { name: 'organization', label: 'Company', type: 'text', placeholder: 'Acme Corp', section: 'Personal' },
+   440→      { name: 'title', label: 'Job Title', type: 'text', placeholder: 'CEO', section: 'Personal' },
+   441→      { name: 'phone', label: 'Phone', type: 'tel', placeholder: '+1 555 0100', required: true, section: 'Contact' },
+   442→      { name: 'email', label: 'Email', type: 'email', placeholder: 'john@acme.com', required: true, section: 'Contact' },
+   443→      { name: 'website', label: 'Website', type: 'url', placeholder: 'https://acme.com', section: 'Contact' },
+   444→      { name: 'address', label: 'Address', type: 'text', placeholder: '123 Main St, City, State', section: 'Contact' },
+   445→    ],
+   446→    encodeData: (d) => { const l = ['BEGIN:VCARD','VERSION:3.0','N:'+escapeVCard(d.last_name)+';'+escapeVCard(d.first_name)+';;;','FN:'+escapeVCard(d.first_name)+' '+escapeVCard(d.last_name)]; if(d.organization) l.push('ORG:'+escapeVCard(d.organization)); if(d.title) l.push('TITLE:'+escapeVCard(d.title)); if(d.phone) l.push('TEL;TYPE=CELL:'+escapeVCard(d.phone)); if(d.email) l.push('EMAIL:'+escapeVCard(d.email)); if(d.website) l.push('URL:'+escapeVCard(d.website)); if(d.address) l.push('ADR;TYPE=WORK:;;'+escapeVCard(d.address)+';;;;'); l.push('END:VCARD'); return l.join('\n'); },
+   447→  },
+   448→{
+   449→    id: 50, name: 'vCard 4.0', description: 'Enhanced digital business card (vCard 4.0)', icon: '👤',
+   450→    categoryId: 4, popular: true, filenamePrefix: 'vcard-4-0',
+   451→    formFields: [
+   452→      { name: 'first_name', label: 'First Name', type: 'text', placeholder: 'John', required: true, section: 'Personal' },
+   453→      { name: 'last_name', label: 'Last Name', type: 'text', placeholder: 'Smith', required: true, section: 'Personal' },
+   454→      { name: 'organization', label: 'Company', type: 'text', placeholder: 'Acme Corp', section: 'Personal' },
+   455→      { name: 'title', label: 'Job Title', type: 'text', placeholder: 'CEO', section: 'Personal' },
+   456→      { name: 'phone', label: 'Phone', type: 'tel', placeholder: '+1 555 0100', required: true, section: 'Contact' },
+   457→      { name: 'email', label: 'Email', type: 'email', placeholder: 'john@acme.com', required: true, section: 'Contact' },
+   458→      { name: 'website', label: 'Website', type: 'url', placeholder: 'https://acme.com', section: 'Contact' },
+   459→      { name: 'address', label: 'Address', type: 'text', placeholder: '123 Main St, City, State', section: 'Contact' },
+   460→      { name: 'linkedin', label: 'LinkedIn', type: 'url', placeholder: 'https://linkedin.com/in/username', section: 'Social' },
+   461→      { name: 'twitter', label: 'Twitter/X', type: 'text', placeholder: '@username', section: 'Social' },
+   462→      { name: 'instagram', label: 'Instagram', type: 'text', placeholder: '@username', section: 'Social' },
+   463→      { name: 'github', label: 'GitHub', type: 'url', placeholder: 'https://github.com/username', section: 'Social' },
+   464→    ],
+   465→    encodeData: (d) => { const l = ['BEGIN:VCARD','VERSION:4.0','N:'+escapeVCard(d.last_name)+';'+escapeVCard(d.first_name)+';;;','FN:'+escapeVCard(d.first_name)+' '+escapeVCard(d.last_name)]; if(d.organization) l.push('ORG:'+escapeVCard(d.organization)); if(d.title) l.push('TITLE:'+escapeVCard(d.title)); if(d.phone) l.push('TEL;TYPE=cell;VALUE=uri:tel:'+d.phone.replace(/[^0-9+]/g,'')); if(d.email) l.push('EMAIL:'+escapeVCard(d.email)); if(d.website) l.push('URL:'+escapeVCard(d.website)); if(d.address) l.push('ADR;TYPE=work:;;'+escapeVCard(d.address)+';;;;'); if(d.linkedin) l.push('URL;TYPE=linkedin:'+d.linkedin); if(d.twitter) l.push('URL;TYPE=twitter:https://x.com/'+d.twitter.replace('@','')); if(d.instagram) l.push('URL;TYPE=instagram:https://instagram.com/'+d.instagram.replace('@','')); if(d.github) l.push('URL;TYPE=github:'+d.github); l.push('END:VCARD'); return l.join('\n'); },
+   466→  },
+   467→{
+   468→    id: 51, name: 'Coupon Code', description: 'Redeem a discount coupon', icon: '🎟️',
+   469→    categoryId: 4, filenamePrefix: 'coupon-code',
+   470→    formFields: [
+   471→      { name: 'code', label: 'Coupon Code', type: 'text', placeholder: 'SAVE20', required: true },
+   472→      { name: 'discount', label: 'Discount', type: 'text', placeholder: '20% off' },
+   473→      { name: 'expiry', label: 'Expiry Date', type: 'date' },
+   474→    ],
+   475→    encodeData: (d) => 'Coupon: ' + d.code + (d.discount ? ' | ' + d.discount : '') + (d.expiry ? ' | Valid until: ' + d.expiry : ''),
+   476→  },
+   477→{
+   478→    id: 52, name: 'Loyalty Program', description: 'Scan to earn or redeem loyalty points', icon: '⭐',
+   479→    categoryId: 4, filenamePrefix: 'loyalty-program',
+   480→    formFields: [
+   481→      { name: 'program_name', label: 'Program Name', type: 'text', placeholder: 'Star Rewards', required: true },
+   482→      { name: 'member_id', label: 'Member ID', type: 'text', placeholder: 'LYL-12345', required: true },
+   483→    ],
+   484→    encodeData: (d) => 'Loyalty: ' + d.program_name + ' | Member: ' + d.member_id,
+   485→  },
+   486→{
+   487→    id: 53, name: 'Google My Business', description: 'Link to Google Business profile', icon: '📍',
+   488→    categoryId: 4, filenamePrefix: 'google-my-business',
+   489→    formFields: [
+   490→      { name: 'business_url', label: 'Business URL', type: 'url', placeholder: 'https://g.page/your-business', required: true },
+   491→    ],
+   492→    encodeData: (d) => d.business_url,
+   493→  },
+   494→{
+   495→    id: 54, name: 'Yelp Review', description: 'Leave a Yelp review', icon: '⭐',
+   496→    categoryId: 4, filenamePrefix: 'yelp-review',
+   497→    formFields: [
+   498→      { name: 'business_url', label: 'Yelp Business URL', type: 'url', placeholder: 'https://yelp.com/biz/...', required: true },
+   499→    ],
+   500→    encodeData: (d) => d.business_url,
+   501→  },
+   502→{
+   503→    id: 55, name: 'TripAdvisor', description: 'Link to TripAdvisor listing', icon: '✈️',
+   504→    categoryId: 4, filenamePrefix: 'tripadvisor',
+   505→    formFields: [
+   506→      { name: 'listing_url', label: 'TripAdvisor URL', type: 'url', placeholder: 'https://tripadvisor.com/...', required: true },
+   507→    ],
+   508→    encodeData: (d) => d.listing_url,
+   509→  },
+   510→{
+   511→    id: 56, name: 'App Store Link', description: 'Link to iOS App Store app', icon: '🍎',
+   512→    categoryId: 4, filenamePrefix: 'app-store-link',
+   513→    formFields: [
+   514→      { name: 'app_url', label: 'App Store URL', type: 'url', placeholder: 'https://apps.apple.com/app/...', required: true },
+   515→    ],
+   516→    encodeData: (d) => d.app_url,
+   517→  },
+   518→{
+   519→    id: 57, name: 'Google Play Link', description: 'Link to Google Play app', icon: '🤖',
+   520→    categoryId: 4, filenamePrefix: 'google-play-link',
+   521→    formFields: [
+   522→      { name: 'app_url', label: 'Google Play URL', type: 'url', placeholder: 'https://play.google.com/store/apps/...', required: true },
+   523→    ],
+   524→    encodeData: (d) => d.app_url,
+   525→  },
+   526→{
+   527→    id: 59, name: 'Amazon Product', description: 'Link to Amazon product listing', icon: '📦',
+   528→    categoryId: 4, filenamePrefix: 'amazon-product',
+   529→    formFields: [
+   530→      { name: 'product_url', label: 'Amazon URL or ASIN', type: 'text', placeholder: 'B09V3KXJPB', required: true },
+   531→    ],
+   532→    encodeData: (d) => d.product_url?.startsWith('http') ? d.product_url : 'https://amazon.com/dp/' + d.product_url,
+   533→  },
+   534→{
+   535→    id: 60, name: 'Price Comparison', description: 'Compare prices across stores', icon: '💲',
+   536→    categoryId: 4, filenamePrefix: 'price-comparison',
+   537→    formFields: [
+   538→      { name: 'product_url', label: 'Product URL', type: 'url', placeholder: 'https://...', required: true },
+   539→    ],
+   540→    encodeData: (d) => d.product_url,
+   541→  },
+   542→{
+   543→    id: 61, name: 'Customer Survey', description: 'Link to a customer feedback survey', icon: '📋',
+   544→    categoryId: 4, filenamePrefix: 'customer-survey',
+   545→    formFields: [
+   546→      { name: 'survey_url', label: 'Survey URL', type: 'url', placeholder: 'https://...', required: true },
+   547→    ],
+   548→    encodeData: (d) => d.survey_url,
+   549→  },
+   550→{
+   551→    id: 62, name: 'Google Forms', description: 'Link to a Google Form', icon: '📝',
+   552→    categoryId: 4, filenamePrefix: 'google-forms',
+   553→    formFields: [
+   554→      { name: 'form_url', label: 'Google Form URL', type: 'url', placeholder: 'https://forms.gle/...', required: true },
+   555→    ],
+   556→    encodeData: (d) => d.form_url,
+   557→  },
+   558→{
+   559→    id: 63, name: 'Typeform', description: 'Link to a Typeform survey', icon: '📊',
+   560→    categoryId: 4, filenamePrefix: 'typeform',
+   561→    formFields: [
+   562→      { name: 'form_url', label: 'Typeform URL', type: 'url', placeholder: 'https://form.typeform.com/...', required: true },
+   563→    ],
+   564→    encodeData: (d) => d.form_url,
+   565→  },
+   566→{
+   567→    id: 64, name: 'Newsletter Signup', description: 'Link to newsletter subscription', icon: '📬',
+   568→    categoryId: 4, filenamePrefix: 'newsletter-signup',
+   569→    formFields: [
+   570→      { name: 'signup_url', label: 'Signup URL', type: 'url', placeholder: 'https://...', required: true },
+   571→    ],
+   572→    encodeData: (d) => d.signup_url,
+   573→  },
+   574→{
+   575→    id: 66, name: 'Referral Link', description: 'Share a referral link', icon: '🤝',
+   576→    categoryId: 4, filenamePrefix: 'referral-link',
+   577→    formFields: [
+   578→      { name: 'referral_url', label: 'Referral URL', type: 'url', placeholder: 'https://...?ref=code', required: true },
+   579→    ],
+   580→    encodeData: (d) => d.referral_url,
+   581→  },
+   582→{
+   583→    id: 67, name: 'A/B Testing Link', description: 'Alternate URL for A/B testing', icon: '🔬',
+   584→    categoryId: 4, filenamePrefix: 'a-b-testing-link',
+   585→    formFields: [
+   586→      { name: 'url_a', label: 'URL A', type: 'url', placeholder: 'https://variant-a.com', required: true },
+   587→      { name: 'url_b', label: 'URL B', type: 'url', placeholder: 'https://variant-b.com' },
+   588→    ],
+   589→    encodeData: (d) => ['A/B Testing Link', (d.url_a || ''), (d.url_b || '')].filter(Boolean).join(' | '),
+   590→  },
+   591→{
+   592→    id: 69, name: 'Student ID', description: 'Student identification card', icon: '🎓',
+   593→    categoryId: 5, filenamePrefix: 'student-id',
+   594→    formFields: [
+   595→      { name: 'student_name', label: 'Student Name', type: 'text', required: true },
+   596→      { name: 'student_id', label: 'Student ID', type: 'text', required: true },
+   597→      { name: 'institution', label: 'Institution', type: 'text', required: true },
+   598→    ],
+   599→    encodeData: (d) => 'Student ID | ' + d.student_name + ' | ' + d.student_id + ' | ' + d.institution,
+   600→  },
+   601→{
+   602→    id: 70, name: 'Employee ID', description: 'Employee identification card', icon: '🪪',
+   603→    categoryId: 5, filenamePrefix: 'employee-id',
+   604→    formFields: [
+   605→      { name: 'employee_name', label: 'Employee Name', type: 'text', required: true },
+   606→      { name: 'employee_id', label: 'Employee ID', type: 'text', required: true },
+   607→      { name: 'company', label: 'Company', type: 'text', required: true },
+   608→    ],
+   609→    encodeData: (d) => 'Employee ID | ' + d.employee_name + ' | ' + d.employee_id + ' | ' + d.company,
+   610→  },
+   611→{
+   612→    id: 71, name: 'Medical ID', description: 'Emergency medical information card', icon: '🏥',
+   613→    categoryId: 5, filenamePrefix: 'medical-id',
+   614→    formFields: [
+   615→      { name: 'name', label: 'Full Name', type: 'text', required: true },
+   616→      { name: 'blood_group', label: 'Blood Group', type: 'text', placeholder: 'O+', required: true },
+   617→      { name: 'allergies', label: 'Allergies', type: 'textarea', placeholder: 'Penicillin, Peanuts...' },
+   618→      { name: 'emergency_phone', label: 'Emergency Phone', type: 'tel' },
+   619→    ],
+   620→    encodeData: (d) => 'MEDICAL ID | ' + d.name + ' | Blood: ' + d.blood_group + ' | Allergies: ' + (d.allergies || 'None') + ' | Emergency: ' + d.emergency_phone,
+   621→  },
+   622→{
+   623→    id: 79, name: 'Library Card', description: 'Library membership card', icon: '📚',
+   624→    categoryId: 5, filenamePrefix: 'library-card',
+   625→    formFields: [
+   626→      { name: 'member_name', label: 'Member Name', type: 'text', required: true },
+   627→      { name: 'member_id', label: 'Member ID', type: 'text', required: true },
+   628→      { name: 'library_name', label: 'Library Name', type: 'text', required: true },
+   629→    ],
+   630→    encodeData: (d) => 'Library Card | ' + d.member_name + ' | ' + d.member_id + ' | ' + d.library_name,
+   631→  },
+   632→{
+   633→    id: 80, name: 'Membership Card', description: 'Organization membership card', icon: '🏆',
+   634→    categoryId: 5, filenamePrefix: 'membership-card',
+   635→    formFields: [
+   636→      { name: 'member_name', label: 'Member Name', type: 'text', required: true },
+   637→      { name: 'member_id', label: 'Member ID', type: 'text', required: true },
+   638→      { name: 'organization', label: 'Organization', type: 'text', required: true },
+   639→    ],
+   640→    encodeData: (d) => 'Member | ' + d.member_name + ' | ' + d.member_id + ' | ' + d.organization,
+   641→  },
+   642→
+   643→
+   644→{
+   645→    id: 83, name: 'Calendar Event', description: 'Add event to any calendar app (ICS)', icon: '📅',
+   646→    categoryId: 6, popular: true, filenamePrefix: 'calendar-event',
+   647→    formFields: [
+   648→      { name: 'title', label: 'Event Title', type: 'text', placeholder: 'Team Meeting', required: true },
+   649→      { name: 'start_date', label: 'Start Date', type: 'date', required: true },
+   650→      { name: 'start_time', label: 'Start Time', type: 'time', required: true },
+   651→      { name: 'end_date', label: 'End Date', type: 'date' },
+   652→      { name: 'end_time', label: 'End Time', type: 'time' },
+   653→      { name: 'location', label: 'Location', type: 'text', placeholder: 'Conference Room B' },
+   654→      { name: 'description', label: 'Description', type: 'textarea', placeholder: 'Meeting details...' },
+   655→    ],
+   656→    encodeData: (d) => { const ds = d.start_date?.replace(/-/g,'')+'T'+(d.start_time?.replace(':','')||'0000')+'00'; const de = (d.end_date?.replace(/-/g,'')||d.start_date?.replace(/-/g,''))+'T'+(d.end_time?.replace(':','')||d.start_time?.replace(':','')||'0100')+'00'; return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//QREndless//EN','BEGIN:VEVENT','SUMMARY:'+d.title,'DTSTART:'+ds,'DTEND:'+de,d.location?'LOCATION:'+d.location:'',d.description?'DESCRIPTION:'+d.description.replace(/\n/g,'\\n'):'','END:VEVENT','END:VCALENDAR'].filter(Boolean).join('\n'); },
+   657→  },
+   658→{
+   659→    id: 84, name: 'Google Calendar', description: 'Add event to Google Calendar', icon: '📅',
+   660→    categoryId: 6, filenamePrefix: 'google-calendar',
+   661→    formFields: [
+   662→      { name: 'title', label: 'Event Title', type: 'text', required: true },
+   663→      { name: 'start_date', label: 'Start Date', type: 'date', required: true },
+   664→      { name: 'start_time', label: 'Start Time', type: 'time', required: true },
+   665→      { name: 'end_date', label: 'End Date', type: 'date' },
+   666→      { name: 'end_time', label: 'End Time', type: 'time' },
+   667→      { name: 'location', label: 'Location', type: 'text' },
+   668→      { name: 'description', label: 'Details', type: 'textarea' },
+   669→    ],
+   670→    encodeData: (d) => {
+   671→      const startDate = d.start_date?.replace(/-/g,'') || '';
+   672→      const startTime = d.start_time?.replace(':','') || '0000';
+   673→      const s = startDate + 'T' + startTime + '00';
+   674→      // End: use provided end_date/end_time, or default to 1 hour after start
+   675→      const endDate = (d.end_date?.replace(/-/g,'')) || startDate;
+   676→      let endTime: string;
+   677→      if (d.end_time) {
+   678→        endTime = d.end_time.replace(':','');
+   679→      } else {
+   680→        // Default 1 hour duration
+   681→        const startHour = parseInt(d.start_time?.split(':')[0] || '9');
+   682→        const startMin = d.start_time?.split(':')[1] || '00';
+   683→        const endHour = Math.min(23, startHour + 1);
+   684→        endTime = String(endHour).padStart(2, '0') + startMin;
+   685→      }
+   686→      const e = endDate + 'T' + endTime + '00';
+   687→      return buildUrl('https://calendar.google.com/calendar/render', { action: 'TEMPLATE', text: d.title, dates: s+'/'+e, location: d.location, details: d.description });
+   688→    },
+   689→  },
+   690→{
+   691→    id: 85, name: 'Event Ticket', description: 'Digital event ticket', icon: '🎫',
+   692→    categoryId: 6, filenamePrefix: 'event-ticket',
+   693→    formFields: [
+   694→      { name: 'event_name', label: 'Event Name', type: 'text', required: true },
+   695→      { name: 'ticket_id', label: 'Ticket ID', type: 'text', required: true },
+   696→      { name: 'attendee_name', label: 'Attendee', type: 'text', required: true },
+   697→      { name: 'date', label: 'Date', type: 'date' },
+   698→    ],
+   699→    encodeData: (d) => 'Ticket | ' + d.event_name + ' | ' + d.attendee_name + ' | ' + d.ticket_id,
+   700→  },
+   701→{
+   702→    id: 86, name: 'Conference Badge', description: 'Conference attendee badge', icon: '🏷️',
+   703→    categoryId: 6, filenamePrefix: 'conference-badge',
+   704→    formFields: [
+   705→      { name: 'name', label: 'Full Name', type: 'text', required: true },
+   706→      { name: 'company', label: 'Company', type: 'text' },
+   707→      { name: 'event_name', label: 'Event', type: 'text', required: true },
+   708→    ],
+   709→    encodeData: (d) => 'Badge | ' + d.name + ' | ' + (d.company||'') + ' | ' + d.event_name,
+   710→  },
+   711→{
+   712→    id: 87, name: 'Wedding Invitation', description: 'Digital wedding invitation', icon: '💍',
+   713→    categoryId: 6, filenamePrefix: 'wedding-invitation',
+   714→    formFields: [
+   715→      { name: 'couple_names', label: 'Couple Names', type: 'text', placeholder: 'Rahul & Priya', required: true },
+   716→      { name: 'date', label: 'Date', type: 'date', required: true },
+   717→      { name: 'venue', label: 'Venue', type: 'text', required: true },
+   718→      { name: 'rsvp_url', label: 'RSVP URL', type: 'url' },
+   719→    ],
+   720→    encodeData: (d) => ['Wedding Invitation', d.couple_names ? 'Couple: ' + d.couple_names : '', d.date ? 'Date: ' + d.date : '', d.venue ? 'Venue: ' + d.venue : '', d.rsvp_url || ''].filter(Boolean).join(' | '),
+   721→  },
+   722→{
+   723→    id: 88, name: 'Birthday Party', description: 'Birthday party invitation', icon: '🎂',
+   724→    categoryId: 6, filenamePrefix: 'birthday-party',
+   725→    formFields: [
+   726→      { name: 'person_name', label: 'Birthday Person', type: 'text', required: true },
+   727→      { name: 'date', label: 'Date', type: 'date', required: true },
+   728→      { name: 'time', label: 'Time', type: 'time', required: true },
+   729→      { name: 'venue', label: 'Venue', type: 'text', required: true },
+   730→    ],
+   731→    encodeData: (d) => 'Birthday | ' + d.person_name + ' | ' + d.date + ' | ' + d.time + ' | ' + d.venue,
+   732→  },
+   733→{
+   734→    id: 89, name: 'Graduation', description: 'Graduation ceremony info', icon: '🎓',
+   735→    categoryId: 6, filenamePrefix: 'graduation',
+   736→    formFields: [
+   737→      { name: 'graduate_name', label: 'Graduate Name', type: 'text', required: true },
+   738→      { name: 'institution', label: 'Institution', type: 'text', required: true },
+   739→      { name: 'date', label: 'Date', type: 'date', required: true },
+   740→    ],
+   741→    encodeData: (d) => 'Graduation | ' + d.graduate_name + ' | ' + d.institution + ' | ' + d.date,
+   742→  },
+   743→{
+   744→    id: 90, name: 'Concert', description: 'Concert or music event', icon: '🎵',
+   745→    categoryId: 6, filenamePrefix: 'concert',
+   746→    formFields: [
+   747→      { name: 'event_name', label: 'Event Name', type: 'text', required: true },
+   748→      { name: 'date', label: 'Date', type: 'date', required: true },
+   749→      { name: 'venue', label: 'Venue', type: 'text', required: true },
+   750→      { name: 'ticket_url', label: 'Ticket URL', type: 'url' },
+   751→    ],
+   752→    encodeData: (d) => ['Concert', d.event_name ? 'Event: ' + d.event_name : '', d.date ? 'Date: ' + d.date : '', d.venue ? 'Venue: ' + d.venue : '', d.ticket_url || ''].filter(Boolean).join(' | '),
+   753→  },
+   754→{
+   755→    id: 91, name: 'Sports Event', description: 'Sports match or tournament', icon: '⚽',
+   756→    categoryId: 6, filenamePrefix: 'sports-event',
+   757→    formFields: [
+   758→      { name: 'event_name', label: 'Event', type: 'text', required: true },
+   759→      { name: 'date', label: 'Date', type: 'date', required: true },
+   760→      { name: 'venue', label: 'Venue', type: 'text', required: true },
+   761→    ],
+   762→    encodeData: (d) => 'Sports | ' + d.event_name + ' | ' + d.date + ' | ' + d.venue,
+   763→  },
+   764→{
+   765→    id: 92, name: 'Workshop', description: 'Workshop or training event', icon: '🔧',
+   766→    categoryId: 6, filenamePrefix: 'workshop',
+   767→    formFields: [
+   768→      { name: 'title', label: 'Workshop Title', type: 'text', required: true },
+   769→      { name: 'date', label: 'Date', type: 'date', required: true },
+   770→      { name: 'venue', label: 'Venue', type: 'text' },
+   771→      { name: 'registration_url', label: 'Registration URL', type: 'url' },
+   772→    ],
+   773→    encodeData: (d) => ['Workshop', d.title ? 'Title: ' + d.title : '', d.date ? 'Date: ' + d.date : '', d.venue ? 'Venue: ' + d.venue : '', d.registration_url || ''].filter(Boolean).join(' | '),
+   774→  },
+   775→{
+   776→    id: 93, name: 'Webinar', description: 'Online webinar link', icon: '💻',
+   777→    categoryId: 6, filenamePrefix: 'webinar',
+   778→    formFields: [
+   779→      { name: 'title', label: 'Webinar Title', type: 'text', required: true },
+   780→      { name: 'date', label: 'Date', type: 'date', required: true },
+   781→      { name: 'join_url', label: 'Join URL', type: 'url', required: true },
+   782→    ],
+   783→    encodeData: (d) => ['Webinar', (d.title ? 'Webinar Title: ' + d.title : ''), (d.date ? 'Date: ' + d.date : ''), (d.join_url || '')].filter(Boolean).join(' | '),
+   784→  },
+   785→{
+   786→    id: 94, name: 'Meetup', description: 'Community meetup event', icon: '👥',
+   787→    categoryId: 6, filenamePrefix: 'meetup',
+   788→    formFields: [
+   789→      { name: 'title', label: 'Meetup Title', type: 'text', required: true },
+   790→      { name: 'date', label: 'Date', type: 'date', required: true },
+   791→      { name: 'venue', label: 'Venue', type: 'text' },
+   792→      { name: 'rsvp_url', label: 'RSVP URL', type: 'url' },
+   793→    ],
+   794→    encodeData: (d) => ['Meetup', d.title ? 'Title: ' + d.title : '', d.date ? 'Date: ' + d.date : '', d.venue ? 'Venue: ' + d.venue : '', d.rsvp_url || ''].filter(Boolean).join(' | '),
+   795→  },
+   796→
+   797→{
+   798→    id: 95, name: 'Course Enrollment', description: 'Link to course enrollment', icon: '📚',
+   799→    categoryId: 7, filenamePrefix: 'course-enrollment',
+   800→    formFields: [
+   801→      { name: 'course_name', label: 'Course', type: 'text', required: true },
+   802→      { name: 'enrollment_url', label: 'URL', type: 'url', required: true },
+   803→    ],
+   804→    encodeData: (d) => ['Course Enrollment', (d.course_name ? 'Course: ' + d.course_name : ''), (d.enrollment_url || '')].filter(Boolean).join(' | '),
+   805→  },
+   806→{
+   807→    id: 96, name: 'Online Class', description: 'Join an online class', icon: '🖥️',
+   808→    categoryId: 7, filenamePrefix: 'online-class',
+   809→    formFields: [
+   810→      { name: 'class_url', label: 'Class URL', type: 'url', required: true },
+   811→      { name: 'class_name', label: 'Class Name', type: 'text' },
+   812→    ],
+   813→    encodeData: (d) => ['Online Class', (d.class_name ? 'Class Name: ' + d.class_name : ''), (d.class_url || '')].filter(Boolean).join(' | '),
+   814→  },
+   815→{
+   816→    id: 97, name: 'Study Material', description: 'Link to study resources', icon: '📖',
+   817→    categoryId: 7, filenamePrefix: 'study-material',
+   818→    formFields: [
+   819→      { name: 'material_url', label: 'Material URL', type: 'url', required: true },
+   820→    ],
+   821→    encodeData: (d) => d.material_url,
+   822→  },
+   823→{
+   824→    id: 98, name: 'Exam Schedule', description: 'Exam schedule information', icon: '📝',
+   825→    categoryId: 7, filenamePrefix: 'exam-schedule',
+   826→    formFields: [
+   827→      { name: 'exam_name', label: 'Exam', type: 'text', required: true },
+   828→      { name: 'date', label: 'Date', type: 'date', required: true },
+   829→      { name: 'time', label: 'Time', type: 'time', required: true },
+   830→    ],
+   831→    encodeData: (d) => 'Exam | ' + d.exam_name + ' | ' + d.date + ' | ' + d.time,
+   832→  },
+   833→{
+   834→    id: 99, name: 'Library Book', description: 'Library book information', icon: '📕',
+   835→    categoryId: 7, filenamePrefix: 'library-book',
+   836→    formFields: [
+   837→      { name: 'book_title', label: 'Book Title', type: 'text', required: true },
+   838→      { name: 'isbn', label: 'ISBN', type: 'text' },
+   839→    ],
+   840→    encodeData: (d) => 'Book | ' + d.book_title + (d.isbn ? ' | ISBN: ' + d.isbn : ''),
+   841→  },
+   842→{
+   843→    id: 100, name: 'Research Paper', description: 'Link to research paper (DOI)', icon: '🔬',
+   844→    categoryId: 7, filenamePrefix: 'research-paper',
+   845→    formFields: [
+   846→      { name: 'doi', label: 'DOI or URL', type: 'text', required: true },
+   847→    ],
+   848→    encodeData: (d) => d.doi?.startsWith('http') ? d.doi : 'https://doi.org/' + d.doi,
+   849→  },
+   850→{
+   851→    id: 101, name: 'Scholarship', description: 'Scholarship application link', icon: '🎓',
+   852→    categoryId: 7, filenamePrefix: 'scholarship',
+   853→    formFields: [
+   854→      { name: 'scholarship_name', label: 'Scholarship', type: 'text', required: true },
+   855→      { name: 'application_url', label: 'URL', type: 'url', required: true },
+   856→    ],
+   857→    encodeData: (d) => ['Scholarship', (d.scholarship_name ? 'Scholarship: ' + d.scholarship_name : ''), (d.application_url || '')].filter(Boolean).join(' | '),
+   858→  },
+   859→{
+   860→    id: 102, name: 'Campus Map', description: 'Interactive campus map', icon: '🗺️',
+   861→    categoryId: 7, filenamePrefix: 'campus-map',
+   862→    formFields: [
+   863→      { name: 'map_url', label: 'Map URL', type: 'url', required: true },
+   864→    ],
+   865→    encodeData: (d) => d.map_url,
+   866→  },
+   867→{
+   868→    id: 103, name: 'Academic Calendar', description: 'Academic calendar link', icon: '📆',
+   869→    categoryId: 7, filenamePrefix: 'academic-calendar',
+   870→    formFields: [
+   871→      { name: 'calendar_url', label: 'Calendar URL', type: 'url', required: true },
+   872→    ],
+   873→    encodeData: (d) => d.calendar_url,
+   874→  },
+   875→{
+   876→    id: 104, name: 'Certificate Verify', description: 'Certificate verification link', icon: '✅',
+   877→    categoryId: 7, filenamePrefix: 'certificate-verify',
+   878→    formFields: [
+   879→      { name: 'certificate_id', label: 'Certificate ID', type: 'text', required: true },
+   880→      { name: 'verification_url', label: 'Verify URL', type: 'url', required: true },
+   881→    ],
+   882→    encodeData: (d) => ['Certificate Verify', (d.certificate_id ? 'Certificate ID: ' + d.certificate_id : ''), (d.verification_url || '')].filter(Boolean).join(' | '),
+   883→  },
+   884→
+   885→{
+   886→    id: 108, name: 'Hospital Directory', description: 'Hospital directory link', icon: '🏥',
+   887→    categoryId: 8, filenamePrefix: 'hospital-directory',
+   888→    formFields: [
+   889→      { name: 'hospital_name', label: 'Hospital', type: 'text', required: true },
+   890→      { name: 'directory_url', label: 'URL', type: 'url', required: true },
+   891→    ],
+   892→    encodeData: (d) => ['Hospital Directory', (d.hospital_name ? 'Hospital: ' + d.hospital_name : ''), (d.directory_url || '')].filter(Boolean).join(' | '),
+   893→  },
+   894→{
+   895→    id: 109, name: 'Doctor Appointment', description: 'Book a doctor appointment', icon: '👨‍⚕️',
+   896→    categoryId: 8, filenamePrefix: 'doctor-appointment',
+   897→    formFields: [
+   898→      { name: 'doctor_name', label: 'Doctor', type: 'text', required: true },
+   899→      { name: 'date', label: 'Date', type: 'date', required: true },
+   900→      { name: 'time', label: 'Time', type: 'time', required: true },
+   901→    ],
+   902→    encodeData: (d) => 'Appointment | Dr. ' + d.doctor_name + ' | ' + d.date + ' | ' + d.time,
+   903→  },
+   904→{
+   905→    id: 110, name: 'Telemedicine', description: 'Online consultation link', icon: '💻',
+   906→    categoryId: 8, filenamePrefix: 'telemedicine',
+   907→    formFields: [
+   908→      { name: 'consultation_url', label: 'Consultation URL', type: 'url', required: true },
+   909→    ],
+   910→    encodeData: (d) => d.consultation_url,
+   911→  },
+   912→{
+   913→    id: 112, name: 'Pharmacy Locator', description: 'Find nearby pharmacies', icon: '💊',
+   914→    categoryId: 8, filenamePrefix: 'pharmacy-locator',
+   915→    formFields: [
+   916→      { name: 'pharmacy_url', label: 'Pharmacy URL', type: 'url', required: true },
+   917→    ],
+   918→    encodeData: (d) => d.pharmacy_url,
+   919→  },
+   920→{
+   921→    id: 113, name: 'Blood Bank', description: 'Blood bank information', icon: '🩸',
+   922→    categoryId: 8, filenamePrefix: 'blood-bank',
+   923→    formFields: [
+   924→      { name: 'blood_bank_url', label: 'URL', type: 'url', required: true },
+   925→    ],
+   926→    encodeData: (d) => d.blood_bank_url,
+   927→  },
+   928→{
+   929→    id: 114, name: 'Mental Health', description: 'Mental health helpline', icon: '🧠',
+   930→    categoryId: 8, filenamePrefix: 'mental-health',
+   931→    formFields: [
+   932→      { name: 'helpline_number', label: 'Helpline', type: 'tel', required: true },
+   933→      { name: 'organization', label: 'Organization', type: 'text' },
+   934→    ],
+   935→    encodeData: (d) => 'tel:' + d.helpline_number?.replace(/[^0-9+]/g, ''),
+   936→  },
+   937→{
+   938→    id: 115, name: 'Fitness Tracker', description: 'Fitness profile link', icon: '🏃',
+   939→    categoryId: 8, filenamePrefix: 'fitness-tracker',
+   940→    formFields: [
+   941→      { name: 'profile_url', label: 'Profile URL', type: 'url', required: true },
+   942→    ],
+   943→    encodeData: (d) => d.profile_url,
+   944→  },
+   945→{
+   946→    id: 116, name: 'Diet Plan', description: 'Diet plan link or info', icon: '🥗',
+   947→    categoryId: 8, filenamePrefix: 'diet-plan',
+   948→    formFields: [
+   949→      { name: 'plan_url', label: 'Plan URL', type: 'url', required: true },
+   950→    ],
+   951→    encodeData: (d) => d.plan_url,
+   952→  },
+   953→
+   954→{
+   955→    id: 117, name: 'Hotel Check-in', description: 'Hotel check-in QR', icon: '🏨',
+   956→    categoryId: 9, filenamePrefix: 'hotel-check-in', subcategory: 'Hotel & Travel',
+   957→    formFields: [
+   958→      { name: 'hotel_name', label: 'Hotel', type: 'text', required: true },
+   959→      { name: 'booking_id', label: 'Booking ID', type: 'text', required: true },
+   960→      { name: 'guest_name', label: 'Guest', type: 'text', required: true },
+   961→    ],
+   962→    encodeData: (d) => 'Check-in | ' + d.hotel_name + ' | ' + d.booking_id + ' | ' + d.guest_name,
+   963→  },
+   964→{
+   965→    id: 118, name: 'Restaurant Reservation', description: 'Restaurant booking', icon: '🍽️',
+   966→    categoryId: 9, filenamePrefix: 'restaurant-reservation', subcategory: 'Hotel & Travel',
+   967→    formFields: [
+   968→      { name: 'restaurant_name', label: 'Restaurant', type: 'text', required: true },
+   969→      { name: 'date', label: 'Date', type: 'date', required: true },
+   970→      { name: 'time', label: 'Time', type: 'time', required: true },
+   971→      { name: 'guests', label: 'Guests', type: 'number' },
+   972→    ],
+   973→    encodeData: (d) => 'Reservation | ' + d.restaurant_name + ' | ' + d.date + ' | ' + d.time + ' | ' + (d.guests||1) + ' guests',
+   974→  },
+   975→{
+   976→    id: 119, name: 'Airbnb Listing', description: 'Airbnb property link', icon: '🏠',
+   977→    categoryId: 9, filenamePrefix: 'airbnb-listing', subcategory: 'Hotel & Travel',
+   978→    formFields: [
+   979→      { name: 'listing_url', label: 'Airbnb URL', type: 'url', required: true },
+   980→    ],
+   981→    encodeData: (d) => d.listing_url,
+   982→  },
+   983→{
+   984→    id: 120, name: 'Tourist Attraction', description: 'Tourist spot information', icon: '🏛️',
+   985→    categoryId: 9, filenamePrefix: 'tourist-attraction', subcategory: 'Hotel & Travel',
+   986→    formFields: [
+   987→      { name: 'attraction_url', label: 'URL', type: 'url', required: true },
+   988→    ],
+   989→    encodeData: (d) => d.attraction_url,
+   990→  },
+   991→{
+   992→    id: 121, name: 'City Guide', description: 'City guide and maps', icon: '🗺️',
+   993→    categoryId: 9, filenamePrefix: 'city-guide', subcategory: 'Hotel & Travel',
+   994→    formFields: [
+   995→      { name: 'guide_url', label: 'Guide URL', type: 'url', required: true },
+   996→    ],
+   997→    encodeData: (d) => d.guide_url,
+   998→  },
+   999→{
+  1000→    id: 122, name: 'Travel Itinerary', description: 'Travel itinerary link', icon: '✈️',
+  1001→    categoryId: 9, filenamePrefix: 'travel-itinerary', subcategory: 'Hotel & Travel',
+  1002→    formFields: [
+  1003→      { name: 'itinerary_url', label: 'URL', type: 'url', required: true },
+  1004→    ],
+  1005→    encodeData: (d) => d.itinerary_url,
+  1006→  },
+  1007→{
+  1008→    id: 123, name: 'Boarding Pass', description: 'Flight boarding pass', icon: '✈️',
+  1009→    categoryId: 9, filenamePrefix: 'boarding-pass', subcategory: 'Hotel & Travel',
+  1010→    formFields: [
+  1011→      { name: 'flight_number', label: 'Flight', type: 'text', required: true },
+  1012→      { name: 'passenger_name', label: 'Passenger', type: 'text', required: true },
+  1013→    ],
+  1014→    encodeData: (d) => 'Boarding | ' + d.flight_number + ' | ' + d.passenger_name,
+  1015→  },
+  1016→{
+  1017→    id: 125, name: 'Currency Exchange', description: 'Currency exchange info', icon: '💱',
+  1018→    categoryId: 9, filenamePrefix: 'currency-exchange', subcategory: 'Hotel & Travel',
+  1019→    formFields: [
+  1020→      { name: 'exchange_url', label: 'URL', type: 'url', required: true },
+  1021→    ],
+  1022→    encodeData: (d) => d.exchange_url,
+  1023→  },
+  1024→{
+  1025→    id: 126, name: 'Taxi / Ride Share', description: 'Book a ride', icon: '🚕',
+  1026→    categoryId: 9, filenamePrefix: 'taxi-ride-share', subcategory: 'Hotel & Travel',
+  1027→    formFields: [
+  1028→      { name: 'booking_url', label: 'Booking URL', type: 'url', required: true },
+  1029→    ],
+  1030→    encodeData: (d) => d.booking_url,
+  1031→  },
+  1032→
+  1033→
+  1034→{
+  1035→    id: 664, name: 'Menu QR', description: 'Access the full menu digitally', icon: '📋',
+  1036→    categoryId: 9, filenamePrefix: 'menu-qr', subcategory: 'Core Menu',
+  1037→    formFields: [
+  1038→      { name: 'menu_url', label: 'Menu URL', type: 'url', placeholder: 'https://restaurant.com/menu', required: true },
+  1039→    ],
+  1040→    encodeData: (d) => d.menu_url,
+  1041→  },
+  1042→{
+  1043→    id: 665, name: 'Smart Menu QR', description: 'AI-powered smart menu with recommendations', icon: '🧠',
+  1044→    categoryId: 9, filenamePrefix: 'smart-menu-qr', subcategory: 'Core Menu',
+  1045→    formFields: [
+  1046→      { name: 'menu_url', label: 'Menu URL', type: 'url', placeholder: 'https://restaurant.com/smart-menu', required: true },
+  1047→      { name: 'language', label: 'Language', type: 'select', defaultValue: 'en', options: [{ label: 'English', value: 'en' }, { label: 'Spanish', value: 'es' }, { label: 'French', value: 'fr' }, { label: 'Hindi', value: 'hi' }, { label: 'Chinese', value: 'zh' }] },
+  1048→    ],
+  1049→    encodeData: (d) => ['Smart Menu QR', (d.language ? 'Language: ' + d.language : ''), (d.menu_url || '')].filter(Boolean).join(' | '),
+  1050→  },
+  1051→{
+  1052→    id: 666, name: 'Digital Menu QR', description: 'Browse the digital menu on your phone', icon: '📱',
+  1053→    categoryId: 9, filenamePrefix: 'digital-menu-qr', subcategory: 'Core Menu',
+  1054→    formFields: [
+  1055→      { name: 'menu_url', label: 'Digital Menu URL', type: 'url', placeholder: 'https://restaurant.com/digital-menu', required: true },
+  1056→    ],
+  1057→    encodeData: (d) => d.menu_url,
+  1058→  },
+  1059→{
+  1060→    id: 667, name: 'Interactive Menu QR', description: 'Interactive menu with images and descriptions', icon: '🖱️',
+  1061→    categoryId: 9, filenamePrefix: 'interactive-menu-qr', subcategory: 'Core Menu',
+  1062→    formFields: [
+  1063→      { name: 'menu_url', label: 'Interactive Menu URL', type: 'url', placeholder: 'https://restaurant.com/interactive', required: true },
+  1064→    ],
+  1065→    encodeData: (d) => d.menu_url,
+  1066→  },
+  1067→{
+  1068→    id: 668, name: 'Multi Language Menu QR', description: 'Menu available in multiple languages', icon: '🌐',
+  1069→    categoryId: 9, filenamePrefix: 'multi-language-menu-qr', subcategory: 'Core Menu',
+  1070→    formFields: [
+  1071→      { name: 'menu_url', label: 'Menu URL', type: 'url', placeholder: 'https://restaurant.com/multilang-menu', required: true },
+  1072→      { name: 'language', label: 'Default Language', type: 'select', defaultValue: 'en', options: [{ label: 'English', value: 'en' }, { label: 'Spanish', value: 'es' }, { label: 'French', value: 'fr' }, { label: 'Hindi', value: 'hi' }, { label: 'Arabic', value: 'ar' }, { label: 'Japanese', value: 'ja' }] },
+  1073→    ],
+  1074→    encodeData: (d) => ['Multi Language Menu QR', (d.language ? 'Default Language: ' + d.language : ''), (d.menu_url || '')].filter(Boolean).join(' | '),
+  1075→  },
+  1076→{
+  1077→    id: 669, name: 'PDF Menu QR', description: 'Download or view the menu as PDF', icon: '📄',
+  1078→    categoryId: 9, filenamePrefix: 'pdf-menu-qr', subcategory: 'Core Menu',
+  1079→    formFields: [
+  1080→      { name: 'pdf_url', label: 'PDF Menu URL', type: 'url', placeholder: 'https://restaurant.com/menu.pdf', required: true },
+  1081→    ],
+  1082→    encodeData: (d) => d.pdf_url,
+  1083→  },
+  1084→{
+  1085→    id: 670, name: 'Image Menu QR', description: 'View the menu as an image gallery', icon: '🖼️',
+  1086→    categoryId: 9, filenamePrefix: 'image-menu-qr', subcategory: 'Core Menu',
+  1087→    formFields: [
+  1088→      { name: 'image_url', label: 'Menu Image URL', type: 'url', placeholder: 'https://restaurant.com/menu-image', required: true },
+  1089→    ],
+  1090→    encodeData: (d) => d.image_url,
+  1091→  },
+  1092→{
+  1093→    id: 671, name: 'Contactless Menu QR', description: 'Scan to view menu without touching', icon: '🚫',
+  1094→    categoryId: 9, filenamePrefix: 'contactless-menu-qr', subcategory: 'Core Menu',
+  1095→    formFields: [
+  1096→      { name: 'menu_url', label: 'Contactless Menu URL', type: 'url', placeholder: 'https://restaurant.com/contactless-menu', required: true },
+  1097→    ],
+  1098→    encodeData: (d) => d.menu_url,
+  1099→  },
+  1100→
+  1101→{
+  1102→    id: 672, name: 'Restaurant Menu QR', description: 'Full restaurant menu with categories', icon: '🍽️',
+  1103→    categoryId: 9, filenamePrefix: 'restaurant-menu-qr', subcategory: 'Restaurant Types',
+  1104→    formFields: [
+  1105→      { name: 'menu_url', label: 'Restaurant Menu URL', type: 'url', placeholder: 'https://restaurant.com/menu', required: true },
+  1106→      { name: 'restaurant_name', label: 'Restaurant Name', type: 'text', placeholder: 'My Restaurant' },
+  1107→    ],
+  1108→    encodeData: (d) => ['Restaurant Menu QR', (d.restaurant_name ? 'Restaurant Name: ' + d.restaurant_name : ''), (d.menu_url || '')].filter(Boolean).join(' | '),
+  1109→  },
+  1110→{
+  1111→    id: 673, name: 'Cafe Menu QR', description: 'Cafe menu with beverages and snacks', icon: '☕',
+  1112→    categoryId: 9, filenamePrefix: 'cafe-menu-qr', subcategory: 'Restaurant Types',
+  1113→    formFields: [
+  1114→      { name: 'menu_url', label: 'Cafe Menu URL', type: 'url', placeholder: 'https://cafe.com/menu', required: true },
+  1115→    ],
+  1116→    encodeData: (d) => d.menu_url,
+  1117→  },
+  1118→{
+  1119→    id: 674, name: 'Bar Menu QR', description: 'Bar drinks and cocktails menu', icon: '🍸',
+  1120→    categoryId: 9, filenamePrefix: 'bar-menu-qr', subcategory: 'Restaurant Types',
+  1121→    formFields: [
+  1122→      { name: 'menu_url', label: 'Bar Menu URL', type: 'url', placeholder: 'https://bar.com/drinks', required: true },
+  1123→      { name: 'happy_hour', label: 'Happy Hour Info', type: 'text' },
+  1124→    ],
+  1125→    encodeData: (d) => ['Bar Menu QR', (d.happy_hour ? 'Happy Hour Info: ' + d.happy_hour : ''), (d.menu_url || '')].filter(Boolean).join(' | '),
+  1126→  },
+  1127→{
+  1128→    id: 675, name: 'Hotel Menu QR', description: 'Hotel restaurant and room service menu', icon: '🏨',
+  1129→    categoryId: 9, filenamePrefix: 'hotel-menu-qr', subcategory: 'Restaurant Types',
+  1130→    formFields: [
+  1131→      { name: 'menu_url', label: 'Hotel Menu URL', type: 'url', placeholder: 'https://hotel.com/dining', required: true },
+  1132→      { name: 'room_service_url', label: 'Room Service URL', type: 'url', placeholder: 'https://hotel.com/room-service' },
+  1133→    ],
+  1134→    encodeData: (d) => ['Hotel Menu QR', (d.menu_url || ''), (d.room_service_url || '')].filter(Boolean).join(' | '),
+  1135→  },
+  1136→{
+  1137→    id: 676, name: 'Bakery Menu QR', description: 'Bakery items, cakes, and pastries menu', icon: '🧁',
+  1138→    categoryId: 9, filenamePrefix: 'bakery-menu-qr', subcategory: 'Restaurant Types',
+  1139→    formFields: [
+  1140→      { name: 'menu_url', label: 'Bakery Menu URL', type: 'url', placeholder: 'https://bakery.com/menu', required: true },
+  1141→      { name: 'preorder_url', label: 'Pre-order URL', type: 'url', placeholder: 'https://bakery.com/preorder' },
+  1142→    ],
+  1143→    encodeData: (d) => ['Bakery Menu QR', (d.menu_url || ''), (d.preorder_url || '')].filter(Boolean).join(' | '),
+  1144→  },
+  1145→{
+  1146→    id: 677, name: 'Fast Food Menu QR', description: 'Quick-service restaurant menu', icon: '🍔',
+  1147→    categoryId: 9, filenamePrefix: 'fast-food-menu-qr', subcategory: 'Restaurant Types',
+  1148→    formFields: [
+  1149→      { name: 'menu_url', label: 'Fast Food Menu URL', type: 'url', placeholder: 'https://fastfood.com/menu', required: true },
+  1150→      { name: 'combo_deals', label: 'Combo Deals URL', type: 'url', placeholder: 'https://fastfood.com/deals' },
+  1151→    ],
+  1152→    encodeData: (d) => ['Fast Food Menu QR', (d.menu_url || ''), (d.combo_deals || '')].filter(Boolean).join(' | '),
+  1153→  },
+  1154→{
+  1155→    id: 678, name: 'Fine Dining Menu QR', description: 'Upscale restaurant menu and wine list', icon: '🍷',
+  1156→    categoryId: 9, filenamePrefix: 'fine-dining-menu-qr', subcategory: 'Restaurant Types',
+  1157→    formFields: [
+  1158→      { name: 'menu_url', label: 'Fine Dining Menu URL', type: 'url', placeholder: 'https://finedining.com/menu', required: true },
+  1159→      { name: 'wine_list_url', label: 'Wine List URL', type: 'url', placeholder: 'https://finedining.com/wine' },
+  1160→    ],
+  1161→    encodeData: (d) => ['Fine Dining Menu QR', (d.menu_url || ''), (d.wine_list_url || '')].filter(Boolean).join(' | '),
+  1162→  },
+  1163→{
+  1164→    id: 679, name: 'Food Court Menu QR', description: 'Food court directory with all stalls', icon: '🏬',
+  1165→    categoryId: 9, filenamePrefix: 'food-court-menu-qr', subcategory: 'Restaurant Types',
+  1166→    formFields: [
+  1167→      { name: 'menu_url', label: 'Food Court Menu URL', type: 'url', placeholder: 'https://foodcourt.com/directory', required: true },
+  1168→    ],
+  1169→    encodeData: (d) => d.menu_url,
+  1170→  },
+  1171→{
+  1172→    id: 680, name: 'Cloud Kitchen Menu QR', description: 'Cloud kitchen or ghost kitchen menu', icon: '☁️',
+  1173→    categoryId: 9, filenamePrefix: 'cloud-kitchen-menu-qr', subcategory: 'Restaurant Types',
+  1174→    formFields: [
+  1175→      { name: 'menu_url', label: 'Cloud Kitchen Menu URL', type: 'url', placeholder: 'https://cloudkitchen.com/menu', required: true },
+  1176→      { name: 'delivery_url', label: 'Order Delivery URL', type: 'url', placeholder: 'https://cloudkitchen.com/order' },
+  1177→    ],
+  1178→    encodeData: (d) => ['Cloud Kitchen Menu QR', (d.menu_url || ''), (d.delivery_url || '')].filter(Boolean).join(' | '),
+  1179→  },
+  1180→
+  1181→{
+  1182→    id: 681, name: 'Table QR', description: 'Scan to access table-specific services', icon: '🪑',
+  1183→    categoryId: 9, filenamePrefix: 'table-qr', subcategory: 'Dining Table',
+  1184→    formFields: [
+  1185→      { name: 'ordering_url', label: 'Ordering URL', type: 'url', placeholder: 'https://restaurant.com/table', required: true },
+  1186→      { name: 'table_number', label: 'Table Number', type: 'text', placeholder: 'T1', required: true },
+  1187→    ],
+  1188→    encodeData: (d) => ['Table QR', (d.table_number ? 'Table Number: ' + d.table_number : ''), (d.ordering_url || '')].filter(Boolean).join(' | '),
+  1189→  },
+  1190→{
+  1191→    id: 682, name: 'Table Number QR', description: 'Identify your table number for service', icon: '🔢',
+  1192→    categoryId: 9, filenamePrefix: 'table-number-qr', subcategory: 'Dining Table',
+  1193→    formFields: [
+  1194→      { name: 'table_number', label: 'Table Number', type: 'text', placeholder: '5', required: true },
+  1195→      { name: 'section', label: 'Section / Zone', type: 'text' },
+  1196→    ],
+  1197→    encodeData: (d) => 'Table: ' + d.table_number + (d.section ? ' | Section: ' + d.section : ''),
+  1198→  },
+  1199→{
+  1200→    id: 683, name: 'Table Ordering QR', description: 'Order food directly from your table', icon: '📋',
+  1201→    categoryId: 9, filenamePrefix: 'table-ordering-qr', subcategory: 'Dining Table',
+  1202→    formFields: [
+  1203→      { name: 'ordering_url', label: 'Table Ordering URL', type: 'url', placeholder: 'https://restaurant.com/order', required: true },
+  1204→      { name: 'table_number', label: 'Table Number', type: 'text', placeholder: 'T1', required: true },
+  1205→    ],
+  1206→    encodeData: (d) => ['Table Ordering QR', (d.table_number ? 'Table Number: ' + d.table_number : ''), (d.ordering_url || '')].filter(Boolean).join(' | '),
+  1207→  },
+  1208→{
+  1209→    id: 684, name: 'Table Payment QR', description: 'Pay your bill from the table', icon: '💳',
+  1210→    categoryId: 9, filenamePrefix: 'table-payment-qr', subcategory: 'Dining Table',
+  1211→    formFields: [
+  1212→      { name: 'payment_url', label: 'Payment URL', type: 'url', placeholder: 'https://restaurant.com/pay', required: true },
+  1213→      { name: 'table_number', label: 'Table Number', type: 'text', placeholder: 'T1', required: true },
+  1214→    ],
+  1215→    encodeData: (d) => ['Table Payment QR', (d.table_number ? 'Table Number: ' + d.table_number : ''), (d.payment_url || '')].filter(Boolean).join(' | '),
+  1216→  },
+  1217→{
+  1218→    id: 685, name: 'Table Reservation QR', description: 'Reserve a table for your next visit', icon: '📅',
+  1219→    categoryId: 9, filenamePrefix: 'table-reservation-qr', subcategory: 'Dining Table',
+  1220→    formFields: [
+  1221→      { name: 'reservation_url', label: 'Reservation URL', type: 'url', placeholder: 'https://restaurant.com/reserve', required: true },
+  1222→      { name: 'table_number', label: 'Table Number', type: 'text' },
+  1223→    ],
+  1224→    encodeData: (d) => ['Table Reservation QR', (d.table_number ? 'Table Number: ' + d.table_number : ''), (d.reservation_url || '')].filter(Boolean).join(' | '),
+  1225→  },
+  1226→{
+  1227→    id: 686, name: 'Waiter Call QR', description: 'Call a waiter to your table', icon: '🙋',
+  1228→    categoryId: 9, filenamePrefix: 'waiter-call-qr', subcategory: 'Dining Table',
+  1229→    formFields: [
+  1230→      { name: 'call_url', label: 'Waiter Call URL', type: 'url', placeholder: 'https://restaurant.com/call-waiter', required: true },
+  1231→      { name: 'table_number', label: 'Table Number', type: 'text', placeholder: 'T1', required: true },
+  1232→      { name: 'request_type', label: 'Request Type', type: 'select', defaultValue: 'general', options: [{ label: 'General', value: 'general' }, { label: 'Water', value: 'water' }, { label: 'Bill', value: 'bill' }, { label: 'Menu', value: 'menu' }, { label: 'Utensils', value: 'utensils' }] },
+  1233→    ],
+  1234→    encodeData: (d) => ['Waiter Call QR', (d.table_number ? 'Table Number: ' + d.table_number : ''), (d.request_type ? 'Request Type: ' + d.request_type : ''), (d.call_url || '')].filter(Boolean).join(' | '),
+  1235→  },
+  1236→{
+  1237→    id: 687, name: 'Service Request QR', description: 'Request specific service at your table', icon: '🔔',
+  1238→    categoryId: 9, filenamePrefix: 'service-request-qr', subcategory: 'Dining Table',
+  1239→    formFields: [
+  1240→      { name: 'service_url', label: 'Service Request URL', type: 'url', placeholder: 'https://restaurant.com/service', required: true },
+  1241→      { name: 'table_number', label: 'Table Number', type: 'text', placeholder: 'T1', required: true },
+  1242→    ],
+  1243→    encodeData: (d) => ['Service Request QR', (d.table_number ? 'Table Number: ' + d.table_number : ''), (d.service_url || '')].filter(Boolean).join(' | '),
+  1244→  },
+  1245→
+  1246→{
+  1247→    id: 688, name: 'Ordering QR', description: 'Place an order via QR code', icon: '📋',
+  1248→    categoryId: 9, filenamePrefix: 'ordering-qr', subcategory: 'Ordering',
+  1249→    formFields: [
+  1250→      { name: 'ordering_url', label: 'Ordering URL', type: 'url', placeholder: 'https://restaurant.com/order', required: true },
+  1251→    ],
+  1252→    encodeData: (d) => d.ordering_url,
+  1253→  },
+  1254→{
+  1255→    id: 689, name: 'Online Ordering QR', description: 'Order food online for pickup or delivery', icon: '🖥️',
+  1256→    categoryId: 9, filenamePrefix: 'online-ordering-qr', subcategory: 'Ordering',
+  1257→    formFields: [
+  1258→      { name: 'ordering_url', label: 'Online Ordering URL', type: 'url', placeholder: 'https://restaurant.com/online-order', required: true },
+  1259→      { name: 'order_type', label: 'Order Type', type: 'select', defaultValue: 'pickup', options: [{ label: 'Pickup', value: 'pickup' }, { label: 'Delivery', value: 'delivery' }, { label: 'Dine-in', value: 'dinein' }] },
+  1260→    ],
+  1261→    encodeData: (d) => ['Online Ordering QR', (d.order_type ? 'Order Type: ' + d.order_type : ''), (d.ordering_url || '')].filter(Boolean).join(' | '),
+  1262→  },
+  1263→{
+  1264→    id: 690, name: 'Mobile Ordering QR', description: 'Order from your mobile device', icon: '📱',
+  1265→    categoryId: 9, filenamePrefix: 'mobile-ordering-qr', subcategory: 'Ordering',
+  1266→    formFields: [
+  1267→      { name: 'ordering_url', label: 'Mobile Order URL', type: 'url', placeholder: 'https://restaurant.com/mobile-order', required: true },
+  1268→    ],
+  1269→    encodeData: (d) => d.ordering_url,
+  1270→  },
+  1271→{
+  1272→    id: 691, name: 'Self Order QR', description: 'Self-service ordering kiosk', icon: '🤳',
+  1273→    categoryId: 9, filenamePrefix: 'self-order-qr', subcategory: 'Ordering',
+  1274→    formFields: [
+  1275→      { name: 'ordering_url', label: 'Self Order URL', type: 'url', placeholder: 'https://restaurant.com/self-order', required: true },
+  1276→    ],
+  1277→    encodeData: (d) => d.ordering_url,
+  1278→  },
+  1279→{
+  1280→    id: 692, name: 'Quick Order QR', description: 'Quick reorder your favorite items', icon: '⚡',
+  1281→    categoryId: 9, filenamePrefix: 'quick-order-qr', subcategory: 'Ordering',
+  1282→    formFields: [
+  1283→      { name: 'ordering_url', label: 'Quick Order URL', type: 'url', placeholder: 'https://restaurant.com/quick-order', required: true },
+  1284→      { name: 'favorite_id', label: 'Favorite Order ID', type: 'text' },
+  1285→    ],
+  1286→    encodeData: (d) => ['Quick Order QR', (d.favorite_id ? 'Favorite Order ID: ' + d.favorite_id : ''), (d.ordering_url || '')].filter(Boolean).join(' | '),
+  1287→  },
+  1288→{
+  1289→    id: 693, name: 'Combo Order QR', description: 'Order combo meals and deals', icon: '🍱',
+  1290→    categoryId: 9, filenamePrefix: 'combo-order-qr', subcategory: 'Ordering',
+  1291→    formFields: [
+  1292→      { name: 'ordering_url', label: 'Combo Order URL', type: 'url', placeholder: 'https://restaurant.com/combo', required: true },
+  1293→      { name: 'combo_id', label: 'Combo ID', type: 'text' },
+  1294→    ],
+  1295→    encodeData: (d) => ['Combo Order QR', (d.combo_id ? 'Combo ID: ' + d.combo_id : ''), (d.ordering_url || '')].filter(Boolean).join(' | '),
+  1296→  },
+  1297→
+  1298→{
+  1299→    id: 694, name: 'Delivery QR', description: 'Track or manage your food delivery', icon: '🛵',
+  1300→    categoryId: 9, filenamePrefix: 'delivery-qr', subcategory: 'Delivery',
+  1301→    formFields: [
+  1302→      { name: 'delivery_url', label: 'Delivery URL', type: 'url', placeholder: 'https://restaurant.com/delivery', required: true },
+  1303→      { name: 'order_id', label: 'Order ID', type: 'text' },
+  1304→    ],
+  1305→    encodeData: (d) => ['Delivery QR', (d.order_id ? 'Order ID: ' + d.order_id : ''), (d.delivery_url || '')].filter(Boolean).join(' | '),
+  1306→  },
+  1307→{
+  1308→    id: 695, name: 'Food Pickup QR', description: 'Pickup your food order', icon: '📦',
+  1309→    categoryId: 9, filenamePrefix: 'food-pickup-qr', subcategory: 'Delivery',
+  1310→    formFields: [
+  1311→      { name: 'pickup_url', label: 'Pickup URL', type: 'url', placeholder: 'https://restaurant.com/pickup', required: true },
+  1312→      { name: 'order_id', label: 'Order ID', type: 'text' },
+  1313→    ],
+  1314→    encodeData: (d) => ['Food Pickup QR', (d.order_id ? 'Order ID: ' + d.order_id : ''), (d.pickup_url || '')].filter(Boolean).join(' | '),
+  1315→  },
+  1316→{
+  1317→    id: 696, name: 'Takeaway QR', description: 'Place a takeaway order', icon: '🥡',
+  1318→    categoryId: 9, filenamePrefix: 'takeaway-qr', subcategory: 'Delivery',
+  1319→    formFields: [
+  1320→      { name: 'takeaway_url', label: 'Takeaway URL', type: 'url', placeholder: 'https://restaurant.com/takeaway', required: true },
+  1321→    ],
+  1322→    encodeData: (d) => d.takeaway_url,
+  1323→  },
+  1324→{
+  1325→    id: 697, name: 'Delivery Status QR', description: 'Check your delivery status in real time', icon: '📍',
+  1326→    categoryId: 9, filenamePrefix: 'delivery-status-qr', subcategory: 'Delivery',
+  1327→    formFields: [
+  1328→      { name: 'tracking_url', label: 'Tracking URL', type: 'url', placeholder: 'https://restaurant.com/track', required: true },
+  1329→      { name: 'order_id', label: 'Order ID', type: 'text' },
+  1330→    ],
+  1331→    encodeData: (d) => ['Delivery Status QR', (d.order_id ? 'Order ID: ' + d.order_id : ''), (d.tracking_url || '')].filter(Boolean).join(' | '),
+  1332→  },
+  1333→{
+  1334→    id: 698, name: 'Delivery Staff QR', description: 'Delivery staff identification and assignment', icon: '🧑‍✈️',
+  1335→    categoryId: 9, filenamePrefix: 'delivery-staff-qr', subcategory: 'Delivery',
+  1336→    formFields: [
+  1337→      { name: 'staff_url', label: 'Staff Portal URL', type: 'url', placeholder: 'https://restaurant.com/delivery-staff', required: true },
+  1338→      { name: 'staff_id', label: 'Staff ID', type: 'text' },
+  1339→    ],
+  1340→    encodeData: (d) => ['Delivery Staff QR', (d.staff_id ? 'Staff ID: ' + d.staff_id : ''), (d.staff_url || '')].filter(Boolean).join(' | '),
+  1341→  },
+  1342→{
+  1343→    id: 699, name: 'Parcel QR', description: 'Food parcel tracking and identification', icon: '📮',
+  1344→    categoryId: 9, filenamePrefix: 'parcel-qr', subcategory: 'Delivery',
+  1345→    formFields: [
+  1346→      { name: 'parcel_url', label: 'Parcel Tracking URL', type: 'url', placeholder: 'https://restaurant.com/parcel', required: true },
+  1347→      { name: 'parcel_id', label: 'Parcel ID', type: 'text' },
+  1348→    ],
+  1349→    encodeData: (d) => ['Parcel QR', (d.parcel_id ? 'Parcel ID: ' + d.parcel_id : ''), (d.parcel_url || '')].filter(Boolean).join(' | '),
+  1350→  },
+  1351→
+  1352→{
+  1353→    id: 700, name: 'Checkout QR', description: 'Complete your order and pay', icon: '✅',
+  1354→    categoryId: 9, filenamePrefix: 'checkout-qr', subcategory: 'Checkout',
+  1355→    formFields: [
+  1356→      { name: 'checkout_url', label: 'Checkout URL', type: 'url', placeholder: 'https://restaurant.com/checkout', required: true },
+  1357→    ],
+  1358→    encodeData: (d) => d.checkout_url,
+  1359→  },
+  1360→{
+  1361→    id: 701, name: 'Restaurant Payment QR', description: 'Pay your restaurant bill', icon: '💳',
+  1362→    categoryId: 9, filenamePrefix: 'restaurant-payment-qr', subcategory: 'Checkout',
+  1363→    formFields: [
+  1364→      { name: 'payment_url', label: 'Payment URL', type: 'url', placeholder: 'https://restaurant.com/pay', required: true },
+  1365→      { name: 'amount', label: 'Amount', type: 'number' },
+  1366→    ],
+  1367→    encodeData: (d) => ['Restaurant Payment QR', (d.amount ? 'Amount: ' + d.amount : ''), (d.payment_url || '')].filter(Boolean).join(' | '),
+  1368→  },
+  1369→{
+  1370→    id: 702, name: 'Bill Payment QR', description: 'Scan to pay your bill instantly', icon: '🧾',
+  1371→    categoryId: 9, filenamePrefix: 'bill-payment-qr', subcategory: 'Checkout',
+  1372→    formFields: [
+  1373→      { name: 'payment_url', label: 'Bill Payment URL', type: 'url', placeholder: 'https://restaurant.com/bill-pay', required: true },
+  1374→      { name: 'bill_id', label: 'Bill Number', type: 'text' },
+  1375→    ],
+  1376→    encodeData: (d) => ['Bill Payment QR', (d.bill_id ? 'Bill Number: ' + d.bill_id : ''), (d.payment_url || '')].filter(Boolean).join(' | '),
+  1377→  },
+  1378→{
+  1379→    id: 703, name: 'Split Payment QR', description: 'Split the bill with your group', icon: '✂️',
+  1380→    categoryId: 9, filenamePrefix: 'split-payment-qr', subcategory: 'Checkout',
+  1381→    formFields: [
+  1382→      { name: 'payment_url', label: 'Split Payment URL', type: 'url', placeholder: 'https://restaurant.com/split-pay', required: true },
+  1383→      { name: 'split_count', label: 'Number of People', type: 'number', placeholder: '2', required: true },
+  1384→      { name: 'bill_id', label: 'Bill Number', type: 'text' },
+  1385→    ],
+  1386→    encodeData: (d) => ['Split Payment QR', (d.split_count ? 'Number of People: ' + d.split_count : ''), (d.bill_id ? 'Bill Number: ' + d.bill_id : ''), (d.payment_url || '')].filter(Boolean).join(' | '),
+  1387→  },
+  1388→{
+  1389→    id: 704, name: 'Tip QR', description: 'Leave a tip for your server', icon: '💰',
+  1390→    categoryId: 9, filenamePrefix: 'tip-qr', subcategory: 'Checkout',
+  1391→    formFields: [
+  1392→      { name: 'tip_url', label: 'Tip URL', type: 'url', placeholder: 'https://restaurant.com/tip', required: true },
+  1393→      { name: 'amount', label: 'Tip Amount', type: 'number' },
+  1394→      { name: 'server_name', label: 'Server Name', type: 'text' },
+  1395→    ],
+  1396→    encodeData: (d) => ['Tip QR', (d.amount ? 'Tip Amount: ' + d.amount : ''), (d.server_name ? 'Server Name: ' + d.server_name : ''), (d.tip_url || '')].filter(Boolean).join(' | '),
+  1397→  },
+  1398→
+  1399→{
+  1400→    id: 705, name: 'Kitchen Workflow QR', description: 'Kitchen order workflow and tracking', icon: '👨‍🍳',
+  1401→    categoryId: 9, filenamePrefix: 'kitchen-workflow-qr', subcategory: 'Kitchen Workflow',
+  1402→    formFields: [
+  1403→      { name: 'workflow_url', label: 'Workflow URL', type: 'url', placeholder: 'https://restaurant.com/kitchen', required: true },
+  1404→    ],
+  1405→    encodeData: (d) => d.workflow_url,
+  1406→  },
+  1407→{
+  1408→    id: 706, name: 'Kitchen Order QR', description: 'View and manage kitchen orders', icon: '🍳',
+  1409→    categoryId: 9, filenamePrefix: 'kitchen-order-qr', subcategory: 'Kitchen Workflow',
+  1410→    formFields: [
+  1411→      { name: 'order_url', label: 'Kitchen Orders URL', type: 'url', placeholder: 'https://restaurant.com/kitchen-orders', required: true },
+  1412→      { name: 'station', label: 'Kitchen Station', type: 'select', defaultValue: 'main', options: [{ label: 'Main', value: 'main' }, { label: 'Grill', value: 'grill' }, { label: 'Pastry', value: 'pastry' }, { label: 'Salad', value: 'salad' }, { label: 'Fry', value: 'fry' }] },
+  1413→    ],
+  1414→    encodeData: (d) => ['Kitchen Order QR', (d.station ? 'Kitchen Station: ' + d.station : ''), (d.order_url || '')].filter(Boolean).join(' | '),
+  1415→  },
+  1416→{
+  1417→    id: 707, name: 'Recipe QR', description: 'Access the recipe for a dish', icon: '📖',
+  1418→    categoryId: 9, filenamePrefix: 'recipe-qr', subcategory: 'Kitchen Workflow',
+  1419→    formFields: [
+  1420→      { name: 'recipe_url', label: 'Recipe URL', type: 'url', placeholder: 'https://restaurant.com/recipe', required: true },
+  1421→      { name: 'recipe_name', label: 'Recipe Name', type: 'text' },
+  1422→    ],
+  1423→    encodeData: (d) => ['Recipe QR', (d.recipe_name ? 'Recipe Name: ' + d.recipe_name : ''), (d.recipe_url || '')].filter(Boolean).join(' | '),
+  1424→  },
+  1425→{
+  1426→    id: 708, name: 'Ingredient QR', description: 'Ingredient details and sourcing info', icon: '🥕',
+  1427→    categoryId: 9, filenamePrefix: 'ingredient-qr', subcategory: 'Kitchen Workflow',
+  1428→    formFields: [
+  1429→      { name: 'ingredient_url', label: 'Ingredient Info URL', type: 'url', placeholder: 'https://restaurant.com/ingredient', required: true },
+  1430→      { name: 'ingredient_name', label: 'Ingredient Name', type: 'text' },
+  1431→    ],
+  1432→    encodeData: (d) => ['Ingredient QR', (d.ingredient_name ? 'Ingredient Name: ' + d.ingredient_name : ''), (d.ingredient_url || '')].filter(Boolean).join(' | '),
+  1433→  },
+  1434→{
+  1435→    id: 709, name: 'Cooking Instruction QR', description: 'Step-by-step cooking instructions', icon: '📝',
+  1436→    categoryId: 9, filenamePrefix: 'cooking-instruction-qr', subcategory: 'Kitchen Workflow',
+  1437→    formFields: [
+  1438→      { name: 'instruction_url', label: 'Instructions URL', type: 'url', placeholder: 'https://restaurant.com/cooking-instructions', required: true },
+  1439→      { name: 'dish_name', label: 'Dish Name', type: 'text' },
+  1440→    ],
+  1441→    encodeData: (d) => ['Cooking Instruction QR', (d.dish_name ? 'Dish Name: ' + d.dish_name : ''), (d.instruction_url || '')].filter(Boolean).join(' | '),
+  1442→  },
+  1443→{
+  1444→    id: 710, name: 'Food Preparation QR', description: 'Food prep guidelines and timing', icon: '⏱️',
+  1445→    categoryId: 9, filenamePrefix: 'food-preparation-qr', subcategory: 'Kitchen Workflow',
+  1446→    formFields: [
+  1447→      { name: 'prep_url', label: 'Prep Guide URL', type: 'url', placeholder: 'https://restaurant.com/prep', required: true },
+  1448→      { name: 'prep_stage', label: 'Prep Stage', type: 'select', defaultValue: 'marination', options: [{ label: 'Marination', value: 'marination' }, { label: 'Chopping', value: 'chopping' }, { label: 'Cooking', value: 'cooking' }, { label: 'Plating', value: 'plating' }] },
+  1449→    ],
+  1450→    encodeData: (d) => ['Food Preparation QR', (d.prep_stage ? 'Prep Stage: ' + d.prep_stage : ''), (d.prep_url || '')].filter(Boolean).join(' | '),
+  1451→  },
+  1452→
+  1453→{
+  1454→    id: 711, name: 'Food Inventory QR', description: 'Track food inventory levels', icon: '📊',
+  1455→    categoryId: 9, filenamePrefix: 'food-inventory-qr', subcategory: 'Inventory & Supply',
+  1456→    formFields: [
+  1457→      { name: 'inventory_url', label: 'Inventory URL', type: 'url', placeholder: 'https://restaurant.com/inventory', required: true },
+  1458→    ],
+  1459→    encodeData: (d) => d.inventory_url,
+  1460→  },
+  1461→{
+  1462→    id: 712, name: 'Stock QR', description: 'Check stock levels and reorder', icon: '📦',
+  1463→    categoryId: 9, filenamePrefix: 'stock-qr', subcategory: 'Inventory & Supply',
+  1464→    formFields: [
+  1465→      { name: 'stock_url', label: 'Stock URL', type: 'url', placeholder: 'https://restaurant.com/stock', required: true },
+  1466→      { name: 'item_name', label: 'Item Name', type: 'text' },
+  1467→    ],
+  1468→    encodeData: (d) => ['Stock QR', (d.item_name ? 'Item Name: ' + d.item_name : ''), (d.stock_url || '')].filter(Boolean).join(' | '),
+  1469→  },
+  1470→{
+  1471→    id: 713, name: 'Supplier QR', description: 'Supplier information and ordering', icon: '🚚',
+  1472→    categoryId: 9, filenamePrefix: 'supplier-qr', subcategory: 'Inventory & Supply',
+  1473→    formFields: [
+  1474→      { name: 'supplier_url', label: 'Supplier Portal URL', type: 'url', placeholder: 'https://restaurant.com/supplier', required: true },
+  1475→      { name: 'supplier_name', label: 'Supplier Name', type: 'text' },
+  1476→    ],
+  1477→    encodeData: (d) => ['Supplier QR', (d.supplier_name ? 'Supplier Name: ' + d.supplier_name : ''), (d.supplier_url || '')].filter(Boolean).join(' | '),
+  1478→  },
+  1479→{
+  1480→    id: 714, name: 'Warehouse QR', description: 'Warehouse and storage management', icon: '🏭',
+  1481→    categoryId: 9, filenamePrefix: 'warehouse-qr', subcategory: 'Inventory & Supply',
+  1482→    formFields: [
+  1483→      { name: 'warehouse_url', label: 'Warehouse URL', type: 'url', placeholder: 'https://restaurant.com/warehouse', required: true },
+  1484→      { name: 'zone', label: 'Zone', type: 'text' },
+  1485→    ],
+  1486→    encodeData: (d) => ['Warehouse QR', (d.zone ? 'Zone: ' + d.zone : ''), (d.warehouse_url || '')].filter(Boolean).join(' | '),
+  1487→  },
+  1488→{
+  1489→    id: 715, name: 'Expiry Information QR', description: 'Check expiry dates of food items', icon: '📅',
+  1490→    categoryId: 9, filenamePrefix: 'expiry-information-qr', subcategory: 'Inventory & Supply',
+  1491→    formFields: [
+  1492→      { name: 'expiry_url', label: 'Expiry Info URL', type: 'url', placeholder: 'https://restaurant.com/expiry', required: true },
+  1493→      { name: 'item_name', label: 'Item Name', type: 'text' },
+  1494→    ],
+  1495→    encodeData: (d) => ['Expiry Information QR', (d.item_name ? 'Item Name: ' + d.item_name : ''), (d.expiry_url || '')].filter(Boolean).join(' | '),
+  1496→  },
+  1497→
+  1498→{
+  1499→    id: 716, name: 'Food Traceability QR', description: 'Trace food from farm to table', icon: '🔍',
+  1500→    categoryId: 9, filenamePrefix: 'food-traceability-qr', subcategory: 'Food Safety',
+  1501→    formFields: [
+  1502→      { name: 'trace_url', label: 'Traceability URL', type: 'url', placeholder: 'https://restaurant.com/trace', required: true },
+  1503→      { name: 'batch_id', label: 'Batch ID', type: 'text' },
+  1504→    ],
+  1505→    encodeData: (d) => ['Food Traceability QR', (d.batch_id ? 'Batch ID: ' + d.batch_id : ''), (d.trace_url || '')].filter(Boolean).join(' | '),
+  1506→  },
+  1507→{
+  1508→    id: 717, name: 'Batch QR', description: 'Track food batch and production details', icon: '🏷️',
+  1509→    categoryId: 9, filenamePrefix: 'batch-qr', subcategory: 'Food Safety',
+  1510→    formFields: [
+  1511→      { name: 'batch_url', label: 'Batch URL', type: 'url', placeholder: 'https://restaurant.com/batch', required: true },
+  1512→      { name: 'batch_id', label: 'Batch ID', type: 'text' },
+  1513→    ],
+  1514→    encodeData: (d) => ['Batch QR', (d.batch_id ? 'Batch ID: ' + d.batch_id : ''), (d.batch_url || '')].filter(Boolean).join(' | '),
+  1515→  },
+  1516→{
+  1517→    id: 718, name: 'Hygiene QR', description: 'Kitchen hygiene and sanitation checklist', icon: '🧼',
+  1518→    categoryId: 9, filenamePrefix: 'hygiene-qr', subcategory: 'Food Safety',
+  1519→    formFields: [
+  1520→      { name: 'hygiene_url', label: 'Hygiene Checklist URL', type: 'url', placeholder: 'https://restaurant.com/hygiene', required: true },
+  1521→    ],
+  1522→    encodeData: (d) => d.hygiene_url,
+  1523→  },
+  1524→{
+  1525→    id: 719, name: 'Food Safety QR', description: 'Food safety compliance and certification', icon: '🛡️',
+  1526→    categoryId: 9, filenamePrefix: 'food-safety-qr', subcategory: 'Food Safety',
+  1527→    formFields: [
+  1528→      { name: 'safety_url', label: 'Food Safety URL', type: 'url', placeholder: 'https://restaurant.com/food-safety', required: true },
+  1529→      { name: 'cert_type', label: 'Certification Type', type: 'select', defaultValue: 'fssai', options: [{ label: 'FSSAI', value: 'fssai' }, { label: 'HACCP', value: 'haccp' }, { label: 'ISO 22000', value: 'iso22000' }, { label: 'FDA', value: 'fda' }] },
+  1530→    ],
+  1531→    encodeData: (d) => ['Food Safety QR', (d.cert_type ? 'Certification Type: ' + d.cert_type : ''), (d.safety_url || '')].filter(Boolean).join(' | '),
+  1532→  },
+  1533→{
+  1534→    id: 720, name: 'Temperature Check QR', description: 'Log and monitor food temperatures', icon: '🌡️',
+  1535→    categoryId: 9, filenamePrefix: 'temperature-check-qr', subcategory: 'Food Safety',
+  1536→    formFields: [
+  1537→      { name: 'temp_url', label: 'Temperature Log URL', type: 'url', placeholder: 'https://restaurant.com/temperature', required: true },
+  1538→      { name: 'zone', label: 'Storage Zone', type: 'select', defaultValue: 'cold', options: [{ label: 'Cold Storage', value: 'cold' }, { label: 'Freezer', value: 'freezer' }, { label: 'Dry Storage', value: 'dry' }, { label: 'Hot Holding', value: 'hot' }] },
+  1539→    ],
+  1540→    encodeData: (d) => ['Temperature Check QR', (d.zone ? 'Storage Zone: ' + d.zone : ''), (d.temp_url || '')].filter(Boolean).join(' | '),
+  1541→  },
+  1542→
+  1543→{
+  1544→    id: 721, name: 'Restaurant Review QR', description: 'Leave a review for the restaurant', icon: '⭐',
+  1545→    categoryId: 9, filenamePrefix: 'restaurant-review-qr', subcategory: 'Reviews & Feedback',
+  1546→    formFields: [
+  1547→      { name: 'review_url', label: 'Review URL', type: 'url', placeholder: 'https://restaurant.com/review', required: true },
+  1548→    ],
+  1549→    encodeData: (d) => d.review_url,
+  1550→  },
+  1551→{
+  1552→    id: 722, name: 'Food Review QR', description: 'Review specific food items', icon: '🍴',
+  1553→    categoryId: 9, filenamePrefix: 'food-review-qr', subcategory: 'Reviews & Feedback',
+  1554→    formFields: [
+  1555→      { name: 'review_url', label: 'Food Review URL', type: 'url', placeholder: 'https://restaurant.com/food-review', required: true },
+  1556→      { name: 'dish_name', label: 'Dish Name', type: 'text' },
+  1557→    ],
+  1558→    encodeData: (d) => ['Food Review QR', (d.dish_name ? 'Dish Name: ' + d.dish_name : ''), (d.review_url || '')].filter(Boolean).join(' | '),
+  1559→  },
+  1560→{
+  1561→    id: 723, name: 'Google Review QR', description: 'Leave a Google review', icon: '🌟',
+  1562→    categoryId: 9, filenamePrefix: 'google-review-qr', subcategory: 'Reviews & Feedback',
+  1563→    formFields: [
+  1564→      { name: 'review_url', label: 'Google Review URL', type: 'url', placeholder: 'https://search.google.com/local/writereview', required: true },
+  1565→    ],
+  1566→    encodeData: (d) => d.review_url,
+  1567→  },
+  1568→{
+  1569→    id: 724, name: 'Feedback QR', description: 'Share your dining feedback', icon: '💬',
+  1570→    categoryId: 9, filenamePrefix: 'feedback-qr', subcategory: 'Reviews & Feedback',
+  1571→    formFields: [
+  1572→      { name: 'feedback_url', label: 'Feedback URL', type: 'url', placeholder: 'https://restaurant.com/feedback', required: true },
+  1573→      { name: 'feedback_type', label: 'Feedback Type', type: 'select', defaultValue: 'general', options: [{ label: 'General', value: 'general' }, { label: 'Food Quality', value: 'food' }, { label: 'Service', value: 'service' }, { label: 'Ambience', value: 'ambience' }] },
+  1574→    ],
+  1575→    encodeData: (d) => ['Feedback QR', (d.feedback_type ? 'Feedback Type: ' + d.feedback_type : ''), (d.feedback_url || '')].filter(Boolean).join(' | '),
+  1576→  },
+  1577→{
+  1578→    id: 725, name: 'Customer Survey QR', description: 'Complete a dining experience survey', icon: '📝',
+  1579→    categoryId: 9, filenamePrefix: 'customer-survey-qr', subcategory: 'Reviews & Feedback',
+  1580→    formFields: [
+  1581→      { name: 'survey_url', label: 'Survey URL', type: 'url', placeholder: 'https://restaurant.com/survey', required: true },
+  1582→    ],
+  1583→    encodeData: (d) => d.survey_url,
+  1584→  },
+  1585→{
+  1586→    id: 726, name: 'Experience Rating QR', description: 'Rate your overall experience', icon: '📊',
+  1587→    categoryId: 9, filenamePrefix: 'experience-rating-qr', subcategory: 'Reviews & Feedback',
+  1588→    formFields: [
+  1589→      { name: 'rating_url', label: 'Rating URL', type: 'url', placeholder: 'https://restaurant.com/rate', required: true },
+  1590→      { name: 'visit_date', label: 'Visit Date', type: 'date' },
+  1591→    ],
+  1592→    encodeData: (d) => ['Experience Rating QR', (d.visit_date ? 'Visit Date: ' + d.visit_date : ''), (d.rating_url || '')].filter(Boolean).join(' | '),
+  1593→  },
+  1594→
+  1595→{
+  1596→    id: 727, name: 'Loyalty QR', description: 'Restaurant loyalty program', icon: '🏅',
+  1597→    categoryId: 9, filenamePrefix: 'loyalty-qr', subcategory: 'Loyalty & Retention',
+  1598→    formFields: [
+  1599→      { name: 'loyalty_url', label: 'Loyalty Program URL', type: 'url', placeholder: 'https://restaurant.com/loyalty', required: true },
+  1600→      { name: 'member_id', label: 'Member ID', type: 'text' },
+  1601→    ],
+  1602→    encodeData: (d) => ['Loyalty QR', (d.member_id ? 'Member ID: ' + d.member_id : ''), (d.loyalty_url || '')].filter(Boolean).join(' | '),
+  1603→  },
+  1604→{
+  1605→    id: 728, name: 'Reward QR', description: 'Redeem loyalty rewards', icon: '🎁',
+  1606→    categoryId: 9, filenamePrefix: 'reward-qr', subcategory: 'Loyalty & Retention',
+  1607→    formFields: [
+  1608→      { name: 'reward_url', label: 'Rewards URL', type: 'url', placeholder: 'https://restaurant.com/rewards', required: true },
+  1609→      { name: 'points', label: 'Points to Redeem', type: 'number' },
+  1610→    ],
+  1611→    encodeData: (d) => ['Reward QR', (d.points ? 'Points to Redeem: ' + d.points : ''), (d.reward_url || '')].filter(Boolean).join(' | '),
+  1612→  },
+  1613→{
+  1614→    id: 729, name: 'Membership QR', description: 'Restaurant membership card', icon: '💳',
+  1615→    categoryId: 9, filenamePrefix: 'membership-qr', subcategory: 'Loyalty & Retention',
+  1616→    formFields: [
+  1617→      { name: 'membership_url', label: 'Membership URL', type: 'url', placeholder: 'https://restaurant.com/membership', required: true },
+  1618→      { name: 'member_id', label: 'Member ID', type: 'text' },
+  1619→    ],
+  1620→    encodeData: (d) => ['Membership QR', (d.member_id ? 'Member ID: ' + d.member_id : ''), (d.membership_url || '')].filter(Boolean).join(' | '),
+  1621→  },
+  1622→{
+  1623→    id: 730, name: 'VIP Customer QR', description: 'VIP customer benefits and access', icon: '👑',
+  1624→    categoryId: 9, filenamePrefix: 'vip-customer-qr', subcategory: 'Loyalty & Retention',
+  1625→    formFields: [
+  1626→      { name: 'vip_url', label: 'VIP Portal URL', type: 'url', placeholder: 'https://restaurant.com/vip', required: true },
+  1627→      { name: 'tier', label: 'VIP Tier', type: 'select', defaultValue: 'gold', options: [{ label: 'Silver', value: 'silver' }, { label: 'Gold', value: 'gold' }, { label: 'Platinum', value: 'platinum' }, { label: 'Diamond', value: 'diamond' }] },
+  1628→    ],
+  1629→    encodeData: (d) => ['VIP Customer QR', (d.tier ? 'VIP Tier: ' + d.tier : ''), (d.vip_url || '')].filter(Boolean).join(' | '),
+  1630→  },
+  1631→{
+  1632→    id: 731, name: 'Coupon QR', description: 'Redeem a restaurant coupon', icon: '🎟️',
+  1633→    categoryId: 9, filenamePrefix: 'coupon-qr', subcategory: 'Loyalty & Retention',
+  1634→    formFields: [
+  1635→      { name: 'coupon_url', label: 'Coupon URL', type: 'url', placeholder: 'https://restaurant.com/coupon', required: true },
+  1636→      { name: 'coupon_code', label: 'Coupon Code', type: 'text', placeholder: 'SAVE20' },
+  1637→    ],
+  1638→    encodeData: (d) => ['Coupon QR', (d.coupon_code ? 'Coupon Code: ' + d.coupon_code : ''), (d.coupon_url || '')].filter(Boolean).join(' | '),
+  1639→  },
+  1640→{
+  1641→    id: 732, name: 'Discount QR', description: 'Apply a discount to your order', icon: '🏷️',
+  1642→    categoryId: 9, filenamePrefix: 'discount-qr', subcategory: 'Loyalty & Retention',
+  1643→    formFields: [
+  1644→      { name: 'discount_url', label: 'Discount URL', type: 'url', placeholder: 'https://restaurant.com/discount', required: true },
+  1645→      { name: 'discount_type', label: 'Discount Type', type: 'select', defaultValue: 'percentage', options: [{ label: 'Percentage', value: 'percentage' }, { label: 'Fixed Amount', value: 'fixed' }, { label: 'Free Item', value: 'free_item' }] },
+  1646→    ],
+  1647→    encodeData: (d) => ['Discount QR', (d.discount_type ? 'Discount Type: ' + d.discount_type : ''), (d.discount_url || '')].filter(Boolean).join(' | '),
+  1648→  },
+  1649→
+  1650→{
+  1651→    id: 733, name: 'Social Media QR', description: 'Follow us on social media', icon: '📢',
+  1652→    categoryId: 9, filenamePrefix: 'social-media-qr', subcategory: 'Engagement',
+  1653→    formFields: [
+  1654→      { name: 'social_url', label: 'Social Media URL', type: 'url', placeholder: 'https://restaurant.com/social', required: true },
+  1655→    ],
+  1656→    encodeData: (d) => d.social_url,
+  1657→  },
+  1658→{
+  1659→    id: 734, name: 'Instagram QR', description: 'Follow our restaurant on Instagram', icon: '📸',
+  1660→    categoryId: 9, filenamePrefix: 'instagram-qr', subcategory: 'Engagement',
+  1661→    formFields: [
+  1662→      { name: 'username', label: 'Instagram Username', type: 'text', placeholder: 'restaurant', required: true },
+  1663→    ],
+  1664→    encodeData: (d) => 'https://instagram.com/' + d.username?.replace('@', ''),
+  1665→  },
+  1666→{
+  1667→    id: 735, name: 'WhatsApp QR', description: 'Chat with us on WhatsApp', icon: '💬',
+  1668→    categoryId: 9, filenamePrefix: 'whatsapp-qr', subcategory: 'Engagement',
+  1669→    formFields: [
+  1670→      { name: 'phone', label: 'WhatsApp Number', type: 'tel', placeholder: '+91 98765 43210', required: true },
+  1671→      { name: 'message', label: 'Welcome Message', type: 'text', placeholder: 'Hi! How can we help?' },
+  1672→    ],
+  1673→    encodeData: (d) => buildUrl('https://wa.me/' + d.phone?.replace(/[^0-9]/g, ''), { text: d.message }),
+  1674→  },
+  1675→{
+  1676→    id: 736, name: 'WiFi QR', description: 'Connect to restaurant WiFi', icon: '📶',
+  1677→    categoryId: 9, filenamePrefix: 'wifi-qr', subcategory: 'Engagement',
+  1678→    formFields: [
+  1679→      { name: 'ssid', label: 'WiFi Network Name', type: 'text', placeholder: 'Restaurant_WiFi', required: true },
+  1680→      { name: 'password', label: 'WiFi Password', type: 'text' },
+  1681→      { name: 'encryption', label: 'Encryption', type: 'select', defaultValue: 'WPA', options: [{ label: 'WPA/WPA2', value: 'WPA' }, { label: 'WEP', value: 'WEP' }, { label: 'None', value: 'nopass' }] },
+  1682→    ],
+  1683→    encodeData: (d) => 'WIFI:T:' + (d.encryption || 'WPA') + ';S:' + d.ssid + ';P:' + (d.password || '') + ';;',
+  1684→  },
+  1685→{
+  1686→    id: 737, name: 'Newsletter QR', description: 'Subscribe to restaurant newsletter', icon: '📬',
+  1687→    categoryId: 9, filenamePrefix: 'newsletter-qr', subcategory: 'Engagement',
+  1688→    formFields: [
+  1689→      { name: 'signup_url', label: 'Newsletter Signup URL', type: 'url', placeholder: 'https://restaurant.com/newsletter', required: true },
+  1690→    ],
+  1691→    encodeData: (d) => d.signup_url,
+  1692→  },
+  1693→
+  1694→{
+  1695→    id: 738, name: 'Offer QR', description: 'Current restaurant offers and deals', icon: '🎯',
+  1696→    categoryId: 9, filenamePrefix: 'offer-qr', subcategory: 'Promotions',
+  1697→    formFields: [
+  1698→      { name: 'offer_url', label: 'Offer URL', type: 'url', placeholder: 'https://restaurant.com/offers', required: true },
+  1699→      { name: 'offer_code', label: 'Offer Code', type: 'text' },
+  1700→    ],
+  1701→    encodeData: (d) => ['Offer QR', (d.offer_code ? 'Offer Code: ' + d.offer_code : ''), (d.offer_url || '')].filter(Boolean).join(' | '),
+  1702→  },
+  1703→{
+  1704→    id: 739, name: 'Festival Offer QR', description: 'Special festival season offers', icon: '🎉',
+  1705→    categoryId: 9, filenamePrefix: 'festival-offer-qr', subcategory: 'Promotions',
+  1706→    formFields: [
+  1707→      { name: 'offer_url', label: 'Festival Offer URL', type: 'url', placeholder: 'https://restaurant.com/festival-offer', required: true },
+  1708→      { name: 'festival', label: 'Festival', type: 'text' },
+  1709→    ],
+  1710→    encodeData: (d) => ['Festival Offer QR', (d.festival ? 'Festival: ' + d.festival : ''), (d.offer_url || '')].filter(Boolean).join(' | '),
+  1711→  },
+  1712→{
+  1713→    id: 740, name: 'Combo Offer QR', description: 'Combo meal deals and bundles', icon: '🍱',
+  1714→    categoryId: 9, filenamePrefix: 'combo-offer-qr', subcategory: 'Promotions',
+  1715→    formFields: [
+  1716→      { name: 'offer_url', label: 'Combo Offer URL', type: 'url', placeholder: 'https://restaurant.com/combo-offer', required: true },
+  1717→    ],
+  1718→    encodeData: (d) => d.offer_url,
+  1719→  },
+  1720→{
+  1721→    id: 741, name: 'Happy Hour QR', description: 'Happy hour specials and timings', icon: '🍹',
+  1722→    categoryId: 9, filenamePrefix: 'happy-hour-qr', subcategory: 'Promotions',
+  1723→    formFields: [
+  1724→      { name: 'happy_hour_url', label: 'Happy Hour URL', type: 'url', placeholder: 'https://restaurant.com/happy-hour', required: true },
+  1725→      { name: 'timing', label: 'Happy Hour Timing', type: 'text', placeholder: '5 PM - 7 PM' },
+  1726→    ],
+  1727→    encodeData: (d) => ['Happy Hour QR', (d.timing ? 'Happy Hour Timing: ' + d.timing : ''), (d.happy_hour_url || '')].filter(Boolean).join(' | '),
+  1728→  },
+  1729→{
+  1730→    id: 742, name: 'Seasonal Menu QR', description: 'Seasonal specials and limited-time menu', icon: '🍂',
+  1731→    categoryId: 9, filenamePrefix: 'seasonal-menu-qr', subcategory: 'Promotions',
+  1732→    formFields: [
+  1733→      { name: 'menu_url', label: 'Seasonal Menu URL', type: 'url', placeholder: 'https://restaurant.com/seasonal', required: true },
+  1734→      { name: 'season', label: 'Season', type: 'select', defaultValue: 'summer', options: [{ label: 'Spring', value: 'spring' }, { label: 'Summer', value: 'summer' }, { label: 'Autumn', value: 'autumn' }, { label: 'Winter', value: 'winter' }] },
+  1735→    ],
+  1736→    encodeData: (d) => ['Seasonal Menu QR', (d.season ? 'Season: ' + d.season : ''), (d.menu_url || '')].filter(Boolean).join(' | '),
+  1737→  },
+  1738→{
+  1739→    id: 743, name: 'Flash Sale QR', description: 'Limited-time flash sale deals', icon: '⚡',
+  1740→    categoryId: 9, filenamePrefix: 'flash-sale-qr', subcategory: 'Promotions',
+  1741→    formFields: [
+  1742→      { name: 'sale_url', label: 'Flash Sale URL', type: 'url', placeholder: 'https://restaurant.com/flash-sale', required: true },
+  1743→      { name: 'validity', label: 'Valid Until', type: 'datetime-local' },
+  1744→    ],
+  1745→    encodeData: (d) => ['Flash Sale QR', (d.validity ? 'Valid Until: ' + d.validity : ''), (d.sale_url || '')].filter(Boolean).join(' | '),
+  1746→  },
+  1747→
+  1748→{
+  1749→    id: 744, name: 'Campaign QR', description: 'Marketing campaign landing page', icon: '📢',
+  1750→    categoryId: 9, filenamePrefix: 'campaign-qr', subcategory: 'Advertising',
+  1751→    formFields: [
+  1752→      { name: 'campaign_url', label: 'Campaign URL', type: 'url', placeholder: 'https://restaurant.com/campaign', required: true },
+  1753→      { name: 'utm_source', label: 'UTM Source', type: 'text', placeholder: 'qr-code' },
+  1754→    ],
+  1755→    encodeData: (d) => ['Campaign QR', (d.utm_source ? 'UTM Source: ' + d.utm_source : ''), (d.campaign_url || '')].filter(Boolean).join(' | '),
+  1756→  },
+  1757→{
+  1758→    id: 745, name: 'Poster QR', description: 'QR code for restaurant posters', icon: '🖼️',
+  1759→    categoryId: 9, filenamePrefix: 'poster-qr', subcategory: 'Advertising',
+  1760→    formFields: [
+  1761→      { name: 'landing_url', label: 'Landing Page URL', type: 'url', placeholder: 'https://restaurant.com/poster-offer', required: true },
+  1762→    ],
+  1763→    encodeData: (d) => d.landing_url,
+  1764→  },
+  1765→{
+  1766→    id: 746, name: 'Flyer QR', description: 'QR code for restaurant flyers', icon: '📃',
+  1767→    categoryId: 9, filenamePrefix: 'flyer-qr', subcategory: 'Advertising',
+  1768→    formFields: [
+  1769→      { name: 'landing_url', label: 'Landing Page URL', type: 'url', placeholder: 'https://restaurant.com/flyer-offer', required: true },
+  1770→    ],
+  1771→    encodeData: (d) => d.landing_url,
+  1772→  },
+  1773→{
+  1774→    id: 747, name: 'Table Tent QR', description: 'QR code for table tent displays', icon: '⛺',
+  1775→    categoryId: 9, filenamePrefix: 'table-tent-qr', subcategory: 'Advertising',
+  1776→    formFields: [
+  1777→      { name: 'landing_url', label: 'Table Tent URL', type: 'url', placeholder: 'https://restaurant.com/table-tent', required: true },
+  1778→    ],
+  1779→    encodeData: (d) => d.landing_url,
+  1780→  },
+  1781→{
+  1782→    id: 748, name: 'Window Sticker QR', description: 'QR code for window display', icon: '🪟',
+  1783→    categoryId: 9, filenamePrefix: 'window-sticker-qr', subcategory: 'Advertising',
+  1784→    formFields: [
+  1785→      { name: 'landing_url', label: 'Landing Page URL', type: 'url', placeholder: 'https://restaurant.com/window-offer', required: true },
+  1786→    ],
+  1787→    encodeData: (d) => d.landing_url,
+  1788→  },
+  1789→
+  1790→{
+  1791→    id: 749, name: 'Lead Capture QR', description: 'Capture customer leads and info', icon: '🧲',
+  1792→    categoryId: 9, filenamePrefix: 'lead-capture-qr', subcategory: 'Customer Acquisition',
+  1793→    formFields: [
+  1794→      { name: 'lead_url', label: 'Lead Form URL', type: 'url', placeholder: 'https://restaurant.com/lead-capture', required: true },
+  1795→    ],
+  1796→    encodeData: (d) => d.lead_url,
+  1797→  },
+  1798→{
+  1799→    id: 750, name: 'Reservation QR', description: 'Make a restaurant reservation', icon: '📅',
+  1800→    categoryId: 9, filenamePrefix: 'reservation-qr', subcategory: 'Customer Acquisition',
+  1801→    formFields: [
+  1802→      { name: 'reservation_url', label: 'Reservation URL', type: 'url', placeholder: 'https://restaurant.com/reserve', required: true },
+  1803→      { name: 'guests', label: 'Number of Guests', type: 'number', placeholder: '2' },
+  1804→    ],
+  1805→    encodeData: (d) => ['Reservation QR', (d.guests ? 'Number of Guests: ' + d.guests : ''), (d.reservation_url || '')].filter(Boolean).join(' | '),
+  1806→  },
+  1807→{
+  1808→    id: 751, name: 'Event Booking QR', description: 'Book restaurant for events and parties', icon: '🎊',
+  1809→    categoryId: 9, filenamePrefix: 'event-booking-qr', subcategory: 'Customer Acquisition',
+  1810→    formFields: [
+  1811→      { name: 'booking_url', label: 'Event Booking URL', type: 'url', placeholder: 'https://restaurant.com/events', required: true },
+  1812→      { name: 'event_type', label: 'Event Type', type: 'select', defaultValue: 'birthday', options: [{ label: 'Birthday', value: 'birthday' }, { label: 'Corporate', value: 'corporate' }, { label: 'Wedding', value: 'wedding' }, { label: 'Other', value: 'other' }] },
+  1813→    ],
+  1814→    encodeData: (d) => ['Event Booking QR', (d.event_type ? 'Event Type: ' + d.event_type : ''), (d.booking_url || '')].filter(Boolean).join(' | '),
+  1815→  },
+  1816→{
+  1817→    id: 752, name: 'Catering Inquiry QR', description: 'Inquire about catering services', icon: '🍴',
+  1818→    categoryId: 9, filenamePrefix: 'catering-inquiry-qr', subcategory: 'Customer Acquisition',
+  1819→    formFields: [
+  1820→      { name: 'inquiry_url', label: 'Catering Inquiry URL', type: 'url', placeholder: 'https://restaurant.com/catering', required: true },
+  1821→      { name: 'event_date', label: 'Event Date', type: 'date' },
+  1822→    ],
+  1823→    encodeData: (d) => ['Catering Inquiry QR', (d.event_date ? 'Event Date: ' + d.event_date : ''), (d.inquiry_url || '')].filter(Boolean).join(' | '),
+  1824→  },
+  1825→
+  1826→{
+  1827→    id: 753, name: 'Staff Attendance QR', description: 'Mark staff attendance', icon: '🕐',
+  1828→    categoryId: 9, filenamePrefix: 'staff-attendance-qr', subcategory: 'Staff Management',
+  1829→    formFields: [
+  1830→      { name: 'attendance_url', label: 'Attendance URL', type: 'url', placeholder: 'https://restaurant.com/attendance', required: true },
+  1831→      { name: 'staff_id', label: 'Staff ID', type: 'text' },
+  1832→    ],
+  1833→    encodeData: (d) => ['Staff Attendance QR', (d.staff_id ? 'Staff ID: ' + d.staff_id : ''), (d.attendance_url || '')].filter(Boolean).join(' | '),
+  1834→  },
+  1835→{
+  1836→    id: 754, name: 'Employee QR', description: 'Employee identification and access', icon: '🪪',
+  1837→    categoryId: 9, filenamePrefix: 'employee-qr', subcategory: 'Staff Management',
+  1838→    formFields: [
+  1839→      { name: 'employee_url', label: 'Employee Portal URL', type: 'url', placeholder: 'https://restaurant.com/employee', required: true },
+  1840→      { name: 'employee_id', label: 'Employee ID', type: 'text' },
+  1841→    ],
+  1842→    encodeData: (d) => ['Employee QR', (d.employee_id ? 'Employee ID: ' + d.employee_id : ''), (d.employee_url || '')].filter(Boolean).join(' | '),
+  1843→  },
+  1844→{
+  1845→    id: 755, name: 'Shift QR', description: 'View and manage work shifts', icon: '🕐',
+  1846→    categoryId: 9, filenamePrefix: 'shift-qr', subcategory: 'Staff Management',
+  1847→    formFields: [
+  1848→      { name: 'shift_url', label: 'Shift Schedule URL', type: 'url', placeholder: 'https://restaurant.com/shifts', required: true },
+  1849→      { name: 'shift_type', label: 'Shift Type', type: 'select', defaultValue: 'morning', options: [{ label: 'Morning', value: 'morning' }, { label: 'Afternoon', value: 'afternoon' }, { label: 'Evening', value: 'evening' }, { label: 'Night', value: 'night' }] },
+  1850→    ],
+  1851→    encodeData: (d) => ['Shift QR', (d.shift_type ? 'Shift Type: ' + d.shift_type : ''), (d.shift_url || '')].filter(Boolean).join(' | '),
+  1852→  },
+  1853→{
+  1854→    id: 756, name: 'Kitchen Staff QR', description: 'Kitchen staff identification', icon: '👨‍🍳',
+  1855→    categoryId: 9, filenamePrefix: 'kitchen-staff-qr', subcategory: 'Staff Management',
+  1856→    formFields: [
+  1857→      { name: 'staff_url', label: 'Kitchen Staff URL', type: 'url', placeholder: 'https://restaurant.com/kitchen-staff', required: true },
+  1858→      { name: 'role', label: 'Role', type: 'select', defaultValue: 'chef', options: [{ label: 'Head Chef', value: 'head_chef' }, { label: 'Sous Chef', value: 'sous_chef' }, { label: 'Line Cook', value: 'line_cook' }, { label: 'Prep Cook', value: 'prep_cook' }, { label: 'Dishwasher', value: 'dishwasher' }] },
+  1859→    ],
+  1860→    encodeData: (d) => ['Kitchen Staff QR', (d.role ? 'Role: ' + d.role : ''), (d.staff_url || '')].filter(Boolean).join(' | '),
+  1861→  },
+  1862→{
+  1863→    id: 757, name: 'Delivery Staff Ops QR', description: 'Delivery staff operations portal', icon: '🛵',
+  1864→    categoryId: 9, filenamePrefix: 'delivery-staff-ops-qr', subcategory: 'Staff Management',
+  1865→    formFields: [
+  1866→      { name: 'ops_url', label: 'Operations URL', type: 'url', placeholder: 'https://restaurant.com/delivery-ops', required: true },
+  1867→      { name: 'staff_id', label: 'Staff ID', type: 'text' },
+  1868→    ],
+  1869→    encodeData: (d) => ['Delivery Staff Ops QR', (d.staff_id ? 'Staff ID: ' + d.staff_id : ''), (d.ops_url || '')].filter(Boolean).join(' | '),
+  1870→  },
+  1871→
+  1872→{
+  1873→    id: 758, name: 'SOP QR', description: 'Standard operating procedures', icon: '📋',
+  1874→    categoryId: 9, filenamePrefix: 'sop-qr', subcategory: 'Internal Systems',
+  1875→    formFields: [
+  1876→      { name: 'sop_url', label: 'SOP Document URL', type: 'url', placeholder: 'https://restaurant.com/sop', required: true },
+  1877→      { name: 'department', label: 'Department', type: 'select', defaultValue: 'kitchen', options: [{ label: 'Kitchen', value: 'kitchen' }, { label: 'Front of House', value: 'foh' }, { label: 'Delivery', value: 'delivery' }, { label: 'Management', value: 'management' }] },
+  1878→    ],
+  1879→    encodeData: (d) => ['SOP QR', (d.department ? 'Department: ' + d.department : ''), (d.sop_url || '')].filter(Boolean).join(' | '),
+  1880→  },
+  1881→{
+  1882→    id: 759, name: 'Restaurant Training QR', description: 'Staff training materials and videos', icon: '📚',
+  1883→    categoryId: 9, filenamePrefix: 'restaurant-training-qr', subcategory: 'Internal Systems',
+  1884→    formFields: [
+  1885→      { name: 'training_url', label: 'Training URL', type: 'url', placeholder: 'https://restaurant.com/training', required: true },
+  1886→      { name: 'module', label: 'Training Module', type: 'text' },
+  1887→    ],
+  1888→    encodeData: (d) => ['Restaurant Training QR', (d.module ? 'Training Module: ' + d.module : ''), (d.training_url || '')].filter(Boolean).join(' | '),
+  1889→  },
+  1890→{
+  1891→    id: 760, name: 'Staff Guidelines QR', description: 'Staff guidelines and code of conduct', icon: '📜',
+  1892→    categoryId: 9, filenamePrefix: 'staff-guidelines-qr', subcategory: 'Internal Systems',
+  1893→    formFields: [
+  1894→      { name: 'guidelines_url', label: 'Guidelines URL', type: 'url', placeholder: 'https://restaurant.com/guidelines', required: true },
+  1895→    ],
+  1896→    encodeData: (d) => d.guidelines_url,
+  1897→  },
+  1898→{
+  1899→    id: 761, name: 'Cleaning Checklist QR', description: 'Daily cleaning and sanitization checklist', icon: '🧹',
+  1900→    categoryId: 9, filenamePrefix: 'cleaning-checklist-qr', subcategory: 'Internal Systems',
+  1901→    formFields: [
+  1902→      { name: 'checklist_url', label: 'Checklist URL', type: 'url', placeholder: 'https://restaurant.com/cleaning', required: true },
+  1903→      { name: 'area', label: 'Area', type: 'select', defaultValue: 'kitchen', options: [{ label: 'Kitchen', value: 'kitchen' }, { label: 'Dining Area', value: 'dining' }, { label: 'Restrooms', value: 'restrooms' }, { label: 'Exterior', value: 'exterior' }] },
+  1904→    ],
+  1905→    encodeData: (d) => ['Cleaning Checklist QR', (d.area ? 'Area: ' + d.area : ''), (d.checklist_url || '')].filter(Boolean).join(' | '),
+  1906→  },
+  1907→{
+  1908→    id: 762, name: 'Emergency Contact QR', description: 'Emergency contacts and procedures', icon: '🆘',
+  1909→    categoryId: 9, filenamePrefix: 'emergency-contact-qr', subcategory: 'Internal Systems',
+  1910→    formFields: [
+  1911→      { name: 'emergency_url', label: 'Emergency Info URL', type: 'url', placeholder: 'https://restaurant.com/emergency', required: true },
+  1912→      { name: 'contact_number', label: 'Emergency Number', type: 'tel' },
+  1913→    ],
+  1914→    encodeData: (d) => ['Emergency Contact QR', (d.contact_number ? 'Emergency Number: ' + d.contact_number : ''), (d.emergency_url || '')].filter(Boolean).join(' | '),
+  1915→  },
+  1916→
+  1917→{
+  1918→    id: 763, name: 'Inventory QR', description: 'Restaurant inventory management', icon: '📊',
+  1919→    categoryId: 9, filenamePrefix: 'inventory-qr', subcategory: 'Management',
+  1920→    formFields: [
+  1921→      { name: 'inventory_url', label: 'Inventory URL', type: 'url', placeholder: 'https://restaurant.com/inventory-mgmt', required: true },
+  1922→    ],
+  1923→    encodeData: (d) => d.inventory_url,
+  1924→  },
+  1925→{
+  1926→    id: 764, name: 'Supplier Management QR', description: 'Manage suppliers and purchase orders', icon: '🤝',
+  1927→    categoryId: 9, filenamePrefix: 'supplier-management-qr', subcategory: 'Management',
+  1928→    formFields: [
+  1929→      { name: 'supplier_url', label: 'Supplier Management URL', type: 'url', placeholder: 'https://restaurant.com/suppliers', required: true },
+  1930→    ],
+  1931→    encodeData: (d) => d.supplier_url,
+  1932→  },
+  1933→{
+  1934→    id: 765, name: 'Purchase Order QR', description: 'Create and track purchase orders', icon: '🛒',
+  1935→    categoryId: 9, filenamePrefix: 'purchase-order-qr', subcategory: 'Management',
+  1936→    formFields: [
+  1937→      { name: 'po_url', label: 'Purchase Order URL', type: 'url', placeholder: 'https://restaurant.com/purchase-orders', required: true },
+  1938→      { name: 'po_number', label: 'PO Number', type: 'text' },
+  1939→    ],
+  1940→    encodeData: (d) => ['Purchase Order QR', (d.po_number ? 'PO Number: ' + d.po_number : ''), (d.po_url || '')].filter(Boolean).join(' | '),
+  1941→  },
+  1942→{
+  1943→    id: 766, name: 'Expense QR', description: 'Track and manage restaurant expenses', icon: '💵',
+  1944→    categoryId: 9, filenamePrefix: 'expense-qr', subcategory: 'Management',
+  1945→    formFields: [
+  1946→      { name: 'expense_url', label: 'Expense Tracker URL', type: 'url', placeholder: 'https://restaurant.com/expenses', required: true },
+  1947→      { name: 'category', label: 'Expense Category', type: 'select', defaultValue: 'food_cost', options: [{ label: 'Food Cost', value: 'food_cost' }, { label: 'Labor', value: 'labor' }, { label: 'Utilities', value: 'utilities' }, { label: 'Rent', value: 'rent' }, { label: 'Other', value: 'other' }] },
+  1948→    ],
+  1949→    encodeData: (d) => ['Expense QR', (d.category ? 'Expense Category: ' + d.category : ''), (d.expense_url || '')].filter(Boolean).join(' | '),
+  1950→  },
+  1951→
+  1952→{
+  1953→    id: 767, name: 'Cloud Kitchen QR', description: 'Cloud kitchen hub management', icon: '☁️',
+  1954→    categoryId: 9, filenamePrefix: 'cloud-kitchen-qr', subcategory: 'Cloud Kitchen',
+  1955→    formFields: [
+  1956→      { name: 'hub_url', label: 'Cloud Kitchen URL', type: 'url', placeholder: 'https://cloudkitchen.com/hub', required: true },
+  1957→    ],
+  1958→    encodeData: (d) => d.hub_url,
+  1959→  },
+  1960→{
+  1961→    id: 768, name: 'Virtual Restaurant QR', description: 'Virtual restaurant brand link', icon: '👻',
+  1962→    categoryId: 9, filenamePrefix: 'virtual-restaurant-qr', subcategory: 'Cloud Kitchen',
+  1963→    formFields: [
+  1964→      { name: 'brand_url', label: 'Virtual Brand URL', type: 'url', placeholder: 'https://virtualrestaurant.com', required: true },
+  1965→      { name: 'brand_name', label: 'Brand Name', type: 'text' },
+  1966→    ],
+  1967→    encodeData: (d) => ['Virtual Restaurant QR', (d.brand_name ? 'Brand Name: ' + d.brand_name : ''), (d.brand_url || '')].filter(Boolean).join(' | '),
+  1968→  },
+  1969→{
+  1970→    id: 769, name: 'Delivery Brand QR', description: 'Delivery-only restaurant brand', icon: '🛵',
+  1971→    categoryId: 9, filenamePrefix: 'delivery-brand-qr', subcategory: 'Cloud Kitchen',
+  1972→    formFields: [
+  1973→      { name: 'brand_url', label: 'Delivery Brand URL', type: 'url', placeholder: 'https://deliverybrand.com', required: true },
+  1974→    ],
+  1975→    encodeData: (d) => d.brand_url,
+  1976→  },
+  1977→{
+  1978→    id: 770, name: 'Online Food Brand QR', description: 'Online food brand storefront', icon: '🌐',
+  1979→    categoryId: 9, filenamePrefix: 'online-food-brand-qr', subcategory: 'Cloud Kitchen',
+  1980→    formFields: [
+  1981→      { name: 'storefront_url', label: 'Storefront URL', type: 'url', placeholder: 'https://foodbrand.com/store', required: true },
+  1982→    ],
+  1983→    encodeData: (d) => d.storefront_url,
+  1984→  },
+  1985→
+  1986→{
+  1987→    id: 771, name: 'Swiggy QR', description: 'Order from Swiggy', icon: '🟠',
+  1988→    categoryId: 9, filenamePrefix: 'swiggy-qr', subcategory: 'Platforms',
+  1989→    formFields: [
+  1990→      { name: 'swiggy_url', label: 'Swiggy Restaurant URL', type: 'url', placeholder: 'https://swiggy.com/restaurants/...', required: true },
+  1991→    ],
+  1992→    encodeData: (d) => d.swiggy_url,
+  1993→  },
+  1994→{
+  1995→    id: 772, name: 'Zomato QR', description: 'Order from Zomato', icon: '🔴',
+  1996→    categoryId: 9, filenamePrefix: 'zomato-qr', subcategory: 'Platforms',
+  1997→    formFields: [
+  1998→      { name: 'zomato_url', label: 'Zomato Restaurant URL', type: 'url', placeholder: 'https://zomato.com/...', required: true },
+  1999→    ],
+  2000→    encodeData: (d) => d.zomato_url,
+
+[showing lines 1-2000 of 13761; use offset=2001 with limit to continue reading]

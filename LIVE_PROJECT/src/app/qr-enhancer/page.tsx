@@ -1,0 +1,46 @@
+/**
+ * QR Enhancer Route — /qr-enhancer
+ * ─────────────────────────────────────────────────────────────────────────────
+ * Server Component that exports unique SEO metadata for the QR Enhancer tool.
+ * Renders the shared AppPage shell with initialMode="converter" so the correct
+ * tool activates immediately on direct URL access.
+ */
+
+import type { Metadata } from 'next';
+import AppPage from '../page';
+
+export const metadata: Metadata = {
+  title: 'Free QR Code Enhancer — Fix Blurry Codes, Upscale to 8K | QREndlessPro',
+  description:
+    'Fix blurry QR codes, upscale to 4K/8K, increase error correction, add quiet zones. Print-ready export. 100% browser-based, free, no sign-up.',
+  keywords: [
+    'QR code enhancer',
+    'fix blurry QR code',
+    'upscale QR code',
+    'QR code quality',
+    'improve QR code',
+    'QR code repair',
+    'enhance QR code resolution',
+  ],
+  alternates: {
+    canonical: 'https://qrendless.pro/qr-enhancer',
+  },
+  openGraph: {
+    title: 'Free QR Code Enhancer — Fix Blurry Codes, Upscale to 8K | QREndlessPro',
+    description:
+      'Fix blurry QR codes, upscale to 4K/8K, increase error correction, add quiet zones. Free, no sign-up.',
+    url: 'https://qrendless.pro/qr-enhancer',
+    siteName: 'QREndlessPro',
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Free QR Code Enhancer — Fix Blurry Codes | QREndlessPro',
+    description:
+      'Fix blurry QR codes, upscale to 4K/8K. Print-ready export. Free, no sign-up.',
+  },
+};
+
+export default function QREnhancerPage() {
+  return <AppPage initialMode="converter" />;
+}

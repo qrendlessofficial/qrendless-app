@@ -1,0 +1,502 @@
+     1→  5600→          const borderX = logoBgX - options.logoBorderWidth;
+     2→  5601→          const borderY = logoBgY - options.logoBorderWidth;
+     3→  5602→          const borderSize = totalLogoSize + 2 * options.logoBorderWidth;
+     4→  5603→          switch (options.logoBgShape) {
+     5→  5604→            case 'circle':
+     6→  5605→              ctx.beginPath();
+     7→  5606→              ctx.arc(borderX + borderSize / 2, borderY + borderSize / 2, borderSize / 2, 0, Math.PI * 2);
+     8→  5607→              ctx.stroke();
+     9→  5608→              break;
+    10→  5609→            case 'hexagon':
+    11→  5610→              hexagonPath(ctx, borderX + borderSize / 2, borderY + borderSize / 2, borderSize / 2);
+    12→  5611→              ctx.stroke();
+    13→  5612→              break;
+    14→  5613→            case 'diamond':
+    15→  5614→              ctx.beginPath();
+    16→  5615→              ctx.moveTo(borderX + borderSize / 2, borderY);
+    17→  5616→              ctx.lineTo(borderX + borderSize, borderY + borderSize / 2);
+    18→  5617→              ctx.lineTo(borderX + borderSize / 2, borderY + borderSize);
+    19→  5618→              ctx.lineTo(borderX, borderY + borderSize / 2);
+    20→  5619→              ctx.closePath();
+    21→  5620→              ctx.stroke();
+    22→  5621→              break;
+    23→  5622→            case 'rounded':
+    24→  5623→              roundedRectPath(ctx, borderX, borderY, borderSize, borderSize, borderSize * 0.15);
+    25→  5624→              ctx.stroke();
+    26→  5625→              break;
+    27→  5626→            default:
+    28→  5627→              ctx.strokeRect(borderX, borderY, borderSize, borderSize);
+    29→  5628→          }
+    30→  5629→        }
+    31→  5630→
+    32→  5631→        // Logo opacity
+    33→  5632→        ctx.globalAlpha = options.logoOpacity;
+    34→  5633→
+    35→  5634→        // Draw logo image
+    36→  5635→        const imgX = logoCenterX - logoPxSize / 2;
+    37→  5636→        const imgY = logoCenterY - logoPxSize / 2;
+    38→  5637→
+    39→  5638→        if (options.logoRounded || options.logoBgShape === 'circle') {
+    40→  5639→          ctx.beginPath();
+    41→  5640→          roundedRectPath(ctx, imgX, imgY, logoPxSize, logoPxSize, 6);
+    42→  5641→          ctx.clip();
+    43→  5642→          ctx.drawImage(img, imgX, imgY, logoPxSize, logoPxSize);
+    44→  5643→        } else {
+    45→  5644→          ctx.drawImage(img, imgX, imgY, logoPxSize, logoPxSize);
+    46→  5645→        }
+    47→  5646→
+    48→  5647→        ctx.restore();
+    49→  5648→      } catch (logoErr) {
+    50→  5649→        console.warn('Logo rendering failed:', logoErr);
+    51→  5650→      }
+    52→  5651→    }
+    53→  5652→
+    54→  5653→    // ── 13. Return result ──
+    55→  5654→    const dataUrl = canvas.toDataURL('image/png', 1.0);
+    56→  5655→    return { success: true, dataUrl };
+    57→  5656→  } catch (err) {
+    58→  5657→    return {
+    59→  5658→      success: false,
+    60→  5659→      error: err instanceof Error ? err.message : 'Unknown error generating custom QR code',
+    61→  5660→    };
+    62→  5661→  }
+    63→  5662→}
+    64→  5663→
+    65→  5664→// ─── Style Templates (brand-inspired QR designs) ──────────────────────────────
+    66→  5665→//
+    67→  5666→// The user-provided source SVGs are preserved EXACTLY ("same to same, doesn't
+    68→  5667→// change") in a dedicated module: src/lib/template-raw-svgs.ts. Each raw SVG
+    69→  5668→// is the canonical source-of-truth for its matching preset below — the visual
+    70→  5669→// DNA (gradient stops & direction, dot shapes, finder/inner-eye shapes, embedded
+    71→  5670→// brand logo base64, text wordmark) is mirrored by the dynamic option preset
+    72→  5671→// returned from applyStyleTemplate() so the live QR engine reproduces the same
+    73→  5672→// look for ANY user URL, while template-raw-svgs.ts keeps the original design
+    74→  5673→// verbatim for reference / showcase / download-original.
+    75→  5674→//
+    76→  5675→// Template 1 — "Follow Grad": purple→orange linear gradient (top→bottom, matching
+    77→  5676→//   the source SVG's pattern-gradient vector x1=0% y1=0% x2=12% y2=100%),
+    78→  5677→//   capsule dots reproducing the source's connected-capsule module shapes,
+    79→  5678→//   rounded-square outer eyes + rounded inner eyes (same paths as the source
+    80→  5679→//   SVG's finder/inner-finder), white background, embedded Instagram-style
+    81→  5680→//   gradient camera logo preserved verbatim.
+    82→  5681→// Template 2 — "Linkus Blue": solid Facebook-blue, circular dots, rounded-square
+    83→  5682→//   eyes (finder ring in a slightly different blue), embedded Facebook "f" logo.
+    84→  5683→
+    85→  5684→// Logo data URLs copied verbatim from the user-provided SVG <image> elements.
+    86→  5685→// These are NOT modified — same-to-same with the source templates.
+    87→  5686→const FOLLOW_GRAD_LOGO_DATA_URL =
+    88→  5687→  'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1NTEuMDM0IDU1MS4wMzQiICB4bWxuczp2PSJodHRwczovL3ZlY3RhLmlvL25hbm8iPjxnIHRyYW5zZm9ybT0ibWF0cml4KC44MzAyMDggMCAwIC44NDYzNzkgNDYuNzgwNDc2IDQyLjMyNTE5MikiPjxsaW5lYXJHcmFkaWVudCBpZD0iQSIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiIHgxPSIyNzUuNTE3IiB5MT0iNTQ5LjQzIiB4Mj0iMjc1LjUxNyIgeTI9IjQuMjgiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2UwOWIzZCIvPjxzdG9wIG9mZnNldD0iLjMiIHN0b3AtY29sb3I9IiNjNzRjNGQiLz48c3RvcCBvZmZzZXQ9Ii42IiBzdG9wLWNvbG9yPSIjYzIxOTc1Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjNzAyNGM0Ii8+PC9saW5lYXJHcmFkaWVudD48cGF0aCBkPSJNMzg2Ljg3OCAwSDE2NC4xNTZDNzMuNjQgMCAwIDczLjY0IDAgMTY0LjE1NnYyMjIuNzIyYzAgOTAuNTE2IDczLjY0IDE2NC4xNTYgMTY0LjE1NiAxNjQuMTU2aDIyMi43MjJjOTAuNTE2IDAgMTY0LjE1Ni03My42NCAxNjQuMTU2LTE2NC4xNTZWMTY0LjE1NkM1NTEuMDMzIDczLjY0IDQ3Ny4zOTMgMCAzODYuODc4IDB6TTQ5NS42IDM4Ni44NzhjMCA2MC4wNDUtNDguNjc3IDEwOC43MjItMTA4LjcyMiAxMDguNzIySDE2NC4xNTZjLTYwLjA0NSAwLTEwOC43MjItNDguNjc3LTEwOC43MjItMTA4LjcyMlYxNjQuMTU2YzAtNjAuMDQ2IDQ4LjY3Ny0xMDguNzIyIDEwOC43MjItMTA4LjcyMmgyMjIuNzIyYzYwLjA0NSAwIDEwOC43MjIgNDguNjc2IDEwOC43MjIgMTA4LjcyMnYyMjIuNzIyeiIgZmlsbD0idXJsKCNBKSIvPjxwYXRoIGQ9Ik0yNzUuNTE3IDEzM0MxOTYuOTMzIDEzMyAxMzMgMTk2LjkzMyAxMzMgMjc1LjUxNnM2My45MzMgMTQyLjUxNyAxNDIuNTE3IDE0Mi41MTdTNDE4LjAzNCAzNTQuMSA0MTguMDM0IDI3NS41MTYgMzU0LjEwMSAxMzMgMjc1LjUxNyAxMzN6bTAgMjI5LjZjLTQ4LjA5NSAwLTg3LjA4My0zOC45ODgtODcuMDgzLTg3LjA4M3MzOC45ODktODcuMDgzIDg3LjA4My04Ny4wODMgODcuMDgzIDM4Ljk4OCA4Ny4wODMgODcuMDgzLTM4Ljk4OSA4Ny4wODMtODcuMDgzIDg3LjA4M3oiIGZpbGw9InVybCgjQSkiLz48bGluZWFyR3JhZGllbnQgaWQ9IkIiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIiB4MT0iNDE4LjMxIiB5MT0iNTQ5LjQzIiB4Mj0iNDE4LjMxIiB5Mj0iNC4yOCI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZTA5YjNkIi8+PHN0b3Agb2Zmc2V0PSIuMyIgc3RvcC1jb2xvcj0iI2M3NGM0ZCIvPjxzdG9wIG9mZnNldD0iLjYiIHN0b3AtY29sb3I9IiNjMjE5NzUiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM3MDI0YzQiLz48L2xpbmVhckdyYWRpZW50PjxjaXJjbGUgY3g9IjQxOC4zMSIgY3k9IjEzNC4wNyIgcj0iMzQuMTUiIGZpbGw9InVybCgjQikiLz48L2c+PC9zdmc+';
+    89→  5688→
+    90→  5689→const LINKUS_BLUE_LOGO_DATA_URL =
+    91→  5690→  'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGhlaWdodD0iNDAwIiB3aWR0aD0iNDAwIiB2aWV3Qm94PSItMjA0LjggLTM0MS4zMzMgNTkxLjY0NCAxMDI0IiAgeG1sbnM6dj0iaHR0cHM6Ly92ZWN0YS5pby9uYW5vIj48cGF0aCBkPSJNNTM5LjM0OSAxNzEuNDFjMC0yNDYuNDY5LTE5OS44MDItNDQ2LjI3MS00NDYuMjcxLTQ0Ni4yNzFTLTM1My4xOTMtNzUuMDU5LTM1My4xOTMgMTcxLjQxYzAgMjIyLjc0NiAxNjMuMTk1IDQwNy4zNzEgMzc2LjU0MSA0NDAuODVWMzAwLjQxSC04OS45NjN2LTEyOUgyMy4zNDhWNzMuMDkxYzAtMTExLjg0NyA2Ni42MjUtMTczLjYyNyAxNjguNTYzLTE3My42MjcgNDguODI2IDAgOTkuODk3IDguNzE2IDk5Ljg5NyA4LjcxNlYxOC4wMDRoLTU2LjI3NGMtNTUuNDM4IDAtNzIuNzI2IDM0LjQwMS03Mi43MjYgNjkuNjkzdjgzLjcxM2gxMjMuNzctMTkuNzg2IDEyOUgxNjIuODA4djMxMS44NWMyMTMuMzQ3LTMzLjQ3OSAzNzYuNTQxLTIxOC4xMDMgMzc2LjU0MS00NDAuODUiIGZpbGw9IiMxODc3ZjIiLz48L3N2Zz4=';
+    92→  5691→
+    93→  5692→export function applyStyleTemplate(template: StyleTemplate): Partial<CustomQROptions> {
+    94→  5693→  switch (template) {
+    95→  5694→    // Template 1 — "Follow Grad": purple→orange linear gradient (same as the
+    96→  5695→    // source SVG's pattern-gradient #9220a6 → #d67e44), capsule dots matching
+    97→  5696→    // the rounded-pill data modules, rounded-square outer eyes + rounded inner
+    98→  5697→    // eyes (same shapes as the source SVG's finder paths), white background,
+    99→  5698→    // and the embedded Instagram-style gradient camera logo preserved verbatim.
+   100→  5699→    case 'follow-grad':
+   101→  5700→      return {
+   102→  5701→        dotStyle: 'capsule', finderStyle: 'rounded-square', finderInnerStyle: 'rounded',
+   103→  5702→        fgGradientEnabled: true, fgGradientType: 'linear',
+   104→  5703→        // SVG gradient vector is x1=0% y1=0% x2=12% y2=100% = top→bottom (slight
+   105→  5704→        // rightward tilt). In this engine angle 90 = top→bottom (purple top, orange
+   106→  5705→        // bottom) — exact match to the source SVG's pattern-gradient direction.
+   107→  5706→        fgGradientStartColor: '#9220a6', fgGradientEndColor: '#d67e44', fgGradientAngle: 90,
+   108→  5707→        fgGradientMidColor: null,
+   109→  5708→        bgGradientEnabled: false, backgroundColor: '#ffffff', foregroundColor: '#9220a6',
+   110→  5709→        dotColorEnabled: false, finderColorEnabled: false, innerEyeColorEnabled: false,
+   111→  5710→        finderGradientEnabled: false,
+   112→  5711→        frameEnabled: false, shadowEnabled: false, glowEnabled: false,
+   113→  5712→        embossEnabled: false, noiseEnabled: false, bgPattern: 'none',
+   114→  5713→        logoEnabled: true,
+   115→  5714→        logoDataUrl: FOLLOW_GRAD_LOGO_DATA_URL,
+   116→  5715→        logoSize: 22, logoPadding: 6, logoBgColor: '#ffffff',
+   117→  5716→        logoRounded: true, logoBgShape: 'circle',
+   118→  5717→        logoBorderEnabled: false, logoBorderColor: '#ffffff', logoBorderWidth: 4,
+   119→  5718→        logoOpacity: 1, logoShadowEnabled: false,
+   120→  5719→      };
+   121→  5720→
+   122→  5721→    // Template 2 — "Linkus Blue": solid Facebook-blue (#1977f2) circular dots,
+   123→  5722→    // rounded-square outer eyes ringed in #0866ff (the source SVG uses two
+   124→  5723→    // blues — #0866ff for the finder outline and #1977f2 for the data dots —
+   125→  5724→    // reproduced here via the separate finder-color feature), rounded inner
+   126→  5725→    // eyes, white background, and the embedded Facebook "f" logo preserved
+   127→  5726→    // verbatim.
+   128→  5727→    case 'linkus-blue':
+   129→  5728→      return {
+   130→  5729→        dotStyle: 'dot', finderStyle: 'rounded-square', finderInnerStyle: 'rounded',
+   131→  5730→        fgGradientEnabled: false, foregroundColor: '#1977f2', backgroundColor: '#ffffff',
+   132→  5731→        dotColorEnabled: false,
+   133→  5732→        finderColorEnabled: true, finderColor: '#0866ff',
+   134→  5733→        innerEyeColorEnabled: true, innerEyeColor: '#0866ff',
+   135→  5734→        finderGradientEnabled: false,
+   136→  5735→        bgGradientEnabled: false,
+   137→  5736→        frameEnabled: false, shadowEnabled: false, glowEnabled: false,
+   138→  5737→        embossEnabled: false, noiseEnabled: false, bgPattern: 'none',
+   139→  5738→        logoEnabled: true,
+   140→  5739→        logoDataUrl: LINKUS_BLUE_LOGO_DATA_URL,
+   141→  5740→        logoSize: 22, logoPadding: 6, logoBgColor: '#ffffff',
+   142→  5741→        logoRounded: true, logoBgShape: 'circle',
+   143→  5742→        logoBorderEnabled: false, logoBorderColor: '#ffffff', logoBorderWidth: 4,
+   144→  5743→        logoOpacity: 1, logoShadowEnabled: false,
+   145→  5744→      };
+   146→  5745→
+   147→  5746→    default:
+   148→  5747→      return {};
+   149→  5748→  }
+   150→  5749→}
+   151→  5750→
+   152→  5751→// ─── Download PNG ──────────────────────────────────────────────────────────────
+   153→  5752→
+   154→  5753→export async function downloadCustomPNG(
+   155→  5754→  options: CustomQROptions & { filename: string }
+   156→  5755→): Promise<void> {
+   157→  5756→  const { filename, ...qrOptions } = options;
+   158→  5757→  const result = await generateCustomQR(qrOptions);
+   159→  5758→
+   160→  5759→  if (!result.success || !result.dataUrl) {
+   161→  5760→    throw new Error(result.error ?? 'Failed to generate QR code for download');
+   162→  5761→  }
+   163→  5762→
+   164→  5763→  const safeName = filename
+   165→  5764→    .replace(/[^a-zA-Z0-9._-]/g, '_')
+   166→  5765→    .replace(/_+/g, '_')
+   167→  5766→    .replace(/^_|_$/g, '');
+   168→  5767→
+   169→  5768→  const link = document.createElement('a');
+   170→  5769→  link.href = result.dataUrl;
+   171→  5770→  link.download = safeName.endsWith('.png') ? safeName : `${safeName}.png`;
+   172→  5771→  link.style.display = 'none';
+   173→  5772→  document.body.appendChild(link);
+   174→  5773→  link.click();
+   175→  5774→
+   176→  5775→  requestAnimationFrame(() => {
+   177→  5776→    setTimeout(() => {
+   178→  5777→      try { document.body.removeChild(link); } catch { /* already removed */ }
+   179→  5778→    }, 100);
+   180→  5779→  });
+   181→  5780→}
+   182→  5781→
+   183→  5782→// ─── Copy to Clipboard ────────────────────────────────────────────────────────
+   184→  5783→
+   185→  5784→export async function copyCustomToClipboard(
+   186→  5785→  options: CustomQROptions
+   187→  5786→): Promise<boolean> {
+   188→  5787→  try {
+   189→  5788→    if (typeof ClipboardItem === 'undefined') return false;
+   190→  5789→    if (!navigator.clipboard?.write) return false;
+   191→  5790→
+   192→  5791→    const result = await generateCustomQR(options);
+   193→  5792→    if (!result.success || !result.dataUrl) return false;
+   194→  5793→
+   195→  5794→    const response = await fetch(result.dataUrl);
+   196→  5795→    const blob = await response.blob();
+   197→  5796→
+   198→  5797→    await navigator.clipboard.write([
+   199→  5798→      new ClipboardItem({ 'image/png': blob }),
+   200→  5799→    ]);
+   201→  5800→
+   202→  5801→    return true;
+   203→  5802→  } catch {
+   204→  5803→    return false;
+   205→  5804→  }
+   206→  5805→}
+   207→  5806→
+   208→  5807→// ═══════════════════════════════════════════════════════════════════════════════
+   209→  5808→// SVG EXPORT
+   210→  5809→// ═══════════════════════════════════════════════════════════════════════════════
+   211→  5810→
+   212→  5811→/**
+   213→  5812→ * Generate a valid SVG string for the custom QR code.
+   214→  5813→ * Produces SVG that opens correctly in Illustrator/Figma with proper
+   215→  5814→ * shape-rendering, gradients, filters, and embedded logo.
+   216→  5815→ */
+   217→  5816→export function generateCustomSVG(options: CustomQROptions): string {
+   218→  5817→  const eccLevel = options.logoEnabled ? 'H' : options.errorCorrectionLevel;
+   219→  5818→  const qrObj = QRCode.create(options.data, { errorCorrectionLevel: eccLevel });
+   220→  5819→  const moduleCount = qrObj.modules.size;
+   221→  5820→
+   222→  5821→  const quietZone = options.qrMargin ?? QUIET_ZONE_MODULES;
+   223→  5822→  const totalModules = moduleCount + 2 * quietZone;
+   224→  5823→  const moduleSize = options.size / totalModules;
+   225→  5824→
+   226→  5825→  let layout: FrameLayout;
+   227→  5826→  const isSvgFrame = options.frameEnabled && isSvgTemplateFrame(options.frameStyle);
+   228→  5827→  if (options.frameEnabled && !isSvgFrame) {
+   229→  5828→    layout = computeFrameLayout(options.size, options);
+   230→  5829→  } else {
+   231→  5830→    // When a drop shadow is enabled (and no frame), expand the canvas so the
+   232→  5831→    // shadow has room to render around the QR area (mirrors the Canvas fix).
+   233→  5832→    const shadowPad = options.shadowEnabled
+   234→  5833→      ? Math.min(Math.ceil(options.shadowBlur + Math.max(Math.abs(options.shadowOffsetX), Math.abs(options.shadowOffsetY))), Math.floor(options.size * 0.15))
+   235→  5834→      : 0;
+   236→  5835→    layout = {
+   237→  5836→      canvasWidth: options.size + 2 * shadowPad,
+   238→  5837→      canvasHeight: options.size + 2 * shadowPad,
+   239→  5838→      qrX: shadowPad, qrY: shadowPad,
+   240→  5839→      qrSize: options.size,
+   241→  5840→      textAreaHeight: 0,
+   242→  5841→    };
+   243→  5842→  }
+   244→  5843→
+   245→  5844→  const W = layout.canvasWidth;
+   246→  5845→  const H = layout.canvasHeight;
+   247→  5846→  const parts: string[] = [];
+   248→  5847→
+   249→  5848→  // ── SVG Header ──
+   250→  5849→  parts.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">`);
+   251→  5850→
+   252→  5851→  // ── Defs: gradients, filters ──
+   253→  5852→  parts.push('<defs>');
+   254→  5853→
+   255→  5854→  // Foreground gradient
+   256→  5855→  if (options.fgGradientEnabled) {
+   257→  5856→    const gradId = 'fgGrad';
+   258→  5857→    if (options.fgGradientType === 'linear') {
+   259→  5858→      const c = angleToGradientCoords(options.fgGradientAngle, layout.qrX, layout.qrY, layout.qrSize, layout.qrSize);
+   260→  5859→      parts.push(`<linearGradient id="${gradId}" x1="${c.x0}" y1="${c.y0}" x2="${c.x1}" y2="${c.y1}" gradientUnits="userSpaceOnUse">`);
+   261→  5860→    } else {
+   262→  5861→      const cx = layout.qrX + layout.qrSize / 2;
+   263→  5862→      const cy = layout.qrY + layout.qrSize / 2;
+   264→  5863→      const r = Math.max(layout.qrSize, layout.qrSize) / 2;
+   265→  5864→      parts.push(`<radialGradient id="${gradId}" cx="${cx}" cy="${cy}" r="${r}" gradientUnits="userSpaceOnUse">`);
+   266→  5865→    }
+   267→  5866→    parts.push(`<stop offset="0%" stop-color="${options.fgGradientStartColor}"/>`);
+   268→  5867→    if (options.fgGradientMidColor) {
+   269→  5868→      parts.push(`<stop offset="50%" stop-color="${options.fgGradientMidColor}"/>`);
+   270→  5869→    }
+   271→  5870→    parts.push(`<stop offset="100%" stop-color="${options.fgGradientEndColor}"/>`);
+   272→  5871→    parts.push(options.fgGradientType === 'linear' ? '</linearGradient>' : '</radialGradient>');
+   273→  5872→  }
+   274→  5873→
+   275→  5874→  // Finder (eye) gradient — separate from the foreground dots gradient
+   276→  5875→  if (options.finderGradientEnabled) {
+   277→  5876→    const gradId = 'finderGrad';
+   278→  5877→    const fType = options.finderGradientType ?? 'linear';
+   279→  5878→    if (fType === 'linear') {
+   280→  5879→      const c = angleToGradientCoords(options.finderGradientAngle ?? 135, layout.qrX, layout.qrY, layout.qrSize, layout.qrSize);
+   281→  5880→      parts.push(`<linearGradient id="${gradId}" x1="${c.x0}" y1="${c.y0}" x2="${c.x1}" y2="${c.y1}" gradientUnits="userSpaceOnUse">`);
+   282→  5881→    } else {
+   283→  5882→      const cx = layout.qrX + layout.qrSize / 2;
+   284→  5883→      const cy = layout.qrY + layout.qrSize / 2;
+   285→  5884→      const r = Math.max(layout.qrSize, layout.qrSize) / 2;
+   286→  5885→      parts.push(`<radialGradient id="${gradId}" cx="${cx}" cy="${cy}" r="${r}" gradientUnits="userSpaceOnUse">`);
+   287→  5886→    }
+   288→  5887→    parts.push(`<stop offset="0%" stop-color="${options.finderGradientStartColor ?? '#4f46e5'}"/>`);
+   289→  5888→    if (options.finderGradientMidColor) {
+   290→  5889→      parts.push(`<stop offset="50%" stop-color="${options.finderGradientMidColor}"/>`);
+   291→  5890→    }
+   292→  5891→    parts.push(`<stop offset="100%" stop-color="${options.finderGradientEndColor ?? '#7c3aed'}"/>`);
+   293→  5892→    parts.push(fType === 'linear' ? '</linearGradient>' : '</radialGradient>');
+   294→  5893→  }
+   295→  5894→
+   296→  5895→  // Background gradient
+   297→  5896→  if (options.bgGradientEnabled) {
+   298→  5897→    const bgGradId = 'bgGrad';
+   299→  5898→    if (options.bgGradientType === 'linear') {
+   300→  5899→      parts.push(`<linearGradient id="${bgGradId}" x1="0" y1="0" x2="${W}" y2="${H}" gradientUnits="userSpaceOnUse">`);
+   301→  5900→    } else {
+   302→  5901→      const cx = W / 2;
+   303→  5902→      const cy = H / 2;
+   304→  5903→      const r = Math.max(W, H) / 2;
+   305→  5904→      parts.push(`<radialGradient id="${bgGradId}" cx="${cx}" cy="${cy}" r="${r}" gradientUnits="userSpaceOnUse">`);
+   306→  5905→    }
+   307→  5906→    parts.push(`<stop offset="0%" stop-color="${options.bgGradientStartColor}"/>`);
+   308→  5907→    parts.push(`<stop offset="100%" stop-color="${options.bgGradientEndColor}"/>`);
+   309→  5908→    if (options.bgGradientType === 'linear') {
+   310→  5909→      parts.push('</linearGradient>');
+   311→  5910→    } else {
+   312→  5911→      parts.push('</radialGradient>');
+   313→  5912→    }
+   314→  5913→  }
+   315→  5914→
+   316→  5915→  // Shadow filter
+   317→  5916→  if (options.shadowEnabled) {
+   318→  5917→    // SVG flood-color doesn't accept rgba() — split alpha out into flood-opacity.
+   319→  5918→    const rgbaMatch = options.shadowColor.match(/^rgba?\(([^)]+)\)$/i);
+   320→  5919→    let floodColor = options.shadowColor;
+   321→  5920→    let floodOpacity = '1';
+   322→  5921→    if (rgbaMatch) {
+   323→  5922→      const parts_ = rgbaMatch[1].split(',').map((s) => s.trim());
+   324→  5923→      const r = parts_[0], g = parts_[1], b = parts_[2];
+   325→  5924→      const a = parts_[3] !== undefined ? parseFloat(parts_[3]) : 1;
+   326→  5925→      floodColor = `rgb(${r}, ${g}, ${b})`;
+   327→  5926→      floodOpacity = String(a);
+   328→  5927→    }
+   329→  5928→    parts.push(`<filter id="shadow" x="-50%" y="-50%" width="200%" height="200%">`);
+   330→  5929→    parts.push(`<feDropShadow dx="${options.shadowOffsetX}" dy="${options.shadowOffsetY}" stdDeviation="${options.shadowBlur}" flood-color="${floodColor}" flood-opacity="${floodOpacity}"/>`);
+   331→  5930→    parts.push('</filter>');
+   332→  5931→  }
+   333→  5932→
+   334→  5933→  // Glow filter
+   335→  5934→  if (options.glowEnabled) {
+   336→  5935→    parts.push(`<filter id="glow" x="-50%" y="-50%" width="200%" height="200%">`);
+   337→  5936→    parts.push(`<feGaussianBlur stdDeviation="${options.glowSpread}" result="blur"/>`);
+   338→  5937→    parts.push(`<feFlood flood-color="${options.glowColor}" flood-opacity="0.6" result="color"/>`);
+   339→  5938→    parts.push(`<feComposite in="color" in2="blur" operator="in" result="glowColor"/>`);
+   340→  5939→    parts.push('<feMerge><feMergeNode in="glowColor"/><feMergeNode in="SourceGraphic"/></feMerge>');
+   341→  5940→    parts.push('</filter>');
+   342→  5941→  }
+   343→  5942→
+   344→  5943→  parts.push('</defs>');
+   345→  5944→
+   346→  5945→  // ── Background ──
+   347→  5946→  if (options.bgGradientEnabled) {
+   348→  5947→    parts.push(`<rect width="${W}" height="${H}" fill="url(#bgGrad)"/>`);
+   349→  5948→  } else {
+   350→  5949→    parts.push(`<rect width="${W}" height="${H}" fill="${options.backgroundColor}"/>`);
+   351→  5950→  }
+   352→  5951→
+   353→  5952→  // ── Frame (simplified) ──
+   354→  5953→  // Skip old Canvas-style frame drawing for SVG template frames
+   355→  5954→  if (options.frameEnabled && !isSvgFrame) {
+   356→  5955→    const pad = options.framePadding;
+   357→  5956→    const bw = options.frameBorderWidth;
+   358→  5957→    const cr = options.frameCornerRadius;
+   359→  5958→    // SVG frame representation for 16 new frame styles
+   360→  5959→    const standardFrameStyles = ['bottom-frame', 'bubble-frame', 'bottom-tooltip', 'basic-frame', 'video-frame', 'letter-frame', 'script-frame', 'arrow-frame', 'scratch-frame', 'bottom-header'];
+   361→  5960→    const wideFrameStyles = ['takeaway-01', 'takeaway-02'];
+   362→  5961→    const tallFrameStyles = ['shopping-bag', 'gift-frame', 'coffee-frame', 'chef-frame'];
+   363→  5962→    // ── NEW border-shape frames (8 styles) ──
+   364→  5963→    const borderShapeStyles = ['border-circle', 'border-wavy', 'border-flat-top', 'border-flat-bottom', 'border-flat-left', 'border-flat-right', 'border-flat-tb', 'border-flat-lr'];
+   365→  5964→
+   366→  5965→    if (standardFrameStyles.includes(options.frameStyle)) {
+   367→  5966→      // Standard rounded rect frame
+   368→  5967→      parts.push(`<rect x="0" y="0" width="${W}" height="${H}" rx="${cr}" fill="${options.frameColor}"/>`);
+   369→  5968→      parts.push(`<rect x="${bw}" y="${bw}" width="${W - 2 * bw}" height="${H - 2 * bw - (options.frameText ? 40 : 0)}" rx="${Math.max(cr - bw, 0)}" fill="${options.backgroundColor}"/>`);
+   370→  5969→    } else if (borderShapeStyles.includes(options.frameStyle)) {
+   371→  5970→      // Border-shape frames: drawn as outline shapes around QR area
+   372→  5971→      const qrAreaW = W;
+   373→  5972→      const qrAreaH = H - (options.frameText ? 40 : 0);
+   374→  5973→      const cx = qrAreaW / 2;
+   375→  5974→      const cy = qrAreaH / 2;
+   376→  5975→      if (options.frameStyle === 'border-circle') {
+   377→  5976→        const radius = Math.min(qrAreaW, qrAreaH) / 2 - bw / 2;
+   378→  5977→        parts.push(`<circle cx="${cx}" cy="${cy}" r="${radius}" fill="${options.backgroundColor}" stroke="${options.frameColor}" stroke-width="${bw}"/>`);
+   379→  5978→      } else if (options.frameStyle === 'border-wavy') {
+   380→  5979→        // Wavy border — approximated as rounded rect with high corner radius
+   381→  5980→        parts.push(`<rect x="${bw / 2}" y="${bw / 2}" width="${qrAreaW - bw}" height="${qrAreaH - bw}" rx="${Math.min(qrAreaW, qrAreaH) * 0.1}" fill="${options.backgroundColor}" stroke="${options.frameColor}" stroke-width="${bw}"/>`);
+   382→  5981→      } else if (options.frameStyle === 'border-flat-top') {
+   383→  5982→        parts.push(`<rect x="${bw / 2}" y="${bw / 2}" width="${qrAreaW - bw}" height="${qrAreaH - bw}" rx="0 0 ${Math.min(qrAreaW, qrAreaH) * 0.18} ${Math.min(qrAreaW, qrAreaH) * 0.18}" fill="${options.backgroundColor}" stroke="${options.frameColor}" stroke-width="${bw}"/>`);
+   384→  5983→      } else if (options.frameStyle === 'border-flat-bottom') {
+   385→  5984→        parts.push(`<rect x="${bw / 2}" y="${bw / 2}" width="${qrAreaW - bw}" height="${qrAreaH - bw}" rx="${Math.min(qrAreaW, qrAreaH) * 0.18} ${Math.min(qrAreaW, qrAreaH) * 0.18} 0 0" fill="${options.backgroundColor}" stroke="${options.frameColor}" stroke-width="${bw}"/>`);
+   386→  5985→      } else if (options.frameStyle === 'border-flat-left') {
+   387→  5986→        parts.push(`<rect x="${bw / 2}" y="${bw / 2}" width="${qrAreaW - bw}" height="${qrAreaH - bw}" rx="0 ${Math.min(qrAreaW, qrAreaH) * 0.18} ${Math.min(qrAreaW, qrAreaH) * 0.18} 0" fill="${options.backgroundColor}" stroke="${options.frameColor}" stroke-width="${bw}"/>`);
+   388→  5987→      } else if (options.frameStyle === 'border-flat-right') {
+   389→  5988→        parts.push(`<rect x="${bw / 2}" y="${bw / 2}" width="${qrAreaW - bw}" height="${qrAreaH - bw}" rx="${Math.min(qrAreaW, qrAreaH) * 0.18} 0 0 ${Math.min(qrAreaW, qrAreaH) * 0.18}" fill="${options.backgroundColor}" stroke="${options.frameColor}" stroke-width="${bw}"/>`);
+   390→  5989→      } else if (options.frameStyle === 'border-flat-tb' || options.frameStyle === 'border-flat-lr') {
+   391→  5990→        // Stadium / pill: fully rounded corners
+   392→  5991→        const r = Math.min(qrAreaW, qrAreaH) / 2;
+   393→  5992→        parts.push(`<rect x="${bw / 2}" y="${bw / 2}" width="${qrAreaW - bw}" height="${qrAreaH - bw}" rx="${r}" fill="${options.backgroundColor}" stroke="${options.frameColor}" stroke-width="${bw}"/>`);
+   394→  5993→      }
+   395→  5994→    } else if (wideFrameStyles.includes(options.frameStyle)) {
+   396→  5995→      // Wide frames (extra space on left for cup/scooter)
+   397→  5996→      const extraLeft = options.frameStyle === 'takeaway-01' ? 45 : 80;
+   398→  5997→      parts.push(`<rect x="0" y="0" width="${W}" height="${H}" rx="${cr}" fill="${options.frameColor}"/>`);
+   399→  5998→      parts.push(`<rect x="${extraLeft + bw}" y="${bw}" width="${W - extraLeft - 2 * bw}" height="${H - 2 * bw - (options.frameText ? 40 : 0)}" rx="${Math.max(cr - bw, 0)}" fill="${options.backgroundColor}"/>`);
+   400→  5999→    } else if (tallFrameStyles.includes(options.frameStyle)) {
+   401→  6000→      // Tall frames (extra space on top for handles/bow/hat/steam)
+   402→  6001→      let extraTop = 0;
+   403→  6002→      let extraLeft = 0;
+   404→  6003→      let extraBottom = 0;
+   405→  6004→      if (options.frameStyle === 'shopping-bag') extraTop = 35;
+   406→  6005→      else if (options.frameStyle === 'gift-frame') { extraTop = 40; extraLeft = 5; }
+   407→  6006→      else if (options.frameStyle === 'coffee-frame') { extraTop = 25; extraBottom = 20; }
+   408→  6007→      else if (options.frameStyle === 'chef-frame') extraTop = 55;
+   409→  6008→      parts.push(`<rect x="0" y="0" width="${W}" height="${H}" rx="${cr}" fill="${options.frameColor}"/>`);
+   410→  6009→      parts.push(`<rect x="${extraLeft + bw}" y="${extraTop + bw}" width="${W - extraLeft * 2 - 2 * bw}" height="${H - extraTop - extraBottom - 2 * bw - (options.frameText ? 40 : 0)}" rx="${Math.max(cr - bw, 0)}" fill="${options.backgroundColor}"/>`);
+   411→  6010→    } else {
+   412→  6011→      parts.push(`<rect x="0" y="0" width="${W}" height="${H}" fill="${options.frameColor}"/>`);
+   413→  6012→      parts.push(`<rect x="${bw}" y="${bw}" width="${W - 2 * bw}" height="${H - 2 * bw}" fill="${options.backgroundColor}"/>`);
+   414→  6013→    }
+   415→  6014→    if (options.frameText) {
+   416→  6015→      const fontSize = 14;
+   417→  6016→      const textY = layout.qrY + layout.qrSize + pad + 18;
+   418→  6017→      parts.push(`<text x="${W / 2}" y="${textY}" text-anchor="middle" font-size="${fontSize}" font-weight="bold" fill="${options.frameTextColor}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif">${escapeXml(options.frameText)}</text>`);
+   419→  6018→    }
+   420→  6019→  }
+   421→  6020→
+   422→  6021→  // ── QR background area ──
+   423→  6022→  // Always render the QR background rect. When a drop shadow is enabled we
+   424→  6023→  // apply the SVG shadow filter to this rect so the shadow is actually visible
+   425→  6024→  // (previously the filter was defined but never referenced, so the SVG shadow
+   426→  6025→  // was a no-op).
+   427→  6026→  {
+   428→  6027→    const shadowAttr = options.shadowEnabled ? ' filter="url(#shadow)"' : '';
+   429→  6028→    parts.push(`<rect x="${layout.qrX}" y="${layout.qrY}" width="${layout.qrSize}" height="${layout.qrSize}" fill="${options.backgroundColor}"${shadowAttr}/>`);
+   430→  6029→  }
+   431→  6030→
+   432→  6031→  // Determine fill
+   433→  6032→  const fgFill = options.fgGradientEnabled ? 'url(#fgGrad)' : options.foregroundColor;
+   434→  6033→
+   435→  6034→  // Finder (eye) fill — separate from data dots. Priority:
+   436→  6035→  //   finder gradient > finder solid color > foreground fill.
+   437→  6036→  const finderFill = options.finderGradientEnabled
+   438→  6037→    ? 'url(#finderGrad)'
+   439→  6038→    : (options.finderColorEnabled ? (options.finderColor ?? options.foregroundColor) : fgFill);
+   440→  6039→
+   441→  6040→  // Inner eye fill — separate from the outer eye ring. Defaults to finderFill.
+   442→  6041→  const innerEyeFill = options.innerEyeColorEnabled
+   443→  6042→    ? (options.innerEyeColor ?? (typeof finderFill === 'string' ? finderFill : options.foregroundColor))
+   444→  6043→    : finderFill;
+   445→  6044→
+   446→  6045→  // Dot fill — separate solid color for data dots. When a foreground gradient
+   447→  6046→  // is active it takes priority (gradients need a url() ref). Otherwise the
+   448→  6047→  // dot color overrides the foreground solid color.
+   449→  6048→  const dotFill = (!options.fgGradientEnabled && options.dotColorEnabled)
+   450→  6049→    ? (options.dotColor ?? options.foregroundColor)
+   451→  6050→    : fgFill;
+   452→  6051→
+   453→  6052→  const qrOffsetX = layout.qrX + quietZone * moduleSize;
+   454→  6053→  const qrOffsetY = layout.qrY + quietZone * moduleSize;
+   455→  6054→
+   456→  6055→  // ── Data modules group (crispEdges for data dots) ──
+   457→  6056→  parts.push(`<g shape-rendering="crispEdges">`);
+   458→  6057→
+   459→  6058→  const gap = moduleSize * options.dotGapSize - moduleSize * 0.03;
+   460→  6059→  const s = (moduleSize - gap) * options.dotSizeRatio;
+   461→  6060→  const o = (moduleSize - s) / 2;
+   462→  6061→
+   463→  6062→  for (let row = 0; row < moduleCount; row++) {
+   464→  6063→    for (let col = 0; col < moduleCount; col++) {
+   465→  6064→      if (getFinderRegion(row, col, moduleCount) !== null) continue;
+   466→  6065→      if (qrObj.modules.get(row, col) !== 1) continue;
+   467→  6066→
+   468→  6067→      const x = qrOffsetX + col * moduleSize;
+   469→  6068→      const y = qrOffsetY + row * moduleSize;
+   470→  6069→
+   471→  6070→      parts.push(svgDot(options.dotStyle, x, y, moduleSize, s, o, dotFill, options.dotCornerRadius));
+   472→  6071→    }
+   473→  6072→  }
+   474→  6073→
+   475→  6074→  parts.push('</g>');
+   476→  6075→
+   477→  6076→  // ── Finder patterns group (geometricPrecision for smooth curves) ──
+   478→  6077→  parts.push(`<g shape-rendering="geometricPrecision">`);
+   479→  6078→
+   480→  6079→  const finderPositions = [
+   481→  6080→    { x: qrOffsetX, y: qrOffsetY },
+   482→  6081→    { x: qrOffsetX + (moduleCount - FINDER_SIZE) * moduleSize, y: qrOffsetY },
+   483→  6082→    { x: qrOffsetX, y: qrOffsetY + (moduleCount - FINDER_SIZE) * moduleSize },
+   484→  6083→  ];
+   485→  6084→
+   486→  6085→  for (const pos of finderPositions) {
+   487→  6086→    // Apply Finder Scale: scale the finder around its own center.
+   488→  6087→    // When scaled DOWN (<1), fill the original 7×7 area with bgColor first to
+   489→  6088→    // erase underlying matrix modules. When scaled UP (>1), the finder grows.
+   490→  6089→    const fScale = options.finderScale && options.finderScale > 0 ? options.finderScale : 1;
+   491→  6090→    const fSize = FINDER_SIZE * moduleSize;
+   492→  6091→    if (fScale < 1) {
+   493→  6092→      parts.push(`<rect x="${pos.x}" y="${pos.y}" width="${fSize}" height="${fSize}" fill="${options.backgroundColor}"/>`);
+   494→  6093→    }
+   495→  6094→    if (fScale !== 1) {
+   496→  6095→      const cx = pos.x + fSize / 2;
+   497→  6096→      const cy = pos.y + fSize / 2;
+   498→  6097→      parts.push(`<g transform="translate(${cx} ${cy}) scale(${fScale}) translate(${-cx} ${-cy})">`);
+   499→  6098→    }
+   500→  6099→    parts.push(svgFinderPattern(options.finderStyle, options.finderInnerStyle, pos.x, pos.y, moduleSize, finderFill, options.backgroundColor, innerEyeFill));
+   501→
+   502→[showing lines 5600-6099 of 9405; use offset=6100 with limit to continue reading]

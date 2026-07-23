@@ -1,0 +1,252 @@
+     1→     1→/home/z/my-project/src/workers/zxing-worker.ts:2: * QREndless — Multi-Engine Scanner Worker (v12 — Truly Instant)
+     2→     2→/home/z/my-project/src/workers/enhance-worker.ts:2: * QREndless — Enhance Worker (OffscreenCanvas)
+     3→     3→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:5:import { BulkQREndlessApp } from '@/components/qr/BulkQREndlessApp';
+     4→     4→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:281:          text: 'Yes, QREndlessPro supports UPI payment QR codes in bulk. Import vendor details via CSV, and generate unique UPI QR codes for each vendor or product. Compatible with all major UPI apps including Google Pay, PhonePe, and Paytm.',
+     5→     5→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:314:    name: 'QREndlessPro Bulk QR Code Generator',
+     6→     6→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:354:    description: 'Step-by-step guide to generating up to 5,000 QR codes at once using QREndlessPro — free, browser-based, no sign-up required.',
+     7→     7→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1080:        description="Join 8,700+ professionals who generate bulk QR codes with QREndlessPro every month."
+     8→     8→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1161:        title="QREndlessPro vs. Manual vs. Competitors"
+     9→     9→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1162:        description="See why thousands choose QREndlessPro for bulk QR code generation. Every feature is free — no premium tiers, no hidden costs."
+    10→    10→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1172:                  <span className="text-xs uppercase tracking-wider">QREndlessPro</span>
+    11→    11→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1651:      a: 'Yes, QREndlessPro supports UPI payment QR codes in bulk. Import vendor details via CSV, and generate unique UPI QR codes for each vendor or product. Compatible with all major UPI apps including Google Pay, PhonePe, and Paytm.',
+    12→    12→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1745:          QREndlessPro · 100% Browser-Based Bulk QR Generation · No Server Processing · Your Data Never Leaves Your Device
+    13→    13→/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1774:        <BulkQREndlessApp />
+    14→    14→/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:269:    name: 'QREndlessPro QR Code Customizer',
+    15→    15→/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1391:          QREndlessPro · 100% Browser-Based QR Customization · No Server Processing · Your Data Never Leaves Your Device
+    16→    16→/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:521:      document.title = 'QREndlessPro';
+    17→    17→/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:639:    doc.text(`QR #${index + 1} | QREndlessPro | ${new Date().toLocaleString()}`, pageWidth / 2, pageHeight - 10, { align: 'center' });
+    18→    18→/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:700:    doc.text(`QREndlessPro Bulk | ${contents.length} QR Codes | ${new Date().toLocaleDateString()}`, pageWidth / 2, pageHeight - 8, { align: 'center' });
+    19→    19→/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:720:    epsLines.push(`%%Title: QR Code ${index + 1} - QREndlessPro`);
+    20→    20→/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:721:    epsLines.push(`%%Creator: QREndlessPro`);
+    21→    21→/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:995:      if (typeof document !== 'undefined') document.title = 'QREndlessPro';
+    22→    22→/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:1011:      if (typeof document !== 'undefined') document.title = 'QREndlessPro';
+    23→    23→/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:1250:        document.title = 'QREndlessPro';
+    24→    24→/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:1798:        document.title = 'QREndlessPro';
+    25→    25→/home/z/my-project/src/components/qr/BulkScanner.tsx:4: * QREndless — Enterprise Bulk Scanner (v5 - Destructive Engineering Hardened)
+    26→    26→/home/z/my-project/src/components/qr/QREndlessApp.tsx:48:  displayName: 'QREndlessPro' as const,
+    27→    27→/home/z/my-project/src/components/qr/QREndlessApp.tsx:501:              console.warn('[QREndlessApp] sessionStorage write failed:', error);
+    28→    28→/home/z/my-project/src/components/qr/QREndlessApp.tsx:506:          console.warn('[QREndlessApp] session serialization failed:', error);
+    29→    29→/home/z/my-project/src/components/qr/QREndlessApp.tsx:556:      console.warn('[QREndlessApp] session restore failed:', error);
+    30→    30→/home/z/my-project/src/components/qr/QREndlessApp.tsx:624:        console.warn('[QREndlessApp] QR preview generation failed:', error);
+    31→    31→/home/z/my-project/src/components/qr/QREndlessApp.tsx:639:export function QREndlessApp() {
+    32→    32→/home/z/my-project/src/components/qr/QREndlessApp.tsx:673:export default QREndlessApp;
+    33→    33→/home/z/my-project/src/components/qr/DownloadPanel.tsx:477:      lines.push('%%Title: QR Code - QREndlessPro');
+    34→    34→/home/z/my-project/src/components/qr/DownloadPanel.tsx:478:      lines.push('%%Creator: QREndlessPro');
+    35→    35→/home/z/my-project/src/components/qr/DownloadPanel.tsx:1020:  // The useLiveQRRegeneration hook (in QREndlessApp) watches encodedContent,
+    36→    36→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:297:    name: 'QREndlessPro QR Code & Barcode Scanner',
+    37→    37→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1122:            From warehouses to hospitals, see how professionals use QREndlessPro scanner to decode barcodes faster and safer.
+    38→    38→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1499:          QREndlessPro · 100% Browser-Based Scanning · No Server Processing · Your Data Never Leaves Your Device
+    39→    39→/home/z/my-project/src/components/qr/CustomizeQRApp.tsx:287:            QREndlessPro · Premium QR Customization
+    40→    40→/home/z/my-project/src/components/qr/BulkQREndlessApp.tsx:43:  displayName: 'QREndlessPro' as const,
+    41→    41→/home/z/my-project/src/components/qr/BulkQREndlessApp.tsx:582:export function BulkQREndlessApp() {
+    42→    42→/home/z/my-project/src/components/qr/BulkQREndlessApp.tsx:628:export default BulkQREndlessApp;
+    43→    43→/home/z/my-project/src/components/qr/ScannerApp.tsx:4: * QREndless — Scanner App (v7 — Complete Rewrite)
+    44→    44→/home/z/my-project/src/components/qr/ScannerApp.tsx:905:              `[QREndless Camera] ${droppedFrameCountRef.current} frames skipped — worker pool queue depth: ${getScannerPool().queueDepth}, busy: ${getScannerPool().busyCount}/${getScannerPool().workerCount}`
+    45→    45→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:61:    const title = 'Free QR Code & Barcode Decoder — Read All Types Free & Unlimited | QREndlessPro';
+    46→    46→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:112:    setMeta('property', 'og:site_name', 'QREndlessPro');
+    47→    47→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:116:    setMeta('property', 'og:image:alt', 'QREndlessPro QR Code Decoder — Convert Any Barcode to 9 Code Formats');
+    48→    48→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:124:    setMeta('name', 'twitter:image:alt', 'QREndlessPro QR Code Decoder — Convert Any Barcode to 9 Code Formats');
+    49→    49→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:197:          text: 'QREndlessPro converts decoded QR code content into 9 code formats: Raw (decoded text as-is), JSON (structured data with parsed fields), SVG (re-generated QR as SVG), HTML (web-ready HTML with embedded QR image), Base64 (data URL), CSS (background-image with QR), Markdown (with QR image link), Python (ready-to-run script), and JavaScript (ready-to-run code).',
+    50→    50→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:205:          text: 'Upload a QR code image and select the Python format from the code format selector. QREndlessPro generates a complete, ready-to-run Python script with the decoded content, auto-detected type, and deep parsing for vCard, WiFi, and URL data. The script includes proper string escaping for quotes, newlines, and special characters.',
+    51→    51→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:213:          text: 'Upload a QR code image and select the JavaScript format. QREndlessPro generates a ready-to-run JavaScript file with the decoded content, type detection, and deep parsing for structured data types like vCard, WiFi, and URLs. URL sanitization blocks dangerous protocols like javascript: and data: for security.',
+    52→    52→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:277:          text: 'Upload a QR code image and select the HTML format. QREndlessPro generates a complete HTML document with the decoded content and an embedded QR code image using a Base64 data URL. For URL-type content, it includes a safe clickable link. All text is escaped with escapeHtml() to prevent XSS.',
+    53→    53→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:301:          text: 'Upload a QR code image and select the Markdown format. QREndlessPro generates a Markdown snippet with an embedded QR code image link and a blockquote showing the content type, barcode format, and decoded text. This is perfect for documenting QR code contents in README files or wikis.',
+    54→    54→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:317:          text: 'Upload a QR code image and select the CSS format. QREndlessPro generates a CSS class with a background-image property set to the Base64 data URL of the re-generated QR code. Copy the CSS and apply the class to any HTML element to display the QR code as a background image.',
+    55→    55→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:351:    name: 'QREndlessPro QR Code Decoder & Barcode to Code Converter',
+    56→    56→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:479:    description: '9 code formats available when decoding QR codes and barcodes with QREndlessPro.',
+    57→    57→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:494:  // 7. Organization Schema — helps Google attribute content to QREndless brand
+    58→    58→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:498:    name: 'QREndlessPro',
+    59→    59→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:500:    description: 'QREndlessPro — Free browser-based QR code tools: generator, scanner, decoder, enhancer, customizer, bulk generator, and password protector. No sign-up required.',
+    60→    60→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:515:      name: 'QREndlessPro QR Code Decoder',
+    61→    61→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:528:      name: 'QREndlessPro',
+    62→    62→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:530:    reviewBody: 'The QREndlessPro QR Code Decoder is the best free online tool for converting QR codes and barcodes to code. It supports 9 code formats including Python, JavaScript, and JSON with deep vCard, WiFi, and URL parsing. Security features like XSS protection and zero data uploads make it the safest decoder available.',
+    63→    63→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:581:    { id: 'why-choose', label: 'Why QREndlessPro' },
+    64→    64→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1215:        badge="Why QREndlessPro"
+    65→    65→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1217:        description="See how QREndlessPro compares to other decoders. Every feature is free and unlimited — no catch."
+    66→    66→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1236:            <span className="text-xs sm:text-sm font-bold text-primary dark:text-foreground">QREndlessPro</span>
+    67→    67→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1691:          QREndlessPro · 100% Free · No Sign Up · Your Data Stays on Your Device
+    68→    68→/home/z/my-project/src/components/qr/PremiumHomePage.tsx:498:            badge="Why QREndlessPro"
+    69→    69→/home/z/my-project/src/components/qr/PremiumHomePage.tsx:752:                QREndlessPro lets you create all of these QR code types and 1,400+ more — completely free, right in your browser. No sign-up needed, no watermarks, and no data ever leaves your device.
+    70→    70→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:296:    name: 'QREndlessPro QR Code Enhancer',
+    71→    71→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:926:            From print shops to factories, see how professionals use QREndlessPro enhancer to fix, upscale, and export QR codes faster.
+    72→    72→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:1250:          QREndlessPro · 100% Browser-Based Enhancement · No Server Processing · Your Data Never Leaves Your Device
+    73→    73→/home/z/my-project/src/components/qr/DecoderApp.tsx:4: * QREndless - Universal Barcode to Code Decoder (v2 - WASM Powered)
+    74→    74→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:5:import { QREndlessApp } from '@/components/qr/QREndlessApp';
+    75→    75→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:313:    name: 'QREndlessPro QR Code Generator',
+    76→    76→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1466:          QREndlessPro · 100% Browser-Based QR Generation · No Server Processing · Your Data Never Leaves Your Device
+    77→    77→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1495:        <QREndlessApp />
+    78→    78→/home/z/my-project/src/components/qr/LegalPageDialog.tsx:85:                    © {new Date().getFullYear()} QREndlessPro by Digital Tools Inc. All rights reserved.
+    79→    79→/home/z/my-project/src/components/shared/PremiumFooter.tsx:4: * QREndless — Premium AdSense-Approval Footer
+    80→    80→/home/z/my-project/src/components/shared/PremiumFooter.tsx:123:                    QREndlessPro
+    81→    81→/home/z/my-project/src/components/shared/PremiumFooter.tsx:330:              &copy; {new Date().getFullYear()} QREndlessPro. All rights reserved. Free, open-source QR code toolkit. 100% browser-based.
+    82→    82→/home/z/my-project/src/components/shared/QRErrorBoundary.tsx:4: * QREndless — Shared QR Error Boundary
+    83→    83→/home/z/my-project/src/components/shared/QRErrorBoundary.tsx:7: * Previously copy-pasted in QREndlessApp, CustomizeQRApp,
+    84→    84→/home/z/my-project/src/components/shared/QRErrorBoundary.tsx:8: * BulkQREndlessApp with identical code (~50 lines each).
+    85→    85→/home/z/my-project/src/components/shared/QRErrorBoundary.tsx:26:  /** Log prefix for debugging — e.g., '[QREndless ErrorBoundary]' */
+    86→    86→/home/z/my-project/src/components/shared/QRErrorBoundary.tsx:48:    logger.error(this.props.logPrefix ?? '[QREndless ErrorBoundary]', error, errorInfo);
+    87→    87→/home/z/my-project/src/components/shared/PWAInstallBanner.tsx:6: * A small, fixed-bottom banner that invites the user to install QREndless as
+    88→    88→/home/z/my-project/src/components/shared/PWAInstallBanner.tsx:135:      aria-label="Install QREndlessPro app"
+    89→    89→/home/z/my-project/src/components/shared/PWAInstallBanner.tsx:146:            Install QREndlessPro
+    90→    90→/home/z/my-project/src/components/shared/LegalContent.tsx:52:        <p>Welcome to QREndlessPro (&quot;we,&quot; &quot;our,&quot; or &quot;us&quot;). We are committed to protecting your privacy. This Privacy Policy explains how we handle information when you use our website and services at QREndlessPro (the &quot;Service&quot;).</p>
+    91→    91→/home/z/my-project/src/components/shared/LegalContent.tsx:57:        <p>QREndlessPro is a 100% browser-based application. All QR code generation, customization, scanning, and processing happens entirely within your web browser. We do <strong className="text-foreground">not</strong> collect, store, transmit, or process any of your data on our servers.</p>
+    92→    92→/home/z/my-project/src/components/shared/LegalContent.tsx:166:        <p>By accessing and using QREndlessPro (the &quot;Service&quot;), you agree to be bound by these Terms of Service. If you do not agree with any part of these terms, please do not use the Service.</p>
+    93→    93→/home/z/my-project/src/components/shared/LegalContent.tsx:171:        <p>QREndlessPro is a free, browser-based QR code generation platform that allows users to create, customize, scan, and manage QR codes entirely within their web browser. The Service supports 1,469+ QR code types across multiple categories including URL, WiFi, Payment, vCard, and many more.</p>
+    94→    94→/home/z/my-project/src/components/shared/LegalContent.tsx:176:        <p>QREndlessPro is completely free to use. There are no hidden charges, premium tiers, or subscription requirements. All features are available to all users at no cost.</p>
+    95→    95→/home/z/my-project/src/components/shared/LegalContent.tsx:194:        <p>QR codes you generate using our Service belong to you. You retain full ownership and rights to all QR codes you create. QREndlessPro does not claim any ownership over your generated QR codes or the data they contain.</p>
+    96→    96→/home/z/my-project/src/components/shared/LegalContent.tsx:195:        <p className="mt-2">The QREndlessPro name, logo, website design, and source code are protected by intellectual property laws and belong to QREndlessPro.</p>
+    97→    97→/home/z/my-project/src/components/shared/LegalContent.tsx:211:        <p>In no event shall QREndlessPro be liable for any indirect, incidental, special, consequential, or punitive damages arising out of your use of the Service. This includes, but is not limited to, damages for loss of profits, data, or other intangible losses.</p>
+    98→    98→/home/z/my-project/src/components/shared/LegalContent.tsx:254:        <p>QREndlessPro is a free, open-platform QR code generation tool designed for individuals, businesses, and developers who need a reliable, privacy-respecting way to create QR codes.</p>
+    99→    99→/home/z/my-project/src/components/shared/LegalContent.tsx:296:        <p>We built QREndlessPro with a privacy-first architecture. Unlike other QR code generators that process data on their servers, our entire application runs in your browser. We literally cannot see your data — and that&apos;s by design.</p>
+   100→   100→/home/z/my-project/src/components/shared/LegalContent.tsx:346:            <p className="text-foreground font-semibold text-sm">Is QREndlessPro really free?</p>
+   101→   101→/home/z/my-project/src/components/shared/LegalContent.tsx:368:        <p>QREndlessPro<br />Digital Tools Inc.<br />Email: hello@qrendless.pro<br />Web: qrendless.pro</p>
+   102→   102→/home/z/my-project/src/components/shared/LegalContent.tsx:381:        <p>The information and tools provided by QREndlessPro are for general informational and utility purposes only. While we strive to provide accurate and functional QR code generation services, we make no representations or warranties of any kind, express or implied, about the completeness, accuracy, reliability, or suitability of the Service.</p>
+   103→   103→/home/z/my-project/src/components/shared/LegalContent.tsx:399:        <p>Users are solely responsible for the content encoded in QR codes generated using our Service. QREndlessPro does not endorse, verify, or take responsibility for any content encoded in QR codes. Users must ensure their QR codes comply with applicable laws and do not contain harmful, misleading, or illegal content.</p>
+   104→   104→/home/z/my-project/src/components/shared/LegalContent.tsx:425:        <p>To the fullest extent permitted by law, QREndlessPro shall not be liable for any direct, indirect, incidental, special, consequential, or punitive damages arising from your use of the Service, including but not limited to:</p>
+   105→   105→/home/z/my-project/src/components/shared/LegalContent.tsx:454:        <p>QREndlessPro respects the intellectual property rights of others and expects its users to do the same. We take copyright infringement seriously and will respond to notices of alleged copyright infringement that comply with the Digital Millennium Copyright Act (&quot;DMCA&quot;).</p>
+   106→   106→/home/z/my-project/src/components/shared/LegalContent.tsx:475:          <p className="text-sm">QREndlessPro — Digital Tools Inc.</p>
+   107→   107→/home/z/my-project/src/components/shared/LegalContent.tsx:498:        <p>QREndlessPro does not store, host, or distribute QR codes or their content. Since all QR code generation happens in the user&apos;s browser, we have no access to or control over the content users encode. Users are solely responsible for ensuring their use of the Service does not infringe on any copyright.</p>
+   108→   108→/home/z/my-project/src/components/shared/LegalContent.tsx:521:        <p>QREndlessPro has a minimal cookie footprint. We believe in privacy by design.</p>
+   109→   109→/home/z/my-project/src/components/qr/QualityConverterApp.tsx:4: * QREndless — QR Quality Converter / Enhancer (v9 — Infinite Scale)
+   110→   110→/home/z/my-project/src/components/qr/QualityConverterApp.tsx:964:          title: 'QREndlessPro - Batch QR Codes',
+   111→   111→/home/z/my-project/src/components/qr/QualityConverterApp.tsx:966:          author: 'QREndlessPro',
+   112→   112→/home/z/my-project/src/components/qr/QualityConverterApp.tsx:967:          creator: 'QREndlessPro',
+   113→   113→/home/z/my-project/src/components/qr/QualityConverterApp.tsx:1001:            const footerText = `QR ${idx + 1}/${doneItems.length} — ${di.fileName} | QREndlessPro | ${new Date().toLocaleString()}`;
+   114→   114→/home/z/my-project/src/components/blog/BlogArticlePage.tsx:4: * QREndless — Blog Article Page Component
+   115→   115→/home/z/my-project/src/components/blog/BlogPage.tsx:4: * QREndless — Blog Page Component
+   116→   116→/home/z/my-project/src/app/bulk-qr/page.tsx:13:  title: 'Free Bulk QR Code Generator — Print-Ready Grids & Labels | QREndlessPro',
+   117→   117→/home/z/my-project/src/app/bulk-qr/page.tsx:30:    title: 'Free Bulk QR Code Generator — Print-Ready Grids & Labels | QREndlessPro',
+   118→   118→/home/z/my-project/src/app/bulk-qr/page.tsx:34:    siteName: 'QREndlessPro',
+   119→   119→/home/z/my-project/src/app/bulk-qr/page.tsx:39:    title: 'Free Bulk QR Code Generator | QREndlessPro',
+   120→   120→/home/z/my-project/src/app/page.tsx:291:              QREndlessPro
+   121→   121→/home/z/my-project/src/app/page.tsx:515:              QREndlessPro
+   122→   122→/home/z/my-project/src/app/page.tsx:820:    title: 'Free QR Code Generator, Scanner & Decoder — All-in-One Toolkit | QREndlessPro',
+   123→   123→/home/z/my-project/src/app/page.tsx:822:    keywords: 'free QR code generator, QR code scanner, QR code decoder, barcode scanner, QR code maker, QREndlessPro',
+   124→   124→/home/z/my-project/src/app/page.tsx:825:    title: 'Free QR Code Generator — 1,469+ Types, No Watermarks | QREndlessPro',
+   125→   125→/home/z/my-project/src/app/page.tsx:830:    title: 'Free Bulk QR Code Generator — Print-Ready Grids & Labels | QREndlessPro',
+   126→   126→/home/z/my-project/src/app/page.tsx:835:    title: 'Free QR Code Customizer — Colors, Logos, Gradients & Frames | QREndlessPro',
+   127→   127→/home/z/my-project/src/app/page.tsx:840:    title: 'Free QR Code & Barcode Scanner — 13+ Formats, Camera & Bulk | QREndlessPro',
+   128→   128→/home/z/my-project/src/app/page.tsx:845:    title: 'Free QR Code Enhancer — Fix Blurry Codes, Upscale to 8K | QREndlessPro',
+   129→   129→/home/z/my-project/src/app/page.tsx:850:    title: 'Free QR Code & Barcode Decoder — Read All Types Free & Unlimited | QREndlessPro',
+   130→   130→/home/z/my-project/src/app/qr-customize/page.tsx:13:  title: 'Free QR Code Customizer — Colors, Logos, Gradients & Frames | QREndlessPro',
+   131→   131→/home/z/my-project/src/app/qr-customize/page.tsx:30:    title: 'Free QR Code Customizer — Colors, Logos, Gradients & Frames | QREndlessPro',
+   132→   132→/home/z/my-project/src/app/qr-customize/page.tsx:34:    siteName: 'QREndlessPro',
+   133→   133→/home/z/my-project/src/app/qr-customize/page.tsx:39:    title: 'Free QR Code Customizer | QREndlessPro',
+   134→   134→/home/z/my-project/src/app/qr-enhancer/page.tsx:13:  title: 'Free QR Code Enhancer — Fix Blurry Codes, Upscale to 8K | QREndlessPro',
+   135→   135→/home/z/my-project/src/app/qr-enhancer/page.tsx:29:    title: 'Free QR Code Enhancer — Fix Blurry Codes, Upscale to 8K | QREndlessPro',
+   136→   136→/home/z/my-project/src/app/qr-enhancer/page.tsx:33:    siteName: 'QREndlessPro',
+   137→   137→/home/z/my-project/src/app/qr-enhancer/page.tsx:38:    title: 'Free QR Code Enhancer — Fix Blurry Codes | QREndlessPro',
+   138→   138→/home/z/my-project/src/app/sitemap.ts:2: * QREndless — Dynamic Sitemap Generator
+   139→   139→/home/z/my-project/src/app/about/page.tsx:24:              © {new Date().getFullYear()} QREndless by Digital Tools Inc. All rights reserved.
+   140→   140→/home/z/my-project/src/app/blog/page.tsx:12:  title: 'Blog & Resources — QR Code Guides, Tutorials & Best Practices | QREndless',
+   141→   141→/home/z/my-project/src/app/blog/page.tsx:28:    title: 'Blog & Resources — QR Code Guides & Tutorials | QREndless',
+   142→   142→/home/z/my-project/src/app/blog/page.tsx:32:    siteName: 'QREndless',
+   143→   143→/home/z/my-project/src/app/blog/page.tsx:37:    title: 'Blog & Resources | QREndless',
+   144→   144→/home/z/my-project/src/app/blog/[slug]/page.tsx:30:    return { title: 'Article Not Found | QREndless' };
+   145→   145→/home/z/my-project/src/app/blog/[slug]/page.tsx:34:    title: `${post.title} | QREndless Blog`,
+   146→   146→/home/z/my-project/src/app/blog/[slug]/page.tsx:45:      title: `${post.title} | QREndless Blog`,
+   147→   147→/home/z/my-project/src/app/blog/[slug]/page.tsx:48:      siteName: 'QREndless',
+   148→   148→/home/z/my-project/src/app/privacy/page.tsx:27:                © {new Date().getFullYear()} QREndless by Digital Tools Inc. All rights reserved.
+   149→   149→/home/z/my-project/src/app/terms/page.tsx:27:                © {new Date().getFullYear()} QREndless by Digital Tools Inc. All rights reserved.
+   150→   150→/home/z/my-project/src/app/disclaimer/page.tsx:27:                © {new Date().getFullYear()} QREndless by Digital Tools Inc. All rights reserved.
+   151→   151→/home/z/my-project/src/app/dmca/page.tsx:27:                © {new Date().getFullYear()} QREndless by Digital Tools Inc. All rights reserved.
+   152→   152→/home/z/my-project/src/app/contact/page.tsx:25:              © {new Date().getFullYear()} QREndless by Digital Tools Inc. All rights reserved.
+   153→   153→/home/z/my-project/src/app/layout.tsx:23:  title: "Free QR Code Generator, Scanner & Toolkit | QREndlessPro",
+   154→   154→/home/z/my-project/src/app/layout.tsx:66:    "QREndlessPro",
+   155→   155→/home/z/my-project/src/app/layout.tsx:95:  authors: [{ name: "QREndlessPro" }],
+   156→   156→/home/z/my-project/src/app/layout.tsx:124:    title: "Free QR Code Generator, Scanner & Toolkit | QREndlessPro",
+   157→   157→/home/z/my-project/src/app/layout.tsx:128:    siteName: "QREndlessPro",
+   158→   158→/home/z/my-project/src/app/layout.tsx:135:        alt: "Free Bulk QR Code Generator — Print-Ready Grids & Labels | QREndlessPro",
+   159→   159→/home/z/my-project/src/app/layout.tsx:141:    title: "Free QR Code Generator & Toolkit — QREndlessPro",
+   160→   160→/home/z/my-project/src/app/layout.tsx:172:        <meta name="application-name" content="QREndlessPro" />
+   161→   161→/home/z/my-project/src/app/layout.tsx:175:        <meta name="apple-mobile-web-app-title" content="QREndlessPro" />
+   162→   162→/home/z/my-project/src/app/layout.tsx:194:              name: "QREndlessPro Bulk QR Generator",
+   163→   163→/home/z/my-project/src/app/layout.tsx:238:              name: "QREndlessPro QR Generator",
+   164→   164→/home/z/my-project/src/app/layout.tsx:270:              name: "QREndlessPro QR Code Enhancer",
+   165→   165→/home/z/my-project/src/app/layout.tsx:296:              name: "QREndlessPro QR Code Decoder",
+   166→   166→/home/z/my-project/src/app/layout.tsx:337:              name: "QREndlessPro",
+   167→   167→/home/z/my-project/src/app/layout.tsx:364:                    text: "A QR code (Quick Response code) is a two-dimensional barcode that stores data — URLs, text, WiFi credentials, contact info (vCard), payment details (UPI), and more. When scanned with a smartphone camera or QR reader app, it instantly opens the encoded information. QREndlessPro supports 1,469+ QR code types across 38 categories.",
+   168→   168→/home/z/my-project/src/app/layout.tsx:369:                  name: "Is QREndlessPro free?",
+   169→   169→/home/z/my-project/src/app/layout.tsx:372:                    text: "Yes, QREndlessPro is 100% free forever. There are no sign-ups, no subscriptions, no watermarks, and no hidden fees. All 8 tools (Generator, Scanner, Enhancer, Decoder, Customizer, Bulk Generator, Encrypt, and more) work entirely in your browser — your data never leaves your device.",
+   170→   170→/home/z/my-project/src/app/layout.tsx:377:                  name: "What formats does QREndlessPro support?",
+   171→   171→/home/z/my-project/src/app/layout.tsx:380:                    text: "QREndlessPro supports 7 export formats: PNG, SVG, PDF, EPS, JPEG, WebP, and Base64. QR codes can be generated in any size from 100px to 4096px, with custom colors, logos, and error correction levels (L, M, Q, H). Bulk QR codes can be exported as print-ready Grid PDFs or ZIP archives.",
+   172→   172→/home/z/my-project/src/app/api/route.ts:7:    name: "QREndless API",
+   173→   173→/home/z/my-project/src/components/shared/DesignJsonButtons.tsx:205:          description: `This design was saved with ${vInfo} of QREndlessPro. Some settings may not restore correctly.`,
+   174→   174→/home/z/my-project/src/components/shared/OfflineBanner.tsx:101:          You are offline — but QREndlessPro continues to work fully. Your design is safe.
+   175→   175→/home/z/my-project/src/app/api/scan/route.ts:2: * QREndless - QR Code Scanner API Route (v4 - Edge-Compatible)
+   176→   176→/home/z/my-project/src/components/shared/UploadJsonButton.tsx:164:          description: `This design was saved with ${vInfo} of QREndless. Some settings may not restore correctly.`,
+   177→   177→/home/z/my-project/src/app/cookies/page.tsx:27:                © {new Date().getFullYear()} QREndless by Digital Tools Inc. All rights reserved.
+   178→   178→/home/z/my-project/src/app/qr-scanner/page.tsx:13:  title: 'Free QR Code & Barcode Scanner — 13+ Formats, Camera & Bulk | QREndlessPro',
+   179→   179→/home/z/my-project/src/app/qr-scanner/page.tsx:29:    title: 'Free QR Code & Barcode Scanner — 13+ Formats | QREndlessPro',
+   180→   180→/home/z/my-project/src/app/qr-scanner/page.tsx:33:    siteName: 'QREndlessPro',
+   181→   181→/home/z/my-project/src/app/qr-scanner/page.tsx:38:    title: 'Free QR Code & Barcode Scanner | QREndlessPro',
+   182→   182→/home/z/my-project/src/app/qr-decoder/page.tsx:13:  title: 'Free QR Code & Barcode Decoder — Read All Types Free & Unlimited | QREndlessPro',
+   183→   183→/home/z/my-project/src/app/qr-decoder/page.tsx:46:    title: 'Free QR Code & Barcode Decoder — Read All Types Free & Unlimited | QREndlessPro',
+   184→   184→/home/z/my-project/src/app/qr-decoder/page.tsx:50:    siteName: 'QREndlessPro',
+   185→   185→/home/z/my-project/src/app/qr-generator/page.tsx:13:  title: 'Free QR Code Generator — 1,469+ Types, No Watermarks | QREndlessPro',
+   186→   186→/home/z/my-project/src/app/qr-generator/page.tsx:30:    title: 'Free QR Code Generator — 1,469+ Types, No Watermarks | QREndlessPro',
+   187→   187→/home/z/my-project/src/app/qr-generator/page.tsx:34:    siteName: 'QREndlessPro',
+   188→   188→/home/z/my-project/src/app/qr-generator/page.tsx:39:    title: 'Free QR Code Generator — 1,469+ Types | QREndlessPro',
+   189→   189→/home/z/my-project/src/lib/qr-validation.ts:2: * QREndless - Shared QR Validation Utilities
+   190→   190→/home/z/my-project/src/lib/design-file.ts:2: * Design File (JSON) Save/Load — QREndless Customize QR
+   191→   191→/home/z/my-project/src/lib/design-file.ts:200:    app: 'QREndless',
+   192→   192→/home/z/my-project/src/lib/design-file.ts:375:        reject(new Error('This file is not valid JSON. Please pick a QREndless design file (.json).'));
+   193→   193→/home/z/my-project/src/lib/decoder-store.ts:2: * QREndless - QR Decoder Store (v2 - Universal Barcode + Deep Code Generation)
+   194→   194→/home/z/my-project/src/lib/qr-generator.ts:2: * QREndless - QR Code Generation & Export Utilities
+   195→   195→/home/z/my-project/src/lib/qr-generator.ts:606:      title: 'QR Code - QREndless',
+   196→   196→/home/z/my-project/src/lib/qr-generator.ts:608:      author: 'QREndless',
+   197→   197→/home/z/my-project/src/lib/qr-generator.ts:609:      creator: 'QREndless',
+   198→   198→/home/z/my-project/src/lib/qr-generator.ts:657:    const footerText = `Generated by QREndless | ${new Date().toLocaleString()}`;
+   199→   199→/home/z/my-project/src/lib/qr-generator.ts:744:    lines.push(`%%Title: QR Code - QREndless`);
+   200→   200→/home/z/my-project/src/lib/qr-generator.ts:745:    lines.push(`%%Creator: QREndless`);
+   201→   201→/home/z/my-project/src/lib/qr-generator.ts:864:  lines.push(`%%Title: QR Code - QREndless`);
+   202→   202→/home/z/my-project/src/lib/qr-generator.ts:865:  lines.push(`%%Creator: QREndless`);
+   203→   203→/home/z/my-project/src/lib/qr-generator.ts:1180:  <title>QR Code - QREndless</title>
+   204→   204→/home/z/my-project/src/lib/qr-generator.ts:1218:  <div class="footer">Generated by QREndless | ${new Date().toLocaleString()}</div>
+   205→   205→/home/z/my-project/src/lib/qr-categories.ts:2: * QREndless - QR Category & Type Definitions (Lightweight)
+   206→   206→/home/z/my-project/src/lib/enhance-utils.ts:2: * QREndless — Enhance Utils (Pure Functions)
+   207→   207→/home/z/my-project/src/lib/converter-store.ts:2: * QREndless — Hardened Converter Store (v10 — Bulletproof)
+   208→   208→/home/z/my-project/src/lib/qr-custom-renderer.ts:2: * QREndless - Premium QR Code Custom Renderer
+   209→   209→/home/z/my-project/src/lib/qr-custom-renderer.ts:6001:      logger.warn('[QREndless] canvas.toDataURL threw on first attempt; retrying after 100ms.', e);
+   210→   210→/home/z/my-project/src/lib/qr-custom-renderer.ts:9104:        '[QREndless] Print bleed may not have been applied correctly: ' +
+   211→   211→/home/z/my-project/src/lib/qr-custom-renderer.ts:9117:            '[QREndless] Print bleed may not have been applied correctly: ' +
+   212→   212→/home/z/my-project/src/lib/qr-custom-renderer.ts:9448:    logger.info(`[QREndless] font unavailable, using fallback: ${fontName}`);
+   213→   213→/home/z/my-project/src/lib/qr-custom-renderer.ts:9752:%%Creator: QREndless
+   214→   214→/home/z/my-project/src/lib/customize-store.ts:2: * QREndless - Customize QR Store
+   215→   215→/home/z/my-project/src/lib/qr-frame-templates.ts:2: * QREndless - SVG Frame Template System
+   216→   216→/home/z/my-project/src/lib/secure-utils.ts:2: * QREndless — Shared Security Utilities
+   217→   217→/home/z/my-project/src/lib/shared-types.ts:2: * QREndless — Shared Types
+   218→   218→/home/z/my-project/src/lib/qr-store.ts:2: * QREndless - Single QR Store
+   219→   219→/home/z/my-project/src/lib/qr-store.ts:231:// app load happens in QREndlessApp via restoreAutoSave(). Future tools get the
+   220→   220→/home/z/my-project/src/lib/mode-store.ts:2: * QREndless - Mode Store
+   221→   221→/home/z/my-project/src/lib/scanner-store.ts:2: * QREndless — Enterprise Scanner Store (v5 - Destructive Engineering Hardened)
+   222→   222→/home/z/my-project/src/lib/bulk-store.ts:2: * QREndless - Bulk QR Store
+   223→   223→/home/z/my-project/src/lib/bulk-store.ts:958:      document.title = 'QREndlessPro';
+   224→   224→/home/z/my-project/src/lib/bulk-store.ts:1156:// One-line auto-save. Restore on app load happens in BulkQREndlessApp via
+   225→   225→/home/z/my-project/src/lib/db.ts:2: * QREndless — Edge-Compatible Database Client
+   226→   226→/home/z/my-project/src/lib/blog-data.ts:2: * QREndlessPro — Blog Data
+   227→   227→/home/z/my-project/src/lib/blog-data.ts:76:<p>At QREndlessPro, we support 1,469+ QR code types across 38 categories, each optimized for the specific data format — from simple URLs to complex vCards and UPI payment codes.</p>
+   228→   228→/home/z/my-project/src/lib/blog-data.ts:79:<p>QR codes have become essential in modern life because they bridge the physical and digital worlds. Restaurant menus, payment systems, event tickets, Wi-Fi access, business cards, and marketing campaigns all rely on QR codes. With QREndlessPro, you can generate any type of QR code for free — no sign-up required, 100% browser-based, and your data never leaves your device.</p>
+   229→   229→/home/z/my-project/src/lib/blog-data.ts:95:<p>UPI QR codes have revolutionized payments in India and beyond. Display a UPI payment QR code at your checkout counter, on invoices, or even on product packaging. Customers simply scan and pay — no cash handling, no card swiping, no app downloads. With QREndlessPro, you can generate UPI payment QR codes for free with custom amounts and merchant details.</p>
+   230→   230→/home/z/my-project/src/lib/blog-data.ts:101:<p>vCard QR codes on business cards let recipients instantly save your complete contact information — name, phone, email, company, title, website, and social media — with a single scan. No more manual entry. Generate professional vCard QR codes with QREndlessPro and include your brand colors and logo.</p>
+   231→   231→/home/z/my-project/src/lib/blog-data.ts:104:<p>Post a Wi-Fi QR code in your store, café, or office. Customers scan once and connect automatically — no typing long passwords, no sharing credentials verbally. WiFi QR codes work on both Android and iOS. With QREndlessPro, you can generate WiFi QR codes with network name, password, and encryption type in seconds.</p>
+   232→   232→/home/z/my-project/src/lib/blog-data.ts:107:<p>Add QR codes to product packaging for instant access to: product details, usage instructions, warranty registration, authenticity verification, and customer support. Luxury brands use encrypted QR codes (like those generated by QREndlessPro's Password Protect tool) to verify genuine products and combat counterfeiting.</p>
+   233→   233→/home/z/my-project/src/lib/blog-data.ts:116:<p>Use UTM-tagged QR codes in your marketing materials to track campaign performance. By generating unique QR codes for different channels (print ads, billboards, direct mail, packaging), you can measure exactly which campaigns drive the most engagement. QREndlessPro's bulk QR generator can create thousands of uniquely-tagged QR codes at once.</p>
+   234→   234→/home/z/my-project/src/lib/blog-data.ts:125:<p>All of these QR code types — and 1,469+ more — can be generated for free with QREndlessPro. No sign-up required, no watermarks, and 100% browser-based. Your business data stays on your device, never uploaded to any server. Start creating professional QR codes today at qrendless.pro.</p>
+   235→   235→/home/z/my-project/src/lib/blog-data.ts:184:<p>When you add a logo to the center of a QR code, you're covering data modules. The error correction system must compensate for this "damage." QREndlessPro automatically switches to Level H when you embed a logo, ensuring the code remains scannable. This is why our Customize tool with logo embedding always uses Level H — it just works.</p>
+   236→   236→/home/z/my-project/src/lib/blog-data.ts:192:<li><strong>Logo-embedded QR codes:</strong> Level H (automatic in QREndlessPro)</li>
+   237→   237→/home/z/my-project/src/lib/blog-data.ts:195:<p>With QREndlessPro, you can select any error correction level when generating QR codes. The tool also includes an Enhancer that can improve the error correction level of existing QR codes — upgrade a blurry Level L code to a crisp Level H code for better reliability.</p>
+   238→   238→/home/z/my-project/src/lib/blog-data.ts:226:<li><strong>Use a QR scanner with built-in security:</strong> Some scanner apps check URLs against known phishing databases before opening them. QREndlessPro's Scanner tool auto-detects and validates URLs.</li>
+   239→   239→/home/z/my-project/src/lib/blog-data.ts:233:<li><strong>Encrypt sensitive QR codes:</strong> If your QR code contains private data (passwords, personal information, confidential URLs), encrypt it. QREndlessPro offers AES-256 password protection — only authorized users with the password can decrypt and access the content.</li>
+   240→   240→/home/z/my-project/src/lib/blog-data.ts:240:<p>QREndlessPro's Password Protect tool encrypts QR code content using AES-256 — the same encryption standard used by banks and governments. Here's how it works:</p>
+   241→   241→/home/z/my-project/src/lib/blog-data.ts:249:<h2>QREndlessPro Security Features</h2>
+   242→   242→/home/z/my-project/src/lib/blog-data.ts:250:<p>Security is built into every QREndlessPro tool:</p>
+   243→   243→/home/z/my-project/src/lib/blog-data.ts:270:<p>A plain black-and-white QR code works, but a well-designed QR code gets scanned more. Studies show that customized QR codes with brand colors, logos, and creative styling receive <strong>30-50% more scans</strong> than standard ones. The key is balancing visual appeal with scannability — and that's exactly what QREndlessPro's Customize tool is designed for.</p>
+   244→   244→/home/z/my-project/src/lib/blog-data.ts:280:<li>QREndlessPro offers 30+ preset color combinations designed for optimal contrast</li>
+   245→   245→/home/z/my-project/src/lib/blog-data.ts:287:<li>Use Level H error correction (automatic in QREndlessPro) to compensate for covered modules</li>
+   246→   246→/home/z/my-project/src/lib/blog-data.ts:293:<p>Linear and radial gradients add depth and visual interest to QR codes. QREndlessPro supports:</p>
+   247→   247→/home/z/my-project/src/lib/blog-data.ts:316:<li>QREndlessPro offers 20+ frame templates with customizable text, colors, and shapes</li>
+   248→   248→/home/z/my-project/src/lib/blog-data.ts:341:<h2>Creating Professional QR Codes with QREndlessPro</h2>
+   249→   249→/home/z/my-project/src/lib/blog-data.ts:342:<p>QREndlessPro's Customize tool gives you complete creative control:</p>
+   250→   250→/home/z/my-project/src/lib/i18n.ts:41:  'app.name': 'QREndless',
+   251→   251→
+   252→   252→[Showing results with pagination = limit: 250]

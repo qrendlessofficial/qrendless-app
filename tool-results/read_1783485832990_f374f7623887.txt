@@ -1,0 +1,252 @@
+     1→/home/z/my-project/src/components/qr/CustomizeDynamicForm.tsx:982:          className="w-full h-[48px] sm:h-[44px] rounded-xl text-base font-semibold bg-primary text-primary-foreground shadow-lg shadow-primary/25 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none"
+     2→/home/z/my-project/src/components/qr/QRHistoryPanel.tsx:121:              <Bookmark className="h-4 w-4 text-primary" />
+     3→/home/z/my-project/src/components/qr/RenamerApp.tsx:109:    case 'wifi': return 'bg-primary/10 text-primary dark:bg-primary/15 dark:text-foreground';
+     4→/home/z/my-project/src/components/qr/RenamerApp.tsx:1054:            { icon: Wifi, label: 'WiFi', color: 'text-primary' },
+     5→/home/z/my-project/src/components/qr/DynamicForm.tsx:1007:          className="w-full h-[48px] sm:h-[44px] rounded-xl text-base font-semibold bg-primary text-primary-foreground shadow-lg shadow-primary/25 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none"
+     6→/home/z/my-project/src/components/qr/CustomizeQRApp.tsx:83:              className="gap-2 bg-primary text-primary-foreground"
+     7→/home/z/my-project/src/components/qr/CustomizeQRApp.tsx:132:          <Palette className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary" />
+     8→/home/z/my-project/src/components/qr/CustomizeQRApp.tsx:133:          <span className="text-[11px] sm:text-xs font-medium text-primary dark:text-foreground uppercase tracking-wider">
+     9→/home/z/my-project/src/components/qr/CustomizeQRApp.tsx:136:          <Sparkles className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-primary" />
+    10→/home/z/my-project/src/components/qr/CustomizeQRApp.tsx:184:              ? 'bg-primary text-primary-foreground shadow-sm'
+    11→/home/z/my-project/src/components/qr/CustomizeQRApp.tsx:197:              ? 'bg-primary text-primary-foreground shadow-sm'
+    12→/home/z/my-project/src/components/qr/CustomizeQRApp.tsx:248:                <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-primary/30 dark:border-primary/20 bg-primary/10 dark:bg-primary/15 px-3 sm:px-4 py-1.5 sm:py-1.5 text-[10px] sm:text-xs text-primary dark:text-foreground">
+    13→/home/z/my-project/src/components/qr/CustomizeQRApp.tsx:249:                  <Sparkles className="h-3.5 w-3.5 sm:h-3.5 sm:w-3.5 text-primary" />
+    14→/home/z/my-project/src/components/qr/CustomizeQRApp.tsx:334:            <Shield className="h-3.5 w-3.5 sm:h-3 sm:w-3 text-primary/70" />
+    15→/home/z/my-project/src/components/qr/CustomizeQRApp.tsx:350:            className="h-6 sm:h-5 gap-1 px-3 sm:px-2.5 text-[10px] sm:text-[10px] font-medium text-primary dark:text-foreground border-primary/30 dark:border-primary/20 bg-primary/10 dark:bg-primary/15"
+    16→/home/z/my-project/src/components/qr/CustomizeQRApp.tsx:489:          className="flex-1 h-13 sm:h-12 gap-1.5 sm:gap-2 text-[15px] sm:text-sm font-semibold bg-primary text-primary-foreground rounded-xl"
+    17→/home/z/my-project/src/components/qr/QRForgeApp.tsx:162:          <QrCode className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary dark:text-foreground" />
+    18→/home/z/my-project/src/components/qr/QRForgeApp.tsx:163:          <span className="text-[11px] sm:text-xs font-medium text-primary dark:text-foreground uppercase tracking-wider">
+    19→/home/z/my-project/src/components/qr/QRForgeApp.tsx:215:              <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-primary/30 dark:border-primary/20 bg-primary/10 dark:bg-primary/15 px-3 sm:px-4 py-1.5 sm:py-1.5 text-[10px] sm:text-xs text-primary dark:text-foreground">
+    20→/home/z/my-project/src/components/qr/QRForgeApp.tsx:216:                <Shield className="h-3.5 w-3.5 sm:h-3.5 sm:w-3.5 text-primary dark:text-foreground" />
+    21→/home/z/my-project/src/components/qr/QRForgeApp.tsx:458:              className={`flex-1 h-12 gap-1.5 sm:gap-2 text-sm font-semibold rounded-xl active:scale-95 transition-transform ${downloadSuccess ? 'bg-emerald-600 text-white' : 'bg-primary text-primary-foreground'}`}
+    22→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:121:  badgeColor = 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground',
+    23→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:472:                      <Icon className="h-5 w-5 text-primary dark:text-foreground" />
+    24→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:484:                        <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" />
+    25→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:628:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+    26→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:647:                    <Icon className="h-5 w-5 text-primary" />
+    27→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:659:                      <CheckCircle2 className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+    28→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:666:                  className="mt-2 border-primary/20 dark:border-primary/30 bg-primary/10 dark:bg-primary/15 text-primary dark:text-foreground text-xs font-medium"
+    29→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:748:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+    30→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:764:                    <Icon className="h-6 w-6 text-primary dark:text-foreground" />
+    31→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:820:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+    32→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:836:                    <Icon className="h-6 w-6 text-primary dark:text-foreground" />
+    33→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:892:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+    34→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:908:                    <Icon className="h-6 w-6 text-primary dark:text-foreground" />
+    35→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:982:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+    36→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:998:                    <Icon className="h-6 w-6 text-primary dark:text-foreground" />
+    37→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1043:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+    38→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1060:                      <Icon className="h-5 w-5 text-primary dark:text-foreground" />
+    39→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1217:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+    40→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1238:                  <ArrowRight className="h-5 w-5 text-primary" />
+    41→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1242:                    <CheckCircle2 className="h-4 w-4 text-primary shrink-0" />
+    42→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1243:                    <h4 className="text-sm font-semibold text-primary dark:text-foreground">Solution</h4>
+    43→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1280:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+    44→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1292:              <CheckCircle2 className="h-5 w-5 text-primary shrink-0" />
+    45→/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1437:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+    46→/home/z/my-project/src/components/qr/DecoderEnhanced.tsx:111:          <Code2 className="h-8 w-8 text-primary" />
+    47→/home/z/my-project/src/components/qr/DecoderEnhanced.tsx:123:            <Shield className="h-4 w-4 text-primary" /> Zero-Trust Security
+    48→/home/z/my-project/src/components/qr/DecoderEnhanced.tsx:126:            <Zap className="h-4 w-4 text-primary" /> Real-time Decoding
+    49→/home/z/my-project/src/components/qr/DecoderEnhanced.tsx:129:            <Lock className="h-4 w-4 text-primary" /> PII Auto-Masking
+    50→/home/z/my-project/src/components/qr/DecoderEnhanced.tsx:145:                <Braces className="h-5 w-5 text-primary" />
+    51→/home/z/my-project/src/components/qr/DecoderEnhanced.tsx:158:                <Sparkles className="h-5 w-5 text-primary" />
+    52→/home/z/my-project/src/components/qr/DecoderEnhanced.tsx:170:                <Terminal className="h-5 w-5 text-primary" />
+    53→/home/z/my-project/src/components/qr/DecoderEnhanced.tsx:182:                <FileCode className="h-5 w-5 text-primary" />
+    54→/home/z/my-project/src/components/qr/DecoderEnhanced.tsx:194:                <Code2 className="h-5 w-5 text-primary" />
+    55→/home/z/my-project/src/components/qr/DecoderEnhanced.tsx:206:                <FileText className="h-5 w-5 text-primary" />
+    56→/home/z/my-project/src/components/qr/DecoderEnhanced.tsx:227:            { icon: Globe, label: 'URL', desc: 'Protocol, hostname, path, query', color: 'text-primary' },
+    57→/home/z/my-project/src/components/qr/DecoderEnhanced.tsx:228:            { icon: Wifi, label: 'WiFi', desc: 'SSID, password, encryption', color: 'text-primary' },
+    58→/home/z/my-project/src/components/qr/DecoderEnhanced.tsx:229:            { icon: Mail, label: 'Email', desc: 'To, subject, body parsing', color: 'text-primary' },
+    59→/home/z/my-project/src/components/qr/DecoderEnhanced.tsx:230:            { icon: Phone, label: 'Phone', desc: 'Number extraction & formatting', color: 'text-primary' },
+    60→/home/z/my-project/src/components/qr/DecoderEnhanced.tsx:231:            { icon: User, label: 'vCard', desc: 'Contact info structured data', color: 'text-primary' },
+    61→/home/z/my-project/src/components/qr/DecoderEnhanced.tsx:232:            { icon: Code2, label: 'SMS', desc: 'Number + message body', color: 'text-primary' },
+    62→/home/z/my-project/src/components/qr/DecoderEnhanced.tsx:233:            { icon: QrCode, label: 'Location', desc: 'Latitude, longitude, query', color: 'text-primary' },
+    63→/home/z/my-project/src/components/qr/DecoderEnhanced.tsx:234:            { icon: FileText, label: 'Text', desc: 'Raw content with escaping', color: 'text-primary' },
+    64→/home/z/my-project/src/components/qr/DecoderEnhanced.tsx:249:            <Shield className="h-7 w-7 text-primary" />
+    65→/home/z/my-project/src/components/qr/DecoderEnhanced.tsx:259:              <Lock className="h-5 w-5 mx-auto mb-2 text-primary" />
+    66→/home/z/my-project/src/components/qr/DecoderEnhanced.tsx:266:              <Shield className="h-5 w-5 mx-auto mb-2 text-primary" />
+    67→/home/z/my-project/src/components/qr/DecoderEnhanced.tsx:273:              <Zap className="h-5 w-5 mx-auto mb-2 text-primary" />
+    68→/home/z/my-project/src/components/qr/DecoderEnhanced.tsx:288:            <div className="shrink-0 h-8 w-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold text-sm">1</div>
+    69→/home/z/my-project/src/components/qr/DecoderEnhanced.tsx:299:            <div className="shrink-0 h-8 w-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold text-sm">2</div>
+    70→/home/z/my-project/src/components/qr/DecoderEnhanced.tsx:310:            <div className="shrink-0 h-8 w-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold text-sm">3</div>
+    71→/home/z/my-project/src/components/qr/DecoderEnhanced.tsx:321:            <div className="shrink-0 h-8 w-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold text-sm">4</div>
+    72→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:107:  badgeColor = 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground',
+    73→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:459:                      <Icon className="h-5 w-5 text-primary dark:text-foreground" />
+    74→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:471:                        <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" />
+    75→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:634:    { icon: FileImage, name: 'PNG', label: 'Standard Raster', description: 'Universal image format for web, email, and digital use. Lossless quality with every pixel sharp.', color: 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground' },
+    76→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:635:    { icon: FileImage, name: 'JPG', label: 'Social & Email', description: 'Compressed format ideal for sharing on social media, email attachments, and messaging apps.', color: 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground' },
+    77→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:636:    { icon: FileImage, name: 'WebP', label: 'Modern Web', description: 'Next-gen web format with smaller file sizes. Perfect for websites and web applications.', color: 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground' },
+    78→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:637:    { icon: CircleDot, name: 'Transparent PNG', label: 'No Background', description: 'PNG with transparent background. Place your QR code on any colored surface, poster, or design.', color: 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground' },
+    79→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:638:    { icon: FileCode2, name: 'SVG', label: 'Vector', description: 'Scalable vector format that never pixelates. Ideal for large prints, signs, and any size display.', color: 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground' },
+    80→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:639:    { icon: FileDown, name: 'PDF', label: 'Print Ready', description: 'Document format ready for professional printing. Embed in reports, flyers, and business cards.', color: 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground' },
+    81→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:640:    { icon: FileDown, name: 'EPS', label: 'Pro Print', description: 'Professional print format used by designers and print shops. Maximum quality for commercial printing.', color: 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground' },
+    82→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:745:                    <ArrowRight className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+    83→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:792:                    <Icon className="h-6 w-6 text-primary dark:text-foreground" />
+    84→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:814:            <Badge variant="outline" className="px-3 py-1 text-xs font-medium border-0 bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground">
+    85→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:857:                      <QrCode className="h-10 w-10 text-primary" />
+    86→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:888:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+    87→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:904:                    <Icon className="h-5 w-5 text-primary dark:text-foreground" />
+    88→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:1093:                  <ArrowRight className="h-5 w-5 text-primary" />
+    89→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:1141:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+    90→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:1153:              <CheckCircle2 className="h-5 w-5 text-primary shrink-0" />
+    91→/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:1224:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+    92→/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:110:            <span className="block text-lg sm:text-xl lg:text-2xl font-semibold text-primary-foreground/80 mt-2">
+    93→/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:118:            className="text-sm sm:text-base text-primary-foreground/85 max-w-2xl mx-auto leading-relaxed mb-6"
+    94→/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:147:              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white text-primary font-bold text-sm shadow-lg shadow-black/10 hover:bg-white/90 transition-all active:scale-95"
+    95→/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:188:          <Badge className="bg-primary/10 text-primary border-primary/20 gap-1 mb-3">
+    96→/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:211:                    <step.icon className="h-5 w-5 text-primary" />
+    97→/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:233:            <Badge className="bg-primary/10 text-primary border-primary/20 gap-1 mb-3">
+    98→/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:250:                  <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0 mt-0.5" />
+    99→/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:269:                <ArrowRight className="h-5 w-5 text-primary/40" />
+   100→/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:282:                <ArrowRight className="h-5 w-5 text-primary/40" />
+   101→/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:308:          <Badge className="bg-primary/10 text-primary border-primary/20 gap-1 mb-3">
+   102→/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:342:                    <span key={label} className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-medium bg-primary/10 text-primary border border-primary/15">
+   103→/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:374:                  <div className="flex items-center gap-1.5 text-[9px] text-primary font-medium">
+   104→/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:403:          <Badge className="bg-primary/10 text-primary border-primary/20 gap-1 mb-3">
+   105→/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:423:                    <uc.icon className="h-4 w-4 text-primary" />
+   106→/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:500:        <p className="text-sm text-primary-foreground/85 mb-6 leading-relaxed">
+   107→/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:511:          className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white text-primary font-bold text-sm shadow-lg shadow-black/10 hover:bg-white/90 transition-all active:scale-95"
+   108→/home/z/my-project/src/components/qr/PremiumHomePage.tsx:382:                className="h-12 sm:h-13 px-6 sm:px-8 text-sm sm:text-base font-semibold bg-primary text-primary-foreground shadow-lg shadow-primary/25 rounded-xl active:scale-95 transition-transform"
+   109→/home/z/my-project/src/components/qr/PremiumHomePage.tsx:459:                  <CheckCircle2 className="h-3.5 w-3.5 text-primary-foreground" />
+   110→/home/z/my-project/src/components/qr/PremiumHomePage.tsx:580:                    <span className="text-[11px] sm:text-xs font-semibold text-foreground truncate group-hover:text-primary dark:group-hover:text-primary transition-colors">
+   111→/home/z/my-project/src/components/qr/PremiumHomePage.tsx:583:                    <ChevronRight className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary group-hover:translate-x-0.5 transition-all shrink-0" />
+   112→/home/z/my-project/src/components/qr/PremiumHomePage.tsx:643:                  <span className="text-[10px] sm:text-[11px] font-medium text-foreground truncate block group-hover:text-primary dark:group-hover:text-primary transition-colors">
+   113→/home/z/my-project/src/components/qr/PremiumHomePage.tsx:679:                color: 'text-primary',
+   114→/home/z/my-project/src/components/qr/PremiumHomePage.tsx:685:                color: 'text-primary',
+   115→/home/z/my-project/src/components/qr/PremiumHomePage.tsx:691:                color: 'text-primary',
+   116→/home/z/my-project/src/components/qr/PremiumHomePage.tsx:749:                  className="h-12 sm:h-13 px-8 text-sm sm:text-base font-semibold bg-white text-primary hover:bg-white/90 shadow-lg shadow-black/20 rounded-xl active:scale-95 transition-transform"
+   117→/home/z/my-project/src/components/qr/CategoryGrid.tsx:61:      className="flex items-center gap-1.5 whitespace-nowrap rounded-full border bg-background px-3 py-2.5 sm:py-2 text-sm font-medium shadow-xs transition-all hover:border-primary/40 hover:bg-primary/5 hover:text-primary active:scale-95 dark:hover:bg-primary/10 min-h-[44px]"
+   118→/home/z/my-project/src/components/qr/DownloadPanel.tsx:81:  { key: 'png-transparent' as const, label: 'Trans.', icon: Eye, desc: 'No BG', color: 'text-primary' },
+   119→/home/z/my-project/src/components/qr/DownloadPanel.tsx:84:  { key: 'eps' as const, label: 'EPS', icon: Palette, desc: 'Pro', color: 'text-primary' },
+   120→/home/z/my-project/src/components/qr/DownloadPanel.tsx:1067:              className="h-7 text-[11px] tabular-nums w-[80px] sm:w-[90px] font-bold text-primary dark:text-foreground"
+   121→/home/z/my-project/src/components/qr/DownloadPanel.tsx:1082:              className="text-[9px] font-bold px-2 py-0.5 rounded-full border border-primary text-primary dark:text-foreground bg-primary/5 dark:bg-primary/10 hover:opacity-80 transition-opacity shrink-0"
+   122→/home/z/my-project/src/components/qr/DownloadPanel.tsx:1161:          <p className="text-[10px] sm:text-[9px] text-primary dark:text-foreground font-medium">
+   123→/home/z/my-project/src/components/qr/DownloadPanel.tsx:1175:              className="flex items-center gap-1 text-[10px] sm:text-[9px] font-medium text-primary dark:text-foreground hover:underline underline-offset-2 transition-colors"
+   124→/home/z/my-project/src/components/qr/DownloadPanel.tsx:1204:              <span className="text-[9px] text-primary dark:text-foreground font-medium ml-0.5">None</span>
+   125→/home/z/my-project/src/components/qr/DownloadPanel.tsx:1213:              <Sparkles className="h-3 w-3 text-primary dark:text-foreground" />
+   126→/home/z/my-project/src/components/qr/DownloadPanel.tsx:1339:            className="flex items-center justify-center gap-2 w-full py-2.5 sm:py-2 rounded-md border border-dashed border-border hover:border-primary/40 hover:bg-primary/5/50 dark:hover:bg-primary/10 transition-all duration-150 text-muted-foreground hover:text-primary dark:hover:text-foreground"
+   127→/home/z/my-project/src/components/qr/DownloadPanel.tsx:1371:                <span className="text-[9px] font-bold text-primary dark:text-foreground tabular-nums w-6 text-right shrink-0">{logoSize}%</span>
+   128→/home/z/my-project/src/components/qr/DownloadPanel.tsx:1389:                <span className="text-[9px] font-bold text-primary dark:text-foreground tabular-nums w-6 text-right shrink-0">{logoPadding}%</span>
+   129→/home/z/my-project/src/components/qr/DownloadPanel.tsx:1459:          <p className="text-[10px] sm:text-[9px] text-primary dark:text-foreground font-medium">🎨 EPS = Professional Print (Illustrator, CorelDRAW)</p>
+   130→/home/z/my-project/src/components/qr/DownloadPanel.tsx:1474:          <p className="text-[10px] sm:text-[9px] text-primary dark:text-foreground font-medium">👁️ Transparent PNG = For designers, colored backgrounds & overlays</p>
+   131→/home/z/my-project/src/components/qr/DownloadPanel.tsx:1512:          className="flex-1 h-10 sm:h-11 rounded-lg text-[13px] sm:text-[13px] font-bold bg-primary text-primary-foreground shadow-lg shadow-primary/25 transition-all duration-200 disabled:opacity-50"
+   132→/home/z/my-project/src/components/qr/DownloadPanel.tsx:1536:                className="h-10 sm:h-11 px-3 rounded-lg border-primary/20 dark:border-primary/30 text-primary dark:text-foreground hover:bg-primary/5 dark:hover:bg-primary/20 transition-all duration-200 disabled:opacity-50"
+   133→/home/z/my-project/src/components/qr/BulkQRPreview.tsx:596:          <Badge className="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground border-primary/30 gap-0.5 sm:gap-1 text-[9px] sm:text-[11px] backdrop-blur-sm shadow-sm px-1.5 sm:px-2.5 py-0 sm:py-1 font-semibold">
+   134→/home/z/my-project/src/components/qr/BulkQRPreview.tsx:721:            <QrCode className="h-5 w-5 text-primary/60" />
+   135→/home/z/my-project/src/components/qr/BulkQRPreview.tsx:730:                <Badge className="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground border-primary/20 dark:border-primary/30 gap-0.5 text-[8px] sm:text-[9px] px-1.5 py-0 font-semibold">
+   136→/home/z/my-project/src/components/qr/BulkQRPreview.tsx:734:                <Badge className="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground border-primary/20 dark:border-primary/30 gap-0.5 text-[8px] sm:text-[9px] px-1.5 py-0 font-semibold">
+   137→/home/z/my-project/src/components/qr/BulkQRPreview.tsx:795:                      className="text-[10px] sm:text-[11px] text-primary dark:text-foreground hover:text-primary dark:hover:text-foreground font-semibold hover:underline transition-colors"
+   138→/home/z/my-project/src/components/qr/BulkQRPreview.tsx:836:              <Badge className="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground border-primary/20 dark:border-primary/30 gap-1 text-[10px] sm:text-[11px] animate-pulse font-semibold px-2 py-0.5">
+   139→/home/z/my-project/src/components/qr/BulkQRPreview.tsx:840:              <Badge className="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground border-primary/20 dark:border-primary/30 gap-1 text-[10px] sm:text-[11px] font-semibold px-2 py-0.5">
+   140→/home/z/my-project/src/components/qr/BulkQRPreview.tsx:883:                  <span className="text-primary dark:text-foreground">None</span>
+   141→/home/z/my-project/src/components/qr/BulkQRPreview.tsx:959:                  <Maximize2 className="h-4 w-4 text-primary" />
+   142→/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:80:  { key: 'png' as const, label: 'PNG', icon: Image, desc: 'Raster', color: 'text-primary' },
+   143→/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:82:  { key: 'webp' as const, label: 'WebP', icon: Globe, desc: 'Modern', color: 'text-primary' },
+   144→/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:83:  { key: 'png-transparent' as const, label: 'Trans.', icon: Eye, desc: 'No BG', color: 'text-primary' },
+   145→/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:86:  { key: 'eps' as const, label: 'EPS', icon: Palette, desc: 'Pro', color: 'text-primary' },
+   146→/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:135:  text: 'text-primary dark:text-foreground',
+   147→/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:136:  textSub: 'text-primary dark:text-foreground',
+   148→/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:779:              className="h-7 text-[11px] tabular-nums w-[80px] sm:w-[90px] font-bold text-primary dark:text-foreground"
+   149→/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:794:              className="text-[9px] font-bold px-2 py-0.5 rounded-full border border-primary text-primary dark:text-foreground bg-primary/5 dark:bg-primary/10 hover:opacity-80 transition-opacity shrink-0"
+   150→/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:879:                <Icon className={`h-3 w-3 sm:h-4 sm:w-4 shrink-0 ${isActive ? 'text-primary dark:text-foreground' : fmt.color}`} />
+   151→/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:892:          <p className="text-[11px] sm:text-[10px] text-primary dark:text-foreground font-medium">🎨 EPS = Professional Print (Illustrator, CorelDRAW)</p>
+   152→/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:914:              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-primary dark:text-foreground bg-primary/5 dark:bg-primary/10 px-2 py-0.5 rounded-md border border-primary/20 dark:border-primary/30">
+   153→/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:941:              <Info className="h-3 w-3 text-primary dark:text-foreground shrink-0" />
+   154→/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:942:              <span className="text-[9px] sm:text-[10px] text-primary dark:text-foreground font-medium">
+   155→/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:1027:          className="w-full h-11 sm:h-12 rounded-xl text-[14px] sm:text-[14px] font-bold bg-primary text-primary-foreground shadow-lg shadow-primary/25 transition-all duration-200 disabled:opacity-50"
+   156→/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:1172:            <Printer className="h-3.5 w-3.5 text-primary dark:text-foreground" />
+   157→/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:1173:            <span className="text-[11px] font-bold uppercase tracking-wide text-primary dark:text-foreground">Print Settings</span>
+   158→/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:1215:          className="w-full gap-2 rounded-lg border-2 border-primary/30 dark:border-primary bg-primary/5 dark:bg-primary/10 text-primary dark:text-foreground hover:bg-primary/10 dark:hover:bg-primary/40 h-10"
+   159→/home/z/my-project/src/components/qr/BulkScanner.tsx:292:        <Badge className="bg-primary/10 text-primary border-primary/40 text-[10px] gap-1 dark:bg-primary/20 dark:border-primary/50">
+   160→/home/z/my-project/src/components/qr/BulkScanner.tsx:310:        <Badge className="bg-primary/10 text-primary border-primary/30 text-[10px] gap-1 dark:bg-primary/20 dark:text-foreground dark:border-primary/40">
+   161→/home/z/my-project/src/components/qr/BulkScanner.tsx:1027:            <Scan className="h-4 w-4 text-primary" />
+   162→/home/z/my-project/src/components/qr/BulkScanner.tsx:1033:              <Badge className="bg-primary/10 text-primary border-primary/40 text-[10px] dark:bg-primary/20 dark:border-primary/50">
+   163→/home/z/my-project/src/components/qr/BulkScanner.tsx:1057:                className="gap-1.5 text-xs h-8 bg-primary hover:bg-primary/90 text-primary-foreground"
+   164→/home/z/my-project/src/components/qr/BulkScanner.tsx:1173:                <Check className="h-3 w-3 text-primary" />
+   165→/home/z/my-project/src/components/qr/PrintSizeSelector.tsx:62:    text: accent === 'primary' ? 'text-primary dark:text-foreground' : 'text-emerald-600 dark:text-emerald-400',
+   166→/home/z/my-project/src/components/qr/PrintSizeSelector.tsx:63:    textStrong: accent === 'primary' ? 'text-primary dark:text-foreground' : 'text-emerald-700 dark:text-emerald-300',
+   167→/home/z/my-project/src/components/qr/BulkCategoryGrid.tsx:77:      className="flex items-center gap-1.5 whitespace-nowrap rounded-full border bg-background px-3 py-2 text-sm font-medium shadow-xs transition-all hover:border-primary/40 hover:bg-primary/5 hover:text-primary active:scale-95 dark:hover:bg-primary/10"
+   168→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:110:  badgeColor = 'bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground',
+   169→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:448:                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground font-bold text-sm shrink-0 shadow-md">
+   170→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:452:                      <Icon className="h-5 w-5 text-primary" />
+   171→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:464:                        <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" />
+   172→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:545:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   173→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:569:                          <Icon className="h-6 w-6 text-primary" />
+   174→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:588:                            <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" />
+   175→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:634:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   176→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:639:            <QrCode className="h-5 w-5 text-primary" />
+   177→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:658:                    <div className="flex items-center gap-1.5 text-xs text-primary">
+   178→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:670:            <BarChart3 className="h-5 w-5 text-primary" />
+   179→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:689:                    <div className="flex items-center gap-1.5 text-xs text-primary">
+   180→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:701:            <ScanLine className="h-5 w-5 text-primary" />
+   181→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:757:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   182→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:773:                    <Icon className="h-5 w-5 text-primary" />
+   183→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:829:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   184→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:845:                    <Icon className="h-5 w-5 text-primary dark:text-foreground" />
+   185→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:913:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   186→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:930:                      <Icon className="h-5 w-5 text-primary" />
+   187→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:983:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   188→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:999:                    <Icon className="h-5 w-5 text-primary" />
+   189→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1029:                <Icon className="h-5 w-5 text-primary" />
+   190→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1077:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   191→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1093:                    <Icon className="h-5 w-5 text-primary" />
+   192→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1153:          <Badge variant="outline" className="mb-4 px-3 py-1 text-xs font-medium border-0 bg-primary/30 text-primary-foreground">
+   193→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1159:          <p className="text-primary-foreground/80 max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
+   194→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1177:                      <Icon className="h-6 w-6 text-primary-foreground" />
+   195→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1180:                    <p className="text-sm text-primary-foreground/85 leading-relaxed">{useCase.description}</p>
+   196→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1183:                        <Badge key={tag} variant="secondary" className="text-xs font-medium bg-primary/30 text-primary-foreground hover:bg-primary/40">
+   197→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1243:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   198→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1264:                  <ArrowRight className="h-5 w-5 text-primary" />
+   199→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1312:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   200→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1324:              <CheckCircle2 className="h-5 w-5 text-primary shrink-0" />
+   201→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1337:        <Card className="border-0 shadow-lg bg-primary text-primary-foreground">
+   202→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1340:            <p className="text-primary-foreground text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+   203→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1344:              <Badge className="bg-primary-foreground/15 text-primary-foreground border-0 text-xs">No Credit Card</Badge>
+   204→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1345:              <Badge className="bg-primary-foreground/15 text-primary-foreground border-0 text-xs">No Sign-Up</Badge>
+   205→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1346:              <Badge className="bg-primary-foreground/15 text-primary-foreground border-0 text-xs">No Watermarks</Badge>
+   206→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1347:              <Badge className="bg-primary-foreground/15 text-primary-foreground border-0 text-xs">No Limits</Badge>
+   207→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1348:              <Badge className="bg-primary-foreground/15 text-primary-foreground border-0 text-xs">No Expiry</Badge>
+   208→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1465:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   209→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1517:          <p className="text-primary-foreground text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+   210→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1526:                <Icon className="h-4 w-4 text-primary-foreground" />
+   211→/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1532:        <p className="text-primary-foreground/80 text-xs">
+   212→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:204:  badgeColor = 'bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground',
+   213→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:652:          <List className="h-5 w-5 text-primary" />
+   214→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:660:                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground hover:bg-primary/15 dark:hover:bg-primary/25 transition-colors"
+   215→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:702:          <Badge variant="secondary" role="listitem" className="gap-1.5 px-3 py-1.5 text-xs font-medium bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground border-0">
+   216→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:705:          <Badge variant="secondary" role="listitem" className="gap-1.5 px-3 py-1.5 text-xs font-medium bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground border-0">
+   217→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:711:          <Badge variant="secondary" role="listitem" className="gap-1.5 px-3 py-1.5 text-xs font-medium bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground border-0">
+   218→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:800:                      <Icon className="h-5 w-5 text-primary" />
+   219→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:812:                        <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" />
+   220→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:909:                      <Icon className="h-5 w-5 text-primary" />
+   221→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:992:                    <Icon className="h-5 w-5 text-primary" />
+   222→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1088:                          <Icon className="h-6 w-6 text-primary" />
+   223→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1100:                            <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" />
+   224→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1153:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   225→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1170:                      <Icon className="h-5 w-5 text-primary" />
+   226→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1214:        badgeColor="bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground"
+   227→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1219:            <QrCode className="h-5 w-5 text-primary" />
+   228→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1238:                    <div className="flex items-center gap-1.5 text-xs text-primary">
+   229→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1250:            <BarChart3 className="h-5 w-5 text-primary" />
+   230→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1269:                    <div className="flex items-center gap-1.5 text-xs text-primary">
+   231→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1281:            <Zap className="h-5 w-5 text-primary" />
+   232→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1336:          <Badge variant="outline" className="mb-4 px-3 py-1 text-xs font-medium border-0 bg-primary/30 text-primary-foreground">
+   233→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1342:          <p className="text-primary-foreground/80 max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
+   234→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1360:                      <Icon className="h-6 w-6 text-primary-foreground/90" />
+   235→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1363:                    <p className="text-sm text-primary-foreground/85 leading-relaxed">{useCase.description}</p>
+   236→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1366:                        <Badge key={tag} variant="secondary" className="text-xs font-medium bg-primary/30 text-primary-foreground/80 hover:bg-primary/40">
+   237→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1447:                  <ArrowRight className="h-5 w-5 text-primary" />
+   238→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1451:                    <CheckCircle2 className="h-4 w-4 text-primary shrink-0" />
+   239→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1452:                    <h4 className="text-sm font-semibold text-primary">Solution</h4>
+   240→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1494:        badgeColor="bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground"
+   241→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1506:              <CheckCircle2 className="h-5 w-5 text-primary shrink-0" />
+   242→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1522:            <p className="text-primary-foreground/90 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+   243→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1631:        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+   244→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1683:          <p className="text-primary-foreground/90 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+   245→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1692:                <Icon className="h-4 w-4 text-primary-foreground/80" aria-hidden="true" />
+   246→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1698:        <p className="text-primary-foreground/50 text-xs">
+   247→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1756:        badgeColor="bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground"
+   248→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1780:                      <Icon className="h-5 w-5 text-primary" aria-hidden="true" />
+   249→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1782:                    <h3 className="text-base font-semibold text-foreground group-hover:text-primary transition-colors">
+   250→/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1787:                  <div className="flex items-center gap-1 text-xs font-medium text-primary">
+   251→
+   252→[Showing results with pagination = limit: 250]

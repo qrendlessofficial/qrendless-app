@@ -1,0 +1,502 @@
+   500→   500→
+   501→   501→function useKeyboardShortcuts() {
+   502→   502→  const { step, qrGenerated, setStep, goBack } = useCustomizeStore();
+   503→   503→
+   504→   504→  useEffect(() => {
+   505→   505→    function handleKeyDown(e: KeyboardEvent) {
+   506→   506→      const target = e.target as HTMLElement;
+   507→   507→      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT') {
+   508→   508→        if (e.ctrlKey && e.key === 'Enter') {
+   509→   509→          e.preventDefault();
+   510→   510→          const generateBtn = document.querySelector('[data-generate-btn]') as HTMLButtonElement;
+   511→   511→          generateBtn?.click();
+   512→   512→        }
+   513→   513→        return;
+   514→   514→      }
+   515→   515→
+   516→   516→      if (e.ctrlKey && e.key === 'Enter') {
+   517→   517→        e.preventDefault();
+   518→   518→        const generateBtn = document.querySelector('[data-generate-btn]') as HTMLButtonElement;
+   519→   519→        generateBtn?.click();
+   520→   520→      }
+   521→   521→
+   522→   522→      if (e.ctrlKey && e.key === 's' && step === 'download' && qrGenerated) {
+   523→   523→        e.preventDefault();
+   524→   524→        const downloadBtn = document.querySelector('[data-download-btn]') as HTMLButtonElement;
+   525→   525→        downloadBtn?.click();
+   526→   526→      }
+   527→   527→
+   528→   528→      if (e.ctrlKey && e.key === 'c' && step === 'download' && qrGenerated) {
+   529→   529→        const selection = window.getSelection();
+   530→   530→        if (!selection || selection.toString().length === 0) {
+   531→   531→          e.preventDefault();
+   532→   532→          const copyBtn = document.querySelector('[data-copy-btn]') as HTMLButtonElement;
+   533→   533→          copyBtn?.click();
+   534→   534→        }
+   535→   535→      }
+   536→   536→
+   537→   537→      if (e.key === 'Escape') {
+   538→   538→        goBack();
+   539→   539→      }
+   540→   540→
+   541→   541→      if (e.key === '/' && step === 'choose-type') {
+   542→   542→        e.preventDefault();
+   543→   543→        const searchInput = document.querySelector('[data-search-input]') as HTMLInputElement;
+   544→   544→        searchInput?.focus();
+   545→   545→      }
+   546→   546→    }
+   547→   547→
+   548→   548→    window.addEventListener('keydown', handleKeyDown);
+   549→   549→    return () => window.removeEventListener('keydown', handleKeyDown);
+   550→   550→  }, [step, qrGenerated, setStep, goBack]);
+   551→   551→}
+   552→   552→
+   553→   553→// ─── Session Persistence ──────────────────────────────────────────────────────
+   554→   554→
+   555→   555→function useSessionPersistence() {
+   556→   556→  const hasRestored = useRef(false);
+   557→   557→  const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+   558→   558→  const lastSavedRef = useRef<string>('');
+   559→   559→  // Once quota is exceeded, stop attempting future writes for the rest of the
+   560→   560→  // tab session — repeatedly catching the same error on every store change is wasteful.
+   561→   561→  const persistenceDisabledRef = useRef(false);
+   562→   562→  // Item 3.2 — one-time toast flag. When sessionStorage quota is exceeded,
+   563→   563→  // we warn the user ONCE per tab session (not on every store change).
+   564→   564→  const quotaWarnedRef = useRef(false);
+   565→   565→
+   566→   566→  // Save state on changes — debounced to avoid jank during rapid interactions
+   567→   567→  useEffect(() => {
+   568→   568→    const unsub = useCustomizeStore.subscribe((state) => {
+   569→   569→      if (persistenceDisabledRef.current) return;
+   570→   570→      try {
+   571→   571→        const toSave = {
+   572→   572→          step: state.step,
+   573→   573→          selectedCategoryId: state.selectedCategoryId,
+   574→   574→          selectedTypeId: state.selectedTypeId,
+   575→   575→          formData: state.formData,
+   576→   576→          downloadFormat: state.downloadFormat,
+   577→   577→          downloadSize: state.downloadSize,
+   578→   578→          errorCorrectionLevel: state.errorCorrectionLevel,
+   579→   579→          filename: state.filename,
+   580→   580→          includeDate: state.includeDate,
+   581→   581→          encodedContent: state.encodedContent,
+   582→   582→          foregroundColor: state.foregroundColor,
+   583→   583→          backgroundColor: state.backgroundColor,
+   584→   584→          dotStyle: state.dotStyle,
+   585→   585→          dotColorEnabled: state.dotColorEnabled,
+   586→   586→          dotColor: state.dotColor,
+   587→   587→          finderStyle: state.finderStyle,
+   588→   588→          finderColorEnabled: state.finderColorEnabled,
+   589→   589→          finderColor: state.finderColor,
+   590→   590→          innerEyeColorEnabled: state.innerEyeColorEnabled,
+   591→   591→          innerEyeColor: state.innerEyeColor,
+   592→   592→          finderGradientEnabled: state.finderGradientEnabled,
+   593→   593→          finderGradientStartColor: state.finderGradientStartColor,
+   594→   594→          finderGradientEndColor: state.finderGradientEndColor,
+   595→   595→          fgGradientEnabled: state.fgGradientEnabled,
+   596→   596→          logoEnabled: state.logoEnabled,
+   597→   597→          logoMode: state.logoMode,
+   598→   598→          logoText: state.logoText,
+   599→   599→          logoTextFont: state.logoTextFont,
+   600→   600→          logoTextColor: state.logoTextColor,
+   601→   601→          logoTextBold: state.logoTextBold,
+   602→   602→          logoTextItalic: state.logoTextItalic,
+   603→   603→          logoTextSize: state.logoTextSize,
+   604→   604→          // Premium text-logo fields
+   605→   605→          logoCustomFontFamily: state.logoCustomFontFamily,
+   606→   606→          logoCustomFontSrc: state.logoCustomFontSrc,
+   607→   607→          logoCustomFontLabel: state.logoCustomFontLabel,
+   608→   608→          logoTextGradientEnabled: state.logoTextGradientEnabled,
+   609→   609→          logoTextGradientType: state.logoTextGradientType,
+   610→   610→          logoTextGradientStops: state.logoTextGradientStops,
+   611→   611→          logoTextGradientAngle: state.logoTextGradientAngle,
+   612→   612→          logoTextOutlineEnabled: state.logoTextOutlineEnabled,
+   613→   613→          logoTextOutlineColor: state.logoTextOutlineColor,
+   614→   614→          logoTextOutlineWidth: state.logoTextOutlineWidth,
+   615→   615→          logoTextShadowEnabled: state.logoTextShadowEnabled,
+   616→   616→          logoTextShadowColor: state.logoTextShadowColor,
+   617→   617→          logoTextShadowBlur: state.logoTextShadowBlur,
+   618→   618→          logoTextShadowOffsetX: state.logoTextShadowOffsetX,
+   619→   619→          logoTextShadowOffsetY: state.logoTextShadowOffsetY,
+   620→   620→          logoTextGlowEnabled: state.logoTextGlowEnabled,
+   621→   621→          logoTextGlowColor: state.logoTextGlowColor,
+   622→   622→          logoTextGlowSize: state.logoTextGlowSize,
+   623→   623→          logoTextLetterSpacing: state.logoTextLetterSpacing,
+   624→   624→          frameEnabled: state.frameEnabled,
+   625→   625→          frameStyle: state.frameStyle,
+   626→   626→          frameColor: state.frameColor,
+   627→   627→          frameTextColor: state.frameTextColor,
+   628→   628→          frameText: state.frameText,
+   629→   629→          frameTextFont: state.frameTextFont,
+   630→   630→          frameTextSize: state.frameTextSize,
+   631→   631→          frameTextBold: state.frameTextBold,
+   632→   632→          frameTextItalic: state.frameTextItalic,
+   633→   633→          frameTextUppercase: state.frameTextUppercase,
+   634→   634→          frameTextCurve: state.frameTextCurve,
+   635→   635→          frameTextArc: state.frameTextArc,
+   636→   636→          frameTextPosition: state.frameTextPosition,
+   637→   637→          frameTextLetterSpacing: state.frameTextLetterSpacing,
+   638→   638→          shadowEnabled: state.shadowEnabled,
+   639→   639→          qrMargin: state.qrMargin,
+   640→   640→        };
+   641→   641→
+   642→   642→        // ── Item 3.3 — savedFormData: per-typeId form data, capped to 10 ──
+   643→   643→        // We snapshot formData for EVERY type the user has touched into a
+   644→   644→        // single map so that, after a reload, switching types still restores
+   645→   645→        // each type's previously-typed form values. The store's real-time
+   646→   646→        // setSelectedType writes to scattered `qrforge-customize-formdata-*`
+   647→   647→        // keys; here we consolidate them into the session JSON and cap to the
+   648→   648→        // last 10 typeIds to prevent unbounded growth.
+   649→   649→        try {
+   650→   650→          const savedFormData: Record<string, Record<string, string>> = {};
+   651→   651→          // Include the CURRENT type's formData (most up-to-date).
+   652→   652→          if (state.selectedTypeId !== null && state.formData && Object.keys(state.formData).length > 0) {
+   653→   653→            savedFormData[String(state.selectedTypeId)] = state.formData;
+   654→   654→          }
+   655→   655→          // Pull in other types' saved formData from the scattered keys.
+   656→   656→          for (let i = 0; i < sessionStorage.length; i++) {
+   657→   657→            const k = sessionStorage.key(i);
+   658→   658→            if (!k || !k.startsWith('qrforge-customize-formdata-')) continue;
+   659→   659→            const typeId = k.slice('qrforge-customize-formdata-'.length);
+   660→   660→            if (typeId === String(state.selectedTypeId)) continue; // already included
+   661→   661→            try {
+   662→   662→              const v = sessionStorage.getItem(k);
+   663→   663→              if (v) {
+   664→   664→                const parsed = JSON.parse(v);
+   665→   665→                if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+   666→   666→                  savedFormData[typeId] = parsed as Record<string, string>;
+   667→   667→                }
+   668→   668→              }
+   669→   669→            } catch { /* skip corrupt entry */ }
+   670→   670→          }
+   671→   671→          // Cap to 10 typeIds (keep the lowest numeric IDs for determinism —
+   672→   672→          // we don't have timestamps, and numeric order is stable across saves).
+   673→   673→          const ids = Object.keys(savedFormData).sort((a, b) => Number(a) - Number(b));
+   674→   674→          if (ids.length > 10) {
+   675→   675→            for (const id of ids.slice(10)) delete savedFormData[id];
+   676→   676→          }
+   677→   677→          (toSave as Record<string, unknown>).savedFormData = savedFormData;
+   678→   678→        } catch {
+   679→   679→          // sessionStorage access can throw in private mode — skip the map.
+   680→   680→        }
+   681→   681→
+   682→   682→        const serialized = JSON.stringify(toSave);
+   683→   683→        // Skip if nothing changed
+   684→   684→        if (serialized === lastSavedRef.current) return;
+   685→   685→        lastSavedRef.current = serialized;
+   686→   686→
+   687→   687→        // Debounce writes
+   688→   688→        if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+   689→   689→        saveTimeoutRef.current = setTimeout(() => {
+   690→   690→          try {
+   691→   691→            sessionStorage.setItem('qrforge-customize-session', serialized);
+   692→   692→          } catch (e: unknown) {
+   693→   693→            // QuotaExceededError — typically caused by a large base64 logo
+   694→   694→            // accumulating across changes. Purge the bad key and disable
+   695→   695→            // future writes for this tab session so the UI stays responsive.
+   696→   696→            const errName = (e as { name?: string })?.name || '';
+   697→   697→            if (errName === 'QuotaExceededError' || errName === 'NS_ERROR_DOM_QUOTA_REACHED' || errName === 'QuotaExceeded') {
+   698→   698→              console.warn('[CustomizeQR] sessionStorage quota exceeded — disabling session persistence for this tab.');
+   699→   699→              try { sessionStorage.removeItem('qrforge-customize-session'); } catch { /* ignore */ }
+   700→   700→              persistenceDisabledRef.current = true;
+   701→   701→              // Item 3.2 — one-time toast warning so the user knows their
+   702→   702→              // work won't be auto-restored and they should Save JSON.
+   703→   703→              if (!quotaWarnedRef.current) {
+   704→   704→                quotaWarnedRef.current = true;
+   705→   705→                toast.warning('Session auto-save disabled', {
+   706→   706→                  description: 'Your session is too large to auto-save, likely due to a large logo. Your current work is safe but will not be restored if you close this tab. Consider using Save JSON to keep a local backup.',
+   707→   707→                  duration: 10000,
+   708→   708→                });
+   709→   709→              }
+   710→   710→            } else {
+   711→   711→              // SecurityError (private mode) or other — silently disable.
+   712→   712→              persistenceDisabledRef.current = true;
+   713→   713→            }
+   714→   714→          }
+   715→   715→        }, 300);
+   716→   716→      } catch {
+   717→   717→        // Serialization failed (shouldn't happen for plain objects) — ignore.
+   718→   718→      }
+   719→   719→    });
+   720→   720→
+   721→   721→    return () => {
+   722→   722→      unsub();
+   723→   723→      if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+   724→   724→    };
+   725→   725→  }, []);
+   726→   726→
+   727→   727→  // Restore on mount
+   728→   728→  useEffect(() => {
+   729→   729→    if (hasRestored.current) return;
+   730→   730→    hasRestored.current = true;
+   731→   731→
+   732→   732→    try {
+   733→   733→      const saved = sessionStorage.getItem('qrforge-customize-session');
+   734→   734→      if (!saved) return;
+   735→   735→
+   736→   736→      const data = JSON.parse(saved);
+   737→   737→      if (!data || typeof data !== 'object') {
+   738→   738→        // Stored value isn't a valid object — purge it.
+   739→   739→        sessionStorage.removeItem('qrforge-customize-session');
+   740→   740→        return;
+   741→   741→      }
+   742→   742→
+   743→   743→      // ── Item 3.1 — clamp every numeric value before it reaches the store ──
+   744→   744→      // An old session (or a manually-edited one) may contain out-of-range
+   745→   745→      // values that the store setters would reject or that would break the
+   746→   746→      // renderer. We run the same clamp ranges used for JSON design files.
+   747→   747→      const NUMERIC_CLAMP: Record<string, [number, number]> = {
+   748→   748→        downloadSize: [64, 4096],
+   749→   749→        qrMargin: [0, 5],
+   750→   750→        frameTextSize: [0.3, 1.5],
+   751→   751→        frameTextArc: [80, 360],
+   752→   752→        frameTextLetterSpacing: [-2, 10],
+   753→   753→        logoTextSize: [0.5, 1.5],
+   754→   754→        logoTextGradientAngle: [0, 360],
+   755→   755→        logoTextOutlineWidth: [0, 8],
+   756→   756→        logoTextShadowBlur: [0, 20],
+   757→   757→        logoTextShadowOffsetX: [-10, 10],
+   758→   758→        logoTextShadowOffsetY: [-10, 10],
+   759→   759→        logoTextGlowSize: [0, 30],
+   760→   760→        logoTextLetterSpacing: [-3, 12],
+   761→   761→      };
+   762→   762→      for (const [key, [min, max]] of Object.entries(NUMERIC_CLAMP)) {
+   763→   763→        if (key in data && typeof data[key] === 'number') {
+   764→   764→          const v = data[key] as number;
+   765→   765→          if (!Number.isFinite(v)) data[key] = min;
+   766→   766→          else data[key] = Math.min(Math.max(v, min), max);
+   767→   767→        }
+   768→   768→      }
+   769→   769→
+   770→   770→      const store = useCustomizeStore.getState();
+   771→   771→      // Only restore if we're still at initial state
+   772→   772→      if (store.step === 'choose-type' && store.selectedTypeId === null && (data.selectedTypeId || data.selectedCategoryId)) {
+   773→   773→        // Validate that the restored typeId still exists (type may have been removed after code update)
+   774→   774→        if (data.selectedTypeId) {
+   775→   775→          const restoredType = getTypeById(data.selectedTypeId);
+   776→   776→          if (!restoredType || (data.selectedCategoryId && restoredType.categoryId !== data.selectedCategoryId)) {
+   777→   777→            // typeId no longer valid or resolves to wrong type — clear it
+   778→   778→            data.selectedTypeId = null;
+   779→   779→            data.selectedCategoryId = null;
+   780→   780→            data.step = 'choose-type';
+   781→   781→            data.formData = {};
+   782→   782→            data.encodedContent = '';
+   783→   783→          }
+   784→   784→        }
+   785→   785→
+   786→   786→        // ── Item 3.3 — restore savedFormData (per-typeId form data map) ──
+   787→   787→        // Write each typeId's formData back to the scattered sessionStorage
+   788→   788→        // keys so the store's setSelectedType picks them up when the user
+   789→   789→        // switches types. Then the active typeId's formData is restored
+   790→   790→        // explicitly below (data.formData takes precedence).
+   791→   791→        if (data.savedFormData && typeof data.savedFormData === 'object' && !Array.isArray(data.savedFormData)) {
+   792→   792→          const map = data.savedFormData as Record<string, Record<string, string>>;
+   793→   793→          for (const [typeId, formData] of Object.entries(map)) {
+   794→   794→            if (formData && typeof formData === 'object' && !Array.isArray(formData)) {
+   795→   795→              try {
+   796→   796→                sessionStorage.setItem(
+   797→   797→                  `qrforge-customize-formdata-${typeId}`,
+   798→   798→                  JSON.stringify(formData)
+   799→   799→                );
+   800→   800→              } catch { /* sessionStorage full — skip */ }
+   801→   801→            }
+   802→   802→          }
+   803→   803→        }
+   804→   804→
+   805→   805→        if (data.selectedCategoryId) store.setSelectedCategory(data.selectedCategoryId);
+   806→   806→        if (data.selectedTypeId) store.setSelectedType(data.selectedTypeId);
+   807→   807→        if (data.step) store.setStep(data.step);
+   808→   808→        if (data.formData && Object.keys(data.formData).length > 0) store.setFormData(data.formData);
+   809→   809→        if (data.downloadFormat) store.setDownloadFormat(data.downloadFormat);
+   810→   810→        if (data.downloadSize) store.setDownloadSize(data.downloadSize);
+   811→   811→        if (data.errorCorrectionLevel) store.setErrorCorrectionLevel(data.errorCorrectionLevel);
+   812→   812→        if (data.filename) store.setFilename(data.filename);
+   813→   813→        if (data.includeDate !== undefined) store.setIncludeDate(data.includeDate);
+   814→   814→        if (data.encodedContent) store.setEncodedContent(data.encodedContent);
+   815→   815→        if (data.foregroundColor) store.setForegroundColor(data.foregroundColor);
+   816→   816→        if (data.backgroundColor) store.setBackgroundColor(data.backgroundColor);
+   817→   817→        if (data.dotStyle) store.setDotStyle(data.dotStyle);
+   818→   818→        if (data.finderStyle) store.setFinderStyle(data.finderStyle);
+   819→   819→        if (data.finderColorEnabled !== undefined) store.setFinderColorEnabled(data.finderColorEnabled);
+   820→   820→        if (data.finderColor) store.setFinderColor(data.finderColor);
+   821→   821→        if (data.finderGradientEnabled !== undefined) store.setFinderGradientEnabled(data.finderGradientEnabled);
+   822→   822→        if (data.finderGradientStartColor) store.setFinderGradientStartColor(data.finderGradientStartColor);
+   823→   823→        if (data.finderGradientEndColor) store.setFinderGradientEndColor(data.finderGradientEndColor);
+   824→   824→        if (data.fgGradientEnabled !== undefined) store.setFgGradientEnabled(data.fgGradientEnabled);
+   825→   825→        if (data.logoEnabled !== undefined) store.setLogoEnabled(data.logoEnabled);
+   826→   826→        if (data.logoMode) store.setLogoMode(data.logoMode);
+   827→   827→        if (data.logoText !== undefined) store.setLogoText(data.logoText);
+   828→   828→        if (data.logoTextFont) store.setLogoTextFont(data.logoTextFont);
+   829→   829→        if (data.logoTextColor) store.setLogoTextColor(data.logoTextColor);
+   830→   830→        if (data.logoTextBold !== undefined) store.setLogoTextBold(data.logoTextBold);
+   831→   831→        if (data.logoTextItalic !== undefined) store.setLogoTextItalic(data.logoTextItalic);
+   832→   832→        if (data.logoTextSize !== undefined) store.setLogoTextSize(data.logoTextSize);
+   833→   833→        // Premium text-logo fields
+   834→   834→        if (data.logoCustomFontFamily !== undefined) store.setLogoCustomFontFamily(data.logoCustomFontFamily);
+   835→   835→        if (data.logoCustomFontSrc !== undefined) store.setLogoCustomFontSrc(data.logoCustomFontSrc);
+   836→   836→        if (data.logoCustomFontLabel !== undefined) store.setLogoCustomFontLabel(data.logoCustomFontLabel);
+   837→   837→        if (data.logoTextGradientEnabled !== undefined) store.setLogoTextGradientEnabled(data.logoTextGradientEnabled);
+   838→   838→        if (data.logoTextGradientType) store.setLogoTextGradientType(data.logoTextGradientType);
+   839→   839→        if (data.logoTextGradientStops) store.setLogoTextGradientStops(data.logoTextGradientStops);
+   840→   840→        if (data.logoTextGradientAngle !== undefined) store.setLogoTextGradientAngle(data.logoTextGradientAngle);
+   841→   841→        if (data.logoTextOutlineEnabled !== undefined) store.setLogoTextOutlineEnabled(data.logoTextOutlineEnabled);
+   842→   842→        if (data.logoTextOutlineColor) store.setLogoTextOutlineColor(data.logoTextOutlineColor);
+   843→   843→        if (data.logoTextOutlineWidth !== undefined) store.setLogoTextOutlineWidth(data.logoTextOutlineWidth);
+   844→   844→        if (data.logoTextShadowEnabled !== undefined) store.setLogoTextShadowEnabled(data.logoTextShadowEnabled);
+   845→   845→        if (data.logoTextShadowColor) store.setLogoTextShadowColor(data.logoTextShadowColor);
+   846→   846→        if (data.logoTextShadowBlur !== undefined) store.setLogoTextShadowBlur(data.logoTextShadowBlur);
+   847→   847→        if (data.logoTextShadowOffsetX !== undefined) store.setLogoTextShadowOffsetX(data.logoTextShadowOffsetX);
+   848→   848→        if (data.logoTextShadowOffsetY !== undefined) store.setLogoTextShadowOffsetY(data.logoTextShadowOffsetY);
+   849→   849→        if (data.logoTextGlowEnabled !== undefined) store.setLogoTextGlowEnabled(data.logoTextGlowEnabled);
+   850→   850→        if (data.logoTextGlowColor) store.setLogoTextGlowColor(data.logoTextGlowColor);
+   851→   851→        if (data.logoTextGlowSize !== undefined) store.setLogoTextGlowSize(data.logoTextGlowSize);
+   852→   852→        if (data.logoTextLetterSpacing !== undefined) store.setLogoTextLetterSpacing(data.logoTextLetterSpacing);
+   853→   853→        // If a custom font was restored, re-register it via FontFace API so the
+   854→   854→        // next canvas render can use it. (Silent — if it fails, canvas falls
+   855→   855→        // back to the system font stack.)
+   856→   856→        if (data.logoCustomFontFamily && data.logoCustomFontSrc) {
+   857→   857→          import('@/lib/logo-presets').then(({ loadCustomFont }) => {
+   858→   858→            loadCustomFont(data.logoCustomFontFamily!, data.logoCustomFontSrc!).catch(() => { /* silent */ });
+   859→   859→          }).catch(() => { /* silent */ });
+   860→   860→        }
+   861→   861→        if (data.frameEnabled !== undefined) store.setFrameEnabled(data.frameEnabled);
+   862→   862→        if (data.shadowEnabled !== undefined) store.setShadowEnabled(data.shadowEnabled);
+   863→   863→        if (data.qrMargin !== undefined) store.setQrMargin(data.qrMargin);
+   864→   864→      }
+   865→   865→    } catch (e) {
+   866→   866→      // Corrupted JSON (e.g., browser crashed mid-write, or partial string).
+   867→   867→      // Purge the poison so the next reload starts clean instead of crashing again.
+   868→   868→      console.warn('[CustomizeQR] Corrupted session data detected, clearing.', e);
+   869→   869→      try { sessionStorage.removeItem('qrforge-customize-session'); } catch { /* ignore */ }
+   870→   870→    }
+   871→   871→  }, []);
+   872→   872→}
+   873→   873→
+   874→   874→// ─── Share Link Restore Hook ──────────────────────────────────────────────────
+   875→   875→// On mount, checks the URL for either:
+   876→   876→//   (a) `#design=<compressed>` — inline LZ-String-compressed design state
+   877→   877→//   (b) `?s=<id>`              — server-side short-link ID (audit edge case 11)
+   878→   878→//
+   879→   879→// If found, decompresses/fetches the design state and applies it to the
+   880→   880→// customize store so the receiver sees the exact design the sender shared.
+   881→   881→// Then clears the URL so the user doesn't re-apply the same state on refresh.
+   882→   882→function useShareLinkRestore() {
+   883→   883→  useEffect(() => {
+   884→   884→    if (typeof window === 'undefined') return;
+   885→   885→    let cancelled = false;
+   886→   886→
+   887→   887→    async function applyState(state: Record<string, unknown>) {
+   888→   888→      const store = useCustomizeStore.getState();
+   889→   889→      // Apply each known field if present. We use the same key list as the
+   890→   890→      // share-link compressor in CustomizeDownloadPage.
+   891→   891→      const setters: Record<string, (v: unknown) => void> = {
+   892→   892→        dotStyle: store.setDotStyle,
+   893→   893→        dotSizeRatio: store.setDotSizeRatio,
+   894→   894→        dotGapSize: store.setDotGapSize,
+   895→   895→        dotCornerRadius: store.setDotCornerRadius,
+   896→   896→        dotColorEnabled: store.setDotColorEnabled,
+   897→   897→        dotColor: store.setDotColor,
+   898→   898→        finderStyle: store.setFinderStyle,
+   899→   899→        finderInnerStyle: store.setFinderInnerStyle,
+   900→   900→        finderScale: store.setFinderScale,
+   901→   901→        finderColorEnabled: store.setFinderColorEnabled,
+   902→   902→        finderColor: store.setFinderColor,
+   903→   903→        innerEyeColorEnabled: store.setInnerEyeColorEnabled,
+   904→   904→        innerEyeColor: store.setInnerEyeColor,
+   905→   905→        foregroundColor: store.setForegroundColor,
+   906→   906→        backgroundColor: store.setBackgroundColor,
+   907→   907→        fgGradientEnabled: store.setFgGradientEnabled,
+   908→   908→        fgGradientType: store.setFgGradientType,
+   909→   909→        fgGradientStartColor: store.setFgGradientStartColor,
+   910→   910→        fgGradientEndColor: store.setFgGradientEndColor,
+   911→   911→        fgGradientAngle: store.setFgGradientAngle,
+   912→   912→        bgGradientEnabled: store.setBgGradientEnabled,
+   913→   913→        bgGradientType: store.setBgGradientType,
+   914→   914→        bgGradientStartColor: store.setBgGradientStartColor,
+   915→   915→        bgGradientEndColor: store.setBgGradientEndColor,
+   916→   916→        bgPattern: store.setBgPattern,
+   917→   917→        bgPatternColor: store.setBgPatternColor,
+   918→   918→        bgPatternOpacity: store.setBgPatternOpacity,
+   919→   919→        bgPatternScale: store.setBgPatternScale,
+   920→   920→        logoEnabled: store.setLogoEnabled,
+   921→   921→        logoSize: store.setLogoSize,
+   922→   922→        logoPadding: store.setLogoPadding,
+   923→   923→        logoBgColor: store.setLogoBgColor,
+   924→   924→        logoRounded: store.setLogoRounded,
+   925→   925→        logoBgShape: store.setLogoBgShape,
+   926→   926→        logoBorderEnabled: store.setLogoBorderEnabled,
+   927→   927→        logoBorderColor: store.setLogoBorderColor,
+   928→   928→        logoBorderWidth: store.setLogoBorderWidth,
+   929→   929→        logoOpacity: store.setLogoOpacity,
+   930→   930→        logoShadowEnabled: store.setLogoShadowEnabled,
+   931→   931→        logoMode: store.setLogoMode,
+   932→   932→        logoText: store.setLogoText,
+   933→   933→        logoTextFont: store.setLogoTextFont,
+   934→   934→        logoTextColor: store.setLogoTextColor,
+   935→   935→        logoTextBold: store.setLogoTextBold,
+   936→   936→        logoTextItalic: store.setLogoTextItalic,
+   937→   937→        logoTextSize: store.setLogoTextSize,
+   938→   938→        logoCustomFontFamily: store.setLogoCustomFontFamily,
+   939→   939→        logoCustomFontSrc: store.setLogoCustomFontSrc,
+   940→   940→        logoCustomFontLabel: store.setLogoCustomFontLabel,
+   941→   941→        logoTextGradientEnabled: store.setLogoTextGradientEnabled,
+   942→   942→        logoTextGradientType: store.setLogoTextGradientType,
+   943→   943→        logoTextGradientStops: store.setLogoTextGradientStops,
+   944→   944→        logoTextGradientAngle: store.setLogoTextGradientAngle,
+   945→   945→        logoTextOutlineEnabled: store.setLogoTextOutlineEnabled,
+   946→   946→        logoTextOutlineColor: store.setLogoTextOutlineColor,
+   947→   947→        logoTextOutlineWidth: store.setLogoTextOutlineWidth,
+   948→   948→        logoTextShadowEnabled: store.setLogoTextShadowEnabled,
+   949→   949→        logoTextShadowColor: store.setLogoTextShadowColor,
+   950→   950→        logoTextShadowBlur: store.setLogoTextShadowBlur,
+   951→   951→        logoTextShadowOffsetX: store.setLogoTextShadowOffsetX,
+   952→   952→        logoTextShadowOffsetY: store.setLogoTextShadowOffsetY,
+   953→   953→        logoTextGlowEnabled: store.setLogoTextGlowEnabled,
+   954→   954→        logoTextGlowColor: store.setLogoTextGlowColor,
+   955→   955→        logoTextGlowSize: store.setLogoTextGlowSize,
+   956→   956→        logoTextLetterSpacing: store.setLogoTextLetterSpacing,
+   957→   957→        frameEnabled: store.setFrameEnabled,
+   958→   958→        frameStyle: store.setFrameStyle,
+   959→   959→        frameColor: store.setFrameColor,
+   960→   960→        frameTextColor: store.setFrameTextColor,
+   961→   961→        frameText: store.setFrameText,
+   962→   962→        framePadding: store.setFramePadding,
+   963→   963→        frameBorderWidth: store.setFrameBorderWidth,
+   964→   964→        frameCornerRadius: store.setFrameCornerRadius,
+   965→   965→        frameTextFont: store.setFrameTextFont,
+   966→   966→        frameTextSize: store.setFrameTextSize,
+   967→   967→        frameTextBold: store.setFrameTextBold,
+   968→   968→        frameTextItalic: store.setFrameTextItalic,
+   969→   969→        frameTextUppercase: store.setFrameTextUppercase,
+   970→   970→        frameTextCurve: store.setFrameTextCurve,
+   971→   971→        frameTextArc: store.setFrameTextArc,
+   972→   972→        frameTextPosition: store.setFrameTextPosition,
+   973→   973→        frameTextLetterSpacing: store.setFrameTextLetterSpacing,
+   974→   974→        shadowEnabled: store.setShadowEnabled,
+   975→   975→        shadowColor: store.setShadowColor,
+   976→   976→        shadowBlur: store.setShadowBlur,
+   977→   977→        shadowOffsetX: store.setShadowOffsetX,
+   978→   978→        shadowOffsetY: store.setShadowOffsetY,
+   979→   979→        glowEnabled: store.setGlowEnabled,
+   980→   980→        glowColor: store.setGlowColor,
+   981→   981→        glowIntensity: store.setGlowIntensity,
+   982→   982→        glowSpread: store.setGlowSpread,
+   983→   983→        embossEnabled: store.setEmbossEnabled,
+   984→   984→        embossDepth: store.setEmbossDepth,
+   985→   985→        noiseEnabled: store.setNoiseEnabled,
+   986→   986→        noiseIntensity: store.setNoiseIntensity,
+   987→   987→      };
+   988→   988→      for (const [key, setter] of Object.entries(setters)) {
+   989→   989→        if (key in state && state[key] !== undefined) {
+   990→   990→          try { setter(state[key]); } catch { /* skip invalid values */ }
+   991→   991→        }
+   992→   992→      }
+   993→   993→    }
+   994→   994→
+   995→   995→    (async () => {
+   996→   996→      try {
+   997→   997→        // (a) Inline design hash
+   998→   998→        const hash = window.location.hash || '';
+   999→   999→        const designMatch = hash.match(/[#&]design=([^&]+)/);
+
+[showing lines 500-999 of 1473; use offset=1000 with limit to continue reading]

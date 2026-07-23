@@ -50,7 +50,7 @@ const eslintConfig = [...nextCoreWebVitals, ...nextTypescript, {
     "next-env.d.ts",
     "examples/**",
     "skills",
-    "QRFORGE_PRO_BACKUP/**",
+
     "cloudflare/**",
     "fix-encode.mjs",
     "persistence/**",

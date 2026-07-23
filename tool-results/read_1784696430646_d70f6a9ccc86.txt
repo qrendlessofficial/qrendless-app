@@ -1,0 +1,1068 @@
+     1→/**
+     2→ * QREndless — Non-Blocking Processing Engine (v10 — Bulletproof)
+     3→ *
+     4→ * PHASE 3 HARDENING (v10):
+     5→ * - Fixed BlobCache integration (strong refs now, not broken WeakRef)
+     6→ * - Fixed URL.createObjectURL leak in worker fallback (try/finally)
+     7→ * - Added signal.aborted checks inside convertItemToHQ
+     8→ * - Fixed yieldToMainThread for background tabs (MessageChannel fallback)
+     9→ * - Preview generation now uses Blob URL instead of re-materializing base64
+    10→ * - Canvas elements properly released (null assignment after use)
+    11→ * - Error isolation: per-item try/catch with descriptive messages
+    12→ * - Stress test: async generator to avoid OOM on low-end devices
+    13→ */
+    14→
+    15→import {
+    16→  useConverterStore,
+    17→  CHUNK_SIZES,
+    18→  ENHANCEMENT_LEVEL_INFO,
+    19→  blobCache,
+    20→  THUMBNAIL_MAX_PX,
+    21→  THUMBNAIL_JPEG_QUALITY,
+    22→  PREVIEW_MAX_PX,
+    23→  PREVIEW_JPEG_QUALITY,
+    24→  MAX_ITEMS,
+    25→  type ErrorCorrection,
+    26→  type EnhancementType,
+    27→  type ItemStatus,
+    28→} from '@/lib/converter-store';
+    29→import {
+    30→  ALLOWED_IMAGE_TYPES,
+    31→  MAX_FILE_SIZE,
+    32→  MAX_IMAGE_DIMENSION,
+    33→} from '@/lib/scanner-store';
+    34→import { generateQR } from '@/lib/qr-generator';
+    35→import { forceBWContrast, injectQuietZone } from '@/lib/enhance-utils';
+    36→import { toast } from 'sonner';
+    37→import { logger } from '@/lib/logger';
+    38→
+    39→// ─── Types ────────────────────────────────────────────────────────────────────
+    40→
+    41→export interface FileProcessResult {
+    42→  id: string;
+    43→  success: boolean;
+    44→  error?: string;
+    45→}
+    46→
+    47→// ─── Utility Functions ────────────────────────────────────────────────────────
+    48→
+    49→/**
+    50→ * Yield to main thread — guarantees UI can paint & respond to clicks.
+    51→ *
+    52→ * v10 FIX: Previous version used requestAnimationFrame() which PAUSES
+    53→ * when the tab is in the background, causing bulk processing to stall.
+    54→ * Now uses MessageChannel as the primary mechanism (fires in background
+    55→ * tabs) with requestAnimationFrame as a secondary paint-allowing step.
+    56→ */
+    57→export function yieldToMainThread(): Promise<void> {
+    58→  return new Promise((resolve) => {
+    59→    // MessageChannel fires even in background tabs (unlike rAF)
+    60→    const channel = new MessageChannel();
+    61→    channel.port1.onmessage = () => {
+    62→      channel.port1.close();
+    63→      channel.port2.close();
+    64→      resolve();
+    65→    };
+    66→    channel.port2.postMessage(null);
+    67→  });
+    68→}
+    69→
+    70→/** Create a tiny JPEG thumbnail from an HTMLImageElement */
+    71→function createThumbnail(img: HTMLImageElement, maxPx: number, quality: number): string {
+    72→  const w = img.naturalWidth;
+    73→  const h = img.naturalHeight;
+    74→  const ratio = Math.min(maxPx / w, maxPx / h, 1);
+    75→  const tw = Math.max(1, Math.round(w * ratio));
+    76→  const th = Math.max(1, Math.round(h * ratio));
+    77→  const canvas = document.createElement('canvas');
+    78→  canvas.width = tw;
+    79→  canvas.height = th;
+    80→  const ctx = canvas.getContext('2d', { willReadFrequently: false });
+    81→  if (ctx) {
+    82→    ctx.drawImage(img, 0, 0, tw, th);
+    83→    const dataUrl = canvas.toDataURL('image/jpeg', quality);
+    84→    // Release canvas memory
+    85→    canvas.width = 0;
+    86→    canvas.height = 0;
+    87→    return dataUrl;
+    88→  }
+    89→  return 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+    90→}
+    91→
+    92→/**
+    93→ * Create a preview JPEG from a Blob — avoids re-materializing base64.
+    94→ *
+    95→ * v10 FIX: Previous version did blobCache.getDataUrl() → createPreviewFromDataUrl()
+    96→ * which materialized the full base64 string just to create a 512px preview.
+    97→ * Now takes a Blob directly, creates a blob URL, draws to canvas, produces
+    98→ * a tiny JPEG preview, and revokes the blob URL. No full-res base64 ever
+    99→ * exists in memory.
+   100→ */
+   101→function createPreviewFromBlob(blob: Blob, maxPx: number, quality: number): Promise<string> {
+   102→  return new Promise((resolve) => {
+   103→    const blobUrl = URL.createObjectURL(blob);
+   104→    const img = new Image();
+   105→    img.onload = () => {
+   106→      URL.revokeObjectURL(blobUrl);
+   107→      const result = createThumbnail(img, maxPx, quality);
+   108→      resolve(result);
+   109→    };
+   110→    img.onerror = () => {
+   111→      URL.revokeObjectURL(blobUrl);
+   112→      // Fallback: 1x1 transparent pixel
+   113→      resolve('data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7');
+   114→    };
+   115→    img.src = blobUrl;
+   116→  });
+   117→}
+   118→
+   119→/** Downscale image for jsQR scanning */
+   120→function downscaleForScan(img: HTMLImageElement, maxDim: number): ImageData | null {
+   121→  let w = img.naturalWidth;
+   122→  let h = img.naturalHeight;
+   123→  if (w > maxDim || h > maxDim) {
+   124→    const ratio = Math.min(maxDim / w, maxDim / h);
+   125→    w = Math.max(1, Math.round(w * ratio));
+   126→    h = Math.max(1, Math.round(h * ratio));
+   127→  }
+   128→  const canvas = document.createElement('canvas');
+   129→  canvas.width = w;
+   130→  canvas.height = h;
+   131→  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+   132→  if (!ctx) return null;
+   133→  ctx.drawImage(img, 0, 0, w, h);
+   134→  const imageData = ctx.getImageData(0, 0, w, h);
+   135→  // Release canvas memory
+   136→  canvas.width = 0;
+   137→  canvas.height = 0;
+   138→  return imageData;
+   139→}
+   140→
+   141→/** Detect content type from decoded string */
+   142→export function detectType(content: string): string {
+   143→  const trimmed = content.trim();
+   144→  if (/^https?:\/\//i.test(trimmed)) return 'URL';
+   145→  if (/^mailto:/i.test(trimmed)) return 'Email';
+   146→  if (/^tel:/i.test(trimmed)) return 'Phone';
+   147→  if (/^WIFI:/i.test(trimmed)) return 'WiFi';
+   148→  if (/^BEGIN:VCARD/i.test(trimmed)) return 'vCard';
+   149→  if (/^smsto:/i.test(trimmed)) return 'SMS';
+   150→  if (/^geo:/i.test(trimmed)) return 'Location';
+   151→  return 'Text';
+   152→}
+   153→
+   154→/** Get emoji for content type */
+   155→export function getTypeEmoji(type: string): string {
+   156→  const map: Record<string, string> = {
+   157→    URL: '🔗', Email: '✉️', Phone: '📞', WiFi: '📶',
+   158→    vCard: '👤', SMS: '💬', Location: '📍',
+   159→  };
+   160→  return map[type] || '📝';
+   161→}
+   162→
+   163→/** Check if JS heap is approaching limits (Chrome only) */
+   164→function isMemoryTight(): boolean {
+   165→  try {
+   166→    const perf = performance as typeof performance & { memory?: { usedJSHeapSize: number; jsHeapSizeLimit: number } };
+   167→    if (perf.memory) {
+   168→      return (perf.memory.usedJSHeapSize / perf.memory.jsHeapSizeLimit) > 0.8;
+   169→    }
+   170→  } catch (error) { console.warn('[QRProcessingEngine] performance.memory check failed:', error); /* not available in all browsers */ }
+   171→  return false;
+   172→}
+   173→
+   174→/**
+   175→ * Estimate memory pressure on non-Chrome browsers.
+   176→ * Uses a simple canvas allocation test: if allocating a 2K×2K canvas
+   177→ * takes >100ms, the device is likely under memory pressure.
+   178→ */
+   179→function estimateMemoryPressure(): boolean {
+   180→  try {
+   181→    const start = performance.now();
+   182→    const canvas = document.createElement('canvas');
+   183→    canvas.width = 2048;
+   184→    canvas.height = 2048;
+   185→    const ctx = canvas.getContext('2d');
+   186→    if (!ctx) return true;
+   187→    ctx.fillStyle = '#fff';
+   188→    ctx.fillRect(0, 0, 2048, 2048);
+   189→    canvas.width = 0;
+   190→    canvas.height = 0;
+   191→    return (performance.now() - start) > 100;
+   192→  } catch (error) {
+   193→    console.warn('[QRProcessingEngine] canvas performance test failed:', error);
+   194→    return true;
+   195→  }
+   196→}
+   197→
+   198→/** Get safe max canvas dimension based on device capabilities
+   199→ *
+   200→ * v11 FIX: Previous version allowed up to 8192px which caused browser freezes
+   201→ * on most devices. An 8192×8192 RGBA canvas = 256MB, and with B&W forcing +
+   202→ * quiet zone injection + base64 encoding, peak memory can exceed 1GB.
+   203→ *
+   204→ * New caps:
+   205→ *   - Default max: 4096px (67MB canvas — safe on all devices)
+   206→ *   - 'ultra' enhancement level: up to 6144px (144MB — only on fast devices)
+   207→ *   - 8192px: never (only reachable for preview, never for full processing)
+   208→ *   - Always check Chrome's performance.memory and canvas pressure test
+   209→ *   - If device is 'slow', cap at 2048px
+   210→ */
+   211→function getSafeCanvasDimension(requested: number): number {
+   212→  const deviceSpeed = useConverterStore.getState().deviceSpeed;
+   213→
+   214→  // Slow devices: cap at 2048px
+   215→  if (deviceSpeed === 'slow') {
+   216→    return Math.min(requested, 2048);
+   217→  }
+   218→
+   219→  // Determine max based on device capabilities
+   220→  let maxDim: number;
+   221→
+   222→  // Check Chrome's performance.memory first (most reliable)
+   223→  if (isMemoryTight()) {
+   224→    maxDim = 2048;
+   225→  } else if (typeof (performance as unknown as { memory?: { jsHeapSizeLimit?: number } }).memory !== 'undefined') {
+   226→    // Chrome with available memory API — trust it
+   227→    const heapLimit = (performance as unknown as { memory?: { jsHeapSizeLimit?: number } }).memory?.jsHeapSizeLimit ?? 0;
+   228→    maxDim = heapLimit > 2_000_000_000 ? 4096 : 2048; // 2GB+ heap → 4096, else 2048
+   229→  } else if (estimateMemoryPressure()) {
+   230→    // Non-Chrome with pressure detected
+   231→    maxDim = 2048;
+   232→  } else if (deviceSpeed === 'fast') {
+   233→    maxDim = 4096;
+   234→  } else {
+   235→    // Average devices: 4096 is safe for single items
+   236→    maxDim = 4096;
+   237→  }
+   238→
+   239→  return Math.min(requested, maxDim);
+   240→}
+   241→
+   242→// ─── Web Worker Manager ──────────────────────────────────────────────────────
+   243→
+   244→const supportsOffscreenCanvas = typeof OffscreenCanvas !== 'undefined' && typeof Worker !== 'undefined';
+   245→
+   246→let _enhanceWorker: Worker | null = null;
+   247→
+   248→function getEnhanceWorker(): Worker | null {
+   249→  if (!supportsOffscreenCanvas) return null;
+   250→  if (_enhanceWorker) return _enhanceWorker;
+   251→  try {
+   252→    _enhanceWorker = new Worker(
+   253→      new URL('@/workers/enhance-worker.ts', import.meta.url),
+   254→      { type: 'module' }
+   255→    );
+   256→    return _enhanceWorker;
+   257→  } catch (error) {
+   258→    console.warn('[QRProcessingEngine] worker creation failed:', error);
+   259→    return null;
+   260→  }
+   261→}
+   262→
+   263→function terminateEnhanceWorker(): void {
+   264→  if (_enhanceWorker) {
+   265→    _enhanceWorker.terminate();
+   266→    _enhanceWorker = null;
+   267→  }
+   268→}
+   269→
+   270→/** Process a single image through the Web Worker (B&W forcing + Quiet Zone) */
+   271→async function processImageThroughWorker(
+   272→  dataUrl: string,
+   273→  id: string,
+   274→  enableBW: boolean,
+   275→  enableQuietZone: boolean
+   276→): Promise<{ dataUrl: string; width: number; height: number; quietZoneAdded: boolean }> {
+   277→  const worker = getEnhanceWorker();
+   278→  if (worker && typeof createImageBitmap === 'function') {
+   279→    let objectUrl: string | null = null;
+   280→    let finalObjectUrl: string | null = null;
+   281→    try {
+   282→      const img = new Image();
+   283→      const loaded = await new Promise<HTMLImageElement>((resolve, reject) => {
+   284→        img.onload = () => resolve(img);
+   285→        img.onerror = () => reject(new Error('Failed to load image'));
+   286→        img.src = dataUrl;
+   287→      });
+   288→
+   289→      const bitmap = await createImageBitmap(loaded);
+   290→      const quietZonePadding = enableQuietZone ? Math.max(4, Math.round(bitmap.width * 0.04)) : 0;
+   291→
+   292→      const result = await new Promise<{ blob: Blob; width: number; height: number; quietZoneAdded: boolean }>((resolve, reject) => {
+   293→        const timeout = setTimeout(() => reject(new Error('Worker timeout (30s)')), 30000);
+   294→
+   295→        const handler = (e: MessageEvent) => {
+   296→          const msg = e.data;
+   297→          if (msg.type === 'result' && msg.id === id) {
+   298→            clearTimeout(timeout);
+   299→            worker.removeEventListener('message', handler);
+   300→            resolve({ blob: msg.blob, width: msg.width, height: msg.height, quietZoneAdded: msg.quietZoneAdded });
+   301→          } else if (msg.type === 'error' && msg.id === id) {
+   302→            clearTimeout(timeout);
+   303→            worker.removeEventListener('message', handler);
+   304→            reject(new Error(msg.message));
+   305→          }
+   306→        };
+   307→
+   308→        worker.addEventListener('message', handler);
+   309→        worker.postMessage({
+   310→          imageBitmap: bitmap,
+   311→          width: bitmap.width,
+   312→          height: bitmap.height,
+   313→          forceBW: enableBW,
+   314→          quietZone: enableQuietZone,
+   315→          quietZonePadding,
+   316→          id,
+   317→        });
+   318→      });
+   319→
+   320→      // Convert blob back to data URL (needed for generateQR output pipeline)
+   321→      objectUrl = URL.createObjectURL(result.blob);
+   322→      const finalImg = new Image();
+   323→      await new Promise<void>((resolve, reject) => {
+   324→        finalImg.onload = () => resolve();
+   325→        finalImg.onerror = () => reject(new Error('Failed to load processed image'));
+   326→        finalImg.src = objectUrl!;
+   327→      });
+   328→
+   329→      const canvas = document.createElement('canvas');
+   330→      canvas.width = result.width;
+   331→      canvas.height = result.height;
+   332→      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+   333→      if (ctx) ctx.drawImage(finalImg, 0, 0);
+   334→
+   335→      const processedDataUrl = canvas.toDataURL('image/png');
+   336→      // Release canvas + object URL memory
+   337→      canvas.width = 0;
+   338→      canvas.height = 0;
+   339→      URL.revokeObjectURL(objectUrl);
+   340→      objectUrl = null;
+   341→
+   342→      return { dataUrl: processedDataUrl, width: result.width, height: result.height, quietZoneAdded: result.quietZoneAdded };
+   343→    } catch (error) {
+   344→      console.warn('[QRProcessingEngine] worker enhance failed:', error);
+   345→      // v10 FIX: Ensure object URLs are always revoked on error
+   346→      if (objectUrl) URL.revokeObjectURL(objectUrl);
+   347→      if (finalObjectUrl) URL.revokeObjectURL(finalObjectUrl);
+   348→      // Worker failed — fall back to main thread
+   349→    }
+   350→  }
+   351→
+   352→  // Main-thread fallback (Safari Safety Net)
+   353→  return await processImageMainThread(dataUrl, enableBW, enableQuietZone);
+   354→}
+   355→
+   356→/** Main-thread fallback for B&W forcing + Quiet Zone */
+   357→async function processImageMainThread(
+   358→  dataUrl: string,
+   359→  enableBW: boolean,
+   360→  enableQuietZone: boolean
+   361→): Promise<{ dataUrl: string; width: number; height: number; quietZoneAdded: boolean }> {
+   362→  const img = new Image();
+   363→  await new Promise<void>((resolve, reject) => {
+   364→    img.onload = () => resolve();
+   365→    img.onerror = () => reject(new Error('Main-thread fallback: Failed to load image'));
+   366→    img.src = dataUrl;
+   367→  });
+   368→
+   369→  const w = img.naturalWidth;
+   370→  const h = img.naturalHeight;
+   371→  const canvas = document.createElement('canvas');
+   372→  canvas.width = w;
+   373→  canvas.height = h;
+   374→  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+   375→  if (!ctx) return { dataUrl, width: w, height: h, quietZoneAdded: false };
+   376→
+   377→  ctx.drawImage(img, 0, 0, w, h);
+   378→
+   379→  if (enableBW) {
+   380→    const imageData = ctx.getImageData(0, 0, w, h);
+   381→    forceBWContrast(imageData);
+   382→    ctx.putImageData(imageData, 0, 0);
+   383→  }
+   384→
+   385→  let quietZoneAdded = false;
+   386→  let finalWidth = w;
+   387→  let finalHeight = h;
+   388→  let finalCanvas = canvas;
+   389→
+   390→  if (enableQuietZone) {
+   391→    const padding = Math.max(4, Math.round(w * 0.04));
+   392→    const qzResult = injectQuietZone(canvas, padding);
+   393→    finalCanvas = qzResult.canvas as HTMLCanvasElement;
+   394→    finalWidth = qzResult.width;
+   395→    finalHeight = qzResult.height;
+   396→    quietZoneAdded = true;
+   397→  }
+   398→
+   399→  const processedDataUrl = finalCanvas.toDataURL('image/png');
+   400→  // Release canvas memory
+   401→  if (finalCanvas !== canvas) {
+   402→    (finalCanvas as HTMLCanvasElement).width = 0;
+   403→    (finalCanvas as HTMLCanvasElement).height = 0;
+   404→  }
+   405→  canvas.width = 0;
+   406→  canvas.height = 0;
+   407→
+   408→  return { dataUrl: processedDataUrl, width: finalWidth, height: finalHeight, quietZoneAdded };
+   409→}
+   410→
+   411→// ─── Single Item Processing ──────────────────────────────────────────────────
+   412→
+   413→/**
+   414→ * Convert a decoded QR item to high-quality output.
+   415→ *
+   416→ * v10: Accepts optional AbortSignal for cancellation support.
+   417→ */
+   418→async function convertItemToHQ(id: string, content: string, signal?: AbortSignal): Promise<void> {
+   419→  const store = useConverterStore.getState();
+   420→  store.updateItem(id, { status: 'converting' });
+   421→
+   422→  try {
+   423→    // ── Check cancellation ──
+   424→    if (signal?.aborted) {
+   425→      store.updateItem(id, { status: 'error', error: 'Cancelled.' });
+   426→      return;
+   427→    }
+   428→
+   429→    const size = store.downloadSize;
+   430→    const enhMultiplier = ENHANCEMENT_LEVEL_INFO[store.enhancementLevel].multiplier;
+   431→    let effectiveECC = store.errorCorrection;
+   432→    if (store.enhancementType === 'repair') effectiveECC = 'H';
+   433→    // v11 FIX: Cap requested size at 4096 before applying multiplier.
+   434→    // With multiplier applied, getSafeCanvasDimension will further cap.
+   435→    // This prevents requesting 2048*4=8192 which is 256MB per canvas.
+   436→    const baseSize = Math.min(size, 4096);
+   437→    let effectiveSize = getSafeCanvasDimension(Math.round(baseSize * enhMultiplier));
+   438→    if (store.enhancementType === 'sharpen') effectiveSize = Math.max(effectiveSize, 1024);
+   439→
+   440→    const result = await generateQR(content, {
+   441→      errorCorrectionLevel: effectiveECC,
+   442→      width: effectiveSize,
+   443→      margin: store.margin,
+   444→      color: { dark: store.foregroundColor, light: store.backgroundColor },
+   445→    });
+   446→
+   447→    // ── Check cancellation after async generateQR ──
+   448→    if (signal?.aborted) {
+   449→      store.updateItem(id, { status: 'error', error: 'Cancelled.' });
+   450→      return;
+   451→    }
+   452→
+   453→    if (!result.success) {
+   454→      store.updateItem(id, { status: 'error', error: result.error ?? 'QR generation failed.' });
+   455→      return;
+   456→    }
+   457→
+   458→    // B&W Contrast Forcing + Quiet Zone
+   459→    let finalDataUrl = result.dataUrl ?? null;
+   460→    let quietZoneAdded = false;
+   461→
+   462→    const shouldForceBW = store.enhancementType === 'sharpen' || store.enhancementType === 'all'
+   463→      || (store.foregroundColor === '#000000' && store.backgroundColor === '#ffffff');
+   464→    const shouldInjectQuietZone = ['png', 'jpg', 'webp', 'png-transparent'].includes(store.outputFormat);
+   465→
+   466→    if ((shouldForceBW || shouldInjectQuietZone) && finalDataUrl) {
+   467→      try {
+   468→        const workerId = `enhance-${id}`;
+   469→        const processed = await processImageThroughWorker(finalDataUrl, workerId, shouldForceBW, shouldInjectQuietZone);
+   470→
+   471→        // ── Check cancellation after worker ──
+   472→        if (signal?.aborted) {
+   473→          store.updateItem(id, { status: 'error', error: 'Cancelled.' });
+   474→          return;
+   475→        }
+   476→
+   477→        if (processed.dataUrl && processed.width > 0) {
+   478→          finalDataUrl = processed.dataUrl;
+   479→          quietZoneAdded = processed.quietZoneAdded;
+   480→        }
+   481→      } catch (err) {
+   482→        // Fall back to raw QR output — still valid, just no B&W/QZ
+   483→        logger.warn('qr-processing', 'Worker enhancement failed, falling back to raw output', err);
+   484→      }
+   485→    }
+   486→
+   487→    // Store HQ output in BlobCache (NOT in Zustand state)
+   488→    let hqBlobKey: string | null = null;
+   489→    if (finalDataUrl) {
+   490→      hqBlobKey = blobCache.cacheDataUrl(finalDataUrl);
+   491→      // Free the full-res data URL string — it's now in BlobCache
+   492→      finalDataUrl = null;
+   493→    }
+   494→
+   495→    // ── Check cancellation before preview ──
+   496→    if (signal?.aborted) {
+   497→      if (hqBlobKey) blobCache.delete(hqBlobKey);
+   498→      store.updateItem(id, { status: 'error', error: 'Cancelled.' });
+   499→      return;
+   500→    }
+   501→
+   502→    // Create lightweight preview — v10 FIX: use Blob directly, no base64 re-materialization
+   503→    let previewDataUrl: string | null = null;
+   504→    if (hqBlobKey) {
+   505→      const hqBlob = blobCache.getBlob(hqBlobKey);
+   506→      if (hqBlob) {
+   507→        previewDataUrl = await createPreviewFromBlob(hqBlob, PREVIEW_MAX_PX, PREVIEW_JPEG_QUALITY);
+   508→      }
+   509→    }
+   510→
+   511→    // ── Final cancellation check ──
+   512→    if (signal?.aborted) {
+   513→      if (hqBlobKey) blobCache.delete(hqBlobKey);
+   514→      store.updateItem(id, { status: 'error', error: 'Cancelled.' });
+   515→      return;
+   516→    }
+   517→
+   518→    store.updateItem(id, {
+   519→      previewDataUrl,
+   520→      hqBlobKey,
+   521→      hqSvgString: result.svgString ?? null,
+   522→      moduleCount: result.moduleCount ?? 0,
+   523→      status: 'done',
+   524→      error: null,
+   525→      quietZoneAdded,
+   526→      completedAt: Date.now(),
+   527→    });
+   528→
+   529→    store.addEnhanceHistory({
+   530→      fileName: store.items.find(i => i.id === id)?.fileName ?? 'unknown',
+   531→      date: new Date().toISOString(),
+   532→      originalSize: `${store.items.find(i => i.id === id)?.originalWidth ?? 0}×${store.items.find(i => i.id === id)?.originalHeight ?? 0}`,
+   533→      enhancedSize: `${effectiveSize}px`,
+   534→      format: store.outputFormat,
+   535→    });
+   536→
+   537→    // Increment convert count
+   538→    useConverterStore.setState((s) => ({ convertCount: s.convertCount + 1 }));
+   539→  } catch (err) {
+   540→    // v11 FIX: Detect OOM errors and provide helpful message
+   541→    const message = err instanceof Error ? err.message : 'Conversion failed.';
+   542→    const isOOM = message.includes('memory') || message.includes('Maximum call stack')
+   543→      || message.includes('out of memory') || message.includes('allocation failed')
+   544→      || (err instanceof RangeError);
+   545→    store.updateItem(id, {
+   546→      status: 'error',
+   547→      error: isOOM
+   548→        ? 'Out of memory. Try a smaller size (512px or 1024px) or lower enhancement level.'
+   549→        : message,
+   550→    });
+   551→  }
+   552→}
+   553→
+   554→// ─── Bulk Processing Engine (AbortController + Per-File Yield) ──────────────
+   555→
+   556→let _abortController: AbortController | null = null;
+   557→
+   558→/** Cancel any in-progress bulk processing */
+   559→export function cancelBulkProcessing(): void {
+   560→  if (_abortController) {
+   561→    _abortController.abort();
+   562→    _abortController = null;
+   563→    useConverterStore.getState().setBulkState({ isBulkProcessing: false });
+   564→    toast.info('Bulk processing cancelled');
+   565→  }
+   566→}
+   567→
+   568→/** Check if bulk processing is currently active */
+   569→export function isBulkProcessingActive(): boolean {
+   570→  return useConverterStore.getState().isBulkProcessing;
+   571→}
+   572→
+   573→/**
+   574→ * Process files for QR enhancement — NON-BLOCKING, CANCELLABLE, MEMORY-SAFE
+   575→ *
+   576→ * v10 improvements:
+   577→ * 1. MessageChannel-based yield (works in background tabs)
+   578→ * 2. Signal passed to convertItemToHQ for proper cancellation
+   579→ * 3. ObjectURL always revoked in finally block
+   580→ * 4. Canvas memory released via width=0, height=0
+   581→ * 5. Preview from Blob (no base64 re-materialization)
+   582→ * 6. Better error messages for OOM and canvas failures
+   583→ */
+   584→export async function processFilesForConversion(files: File[]): Promise<void> {
+   585→  const store = useConverterStore.getState();
+   586→
+   587→  // Validate files
+   588→  const validFiles = files.filter((f) => {
+   589→    if (!ALLOWED_IMAGE_TYPES.includes(f.type)) {
+   590→      toast.error(`Unsupported: ${f.name}`);
+   591→      return false;
+   592→    }
+   593→    if (f.size > MAX_FILE_SIZE) {
+   594→      toast.error(`Too large: ${f.name} (max 50MB)`);
+   595→      return false;
+   596→    }
+   597→    return true;
+   598→  });
+   599→
+   600→  if (validFiles.length === 0) return;
+   601→
+   602→  // Check if already processing
+   603→  if (store.isBulkProcessing) {
+   604→    toast.warning('Already processing — please wait for current batch to finish');
+   605→    return;
+   606→  }
+   607→
+   608→  // Set up AbortController
+   609→  _abortController = new AbortController();
+   610→  const signal = _abortController.signal;
+   611→
+   612→  // Memory safety — downshift chunk size if tight
+   613→  let effectiveChunkSize = store.deviceSpeed === 'fast' ? CHUNK_SIZES.fast
+   614→    : store.deviceSpeed === 'slow' ? CHUNK_SIZES.slow
+   615→    : CHUNK_SIZES.average;
+   616→  if ((isMemoryTight() || estimateMemoryPressure()) && effectiveChunkSize > 1) {
+   617→    effectiveChunkSize = 1;
+   618→    if (validFiles.length > 1) {
+   619→      toast.warning('Low memory detected — processing one at a time', { duration: 4000 });
+   620→    }
+   621→  }
+   622→
+   623→  const totalFiles = validFiles.length;
+   624→  const isBulk = totalFiles > 1;
+   625→
+   626→  // ─── FAST PATH: Single file — zero yields, instant decode ───
+   627→  if (!isBulk) {
+   628→    const file = validFiles[0];
+   629→    let objectUrl: string | null = null;
+   630→
+   631→    try {
+   632→      objectUrl = URL.createObjectURL(file);
+   633→      const img = new Image();
+   634→
+   635→      await new Promise<void>((resolve, reject) => {
+   636→        img.onload = () => resolve();
+   637→        img.onerror = () => reject(new Error('Failed to load image.'));
+   638→        img.src = objectUrl!;
+   639→      });
+   640→
+   641→      if (signal.aborted) { URL.revokeObjectURL(objectUrl); return; }
+   642→
+   643→      // Create thumbnail + add to store IMMEDIATELY so user sees the item
+   644→      const originalDataUrl = createThumbnail(img, THUMBNAIL_MAX_PX, THUMBNAIL_JPEG_QUALITY);
+   645→      const id = store.addItem({
+   646→        fileName: file.name,
+   647→        fileSize: file.size,
+   648→        originalDataUrl,
+   649→        originalWidth: img.naturalWidth,
+   650→        originalHeight: img.naturalHeight,
+   651→        decodedContent: null,
+   652→        decodedType: 'text',
+   653→        moduleCount: 0,
+   654→      });
+   655→
+   656→      // Now yield ONCE so React can paint the "decoding" state before heavy work
+   657→      await yieldToMainThread();
+   658→
+   659→      if (signal.aborted) { URL.revokeObjectURL(objectUrl); return; }
+   660→
+   661→      // Decode QR — do jsQR first (fast, synchronous)
+   662→      const scanData = downscaleForScan(img, MAX_IMAGE_DIMENSION);
+   663→      let decodedContent: string | null = null;
+   664→
+   665→      if (scanData) {
+   666→        const jsQR = (await import('jsqr')).default;
+   667→        const code = jsQR(scanData.data, scanData.width, scanData.height, {
+   668→          inversionAttempts: 'attemptBoth',
+   669→        });
+   670→        if (code?.data) {
+   671→          decodedContent = code.data;
+   672→        }
+   673→      }
+   674→
+   675→      // Server-side fallback ONLY if jsQR failed
+   676→      if (!decodedContent) {
+   677→        try {
+   678→          const scanCanvas = document.createElement('canvas');
+   679→          const scanSize = Math.min(img.naturalWidth, img.naturalHeight, 2000);
+   680→          scanCanvas.width = scanSize;
+   681→          scanCanvas.height = scanSize;
+   682→          const scanCtx = scanCanvas.getContext('2d', { willReadFrequently: true });
+   683→          if (scanCtx) {
+   684→            scanCtx.drawImage(img, 0, 0, scanSize, scanSize);
+   685→            const base64 = scanCanvas.toDataURL('image/png').split(',')[1];
+   686→            scanCanvas.width = 0;
+   687→            scanCanvas.height = 0;
+   688→
+   689→            const controller = new AbortController();
+   690→            const fetchTimeout = setTimeout(() => controller.abort(), 10000);
+   691→
+   692→            const response = await fetch('/api/scan', {
+   693→              method: 'POST',
+   694→              headers: { 'Content-Type': 'application/json' },
+   695→              body: JSON.stringify({ image: base64 }),
+   696→              signal: controller.signal,
+   697→            });
+   698→            clearTimeout(fetchTimeout);
+   699→
+   700→            const result = await response.json();
+   701→            if (result.success && typeof result.data?.content === 'string') {
+   702→              decodedContent = result.data.content;
+   703→            }
+   704→          }
+   705→        } catch (err) {
+   706→          // Server fallback failed — will be caught as "no QR found"
+   707→          logger.warn('qr-processing', 'Server decode fallback failed', err);
+   708→        }
+   709→      }
+   710→
+   711→      if (signal.aborted) { URL.revokeObjectURL(objectUrl); return; }
+   712→
+   713→      if (!decodedContent) {
+   714→        useConverterStore.getState().updateItem(id, { status: 'error', error: 'No QR code found in this image.' });
+   715→      } else {
+   716→        useConverterStore.getState().updateItem(id, {
+   717→          decodedContent,
+   718→          decodedType: detectType(decodedContent),
+   719→        });
+   720→        await convertItemToHQ(id, decodedContent, signal);
+   721→      }
+   722→    } catch (err) {
+   723→      const itemId = useConverterStore.getState().items[useConverterStore.getState().items.length - 1]?.id;
+   724→      if (itemId) {
+   725→        useConverterStore.getState().updateItem(itemId, {
+   726→          status: 'error',
+   727→          error: err instanceof Error ? err.message : 'Processing failed.',
+   728→        });
+   729→      }
+   730→    } finally {
+   731→      if (objectUrl) URL.revokeObjectURL(objectUrl);
+   732→      terminateEnhanceWorker();
+   733→      _abortController = null;
+   734→    }
+   735→    return;
+   736→  }
+   737→
+   738→  // ─── BULK PATH: Multiple files with yields for UI responsiveness ───
+   739→
+   740→  if (isBulk) {
+   741→    store.setBulkState({
+   742→      isBulkProcessing: true,
+   743→      bulkProgress: 0,
+   744→      bulkCurrentFile: 0,
+   745→      bulkTotalFiles: totalFiles,
+   746→      currentChunk: 0,
+   747→      totalChunks: Math.ceil(totalFiles / effectiveChunkSize),
+   748→    });
+   749→  }
+   750→
+   751→  let processedCount = 0;
+   752→
+   753→  try {
+   754→    for (let i = 0; i < totalFiles; i++) {
+   755→      if (signal.aborted) break;
+   756→
+   757→      const file = validFiles[i];
+   758→      let objectUrl: string | null = null;
+   759→
+   760→      try {
+   761→        objectUrl = URL.createObjectURL(file);
+   762→        const img = new Image();
+   763→
+   764→        await new Promise<void>((resolve, reject) => {
+   765→          img.onload = () => resolve();
+   766→          img.onerror = () => reject(new Error('Failed to load image.'));
+   767→          img.src = objectUrl!;
+   768→        });
+   769→
+   770→        // Yield BEFORE heavy work (keeps UI responsive during bulk)
+   771→        await yieldToMainThread();
+   772→        if (signal.aborted) break;
+   773→
+   774→        const originalDataUrl = createThumbnail(img, THUMBNAIL_MAX_PX, THUMBNAIL_JPEG_QUALITY);
+   775→        const id = useConverterStore.getState().addItem({
+   776→          fileName: file.name,
+   777→          fileSize: file.size,
+   778→          originalDataUrl,
+   779→          originalWidth: img.naturalWidth,
+   780→          originalHeight: img.naturalHeight,
+   781→          decodedContent: null,
+   782→          decodedType: 'text',
+   783→          moduleCount: 0,
+   784→        });
+   785→
+   786→        // Yield before jsQR scan
+   787→        await yieldToMainThread();
+   788→        if (signal.aborted) break;
+   789→
+   790→        // Decode QR
+   791→        const scanData = downscaleForScan(img, MAX_IMAGE_DIMENSION);
+   792→        let decodedContent: string | null = null;
+   793→
+   794→        if (scanData) {
+   795→          const jsQR = (await import('jsqr')).default;
+   796→          const code = jsQR(scanData.data, scanData.width, scanData.height, {
+   797→            inversionAttempts: 'attemptBoth',
+   798→          });
+   799→          if (code?.data) {
+   800→            decodedContent = code.data;
+   801→          }
+   802→        }
+   803→
+   804→        // Server-side fallback if jsQR fails
+   805→        if (!decodedContent) {
+   806→          try {
+   807→            const scanCanvas = document.createElement('canvas');
+   808→            const scanSize = Math.min(img.naturalWidth, img.naturalHeight, 2000);
+   809→            scanCanvas.width = scanSize;
+   810→            scanCanvas.height = scanSize;
+   811→            const scanCtx = scanCanvas.getContext('2d', { willReadFrequently: true });
+   812→            if (scanCtx) {
+   813→              scanCtx.drawImage(img, 0, 0, scanSize, scanSize);
+   814→              const base64 = scanCanvas.toDataURL('image/png').split(',')[1];
+   815→              scanCanvas.width = 0;
+   816→              scanCanvas.height = 0;
+   817→
+   818→              const controller = new AbortController();
+   819→              const fetchTimeout = setTimeout(() => controller.abort(), 10000);
+   820→
+   821→              const response = await fetch('/api/scan', {
+   822→                method: 'POST',
+   823→                headers: { 'Content-Type': 'application/json' },
+   824→                body: JSON.stringify({ image: base64 }),
+   825→                signal: controller.signal,
+   826→              });
+   827→              clearTimeout(fetchTimeout);
+   828→
+   829→              const result = await response.json();
+   830→              if (result.success && typeof result.data?.content === 'string') {
+   831→                decodedContent = result.data.content;
+   832→              }
+   833→            }
+   834→          } catch (err) {
+   835→            // Server fallback failed
+   836→            logger.warn('qr-processing', 'Server decode fallback failed (batch)', err);
+   837→          }
+   838→        }
+   839→
+   840→        // Yield before enhancement
+   841→        await yieldToMainThread();
+   842→        if (signal.aborted) break;
+   843→
+   844→        if (!decodedContent) {
+   845→          useConverterStore.getState().updateItem(id, { status: 'error', error: 'No QR code found in this image.' });
+   846→        } else {
+   847→          useConverterStore.getState().updateItem(id, {
+   848→            decodedContent,
+   849→            decodedType: detectType(decodedContent),
+   850→          });
+   851→          await convertItemToHQ(id, decodedContent, signal);
+   852→        }
+   853→      } catch (err) {
+   854→        const itemId = useConverterStore.getState().items[useConverterStore.getState().items.length - 1]?.id;
+   855→        if (itemId) {
+   856→          useConverterStore.getState().updateItem(itemId, {
+   857→            status: 'error',
+   858→            error: err instanceof Error ? err.message : 'Processing failed.',
+   859→          });
+   860→        }
+   861→      } finally {
+   862→        if (objectUrl) URL.revokeObjectURL(objectUrl);
+   863→        processedCount++;
+   864→
+   865→        if (isBulk && !signal.aborted) {
+   866→          useConverterStore.getState().setBulkState({
+   867→            bulkCurrentFile: processedCount,
+   868→            bulkProgress: Math.round((processedCount / totalFiles) * 100),
+   869→            currentChunk: Math.ceil(processedCount / effectiveChunkSize),
+   870→          });
+   871→        }
+   872→      }
+   873→
+   874→      // Yield between files
+   875→      await yieldToMainThread();
+   876→    }
+   877→  } finally {
+   878→    terminateEnhanceWorker();
+   879→    _abortController = null;
+   880→
+   881→    if (isBulk) {
+   882→      const finalStore = useConverterStore.getState();
+   883→      finalStore.setBulkState({
+   884→        isBulkProcessing: false,
+   885→        bulkProgress: signal.aborted ? finalStore.bulkProgress : 100,
+   886→        bulkCurrentFile: signal.aborted ? finalStore.bulkCurrentFile : totalFiles,
+   887→      });
+   888→      if (!signal.aborted) {
+   889→        toast.success(`Enhanced ${processedCount} QR codes`);
+   890→      }
+   891→    }
+   892→  }
+   893→}
+   894→
+   895→// ─── Live Regeneration Engine ─────────────────────────────────────────────────
+   896→
+   897→/** Generation counter to cancel stale regeneration work */
+   898→let _regenerationGeneration = 0;
+   899→
+   900→/**
+   901→ * Regenerate a specific item's HQ output when settings change.
+   902→ * Uses generation counter to cancel stale work.
+   903→ * Returns the new generation number.
+   904→ */
+   905→export async function regenerateItem(id: string, generation: number): Promise<number> {
+   906→  const gen = ++_regenerationGeneration;
+   907→  if (gen !== generation + 1) return gen; // Stale call
+   908→
+   909→  const store = useConverterStore.getState();
+   910→  const item = store.items.find(i => i.id === id);
+   911→  if (!item || !item.decodedContent || item.status !== 'done') return gen;
+   912→
+   913→  try {
+   914→    const sSize = store.downloadSize;
+   915→    const sEnhMultiplier = ENHANCEMENT_LEVEL_INFO[store.enhancementLevel].multiplier;
+   916→    let sEffectiveECC = store.errorCorrection;
+   917→    if (store.enhancementType === 'repair') sEffectiveECC = 'H';
+   918→    // v11 FIX: Same cap as convertItemToHQ — prevents OOM during regeneration
+   919→    const sBaseSize = Math.min(sSize, 4096);
+   920→    let sEffectiveSize = getSafeCanvasDimension(Math.round(sBaseSize * sEnhMultiplier));
+   921→    if (store.enhancementType === 'sharpen') sEffectiveSize = Math.max(sEffectiveSize, 1024);
+   922→
+   923→    const result = await generateQR(item.decodedContent, {
+   924→      errorCorrectionLevel: sEffectiveECC,
+   925→      width: sEffectiveSize,
+   926→      margin: store.margin,
+   927→      color: { dark: store.foregroundColor, light: store.backgroundColor },
+   928→    });
+   929→
+   930→    // Stale check after async generateQR
+   931→    if (gen !== _regenerationGeneration) return gen;
+   932→    if (!result.success) return gen;
+   933→
+   934→    // Apply B&W + Quiet Zone
+   935→    let finalDataUrl = result.dataUrl ?? null;
+   936→    let quietZoneAdded = false;
+   937→
+   938→    const shouldForceBW = store.enhancementType === 'sharpen' || store.enhancementType === 'all'
+   939→      || (store.foregroundColor === '#000000' && store.backgroundColor === '#ffffff');
+   940→    const shouldInjectQuietZone = ['png', 'jpg', 'webp', 'png-transparent'].includes(store.outputFormat);
+   941→
+   942→    if ((shouldForceBW || shouldInjectQuietZone) && finalDataUrl) {
+   943→      try {
+   944→        const workerId = `regen-${id}-${gen}`;
+   945→        const processed = await processImageThroughWorker(finalDataUrl, workerId, shouldForceBW, shouldInjectQuietZone);
+   946→        if (gen !== _regenerationGeneration) return gen;
+   947→        if (processed.dataUrl && processed.width > 0) {
+   948→          finalDataUrl = processed.dataUrl;
+   949→          quietZoneAdded = processed.quietZoneAdded;
+   950→        }
+   951→      } catch (err) {
+   952→        // Fall back to raw QR output
+   953→        logger.warn('qr-processing', 'Worker enhancement failed during regeneration', err);
+   954→      }
+   955→    }
+   956→
+   957→    if (gen !== _regenerationGeneration) return gen;
+   958→
+   959→    // Store in BlobCache
+   960→    let hqBlobKey: string | null = null;
+   961→    if (finalDataUrl) {
+   962→      hqBlobKey = blobCache.cacheDataUrl(finalDataUrl);
+   963→      finalDataUrl = null; // Free the string
+   964→    }
+   965→
+   966→    // Create lightweight preview from Blob (no base64 re-materialization)
+   967→    let previewDataUrl: string | null = null;
+   968→    if (hqBlobKey) {
+   969→      const hqBlob = blobCache.getBlob(hqBlobKey);
+   970→      if (hqBlob) {
+   971→        previewDataUrl = await createPreviewFromBlob(hqBlob, PREVIEW_MAX_PX, PREVIEW_JPEG_QUALITY);
+   972→      }
+   973→    }
+   974→
+   975→    if (gen !== _regenerationGeneration) return gen;
+   976→
+   977→    // Clean up old blob cache entry
+   978→    if (item.hqBlobKey) blobCache.delete(item.hqBlobKey);
+   979→
+   980→    store.updateItem(id, {
+   981→      previewDataUrl,
+   982→      hqBlobKey,
+   983→      hqSvgString: result.svgString ?? null,
+   984→      quietZoneAdded,
+   985→    });
+   986→  } catch (err) {
+   987→    // Non-critical — existing preview remains
+   988→    logger.warn('qr-processing', 'Regeneration preview update failed', err);
+   989→  }
+   990→
+   991→  return gen;
+   992→}
+   993→
+   994→/** Get current regeneration generation counter */
+   995→export function getRegenerationGeneration(): number {
+   996→  return _regenerationGeneration;
+   997→}
+   998→
+   999→/** Increment and return new generation counter (for cancelling stale work) */
+  1000→export function nextRegenerationGeneration(): number {
+  1001→  return ++_regenerationGeneration;
+  1002→}
+  1003→
+  1004→// ─── Stress Test Generator ────────────────────────────────────────────────────
+  1005→
+  1006→/**
+  1007→ * Generate dummy File objects for stress testing.
+  1008→ *
+  1009→ * v10 FIX: Previous version created ALL files synchronously in a loop,
+  1010→ * allocating ~1MB per file. For 199 files that's ~200MB upfront.
+  1011→ * Now creates files ONE AT A TIME and yields between them to allow GC
+  1012→ * to reclaim intermediate canvases. Uses Blob constructor directly
+  1013→ * instead of toDataURL + atob to avoid double-allocation.
+  1014→ */
+  1015→export async function generateStressTestFiles(count: number): Promise<File[]> {
+  1016→  const files: File[] = [];
+  1017→
+  1018→  for (let i = 0; i < count; i++) {
+  1019→    const canvas = document.createElement('canvas');
+  1020→    canvas.width = 500;
+  1021→    canvas.height = 500;
+  1022→    const ctx = canvas.getContext('2d')!;
+  1023→    // White background
+  1024→    ctx.fillStyle = '#FFFFFF';
+  1025→    ctx.fillRect(0, 0, 500, 500);
+  1026→    // Black QR-like pattern (21x21 modules)
+  1027→    const moduleSize = Math.floor(500 / 25);
+  1028→    const offset = Math.floor((500 - moduleSize * 21) / 2);
+  1029→    ctx.fillStyle = '#000000';
+  1030→    // Finder patterns (top-left, top-right, bottom-left)
+  1031→    for (const [ox, oy] of [[0, 0], [18, 0], [0, 18]]) {
+  1032→      const x = offset + (ox * moduleSize);
+  1033→      const y = offset + (oy * moduleSize);
+  1034→      ctx.fillRect(x, y, moduleSize * 7, moduleSize * 7);
+  1035→      ctx.fillStyle = '#FFFFFF';
+  1036→      ctx.fillRect(x + moduleSize, y + moduleSize, moduleSize * 5, moduleSize * 5);
+  1037→      ctx.fillStyle = '#000000';
+  1038→      ctx.fillRect(x + moduleSize * 2, y + moduleSize * 2, moduleSize * 3, moduleSize * 3);
+  1039→    }
+  1040→    // Random data modules
+  1041→    for (let row = 0; row < 21; row++) {
+  1042→      for (let col = 0; col < 21; col++) {
+  1043→        if ((row < 7 && col < 7) || (row < 7 && col > 13) || (row > 13 && col < 7)) continue;
+  1044→        if (Math.random() > 0.5) {
+  1045→          ctx.fillRect(offset + col * moduleSize, offset + row * moduleSize, moduleSize, moduleSize);
+  1046→        }
+  1047→      }
+  1048→    }
+  1049→
+  1050→    // Convert canvas → Blob → File (avoids toDataURL + atob double allocation)
+  1051→    const blob: Blob = await new Promise<Blob>((resolve) => {
+  1052→      canvas.toBlob((b) => resolve(b ?? new Blob()), 'image/png');
+  1053→    });
+  1054→    files.push(new File([blob], `stress-test-qr-${i + 1}.png`, { type: 'image/png' }));
+  1055→
+  1056→    // Release canvas memory immediately
+  1057→    canvas.width = 0;
+  1058→    canvas.height = 0;
+  1059→
+  1060→    // Yield every 10 files to allow GC
+  1061→    if (i % 10 === 9) {
+  1062→      await yieldToMainThread();
+  1063→    }
+  1064→  }
+  1065→
+  1066→  return files;
+  1067→}
+  1068→

@@ -1,0 +1,252 @@
+/home/z/my-project/CUSTOMIZE-QR-ARCHITECTURE-A-TO-Z.md:241:| 'scan-assure' | 'animate' | 'print-pro' | 'export-pro' | 'shortcuts'
+/home/z/my-project/CUSTOMIZE-QR-ARCHITECTURE-A-TO-Z.md:744:| `print-pro` | Print Pro | Bleed enable/size, crop marks, safe zone, color profile, CMYK warning, white ink opacity |
+/home/z/my-project/CUSTOMIZE-QR-ARCHITECTURE-A-TO-Z.md:745:| `export-pro` | Export Pro | Scale 1x-10x, DPI presets, transparent BG, anti-alias |
+/home/z/my-project/CUSTOMIZE-QR-ARCHITECTURE-A-TO-Z.md:1265:export type CustomizeTab = 'dots' | 'finder' | 'colors' | 'gradient' | 'logo' | 'frame' | 'shadow-fx' | 'glow-fx' | 'templates' | 'scan-assure' | 'animate' | 'print-pro' | 'export-pro' | 'shortcuts';
+/home/z/my-project/tool-results/read_1781444162590_0f8d84e45893.txt:111:   111→  | 'scan-assure' | 'animate' | 'print-pro' | 'export-pro' | 'shortcuts';
+/home/z/my-project/tool-results/read_1781582898795_71e7b5840bbd.txt:241:   241→| 'scan-assure' | 'animate' | 'print-pro' | 'export-pro' | 'shortcuts'
+/home/z/my-project/tool-results/read_1781582898795_71e7b5840bbd.txt:744:   744→| `print-pro` | Print Pro | Bleed enable/size, crop marks, safe zone, color profile, CMYK warning, white ink opacity |
+/home/z/my-project/tool-results/read_1781582898795_71e7b5840bbd.txt:745:   745→| `export-pro` | Export Pro | Scale 1x-10x, DPI presets, transparent BG, anti-alias |
+/home/z/my-project/tool-results/read_1781582898795_71e7b5840bbd.txt:1265:  1265→export type CustomizeTab = 'dots' | 'finder' | 'colors' | 'gradient' | 'logo' | 'frame' | 'shadow-fx' | 'glow-fx' | 'templates' | 'scan-assure' | 'animate' | 'print-pro' | 'export-pro' | 'shortcuts';
+/home/z/my-project/tool-results/read_1781596884835_c386997a3902.txt:298:   298→const TAB_KEYS = ['dots', 'finder', 'colors', 'gradient', 'bg-pattern', 'logo', 'frame', 'shadow-fx', 'glow-fx', 'templates', 'scan-assure', 'animate', 'print-pro', 'export-pro', 'shortcuts'] as const;
+/home/z/my-project/tool-results/read_1781596884835_c386997a3902.txt:314:   314→  { key: 'print-pro', label: 'Print', icon: <Printer className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781596884835_c386997a3902.txt:315:   315→  { key: 'export-pro', label: 'Export', icon: <FileOutput className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781596884835_c386997a3902.txt:1736:  1736→    <motion.div key="print-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781596884835_c386997a3902.txt:1822:  1822→    <motion.div key="export-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781596884835_c386997a3902.txt:1983:  1983→    'print-pro': renderPrintProTab,
+/home/z/my-project/tool-results/read_1781596884835_c386997a3902.txt:1984:  1984→    'export-pro': renderExportProTab,
+/home/z/my-project/CUSTOMIZE-QR-ARCHITECTURE.md:195:| `CustomizeTab` | 11 keys: `'dots' \| 'finder' \| 'colors' \| 'logo' \| 'frame' \| 'shadow-fx' \| 'glow-fx' \| 'scan-assure' \| 'print-pro' \| 'export-pro' \| 'shortcuts'` |
+/home/z/my-project/CUSTOMIZE-QR-ARCHITECTURE.md:490:- `TAB_KEYS = ['dots','finder','colors','logo','frame','shadow-fx','glow-fx','scan-assure','print-pro','export-pro','shortcuts']` (11)
+/home/z/my-project/CUSTOMIZE-QR-ARCHITECTURE.md:521:| 9 | `print-pro` | `renderPrintProTab` | 2067 | Toggle bleed (size mm); toggle crop marks; toggle safe zone; pick color profile (RGB/CMYK); white ink opacity; emboss preview |
+/home/z/my-project/CUSTOMIZE-QR-ARCHITECTURE.md:522:| 10 | `export-pro` | `renderExportProTab` | 2153 | Scale 1×–10×; DPI (72/150/300/600); transparent BG; anti-alias; format; filename; include-date |
+/home/z/my-project/QRFORGE_PRO_BACKUP/lib/customize-store.ts:111:  | 'scan-assure' | 'animate' | 'print-pro' | 'export-pro' | 'shortcuts';
+/home/z/my-project/tool-results/read_1781516313790_c1da7b5d9482.txt:364:   364→const TAB_KEYS = ['dots', 'finder', 'colors', 'gradient', 'bg-pattern', 'logo', 'frame', 'shadow-fx', 'glow-fx', 'templates', 'scan-assure', 'animate', 'print-pro', 'export-pro', 'shortcuts'] as const;
+/home/z/my-project/tool-results/read_1781516313790_c1da7b5d9482.txt:380:   380→  { key: 'print-pro', label: 'Print', icon: <Printer className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781516313790_c1da7b5d9482.txt:381:   381→  { key: 'export-pro', label: 'Export', icon: <FileOutput className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781516313790_c1da7b5d9482.txt:1787:  1787→    <motion.div key="print-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781516313790_c1da7b5d9482.txt:1873:  1873→    <motion.div key="export-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/worklog.md:3730:- Confirmed 12 customization tabs in CustomizeDownloadPanel: dots, finder, colors, logo, frame, shadow-fx, glow-fx, scan-assure, print-pro, export-pro, shortcuts
+/home/z/my-project/tool-results/read_1781684797429_0f8d84e45893.txt:111:   111→  | 'scan-assure' | 'animate' | 'print-pro' | 'export-pro' | 'shortcuts';
+/home/z/my-project/CUSTOMIZE_ARCHITECTURE_A_TO_Z.md:341:#### 4.20 Advanced Export Fields (Tab: export-pro)
+/home/z/my-project/CUSTOMIZE_ARCHITECTURE_A_TO_Z.md:350:#### 4.21 Print Specification Fields (Tab: print-pro)
+/home/z/my-project/CUSTOMIZE_ARCHITECTURE_A_TO_Z.md:1004:  { key: 'print-pro',  label: 'Print',     icon: <Printer /> },
+/home/z/my-project/CUSTOMIZE_ARCHITECTURE_A_TO_Z.md:1005:  { key: 'export-pro', label: 'Export',    icon: <FileOutput /> },
+/home/z/my-project/CUSTOMIZE_ARCHITECTURE_A_TO_Z.md:1879:  | 'scan-assure' | 'animate' | 'print-pro' | 'export-pro' | 'shortcuts';
+/home/z/my-project/tool-results/read_1781517304800_b92adea16442.txt:371:   371→const TAB_KEYS = ['dots', 'finder', 'colors', 'gradient', 'bg-pattern', 'logo', 'frame', 'shadow-fx', 'glow-fx', 'templates', 'scan-assure', 'animate', 'print-pro', 'export-pro', 'shortcuts'] as const;
+/home/z/my-project/tool-results/read_1781517304800_b92adea16442.txt:387:   387→  { key: 'print-pro', label: 'Print', icon: <Printer className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781517304800_b92adea16442.txt:388:   388→  { key: 'export-pro', label: 'Export', icon: <FileOutput className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781517304800_b92adea16442.txt:1795:  1795→    <motion.div key="print-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781517304800_b92adea16442.txt:1881:  1881→    <motion.div key="export-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781582139094_0f8d84e45893.txt:111:   111→  | 'scan-assure' | 'animate' | 'print-pro' | 'export-pro' | 'shortcuts';
+/home/z/my-project/tool-results/read_1781440870704_0f8d84e45893.txt:111:   111→  | 'scan-assure' | 'animate' | 'print-pro' | 'export-pro' | 'shortcuts';
+/home/z/my-project/tool-results/read_1781593823053_0123afc0569e.txt:298:   298→const TAB_KEYS = ['dots', 'finder', 'colors', 'gradient', 'bg-pattern', 'logo', 'frame', 'shadow-fx', 'glow-fx', 'templates', 'scan-assure', 'animate', 'print-pro', 'export-pro', 'shortcuts'] as const;
+/home/z/my-project/tool-results/read_1781593823053_0123afc0569e.txt:314:   314→  { key: 'print-pro', label: 'Print', icon: <Printer className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781593823053_0123afc0569e.txt:315:   315→  { key: 'export-pro', label: 'Export', icon: <FileOutput className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781593823053_0123afc0569e.txt:1679:  1679→    <motion.div key="print-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781593823053_0123afc0569e.txt:1765:  1765→    <motion.div key="export-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781593823053_0123afc0569e.txt:1926:  1926→    'print-pro': renderPrintProTab,
+/home/z/my-project/tool-results/read_1781593823053_0123afc0569e.txt:1927:  1927→    'export-pro': renderExportProTab,
+/home/z/my-project/tool-results/read_1781510160422_0f8d84e45893.txt:111:   111→  | 'scan-assure' | 'animate' | 'print-pro' | 'export-pro' | 'shortcuts';
+/home/z/my-project/tool-results/read_1781583240551_696e64f3bd14.txt:298:   298→const TAB_KEYS = ['dots', 'finder', 'colors', 'gradient', 'bg-pattern', 'logo', 'frame', 'shadow-fx', 'glow-fx', 'templates', 'scan-assure', 'animate', 'print-pro', 'export-pro', 'shortcuts'] as const;
+/home/z/my-project/tool-results/read_1781583240551_696e64f3bd14.txt:314:   314→  { key: 'print-pro', label: 'Print', icon: <Printer className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781583240551_696e64f3bd14.txt:315:   315→  { key: 'export-pro', label: 'Export', icon: <FileOutput className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781583240551_696e64f3bd14.txt:1666:  1666→    <motion.div key="print-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781583240551_696e64f3bd14.txt:1752:  1752→    <motion.div key="export-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781583240551_696e64f3bd14.txt:1913:  1913→    'print-pro': renderPrintProTab,
+/home/z/my-project/tool-results/read_1781583240551_696e64f3bd14.txt:1914:  1914→    'export-pro': renderExportProTab,
+/home/z/my-project/QRFORGE_PRO_BACKUP/components/qr/CustomizeDownloadPanel.tsx:298:const TAB_KEYS = ['dots', 'finder', 'colors', 'gradient', 'bg-pattern', 'logo', 'frame', 'shadow-fx', 'glow-fx', 'templates', 'scan-assure', 'animate', 'print-pro', 'export-pro', 'shortcuts'] as const;
+/home/z/my-project/QRFORGE_PRO_BACKUP/components/qr/CustomizeDownloadPanel.tsx:314:  { key: 'print-pro', label: 'Print', icon: <Printer className="h-3.5 w-3.5" /> },
+/home/z/my-project/QRFORGE_PRO_BACKUP/components/qr/CustomizeDownloadPanel.tsx:315:  { key: 'export-pro', label: 'Export', icon: <FileOutput className="h-3.5 w-3.5" /> },
+/home/z/my-project/QRFORGE_PRO_BACKUP/components/qr/CustomizeDownloadPanel.tsx:1584:    <motion.div key="print-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/QRFORGE_PRO_BACKUP/components/qr/CustomizeDownloadPanel.tsx:1670:    <motion.div key="export-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/QRFORGE_PRO_BACKUP/components/qr/CustomizeDownloadPanel.tsx:1831:    'print-pro': renderPrintProTab,
+/home/z/my-project/QRFORGE_PRO_BACKUP/components/qr/CustomizeDownloadPanel.tsx:1832:    'export-pro': renderExportProTab,
+/home/z/my-project/tool-results/read_1781688389569_fbc28abf1c1b.txt:297:   297→const TAB_KEYS = ['dots', 'finder', 'colors', 'gradient', 'bg-pattern', 'logo', 'frame', 'shadow-fx', 'glow-fx', 'templates', 'scan-assure', 'animate', 'print-pro', 'export-pro', 'shortcuts'] as const;
+/home/z/my-project/tool-results/read_1781688389569_fbc28abf1c1b.txt:313:   313→  { key: 'print-pro', label: 'Print', icon: <Printer className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781688389569_fbc28abf1c1b.txt:314:   314→  { key: 'export-pro', label: 'Export', icon: <FileOutput className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781688389569_fbc28abf1c1b.txt:1570:  1570→    <motion.div key="print-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781688389569_fbc28abf1c1b.txt:1656:  1656→    <motion.div key="export-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781688389569_fbc28abf1c1b.txt:1817:  1817→    'print-pro': renderPrintProTab,
+/home/z/my-project/tool-results/read_1781688389569_fbc28abf1c1b.txt:1818:  1818→    'export-pro': renderExportProTab,
+/home/z/my-project/tool-results/read_1781597905870_c386997a3902.txt:298:   298→const TAB_KEYS = ['dots', 'finder', 'colors', 'gradient', 'bg-pattern', 'logo', 'frame', 'shadow-fx', 'glow-fx', 'templates', 'scan-assure', 'animate', 'print-pro', 'export-pro', 'shortcuts'] as const;
+/home/z/my-project/tool-results/read_1781597905870_c386997a3902.txt:314:   314→  { key: 'print-pro', label: 'Print', icon: <Printer className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781597905870_c386997a3902.txt:315:   315→  { key: 'export-pro', label: 'Export', icon: <FileOutput className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781597905870_c386997a3902.txt:1736:  1736→    <motion.div key="print-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781597905870_c386997a3902.txt:1822:  1822→    <motion.div key="export-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781597905870_c386997a3902.txt:1983:  1983→    'print-pro': renderPrintProTab,
+/home/z/my-project/tool-results/read_1781597905870_c386997a3902.txt:1984:  1984→    'export-pro': renderExportProTab,
+/home/z/my-project/tool-results/read_1781608442759_c4687f999979.txt:111:   111→  | 'scan-assure' | 'animate' | 'print-pro' | 'export-pro' | 'shortcuts';
+/home/z/my-project/tool-results/read_1781511353173_f6a0ac95f4f3.txt:298:   298→const TAB_KEYS = ['dots', 'finder', 'colors', 'gradient', 'bg-pattern', 'logo', 'frame', 'shadow-fx', 'glow-fx', 'templates', 'scan-assure', 'animate', 'print-pro', 'export-pro', 'shortcuts'] as const;
+/home/z/my-project/tool-results/read_1781511353173_f6a0ac95f4f3.txt:314:   314→  { key: 'print-pro', label: 'Print', icon: <Printer className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781511353173_f6a0ac95f4f3.txt:315:   315→  { key: 'export-pro', label: 'Export', icon: <FileOutput className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781511353173_f6a0ac95f4f3.txt:1584:  1584→    <motion.div key="print-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781511353173_f6a0ac95f4f3.txt:1670:  1670→    <motion.div key="export-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781511353173_f6a0ac95f4f3.txt:1831:  1831→    'print-pro': renderPrintProTab,
+/home/z/my-project/tool-results/read_1781511353173_f6a0ac95f4f3.txt:1832:  1832→    'export-pro': renderExportProTab,
+/home/z/my-project/tool-results/read_1781688393473_0b9e69c79a43.txt:116:   116→  | 'scan-assure' | 'animate' | 'print-pro' | 'export-pro' | 'shortcuts';
+/home/z/my-project/tool-results/read_1781608225711_a4591fd8f25a.txt:283:   283→const TAB_KEYS = ['dots', 'finder', 'colors', 'gradient', 'logo', 'frame', 'shadow-fx', 'glow-fx', 'templates', 'scan-assure', 'animate', 'print-pro', 'export-pro', 'shortcuts'] as const;
+/home/z/my-project/tool-results/read_1781608225711_a4591fd8f25a.txt:298:   298→  { key: 'print-pro', label: 'Print', icon: <Printer className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781608225711_a4591fd8f25a.txt:299:   299→  { key: 'export-pro', label: 'Export', icon: <FileOutput className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781608225711_a4591fd8f25a.txt:1685:  1685→    <motion.div key="print-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781608225711_a4591fd8f25a.txt:1771:  1771→    <motion.div key="export-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781608225711_a4591fd8f25a.txt:1930:  1930→    'print-pro': renderPrintProTab,
+/home/z/my-project/tool-results/read_1781608225711_a4591fd8f25a.txt:1931:  1931→    'export-pro': renderExportProTab,
+/home/z/my-project/tool-results/read_1781609036338_a7cf36b3a79e.txt:283:   283→   283→const TAB_KEYS = ['dots', 'finder', 'colors', 'gradient', 'logo', 'frame', 'shadow-fx', 'glow-fx', 'templates', 'scan-assure', 'animate', 'print-pro', 'export-pro', 'shortcuts'] as const;
+/home/z/my-project/tool-results/read_1781609036338_a7cf36b3a79e.txt:298:   298→   298→  { key: 'print-pro', label: 'Print', icon: <Printer className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781609036338_a7cf36b3a79e.txt:299:   299→   299→  { key: 'export-pro', label: 'Export', icon: <FileOutput className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781609036338_a7cf36b3a79e.txt:1685:  1685→  1685→    <motion.div key="print-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781609036338_a7cf36b3a79e.txt:1771:  1771→  1771→    <motion.div key="export-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781609036338_a7cf36b3a79e.txt:1930:  1930→  1930→    'print-pro': renderPrintProTab,
+/home/z/my-project/tool-results/read_1781609036338_a7cf36b3a79e.txt:1931:  1931→  1931→    'export-pro': renderExportProTab,
+/home/z/my-project/tool-results/read_1781593379268_976481f22f3b.txt:111:   111→  | 'scan-assure' | 'animate' | 'print-pro' | 'export-pro' | 'shortcuts';
+/home/z/my-project/tool-results/read_1781595894966_29b59167ecf0.txt:298:   298→const TAB_KEYS = ['dots', 'finder', 'colors', 'gradient', 'bg-pattern', 'logo', 'frame', 'shadow-fx', 'glow-fx', 'templates', 'scan-assure', 'animate', 'print-pro', 'export-pro', 'shortcuts'] as const;
+/home/z/my-project/tool-results/read_1781595894966_29b59167ecf0.txt:314:   314→  { key: 'print-pro', label: 'Print', icon: <Printer className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781595894966_29b59167ecf0.txt:315:   315→  { key: 'export-pro', label: 'Export', icon: <FileOutput className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781595894966_29b59167ecf0.txt:1732:  1732→    <motion.div key="print-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781595894966_29b59167ecf0.txt:1818:  1818→    <motion.div key="export-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781595894966_29b59167ecf0.txt:1979:  1979→    'print-pro': renderPrintProTab,
+/home/z/my-project/tool-results/read_1781595894966_29b59167ecf0.txt:1980:  1980→    'export-pro': renderExportProTab,
+/home/z/my-project/tool-results/read_1781609058383_9952a61ff5c0.txt:111:   111→   111→  | 'scan-assure' | 'animate' | 'print-pro' | 'export-pro' | 'shortcuts';
+/home/z/my-project/tool-results/read_1782043182779_ef7884aaffd2.txt:5:   304→const TAB_KEYS = ['dots', 'finder', 'colors', 'logo', 'frame', 'shadow-fx', 'glow-fx', 'scan-assure', 'print-pro', 'export-pro', 'shortcuts'] as const;
+/home/z/my-project/tool-results/read_1782043182779_ef7884aaffd2.txt:17:   316→  { key: 'print-pro', label: 'Print', icon: <Printer className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1782043182779_ef7884aaffd2.txt:18:   317→  { key: 'export-pro', label: 'Export', icon: <FileOutput className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1782043141514_fdcc0b0fa422.txt:253:   253→  | 'scan-assure' | 'print-pro' | 'export-pro' | 'shortcuts';
+/home/z/my-project/tool-results/read_1781511354499_0f8d84e45893.txt:111:   111→  | 'scan-assure' | 'animate' | 'print-pro' | 'export-pro' | 'shortcuts';
+/home/z/my-project/tool-results/read_1781321821087_5d1b9dd926e3.txt:296:   296→const TAB_KEYS = ['dots', 'finder', 'colors', 'gradient', 'bg-pattern', 'logo', 'frame', 'shadow-fx', 'glow-fx', 'templates', 'scan-assure', 'animate', 'print-pro', 'export-pro', 'shortcuts'] as const;
+/home/z/my-project/tool-results/read_1781321821087_5d1b9dd926e3.txt:312:   312→  { key: 'print-pro', label: 'Print', icon: <Printer className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781321821087_5d1b9dd926e3.txt:313:   313→  { key: 'export-pro', label: 'Export', icon: <FileOutput className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781321821087_5d1b9dd926e3.txt:1582:  1582→    <motion.div key="print-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781321821087_5d1b9dd926e3.txt:1668:  1668→    <motion.div key="export-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781321821087_5d1b9dd926e3.txt:1829:  1829→    'print-pro': renderPrintProTab,
+/home/z/my-project/tool-results/read_1781321821087_5d1b9dd926e3.txt:1830:  1830→    'export-pro': renderExportProTab,
+/home/z/my-project/tool-results/read_1782043139017_fdcc0b0fa422.txt:253:   253→  | 'scan-assure' | 'print-pro' | 'export-pro' | 'shortcuts';
+/home/z/my-project/tool-results/read_1781511116361_f6a0ac95f4f3.txt:298:   298→const TAB_KEYS = ['dots', 'finder', 'colors', 'gradient', 'bg-pattern', 'logo', 'frame', 'shadow-fx', 'glow-fx', 'templates', 'scan-assure', 'animate', 'print-pro', 'export-pro', 'shortcuts'] as const;
+/home/z/my-project/tool-results/read_1781511116361_f6a0ac95f4f3.txt:314:   314→  { key: 'print-pro', label: 'Print', icon: <Printer className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781511116361_f6a0ac95f4f3.txt:315:   315→  { key: 'export-pro', label: 'Export', icon: <FileOutput className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781511116361_f6a0ac95f4f3.txt:1584:  1584→    <motion.div key="print-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781511116361_f6a0ac95f4f3.txt:1670:  1670→    <motion.div key="export-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781511116361_f6a0ac95f4f3.txt:1831:  1831→    'print-pro': renderPrintProTab,
+/home/z/my-project/tool-results/read_1781511116361_f6a0ac95f4f3.txt:1832:  1832→    'export-pro': renderExportProTab,
+/home/z/my-project/tool-results/read_1781609026081_a4591fd8f25a.txt:283:   283→const TAB_KEYS = ['dots', 'finder', 'colors', 'gradient', 'logo', 'frame', 'shadow-fx', 'glow-fx', 'templates', 'scan-assure', 'animate', 'print-pro', 'export-pro', 'shortcuts'] as const;
+/home/z/my-project/tool-results/read_1781609026081_a4591fd8f25a.txt:298:   298→  { key: 'print-pro', label: 'Print', icon: <Printer className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781609026081_a4591fd8f25a.txt:299:   299→  { key: 'export-pro', label: 'Export', icon: <FileOutput className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781609026081_a4591fd8f25a.txt:1685:  1685→    <motion.div key="print-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781609026081_a4591fd8f25a.txt:1771:  1771→    <motion.div key="export-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781609026081_a4591fd8f25a.txt:1930:  1930→    'print-pro': renderPrintProTab,
+/home/z/my-project/tool-results/read_1781609026081_a4591fd8f25a.txt:1931:  1931→    'export-pro': renderExportProTab,
+/home/z/my-project/tool-results/read_1781609227635_a4591fd8f25a.txt:283:   283→const TAB_KEYS = ['dots', 'finder', 'colors', 'gradient', 'logo', 'frame', 'shadow-fx', 'glow-fx', 'templates', 'scan-assure', 'animate', 'print-pro', 'export-pro', 'shortcuts'] as const;
+/home/z/my-project/tool-results/read_1781609227635_a4591fd8f25a.txt:298:   298→  { key: 'print-pro', label: 'Print', icon: <Printer className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781609227635_a4591fd8f25a.txt:299:   299→  { key: 'export-pro', label: 'Export', icon: <FileOutput className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781609227635_a4591fd8f25a.txt:1685:  1685→    <motion.div key="print-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781609227635_a4591fd8f25a.txt:1771:  1771→    <motion.div key="export-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781609227635_a4591fd8f25a.txt:1930:  1930→    'print-pro': renderPrintProTab,
+/home/z/my-project/tool-results/read_1781609227635_a4591fd8f25a.txt:1931:  1931→    'export-pro': renderExportProTab,
+/home/z/my-project/tool-results/read_1781581704307_0f8d84e45893.txt:111:   111→  | 'scan-assure' | 'animate' | 'print-pro' | 'export-pro' | 'shortcuts';
+/home/z/my-project/tool-results/read_1781582902287_aa1facdd47a4.txt:241:   241→   241→| 'scan-assure' | 'animate' | 'print-pro' | 'export-pro' | 'shortcuts'
+/home/z/my-project/tool-results/read_1781582902287_aa1facdd47a4.txt:744:   744→   744→| `print-pro` | Print Pro | Bleed enable/size, crop marks, safe zone, color profile, CMYK warning, white ink opacity |
+/home/z/my-project/tool-results/read_1781582902287_aa1facdd47a4.txt:745:   745→   745→| `export-pro` | Export Pro | Scale 1x-10x, DPI presets, transparent BG, anti-alias |
+/home/z/my-project/tool-results/read_1781582902287_aa1facdd47a4.txt:1265:  1265→  1265→export type CustomizeTab = 'dots' | 'finder' | 'colors' | 'gradient' | 'logo' | 'frame' | 'shadow-fx' | 'glow-fx' | 'templates' | 'scan-assure' | 'animate' | 'print-pro' | 'export-pro' | 'shortcuts';
+/home/z/my-project/tool-results/read_1781604626195_23483dc16c31.txt:111:   111→  | 'scan-assure' | 'animate' | 'print-pro' | 'export-pro' | 'shortcuts';
+/home/z/my-project/tool-results/read_1781514304992_d852169012f6.txt:362:   362→const TAB_KEYS = ['dots', 'finder', 'colors', 'gradient', 'bg-pattern', 'logo', 'frame', 'shadow-fx', 'glow-fx', 'templates', 'scan-assure', 'animate', 'print-pro', 'export-pro', 'shortcuts'] as const;
+/home/z/my-project/tool-results/read_1781514304992_d852169012f6.txt:378:   378→  { key: 'print-pro', label: 'Print', icon: <Printer className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781514304992_d852169012f6.txt:379:   379→  { key: 'export-pro', label: 'Export', icon: <FileOutput className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781514304992_d852169012f6.txt:1756:  1756→    <motion.div key="print-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781514304992_d852169012f6.txt:1842:  1842→    <motion.div key="export-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781609027151_c4687f999979.txt:111:   111→  | 'scan-assure' | 'animate' | 'print-pro' | 'export-pro' | 'shortcuts';
+/home/z/my-project/tool-results/read_1781608225976_c4687f999979.txt:111:   111→  | 'scan-assure' | 'animate' | 'print-pro' | 'export-pro' | 'shortcuts';
+/home/z/my-project/tool-results/read_1781604626449_fa11b5fa672a.txt:298:   298→const TAB_KEYS = ['dots', 'finder', 'colors', 'gradient', 'bg-pattern', 'logo', 'frame', 'shadow-fx', 'glow-fx', 'templates', 'scan-assure', 'animate', 'print-pro', 'export-pro', 'shortcuts'] as const;
+/home/z/my-project/tool-results/read_1781604626449_fa11b5fa672a.txt:314:   314→  { key: 'print-pro', label: 'Print', icon: <Printer className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781604626449_fa11b5fa672a.txt:315:   315→  { key: 'export-pro', label: 'Export', icon: <FileOutput className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781604626449_fa11b5fa672a.txt:1736:  1736→    <motion.div key="print-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781604626449_fa11b5fa672a.txt:1822:  1822→    <motion.div key="export-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781604626449_fa11b5fa672a.txt:1983:  1983→    'print-pro': renderPrintProTab,
+/home/z/my-project/tool-results/read_1781604626449_fa11b5fa672a.txt:1984:  1984→    'export-pro': renderExportProTab,
+/home/z/my-project/tool-results/read_1781510165343_f6a0ac95f4f3.txt:298:   298→const TAB_KEYS = ['dots', 'finder', 'colors', 'gradient', 'bg-pattern', 'logo', 'frame', 'shadow-fx', 'glow-fx', 'templates', 'scan-assure', 'animate', 'print-pro', 'export-pro', 'shortcuts'] as const;
+/home/z/my-project/tool-results/read_1781510165343_f6a0ac95f4f3.txt:314:   314→  { key: 'print-pro', label: 'Print', icon: <Printer className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781510165343_f6a0ac95f4f3.txt:315:   315→  { key: 'export-pro', label: 'Export', icon: <FileOutput className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781510165343_f6a0ac95f4f3.txt:1584:  1584→    <motion.div key="print-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781510165343_f6a0ac95f4f3.txt:1670:  1670→    <motion.div key="export-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781510165343_f6a0ac95f4f3.txt:1831:  1831→    'print-pro': renderPrintProTab,
+/home/z/my-project/tool-results/read_1781510165343_f6a0ac95f4f3.txt:1832:  1832→    'export-pro': renderExportProTab,
+/home/z/my-project/tool-results/read_1781608239676_9952a61ff5c0.txt:111:   111→   111→  | 'scan-assure' | 'animate' | 'print-pro' | 'export-pro' | 'shortcuts';
+/home/z/my-project/tool-results/read_1781445339096_0f8d84e45893.txt:111:   111→  | 'scan-assure' | 'animate' | 'print-pro' | 'export-pro' | 'shortcuts';
+/home/z/my-project/tool-results/read_1781511110915_0f8d84e45893.txt:111:   111→  | 'scan-assure' | 'animate' | 'print-pro' | 'export-pro' | 'shortcuts';
+/home/z/my-project/tool-results/read_1782042487440_6ad8846d5660.txt:304:   304→const TAB_KEYS = ['dots', 'finder', 'colors', 'logo', 'frame', 'shadow-fx', 'glow-fx', 'scan-assure', 'print-pro', 'export-pro', 'shortcuts'] as const;
+/home/z/my-project/tool-results/read_1782042487440_6ad8846d5660.txt:316:   316→  { key: 'print-pro', label: 'Print', icon: <Printer className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1782042487440_6ad8846d5660.txt:317:   317→  { key: 'export-pro', label: 'Export', icon: <FileOutput className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781445315959_f6a0ac95f4f3.txt:298:   298→const TAB_KEYS = ['dots', 'finder', 'colors', 'gradient', 'bg-pattern', 'logo', 'frame', 'shadow-fx', 'glow-fx', 'templates', 'scan-assure', 'animate', 'print-pro', 'export-pro', 'shortcuts'] as const;
+/home/z/my-project/tool-results/read_1781445315959_f6a0ac95f4f3.txt:314:   314→  { key: 'print-pro', label: 'Print', icon: <Printer className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781445315959_f6a0ac95f4f3.txt:315:   315→  { key: 'export-pro', label: 'Export', icon: <FileOutput className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781445315959_f6a0ac95f4f3.txt:1584:  1584→    <motion.div key="print-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781445315959_f6a0ac95f4f3.txt:1670:  1670→    <motion.div key="export-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781445315959_f6a0ac95f4f3.txt:1831:  1831→    'print-pro': renderPrintProTab,
+/home/z/my-project/tool-results/read_1781445315959_f6a0ac95f4f3.txt:1832:  1832→    'export-pro': renderExportProTab,
+/home/z/my-project/tool-results/read_1781520143456_bd0ae417c6ae.txt:371:   371→const TAB_KEYS = ['dots', 'finder', 'colors', 'gradient', 'bg-pattern', 'logo', 'frame', 'shadow-fx', 'glow-fx', 'templates', 'scan-assure', 'animate', 'print-pro', 'export-pro', 'shortcuts'] as const;
+/home/z/my-project/tool-results/read_1781520143456_bd0ae417c6ae.txt:387:   387→  { key: 'print-pro', label: 'Print', icon: <Printer className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781520143456_bd0ae417c6ae.txt:388:   388→  { key: 'export-pro', label: 'Export', icon: <FileOutput className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781520143456_bd0ae417c6ae.txt:1795:  1795→    <motion.div key="print-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781520143456_bd0ae417c6ae.txt:1881:  1881→    <motion.div key="export-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781444267083_0f8d84e45893.txt:111:   111→  | 'scan-assure' | 'animate' | 'print-pro' | 'export-pro' | 'shortcuts';
+/home/z/my-project/tool-results/read_1781413684977_f6a0ac95f4f3.txt:298:   298→const TAB_KEYS = ['dots', 'finder', 'colors', 'gradient', 'bg-pattern', 'logo', 'frame', 'shadow-fx', 'glow-fx', 'templates', 'scan-assure', 'animate', 'print-pro', 'export-pro', 'shortcuts'] as const;
+/home/z/my-project/tool-results/read_1781413684977_f6a0ac95f4f3.txt:314:   314→  { key: 'print-pro', label: 'Print', icon: <Printer className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781413684977_f6a0ac95f4f3.txt:315:   315→  { key: 'export-pro', label: 'Export', icon: <FileOutput className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781413684977_f6a0ac95f4f3.txt:1584:  1584→    <motion.div key="print-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781413684977_f6a0ac95f4f3.txt:1670:  1670→    <motion.div key="export-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781413684977_f6a0ac95f4f3.txt:1831:  1831→    'print-pro': renderPrintProTab,
+/home/z/my-project/tool-results/read_1781413684977_f6a0ac95f4f3.txt:1832:  1832→    'export-pro': renderExportProTab,
+/home/z/my-project/tool-results/read_1781609425067_a4591fd8f25a.txt:283:   283→const TAB_KEYS = ['dots', 'finder', 'colors', 'gradient', 'logo', 'frame', 'shadow-fx', 'glow-fx', 'templates', 'scan-assure', 'animate', 'print-pro', 'export-pro', 'shortcuts'] as const;
+/home/z/my-project/tool-results/read_1781609425067_a4591fd8f25a.txt:298:   298→  { key: 'print-pro', label: 'Print', icon: <Printer className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781609425067_a4591fd8f25a.txt:299:   299→  { key: 'export-pro', label: 'Export', icon: <FileOutput className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781609425067_a4591fd8f25a.txt:1685:  1685→    <motion.div key="print-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781609425067_a4591fd8f25a.txt:1771:  1771→    <motion.div key="export-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781609425067_a4591fd8f25a.txt:1930:  1930→    'print-pro': renderPrintProTab,
+/home/z/my-project/tool-results/read_1781609425067_a4591fd8f25a.txt:1931:  1931→    'export-pro': renderExportProTab,
+/home/z/my-project/tool-results/read_1781512325511_57bc3b45e07b.txt:362:   362→const TAB_KEYS = ['dots', 'finder', 'colors', 'gradient', 'bg-pattern', 'logo', 'frame', 'shadow-fx', 'glow-fx', 'templates', 'scan-assure', 'animate', 'print-pro', 'export-pro', 'shortcuts'] as const;
+/home/z/my-project/tool-results/read_1781512325511_57bc3b45e07b.txt:378:   378→  { key: 'print-pro', label: 'Print', icon: <Printer className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781512325511_57bc3b45e07b.txt:379:   379→  { key: 'export-pro', label: 'Export', icon: <FileOutput className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781512325511_57bc3b45e07b.txt:1649:  1649→    <motion.div key="print-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781512325511_57bc3b45e07b.txt:1735:  1735→    <motion.div key="export-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781512325511_57bc3b45e07b.txt:1896:  1896→    'print-pro': renderPrintProTab,
+/home/z/my-project/tool-results/read_1781512325511_57bc3b45e07b.txt:1897:  1897→    'export-pro': renderExportProTab,
+/home/z/my-project/tool-results/read_1781593541186_976481f22f3b.txt:111:   111→  | 'scan-assure' | 'animate' | 'print-pro' | 'export-pro' | 'shortcuts';
+/home/z/my-project/tool-results/read_1781599408191_c386997a3902.txt:298:   298→const TAB_KEYS = ['dots', 'finder', 'colors', 'gradient', 'bg-pattern', 'logo', 'frame', 'shadow-fx', 'glow-fx', 'templates', 'scan-assure', 'animate', 'print-pro', 'export-pro', 'shortcuts'] as const;
+/home/z/my-project/tool-results/read_1781599408191_c386997a3902.txt:314:   314→  { key: 'print-pro', label: 'Print', icon: <Printer className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781599408191_c386997a3902.txt:315:   315→  { key: 'export-pro', label: 'Export', icon: <FileOutput className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781599408191_c386997a3902.txt:1736:  1736→    <motion.div key="print-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781599408191_c386997a3902.txt:1822:  1822→    <motion.div key="export-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781599408191_c386997a3902.txt:1983:  1983→    'print-pro': renderPrintProTab,
+/home/z/my-project/tool-results/read_1781599408191_c386997a3902.txt:1984:  1984→    'export-pro': renderExportProTab,
+/home/z/my-project/tool-results/read_1782042467475_fdcc0b0fa422.txt:253:   253→  | 'scan-assure' | 'print-pro' | 'export-pro' | 'shortcuts';
+/home/z/my-project/tool-results/read_1781279431476_0f8d84e45893.txt:111:   111→  | 'scan-assure' | 'animate' | 'print-pro' | 'export-pro' | 'shortcuts';
+/home/z/my-project/tool-results/read_1781608503400_c4687f999979.txt:111:   111→  | 'scan-assure' | 'animate' | 'print-pro' | 'export-pro' | 'shortcuts';
+/home/z/my-project/tool-results/read_1781595907878_02ccaa50f09f.txt:298:   298→   298→const TAB_KEYS = ['dots', 'finder', 'colors', 'gradient', 'bg-pattern', 'logo', 'frame', 'shadow-fx', 'glow-fx', 'templates', 'scan-assure', 'animate', 'print-pro', 'export-pro', 'shortcuts'] as const;
+/home/z/my-project/tool-results/read_1781595907878_02ccaa50f09f.txt:314:   314→   314→  { key: 'print-pro', label: 'Print', icon: <Printer className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781595907878_02ccaa50f09f.txt:315:   315→   315→  { key: 'export-pro', label: 'Export', icon: <FileOutput className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781595907878_02ccaa50f09f.txt:1732:  1732→  1732→    <motion.div key="print-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781595907878_02ccaa50f09f.txt:1818:  1818→  1818→    <motion.div key="export-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781595907878_02ccaa50f09f.txt:1979:  1979→  1979→    'print-pro': renderPrintProTab,
+/home/z/my-project/tool-results/read_1781595907878_02ccaa50f09f.txt:1980:  1980→  1980→    'export-pro': renderExportProTab,
+/home/z/my-project/tool-results/read_1781444648062_0f8d84e45893.txt:111:   111→  | 'scan-assure' | 'animate' | 'print-pro' | 'export-pro' | 'shortcuts';
+/home/z/my-project/tool-results/read_1781514304733_c6340a3ec48f.txt:111:   111→  | 'scan-assure' | 'animate' | 'print-pro' | 'export-pro' | 'shortcuts';
+/home/z/my-project/tool-results/read_1781608239377_a7cf36b3a79e.txt:283:   283→   283→const TAB_KEYS = ['dots', 'finder', 'colors', 'gradient', 'logo', 'frame', 'shadow-fx', 'glow-fx', 'templates', 'scan-assure', 'animate', 'print-pro', 'export-pro', 'shortcuts'] as const;
+/home/z/my-project/tool-results/read_1781608239377_a7cf36b3a79e.txt:298:   298→   298→  { key: 'print-pro', label: 'Print', icon: <Printer className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781608239377_a7cf36b3a79e.txt:299:   299→   299→  { key: 'export-pro', label: 'Export', icon: <FileOutput className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781608239377_a7cf36b3a79e.txt:1685:  1685→  1685→    <motion.div key="print-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781608239377_a7cf36b3a79e.txt:1771:  1771→  1771→    <motion.div key="export-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781608239377_a7cf36b3a79e.txt:1930:  1930→  1930→    'print-pro': renderPrintProTab,
+/home/z/my-project/tool-results/read_1781608239377_a7cf36b3a79e.txt:1931:  1931→  1931→    'export-pro': renderExportProTab,
+/home/z/my-project/tool-results/read_1781684748588_fbc28abf1c1b.txt:297:   297→const TAB_KEYS = ['dots', 'finder', 'colors', 'gradient', 'bg-pattern', 'logo', 'frame', 'shadow-fx', 'glow-fx', 'templates', 'scan-assure', 'animate', 'print-pro', 'export-pro', 'shortcuts'] as const;
+/home/z/my-project/tool-results/read_1781684748588_fbc28abf1c1b.txt:313:   313→  { key: 'print-pro', label: 'Print', icon: <Printer className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781684748588_fbc28abf1c1b.txt:314:   314→  { key: 'export-pro', label: 'Export', icon: <FileOutput className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781684748588_fbc28abf1c1b.txt:1570:  1570→    <motion.div key="print-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781684748588_fbc28abf1c1b.txt:1656:  1656→    <motion.div key="export-pro" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.15 }} className="flex flex-col gap-5">
+/home/z/my-project/tool-results/read_1781684748588_fbc28abf1c1b.txt:1817:  1817→    'print-pro': renderPrintProTab,
+/home/z/my-project/tool-results/read_1781684748588_fbc28abf1c1b.txt:1818:  1818→    'export-pro': renderExportProTab,
+/home/z/my-project/tool-results/read_1782043176954_2e40cba17f7e.txt:105:   304→const TAB_KEYS = ['dots', 'finder', 'colors', 'logo', 'frame', 'shadow-fx', 'glow-fx', 'scan-assure', 'print-pro', 'export-pro', 'shortcuts'] as const;
+/home/z/my-project/tool-results/read_1782043176954_2e40cba17f7e.txt:117:   316→  { key: 'print-pro', label: 'Print', icon: <Printer className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1782043176954_2e40cba17f7e.txt:118:   317→  { key: 'export-pro', label: 'Export', icon: <FileOutput className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1782043132567_becad66a1a52.txt:304:   304→const TAB_KEYS = ['dots', 'finder', 'colors', 'logo', 'frame', 'shadow-fx', 'glow-fx', 'scan-assure', 'print-pro', 'export-pro', 'shortcuts'] as const;
+/home/z/my-project/tool-results/read_1782043132567_becad66a1a52.txt:316:   316→  { key: 'print-pro', label: 'Print', icon: <Printer className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1782043132567_becad66a1a52.txt:317:   317→  { key: 'export-pro', label: 'Export', icon: <FileOutput className="h-3.5 w-3.5" /> },
+/home/z/my-project/tool-results/read_1781512325737_76366c2681e8.txt:111:   111→  | 'scan-assure' | 'animate' | 'print-pro' | 'export-pro' | 'shortcuts';
+
+[Showing results with pagination = limit: 250]

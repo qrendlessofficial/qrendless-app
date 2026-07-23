@@ -1,0 +1,529 @@
+     1→- generic
+     2→  - banner
+     3→    - button "QRForgePRO Free QR Code Toolkit" [ref=e2]
+     4→      - StaticText "QRForge"
+     5→      - StaticText "PRO"
+     6→      - StaticText "Free QR Code Toolkit"
+     7→    - navigation "Tool navigation" [ref=e3]
+     8→      - button "QR Generator" [ref=e8]
+     9→        - StaticText "QR Generator"
+    10→      - button "Customize" [ref=e9]
+    11→        - StaticText "Customize"
+    12→      - button "Bulk QR" [ref=e10]
+    13→        - StaticText "Bulk QR"
+    14→      - button "Tools" [expanded=false, ref=e11]
+    15→        - StaticText "Tools"
+    16→    - button "My Designs" [ref=e4]
+    17→    - button "History" [ref=e5]
+    18→    - button "Share" [ref=e6]
+    19→    - button "Toggle theme" [expanded=false, ref=e7]
+    20→      - StaticText "Toggle theme"
+    21→  - generic
+    22→    - heading "QR Code Decoder" [level=2, ref=e15]
+    23→  - paragraph
+    24→    - StaticText "Scan any QR code or barcode and convert it to clean, usable code in 9 formats."
+    25→  - StaticText "100% Secure"
+    26→  - StaticText "Instant"
+    27→  - StaticText "14 Formats"
+    28→  - StaticText "9 Outputs"
+    29→  - button "Upload JSON" [ref=e12]
+    30→  - button "Upload barcode or QR code image" [ref=e117]
+    31→    - generic
+    32→      - generic
+    33→        - image
+    34→      - paragraph
+    35→        - StaticText "Drop barcode image here, or browse"
+    36→      - StaticText "or paste"
+    37→      - StaticText "Ctrl"
+    38→      - StaticText "/"
+    39→      - StaticText "⌘"
+    40→      - StaticText "+"
+    41→      - StaticText "V"
+    42→      - paragraph
+    43→        - StaticText "QR codes, barcodes & screenshots"
+    44→  - StaticText "2D CODES"
+    45→  - StaticText "QR · Aztec · Data Matrix"
+    46→  - StaticText "1D BARCODES"
+    47→  - StaticText "EAN · UPC · Code 128"
+    48→  - paragraph
+    49→    - StaticText "Upload any QR code or barcode image. We decode it instantly using WASM and convert to "
+    50→    - strong
+    51→      - StaticText "9 code formats"
+    52→    - StaticText " — JSON, SVG, HTML, Base64, CSS, Markdown, Python, JavaScript, and raw text."
+    53→  - main
+    54→    - sectionheader
+    55→      - heading "Free QR Code Decoder — Convert Any Barcode to Code" [level=1, ref=e16]
+    56→        - StaticText "Free QR Code Decoder — Convert Any Barcode to Code"
+    57→      - paragraph
+    58→        - StaticText "Upload any QR code or barcode image and instantly convert the decoded content into "
+    59→        - strong
+    60→        - StaticText ": JSON, Python, JavaScript, SVG, HTML, CSS, Markdown, Base64, and Raw text. Deep parsing automatically extracts structured data from "
+    61→        - strong
+    62→        - StaticText " (name, phone, email), "
+    63→        - strong
+    64→        - StaticText " (SSID, password), and "
+    65→        - strong
+    66→        - StaticText " (protocol, domain, path) QR codes. Supports "
+    67→        - strong
+    68→        - StaticText ". 100% browser-based, free, no sign-up."
+    69→      - list "Key features"
+    70→        - listitem [level=1]
+    71→        - listitem [level=1]
+    72→        - listitem [level=1]
+    73→        - listitem [level=1]
+    74→      - paragraph
+    75→        - StaticText "Need to "
+    76→        - button "scan a QR code" [ref=e118]
+    77→        - StaticText " or"
+    78→        - button "enhance QR code quality" [ref=e119]
+    79→        - StaticText "? Try our free "
+    80→        - button "QR code generator" [ref=e120]
+    81→        - StaticText " or"
+    82→        - button "QR code customizer" [ref=e121]
+    83→        - StaticText "."
+    84→      - paragraph
+    85→        - StaticText "QR code decoder online free. Barcode to code converter. Decode QR code from image. Convert QR to JSON, QR to Python, QR to JavaScript, QR to SVG, QR to HTML, QR to CSS, QR to Markdown, QR to Base64. vCard QR code parser. WiFi QR code password extractor. URL QR code deep parsing. Decode Data Matrix, Aztec, PDF417, Code 128, Code 39, Code 93, EAN-13, EAN-8, UPC-A, UPC-E, ITF, Codabar. WASM QR decoder. Browser-based barcode reader. Free online QR code content extractor. QR code security checker. XSS-safe QR decoder. No signup QR decoder. Offline QR decoder. Mobile QR decoder."
+    86→    - navigation "Table of Contents" [ref=e13]
+    87→      - StaticText "Jump to Section"
+    88→      - list
+    89→        - listitem [level=1]
+    90→          - link "How It Works" [ref=e153]
+    91→        - listitem [level=1]
+    92→          - link "9 Code Formats" [ref=e154]
+    93→        - listitem [level=1]
+    94→          - link "Smart Detection" [ref=e155]
+    95→        - listitem [level=1]
+    96→          - link "Deep Parsing" [ref=e156]
+    97→        - listitem [level=1]
+    98→          - link "Security" [ref=e157]
+    99→        - listitem [level=1]
+   100→          - link "14 Barcode Formats" [ref=e158]
+   101→        - listitem [level=1]
+   102→          - link "Industry Use Cases" [ref=e159]
+   103→        - listitem [level=1]
+   104→          - link "Problems Solved" [ref=e160]
+   105→        - listitem [level=1]
+   106→          - link "Free Features" [ref=e161]
+   107→        - listitem [level=1]
+   108→          - link "FAQ" [ref=e162]
+   109→        - listitem [level=1]
+   110→          - link "Related Tools" [ref=e163]
+   111→    - StaticText "How It Works"
+   112→    - heading "Decode Any Barcode to Code in 4 Simple Steps" [level=2, ref=e17]
+   113→    - paragraph
+   114→      - StaticText "From uploading an image to copying production-ready code — the entire process takes under 2 seconds."
+   115→    - generic
+   116→      - StaticText "01"
+   117→      - heading "Upload Barcode Image" [level=3, ref=e122]
+   118→      - paragraph
+   119→      - list
+   120→    - generic
+   121→      - StaticText "02"
+   122→      - heading "Instant Decoding" [level=3, ref=e123]
+   123→      - paragraph
+   124→      - list
+   125→    - generic
+   126→      - StaticText "03"
+   127→      - heading "Choose Code Format" [level=3, ref=e124]
+   128→      - paragraph
+   129→        - StaticText "Select from 9 code output formats: Raw, JSON, SVG, HTML, Base64, CSS, Markdown, Python, or JavaScript. Deep parsing automatically extracts structured data from vCard, WiFi, and URL content."
+   130→      - list
+   131→    - StaticText "04"
+   132→    - heading "Copy or Download Code" [level=3, ref=e125]
+   133→    - paragraph
+   134→      - StaticText "Copy the generated code to your clipboard or download it as a file with the correct extension (.json, .py, .js, .svg, .html, .css, .md, .txt). Ready to paste into your project."
+   135→    - list
+   136→      - listitem [level=1]
+   137→      - listitem [level=1]
+   138→      - listitem [level=1]
+   139→      - listitem [level=1]
+   140→    - StaticText "9 Code Formats"
+   141→    - heading "Convert Any Barcode to the Code Format You Need" [level=2, ref=e18]
+   142→    - paragraph
+   143→      - StaticText "9 production-ready output formats — from raw text to complete Python and JavaScript scripts with deep parsing."
+   144→    - StaticText ".txt"
+   145→    - heading "Raw" [level=3, ref=e19]
+   146→    - paragraph
+   147→      - StaticText "The decoded text exactly as-is, with no formatting or wrapping. Perfect when you just need the plain decoded content from a QR code or barcode."
+   148→    - StaticText ".json"
+   149→    - heading "JSON" [level=3, ref=e20]
+   150→    - paragraph
+   151→      - StaticText "Structured JSON object with the decoded content, detected type, barcode format, and deep-parsed fields for vCard (name, phone, email), WiFi (SSID, password), and URL (protocol, domain, path) data."
+   152→    - StaticText ".svg"
+   153→    - heading "SVG" [level=3, ref=e21]
+   154→    - paragraph
+   155→      - StaticText "Re-generated QR code as a clean SVG vector graphic. Scale to any size without quality loss. Perfect for print materials, design tools, and websites that need vector graphics."
+   156→    - StaticText ".html"
+   157→    - heading "HTML" [level=3, ref=e22]
+   158→    - paragraph
+   159→      - StaticText "Complete HTML document with the decoded content and an embedded QR code image using a Base64 data URL. URL-type content includes a safe clickable link. All text is escaped to prevent XSS."
+   160→    - StaticText ".txt"
+   161→    - heading "Base64" [level=3, ref=e23]
+   162→    - paragraph
+   163→      - StaticText "Base64 data URL string of the re-generated QR code image. Use directly in HTML img src attributes, CSS background-image properties, or any system that accepts Base64-encoded images."
+   164→    - StaticText ".css"
+   165→    - heading "CSS" [level=3, ref=e24]
+   166→    - paragraph
+   167→      - StaticText "CSS class with background-image property set to the Base64 QR code data URL. Apply the class to any HTML element to display the QR code as a background image. Includes content comment."
+   168→    - StaticText ".md"
+   169→    - heading "Markdown" [level=3, ref=e25]
+   170→    - paragraph
+   171→      - StaticText "Markdown snippet with an embedded QR code image link and a blockquote showing content type, barcode format, and decoded text. Perfect for documenting QR code contents in README files."
+   172→    - StaticText ".py"
+   173→    - heading "Python" [level=3, ref=e26]
+   174→    - paragraph
+   175→      - StaticText "Ready-to-run Python script with the decoded content, auto-detected type, and deep parsing for vCard, WiFi, and URL data. Proper string escaping handles quotes, newlines, and backslashes."
+   176→    - StaticText ".js"
+   177→    - heading "JavaScript" [level=3, ref=e27]
+   178→    - paragraph
+   179→      - StaticText "Ready-to-run JavaScript code with the decoded content, type detection, and deep parsing for structured data. URL sanitization blocks dangerous protocols. escapeForCode ensures valid syntax."
+   180→    - StaticText "Smart Detection"
+   181→    - heading "Auto-Detect What Your QR Code Contains" [level=2, ref=e28]
+   182→    - paragraph
+   183→      - StaticText "8 content types are automatically detected and deep-parsed — no manual classification needed."
+   184→    - heading "URL" [level=3, ref=e29]
+   185→    - paragraph
+   186→      - StaticText "Detects http:// and https:// links. Deep parsing extracts protocol, hostname, pathname, query string, and hash fragment for structured code output."
+   187→    - heading "vCard" [level=3, ref=e30]
+   188→    - paragraph
+   189→      - StaticText "Detects BEGIN:VCARD contact cards. Deep parsing extracts name, phone numbers, emails, organization, job title, URLs, addresses, and notes into structured fields."
+   190→    - heading "WiFi" [level=3, ref=e31]
+   191→    - paragraph
+   192→      - StaticText "Detects WIFI: network configurations. Deep parsing extracts SSID (network name), password, encryption type (WPA/WEP/nopass), and hidden network flag."
+   193→    - heading "Email" [level=3, ref=e32]
+   194→    - paragraph
+   195→      - StaticText "Detects mailto: email links. Parses the recipient address, subject line, and body text from the URI parameters for structured email data."
+   196→    - heading "Phone" [level=3, ref=e33]
+   197→    - paragraph
+   198→      - StaticText "Detects tel: phone number links. Extracts the phone number for easy dialing or inclusion in structured code output formats."
+   199→    - heading "SMS" [level=3, ref=e34]
+   200→    - paragraph
+   201→      - StaticText "Detects smsto: SMS message links. Parses both the recipient phone number and the pre-written message text."
+   202→    - heading "Geo" [level=3, ref=e35]
+   203→    - paragraph
+   204→      - StaticText "Detects geo: geographic coordinates. Extracts latitude and longitude values for mapping and location-based applications."
+   205→    - heading "Text" [level=3, ref=e36]
+   206→    - paragraph
+   207→      - StaticText "Plain text content that does not match any special URI scheme. Displayed as-is in raw format, or wrapped in appropriate code structures for other formats."
+   208→    - StaticText "Deep Parsing"
+   209→    - heading "Structured Data from QR Codes, Not Just Raw Text" [level=2, ref=e37]
+   210→    - paragraph
+   211→      - StaticText "vCard, WiFi, and URL content is deep-parsed into named fields you can use directly in your code."
+   212→    - heading "vCard Deep Parsing" [level=3, ref=e38]
+   213→    - paragraph
+   214→      - StaticText "When a vCard (BEGIN:VCARD) QR code is decoded, the decoder automatically extracts all contact fields into structured data for JSON, Python, and JavaScript outputs."
+   215→    - list
+   216→      - listitem [level=1]
+   217→      - listitem [level=1]
+   218→      - listitem [level=1]
+   219→      - listitem [level=1]
+   220→      - listitem [level=1]
+   221→      - listitem [level=1]
+   222→      - listitem [level=1]
+   223→      - listitem [level=1]
+   224→    - heading "WiFi Deep Parsing" [level=3, ref=e39]
+   225→    - paragraph
+   226→      - StaticText "WiFi QR codes (WIFI: format) are automatically parsed to extract all network configuration details. No more typing passwords from QR codes — just decode and read."
+   227→    - list
+   228→      - listitem [level=1]
+   229→      - listitem [level=1]
+   230→      - listitem [level=1]
+   231→      - listitem [level=1]
+   232→    - heading "URL Deep Parsing" [level=3, ref=e40]
+   233→    - paragraph
+   234→      - StaticText "URL QR codes are broken down into their component parts using the URL API. Each part is available as a separate field in JSON, Python, and JavaScript outputs."
+   235→    - list
+   236→      - listitem [level=1]
+   237→      - listitem [level=1]
+   238→      - listitem [level=1]
+   239→      - listitem [level=1]
+   240→      - listitem [level=1]
+   241→    - StaticText "Security"
+   242→    - heading "Built-In Security That Protects You Automatically" [level=2, ref=e41]
+   243→    - paragraph
+   244→      - StaticText "Three security functions and zero server uploads — your decoded data is safe from malicious QR codes and data leaks."
+   245→    - StaticText "Anti-XSS"
+   246→    - heading "sanitizeHref() — Blocks Dangerous Protocols" [level=3, ref=e42]
+   247→    - paragraph
+   248→      - StaticText "URLs decoded from QR codes are checked for dangerous protocol schemes. javascript:, data:, and vbscript: URLs are blocked and replaced with a safe placeholder. This prevents XSS (cross-site scripting) attacks from malicious QR codes that try to execute scripts when opened."
+   249→    - StaticText "XSS Safe"
+   250→    - heading "escapeHtml() — Prevents Script Injection" [level=3, ref=e43]
+   251→    - paragraph
+   252→      - StaticText "All text injected into HTML output is escaped using HTML entity encoding. Characters like <, >, &, and \" are converted to their safe HTML entities (&lt;, &gt;, &amp;, &quot;). This guarantees no script execution is possible in the generated HTML code."
+   253→    - StaticText "Syntax Safe"
+   254→    - heading "escapeForCode() — Valid Python & JavaScript" [level=3, ref=e44]
+   255→    - paragraph
+   256→      - StaticText "Decoded content embedded in Python and JavaScript string literals is properly escaped. Backslashes, double quotes, single quotes, newlines, carriage returns, and tabs are all handled. This ensures the generated code is syntactically valid and safe to run."
+   257→    - StaticText "Zero Uploads"
+   258→    - heading "100% Browser-Based — Zero Data Uploads" [level=3, ref=e45]
+   259→    - paragraph
+   260→      - StaticText "All processing happens locally in your browser using the WASM-powered ZXing engine. Your images and decoded content never leave your device. There are no server uploads, no API calls, and no cloud processing. Your data stays private."
+   261→    - StaticText "14 Formats"
+   262→    - heading "QR Codes, Barcodes, and More — All Auto-Detected" [level=2, ref=e46]
+   263→    - paragraph
+   264→      - StaticText "No format selection needed. The decoder automatically identifies and decodes 14 barcode formats."
+   265→    - heading "2D Barcode Formats" [level=3, ref=e47]
+   266→    - heading "QR Code" [level=4, ref=e48]
+   267→    - StaticText "2D"
+   268→    - paragraph
+   269→      - StaticText "The most popular 2D barcode. Used for URLs, WiFi configs, vCards, payments, and more."
+   270→    - StaticText "Marketing, payments, WiFi, contact sharing"
+   271→    - heading "Data Matrix" [level=4, ref=e49]
+   272→    - StaticText "2D"
+   273→    - paragraph
+   274→      - StaticText "High-density 2D code that can be very small while holding significant data. Extremely robust against damage."
+   275→    - StaticText "Healthcare, pharma, manufacturing part marking"
+   276→    - heading "Aztec Code" [level=4, ref=e50]
+   277→    - StaticText "2D"
+   278→    - paragraph
+   279→      - StaticText "2D barcode that does not require a quiet zone, making it ideal for limited space applications."
+   280→    - StaticText "Transport tickets, boarding passes"
+   281→    - heading "PDF417" [level=4, ref=e51]
+   282→    - StaticText "2D"
+   283→    - paragraph
+   284→      - StaticText "Stacked linear barcode format capable of encoding large amounts of data including binary and text."
+   285→    - StaticText "ID cards, boarding passes, shipping labels"
+   286→    - heading "1D Barcode Formats" [level=3, ref=e52]
+   287→    - heading "Code 128" [level=4, ref=e53]
+   288→    - StaticText "1D"
+   289→    - paragraph
+   290→      - StaticText "High-density linear barcode supporting all 128 ASCII characters. The most versatile 1D format."
+   291→    - StaticText "Logistics, shipping, supply chain"
+   292→    - heading "Code 39" [level=4, ref=e54]
+   293→    - StaticText "1D"
+   294→    - paragraph
+   295→      - StaticText "Alphanumeric barcode supporting 43 characters. Widely used in non-retail applications."
+   296→    - StaticText "Automotive, defense, inventory tracking"
+   297→    - heading "Code 93" [level=4, ref=e55]
+   298→    - StaticText "1D"
+   299→    - paragraph
+   300→      - StaticText "Compact version of Code 39 with improved data density and built-in error checking."
+   301→    - StaticText "Postal services, inventory management"
+   302→    - heading "EAN-13" [level=4, ref=e56]
+   303→    - StaticText "1D"
+   304→    - paragraph
+   305→      - StaticText "13-digit barcode standard for retail products worldwide. The most common product barcode."
+   306→    - StaticText "Retail products, grocery stores, e-commerce"
+   307→    - heading "EAN-8" [level=4, ref=e57]
+   308→    - StaticText "1D"
+   309→    - paragraph
+   310→      - StaticText "Compact 8-digit version of EAN for small products where EAN-13 is too large."
+   311→    - StaticText "Small retail items, compact packaging"
+   312→    - heading "UPC-A" [level=4, ref=e58]
+   313→    - StaticText "1D"
+   314→    - paragraph
+   315→      - StaticText "12-digit barcode used primarily in the United States and Canada for retail scanning."
+   316→    - StaticText "US retail products, point-of-sale systems"
+   317→    - heading "UPC-E" [level=4, ref=e59]
+   318→    - StaticText "1D"
+   319→    - paragraph
+   320→      - StaticText "Compressed 8-digit version of UPC-A for very small packages."
+   321→    - StaticText "Small US retail products"
+   322→    - heading "ITF" [level=4, ref=e60]
+   323→    - StaticText "1D"
+   324→    - paragraph
+   325→      - StaticText "Interleaved 2 of 5 barcode for encoding pairs of digits. High density for numeric data."
+   326→    - StaticText "Cartons, packaging, warehousing"
+   327→    - heading "Codabar" [level=4, ref=e61]
+   328→    - StaticText "1D"
+   329→    - paragraph
+   330→      - StaticText "Numeric barcode supporting a few special characters. Used in libraries and blood banks."
+   331→    - StaticText "Libraries, blood banks, air parcels"
+   332→    - StaticText "WASM-powered — auto-detection, no format selection needed"
+   333→    - StaticText "Use Cases"
+   334→    - heading "Barcode-to-Code Conversion for Every Industry" [level=2, ref=e62]
+   335→    - paragraph
+   336→      - StaticText "From developers to marketers, see how professionals use QRForge decoder to convert barcodes into production-ready code."
+   337→    - heading "Developers & Programmers" [level=3, ref=e63]
+   338→    - paragraph
+   339→      - StaticText "Convert decoded QR code data directly into Python or JavaScript code that you can paste into your projects. JSON output provides structured data for APIs and databases. SVG output gives you vector graphics for web and mobile apps."
+   340→    - StaticText "Python Output"
+   341→    - StaticText "JavaScript Output"
+   342→    - StaticText "JSON API"
+   343→    - StaticText "SVG Embed"
+   344→    - heading "Data Analysis & Reporting" [level=3, ref=e64]
+   345→    - paragraph
+   346→      - StaticText "Decode barcode data and export as JSON for data pipelines and analysis workflows. Convert batch QR scans to structured data that feeds directly into reporting tools. Raw and Markdown formats are perfect for documentation."
+   347→    - StaticText "JSON Export"
+   348→    - StaticText "Data Pipelines"
+   349→    - StaticText "Raw Text"
+   350→    - StaticText "Markdown Docs"
+   351→    - heading "Education & Learning" [level=3, ref=e65]
+   352→    - paragraph
+   353→      - StaticText "Teach students about QR code encoding and data formats by decoding real QR codes into multiple code formats. See how the same data looks in JSON, Python, JavaScript, and HTML. Great for computer science and programming courses."
+   354→    - StaticText "Multi-Format"
+   355→    - StaticText "Code Examples"
+   356→    - StaticText "Visual Learning"
+   357→    - StaticText "Free Tool"
+   358→    - heading "Digital Marketing" [level=3, ref=e66]
+   359→    - paragraph
+   360→      - StaticText "Decode marketing QR codes to verify they point to the correct URLs. Extract UTM parameters from campaign QR codes using URL deep parsing. Generate HTML and CSS code to embed QR codes in marketing emails and landing pages."
+   361→    - StaticText "URL Parsing"
+   362→    - StaticText "UTM Tracking"
+   363→    - StaticText "HTML Embed"
+   364→    - StaticText "CSS Output"
+   365→    - heading "IT & Network Setup" [level=3, ref=e67]
+   366→    - paragraph
+   367→      - StaticText "Decode WiFi QR codes to extract SSID and password for network documentation. WiFi deep parsing gives you the network name, password, and encryption type in a structured format. No more typing passwords from QR codes."
+   368→    - StaticText "WiFi Parsing"
+   369→    - StaticText "SSID + Password"
+   370→    - StaticText "Network Docs"
+   371→    - StaticText "Python Script"
+   372→    - heading "Business Cards & Networking" [level=3, ref=e68]
+   373→    - paragraph
+   374→      - StaticText "Decode vCard QR codes from business cards to extract contact details in structured JSON format. Deep parsing gives you name, phone, email, organization, and title as separate fields. Export to Python or JavaScript for CRM integration."
+   375→    - StaticText "vCard Parsing"
+   376→    - StaticText "Contact Data"
+   377→    - StaticText "CRM Integration"
+   378→    - StaticText "JSON Export"
+   379→    - StaticText "Problems Solved"
+   380→    - heading "Every Decoding Challenge Has a Solution" [level=2, ref=e69]
+   381→    - paragraph
+   382→      - StaticText "Real problems, real solutions — built into every feature of this barcode-to-code decoder."
+   383→    - heading "Problem" [level=4, ref=e70]
+   384→    - paragraph
+   385→      - StaticText "Need QR data in my Python script"
+   386→    - heading "Solution" [level=4, ref=e71]
+   387→    - paragraph
+   388→      - StaticText "Direct Python code output generates a ready-to-run script with the decoded content, auto-detected type, and deep parsing for vCard, WiFi, and URL data. Proper string escaping handles quotes, newlines, and backslashes."
+   389→    - heading "Problem" [level=4, ref=e72]
+   390→    - paragraph
+   391→      - StaticText "QR codes contain dangerous URLs"
+   392→    - heading "Solution" [level=4, ref=e73]
+   393→    - paragraph
+   394→      - StaticText "sanitizeHref() automatically blocks javascript:, data:, and vbscript: protocol schemes. Dangerous URLs are replaced with a safe placeholder, preventing XSS attacks from malicious QR codes."
+   395→    - heading "Problem" [level=4, ref=e74]
+   396→    - paragraph
+   397→      - StaticText "Need to embed QR code in my website"
+   398→    - heading "Solution" [level=4, ref=e75]
+   399→    - paragraph
+   400→      - StaticText "HTML and CSS format outputs generate ready-to-use code with the QR code embedded as a Base64 data URL. HTML includes a safe link for URL content. CSS provides a background-image class. Both are copy-paste ready."
+   401→    - heading "Problem" [level=4, ref=e76]
+   402→    - paragraph
+   403→      - StaticText "Want structured data from vCard QR codes"
+   404→    - heading "Solution" [level=4, ref=e77]
+   405→    - paragraph
+   406→      - StaticText "Deep vCard parsing extracts name, phone numbers, emails, organization, job title, URLs, addresses, and notes into structured fields. Available in JSON, Python, and JavaScript outputs with named properties."
+   407→    - heading "Problem" [level=4, ref=e78]
+   408→    - paragraph
+   409→      - StaticText "My decoded text has special characters"
+   410→    - heading "Solution" [level=4, ref=e79]
+   411→    - paragraph
+   412→      - StaticText "escapeForCode() handles backslashes, double quotes, single quotes, newlines, carriage returns, and tabs in Python and JavaScript outputs. The generated code is always syntactically valid and safe to run."
+   413→    - heading "Problem" [level=4, ref=e80]
+   414→    - paragraph
+   415→      - StaticText "Need to document QR code contents"
+   416→    - heading "Solution" [level=4, ref=e81]
+   417→    - paragraph
+   418→      - StaticText "Markdown format generates a snippet with an embedded QR code image link and a blockquote showing content type, barcode format, and decoded text. Perfect for README files, wikis, and technical documentation."
+   419→    - heading "Problem" [level=4, ref=e82]
+   420→    - paragraph
+   421→      - StaticText "QR content too large for standard codes"
+   422→    - heading "Solution" [level=4, ref=e83]
+   423→    - paragraph
+   424→      - StaticText "ECC fallback first tries M level error correction, then L level for reduced error correction overhead, and finally provides a graceful capacity-exceeded state. This maximizes the chance of successful encoding."
+   425→    - heading "Problem" [level=4, ref=e84]
+   426→    - paragraph
+   427→      - StaticText "Need WiFi password from QR code"
+   428→    - heading "Solution" [level=4, ref=e85]
+   429→    - paragraph
+   430→      - StaticText "Deep WiFi parsing automatically extracts the SSID (network name), password, encryption type (WPA/WEP/nopass), and hidden network flag. Available in JSON, Python, and JavaScript formats with named fields."
+   431→    - StaticText "100% Free"
+   432→    - heading "Every Feature Is Free — No Exceptions" [level=2, ref=e86]
+   433→    - paragraph
+   434→      - StaticText "No premium tiers, no subscriptions, no credit card, no sign-up, no watermarks, no feature limits, no usage caps."
+   435→    - StaticText "9 code output formats — Raw, JSON, SVG, HTML, Base64, CSS, Markdown, Python, JavaScript"
+   436→    - StaticText "14 barcode formats auto-detected — QR, Data Matrix, Aztec, PDF417, Code 128, EAN-13, and more"
+   437→    - StaticText "Deep vCard parsing — name, phone, email, org, title, URLs, addresses, notes"
+   438→    - StaticText "Deep WiFi parsing — SSID, password, encryption, hidden"
+   439→    - StaticText "Deep URL parsing — protocol, hostname, pathname, query, hash"
+   440→    - StaticText "Auto content type detection — URL, email, phone, WiFi, vCard, SMS, geo, text"
+   441→    - StaticText "sanitizeHref() — blocks javascript:/data:/vbscript: protocols"
+   442→    - StaticText "escapeHtml() — prevents XSS in HTML output"
+   443→    - StaticText "escapeForCode() — valid Python and JavaScript syntax"
+   444→    - StaticText "WASM-powered ZXing decoding engine"
+   445→    - StaticText "ECC fallback — M level, L level, graceful capacity handling"
+   446→    - StaticText "SVG re-generation from decoded content"
+   447→    - StaticText "Base64 data URL generation for embedded images"
+   448→    - StaticText "One-click copy to clipboard"
+   449→    - StaticText "Download as formatted file with correct extension"
+   450→    - StaticText "100% browser-based — zero server uploads"
+   451→    - StaticText "Works offline after page loads"
+   452→    - heading "Free Forever Guarantee" [level=3, ref=e87]
+   453→    - paragraph
+   454→      - StaticText "This decoder will never charge you. No premium tiers will ever be added. Every feature you see today will remain free tomorrow, next month, and forever."
+   455→    - StaticText "No Credit Card"
+   456→    - StaticText "No Sign-Up"
+   457→    - StaticText "No Watermarks"
+   458→    - StaticText "No Limits"
+   459→    - StaticText "No Expiry"
+   460→    - StaticText "FAQ"
+   461→    - heading "Frequently Asked Questions" [level=2, ref=e88]
+   462→    - paragraph
+   463→      - StaticText "Everything you need to know about this free QR code decoder and barcode-to-code converter."
+   464→    - heading "How to decode QR code from image?" [level=3, ref=e89]
+   465→      - button "How to decode QR code from image?" [expanded=false, ref=e126]
+   466→    - heading "What code formats can I convert a QR code to?" [level=3, ref=e90]
+   467→      - button "What code formats can I convert a QR code to?" [expanded=false, ref=e127]
+   468→    - heading "How to convert QR code to Python code?" [level=3, ref=e91]
+   469→      - button "How to convert QR code to Python code?" [expanded=false, ref=e128]
+   470→    - heading "How to convert QR code to JavaScript code?" [level=3, ref=e92]
+   471→      - button "How to convert QR code to JavaScript code?" [expanded=false, ref=e129]
+   472→    - heading "Can I decode a vCard QR code to JSON?" [level=3, ref=e93]
+   473→      - button "Can I decode a vCard QR code to JSON?" [expanded=false, ref=e130]
+   474→    - heading "How to get WiFi password from QR code?" [level=3, ref=e94]
+   475→      - button "How to get WiFi password from QR code?" [expanded=false, ref=e131]
+   476→    - heading "What barcode formats are supported?" [level=3, ref=e95]
+   477→      - button "What barcode formats are supported?" [expanded=false, ref=e132]
+   478→    - heading "Is this QR code decoder free?" [level=3, ref=e96]
+   479→      - button "Is this QR code decoder free?" [expanded=false, ref=e133]
+   480→    - heading "Does the decoder work offline?" [level=3, ref=e97]
+   481→      - button "Does the decoder work offline?" [expanded=false, ref=e134]
+   482→    - heading "How does the decoder handle security?" [level=3, ref=e98]
+   483→      - button "How does the decoder handle security?" [expanded=false, ref=e135]
+   484→    - heading "How to convert QR code to SVG?" [level=3, ref=e99]
+   485→      - button "How to convert QR code to SVG?" [expanded=false, ref=e136]
+   486→    - heading "How to embed QR code in HTML website?" [level=3, ref=e100]
+   487→      - button "How to embed QR code in HTML website?" [expanded=false, ref=e137]
+   488→    - heading "What is deep parsing in the decoder?" [level=3, ref=e101]
+   489→      - button "What is deep parsing in the decoder?" [expanded=false, ref=e138]
+   490→    - heading "Can I decode barcodes as well as QR codes?" [level=3, ref=e102]
+   491→      - button "Can I decode barcodes as well as QR codes?" [expanded=false, ref=e139]
+   492→    - heading "How to convert QR code to Markdown?" [level=3, ref=e103]
+   493→      - button "How to convert QR code to Markdown?" [expanded=false, ref=e140]
+   494→    - heading "What is the Base64 format output?" [level=3, ref=e104]
+   495→      - button "What is the Base64 format output?" [expanded=false, ref=e141]
+   496→    - heading "How to use QR code as CSS background?" [level=3, ref=e105]
+   497→      - button "How to use QR code as CSS background?" [expanded=false, ref=e142]
+   498→    - heading "What is ECC fallback in the decoder?" [level=3, ref=e106]
+   499→      - button "What is ECC fallback in the decoder?" [expanded=false, ref=e143]
+   500→    - heading "Does the decoder work on mobile?" [level=3, ref=e107]
+   501→      - button "Does the decoder work on mobile?" [expanded=false, ref=e144]
+   502→    - heading "How does auto content detection work?" [level=3, ref=e108]
+   503→      - button "How does auto content detection work?" [expanded=false, ref=e145]
+   504→    - StaticText "Related Tools"
+   505→    - heading "More Free QR Code Tools" [level=2, ref=e109]
+   506→    - paragraph
+   507→      - StaticText "Every tool is 100% free, browser-based, and requires no sign-up. Your data never leaves your device."
+   508→    - link "Open QR Code Scanner" [ref=e110]
+   509→      - heading "QR Code Scanner" [level=3, ref=e146]
+   510→      - paragraph
+   511→      - StaticText "Try it free"
+   512→    - link "Open QR Code Enhancer" [ref=e111]
+   513→      - heading "QR Code Enhancer" [level=3, ref=e147]
+   514→      - paragraph
+   515→      - StaticText "Try it free"
+   516→    - link "Open QR Code Generator" [ref=e112]
+   517→      - heading "QR Code Generator" [level=3, ref=e148]
+   518→      - paragraph
+   519→        - StaticText "Create QR codes for 1,469+ types: URLs, WiFi, vCard, UPI, email, phone, SMS, and more."
+   520→    - link "Open QR Code Customizer" [ref=e113]
+   521→      - heading "QR Code Customizer" [level=3, ref=e149]
+   522→    - link "Open QR Code Password Protect" [ref=e114]
+   523→      - heading "QR Code Password Protect" [level=3, ref=e150]
+   524→    - link "Open Bulk QR Generator" [ref=e115]
+   525→      - heading "Bulk QR Generator" [level=3, ref=e151]
+   526→    - region "Ready to Decode Your QR Code or Barcode?" [ref=e14]
+   527→      - heading "Ready to Decode Your QR Code or Barcode?" [level=2, ref=e116]
+   528→  - region "Notifications alt+T" [ref=e1]
+   529→  - button "Open Next.js Dev Tools" [expanded=false, ref=e152]

@@ -260,12 +260,30 @@ export default function PremiumFooter() {
               </ul>
             </div>
 
-            {/* ── Column 5: Legal & Contact ── */}
+            {/* ── Column 5: About, Legal & Contact ── */}
             <div>
               <h4 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
-                Legal
+                About & Legal
               </h4>
               <ul className="space-y-1.5 sm:space-y-2" role="list">
+                <li>
+                  <button
+                    onClick={() => openLegalPage('about')}
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px]"
+                  >
+                    <QrCode className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
+                    About Us
+                  </button>
+                </li>
+                <li>
+                  <button
+                    onClick={() => openLegalPage('contact')}
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px]"
+                  >
+                    <Mail className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
+                    Contact Us
+                  </button>
+                </li>
                 <li>
                   <button
                     onClick={() => openLegalPage('privacy')}
@@ -304,17 +322,14 @@ export default function PremiumFooter() {
                 </li>
               </ul>
 
-              {/* Contact */}
+              {/* Direct email */}
               <div className="mt-4 sm:mt-5">
-                <h4 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-2">
-                  Contact
-                </h4>
                 <a
-                  href="mailto:contact@qrendless.pro"
+                  href="mailto:hello@qrendless.pro"
                   className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] break-all sm:break-normal"
                 >
                   <Mail className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
-                  contact@qrendless.pro
+                  hello@qrendless.pro
                 </a>
               </div>
             </div>
@@ -378,6 +393,20 @@ export default function PremiumFooter() {
               &copy; {new Date().getFullYear()} QREndlessPro. All rights reserved. Free, open-source QR code toolkit. 100% browser-based.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-x-3 sm:gap-x-4 gap-y-2">
+              <button
+                onClick={() => openLegalPage('about')}
+                className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] px-2 sm:px-0"
+              >
+                About
+              </button>
+              <span className="text-muted-foreground/30">|</span>
+              <button
+                onClick={() => openLegalPage('contact')}
+                className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] px-2 sm:px-0"
+              >
+                Contact
+              </button>
+              <span className="text-muted-foreground/30">|</span>
               <button
                 onClick={() => openLegalPage('privacy')}
                 className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] px-2 sm:px-0"

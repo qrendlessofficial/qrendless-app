@@ -1,0 +1,573 @@
+  1360→          </>
+  1361→        ) : (
+  1362→          <>
+  1363→            <Shield className="h-4 w-4" />
+  1364→            Encrypt & Generate QR
+  1365→          </>
+  1366→        )}
+  1367→      </Button>
+  1368→
+  1369→      {/* Error */}
+  1370→      <AnimatePresence>
+  1371→        {encryptError && (
+  1372→          <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}
+  1373→            className="rounded-lg border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/30 p-3">
+  1374→            <p className="text-xs text-red-700 dark:text-red-400 flex items-center gap-2">
+  1375→              <AlertTriangle className="h-3.5 w-3.5 shrink-0" />{encryptError}
+  1376→            </p>
+  1377→          </motion.div>
+  1378→        )}
+  1379→      </AnimatePresence>
+  1380→
+  1381→      {/* ── AFTER ENCRYPTION: Download controls appear here ── */}
+  1382→      <AnimatePresence>
+  1383→        {isEncrypted && (
+  1384→          <motion.div
+  1385→            initial={{ opacity: 0, height: 0 }}
+  1386→            animate={{ opacity: 1, height: 'auto' }}
+  1387→            exit={{ opacity: 0, height: 0 }}
+  1388→            transition={{ duration: 0.3 }}
+  1389→            className="space-y-5 overflow-hidden"
+  1390→          >
+  1391→            {/* Inline QR Preview */}
+  1392→            <div className="rounded-xl border border-emerald-200/50 dark:border-emerald-900/30 bg-emerald-50/80 dark:bg-emerald-950/20 overflow-hidden">
+  1393→              <div className="flex items-center gap-2 px-4 py-2.5 border-b border-emerald-200/30 dark:border-emerald-900/20">
+  1394→                <Lock className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+  1395→                <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">Encrypted QR Preview</span>
+  1396→                {isGeneratingPreview && <Loader2 className="h-3 w-3 animate-spin text-muted-foreground ml-1" />}
+  1397→              </div>
+  1398→              <div className="flex items-center justify-center bg-[length:16px_16px] bg-[linear-gradient(45deg,#80808012_25%,transparent_25%,transparent_75%,#80808012_75%,#80808012),linear-gradient(45deg,#80808012_25%,transparent_25%,transparent_75%,#80808012_75%,#80808012)] bg-[0_0,8px_8px] p-4">
+  1399→                {previewDataUrl ? (
+  1400→                  <motion.img key={previewDataUrl} src={previewDataUrl} alt="Encrypted QR Code"
+  1401→                    className="max-w-[200px] rounded-lg" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.3 }} />
+  1402→                ) : (
+  1403→                  <div className="h-[120px] flex items-center justify-center text-muted-foreground">
+  1404→                    <Loader2 className="h-6 w-6 animate-spin" />
+  1405→                  </div>
+  1406→                )}
+  1407→              </div>
+  1408→              {encryptedPayload && (
+  1409→                <div className="flex items-center justify-center gap-2 py-2 border-t border-emerald-200/20 dark:border-emerald-900/10">
+  1410→                  <span className="text-[10px] sm:text-[9px] text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded">AES-256-GCM</span>
+  1411→                  <span className="text-[10px] sm:text-[9px] text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded">{qrCustomization.errorCorrection} ECC</span>
+  1412→                  <span className="text-[10px] sm:text-[9px] text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded">{qrCustomization.size}px</span>
+  1413→                </div>
+  1414→              )}
+  1415→            </div>
+  1416→
+  1417→            {/* Format Selection */}
+  1418→            <div className="rounded-xl border border-border/40 bg-muted/10 overflow-hidden">
+  1419→              <div className="flex items-center px-4 py-2 border-b border-border/30">
+  1420→                <span className="text-[11px] font-semibold">Export Format</span>
+  1421→              </div>
+  1422→              <div className="grid grid-cols-3 sm:grid-cols-6 gap-1 p-3">
+  1423→                {FORMAT_OPTIONS.map(({ id, label, icon: Icon }) => (
+  1424→                  <button key={id} onClick={() => setDownloadFormat(id)}
+  1425→                    className={`flex flex-col items-center gap-1 rounded-lg border px-2 py-2 transition-all active:scale-95 ${
+  1426→                      downloadFormat === id
+  1427→                        ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300'
+  1428→                        : 'border-border/50 hover:bg-accent/50 text-muted-foreground'
+  1429→                    }`}>
+  1430→                    <Icon className="h-3.5 w-3.5" />
+  1431→                    <span className="text-[10px] sm:text-[9px] font-medium">{label}</span>
+  1432→                  </button>
+  1433→                ))}
+  1434→              </div>
+  1435→            </div>
+  1436→
+  1437→            {/* Design File Buttons */}
+  1438→            <DesignJsonButtons
+  1439→              store={useProtectStore}
+  1440→              saveDisabled={!encryptedPayload}
+  1441→              filename="qrendless-protect"
+  1442→              label="Protect"
+  1443→              className="grid grid-cols-2 gap-1 sm:gap-1.5"
+  1444→            />
+  1445→
+  1446→            {/* Download Button */}
+  1447→            <Button
+  1448→              onClick={handleDownload}
+  1449→              disabled={isDownloading}
+  1450→              className="w-full h-12 text-sm font-semibold gap-2 bg-primary text-primary-foreground shadow-lg shadow-primary/25 disabled:opacity-40"
+  1451→              size="lg"
+  1452→            >
+  1453→              {isDownloading ? (
+  1454→                <><Loader2 className="h-4 w-4 animate-spin" /> Downloading...</>
+  1455→              ) : (
+  1456→                <><Download className="h-4 w-4" /> Download {downloadFormat.toUpperCase()}</>
+  1457→              )}
+  1458→            </Button>
+  1459→
+  1460→            {/* QR Customization */}
+  1461→            <QRCustomizationPanel />
+  1462→
+  1463→            {/* Start Over */}
+  1464→            <Button variant="outline" onClick={handleBack} className="gap-1.5 text-xs w-full">
+  1465→              <RotateCcw className="h-3.5 w-3.5" /> Start Over
+  1466→            </Button>
+  1467→          </motion.div>
+  1468→        )}
+  1469→      </AnimatePresence>
+  1470→
+  1471→      {/* Back button (only when NOT encrypted yet) */}
+  1472→      {!isEncrypted && (
+  1473→        <Button variant="outline" onClick={handleBack} className="gap-1.5 text-xs w-full">
+  1474→          <RotateCcw className="h-3.5 w-3.5" /> Back to Upload
+  1475→        </Button>
+  1476→      )}
+  1477→    </div>
+  1478→  );
+  1479→}
+  1480→
+  1481→// ═══════════════════════════════════════════════════════════════════════════════
+  1482→// BULK SETUP PANEL — Items + Password + Encrypt All + Download (all on one page)
+  1483→// ═══════════════════════════════════════════════════════════════════════════════
+  1484→
+  1485→function BulkSetupPanel() {
+  1486→  const {
+  1487→    bulkItems,
+  1488→    setBulkItems,
+  1489→    updateBulkItem,
+  1490→    bulkPassword,
+  1491→    setBulkPassword,
+  1492→    useSamePassword,
+  1493→    setUseSamePassword,
+  1494→    isBulkProcessing,
+  1495→    setIsBulkProcessing,
+  1496→    bulkProgress,
+  1497→    setBulkProgress,
+  1498→    setBulkSetupFromUpload,
+  1499→    removeBulkItem,
+  1500→    qrCustomization,
+  1501→    downloadFormat,
+  1502→    setDownloadFormat,
+  1503→    isDownloading,
+  1504→    setIsDownloading,
+  1505→  } = useProtectStore();
+  1506→
+  1507→  const [showPassword, setShowPassword] = useState(false);
+  1508→
+  1509→  const allDone = bulkItems.length > 0 && bulkItems.every(i => i.status === 'done');
+  1510→  const pendingCount = bulkItems.filter(i => i.status === 'pending').length;
+  1511→  const doneCount = bulkItems.filter(i => i.status === 'done').length;
+  1512→  const errorCount = bulkItems.filter(i => i.status === 'error').length;
+  1513→
+  1514→  const handleProcessAll = useCallback(async () => {
+  1515→    const pendingItems = bulkItems.filter((i) => i.status === 'pending' || i.status === 'error');
+  1516→    if (pendingItems.length === 0) { toast.info('All items already processed'); return; }
+  1517→    setIsBulkProcessing(true);
+  1518→    setBulkProgress(0);
+  1519→    let completed = 0;
+  1520→
+  1521→    for (const item of pendingItems) {
+  1522→      if (!item.data.trim()) {
+  1523→        updateBulkItem(item.id, { status: 'error', error: 'Empty content' });
+  1524→        completed++;
+  1525→        setBulkProgress(Math.round((completed / pendingItems.length) * 100));
+  1526→        continue;
+  1527→      }
+  1528→      const password = useSamePassword ? bulkPassword : item.password;
+  1529→      if (!password) {
+  1530→        updateBulkItem(item.id, { status: 'error', error: 'No password set' });
+  1531→        completed++;
+  1532→        setBulkProgress(Math.round((completed / pendingItems.length) * 100));
+  1533→        continue;
+  1534→      }
+  1535→      updateBulkItem(item.id, { status: 'encrypting' });
+  1536→      try {
+  1537→        const result = await encrypt(item.data, password);
+  1538→        if (result.success && result.payload) {
+  1539→          updateBulkItem(item.id, { status: 'done', encryptedPayload: result.payload });
+  1540→        } else {
+  1541→          updateBulkItem(item.id, { status: 'error', error: result.error ?? 'Failed' });
+  1542→        }
+  1543→      } catch (err) {
+  1544→        updateBulkItem(item.id, { status: 'error', error: err instanceof Error ? err.message : 'Failed' });
+  1545→      }
+  1546→      completed++;
+  1547→      setBulkProgress(Math.round((completed / pendingItems.length) * 100));
+  1548→    }
+  1549→
+  1550→    setIsBulkProcessing(false);
+  1551→    const newDoneCount = useProtectStore.getState().bulkItems.filter((i) => i.status === 'done').length;
+  1552→    toast.success(`Bulk encryption complete: ${newDoneCount} / ${bulkItems.length} items`);
+  1553→  }, [bulkItems, bulkPassword, useSamePassword, setIsBulkProcessing, setBulkProgress, updateBulkItem]);
+  1554→
+  1555→  // ─── Download All handler ─────────────────────────────────────────────────
+  1556→  const handleBulkDownloadAll = useCallback(async () => {
+  1557→    const doneItems = bulkItems.filter(i => i.status === 'done' && i.encryptedPayload);
+  1558→    if (doneItems.length === 0) return;
+  1559→    setIsDownloading(true);
+  1560→    try {
+  1561→      const QRCode = (await import('qrcode')).default;
+  1562→      for (const item of doneItems) {
+  1563→        try {
+  1564→          const payload = item.encryptedPayload;
+  1565→          if (!payload) continue;
+  1566→          const dataUrl = await QRCode.toDataURL(payload, {
+  1567→            width: Math.min(qrCustomization.size, 1024),
+  1568→            margin: qrCustomization.margin,
+  1569→            errorCorrectionLevel: qrCustomization.errorCorrection,
+  1570→            color: { dark: qrCustomization.fgColor, light: qrCustomization.bgColor === 'transparent' ? '#ffffff' : qrCustomization.bgColor },
+  1571→          });
+  1572→          downloadDataUrl(dataUrl, `${item.label || 'qr-protected'}.png`);
+  1573→        } catch {
+  1574→          // Skip failed downloads
+  1575→        }
+  1576→      }
+  1577→      toast.success(`Downloaded ${doneItems.length} encrypted QR code${doneItems.length > 1 ? 's' : ''}`);
+  1578→    } finally {
+  1579→      setIsDownloading(false);
+  1580→    }
+  1581→  }, [bulkItems, qrCustomization, setIsDownloading]);
+  1582→
+  1583→  const handleBack = useCallback(() => {
+  1584→    setBulkSetupFromUpload(false);
+  1585→    setBulkItems([]);
+  1586→  }, [setBulkSetupFromUpload, setBulkItems]);
+  1587→
+  1588→  return (
+  1589→    <div className="flex flex-col gap-5">
+  1590→      {/* Decoded items info */}
+  1591→      <div className="rounded-xl border border-emerald-200/50 dark:border-emerald-900/30 bg-emerald-50/80 dark:bg-emerald-950/20 overflow-hidden">
+  1592→        <div className="flex items-center gap-2 px-4 py-2.5 border-b border-emerald-200/30 dark:border-emerald-900/20">
+  1593→          <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+  1594→          <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+  1595→            {bulkItems.length} QR Codes Decoded
+  1596→          </span>
+  1597→          <Badge variant="secondary" className="text-[10px] ml-auto">{pendingCount} pending</Badge>
+  1598→        </div>
+  1599→        <div className="p-3 max-h-[200px] overflow-y-auto space-y-1">
+  1600→          {bulkItems.map((item) => (
+  1601→            <div key={item.id} className="flex items-center gap-2 px-2 py-1.5 rounded-lg bg-white/60 dark:bg-white/5 text-[11px]">
+  1602→              {item.status === 'done' ? (
+  1603→                <Check className="h-3 w-3 text-emerald-500 shrink-0" />
+  1604→              ) : item.status === 'error' ? (
+  1605→                <AlertTriangle className="h-3 w-3 text-red-500 shrink-0" />
+  1606→              ) : item.status === 'encrypting' ? (
+  1607→                <Loader2 className="h-3 w-3 animate-spin text-primary shrink-0" />
+  1608→              ) : (
+  1609→                <div className="h-3 w-3 rounded-full border border-muted-foreground/30 shrink-0" />
+  1610→              )}
+  1611→              <span className="truncate flex-1 text-foreground/80">{item.label}</span>
+  1612→              {item.status !== 'done' && (
+  1613→                <Button variant="ghost" size="icon" className="h-5 w-5 shrink-0" onClick={() => removeBulkItem(item.id)}>
+  1614→                  <X className="h-2.5 w-2.5" />
+  1615→                </Button>
+  1616→              )}
+  1617→            </div>
+  1618→          ))}
+  1619→        </div>
+  1620→      </div>
+  1621→
+  1622→      {/* Progress bar (during encryption) */}
+  1623→      <AnimatePresence>
+  1624→        {isBulkProcessing && (
+  1625→          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="space-y-2">
+  1626→            <Progress value={bulkProgress} className="h-2" />
+  1627→            <p className="text-[10px] text-muted-foreground text-center">Encrypting... {bulkProgress}%</p>
+  1628→          </motion.div>
+  1629→        )}
+  1630→      </AnimatePresence>
+  1631→
+  1632→      {/* Password Section — hidden when all done */}
+  1633→      {!allDone && (
+  1634→        <div className="rounded-xl border border-border/40 bg-muted/10 overflow-hidden">
+  1635→          <div className="flex items-center gap-2 px-4 py-2.5 border-b border-border/30">
+  1636→            <Lock className="h-3.5 w-3.5 text-amber-500" />
+  1637→            <span className="text-xs font-semibold">Shared Encryption Password</span>
+  1638→          </div>
+  1639→          <div className="p-4 space-y-3">
+  1640→            <div className="flex items-center justify-between mb-2">
+  1641→              <Label className="text-[11px]">Use same password for all</Label>
+  1642→              <Switch checked={useSamePassword} onCheckedChange={setUseSamePassword} />
+  1643→            </div>
+  1644→            {useSamePassword ? (
+  1645→              <div className="relative">
+  1646→                <Input
+  1647→                  type={showPassword ? 'text' : 'password'}
+  1648→                  placeholder="Enter shared encryption password"
+  1649→                  value={bulkPassword}
+  1650→                  onChange={(e) => setBulkPassword(e.target.value)}
+  1651→                  className="pr-20 text-sm"
+  1652→                />
+  1653→                <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center gap-0.5">
+  1654→                  <Button variant="ghost" size="icon" className="h-9 w-9 sm:h-7 sm:w-7 min-w-[44px] sm:min-w-0 min-h-[44px] sm:min-h-0" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'Hide password' : 'Show password'}>
+  1655→                    {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+  1656→                  </Button>
+  1657→                </div>
+  1658→              </div>
+  1659→            ) : (
+  1660→              <p className="text-[10px] text-muted-foreground/70">Each item has its own password. Set per-item passwords in the list above.</p>
+  1661→            )}
+  1662→            <Button
+  1663→              variant="outline"
+  1664→              size="sm"
+  1665→              onClick={() => {
+  1666→                const result = generatePassword({ length: 16, charsets: { lowercase: true, uppercase: true, numbers: true, symbols: true } });
+  1667→                setBulkPassword(result.password);
+  1668→                toast.success('Strong password generated');
+  1669→              }}
+  1670→              className="w-full gap-2 text-xs"
+  1671→            >
+  1672→              <Zap className="h-3.5 w-3.5 text-amber-500" />
+  1673→              Generate Strong Password
+  1674→            </Button>
+  1675→            <p className="text-[10px] text-muted-foreground/70 leading-relaxed">
+  1676→              💡 Save your password — it cannot be recovered. AES-256-GCM with 600K PBKDF2 iterations.
+  1677→            </p>
+  1678→          </div>
+  1679→        </div>
+  1680→      )}
+  1681→
+  1682→      {/* Encrypt All Button — hidden when all done */}
+  1683→      {!allDone && (
+  1684→        <Button
+  1685→          onClick={handleProcessAll}
+  1686→          disabled={isBulkProcessing || (useSamePassword && !bulkPassword) || pendingCount === 0}
+  1687→          className="w-full h-12 text-sm font-semibold gap-2 bg-primary text-primary-foreground shadow-lg shadow-primary/25 disabled:opacity-50"
+  1688→          size="lg"
+  1689→        >
+  1690→          {isBulkProcessing ? (
+  1691→            <>
+  1692→              <Loader2 className="h-4 w-4 animate-spin" />
+  1693→              Encrypting {bulkItems.filter(i => i.status === 'encrypting').length + bulkItems.filter(i => i.status === 'done').length} / {bulkItems.length}...
+  1694→            </>
+  1695→          ) : (
+  1696→            <>
+  1697→              <Shield className="h-4 w-4" />
+  1698→              Encrypt All ({pendingCount} items)
+  1699→            </>
+  1700→          )}
+  1701→        </Button>
+  1702→      )}
+  1703→
+  1704→      {/* Error count */}
+  1705→      {errorCount > 0 && (
+  1706→        <div className="rounded-lg border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/30 p-3">
+  1707→          <p className="text-xs text-red-700 dark:text-red-400 flex items-center gap-2">
+  1708→            <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+  1709→            {errorCount} item{errorCount > 1 ? 's' : ''} failed — check passwords and retry
+  1710→          </p>
+  1711→        </div>
+  1712→      )}
+  1713→
+  1714→      {/* ── AFTER ALL ENCRYPTED: Download controls appear here ── */}
+  1715→      <AnimatePresence>
+  1716→        {allDone && (
+  1717→          <motion.div
+  1718→            initial={{ opacity: 0, height: 0 }}
+  1719→            animate={{ opacity: 1, height: 'auto' }}
+  1720→            exit={{ opacity: 0, height: 0 }}
+  1721→            transition={{ duration: 0.3 }}
+  1722→            className="space-y-5 overflow-hidden"
+  1723→          >
+  1724→            {/* Bulk QR Preview Grid */}
+  1725→            <BulkQRPreviewPanel />
+  1726→
+  1727→            {/* Format Selection */}
+  1728→            <div className="rounded-xl border border-border/40 bg-muted/10 overflow-hidden">
+  1729→              <div className="flex items-center px-4 py-2 border-b border-border/30">
+  1730→                <span className="text-[11px] font-semibold">Export Format (Download All)</span>
+  1731→              </div>
+  1732→              <div className="grid grid-cols-3 sm:grid-cols-6 gap-1 p-3">
+  1733→                {FORMAT_OPTIONS.map(({ id, label, icon: Icon }) => (
+  1734→                  <button key={id} onClick={() => setDownloadFormat(id)}
+  1735→                    className={`flex flex-col items-center gap-1 rounded-lg border px-2 py-2 transition-all active:scale-95 ${
+  1736→                      downloadFormat === id
+  1737→                        ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300'
+  1738→                        : 'border-border/50 hover:bg-accent/50 text-muted-foreground'
+  1739→                    }`}>
+  1740→                    <Icon className="h-3.5 w-3.5" />
+  1741→                    <span className="text-[10px] sm:text-[9px] font-medium">{label}</span>
+  1742→                  </button>
+  1743→                ))}
+  1744→              </div>
+  1745→            </div>
+  1746→
+  1747→            {/* Download All Button */}
+  1748→            <Button
+  1749→              onClick={handleBulkDownloadAll}
+  1750→              disabled={isDownloading}
+  1751→              className="w-full h-12 text-sm font-semibold gap-2 bg-primary text-primary-foreground shadow-lg shadow-primary/25"
+  1752→              size="lg"
+  1753→            >
+  1754→              {isDownloading ? (
+  1755→                <><Loader2 className="h-4 w-4 animate-spin" /> Downloading...</>
+  1756→              ) : (
+  1757→                <><Download className="h-4 w-4" /> Download All ({doneCount} QRs)</>
+  1758→              )}
+  1759→            </Button>
+  1760→
+  1761→            {/* QR Customization */}
+  1762→            <QRCustomizationPanel />
+  1763→
+  1764→            {/* Start Over */}
+  1765→            <Button variant="outline" onClick={handleBack} className="gap-1.5 text-xs w-full">
+  1766→              <RotateCcw className="h-3.5 w-3.5" /> Start Over
+  1767→            </Button>
+  1768→          </motion.div>
+  1769→        )}
+  1770→      </AnimatePresence>
+  1771→
+  1772→      {/* Back button (only when NOT all encrypted) */}
+  1773→      {!allDone && (
+  1774→        <Button variant="outline" onClick={handleBack} className="gap-1.5 text-xs w-full">
+  1775→          <RotateCcw className="h-3.5 w-3.5" /> Back to Upload
+  1776→        </Button>
+  1777→      )}
+  1778→    </div>
+  1779→  );
+  1780→}
+  1781→
+  1782→// ═══════════════════════════════════════════════════════════════════════════════
+  1783→// MAIN APP COMPONENT
+  1784→// ═══════════════════════════════════════════════════════════════════════════════
+  1785→
+  1786→export default function QRProtectApp() {
+  1787→  const resetAll = useProtectStore((s) => s.resetAll);
+  1788→  const encryptedPayload = useProtectStore((s) => s.encryptedPayload);
+  1789→  const decodedFromUpload = useProtectStore((s) => s.decodedFromUpload);
+  1790→  const bulkSetupFromUpload = useProtectStore((s) => s.bulkSetupFromUpload);
+  1791→  const [showReset, setShowReset] = useState(false);
+  1792→
+  1793→  // State: determine which view to show
+  1794→  // - Form step: no QR decoded yet → show upload form
+  1795→  // - Full view step: QR decoded (single or bulk) → side-by-side layout
+  1796→  //   - Single: SetupPanel handles both setup AND download (inline after encryption)
+  1797→  //   - Bulk: BulkSetupPanel handles both setup AND download (inline after encryption)
+  1798→  const isFullViewStep = decodedFromUpload || bulkSetupFromUpload;
+  1799→
+  1800→  // Determine left panel content:
+  1801→  // - Single QR, before encrypt: show uploaded QR image
+  1802→  // - Single QR, after encrypt: show encrypted QR (QRPreviewPanel showcase)
+  1803→  // - Bulk, any state: show UploadShowcasePanel (bulk icon)
+  1804→  const showEncryptedShowcase = decodedFromUpload && !!encryptedPayload;
+  1805→
+  1806→  // Gradient colors for left panel
+  1807→  const leftGradient = 'bg-gradient-to-br from-emerald-500/5 via-emerald-500/10 to-primary/5 dark:from-emerald-500/10 dark:via-emerald-500/5 dark:to-primary/10';
+  1808→
+  1809→  // Render left panel content (shared between desktop and mobile)
+  1810→  const renderLeftPanel = () => {
+  1811→    if (showEncryptedShowcase) {
+  1812→      return <QRPreviewPanel showcase />;
+  1813→    }
+  1814→    if (bulkSetupFromUpload) {
+  1815→      return <UploadShowcasePanel />;
+  1816→    }
+  1817→    // Single QR before encryption — show uploaded image
+  1818→    return <UploadShowcasePanel />;
+  1819→  };
+  1820→
+  1821→  // Render right panel content (shared between desktop and mobile)
+  1822→  const renderRightPanel = () => {
+  1823→    if (bulkSetupFromUpload) {
+  1824→      return <BulkSetupPanel />;
+  1825→    }
+  1826→    if (decodedFromUpload) {
+  1827→      return <SetupPanel />;
+  1828→    }
+  1829→    return null;
+  1830→  };
+  1831→
+  1832→  const handleReset = useCallback(() => {
+  1833→    resetAll();
+  1834→    setShowReset(false);
+  1835→  }, [resetAll]);
+  1836→
+  1837→  return (
+  1838→    <PageErrorBoundary>
+  1839→      {/* When on full-view step, use fixed viewport layout (no page scroll); otherwise scrollable form */}
+  1840→      <div className={isFullViewStep ? 'h-full flex flex-col md:flex-row' : 'w-full'}>
+  1841→        {/* ─── FULL VIEW STEP: Side-by-side layout ─── */}
+  1842→        {isFullViewStep && (
+  1843→          <>
+  1844→            {/* ── Desktop/Tablet: Left — QR Showcase ── */}
+  1845→            <div className={`hidden md:flex md:w-[45%] xl:w-[43%] flex-col relative overflow-hidden ${leftGradient}`}>
+  1846→              <div className="flex-1 flex flex-col items-center justify-center p-6">
+  1847→                {renderLeftPanel()}
+  1848→              </div>
+  1849→            </div>
+  1850→
+  1851→            {/* ── Desktop/Tablet: Right — Controls ── */}
+  1852→            <div className="hidden md:flex flex-1 flex-col overflow-y-auto scroll-smooth bg-background relative">
+  1853→              <div className="flex-1 flex flex-col justify-center px-6 sm:px-8 xl:px-12 py-6 space-y-5">
+  1854→                {renderRightPanel()}
+  1855→              </div>
+  1856→            </div>
+  1857→
+  1858→            {/* ── Mobile: QR at top, controls scroll below ── */}
+  1859→            <div className="flex-1 min-h-0 flex flex-col md:hidden">
+  1860→              {/* QR area — 42vh on mobile */}
+  1861→              <div className={`shrink-0 ${leftGradient} relative overflow-hidden`} style={{ height: '42vh' }}>
+  1862→                {renderLeftPanel()}
+  1863→              </div>
+  1864→              {/* Controls area — scrolls within remaining space */}
+  1865→              <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain bg-background rounded-t-[28px] sm:rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]"
+  1866→                style={{ WebkitOverflowScrolling: 'touch' }}
+  1867→              >
+  1868→                <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-[max(7rem,env(safe-area-inset-bottom)+6rem)] space-y-4">
+  1869→                  {renderRightPanel()}
+  1870→                </div>
+  1871→              </div>
+  1872→            </div>
+  1873→          </>
+  1874→        )}
+  1875→
+  1876→        {/* ─── FORM STEP: Centered scrollable layout with single upload ─── */}
+  1877→        {!isFullViewStep && (
+  1878→          <div className="px-4 sm:px-6 pt-3 sm:pt-5 pb-3">
+  1879→            <div className="max-w-lg mx-auto">
+  1880→              {/* ─── Scanner-style Title (centered) ─── */}
+  1881→              <div className="text-center mb-3">
+  1882→                <div className="inline-flex items-center gap-1.5 mb-1.5">
+  1883→                  <div className="h-6 w-6 rounded-md bg-gradient-to-br from-emerald-500 to-emerald-600 dark:from-emerald-600 dark:to-emerald-700 flex items-center justify-center shadow-sm shadow-emerald-500/20">
+  1884→                    <Shield className="h-3 w-3 text-white" />
+  1885→                  </div>
+  1886→                  <h2 className="text-sm sm:text-base font-extrabold text-foreground tracking-tight">
+  1887→                    QR Password Protect
+  1888→                  </h2>
+  1889→                </div>
+  1890→                <p className="text-[10px] sm:text-[11px] text-muted-foreground max-w-sm mx-auto">
+  1891→                  Encrypt QR codes with AES-256 password protection. Only authorized viewers can scan.
+  1892→                </p>
+  1893→                <div className="flex items-center justify-center gap-1.5 mt-2.5">
+  1894→                  <UploadJsonButton
+  1895→                    store={useProtectStore}
+  1896→                    label="Protect"
+  1897→                    size="sm"
+  1898→                    className="text-[11px] sm:text-xs"
+  1899→                  />
+  1900→                  {/* Reset button */}
+  1901→                  {!showReset ? (
+  1902→                    <TooltipProvider>
+  1903→                      <Tooltip>
+  1904→                        <TooltipTrigger asChild>
+  1905→                          <Button variant="ghost" size="sm" onClick={() => setShowReset(true)}
+  1906→                            className="h-7 w-7 p-0 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10">
+  1907→                            <RotateCcw className="h-3 w-3" />
+  1908→                          </Button>
+  1909→                        </TooltipTrigger>
+  1910→                        <TooltipContent side="bottom" className="text-xs">Reset all</TooltipContent>
+  1911→                      </Tooltip>
+  1912→                    </TooltipProvider>
+  1913→                  ) : (
+  1914→                    <div className="flex items-center gap-1">
+  1915→                      <Button variant="destructive" size="sm" onClick={handleReset} className="h-7 text-[10px] px-2">Yes</Button>
+  1916→                      <Button variant="ghost" size="sm" onClick={() => setShowReset(false)} className="h-7 text-[10px] px-2">No</Button>
+  1917→                    </div>
+  1918→                  )}
+  1919→                </div>
+  1920→              </div>
+  1921→
+  1922→              {/* ─── Upload — single upload box, no tabs ─── */}
+  1923→              <UploadPanel />
+  1924→
+  1925→            </div>
+  1926→          </div>
+  1927→        )}
+  1928→      </div>
+  1929→    </PageErrorBoundary>
+  1930→  );
+  1931→}
+  1932→

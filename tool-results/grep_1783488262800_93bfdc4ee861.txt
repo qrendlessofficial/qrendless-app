@@ -1,0 +1,252 @@
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:463:                <div className="hidden lg:block absolute top-10 left-[calc(100%)] w-4 h-px bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to dark:from-primary-gradient-from dark:to-primary-gradient-to" />
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx-464-              )}
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx-465-              <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx-466-                <CardContent className="p-6 flex flex-col items-start gap-4">
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx-467-                  <div className="flex items-center gap-3 w-full">
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:468:                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-primary-gradient-from to-primary-gradient-to text-white font-bold text-sm shrink-0 shadow-md">
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx-469-                      {step.num}
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx-470-                    </div>
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:471:                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary-gradient-from/10 to-primary-gradient-to/10 dark:from-primary-gradient-from/20 dark:to-primary-gradient-to/20 shrink-0">
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx-472-                      <Icon className="h-5 w-5 text-primary dark:text-foreground" />
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx-473-                    </div>
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx-474-                  </div>
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx-475-                  <h3 className="text-base font-semibold text-foreground leading-snug">
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx-476-                    {step.title}
+--
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1124:    <section id="use-cases" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx-1125-      <div className="mx-auto max-w-7xl">
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx-1126-        <div className="text-center mb-12 sm:mb-16">
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx-1127-          <Badge variant="outline" className="mb-4 px-3 py-1 text-xs font-medium border-0 bg-primary/10 text-indigo-300">
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx-1128-            Use Cases
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx-1129-          </Badge>
+--
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1305:        <Card className="border-0 shadow-lg bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to text-white">
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx-1306-          <CardContent className="p-8 text-center space-y-3">
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx-1307-            <h3 className="text-xl sm:text-2xl font-bold">Free Forever Guarantee</h3>
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx-1308-            <p className="text-indigo-300 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx-1309-              This tool will never charge you. No premium tiers will ever be added. Every feature you see today will remain free tomorrow, next month, and forever.
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx-1310-            </p>
+--
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1480:    <section id="cta" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx-1481-      <div className="mx-auto max-w-4xl text-center space-y-8">
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx-1482-        <div className="space-y-4">
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx-1483-          <Badge variant="outline" className="mb-2 px-3 py-1 text-xs font-medium border-0 bg-white/20 text-white">
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx-1484-            Start Now
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx-1485-          </Badge>
+--
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:450:                <div className="hidden lg:block absolute top-10 left-[calc(100%)] w-4 h-px bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to dark:from-primary-gradient-from dark:to-primary-gradient-to" />
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx-451-              )}
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx-452-              <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx-453-                <CardContent className="p-6 flex flex-col items-start gap-4">
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx-454-                  <div className="flex items-center gap-3 w-full">
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:455:                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-primary-gradient-from to-primary-gradient-to text-white font-bold text-sm shrink-0 shadow-md">
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx-456-                      {step.num}
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx-457-                    </div>
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:458:                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary-gradient-from/10 to-primary-gradient-to/10 dark:from-primary-gradient-from/20 dark:to-primary-gradient-to/20 shrink-0">
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx-459-                      <Icon className="h-5 w-5 text-primary dark:text-foreground" />
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx-460-                    </div>
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx-461-                  </div>
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx-462-                  <h3 className="text-base font-semibold text-foreground leading-snug">
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx-463-                    {step.title}
+--
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:843:            <Card className="w-full max-w-sm border-0 shadow-xl bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx-844-              <CardContent className="p-6 flex flex-col items-center gap-4">
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx-845-                <div className="flex items-center gap-4 w-full">
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx-846-                  <div className="flex-1 bg-white/10 rounded-lg p-3 text-center">
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx-847-                    <p className="text-[10px] font-medium text-white/80 mb-2">BEFORE</p>
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx-848-                    <div className="w-16 h-16 mx-auto rounded bg-white/20 flex items-center justify-center">
+--
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:963:    <section id="use-cases" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx-964-      <div className="mx-auto max-w-7xl">
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx-965-        <div className="text-center mb-12 sm:mb-16">
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx-966-          <Badge variant="outline" className="mb-4 px-3 py-1 text-xs font-medium border-0 bg-primary/10 text-indigo-300">
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx-967-            Use Cases
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx-968-          </Badge>
+--
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:1166:        <Card className="border-0 shadow-lg bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to text-white">
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx-1167-          <CardContent className="p-8 text-center space-y-3">
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx-1168-            <h3 className="text-xl sm:text-2xl font-bold">Free Forever Guarantee</h3>
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx-1169-            <p className="text-indigo-300 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx-1170-              This enhancer will never charge you. No premium tiers will ever be added. Every feature you see today — including Download All bulk export, 4K upscaling, and all 7 formats — will remain free tomorrow, next month, and forever.
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx-1171-            </p>
+--
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx:1268:    <section id="cta" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx-1269-      <div className="mx-auto max-w-4xl text-center space-y-8">
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx-1270-        <div className="space-y-4">
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx-1271-          <Badge variant="outline" className="mb-2 px-3 py-1 text-xs font-medium border-0 bg-white/20 text-white">
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx-1272-            Enhance Now
+/home/z/my-project/src/components/qr/EnhancerLandingPage.tsx-1273-          </Badge>
+--
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:80:function HeroSection() {
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx-81-  const setMode = useModeStore((s) => s.setMode);
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx-82-
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx-83-  return (
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:84:    <section className="relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to py-16 sm:py-20 lg:py-24">
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx-85-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx-86-        <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-white/5 blur-3xl" />
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx-87-        <div className="absolute bottom-0 left-0 w-72 h-72 rounded-full bg-primary/10 blur-3xl" />
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx-88-      </div>
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx-89-
+--
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:207:                  <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-primary to-primary/80 text-white font-bold text-lg shrink-0 shadow-md mx-auto mb-4">
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx-208-                    {step.num}
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx-209-                  </div>
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:210:                  <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-primary/10 to-primary/5 dark:from-primary/15 dark:to-primary/10 flex items-center justify-center mx-auto mb-3">
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx-211-                    <step.icon className="h-5 w-5 text-primary" />
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx-212-                  </div>
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx-213-                  <h3 className="text-sm font-bold text-foreground mb-2">{step.title}</h3>
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx-214-                  <p className="text-xs text-muted-foreground leading-relaxed">{step.desc}</p>
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx-215-                </CardContent>
+--
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:260:                <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-sm">
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx-261-                  <QrCode className="h-5 w-5 text-white" />
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx-262-                </div>
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx-263-                <div>
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx-264-                  <p className="text-sm font-bold text-foreground">Uploaded QR</p>
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx-265-                  <p className="text-[10px] text-muted-foreground">Any style or brand colors</p>
+--
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:285:                <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-sm">
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx-286-                  <QrCode className="h-5 w-5 text-white" />
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx-287-                </div>
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx-288-                <div>
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx-289-                  <p className="text-sm font-bold text-foreground">New QR Generated</p>
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx-290-                  <p className="text-[10px] text-muted-foreground">Same style, your data</p>
+--
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:324:                  <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-sm">
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx-325-                    <Zap className="h-4 w-4 text-white" />
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx-326-                  </div>
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx-327-                  <h3 className="text-base font-bold text-foreground">Quick Modes</h3>
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx-328-                </div>
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx-329-                <p className="text-xs text-muted-foreground mb-4 leading-relaxed">
+--
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:357:                  <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-sm">
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx-358-                    <Wrench className="h-4 w-4 text-white" />
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx-359-                  </div>
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx-360-                  <h3 className="text-base font-bold text-foreground">Custom Schema</h3>
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx-361-                </div>
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx-362-                <p className="text-xs text-muted-foreground mb-4 leading-relaxed">
+--
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:497:    <section className="py-12 sm:py-16 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to">
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx-498-      <div className="mx-auto max-w-3xl px-4 sm:px-6 text-center">
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx-499-        <h2 className="text-2xl sm:text-3xl font-extrabold text-white mb-3">Ready to Restyle Your QR Codes?</h2>
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx-500-        <p className="text-sm text-primary-foreground/85 mb-6 leading-relaxed">
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx-501-          Upload any QR, extract its style, and generate a new one with your data. Free, instant, and 100% browser-based.
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx-502-        </p>
+--
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx:538:          <HeroSection />
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx-539-          <HowItWorksSection />
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx-540-          <ColorExtractionSection />
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx-541-          <ModesSection />
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx-542-          <UseCasesSection />
+/home/z/my-project/src/components/qr/RestyleLandingPage.tsx-543-          <FAQSection />
+--
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:443:                <div className="hidden lg:block absolute top-10 left-[calc(100%)] w-4 h-px bg-gradient-to-r from-primary/40 to-primary/40 dark:from-primary/30 dark:to-primary/30" />
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx-444-              )}
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx-445-              <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx-446-                <CardContent className="p-6 flex flex-col items-start gap-4">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx-447-                  <div className="flex items-center gap-3 w-full">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx-448-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground font-bold text-sm shrink-0 shadow-md">
+--
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:451:                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-primary/10 dark:from-primary/20 dark:to-primary/20 shrink-0">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx-452-                      <Icon className="h-5 w-5 text-primary" />
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx-453-                    </div>
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx-454-                  </div>
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx-455-                  <h3 className="text-base font-semibold text-foreground leading-snug">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx-456-                    {step.title}
+--
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:772:                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-primary/10 dark:from-primary/20 dark:to-primary/20">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx-773-                    <Icon className="h-5 w-5 text-primary" />
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx-774-                  </div>
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx-775-                  <h3 className="text-base font-semibold text-foreground">{feature.title}</h3>
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx-776-                  <p className="text-sm text-muted-foreground leading-relaxed">{feature.description}</p>
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx-777-                </CardContent>
+--
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:844:                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary-gradient-from/10 to-primary-gradient-to/10 dark:from-primary-gradient-from/20 dark:to-primary-gradient-to/20">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx-845-                    <Icon className="h-5 w-5 text-primary dark:text-foreground" />
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx-846-                  </div>
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx-847-                  <h3 className="text-base font-semibold text-foreground">{feature.title}</h3>
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx-848-                  <p className="text-sm text-muted-foreground leading-relaxed">{feature.description}</p>
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx-849-                </CardContent>
+--
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:929:                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-primary/10 dark:from-primary/20 dark:to-primary/20">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx-930-                      <Icon className="h-5 w-5 text-primary" />
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx-931-                    </div>
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx-932-                    <Badge variant="secondary" className="text-xs font-medium">{item.badge}</Badge>
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx-933-                  </div>
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx-934-                  <h3 className="text-base font-semibold text-foreground">{item.title}</h3>
+--
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:998:                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-primary/10 dark:from-primary/20 dark:to-primary/20">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx-999-                    <Icon className="h-5 w-5 text-primary" />
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx-1000-                  </div>
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx-1001-                  <h3 className="text-base font-semibold text-foreground">{item.title}</h3>
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx-1002-                  <p className="text-sm text-muted-foreground leading-relaxed">{item.description}</p>
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx-1003-                </CardContent>
+--
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1092:                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-primary/10 dark:from-primary/20 dark:to-primary/20">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx-1093-                    <Icon className="h-5 w-5 text-primary" />
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx-1094-                  </div>
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx-1095-                  <h3 className="text-base font-semibold text-foreground">{option.title}</h3>
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx-1096-                  <p className="text-sm text-muted-foreground leading-relaxed">{option.description}</p>
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx-1097-                </CardContent>
+--
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1150:    <section id="use-cases" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx-1151-      <div className="mx-auto max-w-7xl">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx-1152-        <div className="text-center mb-12 sm:mb-16">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx-1153-          <Badge variant="outline" className="mb-4 px-3 py-1 text-xs font-medium border-0 bg-primary/30 text-primary-foreground">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx-1154-            Use Cases
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx-1155-          </Badge>
+--
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1508:    <section id="cta" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx-1509-      <div className="mx-auto max-w-4xl text-center space-y-8">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx-1510-        <div className="space-y-4">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx-1511-          <Badge variant="outline" className="mb-2 px-3 py-1 text-xs font-medium border-0 bg-white/20 text-white">
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx-1512-            Start Now
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx-1513-          </Badge>
+--
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:675:function HeroSection() {
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx-676-  const setMode = useModeStore((s) => s.setMode);
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx-677-
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx-678-  return (
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:679:    <header className="py-12 sm:py-16 lg:py-20 px-4 sm:px-6 bg-gradient-to-b from-primary/5 to-background dark:from-primary/10 dark:to-background">
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx-680-      <div className="mx-auto max-w-4xl text-center space-y-6">
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx-681-        {/* H1 — Primary keyword for SEO */}
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx-682-        <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground leading-tight">
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx-683-          Free QR Code Decoder —{' '}
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:684:          <span className="bg-gradient-to-r from-primary to-primary/80 bg-clip-text text-transparent">
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx-685-            Convert Any Barcode to Code
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx-686-          </span>
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx-687-        </h1>
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx-688-
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx-689-        {/* Keyword-rich intro paragraph — primary SEO content */}
+--
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:791:                <div className="hidden lg:block absolute top-10 left-[calc(100%)] w-4 h-px bg-gradient-to-r from-primary/40 to-primary/30 dark:from-primary/30 dark:to-primary/20" />
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx-792-              )}
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx-793-              <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx-794-                <CardContent className="p-6 flex flex-col items-start gap-4">
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx-795-                  <div className="flex items-center gap-3 w-full">
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:796:                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-primary to-primary/80 text-white font-bold text-sm shrink-0 shadow-md">
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx-797-                      {step.num}
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx-798-                    </div>
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:799:                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-primary/5 dark:from-primary/15 dark:to-primary/10 shrink-0">
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx-800-                      <Icon className="h-5 w-5 text-primary" />
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx-801-                    </div>
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx-802-                  </div>
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx-803-                  <h3 className="text-base font-semibold text-foreground leading-snug">
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx-804-                    {step.title}
+--
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:908:                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-primary/5 dark:from-primary/15 dark:to-primary/10">
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx-909-                      <Icon className="h-5 w-5 text-primary" />
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx-910-                    </div>
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx-911-                    <Badge variant="secondary" className="text-xs font-mono font-medium">{format.ext}</Badge>
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx-912-                  </div>
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx-913-                  <h3 className="text-base font-semibold text-foreground">{format.title}</h3>
+--
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:991:                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-primary/5 dark:from-primary/15 dark:to-primary/10">
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx-992-                    <Icon className="h-5 w-5 text-primary" />
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx-993-                  </div>
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx-994-                  <h3 className="text-base font-semibold text-foreground">{type.title}</h3>
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx-995-                  <p className="text-sm text-muted-foreground leading-relaxed">{type.description}</p>
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx-996-                </CardContent>
+--
+
+[Showing results with pagination = limit: 250]

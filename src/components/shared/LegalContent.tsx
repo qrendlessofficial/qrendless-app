@@ -252,37 +252,37 @@ export function AboutUsContent() {
     <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">Who We Are</h3>
-        <p>QREndlessPro is a free, open-platform QR code generation tool designed for individuals, businesses, and developers who need a reliable, privacy-respecting way to create QR codes.</p>
+        <p>QREndlessPro is a free, browser-based QR code toolkit designed for individuals, businesses, and developers who need a reliable, privacy-respecting way to create, customize, scan, decode, and enhance QR codes — all 100% free, no sign-up, no watermarks.</p>
       </section>
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">Our Mission</h3>
-        <p>We believe powerful tools should be free and accessible to everyone. Our mission is to provide the most comprehensive, privacy-first QR code generation platform on the web — without compromises.</p>
+        <p>We believe powerful tools should be free and accessible to everyone. Our mission is to provide the most comprehensive, privacy-first QR code platform on the web — 1,469+ QR types, 6 free tools, 7 export formats — without compromises, without data collection, without server processing.</p>
       </section>
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">What Makes Us Different</h3>
         <ul className="list-disc pl-5 space-y-2">
-          <li><strong className="text-foreground">1,469+ QR Types:</strong> The largest QR code type library available, covering everything from URLs and WiFi to UPI payments, vCards, and 38 specialized categories.</li>
+          <li><strong className="text-foreground">1,469+ QR Types:</strong> The largest QR code type library available, covering everything from URLs and WiFi to UPI payments, vCards, geo location, and 38 specialized categories.</li>
+          <li><strong className="text-foreground">6 Free Tools:</strong> Generator, Bulk QR (up to 5,000 codes), Customize, Scanner, Decoder (9 code formats), and Enhancer (4K/8K upscale) — all in one platform.</li>
+          <li><strong className="text-foreground">Premium Customization:</strong> 61 dot styles, 46 finder/eye patterns, 25 frame templates, gradient colors (linear, radial, conic), logo overlay with Smart ECC H, and Scannability Score (0–100%).</li>
+          <li><strong className="text-foreground">7 Export Formats:</strong> PNG, SVG, PDF, JPG, WebP, EPS, and Transparent PNG. Download all formats as ZIP in one click.</li>
           <li><strong className="text-foreground">100% Browser-Based:</strong> All processing happens in your browser. No data ever leaves your device. Zero server processing means zero privacy risks.</li>
-          <li><strong className="text-foreground">Premium Customization:</strong> Custom colors, gradients, dot styles, embedded logos, frames, shadows, and glow effects — all free.</li>
-          <li><strong className="text-foreground">Bulk Generation:</strong> Create hundreds of QR codes at once with CSV import and batch ZIP export.</li>
-          <li><strong className="text-foreground">No Signup Required:</strong> Just visit and start creating. No accounts, no emails, no tracking.</li>
+          <li><strong className="text-foreground">No Signup Required:</strong> Just visit and start creating. No accounts, no emails, no tracking, no watermarks.</li>
           <li><strong className="text-foreground">Free Forever:</strong> No premium tiers, no hidden charges, no feature gates. Everything is free.</li>
         </ul>
       </section>
 
       <section>
-        <h3 className="text-foreground font-bold text-lg mb-3">Our Tools</h3>
+        <h3 className="text-foreground font-bold text-lg mb-3">Our 6 Free Tools</h3>
         <div className="grid grid-cols-2 gap-3">
           {[
-            { name: 'QR Generator', desc: 'Create any of 1,469+ QR code types' },
-            { name: 'Customize', desc: 'Design QR codes with custom styles' },
-            { name: 'Bulk QR', desc: 'Generate hundreds at once' },
-            { name: 'Scanner', desc: 'Scan & decode QR codes' },
-            { name: 'Enhancer', desc: 'Upgrade quality & resolution' },
-            { name: 'Decoder', desc: 'Decode QR to raw data' },
-            { name: 'Renamer', desc: 'Batch rename QR files' },
+            { name: 'QR Generator', desc: 'Create any of 1,469+ QR code types across 38 categories with real-time preview and smart forms' },
+            { name: 'Bulk QR', desc: 'Generate up to 5,000 QR codes at once from CSV import, Power Paste, and UTM Sequencer' },
+            { name: 'Customize', desc: 'Design with 61 dot styles, 46 finder patterns, 25 frames, gradient colors, and logo overlay' },
+            { name: 'Scanner', desc: 'Scan QR codes & barcodes from camera or images with triple-engine decoding (13+ formats)' },
+            { name: 'Decoder', desc: 'Decode any QR/barcode to 9 code formats: JSON, Python, JavaScript, SVG, HTML, CSS, Markdown, Base64, Raw' },
+            { name: 'Enhancer', desc: 'Fix blurry QR codes, upscale to 4K/8K resolution, repair damaged codes with ECC Level H' },
           ].map((tool) => (
             <div key={tool.name} className="p-3 rounded-lg bg-muted/50 border border-border/30">
               <p className="text-foreground font-semibold text-xs">{tool.name}</p>
@@ -293,8 +293,13 @@ export function AboutUsContent() {
       </section>
 
       <section>
+        <h3 className="text-foreground font-bold text-lg mb-3">Export Formats</h3>
+        <p>Every QR code can be downloaded in 7 formats: <strong className="text-foreground">PNG</strong>, <strong className="text-foreground">SVG</strong>, <strong className="text-foreground">PDF</strong>, <strong className="text-foreground">JPG</strong>, <strong className="text-foreground">WebP</strong>, <strong className="text-foreground">EPS</strong>, and <strong className="text-foreground">Transparent PNG</strong>. Bulk QR codes can also be exported as print-ready Grid PDFs (3×3, 4×4, 5×5 layouts) or ZIP archives.</p>
+      </section>
+
+      <section>
         <h3 className="text-foreground font-bold text-lg mb-3">Privacy Commitment</h3>
-        <p>We built QREndlessPro with a privacy-first architecture. Unlike other QR code generators that process data on their servers, our entire application runs in your browser. We literally cannot see your data — and that&apos;s by design.</p>
+        <p>We built QREndlessPro with a privacy-first architecture. Unlike other QR code generators that process data on their servers, our entire application runs in your browser. All QR code generation, customization, bulk processing, scanning, decoding, and enhancement happens locally — your data never leaves your device. We literally cannot see your data — and that&apos;s by design.</p>
       </section>
 
       <section>

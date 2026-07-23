@@ -1,0 +1,1388 @@
+     1→/**
+     2→ * QR Pattern Preview SVG Generator
+     3→ * ─────────────────────────────────────────────────────────────────────────────
+     4→ * Produces clean, crisp, high-contrast inline SVG previews for every
+     5→ * DotStyle, FinderStyle, and FinderInnerStyle.
+     6→ *
+     7→ * These previews are used in the CustomizeDownloadPanel selector grids
+     8→ * so users can SEE the actual shape they're picking — no more emoji icons.
+     9→ *
+    10→ * Design rules:
+    11→ *  - Black foreground (#0f172a — slate-900, slightly softer than pure black)
+    12→ *  - White background (#ffffff)
+    13→ *  - 40×40 viewBox for every preview
+    14→ *  - shape-rendering="geometricPrecision" on the root <svg>
+    15→ *  - Each preview is self-contained (no external CSS / classes)
+    16→ *  - Renders faithfully match the actual QR dot/eye/inner-eye rendering
+    17→ *    in qr-custom-renderer.ts (same proportions, same shapes)
+    18→ */
+    19→
+    20→import type {
+    21→  DotStyle,
+    22→  FinderStyle,
+    23→  FinderInnerStyle,
+    24→} from '@/lib/customize-store';
+    25→
+    26→// ─── Shared constants ────────────────────────────────────────────────────────
+    27→
+    28→const FG = '#0f172a';   // slate-900 — soft black
+    29→const BG = '#ffffff';   // pure white
+    30→const SIZE = 40;        // viewBox size
+    31→const M = 4;            // outer margin
+    32→const INNER = SIZE - 2 * M; // drawable area = 32
+    33→
+    34→const SVG_OPEN = `<svg viewBox="0 0 ${SIZE} ${SIZE}" width="${SIZE}" height="${SIZE}" xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision">`;
+    35→const SVG_CLOSE = `</svg>`;
+    36→
+    37→// ─── Small math helpers (mirrors qr-custom-renderer.ts) ──────────────────────
+    38→
+    39→function starPoints(cx: number, cy: number, outerR: number, innerR: number, points: number): string {
+    40→  const pts: string[] = [];
+    41→  for (let i = 0; i < points * 2; i++) {
+    42→    const r = i % 2 === 0 ? outerR : innerR;
+    43→    const angle = (i * Math.PI) / points - Math.PI / 2;
+    44→    pts.push(`${(cx + Math.cos(angle) * r).toFixed(2)},${(cy + Math.sin(angle) * r).toFixed(2)}`);
+    45→  }
+    46→  return pts.join(' ');
+    47→}
+    48→
+    49→function hexPoints(cx: number, cy: number, r: number): string {
+    50→  const pts: string[] = [];
+    51→  for (let i = 0; i < 6; i++) {
+    52→    const angle = (i * Math.PI) / 3 - Math.PI / 6;
+    53→    pts.push(`${(cx + Math.cos(angle) * r).toFixed(2)},${(cy + Math.sin(angle) * r).toFixed(2)}`);
+    54→  }
+    55→  return pts.join(' ');
+    56→}
+    57→
+    58→function octPoints(cx: number, cy: number, r: number): string {
+    59→  const pts: string[] = [];
+    60→  for (let i = 0; i < 8; i++) {
+    61→    const angle = (i * Math.PI) / 4 - Math.PI / 8;
+    62→    pts.push(`${(cx + Math.cos(angle) * r).toFixed(2)},${(cy + Math.sin(angle) * r).toFixed(2)}`);
+    63→  }
+    64→  return pts.join(' ');
+    65→}
+    66→
+    67→function pentPoints(cx: number, cy: number, r: number): string {
+    68→  const pts: string[] = [];
+    69→  for (let i = 0; i < 5; i++) {
+    70→    const angle = (i * 2 * Math.PI) / 5 - Math.PI / 2;
+    71→    pts.push(`${(cx + Math.cos(angle) * r).toFixed(2)},${(cy + Math.sin(angle) * r).toFixed(2)}`);
+    72→  }
+    73→  return pts.join(' ');
+    74→}
+    75→
+    76→function heartPath(cx: number, cy: number, size: number): string {
+    77→  const s = size;
+    78→  return `M${cx},${cy + s * 0.55} ` +
+    79→    `C${cx - s * 0.05},${cy + s * 0.35} ${cx - s * 0.65},${cy + s * 0.15} ${cx - s * 0.65},${cy - s * 0.1} ` +
+    80→    `C${cx - s * 0.65},${cy - s * 0.45} ${cx - s * 0.25},${cy - s * 0.55} ${cx},${cy - s * 0.25} ` +
+    81→    `C${cx + s * 0.25},${cy - s * 0.55} ${cx + s * 0.65},${cy - s * 0.45} ${cx + s * 0.65},${cy - s * 0.1} ` +
+    82→    `C${cx + s * 0.65},${cy + s * 0.15} ${cx + s * 0.05},${cy + s * 0.35} ${cx},${cy + s * 0.55} Z`;
+    83→}
+    84→
+    85→function leafPath(cx: number, cy: number, radius: number): string {
+    86→  return `M${cx},${cy - radius} ` +
+    87→    `C${cx + radius * 0.65},${cy - radius} ${cx + radius},${cy - radius * 0.65} ${cx + radius},${cy} ` +
+    88→    `C${cx + radius},${cy + radius * 0.65} ${cx + radius * 0.65},${cy + radius} ${cx},${cy + radius} ` +
+    89→    `C${cx - radius * 0.65},${cy + radius} ${cx - radius},${cy + radius * 0.65} ${cx - radius},${cy} ` +
+    90→    `C${cx - radius},${cy - radius * 0.65} ${cx - radius * 0.65},${cy - radius} ${cx},${cy - radius} Z`;
+    91→}
+    92→
+    93→function flowerPath(cx: number, cy: number, r: number, petals: number): string {
+    94→  let d = '';
+    95→  for (let i = 0; i < petals; i++) {
+    96→    const angle = (i * 2 * Math.PI) / petals;
+    97→    const nextAngle = ((i + 1) * 2 * Math.PI) / petals;
+    98→    const midAngle = (angle + nextAngle) / 2;
+    99→    const px1 = cx + Math.cos(angle) * r * 0.4;
+   100→    const py1 = cy + Math.sin(angle) * r * 0.4;
+   101→    const ox = cx + Math.cos(midAngle) * r;
+   102→    const oy = cy + Math.sin(midAngle) * r;
+   103→    const px2 = cx + Math.cos(nextAngle) * r * 0.4;
+   104→    const py2 = cy + Math.sin(nextAngle) * r * 0.4;
+   105→    if (i === 0) d += `M${px1.toFixed(2)},${py1.toFixed(2)} `;
+   106→    d += `Q${ox.toFixed(2)},${oy.toFixed(2)} ${px2.toFixed(2)},${py2.toFixed(2)} `;
+   107→  }
+   108→  d += 'Z';
+   109→  return d;
+   110→}
+   111→
+   112→function squirclePoints(cx: number, cy: number, r: number): string {
+   113→  const n = 0.6;
+   114→  const steps = 32;
+   115→  const pts: string[] = [];
+   116→  for (let i = 0; i <= steps; i++) {
+   117→    const angle = (i / steps) * Math.PI * 2;
+   118→    const cosA = Math.cos(angle);
+   119→    const sinA = Math.sin(angle);
+   120→    const sx = cx + Math.sign(cosA) * Math.pow(Math.abs(cosA), n) * r;
+   121→    const sy = cy + Math.sign(sinA) * Math.pow(Math.abs(sinA), n) * r;
+   122→    pts.push(`${sx.toFixed(2)},${sy.toFixed(2)}`);
+   123→  }
+   124→  return pts.join(' ');
+   125→}
+   126→
+   127→function crescentPath(cx: number, cy: number, r: number): string {
+   128→  const ix = cx + r * 0.4;
+   129→  const ir = r * 0.65;
+   130→  return `M${(cx + Math.cos(-0.65 * Math.PI) * r).toFixed(2)},${(cy + Math.sin(-0.65 * Math.PI) * r).toFixed(2)} ` +
+   131→    `A${r},${r} 0 1 1 ${(cx + Math.cos(0.65 * Math.PI) * r).toFixed(2)},${(cy + Math.sin(0.65 * Math.PI) * r).toFixed(2)} ` +
+   132→    `A${ir},${ir} 0 1 0 ${(ix + Math.cos(-0.65 * Math.PI) * ir).toFixed(2)},${(cy + Math.sin(-0.65 * Math.PI) * ir).toFixed(2)} Z`;
+   133→}
+   134→
+   135→function blobPath(cx: number, cy: number, outerR: number): string {
+   136→  const blobPoints = 8;
+   137→  let d = '';
+   138→  for (let i = 0; i < blobPoints; i++) {
+   139→    const angle = (i / blobPoints) * Math.PI * 2;
+   140→    const nextAngle = ((i + 1) / blobPoints) * Math.PI * 2;
+   141→    const midAngle = (angle + nextAngle) / 2;
+   142→    const variation = 0.92 + (((i * 7 + 3) % 5) / 5) * 0.16;
+   143→    const r1 = outerR * variation;
+   144→    const r2 = outerR * (0.92 + ((((i + 1) * 7 + 3) % 5) / 5) * 0.16);
+   145→    const cpR = outerR * 1.05;
+   146→    if (i === 0) {
+   147→      d += `M${(cx + Math.cos(angle) * r1).toFixed(2)},${(cy + Math.sin(angle) * r1).toFixed(2)} `;
+   148→    }
+   149→    d += `Q${(cx + Math.cos(midAngle) * cpR).toFixed(2)},${(cy + Math.sin(midAngle) * cpR).toFixed(2)} ${(cx + Math.cos(nextAngle) * r2).toFixed(2)},${(cy + Math.sin(nextAngle) * r2).toFixed(2)} `;
+   150→  }
+   151→  d += 'Z';
+   152→  return d;
+   153→}
+   154→
+   155→function gemPoints(cx: number, cy: number, r: number): string {
+   156→  // 6-point elongated hexagon (crystal/gem shape)
+   157→  const pts: string[] = [
+   158→    `${cx},${cy - r}`,
+   159→    `${(cx + r * 0.6).toFixed(2)},${(cy - r * 0.3).toFixed(2)}`,
+   160→    `${(cx + r * 0.6).toFixed(2)},${(cy + r * 0.3).toFixed(2)}`,
+   161→    `${cx},${cy + r}`,
+   162→    `${(cx - r * 0.6).toFixed(2)},${(cy + r * 0.3).toFixed(2)}`,
+   163→    `${(cx - r * 0.6).toFixed(2)},${(cy - r * 0.3).toFixed(2)}`,
+   164→  ];
+   165→  return pts.join(' ');
+   166→}
+   167→
+   168→function hexagramPath(cx: number, cy: number, r: number): string {
+   169→  // Star of David — two overlapping triangles
+   170→  const t1: string[] = [];
+   171→  const t2: string[] = [];
+   172→  for (let i = 0; i < 3; i++) {
+   173→    const a1 = (i * 2 * Math.PI) / 3 - Math.PI / 2;
+   174→    const a2 = a1 + Math.PI;
+   175→    t1.push(`${(cx + Math.cos(a1) * r).toFixed(2)},${(cy + Math.sin(a1) * r).toFixed(2)}`);
+   176→    t2.push(`${(cx + Math.cos(a2) * r).toFixed(2)},${(cy + Math.sin(a2) * r).toFixed(2)}`);
+   177→  }
+   178→  return `M${t1.join(' L')} Z M${t2.join(' L')} Z`;
+   179→}
+   180→
+   181→function beveledSquarePath(x: number, y: number, s: number, bevel: number): string {
+   182→  return `M${x + bevel},${y} L${x + s - bevel},${y} L${x + s},${y + bevel} L${x + s},${y + s - bevel} L${x + s - bevel},${y + s} L${x + bevel},${y + s} L${x},${y + s - bevel} L${x},${y + bevel} Z`;
+   183→}
+   184→
+   185→function shieldPath(x: number, y: number, s: number): string {
+   186→  const cx = x + s / 2;
+   187→  return `M${x + s * 0.15},${y} ` +
+   188→    `L${x + s * 0.85},${y} ` +
+   189→    `L${x + s},${y + s * 0.2} ` +
+   190→    `L${x + s},${y + s * 0.6} ` +
+   191→    `Q${cx},${y + s * 1.1} ${x},${y + s * 0.6} ` +
+   192→    `L${x},${y + s * 0.2} Z`;
+   193→}
+   194→
+   195→function crossPath(x: number, y: number, s: number, t: number): string {
+   196→  const off = (s - t) / 2;
+   197→  return `M${x + off},${y} ` +
+   198→    `L${x + off + t},${y} ` +
+   199→    `L${x + off + t},${y + off} ` +
+   200→    `L${x + s},${y + off} ` +
+   201→    `L${x + s},${y + off + t} ` +
+   202→    `L${x + off + t},${y + off + t} ` +
+   203→    `L${x + off + t},${y + s} ` +
+   204→    `L${x + off},${y + s} ` +
+   205→    `L${x + off},${y + off + t} ` +
+   206→    `L${x},${y + off + t} ` +
+   207→    `L${x},${y + off} ` +
+   208→    `L${x + off},${y + off} Z`;
+   209→}
+   210→
+   211→function dropPath(cx: number, cy: number, sz: number): string {
+   212→  return `M${cx},${cy - sz} ` +
+   213→    `C${cx + sz * 0.6},${cy - sz * 0.3} ${cx + sz * 0.7},${cy + sz * 0.3} ${cx},${cy + sz * 0.8} ` +
+   214→    `C${cx - sz * 0.7},${cy + sz * 0.3} ${cx - sz * 0.6},${cy - sz * 0.3} ${cx},${cy - sz} Z`;
+   215→}
+   216→
+   217→function wavePath(cx: number, cy: number, r: number, leftX: number, rightX: number): string {
+   218→  return `M${leftX},${cy} Q${cx},${cy - r} ${rightX},${cy} Q${cx},${cy + r} ${leftX},${cy} Z`;
+   219→}
+   220→
+   221→function gearPoints(cx: number, cy: number, outerR: number, innerR: number): string {
+   222→  const teeth = 6;
+   223→  const pts: string[] = [];
+   224→  for (let i = 0; i < teeth; i++) {
+   225→    const a1 = (i * 2 * Math.PI) / teeth;
+   226→    const a2 = ((i + 0.3) * 2 * Math.PI) / teeth;
+   227→    const a3 = ((i + 0.5) * 2 * Math.PI) / teeth;
+   228→    const a4 = ((i + 0.8) * 2 * Math.PI) / teeth;
+   229→    pts.push(`${(cx + Math.cos(a1) * innerR).toFixed(2)},${(cy + Math.sin(a1) * innerR).toFixed(2)}`);
+   230→    pts.push(`${(cx + Math.cos(a2) * outerR).toFixed(2)},${(cy + Math.sin(a2) * outerR).toFixed(2)}`);
+   231→    pts.push(`${(cx + Math.cos(a3) * outerR).toFixed(2)},${(cy + Math.sin(a3) * outerR).toFixed(2)}`);
+   232→    pts.push(`${(cx + Math.cos(a4) * innerR).toFixed(2)},${(cy + Math.sin(a4) * innerR).toFixed(2)}`);
+   233→  }
+   234→  return pts.join(' ');
+   235→}
+   236→
+   237→// ═══════════════════════════════════════════════════════════════════════════════
+   238→// DOT STYLE PREVIEWS — render a 3×3 grid of the actual dot shape
+   239→// ═══════════════════════════════════════════════════════════════════════════════
+   240→
+   241→/**
+   242→ * Build a 3×3 grid preview for a dot style.
+   243→ * Each cell is `cell` px wide; the dot fills ~80% of the cell.
+   244→ * Returns the inner SVG content (without the wrapping <svg> tag).
+   245→ */
+   246→function dotGridContent(style: DotStyle): string {
+   247→  const cell = INNER / 3;          // ~10.67
+   248→  const gap = cell * 0.10;         // 10% gap between dots
+   249→  const s = cell - gap;            // dot size
+   250→  const r = s / 2;
+   251→  const parts: string[] = [];
+   252→
+   253→  for (let row = 0; row < 3; row++) {
+   254→    for (let col = 0; col < 3; col++) {
+   255→      // Skip center for visual variety? No — keep all 9 to show the pattern clearly.
+   256→      const x = M + col * cell + gap / 2;
+   257→      const y = M + row * cell + gap / 2;
+   258→      const cx = x + s / 2;
+   259→      const cy = y + s / 2;
+   260→
+   261→      // Pattern (with rounded corners for outline / soft styles)
+   262→      switch (style) {
+   263→        case 'square':
+   264→          parts.push(`<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${s.toFixed(2)}" height="${s.toFixed(2)}" fill="${FG}"/>`);
+   265→          break;
+   266→        case 'rounded':
+   267→          parts.push(`<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${s.toFixed(2)}" height="${s.toFixed(2)}" rx="${(s * 0.25).toFixed(2)}" fill="${FG}"/>`);
+   268→          break;
+   269→        case 'circle':
+   270→          parts.push(`<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${r.toFixed(2)}" fill="${FG}"/>`);
+   271→          break;
+   272→        case 'dot':
+   273→          parts.push(`<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${(r * 0.7).toFixed(2)}" fill="${FG}"/>`);
+   274→          break;
+   275→        case 'square-outline':
+   276→          parts.push(`<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${s.toFixed(2)}" height="${s.toFixed(2)}" rx="${(s * 0.08).toFixed(2)}" fill="none" stroke="${FG}" stroke-width="${(s * 0.22).toFixed(2)}"/>`);
+   277→          break;
+   278→        case 'circle-outline':
+   279→          parts.push(`<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${(r * 0.82).toFixed(2)}" fill="none" stroke="${FG}" stroke-width="${(s * 0.22).toFixed(2)}"/>`);
+   280→          break;
+   281→        case 'diamond-outline':
+   282→          parts.push(`<polygon points="${cx},${(y + s * 0.1).toFixed(2)} ${(x + s * 0.9).toFixed(2)},${cy} ${cx},${(y + s * 0.9).toFixed(2)} ${(x + s * 0.1).toFixed(2)},${cy}" fill="none" stroke="${FG}" stroke-width="${(s * 0.2).toFixed(2)}"/>`);
+   283→          break;
+   284→        case 'star-outline': {
+   285→          const pts = starPoints(cx, cy, r * 0.95, r * 0.45, 5);
+   286→          parts.push(`<polygon points="${pts}" fill="none" stroke="${FG}" stroke-width="${(s * 0.18).toFixed(2)}" stroke-linejoin="round"/>`);
+   287→          break;
+   288→        }
+   289→        case 'triangle-outline': {
+   290→          const half = r * 0.95;
+   291→          const pts = `${cx},${(cy - half).toFixed(2)} ${(cx + half).toFixed(2)},${(cy + half).toFixed(2)} ${(cx - half).toFixed(2)},${(cy + half).toFixed(2)}`;
+   292→          parts.push(`<polygon points="${pts}" fill="none" stroke="${FG}" stroke-width="${(s * 0.18).toFixed(2)}" stroke-linejoin="round"/>`);
+   293→          break;
+   294→        }
+   295→        case 'rhombus-outline': {
+   296→          // Thin rhombus outline
+   297→          const pts = `${cx},${(y + s * 0.1).toFixed(2)} ${(x + s * 0.9).toFixed(2)},${cy} ${cx},${(y + s * 0.9).toFixed(2)} ${(x + s * 0.1).toFixed(2)},${cy}`;
+   298→          parts.push(`<polygon points="${pts}" fill="none" stroke="${FG}" stroke-width="${(s * 0.18).toFixed(2)}" stroke-linejoin="round"/>`);
+   299→          break;
+   300→        }
+   301→        case 'arrow-outline': {
+   302→          // Outlined upward arrow
+   303→          const half = r * 0.95;
+   304→          const headH = s * 0.5;
+   305→          const stemW = s * 0.3;
+   306→          const pts = `${cx},${(cy - half).toFixed(2)} ${(cx + half).toFixed(2)},${(cy - half + headH).toFixed(2)} ${(cx + stemW / 2).toFixed(2)},${(cy - half + headH).toFixed(2)} ${(cx + stemW / 2).toFixed(2)},${(cy + half).toFixed(2)} ${(cx - stemW / 2).toFixed(2)},${(cy + half).toFixed(2)} ${(cx - stemW / 2).toFixed(2)},${(cy - half + headH).toFixed(2)} ${(cx - half).toFixed(2)},${(cy - half + headH).toFixed(2)}`;
+   307→          parts.push(`<polygon points="${pts}" fill="none" stroke="${FG}" stroke-width="${(s * 0.16).toFixed(2)}" stroke-linejoin="round"/>`);
+   308→          break;
+   309→        }
+   310→        case 'cube-outline': {
+   311→          // Isometric cube outline
+   312→          const w = s * 0.42;
+   313→          const h = s * 0.24;
+   314→          const x1 = cx - w;
+   315→          const x2 = cx;
+   316→          const x3 = cx + w;
+   317→          const y1 = cy - h * 1.2;
+   318→          const y2 = cy - h * 0.2;
+   319→          const y3 = cy + h * 0.8;
+   320→          const y4 = cy + h * 1.8;
+   321→          const pts = `${x1},${y2} ${x2},${y1} ${x3},${y2} ${x3},${y4} ${x2},${y3 + h} ${x1},${y4}`;
+   322→          parts.push(`<polygon points="${pts}" fill="none" stroke="${FG}" stroke-width="${(s * 0.14).toFixed(2)}" stroke-linejoin="round"/>`);
+   323→          parts.push(`<line x1="${x1}" y1="${y2}" x2="${x2}" y2="${y3 + h}" stroke="${FG}" stroke-width="${(s * 0.14).toFixed(2)}"/>`);
+   324→          parts.push(`<line x1="${x3}" y1="${y2}" x2="${x2}" y2="${y3 + h}" stroke="${FG}" stroke-width="${(s * 0.14).toFixed(2)}"/>`);
+   325→          parts.push(`<line x1="${x2}" y1="${y1}" x2="${x2}" y2="${y3 + h}" stroke="${FG}" stroke-width="${(s * 0.14).toFixed(2)}"/>`);
+   326→          break;
+   327→        }
+   328→        case 'drop':
+   329→          parts.push(`<path d="${dropPath(cx, cy + s * 0.05, s * 0.5)}" fill="${FG}"/>`);
+   330→          break;
+   331→        case 'capsule':
+   332→          parts.push(`<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${s.toFixed(2)}" height="${s.toFixed(2)}" rx="${(s / 2).toFixed(2)}" fill="${FG}"/>`);
+   333→          break;
+   334→        case 'rounded-extra':
+   335→          parts.push(`<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${s.toFixed(2)}" height="${s.toFixed(2)}" rx="${(s * 0.4).toFixed(2)}" fill="${FG}"/>`);
+   336→          break;
+   337→        case 'bubble':
+   338→          // Soft bubble — circle with a tiny highlight
+   339→          parts.push(`<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${(r * 0.95).toFixed(2)}" fill="${FG}"/>`);
+   340→          parts.push(`<circle cx="${(cx - r * 0.3).toFixed(2)}" cy="${(cy - r * 0.3).toFixed(2)}" r="${(r * 0.25).toFixed(2)}" fill="${BG}" opacity="0.55"/>`);
+   341→          break;
+   342→        case 'squircle':
+   343→          parts.push(`<polygon points="${squirclePoints(cx, cy, r * 0.98)}" fill="${FG}"/>`);
+   344→          break;
+   345→        case 'wave':
+   346→          parts.push(`<path d="${wavePath(cx, cy, r, x, x + s)}" fill="${FG}"/>`);
+   347→          break;
+   348→        case 'leaf':
+   349→          parts.push(`<path d="${leafPath(cx, cy, r * 0.98)}" fill="${FG}"/>`);
+   350→          break;
+   351→        case 'diamond':
+   352→          parts.push(`<polygon points="${cx},${y.toFixed(2)} ${(x + s).toFixed(2)},${cy} ${cx},${(y + s).toFixed(2)} ${x.toFixed(2)},${cy}" fill="${FG}"/>`);
+   353→          break;
+   354→        case 'hexagon':
+   355→          parts.push(`<polygon points="${hexPoints(cx, cy, r * 0.98)}" fill="${FG}"/>`);
+   356→          break;
+   357→        case 'hexagon-outline':
+   358→          parts.push(`<polygon points="${hexPoints(cx, cy, r * 0.92)}" fill="none" stroke="${FG}" stroke-width="${(s * 0.18).toFixed(2)}" stroke-linejoin="round"/>`);
+   359→          break;
+   360→        case 'hex-dot': {
+   361→          // 7-dot hexagonal cluster
+   362→          const cr = r * 0.32;
+   363→          parts.push(`<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${cr.toFixed(2)}" fill="${FG}"/>`);
+   364→          for (let i = 0; i < 6; i++) {
+   365→            const a = (i * Math.PI) / 3 - Math.PI / 6;
+   366→            const dx = cx + Math.cos(a) * r * 0.55;
+   367→            const dy = cy + Math.sin(a) * r * 0.55;
+   368→            parts.push(`<circle cx="${dx.toFixed(2)}" cy="${dy.toFixed(2)}" r="${cr.toFixed(2)}" fill="${FG}"/>`);
+   369→          }
+   370→          break;
+   371→        }
+   372→        case 'pentagon':
+   373→          parts.push(`<polygon points="${pentPoints(cx, cy, r * 0.98)}" fill="${FG}"/>`);
+   374→          break;
+   375→        case 'octagon':
+   376→          parts.push(`<polygon points="${octPoints(cx, cy, r * 0.98)}" fill="${FG}"/>`);
+   377→          break;
+   378→        case 'parallelogram':
+   379→          parts.push(`<polygon points="${(x + s * 0.2).toFixed(2)},${y.toFixed(2)} ${(x + s).toFixed(2)},${y.toFixed(2)} ${(x + s * 0.8).toFixed(2)},${(y + s).toFixed(2)} ${x.toFixed(2)},${(y + s).toFixed(2)}" fill="${FG}"/>`);
+   380→          break;
+   381→        case 'pixel': {
+   382→          const ps = s / 2 - s * 0.04;
+   383→          const off = s * 0.04;
+   384→          parts.push(`<rect x="${(x + off).toFixed(2)}" y="${(y + off).toFixed(2)}" width="${ps.toFixed(2)}" height="${ps.toFixed(2)}" fill="${FG}"/>`);
+   385→          parts.push(`<rect x="${(x + s / 2 + off).toFixed(2)}" y="${(y + off).toFixed(2)}" width="${ps.toFixed(2)}" height="${ps.toFixed(2)}" fill="${FG}"/>`);
+   386→          parts.push(`<rect x="${(x + off).toFixed(2)}" y="${(y + s / 2 + off).toFixed(2)}" width="${ps.toFixed(2)}" height="${ps.toFixed(2)}" fill="${FG}"/>`);
+   387→          parts.push(`<rect x="${(x + s / 2 + off).toFixed(2)}" y="${(y + s / 2 + off).toFixed(2)}" width="${ps.toFixed(2)}" height="${ps.toFixed(2)}" fill="${FG}"/>`);
+   388→          break;
+   389→        }
+   390→        case 'pill-h':
+   391→          parts.push(`<rect x="${x.toFixed(2)}" y="${(y + s * 0.25).toFixed(2)}" width="${s.toFixed(2)}" height="${(s * 0.5).toFixed(2)}" rx="${(s * 0.25).toFixed(2)}" fill="${FG}"/>`);
+   392→          break;
+   393→        case 'heart':
+   394→          parts.push(`<path d="${heartPath(cx, cy + r * 0.05, r * 0.95)}" fill="${FG}"/>`);
+   395→          break;
+   396→        case 'heart-outline':
+   397→          parts.push(`<path d="${heartPath(cx, cy + r * 0.05, r * 0.85)}" fill="none" stroke="${FG}" stroke-width="${(s * 0.18).toFixed(2)}" stroke-linejoin="round"/>`);
+   398→          break;
+   399→        case 'flower':
+   400→          parts.push(`<path d="${flowerPath(cx, cy, r * 0.98, 5)}" fill="${FG}"/>`);
+   401→          break;
+   402→        case 'pin': {
+   403→          // Map pin: circle on top, triangle pointer below
+   404→          const headR = r * 0.55;
+   405→          parts.push(`<circle cx="${cx.toFixed(2)}" cy="${(cy - r * 0.15).toFixed(2)}" r="${headR.toFixed(2)}" fill="${FG}"/>`);
+   406→          parts.push(`<polygon points="${(cx - headR * 0.5).toFixed(2)},${(cy + r * 0.1).toFixed(2)} ${(cx + headR * 0.5).toFixed(2)},${(cy + r * 0.1).toFixed(2)} ${cx.toFixed(2)},${(cy + r * 0.95).toFixed(2)}" fill="${FG}"/>`);
+   407→          break;
+   408→        }
+   409→        case 'crescent':
+   410→          parts.push(`<path d="${crescentPath(cx, cy, r * 0.98)}" fill="${FG}"/>`);
+   411→          break;
+   412→        case 'gear':
+   413→          parts.push(`<polygon points="${gearPoints(cx, cy, r * 0.98, r * 0.55)}" fill="${FG}"/>`);
+   414→          break;
+   415→        case 'crystal':
+   416→          parts.push(`<polygon points="${gemPoints(cx, cy, r * 0.98)}" fill="${FG}"/>`);
+   417→          break;
+   418→        case 'shield-mini':
+   419→          parts.push(`<path d="${shieldPath(x, y, s)}" fill="${FG}"/>`);
+   420→          break;
+   421→        case 'dot-tail': {
+   422→          // Circle + small trailing dot
+   423→          parts.push(`<circle cx="${(cx - r * 0.15).toFixed(2)}" cy="${(cy - r * 0.15).toFixed(2)}" r="${(r * 0.75).toFixed(2)}" fill="${FG}"/>`);
+   424→          parts.push(`<circle cx="${(cx + r * 0.5).toFixed(2)}" cy="${(cy + r * 0.5).toFixed(2)}" r="${(r * 0.22).toFixed(2)}" fill="${FG}"/>`);
+   425→          break;
+   426→        }
+   427→        case 'ring-dot':
+   428→          parts.push(`<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${(r * 0.85).toFixed(2)}" fill="none" stroke="${FG}" stroke-width="${(r * 0.32).toFixed(2)}"/>`);
+   429→          parts.push(`<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${(r * 0.25).toFixed(2)}" fill="${FG}"/>`);
+   430→          break;
+   431→        case 'dots-grid': {
+   432→          // 3x3 grid of tiny dots inside the cell
+   433→          const gr = r * 0.18;
+   434→          for (let i = -1; i <= 1; i++) {
+   435→            for (let j = -1; j <= 1; j++) {
+   436→              parts.push(`<circle cx="${(cx + i * r * 0.45).toFixed(2)}" cy="${(cy + j * r * 0.45).toFixed(2)}" r="${gr.toFixed(2)}" fill="${FG}"/>`);
+   437→            }
+   438→          }
+   439→          break;
+   440→        }
+   441→        case 'semicircle':
+   442→          parts.push(`<path d="M${x.toFixed(2)},${cy.toFixed(2)} A${r.toFixed(2)},${r.toFixed(2)} 0 0 1 ${(x + s).toFixed(2)},${cy.toFixed(2)} Z" fill="${FG}"/>`);
+   443→          break;
+   444→        case 'arc': {
+   445→          // Quarter arc / corner
+   446→          parts.push(`<path d="M${x.toFixed(2)},${(y + s).toFixed(2)} L${x.toFixed(2)},${y.toFixed(2)} A${s.toFixed(2)},${s.toFixed(2)} 0 0 1 ${(x + s).toFixed(2)},${(y + s).toFixed(2)} Z" fill="${FG}"/>`);
+   447→          break;
+   448→        }
+   449→        case 'mixed-dot': {
+   450→          // Mix: circle, square, diamond in 3x3 — just show one mixed cell with 3 shapes
+   451→          parts.push(`<circle cx="${(cx - r * 0.3).toFixed(2)}" cy="${(cy - r * 0.3).toFixed(2)}" r="${(r * 0.4).toFixed(2)}" fill="${FG}"/>`);
+   452→          parts.push(`<rect x="${(x + s * 0.55).toFixed(2)}" y="${y.toFixed(2)}" width="${(s * 0.4).toFixed(2)}" height="${(s * 0.4).toFixed(2)}" fill="${FG}"/>`);
+   453→          parts.push(`<polygon points="${cx},${(cy + r * 0.4).toFixed(2)} ${(cx + r * 0.4).toFixed(2)},${(cy + r * 0.9).toFixed(2)} ${(cx - r * 0.4).toFixed(2)},${(cy + r * 0.9).toFixed(2)}" fill="${FG}"/>`);
+   454→          break;
+   455→        }
+   456→        // ── NEW: 24 Premium Patterns ──
+   457→        case 'star':
+   458→          parts.push(`<polygon points="${starPoints(cx, cy, r * 0.98, r * 0.45, 5)}" fill="${FG}"/>`);
+   459→          break;
+   460→        case 'cross':
+   461→          parts.push(`<path d="${crossPath(x, y, s, s * 0.35)}" fill="${FG}"/>`);
+   462→          break;
+   463→        case 'plus':
+   464→          // Thicker plus
+   465→          parts.push(`<path d="${crossPath(x, y, s, s * 0.42)}" fill="${FG}"/>`);
+   466→          break;
+   467→        case 'x': {
+   468→          // X shape (two crossed bars)
+   469→          const sw = s * 0.28;
+   470→          const ang = Math.PI / 4;
+   471→          const len = s * 0.95;
+   472→          for (const sign of [-1, 1]) {
+   473→            const ax = cx - Math.cos(ang) * len / 2 * sign;
+   474→            const ay = cy - Math.sin(ang) * len / 2 * sign;
+   475→            const bx = cx + Math.cos(ang) * len / 2 * sign;
+   476→            const by = cy + Math.sin(ang) * len / 2 * sign;
+   477→            parts.push(`<line x1="${ax.toFixed(2)}" y1="${ay.toFixed(2)}" x2="${bx.toFixed(2)}" y2="${by.toFixed(2)}" stroke="${FG}" stroke-width="${sw.toFixed(2)}" stroke-linecap="round"/>`);
+   478→          }
+   479→          break;
+   480→        }
+   481→        case 'blob':
+   482→          parts.push(`<path d="${blobPath(cx, cy, r * 0.98)}" fill="${FG}"/>`);
+   483→          break;
+   484→        case 'lego': {
+   485→          // Lego brick: square + small circle stud on top
+   486→          parts.push(`<rect x="${x.toFixed(2)}" y="${(y + s * 0.15).toFixed(2)}" width="${s.toFixed(2)}" height="${(s * 0.85).toFixed(2)}" rx="${(s * 0.1).toFixed(2)}" fill="${FG}"/>`);
+   487→          parts.push(`<circle cx="${cx.toFixed(2)}" cy="${(cy - s * 0.1).toFixed(2)}" r="${(s * 0.18).toFixed(2)}" fill="${FG}"/>`);
+   488→          break;
+   489→        }
+   490→        case 'ribbon': {
+   491→          // Ribbon shape — bow tie
+   492→          parts.push(`<polygon points="${x.toFixed(2)},${cy.toFixed(2)} ${cx.toFixed(2)},${y.toFixed(2)} ${(x + s).toFixed(2)},${cy.toFixed(2)} ${cx.toFixed(2)},${(y + s).toFixed(2)}" fill="${FG}"/>`);
+   493→          break;
+   494→        }
+   495→        case 'sparkle': {
+   496→          // 4-point sparkle star
+   497→          const pts = starPoints(cx, cy, r * 1.0, r * 0.2, 4);
+   498→          parts.push(`<polygon points="${pts}" fill="${FG}"/>`);
+   499→          break;
+   500→        }
+   501→        case 'triangle': {
+   502→          const half = r * 0.98;
+   503→          const pts = `${cx},${(cy - half).toFixed(2)} ${(cx + half).toFixed(2)},${(cy + half).toFixed(2)} ${(cx - half).toFixed(2)},${(cy + half).toFixed(2)}`;
+   504→          parts.push(`<polygon points="${pts}" fill="${FG}"/>`);
+   505→          break;
+   506→        }
+   507→        case 'honeycomb': {
+   508→          // Hexagonal honeycomb — outline hexagon
+   509→          parts.push(`<polygon points="${hexPoints(cx, cy, r * 0.95)}" fill="none" stroke="${FG}" stroke-width="${(s * 0.22).toFixed(2)}" stroke-linejoin="round"/>`);
+   510→          break;
+   511→        }
+   512→        case 'rhombus': {
+   513→          // Thin diamond
+   514→          const pts = `${cx},${y.toFixed(2)} ${(x + s * 0.7).toFixed(2)},${cy} ${cx},${(y + s).toFixed(2)} ${(x + s * 0.3).toFixed(2)},${cy}`;
+   515→          parts.push(`<polygon points="${pts}" fill="${FG}"/>`);
+   516→          break;
+   517→        }
+   518→        case 'arrow': {
+   519→          // Upward arrow
+   520→          const half = r * 0.98;
+   521→          const headH = s * 0.55;
+   522→          const stemW = s * 0.32;
+   523→          const pts = `${cx},${(cy - half).toFixed(2)} ${(cx + half).toFixed(2)},${(cy - half + headH).toFixed(2)} ${(cx + stemW / 2).toFixed(2)},${(cy - half + headH).toFixed(2)} ${(cx + stemW / 2).toFixed(2)},${(cy + half).toFixed(2)} ${(cx - stemW / 2).toFixed(2)},${(cy + half).toFixed(2)} ${(cx - stemW / 2).toFixed(2)},${(cy - half + headH).toFixed(2)} ${(cx - half).toFixed(2)},${(cy - half + headH).toFixed(2)}`;
+   524→          parts.push(`<polygon points="${pts}" fill="${FG}"/>`);
+   525→          break;
+   526→        }
+   527→        case 'circuit': {
+   528→          // Circuit node: small square + 4 lines extending out
+   529→          const sq = s * 0.4;
+   530→          parts.push(`<rect x="${(cx - sq / 2).toFixed(2)}" y="${(cy - sq / 2).toFixed(2)}" width="${sq.toFixed(2)}" height="${sq.toFixed(2)}" fill="${FG}"/>`);
+   531→          const ext = s * 0.42;
+   532→          const sw = s * 0.08;
+   533→          parts.push(`<line x1="${cx.toFixed(2)}" y1="${(cy - sq / 2).toFixed(2)}" x2="${cx.toFixed(2)}" y2="${(cy - ext).toFixed(2)}" stroke="${FG}" stroke-width="${sw.toFixed(2)}"/>`);
+   534→          parts.push(`<line x1="${cx.toFixed(2)}" y1="${(cy + sq / 2).toFixed(2)}" x2="${cx.toFixed(2)}" y2="${(cy + ext).toFixed(2)}" stroke="${FG}" stroke-width="${sw.toFixed(2)}"/>`);
+   535→          parts.push(`<line x1="${(cx - sq / 2).toFixed(2)}" y1="${cy.toFixed(2)}" x2="${(cx - ext).toFixed(2)}" y2="${cy.toFixed(2)}" stroke="${FG}" stroke-width="${sw.toFixed(2)}"/>`);
+   536→          parts.push(`<line x1="${(cx + sq / 2).toFixed(2)}" y1="${cy.toFixed(2)}" x2="${(cx + ext).toFixed(2)}" y2="${cy.toFixed(2)}" stroke="${FG}" stroke-width="${sw.toFixed(2)}"/>`);
+   537→          // Tiny endpoint dots
+   538→          parts.push(`<circle cx="${cx.toFixed(2)}" cy="${(cy - ext).toFixed(2)}" r="${(sw * 0.9).toFixed(2)}" fill="${FG}"/>`);
+   539→          parts.push(`<circle cx="${cx.toFixed(2)}" cy="${(cy + ext).toFixed(2)}" r="${(sw * 0.9).toFixed(2)}" fill="${FG}"/>`);
+   540→          parts.push(`<circle cx="${(cx - ext).toFixed(2)}" cy="${cy.toFixed(2)}" r="${(sw * 0.9).toFixed(2)}" fill="${FG}"/>`);
+   541→          parts.push(`<circle cx="${(cx + ext).toFixed(2)}" cy="${cy.toFixed(2)}" r="${(sw * 0.9).toFixed(2)}" fill="${FG}"/>`);
+   542→          break;
+   543→        }
+   544→        case 'network': {
+   545→          // 4 nodes connected to center
+   546→          const nodeR = r * 0.22;
+   547→          const arms = 4;
+   548→          const sw = s * 0.08;
+   549→          for (let i = 0; i < arms; i++) {
+   550→            const a = (i * Math.PI) / 2;
+   551→            const dx = cx + Math.cos(a) * r * 0.75;
+   552→            const dy = cy + Math.sin(a) * r * 0.75;
+   553→            parts.push(`<line x1="${cx.toFixed(2)}" y1="${cy.toFixed(2)}" x2="${dx.toFixed(2)}" y2="${dy.toFixed(2)}" stroke="${FG}" stroke-width="${sw.toFixed(2)}"/>`);
+   554→            parts.push(`<circle cx="${dx.toFixed(2)}" cy="${dy.toFixed(2)}" r="${nodeR.toFixed(2)}" fill="${FG}"/>`);
+   555→          }
+   556→          parts.push(`<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${(nodeR * 1.2).toFixed(2)}" fill="${FG}"/>`);
+   557→          break;
+   558→        }
+   559→        case 'node': {
+   560→          // Single node with 3 connection stubs
+   561→          const nodeR = r * 0.45;
+   562→          const sw = s * 0.1;
+   563→          parts.push(`<line x1="${cx.toFixed(2)}" y1="${(cy - r * 0.9).toFixed(2)}" x2="${cx.toFixed(2)}" y2="${(cy - nodeR).toFixed(2)}" stroke="${FG}" stroke-width="${sw.toFixed(2)}"/>`);
+   564→          parts.push(`<line x1="${(cx - r * 0.9).toFixed(2)}" y1="${cy.toFixed(2)}" x2="${(cx - nodeR).toFixed(2)}" y2="${cy.toFixed(2)}" stroke="${FG}" stroke-width="${sw.toFixed(2)}"/>`);
+   565→          parts.push(`<line x1="${(cx + r * 0.5).toFixed(2)}" y1="${(cy + r * 0.5).toFixed(2)}" x2="${(cx + nodeR * 0.7).toFixed(2)}" y2="${(cy + nodeR * 0.7).toFixed(2)}" stroke="${FG}" stroke-width="${sw.toFixed(2)}"/>`);
+   566→          parts.push(`<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${nodeR.toFixed(2)}" fill="${FG}"/>`);
+   567→          break;
+   568→        }
+   569→        case 'cube': {
+   570→          // Isometric filled cube
+   571→          const w = s * 0.42;
+   572→          const h = s * 0.24;
+   573→          const x1 = cx - w;
+   574→          const x2 = cx;
+   575→          const x3 = cx + w;
+   576→          const y1 = cy - h * 1.2;
+   577→          const y2 = cy - h * 0.2;
+   578→          const y3 = cy + h * 0.8;
+   579→          const y4 = cy + h * 1.8;
+   580→          // Top face
+   581→          parts.push(`<polygon points="${x1},${y2} ${x2},${y1} ${x3},${y2} ${x2},${y3 + h - h * 1.6}" fill="${FG}"/>`);
+   582→          // Left face
+   583→          parts.push(`<polygon points="${x1},${y2} ${x2},${y3 + h - h * 1.6} ${x2},${y3 + h} ${x1},${y4}" fill="${FG}" opacity="0.75"/>`);
+   584→          // Right face
+   585→          parts.push(`<polygon points="${x3},${y2} ${x2},${y3 + h - h * 1.6} ${x2},${y3 + h} ${x3},${y4}" fill="${FG}" opacity="0.5"/>`);
+   586→          // Outline for clarity
+   587→          parts.push(`<polygon points="${x1},${y2} ${x2},${y1} ${x3},${y2} ${x3},${y4} ${x2},${y3 + h} ${x1},${y4}" fill="none" stroke="${FG}" stroke-width="${(s * 0.06).toFixed(2)}" stroke-linejoin="round"/>`);
+   588→          parts.push(`<line x1="${x2}" y1="${y1}" x2="${x2}" y2="${y3 + h}" stroke="${FG}" stroke-width="${(s * 0.06).toFixed(2)}"/>`);
+   589→          break;
+   590→        }
+   591→        case 'lotus': {
+   592→          // 3-petal lotus — bottom-up petals
+   593→          const petalR = r * 0.55;
+   594→          parts.push(`<path d="${flowerPath(cx, cy + r * 0.15, r * 0.95, 3)}" fill="${FG}"/>`);
+   595→          // Side petals
+   596→          parts.push(`<ellipse cx="${(cx - r * 0.4).toFixed(2)}" cy="${(cy + r * 0.2).toFixed(2)}" rx="${petalR.toFixed(2)}" ry="${(petalR * 0.55).toFixed(2)}" fill="${FG}" transform="rotate(-30 ${(cx - r * 0.4).toFixed(2)} ${(cy + r * 0.2).toFixed(2)})"/>`);
+   597→          parts.push(`<ellipse cx="${(cx + r * 0.4).toFixed(2)}" cy="${(cy + r * 0.2).toFixed(2)}" rx="${petalR.toFixed(2)}" ry="${(petalR * 0.55).toFixed(2)}" fill="${FG}" transform="rotate(30 ${(cx + r * 0.4).toFixed(2)} ${(cy + r * 0.2).toFixed(2)})"/>`);
+   598→          break;
+   599→        }
+   600→        case 'gem': {
+   601→          // Gem cut: top trapezoid + bottom triangle
+   602→          const topW = r * 0.95;
+   603→          const botW = r * 0.6;
+   604→          const topY = cy - r * 0.55;
+   605→          const midY = cy - r * 0.05;
+   606→          const botY = cy + r * 0.9;
+   607→          const pts = `${(cx - topW).toFixed(2)},${topY.toFixed(2)} ${(cx + topW).toFixed(2)},${topY.toFixed(2)} ${(cx + botW).toFixed(2)},${midY.toFixed(2)} ${(cx + r * 0.05).toFixed(2)},${botY.toFixed(2)} ${(cx - r * 0.05).toFixed(2)},${botY.toFixed(2)} ${(cx - botW).toFixed(2)},${midY.toFixed(2)}`;
+   608→          parts.push(`<polygon points="${pts}" fill="${FG}"/>`);
+   609→          break;
+   610→        }
+   611→        case 'petal': {
+   612→          // Single teardrop petal
+   613→          parts.push(`<path d="${dropPath(cx, cy, r * 0.95)}" fill="${FG}"/>`);
+   614→          break;
+   615→        }
+   616→        // ── NEW: Latest Patterns (from user SVG references) ──
+   617→        case 'gapped-square': {
+   618→          // Small centered square at ~60% with visible gap (No1-5 SVGs)
+   619→          const gs = s * 0.60;
+   620→          const go = (s - gs) / 2;
+   621→          parts.push(`<rect x="${(x + go).toFixed(2)}" y="${(y + go).toFixed(2)}" width="${gs.toFixed(2)}" height="${gs.toFixed(2)}" fill="${FG}"/>`);
+   622→          break;
+   623→        }
+   624→        case 'maze': {
+   625→          // Connected/merging squares — full cell + slight overflow so adjacent
+   626→          // dots visually merge into maze-like paths (No6a SVG)
+   627→          const over = s * 0.06;
+   628→          parts.push(`<rect x="${(x - over).toFixed(2)}" y="${(y - over).toFixed(2)}" width="${(s + 2 * over).toFixed(2)}" height="${(s + 2 * over).toFixed(2)}" fill="${FG}"/>`);
+   629→          break;
+   630→        }
+   631→        case 'rounded-block': {
+   632→          // Rounded square with ~20% corner radius (No6b SVG)
+   633→          parts.push(`<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${s.toFixed(2)}" height="${s.toFixed(2)}" rx="${(s * 0.20).toFixed(2)}" fill="${FG}"/>`);
+   634→          break;
+   635→        }
+   636→        case 'checkerboard': {
+   637→          // Alternating big/small squares by (row+col) parity — checkerboard texture
+   638→          // from the user's "no2" SVG (full squares at alternating diagonal positions).
+   639→          // Even parity = full-size square; odd parity = ~50% centered square.
+   640→          if ((row + col) % 2 === 0) {
+   641→            parts.push(`<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${s.toFixed(2)}" height="${s.toFixed(2)}" fill="${FG}"/>`);
+   642→          } else {
+   643→            const cs = s * 0.50;
+   644→            const co = (s - cs) / 2;
+   645→            parts.push(`<rect x="${(x + co).toFixed(2)}" y="${(y + co).toFixed(2)}" width="${cs.toFixed(2)}" height="${cs.toFixed(2)}" fill="${FG}"/>`);
+   646→          }
+   647→          break;
+   648→        }
+   649→        case 'soft-square': {
+   650→          // Pillow-soft rounded square at ~98% cell with ~45% corner radius
+   651→          // (SVG Repo CC0 QR illustration). Very soft/pillow look — clearly more
+   652→          // rounded than rounded-block (20%) and 'rounded' (30% baseline).
+   653→          const ssb = s * 0.98;
+   654→          const sso = (s - ssb) / 2;
+   655→          parts.push(`<rect x="${(x + sso).toFixed(2)}" y="${(y + sso).toFixed(2)}" width="${ssb.toFixed(2)}" height="${ssb.toFixed(2)}" rx="${(ssb * 0.45).toFixed(2)}" fill="${FG}"/>`);
+   656→          break;
+   657→        }
+   658→        case 'l-corner': {
+   659→          // L-shaped/corner-bracket module — each dot is an L (right-angle bracket)
+   660→          // with one quadrant removed. Orientation rotates by (row+col) parity so
+   661→          // adjacent dots interlock. From the user's "no1" SVG (L-shaped polygons).
+   662→          // Arm thickness ~55% of cell; the missing quadrant is the top-right (base),
+   663→          // rotated 90°/180°/270° by parity for variety + interlock.
+   664→          const a = s * 0.55;          // arm thickness
+   665→          const ox = x, oy = y;        // cell origin
+   666→          const ex = x + s, ey = y + s; // cell end
+   667→          // Base L = full cell minus the TOP-RIGHT quadrant (an L opening to TR).
+   668→          // pts (TL, TR, TR-cut, cut, cut-BR, BR, BL) → clockwise.
+   669→          const base = `${ox},${oy} ${ex},${oy} ${ex},${oy + a} ${ox + a},${oy + a} ${ox + a},${ey} ${ox},${ey}`;
+   670→          const rot = (row + col) % 4;
+   671→          const cx = x + s / 2, cy = y + s / 2;
+   672→          const deg = rot * 90;
+   673→          parts.push(`<polygon points="${base}" fill="${FG}" transform="rotate(${deg} ${cx.toFixed(2)} ${cy.toFixed(2)})"/>`);
+   674→          break;
+   675→        }
+   676→        default:
+   677→          // Fallback: solid square
+   678→          parts.push(`<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${s.toFixed(2)}" height="${s.toFixed(2)}" fill="${FG}"/>`);
+   679→          break;
+   680→      }
+   681→    }
+   682→  }
+   683→  return parts.join('');
+   684→}
+   685→
+   686→/**
+   687→ * Generate a clean SVG preview for a DotStyle — 3×3 grid of the actual dot shape.
+   688→ */
+   689→export function dotPreviewSvg(style: DotStyle): string {
+   690→  return `${SVG_OPEN}<rect x="0" y="0" width="${SIZE}" height="${SIZE}" fill="${BG}"/>${dotGridContent(style)}${SVG_CLOSE}`;
+   691→}
+   692→
+   693→// ═══════════════════════════════════════════════════════════════════════════════
+   694→// FINDER (EYE FRAME) PREVIEWS — render the actual eye frame at preview scale
+   695→// ═══════════════════════════════════════════════════════════════════════════════
+   696→
+   697→/**
+   698→ * Build the inner SVG content for a finder (eye frame) preview.
+   699→ * The preview is a 7×7 module eye drawn in the 32×32 drawable area.
+   700→ * Module size = 32/7 ≈ 4.57.
+   701→ */
+   702→function finderContent(style: FinderStyle): string {
+   703→  // 7-module eye
+   704→  const modules = 7;
+   705→  const moduleSize = INNER / modules;  // ~4.57
+   706→  const px = M;
+   707→  const py = M;
+   708→  const fullSize = moduleSize * modules;
+   709→  const cx = px + fullSize / 2;
+   710→  const cy = py + fullSize / 2;
+   711→  const outerR = fullSize / 2;
+   712→  const gapR = (fullSize - 2 * moduleSize) / 2;
+   713→  const innerSize = 3 * moduleSize;
+   714→  const innerX = px + 2 * moduleSize;
+   715→  const innerY = py + 2 * moduleSize;
+   716→  const innerCx = cx;
+   717→  const innerCy = cy;
+   718→  const innerR = innerSize / 2;
+   719→
+   720→  // Helper: build an evenodd ring path with two rects
+   721→  const rectRing = (x: number, y: number, s: number, ms: number, rx = 0): string => {
+   722→    const innerS = s - 2 * ms;
+   723→    if (rx > 0) {
+   724→      // Rounded rect ring (approximated with rounded corners)
+   725→      return `M${x + rx},${y} h${s - 2 * rx} a${rx},${rx} 0 0 1 ${rx},${rx} v${s - 2 * rx} a${rx},${rx} 0 0 1 ${-rx},${rx} h${-(s - 2 * rx)} a${rx},${rx} 0 0 1 ${-rx},${-rx} v${-(s - 2 * rx)} a${rx},${rx} 0 0 1 ${rx},${-rx} z ` +
+   726→             `M${x + ms + rx},${y + ms} h${innerS - 2 * rx} a${rx},${rx} 0 0 0 ${-rx},${rx} v${innerS - 2 * rx} a${rx},${rx} 0 0 0 ${rx},${rx} h${innerS - 2 * rx} a${rx},${rx} 0 0 0 ${rx},${-rx} v${-(innerS - 2 * rx)} a${rx},${rx} 0 0 0 ${-rx},${-rx} z`;
+   727→    }
+   728→    return `M${x},${y} h${s} v${s} h${-s} z M${x + ms},${y + ms} h${innerS} v${innerS} h${-innerS} z`;
+   729→  };
+   730→
+   731→  // Helper: default inner eye (square) for previews
+   732→  const innerSquare = `<rect x="${innerX.toFixed(2)}" y="${innerY.toFixed(2)}" width="${innerSize.toFixed(2)}" height="${innerSize.toFixed(2)}" fill="${FG}"/>`;
+   733→
+   734→  switch (style) {
+   735→    case 'square':
+   736→      return `<path fill-rule="evenodd" d="${rectRing(px, py, fullSize, moduleSize)}" fill="${FG}"/>${innerSquare}`;
+   737→    case 'rounded': {
+   738→      const rx = moduleSize * 0.4;
+   739→      return `<path fill-rule="evenodd" d="${rectRing(px, py, fullSize, moduleSize, rx)}" fill="${FG}"/>` +
+   740→             `<rect x="${innerX.toFixed(2)}" y="${innerY.toFixed(2)}" width="${innerSize.toFixed(2)}" height="${innerSize.toFixed(2)}" rx="${(moduleSize * 0.25).toFixed(2)}" fill="${FG}"/>`;
+   741→    }
+   742→    case 'circle':
+   743→      return `<path fill-rule="evenodd" d="M${cx},${cy - outerR} a${outerR},${outerR} 0 1 1 0,${2 * outerR} a${outerR},${outerR} 0 1 1 0,${-2 * outerR} z M${cx},${cy - gapR} a${gapR},${gapR} 0 1 0 0,${2 * gapR} a${gapR},${gapR} 0 1 0 0,${-2 * gapR} z" fill="${FG}"/>` +
+   744→             `<circle cx="${innerCx.toFixed(2)}" cy="${innerCy.toFixed(2)}" r="${innerR.toFixed(2)}" fill="${FG}"/>`;
+   745→    case 'leaf':
+   746→      return `<path fill-rule="evenodd" d="${leafPath(cx, cy, outerR)} ${leafPath(cx, cy, gapR)}" fill="${FG}"/>` +
+   747→             `<path d="${leafPath(innerCx, innerCy, innerR)}" fill="${FG}"/>`;
+   748→    case 'dot': {
+   749→      // Ring of dots on the 7×7 perimeter (24 dots — 8 per side, no shared corners)
+   750→      const parts: string[] = [];
+   751→      const dotR = moduleSize * 0.5;
+   752→      const drawDot = (mx: number, my: number) =>
+   753→        `<circle cx="${(px + (mx + 0.5) * moduleSize).toFixed(2)}" cy="${(py + (my + 0.5) * moduleSize).toFixed(2)}" r="${dotR.toFixed(2)}" fill="${FG}"/>`;
+   754→      for (let i = 0; i < 7; i++) { parts.push(drawDot(i, 0)); parts.push(drawDot(i, 6)); }
+   755→      for (let i = 1; i < 6; i++) { parts.push(drawDot(0, i)); parts.push(drawDot(6, i)); }
+   756→      parts.push(innerSquare);
+   757→      return parts.join('');
+   758→    }
+   759→    case 'star': {
+   760→      const outerStar = starPoints(cx, cy, outerR, gapR, 6);
+   761→      const innerStar = starPoints(cx, cy, gapR, innerR * 0.7, 6);
+   762→      return `<path fill-rule="evenodd" d="M${outerStar.split(' ').map(p => `L${p}`).join(' ').substring(1)} z M${innerStar.split(' ').map(p => `L${p}`).join(' ').substring(1)} z" fill="${FG}"/>` +
+   763→             `<polygon points="${starPoints(innerCx, innerCy, innerR, innerR * 0.45, 5)}" fill="${FG}"/>`;
+   764→    }
+   765→    case 'cross': {
+   766→      const t = moduleSize;
+   767→      const _off = (fullSize - t * 2) / 2;
+   768→      // Outer cross: large + shape
+   769→      const _outerCross = `M${(px + (fullSize - t * 2) / 2).toFixed(2)},${py} h${(t * 2).toFixed(2)} v${((fullSize - t * 2) / 2).toFixed(2)} h${((fullSize - t * 2) / 2).toFixed(2)} v${(t * 2).toFixed(2)} h${-((fullSize - t * 2) / 2).toFixed(2)} v${((fullSize - t * 2) / 2).toFixed(2)} h${-(t * 2).toFixed(2)} v${-((fullSize - t * 2) / 2).toFixed(2)} h${-((fullSize - t * 2) / 2).toFixed(2)} v${-(t * 2).toFixed(2)} h${((fullSize - t * 2) / 2).toFixed(2)} z`;
+   770→      // Use simpler approach: just draw the cross path
+   771→      return `<path d="${crossPath(px, py, fullSize, t * 2)}" fill="${FG}"/>` +
+   772→             `<rect x="${(innerX - moduleSize * 0.2).toFixed(2)}" y="${(innerY - moduleSize * 0.2).toFixed(2)}" width="${(innerSize + moduleSize * 0.4).toFixed(2)}" height="${(innerSize + moduleSize * 0.4).toFixed(2)}" fill="${BG}"/>` +
+   773→             `<path d="${crossPath(innerX, innerY, innerSize, innerSize * 0.35)}" fill="${FG}"/>`;
+   774→    }
+   775→    case 'heart':
+   776→      return `<path fill-rule="evenodd" d="${heartPath(cx, cy + fullSize * 0.02, fullSize * 0.5)} ${heartPath(cx, cy + fullSize * 0.02, (fullSize - 2 * moduleSize) * 0.42)}" fill="${FG}"/>` +
+   777→             `<path d="${heartPath(innerCx, innerCy + innerR * 0.05, innerR * 0.95)}" fill="${FG}"/>`;
+   778→    case 'hexagon':
+   779→      return `<path fill-rule="evenodd" d="M${hexPoints(cx, cy, outerR).split(' ').map(p => `L${p}`).join(' ').substring(1)} z M${hexPoints(cx, cy, gapR).split(' ').map(p => `L${p}`).join(' ').substring(1)} z" fill="${FG}"/>` +
+   780→             `<polygon points="${hexPoints(innerCx, innerCy, innerR)}" fill="${FG}"/>`;
+   781→    case 'frame-only':
+   782→      return `<rect x="${px.toFixed(2)}" y="${py.toFixed(2)}" width="${fullSize.toFixed(2)}" height="${moduleSize.toFixed(2)}" fill="${FG}"/>` +
+   783→             `<rect x="${px.toFixed(2)}" y="${(py + fullSize - moduleSize).toFixed(2)}" width="${fullSize.toFixed(2)}" height="${moduleSize.toFixed(2)}" fill="${FG}"/>` +
+   784→             `<rect x="${px.toFixed(2)}" y="${py.toFixed(2)}" width="${moduleSize.toFixed(2)}" height="${fullSize.toFixed(2)}" fill="${FG}"/>` +
+   785→             `<rect x="${(px + fullSize - moduleSize).toFixed(2)}" y="${py.toFixed(2)}" width="${moduleSize.toFixed(2)}" height="${fullSize.toFixed(2)}" fill="${FG}"/>`;
+   786→    case 'bullseye':
+   787→      return `<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${outerR.toFixed(2)}" fill="${FG}"/>` +
+   788→             `<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${(outerR - moduleSize).toFixed(2)}" fill="${BG}"/>` +
+   789→             `<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${(outerR - 2 * moduleSize).toFixed(2)}" fill="${FG}"/>` +
+   790→             `<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${(outerR - 3 * moduleSize).toFixed(2)}" fill="${BG}"/>` +
+   791→             `<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${innerR.toFixed(2)}" fill="${FG}"/>`;
+   792→    case 'eye': {
+   793→      const expand = moduleSize * 0.15;
+   794→      return `<path d="M${(px - expand).toFixed(2)},${cy} Q${cx},${(py - expand).toFixed(2)} ${(px + fullSize + expand).toFixed(2)},${cy} Q${cx},${(py + fullSize + expand).toFixed(2)} ${(px - expand).toFixed(2)},${cy} Z" fill="${FG}"/>` +
+   795→             `<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${gapR.toFixed(2)}" fill="${BG}"/>` +
+   796→             `<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${innerR.toFixed(2)}" fill="${FG}"/>`;
+   797→    }
+   798→    case 'corner-cut': {
+   799→      const cut = moduleSize * 1.5;
+   800→      const cut2 = moduleSize * 0.8;
+   801→      return `<path fill-rule="evenodd" d="M${(px + cut).toFixed(2)},${py} h${(fullSize - cut).toFixed(2)} v${fullSize} h${-(fullSize - cut)} v${-(fullSize - cut)} z M${(px + moduleSize + cut2).toFixed(2)},${(py + moduleSize).toFixed(2)} h${(fullSize - 2 * moduleSize - cut2).toFixed(2)} v${(fullSize - 2 * moduleSize).toFixed(2)} h${-(fullSize - 2 * moduleSize - cut2).toFixed(2)} z" fill="${FG}"/>` +
+   802→             innerSquare;
+   803→    }
+   804→    case 'inverted':
+   805→      return `<rect x="${px.toFixed(2)}" y="${py.toFixed(2)}" width="${fullSize.toFixed(2)}" height="${fullSize.toFixed(2)}" fill="${BG}" stroke="${FG}" stroke-width="1"/>` +
+   806→             `<rect x="${(px + moduleSize).toFixed(2)}" y="${(py + moduleSize).toFixed(2)}" width="${(fullSize - 2 * moduleSize).toFixed(2)}" height="${(fullSize - 2 * moduleSize).toFixed(2)}" fill="${FG}"/>` +
+   807→             `<rect x="${innerX.toFixed(2)}" y="${innerY.toFixed(2)}" width="${innerSize.toFixed(2)}" height="${innerSize.toFixed(2)}" fill="${BG}"/>`;
+   808→    case 'dots-ring': {
+   809→      // Ring of dots on the 7×7 perimeter — 16 dots (corners + middle of each side)
+   810→      const parts: string[] = [];
+   811→      const dotR = moduleSize * 0.42;
+   812→      const drawDot = (mx: number, my: number) =>
+   813→        `<circle cx="${(px + (mx + 0.5) * moduleSize).toFixed(2)}" cy="${(py + (my + 0.5) * moduleSize).toFixed(2)}" r="${dotR.toFixed(2)}" fill="${FG}"/>`;
+   814→      const positions: [number, number][] = [
+   815→        [0, 0], [6, 0], [0, 6], [6, 6],
+   816→        [3, 0], [3, 6], [0, 3], [6, 3],
+   817→        [1, 0], [2, 0], [4, 0], [5, 0],
+   818→        [1, 6], [2, 6], [4, 6], [5, 6],
+   819→      ];
+   820→      for (const [mx, my] of positions) parts.push(drawDot(mx, my));
+   821→      parts.push(innerSquare);
+   822→      return parts.join('');
+   823→    }
+   824→    case 'octagon':
+   825→      return `<path fill-rule="evenodd" d="M${octPoints(cx, cy, outerR).split(' ').map(p => `L${p}`).join(' ').substring(1)} z M${octPoints(cx, cy, gapR).split(' ').map(p => `L${p}`).join(' ').substring(1)} z" fill="${FG}"/>` +
+   826→             `<polygon points="${octPoints(innerCx, innerCy, innerR)}" fill="${FG}"/>`;
+   827→    case 'pentagon':
+   828→      return `<path fill-rule="evenodd" d="M${pentPoints(cx, cy, outerR).split(' ').map(p => `L${p}`).join(' ').substring(1)} z M${pentPoints(cx, cy, gapR).split(' ').map(p => `L${p}`).join(' ').substring(1)} z" fill="${FG}"/>` +
+   829→             `<polygon points="${pentPoints(innerCx, innerCy, innerR)}" fill="${FG}"/>`;
+   830→    // New finder styles (20)
+   831→    case 'square-circle':
+   832→      return `<path fill-rule="evenodd" d="${rectRing(px, py, fullSize, moduleSize)}" fill="${FG}"/>` +
+   833→             `<circle cx="${innerCx.toFixed(2)}" cy="${innerCy.toFixed(2)}" r="${(innerR * 0.95).toFixed(2)}" fill="${FG}"/>`;
+   834→    case 'circle-square':
+   835→      return `<path fill-rule="evenodd" d="M${cx},${cy - outerR} a${outerR},${outerR} 0 1 1 0,${2 * outerR} a${outerR},${outerR} 0 1 1 0,${-2 * outerR} z M${cx},${cy - gapR} a${gapR},${gapR} 0 1 0 0,${2 * gapR} a${gapR},${gapR} 0 1 0 0,${-2 * gapR} z" fill="${FG}"/>` +
+   836→             innerSquare;
+   837→    case 'rounded-circle':
+   838→      return `<path fill-rule="evenodd" d="${rectRing(px, py, fullSize, moduleSize, moduleSize * 0.4)}" fill="${FG}"/>` +
+   839→             `<circle cx="${innerCx.toFixed(2)}" cy="${innerCy.toFixed(2)}" r="${(innerR * 0.95).toFixed(2)}" fill="${FG}"/>`;
+   840→    case 'rounded-square':
+   841→      return `<path fill-rule="evenodd" d="${rectRing(px, py, fullSize, moduleSize, moduleSize * 0.4)}" fill="${FG}"/>` +
+   842→             `<rect x="${innerX.toFixed(2)}" y="${innerY.toFixed(2)}" width="${innerSize.toFixed(2)}" height="${innerSize.toFixed(2)}" rx="${(moduleSize * 0.3).toFixed(2)}" fill="${FG}"/>`;
+   843→    case 'star-star': {
+   844→      const outerStar = starPoints(cx, cy, outerR, gapR, 6);
+   845→      const innerStar = starPoints(cx, cy, gapR, innerR * 0.7, 6);
+   846→      return `<path fill-rule="evenodd" d="M${outerStar.split(' ').map(p => `L${p}`).join(' ').substring(1)} z M${innerStar.split(' ').map(p => `L${p}`).join(' ').substring(1)} z" fill="${FG}"/>` +
+   847→             `<polygon points="${starPoints(innerCx, innerCy, innerR, innerR * 0.45, 5)}" fill="${FG}"/>`;
+   848→    }
+   849→    case 'dots-square': {
+   850→      // Dense ring of dots on the 7×7 perimeter (24 dots — 8 per side, no shared corners)
+   851→      const parts: string[] = [];
+   852→      const dotR = moduleSize * 0.5;
+   853→      const drawDot = (mx: number, my: number) =>
+   854→        `<circle cx="${(px + (mx + 0.5) * moduleSize).toFixed(2)}" cy="${(py + (my + 0.5) * moduleSize).toFixed(2)}" r="${dotR.toFixed(2)}" fill="${FG}"/>`;
+   855→      for (let i = 0; i < 7; i++) { parts.push(drawDot(i, 0)); parts.push(drawDot(i, 6)); }
+   856→      for (let i = 1; i < 6; i++) { parts.push(drawDot(0, i)); parts.push(drawDot(6, i)); }
+   857→      parts.push(innerSquare);
+   858→      return parts.join('');
+   859→    }
+   860→    case 'line-frame':
+   861→      return `<rect x="${(px + moduleSize * 0.15).toFixed(2)}" y="${(py + moduleSize * 0.15).toFixed(2)}" width="${(fullSize - moduleSize * 0.3).toFixed(2)}" height="${(fullSize - moduleSize * 0.3).toFixed(2)}" fill="none" stroke="${FG}" stroke-width="${(moduleSize * 0.35).toFixed(2)}"/>` +
+   862→             `<rect x="${(px + moduleSize * 1.15).toFixed(2)}" y="${(py + moduleSize * 1.15).toFixed(2)}" width="${(fullSize - moduleSize * 2.3).toFixed(2)}" height="${(fullSize - moduleSize * 2.3).toFixed(2)}" fill="none" stroke="${FG}" stroke-width="${(moduleSize * 0.35).toFixed(2)}"/>` +
+   863→             innerSquare;
+   864→    case 'bold-frame':
+   865→      return `<rect x="${(px + moduleSize * 0.3).toFixed(2)}" y="${(py + moduleSize * 0.3).toFixed(2)}" width="${(fullSize - moduleSize * 0.6).toFixed(2)}" height="${(fullSize - moduleSize * 0.6).toFixed(2)}" fill="none" stroke="${FG}" stroke-width="${(moduleSize * 0.6).toFixed(2)}"/>` +
+   866→             innerSquare;
+   867→    case 'double-ring':
+   868→      return `<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${(outerR - moduleSize * 0.3).toFixed(2)}" fill="none" stroke="${FG}" stroke-width="${(moduleSize * 0.6).toFixed(2)}"/>` +
+   869→             `<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${(outerR - moduleSize * 1.8).toFixed(2)}" fill="none" stroke="${FG}" stroke-width="${(moduleSize * 0.6).toFixed(2)}"/>` +
+   870→             `<circle cx="${innerCx.toFixed(2)}" cy="${innerCy.toFixed(2)}" r="${(innerR * 0.85).toFixed(2)}" fill="${FG}"/>`;
+   871→    case 'crosshair':
+   872→      return `<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${(outerR - moduleSize * 0.2).toFixed(2)}" fill="none" stroke="${FG}" stroke-width="${(moduleSize * 0.45).toFixed(2)}"/>` +
+   873→             `<line x1="${px.toFixed(2)}" y1="${cy}" x2="${(px + fullSize).toFixed(2)}" y2="${cy}" stroke="${FG}" stroke-width="${(moduleSize * 0.45).toFixed(2)}"/>` +
+   874→             `<line x1="${cx}" y1="${py.toFixed(2)}" x2="${cx}" y2="${(py + fullSize).toFixed(2)}" stroke="${FG}" stroke-width="${(moduleSize * 0.45).toFixed(2)}"/>` +
+   875→             `<circle cx="${innerCx.toFixed(2)}" cy="${innerCy.toFixed(2)}" r="${(innerR * 0.6).toFixed(2)}" fill="${FG}"/>`;
+   876→    case 'target':
+   877→      return `<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${outerR.toFixed(2)}" fill="none" stroke="${FG}" stroke-width="${(moduleSize * 0.4).toFixed(2)}"/>` +
+   878→             `<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${(outerR - moduleSize * 1.2).toFixed(2)}" fill="none" stroke="${FG}" stroke-width="${(moduleSize * 0.4).toFixed(2)}"/>` +
+   879→             `<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${(outerR - moduleSize * 2.4).toFixed(2)}" fill="none" stroke="${FG}" stroke-width="${(moduleSize * 0.4).toFixed(2)}"/>` +
+   880→             `<circle cx="${innerCx.toFixed(2)}" cy="${innerCy.toFixed(2)}" r="${(innerR * 0.6).toFixed(2)}" fill="${FG}"/>`;
+   881→    case 'petal':
+   882→      return `<path fill-rule="evenodd" d="${flowerPath(cx, cy, outerR, 6)} ${flowerPath(cx, cy, (fullSize - 2 * moduleSize) / 2 * 0.98, 6)}" fill="${FG}"/>` +
+   883→             `<path d="${flowerPath(innerCx, innerCy, innerR, 5)}" fill="${FG}"/>`;
+   884→    case 'blob':
+   885→      return `<path fill-rule="evenodd" d="${blobPath(cx, cy, outerR)} ${blobPath(cx, cy, gapR)}" fill="${FG}"/>` +
+   886→             `<path d="${blobPath(innerCx, innerCy, innerR * 0.9)}" fill="${FG}"/>`;
+   887→    case 'pixel-frame': {
+   888→      // Pixel-art-style frame: small squares around the border
+   889→      const parts: string[] = [];
+   890→      const sq = moduleSize * 0.85;
+   891→      const off = (moduleSize - sq) / 2;
+   892→      // Top and bottom rows
+   893→      for (let i = 0; i < 7; i++) {
+   894→        parts.push(`<rect x="${(px + i * moduleSize + off).toFixed(2)}" y="${(py + off).toFixed(2)}" width="${sq.toFixed(2)}" height="${sq.toFixed(2)}" fill="${FG}"/>`);
+   895→        parts.push(`<rect x="${(px + i * moduleSize + off).toFixed(2)}" y="${(py + fullSize - moduleSize + off).toFixed(2)}" width="${sq.toFixed(2)}" height="${sq.toFixed(2)}" fill="${FG}"/>`);
+   896→      }
+   897→      // Side columns (skip corners already drawn)
+   898→      for (let i = 1; i < 6; i++) {
+   899→        parts.push(`<rect x="${(px + off).toFixed(2)}" y="${(py + i * moduleSize + off).toFixed(2)}" width="${sq.toFixed(2)}" height="${sq.toFixed(2)}" fill="${FG}"/>`);
+   900→        parts.push(`<rect x="${(px + fullSize - moduleSize + off).toFixed(2)}" y="${(py + i * moduleSize + off).toFixed(2)}" width="${sq.toFixed(2)}" height="${sq.toFixed(2)}" fill="${FG}"/>`);
+   901→      }
+   902→      // Inner 3x3
+   903→      for (let i = 0; i < 3; i++) {
+   904→        for (let j = 0; j < 3; j++) {
+   905→          parts.push(`<rect x="${(innerX + i * moduleSize + off).toFixed(2)}" y="${(innerY + j * moduleSize + off).toFixed(2)}" width="${sq.toFixed(2)}" height="${sq.toFixed(2)}" fill="${FG}"/>`);
+   906→        }
+   907→      }
+   908→      return parts.join('');
+   909→    }
+   910→    case 'neon-frame': {
+   911→      // Neon-glow style: outer + glow (approximated with double stroke)
+   912→      return `<rect x="${(px + moduleSize * 0.2).toFixed(2)}" y="${(py + moduleSize * 0.2).toFixed(2)}" width="${(fullSize - moduleSize * 0.4).toFixed(2)}" height="${(fullSize - moduleSize * 0.4).toFixed(2)}" rx="${(moduleSize * 0.5).toFixed(2)}" fill="none" stroke="${FG}" stroke-width="${(moduleSize * 0.3).toFixed(2)}" opacity="0.4"/>` +
+   913→             `<rect x="${(px + moduleSize * 0.3).toFixed(2)}" y="${(py + moduleSize * 0.3).toFixed(2)}" width="${(fullSize - moduleSize * 0.6).toFixed(2)}" height="${(fullSize - moduleSize * 0.6).toFixed(2)}" rx="${(moduleSize * 0.4).toFixed(2)}" fill="none" stroke="${FG}" stroke-width="${(moduleSize * 0.4).toFixed(2)}"/>` +
+   914→             `<circle cx="${innerCx.toFixed(2)}" cy="${innerCy.toFixed(2)}" r="${(innerR * 0.85).toFixed(2)}" fill="${FG}"/>`;
+   915→    }
+   916→    case 'dashed-frame':
+   917→      return `<rect x="${(px + moduleSize * 0.2).toFixed(2)}" y="${(py + moduleSize * 0.2).toFixed(2)}" width="${(fullSize - moduleSize * 0.4).toFixed(2)}" height="${(fullSize - moduleSize * 0.4).toFixed(2)}" rx="${(moduleSize * 0.3).toFixed(2)}" fill="none" stroke="${FG}" stroke-width="${(moduleSize * 0.5).toFixed(2)}" stroke-dasharray="${(moduleSize * 0.6).toFixed(2)} ${(moduleSize * 0.4).toFixed(2)}"/>` +
+   918→             `<rect x="${innerX.toFixed(2)}" y="${innerY.toFixed(2)}" width="${innerSize.toFixed(2)}" height="${innerSize.toFixed(2)}" rx="${(moduleSize * 0.2).toFixed(2)}" fill="none" stroke="${FG}" stroke-width="${(moduleSize * 0.45).toFixed(2)}" stroke-dasharray="${(moduleSize * 0.5).toFixed(2)} ${(moduleSize * 0.35).toFixed(2)}"/>` +
+   919→             `<rect x="${(innerX + moduleSize * 0.5).toFixed(2)}" y="${(innerY + moduleSize * 0.5).toFixed(2)}" width="${(innerSize - moduleSize).toFixed(2)}" height="${(innerSize - moduleSize).toFixed(2)}" fill="${FG}"/>`;
+   920→    case 'arrow-finder': {
+   921→      // Arrow-style eye: triangle pointing inward on each side
+   922→      const parts: string[] = [];
+   923→      // 4 corner triangles pointing to center
+   924→      const _tri = (tx: number, ty: number, dir: 0 | 1 | 2 | 3) => {
+   925→        const sz = moduleSize * 2;
+   926→        if (dir === 0) return `<polygon points="${tx},${ty} ${tx + sz},${ty} ${tx + sz / 2},${ty + sz}" fill="${FG}"/>`;
+   927→        if (dir === 1) return `<polygon points="${tx},${ty} ${tx + sz},${ty + sz / 2} ${tx},${ty + sz}" fill="${FG}"/>`;
+   928→        if (dir === 2) return `<polygon points="${tx},${ty} ${tx + sz},${ty} ${tx + sz / 2},${ty + sz}" fill="${FG}"/>`;
+   929→        return `<polygon points="${tx + sz},${ty} ${tx},${ty + sz / 2} ${tx + sz},${ty + sz}" fill="${FG}"/>`;
+   930→      };
+   931→      parts.push(`<rect x="${px.toFixed(2)}" y="${py.toFixed(2)}" width="${fullSize.toFixed(2)}" height="${moduleSize.toFixed(2)}" fill="${FG}"/>`);
+   932→      parts.push(`<rect x="${px.toFixed(2)}" y="${(py + fullSize - moduleSize).toFixed(2)}" width="${fullSize.toFixed(2)}" height="${moduleSize.toFixed(2)}" fill="${FG}"/>`);
+   933→      parts.push(`<rect x="${px.toFixed(2)}" y="${py.toFixed(2)}" width="${moduleSize.toFixed(2)}" height="${fullSize.toFixed(2)}" fill="${FG}"/>`);
+   934→      parts.push(`<rect x="${(px + fullSize - moduleSize).toFixed(2)}" y="${py.toFixed(2)}" width="${moduleSize.toFixed(2)}" height="${fullSize.toFixed(2)}" fill="${FG}"/>`);
+   935→      parts.push(innerSquare);
+   936→      return parts.join('');
+   937→    }
+   938→    case 'minimal-dots': {
+   939→      // 4 dots at outer 7×7 corners + 4 dots at cardinal midpoints of the ring band + center
+   940→      const dotR = moduleSize * 0.55;
+   941→      const parts: string[] = [];
+   942→      const drawDot = (mx: number, my: number) =>
+   943→        `<circle cx="${(px + (mx + 0.5) * moduleSize).toFixed(2)}" cy="${(py + (my + 0.5) * moduleSize).toFixed(2)}" r="${dotR.toFixed(2)}" fill="${FG}"/>`;
+   944→      const positions: [number, number][] = [
+   945→        [0, 0], [6, 0], [0, 6], [6, 6],
+   946→        [3, 0], [3, 6], [0, 3], [6, 3],
+   947→      ];
+   948→      for (const [mx, my] of positions) parts.push(drawDot(mx, my));
+   949→      parts.push(`<circle cx="${innerCx.toFixed(2)}" cy="${innerCy.toFixed(2)}" r="${(innerR * 0.9).toFixed(2)}" fill="${FG}"/>`);
+   950→      return parts.join('');
+   951→    }
+   952→    case 'diamond-ring':
+   953→      return `<path fill-rule="evenodd" d="M${cx},${py} L${(px + fullSize).toFixed(2)},${cy} L${cx},${(py + fullSize).toFixed(2)} L${px},${cy} z M${cx},${(py + 2 * moduleSize).toFixed(2)} L${(px + fullSize - 2 * moduleSize).toFixed(2)},${cy} L${cx},${(py + fullSize - 2 * moduleSize).toFixed(2)} L${(px + 2 * moduleSize).toFixed(2)},${cy} z" fill="${FG}"/>` +
+   954→             `<circle cx="${innerCx.toFixed(2)}" cy="${innerCy.toFixed(2)}" r="${(innerR * 0.95).toFixed(2)}" fill="${FG}"/>`;
+   955→    case 'hexagon-ring':
+   956→      return `<path fill-rule="evenodd" d="M${hexPoints(cx, cy, outerR).split(' ').map(p => `L${p}`).join(' ').substring(1)} z M${hexPoints(cx, cy, gapR).split(' ').map(p => `L${p}`).join(' ').substring(1)} z" fill="${FG}"/>` +
+   957→             `<circle cx="${innerCx.toFixed(2)}" cy="${innerCy.toFixed(2)}" r="${(innerR * 0.9).toFixed(2)}" fill="${FG}"/>`;
+   958→    // ── NEW: 6 premium eye-frame styles ──
+   959→    case 'gem-eye':
+   960→      return `<path fill-rule="evenodd" d="M${gemPoints(cx, cy, outerR).split(' ').map(p => `L${p}`).join(' ').substring(1)} z M${gemPoints(cx, cy, gapR).split(' ').map(p => `L${p}`).join(' ').substring(1)} z" fill="${FG}"/>` +
+   961→             `<polygon points="${gemPoints(innerCx, innerCy, innerR)}" fill="${FG}"/>`;
+   962→    case 'crystal-eye':
+   963→      return `<path fill-rule="evenodd" d="${hexagramPath(cx, cy, outerR)}" fill="${FG}"/>` +
+   964→             `<circle cx="${innerCx.toFixed(2)}" cy="${innerCy.toFixed(2)}" r="${(innerR * 0.95).toFixed(2)}" fill="${FG}"/>`;
+   965→    case 'orbit-eye': {
+   966→      const parts: string[] = [];
+   967→      // Thin outer ring
+   968→      parts.push(`<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${(outerR - moduleSize * 0.2).toFixed(2)}" fill="none" stroke="${FG}" stroke-width="${(moduleSize * 0.35).toFixed(2)}"/>`);
+   969→      // 3 satellite dots at 120°
+   970→      const satR = moduleSize * 0.55;
+   971→      for (let i = 0; i < 3; i++) {
+   972→        const a = (i * 2 * Math.PI) / 3 - Math.PI / 2;
+   973→        const dx = cx + Math.cos(a) * (outerR - moduleSize * 0.2);
+   974→        const dy = cy + Math.sin(a) * (outerR - moduleSize * 0.2);
+   975→        parts.push(`<circle cx="${dx.toFixed(2)}" cy="${dy.toFixed(2)}" r="${satR.toFixed(2)}" fill="${FG}"/>`);
+   976→      }
+   977→      parts.push(`<circle cx="${innerCx.toFixed(2)}" cy="${innerCy.toFixed(2)}" r="${(innerR * 0.85).toFixed(2)}" fill="${FG}"/>`);
+   978→      return parts.join('');
+   979→    }
+   980→    case 'ribbon-eye': {
+   981→      // Rounded rect with ribbon notch cut from top
+   982→      const rx = moduleSize * 0.4;
+   983→      const notchW = moduleSize * 1.2;
+   984→      const notchH = moduleSize * 0.6;
+   985→      const path = `M${px + rx},${py} h${(fullSize / 2 - notchW / 2 - rx)} l${(notchW / 2).toFixed(2)},${notchH.toFixed(2)} l${(notchW / 2).toFixed(2)},${-notchH} h${(fullSize / 2 - notchW / 2 - rx)} a${rx},${rx} 0 0 1 ${rx},${rx} v${(fullSize - 2 * rx).toFixed(2)} a${rx},${rx} 0 0 1 ${-rx},${rx} h${-(fullSize - 2 * rx)} a${rx},${rx} 0 0 1 ${-rx},${-rx} v${-(fullSize - 2 * rx)} a${rx},${rx} 0 0 1 ${rx},${-rx} z`;
+   986→      const innerPath = `M${(px + moduleSize + rx).toFixed(2)},${(py + moduleSize).toFixed(2)} h${(fullSize - 2 * moduleSize - 2 * rx).toFixed(2)} v${(fullSize - 2 * moduleSize).toFixed(2)} h${-(fullSize - 2 * moduleSize - 2 * rx).toFixed(2)} z`;
+   987→      return `<path fill-rule="evenodd" d="${path} ${innerPath}" fill="${FG}"/>` +
+   988→             `<rect x="${innerX.toFixed(2)}" y="${(innerY + moduleSize * 0.1).toFixed(2)}" width="${innerSize.toFixed(2)}" height="${(innerSize - moduleSize * 0.1).toFixed(2)}" rx="${(moduleSize * 0.25).toFixed(2)}" fill="${FG}"/>`;
+   989→    }
+   990→    case 'pill-eye': {
+   991→      const rx = fullSize / 2;
+   992→      const innerRx = (fullSize - 2 * moduleSize) / 2;
+   993→      return `<path fill-rule="evenodd" d="M${(px + rx).toFixed(2)},${py} h${(fullSize - 2 * rx).toFixed(2)} a${rx},${rx} 0 0 1 0,${fullSize} h${-(fullSize - 2 * rx)} a${rx},${rx} 0 0 1 0,${-fullSize} z M${(px + moduleSize + innerRx).toFixed(2)},${(py + moduleSize).toFixed(2)} h${(fullSize - 2 * moduleSize - 2 * innerRx).toFixed(2)} a${innerRx},${innerRx} 0 0 1 0,${(fullSize - 2 * moduleSize).toFixed(2)} h${-(fullSize - 2 * moduleSize - 2 * innerRx).toFixed(2)} a${innerRx},${innerRx} 0 0 1 0,${-(fullSize - 2 * moduleSize).toFixed(2)} z" fill="${FG}"/>` +
+   994→             `<rect x="${innerX.toFixed(2)}" y="${innerY.toFixed(2)}" width="${innerSize.toFixed(2)}" height="${innerSize.toFixed(2)}" rx="${(innerSize / 2).toFixed(2)}" fill="${FG}"/>`;
+   995→    }
+   996→    case 'beveled-eye': {
+   997→      const bevel = moduleSize * 0.9;
+   998→      const bevel2 = moduleSize * 0.5;
+   999→      return `<path fill-rule="evenodd" d="${beveledSquarePath(px, py, fullSize, bevel)} ${beveledSquarePath(px + moduleSize, py + moduleSize, fullSize - 2 * moduleSize, bevel2)}" fill="${FG}"/>` +
+  1000→             `<path d="${beveledSquarePath(innerX, innerY, innerSize, moduleSize * 0.4)}" fill="${FG}"/>`;
+  1001→    }
+  1002→    // ── NEW: 4 screenshot-derived finder styles (Task 6) ──
+  1003→    case 'trapezoid-finder': {
+  1004→      const topInset = fullSize * 0.10;
+  1005→      const botInset = -fullSize * 0.02;
+  1006→      const innerTopInset = fullSize * 0.18;
+  1007→      const innerBotInset = -fullSize * 0.02;
+  1008→      const outerD =
+  1009→        `M${(px + topInset).toFixed(2)},${py} ` +
+  1010→        `L${(px + fullSize - topInset).toFixed(2)},${py} ` +
+  1011→        `L${(px + fullSize - botInset).toFixed(2)},${(py + fullSize).toFixed(2)} ` +
+  1012→        `L${(px + botInset).toFixed(2)},${(py + fullSize).toFixed(2)} Z`;
+  1013→      const innerD =
+  1014→        `M${(px + moduleSize + innerTopInset).toFixed(2)},${(py + moduleSize).toFixed(2)} ` +
+  1015→        `L${(px + fullSize - moduleSize - innerTopInset).toFixed(2)},${(py + moduleSize).toFixed(2)} ` +
+  1016→        `L${(px + fullSize - moduleSize - innerBotInset).toFixed(2)},${(py + fullSize - moduleSize).toFixed(2)} ` +
+  1017→        `L${(px + moduleSize + innerBotInset).toFixed(2)},${(py + fullSize - moduleSize).toFixed(2)} Z`;
+  1018→      return `<path fill-rule="evenodd" d="${outerD} ${innerD}" fill="${FG}"/>${innerSquare}`;
+  1019→    }
+  1020→    case 'bars-vertical': {
+  1021→      const barW = moduleSize * 0.55;
+  1022→      const offset = (moduleSize - barW) / 2;
+  1023→      const parts: string[] = [];
+  1024→      for (let i = 0; i < 7; i++) {
+  1025→        const x = px + i * moduleSize + offset;
+  1026→        parts.push(`<rect x="${x.toFixed(2)}" y="${py}" width="${barW.toFixed(2)}" height="${moduleSize.toFixed(2)}" fill="${FG}"/>`);
+  1027→        parts.push(`<rect x="${x.toFixed(2)}" y="${(py + fullSize - moduleSize).toFixed(2)}" width="${barW.toFixed(2)}" height="${moduleSize.toFixed(2)}" fill="${FG}"/>`);
+  1028→      }
+  1029→      for (let i = 1; i < 6; i++) {
+  1030→        const y = py + i * moduleSize + offset;
+  1031→        parts.push(`<rect x="${px}" y="${y.toFixed(2)}" width="${moduleSize.toFixed(2)}" height="${barW.toFixed(2)}" fill="${FG}"/>`);
+  1032→        parts.push(`<rect x="${(px + fullSize - moduleSize).toFixed(2)}" y="${y.toFixed(2)}" width="${moduleSize.toFixed(2)}" height="${barW.toFixed(2)}" fill="${FG}"/>`);
+  1033→      }
+  1034→      parts.push(innerSquare);
+  1035→      return parts.join('');
+  1036→    }
+  1037→    case 'bars-horizontal': {
+  1038→      const barW = moduleSize * 0.55;
+  1039→      const offset = (moduleSize - barW) / 2;
+  1040→      const parts: string[] = [];
+  1041→      for (let i = 0; i < 7; i++) {
+  1042→        const y = py + i * moduleSize + offset;
+  1043→        parts.push(`<rect x="${px}" y="${y.toFixed(2)}" width="${moduleSize.toFixed(2)}" height="${barW.toFixed(2)}" fill="${FG}"/>`);
+  1044→        parts.push(`<rect x="${(px + fullSize - moduleSize).toFixed(2)}" y="${y.toFixed(2)}" width="${moduleSize.toFixed(2)}" height="${barW.toFixed(2)}" fill="${FG}"/>`);
+  1045→      }
+  1046→      for (let i = 1; i < 6; i++) {
+  1047→        const x = px + i * moduleSize + offset;
+  1048→        parts.push(`<rect x="${x.toFixed(2)}" y="${py}" width="${barW.toFixed(2)}" height="${moduleSize.toFixed(2)}" fill="${FG}"/>`);
+  1049→        parts.push(`<rect x="${x.toFixed(2)}" y="${(py + fullSize - moduleSize).toFixed(2)}" width="${barW.toFixed(2)}" height="${moduleSize.toFixed(2)}" fill="${FG}"/>`);
+  1050→      }
+  1051→      parts.push(innerSquare);
+  1052→      return parts.join('');
+  1053→    }
+  1054→    case 'dotted-square-finder': {
+  1055→      const dotR = moduleSize * 0.22;
+  1056→      const step = moduleSize * 0.5;
+  1057→      const parts: string[] = [];
+  1058→      for (let xi = px + step; xi <= px + fullSize - step + 0.001; xi += step) {
+  1059→        parts.push(`<circle cx="${xi.toFixed(2)}" cy="${(py + moduleSize * 0.5).toFixed(2)}" r="${dotR.toFixed(2)}" fill="${FG}"/>`);
+  1060→        parts.push(`<circle cx="${xi.toFixed(2)}" cy="${(py + fullSize - moduleSize * 0.5).toFixed(2)}" r="${dotR.toFixed(2)}" fill="${FG}"/>`);
+  1061→      }
+  1062→      for (let yi = py + step * 1.5; yi <= py + fullSize - step * 1.5 + 0.001; yi += step) {
+  1063→        parts.push(`<circle cx="${(px + moduleSize * 0.5).toFixed(2)}" cy="${yi.toFixed(2)}" r="${dotR.toFixed(2)}" fill="${FG}"/>`);
+  1064→        parts.push(`<circle cx="${(px + fullSize - moduleSize * 0.5).toFixed(2)}" cy="${yi.toFixed(2)}" r="${dotR.toFixed(2)}" fill="${FG}"/>`);
+  1065→      }
+  1066→      parts.push(innerSquare);
+  1067→      return parts.join('');
+  1068→    }
+  1069→    case 'clover':
+  1070→      return `<path fill-rule="evenodd" d="${flowerPath(cx, cy, outerR, 4)} ${flowerPath(cx, cy, gapR, 4)}" fill="${FG}"/>` +
+  1071→             `<path d="${flowerPath(innerCx, innerCy, innerR, 4)}" fill="${FG}"/>`;
+  1072→    // ── NEW: 8 premium finder styles (Task 8) ──
+  1073→    case 'scallop': {
+  1074→      const petals = 8;
+  1075→      let outerD = '';
+  1076→      for (let i = 0; i < petals; i++) {
+  1077→        const a1 = (i / petals) * Math.PI * 2 - Math.PI / 2;
+  1078→        const a2 = ((i + 1) / petals) * Math.PI * 2 - Math.PI / 2;
+  1079→        const aMid = (a1 + a2) / 2;
+  1080→        const cpR = outerR * 0.78;
+  1081→        if (i === 0) {
+  1082→          outerD += `M${(cx + Math.cos(a1) * cpR).toFixed(2)},${(cy + Math.sin(a1) * cpR).toFixed(2)} `;
+  1083→        }
+  1084→        outerD += `Q${(cx + Math.cos(aMid) * outerR).toFixed(2)},${(cy + Math.sin(aMid) * outerR).toFixed(2)} ${(cx + Math.cos(a2) * cpR).toFixed(2)},${(cy + Math.sin(a2) * cpR).toFixed(2)} `;
+  1085→      }
+  1086→      const innerD = `M${(cx + gapR).toFixed(2)},${cy} A${gapR},${gapR} 0 1 0 ${(cx - gapR).toFixed(2)},${cy} A${gapR},${gapR} 0 1 0 ${(cx + gapR).toFixed(2)},${cy} Z`;
+  1087→      return `<path fill-rule="evenodd" d="${outerD} Z ${innerD}" fill="${FG}"/>` +
+  1088→             `<circle cx="${innerCx.toFixed(2)}" cy="${innerCy.toFixed(2)}" r="${(innerR * 0.85).toFixed(2)}" fill="${FG}"/>`;
+  1089→    }
+  1090→    case 'gear-eye': {
+  1091→      const teeth = 10;
+  1092→      const toothDepth = moduleSize * 0.6;
+  1093→      let d = '';
+  1094→      for (let i = 0; i < teeth; i++) {
+  1095→        const a1 = (i / teeth) * Math.PI * 2 - Math.PI / 2;
+  1096→        const a2 = ((i + 0.15) / teeth) * Math.PI * 2 - Math.PI / 2;
+  1097→        const a3 = ((i + 0.35) / teeth) * Math.PI * 2 - Math.PI / 2;
+  1098→        const a4 = ((i + 0.65) / teeth) * Math.PI * 2 - Math.PI / 2;
+  1099→        const a5 = ((i + 0.85) / teeth) * Math.PI * 2 - Math.PI / 2;
+  1100→        const a6 = ((i + 1) / teeth) * Math.PI * 2 - Math.PI / 2;
+  1101→        if (i === 0) d += `M${(cx + Math.cos(a1) * (outerR - toothDepth * 0.3)).toFixed(2)},${(cy + Math.sin(a1) * (outerR - toothDepth * 0.3)).toFixed(2)} `;
+  1102→        d += `L${(cx + Math.cos(a2) * (outerR + toothDepth)).toFixed(2)},${(cy + Math.sin(a2) * (outerR + toothDepth)).toFixed(2)} `;
+  1103→        d += `L${(cx + Math.cos(a3) * (outerR + toothDepth)).toFixed(2)},${(cy + Math.sin(a3) * (outerR + toothDepth)).toFixed(2)} `;
+  1104→        d += `L${(cx + Math.cos(a4) * (outerR + toothDepth)).toFixed(2)},${(cy + Math.sin(a4) * (outerR + toothDepth)).toFixed(2)} `;
+  1105→        d += `L${(cx + Math.cos(a5) * (outerR + toothDepth)).toFixed(2)},${(cy + Math.sin(a5) * (outerR + toothDepth)).toFixed(2)} `;
+  1106→        d += `L${(cx + Math.cos(a6) * (outerR - toothDepth * 0.3)).toFixed(2)},${(cy + Math.sin(a6) * (outerR - toothDepth * 0.3)).toFixed(2)} `;
+  1107→      }
+  1108→      d += 'Z';
+  1109→      const innerD = `M${(cx + gapR).toFixed(2)},${cy} A${gapR},${gapR} 0 1 0 ${(cx - gapR).toFixed(2)},${cy} A${gapR},${gapR} 0 1 0 ${(cx + gapR).toFixed(2)},${cy} Z`;
+  1110→      return `<path fill-rule="evenodd" d="${d} ${innerD}" fill="${FG}"/>` +
+  1111→             `<circle cx="${innerCx.toFixed(2)}" cy="${innerCy.toFixed(2)}" r="${(innerR * 0.85).toFixed(2)}" fill="${FG}"/>`;
+  1112→    }
+  1113→    case 'starburst-ring': {
+  1114→      const points = 8;
+  1115→      let outerD = '';
+  1116→      let innerD = '';
+  1117→      for (let i = 0; i < points * 2; i++) {
+  1118→        const r1 = i % 2 === 0 ? outerR : outerR * 0.6;
+  1119→        const r2 = i % 2 === 0 ? gapR : gapR * 0.6;
+  1120→        const angle = (i * Math.PI) / points - Math.PI / 2;
+  1121→        outerD += (i === 0 ? 'M' : 'L') + `${(cx + Math.cos(angle) * r1).toFixed(2)},${(cy + Math.sin(angle) * r1).toFixed(2)} `;
+  1122→        innerD += (i === 0 ? 'M' : 'L') + `${(cx + Math.cos(angle) * r2).toFixed(2)},${(cy + Math.sin(angle) * r2).toFixed(2)} `;
+  1123→      }
+  1124→      return `<path fill-rule="evenodd" d="${outerD} Z ${innerD} Z" fill="${FG}"/>` +
+  1125→             `<circle cx="${innerCx.toFixed(2)}" cy="${innerCy.toFixed(2)}" r="${(innerR * 0.85).toFixed(2)}" fill="${FG}"/>`;
+  1126→    }
+  1127→    case 'dot-matrix': {
+  1128→      const dotR = moduleSize * 0.22;
+  1129→      const spacing = moduleSize * 0.38;
+  1130→      const parts: string[] = [];
+  1131→      // Top row
+  1132→      for (let xi = px + dotR; xi <= px + fullSize - dotR; xi += spacing) {
+  1133→        parts.push(`<circle cx="${xi.toFixed(2)}" cy="${(py + moduleSize * 0.5).toFixed(2)}" r="${dotR.toFixed(2)}" fill="${FG}"/>`);
+  1134→      }
+  1135→      // Bottom row
+  1136→      for (let xi = px + dotR; xi <= px + fullSize - dotR; xi += spacing) {
+  1137→        parts.push(`<circle cx="${xi.toFixed(2)}" cy="${(py + fullSize - moduleSize * 0.5).toFixed(2)}" r="${dotR.toFixed(2)}" fill="${FG}"/>`);
+  1138→      }
+  1139→      // Left column
+  1140→      for (let yi = py + moduleSize * 0.5 + spacing; yi <= py + fullSize - moduleSize * 0.5 - spacing * 0.5; yi += spacing) {
+  1141→        parts.push(`<circle cx="${(px + moduleSize * 0.5).toFixed(2)}" cy="${yi.toFixed(2)}" r="${dotR.toFixed(2)}" fill="${FG}"/>`);
+  1142→      }
+  1143→      // Right column
+  1144→      for (let yi = py + moduleSize * 0.5 + spacing; yi <= py + fullSize - moduleSize * 0.5 - spacing * 0.5; yi += spacing) {
+  1145→        parts.push(`<circle cx="${(px + fullSize - moduleSize * 0.5).toFixed(2)}" cy="${yi.toFixed(2)}" r="${dotR.toFixed(2)}" fill="${FG}"/>`);
+  1146→      }
+  1147→      // Corner dots (larger)
+  1148→      const cornerR = dotR * 1.3;
+  1149→      for (const cy of [py + moduleSize * 0.5, py + fullSize - moduleSize * 0.5]) {
+  1150→        for (const cx of [px + moduleSize * 0.5, px + fullSize - moduleSize * 0.5]) {
+  1151→          parts.push(`<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${cornerR.toFixed(2)}" fill="${FG}"/>`);
+  1152→        }
+  1153→      }
+  1154→      parts.push(innerSquare);
+  1155→      return parts.join('');
+  1156→    }
+  1157→    case 'chevron-eye': {
+  1158→      const chevronW = moduleSize * 1.8;
+  1159→      const chevronD = moduleSize * 1.2;
+  1160→      const ringD = `M${px},${py} h${fullSize} v${fullSize} h${-fullSize} Z M${(px + moduleSize).toFixed(2)},${(py + moduleSize).toFixed(2)} h${(fullSize - 2 * moduleSize).toFixed(2)} v${(fullSize - 2 * moduleSize).toFixed(2)} h${-(fullSize - 2 * moduleSize).toFixed(2)} Z`;
+  1161→      const chevrons = `<polygon points="${(cx - chevronW).toFixed(2)},${py} ${cx},${(py + chevronD).toFixed(2)} ${(cx + chevronW).toFixed(2)},${py}" fill="${BG}"/>` +
+  1162→        `<polygon points="${(cx - chevronW).toFixed(2)},${(py + fullSize).toFixed(2)} ${cx},${(py + fullSize - chevronD).toFixed(2)} ${(cx + chevronW).toFixed(2)},${(py + fullSize).toFixed(2)}" fill="${BG}"/>` +
+  1163→        `<polygon points="${px},${(cy - chevronW).toFixed(2)} ${(px + chevronD).toFixed(2)},${cy} ${px},${(cy + chevronW).toFixed(2)}" fill="${BG}"/>` +
+  1164→        `<polygon points="${(px + fullSize).toFixed(2)},${(cy - chevronW).toFixed(2)} ${(px + fullSize - chevronD).toFixed(2)},${cy} ${(px + fullSize).toFixed(2)},${(cy + chevronW).toFixed(2)}" fill="${BG}"/>`;
+  1165→      return `<path fill-rule="evenodd" d="${ringD}" fill="${FG}"/>${chevrons}${innerSquare}`;
+  1166→    }
+  1167→    case 'cross-rounded': {
+  1168→      const aw = moduleSize * 2.5;
+  1169→      const cr = moduleSize * 0.6;
+  1170→      const la = cx - aw / 2;
+  1171→      const ra = cx + aw / 2;
+  1172→      const d = `M${(la + cr).toFixed(2)},${py} L${(ra - cr).toFixed(2)},${py} Q${ra},${py} ${ra},${(py + cr).toFixed(2)} ` +
+  1173→        `L${ra},${(cy - aw / 2).toFixed(2)} L${(px + fullSize - cr).toFixed(2)},${(cy - aw / 2).toFixed(2)} Q${(px + fullSize).toFixed(2)},${(cy - aw / 2).toFixed(2)} ${(px + fullSize).toFixed(2)},${(cy - aw / 2 + cr).toFixed(2)} ` +
+  1174→        `L${(px + fullSize).toFixed(2)},${(cy + aw / 2 - cr).toFixed(2)} Q${(px + fullSize).toFixed(2)},${(cy + aw / 2).toFixed(2)} ${(px + fullSize - cr).toFixed(2)},${(cy + aw / 2).toFixed(2)} ` +
+  1175→        `L${ra},${(cy + aw / 2).toFixed(2)} L${ra},${(py + fullSize - cr).toFixed(2)} Q${ra},${(py + fullSize).toFixed(2)} ${(ra - cr).toFixed(2)},${(py + fullSize).toFixed(2)} ` +
+  1176→        `L${(la + cr).toFixed(2)},${(py + fullSize).toFixed(2)} Q${la},${(py + fullSize).toFixed(2)} ${la},${(py + fullSize - cr).toFixed(2)} ` +
+  1177→        `L${la},${(cy + aw / 2).toFixed(2)} L${(px + cr).toFixed(2)},${(cy + aw / 2).toFixed(2)} Q${px},${(cy + aw / 2).toFixed(2)} ${px},${(cy + aw / 2 - cr).toFixed(2)} ` +
+  1178→        `L${px},${(cy - aw / 2 + cr).toFixed(2)} Q${px},${(cy - aw / 2).toFixed(2)} ${(px + cr).toFixed(2)},${(cy - aw / 2).toFixed(2)} ` +
+  1179→        `L${la},${(cy - aw / 2).toFixed(2)} L${la},${(py + cr).toFixed(2)} Q${la},${py} ${(la + cr).toFixed(2)},${py} Z`;
+  1180→      const innerD = `M${(px + moduleSize).toFixed(2)},${(py + moduleSize).toFixed(2)} h${(fullSize - 2 * moduleSize).toFixed(2)} v${(fullSize - 2 * moduleSize).toFixed(2)} h${-(fullSize - 2 * moduleSize).toFixed(2)} Z`;
+  1181→      return `<path fill-rule="evenodd" d="${d} ${innerD}" fill="${FG}"/>${innerSquare}`;
+  1182→    }
+  1183→    case 'morse-frame': {
+  1184→      const longDash = fullSize * 0.22;
+  1185→      const shortDash = fullSize * 0.11;
+  1186→      const gap = fullSize * 0.06;
+  1187→      const pattern: { w: number; fill: boolean }[] = [
+  1188→        { w: longDash, fill: true },
+  1189→        { w: gap, fill: false },
+  1190→        { w: shortDash, fill: true },
+  1191→        { w: gap, fill: false },
+  1192→        { w: longDash, fill: true },
+  1193→        { w: gap, fill: false },
+  1194→        { w: shortDash, fill: true },
+  1195→        { w: gap, fill: false },
+  1196→        { w: longDash, fill: true },
+  1197→      ];
+  1198→      const parts: string[] = [];
+  1199→      let x = px;
+  1200→      for (const seg of pattern) {
+  1201→        if (seg.fill) parts.push(`<rect x="${x.toFixed(2)}" y="${py}" width="${seg.w.toFixed(2)}" height="${moduleSize.toFixed(2)}" fill="${FG}"/>`);
+  1202→        x += seg.w;
+  1203→      }
+  1204→      x = px;
+  1205→      for (const seg of pattern) {
+  1206→        if (seg.fill) parts.push(`<rect x="${x.toFixed(2)}" y="${(py + fullSize - moduleSize).toFixed(2)}" width="${seg.w.toFixed(2)}" height="${moduleSize.toFixed(2)}" fill="${FG}"/>`);
+  1207→        x += seg.w;
+  1208→      }
+  1209→      let y = py;
+  1210→      for (const seg of pattern) {
+  1211→        if (seg.fill) parts.push(`<rect x="${px}" y="${y.toFixed(2)}" width="${moduleSize.toFixed(2)}" height="${seg.w.toFixed(2)}" fill="${FG}"/>`);
+  1212→        y += seg.w;
+  1213→      }
+  1214→      y = py;
+  1215→      for (const seg of pattern) {
+  1216→        if (seg.fill) parts.push(`<rect x="${(px + fullSize - moduleSize).toFixed(2)}" y="${y.toFixed(2)}" width="${moduleSize.toFixed(2)}" height="${seg.w.toFixed(2)}" fill="${FG}"/>`);
+  1217→        y += seg.w;
+  1218→      }
+  1219→      parts.push(innerSquare);
+  1220→      return parts.join('');
+  1221→    }
+  1222→    default:
+  1223→      return `<path fill-rule="evenodd" d="${rectRing(px, py, fullSize, moduleSize)}" fill="${FG}"/>${innerSquare}`;
+  1224→  }
+  1225→}
+  1226→
+  1227→/**
+  1228→ * Generate a clean SVG preview for a FinderStyle — the actual eye frame shape.
+  1229→ */
+  1230→export function finderPreviewSvg(style: FinderStyle): string {
+  1231→  return `${SVG_OPEN}<rect x="0" y="0" width="${SIZE}" height="${SIZE}" fill="${BG}"/>${finderContent(style)}${SVG_CLOSE}`;
+  1232→}
+  1233→
+  1234→// ═══════════════════════════════════════════════════════════════════════════════
+  1235→// FINDER INNER EYE PREVIEWS — render the actual inner eye shape
+  1236→// ═══════════════════════════════════════════════════════════════════════════════
+  1237→
+  1238→function finderInnerContent(style: FinderInnerStyle): string {
+  1239→  // Inner eye is 3x3 modules; draw it as a single shape filling most of the preview.
+  1240→  const margin = M + 4;
+  1241→  const size = SIZE - 2 * margin;
+  1242→  const x = margin;
+  1243→  const y = margin;
+  1244→  const cx = x + size / 2;
+  1245→  const cy = y + size / 2;
+  1246→  const r = size / 2;
+  1247→
+  1248→  switch (style) {
+  1249→    case 'square':
+  1250→      return `<rect x="${x}" y="${y}" width="${size}" height="${size}" fill="${FG}"/>`;
+  1251→    case 'circle':
+  1252→      return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${FG}"/>`;
+  1253→    case 'diamond':
+  1254→      return `<polygon points="${cx},${y} ${x + size},${cy} ${cx},${y + size} ${x},${cy}" fill="${FG}"/>`;
+  1255→    case 'rounded':
+  1256→      return `<rect x="${x}" y="${y}" width="${size}" height="${size}" rx="${(size * 0.25).toFixed(2)}" fill="${FG}"/>`;
+  1257→    case 'dot':
+  1258→      return `<circle cx="${cx}" cy="${cy}" r="${(r * 0.65).toFixed(2)}" fill="${FG}"/>`;
+  1259→    case 'cross':
+  1260→      return `<path d="${crossPath(x, y, size, size * 0.35)}" fill="${FG}"/>`;
+  1261→    case 'star':
+  1262→      return `<polygon points="${starPoints(cx, cy, r, r * 0.45, 5)}" fill="${FG}"/>`;
+  1263→    case 'heart':
+  1264→      return `<path d="${heartPath(cx, cy + r * 0.05, r * 0.95)}" fill="${FG}"/>`;
+  1265→    case 'hexagon':
+  1266→      return `<polygon points="${hexPoints(cx, cy, r)}" fill="${FG}"/>`;
+  1267→    case 'triangle':
+  1268→      return `<polygon points="${cx},${y} ${x + size},${y + size} ${x},${y + size}" fill="${FG}"/>`;
+  1269→    case 'leaf':
+  1270→      return `<path d="${leafPath(cx, cy, r)}" fill="${FG}"/>`;
+  1271→    case 'star-4':
+  1272→      return `<polygon points="${starPoints(cx, cy, r, r * 0.4, 4)}" fill="${FG}"/>`;
+  1273→    case 'star-6':
+  1274→      return `<polygon points="${starPoints(cx, cy, r, r * 0.5, 6)}" fill="${FG}"/>`;
+  1275→    case 'squircle':
+  1276→      return `<polygon points="${squirclePoints(cx, cy, r)}" fill="${FG}"/>`;
+  1277→    case 'capsule':
+  1278→      return `<rect x="${x}" y="${y}" width="${size}" height="${size}" rx="${(size / 2).toFixed(2)}" fill="${FG}"/>`;
+  1279→    case 'arrow':
+  1280→      return `<polygon points="${cx},${y} ${x + size},${(cy + size * 0.3).toFixed(2)} ${cx},${y + size} ${x},${(cy + size * 0.3).toFixed(2)}" fill="${FG}"/>`;
+  1281→    case 'shield':
+  1282→      return `<path d="${shieldPath(x, y, size)}" fill="${FG}"/>`;
+  1283→    case 'octagon':
+  1284→      return `<polygon points="${octPoints(cx, cy, r)}" fill="${FG}"/>`;
+  1285→    case 'pentagon':
+  1286→      return `<polygon points="${pentPoints(cx, cy, r)}" fill="${FG}"/>`;
+  1287→    case 'crescent':
+  1288→      return `<path d="${crescentPath(cx, cy, r)}" fill="${FG}"/>`;
+  1289→    case 'trapezoid': {
+  1290→      const insetTop = size * 0.22;
+  1291→      const insetBottom = 0;
+  1292→      return `<polygon points="${x + insetTop},${y} ${x + size - insetTop},${y} ${x + size - insetBottom},${y + size} ${x + insetBottom},${y + size}" fill="${FG}"/>`;
+  1293→    }
+  1294→    case 'hollow-square': {
+  1295→      const inset = size * 0.28;
+  1296→      return `<path fill-rule="evenodd" d="M${x},${y} h${size} v${size} h${-size} z M${x + inset},${y + inset} h${size - 2 * inset} v${size - 2 * inset} h${-(size - 2 * inset)} z" fill="${FG}"/>`;
+  1297→    }
+  1298→    case 'hollow-circle':
+  1299→      // Ring / annulus (evenodd with two circles — matches Canvas/SVG renderer)
+  1300→      return `<path fill-rule="evenodd" d="M${cx + r},${cy} A${r},${r} 0 1 1 ${cx - r},${cy} A${r},${r} 0 1 1 ${cx + r},${cy} Z M${cx + r * 0.55},${cy} A${r * 0.55},${r * 0.55} 0 1 0 ${cx - r * 0.55},${cy} A${r * 0.55},${r * 0.55} 0 1 0 ${cx + r * 0.55},${cy} Z" fill="${FG}"/>`;
+  1301→    case 'starburst': {
+  1302→      // 8-ray spiky sunburst
+  1303→      const rays = 8;
+  1304→      const innerDiscR = r * 0.42;
+  1305→      const rayHalfAngle = Math.PI / rays * 0.55;
+  1306→      let d = '';
+  1307→      for (let i = 0; i < rays; i++) {
+  1308→        const a = (i / rays) * Math.PI * 2;
+  1309→        const a1 = a - rayHalfAngle;
+  1310→        const a2 = a + rayHalfAngle;
+  1311→        if (i === 0) {
+  1312→          d += `M${(cx + Math.cos(a1) * innerDiscR).toFixed(2)},${(cy + Math.sin(a1) * innerDiscR).toFixed(2)} `;
+  1313→        }
+  1314→        d += `L${(cx + Math.cos(a) * r).toFixed(2)},${(cy + Math.sin(a) * r).toFixed(2)} `;
+  1315→        d += `L${(cx + Math.cos(a2) * innerDiscR).toFixed(2)},${(cy + Math.sin(a2) * innerDiscR).toFixed(2)} `;
+  1316→        const nextA = ((i + 1) / rays) * Math.PI * 2;
+  1317→        const nextA1 = nextA - rayHalfAngle;
+  1318→        d += `L${(cx + Math.cos(nextA1) * innerDiscR).toFixed(2)},${(cy + Math.sin(nextA1) * innerDiscR).toFixed(2)} `;
+  1319→      }
+  1320→      d += 'Z';
+  1321→      return `<path d="${d}" fill="${FG}"/>`;
+  1322→    }
+  1323→    // ── NEW: 4 premium inner-eye styles ──
+  1324→    case 'gem':
+  1325→      return `<polygon points="${gemPoints(cx, cy, r)}" fill="${FG}"/>`;
+  1326→    case 'orbit': {
+  1327→      // Central dot + 3 satellite dots at 120°
+  1328→      const parts: string[] = [];
+  1329→      const centerR = r * 0.35;
+  1330→      const satR = r * 0.25;
+  1331→      parts.push(`<circle cx="${cx}" cy="${cy}" r="${centerR}" fill="${FG}"/>`);
+  1332→      for (let i = 0; i < 3; i++) {
+  1333→        const a = (i * 2 * Math.PI) / 3 - Math.PI / 2;
+  1334→        const dx = cx + Math.cos(a) * r * 0.75;
+  1335→        const dy = cy + Math.sin(a) * r * 0.75;
+  1336→        parts.push(`<circle cx="${dx.toFixed(2)}" cy="${dy.toFixed(2)}" r="${satR.toFixed(2)}" fill="${FG}"/>`);
+  1337→      }
+  1338→      return parts.join('');
+  1339→    }
+  1340→    case 'flower-4':
+  1341→      return `<path d="${flowerPath(cx, cy, r, 4)}" fill="${FG}"/>`;
+  1342→    case 'ring-solid': {
+  1343→      // Solid disc with bg-cutout (annulus)
+  1344→      const innerCut = r * 0.45;
+  1345→      return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${FG}"/>` +
+  1346→             `<circle cx="${cx}" cy="${cy}" r="${innerCut}" fill="${BG}"/>`;
+  1347→    }
+  1348→    // ── NEW: 2 screenshot-derived inner-eye styles (Task 6) ──
+  1349→    case 'hollow-rounded': {
+  1350→      // Rounded square outline (ring)
+  1351→      const inset = size * 0.22;
+  1352→      const rOuter = size * 0.25;
+  1353→      const rInner = size * 0.14;
+  1354→      return `<rect x="${x}" y="${y}" width="${size}" height="${size}" rx="${rOuter.toFixed(2)}" fill="${FG}"/>` +
+  1355→             `<rect x="${(x + inset).toFixed(2)}" y="${(y + inset).toFixed(2)}" width="${(size - 2 * inset).toFixed(2)}" height="${(size - 2 * inset).toFixed(2)}" rx="${rInner.toFixed(2)}" fill="${BG}"/>`;
+  1356→    }
+  1357→    case 'dotted-border': {
+  1358→      // Square outlined with dots (no fill)
+  1359→      const dotR = size * 0.085;
+  1360→      const perSide = 6;
+  1361→      const step = size / (perSide - 1);
+  1362→      const parts: string[] = [];
+  1363→      for (let i = 0; i < perSide; i++) {
+  1364→        const dx = x + i * step;
+  1365→        parts.push(`<circle cx="${dx.toFixed(2)}" cy="${y}" r="${dotR.toFixed(2)}" fill="${FG}"/>`);
+  1366→        parts.push(`<circle cx="${dx.toFixed(2)}" cy="${(y + size).toFixed(2)}" r="${dotR.toFixed(2)}" fill="${FG}"/>`);
+  1367→      }
+  1368→      for (let i = 1; i < perSide - 1; i++) {
+  1369→        const dy = y + i * step;
+  1370→        parts.push(`<circle cx="${x}" cy="${dy.toFixed(2)}" r="${dotR.toFixed(2)}" fill="${FG}"/>`);
+  1371→        parts.push(`<circle cx="${(x + size).toFixed(2)}" cy="${dy.toFixed(2)}" r="${dotR.toFixed(2)}" fill="${FG}"/>`);
+  1372→      }
+  1373→      return parts.join('');
+  1374→    }
+  1375→    case 'clover':
+  1376→      return `<path d="${flowerPath(cx, cy, r, 4)}" fill="${FG}"/>`;
+  1377→    default:
+  1378→      return `<rect x="${x}" y="${y}" width="${size}" height="${size}" fill="${FG}"/>`;
+  1379→  }
+  1380→}
+  1381→
+  1382→/**
+  1383→ * Generate a clean SVG preview for a FinderInnerStyle — the actual inner eye shape.
+  1384→ */
+  1385→export function finderInnerPreviewSvg(style: FinderInnerStyle): string {
+  1386→  return `${SVG_OPEN}<rect x="0" y="0" width="${SIZE}" height="${SIZE}" fill="${BG}"/>${finderInnerContent(style)}${SVG_CLOSE}`;
+  1387→}
+  1388→

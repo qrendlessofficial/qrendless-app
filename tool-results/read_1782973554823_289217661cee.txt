@@ -1,0 +1,564 @@
+     1→- banner
+     2→  - button "QRForgePRO Free QR Code Toolkit" [ref=e2]
+     3→    - StaticText "QRForge"
+     4→    - StaticText "PRO"
+     5→    - StaticText "Free QR Code Toolkit"
+     6→  - navigation "Tool navigation" [ref=e3]
+     7→    - button "QR Generator" [ref=e9]
+     8→      - StaticText "QR Generator"
+     9→    - button "Customize" [ref=e10]
+    10→      - StaticText "Customize"
+    11→    - button "Bulk QR" [ref=e11]
+    12→      - StaticText "Bulk QR"
+    13→    - button "Tools" [expanded=false, ref=e12]
+    14→      - StaticText "Tools"
+    15→  - button "My Designs" [ref=e4]
+    16→  - button "History" [ref=e5]
+    17→  - button "Share" [ref=e6]
+    18→  - button "Toggle theme" [expanded=false, ref=e7]
+    19→    - StaticText "Toggle theme"
+    20→- generic
+    21→  - heading "QR Code Enhancer" [level=2, ref=e13]
+    22→- paragraph
+    23→  - StaticText "Transform blurry, low-res, or damaged QR codes into flawless, high-resolution prints."
+    24→- StaticText "100% Secure"
+    25→- StaticText "Instant"
+    26→- StaticText "Up to 4K"
+    27→- StaticText "500 Batch"
+    28→- button "Upload JSON" [ref=e8]
+    29→- paragraph
+    30→  - StaticText "How it works: We extract the hidden data from your QR and regenerate it perfectly. "
+    31→  - strong
+    32→    - StaticText "Logos, colors, and frames are automatically removed"
+    33→  - StaticText " to guarantee 100% instant scanning on all devices."
+    34→- button "Upload QR code images" [ref=e107]
+    35→  - generic
+    36→    - generic
+    37→      - image
+    38→    - paragraph
+    39→      - StaticText "Drop QR image here, or browse"
+    40→    - StaticText "or paste"
+    41→    - StaticText "Ctrl"
+    42→    - StaticText "/"
+    43→    - StaticText "\\u2318"
+    44→    - StaticText "+"
+    45→    - StaticText "V"
+    46→    - paragraph
+    47→      - StaticText "Screenshots, photos & QR images"
+    48→- StaticText "BEFORE"
+    49→- StaticText "Low Resolution"
+    50→- StaticText "AFTER"
+    51→- StaticText "4K Enhanced"
+    52→- StaticText "How It Works"
+    53→- heading "Enhance Any QR Code in 4 Simple Steps" [level=2, ref=e14]
+    54→- paragraph
+    55→  - StaticText "From uploading a blurry image to downloading a crisp 4K QR code — the entire process takes under 3 seconds."
+    56→- generic
+    57→  - StaticText "01"
+    58→  - heading "Upload QR Code Image" [level=3, ref=e108]
+    59→  - paragraph
+    60→    - StaticText "Drag and drop, paste from clipboard, or browse to select any QR code image. Screenshots, photos, and downloaded images all work."
+    61→  - list
+    62→    - listitem [level=1]
+    63→      - StaticText "Drag & drop images"
+    64→    - listitem [level=1]
+    65→      - StaticText "Paste from clipboard (Ctrl+V)"
+    66→    - listitem [level=1]
+    67→      - StaticText "File browser select"
+    68→    - listitem [level=1]
+    69→      - StaticText "PNG, JPG, WebP, BMP, GIF supported"
+    70→- generic
+    71→  - StaticText "02"
+    72→  - heading "Auto Decode & Enhance" [level=3, ref=e109]
+    73→  - paragraph
+    74→    - StaticText "The QR data is decoded instantly, then a new crisp QR code is generated at your chosen resolution. Logos and frames are removed. B&W contrast forcing cleans all artifacts."
+    75→  - list
+    76→    - listitem [level=1]
+    77→      - StaticText "Instant QR data decoding"
+    78→    - listitem [level=1]
+    79→      - StaticText "Regenerate at up to 4K resolution"
+    80→    - listitem [level=1]
+    81→      - StaticText "Logos & frames auto-removed"
+    82→    - listitem [level=1]
+    83→      - StaticText "Black & white contrast forcing"
+    84→    - listitem [level=1]
+    85→      - StaticText "Quiet zone auto-injection"
+    86→- generic
+    87→  - StaticText "03"
+    88→  - heading "Customize Settings" [level=3, ref=e110]
+    89→  - paragraph
+    90→    - StaticText "Adjust size, format, error correction, colors, and enhancement level. Changes apply instantly with live regeneration — no re-upload needed."
+    91→  - list
+    92→    - listitem [level=1]
+    93→      - StaticText "6 size presets up to 4K"
+    94→    - listitem [level=1]
+    95→      - StaticText "7 output formats"
+    96→    - listitem [level=1]
+    97→      - StaticText "Custom colors & margins"
+    98→    - listitem [level=1]
+    99→      - StaticText "4 enhancement types"
+   100→- StaticText "04"
+   101→- heading "Download Enhanced QR" [level=3, ref=e111]
+   102→- paragraph
+   103→  - StaticText "Download your enhanced QR code in your chosen format. PNG for web, SVG for print, PDF for documents — every format is free. Download All for bulk export."
+   104→- list
+   105→  - listitem [level=1]
+   106→    - StaticText "PNG, JPG, WebP raster"
+   107→  - listitem [level=1]
+   108→    - StaticText "SVG, EPS vector formats"
+   109→  - listitem [level=1]
+   110→    - StaticText "PDF print-ready output"
+   111→  - listitem [level=1]
+   112→    - StaticText "Download All as ZIP or multi-page PDF"
+   113→- StaticText "Enhancement Features"
+   114→- heading "Powerful Enhancements That Fix Any QR Code" [level=2, ref=e15]
+   115→- paragraph
+   116→  - StaticText "Every enhancement is applied automatically. No configuration needed — just upload and get a perfect QR code."
+   117→- StaticText "6 Presets"
+   118→- StaticText "4K Max"
+   119→- StaticText "Print Ready"
+   120→- heading "Upscale to 4K Resolution" [level=3, ref=e16]
+   121→- paragraph
+   122→  - StaticText "Regenerate your QR code at up to 3840 pixels (4K Ultra). At 300 DPI, that produces a QR code 325mm wide — large enough for any print material, billboard, or packaging. Six presets from 256px to 3840px cover every use case."
+   123→- list
+   124→  - listitem [level=1]
+   125→    - StaticText "6 size presets: S(256px) to 4K(3840px)"
+   126→  - listitem [level=1]
+   127→    - StaticText "Enhancement multipliers up to 8x"
+   128→  - listitem [level=1]
+   129→    - StaticText "Safe canvas dimension limits for memory"
+   130→  - listitem [level=1]
+   131→    - StaticText "Print size guide: 22mm to 325mm at 300 DPI"
+   132→- StaticText "Artifact Removal"
+   133→- StaticText "Pure B&W"
+   134→- StaticText "Scan Fix"
+   135→- heading "Black & White Contrast Forcing" [level=3, ref=e17]
+   136→- paragraph
+   137→  - StaticText "Every pixel in the enhanced QR code is forced to pure black or pure white. This removes JPEG compression artifacts, anti-aliasing blur, gray sub-pixels, and color variations. The result is a razor-sharp QR code that phone cameras read instantly, even in low light or at a distance."
+   138→- list
+   139→  - listitem [level=1]
+   140→    - StaticText "Removes all JPEG artifacts"
+   141→  - listitem [level=1]
+   142→    - StaticText "Eliminates anti-aliasing and gray pixels"
+   143→  - listitem [level=1]
+   144→    - StaticText "Pure black/white for maximum contrast"
+   145→  - listitem [level=1]
+   146→    - StaticText "Guaranteed reliable phone scanning"
+   147→- StaticText "Auto Detect"
+   148→- StaticText "4-Module Border"
+   149→- StaticText "Spec Compliant"
+   150→- heading "Quiet Zone Auto-Injection" [level=3, ref=e18]
+   151→- paragraph
+   152→  - StaticText "The QR code specification requires a white border (quiet zone) at least 4 modules wide on all sides. Without it, phone cameras cannot detect where the QR code starts. The enhancer automatically checks if a quiet zone exists and adds one if missing — especially helpful for closely cropped QR codes."
+   153→- list
+   154→  - listitem [level=1]
+   155→    - StaticText "Auto-detects missing quiet zone"
+   156→  - listitem [level=1]
+   157→    - StaticText "Adds 4-module white border automatically"
+   158→  - listitem [level=1]
+   159→    - StaticText "Checks all 4 sides of the QR code"
+   160→  - listitem [level=1]
+   161→    - StaticText "Fixes cropped QR codes instantly"
+   162→- StaticText "Auto Clean"
+   163→- StaticText "100% Scan Rate"
+   164→- StaticText "No Surprises"
+   165→- heading "Logos & Frames Auto-Removed" [level=3, ref=e19]
+   166→- paragraph
+   167→  - StaticText "The enhancer extracts only the encoded data and regenerates a clean QR code. Logos, custom colors, decorative frames, and background images are automatically removed. This is intentional — a QR code with a logo or frame may look nice but can fail to scan on many phones. The enhanced version guarantees 100% instant scanning on every device, every time."
+   168→- list
+   169→  - listitem [level=1]
+   170→    - StaticText "Logos in the center are automatically removed"
+   171→  - listitem [level=1]
+   172→    - StaticText "Decorative frames and borders are stripped"
+   173→  - listitem [level=1]
+   174→    - StaticText "Custom background images are replaced with solid white"
+   175→  - listitem [level=1]
+   176→    - StaticText "Guaranteed 100% scan reliability on all devices"
+   177→- StaticText "500 Max"
+   178→- StaticText "Smooth UI"
+   179→- StaticText "One-Click Export"
+   180→- heading "500 QR Codes in One Batch" [level=3, ref=e20]
+   181→- paragraph
+   182→  - StaticText "Upload up to 500 QR code images at once and the enhancer processes them all without crashing your browser. The processing engine uses background Web Workers and smart main thread yielding to keep the user interface smooth at 60fps during batch enhancement. Download all enhanced QR codes in one click as a ZIP or multi-page PDF."
+   183→- list
+   184→  - listitem [level=1]
+   185→    - StaticText "Up to 500 QR codes per batch"
+   186→  - listitem [level=1]
+   187→    - StaticText "Browser stays responsive during processing"
+   188→  - listitem [level=1]
+   189→    - StaticText "Progress overlay with file count and percentage"
+   190→  - listitem [level=1]
+   191→    - StaticText "Download All as ZIP or multi-page PDF"
+   192→- StaticText "Download Formats"
+   193→- heading "7 Download Formats for Every Use Case" [level=2, ref=e21]
+   194→- paragraph
+   195→  - StaticText "From web images to professional print — download your enhanced QR code in the exact format you need. All formats are free."
+   196→- heading "PNG" [level=3, ref=e22]
+   197→- paragraph
+   198→  - StaticText "Standard Raster"
+   199→- paragraph
+   200→  - StaticText "Universal image format for web, email, and digital use. Lossless quality with every pixel sharp."
+   201→- heading "JPG" [level=3, ref=e23]
+   202→- paragraph
+   203→  - StaticText "Social & Email"
+   204→- paragraph
+   205→  - StaticText "Compressed format ideal for sharing on social media, email attachments, and messaging apps."
+   206→- heading "WebP" [level=3, ref=e24]
+   207→- paragraph
+   208→  - StaticText "Modern Web"
+   209→- paragraph
+   210→  - StaticText "Next-gen web format with smaller file sizes. Perfect for websites and web applications."
+   211→- heading "Transparent PNG" [level=3, ref=e25]
+   212→- paragraph
+   213→  - StaticText "No Background"
+   214→- paragraph
+   215→  - StaticText "PNG with transparent background. Place your QR code on any colored surface, poster, or design."
+   216→- heading "SVG" [level=3, ref=e26]
+   217→- paragraph
+   218→  - StaticText "Vector"
+   219→- paragraph
+   220→  - StaticText "Scalable vector format that never pixelates. Ideal for large prints, signs, and any size display."
+   221→- heading "PDF" [level=3, ref=e27]
+   222→- paragraph
+   223→  - StaticText "Print Ready"
+   224→- paragraph
+   225→  - StaticText "Document format ready for professional printing. Embed in reports, flyers, and business cards."
+   226→- heading "EPS" [level=3, ref=e28]
+   227→- paragraph
+   228→  - StaticText "Pro Print"
+   229→- paragraph
+   230→  - StaticText "Professional print format used by designers and print shops. Maximum quality for commercial printing."
+   231→- StaticText "Enhancement Types"
+   232→- heading "4 Enhancement Types for Every QR Code Problem" [level=2, ref=e29]
+   233→- paragraph
+   234→  - StaticText "Choose the right enhancement for your situation, or use 'All' for the best result."
+   235→- heading "Sharpen — Maximum Resolution" [level=3, ref=e30]
+   236→- paragraph
+   237→  - StaticText "Forces pure black and white pixels with a minimum 2048px resolution. Strips all JPEG artifacts, anti-aliasing, and gray sub-pixels. Best for fixing blurry QR codes that fail to scan."
+   238→- StaticText "WHEN TO USE"
+   239→- paragraph
+   240→  - StaticText "QR code looks blurry, has gray edges, or fails to scan"
+   241→- heading "Upscale — Size Boost" [level=3, ref=e31]
+   242→- paragraph
+   243→  - StaticText "Regenerates the QR code at 2x to 8x the base resolution without changing error correction. Produces a larger, sharper QR code ideal for printing on posters, signs, and packaging."
+   244→- StaticText "WHEN TO USE"
+   245→- paragraph
+   246→  - StaticText "QR code is too small for printing or looks pixelated when enlarged"
+   247→- heading "Repair — High Error Correction" [level=3, ref=e32]
+   248→- paragraph
+   249→  - StaticText "Forces the highest error correction level (H = 30% recovery) so the QR code can survive damage, dirt, partial covering, or poor print quality. Best for outdoor and industrial use."
+   250→- StaticText "WHEN TO USE"
+   251→- paragraph
+   252→  - StaticText "QR code will be printed on materials that get damaged or dirty"
+   253→- heading "All — Full Enhancement" [level=3, ref=e33]
+   254→- paragraph
+   255→  - StaticText "Applies all three enhancements at once: sharpening, upscaling, and maximum error correction. The ultimate fix for any QR code problem. Recommended for most situations."
+   256→- StaticText "WHEN TO USE"
+   257→- paragraph
+   258→  - StaticText "You want the best possible QR code quality — this is the default"
+   259→- StaticText "Live Controls"
+   260→- heading "Change Any Setting and See Results Instantly" [level=2, ref=e34]
+   261→- paragraph
+   262→  - StaticText "No need to re-upload your image. Adjust any setting and the enhanced QR code regenerates automatically in real time."
+   263→- heading "Size Presets" [level=3, ref=e35]
+   264→- paragraph
+   265→  - StaticText "6 presets from Small (256px) to 4K Ultra (3840px). Each preset shows the exact print size at 300 DPI."
+   266→- heading "Error Correction" [level=3, ref=e36]
+   267→- paragraph
+   268→  - StaticText "4 levels from L (7% recovery) to H (30% recovery). Higher levels make the QR code more durable against damage."
+   269→- heading "Custom Colors" [level=3, ref=e37]
+   270→- paragraph
+   271→  - StaticText "Set custom foreground and background colors. High contrast between colors ensures reliable scanning."
+   272→- heading "Margin Control" [level=3, ref=e38]
+   273→- paragraph
+   274→  - StaticText "Adjust the quiet zone width (white border) around the QR code. More margin means easier scanning from a distance."
+   275→- StaticText "Compare Mode"
+   276→- heading "See the Difference Side by Side" [level=2, ref=e39]
+   277→- paragraph
+   278→  - StaticText "Toggle Compare mode to see your original blurry QR code next to the enhanced version. The difference is dramatic — gray artifacts disappear, pixels become razor sharp, and the quiet zone border ensures reliable scanning."
+   279→- list
+   280→  - listitem [level=1]
+   281→    - StaticText "Original image on the left, enhanced on the right"
+   282→  - listitem [level=1]
+   283→    - StaticText "One toggle switch to turn compare mode on and off"
+   284→  - listitem [level=1]
+   285→    - StaticText "Zoom in on both images to see pixel-level detail"
+   286→  - listitem [level=1]
+   287→    - StaticText "Works with any enhancement setting and format"
+   288→- paragraph
+   289→  - StaticText "BEFORE"
+   290→- paragraph
+   291→  - StaticText "Blurry, artifacts"
+   292→- paragraph
+   293→  - StaticText "AFTER"
+   294→- paragraph
+   295→  - StaticText "Sharp, 4K, clean"
+   296→- paragraph
+   297→  - StaticText "Side-by-side comparison"
+   298→- StaticText "Security & Privacy"
+   299→- heading "Your QR Code Images Never Leave Your Device" [level=2, ref=e40]
+   300→- paragraph
+   301→  - StaticText "No server uploads. No cloud processing. No data collection. Everything runs locally in your browser."
+   302→- heading "100% Browser-Based" [level=3, ref=e41]
+   303→- paragraph
+   304→  - StaticText "All QR code decoding, enhancement, and generation happens in your browser. No images are uploaded to any server."
+   305→- heading "Zero Data Uploads" [level=3, ref=e42]
+   306→- paragraph
+   307→  - StaticText "Your QR code images and decoded content never leave your device. No server processing, no API calls for enhancement."
+   308→- heading "Works Offline" [level=3, ref=e43]
+   309→- paragraph
+   310→  - StaticText "Once the page loads, the enhancer works without an internet connection. QR generation and enhancement are fully local."
+   311→- heading "Web Worker Processing" [level=3, ref=e44]
+   312→- paragraph
+   313→  - StaticText "Heavy pixel processing runs in a background Web Worker using OffscreenCanvas, keeping the main thread smooth at 60fps."
+   314→- StaticText "Use Cases"
+   315→- heading "QR Code Enhancement for Every Industry" [level=2, ref=e45]
+   316→- paragraph
+   317→  - StaticText "From print shops to factories, see how professionals use QRForge enhancer to fix, upscale, and export QR codes faster."
+   318→- heading "Print & Packaging" [level=3, ref=e46]
+   319→- paragraph
+   320→  - StaticText "Enhance QR codes for product packaging, business cards, flyers, and brochures. Download as SVG or PDF for perfect print quality at any size. 4K resolution produces a 325mm QR code at 300 DPI — large enough for any packaging. Download All exports multiple product QR codes as one multi-page PDF for your print shop."
+   321→- StaticText "SVG"
+   322→- StaticText "PDF"
+   323→- StaticText "4K"
+   324→- StaticText "Print Ready"
+   325→- heading "Digital Marketing" [level=3, ref=e47]
+   326→- paragraph
+   327→  - StaticText "Create high-resolution QR codes for websites, digital ads, email signatures, and social media posts. PNG and WebP formats are optimized for screens and fast loading. Transparent PNG lets you overlay QR codes on any background. Batch export all your campaign QR codes as a ZIP file for quick distribution."
+   328→- StaticText "PNG"
+   329→- StaticText "WebP"
+   330→- StaticText "Social Media"
+   331→- StaticText "Email"
+   332→- heading "Manufacturing & Industrial" [level=3, ref=e48]
+   333→- paragraph
+   334→  - StaticText "Use Repair mode with H error correction (30% recovery) to create QR codes that survive harsh environments — dirt, scratches, chemicals, and UV exposure. Download as SVG or EPS for laser engraving and industrial marking. Quiet zone injection ensures reliable scanning even on rough surfaces."
+   335→- StaticText "Repair Mode"
+   336→- StaticText "H ECC"
+   337→- StaticText "Durable"
+   338→- StaticText "Outdoor"
+   339→- heading "Retail & E-Commerce" [level=3, ref=e49]
+   340→- paragraph
+   341→  - StaticText "Enhance product label QR codes in bulk and download all at once with the Download All button. PNG files are bundled into a ZIP for quick import into product management systems. Multi-page PDF export sends all QR codes to your label printer in one document. Fast batch processing handles hundreds of product codes."
+   342→- StaticText "Batch Download"
+   343→- StaticText "ZIP"
+   344→- StaticText "Product Labels"
+   345→- StaticText "Fast"
+   346→- heading "Education & Events" [level=3, ref=e50]
+   347→- paragraph
+   348→  - StaticText "Bulk enhance QR codes for event tickets, course materials, and attendance sheets. The Download All button exports all enhanced QR codes in one click — as ZIP or multi-page PDF. Free with no limits, perfect for schools and event organizers on a budget. Each QR code scans reliably even from a distance."
+   349→- StaticText "Bulk Enhance"
+   350→- StaticText "Multi-Page PDF"
+   351→- StaticText "Quick"
+   352→- StaticText "Free"
+   353→- heading "Design & Branding" [level=3, ref=e51]
+   354→- paragraph
+   355→  - StaticText "Set custom foreground and background colors to match your brand identity. Download transparent PNG for overlaying on any design. SVG format integrates with Adobe Illustrator and Figma. Save your color settings as a JSON design file and apply the same brand look to every QR code you enhance."
+   356→- StaticText "Custom Colors"
+   357→- StaticText "Transparent PNG"
+   358→- StaticText "SVG"
+   359→- StaticText "Brand Match"
+   360→- StaticText "Problems Solved"
+   361→- heading "Every QR Code Quality Problem — Fixed" [level=2, ref=e52]
+   362→- paragraph
+   363→  - StaticText "Real problems that real people have with QR codes, and exactly how the enhancer solves each one."
+   364→- heading "Problem" [level=4, ref=e53]
+   365→- paragraph
+   366→  - StaticText "QR code is blurry and phones cannot scan it"
+   367→- heading "Solution" [level=4, ref=e54]
+   368→- paragraph
+   369→  - StaticText "Black and white contrast forcing strips all gray pixels and artifacts, producing a razor-sharp QR code that scans instantly on any phone camera."
+   370→- heading "Problem" [level=4, ref=e55]
+   371→- paragraph
+   372→  - StaticText "QR code is too small for printing"
+   373→- heading "Solution" [level=4, ref=e56]
+   374→- paragraph
+   375→  - StaticText "Upscale to 4K resolution (3840px) — produces a 325mm QR code at 300 DPI for any print size, from business cards to billboards."
+   376→- heading "Problem" [level=4, ref=e57]
+   377→- paragraph
+   378→  - StaticText "QR code has no white border (quiet zone)"
+   379→- heading "Solution" [level=4, ref=e58]
+   380→- paragraph
+   381→  - StaticText "Auto-detects missing quiet zone and adds the required 4-module white border for reliable scanning on all devices."
+   382→- heading "Problem" [level=4, ref=e59]
+   383→- paragraph
+   384→  - StaticText "QR code gets damaged or dirty in real use"
+   385→- heading "Solution" [level=4, ref=e60]
+   386→- paragraph
+   387→  - StaticText "Repair mode forces highest error correction (H = 30% recovery) so the code survives damage, dirt, and partial covering."
+   388→- heading "Problem" [level=4, ref=e61]
+   389→- paragraph
+   390→  - StaticText "QR code has JPEG compression artifacts"
+   391→- heading "Solution" [level=4, ref=e62]
+   392→- paragraph
+   393→  - StaticText "Contrast forcing converts every pixel to pure black or white, removing all compression artifacts and anti-aliasing blur."
+   394→- heading "Problem" [level=4, ref=e63]
+   395→- paragraph
+   396→  - StaticText "Need QR code in SVG or PDF for print"
+   397→- heading "Solution" [level=4, ref=e64]
+   398→- paragraph
+   399→  - StaticText "7 download formats including SVG, PDF, and EPS for professional print production with infinite scaling quality."
+   400→- heading "Problem" [level=4, ref=e65]
+   401→- paragraph
+   402→  - StaticText "QR code was cropped too closely"
+   403→- heading "Solution" [level=4, ref=e66]
+   404→- paragraph
+   405→  - StaticText "Quiet zone injection adds the mandatory white border that scanning apps need to detect the code — automatic, no manual adjustment."
+   406→- heading "Problem" [level=4, ref=e67]
+   407→- paragraph
+   408→  - StaticText "Need to match brand colors"
+   409→- heading "Solution" [level=4, ref=e68]
+   410→- paragraph
+   411→  - StaticText "Custom foreground and background colors with transparent PNG support for any design overlay or brand requirement."
+   412→- heading "Problem" [level=4, ref=e69]
+   413→- paragraph
+   414→  - StaticText "Need to download all enhanced QR codes at once"
+   415→- heading "Solution" [level=4, ref=e70]
+   416→- paragraph
+   417→  - StaticText "Download All button exports all enhanced QR codes in one click — raster formats (PNG, JPG, WebP) as ZIP, SVG/EPS as ZIP, or all as a multi-page PDF."
+   418→- heading "Problem" [level=4, ref=e71]
+   419→- paragraph
+   420→  - StaticText "Downloading QR codes one by one takes too long"
+   421→- heading "Solution" [level=4, ref=e72]
+   422→- paragraph
+   423→  - StaticText "Batch export with Download All bundles all enhanced QR codes into a single ZIP or multi-page PDF. No more clicking download on each file individually."
+   424→- heading "Problem" [level=4, ref=e73]
+   425→- paragraph
+   426→  - StaticText "My QR code has a logo and now it will not scan"
+   427→- heading "Solution" [level=4, ref=e74]
+   428→- paragraph
+   429→  - StaticText "The enhancer automatically removes logos, frames, and decorations from the center of your QR code. This guarantees 100% scanning reliability on all devices. Your encoded data (URL, text, etc.) stays exactly the same."
+   430→- heading "Problem" [level=4, ref=e75]
+   431→- paragraph
+   432→  - StaticText "Need to enhance hundreds of QR codes at once"
+   433→- heading "Solution" [level=4, ref=e76]
+   434→- paragraph
+   435→  - StaticText "Upload up to 500 QR codes in one batch. The browser stays smooth during processing using background Web Workers. Download All exports them as one ZIP or multi-page PDF when done."
+   436→- StaticText "100% Free"
+   437→- heading "Every Feature Is Free — No Exceptions" [level=2, ref=e77]
+   438→- paragraph
+   439→  - StaticText "No premium tiers, no subscriptions, no credit card, no sign-up, no watermarks, no resolution limits, no usage caps."
+   440→- StaticText "QR code quality enhancement — upload and enhance instantly"
+   441→- StaticText "Upscale to 4K (3840px) resolution — 6 size presets"
+   442→- StaticText "Black and white contrast forcing — removes JPEG artifacts"
+   443→- StaticText "Quiet zone auto-detection and injection"
+   444→- StaticText "Logos and frames auto-removed for 100% scanning"
+   445→- StaticText "7 download formats: PNG, JPG, WebP, Transparent PNG, SVG, PDF, EPS"
+   446→- StaticText "Download All bulk export — ZIP or multi-page PDF"
+   447→- StaticText "Up to 500 QR codes in one batch"
+   448→- StaticText "4 enhancement types: Sharpen, Upscale, Repair, All"
+   449→- StaticText "4 error correction levels: L, M, Q, H"
+   450→- StaticText "Custom foreground and background colors"
+   451→- StaticText "Adjustable margin (quiet zone width)"
+   452→- StaticText "Compare mode: original vs enhanced side by side"
+   453→- StaticText "Live regeneration when settings change"
+   454→- StaticText "Bulk enhancement for multiple QR codes"
+   455→- StaticText "Save and restore enhancement settings as JSON"
+   456→- StaticText "Works offline — 100% browser-based processing"
+   457→- StaticText "Zero data uploads — your images never leave your device"
+   458→- heading "Free Forever Guarantee" [level=3, ref=e78]
+   459→- paragraph
+   460→  - StaticText "This enhancer will never charge you. No premium tiers will ever be added. Every feature you see today — including Download All bulk export, 4K upscaling, and all 7 formats — will remain free tomorrow, next month, and forever."
+   461→- StaticText "No Credit Card"
+   462→- StaticText "No Sign-Up"
+   463→- StaticText "No Watermarks"
+   464→- StaticText "No Limits"
+   465→- StaticText "No Expiry"
+   466→- StaticText "FAQ"
+   467→- heading "Frequently Asked Questions" [level=2, ref=e79]
+   468→- paragraph
+   469→  - StaticText "Everything you need to know about this free QR code enhancer."
+   470→- heading "How to enhance QR code quality?" [level=3, ref=e80]
+   471→  - button "How to enhance QR code quality?" [expanded=false, ref=e112]
+   472→    - StaticText "How to enhance QR code quality?"
+   473→- heading "How to fix blurry QR code?" [level=3, ref=e81]
+   474→  - button "How to fix blurry QR code?" [expanded=false, ref=e113]
+   475→    - StaticText "How to fix blurry QR code?"
+   476→- heading "How to upscale QR code resolution?" [level=3, ref=e82]
+   477→  - button "How to upscale QR code resolution?" [expanded=false, ref=e114]
+   478→    - StaticText "How to upscale QR code resolution?"
+   479→- heading "Can I download QR code as PNG, SVG, or PDF?" [level=3, ref=e83]
+   480→  - button "Can I download QR code as PNG, SVG, or PDF?" [expanded=false, ref=e115]
+   481→    - StaticText "Can I download QR code as PNG, SVG, or PDF?"
+   482→- heading "Is this QR code enhancer free?" [level=3, ref=e84]
+   483→  - button "Is this QR code enhancer free?" [expanded=false, ref=e116]
+   484→    - StaticText "Is this QR code enhancer free?"
+   485→- heading "What is black and white contrast forcing?" [level=3, ref=e85]
+   486→  - button "What is black and white contrast forcing?" [expanded=false, ref=e117]
+   487→    - StaticText "What is black and white contrast forcing?"
+   488→- heading "What is a quiet zone in QR codes?" [level=3, ref=e86]
+   489→  - button "What is a quiet zone in QR codes?" [expanded=false, ref=e118]
+   490→    - StaticText "What is a quiet zone in QR codes?"
+   491→- heading "Does the enhancer work offline?" [level=3, ref=e87]
+   492→  - button "Does the enhancer work offline?" [expanded=false, ref=e119]
+   493→    - StaticText "Does the enhancer work offline?"
+   494→- heading "Can I enhance multiple QR codes at once?" [level=3, ref=e88]
+   495→  - button "Can I enhance multiple QR codes at once?" [expanded=false, ref=e120]
+   496→    - StaticText "Can I enhance multiple QR codes at once?"
+   497→- heading "How to make QR code scan better when printed?" [level=3, ref=e89]
+   498→  - button "How to make QR code scan better when printed?" [expanded=false, ref=e121]
+   499→    - StaticText "How to make QR code scan better when printed?"
+   500→- heading "What image formats can I upload?" [level=3, ref=e90]
+   501→  - button "What image formats can I upload?" [expanded=false, ref=e122]
+   502→    - StaticText "What image formats can I upload?"
+   503→- heading "Can I change QR code colors?" [level=3, ref=e91]
+   504→  - button "Can I change QR code colors?" [expanded=false, ref=e123]
+   505→    - StaticText "Can I change QR code colors?"
+   506→- heading "What is error correction in QR codes?" [level=3, ref=e92]
+   507→  - button "What is error correction in QR codes?" [expanded=false, ref=e124]
+   508→    - StaticText "What is error correction in QR codes?"
+   509→- heading "Does the enhancer change my QR code data?" [level=3, ref=e93]
+   510→  - button "Does the enhancer change my QR code data?" [expanded=false, ref=e125]
+   511→    - StaticText "Does the enhancer change my QR code data?"
+   512→- heading "How to compare original and enhanced QR code?" [level=3, ref=e94]
+   513→  - button "How to compare original and enhanced QR code?" [expanded=false, ref=e126]
+   514→    - StaticText "How to compare original and enhanced QR code?"
+   515→- heading "Can I download all enhanced QR codes at once?" [level=3, ref=e95]
+   516→  - button "Can I download all enhanced QR codes at once?" [expanded=false, ref=e127]
+   517→    - StaticText "Can I download all enhanced QR codes at once?"
+   518→- heading "How to download multiple QR codes as one PDF?" [level=3, ref=e96]
+   519→  - button "How to download multiple QR codes as one PDF?" [expanded=false, ref=e128]
+   520→    - StaticText "How to download multiple QR codes as one PDF?"
+   521→- heading "What is batch export for QR codes?" [level=3, ref=e97]
+   522→  - button "What is batch export for QR codes?" [expanded=false, ref=e129]
+   523→    - StaticText "What is batch export for QR codes?"
+   524→- heading "How to export QR codes as ZIP file?" [level=3, ref=e98]
+   525→  - button "How to export QR codes as ZIP file?" [expanded=false, ref=e130]
+   526→    - StaticText "How to export QR codes as ZIP file?"
+   527→- heading "How to fix cropped QR code?" [level=3, ref=e99]
+   528→  - button "How to fix cropped QR code?" [expanded=false, ref=e131]
+   529→    - StaticText "How to fix cropped QR code?"
+   530→- heading "How to fix QR code that will not scan?" [level=3, ref=e100]
+   531→  - button "How to fix QR code that will not scan?" [expanded=false, ref=e132]
+   532→    - StaticText "How to fix QR code that will not scan?"
+   533→- heading "What is the maximum image size I can upload?" [level=3, ref=e101]
+   534→  - button "What is the maximum image size I can upload?" [expanded=false, ref=e133]
+   535→    - StaticText "What is the maximum image size I can upload?"
+   536→- heading "Why did my QR code logo or colors disappear after enhancing?" [level=3, ref=e102]
+   537→  - button "Why did my QR code logo or colors disappear after enhancing?" [expanded=false, ref=e134]
+   538→    - StaticText "Why did my QR code logo or colors disappear after enhancing?"
+   539→- heading "How many QR codes can I enhance at once?" [level=3, ref=e103]
+   540→  - button "How many QR codes can I enhance at once?" [expanded=false, ref=e135]
+   541→    - StaticText "How many QR codes can I enhance at once?"
+   542→- heading "What is the maximum batch size for QR code enhancement?" [level=3, ref=e104]
+   543→  - button "What is the maximum batch size for QR code enhancement?" [expanded=false, ref=e136]
+   544→    - StaticText "What is the maximum batch size for QR code enhancement?"
+   545→- heading "Will my QR code still work after logos are removed?" [level=3, ref=e105]
+   546→  - button "Will my QR code still work after logos are removed?" [expanded=false, ref=e137]
+   547→    - StaticText "Will my QR code still work after logos are removed?"
+   548→- StaticText "Enhance Now"
+   549→- heading "Ready to Fix Your Blurry QR Code?" [level=2, ref=e106]
+   550→- paragraph
+   551→  - StaticText "Upload any QR code image and get a crisp, high-resolution, scan-ready QR code in seconds. Up to 4K resolution, 7 formats, logos auto-removed, 500 batch, Download All bulk export. All free, forever. No sign-up required."
+   552→- StaticText "Zero Data Uploads"
+   553→- StaticText "Works Offline"
+   554→- StaticText "No Sign-Up Needed"
+   555→- StaticText "7 Download Formats"
+   556→- StaticText "Up to 4K Resolution"
+   557→- StaticText "500 QR Batch"
+   558→- StaticText "100% Browser-Based"
+   559→- paragraph
+   560→  - StaticText "QRForge PRO · 100% Browser-Based Enhancement · No Server Processing · Your Data Never Leaves Your Device"
+   561→- region "Notifications alt+T" [ref=e1]
+   562→- button "Open Next.js Dev Tools" [expanded=false, ref=e138]
+   563→  - image
+   564→- alert
