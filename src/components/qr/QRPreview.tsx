@@ -313,11 +313,6 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
   const rafRef = useRef<number>(0);
   const roCleanupRef = useRef<(() => void) | null>(null);
 
-  // Dynamic constraints based on mobile/desktop
-  // Aligned with the mobile-mapped range (25%–88%) and desktop range (10%–95%)
-  const _percentMin = isMobile ? 25 : 10;
-  const _percentMax = isMobile ? 88 : 95;
-
   const dragStateRef = useRef<{
     active: boolean;
     handle: HandlePosition;

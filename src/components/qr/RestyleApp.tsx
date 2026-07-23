@@ -20,8 +20,6 @@ import {
   type CornerDotStyle,
   type ErrorCorrection,
   type QuickType,
-  type EntryMode,
-  type OriginalStyleMap,
 } from '@/lib/restyle-store';
 import type { RestyleGradientType } from '@/lib/shared-types';
 let _qrCodeStyling: typeof import('qr-code-styling').default | null = null;
@@ -33,7 +31,6 @@ import { UploadJsonButton } from '@/components/shared/UploadJsonButton';
 import {
   ALLOWED_IMAGE_TYPES,
   MAX_FILE_SIZE,
-  MAX_IMAGE_DIMENSION,
 } from '@/lib/scanner-store';
 import {
   Upload,

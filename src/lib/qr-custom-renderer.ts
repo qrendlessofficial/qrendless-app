@@ -1395,7 +1395,6 @@ function drawModule(
 
     case 'zigzag': {
       // Zigzag horizontal line with thick stroke for visibility
-      const _cx = x + moduleSize / 2;
       const cy = y + moduleSize / 2;
       const amplitude = (s + 0.5) * 0.25;
       const segments = 4;
@@ -2385,8 +2384,6 @@ function drawFinderPattern(
 
     case 'dot': {
       // Ring of dots positioned ON the 7×7 perimeter module centers — clean, no inward bleed
-      const _cx = px + fullSize / 2;
-      const _cy = py + fullSize / 2;
       const dotR = moduleSize * 0.5;  // dots span 0..1ms and 6..7ms from px (within ring band)
       ctx.fillStyle = fgStyle;
       // 24 module positions on the 7×7 perimeter (8 per side, no shared corners)
@@ -2423,8 +2420,6 @@ function drawFinderPattern(
     }
 
     case 'cross': {
-      const _cx = px + fullSize / 2;
-      const _cy = py + fullSize / 2;
       const t = moduleSize * 1.0; // Slightly thinner for better proportions
       ctx.fillStyle = fgStyle;
       ctx.beginPath();
@@ -2968,8 +2963,6 @@ function drawFinderPattern(
 
     case 'neon-frame': {
       // Frame with glow effect (draw twice with blur)
-      const _cx = px + fullSize / 2;
-      const _cy = py + fullSize / 2;
       // First pass: glow
       ctx.save();
       ctx.shadowColor = typeof fgStyle === 'string' ? fgStyle : '#00ffff';
@@ -3304,8 +3297,6 @@ function drawFinderPattern(
       // Vertical bars forming a square ring: 4 vertical bars (left, right, top-row, bottom-row)
       // Top and bottom rows are divided into vertical bars too — creates a "barcode frame"
       const barW = moduleSize * 0.55;       // bar width
-      const barGap = moduleSize * 0.45;     // gap between bars
-      const _step = barW + barGap;           // ~1ms per cell
       ctx.fillStyle = fgStyle;
       // Top edge: horizontal row of vertical bars
       for (let i = 0; i < 7; i++) {
@@ -5505,7 +5496,6 @@ function drawLogoBgShape(
       ctx.fill();
       break;
     case 'shield': {
-      const _hw = size / 2;
       ctx.beginPath();
       ctx.moveTo(x + size * 0.15, y);
       ctx.lineTo(x + size * 0.85, y);
@@ -6870,7 +6860,6 @@ function svgDot(
     }
     case 'zigzag': {
       // Horizontal zigzag — +0.5 size, -0.25 offset matches Canvas
-      const _cx = x + moduleSize / 2;
       const cy = y + moduleSize / 2;
       const amp = (s + 0.5) * 0.25;
       const segs = 4;

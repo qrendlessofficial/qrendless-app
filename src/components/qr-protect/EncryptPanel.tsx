@@ -3,7 +3,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { useProtectStore } from '@/lib/qr-protect-store';
 import { encrypt, getMaxPlaintextLength } from '@/lib/qr-crypto';
-import { generatePassword, calculateStrength, type CharsetKey } from '@/lib/password-utils';
+import { generatePassword, calculateStrength } from '@/lib/password-utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';

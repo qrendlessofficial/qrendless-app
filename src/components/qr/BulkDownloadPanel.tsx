@@ -1060,7 +1060,6 @@ export default function BulkDownloadPanel() {
         // ─── 🔴 FIX: ZIP Download Progress Reporting ────────────────────
         const currentProgress = Math.round(((batchStart + BATCH_SIZE) / rowsToZip.length) * 90); // 0-90% for generation
         setDownloadProgress(Math.min(currentProgress, 90));
-        const _generatedCount = Math.min(batchStart + BATCH_SIZE, rowsToZip.length);
 
         // ─── Step 5: Update document title during download ────────────────
         if (typeof document !== 'undefined') {

@@ -27,8 +27,3 @@ export function loadCustomizeFonts(): void {
   };
   document.head.appendChild(link);
 }
-
-/** Check if fonts have been loaded */
-export function areFontsLoaded(): boolean {
-  return fontsLoaded;
-}

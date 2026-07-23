@@ -87,54 +87,7 @@ export function sanitizeSVG(svg: string): string {
     .replace(/(href|xlink:href)\s*=\s*(?:"data:text\/html[^"]*"|'data:text\/html[^']*')/gi, '$1=""');
 }
 
-// ─── HTML Sanitization (DOMPurify wrapper) ──────────────────────────────────────
-
-let purifyInstance: typeof import('dompurify')['default'] | null = null;
-
-/**
- * Get a lazy-loaded DOMPurify instance (client-side only).
- * DOMPurify requires the DOM, so it can only run in the browser.
- */
-async function getPurify() {
-  if (purifyInstance) return purifyInstance;
-  const { default: DOMPurify } = await import('dompurify');
-  purifyInstance = DOMPurify;
-  return purifyInstance;
-}
-
-/**
- * Sanitize HTML content for safe rendering via dangerouslySetInnerHTML.
- * Uses DOMPurify to strip all dangerous elements and attributes while
- * preserving safe prose content (headings, paragraphs, links, images, lists, etc.)
- *
- * @param html - Raw HTML string (e.g., blog article content)
- * @returns Sanitized HTML string safe for DOM insertion
- */
-export async function sanitizeHtml(html: string): Promise<string> {
-  if (typeof window === 'undefined') return html; // SSR: no DOM available
-  const purify = await getPurify();
-  return purify.sanitize(html, {
-    ALLOWED_TAGS: [
-      'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
-      'p', 'br', 'hr', 'blockquote',
-      'ul', 'ol', 'li',
-      'a', 'strong', 'em', 'b', 'i', 'u', 's', 'code', 'pre',
-      'img', 'figure', 'figcaption', 'table', 'thead', 'tbody', 'tr', 'th', 'td',
-      'div', 'span', 'section', 'article', 'header', 'footer', 'main', 'aside',
-      'details', 'summary', 'sup', 'sub', 'mark', 'del', 'ins',
-    ],
-    ALLOWED_ATTR: [
-      'href', 'target', 'rel', 'class', 'id', 'style',
-      'src', 'alt', 'title', 'width', 'height', 'loading',
-      'colspan', 'rowspan', 'scope',
-      'datetime', 'cite',
-    ],
-    // Force rel="noopener noreferrer" on all links
-    ADD_ATTR: ['target'],
-    FORBID_TAGS: ['style', 'link', 'meta', 'base', 'object', 'embed', 'applet', 'iframe'],
-    FORBID_ATTR: ['onerror', 'onload', 'onclick', 'onmouseover', 'onfocus', 'onblur'],
-  });
-}
+// ─── HTML Sanitization ───────────────────────────────────────────────────────
 
 /**
  * Synchronous HTML sanitization for cases where async isn't feasible.

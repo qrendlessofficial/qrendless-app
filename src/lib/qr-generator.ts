@@ -420,16 +420,11 @@ export function makeBackgroundTransparent(
   ctx: CanvasRenderingContext2D,
   width: number,
   height: number,
-  foregroundHex: string = '#000000',
+  _foregroundHex: string = '#000000',
   backgroundHex: string = '#ffffff'
 ): void {
   const imageData = ctx.getImageData(0, 0, width, height);
   const pixels = imageData.data;
-
-  // Parse foreground color for comparison
-  const _fgR = parseInt(foregroundHex.slice(1, 3), 16);
-  const _fgG = parseInt(foregroundHex.slice(3, 5), 16);
-  const _fgB = parseInt(foregroundHex.slice(5, 7), 16);
 
   // Parse the ACTUAL background color (not assuming white)
   const bgR = parseInt(backgroundHex.slice(1, 3), 16);
@@ -634,10 +629,6 @@ export async function downloadPDF(
       ...rendererOpts,
       width: renderWidth,
     });
-
-    // Center the QR code on the page (using clamped size)
-    const _x = (pageWidth - clampedSizeMM) / 2;
-    const _y = (pageHeight - clampedSizeMM) / 2 - 5; // Slightly above center to leave room for footer
 
     // If QR is small (< 50mm), add a 5mm white padding border for clean cut-out
     // This prevents a tiny QR from floating on a vast empty A4 page

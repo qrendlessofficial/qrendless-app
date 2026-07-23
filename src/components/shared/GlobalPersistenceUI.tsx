@@ -98,7 +98,7 @@ export function GlobalPersistenceUI() {
   const [showHistoryDrawer, setShowHistoryDrawer] = useState(false);
   const [designs, setDesigns] = useState<StoredItem[]>([]);
   const [history, setHistory] = useState<StoredItem[]>([]);
-  const [_shareCopied, setShareCopied] = useState(false);
+  const [, setShareCopied] = useState(false);
 
   // Track the last non-home mode so we can save/share when on the Home page.
   const lastToolModeRef = useRef<AppMode>('single');
@@ -113,16 +113,6 @@ export function GlobalPersistenceUI() {
     const activeMode = mode === 'home' ? lastToolModeRef.current : mode;
     return activeMode as string;
   }, [mode]);
-
-  // ── Open drawers (read localStorage in the handler) ──
-  const _openDesignsDrawer = useCallback(() => {
-    setDesigns(getDesigns());
-    setShowDesignsDrawer(true);
-  }, []);
-  const _openHistoryDrawer = useCallback(() => {
-    setHistory(getHistory());
-    setShowHistoryDrawer(true);
-  }, []);
 
   // ── Strip functions from a store state (can't be JSON-serialized) ──
   const getCleanState = useCallback((toolKey: string): Record<string, unknown> => {

@@ -764,9 +764,6 @@ function finderContent(style: FinderStyle): string {
     }
     case 'cross': {
       const t = moduleSize;
-      const _off = (fullSize - t * 2) / 2;
-      // Outer cross: large + shape
-      const _outerCross = `M${(px + (fullSize - t * 2) / 2).toFixed(2)},${py} h${(t * 2).toFixed(2)} v${((fullSize - t * 2) / 2).toFixed(2)} h${((fullSize - t * 2) / 2).toFixed(2)} v${(t * 2).toFixed(2)} h${-((fullSize - t * 2) / 2).toFixed(2)} v${((fullSize - t * 2) / 2).toFixed(2)} h${-(t * 2).toFixed(2)} v${-((fullSize - t * 2) / 2).toFixed(2)} h${-((fullSize - t * 2) / 2).toFixed(2)} v${-(t * 2).toFixed(2)} h${((fullSize - t * 2) / 2).toFixed(2)} z`;
       // Use simpler approach: just draw the cross path
       return `<path d="${crossPath(px, py, fullSize, t * 2)}" fill="${FG}"/>` +
              `<rect x="${(innerX - moduleSize * 0.2).toFixed(2)}" y="${(innerY - moduleSize * 0.2).toFixed(2)}" width="${(innerSize + moduleSize * 0.4).toFixed(2)}" height="${(innerSize + moduleSize * 0.4).toFixed(2)}" fill="${BG}"/>` +

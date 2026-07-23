@@ -652,22 +652,6 @@ export default function DynamicForm() {
     [selectedType],
   );
 
-  // Validate all fields
-  const _validateAll = useCallback((): boolean => {
-    if (!selectedType) return false;
-    const newErrors: FieldError = {};
-    let hasError = false;
-
-    for (const field of selectedType.formFields) {
-      const error = validateField(field, formData[field.name] || '');
-      newErrors[field.name] = error;
-      if (error) hasError = true;
-    }
-
-    setErrors(newErrors);
-    return !hasError;
-  }, [selectedType, formData]);
-
   // Generate QR code (navigate to download step)
   const handleGenerate = useCallback(async () => {
     if (!selectedType) return;

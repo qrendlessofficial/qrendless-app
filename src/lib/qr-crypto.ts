@@ -271,18 +271,6 @@ export function isEncryptedPayload(text: string): boolean {
 }
 
 /**
- * Estimate the byte size of an encrypted payload for QR capacity checking.
- * QR Version 40 (L) = 2953 bytes max for binary, ~4296 for alphanumeric
- */
-export function estimateEncryptedSize(plaintextLength: number): number {
-  // PBKDF2 salt (16) + GCM IV (12) + GCM auth tag (16) + ciphertext (same as plaintext)
-  // Base64 overhead: ~1.33x, plus prefix "QRP:v1:" (7 bytes) and separators
-  const rawBytes = 16 + 12 + 16 + plaintextLength;
-  const base64Size = Math.ceil(rawBytes * 4 / 3);
-  return 7 + base64Size + 2; // prefix + base64 + separators
-}
-
-/**
  * Check if plaintext can fit in a QR code after encryption.
  * Returns the max recommended plaintext length for a given error correction level.
  */

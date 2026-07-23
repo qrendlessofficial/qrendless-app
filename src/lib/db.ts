@@ -99,7 +99,3 @@ export async function getDb(): Promise<PrismaClient> {
     return nodeClient
   }
 }
-
-// Also export the nodeClient directly for non-edge routes that prefer
-// synchronous import (runtime = 'nodejs' or no runtime specified)
-export { nodeClient as db }

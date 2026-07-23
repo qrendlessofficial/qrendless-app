@@ -1,24 +1,23 @@
 'use client';
 
-import { useState, useCallback, useMemo, useRef, useEffect } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useCustomizeStore } from '@/lib/customize-store';
 import { getTypeById } from '@/lib/qr-types';
 import {
   generateCustomQR,
-  downloadCustomPNG,
   copyCustomToClipboard,
 } from '@/lib/qr-custom-renderer';
 import type { CustomQROptions } from '@/lib/qr-custom-renderer';
-import { QR_FRAME_TEMPLATES } from '@/lib/qr-frame-templates';
+
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
-  Download, Copy, Share2, Printer, QrCode, Image, FileText, FileCode2,
-  Palette, Loader2, Bookmark, X, CheckCircle2, AlertTriangle,
-  Pencil, Globe, Eye, MessageCircle, Info, ChevronDown,
+  Download, Copy, Share2, Printer, Image, FileText, FileCode2,
+  Palette, Bookmark, X, CheckCircle2, AlertTriangle,
+  Pencil, Globe, Eye, MessageCircle, ChevronDown,
   Shield, Zap, ArrowLeft,
 } from 'lucide-react';
 import { calculateScanDistance } from '@/lib/qr-visual-utils';

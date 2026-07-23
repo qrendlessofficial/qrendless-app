@@ -19,7 +19,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import {
   useRenamerStore,
-  detectQRType,
   parseWiFiContent,
   buildWiFiContent,
   parseEmailContent,
@@ -61,7 +60,7 @@ import {
   Infinity,
   ArrowRight,
   ChevronRight,
-  Image as ImageLucide,
+
   XCircle,
   Trash2,
   History,

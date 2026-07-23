@@ -3,7 +3,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { useProtectStore, type BulkItem } from '@/lib/qr-protect-store';
 import { encrypt } from '@/lib/qr-crypto';
-import { generatePassword, type CharsetKey } from '@/lib/password-utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -14,17 +13,13 @@ import { Progress } from '@/components/ui/progress';
 import {
   Shield,
   Plus,
-  Trash2,
-  Play,
   RefreshCw,
   Check,
   AlertTriangle,
   X,
   Upload,
   Layers,
-  Zap,
   ImagePlus,
-  ScanLine,
   FileImage,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';

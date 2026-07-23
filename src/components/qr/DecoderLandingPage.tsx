@@ -5,7 +5,7 @@ import { motion } from 'framer-motion';
 import { useInViewViewport } from '@/lib/scroll-root-context';
 import { DecoderApp } from '@/components/qr/DecoderApp';
 import { useDecoderStore } from '@/lib/decoder-store';
-import { useModeStore } from '@/lib/mode-store';
+
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import {
@@ -47,7 +47,6 @@ import {
   Network,
   Briefcase,
   List,
-  Layers,
 } from 'lucide-react';
 import { fadeUp, staggerContainer, staggerChild } from '@/lib/animation-variants';
 import PremiumFooter from '@/components/shared/PremiumFooter';

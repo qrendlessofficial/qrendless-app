@@ -6,7 +6,6 @@ import dynamic from 'next/dynamic';
 import {
   QrCode,
   Shield,
-  Zap,
   Download,
   Copy,
 } from 'lucide-react';

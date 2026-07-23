@@ -556,7 +556,7 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
       cancelAnimationFrame(rafRef.current);
 
       const newPx = Math.max(SIZE_MIN, Math.min(SIZE_MAX, Math.round(toDownloadSize(ds.lastPercent) / 8) * 8));
-      const _newMm = pxToMm(newPx);
+
       startTransition(() => setDownloadSize(newPx));
 
       ds.active = false;

@@ -1053,7 +1053,6 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
     // through ALL 2000 rows on the main thread — 3-5 second browser freeze.
     // The 50-row cap is absolute: rows beyond index 50 get "Queued" badge.
     const MAX_LIVE_ENCODE = 50;
-    const _rowsSlice = state.rows.slice(0, MAX_LIVE_ENCODE);
 
     let changed = false;
 

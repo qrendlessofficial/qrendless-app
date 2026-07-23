@@ -4,13 +4,11 @@ import { useCallback, useState } from 'react';
 import { useProtectStore } from '@/lib/qr-protect-store';
 import {
   generatePassword,
-  calculateStrength,
   PASSWORD_PRESETS,
   type CharsetKey,
   type PasswordStrength,
 } from '@/lib/password-utils';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import { Badge } from '@/components/ui/badge';

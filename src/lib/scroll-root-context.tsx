@@ -59,12 +59,6 @@ export function useInViewViewport(
   };
 }
 
-// Backward compatibility exports
-export function useScrollRoot() {
-  const { root } = useInViewViewport();
-  return root;
-}
-
 export function ScrollRootProvider({
   children,
 }: {

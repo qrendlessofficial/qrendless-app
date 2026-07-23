@@ -685,7 +685,7 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
     };
 
     const timer1 = requestAnimationFrame(() => {
-      const _timer2 = requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
         measure();
         const el = showcaseContainerRef.current;
         if (el) {
