@@ -102,7 +102,7 @@ export default function PremiumFooter() {
 
   return (
     <>
-      <footer className="bg-muted/40 border-t border-border/50 mt-auto pb-[max(1.5rem,env(safe-area-inset-bottom))]" role="contentinfo">
+      <footer className="bg-muted/40 border-t border-border/50 mt-auto pb-[env(safe-area-inset-bottom)]" role="contentinfo">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
           {/* ═══════════════════════════════════════════════════════════════════
@@ -328,55 +328,7 @@ export default function PremiumFooter() {
 
 
           {/* ═══════════════════════════════════════════════════════════════════
-              ABOUT SECTION: SEO + AdSense-approval summary above legal bar
-          ═══════════════════════════════════════════════════════════════════ */}
-          <Separator className="bg-border/20 mb-6 sm:mb-8" />
-          <div className="mb-6 sm:mb-8">
-            <h3 className="text-sm sm:text-base font-bold text-foreground mb-2">
-              About QREndlessPro
-            </h3>
-            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed max-w-4xl">
-              QREndlessPro is a free, browser-based QR code toolkit that lets you create QR codes for{' '}
-              <strong className="text-foreground font-semibold">1,469+ types</strong> across{' '}
-              <strong className="text-foreground font-semibold">38 categories</strong>{' '}
-              — including URL, WiFi, vCard, UPI payment, email, phone, SMS, and geo location.{' '}
-              Our <strong className="text-foreground font-semibold">6 free tools</strong> cover every QR need:{' '}
-              Generator, Bulk QR (up to 5,000 codes), Customize (61 dot styles, 46 finder patterns, 25 frames),{' '}
-              Scanner, Decoder (9 code formats), and Enhancer (4K/8K upscale).{' '}
-              Download in <strong className="text-foreground font-semibold">7 formats</strong> (PNG, SVG, PDF, JPG, WebP, EPS, Transparent PNG).{' '}
-              100% browser-based — your data never leaves your device. No sign-up, no watermarks, no data collection, free forever.
-            </p>
-            {/* Key stats row */}
-            <div className="flex flex-wrap gap-x-4 sm:gap-x-6 gap-y-2 mt-3">
-              <span className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-medium text-muted-foreground">
-                <QrCode className="h-3.5 w-3.5 text-primary shrink-0" />
-                1,469+ QR Types
-              </span>
-              <span className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-medium text-muted-foreground">
-                <Layers className="h-3.5 w-3.5 text-primary shrink-0" />
-                6 Free Tools
-              </span>
-              <span className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-medium text-muted-foreground">
-                <Palette className="h-3.5 w-3.5 text-primary shrink-0" />
-                61 Dot Styles
-              </span>
-              <span className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-medium text-muted-foreground">
-                <Shield className="h-3.5 w-3.5 text-primary shrink-0" />
-                Zero-Upload Privacy
-              </span>
-              <span className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-medium text-muted-foreground">
-                <Lock className="h-3.5 w-3.5 text-primary shrink-0" />
-                100% Browser-Based
-              </span>
-              <span className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-medium text-muted-foreground">
-                <Globe className="h-3.5 w-3.5 text-primary shrink-0" />
-                Works Offline
-              </span>
-            </div>
-          </div>
-
-          {/* ═══════════════════════════════════════════════════════════════════
-              BOTTOM BAR: Copyright + Legal links + Language
+              BOTTOM BAR: Copyright + Legal links
           ═══════════════════════════════════════════════════════════════════ */}
           <Separator className="bg-border/30" />
           <div className="py-4 sm:py-5 flex flex-col sm:flex-row items-center justify-between gap-3">
