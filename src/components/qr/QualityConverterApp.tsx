@@ -748,6 +748,7 @@ const AddMoreBar = memo(function AddMoreBar() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const clearItems = useConverterStore((s) => s.clearItems);
   const isBulkProcessing = useConverterStore((s) => s.isBulkProcessing);
+  const isApplyAllProcessing = useConverterStore((s) => s.isApplyAllProcessing);
 
   // Stable primitive selectors — avoid creating new arrays/objects
   const doneCount = useConverterStore((s) => s.items.reduce((acc, i) => i.status === 'done' ? acc + 1 : acc, 0));
@@ -762,12 +763,12 @@ const AddMoreBar = memo(function AddMoreBar() {
   });
 
   const handleAdd = useCallback((files: File[]) => {
-    if (isBulkProcessing) {
-      toast.warning('Please wait for current batch to finish');
+    if (isBulkProcessing || isApplyAllProcessing) {
+      toast.warning('Please wait for current processing to finish');
       return;
     }
     processFilesForConversion(files);
-  }, [isBulkProcessing]);
+  }, [isBulkProcessing, isApplyAllProcessing]);
 
   return (
     <div className="shrink-0 flex items-center gap-2">
@@ -776,8 +777,8 @@ const AddMoreBar = memo(function AddMoreBar() {
           <Layers className="h-2.5 w-2.5" />{doneCount}/{totalCount}
         </Badge>
       )}
-      <div className={`flex-1 h-9 rounded-lg border border-dashed border-border/30 bg-muted/5 flex items-center justify-center cursor-pointer hover:border-primary/40/40 hover:bg-muted/10 transition-all gap-1.5 ${isBulkProcessing ? 'pointer-events-none opacity-50' : ''}`}
-        onClick={() => { if (!isBulkProcessing) fileInputRef.current?.click(); }}>
+      <div className={`flex-1 h-9 rounded-lg border border-dashed border-border/30 bg-muted/5 flex items-center justify-center cursor-pointer hover:border-primary/40/40 hover:bg-muted/10 transition-all gap-1.5 ${isBulkProcessing || isApplyAllProcessing ? 'pointer-events-none opacity-50' : ''}`}
+        onClick={() => { if (!isBulkProcessing && !isApplyAllProcessing) fileInputRef.current?.click(); }}>
         <Plus className="h-3 w-3 text-muted-foreground" />
         <span className="text-[10px] font-semibold text-muted-foreground">Add more</span>
         <input ref={fileInputRef} type="file" accept=".png,.jpg,.jpeg,.webp,.gif,.bmp" multiple className="hidden" onChange={(e) => { const files = Array.from(e.target.files ?? []); if (files.length > 0) handleAdd(files); e.target.value = ''; }} />
