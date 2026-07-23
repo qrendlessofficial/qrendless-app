@@ -39,9 +39,6 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
 }
 
-// Re-export for backward compatibility — other files may import AppStep from this store
-export type { AppStep };
-
 // ─── Download Step View Toggle ───────────────────────────────────────────────
 // On the `download` step, the right panel can show either the full customization
 // panel (15 tabs) or a dedicated, bulk-style Download page.
@@ -266,7 +263,7 @@ export type EffectType =
   | 'noise' | 'vintage' | 'pixelate' | 'wave-distort' | 'glitch';
 
 // ─── Environment Simulation Modes ─────────────────────────────────────────────
-export type EnvironmentMode = 'normal' | 'sunlight' | 'dark-room';
+type EnvironmentMode = 'normal' | 'sunlight' | 'dark-room';
 
 // ─── Color Profile Modes ──────────────────────────────────────────────────────
 export type ColorProfile = 'rgb' | 'cmyk';
@@ -278,7 +275,7 @@ export type CustomizeTab =
   | 'scan-assure' | 'shortcuts';
 
 // ─── Color Palette Presets ────────────────────────────────────────────────────
-export interface ColorPalette {
+interface ColorPalette {
   id: string;
   name: string;
   fg: string;

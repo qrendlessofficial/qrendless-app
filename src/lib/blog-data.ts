@@ -357,6 +357,3 @@ export function getBlogPost(slug: string): BlogPost | undefined {
   return BLOG_POSTS.find((p) => p.slug === slug);
 }
 
-export function getBlogPostsByCategory(category: string): BlogPost[] {
-  return BLOG_POSTS.filter((p) => p.category === category);
-}

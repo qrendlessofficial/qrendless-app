@@ -142,7 +142,8 @@ export function recommendECC(qrSizePx: number): 'L' | 'M' | 'Q' | 'H' {
   return 'L';
 }
 
-// ─── Print-medium box visual scaling (constants retained for future use) ────
+
+// ─── Print-medium box visual scaling ────
 
 /**
  * Get a descriptive print size category label from mm.

@@ -8,9 +8,6 @@ import { createAutoSave } from './auto-save';
 import { getTypeById } from '@/lib/qr-types';
 import type { AppStep, ErrorCorrection as ErrorCorrectionType, DownloadFormat } from '@/lib/shared-types';
 
-// Re-export for backward compatibility — other files may import AppStep from this store
-export type { AppStep };
-
 interface QRState {
   // Current step in the flow
   step: AppStep;

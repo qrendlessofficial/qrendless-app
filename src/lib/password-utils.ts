@@ -106,28 +106,8 @@ export function generatePassword(options: PasswordOptions): GeneratedPassword {
   };
 }
 
-/**
- * Generate multiple unique passwords.
- */
-export function generatePasswordBatch(
-  count: number,
-  options: PasswordOptions
-): GeneratedPassword[] {
-  const passwords: GeneratedPassword[] = [];
-  const seen = new Set<string>();
 
-  let attempts = 0;
-  while (passwords.length < count && attempts < count * 10) {
-    const result = generatePassword(options);
-    if (!seen.has(result.password)) {
-      seen.add(result.password);
-      passwords.push(result);
-    }
-    attempts++;
-  }
 
-  return passwords;
-}
 
 // ─── Strength Calculation ─────────────────────────────────────────────────────
 
@@ -223,7 +203,7 @@ export function calculateStrength(password: string, poolSize?: number): Password
  * Calculate Shannon entropy for a password of given length and pool size.
  * entropy = length * log2(poolSize)
  */
-export function calculateEntropy(length: number, poolSize: number): number {
+function calculateEntropy(length: number, poolSize: number): number {
   if (poolSize <= 0 || length <= 0) return 0;
   return length * Math.log2(poolSize);
 }

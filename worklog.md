@@ -790,3 +790,25 @@ Stage Summary:
 - Footer overflow issue (57px clipped) fixed by removing `min-h-full` that caused `mt-auto` to push footer beyond scroll container bounds
 - Extra padding/shadow removed from footer for clean bottom edge
 - Both Home and QR Generator pages verified — footer ends precisely at content bottom with no extra blank space
+---
+Task ID: 1-5
+Agent: Main Agent
+Task: Remove all dead code, unused images, backup files, and unused exports from project without touching functional code
+
+Work Log:
+- Phase 1: Deleted 313 root-level PNGs, download/, test-screenshots/, screenshots/, QRFORGE_PRO_BACKUP/, .backups/, LIVE_PROJECT/, tool-results/, persistence/ (duplicate of persist-system), public/scanner-images/, public/test-qr.png, public/sitemap.xml, next.config.ts.bak, dot-analysis.json, cf.json, fix-encode.mjs, auto-commit.sh, start-server.sh, FILE_MANIFEST.txt, PID files (~1.5 GB reclaimed)
+- Phase 2: Deleted 21 unused shadcn/ui component files (aspect-ratio, avatar, breadcrumb, calendar, carousel, chart, command, context-menu, drawer, form, hover-card, input-otp, menubar, navigation-menu, pagination, radio-group, resizable, sidebar, skeleton, toggle-group, toggle)
+- Phase 3: Verified and deleted 3 unused lib files: qr-library-renderer.ts (1,862 lines), frame-geometry.ts (537 lines), template-raw-svgs.ts (~2,400 total lines removed)
+- Phase 4: Deleted old toast system (toaster.tsx, toast.tsx, hooks/use-toast.ts) replaced by Sonner, and ServiceWorkerRegister.tsx (never mounted)
+- Phase 5: Removed unused exports: generatePasswordBatch from password-utils.ts, removed export from calculateEntropy (kept internal), removed AppStep re-exports from qr-store.ts and customize-store.ts, removed export from getFrameTemplateById, ToolBadgeMeta, TOOL_DISPLAY_MAP, ItemStatus, EnvironmentMode, ColorPalette, QRErrorBoundaryProps, SectionWrapperProps
+- Fixed two false-flagged exports that were actually used: timestampedSecureId (used by tool-collections.ts) and getPrintSizeCategory (used by QualityConverterApp.tsx + CustomizeQRPreview.tsx) — restored exports
+- Browser verified all 6 tools work correctly with no errors
+
+Stage Summary:
+- ~1.5 GB of dead files removed (screenshots, backups, temp files, duplicates)
+- ~2,400 lines of dead lib code removed
+- 21 unused UI components removed
+- Old toast system removed (project uses Sonner)
+- 15+ unused exports made private or removed
+- All 6 tools (Generator, Bulk, Customize, Scanner, Enhancer, Decoder) verified working correctly
+- src/ size: 5.6M, public/ size: 780K, 177 TS/TSX files remaining, 21 public assets

@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import { useInViewViewport } from '@/lib/scroll-root-context';
 import { fadeUp } from '@/lib/animation-variants';
 
-export interface SectionWrapperProps {
+interface SectionWrapperProps {
   children: React.ReactNode;
   className?: string;
   id?: string;

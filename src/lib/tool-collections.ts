@@ -74,12 +74,12 @@ function makeId(): string {
  * `converter` and `enhance` both map to "Enhance" (the tool was renamed but
  * old saved items may carry either key).
  */
-export interface ToolBadgeMeta {
+interface ToolBadgeMeta {
   label: string;
   badgeClass: string;
 }
 
-export const TOOL_DISPLAY_MAP: Record<string, ToolBadgeMeta> = {
+const TOOL_DISPLAY_MAP: Record<string, ToolBadgeMeta> = {
   single: {
     label: 'Single QR',
     badgeClass:

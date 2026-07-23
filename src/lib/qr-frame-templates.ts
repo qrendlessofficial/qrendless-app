@@ -4457,7 +4457,7 @@ export const QR_FRAME_TEMPLATES: QRFrameTemplate[] = [
   },
 ];
 
-export function getFrameTemplateById(id: string): QRFrameTemplate | undefined {
+function getFrameTemplateById(id: string): QRFrameTemplate | undefined {
   return QR_FRAME_TEMPLATES.find(t => t.id === id);
 }
 

@@ -279,8 +279,4 @@ export function clearAutoSave(key: string): void {
   }
 }
 
-// ─── isAutoSaveArmed (for debugging) ────────────────────────────────────────
-/** Check whether a given key's auto-save is currently armed. */
-export function isAutoSaveArmed(key: string): boolean {
-  return registry.get(key)?.armed ?? false;
-}
+

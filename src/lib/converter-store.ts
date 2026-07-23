@@ -29,7 +29,7 @@ export type { ErrorCorrection };
 export type EnhancementLevel = 'low' | 'medium' | 'high' | 'ultra';
 export type EnhancementType = 'sharpen' | 'upscale' | 'repair' | 'all';
 export type DeviceSpeed = 'fast' | 'average' | 'slow';
-export type ItemStatus = 'decoding' | 'converting' | 'done' | 'error';
+type ItemStatus = 'decoding' | 'converting' | 'done' | 'error';
 
 // ─── Quality Presets ──────────────────────────────────────────────────────────
 

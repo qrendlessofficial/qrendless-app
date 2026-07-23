@@ -15,7 +15,7 @@ import { logger } from '@/lib/logger';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
-export interface QRErrorBoundaryProps {
+interface QRErrorBoundaryProps {
   children: ReactNode;
   /** Custom fallback UI — if provided, replaces the default error UI */
   fallback?: ReactNode;
