@@ -932,3 +932,64 @@ Removed the entire "Apply All Settings" feature from the Enhancer tool. This inv
 - Ran `bun run lint 2>&1 | rg "isApplyAllProcessing|applyAll|ApplyAllProgress|cancelApplyAll|applySettingsToAll"` — no matches found (exit code 1 = clean)
 - Ran full `bun run lint` — no new errors from these changes
 - Dev server compiles successfully, all pages return 200
+
+---
+Task ID: 1
+Agent: full-stack-developer
+Task: Fix Enhancer live QR preview + match Bulk QR slider
+
+Work Log:
+- Added `useConverterPreviewImages` hook in QualityConverterApp.tsx (lines 228-351)
+  - Mirrors `usePreviewImages` from BulkQRPreview.tsx but uses converter store settings
+  - Uses foregroundColor, backgroundColor, errorCorrection, downloadSize from converter store
+  - Generates QR preview images from decodedContent with margin:0 (quiet zone shown via CSS QuietZoneWrapper)
+  - Preview width scales with downloadSize (256-1024px range)
+  - Invalidates stale images when content changes or settings change
+  - Returns getImage callback and imageMap for fast lookup
+- Added `QuietZoneWrapper` component in QualityConverterApp.tsx (lines 353-405)
+  - Mirrors QuietZoneWrapper from BulkQRPreview.tsx exactly
+  - When qrMargin > 0, shows quiet zone as CSS-based visual indicator (tinted background + solid border)
+  - When qrMargin <= 0, renders children directly without wrapper
+  - Shows "QZ {margin}" label in bottom-right corner with Ruler icon
+- Modified QRShowcase component to use preview images and match Bulk QR slider:
+  - Added `const margin = useConverterStore((s) => s.margin)` selector
+  - Added `const { getImage: getPreviewImage } = useConverterPreviewImages(doneItems)` hook call
+  - Changed `displayImageUrl` to use `getPreviewImage(item.id)` with fallback to `item.previewDataUrl || item.originalDataUrl`
+  - Carousel mode now uses `getPreviewImage(carouselItem.id)` with fallback instead of cached `carouselItem.previewDataUrl`
+  - Carousel items changed from `w-[88%] h-[88%]` nested divs to `w-full h-full` (matching Bulk QR fillParent mode)
+  - Carousel items now use QuietZoneWrapper with `qrMargin={margin}`
+  - Carousel items are now clickable via `setSelectedItemId(carouselItem.id)` 
+  - Carousel items have hover opacity transition and proper keyboard accessibility
+  - Single item mode now wrapped in QuietZoneWrapper with `qrMargin={margin}`
+  - Changed padding from `p-1.5 sm:p-2.5` to `p-0.5 sm:p-1` (matching Bulk QR style)
+  - Updated zoom button condition to use `displayImageUrl` instead of `item.previewDataUrl`
+- `useLiveConverterRegeneration` hook remains unchanged — used for HQ regeneration (download quality)
+
+Stage Summary:
+- Preview now updates instantly when settings change (color, ECC, size, margin) — no 500ms+ debounce delay
+- All items' previews update simultaneously because the hook re-generates based on settingsKey
+- Carousel slider matches Bulk QR tool exactly (fillParent mode, QuietZoneWrapper, w-full h-full items)
+- Quiet zone is now visualized with CSS-based indicator instead of baked into image
+- No "flash to placeholder" during regeneration — old images stay visible until new ones are ready
+- Only QualityConverterApp.tsx was modified — no other files touched
+
+---
+Task ID: 1
+Agent: main
+Task: Fix Enhancer tool live QR preview + match Bulk QR slider exactly
+
+Work Log:
+- Added useConverterPreviewImages hook to QualityConverterApp.tsx (mirrors usePreviewImages from BulkQRPreview)
+- Added QuietZoneWrapper component (copied from BulkQRPreview.tsx) to QualityConverterApp.tsx
+- Modified QRShowcase to use getPreviewImage() for instant preview updates when settings change
+- displayImageUrl now prefers getPreviewImage(item.id) with fallback to item.previewDataUrl || item.originalDataUrl
+- Carousel items use getPreviewImage(carouselItem.id) with fallback to carouselItem.previewDataUrl || carouselItem.originalDataUrl
+- Carousel structure now matches Bulk QR's SingleQRCarousel fillParent mode (w-full h-full items, QuietZoneWrapper, clickable items)
+- useLiveConverterRegeneration kept for HQ regeneration (download quality) - preview images give instant visual feedback
+- Verified page renders correctly with Agent Browser
+
+Stage Summary:
+- Live QR preview now updates instantly when settings (color, ECC, size, margin) change
+- All items' previews update, not just the selected item
+- Carousel slider matches Bulk QR tool's approach (QuietZoneWrapper, just-in-time image generation)
+- No console errors, page renders properly

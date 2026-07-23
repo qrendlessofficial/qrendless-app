@@ -225,6 +225,185 @@ async function downloadInFormat(
   }
 }
 
+// ─── Enterprise: Just-in-time preview image generation (Converter) ──────────────
+// Mirrors usePreviewImages from BulkQRPreview.tsx but uses converter store settings.
+// Generates QR preview images from decodedContent + current converter settings.
+// When settings change (color, ECC, size, margin), ALL items' previews update instantly
+// because the hook re-generates images based on the new settingsKey.
+
+function useConverterPreviewImages(items: Array<{ id: string; decodedContent: string | null; status: string }>, maxImages: number = 50) {
+  const [imageMap, setImageMap] = useState<Record<string, string>>({});
+  const contentVersionRef = useRef<Record<string, string>>({});
+  const generatingRef = useRef<Set<string>>(new Set());
+  const lastSettingsRef = useRef<string>('');
+
+  // Read settings from converter store (reactive)
+  const fg = useConverterStore((s) => s.foregroundColor);
+  const bg = useConverterStore((s) => s.backgroundColor);
+  const ecc = useConverterStore((s) => s.errorCorrection);
+  const downloadSize = useConverterStore((s) => s.downloadSize);
+
+  // Filter to done items with decoded content
+  const itemsToPreview = items.filter(i => i.decodedContent && i.status === 'done').slice(0, maxImages);
+
+  // Settings key for detecting changes
+  // Use margin: 0 for preview generation, show quiet zone via CSS (QuietZoneWrapper)
+  const settingsKey = `${ecc}|${fg}|${bg}|${downloadSize}|0`;
+
+  // Preview width scales with downloadSize (same as BulkQRPreview)
+  const previewWidth = useMemo(() => {
+    const min = 256, max = 4096;
+    const normalized = Math.max(0, Math.min(1, (downloadSize - min) / (max - min)));
+    const curved = Math.pow(normalized, 0.6);
+    return Math.round(256 + curved * (1024 - 256));
+  }, [downloadSize]);
+
+  // Content key for tracking changes
+  const contentKey = itemsToPreview.map(i => `${i.id}:${(i.decodedContent || '').slice(0, 50)}`).join('|');
+
+  useEffect(() => {
+    let cancelled = false;
+    const settingsChanged = lastSettingsRef.current !== '' && lastSettingsRef.current !== settingsKey;
+    lastSettingsRef.current = settingsKey;
+    generatingRef.current.clear();
+
+    const currentContent = new Map<string, string>();
+    for (const item of itemsToPreview) {
+      currentContent.set(item.id, item.decodedContent!);
+    }
+
+    // Invalidate stale images
+    const staleIds: string[] = [];
+    for (const [itemId, prevContent] of Object.entries(contentVersionRef.current)) {
+      const newContent = currentContent.get(itemId);
+      if (newContent !== undefined && newContent !== prevContent) {
+        staleIds.push(itemId);
+      }
+    }
+    if (staleIds.length > 0 || settingsChanged) {
+      setImageMap(prev => {
+        const next = { ...prev };
+        for (const id of staleIds) {
+          delete next[id];
+        }
+        // When settings changed, we do NOT wipe all cached images. Instead,
+        // generateMissing() below regenerates every row and overwrites each
+        // old image one at a time. This keeps old images visible during
+        // regeneration — no "flash to placeholder".
+        return next;
+      });
+      for (const id of staleIds) {
+        delete contentVersionRef.current[id];
+      }
+    }
+
+    const generateMissing = async () => {
+      const QRCode = await getQRCode();
+      for (const item of itemsToPreview) {
+        if (cancelled) break;
+        if (generatingRef.current.has(item.id)) continue;
+        generatingRef.current.add(item.id);
+        try {
+          // margin: 0 — quiet zone shown via QuietZoneWrapper CSS instead
+          const dataUrl = await QRCode.toDataURL(item.decodedContent!, {
+            errorCorrectionLevel: ecc,
+            width: previewWidth,
+            margin: 0,
+            color: { dark: fg, light: bg },
+          });
+          if (!cancelled) {
+            contentVersionRef.current[item.id] = item.decodedContent!;
+            setImageMap(prev => ({ ...prev, [item.id]: dataUrl }));
+          }
+        } catch {
+          // Skip failed generations
+        } finally {
+          generatingRef.current.delete(item.id);
+        }
+      }
+    };
+
+    generateMissing();
+    return () => { cancelled = true; };
+  }, [contentKey, settingsKey, previewWidth, ecc, fg, bg]);
+
+  // Clean up stale entries
+  useEffect(() => {
+    const currentIds = new Set(itemsToPreview.map(i => i.id));
+    const staleKeys = Object.keys(imageMap).filter(k => !currentIds.has(k));
+    if (staleKeys.length > 0) {
+      setImageMap(prev => {
+        const next: Record<string, string> = {};
+        for (const [k, v] of Object.entries(prev)) {
+          if (currentIds.has(k)) next[k] = v;
+        }
+        return next;
+      });
+      for (const key of staleKeys) {
+        delete contentVersionRef.current[key];
+        generatingRef.current.delete(key);
+      }
+    }
+  }, [contentKey]);
+
+  const getImage = useCallback((id: string) => imageMap[id], [imageMap]);
+  return { getImage, imageMap };
+}
+
+// ─── Quiet Zone Wrapper ────────────────────────────────────────────────────────
+// Mirrors QuietZoneWrapper from BulkQRPreview.tsx.
+// When qrMargin > 0, shows a visual indicator of the quiet zone area via CSS
+// (tinted background + dashed border), with the QR rendered at margin:0 inside.
+// This lets users clearly see how much area the quiet zone occupies.
+
+function QuietZoneWrapper({
+  children,
+  qrMargin,
+}: {
+  children: React.ReactNode;
+  qrMargin: number;
+}) {
+  // If margin is 0, no quiet zone to show — just render the QR directly
+  if (qrMargin <= 0) return <>{children}</>;
+
+  // Map qrMargin (0-5 modules) to a proportional padding percentage.
+  // QR spec: quiet zone = 4 modules (standard). We scale proportionally.
+  const paddingPercent = Math.min(15, qrMargin * 2.2 + 1);
+
+  return (
+    <div className="w-full aspect-square relative rounded-md sm:rounded-lg overflow-hidden">
+      {/* Quiet zone background — light tint to show occupied area */}
+      <div
+        className="absolute inset-0 bg-slate-100 dark:bg-slate-800/40"
+      />
+
+      {/* QR content boundary — clean thin solid line */}
+      <div
+        className="absolute rounded-sm border border-slate-300/80 dark:border-slate-600/60 bg-white dark:bg-slate-900"
+        style={{
+          top: `${paddingPercent}%`,
+          left: `${paddingPercent}%`,
+          right: `${paddingPercent}%`,
+          bottom: `${paddingPercent}%`,
+        }}
+      >
+        {/* QR code content */}
+        {children}
+      </div>
+
+      {/* Quiet zone label — bottom-right corner, compact on mobile */}
+      <div className="absolute bottom-0.5 right-0.5 sm:bottom-1 sm:right-1 z-10">
+        <div className="flex items-center gap-0.5 px-1 py-px sm:px-1.5 sm:py-0.5 rounded bg-white/90 dark:bg-slate-800/90 backdrop-blur-sm border border-slate-200/50 dark:border-slate-700/50 shadow-sm">
+          <Ruler className="h-2 w-2 sm:h-2.5 sm:w-2.5 text-slate-400 dark:text-slate-500" />
+          <span className="text-[6px] sm:text-[8px] font-bold text-slate-400 dark:text-slate-500 leading-none uppercase tracking-wide">
+            QZ {qrMargin}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ─── Upload Zone ──────────────────────────────────────────────────────────────
 
 const UploadZone = memo(function UploadZone() {
@@ -474,6 +653,7 @@ const QRShowcase = memo(function QRShowcase({ item }: { item: ConverterItem }) {
   const setSelectedItemId = useConverterStore((s) => s.setSelectedItemId);
   const compareMode = useConverterStore((s) => s.compareMode);
   const errorCorrection = useConverterStore((s) => s.errorCorrection);
+  const margin = useConverterStore((s) => s.margin);
 
   // Stable selectors — only primitive values
   const doneItemCount = useConverterStore((s) => s.items.reduce((acc, i) => i.status === 'done' ? acc + 1 : acc, 0));
@@ -488,6 +668,9 @@ const QRShowcase = memo(function QRShowcase({ item }: { item: ConverterItem }) {
   // Get done items for carousel (subscribe reactively so carousel re-renders when items change)
   const doneItems = useConverterStore(useShallow((s) => s.items.filter(i => i.status === 'done')));
   const carouselTotal = doneItems.length;
+
+  // Just-in-time preview images — updates instantly when settings change
+  const { getImage: getPreviewImage } = useConverterPreviewImages(doneItems);
 
   const isMobile = useIsMobile();
   const [zoomOpen, setZoomOpen] = useState(false);
@@ -559,9 +742,9 @@ const QRShowcase = memo(function QRShowcase({ item }: { item: ConverterItem }) {
     return () => { cancelAnimationFrame(rafId); clearTimeout(debounceTimer); cancelAnimationFrame(timer2); if (ro) ro.disconnect(); };
   }, [isMobile]);
 
-  const displayImageUrl = item.status === 'done' && item.previewDataUrl
+  const displayImageUrl = getPreviewImage(item.id) || (item.status === 'done' && item.previewDataUrl
     ? item.previewDataUrl
-    : item.originalDataUrl;
+    : item.originalDataUrl);
 
   const isValid = item.status === 'done' && item.decodedContent;
 
@@ -680,7 +863,7 @@ const QRShowcase = memo(function QRShowcase({ item }: { item: ConverterItem }) {
               : 'rgba(255,255,255,0.04)',
           }} />
 
-          {/* Carousel mode: multiple items with swipe + arrows */}
+          {/* Carousel mode: multiple items with swipe + arrows — mirrors Bulk QR's SingleQRCarousel fillParent mode */}
           {hasMultiple ? (
             <>
               {/* Left arrow */}
@@ -705,24 +888,30 @@ const QRShowcase = memo(function QRShowcase({ item }: { item: ConverterItem }) {
               >
                 <div className="flex h-full" style={{ width: `${carouselTotal * 100}%` }}>
                   {doneItems.map((carouselItem, idx) => {
-                    const src = carouselItem.previewDataUrl || carouselItem.originalDataUrl;
+                    const src = getPreviewImage(carouselItem.id) || carouselItem.previewDataUrl || carouselItem.originalDataUrl;
                     return (
                       <div
                         key={carouselItem.id}
                         className="flex-shrink-0 flex items-center justify-center h-full"
                         style={{ width: `${100 / carouselTotal}%` }}
                       >
-                        <div className="relative w-[88%] h-[88%]" style={{ transition: 'width 120ms ease-out, height 120ms ease-out' }}>
-                          {idx === activeCarouselIdx && !isMobile && carouselItem.previewDataUrl && (
-                            <div className="absolute inset-[-6px] rounded-2xl bg-white/5 blur-lg pointer-events-none" />
-                          )}
-                          <div className="relative w-full h-full rounded-xl shadow-2xl shadow-black/20 overflow-hidden border border-white/20" style={{ backgroundColor: outputFormat === 'png-transparent' ? 'transparent' : backgroundColor }}>
+                        <div
+                          className="w-full h-full overflow-hidden cursor-pointer hover:opacity-95 transition-opacity"
+                          onClick={() => { setSelectedItemId(carouselItem.id); }}
+                          role="button"
+                          tabIndex={0}
+                          aria-label={`QR Code ${idx + 1} of ${carouselTotal}`}
+                          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedItemId(carouselItem.id); } }}
+                        >
+                          <QuietZoneWrapper qrMargin={margin}>
                             {src ? (
-                              <img src={src} alt={carouselItem.status === 'done' ? `Enhanced QR ${idx + 1}` : 'Original QR code'} width={512} height={512} className="w-full h-full object-contain p-1.5 sm:p-2.5" style={{ imageRendering: 'crisp-edges', opacity: carouselItem.status === 'decoding' ? 0.5 : carouselItem.status === 'converting' ? 0.7 : 1, transition: 'opacity 200ms ease-out' }} draggable={false} />
+                              <img src={src} alt={`Enhanced QR ${idx + 1}`} width={512} height={512} className="w-full h-full object-contain p-0.5 sm:p-1" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
                             ) : (
-                              <div className="flex flex-col items-center justify-center gap-1.5 text-white/30 h-full p-2" role="status" aria-live="polite"><QrCode className="h-8 w-8" /><span className="text-[9px] text-center">Processing...</span></div>
+                              <div className="w-full h-full flex items-center justify-center">
+                                <QrCode className="h-12 w-12 text-muted-foreground/20" />
+                              </div>
                             )}
-                          </div>
+                          </QuietZoneWrapper>
                         </div>
                       </div>
                     );
@@ -742,7 +931,7 @@ const QRShowcase = memo(function QRShowcase({ item }: { item: ConverterItem }) {
               )}
             </>
           ) : (
-            /* Single item mode — unchanged */
+            /* Single item mode — with QuietZoneWrapper */
             <>
               {compareMode && item.status === 'done' && item.previewDataUrl && item.originalDataUrl ? (
                 <div className="relative w-[88%] h-[88%]">
@@ -750,17 +939,21 @@ const QRShowcase = memo(function QRShowcase({ item }: { item: ConverterItem }) {
                 </div>
               ) : (
                 <div className="relative flex items-center justify-center" style={{ width: '88%', height: '88%', transition: 'width 120ms ease-out, height 120ms ease-out' }}>
-                  {item.status === 'done' && item.previewDataUrl && !isMobile && (
+                  {item.status === 'done' && displayImageUrl && !isMobile && (
                     <div className="absolute inset-[-6px] rounded-2xl bg-white/5 blur-lg pointer-events-none" />
                   )}
                   <div className="relative w-full h-full rounded-xl shadow-2xl shadow-black/20 overflow-hidden border border-white/20" style={{ backgroundColor: outputFormat === 'png-transparent' ? 'transparent' : backgroundColor }}>
-                    {displayImageUrl ? (
-                      <img key={item.id} src={displayImageUrl} alt={item.status === 'done' ? 'Enhanced QR code' : 'Original QR code'} width={512} height={512} className="w-full h-full object-contain p-1.5 sm:p-2.5" style={{ imageRendering: 'crisp-edges', opacity: item.status === 'decoding' ? 0.5 : item.status === 'converting' ? 0.7 : 1, transition: 'opacity 200ms ease-out' }} draggable={false} />
-                    ) : item.status === 'error' ? (
-                      <div className="flex flex-col items-center justify-center gap-2 h-full"><AlertCircle className="h-8 w-8 text-red-300" /><span className="text-xs text-red-300">Failed</span></div>
-                    ) : (
-                      <div className="flex flex-col items-center justify-center gap-1.5 text-white/30 h-full p-2" role="status" aria-live="polite"><QrCode className="h-8 w-8" /><span className="text-[9px] text-center">Processing...</span></div>
-                    )}
+                    <QuietZoneWrapper qrMargin={margin}>
+                      {displayImageUrl ? (
+                        <img key={item.id} src={displayImageUrl} alt={item.status === 'done' ? 'Enhanced QR code' : 'Original QR code'} width={512} height={512} className="w-full h-full object-contain p-0.5 sm:p-1" style={{ imageRendering: 'crisp-edges', opacity: item.status === 'decoding' ? 0.5 : item.status === 'converting' ? 0.7 : 1, transition: 'opacity 200ms ease-out' }} draggable={false} />
+                      ) : item.status === 'error' ? (
+                        <div className="w-full h-full flex items-center justify-center gap-2"><AlertCircle className="h-8 w-8 text-red-300" /><span className="text-xs text-red-300">Failed</span></div>
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center">
+                          <QrCode className="h-12 w-12 text-muted-foreground/20" />
+                        </div>
+                      )}
+                    </QuietZoneWrapper>
                     {(item.status === 'decoding' || item.status === 'converting') && displayImageUrl && (
                       <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none">
                         <div className="flex items-center gap-1.5 bg-black/50 backdrop-blur-sm rounded-full px-3 py-1.5">
@@ -770,7 +963,7 @@ const QRShowcase = memo(function QRShowcase({ item }: { item: ConverterItem }) {
                       </div>
                     )}
                   </div>
-                  {item.status === 'done' && item.previewDataUrl && (
+                  {item.status === 'done' && displayImageUrl && (
                     <div className="absolute -bottom-1 -right-1 sm:-bottom-2 sm:-right-2 flex items-center gap-0.5 sm:gap-1 bg-white/95 dark:bg-slate-800/95 backdrop-blur-sm border border-white/50 rounded-lg px-1 sm:px-2 py-0 sm:py-1 shadow-lg z-10">
                       <span className="text-[9px] sm:text-[10px] font-bold text-primary dark:text-foreground tabular-nums">{sizeInfo.label}</span>
                       <span className="text-[7px] sm:text-[8px] text-muted-foreground tabular-nums hidden sm:inline">{downloadSize}px</span>
@@ -786,7 +979,7 @@ const QRShowcase = memo(function QRShowcase({ item }: { item: ConverterItem }) {
             <span className={`${isMobile ? 'text-[6px]' : 'text-[8px]'} font-semibold text-white/75`}>{printCategory.label}</span>
           </div>
 
-          {item.status === 'done' && item.previewDataUrl && !hasMultiple && (
+          {item.status === 'done' && displayImageUrl && !hasMultiple && (
             <button onClick={handleZoom} className="absolute top-2 right-2 z-20 h-7 w-7 rounded-lg bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center hover:bg-white/30 transition-colors" aria-label="Zoom in">
               <ZoomIn className="h-3.5 w-3.5 text-white" />
             </button>
