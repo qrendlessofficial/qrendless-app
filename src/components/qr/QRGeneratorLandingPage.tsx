@@ -64,6 +64,7 @@ import {
 } from 'lucide-react';
 import { fadeUp, staggerContainer, staggerChild } from '@/lib/animation-variants';
 import PremiumFooter from '@/components/shared/PremiumFooter';
+import { RelatedToolsSection } from '@/components/shared/RelatedToolsSection';
 import { SectionWrapper } from '@/components/shared/SectionWrapper';
 
 import { QRDemoImageHero } from '@/components/shared/QRDemoImageHero';
@@ -1522,6 +1523,7 @@ export default function QRGeneratorLandingPage() {
           <ProblemsSolvedSection />
           <FreeFeaturesSection />
           <FAQSection />
+          <RelatedToolsSection currentMode="single" />
           <FinalCTASection />
         </div>
       )}
