@@ -1012,3 +1012,61 @@ Stage Summary:
 - No more nested scroll hell on mobile — single scroll context
 - Desktop tab content has larger max-height (65vh instead of fixed 450px)
 - All tabs verified: Dots, Finder, Colors, Logo, Frame, Shadow, Glow, Scan Assure, Shortcuts
+
+---
+
+Task ID: 2
+Agent: general-purpose
+Task: Add 6 missing premium blog posts to blog-data.ts
+
+Work Log:
+- Read existing blog-data.ts (5 posts with Fundamentals, Business, Technical, Security, Design categories)
+- Added 6 new blog posts covering all 6 QR tool modes:
+  1. free-qr-code-generator (Generators, QrCode icon)
+  2. bulk-qr-code-generator (Generators, Layers icon)
+  3. qr-code-customizer (Design, Palette icon)
+  4. qr-code-scanner (Tools, ScanLine icon)
+  5. qr-code-decoder (Technical, Sparkles icon)
+  6. qr-code-converter (Tools, Code2 icon)
+- Updated icon imports to include QrCode, Layers, Palette, ScanLine, Sparkles, Code2
+- Each post includes premium Cloudflare/Google-style HTML content with:
+  - TL;DR tip-box callout at top
+  - "Why [topic]?" problem explanation
+  - Descriptive h2/h3 section headings
+  - 5-8+ internal tool links per article (/?mode=single, bulk, customize, scanner, decoder, converter)
+  - Professional tip-box sections for pro tips
+  - "When to Use vs. Related Tools" comparison section
+  - 8-10 FAQ items using faq-item/faq-question/faq-answer div structure
+
+Stage Summary:
+- 6 blog posts added covering all 6 QR tool modes (total now 11 posts)
+- New categories added: Generators (2 posts), Tools (2 posts)
+- All posts include TL;DR, FAQ, tip-boxes, and 5-8+ internal tool links
+- Import line updated: Lightbulb, Zap, BookOpen, Shield, Heart, QrCode, Layers, Palette, ScanLine, Sparkles, Code2
+- File validated: 1359 lines, 11 slugs, proper TypeScript structure maintained
+---
+Task ID: 1-4
+Agent: main
+Task: Fix missing blog posts in categories and upgrade blog article styling to premium Cloudflare/Google style
+
+Work Log:
+- Identified root cause: @tailwindcss/typography was NOT installed, so all `prose` classes in BlogArticlePage.tsx were completely meaningless
+- Identified root cause: 6 blog posts from previous session were missing from BLOG_POSTS array in blog-data.ts
+- Installed @tailwindcss/typography plugin and added it to Tailwind v4 config via `@plugin` directive in globals.css
+- Created comprehensive `.blog-prose` CSS class in globals.css with premium styling overrides for h2 (border-bottom accents), h3, p, a (hover underlines), ul/ol (styled primary-colored markers), li, strong, blockquote (left-border accent), code, pre, table
+- Replaced ineffective `prose` classes in BlogArticlePage.tsx with clean `blog-prose max-w-none`
+- Added 6 missing blog posts via sub-agent: free-qr-code-generator, bulk-qr-code-generator, qr-code-customizer, qr-code-scanner, qr-code-decoder, qr-code-converter
+- Each new post includes: TL;DR tip-box, "Why" section, descriptive h2/h3 headings, 5-8+ internal links, pro-tip callout boxes, "When to Use vs. Related Tools" section, 8-10 FAQ items
+- Enhanced tip-box with thick 4px left-border accent (Cloudflare-style) and bold label styling
+- Enhanced FAQ items with visible primary-colored border separators, 'Q' badge icon (::before pseudo-element), and indented answers
+- New categories automatically added: Generators (2 posts) and Tools (2 posts)
+- Verified all 11 posts and 7 category filters on blog list page
+- Verified premium styling on original post and new posts via VLM analysis (9/10 rating)
+- Verified FAQ section styling (Q badge, indented answers, border separators) via VLM analysis
+
+Stage Summary:
+- @tailwindcss/typography plugin installed and configured for Tailwind v4
+- 6 new blog posts added covering all 6 QR tool modes (Generators, Tools, Design, Technical categories)
+- BLOG_POSTS now has 11 posts across 7 categories: Fundamentals, Business, Technical, Security, Design, Generators, Tools
+- Blog article rendering upgraded from plain-text to premium Cloudflare/Google/Vercel-style prose
+- All changes verified via Agent Browser + VLM visual analysis

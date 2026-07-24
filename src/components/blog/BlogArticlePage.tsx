@@ -89,22 +89,9 @@ export default function BlogArticlePage({ slug }: BlogArticlePageProps) {
         {/* Divider */}
         <hr className="border-border/50 mb-8" />
 
-        {/* Article content */}
+        {/* Article content — premium blog prose styling */}
         <article
-          className="prose prose-sm sm:prose-base max-w-none
-            prose-headings:text-foreground prose-headings:font-bold
-            prose-h2:text-xl sm:prose-h2:text-2xl prose-h2:mt-8 prose-h2:mb-3
-            prose-h3:text-base sm:prose-h3:text-lg prose-h3:mt-6 prose-h3:mb-2
-            prose-p:text-muted-foreground prose-p:leading-relaxed
-            prose-li:text-muted-foreground prose-li:leading-relaxed
-            prose-a:text-primary prose-a:no-underline hover:prose-a:underline
-            prose-strong:text-foreground
-            prose-ol:list-decimal prose-ol:pl-5
-            prose-ul:list-disc prose-ul:pl-5
-            prose-hr:border-border/50
-            [&_h2]:text-foreground [&_h3]:text-foreground
-            [&_p]:text-muted-foreground [&_li]:text-muted-foreground
-            [&_strong]:text-foreground [&_a]:text-primary"
+          className="blog-prose max-w-none"
           dangerouslySetInnerHTML={{ __html: safeContent }}
         />
 
