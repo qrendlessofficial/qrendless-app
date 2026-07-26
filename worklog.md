@@ -1213,3 +1213,30 @@ Stage Summary:
 - Server now only handles 2 functions: contact form (D1) and share links (D1)
 - PRD v2.2 updated: architecture claim is now honestly "100% browser-based for QR processing"
 - This claim will survive an audit — no hidden server fallback for scanning
+
+---
+Task ID: 2
+Agent: main
+Task: Fix Restyle / Template / Protect routing — wire 3 missing tools into ToolContentRouter
+
+Work Log:
+- Created feature branch `fix/restyle-template-protect-routing`
+- Committed checkpoint of current state
+- Verified build passes (3 pre-existing lint errors, no new ones)
+- Added `'restyle' | 'template' | 'protect'` to AppMode type in mode-store.ts
+- Added 3 dynamic imports (RestyleLandingPage, QRTemplateApp, QRProtectApp) in page.tsx
+- Added 3 store imports (useRestyleStore, useTemplateStore, useProtectStore) in page.tsx
+- Added 3 TOOL_META entries with icons (PenTool, Wand2, Shield)
+- Added 3 MODE_CANONICAL entries (/qr-restyle, /qr-template-generator, /qr-encrypt)
+- Added 3 TOOL_SEO entries with title/description/keywords
+- Added 3 ToolContentRouter handlers wrapped in PersistentTool (same pattern as 6 existing tools)
+- Added 3 modes to TOOL_NAV_ITEMS
+- Browser verified all 9 tools render correctly: Generator, Bulk, Customize, Scanner, Enhancer, Decoder (6 original) + Restyle, Template, Protect (3 newly wired)
+- No runtime errors in dev log
+- Committed as `117e5cb`
+
+Stage Summary:
+- 3 previously-empty SEO landing pages (/qr-restyle, /qr-template-generator, /qr-encrypt) now render their actual tool UI
+- All 9 AppMode values have matching ToolContentRouter handlers
+- All Record<AppMode, ...> objects (TOOL_META, MODE_CANONICAL, TOOL_SEO) are complete for all 10 modes (home + 9 tools)
+- No underlying tool bugs detected during wiring — all 3 components loaded and rendered successfully
