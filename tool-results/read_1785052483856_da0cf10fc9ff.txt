@@ -1,0 +1,717 @@
+     1→/**
+     2→ * QREndless — Multi-Engine Scanner Worker (v12 — Truly Instant)
+     3→ * Multi-format barcode/QR decoder running off the main thread.
+     4→ *
+     5→ * v12 CRITICAL optimizations over v11 — WHY IT WAS STILL SLOW:
+     6→ *
+     7→ *   ROOT CAUSE 1: BarcodeDetector in the worker was REDUNDANT.
+     8→ *     The main thread already runs BarcodeDetector in parallel on
+     9→ *     HTMLCanvasElement (zero overhead, hardware-accelerated).
+    10→ *     The worker's BarcodeDetector required:
+    11→ *       1. rgbaToBmp() — builds a FULL BMP file (2.7MB for 720p, 50MB for 4K!)
+    12→ *       2. createImageBitmap(bmpBlob) — decodes that BMP back to pixels
+    13→ *       3. detector.detect(bitmap) — runs the same detector the main thread already ran
+    14→ *     This was 10-50ms of PURE WASTE on every scan, finding codes the main
+    15→ *     thread already found. REMOVED ENTIRELY. The worker now runs only
+    16→ *     jsQR + ZXing (the engines the main thread does NOT have).
+    17→ *
+    18→ *   ROOT CAUSE 2: ZXing TRY_HARDER in single-scan mode.
+    19→ *     TRY_HARDER makes ZXing 3-5x slower (exhaustive search vs fast path).
+    20→ *     For single-scan where jsQR + main-thread BarcodeDetector already tried,
+    21→ *     ZXing is the LAST engine — fast mode is sufficient.
+    22→ *     TRY_HARDER now only used in scanMultiple mode.
+    23→ *
+    24→ *   ROOT CAUSE 3: ZXing tried 4 decode attempts even for single-scan.
+    25→ *     (2 inversions × 2 binarizers = 4 attempts). Now single-scan stops
+    26→ *     after first successful decode (no need for more).
+    27→ *
+    28→ *   ROOT CAUSE 4: Fake parallelism in v11.
+    29→ *     ZXing is SYNCHRONOUS — wrapping it in `new Promise(resolve => { sync(); resolve() })`
+    30→ *     doesn't parallelize it with BarcodeDetector. It just adds microtask overhead.
+    31→ *     Now runs sequentially (jsQR first, then ZXing) which is actually faster
+    32→ *     because there's no promise/microtask overhead.
+    33→ *
+    34→ * Architecture (v12 — lean):
+    35→ *   Engine 1: jsQR — fastest QR decoder (<5ms), catches 95%+ of QR codes
+    36→ *   Engine 2: ZXing — fallback for 1D barcodes + rare 2D formats
+    37→ *     Fast mode for single-scan, TRY_HARDER for scanMultiple
+    38→ *   (BarcodeDetector runs ONLY on the main thread — no worker overhead)
+    39→ *
+    40→ * Deep scan (only if fast paths fail):
+    41→ *   Single-scan: contrast boost + Otsu threshold + ZXing fast (3 steps, ~30ms)
+    42→ *   scanMultiple: full cascade with channels/sharpen/downscale/quadrants
+    43→ */
+    44→
+    45→import jsQR from 'jsqr';
+    46→import {
+    47→  MultiFormatReader,
+    48→  LuminanceSource,
+    49→  InvertedLuminanceSource,
+    50→  HybridBinarizer,
+    51→  GlobalHistogramBinarizer,
+    52→  BinaryBitmap,
+    53→  DecodeHintType,
+    54→  BarcodeFormat,
+    55→  type Result,
+    56→  type ResultPoint,
+    57→} from '@zxing/library';
+    58→
+    59→// ─── Types ─────────────────────────────────────────────────────────────────
+    60→
+    61→export interface DecodedResult {
+    62→  content: string;
+    63→  format: string;
+    64→  bounds: { x: number; y: number }[];
+    65→}
+    66→
+    67→export interface WorkerRequest {
+    68→  id: string;
+    69→  imageBuffer: ArrayBuffer;
+    70→  width: number;
+    71→  height: number;
+    72→  scanMultiple: boolean;
+    73→}
+    74→
+    75→export interface WorkerResponse {
+    76→  id: string;
+    77→  status: 'success' | 'error';
+    78→  results: DecodedResult[];
+    79→  error?: string;
+    80→}
+    81→
+    82→// ─── Constants ───────────────────────────────────────────────────────────────
+    83→
+    84→const DECODE_TIMEOUT_MS = 5_000;
+    85→
+    86→// ─── Image Preprocessing Functions ──────────────────────────────────────────
+    87→
+    88→/** Boost contrast by stretching pixel values to full range */
+    89→function boostContrast(rgba: Uint8ClampedArray, width: number, height: number): Uint8ClampedArray {
+    90→  const result = new Uint8ClampedArray(rgba.length);
+    91→  let minL = 255, maxL = 0;
+    92→  for (let i = 0; i < rgba.length; i += 4) {
+    93→    const l = (rgba[i] * 0.299 + rgba[i + 1] * 0.587 + rgba[i + 2] * 0.114) | 0;
+    94→    if (l < minL) minL = l;
+    95→    if (l > maxL) maxL = l;
+    96→  }
+    97→  const range = maxL - minL;
+    98→  if (range < 10) return rgba; // Already very low contrast
+    99→  const scale = 255 / range;
+   100→  for (let i = 0; i < rgba.length; i += 4) {
+   101→    result[i] = Math.min(255, Math.max(0, ((rgba[i] - minL) * scale) | 0));
+   102→    result[i + 1] = Math.min(255, Math.max(0, ((rgba[i + 1] - minL) * scale) | 0));
+   103→    result[i + 2] = Math.min(255, Math.max(0, ((rgba[i + 2] - minL) * scale) | 0));
+   104→    result[i + 3] = rgba[i + 3];
+   105→  }
+   106→  return result;
+   107→}
+   108→
+   109→/** Simple 3×3 sharpening kernel */
+   110→function sharpen(rgba: Uint8ClampedArray, width: number, height: number): Uint8ClampedArray {
+   111→  const result = new Uint8ClampedArray(rgba.length);
+   112→  for (let i = 3; i < rgba.length; i += 4) result[i] = rgba[i];
+   113→
+   114→  const kernel = [0, -1, 0, -1, 5, -1, 0, -1, 0];
+   115→
+   116→  for (let y = 1; y < height - 1; y++) {
+   117→    for (let x = 1; x < width - 1; x++) {
+   118→      for (let c = 0; c < 3; c++) {
+   119→        let sum = 0;
+   120→        for (let ky = -1; ky <= 1; ky++) {
+   121→          for (let kx = -1; kx <= 1; kx++) {
+   122→            const idx = ((y + ky) * width + (x + kx)) * 4 + c;
+   123→            sum += rgba[idx] * kernel[(ky + 1) * 3 + (kx + 1)];
+   124→          }
+   125→        }
+   126→        result[(y * width + x) * 4 + c] = Math.min(255, Math.max(0, sum | 0));
+   127→      }
+   128→    }
+   129→  }
+   130→  return result;
+   131→}
+   132→
+   133→/** Downscale image to target max dimension */
+   134→function downscale(rgba: Uint8ClampedArray, srcW: number, srcH: number, maxDim: number): { data: Uint8ClampedArray; width: number; height: number } {
+   135→  const ratio = Math.min(maxDim / srcW, maxDim / srcH, 1);
+   136→  const dstW = Math.max(1, Math.round(srcW * ratio));
+   137→  const dstH = Math.max(1, Math.round(srcH * ratio));
+   138→  const result = new Uint8ClampedArray(dstW * dstH * 4);
+   139→
+   140→  for (let y = 0; y < dstH; y++) {
+   141→    const srcY = Math.round(y / ratio);
+   142→    for (let x = 0; x < dstW; x++) {
+   143→      const srcX = Math.round(x / ratio);
+   144→      const srcIdx = (srcY * srcW + srcX) * 4;
+   145→      const dstIdx = (y * dstW + x) * 4;
+   146→      result[dstIdx] = rgba[srcIdx];
+   147→      result[dstIdx + 1] = rgba[srcIdx + 1];
+   148→      result[dstIdx + 2] = rgba[srcIdx + 2];
+   149→      result[dstIdx + 3] = rgba[srcIdx + 3];
+   150→    }
+   151→  }
+   152→  return { data: result, width: dstW, height: dstH };
+   153→}
+   154→
+   155→/** Extract a sub-region of the image as new RGBA pixel data */
+   156→function cropRegion(rgba: Uint8ClampedArray, srcW: number, _srcH: number, region: { x: number; y: number; w: number; h: number }): Uint8ClampedArray {
+   157→  const subPixels = new Uint8ClampedArray(region.w * region.h * 4);
+   158→  for (let row = 0; row < region.h; row++) {
+   159→    const srcOffset = ((region.y + row) * srcW + region.x) * 4;
+   160→    const dstOffset = row * region.w * 4;
+   161→    const endOffset = Math.min(srcOffset + region.w * 4, rgba.length);
+   162→    const copyLength = endOffset - srcOffset;
+   163→    if (copyLength <= 0) break;
+   164→    subPixels.set(rgba.subarray(srcOffset, srcOffset + copyLength), dstOffset);
+   165→  }
+   166→  return subPixels;
+   167→}
+   168→
+   169→/** Extract a single color channel as grayscale RGBA image */
+   170→function extractChannel(rgba: Uint8ClampedArray, channel: 0 | 1 | 2): Uint8ClampedArray {
+   171→  const result = new Uint8ClampedArray(rgba.length);
+   172→  for (let i = 0; i < rgba.length; i += 4) {
+   173→    const val = rgba[i + channel];
+   174→    result[i] = val;
+   175→    result[i + 1] = val;
+   176→    result[i + 2] = val;
+   177→    result[i + 3] = rgba[i + 3];
+   178→  }
+   179→  return result;
+   180→}
+   181→
+   182→/** Apply binary threshold — forces pixels to pure black or pure white */
+   183→function applyThreshold(rgba: Uint8ClampedArray, threshold: number): Uint8ClampedArray {
+   184→  const result = new Uint8ClampedArray(rgba.length);
+   185→  for (let i = 0; i < rgba.length; i += 4) {
+   186→    const l = (rgba[i] * 0.299 + rgba[i + 1] * 0.587 + rgba[i + 2] * 0.114) | 0;
+   187→    const val = l >= threshold ? 255 : 0;
+   188→    result[i] = val;
+   189→    result[i + 1] = val;
+   190→    result[i + 2] = val;
+   191→    result[i + 3] = rgba[i + 3];
+   192→  }
+   193→  return result;
+   194→}
+   195→
+   196→/** Compute Otsu's threshold for automatic binarization */
+   197→function otsuThreshold(rgba: Uint8ClampedArray): number {
+   198→  const histogram = new Int32Array(256);
+   199→  for (let i = 0; i < rgba.length; i += 4) {
+   200→    const l = (rgba[i] * 0.299 + rgba[i + 1] * 0.587 + rgba[i + 2] * 0.114) | 0;
+   201→    histogram[l]++;
+   202→  }
+   203→
+   204→  const total = rgba.length / 4;
+   205→  let sum = 0;
+   206→  for (let i = 0; i < 256; i++) sum += i * histogram[i];
+   207→
+   208→  let sumB = 0;
+   209→  let wB = 0;
+   210→  let maxVariance = 0;
+   211→  let threshold = 128;
+   212→
+   213→  for (let t = 0; t < 256; t++) {
+   214→    wB += histogram[t];
+   215→    if (wB === 0) continue;
+   216→    const wF = total - wB;
+   217→    if (wF === 0) break;
+   218→
+   219→    sumB += t * histogram[t];
+   220→    const mB = sumB / wB;
+   221→    const mF = (sum - sumB) / wF;
+   222→    const variance = wB * wF * (mB - mF) * (mB - mF);
+   223→
+   224→    if (variance > maxVariance) {
+   225→      maxVariance = variance;
+   226→      threshold = t;
+   227→    }
+   228→  }
+   229→  return threshold;
+   230→}
+   231→
+   232→/** Invert all pixel values */
+   233→function invertColors(rgba: Uint8ClampedArray): Uint8ClampedArray {
+   234→  const result = new Uint8ClampedArray(rgba.length);
+   235→  for (let i = 0; i < rgba.length; i += 4) {
+   236→    result[i] = 255 - rgba[i];
+   237→    result[i + 1] = 255 - rgba[i + 1];
+   238→    result[i + 2] = 255 - rgba[i + 2];
+   239→    result[i + 3] = rgba[i + 3];
+   240→  }
+   241→  return result;
+   242→}
+   243→
+   244→// ─── Custom Luminance Source ─────────────────────────────────────────────────
+   245→
+   246→class RawImageDataLuminanceSource extends LuminanceSource {
+   247→  private luminances: Uint8ClampedArray;
+   248→
+   249→  constructor(data: Uint8ClampedArray, width: number, height: number, bytesPerPixel = 4) {
+   250→    super(width, height);
+   251→    this.luminances = new Uint8ClampedArray(width * height);
+   252→    this.calculateLuminance(data, bytesPerPixel);
+   253→  }
+   254→
+   255→  private calculateLuminance(rgba: Uint8ClampedArray, bytesPerPixel: number): void {
+   256→    const w = this.getWidth();
+   257→    const h = this.getHeight();
+   258→    const size = w * h;
+   259→
+   260→    if (bytesPerPixel === 4) {
+   261→      for (let i = 0, j = 0; i < rgba.length && j < size; i += 4, j++) {
+   262→        const a = rgba[i + 3];
+   263→        if (a === 0) {
+   264→          this.luminances[j] = 255; // Transparent = white
+   265→        } else if (a === 255) {
+   266→          this.luminances[j] = (rgba[i] * 0.299 + rgba[i + 1] * 0.587 + rgba[i + 2] * 0.114) | 0;
+   267→        } else {
+   268→          const alphaFraction = a / 255;
+   269→          const r = Math.round(rgba[i] / alphaFraction);
+   270→          const g = Math.round(rgba[i + 1] / alphaFraction);
+   271→          const b = Math.round(rgba[i + 2] / alphaFraction);
+   272→          this.luminances[j] = (r * 0.299 + g * 0.587 + b * 0.114) | 0;
+   273→        }
+   274→      }
+   275→    } else if (bytesPerPixel === 3) {
+   276→      for (let i = 0, j = 0; i < rgba.length && j < size; i += 3, j++) {
+   277→        this.luminances[j] = (rgba[i] * 0.299 + rgba[i + 1] * 0.587 + rgba[i + 2] * 0.114) | 0;
+   278→      }
+   279→    } else {
+   280→      this.luminances.fill(128);
+   281→    }
+   282→  }
+   283→
+   284→  getRow(y: number, row?: Uint8ClampedArray): Uint8ClampedArray {
+   285→    if (y < 0 || y >= this.getHeight()) {
+   286→      throw new Error('Requested row is outside the image: ' + y);
+   287→    }
+   288→    const width = this.getWidth();
+   289→    if (!row || row.length < width) {
+   290→      row = new Uint8ClampedArray(width);
+   291→    }
+   292→    const start = y * width;
+   293→    const luminances = this.luminances;
+   294→    for (let i = 0; i < width; i++) {
+   295→      row[i] = luminances[start + i];
+   296→    }
+   297→    return row;
+   298→  }
+   299→
+   300→  getMatrix(): Uint8ClampedArray {
+   301→    return this.luminances;
+   302→  }
+   303→
+   304→  isCropSupported(): boolean {
+   305→    return true;
+   306→  }
+   307→
+   308→  crop(left: number, top: number, width: number, height: number): LuminanceSource {
+   309→    return this;
+   310→  }
+   311→
+   312→  invert(): LuminanceSource {
+   313→    return new InvertedLuminanceSource(this);
+   314→  }
+   315→}
+   316→
+   317→// ─── Reader Initialization ──────────────────────────────────────────────────
+   318→
+   319→let singleReader: MultiFormatReader | null = null;
+   320→let singleReaderFast: MultiFormatReader | null = null;
+   321→let readerScanCount = 0;
+   322→const READER_RECREATE_INTERVAL = 30;
+   323→
+   324→function createReader(tryHarder: boolean): MultiFormatReader {
+   325→  const reader = new MultiFormatReader();
+   326→  const hints = new Map<DecodeHintType, unknown>();
+   327→  hints.set(DecodeHintType.TRY_HARDER, tryHarder);
+   328→  hints.set(
+   329→    DecodeHintType.POSSIBLE_FORMATS,
+   330→    [
+   331→      BarcodeFormat.QR_CODE,
+   332→      BarcodeFormat.DATA_MATRIX,
+   333→      BarcodeFormat.AZTEC,
+   334→      BarcodeFormat.PDF_417,
+   335→      BarcodeFormat.CODE_128,
+   336→      BarcodeFormat.CODE_39,
+   337→      BarcodeFormat.CODE_93,
+   338→      BarcodeFormat.EAN_13,
+   339→      BarcodeFormat.EAN_8,
+   340→      BarcodeFormat.UPC_A,
+   341→      BarcodeFormat.UPC_E,
+   342→      BarcodeFormat.ITF,
+   343→      BarcodeFormat.CODABAR,
+   344→    ]
+   345→  );
+   346→  reader.setHints(hints);
+   347→  return reader;
+   348→}
+   349→
+   350→function getReader(scanMultiple: boolean): MultiFormatReader {
+   351→  readerScanCount++;
+   352→  if (readerScanCount >= READER_RECREATE_INTERVAL) {
+   353→    singleReader = null;
+   354→    singleReaderFast = null;
+   355→    readerScanCount = 0;
+   356→  }
+   357→  if (scanMultiple) {
+   358→    if (!singleReader) singleReader = createReader(true);
+   359→    return singleReader;
+   360→  }
+   361→  if (!singleReaderFast) singleReaderFast = createReader(false);
+   362→  return singleReaderFast;
+   363→}
+   364→
+   365→function resetReader(scanMultiple: boolean): void {
+   366→  if (scanMultiple && singleReader) {
+   367→    try { singleReader.reset(); } catch { singleReader = createReader(true); readerScanCount = 0; }
+   368→  } else if (singleReaderFast) {
+   369→    try { singleReaderFast.reset(); } catch { singleReaderFast = createReader(false); readerScanCount = 0; }
+   370→  }
+   371→}
+   372→
+   373→// ─── Result Accumulator (deduplication) ─────────────────────────────────────
+   374→
+   375→class ResultAccumulator {
+   376→  private seenContents = new Set<string>();
+   377→  private results: DecodedResult[] = [];
+   378→
+   379→  add(result: DecodedResult): boolean {
+   380→    if (this.seenContents.has(result.content)) return false;
+   381→    this.seenContents.add(result.content);
+   382→    this.results.push(result);
+   383→    return true;
+   384→  }
+   385→
+   386→  getAll(): DecodedResult[] {
+   387→    return this.results;
+   388→  }
+   389→
+   390→  get hasResults(): boolean {
+   391→    return this.results.length > 0;
+   392→  }
+   393→
+   394→  get length(): number {
+   395→    return this.results.length;
+   396→  }
+   397→}
+   398→
+   399→// ─── Engine 1: jsQR ────────────────────────────────────────────────────────
+   400→
+   401→function scanWithJsQR(
+   402→  pixels: Uint8ClampedArray,
+   403→  width: number,
+   404→  height: number,
+   405→  accumulator: ResultAccumulator
+   406→): void {
+   407→  try {
+   408→    const code = jsQR(pixels, width, height, { inversionAttempts: 'attemptBoth' });
+   409→    if (code && code.data) {
+   410→      accumulator.add({
+   411→        content: code.data,
+   412→        format: 'QR_CODE',
+   413→        bounds: [
+   414→          { x: Math.round(code.location.topLeftCorner.x * 100) / 100, y: Math.round(code.location.topLeftCorner.y * 100) / 100 },
+   415→          { x: Math.round(code.location.topRightCorner.x * 100) / 100, y: Math.round(code.location.topRightCorner.y * 100) / 100 },
+   416→          { x: Math.round(code.location.bottomRightCorner.x * 100) / 100, y: Math.round(code.location.bottomRightCorner.y * 100) / 100 },
+   417→          { x: Math.round(code.location.bottomLeftCorner.x * 100) / 100, y: Math.round(code.location.bottomLeftCorner.y * 100) / 100 },
+   418→        ],
+   419→      });
+   420→    }
+   421→  } catch {
+   422→    // jsQR failed — continue to next engine
+   423→  }
+   424→}
+   425→
+   426→// ─── Engine 2: ZXing (NO BarcodeDetector — that runs on main thread) ───────
+   427→
+   428→function toDecodedResult(res: Result): DecodedResult {
+   429→  const points: ResultPoint[] = res.getResultPoints();
+   430→  return {
+   431→    content: res.getText(),
+   432→    format: res.getBarcodeFormat().toString(),
+   433→    bounds: points.map((p) => ({ x: Math.round(p.getX() * 100) / 100, y: Math.round(p.getY() * 100) / 100 })),
+   434→  };
+   435→}
+   436→
+   437→function scanWithZXing(
+   438→  pixels: Uint8ClampedArray,
+   439→  width: number,
+   440→  height: number,
+   441→  scanMultiple: boolean,
+   442→  accumulator: ResultAccumulator,
+   443→  bytesPerPixel = 4
+   444→): void {
+   445→  let luminanceSource: RawImageDataLuminanceSource;
+   446→  try {
+   447→    luminanceSource = new RawImageDataLuminanceSource(pixels, width, height, bytesPerPixel);
+   448→  } catch {
+   449→    return;
+   450→  }
+   451→
+   452→  resetReader(scanMultiple);
+   453→  const reader = getReader(scanMultiple);
+   454→
+   455→  // Single-scan: try HybridBinarizer first, then GlobalHistogram if that fails.
+   456→  // Only try normal + inverted = max 4 attempts, but STOP on first success.
+   457→  if (!scanMultiple) {
+   458→    const sources = [luminanceSource, new InvertedLuminanceSource(luminanceSource)];
+   459→    for (const source of sources) {
+   460→      try {
+   461→        const bitmap = new BinaryBitmap(new HybridBinarizer(source));
+   462→        const res = reader.decode(bitmap);
+   463→        accumulator.add(toDecodedResult(res));
+   464→        return; // Found — done!
+   465→      } catch {
+   466→        // Try GlobalHistogramBinarizer as fallback
+   467→        try {
+   468→          const bitmap = new BinaryBitmap(new GlobalHistogramBinarizer(source));
+   469→          const res = reader.decode(bitmap);
+   470→          accumulator.add(toDecodedResult(res));
+   471→          return; // Found — done!
+   472→        } catch {
+   473→          // Continue to next source
+   474→        }
+   475→      }
+   476→    }
+   477→    return; // Nothing found in any source/binarizer combo
+   478→  }
+   479→
+   480→  // scanMultiple mode: find as many codes as possible
+   481→  const sources = [luminanceSource, new InvertedLuminanceSource(luminanceSource)];
+   482→
+   483→  for (let sourceIdx = 0; sourceIdx < sources.length; sourceIdx++) {
+   484→    const source = sources[sourceIdx];
+   485→
+   486→    if (sourceIdx > 0) resetReader(true);
+   487→    const reader2 = getReader(true);
+   488→
+   489→    try {
+   490→      const bitmap = new BinaryBitmap(new HybridBinarizer(source));
+   491→      const res = reader2.decode(bitmap);
+   492→      accumulator.add(toDecodedResult(res));
+   493→    } catch {
+   494→      try {
+   495→        const bitmap = new BinaryBitmap(new GlobalHistogramBinarizer(source));
+   496→        const res = reader2.decode(bitmap);
+   497→        accumulator.add(toDecodedResult(res));
+   498→      } catch {
+   499→        // No code found with either binarizer
+   500→      }
+   501→    }
+   502→
+   503→    // Quadrant crops — only 4 corners (not 9)
+   504→    if (accumulator.length < 10) {
+   505→      const regions = [
+   506→        { x: 0, y: 0, w: Math.floor(width / 2), h: Math.floor(height / 2) },
+   507→        { x: Math.floor(width / 2), y: 0, w: Math.floor(width / 2), h: Math.floor(height / 2) },
+   508→        { x: 0, y: Math.floor(height / 2), w: Math.floor(width / 2), h: Math.floor(height / 2) },
+   509→        { x: Math.floor(width / 2), y: Math.floor(height / 2), w: Math.floor(width / 2), h: Math.floor(height / 2) },
+   510→      ];
+   511→
+   512→      for (const region of regions) {
+   513→        if (accumulator.length >= 10) break;
+   514→        if (region.w < 50 || region.h < 50) continue;
+   515→
+   516→        try {
+   517→          const subPixels = cropRegion(pixels, width, height, region);
+   518→          const subSource = new RawImageDataLuminanceSource(subPixels, region.w, region.h);
+   519→          const subBinarizer = new HybridBinarizer(
+   520→            source instanceof InvertedLuminanceSource ? new InvertedLuminanceSource(subSource) : subSource
+   521→          );
+   522→          const subBitmap = new BinaryBitmap(subBinarizer);
+   523→
+   524→          const res = reader2.decode(subBitmap);
+   525→          const decoded = toDecodedResult(res);
+   526→          decoded.bounds = decoded.bounds.map((p) => ({
+   527→            x: Math.round((p.x + region.x) * 100) / 100,
+   528→            y: Math.round((p.y + region.y) * 100) / 100,
+   529→          }));
+   530→          accumulator.add(decoded);
+   531→        } catch {
+   532→          // No code in this region
+   533→        }
+   534→      }
+   535→    }
+   536→  }
+   537→}
+   538→
+   539→// ─── Message Handler ────────────────────────────────────────────────────────
+   540→
+   541→self.onmessage = async (e: MessageEvent<WorkerRequest>) => {
+   542→  const { id, imageBuffer, width, height, scanMultiple } = e.data;
+   543→
+   544→  try {
+   545→    // ── Phase 1: Input Validation ──────────────────────────────────────
+   546→
+   547→    if (!width || !height || width <= 0 || height <= 0) {
+   548→      const response: WorkerResponse = {
+   549→        id,
+   550→        status: 'error',
+   551→        results: [],
+   552→        error: `Invalid dimensions: ${width}x${height}`,
+   553→      };
+   554→      self.postMessage(response);
+   555→      return;
+   556→    }
+   557→
+   558→    if (imageBuffer.byteLength === 0) {
+   559→      const response: WorkerResponse = {
+   560→        id,
+   561→        status: 'error',
+   562→        results: [],
+   563→        error: 'Empty image buffer (zero bytes)',
+   564→      };
+   565→      self.postMessage(response);
+   566→      return;
+   567→    }
+   568→
+   569→    // Determine bytes-per-pixel from buffer size
+   570→    const expectedRGBA = width * height * 4;
+   571→    const expectedRGB = width * height * 3;
+   572→    let bytesPerPixel = 4;
+   573→    let effectiveSize = expectedRGBA;
+   574→
+   575→    if (imageBuffer.byteLength < expectedRGBA) {
+   576→      if (imageBuffer.byteLength >= expectedRGB && imageBuffer.byteLength < expectedRGBA) {
+   577→        bytesPerPixel = 3;
+   578→        effectiveSize = expectedRGB;
+   579→      } else {
+   580→        const response: WorkerResponse = {
+   581→          id,
+   582→          status: 'error',
+   583→          results: [],
+   584→          error: `Buffer underflow: expected ${expectedRGBA} bytes (RGBA), got ${imageBuffer.byteLength}`,
+   585→        };
+   586→        self.postMessage(response);
+   587→        return;
+   588→      }
+   589→    }
+   590→
+   591→    // ── Phase 2: Two-Engine Scan (jsQR + ZXing only — NO BarcodeDetector) ──
+   592→    // BarcodeDetector runs on the MAIN THREAD on HTMLCanvasElement.
+   593→    // It's hardware-accelerated there and needs no BMP encoding.
+   594→    // Running it here required a 2-50MB BMP conversion that was 100% redundant.
+   595→
+   596→    const accumulator = new ResultAccumulator();
+   597→    const pixels = new Uint8ClampedArray(imageBuffer, 0, effectiveSize);
+   598→
+   599→    const scanPromise = (async () => {
+   600→      // ── STEP 1: jsQR FAST PATH (<5ms for most QR codes) ──────────────
+   601→      scanWithJsQR(pixels, width, height, accumulator);
+   602→      if (accumulator.hasResults && !scanMultiple) return accumulator.getAll();
+   603→
+   604→      // ── STEP 2: ZXing (fast mode for single-scan, TRY_HARDER for scanMultiple) ──
+   605→      scanWithZXing(pixels, width, height, scanMultiple, accumulator, bytesPerPixel);
+   606→      if (accumulator.hasResults && !scanMultiple) return accumulator.getAll();
+   607→      if (accumulator.hasResults && scanMultiple && accumulator.length >= 10) return accumulator.getAll();
+   608→
+   609→      // ── STEP 3: DEEP SCAN — only if fast paths failed ────────────────
+   610→      // Single-scan: minimal cascade (contrast + Otsu + fast ZXing)
+   611→      // scanMultiple: full cascade (channels + sharpen + downscale + quadrants)
+   612→
+   613→      // 3a: Contrast enhancement
+   614→      const contrastPixels = boostContrast(pixels, width, height);
+   615→      if (contrastPixels !== pixels) {
+   616→        scanWithJsQR(contrastPixels, width, height, accumulator);
+   617→        if (accumulator.hasResults && !scanMultiple) return accumulator.getAll();
+   618→
+   619→        scanWithZXing(contrastPixels, width, height, scanMultiple, accumulator, bytesPerPixel);
+   620→        if (accumulator.hasResults && !scanMultiple) return accumulator.getAll();
+   621→        if (accumulator.hasResults && scanMultiple && accumulator.length >= 10) return accumulator.getAll();
+   622→      }
+   623→
+   624→      // 3b: Otsu binary threshold
+   625→      const otsuThresh = otsuThreshold(pixels);
+   626→      const binaryPixels = applyThreshold(pixels, otsuThresh);
+   627→      scanWithJsQR(binaryPixels, width, height, accumulator);
+   628→      if (accumulator.hasResults && !scanMultiple) return accumulator.getAll();
+   629→
+   630→      // Inverted threshold
+   631→      const invertedBinary = invertColors(binaryPixels);
+   632→      scanWithJsQR(invertedBinary, width, height, accumulator);
+   633→      if (accumulator.hasResults && !scanMultiple) return accumulator.getAll();
+   634→
+   635→      // ── SINGLE-SCAN FAST EXIT ──────────────────────────────────────
+   636→      // We've tried jsQR + ZXing on original, contrast-boosted, and
+   637→      // binary-thresholded images. One last ZXing on binary image.
+   638→      if (!scanMultiple) {
+   639→        if (accumulator.hasResults) return accumulator.getAll();
+   640→        scanWithZXing(binaryPixels, width, height, false, accumulator, bytesPerPixel);
+   641→        return accumulator.getAll();
+   642→      }
+   643→
+   644→      // ── SCANMULTIPLE-ONLY DEEP SCAN ────────────────────────────────
+   645→
+   646→      // 3c: ZXing on inverted binary
+   647→      if (accumulator.length < 10) {
+   648→        scanWithZXing(invertedBinary, width, height, true, accumulator, bytesPerPixel);
+   649→        if (accumulator.length >= 10) return accumulator.getAll();
+   650→      }
+   651→
+   652→      // 3d: Color channel separation
+   653→      for (const channel of [0, 1, 2] as const) {
+   654→        if (accumulator.length >= 10) break;
+   655→        const channelPixels = extractChannel(pixels, channel);
+   656→        scanWithJsQR(channelPixels, width, height, accumulator);
+   657→        if (accumulator.length >= 10) return accumulator.getAll();
+   658→      }
+   659→
+   660→      // 3e: Sharpening
+   661→      if (accumulator.length < 10) {
+   662→        const sharpenBase = contrastPixels !== pixels ? contrastPixels : pixels;
+   663→        const sharpenedPixels = sharpen(sharpenBase, width, height);
+   664→        if (sharpenedPixels !== sharpenBase) {
+   665→          scanWithJsQR(sharpenedPixels, width, height, accumulator);
+   666→          if (accumulator.length >= 10) return accumulator.getAll();
+   667→
+   668→          scanWithZXing(sharpenedPixels, width, height, true, accumulator, bytesPerPixel);
+   669→          if (accumulator.length >= 10) return accumulator.getAll();
+   670→        }
+   671→      }
+   672→
+   673→      // 3f: Multi-resolution — Downscale for large images
+   674→      const maxDim = Math.max(width, height);
+   675→      if (maxDim > 2000 && accumulator.length < 10) {
+   676→        const scaled1024 = downscale(pixels, width, height, 1024);
+   677→        scanWithJsQR(scaled1024.data, scaled1024.width, scaled1024.height, accumulator);
+   678→        if (accumulator.length >= 10) return accumulator.getAll();
+   679→
+   680→        scanWithZXing(scaled1024.data, scaled1024.width, scaled1024.height, true, accumulator, bytesPerPixel);
+   681→        if (accumulator.length >= 10) return accumulator.getAll();
+   682→      }
+   683→
+   684→      if (maxDim > 1024 && accumulator.length < 10) {
+   685→        const scaled512 = downscale(pixels, width, height, 512);
+   686→        scanWithJsQR(scaled512.data, scaled512.width, scaled512.height, accumulator);
+   687→        if (accumulator.length >= 10) return accumulator.getAll();
+   688→      }
+   689→
+   690→      return accumulator.getAll();
+   691→    })();
+   692→
+   693→    // ── Timeout Protection ─────────────────────────────────────────────
+   694→    const timeoutPromise = new Promise<DecodedResult[]>((resolve) => {
+   695→      setTimeout(() => resolve([]), DECODE_TIMEOUT_MS);
+   696→    });
+   697→
+   698→    const results = await Promise.race([scanPromise, timeoutPromise]);
+   699→
+   700→    const response: WorkerResponse = { id, status: 'success', results };
+   701→    self.postMessage(response);
+   702→  } catch (fatalErr) {
+   703→    // Self-healing: re-create readers on fatal errors
+   704→    singleReader = null;
+   705→    singleReaderFast = null;
+   706→    readerScanCount = 0;
+   707→
+   708→    const response: WorkerResponse = {
+   709→      id,
+   710→      status: 'error',
+   711→      results: [],
+   712→      error: fatalErr instanceof Error ? fatalErr.message : 'Unknown decode error',
+   713→    };
+   714→    self.postMessage(response);
+   715→  }
+   716→};
+   717→

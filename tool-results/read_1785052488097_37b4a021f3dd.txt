@@ -1,0 +1,1178 @@
+    50→ * Ensures colors are 6-char hex (#RRGGBB) without alpha,
+    51→ * which is required by some QR renderers that don't support 8-char hex.
+    52→ */
+    53→function stripAlphaFromColor(color: string): string {
+    54→  if (!color || !color.startsWith('#')) return color;
+    55→  const clean = color.slice(1);
+    56→  // If 8-char hex (#RRGGBBAA), strip the alpha portion
+    57→  if (clean.length === 8) {
+    58→    return '#' + clean.slice(0, 6);
+    59→  }
+    60→  return color;
+    61→}
+    62→
+    63→/**
+    64→ * Fallback for copying text to clipboard when navigator.clipboard is unavailable
+    65→ * (e.g., on insecure HTTP contexts). Uses the deprecated but widely supported
+    66→ * document.execCommand('copy') approach.
+    67→ */
+    68→function fallbackCopyTextToClipboard(text: string): boolean {
+    69→  try {
+    70→    const textarea = document.createElement('textarea');
+    71→    textarea.value = text;
+    72→    // Position off-screen to avoid visual flash
+    73→    textarea.style.position = 'fixed';
+    74→    textarea.style.left = '-9999px';
+    75→    textarea.style.top = '-9999px';
+    76→    textarea.style.opacity = '0';
+    77→    document.body.appendChild(textarea);
+    78→    textarea.focus();
+    79→    textarea.select();
+    80→    const success = document.execCommand('copy');
+    81→    document.body.removeChild(textarea);
+    82→    return success;
+    83→  } catch (error) {
+    84→    console.warn('[QRGenerator] clipboard fallback failed:', error);
+    85→    return false;
+    86→  }
+    87→}
+    88→
+    89→/**
+    90→ * Convert our QROptions to the qrcode library's renderer options.
+    91→ */
+    92→function toRendererOptions(options: QROptions): QRCode.QRCodeRenderersOptions {
+    93→  return {
+    94→    errorCorrectionLevel: options.errorCorrectionLevel ?? 'M',
+    95→    margin: options.margin ?? 4,
+    96→    width: options.width,
+    97→    color: {
+    98→      // Strip alpha channel to ensure 6-char hex (#RRGGBB) — some renderers
+    99→      // don't handle 8-char hex (#RRGGBBAA) correctly
+   100→      dark: stripAlphaFromColor(options.color?.dark ?? '#000000'),
+   101→      light: stripAlphaFromColor(options.color?.light ?? '#ffffff'),
+   102→    },
+   103→  };
+   104→}
+   105→
+   106→/**
+   107→ * Convert our QROptions to the qrcode library's create options (no renderer-specific fields).
+   108→ */
+   109→function toCreateOptions(options: QROptions): QRCode.QRCodeOptions {
+   110→  return {
+   111→    errorCorrectionLevel: options.errorCorrectionLevel ?? 'M',
+   112→  };
+   113→}
+   114→
+   115→/**
+   116→ * Extract the boolean matrix from QRCode.create() result.
+   117→ * The BitMatrix stores modules in a flat Uint8Array; get(row, col) returns 1 for dark, 0 for light.
+   118→ */
+   119→function extractMatrix(qrObj: QRCode.QRCode): boolean[][] {
+   120→  const size = qrObj.modules.size;
+   121→  const matrix: boolean[][] = [];
+   122→  for (let row = 0; row < size; row++) {
+   123→    const rowArr: boolean[] = [];
+   124→    for (let col = 0; col < size; col++) {
+   125→      rowArr.push(qrObj.modules.get(row, col) === 1);
+   126→    }
+   127→    matrix.push(rowArr);
+   128→  }
+   129→  return matrix;
+   130→}
+   131→
+   132→/**
+   133→ * Trigger a file download from a Blob or data URL.
+   134→ */
+   135→function triggerDownload(blob: Blob, filename: string): void {
+   136→  const url = URL.createObjectURL(blob);
+   137→  const link = document.createElement('a');
+   138→  link.href = url;
+   139→  link.download = filename;
+   140→  link.style.display = 'none';
+   141→  document.body.appendChild(link);
+   142→  link.click();
+   143→  // Use rAF + setTimeout for more reliable cleanup; the rAF ensures the
+   144→  // browser has started the download navigation before we tear down the link.
+   145→  requestAnimationFrame(() => {
+   146→    setTimeout(() => {
+   147→      URL.revokeObjectURL(url);
+   148→      try {
+   149→        document.body.removeChild(link);
+   150→      } catch (error) {
+   151→        console.warn('[QRGenerator] removeChild failed:', error);
+   152→        // Link may have already been removed if the page navigated away
+   153→      }
+   154→    }, 100);
+   155→  });
+   156→}
+   157→
+   158→/**
+   159→ * Trigger a file download from a data URL string.
+   160→ */
+   161→function triggerDownloadFromDataUrl(dataUrl: string, filename: string): void {
+   162→  const link = document.createElement('a');
+   163→  link.href = dataUrl;
+   164→  link.download = filename;
+   165→  link.style.display = 'none';
+   166→  document.body.appendChild(link);
+   167→  link.click();
+   168→  requestAnimationFrame(() => {
+   169→    setTimeout(() => {
+   170→      try {
+   171→        document.body.removeChild(link);
+   172→      } catch (error) {
+   173→        console.warn('[QRGenerator] removeChild failed:', error);
+   174→        // Link may have already been removed if the page navigated away
+   175→      }
+   176→    }, 100);
+   177→  });
+   178→}
+   179→
+   180→// ─── Main Generation Function ────────────────────────────────────────────────
+   181→
+   182→/**
+   183→ * Generate a QR code and return all representation formats.
+   184→ *
+   185→ * Uses QRCode.toDataURL() for PNG, QRCode.toString() for SVG,
+   186→ * and QRCode.create() for the raw matrix data.
+   187→ * Measures generation time with performance.now().
+   188→ */
+   189→export async function generateQR(
+   190→  data: string,
+   191→  options?: QROptions
+   192→): Promise<QRGenerationResult> {
+   193→  const startTime = performance.now();
+   194→
+   195→  // Early guard: empty or whitespace-only data produces "Too much data" error
+   196→  // from the QR library, which is confusing. Provide a clear message instead.
+   197→  if (!data || !data.trim()) {
+   198→    return {
+   199→      success: false,
+   200→      generationTime: 0,
+   201→      error: 'Cannot generate QR code from empty content. Please enter some data first.',
+   202→    };
+   203→  }
+   204→
+   205→  // QA-hardening: capacity pre-check. The qrcode library throws an uncaught
+   206→  // "The amount of data is too big to be stored in a QR Code" error when data
+   207→  // exceeds the ECC level's byte capacity. Worse, because generateQR fires 3
+   208→  // parallel calls (toDataURL / toString / create) via Promise.all, when one
+   209→  // rejects the other two become unhandled rejections that surface in the
+   210→  // browser console as errors. Pre-check the capacity against the known QR
+   211→  // spec limits and bail out with a clear, actionable message instead.
+   212→  const QR_CAPACITY_LIMITS: Record<string, number> = { L: 2953, M: 2331, Q: 1663, H: 1273 };
+   213→  const eccLevel = (options?.errorCorrectionLevel ?? 'M').toUpperCase();
+   214→  const capacityLimit = QR_CAPACITY_LIMITS[eccLevel] ?? 2331;
+   215→  const dataBytes = new TextEncoder().encode(data).length;
+   216→  if (dataBytes > capacityLimit) {
+   217→    return {
+   218→      success: false,
+   219→      generationTime: 0,
+   220→      error: `Data too large for QR code: ${dataBytes} bytes exceeds the ${capacityLimit} byte limit at ECC ${eccLevel}. Reduce the content or switch to a lower error correction level (L > M > Q > H).`,
+   221→    };
+   222→  }
+   223→
+   224→  // NOTE: We intentionally do NOT sanitize the raw QR data before encoding.
+   225→  // A QR matrix is binary bytes, not HTML DOM — XSS is impossible upon scanning.
+   226→  // Stripping on*= or <script> from raw data silently corrupts legitimate content
+   227→  // (e.g., WiFi SSID "ConnectOn5G" gets mangled to "C5G").
+   228→  // Sanitization is applied ONLY at the SVG rendering boundary (see sanitizeSVG).
+   229→  // The SVG string returned below is sanitized before any DOM insertion (printQR).
+   230→
+   231→  try {
+   232→    const QRCodeLib = (await import('qrcode')).default;
+   233→    const rendererOpts = toRendererOptions(options ?? {});
+   234→    const createOpts = toCreateOptions(options ?? {});
+   235→
+   236→    // Generate all three representations in parallel using raw data.
+   237→    // Each call is individually wrapped in a try/catch-resolve so that if one
+   238→    // rejects, the others don't become unhandled rejections (which would
+   239→    // surface as console errors even when Promise.all is caught).
+   240→    const [dataUrlRes, svgRes, qrObjRes] = await Promise.all([
+   241→      QRCodeLib.toDataURL(data, rendererOpts)
+   242→        .then(v => ({ ok: true as const, v }))
+   243→        .catch(e => ({ ok: false as const, e })),
+   244→      QRCodeLib.toString(data, { ...rendererOpts, type: 'svg' })
+   245→        .then(v => ({ ok: true as const, v }))
+   246→        .catch(e => ({ ok: false as const, e })),
+   247→      Promise.resolve()
+   248→        .then(() => QRCodeLib.create(data, createOpts))
+   249→        .then(v => ({ ok: true as const, v }))
+   250→        .catch(e => ({ ok: false as const, e })),
+   251→    ]);
+   252→
+   253→    // Surface the first failure as a clean error.
+   254→    if (!dataUrlRes.ok) throw dataUrlRes.e;
+   255→    if (!svgRes.ok) throw svgRes.e;
+   256→    if (!qrObjRes.ok) throw qrObjRes.e;
+   257→
+   258→    const dataUrl = dataUrlRes.v;
+   259→    const svgString = svgRes.v;
+   260→    const qrObj = qrObjRes.v;
+   261→
+   262→    const endTime = performance.now();
+   263→    const matrix = extractMatrix(qrObj);
+   264→
+   265→    return {
+   266→      success: true,
+   267→      dataUrl,
+   268→      svgString,
+   269→      matrix,
+   270→      version: qrObj.version,
+   271→      moduleCount: qrObj.modules.size,
+   272→      dataLength: new TextEncoder().encode(data).length,
+   273→      generationTime: Math.round((endTime - startTime) * 100) / 100,
+   274→    };
+   275→  } catch (err) {
+   276→    const endTime = performance.now();
+   277→    return {
+   278→      success: false,
+   279→      generationTime: Math.round((endTime - startTime) * 100) / 100,
+   280→      error: err instanceof Error ? err.message : 'Unknown error generating QR code',
+   281→    };
+   282→  }
+   283→}
+   284→
+   285→// ─── PNG Download ────────────────────────────────────────────────────────────
+   286→
+   287→/**
+   288→ * Download QR code as a PNG file at the specified pixel size.
+   289→ */
+   290→export async function downloadPNG(
+   291→  data: string,
+   292→  options: QROptions & { size: number; filename: string }
+   293→): Promise<void> {
+   294→  try {
+   295→    const { size, filename, ...qrOpts } = options;
+   296→    const rendererOpts = toRendererOptions(qrOpts);
+   297→    rendererOpts.width = size;
+   298→
+   299→    const QRCodeLib = (await import('qrcode')).default;
+   300→    const dataUrl = await QRCodeLib.toDataURL(data, rendererOpts);
+   301→    const safeName = sanitizeFilename(filename);
+   302→    triggerDownloadFromDataUrl(dataUrl, safeName.endsWith('.png') ? safeName : `${safeName}.png`);
+   303→  } catch (err) {
+   304→    throw new Error(
+   305→      err instanceof Error ? err.message : 'Failed to generate PNG download'
+   306→    );
+   307→  }
+   308→}
+   309→
+   310→/**
+   311→ * Download QR code as a JPG/JPEG file at the specified pixel size.
+   312→ * JPEG does not support transparency, so a white background is always used.
+   313→ * Ideal for WhatsApp, social media, and email sharing.
+   314→ */
+   315→export async function downloadJPG(
+   316→  data: string,
+   317→  options: QROptions & { size: number; filename: string; quality?: number }
+   318→): Promise<void> {
+   319→  try {
+   320→    const { size, filename, quality = 0.92, ...qrOpts } = options;
+   321→    const rendererOpts = toRendererOptions(qrOpts);
+   322→    rendererOpts.width = size;
+   323→    // Force white background for JPEG (no transparency)
+   324→    rendererOpts.color = { ...rendererOpts.color, light: '#ffffff' };
+   325→
+   326→    const QRCodeLib = (await import('qrcode')).default;
+   327→    // Render to canvas first
+   328→    const canvas = await QRCodeLib.toCanvas(data, rendererOpts);
+   329→    // Export as JPEG blob
+   330→    const blob = await new Promise<Blob>((resolve, reject) => {
+   331→      canvas.toBlob(
+   332→        (b) => {
+   333→          if (b) resolve(b);
+   334→          else reject(new Error('Failed to create JPEG blob'));
+   335→        },
+   336→        'image/jpeg',
+   337→        quality
+   338→      );
+   339→    });
+   340→    const safeName = sanitizeFilename(filename);
+   341→    triggerDownload(blob, safeName.endsWith('.jpg') || safeName.endsWith('.jpeg') ? safeName : `${safeName}.jpg`);
+   342→  } catch (err) {
+   343→    throw new Error(
+   344→      err instanceof Error ? err.message : 'Failed to generate JPG download'
+   345→    );
+   346→  }
+   347→}
+   348→
+   349→// ─── WebP Download ────────────────────────────────────────────────────────────
+   350→
+   351→/**
+   352→ * Download QR code as a WebP file at the specified pixel size.
+   353→ * WebP offers superior compression for web developers and modern browsers.
+   354→ * Supports both opaque and transparent backgrounds.
+   355→ */
+   356→export async function downloadWebP(
+   357→  data: string,
+   358→  options: QROptions & { size: number; filename: string; quality?: number }
+   359→): Promise<void> {
+   360→  try {
+   361→    const { size, filename, quality = 0.90, ...qrOpts } = options;
+   362→    const rendererOpts = toRendererOptions(qrOpts);
+   363→    rendererOpts.width = size;
+   364→
+   365→    const QRCodeLib = (await import('qrcode')).default;
+   366→    // Render to canvas first
+   367→    const canvas = await QRCodeLib.toCanvas(data, rendererOpts);
+   368→    const testCanvas = document.createElement('canvas');
+   369→    testCanvas.width = 1;
+   370→    testCanvas.height = 1;
+   371→    const webpSupported = testCanvas.toDataURL('image/webp').startsWith('data:image/webp');
+   372→
+   373→    if (!webpSupported) {
+   374→      // Fallback to PNG if WebP not supported
+   375→      const dataUrl = canvas.toDataURL('image/png');
+   376→      const safeName = sanitizeFilename(filename);
+   377→      triggerDownloadFromDataUrl(dataUrl, safeName.endsWith('.png') ? safeName : `${safeName}.png`);
+   378→      return;
+   379→    }
+   380→
+   381→    // Export as WebP blob
+   382→    const blob = await new Promise<Blob>((resolve, reject) => {
+   383→      canvas.toBlob(
+   384→        (b) => {
+   385→          if (b) resolve(b);
+   386→          else reject(new Error('Failed to create WebP blob'));
+   387→        },
+   388→        'image/webp',
+   389→        quality
+   390→      );
+   391→    });
+   392→    const safeName = sanitizeFilename(filename);
+   393→    triggerDownload(blob, safeName.endsWith('.webp') ? safeName : `${safeName}.webp`);
+   394→  } catch (err) {
+   395→    throw new Error(
+   396→      err instanceof Error ? err.message : 'Failed to generate WebP download'
+   397→    );
+   398→  }
+   399→}
+   400→
+   401→// ─── Transparent PNG Download ─────────────────────────────────────────────────
+   402→
+   403→/**
+   404→ * Download QR code as a PNG file with transparent background.
+   405→ * Perfect for designers placing QR codes on colored backgrounds,
+   406→ * product packaging, and overlay designs.
+   407→ */
+   408→/**
+   409→ * Make background pixels transparent in an image rendered on a canvas.
+   410→ *
+   411→ * Strategy: Render QR with a KNOWN white (#ffffff) background, then strip
+   412→ * all pixels matching the requested background color to alpha=0.
+   413→ * This fixes the "halo bug" where light-colored backgrounds (e.g. #FFFDE7)
+   414→ * were incorrectly stripped by the old whiteness>0.94 threshold.
+   415→ *
+   416→ * Handles anti-aliased edges by scaling alpha proportionally to how close
+   417→ * a pixel is to the background color vs the foreground color.
+   418→ */
+   419→export function makeBackgroundTransparent(
+   420→  ctx: CanvasRenderingContext2D,
+   421→  width: number,
+   422→  height: number,
+   423→  _foregroundHex: string = '#000000',
+   424→  backgroundHex: string = '#ffffff'
+   425→): void {
+   426→  const imageData = ctx.getImageData(0, 0, width, height);
+   427→  const pixels = imageData.data;
+   428→
+   429→  // Parse the ACTUAL background color (not assuming white)
+   430→  const bgR = parseInt(backgroundHex.slice(1, 3), 16);
+   431→  const bgG = parseInt(backgroundHex.slice(3, 5), 16);
+   432→  const bgB = parseInt(backgroundHex.slice(5, 7), 16);
+   433→
+   434→  for (let i = 0; i < pixels.length; i += 4) {
+   435→    const r = pixels[i];
+   436→    const g = pixels[i + 1];
+   437→    const b = pixels[i + 2];
+   438→
+   439→    // Calculate Euclidean distance to the background color
+   440→    const distToBg = Math.sqrt((r - bgR) ** 2 + (g - bgG) ** 2 + (b - bgB) ** 2);
+   441→
+   442→    if (distToBg < 30) {
+   443→      // Pixel is very close to the background color → fully transparent
+   444→      pixels[i + 3] = 0;
+   445→    } else if (distToBg < 80) {
+   446→      // Anti-aliased edge: blend alpha based on distance from background
+   447→      // Closer to background → more transparent, closer to foreground → more opaque
+   448→      const alpha = Math.round(Math.max(0, Math.min(255, (1 - distToBg / 80) * 255)));
+   449→      pixels[i + 3] = alpha;
+   450→    }
+   451→    // else: pixel is foreground/dark → keep full alpha (already opaque)
+   452→  }
+   453→
+   454→  ctx.putImageData(imageData, 0, 0);
+   455→}
+   456→
+   457→export async function downloadTransparentPNG(
+   458→  data: string,
+   459→  options: QROptions & { size: number; filename: string }
+   460→): Promise<void> {
+   461→  try {
+   462→    const { size, filename, ...qrOpts } = options;
+   463→    const rendererOpts = toRendererOptions(qrOpts);
+   464→    rendererOpts.width = size;
+   465→    // CRITICAL: Force white background for reliable pixel stripping.
+   466→    // The qrcode library does NOT reliably handle 8-char hex (#RRGGBBAA) —
+   467→    // #00000000 is often misinterpreted as black (#000000), causing the
+   468→    // background to be opaque black instead of transparent.
+   469→    // By rendering with white first, we guarantee the pixel-stripping
+   470→    // logic (makeBackgroundTransparent) always works correctly.
+   471→    // Save the user's requested background color BEFORE overriding to white,
+   472→    // so makeBackgroundTransparent can compare against the actual desired color.
+   473→    const userBgHex = qrOpts.color?.light || '#ffffff';
+   474→    rendererOpts.color = { ...rendererOpts.color, light: '#ffffff' };
+   475→
+   476→    const QRCodeLib = (await import('qrcode')).default;
+   477→    // Render QR with guaranteed white background
+   478→    const canvas = await QRCodeLib.toCanvas(data, rendererOpts);
+   479→
+   480→    // Create a new canvas with transparent background
+   481→    const transparentCanvas = document.createElement('canvas');
+   482→    transparentCanvas.width = canvas.width;
+   483→    transparentCanvas.height = canvas.height;
+   484→    const ctx = transparentCanvas.getContext('2d');
+   485→    if (!ctx) throw new Error('Canvas not available');
+   486→    // Do NOT fill background — keep it transparent (default)
+   487→    // Draw the QR code on top (white background + dark modules)
+   488→    ctx.drawImage(canvas, 0, 0);
+   489→
+   490→    // Strip background pixels → transparent (using user's actual bg color for comparison)
+   491→    makeBackgroundTransparent(
+   492→      ctx,
+   493→      transparentCanvas.width,
+   494→      transparentCanvas.height,
+   495→      rendererOpts.color.dark,
+   496→      userBgHex
+   497→    );
+   498→
+   499→    // Convert to blob
+   500→    const blob = await new Promise<Blob>((resolve, reject) => {
+   501→      transparentCanvas.toBlob(
+   502→        (b) => {
+   503→          if (b) resolve(b);
+   504→          else reject(new Error('Failed to create transparent PNG blob'));
+   505→        },
+   506→        'image/png',
+   507→        1.0
+   508→      );
+   509→    });
+   510→    const safeName = sanitizeFilename(filename);
+   511→    triggerDownload(blob, safeName.endsWith('.png') ? safeName : `${safeName}.png`);
+   512→  } catch (err) {
+   513→    throw new Error(
+   514→      err instanceof Error ? err.message : 'Failed to generate transparent PNG download'
+   515→    );
+   516→  }
+   517→}
+   518→
+   519→// ─── SVG Download ────────────────────────────────────────────────────────────
+   520→
+   521→/**
+   522→ * Download QR code as an SVG file.
+   523→ * Adds XML declaration and ensures proper namespace attributes.
+   524→ */
+   525→export async function downloadSVG(
+   526→  data: string,
+   527→  options: QROptions & { filename: string }
+   528→): Promise<void> {
+   529→  try {
+   530→    const { filename, ...qrOpts } = options;
+   531→    const rendererOpts = toRendererOptions(qrOpts);
+   532→
+   533→    const QRCodeLib = (await import('qrcode')).default;
+   534→    let svgString = await QRCodeLib.toString(data, {
+   535→      ...rendererOpts,
+   536→      type: 'svg',
+   537→    });
+   538→
+   539→    // Ensure XML declaration is present
+   540→    if (!svgString.startsWith('<?xml')) {
+   541→      svgString = '<?xml version="1.0" encoding="UTF-8"?>\n' + svgString;
+   542→    }
+   543→
+   544→    // Ensure xmlns attribute is present on the root <svg> element
+   545→    if (!svgString.includes('xmlns=') && svgString.includes('<svg')) {
+   546→      svgString = svgString.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+   547→    }
+   548→
+   549→    const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+   550→    const safeName = sanitizeFilename(filename);
+   551→    triggerDownload(blob, safeName.endsWith('.svg') ? safeName : `${safeName}.svg`);
+   552→  } catch (err) {
+   553→    throw new Error(
+   554→      err instanceof Error ? err.message : 'Failed to generate SVG download'
+   555→    );
+   556→  }
+   557→}
+   558→
+   559→// ─── PDF Download ────────────────────────────────────────────────────────────
+   560→
+   561→/**
+   562→ * Download QR code as a print-ready PDF document.
+   563→ *
+   564→ * Creates a properly formatted PDF with:
+   565→ * - Specified page size and orientation
+   566→ * - QR code centered on the page
+   567→ * - Document metadata (title, author, creator)
+   568→ * - Footer with generation timestamp
+   569→ */
+   570→export async function downloadPDF(
+   571→  data: string,
+   572→  options: QROptions & {
+   573→    filename: string;
+   574→    pageSize?: 'a4' | 'a3' | 'letter' | 'legal';
+   575→    orientation?: 'portrait' | 'landscape';
+   576→    qrSizeMM?: number; // QR size on page in mm (default 80)
+   577→  }
+   578→): Promise<void> {
+   579→  try {
+   580→    const {
+   581→      filename,
+   582→      pageSize = 'a4',
+   583→      orientation = 'portrait',
+   584→      qrSizeMM = 80,
+   585→      ...qrOpts
+   586→    } = options;
+   587→
+   588→    // Dynamically import jsPDF only when PDF export is requested
+   589→    // This avoids bundling the ~800KB jspdf library on initial page load
+   590→    const { default: jsPDF } = await import('jspdf');
+   591→
+   592→    // Create PDF document
+   593→    const doc = new jsPDF({
+   594→      orientation: orientation === 'landscape' ? 'l' : 'p',
+   595→      unit: 'mm',
+   596→      format: pageSize,
+   597→    });
+   598→
+   599→    // Set metadata
+   600→    doc.setProperties({
+   601→      title: 'QR Code - QREndlessPro',
+   602→      subject: 'Generated QR Code',
+   603→      author: 'QREndlessPro',
+   604→      creator: 'QREndlessPro',
+   605→    });
+   606→
+   607→    // Get page dimensions
+   608→    const pageWidth = doc.internal.pageSize.getWidth();
+   609→    const pageHeight = doc.internal.pageSize.getHeight();
+   610→
+   611→    // Clamp QR size to fit within page with margins (20mm each side + 15mm for footer)
+   612→    const marginH = 20; // horizontal margin (mm)
+   613→    const marginTop = 20; // top margin (mm)
+   614→    const marginBottom = 25; // bottom margin for footer (mm)
+   615→    const maxQRSize = Math.min(
+   616→      pageWidth - marginH * 2,
+   617→      pageHeight - marginTop - marginBottom
+   618→    );
+   619→    const clampedSizeMM = Math.min(qrSizeMM, maxQRSize);
+   620→
+   621→    // Generate QR as PNG data URL for embedding in PDF
+   622→    // Use the CLAMPED size to determine render resolution at 300 DPI.
+   623→    // This prevents excessively large images at 4K (e.g. 4096px → 347mm → 4099px image)
+   624→    // which can cause jsPDF to crop or corrupt the output.
+   625→    const rendererOpts = toRendererOptions(qrOpts);
+   626→    const renderWidth = Math.max(1024, Math.round(clampedSizeMM * 300 / 25.4));
+   627→    const QRCodeLib = (await import('qrcode')).default;
+   628→    const dataUrl = await QRCodeLib.toDataURL(data, {
+   629→      ...rendererOpts,
+   630→      width: renderWidth,
+   631→    });
+   632→
+   633→    // If QR is small (< 50mm), add a 5mm white padding border for clean cut-out
+   634→    // This prevents a tiny QR from floating on a vast empty A4 page
+   635→    const paddingMM = clampedSizeMM < 50 ? 5 : 2;
+   636→    const totalSizeMM = clampedSizeMM + paddingMM * 2;
+   637→    const totalX = (pageWidth - totalSizeMM) / 2;
+   638→    const totalY = (pageHeight - totalSizeMM) / 2 - 5;
+   639→
+   640→    // Draw white background behind QR with padding
+   641→    doc.setFillColor(255, 255, 255);
+   642→    doc.rect(totalX, totalY, totalSizeMM, totalSizeMM, 'F');
+   643→
+   644→    // Add QR image (always fits within page bounds)
+   645→    doc.addImage(dataUrl, 'PNG', totalX + paddingMM, totalY + paddingMM, clampedSizeMM, clampedSizeMM);
+   646→
+   647→    // Add footer with timestamp
+   648→    const footerText = `Generated by QREndlessPro | ${new Date().toLocaleString()}`;
+   649→    doc.setFontSize(8);
+   650→    doc.setTextColor(150, 150, 150);
+   651→    doc.text(footerText, pageWidth / 2, pageHeight - 10, { align: 'center' });
+   652→
+   653→    // Save the PDF
+   654→    const safeName = sanitizeFilename(filename);
+   655→    doc.save(safeName.endsWith('.pdf') ? safeName : `${safeName}.pdf`);
+   656→  } catch (err) {
+   657→    throw new Error(
+   658→      err instanceof Error ? err.message : 'Failed to generate PDF download'
+   659→    );
+   660→  }
+   661→}
+   662→
+   663→// ─── EPS Download (PRO Feature) ──────────────────────────────────────────────
+   664→
+   665→/**
+   666→ * Download QR code as an EPS (Encapsulated PostScript) file.
+   667→ *
+   668→ * This is the PRO feature for professional print shops.
+   669→ * Generates valid PostScript that works in Adobe Illustrator and commercial RIPs.
+   670→ *
+   671→ * The EPS includes:
+   672→ * - Proper EPS headers (%!PS-Adobe-3.0 EPSF-3.0)
+   673→ * - Bounding box
+   674→ * - Quiet zone (margin)
+   675→ * - Each dark module drawn as a filled rectangle
+   676→ * - Black modules on white background
+   677→ */
+   678→function parseHexColor(hex: string, defaultR: number, defaultG: number, defaultB: number): [number, number, number] {
+   679→  try {
+   680→    const clean = hex.replace('#', '');
+   681→    // Handle both 6-char (#RRGGBB) and 8-char (#RRGGBBAA) hex formats
+   682→    if (clean.length >= 6) {
+   683→      const r = parseInt(clean.slice(0, 2), 16) / 255;
+   684→      const g = parseInt(clean.slice(2, 4), 16) / 255;
+   685→      const b = parseInt(clean.slice(4, 6), 16) / 255;
+   686→      // Validate parsed values are numbers
+   687→      if (!isNaN(r) && !isNaN(g) && !isNaN(b)) {
+   688→        return [r, g, b];
+   689→      }
+   690→    }
+   691→    // Handle 3-char shorthand (#RGB)
+   692→    if (clean.length === 3) {
+   693→      const r = parseInt(clean[0] + clean[0], 16) / 255;
+   694→      const g = parseInt(clean[1] + clean[1], 16) / 255;
+   695→      const b = parseInt(clean[2] + clean[2], 16) / 255;
+   696→      if (!isNaN(r) && !isNaN(g) && !isNaN(b)) {
+   697→        return [r, g, b];
+   698→      }
+   699→    }
+   700→  } catch (error) {
+   701→    console.warn('[QRGenerator] color parse failed:', error); /* fallback */ }
+   702→  return [defaultR / 255, defaultG / 255, defaultB / 255];
+   703→}
+   704→
+   705→export async function downloadEPS(
+   706→  data: string,
+   707→  options: QROptions & {
+   708→    filename: string;
+   709→    sizeMM?: number; // output size in mm (default 50)
+   710→  }
+   711→): Promise<void> {
+   712→  try {
+   713→    const { filename, sizeMM = 50, ...qrOpts } = options;
+   714→    const createOpts = toCreateOptions(qrOpts);
+   715→    const marginCount = qrOpts.margin ?? 4;
+   716→
+   717→    const QRCodeLib = (await import('qrcode')).default;
+   718→    // Get raw QR data
+   719→    const qrObj = QRCodeLib.create(data, createOpts);
+   720→    const moduleCount = qrObj.modules.size;
+   721→    const totalModules = moduleCount + marginCount * 2;
+   722→    const moduleSizeMM = sizeMM / totalModules;
+   723→
+   724→    // Convert mm to PostScript points (1 mm = 72/25.4 ≈ 2.834646 pt)
+   725→    const MM_TO_PT = 72 / 25.4;
+   726→    const sizePt = sizeMM * MM_TO_PT;
+   727→    const moduleSizePt = moduleSizeMM * MM_TO_PT;
+   728→
+   729→    // Build EPS content
+   730→    const lines: string[] = [];
+   731→
+   732→    // EPS header
+   733→    lines.push('%!PS-Adobe-3.0 EPSF-3.0');
+   734→    lines.push(`%%BoundingBox: 0 0 ${Math.ceil(sizePt)} ${Math.ceil(sizePt)}`);
+   735→    lines.push(`%%Title: QR Code - QREndlessPro`);
+   736→    lines.push(`%%Creator: QREndlessPro`);
+   737→    lines.push(`%%CreationDate: ${new Date().toISOString()}`);
+   738→    lines.push('%%DocumentData: Clean7Bit');
+   739→    lines.push('%%LanguageLevel: 2');
+   740→    lines.push('%%Pages: 1');
+   741→    lines.push('%%EndComments');
+   742→
+   743→    // Define helper procedures
+   744→    lines.push('');
+   745→    lines.push('% Helper: draw a filled rectangle at (x, y) with width w and height h');
+   746→    lines.push('/rectfill { /h exch def /w exch def /y exch def /x exch def');
+   747→    lines.push('  newpath x y moveto w 0 rlineto 0 h rlineto w neg 0 rlineto closepath fill } def');
+   748→
+   749→    // Draw background
+   750→    lines.push('');
+   751→    lines.push('% Background color');
+   752→    const [bgR, bgG, bgB] = parseHexColor(options.color?.light ?? '#ffffffff', 255, 255, 255);
+   753→    lines.push(`${bgR.toFixed(4)} ${bgG.toFixed(4)} ${bgB.toFixed(4)} setrgbcolor`);
+   754→    lines.push(`0 0 ${sizePt} ${sizePt} rectfill`);
+   755→
+   756→    // Set foreground color
+   757→    lines.push('');
+   758→    lines.push('% Foreground color');
+   759→    const [fgR, fgG, fgB] = parseHexColor(options.color?.dark ?? '#000000ff', 0, 0, 0);
+   760→    lines.push(`${fgR.toFixed(4)} ${fgG.toFixed(4)} ${fgB.toFixed(4)} setrgbcolor`);
+   761→
+   762→    // Draw each dark module
+   763→    lines.push('');
+   764→    lines.push('% Dark modules');
+   765→    for (let row = 0; row < moduleCount; row++) {
+   766→      for (let col = 0; col < moduleCount; col++) {
+   767→        if (qrObj.modules.get(row, col) === 1) {
+   768→          // PostScript coordinate system: origin at bottom-left, y increases upward
+   769→          // QR matrix row 0 = top row, so we need to flip y
+   770→          const x = (marginCount + col) * moduleSizePt;
+   771→          const y = sizePt - (marginCount + row + 1) * moduleSizePt;
+   772→          // Format with sufficient precision for print
+   773→          const xStr = x.toFixed(3);
+   774→          const yStr = y.toFixed(3);
+   775→          const wStr = moduleSizePt.toFixed(3);
+   776→          const hStr = moduleSizePt.toFixed(3);
+   777→          lines.push(`${xStr} ${yStr} ${wStr} ${hStr} rectfill`);
+   778→        }
+   779→      }
+   780→    }
+   781→
+   782→    // EPS footer
+   783→    lines.push('');
+   784→    lines.push('%%EOF');
+   785→
+   786→    const epsContent = lines.join('\n');
+   787→    const blob = new Blob([epsContent], { type: 'application/postscript' });
+   788→    const safeName = sanitizeFilename(filename);
+   789→    triggerDownload(blob, safeName.endsWith('.eps') ? safeName : `${safeName}.eps`);
+   790→  } catch (err) {
+   791→    throw new Error(
+   792→      err instanceof Error ? err.message : 'Failed to generate EPS download'
+   793→    );
+   794→  }
+   795→}
+   796→
+   797→// ─── Batch Generation Helpers ────────────────────────────────────────────────
+   798→
+   799→/**
+   800→ * Generate an SVG string for a QR code (without triggering a download).
+   801→ * Used by the batch Download All feature to bundle multiple SVGs into a ZIP.
+   802→ */
+   803→export async function generateSVGString(
+   804→  data: string,
+   805→  options: QROptions
+   806→): Promise<string> {
+   807→  const rendererOpts = toRendererOptions(options);
+   808→
+   809→  const QRCodeLib = (await import('qrcode')).default;
+   810→  let svgString = await QRCodeLib.toString(data, {
+   811→    ...rendererOpts,
+   812→    type: 'svg',
+   813→  });
+   814→
+   815→  // Ensure XML declaration is present
+   816→  if (!svgString.startsWith('<?xml')) {
+   817→    svgString = '<?xml version="1.0" encoding="UTF-8"?>\n' + svgString;
+   818→  }
+   819→
+   820→  // Ensure xmlns attribute is present on the root <svg> element
+   821→  if (!svgString.includes('xmlns=') && svgString.includes('<svg')) {
+   822→    svgString = svgString.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+   823→  }
+   824→
+   825→  return svgString;
+   826→}
+   827→
+   828→/**
+   829→ * Generate an EPS string for a QR code (without triggering a download).
+   830→ * Used by the batch Download All feature to bundle multiple EPS files into a ZIP.
+   831→ */
+   832→export async function generateEPSString(
+   833→  data: string,
+   834→  options: QROptions & { sizeMM?: number }
+   835→): Promise<string> {
+   836→  const { sizeMM = 50, ...qrOpts } = options;
+   837→  const createOpts = toCreateOptions(qrOpts);
+   838→  const marginCount = qrOpts.margin ?? 4;
+   839→
+   840→  const QRCodeLib = (await import('qrcode')).default;
+   841→  // Get raw QR data
+   842→  const qrObj = QRCodeLib.create(data, createOpts);
+   843→
+   844→  // Convert mm to PostScript points (1 mm = 72/25.4 ≈ 2.834646 pt)
+   845→  const MM_TO_PT = 72 / 25.4;
+   846→  const sizePt = sizeMM * MM_TO_PT;
+   847→  const moduleSizePt = moduleSizeMM * MM_TO_PT;
+   848→
+   849→  // Build EPS content
+   850→  const lines: string[] = [];
+   851→
+   852→  // EPS header
+   853→  lines.push('%!PS-Adobe-3.0 EPSF-3.0');
+   854→  lines.push(`%%BoundingBox: 0 0 ${Math.ceil(sizePt)} ${Math.ceil(sizePt)}`);
+   855→  lines.push(`%%Title: QR Code - QREndlessPro`);
+   856→  lines.push(`%%Creator: QREndlessPro`);
+   857→  lines.push(`%%CreationDate: ${new Date().toISOString()}`);
+   858→  lines.push('%%DocumentData: Clean7Bit');
+   859→  lines.push('%%LanguageLevel: 2');
+   860→  lines.push('%%Pages: 1');
+   861→  lines.push('%%EndComments');
+   862→
+   863→  // Define helper procedures
+   864→  lines.push('');
+   865→  lines.push('% Helper: draw a filled rectangle at (x, y) with width w and height h');
+   866→  lines.push('/rectfill { /h exch def /w exch def /y exch def /x exch def');
+   867→  lines.push('  newpath x y moveto w 0 rlineto 0 h rlineto w neg 0 rlineto closepath fill } def');
+   868→
+   869→  // Draw background
+   870→  lines.push('');
+   871→  lines.push('% Background color');
+   872→  const [bgR, bgG, bgB] = parseHexColor(options.color?.light ?? '#ffffffff', 255, 255, 255);
+   873→  lines.push(`${bgR.toFixed(4)} ${bgG.toFixed(4)} ${bgB.toFixed(4)} setrgbcolor`);
+   874→  lines.push(`0 0 ${sizePt} ${sizePt} rectfill`);
+   875→
+   876→  // Set foreground color
+   877→  lines.push('');
+   878→  lines.push('% Foreground color');
+   879→  const [fgR, fgG, fgB] = parseHexColor(options.color?.dark ?? '#000000ff', 0, 0, 0);
+   880→  lines.push(`${fgR.toFixed(4)} ${fgG.toFixed(4)} ${fgB.toFixed(4)} setrgbcolor`);
+   881→
+   882→  // Draw each dark module
+   883→  lines.push('');
+   884→  lines.push('% Dark modules');
+   885→  for (let row = 0; row < moduleCount; row++) {
+   886→    for (let col = 0; col < moduleCount; col++) {
+   887→      if (qrObj.modules.get(row, col) === 1) {
+   888→        const x = (marginCount + col) * moduleSizePt;
+   889→        const y = sizePt - (marginCount + row + 1) * moduleSizePt;
+   890→        const xStr = x.toFixed(3);
+   891→        const yStr = y.toFixed(3);
+   892→        const wStr = moduleSizePt.toFixed(3);
+   893→        const hStr = moduleSizePt.toFixed(3);
+   894→        lines.push(`${xStr} ${yStr} ${wStr} ${hStr} rectfill`);
+   895→      }
+   896→    }
+   897→  }
+   898→
+   899→  // EPS footer
+   900→  lines.push('');
+   901→  lines.push('%%EOF');
+   902→
+   903→  return lines.join('\n');
+   904→}
+   905→
+   906→// ─── Clipboard Operations ────────────────────────────────────────────────────
+   907→
+   908→/**
+   909→ * Copy QR code to clipboard as a PNG image.
+   910→ *
+   911→ * Uses the ClipboardItem API with image/png blob.
+   912→ * Handles permission errors gracefully.
+   913→ */
+   914→export async function copyToClipboard(
+   915→  data: string,
+   916→  options?: QROptions
+   917→): Promise<boolean> {
+   918→  try {
+   919→    // Check if the ClipboardItem API is available
+   920→    if (typeof ClipboardItem === 'undefined') {
+   921→      logger.warn('ClipboardItem API not available in this browser');
+   922→      return false;
+   923→    }
+   924→
+   925→    // Check if navigator.clipboard.write is available (requires secure context)
+   926→    if (!navigator.clipboard?.write) {
+   927→      logger.warn('navigator.clipboard.write not available (insecure context?)');
+   928→      return false;
+   929→    }
+   930→
+   931→    const rendererOpts = toRendererOptions(options ?? {});
+   932→
+   933→    const QRCodeLib = (await import('qrcode')).default;
+   934→    // Render QR to a canvas
+   935→    const canvas = await QRCodeLib.toCanvas(data, rendererOpts);
+   936→
+   937→    // Convert canvas to blob
+   938→    const blob = await new Promise<Blob>((resolve, reject) => {
+   939→      canvas.toBlob(
+   940→        (b) => {
+   941→          if (b) resolve(b);
+   942→          else reject(new Error('Failed to create blob from canvas'));
+   943→        },
+   944→        'image/png',
+   945→        1.0
+   946→      );
+   947→    });
+   948→
+   949→    // Write to clipboard
+   950→    await navigator.clipboard.write([
+   951→      new ClipboardItem({ 'image/png': blob }),
+   952→    ]);
+   953→
+   954→    return true;
+   955→  } catch (err) {
+   956→    if (err instanceof Error) {
+   957→      // Permission denied
+   958→      if (err.name === 'NotAllowedError') {
+   959→        logger.warn('Clipboard permission denied:', err.message);
+   960→      }
+   961→    }
+   962→    return false;
+   963→  }
+   964→}
+   965→
+   966→/**
+   967→ * Copy the raw data text (the string encoded in the QR code) to clipboard.
+   968→ */
+   969→export async function copyRawData(data: string): Promise<boolean> {
+   970→  try {
+   971→    if (navigator.clipboard?.writeText) {
+   972→      await navigator.clipboard.writeText(data);
+   973→      return true;
+   974→    }
+   975→    // Fallback for insecure contexts (HTTP) where navigator.clipboard is undefined
+   976→    return fallbackCopyTextToClipboard(data);
+   977→  } catch (err) {
+   978→    // Try fallback if the modern API fails
+   979→    logger.warn('qr-generate', 'Clipboard API failed, trying fallback', err);
+   980→    return fallbackCopyTextToClipboard(data);
+   981→  }
+   982→}
+   983→
+   984→/**
+   985→ * Copy the SVG code of the QR code to clipboard.
+   986→ */
+   987→export async function copySVGCode(
+   988→  data: string,
+   989→  options?: QROptions
+   990→): Promise<boolean> {
+   991→  try {
+   992→    const rendererOpts = toRendererOptions(options ?? {});
+   993→    const QRCodeLib = (await import('qrcode')).default;
+   994→    const svgString = await QRCodeLib.toString(data, {
+   995→      ...rendererOpts,
+   996→      type: 'svg',
+   997→    });
+   998→    if (navigator.clipboard?.writeText) {
+   999→      await navigator.clipboard.writeText(svgString);
+  1000→      return true;
+  1001→    }
+  1002→    // Fallback for insecure contexts
+  1003→    return fallbackCopyTextToClipboard(svgString);
+  1004→  } catch (err) {
+  1005→    logger.warn('qr-generate', 'Failed to copy SVG code', err);
+  1006→    return false;
+  1007→  }
+  1008→}
+  1009→
+  1010→/**
+  1011→ * Copy the Base64 data URI of the QR code PNG to clipboard.
+  1012→ */
+  1013→export async function copyBase64(
+  1014→  data: string,
+  1015→  options?: QROptions
+  1016→): Promise<boolean> {
+  1017→  try {
+  1018→    const rendererOpts = toRendererOptions(options ?? {});
+  1019→    const QRCodeLib = (await import('qrcode')).default;
+  1020→    const dataUrl = await QRCodeLib.toDataURL(data, rendererOpts);
+  1021→    if (navigator.clipboard?.writeText) {
+  1022→      await navigator.clipboard.writeText(dataUrl);
+  1023→      return true;
+  1024→    }
+  1025→    // Fallback for insecure contexts
+  1026→    return fallbackCopyTextToClipboard(dataUrl);
+  1027→  } catch (err) {
+  1028→    logger.warn('qr-generate', 'Failed to copy Base64 data', err);
+  1029→    return false;
+  1030→  }
+  1031→}
+  1032→
+  1033→/**
+  1034→ * Copy an HTML embed code for the QR code to clipboard.
+  1035→ * Returns the embed code string as well.
+  1036→ */
+  1037→export async function copyEmbedCode(
+  1038→  data: string,
+  1039→  options?: QROptions
+  1040→): Promise<boolean> {
+  1041→  try {
+  1042→    const rendererOpts = toRendererOptions(options ?? {});
+  1043→    const QRCodeLib = (await import('qrcode')).default;
+  1044→    const dataUrl = await QRCodeLib.toDataURL(data, rendererOpts);
+  1045→    const embedCode = `<img src="${dataUrl}" alt="QR Code" width="256" height="256" />`;
+  1046→    if (navigator.clipboard?.writeText) {
+  1047→      await navigator.clipboard.writeText(embedCode);
+  1048→      return true;
+  1049→    }
+  1050→    // Fallback for insecure contexts
+  1051→    return fallbackCopyTextToClipboard(embedCode);
+  1052→  } catch (err) {
+  1053→    logger.warn('qr-generate', 'Failed to copy embed code', err);
+  1054→    return false;
+  1055→  }
+  1056→}
+  1057→
+  1058→// ─── Share ───────────────────────────────────────────────────────────────────
+  1059→
+  1060→/**
+  1061→ * Share QR code using the Web Share API (mainly for mobile devices).
+  1062→ *
+  1063→ * Generates a PNG blob, creates a File object, and uses the Web Share API
+  1064→ * with the file attached.
+  1065→ */
+  1066→export async function shareQR(
+  1067→  data: string,
+  1068→  options?: QROptions & { title?: string }
+  1069→): Promise<boolean> {
+  1070→  try {
+  1071→    // Check if Web Share API is available and supports files
+  1072→    if (!navigator.share) {
+  1073→      logger.warn('Web Share API not available in this browser');
+  1074→      return false;
+  1075→    }
+  1076→
+  1077→    if (!navigator.canShare) {
+  1078→      logger.warn('navigator.canShare not available');
+  1079→      return false;
+  1080→    }
+  1081→
+  1082→    const rendererOpts = toRendererOptions(options ?? {});
+  1083→
+  1084→    const QRCodeLib = (await import('qrcode')).default;
+  1085→    // Render QR to canvas
+  1086→    const canvas = await QRCodeLib.toCanvas(data, rendererOpts);
+  1087→
+  1088→    // Convert canvas to blob
+  1089→    const blob = await new Promise<Blob>((resolve, reject) => {
+  1090→      canvas.toBlob(
+  1091→        (b) => {
+  1092→          if (b) resolve(b);
+  1093→          else reject(new Error('Failed to create blob from canvas'));
+  1094→        },
+  1095→        'image/png',
+  1096→        1.0
+  1097→      );
+  1098→    });
+  1099→
+  1100→    // Create a File object from the blob
+  1101→    const file = new File([blob], 'qrcode.png', { type: 'image/png' });
+  1102→
+  1103→    const shareData = {
+  1104→      title: options?.title ?? 'QR Code',
+  1105→      text: 'Scan this QR code',
+  1106→      files: [file],
+  1107→    };
+  1108→
+  1109→    // Verify the share data is supported
+  1110→    if (!navigator.canShare(shareData)) {
+  1111→      logger.warn('Sharing files is not supported in this browser');
+  1112→      return false;
+  1113→    }
+  1114→
+  1115→    await navigator.share(shareData);
+  1116→    return true;
+  1117→  } catch (err) {
+  1118→    // User cancelled sharing is not an error
+  1119→    if (err instanceof Error && err.name === 'AbortError') {
+  1120→      return false;
+  1121→    }
+  1122→    logger.warn('Share failed:', err);
+  1123→    return false;
+  1124→  }
+  1125→}
+  1126→
+  1127→// ─── SVG Sanitization ────────────────────────────────────────────────────────
+  1128→
+  1129→/**
+  1130→ * Sanitize an SVG string for safe insertion into a document.
+  1131→ * Removes <script> tags and dangerous on* event handler attributes
+  1132→ * to prevent XSS when the SVG is embedded via innerHTML or document.write().
+  1133→ */
+  1134→function sanitizeSVG(svg: string): string {
+  1135→  return svg
+  1136→    // Remove <script>…</script> blocks (including multiline)
+  1137→    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
+  1138→    // Remove on* event handler attributes (onclick, onload, onerror, etc.)
+  1139→    .replace(/\bon\w+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+  1140→}
+  1141→
+  1142→// ─── Print ───────────────────────────────────────────────────────────────────
+  1143→
+  1144→/**
+  1145→ * Print a QR code by opening a new window with print-optimized CSS.
+  1146→ *
+  1147→ * @param dataUrl - The base64 PNG data URL of the QR code to print
+  1148→ * @param svgString - Optional SVG markup string for vector-quality printing
+  1149→ * @param sizeMM - Optional physical size in millimeters for print dimensions (default: 80mm)
+  1150→ */
+  1151→export function printQR(dataUrl: string, svgString?: string, sizeMM?: number): void {
+  1152→  try {
+  1153→    const printWindow = window.open('', '_blank');
+  1154→    if (!printWindow) {
+  1155→      logger.warn('Failed to open print window. Pop-up may be blocked.');
+  1156→      return;
+  1157→    }
+  1158→
+  1159→    // Use SVG for vector quality when available, otherwise fall back to PNG
+  1160→    // Sanitize SVG to prevent XSS via <script> tags or on* event attributes
+  1161→    const safeSvgString = svgString ? sanitizeSVG(svgString) : undefined;
+  1162→    const printSize = sizeMM ? `${sizeMM}mm` : '80mm';
+  1163→    const qrContent = safeSvgString
+  1164→      ? `<div style="max-width:${printSize};max-height:${printSize};">${safeSvgString.replace(/<svg/, '<svg style="width:100%;height:100%;"')}</div>`
+  1165→      : `<img src="${dataUrl}" alt="QR Code" style="max-width:${printSize};max-height:${printSize};image-rendering:pixelated;" />`;
+  1166→
+  1167→    printWindow.document.write(`
+  1168→<!DOCTYPE html>
+  1169→<html>
+  1170→<head>
+  1171→  <title>QR Code - QREndlessPro</title>
+  1172→  <style>
+  1173→    @page {
+  1174→      margin: 20mm;
+  1175→    }
+  1176→    * {
+  1177→      margin: 0;
+  1178→      padding: 0;
+  1179→      box-sizing: border-box;
+  1180→    }
+  1181→    body {
+  1182→      display: flex;
+  1183→      flex-direction: column;
+  1184→      align-items: center;
+  1185→      justify-content: center;
+  1186→      min-height: 100vh;
+  1187→      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  1188→    }
+  1189→    img, svg {
+  1190→      max-width: ${printSize};
+  1191→      max-height: ${printSize};
+  1192→    }
+  1193→    .footer {
+  1194→      margin-top: 16px;
+  1195→      font-size: 10px;
+  1196→      color: #999;
+  1197→      text-align: center;
+  1198→    }
+  1199→    @media print {
+  1200→      body {
+  1201→        -webkit-print-color-adjust: exact;
+  1202→        print-color-adjust: exact;
+  1203→      }
+  1204→    }
+  1205→  </style>
+  1206→</head>
+  1207→<body>
+  1208→  ${qrContent}
+  1209→  <div class="footer">Generated by QREndlessPro | ${new Date().toLocaleString()}</div>
+  1210→  <script>
+  1211→    window.onload = function() {
+  1212→      window.print();
+  1213→      window.onfocus = function() {
+  1214→        setTimeout(function() { window.close(); }, 200);
+  1215→      };
+  1216→    };
+  1217→  </script>
+  1218→</body>
+  1219→</html>
+  1220→    `);
+  1221→    printWindow.document.close();
+  1222→  } catch (err) {
+  1223→    logger.error('Print failed:', err);
+  1224→  }
+  1225→}
+  1226→
+  1227→
