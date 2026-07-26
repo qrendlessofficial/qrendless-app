@@ -21,6 +21,9 @@ import {
   LayoutGrid,
   Info,
   BookOpen,
+  PenTool,
+  Wand2,
+  Shield,
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -51,6 +54,9 @@ const CustomizeLandingPage = dynamic(() => import('@/components/qr/CustomizeLand
 const ScannerLandingPage = dynamic(() => import('@/components/qr/ScannerLandingPage'));
 const EnhancerLandingPage = dynamic(() => import('@/components/qr/EnhancerLandingPage'));
 const DecoderLandingPage = dynamic(() => import('@/components/qr/DecoderLandingPage'));
+const RestyleLandingPage = dynamic(() => import('@/components/qr/RestyleLandingPage'));
+const QRTemplateApp = dynamic(() => import('@/components/qr/QRTemplateApp'));
+const QRProtectApp = dynamic(() => import('@/components/qr-protect/QRProtectApp'));
 
 
 import { useQRStore } from '@/lib/qr-store';
@@ -59,6 +65,9 @@ import { useCustomizeStore } from '@/lib/customize-store';
 import { useConverterStore } from '@/lib/converter-store';
 import { useScannerStore } from '@/lib/scanner-store';
 import { useDecoderStore } from '@/lib/decoder-store';
+import { useRestyleStore } from '@/lib/restyle-store';
+import { useTemplateStore } from '@/lib/template-store';
+import { useProtectStore } from '@/lib/qr-protect-store';
 
 
 import { useAutoSaveRestore } from '@/hooks/use-auto-save-restore';
@@ -79,6 +88,9 @@ const TOOL_META: Record<AppMode, { label: string; icon: React.ElementType; color
   scanner: { label: 'Scanner', icon: ScanLine, color: 'text-primary', gradient: '' },
   converter: { label: 'Enhancer', icon: Sparkles, color: 'text-primary', gradient: '' },
   decoder: { label: 'Decoder', icon: Code2, color: 'text-primary', gradient: '' },
+  restyle: { label: 'Restyle', icon: PenTool, color: 'text-primary', gradient: '' },
+  template: { label: 'Template', icon: Wand2, color: 'text-primary', gradient: '' },
+  protect: { label: 'Password Protect', icon: Shield, color: 'text-primary', gradient: '' },
 };
 
 // ─── Theme Toggle ─────────────────────────────────────────────────────────────
@@ -125,7 +137,7 @@ function ThemeToggle() {
 
 // ─── Tool nav items (the 7 actual tools) ──────────────────────────────────────
 
-const TOOL_NAV_ITEMS: AppMode[] = ['single', 'bulk', 'customize', 'scanner', 'converter', 'decoder'];
+const TOOL_NAV_ITEMS: AppMode[] = ['single', 'bulk', 'customize', 'scanner', 'converter', 'decoder', 'restyle', 'template', 'protect'];
 
 // 3 most-used tools shown directly in the header for quick access.
 // All 7 tools live in the "Tools" dropdown next to them.
@@ -794,6 +806,36 @@ function ToolContentRouter() {
           <DecoderLandingPage />
         </PersistentTool>
       )}
+      {mode === 'restyle' && (
+        <PersistentTool
+          store={useRestyleStore}
+          autoSaveKey="qrendless-autosave-restyle"
+          toolKey="restyle"
+          scrollable
+        >
+          <RestyleLandingPage />
+        </PersistentTool>
+      )}
+      {mode === 'template' && (
+        <PersistentTool
+          store={useTemplateStore}
+          autoSaveKey="qrendless-autosave-template"
+          toolKey="template"
+          scrollable
+        >
+          <QRTemplateApp />
+        </PersistentTool>
+      )}
+      {mode === 'protect' && (
+        <PersistentTool
+          store={useProtectStore}
+          autoSaveKey="qrendless-autosave-protect"
+          toolKey="protect"
+          scrollable
+        >
+          <QRProtectApp />
+        </PersistentTool>
+      )}
 
     </>
   );
@@ -813,6 +855,9 @@ const MODE_CANONICAL: Record<AppMode, string> = {
   scanner: 'https://qrendless.pro/qr-scanner',
   converter: 'https://qrendless.pro/qr-enhancer',
   decoder: 'https://qrendless.pro/qr-decoder',
+  restyle: 'https://qrendless.pro/qr-restyle',
+  template: 'https://qrendless.pro/qr-template-generator',
+  protect: 'https://qrendless.pro/qr-encrypt',
 };
 
 const TOOL_SEO: Record<AppMode, { title: string; description: string; keywords: string }> = {
@@ -850,6 +895,21 @@ const TOOL_SEO: Record<AppMode, { title: string; description: string; keywords: 
     title: 'Free QR Code & Barcode Decoder — Read All Types Free & Unlimited | QREndlessPro',
     description: 'Decode any QR code or barcode for free, unlimited. Upload an image and get the data in 9 formats — JSON, Python, JavaScript, SVG, HTML, CSS, Markdown, Base64, and raw text. Reads all types of QR codes and barcodes: QR Code, Data Matrix, Aztec, PDF417, Code 128, EAN-13, UPC-A, and 8 more. 100% free, no sign up, unlimited use, works offline.',
     keywords: 'free QR code decoder, barcode reader online free, decode QR code free unlimited, all types of QR barcode decoder, QR code to JSON free, online barcode decoder no sign up, QR to Python, QR to JavaScript, vCard QR decoder, WiFi QR decoder, read all barcode types free, decode any QR code free, free unlimited QR code reader',
+  },
+  restyle: {
+    title: 'Free QR Restyle Tool — Extract Style, Change Data | QREndlessPro',
+    description: 'Upload any styled QR code, auto-extract colors and data, generate new QR with your content keeping the original style. Quick modes for URLs, vCard, WiFi. 100% browser-based, free.',
+    keywords: 'QR restyle, restyle QR code, QR code color extractor, change QR data, QR code style transfer, branded QR code, QR code rebrand',
+  },
+  template: {
+    title: 'Free QR Template Generator — Beautiful & Unique Designs | QREndlessPro',
+    description: 'Generate unlimited unique QR code designs instantly. 67 dot styles, 55 finder styles, gradient support. Never see the same design twice. 100% browser-based, free.',
+    keywords: 'QR template generator, unique QR code designs, QR code styles, beautiful QR codes, QR code design generator, custom QR code styles, unlimited QR designs',
+  },
+  protect: {
+    title: 'Free QR Code Password Protect — AES-256 Encryption | QREndlessPro',
+    description: 'Encrypt QR codes with AES-256 password protection. Only authorized viewers can scan. 100% browser-based, free, no sign-up.',
+    keywords: 'QR code password protect, encrypted QR code, secure QR code, AES-256 QR code, QR code lock, password protect QR code, QR code encryption',
   },
 };
 
