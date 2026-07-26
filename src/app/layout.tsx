@@ -337,7 +337,7 @@ export default function RootLayout({
               "@type": "Organization",
               name: "QREndlessPro",
               url: "https://qrendless.pro",
-              logo: "https://qrendless.pro/logo.png",
+              logo: "https://qrendless.pro/icon-512.png",
               description:
                 "Free QR code generator, scanner, and toolkit. 1,469+ QR types, 8 tools, 7 export formats. 100% browser-based, no sign-up, no watermarks.",
               sameAs: [],
