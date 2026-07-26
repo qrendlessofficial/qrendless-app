@@ -1299,3 +1299,28 @@ Work Log:
 
 Stage Summary:
 - logo.png 404 fixed — crawlers/social previews now resolve correctly
+
+---
+Task ID: 4
+Agent: main
+Task: Sanity checks + Zustand recount + PRD v3.0 full rewrite
+
+Work Log:
+- Sanity check 1: VLM analysis of icon-512.png confirms NO padding — solid purple bg with white QR pattern. Good as Knowledge Panel logo.
+- Sanity check 2: AdSenseFooter.tsx deletion confirmed as business decision. If ads wanted later, component must be written from scratch.
+- Zustand store recount: rg "from 'zustand'" src/lib/ → 11 files (9 tool + 2 global). 14 original minus 3 deleted = 11 confirmed.
+- PRD v3.0: Full rewrite (394 insertions, 1196 deletions). All numbers trace to verified facts:
+  - 9 tools (all live, all wired in ToolContentRouter)
+  - 11 Zustand stores
+  - 67 dot styles, 55 finder styles, 31 finder-inner, 150 frame templates
+  - /api/scan DELETED, client-side decode retry pipeline
+  - AdSenseFooter removed, QRHistoryPanel on roadmap not shipped
+  - logo.png → icon-512.png fix documented
+  - Verified Facts Table in §10 traces every number to code-level source
+- Commit: 3528b7b
+
+Stage Summary:
+- PRD v3.0 is internally consistent — no stale numbers from prior drafts
+- All 9 tools documented with correct SEO routes and component names
+- Roadmap section explicitly lists unwired features (History Panel, Ads)
+- Zero "open bugs" — Restyle/Template/Protect routing fixed, /api/scan deleted
