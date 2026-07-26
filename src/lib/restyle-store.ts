@@ -117,6 +117,10 @@ interface RestyleState {
   processing: boolean;
   setProcessing: (processing: boolean) => void;
 
+  // Auto-generation state (reactive preview)
+  autoGenerating: boolean;
+  setAutoGenerating: (val: boolean) => void;
+
   // Actions
   setExtractedData: (data: string | null, fg: string, bg: string) => void;
   addCustomField: (label: string, key: string) => void;
@@ -210,6 +214,7 @@ const initialState = {
   generatedQrSvgString: null as string | null,
 
   processing: false,
+  autoGenerating: false,
 };
 
 // ─── Store ──────────────────────────────────────────────────────────────────
@@ -279,6 +284,7 @@ export const useRestyleStore = create<RestyleState>((set, get) => ({
   }),
 
   setProcessing: (processing) => set({ processing }),
+  setAutoGenerating: (val) => set({ autoGenerating: val }),
 
   setUrlData: (data) => set({ urlData: data }),
   setTextData: (data) => set({ textData: data }),
@@ -483,5 +489,5 @@ export function parseToCustomSchema(data: string): {
 // ─── Auto-Save ──────────────────────────────────────────────────────────────
 
 createAutoSave(useRestyleStore, 'qrendless-autosave-restyle', {
-  exclude: ['originalImageUrl', 'generatedQrDataUrl', 'generatedQrSvgString', 'processing', 'originalStyleMap'],
+  exclude: ['originalImageUrl', 'generatedQrDataUrl', 'generatedQrSvgString', 'processing', 'originalStyleMap', 'autoGenerating'],
 });

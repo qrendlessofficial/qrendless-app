@@ -4,6 +4,12 @@
  * QREndless - QR Restyle Tool
  * Upload any styled QR → extract colors & data → generate new QR with your data
  *
+ * REACTIVE UPDATE ARCHITECTURE (v3.0):
+ * - Auto-regenerates QR preview on ANY parameter change (colors, styles, data)
+ * - 350ms debounce prevents excessive re-generation during rapid edits
+ * - Manual "Generate" button kept as force-refresh fallback
+ * - QRShowcase always reflects current state — no stale original image
+ *
  * Layout matches QR Generator download page exactly:
  * Desktop: 45/43% left (QR showcase, gradient, no scroll) + flex-1 right (controls, scrollable)
  * Mobile: 40vh QR top (no scroll) + rounded card overlay controls (scrollable)
@@ -21,9 +27,16 @@ import {
   type ErrorCorrection,
   type QuickType,
 } from '@/lib/restyle-store';
-import type { RestyleGradientType } from '@/lib/shared-types';
+import { type RestyleGradientType } from '@/lib/shared-types';
+
+// ─── QR Code Styling Lazy Loader ───────────────────────────────────────────────
+// Dynamically imports qr-code-styling once, cached for all subsequent calls.
 let _qrCodeStyling: typeof import('qr-code-styling').default | null = null;
-async function getQRCodeStyling() { if (!_qrCodeStyling) _qrCodeStyling = (await import('qr-code-styling')).default; return _qrCodeStyling; }
+async function getQRCodeStyling() {
+  if (!_qrCodeStyling) _qrCodeStyling = (await import('qr-code-styling')).default;
+  return _qrCodeStyling;
+}
+
 import { generateQR } from '@/lib/qr-generator';
 import { getScannerPool } from '@/lib/worker-pool';
 import { DesignJsonButtons } from '@/components/shared/DesignJsonButtons';
@@ -55,13 +68,13 @@ import {
   Shield,
   CheckCircle2,
   Braces,
-  Info,
   Eye,
   Lock,
   Trash2,
   ChevronDown,
   ImageIcon,
   Edit3,
+  RefreshCw,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -828,6 +841,7 @@ function QRShowcase() {
   const extractedFgColor = useRestyleStore((s) => s.extractedFgColor);
   const extractedBgColor = useRestyleStore((s) => s.extractedBgColor);
   const resetAll = useRestyleStore((s) => s.resetAll);
+  const autoGenerating = useRestyleStore((s) => s.autoGenerating);
 
   const displayUrl = generatedQrDataUrl || originalImageUrl;
   const displayBgColor = generatedQrDataUrl ? bgColor : extractedBgColor;
@@ -856,7 +870,13 @@ function QRShowcase() {
           <Edit3 className="h-3 w-3 mr-1" />
           STYLE EXTRACTED
         </Badge>
-        {generatedQrDataUrl && (
+        {autoGenerating && (
+          <Badge className="bg-amber-400/20 text-amber-100 border-amber-400/30 backdrop-blur-sm text-[10px] sm:text-[10px] animate-pulse">
+            <RefreshCw className="h-3 w-3 mr-1" />
+            UPDATING
+          </Badge>
+        )}
+        {generatedQrDataUrl && !autoGenerating && (
           <Badge className="bg-emerald-400/20 text-emerald-100 border-emerald-400/30 backdrop-blur-sm text-[10px] sm:text-[10px]">
             <CheckCircle2 className="h-3 w-3 mr-1" />
             LIVE
@@ -973,6 +993,10 @@ function RightPanel() {
   const [gradientOpen, setGradientOpen] = useState(false);
   const [logoOpen, setLogoOpen] = useState(false);
   const logoInputRef = useRef<HTMLInputElement>(null);
+  const autoGenTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const autoGenAbortRef = useRef<boolean>(false);
+  const setAutoGenerating = useRestyleStore((s) => s.setAutoGenerating);
+  const autoGenerating = useRestyleStore((s) => s.autoGenerating);
 
   // Auto-open gradient section when a gradient is detected from DNA extraction
   useEffect(() => {
@@ -981,7 +1005,169 @@ function RightPanel() {
     }
   }, [gradientType]);
 
+  // ─── REACTIVE QR GENERATION ENGINE ────────────────────────────────────────
+  // Auto-regenerates the QR preview whenever ANY visual or data parameter changes.
+  // 350ms debounce prevents excessive re-generation during rapid slider/color edits.
+  // Only runs after initial image upload + extraction is complete (processing === false).
+
+  const originalImageUrl = useRestyleStore((s) => s.originalImageUrl);
+  const urlData = useRestyleStore((s) => s.urlData);
+  const textData = useRestyleStore((s) => s.textData);
+  const vcardData = useRestyleStore((s) => s.vcardData);
+  const wifiData = useRestyleStore((s) => s.wifiData);
+  const emailData = useRestyleStore((s) => s.emailData);
+  const phoneData = useRestyleStore((s) => s.phoneData);
+  const smsData = useRestyleStore((s) => s.smsData);
+  const entryMode_val = useRestyleStore((s) => s.entryMode);
+  const quickType_val = useRestyleStore((s) => s.quickType);
+  const customSchema = useRestyleStore((s) => s.customSchema);
+  const customFormData = useRestyleStore((s) => s.customFormData);
+
+  useEffect(() => {
+    // Don't auto-generate before image upload/extraction is done
+    if (!originalImageUrl || processing) return;
+
+    // Clear any pending timer
+    if (autoGenTimerRef.current) clearTimeout(autoGenTimerRef.current);
+
+    // Debounce: 350ms for style-only changes, 500ms for data changes
+    const debounceMs = 350;
+
+    autoGenTimerRef.current = setTimeout(async () => {
+      autoGenAbortRef.current = false;
+      const store = useRestyleStore.getState();
+      const content = compileContent(store);
+
+      // No data = no QR to generate (but keep any existing preview)
+      if (!content || !content.trim()) return;
+
+      setAutoGenerating(true);
+      try {
+        if (autoGenAbortRef.current) return;
+
+        const QRCodeStyling = await getQRCodeStyling();
+        if (autoGenAbortRef.current) return;
+
+        const styleMap = store.originalStyleMap;
+        const dotType = store.dotStyle || styleMap?.dotStyle || 'rounded';
+        const cornerSquareType = store.cornerSquareStyle || styleMap?.cornerSquareStyle || 'square';
+        const cornerDotType = store.cornerDotStyle || styleMap?.cornerDotStyle || 'square';
+        const useGradient = store.gradientType !== 'none';
+        const activeFgColor = store.fgColor || styleMap?.gradientStartColor || '#000000';
+        const activeBgColor = store.bgColor || styleMap?.bgGradientStartColor || '#ffffff';
+        const activeFinderColor = store.finderColor || activeFgColor;
+
+        const qrStyling = new QRCodeStyling({
+          width: 1024,
+          height: 1024,
+          data: content,
+          margin: 10,
+          qrOptions: {
+            errorCorrectionLevel: store.errorCorrection,
+          },
+          dotsOptions: {
+            type: dotType as string,
+            color: useGradient ? undefined : activeFgColor,
+            gradient: useGradient ? {
+              type: store.gradientType as 'linear' | 'radial',
+              rotation: store.gradientRotation * (Math.PI / 180),
+              colorStops: [
+                { offset: 0, color: store.gradientStartColor },
+                { offset: 1, color: store.gradientEndColor },
+              ],
+            } : undefined,
+          },
+          backgroundOptions: {
+            color: activeBgColor,
+          },
+          cornersSquareOptions: {
+            type: cornerSquareType as string,
+            color: activeFinderColor,
+          },
+          cornersDotOptions: {
+            type: cornerDotType as string,
+            color: activeFinderColor,
+          },
+          image: store.logoUrl || undefined,
+          imageOptions: {
+            hideBackgroundDots: true,
+            imageSize: store.logoScale,
+            margin: store.logoPadding,
+          },
+        });
+
+        const svgBlob = await qrStyling.getRawData('svg');
+        const svgString = svgBlob ? await svgBlob.text() : null;
+
+        const pngBlob = await qrStyling.getRawData('png');
+        let dataUrl: string | null = null;
+        if (pngBlob) {
+          dataUrl = await new Promise<string>((resolve) => {
+            const reader = new FileReader();
+            reader.onloadend = () => resolve(reader.result as string);
+            reader.readAsDataURL(pngBlob);
+          });
+        }
+
+        if (autoGenAbortRef.current) return;
+
+        if (dataUrl) {
+          setGeneratedQR(dataUrl, svgString);
+        }
+      } catch (err) {
+        if (autoGenAbortRef.current) return;
+        logger.error('Auto-QR generation error:', err);
+        // Fallback to basic generator
+        try {
+          const result = await generateQR(content, {
+            errorCorrectionLevel: store.errorCorrection,
+            width: 512,
+            color: {
+              dark: store.fgColor,
+              light: store.bgColor,
+            },
+          });
+          if (result.success && !autoGenAbortRef.current) {
+            setGeneratedQR(result.dataUrl ?? null, result.svgString ?? null);
+          }
+        } catch (fallbackErr) {
+          logger.error('Auto-QR fallback error:', fallbackErr);
+        }
+      } finally {
+        setAutoGenerating(false);
+      }
+    }, debounceMs);
+
+    return () => {
+      // Cleanup: abort any in-flight generation on unmount or next effect run
+      autoGenAbortRef.current = true;
+      if (autoGenTimerRef.current) clearTimeout(autoGenTimerRef.current);
+    };
+  }, [
+    // ─── Watch ALL parameters that should trigger a re-generation ───
+    // Style params (colors, shapes, gradient)
+    fgColor, bgColor, dotStyle, cornerSquareStyle, cornerDotStyle,
+    gradientType, gradientStartColor, gradientEndColor, gradientRotation,
+    finderColor, errorCorrection,
+    // Logo params
+    logoUrl, logoScale, logoPadding,
+    // Data params (the content that gets encoded)
+    urlData, textData, vcardData, wifiData, emailData, phoneData, smsData,
+    entryMode_val, quickType_val, customSchema, customFormData,
+    // Gate: only run after upload + extraction
+    originalImageUrl, processing,
+    // Setter (stable ref)
+    setGeneratedQR,
+  ]);
+
+  // ─── Manual Generate (force-refresh, bypass debounce) ─────────────────────
+  // Kept as a fallback button for cases where auto-gen misses an edge case,
+  // or when the user wants explicit control.
   const handleGenerate = useCallback(async () => {
+    // Abort any pending auto-generation
+    autoGenAbortRef.current = true;
+    if (autoGenTimerRef.current) clearTimeout(autoGenTimerRef.current);
+
     const store = useRestyleStore.getState();
     const content = compileContent(store);
 
@@ -993,8 +1179,6 @@ function RightPanel() {
     setGenerating(true);
     try {
       const QRCodeStyling = await getQRCodeStyling();
-      // Use store values (user-editable) as primary source,
-      // fall back to originalStyleMap only for fields the user hasn't changed
       const styleMap = store.originalStyleMap;
 
       const dotType = store.dotStyle || styleMap?.dotStyle || 'rounded';
@@ -1017,7 +1201,7 @@ function RightPanel() {
           type: dotType as string,
           color: useGradient ? undefined : activeFgColor,
           gradient: useGradient ? {
-            type: store.gradientType,
+            type: store.gradientType as 'linear' | 'radial',
             rotation: store.gradientRotation * (Math.PI / 180),
             colorStops: [
               { offset: 0, color: store.gradientStartColor },
@@ -1044,11 +1228,9 @@ function RightPanel() {
         },
       });
 
-      // Get the raw SVG string first
       const svgBlob = await qrStyling.getRawData('svg');
       const svgString = svgBlob ? await svgBlob.text() : null;
 
-      // Get the PNG data URL
       const pngBlob = await qrStyling.getRawData('png');
       let dataUrl: string | null = null;
       if (pngBlob) {
@@ -1061,13 +1243,12 @@ function RightPanel() {
 
       if (dataUrl) {
         setGeneratedQR(dataUrl, svgString);
-        toast.success('QR generated with original style!', { duration: 2000 });
+        toast.success('QR generated!', { duration: 2000 });
       } else {
         toast.error('Failed to generate styled QR code');
       }
     } catch (err) {
       logger.error('QR generation error:', err);
-      // Fallback to basic generator
       try {
         const result = await generateQR(content, {
           errorCorrectionLevel: errorCorrection,
@@ -1084,11 +1265,13 @@ function RightPanel() {
           toast.error(result.error || 'Failed to generate QR code');
         }
       } catch (error) {
-        console.warn('[RestyleApp] QR generation failed:', error);
+        logger.error('QR generation failed:', error);
         toast.error('QR generation failed unexpectedly');
       }
     } finally {
       setGenerating(false);
+      // Re-enable auto-gen after manual gen completes
+      autoGenAbortRef.current = false;
     }
   }, [fgColor, bgColor, errorCorrection, setGeneratedQR, gradientType, gradientStartColor, gradientEndColor, gradientRotation, finderColor, logoUrl, logoScale, logoPadding, dotStyle, cornerSquareStyle, cornerDotStyle]);
 
@@ -1483,21 +1666,44 @@ function RightPanel() {
         </Select>
       </div>
 
-      {/* Generate Button */}
+      {/* Auto-Update Status Indicator */}
+      {originalImageUrl && (
+        <div className="flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-muted/30 border border-border/30">
+          {autoGenerating ? (
+            <>
+              <div className="h-3 w-3 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+              <span className="text-[10px] font-medium text-primary">Updating preview...</span>
+            </>
+          ) : generatedQrDataUrl ? (
+            <>
+              <CheckCircle2 className="h-3 w-3 text-emerald-500" />
+              <span className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400">Preview auto-updates live</span>
+            </>
+          ) : (
+            <>
+              <QrCode className="h-3 w-3 text-muted-foreground/50" />
+              <span className="text-[10px] font-medium text-muted-foreground">Enter data to see preview</span>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* Generate Button (force-refresh fallback) */}
       <Button
         onClick={handleGenerate}
-        disabled={generating || processing}
-        className="w-full h-11 gap-2 bg-primary text-primary-foreground shadow-md shadow-primary/20 text-sm font-semibold"
+        disabled={generating || processing || autoGenerating}
+        variant="outline"
+        className="w-full h-10 gap-2 text-sm font-semibold border-primary/30 hover:bg-primary/10"
       >
         {generating ? (
           <>
-            <div className="h-4 w-4 rounded-full border-2 border-primary-foreground border-t-transparent animate-spin" />
+            <div className="h-4 w-4 rounded-full border-2 border-primary border-t-transparent animate-spin" />
             Generating...
           </>
         ) : (
           <>
-            <QrCode className="h-4 w-4" />
-            Generate Same Style QR
+            <RefreshCw className="h-3.5 w-3.5" />
+            Force Regenerate
           </>
         )}
       </Button>

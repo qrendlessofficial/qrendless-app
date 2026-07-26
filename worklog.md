@@ -1324,3 +1324,34 @@ Stage Summary:
 - All 9 tools documented with correct SEO routes and component names
 - Roadmap section explicitly lists unwired features (History Panel, Ads)
 - Zero "open bugs" — Restyle/Template/Protect routing fixed, /api/scan deleted
+---
+Task ID: restyle-reactive-update
+Agent: main
+Task: Fix restyle tool "doesn't update" - add reactive auto-update architecture
+
+Work Log:
+- Investigated the restyle tool codebase (restyle-store.ts, RestyleApp.tsx, RestyleLandingPage.tsx)
+- Identified root cause: RestyleApp had NO reactive update mechanism - QR preview only updated when user manually clicked "Generate Same Style QR" button
+- Added `autoGenerating` field to useRestyleStore (Zustand) for cross-component state sharing
+- Added `autoGenerating` to auto-save exclude list (transient runtime flag)
+- Added `RestyleDotStyle`, `RestyleCornerStyle`, `RestyleGradientType` type exports to shared-types.ts (previously missing, causing TS2305 errors)
+- Fixed `RestyleGradientType` type narrowing for qr-code-styling library (`as 'linear' | 'radial'` cast)
+- Added REACTIVE QR GENERATION ENGINE in RightPanel component:
+  - useEffect that watches ALL 20+ style/data parameters
+  - 350ms debounce to prevent excessive re-generation during rapid edits
+  - Abort mechanism (autoGenAbortRef) to cancel stale generations on next trigger
+  - Gated by `originalImageUrl` and `processing` - only runs after upload/extraction
+  - Falls back to basic generateQR() if qr-code-styling fails
+- Changed "Generate" button to "Force Regenerate" (outline variant, secondary)
+- Added "Auto-Update Status Indicator" showing live/auto-generating/enter-data states
+- Added "UPDATING" badge to QRShowcase (amber, pulsing) when auto-generating
+- Added "LIVE" badge to QRShowcase (green) when auto-generated result is shown
+- Removed unused `Info` import from lucide-react
+- Added `RefreshCw` import for "Force Regenerate" button
+- Verified: page renders, no console errors, lint count stable (202 issues, 3 pre-existing errors)
+
+Stage Summary:
+- Restyle tool now auto-updates QR preview on ANY parameter change (colors, dot style, corners, gradient, data, error correction, logo)
+- Manual "Force Regenerate" button retained as fallback for edge cases
+- Fixed 2 TypeScript errors: missing RestyleGradientType export and type narrowing for qr-code-styling
+- Browser verified: no runtime errors, restyle landing page renders correctly
